@@ -148,6 +148,7 @@ object ReadAloud {
         val token = session.token
         val userId = session.user?.id
         if (readingId == id) { stop(); return }
+        if (LiveCallRequest.active) return onError(LiveCallTalking)
         val parts = ReadAloudText.chunks(ReadAloudText.speakable(text))
         // Nothing to hear leaves whatever is playing alone.
         if (parts.isEmpty()) return
@@ -378,7 +379,11 @@ fun ReadAloudButton(id: String, text: String, bot: BotVoiceTarget? = null) {
                 "voice_provider_limited", "voice_speech_limited" -> R.string.mexerica_voice_read_busy
                 "bot_voice_off", "voice_choice_invalid", "voice_model_unavailable" -> R.string.mexerica_bot_voice_read_unavailable
                 "bot_voice_conflict" -> R.string.mexerica_bot_voice_read_changed
-                else -> if (it === BotVoiceUnknown) R.string.mexerica_bot_voice_unknown else R.string.mexerica_voice_read_failed
+                else -> when {
+                    it === BotVoiceUnknown -> R.string.mexerica_bot_voice_unknown
+                    it === LiveCallTalking -> R.string.mexerica_look_end_to_hear
+                    else -> R.string.mexerica_voice_read_failed
+                }
             }),
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodySmall,
@@ -388,3 +393,6 @@ fun ReadAloudButton(id: String, text: String, bot: BotVoiceTarget? = null) {
 
 /** A tap while the owner's Bot's read-aloud area is not read yet: nothing plays, it is read again. */
 internal object BotVoiceUnknown : Exception("bot voice not read")
+
+/** A live call has the speaker: nothing is read over it. */
+internal object LiveCallTalking : Exception("live call under way")

@@ -10,7 +10,8 @@ import { normalizeAutopilotScope } from './autopilot-settings-policy'
 
 import type { Scope } from './proposal-store'
 
-export type AutopilotScheduleEventKind = 'late_round' | 'paused_unread' | 'resumed'
+export type AutopilotScheduleEventKind =
+  'late_round' | 'paused_unread' | 'resumed' | 'review_kept' | 'review_paused'
 
 type ScheduleEventDoc = Scope & {
   _id: string

@@ -1,5 +1,5 @@
 import { Archive, ArchiveRestore, Loader2 } from 'lucide-react'
-import { Fragment, useEffect } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 
 import { useSentinelAutoLoad } from '../components/agent/panel/historyPageHooks'
 import { HistoryConversationRow } from '../components/agent/panel/historyRows'
@@ -8,11 +8,17 @@ import { GroupLabel } from '../components/session-search/searchResultParts'
 import { onBotsPage } from '../components/sidebar/chat-item'
 import { Button } from '../components/ui/button'
 import { t } from '../i18n'
+import { isBotRow } from '../lib/agentAvatarChoices'
+import { BotDeletions } from '../mexerica/archived-chats/BotDeletions'
+import { DeleteBotDialog } from '../mexerica/archived-chats/DeleteBotDialog'
+import { useBotDeletions } from '../mexerica/archived-chats/useBotDeletions'
 import { size } from '../mexerica/files/labels'
 
 import { archivedAtLabel, knownSubtotal } from './archived-chats/archivedChatsList'
 import { useArchivedChats } from './archived-chats/useArchivedChats'
 import { LoadFailed } from './settings/shared'
+
+import type { AgentConversation } from '../api'
 
 type Props = {
   teamId: string
@@ -34,7 +40,7 @@ export function ArchivedChatsView({
   onOpenConversation,
 }: Props) {
   const {
-    rows,
+    rows: listed,
     loading,
     failed,
     reload,
@@ -46,6 +52,11 @@ export function ArchivedChatsView({
     loadMore,
     unarchive,
   } = useArchivedChats({ teamId, userId, filter, refreshKey, onLoading, includeStorage: true })
+  const { enabled: canDelete, deletions } = useBotDeletions(teamId, userId)
+  const [deleting, setDeleting] = useState<AgentConversation | null>(null)
+  const rows = listed.filter(
+    ({ conversation }) => !deletions.some(({ id }) => id === conversation.sessionId),
+  )
   const { scrollRef, sentinelRef } = useSentinelAutoLoad(hasMore && !pageFailed, loadMore)
   const subtotal = knownSubtotal(rows)
   const groups = [
@@ -63,7 +74,7 @@ export function ArchivedChatsView({
         <LoadFailed message={t('Couldn’t load archived Bots and tasks.')} onRetry={reload} />
       </div>
     )
-  if (!loading && rows.length === 0 && !search) {
+  if (!loading && rows.length === 0 && !search && deletions.length === 0) {
     return (
       <EmptyState
         icon={Archive}
@@ -82,7 +93,8 @@ export function ArchivedChatsView({
         className="h-full min-h-0 overflow-y-auto overflow-x-hidden scrollbar-thin px-6 pt-4"
       >
         <div className="mx-auto w-full max-w-[820px] sketch-line-h pt-px">
-          {rows.length === 0 && (
+          {deletions.length > 0 && <BotDeletions deletions={deletions} />}
+          {rows.length === 0 && (loading || search) && (
             <div className="px-3 py-4 text-[12.5px] text-tertiary">
               {loading ? t('Loading…') : t('No archived Bots or tasks match your search.')}
             </div>
@@ -99,7 +111,13 @@ export function ArchivedChatsView({
                   'Only files recorded in your Bots’ private storage count. Tasks and shared items aren’t measured.',
                 )}
               </p>
-              <p className="mt-1 text-tertiary">{t('Deleting archived items isn’t available.')}</p>
+              <p className="mt-1 text-tertiary">
+                {canDelete
+                  ? t(
+                      'Only your own Bots can be deleted. Tasks and shared items can be unarchived.',
+                    )
+                  : t('Deleting archived items isn’t available.')}
+              </p>
             </section>
           )}
           {groups.map(([label, group]) =>
@@ -141,7 +159,17 @@ export function ArchivedChatsView({
                               ? t('Unarchive Bot')
                               : t('Unarchive Task')}
                         </Button>
-                        <Button variant="ghost" size="sm" disabled>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={
+                            !canDelete ||
+                            restoring ||
+                            !isBotRow(conversation) ||
+                            conversation.owner?.id !== userId
+                          }
+                          onClick={() => setDeleting(conversation)}
+                        >
                           {t('Delete…')}
                         </Button>
                       </div>
@@ -171,6 +199,15 @@ export function ArchivedChatsView({
           )}
         </div>
       </div>
+      {deleting && (
+        <DeleteBotDialog
+          teamId={teamId}
+          userId={userId}
+          sessionId={deleting.sessionId}
+          title={deleting.title}
+          onClose={() => setDeleting(null)}
+        />
+      )}
     </div>
   )
 }

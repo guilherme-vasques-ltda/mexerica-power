@@ -133,6 +133,12 @@ struct BotWidget: Widget {
         // A fixed background keeps it out of StandBy and an iPad's Lock Screen: only BotStatusWidget shows there.
         .containerBackgroundRemovable(false)
         .contentMarginsDisabled()
+        // It shows a Bot's words, which nobody should read at the wheel: the car has BotCarWidget.
+        .disfavoredLocations(Self.notInTheCar, for: [.systemSmall])
+    }
+
+    private static var notInTheCar: [WidgetLocation] {
+        if #available(iOS 26.0, *) { [.carPlay] } else { [] }
     }
 }
 
@@ -152,7 +158,7 @@ struct BotsWidget: Widget {
 
 // MARK: - Views
 
-private extension WidgetBot {
+extension WidgetBot {
     var link: URL? { SessionLink.url(teamId: teamId, sessionId: sessionId) }
 
     /// Fictional Bots for the gallery and the placeholder.
@@ -170,7 +176,7 @@ private extension WidgetBot {
 }
 
 /// A Bot's character on its tint, or its runtime's mark when faces are turned off.
-private struct WidgetFace: View {
+struct WidgetFace: View {
     let bot: WidgetBot
     let size: CGFloat
     @Environment(\.redactionReasons) private var redaction
@@ -223,7 +229,7 @@ private struct PostBubble: View {
     private var text: String { WidgetText.post(bot, locked: WidgetText.shielded(redaction)) }
 }
 
-private enum WidgetText {
+enum WidgetText {
     /// Locked, a widget shows only state.
     static func shielded(_ redaction: RedactionReasons) -> Bool {
         redaction.contains(.privacy)
@@ -464,7 +470,7 @@ struct BotStatusWidget: Widget {
     }
 }
 
-private enum StatusText {
+enum StatusText {
     static func headline(_ summary: BotWidgetLockSummary) -> String {
         switch summary.headline {
         case .needsYou(let count): String(localized: "\(count) Bots need you")

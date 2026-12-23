@@ -2,10 +2,9 @@
 <resources>
     <string name="home_toolbar_runtimes">Компьютеры и ИИ</string>
     <string name="home_toolbar_switch_team">Сменить команду</string>
-    <string name="home_toolbar_choose_team">Выбрать команду</string>
     <string name="home_toolbar_create">Создать</string>
     <string name="home_toolbar_new_bot">Новый Bot</string>
-    <string name="home_toolbar_new_task">Новая задача</string>
+    <string name="home_toolbar_new_task">Новая работа</string>
     <string name="home_toolbar_account">Аккаунт</string>
     <string name="home_toolbar_close_workspace">Закрыть</string>
     <string name="home_toolbar_add_computer">Добавить компьютер</string>

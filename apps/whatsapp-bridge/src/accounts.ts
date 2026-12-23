@@ -11,9 +11,13 @@ import {
   type IncomingMessage,
 } from './protocol'
 import {
+  documentName,
   downloadableOf,
+  fileContent,
+  getFile,
   MAX_UPLOAD_BYTES,
   MAX_UPLOADS,
+  MEDIA_TYPES,
   MediaCache,
   mediaOf,
   mediaTypesOf,
@@ -33,7 +37,11 @@ export type SocketLike = {
   requestPairingCode(phone: string): Promise<string>
   logout(): Promise<void>
   end(error: Error | undefined): void | Promise<void>
-  sendMessage(jid: string, content: { text: string }, options?: { quoted?: unknown }): Promise<any>
+  sendMessage(
+    jid: string,
+    content: { text: string } | Record<string, unknown>,
+    options?: { quoted?: unknown },
+  ): Promise<any>
   /** Downloads and decrypts a received media in memory, refusing more than \`maxBytes\`. */
   downloadMedia?(message: unknown, maxBytes: number, signal: AbortSignal): Promise<Uint8Array>
   /** A chat's small profile picture; null when it has none or its privacy hides it. */
@@ -57,7 +65,8 @@ const PICTURE_TIMEOUT_MS = 15_000
 
 type Upload = {
   account: Account
-  type: MediaType
+  /** Of a received media; a file the bot sends has none, and no choice of types stops it. */
+  type?: MediaType
   bytes: number
   controller: AbortController
 }
@@ -69,9 +78,11 @@ type Held = {
   generation: number
   signal: AbortSignal
   timer: ReturnType<typeof setTimeout>
+  /** Only on a file the bot sends: how WhatsApp shows it. */
+  file?: { type: MediaType; name: string }
 }
 
-/** How long a downloaded media waits for the server to send or drop it. */
+/** How long a downloaded media or file waits for the server to send or drop it. */
 const HOLD_MS = 60_000
 
 type Account = {
@@ -394,6 +405,126 @@ export class Accounts {
   }
 
   /**
+   * Downloads one of the bot's files from the one-time https address the server gives and holds it
+   * for a short while under a one-time token. Nothing leaves yet: the server checks again that its
+   * owner still wants it sent, then calls `sendFile`, or `dropMedia`.
+   */
+  async fetchFile(params: unknown): Promise<{ token: string; bytes: number }> {
+    const p = (params ?? {}) as Record<string, unknown>
+    const { type, mimetype, bytes, generation } = p
+
+    if (typeof generation !== 'number')
+      throw new ProtocolError('bad_request', 'generation required')
+    const account = this.running(p.account, generation)
+    const kind = MEDIA_TYPES.find((known) => known === type)
+    const name = documentName(p.name)
+
+    if (
+      !kind ||
+      !name ||
+      typeof mimetype !== 'string' ||
+      !/^[\w.+-]+\/[\w.+-]+$/.test(mimetype) ||
+      mimetype.length > 128 ||
+      typeof bytes !== 'number' ||
+      !Number.isSafeInteger(bytes) ||
+      bytes < 1 ||
+      bytes > MAX_UPLOAD_BYTES
+    ) {
+      throw new ProtocolError('bad_request', 'invalid file')
+    }
+    const url = uploadUrlOf(p.url)
+
+    if (account.state !== 'open') throw new ProtocolError('not_connected', 'not connected')
+    this.roomFor(bytes)
+    const upload: Upload = { account, bytes: bytes * 2, controller: new AbortController() }
+    const signal = AbortSignal.any([
+      upload.controller.signal,
+      AbortSignal.timeout(UPLOAD_DEADLINE_MS),
+    ])
+
+    this.uploads.add(upload)
+    try {
+      const data = await getFile(url, bytes, signal, this.put)
+
+      if (signal.aborted) throw new ProtocolError('cancelled', 'file transfer cancelled')
+
+      return this.hold({
+        upload,
+        bytes: data,
+        mimetype,
+        generation,
+        signal,
+        file: { type: kind, name },
+      })
+    } catch (error) {
+      this.uploads.delete(upload)
+      throw error
+    }
+  }
+
+  /**
+   * Sends a file `fetchFile` holds to a chat, once, bound to one pairing attempt like `reply`. A
+   * number stopped meanwhile sends nothing. WhatsApp that never answers, or a number stopped while
+   * it is asked, frees the place; then it is not known whether the file went.
+   */
+  async sendFile(params: unknown): Promise<{ id: string }> {
+    const p = (params ?? {}) as Record<string, unknown>
+    const { to, token, caption, generation } = p
+
+    if (typeof generation !== 'number')
+      throw new ProtocolError('bad_request', 'generation required')
+    const account = this.running(p.account, generation)
+    const held = typeof token === 'string' ? this.held.get(token) : undefined
+
+    if (!held?.file || held.upload.account !== account) {
+      throw new ProtocolError('media_gone', 'file is no longer held')
+    }
+    this.held.delete(token as string)
+    clearTimeout(held.timer)
+    // One try per token: a bad request also frees what was held.
+    try {
+      if (!isJid(to)) throw new ProtocolError('bad_request', 'invalid recipient')
+      if (
+        caption !== undefined &&
+        (typeof caption !== 'string' ||
+          caption.length > MAX_TEXT_LENGTH ||
+          held.file.type === 'audio')
+      ) {
+        throw new ProtocolError('bad_request', 'invalid caption')
+      }
+      const quoted = quoteOf(to, p.quote)
+
+      if (account.state !== 'open' || !account.socket)
+        throw new ProtocolError('not_connected', 'account is not connected')
+      const content = fileContent(held.file.type, held.bytes, {
+        mimetype: held.mimetype,
+        name: held.file.name,
+        caption,
+      })
+      const signal = AbortSignal.any([
+        held.upload.controller.signal,
+        AbortSignal.timeout(UPLOAD_DEADLINE_MS),
+      ])
+      const givenUp = new Promise<never>((_, reject) => {
+        signal.addEventListener('abort', () =>
+          reject(new ProtocolError('send_unconfirmed', 'no answer from WhatsApp')),
+        )
+      })
+      const sent = await Promise.race([
+        account.socket.sendMessage(to, content, quoted ? { quoted } : undefined),
+        givenUp,
+      ])
+      const id = sent?.key?.id
+
+      if (typeof id !== 'string') throw new ProtocolError('send_unconfirmed', 'no message id')
+
+      return { id }
+    } finally {
+      this.uploads.delete(held.upload)
+    }
+  }
+
+  /**
    * Which received media of this number the server may later ask for. Until it says so, and after
    * the number stops, no media reference is kept and nothing can be downloaded. Every choice carries
    * its revision: an older one changes nothing and a different list under the same one is refused,
@@ -431,7 +562,7 @@ export class Accounts {
     if (allowed.size) this.mediaTypes.set(account.id, allowed)
     else this.mediaTypes.delete(account.id)
     this.mediaCache.forget(account.id, (media) => allowed.has(media.type))
-    this.cancelUploads(account, (upload) => !allowed.has(upload.type))
+    this.cancelUploads(account, (upload) => Boolean(upload.type && !allowed.has(upload.type)))
 
     return { types: [...allowed], rev }
   }
@@ -465,12 +596,7 @@ export class Accounts {
     ) {
       throw new ProtocolError('bad_request', 'invalid size limit')
     }
-    let reserved = 0
-
-    for (const upload of this.uploads) reserved += upload.bytes
-    if (this.uploads.size >= MAX_UPLOADS || reserved + maxBytes * 2 > UPLOAD_MEMORY_BYTES) {
-      throw new ProtocolError('busy', 'too many media transfers')
-    }
+    this.roomFor(maxBytes)
     const socket = account.socket
 
     // Checked before the media is taken, so a number that is reconnecting keeps it for a retry.
@@ -509,20 +635,14 @@ export class Accounts {
         throw new ProtocolError('download_failed', 'media download failed')
       }
       this.stillAllowed(upload, entry.generation, signal)
-      const token = randomUUID()
-      const timer = setTimeout(() => this.release(token), HOLD_MS)
 
-      timer.unref?.()
-      this.held.set(token, {
+      return this.hold({
         upload,
         bytes,
         mimetype: entry.media.mimetype,
         generation: entry.generation,
         signal,
-        timer,
       })
-
-      return { token, bytes: bytes.length }
     } catch (error) {
       this.uploads.delete(upload)
       throw error
@@ -571,6 +691,17 @@ export class Accounts {
     return {}
   }
 
+  /** Keeps downloaded bytes for HOLD_MS under a new one-time token. */
+  private hold(held: Omit<Held, 'timer'>): { token: string; bytes: number } {
+    const token = randomUUID()
+    const timer = setTimeout(() => this.release(token), HOLD_MS)
+
+    timer.unref?.()
+    this.held.set(token, { ...held, timer })
+
+    return { token, bytes: held.bytes.length }
+  }
+
   private release(token: string): void {
     const held = this.held.get(token)
 
@@ -578,6 +709,16 @@ export class Accounts {
     clearTimeout(held.timer)
     this.held.delete(token)
     this.uploads.delete(held.upload)
+  }
+
+  /** Refuses a transfer past how many may run, or the memory they may take, together. */
+  private roomFor(bytes: number): void {
+    let reserved = 0
+
+    for (const upload of this.uploads) reserved += upload.bytes
+    if (this.uploads.size >= MAX_UPLOADS || reserved + bytes * 2 > UPLOAD_MEMORY_BYTES) {
+      throw new ProtocolError('busy', 'too many media transfers')
+    }
   }
 
   /** Right before and after the PUT: the number, its attempt and its permission still hold. */
@@ -589,6 +730,7 @@ export class Accounts {
       account.stopped ||
       this.accounts.get(account.id) !== account ||
       account.generation !== generation ||
+      !upload.type ||
       !this.mediaTypes.get(account.id)?.has(upload.type)
     ) {
       throw new ProtocolError('cancelled', 'media transfer cancelled')

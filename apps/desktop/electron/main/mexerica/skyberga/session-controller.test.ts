@@ -959,6 +959,24 @@ test('changing source after a provider failure keeps a valid error snapshot', as
   assert.equal(changed.generation, failed?.generation)
 })
 
+test('an uncertain target asks the person which one and reports a code every server knows', async () => {
+  for (const error of ['target_ambiguous', 'target_not_found'] as const) {
+    const ctl = rig({ resolve: async () => ({ error }) })
+
+    await ctl.start()
+    const result = await ctl.controller.run(ctl.intent('twins', 'show'))
+    const snapshot = ctl.controller.snapshot(owner)
+
+    assert.equal(result.status, 'failed')
+    assert.equal(result.error, 'target_changed')
+    assert.equal(result.verification, 'not_dispatched')
+    assert.equal(result.uncertainExecution, false)
+    assert.ok(isSessionSnapshot(snapshot))
+    assert.equal(snapshot.state, 'error')
+    assert.equal(snapshot.error, error)
+  }
+})
+
 test('resolution failures preserve the configured provider and publish a valid IPC v2 error', async () => {
   for (const [source, incoming, expected] of [
     ['cloud', 'byok_unavailable', 'cloud_unavailable'],
@@ -1058,7 +1076,7 @@ for (const source of ['openrouter', 'byok', 'gemini', 'openai'] as const) {
         assert.equal(snapshot.jevSource, source)
         if (source === 'gemini' || source === 'openai')
           assert.equal(snapshot.decision.availability, reason)
-        assert.equal(snapshot.generation, intent.grant.generation + 1)
+        assert.equal(snapshot.generation, intent.grant.generation)
         assert.equal(r.controller.grant()?.generation, snapshot.generation)
       },
     )
@@ -1262,6 +1280,12 @@ test('a session opens in the start mode main allows: Act when acting is allowed,
     assert.equal(shown.snapshot.mode, 'show')
   }
 })
+
+/** Everything a snapshot says, without its random ids and hashes: one may hold any four digits. */
+const withoutRandom = (snapshot: SessionSnapshot) =>
+  JSON.stringify(snapshot, (key, value: unknown) =>
+    ['sessionId', 'ticketId', 'argsHash', 'targetHash'].includes(key) ? undefined : value,
+  )
 
 type LockCase = {
   name: string
@@ -1504,7 +1528,7 @@ test('the fixed lock is judged on the real observation, before redaction, with t
     assert.ok(snapshot?.state === 'awaiting_approval', c.name)
     assert.equal(snapshot.approval.lock, lock, c.name)
     assert.ok(isSessionSnapshot(snapshot), c.name)
-    assert.ok(!JSON.stringify(snapshot).includes(raw), c.name)
+    assert.ok(!withoutRandom(snapshot).includes(raw), c.name)
     assert.equal(result.status, 'cancelled', c.name)
     assert.deepEqual(written, [], c.name)
   }

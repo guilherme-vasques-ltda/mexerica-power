@@ -147,7 +147,7 @@ class ConversationNestingFixtureDeviceTest {
         compose.onNodeWithText("Synthetic child").assertExists()
         compose.onNodeWithContentDescription("Hide 2 sub-tasks").performClick()
         compose.onNodeWithText("Synthetic child").assertDoesNotExist()
-        compose.onNodeWithText("My tasks").assertDoesNotExist()
+        compose.onNodeWithText("My jobs").assertDoesNotExist()
         compose.onNodeWithText("Shared").assertDoesNotExist()
         compose.onNode(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "Unread reply")).assertExists()
         shot("collapsed")
@@ -168,7 +168,7 @@ class ConversationNestingFixtureDeviceTest {
             AgentStore::class.java.getDeclaredField("nextCursor").also { it.isAccessible = true }.set(store, "next")
         }
         shot("load-more")
-        compose.onNodeWithText("Load more tasks").performClick()
+        compose.onNodeWithText("Load more jobs").performClick()
         compose.waitUntil(5_000) { requests.any { it.url.queryParameter("cursor") == "next" } && !store.hasMore }
         assertTrue(requests.none { it.method != "GET" })
     }
@@ -196,11 +196,9 @@ class ConversationNestingFixtureDeviceTest {
         val indent = with(compose.density) { 32.dp.toPx() }
         assertEquals(indent, left("Summarize standup notes") - left("No project"), 0.5f)
         assertEquals(indent, left("Refresh landing page") - left("site"), 0.5f)
-        // An unread Task's dot stays in the 26dp gutter at the list's edge, clear of the tree lines.
-        val rowLeft = compose.onNodeWithTag("task-project:project:/work/api").fetchSemanticsNode().boundsInRoot.left
-        val dot = compose.onNode(androidx.compose.ui.test.SemanticsMatcher.expectValue(
-            androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "Unread reply"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertTrue("dot at ${dot.left - rowLeft}..${dot.right - rowLeft}", dot.left >= rowLeft && dot.right - rowLeft <= with(compose.density) { 26.dp.toPx() })
+        // An unread job says so at the end of its row.
+        compose.onNodeWithTag("task-state:api", useUnmergedTree = true).assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(
+            androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "Unread reply"))
         shot("projects")
         compose.onNodeWithTag("task-project:project:/work/site").performClick()
         compose.onNodeWithText("Refresh landing page").assertDoesNotExist()

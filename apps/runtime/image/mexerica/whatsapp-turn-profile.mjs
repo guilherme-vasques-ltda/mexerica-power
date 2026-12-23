@@ -1,12 +1,12 @@
 // Mexerica: the WhatsApp turn profile of the ordinary Claude Code runtime (image stage claude-code).
 // A session whose env asks for it (MEXERICA_WHATSAPP_TURN=1) runs a bot woken by WhatsApp on
 // its team's own runtime, with the account that runtime is signed in to: none of Claude Code's own
-// tools, no settings, skills, plugins, agents, project instructions or other MCP servers, and
-// every tool call through a permission check in the default mode, whatever the runtime's settings
-// say. Only the turn's WhatsApp MCP server, once, over https with a bearer token. Every other
+// tools, no settings, skills, plugins, agents, project instructions, memory, git state or other MCP
+// servers, and every tool call through a permission check in the default mode, whatever the
+// runtime's settings say. Only the turn's WhatsApp MCP server, once, over https with a bearer token. Every other
 // session keeps the adapter as it was. The runtime reports the profile on initialize through the
 // adapter version (Dockerfile), and the backend checks it before it sends any credential.
-// The same profile runs a public Bot's turn in a teammate's chat its owner is not in
+// The same profile runs a public Bot's turn in a teammate's chat, as a guest
 // (MEXERICA_GUEST_TURN=1), with only that turn's mexerica-guest MCP server.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -135,7 +135,12 @@ export function mexericaWhatsappTurnProfile(options, params, sessionId) {
   options.forwardSubagentText = false
   options.extraArgs = { 'replay-user-messages': '' }
   options.persistSession = false
-  options.env = { ...options.env, ENABLE_TOOL_SEARCH: 'false' }
+  options.env = {
+    ...options.env,
+    ENABLE_TOOL_SEARCH: 'false',
+    CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+    CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS: '1',
+  }
   delete options.onElicitation
   delete options.onUserDialog
   delete options.supportedDialogKinds

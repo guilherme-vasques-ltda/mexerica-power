@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { publicDestination } from './contract'
+import { publicDestination } from './public-view'
 
 import type { Connection } from './contract'
 
@@ -25,9 +25,16 @@ describe('publicDestination steer announcement', () => {
   })
   test('Cursor without follow-up and other services never announce steer', () => {
     expect(publicDestination(connection('cursor', [])).actions).toEqual([])
+    expect(publicDestination(connection('capy', ['followUp', 'stop'])).actions).toEqual([
+      'followUp',
+      'stop',
+    ])
+  })
+  test('Devin announces that a stopped task can go on', () => {
     expect(publicDestination(connection('devin', ['followUp', 'stop'])).actions).toEqual([
       'followUp',
       'stop',
+      'resume',
     ])
   })
 })

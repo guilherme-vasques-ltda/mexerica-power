@@ -21,7 +21,11 @@ let lastRunAt: Date | undefined
 let refusal: Error | undefined
 const held: unknown[] = []
 const flushes: { triggerId: string; delayMs: number }[] = []
-const claimedDeliveries = new Set<string>()
+
+type ClaimedDelivery = { _id: ObjectId; triggerId: string; deliveryId: string; leaseUntil?: Date }
+const claimedDeliveries = new Map<string, ClaimedDelivery>()
+const claimedById = ({ _id }: { _id: ObjectId }) =>
+  [...claimedDeliveries].find(([, doc]) => doc._id.equals(_id))
 let queueUp = true
 
 useDb({
@@ -29,7 +33,7 @@ useDb({
     collection: (name: string) => {
       if (name === 'mexerica_webhook_deliveries') {
         return {
-          insertOne: (doc: { triggerId: string; deliveryId: string }) => {
+          insertOne: (doc: Omit<ClaimedDelivery, '_id'>) => {
             const key = `${doc.triggerId}:${doc.deliveryId}`
 
             if (claimedDeliveries.has(key)) {
@@ -39,12 +43,25 @@ useDb({
 
               return Promise.reject(err)
             }
-            claimedDeliveries.add(key)
+            const _id = new ObjectId()
 
-            return Promise.resolve({ insertedId: new ObjectId() })
+            claimedDeliveries.set(key, { ...doc, _id })
+
+            return Promise.resolve({ insertedId: _id })
           },
-          deleteOne: (filter: { triggerId: string; deliveryId: string }) => {
-            claimedDeliveries.delete(`${filter.triggerId}:${filter.deliveryId}`)
+          // No lease ends during these tests.
+          findOneAndUpdate: () => Promise.resolve(null),
+          findOne: (filter: { triggerId: string; deliveryId: string }) =>
+            Promise.resolve(
+              claimedDeliveries.get(`${filter.triggerId}:${filter.deliveryId}`) ?? null,
+            ),
+          updateOne: (filter: { _id: ObjectId }) => {
+            delete claimedById(filter)?.[1].leaseUntil
+
+            return Promise.resolve({ modifiedCount: 1 })
+          },
+          deleteOne: (filter: { _id: ObjectId }) => {
+            claimedDeliveries.delete(claimedById(filter)?.[0] ?? '')
 
             return Promise.resolve({ deletedCount: 1 })
           },
@@ -433,6 +450,7 @@ describe('payload filters', () => {
       deliveryId: 'accepted-id',
       webhookSource: 'github',
       webhookEvent: 'pull_request',
+      fireId: expect.stringMatching(/^webhook:[0-9a-f]{24}$/),
     })
   })
 })
@@ -635,6 +653,7 @@ describe('multi-provider auth and anti-replay', () => {
     expect(fires[0]?.options).toEqual({
       runKind: 'webhook',
       deliveryIds: ['evt_held_1', 'evt_open_2'],
+      fireId: expect.stringMatching(/^webhook:[0-9a-f]{24}$/),
     })
   })
 

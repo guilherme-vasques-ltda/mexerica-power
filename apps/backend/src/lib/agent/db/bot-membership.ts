@@ -1,11 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { guardBotJoin } from '@/mexerica/plugins/private-bots'
+import {
+  guardReservedJoin,
+  reservedGroup,
+  reservedJoinTerms,
+} from '@/mexerica/reserved-bots/groups'
 import { assertPublicBotsAllowed } from '@/mexerica/public-bots'
 
 import { isBotChat, withdrawQuestionsAbout } from './archive'
 import { pushArchiveLog } from './archive-log'
-import { closeGuestSpan, guestOf } from './bot-guests'
+import { closeGuestSpan, ownerAbsent } from './bot-guests'
 import { notebookMemberKey } from './participants'
 import { agentConversations } from './shared'
 
@@ -27,7 +32,10 @@ export async function assertBot(agentSessionId: string) {
  * Adding a session leaves it as it was, and only a Bot is added. Never to a
  * Slack channel's record (#3702): its one Bot is set by its owner's choice alone.
  */
-/** Brings a Bot into a chat; `addedBy` someone not its owner makes it a guest there. */
+/**
+ * Brings a Bot into a chat; `addedBy` someone not its owner makes it a guest there. A Bot already
+ * in stays what it is, except that its owner adding it ends its being a guest (MEP-207).
+ */
 export async function addChannelAgent(
   channelId: string,
   agentSessionId: string,
@@ -38,32 +46,42 @@ export async function addChannelAgent(
 
   // Mexerica: a Bot that read plugin data stays with its owner (MEP-600).
   await guardBotJoin(channelId, agentSessionId, guest)
-  const chat = { sessionId: channelId, kind: 'channel' as const, external: { $exists: false } }
+  // Mexerica (MEP-1574): a reserved Bot shares no chat with another Bot.
+  await guardReservedJoin(channelId, agentSessionId)
+  const { where, whereNew, mark } = await reservedJoinTerms(agentSessionId)
+  const base = { sessionId: channelId, kind: 'channel' as const, external: { $exists: false } }
+  let entered: AgentConversation | null
 
   if (guest) {
-    // Joining opens the span its owner may read; a Bot already in keeps the one it has.
-    const joined = await agentConversations().findOneAndUpdate(
-      { ...chat, agentSessionIds: { $ne: agentSessionId } },
+    // Joining opens the span its owner may read.
+    entered =
+      (await agentConversations().findOneAndUpdate(
+        { ...base, ...whereNew },
+        {
+          $addToSet: { agentSessionIds: agentSessionId, guestAgentIds: agentSessionId },
+          $push: { guestSpans: { agentSessionId, from: new Date() } },
+          ...mark,
+        },
+        { returnDocument: 'after' },
+      )) ?? (await agentConversations().findOne({ ...base, agentSessionIds: agentSessionId }))
+  } else {
+    await closeGuestSpan(channelId, agentSessionId)
+    entered = await agentConversations().findOneAndUpdate(
+      { ...base, ...where },
       {
-        $addToSet: { agentSessionIds: agentSessionId, guestAgentIds: agentSessionId },
-        $push: { guestSpans: { agentSessionId, from: new Date() } },
+        $addToSet: { agentSessionIds: agentSessionId },
+        $pull: { guestAgentIds: agentSessionId },
+        ...mark,
       },
       { returnDocument: 'after' },
     )
-
-    if (joined) return joined
   }
 
-  return agentConversations().findOneAndUpdate(
-    chat,
-    {
-      $addToSet: {
-        agentSessionIds: agentSessionId,
-        ...(guest ? { guestAgentIds: agentSessionId } : {}),
-      },
-    },
-    { returnDocument: 'after' },
-  )
+  // Refused by the terms of the write itself, not for want of a chat: another entry got there first.
+  if (!entered && (await agentConversations().countDocuments(base, { limit: 1 })) > 0)
+    throw reservedGroup()
+
+  return entered
 }
 
 export async function removeChannelAgent(
@@ -115,7 +133,7 @@ export async function setBotPublic(
       })
       .toArray()
 
-    for (const chat of chats.filter((one) => guestOf(one, sessionId, userId))) {
+    for (const chat of chats.filter((one) => ownerAbsent(one, userId))) {
       await leaveChat(chat, sessionId)
       left.push(chat)
     }

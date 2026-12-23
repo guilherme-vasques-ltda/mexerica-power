@@ -323,6 +323,7 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
         context.coordinator.keepsLineBreaks = keepsLineBreaks
         if let view = view as? ReactionMenuMarkdownTextView {
             view.addReaction = context.environment.addReaction
+            view.rewind = context.environment.rewindMenu
             if view.chips != chips {
                 view.chips = chips
                 view.invalidateInlineDecoration()
@@ -435,9 +436,9 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
             let content = if plain {
                 MarkdownContent(blocks: [.paragraph(content: [.text(text)])], rendered: [:], highlightMaps: [:])
             } else if keepsLineBreaks {
-                MarkdownContent(markdown: text, theme: theme).linkingURLs.replyMarkersAsText.keepingLineBreaks
+                MarkdownContent(markdown: SingleTilde.escaped(text), theme: theme).linkingURLs.replyMarkersAsText.keepingLineBreaks
             } else {
-                MarkdownContent(markdown: text, theme: theme).linkingURLs.replyMarkersAsText
+                MarkdownContent(markdown: SingleTilde.escaped(text), theme: theme).linkingURLs.replyMarkersAsText
             }
             fills = content.blocks.contains(where: \.isWide)
             view.setContentImmediately(content, theme: theme)
@@ -481,6 +482,7 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
 /// one, as a channel post's menu offers it.
 private final class ReactionMenuMarkdownTextView: MarkdownTextView {
     var addReaction: (() -> Void)?
+    var rewind: RewindMenu?
     /// See `AssistantMarkdown.chips`.
     var chips: [EntityRef: ResolvedEntity]?
 
@@ -530,14 +532,21 @@ private final class ReactionMenuMarkdownTextView: MarkdownTextView {
 
     override func textLabelView(_ textLabelView: TextLabelView, editMenuForSelection range: NSRange,
                                 suggestedActions: [UIMenuElement]) -> UIMenu? {
-        guard addReaction != nil else {
+        guard addReaction != nil || rewind != nil else {
             return super.textLabelView(textLabelView, editMenuForSelection: range, suggestedActions: suggestedActions)
         }
         let add = UIAction(title: String(localized: "Add reaction"), image: UIImage(named: "lucide-smile-plus")) { [weak self, weak textLabelView] _ in
             textLabelView?.selectionRange = nil
             self?.addReaction?()
         }
-        return UIMenu(children: [add] + suggestedActions)
+        guard let rewind else { return UIMenu(children: [add] + suggestedActions) }
+        // Right after Copy, which the system groups with Select All: past that group it hides behind the bar's arrow.
+        let back = rewind.action(short: addReaction != nil) { [weak textLabelView] in textLabelView?.selectionRange = nil }
+        let own: [UIMenuElement] = suggestedActions.first.map { ($0 as? UIMenu)?.children ?? [$0] } ?? []
+        var items = own + Array(suggestedActions.dropFirst())
+        items.insert(back, at: min(1, own.count))
+        if addReaction != nil { items.insert(add, at: 0) }
+        return UIMenu(children: items)
     }
 }
 #else
@@ -550,7 +559,7 @@ private struct MarkdownTextRepresentable: View {
     let selectable: Bool
     let onLink: ((URL) -> Void)?
     var body: some View {
-        if plain { Text(text) } else { MarkdownView(text, theme: theme) }
+        if plain { Text(text) } else { MarkdownView(SingleTilde.escaped(text), theme: theme) }
     }
 }
 #endif

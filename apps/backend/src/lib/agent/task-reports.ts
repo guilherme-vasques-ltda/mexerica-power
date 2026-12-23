@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { getTeamMembership } from '@/lib/identity'
-import { workMark } from '@/mexerica/voice/relay/origin'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
 
 import { getConversationBySessionId } from './db'
@@ -23,6 +22,8 @@ export type TaskReport = {
   summary: string
   /** The caller's own structured fields, passed through unread. */
   data?: Record<string, unknown>
+  /** Mexerica: not only the owner asked for the work it reports (chrome-extension/asker.ts). */
+  askedByOthers?: true
   createdAt: Date
   enqueuedAt?: Date
   deliveryError?: string
@@ -123,6 +124,7 @@ export async function reportTask(
   const id = taskReportKey(userId, teamId, sessionId, report.reportId)
 
   if (!parent) return recordSessionReport(userId, teamId, sessionId, id, report)
+  const { askMark } = await import('@/mexerica/chrome-extension/asker')
   const entry: TaskReport = {
     _id: id,
     userId,
@@ -130,7 +132,7 @@ export async function reportTask(
     sessionId,
     parentSessionId: parent.sessionId,
     ...report,
-    ...(await workMark(sessionId)), // Mexerica: held work stays held, whenever it is delivered
+    ...(await askMark({ userId, sessionId })),
     createdAt: new Date(),
   }
 

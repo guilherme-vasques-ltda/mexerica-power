@@ -81,9 +81,9 @@ export const AUTOPILOT_MAX_DAILY_SCAN_LIMIT = 24
 export const AUTOPILOT_COOLDOWN_OPTIONS = [15, 30, 60, 120, 360] as const
 export type AutopilotCooldownMinutes = (typeof AUTOPILOT_COOLDOWN_OPTIONS)[number]
 export const AUTOPILOT_DEFAULT_COOLDOWN_MINUTES: AutopilotCooldownMinutes = 60
-export const AUTOPILOT_DAILY_AUTO_OPTIONS = [1, 3, 5, 10] as const
+export const AUTOPILOT_DAILY_AUTO_OPTIONS = [1, 2, 3] as const
 export const AUTOPILOT_MIN_DAILY_AUTO_SEND_LIMIT = 1
-export const AUTOPILOT_MAX_DAILY_AUTO_SEND_LIMIT = 10
+export const AUTOPILOT_MAX_DAILY_AUTO_SEND_LIMIT = 3
 export const AUTOPILOT_DEFAULT_DAILY_AUTO_SEND_LIMIT = 3
 export const AUTOPILOT_SKIP_REASONS = [
   'quiet_hours',
@@ -99,7 +99,16 @@ export const AUTOPILOT_UNREAD_LIMITS = [0, 3, 5, 10, 20] as const
 export type AutopilotUnreadLimit = (typeof AUTOPILOT_UNREAD_LIMITS)[number]
 export const AUTOPILOT_UNREAD_DAYS = [1, 3, 7] as const
 export type AutopilotUnreadDays = (typeof AUTOPILOT_UNREAD_DAYS)[number]
-export const AUTOPILOT_SCHEDULE_EVENTS = ['late_round', 'paused_unread', 'resumed'] as const
+export const AUTOPILOT_SCHEDULE_EVENTS = [
+  'late_round',
+  'paused_unread',
+  'resumed',
+  'review_kept',
+  'review_paused',
+] as const
+/** The answers to the monthly question about the automatic checks. */
+export const AUTOPILOT_REVIEW_DECISIONS = ['keep', 'pause'] as const
+export type AutopilotReviewDecision = (typeof AUTOPILOT_REVIEW_DECISIONS)[number]
 
 /** What happened to the schedule itself, beside the replies in the activity. */
 export type AutopilotScheduleEvent = {

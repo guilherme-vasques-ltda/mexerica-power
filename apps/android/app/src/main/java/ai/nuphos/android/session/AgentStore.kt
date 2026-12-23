@@ -104,13 +104,13 @@ class AgentStore(
         return conversations.filter { it.parentSessionId == under && (it.teamId == null || it.teamId == teamId) }
             .sortedWith(compareBy<AgentConversation> { taskState(it, now).ordinal }.thenByDescending { it.lastActiveAt })
     }
-    suspend fun markRead(teamId: String, sessionId: String, seq: Long) = ConversationReadApi.mark(token, teamId, sessionId, seq)
+    suspend fun markRead(teamId: String, sessionId: String, seq: Long, markVersion: Long) = ConversationReadApi.mark(token, teamId, sessionId, seq, markVersion)
     /** A file group a question's body cites, with fresh links. Team-scoped, so any member who sees the question can read it. */
     suspend fun transferGroup(teamId: String, groupId: String) = TransferDownloads.group(token, teamId, groupId)
     fun applyRead(teamId: String, sessionId: String, seq: Long, state: ConversationReadApi.State) {
         if (!hasAiAccess() || selectedTeam?.id != teamId) return
         fun merged(rows: List<AgentConversation>) = rows.map { row ->
-            if ((row.teamId ?: teamId) == teamId && row.sessionId == sessionId) HistoryStatus.mergeRead(row, seq, state.activitySeq, state.readSeq) else row
+            if ((row.teamId ?: teamId) == teamId && row.sessionId == sessionId) HistoryStatus.mergeRead(row, seq, state.activitySeq, state.readSeq, state.markVersion) else row
         }
         conversations = merged(conversations)
         bots = merged(bots)
@@ -360,8 +360,6 @@ class AgentStore(
     val savingPins get() = botPins.saving
     fun clearPinActionError() = botPins.clearError()
     fun isPinned(row: AgentConversation) = pinnedIds?.contains(row.sessionId) == true
-    /** The Bots list rows. A pinned row sits in the pin shelf instead, as on iOS and Desktop. */
-    val listedBots: List<AgentConversation> get() = botsList.filterNot(::isPinned)
     suspend fun loadFavorites() = botPins.load()
     suspend fun setPinned(row: AgentConversation, pinned: Boolean) {
         val team = selectedTeam?.id ?: return
@@ -415,7 +413,7 @@ class AgentStore(
             botReads[botId] = target
             storeScope.launch {
                 try {
-                    applyRead(team, botId, target, markRead(team, botId, target))
+                    applyRead(team, botId, target, markRead(team, botId, target, HistoryStatus.sequence(row.readMarkVersion) ?: 0))
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -593,21 +591,27 @@ class AgentStore(
     fun channel(sessionId: String): AgentConversation? = channels.firstOrNull { it.sessionId == sessionId }
 
     /** What this device has marked read, so a listing already on its way cannot bring a chat's dot back. */
-    private val channelReads = mutableMapOf<String, Long>()
+    private val channelReads = mutableMapOf<String, ConversationReadApi.State>()
 
     private fun withLocalRead(row: AgentConversation): AgentConversation {
-        val read = channelReads[row.sessionId] ?: return row
+        val known = channelReads[row.sessionId] ?: return row
+        val read = known.readSeq
+        // Marked unread since, on some device: what was read before no longer counts.
+        if ((HistoryStatus.sequence(row.readMarkVersion) ?: 0) > known.markVersion) return row
         val activity = HistoryStatus.sequence(row.activitySeq) ?: return row
-        if ((HistoryStatus.sequence(row.readSeq) ?: 0) >= read) return row
-        return row.copy(readSeq = ai.nuphos.android.data.JsonValue.Number(read.toDouble()), unread = ai.nuphos.android.data.JsonValue.Bool(activity > read))
+        val sameMark = (HistoryStatus.sequence(row.readMarkVersion) ?: 0) == known.markVersion
+        if (sameMark && (HistoryStatus.sequence(row.readSeq) ?: 0) >= read) return row
+        return row.copy(readMarkVersion = ai.nuphos.android.data.JsonValue.Number(known.markVersion.toDouble()), readSeq = ai.nuphos.android.data.JsonValue.Number(read.toDouble()), unread = ai.nuphos.android.data.JsonValue.Bool(activity > read))
     }
 
     /** Marks an open chat read; its row shows as read at once, not only after the next listing. */
-    suspend fun markChannelRead(teamId: String, sessionId: String, seq: Long) {
+    suspend fun markChannelRead(teamId: String, sessionId: String, seq: Long, markVersion: Long) {
         if (disposed || !hasAiAccess() || selectedTeam?.id != teamId) return
-        val state = markRead(teamId, sessionId, seq)
+        val state = markRead(teamId, sessionId, seq, markVersion)
         if (disposed || !hasAiAccess() || selectedTeam?.id != teamId) return
-        channelReads[sessionId] = maxOf(channelReads[sessionId] ?: 0, minOf(seq, state.readSeq))
+        val known = channelReads[sessionId]
+        if (known == null || state.markVersion > known.markVersion) channelReads[sessionId] = state
+        else if (state.markVersion == known.markVersion && state.readSeq > known.readSeq) channelReads[sessionId] = state
         channels = channels.map { if (it.sessionId == sessionId) withLocalRead(it) else it }
     }
 
@@ -653,14 +657,14 @@ class AgentStore(
 
     private val channelSessions = mutableMapOf<Pair<String, String>, ChannelSession>()
 
-    /** One chat session per workspace and chat, dropped with the workspace. */
+    /** One chat session per workspace and chat, dropped with the workspace unless a post of its is still on its way or came back. */
     fun channelSession(sessionId: String, title: String? = null): ChannelSession? {
         val team = selectedTeam ?: return null
         if (disposed || !hasAiAccess()) return null
         val key = team.id to sessionId
-        // The most recent chats, as for Tasks: re-inserted last, the front let go past the limit.
+        // The most recent chats, as for Tasks: re-inserted last, the front let go past the limit, never one still sending.
         channelSessions.remove(key)?.let { kept -> channelSessions[key] = kept; return kept }
-        if (channelSessions.size >= RETAINED_CHATS) channelSessions.remove(channelSessions.keys.first())
+        if (channelSessions.size >= RETAINED_CHATS) channelSessions.entries.firstOrNull { it.value.idle }?.let { channelSessions.remove(it.key) }
         return channelSessions.getOrPut(key) {
             ChannelSession(team.id, sessionId, title ?: channel(sessionId)?.displayTitle ?: strings.getString(R.string.shell_chat_fallback_title),
                 ChannelSession.Api(token, team.id, sessionId), launchChats.Login(token))
@@ -706,7 +710,7 @@ class AgentStore(
         clearBotChatError()
         creatingBot = false
         forgetNewBot()
-        channelSessions.clear()
+        channelSessions.values.removeAll { disposed || it.idle }
         inbox = null
         channelReads.clear()
         agentTurns = emptyMap()

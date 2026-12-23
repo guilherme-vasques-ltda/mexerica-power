@@ -1,12 +1,18 @@
 // BERGA's human routes, mounted by the server at /teams/:teamId/berga. The renderer names an
 // operation; only main turns it into a path (`bergaRequest`), so no free path crosses IPC.
 import type { Autonomy, AutonomyDecision } from './autonomy-types.ts'
-import type { AutopilotRuleDecision, AutopilotSettingsPatch } from './autopilot-types.ts'
+import type {
+  AutopilotReviewDecision,
+  AutopilotRuleDecision,
+  AutopilotSettingsPatch,
+} from './autopilot-types.ts'
 import type { DelegationGuideOperation } from '../delegation-guide/contract.ts'
-import type { DirectorBriefLine, DirectorOperation } from './director/director-types.ts'
+import type { DirectorOperation } from './director/director-types.ts'
+import type { AloneOperation } from '../act-alone/types.ts'
 import type { HistoryOperation } from './history/history-types.ts'
 import type { BergaProposal } from './proposal-types.ts'
 import type { BergaStep } from './step-types.ts'
+import type { BriefAnswer, BriefPreferences } from './brief-types.ts'
 
 export const TOWER_STATUSES = [
   'attention',
@@ -102,6 +108,7 @@ export * from './proposal-types.ts'
 export * from './autonomy-types.ts'
 export * from './autopilot-types.ts'
 export * from './step-types.ts'
+export * from './brief-types.ts'
 
 export type TowerPage = {
   autonomy?: Autonomy
@@ -111,59 +118,6 @@ export type TowerPage = {
   bots: BergaBot[]
   proposals: BergaProposal[]
   asOf: string
-}
-
-export type BriefSource = 'calendar' | 'email' | 'git' | 'tasks' | 'decisions'
-export type BriefSourceState = 'off' | 'watching' | 'paused' | 'no_trigger' | 'no_links'
-export const BRIEF_SOURCES = ['calendar', 'email', 'git'] as const
-export type OptInSource = (typeof BRIEF_SOURCES)[number]
-
-export type BriefItem = {
-  id: string
-  title: string
-  /** Already holds the suggestion, when there is one. */
-  detail: string
-  sessionId?: string
-  at: string
-  /** Critical and allowed to interrupt now. */
-  urgent: boolean
-  /** Critical, but held by quiet hours or focus. */
-  held: boolean
-  source?: BriefSource
-  kind?: string
-  verified: string[]
-  unverified: string[]
-  suggestion?: string
-  /** The Director's summary (`kind: 'director'`); an older server sends none. */
-  director?: { lines: DirectorBriefLine[] }
-}
-
-export type BriefPreferences = {
-  calendar: boolean
-  email: boolean
-  git: boolean
-  /** Minutes after local midnight, 0..1439; equal start and end mean no quiet hours. */
-  quietStart: number
-  quietEnd: number
-  timeZone: string
-  focus: boolean
-  /** A daily summary of the person's tasks. */
-  digest: boolean
-}
-
-export type Brief = {
-  autonomySuggested?: boolean
-  items: BriefItem[]
-  preferences: BriefPreferences
-  /** False until the person saved any preference. */
-  preferencesSaved: boolean
-  sources: Record<OptInSource, BriefSourceState>
-  /** Inside quiet hours now. */
-  quiet: boolean
-  /** Some notice may interrupt now. */
-  interrupt: boolean
-  cadence: { everyDays: number; ignored: number }
-  generatedAt: string
 }
 
 export type RoutePolicy = {
@@ -202,7 +156,7 @@ export type ProposalAnswer = { sessionId?: string; requestId?: string }
 
 /**
  * A Task that failed, a routine or automatic checks the server paused, or a workflow waiting for
- * approval. A repair is approved on its card, where the change is shown.
+ * approval or for a choice after a failed step. A repair is approved on its card, where the change is shown.
  */
 export type BergaAttentionItem = {
   key: string
@@ -211,11 +165,16 @@ export type BergaAttentionItem = {
     | 'step_blocked'
     | 'routine_paused'
     | 'autopilot_paused'
+    | 'autopilot_review'
     | 'workflow_waiting'
     | 'workflow_repair'
+    | 'workflow_failed'
   title: string
   /** Unread notices behind an automatic-check pause. */
   unread?: number
+  /** Automatic checks run and notices opened in the period behind the monthly question. */
+  scans?: number
+  opened?: number
   detail?: string
   reasonCode?: 'stalled_after_retry'
   sessionId?: string
@@ -235,8 +194,10 @@ export type BergaOperation =
   | { kind: 'answer'; id: string; accept: boolean }
   | { kind: 'autonomy'; id: string; revision: number; decision: AutonomyDecision }
   | { kind: 'brief' }
-  | { kind: 'dismiss'; id: string }
-  | { kind: 'opened'; id: string }
+  | { kind: 'dismiss'; id: string; told?: string[] }
+  | { kind: 'opened'; id: string; told?: string[] }
+  | { kind: 'briefAnswer'; id: string; answer: BriefAnswer }
+  | { kind: 'undoBriefRule'; id: string }
   | { kind: 'preferences'; preferences: Partial<BriefPreferences> }
   | { kind: 'route'; botId: string }
   | { kind: 'setRoute'; botId: string; revision: number; policy: RoutePolicy | null }
@@ -249,9 +210,11 @@ export type BergaOperation =
   | { kind: 'autopilotSetSettings'; settings: AutopilotSettingsPatch }
   | { kind: 'autopilotRules' }
   | { kind: 'autopilotSuggestRules'; locale?: string }
+  | { kind: 'autopilotReview'; askedAt: string; decision: AutopilotReviewDecision }
   | { kind: 'autopilotAnswerRule'; id: string; revision: number; decision: AutopilotRuleDecision }
   | DirectorOperation
   | HistoryOperation
+  | AloneOperation
   | DelegationGuideOperation
 
 export type BergaResponse =

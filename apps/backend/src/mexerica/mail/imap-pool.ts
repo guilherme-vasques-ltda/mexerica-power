@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 
 import { markReconnect, passwordOf } from './accounts'
 import { mailErrors } from './errors'
+import { limitAnswers } from './imap-limits'
 import { NETWORK_TIMEOUT_MS, dialPublic } from './network'
 
 import type { ImapRow } from './accounts'
@@ -68,6 +69,8 @@ async function connect(
     socketTimeout: 2 * NETWORK_TIMEOUT_MS,
     ...ANSWER,
   })
+
+  limitAnswers(client)
   const meter = setInterval(() => {
     if (client.stats().received > room.bytes) close()
   }, METER_MS)

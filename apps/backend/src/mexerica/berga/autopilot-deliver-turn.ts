@@ -32,7 +32,7 @@ export type TurnLaunchDeps = AuditSink & {
   acceptTimeoutMs: number
   hasDeliveredMessage: (userId: string, sessionId: string, messageId: string) => Promise<boolean>
   runTurn: (params: TriggerRunParams) => Promise<AgentRunOutcome>
-  signToken: (userId: string) => string
+  signToken: (userId: string, sessionId: string) => string
 }
 
 export type TurnContext = {
@@ -217,7 +217,7 @@ export async function startClaimedTurn(
       userId: scope.userId,
       teamId: scope.teamId,
       sessionId: proposal.sessionId,
-      nuphosToken: deps.signToken(scope.userId),
+      nuphosToken: deps.signToken(scope.userId, proposal.sessionId),
       messages: [...prior, replyMessage],
       firstMessage: history.conversation.firstMessage,
       source: 'agent.resource',

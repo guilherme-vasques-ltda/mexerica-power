@@ -63,13 +63,13 @@ const {
 test('default and explicit false device lists do not request metrics', async () => {
   assert.deepEqual(await listAgentDevices(), list)
   assert.deepEqual(await listAgentDevices({ metrics: false }), list)
-  assert.deepEqual(calls, ['/agent/devices', '/agent/devices'])
+  assert.deepEqual(calls, ['/agent/devices?idle=true', '/agent/devices?idle=true'])
 })
 
 test("a device list shows the backend's readings, never this computer's own sample", async () => {
   const result = await listAgentDevices({ metrics: true })
 
-  assert.equal(calls.at(-1), '/agent/devices?metrics=true')
+  assert.equal(calls.at(-1), '/agent/devices?metrics=true&idle=true')
   assert.deepEqual(result, list, 'another account may have registered this machine too')
 })
 
@@ -77,11 +77,11 @@ test('Box IPC forwards optional metrics demand without changing the default', as
   const { boxChannels } = await import('../main/channels-box.ts')
 
   await boxChannels['box:listDevices'](null, { metrics: true })
-  assert.equal(calls.at(-1), '/agent/devices?metrics=true')
+  assert.equal(calls.at(-1), '/agent/devices?metrics=true&idle=true')
   await boxChannels['box:listDevices'](null, { metrics: true, teamId: 'team 1' })
-  assert.equal(calls.at(-1), '/agent/devices?metrics=true&teamId=team+1')
+  assert.equal(calls.at(-1), '/agent/devices?metrics=true&teamId=team+1&idle=true')
   await boxChannels['box:listDevices']()
-  assert.equal(calls.at(-1), '/agent/devices')
+  assert.equal(calls.at(-1), '/agent/devices?idle=true')
 })
 
 test('adding an agent posts once; removing one deletes it, waiting out a still-starting agent', async () => {

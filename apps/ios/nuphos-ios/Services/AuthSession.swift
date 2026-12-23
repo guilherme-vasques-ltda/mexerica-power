@@ -26,7 +26,14 @@ final class AuthSession {
                 if aiConsentAccepted, let version = aiConsentVersion {
                     LaunchCache.write(LaunchCache.User(user: user, aiConsentVersion: version))
                 }
-            case .signedOut: Analytics.shared.reset()
+                #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+                PlaceMonitor.shared.follow(savedAccounts.active?.id)
+                #endif
+            case .signedOut:
+                Analytics.shared.reset()
+                #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+                PlaceMonitor.shared.follow(nil)
+                #endif
             case .restoring, .signingIn: break
             }
         }
@@ -140,6 +147,10 @@ final class AuthSession {
         }
         #endif
 
+        // A registry that cannot be read says nothing about who is signed in.
+        if savedAccounts.error == nil {
+            MexericaOfflineSend.eraseUnclaimed(signedIn: savedAccounts.accounts.filter { $0.token != nil }.map(\.id))
+        }
         // The active account, or a token from before saved accounts. Both open
         // the same way, with no reset first: nothing is open to reset, and a
         // reset would drop the cache this launch paints from.
@@ -344,8 +355,16 @@ final class AuthSession {
         if savedAccounts.active?.id == id, token != nil { signOut(); return }
         do { try savedAccounts.remove(id) }
         catch { accountError = String(localized: "We could not remove this saved account. Try again."); return }
+        MexericaOfflineSend.signedOut(id)
+        erasePlaces(of: id)
         let cleanup = pushCleanup
         if let token = account.token { Task { await cleanup?.value; await AccountAPI.endSession(token: token) } }
+    }
+
+    private func erasePlaces(of account: String) {
+        #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+        PlaceMonitor.shared.erase(account)
+        #endif
     }
 
     private func resetIdentity() {
@@ -366,6 +385,7 @@ final class AuthSession {
         aiConsentVersion = nil
         aiConsentError = nil
         clearLegalConsent()
+        MexericaOfflineSend.deactivate()
         ComposerDrafts.clear()
         LaunchCache.clear()
         TransferFiles.clear()
@@ -586,6 +606,11 @@ final class AuthSession {
         if let id = savedAccounts.active?.id {
             do { try savedAccounts.remove(id) }
             catch { accountError = String(localized: "We could not sign out. Try again."); return }
+            // An expired session keeps its unsent messages for the same account's next sign-in.
+            if error == nil {
+                MexericaOfflineSend.signedOut(id)
+                erasePlaces(of: id)
+            }
         }
         Analytics.shared.track("logout")
         resetIdentity()
@@ -617,6 +642,7 @@ final class AuthSession {
         SharedShareSession.revoke()
         BotShareSuggestions.forgetAll()
         clearLegacyToken()
+        MexericaOfflineSend.deactivate()
         LaunchCache.clear()
         TransferFiles.clear()
         token = nil

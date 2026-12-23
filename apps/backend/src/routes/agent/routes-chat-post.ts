@@ -10,8 +10,10 @@ import { requestClient } from '@/lib/request-origin'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { fromSignedInApp, isAgentCaller, isBerga, withSessionProof } from '@/mexerica/berga/guard'
 import { assertNotHeldChat } from './chat-held-message'
+import { sendOnce } from '@/mexerica/chat-receipts/send-once'
 import { normalizeClientChartTypes } from '@/mexerica/chat-ui/chart-capabilities'
 import { normalizeClientUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
+import { refuseAgentAcrossReserved } from './reserved-guard'
 import { closeCardsForAcceptedSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
 import { resolveChatConversation } from './chat-conversation'
@@ -27,7 +29,7 @@ import {
   responsesAttachmentIntent,
 } from './chat-responses-attachments'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
-import { acceptClientTail, normalizeIncomingChat, validateChatAdmission } from './chat-validate'
+import { acceptClientTail, normalizeIncomingChat, validateChatBody } from './chat-validate'
 import { resolveAgentCredentialAccess } from './credential-resolve'
 import { agent } from './router'
 import { agentRunKey, agentRuns, createAgentRun } from './run-registry'
@@ -40,6 +42,10 @@ import { acceptAgentRun } from './turn-start-frame'
 import type { IncomingChatBody } from './chat-validate'
 import type { AgentRunTrace, InternalChatCtx } from './types'
 
+agent.use(
+  '/chat',
+  sendOnce((c, teamId) => resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId))),
+)
 agent.post('/chat', async (c) => {
   const userId = c.get('userId')
   const requestId = c.get('requestId') ?? randomUUID()
@@ -49,11 +55,11 @@ agent.post('/chat', async (c) => {
   })
   const body = normalizeIncomingChat(c, input)
   const { id } = body
+
+  await refuseAgentAcrossReserved(c, id)
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
 
-  const receipt = await validateChatAdmission(c, body, teamId)
-
-  if (receipt) return receipt
+  validateChatBody(body)
   await assertNotHeldChat(body, teamId)
   const localToolsEnabled = body.clientCapabilities?.localTools === true
   const conversationForResume = await resolveChatConversation(body, userId, teamId)
@@ -236,8 +242,10 @@ agent.post('/chat', async (c) => {
       currentUrl: header('X-Atlas-Url') ?? header('referer') ?? header('origin') ?? null,
       localToolsEnabled,
       secretCardEnabled: body.clientCapabilities?.secretCard === true,
+      actionUndo: body.clientCapabilities?.actionUndo === true,
       chartTypes: normalizeClientChartTypes(body.clientCapabilities?.chartTypes),
       uiCatalog: normalizeClientUiCatalog(body.clientCapabilities?.uiCatalog),
+      turnPauseClient: body.clientCapabilities?.turnPause === true,
       kubeContext,
       canvasContext: c.req.header('X-Atlas-Canvas'),
       diagramId: c.req.header('X-Atlas-Diagram-Id')?.trim() || undefined,

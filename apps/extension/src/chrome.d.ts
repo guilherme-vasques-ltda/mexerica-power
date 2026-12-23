@@ -26,6 +26,7 @@ declare global {
     namespace tabs {
       interface Tab {
         id?: number
+        incognito?: boolean
         windowId?: number
         groupId?: number
         active?: boolean
@@ -123,7 +124,6 @@ declare global {
         url?: string
         active?: boolean
         windowId?: number
-        openerTabId?: number
       }): Promise<chrome.tabs.Tab>
       update(
         tabId: number,
@@ -139,6 +139,7 @@ declare global {
         options: { format?: 'jpeg' | 'png'; quality?: number },
       ): Promise<string>
       onActivated: ChromeEvent<(activeInfo: { tabId: number; windowId: number }) => void>
+      onCreated: ChromeEvent<(tab: chrome.tabs.Tab) => void>
       onRemoved: ChromeEvent<(tabId: number) => void>
       onUpdated: ChromeEvent<
         (
@@ -216,6 +217,21 @@ declare global {
         },
       ): Promise<string>
       clear(notificationId: string): Promise<boolean>
+    }
+    downloads?: {
+      search(query: {
+        url?: string
+        startedAfter?: string
+        orderBy?: string[]
+        limit?: number
+      }): Promise<
+        {
+          filename: string
+          state: 'in_progress' | 'interrupted' | 'complete'
+          bytesReceived: number
+          error?: string
+        }[]
+      >
     }
     permissions: {
       contains(permissions: { permissions?: string[]; origins?: string[] }): Promise<boolean>

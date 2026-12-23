@@ -56,3 +56,62 @@ test('continuous wake-word gate rejects pre-wake phrases, strips wake prefix and
   gate.reset()
   assert.equal(gate.isArmed(), false)
 })
+
+test('the wake word is heard as the recognizer writes it, and other words are not it', () => {
+  for (const heard of ['sky berga abre o app', 'Skyberg, abre o app', 'Esky berga abre o app']) {
+    const gate = createWakeWordGate({ wakeWord: 'skyberga' })
+    const result = gate.check(heard, true)
+
+    assert.equal(result.allowed, !heard.startsWith('Esky'), heard)
+    if (result.allowed) assert.equal(result.stripped, 'abre o app')
+  }
+  for (const other of ['iceberg à vista', 'sua conta chegou', 'segunda eu volto', 'só abre isso'])
+    assert.equal(
+      createWakeWordGate({ wakeWord: 'skyberga' }).check(other, true).allowed,
+      false,
+      other,
+    )
+})
+
+test('after the name alone, a request has six seconds to begin and may take longer to end', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let clock = 1000
+  let missed = 0
+  const gate = createWakeWordGate({ now: () => clock, onMissed: () => missed++ })
+  const pass = (ms: number) => {
+    clock += ms
+    t.mock.timers.tick(ms)
+  }
+
+  gate.check('Skyberga', true)
+  pass(5000)
+  gate.begin()
+  pass(9000)
+  assert.equal(missed, 0)
+  const late = gate.check('escreve um e-mail para a equipe', true)
+
+  assert.equal(late.allowed && late.stripped, 'escreve um e-mail para a equipe')
+  assert.equal(gate.check('vamos almoçar', true).allowed, false)
+
+  // Nothing said in time: it is told once, and words that come later are not a request.
+  gate.check('Skyberga', true)
+  pass(6000)
+  assert.equal(missed, 1)
+  gate.begin()
+  assert.equal(gate.check('vamos almoçar', true).allowed, false)
+
+  // A request, a second name or a closed microphone leaves nothing to tell.
+  gate.check('Skyberga', true)
+  gate.check('abre o app', true)
+  pass(2000)
+  gate.check('Skyberga', true)
+  gate.reset()
+  pass(20_000)
+  assert.equal(missed, 1)
+
+  // Words that began but never ended do not leave the gate open.
+  gate.check('Skyberga', true)
+  gate.begin()
+  pass(20_001)
+  assert.equal(gate.check('vamos almoçar', true).allowed, false)
+})

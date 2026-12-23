@@ -28,9 +28,6 @@
     <string name="mexerica_live_loading">กำลังโหลด…</string>
     <string name="mexerica_live_call">โทรหาบอต</string>
     <string name="mexerica_live_connecting">กำลังเชื่อมต่อ…</string>
-    <string name="mexerica_live_listening">กำลังฟัง</string>
-    <string name="mexerica_live_speaking">กำลังพูด</string>
-    <string name="mexerica_live_muted">ปิดเสียงอยู่</string>
     <string name="mexerica_live_mute">ปิดเสียง</string>
     <string name="mexerica_live_unmute">เปิดเสียง</string>
     <string name="mexerica_live_hang_up">วางสาย</string>
@@ -39,8 +36,6 @@
     <string name="mexerica_live_ended_silence">การโทรสิ้นสุดหลังจากเงียบไปนาน</string>
     <string name="mexerica_live_error_microphone">อนุญาตไมโครโฟนเพื่อโทรหาบอต</string>
     <string name="mexerica_live_error_connection">สายหลุด</string>
-    <string name="mexerica_live_show">เปิด</string>
-    <string name="mexerica_live_show_chat">ดูแชท</string>
     <string name="mexerica_live_ended_goodbye">การโทรจบลงด้วยการบอกลา</string>
     <string name="mexerica_live_ended_limit">การโทรถึงเวลาสูงสุดแล้ว</string>
     <string name="mexerica_live_ended_provider">ผู้ให้บริการเสียงวางสาย ลองอีกครั้ง</string>
@@ -48,6 +43,7 @@
     <string name="mexerica_live_ended_server">เซิร์ฟเวอร์รีสตาร์ตแล้ว โทรใหม่ในอีกสักครู่</string>
     <string name="mexerica_live_ended_consent">การโทรจบลงเพราะการแชร์กับ AI หรือการเข้าถึงบัญชีนี้เปลี่ยนไป</string>
     <string name="mexerica_live_ended_connection">การเชื่อมต่อเสียงถึงเวลาสูงสุดแล้ว คุณโทรใหม่ได้</string>
+    <string name="mexerica_live_ended_lost">การเชื่อมต่อกับบริการเสียงขาดหายและกู้คืนไม่ได้ โปรดโทรอีกครั้ง</string>
     <string name="mexerica_live_ending">การโทรจะจบใน %1$d วินาที</string>
     <string name="mexerica_live_ending_silence">การโทรจะจบใน %1$d วินาทีเพราะเงียบ พูดเพื่อคุยต่อ</string>
     <string name="mexerica_live_ending_limit">การโทรจะถึงเวลาสูงสุดใน %1$d วินาที</string>

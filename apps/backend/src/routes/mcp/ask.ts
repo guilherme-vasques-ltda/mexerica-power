@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { randomUUID } from 'node:crypto'
 
 import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
@@ -21,6 +23,7 @@ import { claimAgentRunOrEnqueue, runAgentForTrigger } from '@/routes/agent'
 import { startChoice } from '@/routes/mcp/ask-pick'
 import { actsForPerson } from '@/routes/mcp/bot-scope'
 import { queuedReply } from '@/routes/mcp/queue-hold'
+import { mcpMayReach } from '@/routes/mcp/reserved'
 import { answerToolAuthorization } from '@/routes/mcp/tool-authorizations'
 import { persistedMessageToUiMessage, readLatestAnswer } from '@/routes/mcp/transcript'
 
@@ -131,6 +134,8 @@ export async function nuphosAsk(
 
   const existing = await getConversationBySessionId(sessionId)
 
+  if (existing && !(await mcpMayReach(ctx, existing.sessionId)))
+    return toolError(`Session not found: ${sessionId}`)
   if (existing && !(await maySendTo(existing, teamId, ctx.userId))) {
     return toolError(
       existing.userId === ctx.userId
@@ -142,6 +147,9 @@ export async function nuphosAsk(
   const start = await startChoice(args, existing, teamId, ctx.userId, actsForPerson(ctx))
 
   if ('refused' in start) return toolError(start.refused)
+  // A new Task under a reserved Bot is made inside its boundary, so only that boundary starts one.
+  if (start.bot && !(await mcpMayReach(ctx, start.bot.sessionId)))
+    return toolError(`Session not found: ${start.bot.sessionId}`)
   const requestId = typeof args.request_id === 'string' ? args.request_id.trim() : ''
 
   if (requestId) {

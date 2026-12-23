@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n/index.ts'
 
 /**
@@ -25,11 +26,16 @@ const CAUSES: [Exclude<FailedReplyCause, 'other'>, RegExp][] = [
   ],
   [
     'model_unavailable',
-    /Invalid model name passed in model=|not_found_error[^}]*"model: |model_not_found|The model `[^`]+` does not exist/iu,
+    /Invalid model name passed in model=|not_found_error[^}]*"model: |model_not_found|The model `[^`]+` does not exist|\bThis model is not available in your country\b|\bunknown model '[^'\n]+'|\bModel \S+ isn['’]t included in\b/iu,
   ],
   [
     'agent_cli_unstartable',
     /\bspawn (?:[^\n]*[\\/](?:codex|claude)(?:\.exe)? )?(?:EINVAL|ENOENT|EACCES|UNKNOWN)\b|\bMissing optional dependency @openai\/codex-|\bClaude Code native binary\b/u,
+  ],
+  // OpenCode's server exiting before it was ready, as it says it or as the backend does.
+  [
+    'agent_cli_unstartable',
+    /\bStandalone server exited before reporting readiness\b|^OpenCode could not start\./u,
   ],
   ['provider_unreachable', /\bUnable to connect to API \((?:EPROTO|ECONNRESET|ETIMEDOUT)\)/u],
   [
@@ -50,10 +56,12 @@ const CAUSES: [Exclude<FailedReplyCause, 'other'>, RegExp][] = [
   [
     'auth',
     new RegExp(
-      String.raw`${LEAD}(?:Failed to authenticate\b|Invalid API key\b|unexpected status 401 Unauthorized\b|.*Please run \/login\b|workspace routing discovery unauthorized\b|Your access token could not be refreshed\b|(?:The model provider refused the request: )?403 Forbidden, Authorization failed\b|Authentication required\b)`,
+      String.raw`${LEAD}(?:Failed to authenticate\b|Invalid API key\b|unexpected status 401 Unauthorized\b|.*Please run \/login\b|workspace routing discovery unauthorized\b|Your access token could not be refreshed\b|(?:The model provider refused the request: )?403 Forbidden, Authorization failed\b|Authentication required\b|(?:turn failed: )?(?:[\w-]+: )?no API key for provider route\b)`,
       'u',
     ),
   ],
+  // Claude Code signed in with a Claude subscription it can no longer use.
+  ['auth', new RegExp(String.raw`${LEAD}Claude Code can['’]t use your Claude subscription\b`, 'u')],
 ]
 
 export function failedReplyCause(message: string): FailedReplyCause {

@@ -63,6 +63,7 @@ describe('approveAppForComputerUse', () => {
         kind: 'authorization-rule',
         approvalCard: { toolName: 'local_cua', chatClosable: true },
         timeoutMs: deps.timeoutMs,
+        toolCall: { title: request.message },
       },
     ])
 

@@ -87,6 +87,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     dialog: {},
     clipboard: {},
     screen: {},
+    powerMonitor: { on: () => {}, off: () => {} },
     systemPreferences: { getMediaAccessStatus: () => 'granted' },
     globalShortcut: {
       register: () => {
@@ -281,7 +282,9 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
 
     const availability = () => handlers.get(AVAILABILITY_IPC)!(event)
 
-    assert.equal((await load()).enabled, false)
+    assert.equal((await load()).enabled, true)
+    assert.equal(guards + panels + liveStarts, 0, 'on opens nothing by itself')
+    await update({ enabled: false })
     assert.equal(await availability(), 'off')
     await update({ enabled: true })
     assert.equal((await load()).enabled, true)
@@ -551,7 +554,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
       ok: false,
       error: 'live_policy_denied',
     })
-    assert.equal(liveStops, 2)
+    assert.equal(liveStops, 3)
     assert.equal(entry.skybergaLocked(), false)
     assert.equal(shortcut, false)
     assert.equal((await load()).enabled, false)

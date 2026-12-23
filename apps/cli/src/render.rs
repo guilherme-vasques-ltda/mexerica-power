@@ -263,6 +263,9 @@ pub fn approval(part: &Value) -> Vec<Line<'static>> {
         Span::styled(format!("{title} wants to run:"), Style::default().add_modifier(Modifier::BOLD)),
     ])];
     lines.extend(body.lines().map(|l| Line::from(vec![Span::styled("  │ ", dim()), Span::raw(l.to_string())])));
+    lines.extend(
+        crate::mexerica::plan_status::hint(part).map(|text| Line::from(Span::styled(format!("  {text}"), dim()))),
+    );
     lines
 }
 
@@ -271,6 +274,12 @@ pub fn tool(part: &Value) -> Vec<Line<'static>> {
     if let Some(text) = crate::mexerica::ui_blocks::part_text(part) {
         let mut markdown = Markdown::default();
         return text.lines().filter_map(|l| markdown.line(l)).collect();
+    }
+    if let Some(done) = crate::mexerica::acted::line(part) {
+        return vec![Line::from(vec![
+            Span::styled("✓ ", Style::default().fg(Color::Green).add_modifier(Modifier::BOLD)),
+            Span::raw(done),
+        ])];
     }
     let state = tool_state(part);
     let (mark, color) = match state {
@@ -314,6 +323,7 @@ pub fn tool(part: &Value) -> Vec<Line<'static>> {
     if detail_lines.len() > 4 {
         lines.push(Line::from(Span::styled(format!("    … +{} lines", detail_lines.len() - 4), dim())));
     }
+    lines.extend(crate::mexerica::outside_signals::lines(part));
     lines
 }
 

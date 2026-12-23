@@ -129,7 +129,7 @@ struct HomeView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .navigationTitle(page == .chats ? Text("My Agents") : page == .agent ? Text("Tasks") : Text("Inbox"))
+            .navigationTitle(Text(pageTitle))
             .toolbar(removing: canToggleSidebar ? nil : .sidebarToggle)
             .toolbar {
                 if !coverHeader {
@@ -195,6 +195,7 @@ struct HomeView: View {
                     }
                 }
                 .environment(store)
+                .toggleStyle(SwitchColor())
                 .presentationDetents([.large])
             }
             // The new chat opens on Bots, where it is listed, once the sheet is gone.
@@ -212,10 +213,20 @@ struct HomeView: View {
             .sheet(isPresented: $showProfile, onDismiss: { resumeTwoFactor = false }) {
                 ProfileSheet(user: user, openTwoFactor: resumeTwoFactor)
             }
+            // Asked for from Areas and from the shortcuts drawer.
+            .sheet(isPresented: $showTeamPicker) {
+                if let store {
+                    TeamSwitcherPopover(store: store)
+                        .presentationDetents([.medium, .large])
+                        .presentationDragIndicator(.visible)
+                        .presentationBackground(.ultraThinMaterial)
+                }
+            }
             .sheet(item: $mexericaSheet) { destination in
                 if let store {
                     mexericaDestinationView(destination, store: store)
                         .environment(home)
+                        .toggleStyle(SwitchColor())
                 }
             }
             .mexericaApprovalNotice(store?.approvalDefault) { showProfile = true }
@@ -233,6 +244,7 @@ struct HomeView: View {
                 }
                 .environment(store)
                 .environment(connectors)
+                .toggleStyle(SwitchColor())
             }
             #if DEBUG
             .overlay {
@@ -350,6 +362,7 @@ struct HomeView: View {
                                                  team: openChat?.session?.teamId ?? "", session: id ?? "")
             store?.follow(id == nil ? nil : openChat?.session)
         }
+        .mexericaOfflineSend(store, active: scenePhase == .active)
         .focusedSceneValue(\.newChat) {
             show(.agent)
             showNewTask = true
@@ -364,6 +377,10 @@ struct HomeView: View {
             if usesConversationDrawer || openChat == nil { resetSidebarVisibility() }
             showBotTask = false
             botTask = nil
+        }
+        // Unfolded or turned wide, the bar goes and its Areas tab with it.
+        .onChange(of: usesMexericaBar, initial: true) { _, bar in
+            if !bar, page == .areas { page = .chats }
         }
         .onChange(of: page) { oldPage, newPage in
             showBotTask = false
@@ -429,44 +446,6 @@ struct HomeView: View {
         }
     }
 
-    @ToolbarContentBuilder
-    private func workspaceToolbarItem(_ store: AgentStore) -> some ToolbarContent {
-        if #available(iOS 27, *) {
-            ToolbarItem(placement: .topBarLeading) { teamButton(store) }
-                .visibilityPriority(.high)
-        } else {
-            ToolbarItem(placement: .topBarLeading) { teamButton(store) }
-        }
-    }
-
-    private func teamButton(_ store: AgentStore) -> some View {
-        Button { showTeamPicker = true } label: {
-            HStack(spacing: 6) {
-                if let team = store.selectedTeam { TeamAvatar(team: team) }
-                if usesCompactWorkspaceSwitcher || usesConversationDrawer {
-                    if store.selectedTeam == nil {
-                        LucideIcon("users", size: 20)
-                    }
-                } else {
-                    Text(store.selectedTeam?.name ?? String(localized: "Choose team"))
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .frame(maxWidth: sizeClass == .regular ? (openChat == nil ? nil : 90) : Self.compactTeamNameWidth, alignment: .leading)
-                    LucideIcon("chevron-down", size: 14)
-                }
-            }
-        }
-        .sheet(isPresented: $showTeamPicker) {
-            TeamSwitcherPopover(store: store)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-                .presentationBackground(.ultraThinMaterial)
-        }
-        .accessibilityLabel("Switch team")
-        .accessibilityValue(store.selectedTeam?.name ?? "")
-    }
-
     /// iOS 27 puts the tab bar beside the content on iPhone Duo's folded cover screen (each
     /// tab measured an 84 pt trailing safe-area inset there, none on an iPhone in portrait) and
     /// moves the navigation bar's trailing items into a column next to it, where Account hung
@@ -496,7 +475,7 @@ struct HomeView: View {
                     .accessibilityLabel("Shortcuts")
                     .accessibilityIdentifier("home.shortcuts.button")
                     Spacer(minLength: 4)
-                    Text(page == .chats ? LocalizedStringKey("My Agents") : page == .agent ? LocalizedStringKey("Tasks") : LocalizedStringKey("Inbox"))
+                    Text(pageTitle)
                         .font(.headline.weight(.semibold))
                         .foregroundStyle(Theme.heading)
                         .lineLimit(1)
@@ -511,12 +490,9 @@ struct HomeView: View {
         }
     }
 
-    /// On an iPhone the team's name takes only the width the rest of the toolbar leaves, so
-    /// Create, Computers and Account never fold into "More". Measured on iOS 27: the team
-    /// pill's margin, avatar, chevron, spacing and padding (82 pt), the trailing pill with
-    /// its margin (136 pt), and a gap between them (16 pt). At most 180 pt.
-    private static var compactTeamNameWidth: CGFloat {
-        min(180, UIScreen.main.bounds.width - 234)
+    private var pageTitle: LocalizedStringKey {
+        if usesMexericaBar, home.searchOpen { return "Search" }
+        return page == .chats ? "My Agents" : page.title
     }
 
     /// DEBUG: allow UI checks to open a specific tab.
@@ -524,7 +500,7 @@ struct HomeView: View {
         #if DEBUG
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "-page"), i + 1 < args.count, let page = HomePage(rawValue: args[i + 1]),
-           page.isHomeList || page == .inbox {
+           page.isHomeList || page == .inbox || page == .areas {
             return page
         }
         #endif
@@ -600,12 +576,18 @@ struct HomeView: View {
             }
             .badge(store?.unreadTaskCount ?? 0)
             Tab("Inbox", image: "mx-inbox", value: HomePage.inbox) {
-                withCoverHeader(InboxPage(inbox: inbox, wide: sizeClass == .regular)).mexericaTab(usesMexericaBar)
+                withCoverHeader(InboxPage(inbox: inbox, wide: sizeClass == .regular, userId: user.id) { openAccount(.vault) }).mexericaTab(usesMexericaBar)
             }
-            .badge(inbox?.waiting.count ?? 0)
+            .badge((inbox?.waiting.count ?? 0) + home.inboxExtras)
+            // The iPhone's bar only: wider, the account and computers sit in the toolbar.
+            if usesMexericaBar {
+                Tab("Areas", image: "mx-plugins", value: HomePage.areas) {
+                    MexericaAreasPage(user: user, go: openAccount).mexericaTab(true)
+                }
+            }
         }
         .modifier(MexericaHomeShell(enabled: usesMexericaBar, page: page, user: user, inbox: inbox,
-                                    select: show, openConversation: openListed, account: openAccount))
+                                    select: show, openConversation: openListed, openMessage: openFound, account: openAccount, askBerga: askBerga))
     }
 
     /// Opens a conversation the lists already hold, as picking its row does; nothing else (MEP-413).
@@ -625,6 +607,33 @@ struct HomeView: View {
         return true
     }
 
+    /// Opens a message the search found (MEP-1743): the conversation it is in, listed or not, at the message.
+    private func openFound(_ hit: MessageHit) {
+        guard let store else { return }
+        MessageTargets.shared.pending[hit.sessionId] = hit.target
+        if hit.isChannel { show(.chats) }
+        guard openChat?.id != hit.sessionId else { return }
+        if hit.isChannel {
+            openChat = .init(channel: store.channels.first { $0.sessionId == hit.sessionId }.map(store.channel(for:))
+                ?? store.channel(sessionId: hit.sessionId, title: hit.conversationTitle))
+        } else {
+            openChat = .init(session: (store.conversations + store.bots).first { $0.sessionId == hit.sessionId }.map(store.session(for:))
+                ?? store.session(sessionId: hit.sessionId, title: hit.conversationTitle))
+        }
+    }
+
+    /// Opens Berga with `text` in the composer, for the person to send. A failure is said on the Bots page.
+    private func askBerga(_ text: String) {
+        guard let store else { return }
+        show(.chats)
+        Task {
+            guard let sessionId = await home.berga.open(locale: Locale.current.identifier(.bcp47)) else { return }
+            let chat = store.session(sessionId: sessionId, title: bergaName)
+            ComposerDrafts.set(text, team: chat.teamId, session: sessionId, identity: store.token)
+            openChat = .init(session: chat)
+        }
+    }
+
     private func openAccount(_ destination: MexericaAccountSheet.Destination) {
         switch destination {
         case .agenda:
@@ -634,7 +643,7 @@ struct HomeView: View {
             show(.agent)
         case .runtimes: workspacePage = .runtimes
         case .plugins: workspacePage = .connectors
-        case .mcp, .notes, .people, .tower, .vault: mexericaSheet = destination
+        case .mcp, .mail, .notes, .people, .tower, .vault: mexericaSheet = destination
         case .switchTeam: showTeamPicker = true
         case .settings: showProfile = true
         case .signOut: session.signOut()
@@ -651,6 +660,11 @@ struct HomeView: View {
                 teamId: teamId,
                 openPlugins: { workspacePage = .connectors }
             ) { mexericaSheet = nil }
+        case .mail:
+            if let mail = home.mail {
+                MexericaMailView(store: mail, openConnectors: { mexericaSheet = nil; workspacePage = .connectors }) { mexericaSheet = nil }
+                    .id(ObjectIdentifier(mail))
+            }
         case .notes:
             MexericaNotesView(token: store.token, teamId: teamId, userId: user.id) { mexericaSheet = nil }
         case .people:

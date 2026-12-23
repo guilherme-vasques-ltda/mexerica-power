@@ -11,13 +11,10 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { bergaProtected, isBerga } from '@/mexerica/berga/marker'
+import { reservedRootOf, sameBoundary } from '@/mexerica/reserved-bots/boundary'
+import { nestInProject } from '@/mexerica/projects/nesting'
 
-import {
-  getConversationBySessionId,
-  recordAgentEvent,
-  setConversationArchived,
-  setConversationParent,
-} from './db'
+import { getConversationBySessionId, recordAgentEvent, setConversationArchived } from './db'
 import { isChannel } from './db/channels'
 import { relatedQuestionsNote } from './db/pending-decision'
 import { entityLink } from './entity-link'
@@ -33,6 +30,10 @@ export type ThreadTurn = ThreadActor & {
   targetSessionId: string
   messageId: string
   prompt: string
+  /** Mexerica (MEP-1574): the owner approved this message leaving its reserved Bot. Only the server sets it. */
+  shareApproved?: true
+  /** Mexerica: known by the caller, when the work it hands over is not the sender's own. */
+  askedByOthers?: true
 }
 
 export async function authorizeThreadActor(actor: ThreadActor): Promise<AgentConversation> {
@@ -52,7 +53,7 @@ export async function authorizeThreadActor(actor: ThreadActor): Promise<AgentCon
 }
 
 export async function authorizeThreadDelivery(
-  data: ThreadActor & { targetSessionId: string },
+  data: ThreadActor & { targetSessionId: string; shareApproved?: true },
 ): Promise<{ source: AgentConversation; target: AgentConversation }> {
   const source = await authorizeThreadActor(data)
   const target = await getConversationBySessionId(data.targetSessionId)
@@ -68,6 +69,14 @@ export async function authorizeThreadDelivery(
   }
   if (isChannel(target)) throw new Error('A channel has no agent of its own to message.')
   if (isBerga(target)) throw new Error(bergaProtected('agent_access').message)
+  // Mexerica (MEP-1574): nothing reaches into a reserved Bot, and nothing leaves one unasked.
+  const [from, to] = await Promise.all([
+    reservedRootOf(source.sessionId),
+    reservedRootOf(target.sessionId),
+  ])
+
+  if (from !== to && (to || !data.shareApproved))
+    throw new Error('Target must be another conversation you own in this team.')
 
   return { source, target }
 }
@@ -102,8 +111,19 @@ export async function createAgentThread(
   return { ...receipt(actor, messageId, started), sourceThreadId: actor.sessionId }
 }
 
-export async function sendAgentThreadMessage(actor: ThreadActor, threadId: string, prompt: string) {
-  const data = { ...actor, targetSessionId: threadId, messageId: randomUUID(), prompt }
+export async function sendAgentThreadMessage(
+  actor: ThreadActor,
+  threadId: string,
+  prompt: string,
+  shareApproved?: true,
+) {
+  const data = {
+    ...actor,
+    targetSessionId: threadId,
+    messageId: randomUUID(),
+    prompt,
+    ...(shareApproved ? { shareApproved } : {}),
+  }
 
   return receipt(actor, data.messageId, await startThreadTurn(data))
 }
@@ -235,9 +255,10 @@ export async function startThreadTurn(data: ThreadTurn) {
 
   await assertTargetCanRun(target)
   // Lazy so importing the tools does not pull in the route graph.
-  const { startHeldTurn } = await import('@/mexerica/voice/relay/held-delivery')
+  const { askMark } = await import('@/mexerica/chrome-extension/asker')
+  const { startConversationTurn } = await import('./conversation-turn')
   const prompt = data.prompt + relatedQuestionsNote(target, data.sessionId, 'sub-agent thread')
-  const { status, run } = await startHeldTurn(data, target, prompt, 'agent.thread', {
+  const { status, run } = await startConversationTurn(data, target, prompt, 'agent.thread', {
     version: 1,
     sender: {
       type: 'agent',
@@ -248,6 +269,7 @@ export async function startThreadTurn(data: ThreadTurn) {
     source: 'agent.thread',
     sourceSessionId: data.sessionId,
     sentAt: new Date().toISOString(),
+    ...(data.askedByOthers ? { askedByOthers: true } : await askMark(data)),
   })
 
   run.catch((error: unknown) => {
@@ -267,7 +289,13 @@ export async function setAgentThreadParent(
   parentThreadId: string | null,
 ) {
   await authorizeThreadActor(actor)
-  const result = await setConversationParent(threadId, actor.userId, actor.teamId, parentThreadId)
+  if (
+    (await reservedRootOf(actor.sessionId)) ||
+    !(await sameBoundary(actor.sessionId, threadId)) ||
+    (parentThreadId && !(await sameBoundary(actor.sessionId, parentThreadId)))
+  )
+    throw new Error('Thread must be a conversation you own in this team.')
+  const result = await nestInProject(actor, threadId, parentThreadId)
 
   if (result === 'not_found') throw new Error('Thread must be a conversation you own in this team.')
   if (result === 'invalid_parent') {
@@ -297,6 +325,8 @@ export async function setAgentThreadArchived(
     throw new Error('Target must be a conversation you own in this team.')
   }
   if (isBerga(target)) throw new Error(bergaProtected('agent_access').message)
+  if (!(await sameBoundary(actor.sessionId, threadId)))
+    throw new Error('Target must be a conversation you own in this team.')
   await setConversationArchived(threadId, archived, {
     source: 'archive_thread',
     userId: actor.userId,

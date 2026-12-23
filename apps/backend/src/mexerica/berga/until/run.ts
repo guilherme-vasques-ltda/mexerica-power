@@ -11,9 +11,9 @@ import {
   eligibleBot,
   reasonOf,
   refuseStep,
+  reportedForOthers,
   scopeOf,
   stopTask,
-  voiceStepMayStart,
 } from '../dispatch-deps'
 import { hasStopped, isBusy, taskThreads } from '../dispatch-idle'
 import { ingestReport } from '../dispatch-report'
@@ -78,7 +78,6 @@ async function startAttempt(doc: BergaRequestDoc, step: Repeating, failed: strin
     throw refuseStep('You no longer belong to this team.')
   const bot = await eligibleBot(scopeOf(doc), step.botId, doc.originSessionId)
 
-  await voiceStepMayStart(doc, step.botId)
   // Counts against the Bot's monthly limits like any other run, on the machine the Task is on.
   const route = await bergaDispatchDeps.pickRoute(
     scopeOf(doc),
@@ -88,12 +87,13 @@ async function startAttempt(doc: BergaRequestDoc, step: Repeating, failed: strin
   )
 
   if (route.runtimeId !== step.route?.runtimeId)
-    throw refuseStep('The computer of this Task may not be used now.')
+    throw refuseStep('The computer of this job may not be used now.')
   await bergaDispatchDeps.startTurn({
     ...botActor(doc, step.botId),
     targetSessionId: step.sessionId,
     messageId: `delegation-${step.sessionId}-attempt-${String(number)}`,
     prompt: attemptBrief(step, { number, max: step.until.maxAttempts, failed }),
+    ...(await reportedForOthers(doc)),
   })
 }
 
@@ -199,8 +199,8 @@ async function verify(doc: BergaRequestDoc, step: Repeating, task: AgentConversa
   let reading
 
   try {
-    if (!(await untilDeps.mayRead(task, installationId)))
-      throw new Error('The GitHub connection is no longer available to this Task.')
+    if (!(await untilDeps.mayRead(task, installationId, step.until)))
+      throw new Error('The GitHub connection is no longer available to this job.')
     reading = await untilDeps.readChecks(installationId, step.until)
   } catch (error) {
     return missed(doc, step, error)

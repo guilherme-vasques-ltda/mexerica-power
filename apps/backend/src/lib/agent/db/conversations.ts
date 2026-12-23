@@ -5,7 +5,7 @@
 // this file (import cycle).
 import { resolveForNewSession } from '@/lib/agent/memory-slots/session-stamp'
 import { AppError } from '@/lib/errors'
-import { bornMark } from '@/mexerica/voice/relay/origin'
+import { wasDeletedWithBot } from '@/mexerica/bot-deletion/store'
 
 import { fallbackTitle } from '../title-fallback'
 
@@ -36,6 +36,9 @@ export async function upsertConversationShell(
   data: ConversationShellInput,
   session?: import('mongodb').ClientSession,
 ): Promise<{ isNew: boolean }> {
+  // Mexerica: the id of a deleted Bot, or of what went with it, is never used again (MEP-1606).
+  if (await wasDeletedWithBot(data.sessionId))
+    throw new AppError(409, 'bot_deleted', 'This Bot was deleted.')
   const now = new Date()
   // MongoDB rejects one field in both $setOnInsert and $set (error code 40): a
   // truthy title is $set, so only an empty one is defaulted in $setOnInsert.
@@ -57,8 +60,6 @@ export async function upsertConversationShell(
     ...(data.botTopicOf ? { botTopicOf: data.botTopicOf } : {}),
     ...(data.botTopicInstructions ? { botTopicInstructions: data.botTopicInstructions } : {}),
     ...(data.botTopicModel ? { botTopicModel: data.botTopicModel } : {}),
-    // Mexerica: opened by a turn started from a live call, kept from its first write.
-    ...(await bornMark(data)),
     ...(data.webhookId ? { webhookId: data.webhookId } : {}),
     ...(data.delegation ? { delegation: data.delegation } : {}),
     ...(data.originChannelIds?.length ? { originChannelIds: data.originChannelIds } : {}),
@@ -69,6 +70,7 @@ export async function upsertConversationShell(
           ...(data.bot.visualOnlyAvatar ? { visualOnlyAvatar: true } : {}),
           ...(data.bot.background ? { avatarBackground: data.bot.background } : {}),
           ...(data.bot.public ? { public: true } : {}),
+          ...(data.bot.reserved ? { reservedFromBots: true as const } : {}),
           titleManuallySet: true,
           timelineEvents: [data.bot.change],
         }
@@ -114,6 +116,11 @@ export async function upsertConversationShell(
 
   if (result.matchedCount === 0 && result.upsertedCount === 0)
     throw new AppError(409, 'runtime_required', 'Choose an agent before starting a conversation.')
+  // Asked again after the write: the deletion may have been confirmed meanwhile.
+  if (result.upsertedId && (await wasDeletedWithBot(data.sessionId))) {
+    await agentConversations().deleteOne({ _id: result.upsertedId }, { session })
+    throw new AppError(409, 'bot_deleted', 'This Bot was deleted.')
+  }
 
   return { isNew: result.upsertedCount > 0 }
 }

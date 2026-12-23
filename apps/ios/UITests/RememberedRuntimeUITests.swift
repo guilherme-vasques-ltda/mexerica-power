@@ -10,13 +10,13 @@ final class RememberedRuntimeUITests: XCTestCase {
     func testAnUnavailableRememberedRuntimeStillLetsATaskStart() throws {
         let app = try launch()
 
-        let create = app.buttons["New Task"]
+        let create = app.buttons["New Job"]
         XCTAssertTrue(create.waitForExistence(timeout: 15))
         let enabled = NSPredicate(format: "isEnabled == true")
         expectation(for: enabled, evaluatedWith: create)
         waitForExpectations(timeout: 10)
         create.tap()
-        XCTAssertTrue(app.navigationBars["New Task"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["New Job"].waitForExistence(timeout: 5))
 
         let choose = app.buttons["Choose runtime: Choose runtime"]
         XCTAssertTrue(choose.waitForExistence(timeout: 5), "New Task does not ask for a runtime")

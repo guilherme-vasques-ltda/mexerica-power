@@ -22,6 +22,7 @@ import {
 import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { scheduleContextCompactionAfterTurn } from '@/mexerica/auto-compaction/schedule'
 import { withTurnSticker } from '@/mexerica/reactions/sticker'
+import { TurnPaused } from '@/mexerica/turn-pause/guard'
 import { withRunTurnKey } from '@/mexerica/turn-undo/reply-key'
 
 import { finishPreviewTurnMemory } from './chat-preview-memory'
@@ -182,7 +183,8 @@ export async function persistInterruptedPreviewTurn(args: {
   const { run, sessionId, teamId, userId } = args
   const interruption = classifyPreviewInterruption(args.error, run.abortController.signal.aborted)
 
-  noteBergaRunEnd({ userId, teamId, sessionId }, interruption.reason)
+  if (!(run.abortController.signal.reason instanceof TurnPaused))
+    noteBergaRunEnd({ userId, teamId, sessionId }, interruption.reason)
   const part = {
     ...turnInterruptedPart(`${run.streamId}:interrupted`, interruption),
     ...(args.diagnostics ? { diagnostics: args.diagnostics } : {}),

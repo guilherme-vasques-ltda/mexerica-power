@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { describe, expect, test } from 'bun:test'
 
 import { createArtifactTool } from '@/lib/agent/tools-skilled/artifact-tool'
@@ -17,6 +18,8 @@ import { createPreviewAssistantPartAccumulator } from '@/lib/claude-code-preview
 
 import { createPreviewToolLog } from './chat-preview-tool-log'
 import { consumePreviewToolPresentation, handlePreviewToolUpdate } from './chat-preview-tool-update'
+
+useReservedBoundary(noReservedBots)
 
 const input = { label: 'Inspect synthetic fixture' }
 const context = { userId: 'synthetic', teamId: 'synthetic', sessionId: 'synthetic', locale: 'en' }

@@ -10,6 +10,9 @@ import { leaveMeetingByBotId } from '@/lib/meetings/leave'
 import { logError } from '@/lib/observability'
 import { cancelBotTopicRelays } from '@/mexerica/bot-topics/relay'
 import { cancelApprovalWaits } from '@/mexerica/decision-cards/store'
+import { arbitrateStopWithPause } from '@/mexerica/turn-pause/stop'
+
+import type { StopOfPause } from '@/mexerica/turn-pause/stop'
 
 import { agentRunKey, agentRuns } from './run-registry'
 
@@ -53,8 +56,15 @@ export async function cancelSessionRun(userId: string, sessionId: string): Promi
  */
 export async function stopConversationTurn(
   conversation: AgentConversation,
-): Promise<'requested' | 'runtime_unreachable'> {
+  options: { yieldToPause?: boolean } & StopOfPause = {},
+): Promise<'requested' | 'runtime_unreachable' | 'pause_settled'> {
   const { userId, sessionId } = conversation
+
+  // A paused turn has nothing left to stop, so Stop is its Cancel (MEP-1574). When someone else
+  // took the pause first, their effect stands and this Stop has none.
+  const pause = await arbitrateStopWithPause(conversation, options)
+
+  if (pause.outcome === 'lost' && options.yieldToPause) return 'pause_settled'
 
   // The call's next sentence would start the turn again, so its bot leaves.
   // Not awaited: Stop never waits on Recall.
@@ -107,6 +117,7 @@ export async function stopConversationTurn(
 
     return 'requested'
   } finally {
+    await pause.done()
     sessionReleased(userId, sessionId)
   }
 }

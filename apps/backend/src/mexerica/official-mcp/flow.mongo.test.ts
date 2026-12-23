@@ -9,7 +9,9 @@ import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 
+import { botPacksForTurn } from '../bot-packs/context'
 import { eraseBotPacks, mongoPackStore } from '../bot-packs/store'
+import { botPacksToolModule } from '../bot-packs/tools'
 
 import { officialMcpProviders } from './availability'
 import {
@@ -33,8 +35,10 @@ import { officialMcpClients, officialMcpConnections, officialMcpPending } from '
 import { mediaAccess } from './titanos-upload-route'
 import { accessTokenFor } from './tokens'
 
+import type { PackStates } from '../bot-packs/model'
 import type { OfficialMcpPending } from './store'
 import type { AgentRef } from '@/lib/agents/identity'
+import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { McpProxyFetch } from '@/lib/mcp/proxy'
 
 const helium = OFFICIAL_MCP_PROVIDERS.helium10
@@ -144,6 +148,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     config.mexericaOfficialMcp = {
       enabled: true,
       providers: ['helium10', 'titanos', 'visor'],
+      rankAgents: false,
+      bling: false,
       titanosStudioRead: false,
       titanosPrivateMedia: false,
       titanosProof: undefined,
@@ -188,6 +194,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       expect(officialMcpProviders()).toEqual(['titanos', 'helium10'])
       config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, enabled: false }
       expect(officialMcpProviders()).toEqual([])
+    })
+
+    test('with no provider named, every ready one is offered; without the key, none is', () => {
+      const named = config.mexericaOfficialMcp
+
+      config.mexericaOfficialMcp = { ...named, providers: [], rankAgents: true }
+      expect(officialMcpProviders()).toEqual([
+        'titanos',
+        'helium10',
+        'junglescout',
+        'rankagents',
+        'conty',
+        'himetrica',
+        'dinzo',
+      ])
+      config.mexericaOfficialMcp = { ...named, providers: [], encryptionKey: undefined }
+      expect(officialMcpProviders()).toEqual([])
+    })
+
+    test('a provider nobody can turn on is left out of the list', async () => {
+      const ids = (await listForPerson({ teamId, userId })).map(({ id }) => id)
+
+      expect(ids).toContain('conty')
+      for (const id of ['otto', 'visor', 'higgsfield']) expect(ids).not.toContain(id)
     })
 
     test('a broad-only provider needs the explicit acceptance', async () => {
@@ -305,6 +335,96 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       })
     })
 
+    describe('at a provider that returns only to the computer', () => {
+      beforeEach(() => {
+        Object.assign(helium, { loopback: true })
+      })
+      afterEach(() => {
+        Reflect.deleteProperty(helium, 'loopback')
+      })
+      const start = (loopbackPort?: number) =>
+        startSignIn(
+          {
+            teamId,
+            userId,
+            provider: 'helium10',
+            initiator,
+            acceptBroad: true,
+            ...(loopbackPort ? { loopbackPort } : {}),
+          },
+          deps(),
+        )
+
+      test('the browser goes to the port the app listens on, and the account is kept as usual', async () => {
+        const started = await start(50123)
+
+        expect(new URL(started.authorizeUrl).searchParams.get('redirect_uri')).toBe(
+          'http://127.0.0.1:50123/callback',
+        )
+        const callback = await finishCallback(
+          'helium10',
+          fake.approve(started.authorizeUrl),
+          deps(),
+        )
+
+        if (!('code' in callback)) throw new Error(callback.error)
+        expect(
+          await completeSignIn(
+            {
+              teamId,
+              userId,
+              provider: 'helium10',
+              state: callback.state,
+              code: callback.code,
+              initiator,
+            },
+            deps(),
+          ),
+        ).toMatchObject({ status: 'active', botIds: [] })
+      })
+
+      test('each sign-in registers its own client and none is stored for reuse', async () => {
+        const [a, b] = [await start(50123), await start(50124)].map(({ authorizeUrl }) =>
+          new URL(authorizeUrl).searchParams.get('client_id'),
+        )
+
+        expect(a).not.toBe(b)
+        expect(await officialMcpClients().countDocuments()).toBe(0)
+      })
+
+      test('a phone or an older app, with no port to give, is told to use the computer', async () => {
+        await expect(start()).rejects.toMatchObject({ code: 'official_mcp_desktop_only' })
+        expect(await officialMcpPending().countDocuments()).toBe(0)
+      })
+
+      test('the list tells the apps, and says nothing about the other providers', async () => {
+        const listed = await listForPerson({ teamId, userId })
+
+        expect(listed.filter((row) => 'desktopOnly' in row).map(({ id }) => id)).toEqual([
+          'helium10',
+          'bling',
+        ])
+      })
+    })
+
+    test('a port is ignored where the provider returns to the server', async () => {
+      const started = await startSignIn(
+        {
+          teamId,
+          userId,
+          provider: 'helium10',
+          initiator,
+          acceptBroad: true,
+          loopbackPort: 50123,
+        },
+        deps(),
+      )
+
+      expect(new URL(started.authorizeUrl).searchParams.get('redirect_uri')).toBe(
+        'https://api.example.test/official-mcp/callback/helium10',
+      )
+    })
+
     test('a newer start replaces the older one', async () => {
       const first = await signIn()
 
@@ -368,7 +488,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
 
       expect(mine.find((row) => row.id === 'helium10')?.connection?.status).toBe('active')
       expect(theirs.find((row) => row.id === 'helium10')?.connection).toBeUndefined()
-      expect(mine.find((row) => row.id === 'visor')?.available).toBe(false)
+      expect(mine.find((row) => row.id === 'conty')?.available).toBe(false)
     })
   })
 
@@ -745,39 +865,76 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       }
     })
 
-    test('a private topic of a Bot, and a Task below it, get no connected account', async () => {
-      await seed()
+    test("a private topic follows the Bot's own accounts and the choice made for each", async () => {
       const topic = new ObjectId().toHexString()
       const task = new ObjectId().toHexString()
+      const row = { userId, teamId, createdAt: new Date() }
+      const privateBot = { avatar: 'bot', agentRuntime: 'codex', generalAccess: 'none' }
 
       await agentConversations().insertMany([
-        { sessionId: topic, userId, teamId, botTopicOf: bot, createdAt: new Date() },
-        { sessionId: task, userId, teamId, parentSessionId: topic, createdAt: new Date() },
+        { ...row, ...privateBot, sessionId: bot },
+        { ...row, sessionId: topic, botTopicOf: bot },
+        { ...row, sessionId: task, parentSessionId: topic },
       ] as never)
       await connect()
-      await setBots({ teamId, userId, provider: 'helium10', botIds: [bot] })
-      const row = await officialMcpConnections().findOne({ teamId, userId, provider: 'helium10' })
-      const id = row!._id.toHexString()
-      const offered = async (conversationId: string) =>
-        (
-          await officialConversationMcpServers({
-            teamId,
-            userId,
-            conversationOwnerUserId: userId,
-            conversationId,
-            mount: 'https://api.example.test',
-            authorization: 'Bearer conversation',
-          })
-        ).length
-      const status = async (sessionId: string, path: string) =>
-        (await app({ userId, sessionId })(call('get_listing_score'), path)).status
+      const account = await officialMcpConnections().findOne({ teamId, userId })
+      const id = account!._id.toHexString()
+      const pack = `connector:${id}`
+      const input = { teamId, userId, conversationOwnerUserId: userId }
+      const reach = async (sessionId: string, turnKey: string, begin = true) => {
+        await botPacksForTurn({ sessionId, teamId, turn: turnKey, begin })
+        const offered = await officialConversationMcpServers({
+          ...input,
+          conversationId: sessionId,
+          turnKey,
+          mount: 'https://api.example.test',
+          authorization: 'Bearer conversation',
+        })
+        const sent = await app({ userId, sessionId, turnKey })(
+          call('get_listing_score'),
+          `helium10/${id}`,
+        )
 
-      expect(await offered(bot)).toBe(1)
-      expect(await status(bot, `helium10/${id}`)).toBe(200)
-      for (const sessionId of [topic, task]) {
-        expect(await offered(sessionId)).toBe(0)
-        expect(await status(sessionId, `helium10/${id}`)).toBe(403)
-        expect(await status(sessionId, 'helium10')).toBe(403)
+        return [offered.length, sent.status]
+      }
+      const choose = (states: PackStates) =>
+        mongoPackStore.saveStates({ botId: bot, teamId, ownerId: userId }, states, new Date())
+      const use = async (sessionId: string, turnKey: string, tool: string) => {
+        const ctx = { ...input, sessionId, callerTurnKey: turnKey } as PreviewToolContext
+        const { handlers } = await botPacksToolModule(ctx)
+
+        return handlers(ctx)[tool]!({ name: 'mexerica-helium10' })
+      }
+
+      try {
+        // Not allowed for the Bot: neither offered nor callable in its topic.
+        expect(await reach(topic, 'none')).toEqual([0, 403])
+        await setBots({ teamId, userId, provider: 'helium10', botIds: [bot] })
+        for (const place of [topic, task]) expect(await reach(place, 'always')).toEqual([1, 200])
+
+        await choose({ [pack]: 'off' })
+        for (const place of [topic, task]) expect(await reach(place, 'off')).toEqual([0, 403])
+
+        await choose({ [pack]: 'catalog' })
+        expect(await reach(topic, 'c1')).toEqual([0, 403])
+        expect(await use(topic, 'c1', 'use_pack')).not.toHaveProperty('isError', true)
+        expect(await reach(topic, 'c1', false)).toEqual([0, 403])
+        expect(await reach(topic, 'c2')).toEqual([1, 200])
+        // Loaded in the topic only.
+        expect(await reach(bot, 'b1')).toEqual([0, 403])
+        await use(topic, 'c2', 'drop_pack')
+        expect((await reach(topic, 'c2', false))[1]).toBe(403)
+
+        // A Bot that is no longer private leaves its topics with nothing.
+        await choose({})
+        expect(await reach(topic, 'd1')).toEqual([1, 200])
+        await agentConversations().updateOne(
+          { sessionId: bot },
+          { $set: { generalAccess: 'view' } },
+        )
+        expect(await reach(topic, 'd2')).toEqual([0, 403])
+      } finally {
+        await eraseBotPacks({ teamId })
       }
     })
 
@@ -956,11 +1113,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
 
       config.mexericaOfficialMcp.titanosStudioRead = true
       const current = await connect(titanos, userId, teamId, add)
+      const topic = new ObjectId().toHexString()
+      let sessionId = bot
       const app = new Hono<{ Variables: { agent: AgentRef; teamId: string } }>()
 
       app.onError(errorHandler)
       app.use('*', async (c, next) => {
-        c.set('agent', { userId, sessionId: bot })
+        c.set('agent', { userId, sessionId })
         c.set('teamId', teamId)
         await next()
       })
@@ -1012,6 +1171,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         result: { structuredContent: { result: { data: { items: [], next_cursor: null } } } },
       })
       expect(titanosFake.state.mcpBodies).toHaveLength(1)
+      // Not from a private topic of that Bot, which reads the rest of the account.
+      await agentConversations().updateOne(
+        { sessionId: bot },
+        { $set: { agentRuntime: 'codex', generalAccess: 'none' } },
+      )
+      await agentConversations().insertOne({
+        sessionId: topic,
+        userId,
+        teamId,
+        botTopicOf: bot,
+        createdAt: new Date(),
+      } as never)
+      sessionId = topic
+      expect(await (await read(current.id)).json()).toHaveProperty('error.code', -32001)
+      expect(titanosFake.state.mcpBodies).toHaveLength(1)
+      sessionId = bot
       config.mexericaOfficialMcp.titanosStudioRead = false
       await read(current.id)
       expect(titanosFake.state.mcpBodies).toHaveLength(1)

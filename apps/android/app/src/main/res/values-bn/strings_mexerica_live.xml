@@ -28,9 +28,6 @@
     <string name="mexerica_live_loading">লোড হচ্ছে...</string>
     <string name="mexerica_live_call">Bot কল করুন</string>
     <string name="mexerica_live_connecting">সংযোগ করা হচ্ছে...</string>
-    <string name="mexerica_live_listening">শুনছে</string>
-    <string name="mexerica_live_speaking">বলছে</string>
-    <string name="mexerica_live_muted">মিউট</string>
     <string name="mexerica_live_mute">নিঃশব্দ</string>
     <string name="mexerica_live_unmute">আনমিউট করুন</string>
     <string name="mexerica_live_hang_up">হ্যাং আপ</string>
@@ -39,8 +36,6 @@
     <string name="mexerica_live_ended_silence">দীর্ঘ নীরবতার পর কলটি শেষ হলো।</string>
     <string name="mexerica_live_error_microphone">Bot-কে কল করতে মাইক্রোফোনের অনুমতি দিন।</string>
     <string name="mexerica_live_error_connection">কল কেটে গেছে।</string>
-    <string name="mexerica_live_show">খোলা</string>
-    <string name="mexerica_live_show_chat">চ্যাট দেখান</string>
     <string name="mexerica_live_ended_goodbye">বিদায় দিয়ে ডাক শেষ হলো।</string>
     <string name="mexerica_live_ended_limit">কল তার সময়সীমায় পৌঁছেছে।</string>
     <string name="mexerica_live_ended_provider">ভয়েস প্রদানকারী কল শেষ করেছে। আবার চেষ্টা করুন।</string>
@@ -48,6 +43,7 @@
     <string name="mexerica_live_ended_server">সার্ভার রিস্টার্ট হয়েছে। একটু পর আবার কল করুন।</string>
     <string name="mexerica_live_ended_consent">AI শেয়ারিং বা এই অ্যাকাউন্টের অ্যাক্সেস পরিবর্তিত হওয়ার কারণে কলটি শেষ হয়েছে৷</string>
     <string name="mexerica_live_ended_connection">ভয়েস সংযোগ সময়ের সীমায় পৌঁছেছে। আবার কল করতে পারেন।</string>
+    <string name="mexerica_live_ended_lost">ভয়েস পরিষেবার সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে এবং আর ফেরানো যায়নি। আবার কল করুন।</string>
     <string name="mexerica_live_ending">কলটি %1$d সেকেন্ডে শেষ হয়৷</string>
     <string name="mexerica_live_ending_silence">নীরবতার কারণে %1$d সেকেন্ডে কল শেষ হবে। কথা বলুন।</string>
     <string name="mexerica_live_ending_limit">%1$d সেকেন্ডে কলটি তার সময়সীমায় পৌঁছে যায়।</string>

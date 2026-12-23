@@ -109,6 +109,7 @@ export const operation = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('refresh'), id: uuid }).strict(),
   z.object({ kind: z.literal('followUp'), ...receipt, prompt, result: z.boolean() }).strict(),
   z.object({ kind: z.literal('stop'), ...receipt }).strict(),
+  z.object({ kind: z.literal('checked'), ...receipt }).strict(),
   z.object({ kind: z.literal('captains'), id: uuid }).strict(),
   z
     .object({
@@ -161,8 +162,11 @@ export type Destination = {
   target: Target
   detail: string
   grants: Record<string, Grant>
-  /** `steer`: a busy agent can take a new instruction. Older servers never list it. */
-  actions: ('followUp' | 'stop' | 'steer')[]
+  /**
+   * `steer`: a busy agent can take a new instruction. `resume`: a stopped task can be taken up
+   * again. Older servers never list them.
+   */
+  actions: ('followUp' | 'stop' | 'steer' | 'resume')[]
   /** Bots that may read everything running in the project, not only their own tasks. */
   overview?: string[]
   /** The person's Mexerica project this connection's work shows in (MEP-620). */
@@ -179,6 +183,12 @@ export type Step = StepInput & {
   label: string
   status: 'draft' | 'queued' | 'sending' | 'cancelled' | Remote['status']
   localStartedAt?: number
+  /** An instruction whose delivery nobody confirmed, on a task that was already there. */
+  unconfirmed?: true
+  /** The person looked in the service and closed the question. */
+  checked?: true
+  /** Nobody can tell whether it started: the app asks the person. Never saved. */
+  ask?: true
   remote?: Remote
   error?: string
   errorCode?: StepErrorCode
@@ -236,64 +246,6 @@ export const sharedBot = (external: boolean) =>
     : new AppError(409, 'plugin_shared_bot', 'Este Bot participa de canais com outras pessoas.')
 export const invalid = () =>
   new AppError(400, 'plugin_invalid', 'Confira o projeto, as permissões e as etapas.')
-export const publicPlan = ({
-  id,
-  revision,
-  sessionId,
-  botId,
-  project,
-  state,
-  steps,
-  createdAt,
-  action,
-  readOverview,
-  sentByRule,
-  heldBy,
-}: RecordPlan): Plan => ({
-  id,
-  revision,
-  sessionId,
-  botId,
-  project,
-  state,
-  steps: steps.map(({ stopRequested: _stopRequested, ...step }) => step),
-  createdAt,
-  ...(action ? { action } : {}),
-  ...(readOverview ? { readOverview } : {}),
-  ...(sentByRule ? { sentByRule } : {}),
-  ...(heldBy ? { heldBy } : {}),
-})
-/** An app sees a later service's connections only when it named it; a Bot sees only what it was granted. */
-export const visibleTo = (
-  c: Connection,
-  known: readonly Provider[],
-  offered: readonly Provider[],
-  botId?: string,
-) =>
-  (!laterProviders.includes(c.target.provider) || known.includes(c.target.provider)) &&
-  (!botId || (offered.includes(c.target.provider) && Object.hasOwn(c.grants, botId)))
-export const publicDestination = ({
-  id,
-  name,
-  target,
-  detail,
-  grants,
-  actions,
-  overview,
-  mexericaProjectId,
-  auto,
-}: Connection): Destination => ({
-  id,
-  name,
-  target,
-  detail,
-  grants,
-  actions:
-    target.provider === 'cursor' && actions.includes('followUp') ? [...actions, 'steer'] : actions,
-  ...(overview?.length ? { overview } : {}),
-  ...(mexericaProjectId ? { mexericaProjectId } : {}),
-  ...(auto && Object.keys(auto).length ? { auto } : {}),
-})
 export const equalProject = (a: string, b: string) =>
   a.normalize().toLowerCase() === b.normalize().toLowerCase()
 export const day = 86_400_000

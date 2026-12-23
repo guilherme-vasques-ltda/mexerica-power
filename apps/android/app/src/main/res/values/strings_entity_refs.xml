@@ -4,7 +4,7 @@
     <string name="entity_schedule">Schedule</string>
     <string name="entity_inbox">Inbox</string>
     <string name="entity_bot">Bot</string>
-    <string name="entity_task">Task</string>
+    <string name="entity_task">Job</string>
     <string name="entity_done">Done</string>
     <string name="entity_overdue">Overdue</string>
     <string name="entity_active">Active</string>
@@ -21,7 +21,7 @@
     <string name="entity_unavailable_title">Item unavailable</string>
     <string name="entity_unavailable_detail">Removed or not shared with you</string>
     <string name="entity_unavailable">Unavailable</string>
-    <string name="entity_open_task">Open Task</string>
+    <string name="entity_open_task">Open Job</string>
     <string name="entity_items">Items</string>
     <string name="entity_more">+%1$d more</string>
 </resources>

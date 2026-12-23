@@ -1,7 +1,7 @@
 {
   "name": "k8s-gui",
   "private": true,
-  "version": "0.178.0",
+  "version": "0.179.0",
   "license": "Apache-2.0",
   "type": "module",
   "main": "dist-electron/main.js",
@@ -98,6 +98,7 @@
     "recharts": "^2.15.0",
     "sharp": "^0.35.5",
     "shiki": "^4.0.0",
+    "smol-toml": "^1.9.1",
     "streamdown": "^2.8.0",
     "strip-ansi": "^7.2.0",
     "tailwind-merge": "^2.6.2",
@@ -158,7 +159,8 @@
       "entitlementsInherit": "build/entitlements.mac.plist",
       "extendInfo": {
         "NSAppleEventsUsageDescription": "Mexerica uses automation to notify Computer Use when an agent turn ends, and to search and edit notes in Notes when you allow a bot to use Notes on this Mac.",
-        "NSMicrophoneUsageDescription": "Mexerica uses the microphone for voice input in the composer."
+        "NSMicrophoneUsageDescription": "Mexerica uses the microphone for voice input in the composer.",
+        "NSSpeechRecognitionUsageDescription": "Mexerica uses speech recognition on this Mac to turn what you say to Skyberga into text. The sound does not leave your Mac."
       },
       "notarize": true,
       "binaries": [

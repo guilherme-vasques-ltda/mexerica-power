@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 305] -- The fixed lock (MEP-1220) is read here, on the raw node, before redaction. */
+/* eslint max-lines: ["error", 320] -- The fixed lock (MEP-1220) is read here, on the raw node, before redaction. */
 import { createHash } from 'node:crypto'
 import { isOverlayTarget } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
@@ -8,7 +8,14 @@ import type {
   Risk,
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
-import { exportAxLabel, isExportableRole, redactAxLabel } from './decision-client.ts'
+import {
+  exportAxLabel,
+  exportAxNode,
+  choiceDoubt,
+  isExportableRole,
+  redactAxLabel,
+  standsIn,
+} from './decision-client.ts'
 import type { DecisionAnswer, DecisionFailure, DecisionQuery } from './decision-client.ts'
 
 import { axLock } from './confirm-policy.ts'
@@ -66,6 +73,7 @@ type Decide = (query: DecisionQuery, signal: AbortSignal) => Promise<DecisionAns
 type Resolution =
   | { target: AxTarget; risk: Risk }
   | { error: 'target_changed' | 'policy_denied' | 'consent_required' }
+  | { error: 'target_ambiguous' | 'target_not_found' }
   | { decisionFailure: DecisionFailure }
 const bounds = (value: Bounds | undefined): value is Bounds =>
   !!value &&
@@ -117,14 +125,15 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
     const ancestors: Node[] = []
     let entry = node
 
-    for (let depth = node.depth; depth > 0; depth--) {
-      const parent = entry.parent_index === null ? undefined : byIndex.get(entry.parent_index)
+    // The driver skips silent containers, as around a web page, but keeps the depth.
+    while (entry.parent_index !== null) {
+      const parent = byIndex.get(entry.parent_index)
 
-      if (!parent || parent.depth !== depth - 1 || parent.role === 'AXSecureTextField') return []
+      if (!parent || parent.depth >= entry.depth || parent.role === 'AXSecureTextField') return []
       ancestors.unshift(parent)
       entry = parent
     }
-    if (entry.parent_index !== null) return []
+    if (entry.depth !== 0) return []
     const relativeBounds = relative(node.frame, snapshot.windowFrame)
     const target: OverlayTarget = {
       windowId: snapshot.window_id,
@@ -198,6 +207,7 @@ export function createAxResolver(
       if (signal.aborted) return { error: 'target_changed' }
       const start = performance.now()
       const wanted = norm(query.label)
+      const whole = standsIn(wanted)
       const ranked = members(snapshot)
         .filter(({ node }) => node.role === query.role)
         .map((member) => {
@@ -213,7 +223,9 @@ export function createAxResolver(
                 : title === wanted
                   ? 7
                   : label.includes(wanted) || title.includes(wanted)
-                    ? 4
+                    ? whole(label, node) || whole(title, node)
+                      ? 4
+                      : 3
                     : description.includes(wanted)
                       ? 2
                       : 0
@@ -230,16 +242,14 @@ export function createAxResolver(
         best.score > (ranked[1]?.score ?? -1)
       )
         return { target: keep(best.ax), risk: query.floor }
+      if (best.score === 3) return { error: 'target_not_found' }
       if (ranked.length < 2) return { error: 'target_changed' }
-      const exported = ranked.filter(({ node }) => isExportableRole(node.role)).slice(0, 15)
+      const sendable = ranked.filter(({ node }) => isExportableRole(node.role)).slice(0, 15)
 
-      if (exported.length < 2) return { error: 'target_changed' }
-      const candidates = exported.map(({ node }, i) => ({
+      if (sendable.length < 2) return { error: 'target_changed' }
+      const candidates = sendable.map(({ node }, i) => ({
         id: 'c' + String(i + 1),
-        role: node.role,
-        label: exportAxLabel(node.label ?? node.title ?? ''),
-        description: exportAxLabel(node.description ?? ''),
-        title: exportAxLabel(node.title ?? ''),
+        ...exportAxNode(node),
       }))
       const answer = await decide(
         { ...query, label: exportAxLabel(query.label), candidates },
@@ -247,10 +257,17 @@ export function createAxResolver(
       )
 
       if (signal.aborted) return { error: 'target_changed' }
-      if (!answer.ok) return { decisionFailure: answer.reason }
+      if (!answer.ok)
+        return best.score === 0 && answer.reason === 'consent_required'
+          ? { error: 'target_not_found' }
+          : { decisionFailure: answer.reason }
       const selected = candidates.findIndex((c) => c.id === answer.candidateId)
-      const picked = exported[selected]
+      const picked = sendable[selected]
+      const chosen = picked ?? (best.score > 0 ? best : null)
+      const nodes = ranked.map(({ node }) => node)
+      const doubt = chosen && choiceDoubt(query.label, chosen.node, nodes)
 
+      if (doubt) return { error: doubt }
       if (!picked || answer.risk === 'deny') return { error: 'target_changed' }
 
       return {

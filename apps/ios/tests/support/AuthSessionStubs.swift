@@ -111,6 +111,13 @@ enum TransferFiles {
     static func clear() { clears += 1 }
 }
 
+enum MexericaOfflineSend {
+    static func eraseUnclaimed(signedIn: [String]) {}
+    nonisolated(unsafe) static var erased: [String] = []
+    static func signedOut(_ id: String) { erased.append(id) }
+    static func deactivate() {}
+}
+
 enum ComposerDrafts {
     static func clear() {}
 }

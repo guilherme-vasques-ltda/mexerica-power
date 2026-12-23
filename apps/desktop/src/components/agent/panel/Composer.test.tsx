@@ -607,20 +607,20 @@ test('the live voice button stays beside dictation for a callable conversation',
   }
 })
 
-test('offline text can be queued explicitly, but attachments keep the draft local', async () => {
+test('offline, Send itself keeps the message; an older server gets only text', async () => {
   const drop = { current: null as ((data: DataTransfer) => void) | null }
-  const queue = mock(async (_text: string) => true)
-  const onSend = mock(() => true)
-  const { host, close } = await mount(
+  let saved = false
+  const onSend = mock(async (_text: string, _paths: string[]) => saved)
+  const composer = (keeps?: 'all' | 'text') => (
     <Composer
       {...chat}
       onSend={onSend}
       dropRegisterRef={drop}
-      outbox={{ isOffline: true, queue }}
-    />,
+      outbox={{ isOffline: true, keeps }}
+    />
   )
-  const action = () =>
-    [...host.querySelectorAll('button')].find((button) => button.textContent === 'Send when online')
+  const { host, render, close } = await mount(composer())
+  const action = () => host.querySelector<HTMLButtonElement>('[aria-label^="Send"]')
 
   try {
     const editor = host.querySelector<HTMLElement>('[role=textbox]')
@@ -633,15 +633,15 @@ test('offline text can be queued explicitly, but attachments keep the draft loca
       })
     }
 
-    assert.equal(action(), undefined)
     await type('Send later')
-    assert.ok(host.querySelector<HTMLButtonElement>('[aria-label="Send"]')?.disabled)
-    const submit = action()
-
-    assert.ok(submit)
-    assert.ok(!submit.closest('.composer-surface'))
-    await act(async () => submit.click())
-    assert.deepEqual(queue.mock.calls, [['Send later']])
+    assert.ok(action()?.disabled)
+    await render(composer('text'))
+    assert.equal(action()?.disabled, false)
+    await act(async () => action()?.click())
+    assert.equal(editor.textContent, 'Send later', 'not written down, so the draft stays')
+    saved = true
+    await act(async () => action()?.click())
+    assert.equal(onSend.mock.calls.at(-1)?.[0], 'Send later')
     assert.equal(editor.textContent, '')
     await type('Keep local')
     const data = new DataTransfer()
@@ -649,10 +649,13 @@ test('offline text can be queued explicitly, but attachments keep the draft loca
     setAttachmentDragData(data, ['/project/notes.txt'])
     await act(async () => drop.current?.(data))
     assert.ok(host.querySelector('.composer-surface [data-attachment-path]'))
-    assert.equal(action(), undefined)
+    assert.ok(action()?.disabled)
     assert.equal(editor.textContent, 'Keep local')
-    assert.equal(queue.mock.calls.length, 1)
-    assert.equal(onSend.mock.calls.length, 0)
+    assert.equal(onSend.mock.calls.length, 2)
+    await render(composer('all'))
+    await act(async () => action()?.click())
+    assert.deepEqual(onSend.mock.calls.at(-1)?.slice(0, 2), ['Keep local', ['/project/notes.txt']])
+    assert.equal(editor.textContent, '')
   } finally {
     await close()
   }
@@ -882,5 +885,78 @@ test('same-batch folder edit survives a pending held-send acknowledgement', asyn
     assert.deepEqual([...(latest?.state.folderPaths ?? [])], ['/project/dir'])
   } finally {
     await close()
+  }
+})
+
+test('a pending paste counts as an attached file in the composer and never enters the saved draft', async () => {
+  const draftKey = 'test:pending-paste'
+  const api = window.api as unknown as Record<string, unknown>
+  const reads: PromiseWithResolvers<string[]>[] = []
+  const onSend = mock((..._sent: Parameters<ComposerSend>) => true)
+
+  api.getPathForFile = () => ''
+  api.savePastedAttachments = () => {
+    const read = Promise.withResolvers<string[]>()
+
+    reads.push(read)
+
+    return read.promise
+  }
+  claimComposerDrafts('test')
+  const composer = (outbox?: Parameters<typeof Composer>[0]['outbox']) => (
+    <Composer {...chat} onSend={onSend} draftKey={draftKey} outbox={outbox} />
+  )
+  const { host, render, close } = await mount(composer())
+  const button = (label: string) => host.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)
+
+  try {
+    const editor = host.querySelector<HTMLDivElement>('[aria-label="Message"]')
+
+    assert.ok(editor)
+    assert.equal(button('Send')?.disabled, true)
+    await act(async () => {
+      insertTextIntoEditor(editor, 'caption')
+      const event = new Event('paste', { bubbles: true, cancelable: true })
+
+      Object.assign(event, {
+        clipboardData: {
+          files: [new File(['png'], 'shot.png', { type: 'image/png' })],
+          items: [],
+          getData: () => '',
+        },
+      })
+      editor.dispatchEvent(event)
+    })
+    assert.ok(host.querySelector('[role="status"][aria-label="shot.png"]'))
+    assert.equal(button('Send')?.disabled, false)
+    await render(composer({ isOffline: true, keeps: 'text' }))
+    assert.equal(button('Send')?.disabled, true)
+    await render(composer())
+    await act(async () => void window.dispatchEvent(new Event('pagehide')))
+    const saved = loadComposerDraft(draftKey)
+
+    assert.equal(saved?.text.trim(), 'caption')
+    assert.deepEqual(saved?.filePaths, [])
+
+    await act(async () => button('Send')?.click())
+    assert.equal(button('Send')?.disabled, true)
+    assert.equal(button('Send')?.getAttribute('aria-busy'), 'true')
+    await act(async () => reads[0]?.reject(new Error('disk full')))
+    assert.equal(onSend.mock.calls.length, 0)
+    assert.equal(button('Send (Could not attach files)')?.disabled, true)
+    assert.ok(button('Remove file shot.png'))
+    await act(async () => button('Retry')?.click())
+    await act(async () => reads[1]?.resolve(['/shot.png']))
+    assert.equal(onSend.mock.calls.length, 0)
+    await act(async () => button('Send')?.click())
+    assert.deepEqual(
+      onSend.mock.calls.map(([text, files]) => [text, files]),
+      [['caption [Image #1]', ['/shot.png']]],
+    )
+  } finally {
+    await close()
+    clearComposerDrafts()
+    delete api.getPathForFile
+    delete api.savePastedAttachments
   }
 })

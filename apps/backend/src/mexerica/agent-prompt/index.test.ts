@@ -191,7 +191,7 @@ describe('agentBasePrompt', () => {
 
 describe('core.md', () => {
   test('stays within its size budget and has no placeholder left', () => {
-    expect(CORE.length).toBeLessThanOrEqual(6500)
+    expect(CORE.length).toBeLessThanOrEqual(6750)
     expect(CORE).not.toContain('{{')
     expect(CORE).not.toMatch(ORIGIN_NAME)
   })

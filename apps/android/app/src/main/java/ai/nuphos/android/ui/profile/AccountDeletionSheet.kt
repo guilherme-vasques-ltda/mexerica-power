@@ -119,7 +119,9 @@ fun AccountDeletionSheet(onDismiss: () -> Unit) {
                             }
                         } catch (e: CancellationException) { throw e
                         } catch (e: Exception) {
-                            if (current()) {
+                            if (current() && e is NuphosApi.Failure.Http && e.errorCode == "owns_shared_team") {
+                                error = e.message
+                            } else if (current()) {
                                 clearSecrets()
                                 error = unconfirmed
                                 if (load()) error = if (status == null) notFound else null

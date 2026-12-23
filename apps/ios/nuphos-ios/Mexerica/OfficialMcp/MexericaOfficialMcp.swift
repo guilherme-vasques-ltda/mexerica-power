@@ -11,7 +11,7 @@ enum MexericaOfficialMcp {
         let id: String
         let name: String
         let category: String
-        let logo: String?
+        let logo: String
         let authorizeHost: String
     }
 
@@ -22,9 +22,11 @@ enum MexericaOfficialMcp {
         Known(id: "higgsfield", name: "Higgsfield", category: "media", logo: "logo-official-higgsfield", authorizeHost: "higgsfield.ai"),
         Known(id: "helium10", name: "Helium 10", category: "sales", logo: "logo-official-helium10", authorizeHost: "members.helium10.com"),
         Known(id: "junglescout", name: "Jungle Scout", category: "sales", logo: "logo-official-junglescout", authorizeHost: "ai.junglescout.com"),
-        Known(id: "conty", name: "Conty", category: "social", logo: nil, authorizeHost: "mcp.appconty.com"),
-        Known(id: "himetrica", name: "Himetrica", category: "research", logo: nil, authorizeHost: "app.himetrica.com"),
-        Known(id: "dinzo", name: "Dinzo", category: "finance", logo: nil, authorizeHost: "api.dinzo.com.br"),
+        Known(id: "conty", name: "Conty", category: "social", logo: "logo-official-conty", authorizeHost: "mcp.appconty.com"),
+        Known(id: "himetrica", name: "Himetrica", category: "research", logo: "logo-official-himetrica", authorizeHost: "app.himetrica.com"),
+        Known(id: "dinzo", name: "Dinzo", category: "finance", logo: "logo-official-dinzo", authorizeHost: "api.dinzo.com.br"),
+        Known(id: "rankagents", name: "Rank Agents", category: "research", logo: "logo-official-rankagents", authorizeHost: "rankagents.app"),
+        Known(id: "bling", name: "Bling", category: "sales", logo: "logo-official-bling", authorizeHost: "mcp.bling.com.br"),
     ]
 
     static func known(_ id: String) -> Known? { known.first { $0.id == id } }
@@ -40,13 +42,15 @@ enum MexericaOfficialMcp {
         let available: Bool
         let broadOnly: Bool
         let connection: Connection?
+        /// The provider returns only to the person's computer: the account is connected in the Desktop app.
+        var desktopOnly = false
 
         /// Only providers of `known` are ever built (`parseList`).
         var known: Known { MexericaOfficialMcp.known(id)! }
     }
 
     /// What a provider's card offers now.
-    enum Action: Equatable, Sendable { case unavailable, connect, reconnect, manage, closing }
+    enum Action: Equatable, Sendable { case unavailable, connect, reconnect, computer, manage, closing }
 
     /// The server's list, the known providers only and in its order; nil for an answer outside the contract,
     /// which hides the cards as an older server does.
@@ -56,7 +60,7 @@ enum MexericaOfficialMcp {
         return rows.compactMap { row in
             guard let id = row["id"]?.stringValue, known(id) != nil, seen.insert(id).inserted else { return nil }
             return Provider(id: id, available: row["available"]?.boolValue == true, broadOnly: row["broadOnly"]?.boolValue == true,
-                            connection: parseConnection(row["connection"]))
+                            connection: parseConnection(row["connection"]), desktopOnly: row["desktopOnly"]?.boolValue == true)
         }
     }
 
@@ -69,15 +73,23 @@ enum MexericaOfficialMcp {
     static func action(_ provider: Provider) -> Action {
         switch provider.connection?.status {
         case "active": .manage
-        case "reconnect": .reconnect
+        case "reconnect": provider.desktopOnly ? .computer : .reconnect
         case "closing": .closing
-        default: provider.available ? .connect : .unavailable
+        default: !provider.available ? .unavailable : provider.desktopOnly ? .computer : .connect
         }
+    }
+
+    /// The server still has to turn it on, and the person has no account to manage.
+    static func waiting(_ provider: Provider) -> Bool { action(provider) == .unavailable }
+
+    /// The providers in their order, the ones the server still has to turn on after the rest.
+    static func workingFirst(_ providers: [Provider]) -> [Provider] {
+        providers.filter { !waiting($0) } + providers.filter(waiting)
     }
 
     /// A sign-in may start: the server offers it, and a broad-only provider's acceptance was given.
     static func canStart(_ provider: Provider, acceptedBroad: Bool) -> Bool {
-        provider.available && provider.connection?.status != "closing" && (!provider.broadOnly || acceptedBroad)
+        provider.available && !provider.desktopOnly && provider.connection?.status != "closing" && (!provider.broadOnly || acceptedBroad)
     }
 
     /// A fresh proof for one sign-in: 32 random bytes, base64url, held in memory only until it is completed.
@@ -128,9 +140,11 @@ enum MexericaOfficialMcp {
         case "higgsfield": String(localized: "Your Higgsfield projects and image and video generations. Read only.")
         case "helium10": String(localized: "Amazon keywords, products, competitors and profits in Helium 10. Read only.")
         case "junglescout": String(localized: "Amazon categories, brands, sales and keywords in Jungle Scout. Read only.")
-        case "conty": String(localized: "Creator campaigns and results in Conty. Read only.")
-        case "himetrica": String(localized: "Website traffic and results in Himetrica. Read only.")
-        case "dinzo": String(localized: "Personal spending and balances in Dinzo. Read only.")
+        case "conty": String(localized: "Creator campaigns. Needs a brand account with a subscription. Read only.")
+        case "himetrica": String(localized: "Website traffic. Needs the Starter plan or higher. Read only.")
+        case "dinzo": String(localized: "Spending and balances. Needs the Premium or Ultra plan. Read only.")
+        case "rankagents": String(localized: "Reviews and rankings of AI tools. Read only.")
+        case "bling": String(localized: "Products, stock, orders, invoices and bills in Bling. Read only.")
         default: ""
         }
     }
@@ -138,12 +152,22 @@ enum MexericaOfficialMcp {
     /// The line under a card's name.
     static func status(_ provider: Provider) -> String {
         switch action(provider) {
-        case .unavailable: String(localized: "Not available on this server yet")
+        case .unavailable: "\(String(localized: "Not turned on yet")) · \(text(provider.id))"
         case .manage: String(localized: "Connected · only you")
         case .reconnect: String(localized: "Sign in again to keep using it")
+        case .computer: String(localized: "Connect this account in Mexerica on your computer.")
         case .closing: String(localized: "Disconnecting…")
         case .connect: text(provider.id)
         }
+    }
+
+    /// What a provider the server has not turned on still needs, and the request to send to whoever runs the server.
+    static func turnOnHelp(_ name: String) -> String {
+        String(localized: "Whoever runs this server still has to turn on \(name). Copy the request and send it to them. Then you sign in here with your own account.")
+    }
+
+    static func turnOnRequest(_ name: String) -> String {
+        String(localized: "Please turn on \(name) on our Mexerica server, so I can sign in with my account.")
     }
 
     /// The line a failure shows, by the server's code; never the server's own words.
@@ -151,6 +175,7 @@ enum MexericaOfficialMcp {
         switch code {
         case "official_mcp_broad_consent": String(localized: "Accept the broad permission to continue.")
         case "official_mcp_unavailable": String(localized: "Not available on this server yet")
+        case "official_mcp_desktop_only": String(localized: "Connect this account in Mexerica on your computer.")
         case "official_mcp_provider_changed": String(localized: "The service changed its sign-in. Try again later.")
         case "official_mcp_not_ready", "expired": String(localized: "The sign-in expired or was started elsewhere. Try again.")
         case "access_denied", "cancelled": String(localized: "The sign-in was cancelled.")

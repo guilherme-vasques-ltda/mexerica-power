@@ -5,6 +5,7 @@ import '@/routes/agent'
 
 import { describe, expect, spyOn, test } from 'bun:test'
 
+import { systemSender } from '@/lib/agent/message-metadata'
 import { OpenAbConnectError } from '@/lib/claude-code-preview/openab-acp-connect'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -15,6 +16,7 @@ import { useCredentialOptions } from '@/lib/test/doubles/credential-options'
 import { useDb } from '@/lib/test/doubles/db'
 import { usePosthog } from '@/lib/test/doubles/posthog'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
+import { TURN_PAUSE_SENDER } from '@/mexerica/turn-pause/actor'
 
 import type { AgentCredentialOptions } from './types'
 import type { AgentConversation, AgentCredentialAccess } from '@/lib/agent/db'
@@ -308,6 +310,48 @@ describe('runAgentForTrigger on the Claude Code runtime', () => {
       ],
     })
     expect(initializedModes).toEqual([])
+  })
+
+  test('a paused turn’s button runs as the person who pressed it, on an app with the card', async () => {
+    const press = async (userId: string, senderId: string) => {
+      seen.previewArgs.length = 0
+      await runAgentForTrigger({
+        userId,
+        conversationOwnerUserId: 'owner',
+        nuphosToken: 'token',
+        teamId: 'team-1',
+        sessionId: 'paused-session',
+        origin: 'trigger',
+        source: 'agent.resource',
+        firstMessage: 'go on',
+        messages: [
+          {
+            id: 'note',
+            role: 'user',
+            metadata: systemSender(senderId, 'Mexerica'),
+            parts: [{ type: 'text', text: 'go on' }],
+          },
+        ],
+      })
+
+      return seen.previewArgs[0]
+    }
+
+    expect(await press('teammate', TURN_PAUSE_SENDER)).toMatchObject({
+      userId: 'owner',
+      actorUserId: 'teammate',
+      humanTurn: true,
+      turnPauseClient: true,
+    })
+    expect(await press('owner', TURN_PAUSE_SENDER)).toMatchObject({
+      actorUserId: 'owner',
+      humanTurn: false,
+      turnPauseClient: true,
+    })
+    expect(await press('owner', 'nuphos:decision')).toMatchObject({
+      humanTurn: false,
+      turnPauseClient: false,
+    })
   })
 
   test('user-origin sessions keep their existing permission mode', async () => {

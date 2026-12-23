@@ -120,7 +120,7 @@ test('a created task reads as one line with a way to open it, never as JSON', as
   try {
     const text = view.container.textContent ?? ''
 
-    assert.match(text, /Task created: Comprar pão/u)
+    assert.match(text, /Job created: Comprar pão/u)
     assert.doesNotMatch(text, /structuredContent|"area"|Output/u)
   } finally {
     await view.close()

@@ -42,6 +42,10 @@ data class InputRequest(
     val mexericaConnect: JsonValue? = null,
     /** Mexerica: the settings card this question asks to draw (`mexerica/ChatSettingsContract.kt`). */
     val mexericaSettings: JsonValue? = null,
+    /** Mexerica: whether the Bot can be asked to say it in other words, and what it said; absent from a server without it. */
+    val explain: ai.nuphos.android.mexerica.questionexplain.QuestionExplanation? = null,
+    /** Mexerica: which wording of the question this is, sent back with an answer (MEP-1782); absent from a server without it. */
+    val revision: Int? = null,
 ) {
     /** Its owner set it aside until a time still to come. */
     fun snoozed(now: Instant): Boolean = Instants.parse(snoozedUntil)?.isAfter(now) == true
@@ -103,6 +107,8 @@ data class AgentConversationDetail(
     val transcriptUpdatedAt: String? = null,
     val activitySeq: JsonValue? = null,
     val readSeq: JsonValue? = null,
+    /** Mexerica (MEP-1774): which "mark as unread" `readSeq` belongs to; a higher one may bring it down. */
+    val readMarkVersion: JsonValue? = null,
     val unread: JsonValue? = null,
     val title: String? = null,
     @Serializable(with = InstantAsStringSerializerNullable::class)
@@ -127,6 +133,9 @@ data class AgentConversationDetail(
     val avatar: String? = null,
     /** The Bot whose questions the backend asks in this chat, for its owner, named chat or not. */
     val questionsBotId: String? = null,
+    /** Mexerica (MEP-1551): the viewer may rewind it. Absent from an older server, which has no such action. */
+    val canRewind: Boolean? = null,
+    val rewinds: List<ai.nuphos.android.mexerica.rewind.ConversationRewind>? = null,
 ) {
     val isChannel: Boolean get() = kind == "channel"
 

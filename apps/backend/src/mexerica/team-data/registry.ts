@@ -19,6 +19,7 @@ import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
+import { BOT_DELETION_TEAM_DATA } from './bot-deletion-data'
 import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
 import { BOT_PACKS_TEAM_DATA } from './bot-packs-data'
 import { BOX_ACCOUNTS_TEAM_DATA } from './box-accounts-data'
@@ -37,6 +38,7 @@ import { EXTERNAL_MCP_TEAM_DATA } from './external-mcp-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GITHUB_ACCOUNT_RULES_TEAM_DATA } from './github-account-rules-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
+import { IMAGES_TEAM_DATA } from './images-data'
 import { LINEAR_TEAM_DATA } from './linear-data'
 import { MCP_CALL_AUDIT_TEAM_DATA } from './mcp-call-audit-data'
 import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
@@ -48,6 +50,7 @@ import { PLUGIN_PLATFORM_DATA } from './plugin-platform-data'
 import { OPENAI_ASYNC_TEAM_DATA } from './openai-async-data'
 import { OTTO_TEAM_DATA } from './otto-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
+import { OUTSIDE_CHECK_DATA } from './outside-check-data'
 import { RESEARCH_TEAM_DATA } from './research-data'
 import { REWIND_TEAM_DATA } from './rewind-data'
 import { SEARCH_TEAM_DATA } from './search-data'
@@ -61,6 +64,7 @@ import {
   teamPrefix,
 } from './sign-in-erasure'
 import { SKYBERGA_TEAM_DATA } from './skyberga-data'
+import { TURN_PAUSE_TEAM_DATA } from './turn-pause-data'
 import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
 import { VOICE_TEAM_DATA } from './voice-data'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
@@ -101,6 +105,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CALENDAR_TEAM_DATA,
   ...OTTO_TEAM_DATA,
   ...LINEAR_TEAM_DATA,
+  ...BOT_DELETION_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
   ...GITHUB_ACCOUNT_RULES_TEAM_DATA,
   ...CONVERSATION_FILE_MOVES_TEAM_DATA,
@@ -110,6 +115,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CHAT_PREVIEW_TEAM_DATA,
   ...CLOUD_MACHINES_TEAM_DATA,
   ...BOX_ACCOUNTS_TEAM_DATA,
+  ...TURN_PAUSE_TEAM_DATA,
   {
     collection: AUTO_COMPACTION_COLLECTION,
     holds: 'The team’s automatic conversation compaction preference',
@@ -319,6 +325,8 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...MODEL_CATALOG_DATA,
   ...VOICE_TEAM_DATA,
   ...RESEARCH_TEAM_DATA,
+  ...OUTSIDE_CHECK_DATA,
+  ...IMAGES_TEAM_DATA,
   ...X_BOT_TEAM_DATA,
   ...WHATSAPP_TEAM_DATA,
   ...WORKFLOWS_TEAM_DATA,

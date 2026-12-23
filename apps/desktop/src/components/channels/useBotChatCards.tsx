@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
+import { isImageCardPart } from '../../mexerica/images/contract'
 import { usePublishSessionArtifacts } from '../agent/artifacts/useSessionArtifacts'
 import { renderCardToolPart } from '../agent/panel/cardToolParts'
 import { fromPersistedMessages } from '../agent/panel/persistence'
@@ -65,7 +66,8 @@ export function useBotChatCards(
 
   return messages.flatMap((message) =>
     message.parts.flatMap((part) => {
-      if (part.type !== 'tool' || !CARD_TOOLS.has(part.toolName)) return []
+      if (part.type !== 'tool') return []
+      if (!CARD_TOOLS.has(part.toolName) && !isImageCardPart(part)) return []
       const key = `card-${part.toolCallId}`
       const card = renderCardToolPart(part, key, context)
 

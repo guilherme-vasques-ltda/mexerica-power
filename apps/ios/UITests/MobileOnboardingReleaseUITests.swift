@@ -99,7 +99,7 @@ final class MobileOnboardingReleaseUITests: XCTestCase {
         XCTAssertTrue(waitFor(home(app), timeout: 30, never: [tour(app)]),
                       "an invited account with no workspace was shown the onboarding tour")
 
-        app.tabBars.buttons["Tasks"].tap()
+        app.tabBars.buttons["Jobs"].tap()
         home(app).tap()
         let add = app.buttons["Add account"]
         XCTAssertTrue(add.waitForExistence(timeout: 10))
@@ -168,7 +168,7 @@ final class MobileOnboardingReleaseUITests: XCTestCase {
 
     private func tour(_ app: XCUIApplication) -> XCUIElement { app.descendants(matching: .any)["onboarding.tour"].firstMatch }
     private func checking(_ app: XCUIApplication) -> XCUIElement { app.descendants(matching: .any)["onboarding.checking"].firstMatch }
-    private func home(_ app: XCUIApplication) -> XCUIElement { app.buttons["Account"].firstMatch }
+    private func home(_ app: XCUIApplication) -> XCUIElement { app.accountEntry }
     private func welcome(_ app: XCUIApplication) -> XCUIElement { app.buttons["Sign in or create an account"] }
 
     /// Signs in with an email code, and agrees to AI data sharing when asked.

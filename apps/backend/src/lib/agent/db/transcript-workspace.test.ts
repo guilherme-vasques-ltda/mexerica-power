@@ -1,8 +1,12 @@
 import { expect, test } from 'bun:test'
 
+import { useBotDeletion } from '@/lib/test/doubles/bot-deletion'
 import { useDb } from '@/lib/test/doubles/db'
 
 import { syncConversationTranscriptUnlocked } from './transcript'
+
+// No conversation here went with a deleted Bot.
+useBotDeletion({ wasDeletedWithBot: async () => false })
 
 const updates: { $setOnInsert?: Record<string, unknown>; $set?: Record<string, unknown> }[] = []
 

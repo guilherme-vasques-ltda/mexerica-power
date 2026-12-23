@@ -2,6 +2,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import { isBergaStep } from '@/mexerica/berga/step-key'
+import { assertRoomBelow } from '@/mexerica/reserved-bots/boundary'
 
 import { getSessionBypass, initializeSessionBypass } from './auto-mode/store'
 import { normalizeConversationTriggerRun } from './conversation-trigger-run'
@@ -32,6 +33,8 @@ export async function prepareThread(
   title: string,
   pick: ThreadModelPick & { runtimeId?: string; requestId?: string },
 ) {
+  // Mexerica (MEP-1574): a Task is not made so deep inside a reserved Bot that its boundary cannot be checked.
+  await assertRoomBelow(actor.sessionId)
   const { assertThreadRuntime } = await import('./thread-runtime')
   const runtime = await assertThreadRuntime(actor, pick.runtimeId)
   const threadId = pick.requestId ? delegationThreadId(actor, pick.requestId) : randomUUID()

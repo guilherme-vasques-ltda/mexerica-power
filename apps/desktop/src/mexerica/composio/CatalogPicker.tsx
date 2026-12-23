@@ -8,7 +8,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { authLabel, catalogServiceText } from './catalog-text'
-import { isQueryCatalogCard } from './contract'
+import { isQueryCatalogCard, logoTone } from './contract'
 import { SHOW_SETUP_SERVICES } from './setup-services'
 import {
   useCatalogCapabilities,
@@ -59,6 +59,9 @@ export function ServiceLogo({
             'object-contain transition-opacity duration-150',
             size ? 'h-full w-full' : 'h-5 w-5',
             loadedUrl === logo ? 'opacity-100' : 'opacity-0',
+            logoTone(logo) === 'dark' && 'dark:rounded-[3px] dark:bg-white dark:p-px',
+            logoTone(logo) === 'light' &&
+              'rounded-[3px] bg-black p-px dark:rounded-none dark:bg-transparent dark:p-0',
           )}
           onLoad={() => setLoadedUrl(logo)}
           onError={() => setFailedUrl(logo)}

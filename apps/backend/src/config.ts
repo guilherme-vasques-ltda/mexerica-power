@@ -31,6 +31,7 @@ import { mexericaExternalMcpConfig } from './config/mexerica-external-mcp'
 import { mexericaMcpCallAuditConfig } from './config/mexerica-mcp-call-audit'
 import { mexericaRewindEnabled } from './config/mexerica-rewind'
 import { mexericaTurnUndoEnabled } from './config/mexerica-turn-undo'
+import { mexericaTurnPauseConfig } from './config/mexerica-turn-pause'
 import { mexericaModelCatalogEnabled } from './config/mexerica-model-catalog'
 import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
 import { mexericaWebrtcConfig } from './config/mexerica-webrtc'
@@ -40,7 +41,11 @@ import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
 import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-account-rules'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
-import { mexericaIdleMemoryMinutes } from './config/mexerica-idle-memory'
+import { mexericaUsageSpikeEnabled } from './config/mexerica-usage-spike'
+import {
+  mexericaIdleHibernationEnabled,
+  mexericaIdleMemoryMinutes,
+} from './config/mexerica-idle-memory'
 import { mexericaHeldMessagesEnabled } from './config/mexerica-held-messages'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
 import {
@@ -50,6 +55,7 @@ import {
 import { mexericaGateReadsConfig } from './config/mexerica-gate-reads'
 import { mexericaScheduledChecksEnabled } from './config/mexerica-scheduled-checks'
 import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
+import { mexericaOfflineSendEnabled } from './config/mexerica-offline-send'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
@@ -57,11 +63,13 @@ import { mexericaPersonalTasksConfig } from './config/mexerica-personal-tasks'
 import { mexericaPersonalNotesConfig } from './config/mexerica-personal-notes'
 import { mexericaPersonalPeopleConfig } from './config/mexerica-personal-people'
 import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
+import { mexericaReservedBotsConfig } from './config/mexerica-reserved-bots'
 import { mexericaSharedTasksConfig } from './config/mexerica-shared-tasks'
 import { mexericaOfficialMcpConfig } from './config/mexerica-official-mcp'
 import { mexericaGoogleCalendarConfig } from './config/mexerica-google-calendar'
 import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
 import { mexericaReactionsConfig } from './config/mexerica-reactions'
+import { mexericaSearchConfig } from './config/mexerica-search'
 import { mexericaXBotConfig } from './config/mexerica-x-bot'
 import { mexericaSupportTicketsConfig } from './config/mexerica-support-tickets'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
@@ -73,12 +81,15 @@ import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
 import { mexericaSkillApprovalConfig } from './config/mexerica-skill-approval'
 import { mexericaSkillsDiscoverConfig } from './config/mexerica-skills-discover'
 import { mexericaChatMapsConfig } from './config/mexerica-chat-maps'
+import { mexericaBotDataEnabled } from './config/mexerica-bot-data'
 import { mexericaBotPacksConfig } from './config/mexerica-bot-packs'
 import { mexericaLinearConfig } from './config/mexerica-linear'
 import { mexericaMailConfig } from './config/mexerica-mail'
 import { mexericaPluginPlatformConfig } from './config/mexerica-plugin-platform'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
+import { mexericaOutsideCheckConfig } from './config/mexerica-outside-check'
+import { mexericaImagesConfig } from './config/mexerica-images'
 import { mexericaResearchConfig } from './config/mexerica-research'
 import { mexericaVoiceConfig } from './config/mexerica-voice'
 import { mexericaDirectSearchConfig, mexericaWebsearchConfig } from './config/mexerica-websearch'
@@ -137,15 +148,20 @@ export const config = {
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
+  mexericaBotData: mexericaBotDataEnabled(),
+  mexericaUsageSpike: mexericaUsageSpikeEnabled(),
   mexericaIdleMemoryMinutes: mexericaIdleMemoryMinutes(),
+  mexericaIdleHibernation: mexericaIdleHibernationEnabled(),
   mexericaHeldMessages: mexericaHeldMessagesEnabled(),
   mexericaLoops: mexericaLoopsEnabled(),
+  mexericaOfflineSend: mexericaOfflineSendEnabled(),
   mexericaWorkflows: mexericaWorkflowsEnabled(),
   mexericaWorkflowRepairs: mexericaWorkflowRepairsEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),
   mexericaExternalMcp: mexericaExternalMcpConfig(),
   mexericaTurnUndo: mexericaTurnUndoEnabled(),
+  mexericaTurnPause: mexericaTurnPauseConfig(),
   mexericaModelCatalog: mexericaModelCatalogEnabled(),
   mexericaRewind: mexericaRewindEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
@@ -158,12 +174,14 @@ export const config = {
   mexericaPersonalPeople: mexericaPersonalPeopleConfig(),
   mexericaPublicBots: mexericaPublicBotsConfig(),
   mexericaPrivateRooms: mexericaPrivateRoomsConfig(),
+  mexericaReservedBots: mexericaReservedBotsConfig(),
   mexericaSharedTasks: mexericaSharedTasksConfig(),
   mexericaOfficialMcp: mexericaOfficialMcpConfig(),
   mexericaGoogleCalendar: mexericaGoogleCalendarConfig(),
   mexericaVaultEntries: mexericaVaultEntriesConfig(),
   mexericaDecisionFiles: mexericaDecisionFilesConfig(),
   mexericaReactions: mexericaReactionsConfig(),
+  mexericaSearch: mexericaSearchConfig(),
   mexericaXBot: mexericaXBotConfig(),
   mexericaSupportTickets: mexericaSupportTicketsConfig(),
   mexericaGmailReview: mexericaGmailReviewConfig(),
@@ -185,6 +203,8 @@ export const config = {
   mexericaVoice: mexericaVoiceConfig(),
   mexericaWebsearch: mexericaWebsearchConfig(),
   mexericaResearch: mexericaResearchConfig(),
+  mexericaOutsideCheck: mexericaOutsideCheckConfig(),
+  mexericaImages: mexericaImagesConfig(),
   mexericaDirectSearch: mexericaDirectSearchConfig(),
   codingPlugins: {
     // All teams with the credential key by default. Allow an incremental rollout and a per-provider kill switch.

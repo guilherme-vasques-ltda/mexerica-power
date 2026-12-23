@@ -85,7 +85,7 @@ test('renders the sentence and the seal the server facts give, in a live region'
       .querySelector('[aria-live="polite"]')
       ?.textContent?.includes('Now: 2 questions waiting for you.'),
   )
-  assert.ok(view.container.textContent?.includes('Last 7 days: 1 task done.'))
+  assert.ok(view.container.textContent?.includes('Last 7 days: 1 job done.'))
   assert.ok(
     view.container.textContent?.includes(
       "From this team's conversations you can open · updated at",

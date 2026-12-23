@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { liveChannels } from '@/lib/agent/live-channels'
 
+import { bergaRenamesAlone, plainRename, RENAME_TOOL } from '../act-alone/rename'
 import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
 import { inputs as personalInputs } from '../personal-areas-tools/schema'
 
@@ -30,7 +31,7 @@ type ReadTurn = {
   privateRun: () => Promise<boolean>
 }
 
-type Permission = {
+export type Permission = {
   conversationId: string
   conversationOwnerUserId?: string
   userId: string
@@ -46,6 +47,7 @@ type OwnerTool =
   | typeof DIRECTOR_SETTINGS_TOOL
   | typeof DIRECTOR_LESSONS_TOOL
   | keyof typeof PERSONAL_AREA_TOOLS
+  | typeof RENAME_TOOL
   | (typeof BERGA_MEMORY_TOOLS)[number]
 
 // Reading what the person already sees, or adding to their own lists, never asks (MEP-983).
@@ -59,28 +61,39 @@ const tools = new Map<string, OwnerTool>(
     'list_agent_runtimes',
     ...(Object.keys(PERSONAL_AREA_TOOLS) as (keyof typeof PERSONAL_AREA_TOOLS)[]),
     ...BERGA_MEMORY_TOOLS,
+    RENAME_TOOL,
   ].map((tool) => [`mcp__nuphos-tools__${tool}`, tool as OwnerTool]),
 )
 const personal = (tool: OwnerTool): tool is keyof typeof PERSONAL_AREA_TOOLS =>
   tool in PERSONAL_AREA_TOOLS
 
 function readTool({ request, knownTool }: Permission) {
-  const { name, title, rawInput } = request.toolCall
+  const { name, rawInput } = request.toolCall
   const tool = name && tools.get(name)
+
+  return tool && identified({ request, knownTool }, tool)
+    ? readArguments(tool, rawInput)
+    : undefined
+}
+
+/** Whether the request is the agent's own call of this Mexerica tool, not a subagent's or a lookalike. */
+export function identified(
+  { request, knownTool }: Pick<Permission, 'request' | 'knownTool'>,
+  tool: string,
+) {
+  const { name, title, rawInput } = request.toolCall
 
   // Only Claude's structured SDK name identifies a tool. A shell description
   // can set the same title. Codex asks by id alone and dispatchers wrap calls.
-  if (!request.rootTool || !tool || title !== name) return
-  if (
+  if (!request.rootTool || name !== `mcp__nuphos-tools__${tool}` || title !== name) return false
+
+  return !(
     knownTool &&
     (knownTool.mcpToolName !== tool ||
       (knownTool.input !== undefined && !isDeepStrictEqual(knownTool.input, rawInput)) ||
       'parentToolUseId' in knownTool ||
       'subagent' in knownTool)
   )
-    return
-
-  return readArguments(tool, rawInput)
 }
 
 function readArguments(tool: OwnerTool, rawInput: unknown) {
@@ -113,6 +126,8 @@ function readArguments(tool: OwnerTool, rawInput: unknown) {
   // The owner's own Director; removing a lesson still asks.
   if (tool === DIRECTOR_SETTINGS_TOOL || tool === DIRECTOR_LESSONS_TOOL)
     return cardFreeDirectorCall(tool, rawInput) ? tool : undefined
+  // A new name for a conversation can be undone; the turn decides whether it still asks.
+  if (tool === RENAME_TOOL) return plainRename(rawInput) ? tool : undefined
   // A personal memory is the person's own; a team memory still asks.
   if (tool === 'save_memory')
     return 'scope' in rawInput && rawInput.scope === 'personal' ? tool : undefined
@@ -131,7 +146,7 @@ function plainLabel(label: unknown) {
   )
 }
 
-function unambiguousOnce({ options }: OpenAbPermissionRequest) {
+export function unambiguousOnce({ options }: OpenAbPermissionRequest) {
   const once = options.filter((option) => option.kind === 'allow_once')
 
   return (
@@ -177,7 +192,7 @@ function sameOwnerTurn(
   )
 }
 
-export function readPermissions(turn: ReadTurn) {
+export function readPermissions(turn: ReadTurn, renamesAlone = bergaRenamesAlone) {
   const seen = new Set<string>()
 
   return async (args: Permission, pending: () => Promise<boolean>) => {
@@ -197,6 +212,7 @@ export function readPermissions(turn: ReadTurn) {
 
     if (!tool || !(await current(turn, request.sessionId)) || (await pending()) || signal?.aborted)
       return
+    if (tool === RENAME_TOOL && !(await renamesAlone(turn))) return
 
     // Reading what the person already sees, or adding to their own lists, never waits for a card.
     return {
@@ -208,7 +224,19 @@ export function readPermissions(turn: ReadTurn) {
   }
 }
 
-export type ReadPermissions = ReturnType<typeof readPermissions>
+export type ReadPermissions = (
+  args: Permission,
+  pending: () => Promise<boolean>,
+) => Promise<
+  | {
+      allowed: boolean
+      waitId: string
+      /** What the card shows beside the call itself. */
+      shown?: { planStatus: unknown }
+      observe: (payload: Record<string, unknown>, bypass: () => Promise<boolean>) => Promise<void>
+    }
+  | undefined
+>
 
 export async function privateRun(run: {
   userId: string

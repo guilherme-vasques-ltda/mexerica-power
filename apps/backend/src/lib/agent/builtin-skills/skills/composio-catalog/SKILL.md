@@ -54,6 +54,9 @@ Rules:
 - `composio_reconnect_required` means the owner must reconnect it in Connectors.
 - Call the catalog "Mexerica Plugins" with the person, never by the provider's
   name, and never ask for a key, token or password in the chat.
+- `composio_timeout` means the service took too long to answer. Do not say the
+  action did not happen, and do not repeat one that writes, sends or deletes
+  before the person checks.
 - `composio_outcome_unknown` means the action may have run. Do not run it again;
   tell the person and let them check.
 - A result marked `truncated` was cut; save it to a file and read it in parts,

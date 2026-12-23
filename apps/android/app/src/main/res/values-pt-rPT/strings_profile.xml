@@ -105,7 +105,7 @@
     <string name="profile_deletion_status_completed">Concluído</string>
     <string name="profile_deletion_status_unknown">Status desconhecido (%1$s)</string>
     <string name="profile_deletion_requested_at">Solicitada em: %1$s</string>
-    <string name="profile_deletion_complete_by">Conclusão até: %1$s</string>
+    <string name="profile_deletion_complete_by">Conta desativada a partir de: %1$s</string>
     <string name="profile_deletion_send_code_to">Enviar um código de verificação para %1$s.</string>
     <string name="profile_deletion_send_code_failed">Não foi possível enviar o código. Tente de novo.</string>
     <string name="profile_deletion_no_receipt">O servidor não devolveu um comprovante. Verifique o status da solicitação antes de tentar de novo.</string>
@@ -124,7 +124,6 @@
         <item quantity="one">%1$d código de recuperação restante</item>
         <item quantity="other">%1$d códigos de recuperação restantes</item>
     </plurals>
-    <string name="account_danger_zone">Zona de perigo</string>
     <string name="account_delete_account">Eliminar conta</string>
     <string name="profile_usage_data">Enviar dados de uso</string>
     <string name="profile_usage_data_help">Este ajuste fica guardado neste aparelho. O Mexerica para Android ainda não envia dados de uso.</string>

@@ -6,7 +6,10 @@ import { z } from 'zod'
 import { isBergaSession } from '@/mexerica/berga/marker'
 import { isBotTopicSession } from '@/mexerica/bot-topics/root'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
+import { reservedRootOf, isReserved } from '@/mexerica/reserved-bots/boundary'
+import { reservedStub } from '@/mexerica/reserved-bots/stub'
 import { updateSelfUnderCard } from '@/mexerica/chat-settings/self-edit'
+import { ownersWordMissing } from '@/mexerica/owners-word'
 
 import { getSessionBypass } from './auto-mode/store'
 import { botInstructions } from './bot-instructions'
@@ -94,10 +97,17 @@ export function createSessionTools(
           cursor,
           bots,
           ...(children ? { parentSessionId: conversationId } : {}),
+          // Mexerica (MEP-1574): what is inside another Bot's reserved boundary is not listed.
+          reservedFrom: conversationId,
         })
+        const own = conversations.some(isReserved) ? await reservedRootOf(conversationId) : null
 
         return {
-          conversations: conversations.map((c) => conversationSummary(c, userId, conversationId)),
+          conversations: conversations.map((c) =>
+            isReserved(c) && c.sessionId !== own
+              ? reservedStub(c)
+              : conversationSummary(c, userId, conversationId),
+          ),
           next_cursor: nextCursor,
         }
       },
@@ -266,6 +276,9 @@ export function createSessionTools(
       execute: async ({ name, avatar, instructions, public: visible = false }) => {
         if (await isBotTopicSession(conversationId))
           return { error: 'A private topic cannot create a Bot.' }
+        const refused = visible && (await ownersWordMissing({ sessionId: conversationId, teamId }))
+
+        if (refused) return { error: refused }
         // Never more access than the caller has, as create_thread does.
         const [bypass, maker] = await Promise.all([
           getSessionBypass(conversationId, userId),

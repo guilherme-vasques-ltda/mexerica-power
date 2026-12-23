@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 
+import { useBotDeletion } from '@/lib/test/doubles/bot-deletion'
 import { useDb } from '@/lib/test/doubles/db'
 
 import { normalizeConversationTriggerRun } from './conversation-trigger-run'
 import { upsertConversationShell } from './db'
 
 import type * as dbActual from '@/lib/db'
+
+// No conversation here went with a deleted Bot.
+useBotDeletion({ wasDeletedWithBot: async () => false })
 
 // The stamp is what moves a conversation out of Chats and into its Trigger's
 // Runs list, and it is written exactly once — at creation. Everything after

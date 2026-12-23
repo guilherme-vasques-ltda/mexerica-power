@@ -16,9 +16,12 @@ import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
 import { useCredentialOptions } from '@/lib/test/doubles/credential-options'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { useEnabledEngine } from '@/mexerica/engine/test-enabled'
 
 import { agent } from './router'
+
+useReservedBoundary(noReservedBots)
 
 useEnabledEngine()
 
@@ -222,6 +225,7 @@ test('advertises support for role avatars', async () => {
   expect(await response.json()).toEqual({
     roleAvatars: true,
     visualOnlyAvatar: true,
+    reservedBots: 1,
     mexericaEngine: 1,
     mexericaEnginePlatforms: ['darwin', 'linux', 'win32'],
     mexericaEngineProfileSwitch: 1,
@@ -231,13 +235,35 @@ test('advertises support for role avatars', async () => {
     channelReplyFailures: true,
     equivalentFallbackModels: 1,
     autoCompaction: 1,
+    usageSpike: 1,
     teamDefaultModel: 2,
     modelCatalog: 1,
     botResourceMonitor: 1,
     turnUndo: 2,
     catastropheGuard: 1,
     instructionReview: 1,
+    publicBots: 1,
+    ownRequest: 1,
   })
+})
+
+test('public Bots are announced only while the server has them on', async () => {
+  const previous = config.mexericaPublicBots.enabled
+  const get = async () =>
+    (await (
+      await app.request('/agent/bots/capabilities', {
+        headers: { authorization: 'Bearer test-token' },
+      })
+    ).json()) as Record<string, unknown>
+
+  try {
+    config.mexericaPublicBots.enabled = false
+    expect(await get()).not.toHaveProperty('publicBots')
+    config.mexericaPublicBots.enabled = true
+    expect(await get()).toHaveProperty('publicBots', 1)
+  } finally {
+    config.mexericaPublicBots.enabled = previous
+  }
 })
 
 test('the automatic summary offer is additive and absent when switched off', async () => {

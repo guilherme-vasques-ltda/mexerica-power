@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { resolveConversationAccess } from '@/lib/agent/devices/conversation-computer'
 import './routes-conversation-runtime'
 import './routes-conversation-messages'
@@ -7,10 +8,8 @@ import './routes-message-retract'
 
 import {
   credentialSource,
-  getConversationMessages,
   getConversationWithMessages,
   getConversations,
-  getReadableConversation,
   updateConversationCredentialAccess,
 } from '@/lib/agent/db'
 import { channelFacesField } from '@/lib/agent/channel-faces'
@@ -29,9 +28,11 @@ import { logError } from '@/lib/observability'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { isTeamIdShape } from '@/lib/team-id'
 import { withArchivedStorage } from '@/mexerica/bot-storage/archived-usage'
+import { viewerActionFields } from '@/mexerica/conversation-detail'
 import { parseLifecycleParam } from '@/mexerica/conversation-lifecycle/params'
 import { nextPromptDetail } from '@/mexerica/next-prompt/policy'
 import { replyFailureLines, wantsReplyFailures } from '@/mexerica/reply-failure/timeline'
+import { reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { taskCompletionListing } from '@/mexerica/task-completion/list'
 
 import { serializeTimelineEvents, timelineEventUserIds } from './conversation-timeline'
@@ -114,6 +115,7 @@ agent.get('/conversations', async (c) => {
     limit = Math.max(1, Math.min(100, Math.trunc(parsed)))
   }
   const taskCompletion = c.req.query('taskCompletion') === 'true'
+  const observer = reservedObserver(c)
   const result = await getConversations(userId, {
     limit,
     cursor,
@@ -132,6 +134,8 @@ agent.get('/conversations', async (c) => {
     // The Bots page lists every Bot, not only those on a loaded history page (#1741).
     ...(c.req.query('bots') === 'true' ? { bots: true } : {}),
     withParents: true,
+    // Mexerica (MEP-1574): an agent's token lists nothing inside a reserved Bot's boundary.
+    ...(observer === null ? {} : { reservedFrom: observer, hideReservedBots: true as const }),
   })
 
   const rows = await serializeConversationList(
@@ -260,6 +264,7 @@ agent.get('/conversations/:sessionId', async (c) => {
 
   return c.json({
     ...conversationForViewer,
+    ...(await viewerActionFields(result.conversation, viewer.id)),
     lifecycle: await viewerLifecycle(
       result.conversation,
       viewer.id,
@@ -281,7 +286,7 @@ agent.get('/conversations/:sessionId', async (c) => {
       ...serializeTimelineEvents(result.conversation.timelineEvents, ownerById),
       ...settingsLines,
       ...(wantsReplyFailures(c.req.query('replyFailures'))
-        ? replyFailureLines(result.conversation.timelineEvents)
+        ? replyFailureLines(result.conversation.timelineEvents, result.conversation.guestAgentIds)
         : []),
     ].sort((a, b) => a.at.localeCompare(b.at)),
     runtimeState,

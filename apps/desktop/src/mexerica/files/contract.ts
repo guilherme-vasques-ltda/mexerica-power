@@ -1,5 +1,4 @@
-// The bot's files (MEP-180), as the server announces and answers them. An app shows nothing of it
-// unless /agent/mexerica-storage/capabilities says botStorage: an old server answers 404 or {}.
+// The bot's files (MEP-180): shown only when the server says botStorage (an old one: 404 or {}).
 import { parseWhatsappOrigin, removalIds } from './whatsapp-media.ts'
 
 export type StorageCapabilities = {
@@ -10,6 +9,7 @@ export type StorageCapabilities = {
   move?: true
   backup?: true
   device?: true
+  botDeletion?: true
 }
 
 export const NO_STORAGE: StorageCapabilities = { botStorage: false, shared: false, quota: false }
@@ -92,6 +92,7 @@ export function parseStorageCapabilities(raw: unknown): StorageCapabilities {
     ...(raw.botStorageMove === true ? { move: true } : {}),
     ...(raw.botStorageBackup === true ? { backup: true } : {}),
     ...(raw.botStorageDevice === true ? { device: true } : {}),
+    ...(raw.botDeletion === true ? { botDeletion: true } : {}),
   }
 }
 

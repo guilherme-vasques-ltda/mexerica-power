@@ -10,14 +10,29 @@ export async function composioRequest<T>(
   body?: unknown,
   timeoutMs = 30_000,
 ): Promise<T> {
+  // A call that ran out of time is not a server fault: say so, rather than answer a bare 500.
+  const failed = (error: unknown): never => {
+    if (error instanceof Error && error.name === 'TimeoutError')
+      throw new AppError(
+        504,
+        'composio_timeout',
+        `Composio did not answer within ${String(timeoutMs / 1000)} seconds`,
+      )
+    throw error
+  }
   const res = await fetch(`${API}${path}`, {
     method,
     headers: { 'x-api-key': config.byos.composio.apiKey ?? '', 'Content-Type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     redirect: 'error',
     signal: AbortSignal.timeout(timeoutMs),
-  })
-  const json = (await res.json().catch(() => ({}))) as T & { error?: { message?: string } }
+  }).catch(failed)
+  const json = (await res.json().catch((error: unknown) => {
+    // A success whose body stalled must not read as an empty success.
+    if (res.ok && error instanceof Error && error.name === 'TimeoutError') return failed(error)
+
+    return {}
+  })) as T & { error?: { message?: string } }
 
   if (!res.ok) {
     // A 4xx is the caller's request being refused (an unknown tool, a bad argument): hand it back

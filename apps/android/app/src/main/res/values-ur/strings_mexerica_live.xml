@@ -28,9 +28,6 @@
     <string name="mexerica_live_loading">لوڈ ہو رہا ہے…</string>
     <string name="mexerica_live_call">Bot کو کال کریں</string>
     <string name="mexerica_live_connecting">منسلک ہو رہا ہے…</string>
-    <string name="mexerica_live_listening">سن رہا ہے</string>
-    <string name="mexerica_live_speaking">بول رہا ہے</string>
-    <string name="mexerica_live_muted">میوٹ</string>
     <string name="mexerica_live_mute">خاموش</string>
     <string name="mexerica_live_unmute">چالو کریں</string>
     <string name="mexerica_live_hang_up">ہینگ اپ</string>
@@ -39,8 +36,6 @@
     <string name="mexerica_live_ended_silence">ایک طویل خاموشی کے بعد کال ختم ہوئی۔</string>
     <string name="mexerica_live_error_microphone">Bot کو کال کرنے کے لیے مائیکروفون کی اجازت دیں۔</string>
     <string name="mexerica_live_error_connection">کال کٹ گئی۔</string>
-    <string name="mexerica_live_show">کھولیں</string>
-    <string name="mexerica_live_show_chat">چیٹ دکھائیں</string>
     <string name="mexerica_live_ended_goodbye">الوداع کے ساتھ کال ختم ہوئی۔</string>
     <string name="mexerica_live_ended_limit">کال اپنے وقت کی حد کو پہنچ گئی۔</string>
     <string name="mexerica_live_ended_provider">وائس فراہم کنندہ نے کال ختم کی۔ دوبارہ کوشش کریں۔</string>
@@ -48,6 +43,7 @@
     <string name="mexerica_live_ended_server">سرور دوبارہ شروع ہوا۔ تھوڑی دیر بعد کال کریں۔</string>
     <string name="mexerica_live_ended_consent">کال ختم ہو گئی کیونکہ AI کا اشتراک یا اس اکاؤنٹ تک رسائی تبدیل ہو گئی ہے۔</string>
     <string name="mexerica_live_ended_connection">وائس کنکشن کی وقت کی حد ختم ہوئی۔ دوبارہ کال کریں۔</string>
+    <string name="mexerica_live_ended_lost">وائس سروس سے کنکشن ٹوٹ گیا اور بحال نہ ہو سکا۔ دوبارہ کال کریں۔</string>
     <string name="mexerica_live_ending">کال %1$d s میں ختم ہوتی ہے۔</string>
     <string name="mexerica_live_ending_silence">خاموشی کی وجہ سے کال %1$d سیکنڈ میں ختم ہوگی۔ بولیں۔</string>
     <string name="mexerica_live_ending_limit">کال %1$d s میں اپنی وقت کی حد تک پہنچ جاتی ہے۔</string>

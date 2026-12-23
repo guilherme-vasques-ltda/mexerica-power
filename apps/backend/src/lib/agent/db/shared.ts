@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { db } from '@/lib/db'
-import { tokenTeamFilter } from '@/lib/identity/token-team-scope'
+import { tokenTeamFilter, withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 
 import type { ComposerSend } from '@/mexerica/decision-cards/chat-reply'
 import type { ApprovalCard } from '@/mexerica/decision-cards/store'
@@ -74,6 +74,10 @@ export type ConversationPreviewContext = {
   activeTurnCompaction?: true
   botTopicAnswerOnly?: true
   activeScheduledTriggerId?: string
+  /** Mexerica (MEP-1768): that turn may end without telling anyone; `noNews` once its agent said so. */
+  newsTurn?: { noNews?: string }
+  /** Mexerica (MEP-1782): the owner's stop points that turn runs under. */
+  runStopPoints?: string[]
   /** Server-stamped delivery of local plugin work or a receipt, bound to the active stream. */
   pluginWake?: { streamId: string; messageId: string }
   /** Server-attested app send or single channel wake. Discarded at turn end. */
@@ -81,6 +85,7 @@ export type ConversationPreviewContext = {
   /** Whether that turn's client declared it can run local (Desktop) tools. */
   localTools?: boolean
   secretCard?: boolean
+  actionUndo?: boolean
   chartTypes?: string[]
   uiCatalog?: string[]
   /** The runtime's guess at the next user prompt; '' while the ended turn awaits one. */
@@ -109,6 +114,13 @@ export type AgentConversation = ConversationTaskState & {
   avatarBackground?: string
   /** A Bot any teammate may find and bring into a chat. Absent = private, as Bots made before #5683 are. */
   public?: boolean
+  /** Mexerica (MEP-1574): no other Bot reads, messages or joins this Bot. Only its owner sets it, never a tool. */
+  reservedFromBots?: true
+  /**
+   * Mexerica (MEP-1574): the reserved Bot whose boundary this conversation stays in after the link to it
+   * is gone. Set by the write that lets the Bot into a chat, and by the one that moves a sub-agent out.
+   */
+  reservedMemberId?: string
   botTemplate?: {
     templateId: string
     version: string
@@ -155,14 +167,20 @@ export type AgentConversation = ConversationTaskState & {
   /** Incremented at every assistant turn boundary. Absent means zero. */
   activitySeq?: number
   watcherIds?: string[] // Who gets its push notifications; see watch.ts.
-  /** The owner's read marker, in `activitySeq` units. Only ever moves forward. */
+  /** The owner's read marker, in `activitySeq` units. Moves back only with a new mark, below. */
   readSeq?: number
+  /** Mexerica (MEP-1774): the owner's "mark as unread from here". */
+  mexericaUnreadMark?: import('@/mexerica/mark-unread/mark').UnreadMark
   compactionSummary?: string
   compactionMessageCount?: number
   /** Mexerica (MEP-1551): every cut not undone, whose messages are kept apart (rewind/store.ts). */
+  /** Mexerica: who asked for its last turns, for the owner's Chrome (chrome-extension/asker.ts). */
+  mexericaChromeAsks?: import('@/mexerica/chrome-extension/asker').ChromeAsk[]
   mexericaRewinds?: import('@/mexerica/rewind/store').RewindMark[]
   /** Mexerica (MEP-1551): when a rewind, or its undo, last ended the agent's session here. */
   mexericaRewoundAt?: Date
+  /** Mexerica (MEP-1787): the last position a rewind took a message from; none after it is used again. */
+  mexericaIndexFloor?: number
   parentSessionId?: string // The managing conversation: create_thread's opener or set_thread_parent's choice.
   botTopicOf?: string
   botTopicInstructions?: string
@@ -280,7 +298,6 @@ export type AgentMessage = {
   publicSearchClaimed?: true
   publicSearchClaimedTurn?: string
   publicSearchPostConsumed?: true
-  receiptExecution?: { runtime: string; runtimeId?: string; model: string; mode: string }
   /** A user turn a surface generated for a plan approval, not typed text. */
   turnKind?: 'plan-approval'
   // Where this specific message came in from, for messages that arrived over an
@@ -343,6 +360,9 @@ export function withTeamScope(
 ): Record<string, unknown> {
   const tokenTeam = tokenTeamFilter(teamId)
 
+  const hidden = withoutHiddenSessions().$nor
+
+  if (hidden) base = { ...base, $nor: [...((base.$nor as unknown[] | undefined) ?? []), ...hidden] }
   if (tokenTeam !== undefined) return { ...base, teamId: tokenTeam }
   if (!teamId) return base
 

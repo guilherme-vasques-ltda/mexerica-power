@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { MicrophoneMissingError } from '../microphone.ts'
+
 import { RelayPlayer, pcm16ToFloat } from './audio.ts'
 import { LiveCall } from './call.ts'
 
@@ -8,7 +10,11 @@ import type { RelayAppMessage, RelayEvent } from '../relay-contract.ts'
 import type { PlayerContext } from './audio.ts'
 import type { CallState } from './state.ts'
 
-function harness({ openFails = false, startFails = false } = {}) {
+function harness({
+  openFails = false,
+  startFails = false,
+  sendFails = false,
+}: { openFails?: boolean | Error; startFails?: boolean; sendFails?: boolean } = {}) {
   const sent: RelayAppMessage[] = []
   const played: [string, number][] = []
   const states: CallState[] = []
@@ -17,6 +23,7 @@ function harness({ openFails = false, startFails = false } = {}) {
   let closed = 0
   let hungUp = 0
   let opened = 0
+  let unplug = (): void => undefined
   const call = new LiveCall({
     key: 'k',
     request: { sessionId: 's1', provider: 'openai', language: 'en' },
@@ -25,6 +32,7 @@ function harness({ openFails = false, startFails = false } = {}) {
         if (startFails) throw new Error('voice_relay_busy')
       },
       send: async (_key, message) => {
+        if (sendFails) throw new Error('gone')
         sent.push(message)
       },
       hangup: async () => {
@@ -38,10 +46,11 @@ function harness({ openFails = false, startFails = false } = {}) {
         }
       },
     },
-    openAudio: async (onFrame) => {
+    openAudio: async (onFrame, _report, gone) => {
       opened++
-      if (openFails) throw new Error('denied')
+      if (openFails) throw openFails === true ? new Error('denied') : openFails
       frame = onFrame
+      unplug = gone
 
       return {
         player: {
@@ -67,6 +76,7 @@ function harness({ openFails = false, startFails = false } = {}) {
     closed: () => closed,
     hungUp: () => hungUp,
     opened: () => opened,
+    unplug: () => unplug(),
     /** The server says the call is ready, and the microphone has had its turn to open. */
     ready: async () => {
       listener('k', { type: 'ready', maxCallSeconds: 1800 })
@@ -159,6 +169,72 @@ test("the Bot's voice plays and flushes; a warning shows, then clears; another c
   assert.equal(h.closed(), 1)
 })
 
+test('a pace is in use only once the server says so; a refused one goes back', async () => {
+  const h = harness()
+  const kept: string[] = []
+
+  await h.call.start()
+  h.call.setPace('slow')
+  h.say({ type: 'ready', maxCallSeconds: 1800, pace: 'normal' })
+  h.say({ type: 'phase', name: 'live' })
+  h.call.setPace('normal')
+  assert.deepEqual(h.sent, [])
+  h.call.setPace('slow', () => kept.push('slow'))
+  h.call.setPace('fast', () => kept.push('fast'))
+  assert.deepEqual(h.sent, [{ type: 'pace', value: 'slow' }])
+  assert.deepEqual(h.call.current.pace, { current: 'normal', asked: 'slow' })
+  assert.deepEqual(kept, [])
+  h.say({ type: 'pace', value: 'slow', applied: true })
+  assert.deepEqual(h.call.current.pace, { current: 'slow' })
+  assert.deepEqual(kept, ['slow'])
+  h.call.setPace('fast', () => kept.push('fast'))
+  h.say({ type: 'pace', value: 'fast', applied: false })
+  assert.deepEqual(h.call.current.pace, { current: 'slow', refused: true })
+  assert.deepEqual(kept, ['slow'])
+  assert.equal(h.call.current.phase, 'live')
+})
+
+test('a late answer to the pace asked before is not taken for the one asked now', async () => {
+  const h = harness()
+  const kept: string[] = []
+
+  await h.call.start()
+  h.say({ type: 'ready', maxCallSeconds: 1800, pace: 'normal' })
+  h.say({ type: 'phase', name: 'live' })
+  h.call.setPace('slow', () => kept.push('slow'))
+  h.say({ type: 'pace', value: 'slow', applied: false })
+  h.call.setPace('fast', () => kept.push('fast'))
+  h.say({ type: 'pace', value: 'slow', applied: true })
+  assert.deepEqual(h.call.current.pace, { current: 'slow', asked: 'fast' })
+  assert.deepEqual(kept, [])
+  h.say({ type: 'pace', value: 'fast', applied: false })
+  assert.deepEqual(h.call.current.pace, { current: 'slow', refused: true })
+  assert.deepEqual(kept, [])
+})
+
+test('a server that offers no pace is never sent one', async () => {
+  const h = harness()
+
+  await h.call.start()
+  await h.ready()
+  h.say({ type: 'phase', name: 'live' })
+  h.call.setPace('slow')
+  assert.deepEqual(h.sent, [])
+  assert.equal(h.call.current.pace, undefined)
+})
+
+test('a pace that could not be sent goes back, and the call goes on', async () => {
+  const h = harness({ sendFails: true })
+
+  await h.call.start()
+  h.say({ type: 'ready', maxCallSeconds: 1800, pace: 'normal' })
+  h.say({ type: 'phase', name: 'live' })
+  h.call.setPace('slow')
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(h.call.current.pace, { current: 'normal', refused: true })
+  assert.equal(h.call.current.phase, 'live')
+})
+
 test('hanging up tells the server and stops here at once', async () => {
   const h = harness()
 
@@ -178,6 +254,24 @@ test('a microphone that will not open ends the call and hangs up on the server',
   await h.ready()
   assert.equal(h.call.current.ended, 'microphone')
   assert.equal(h.hungUp(), 1)
+})
+
+test('a chosen microphone that is away, or goes away in the call, ends it with its own reason', async () => {
+  const away = harness({ openFails: new MicrophoneMissingError() })
+
+  await away.call.start()
+  await away.ready()
+  assert.equal(away.call.current.ended, 'microphone_missing')
+  assert.equal(away.hungUp(), 1)
+
+  const lost = harness()
+
+  await lost.call.start()
+  await lost.ready()
+  lost.unplug()
+  lost.unplug()
+  assert.equal(lost.call.current.ended, 'microphone_missing')
+  assert.deepEqual([lost.hungUp(), lost.closed()], [1, 1])
 })
 
 function fakeContext() {

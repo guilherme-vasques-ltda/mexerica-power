@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 
 import { errorHandler, AppError } from '@/lib/errors'
@@ -52,14 +53,38 @@ export async function createCloudConnector(
   const body = (await response.json()) as Record<string, unknown>
 
   if (!response.ok) {
-    const error = body.error as { message?: string; code?: string } | undefined
+    const error = body.error as RouteError | undefined
 
     throw new AppError(
       response.status as AppError['status'],
       error?.code ?? 'connector_creation_failed',
-      error?.message ?? 'Could not create the connector',
+      refusal(error),
+      error?.details,
     )
   }
 
   return body
+}
+
+type RouteError = {
+  message?: string
+  code?: string
+  /** A refused body carries zod's flattened issues here. */
+  details?: { formErrors?: string[]; fieldErrors?: Record<string, string[] | undefined> }
+}
+
+/** Zod's enum refusals quote what was sent. */
+const withoutValue = (reason: string) => reason.replace(/, received [\s\S]*$/u, '')
+
+/** The route's message, with the fields it refused and never their values: the agent reads only the message. */
+function refusal(error: RouteError | undefined): string {
+  const message = error?.message ?? 'Could not create the connector'
+  const problems = [
+    ...(error?.details?.formErrors ?? []).map(withoutValue),
+    ...Object.entries(error?.details?.fieldErrors ?? {}).map(
+      ([field, reasons]) => `${field}: ${(reasons ?? []).map(withoutValue).join(', ')}`,
+    ),
+  ]
+
+  return problems.length ? `${message} (${problems.join('; ')})` : message
 }

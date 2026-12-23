@@ -4,7 +4,7 @@
     <string name="entity_schedule">กำหนดเวลา</string>
     <string name="entity_inbox">กล่องข้อความ</string>
     <string name="entity_bot">บอท</string>
-    <string name="entity_task">งาน</string>
+    <string name="entity_task">ภารกิจ</string>
     <string name="entity_done">เสร็จสิ้น</string>
     <string name="entity_overdue">เลยกำหนด</string>
     <string name="entity_active">กำลังทำงาน</string>
@@ -21,7 +21,7 @@
     <string name="entity_unavailable_title">ไม่พบรายการ</string>
     <string name="entity_unavailable_detail">ถูกลบหรือไม่ได้แชร์กับคุณ</string>
     <string name="entity_unavailable">ไม่พร้อมใช้งาน</string>
-    <string name="entity_open_task">เปิดงาน</string>
+    <string name="entity_open_task">เปิดภารกิจ</string>
     <string name="entity_items">รายการ</string>
     <string name="entity_more">+%1$d รายการ</string>
 </resources>

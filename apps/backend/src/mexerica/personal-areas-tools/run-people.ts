@@ -15,6 +15,7 @@ import {
   MAX_LISTED,
   opId,
   page,
+  saved,
   SUGGESTED,
   suggestion,
   valid,
@@ -81,7 +82,11 @@ export const PEOPLE_RUN = {
         proposed: suggestion('people', fields.name as string, page(owner, 'people'), op),
       }
     }
-    const { revision } = await store.people.apply(owner, command)
+    const { rev, acted } = await saved(
+      from,
+      { kind: 'person', title: candidate.name, target: id },
+      async () => (await store.people.apply(owner, command)).revision,
+    )
 
     return {
       created: {
@@ -89,7 +94,8 @@ export const PEOPLE_RUN = {
         id,
         title: data.name,
         open: page(owner, 'people'),
-        undo: { id, rev: revision },
+        undo: { id, rev },
+        ...acted,
       },
     }
   },
@@ -123,8 +129,11 @@ export const PEOPLE_RUN = {
           fields: valid(personFields, wanted),
         }),
       }
-    // Adding is automatic; replacing what is saved waits for the person, and the old value stays.
-    const changes = replaced(before, asked)
+    // Adding is automatic; replacing what is saved waits for the person, and the old value stays,
+    // unless the person lets it run with its undo on record.
+    const replaces = replaced(before, asked)
+    const alone = from.replace === true && replaces.length > 0
+    const changes = alone ? [] : replaces
     const kept = Object.fromEntries(changes.map(({ field }) => [field, before[field as Field]]))
     const fields: PersonFields = { ...wanted, ...kept }
     const command = valid(personOperation, {
@@ -135,7 +144,19 @@ export const PEOPLE_RUN = {
       fields,
     })
     const wrote = JSON.stringify(fields) !== JSON.stringify(before)
-    const revision = wrote ? (await store.people.apply(owner, command)).revision : rev
+    const { rev: revision, acted } = wrote
+      ? await saved(
+          from,
+          {
+            kind: 'person',
+            title,
+            target: id,
+            before,
+            ...(alone ? { changes: replaces, strict: true } : {}),
+          },
+          async () => (await store.people.apply(owner, command)).revision,
+        )
+      : { rev, acted: {} }
     const pending = changes.length
       ? {
           note: SUGGESTED,
@@ -163,6 +184,8 @@ export const PEOPLE_RUN = {
               title: fields.name,
               open,
               undo: { id, rev: revision, fields: before },
+              ...(alone ? { changes: replaces } : {}),
+              ...acted,
             },
           }
         : {}),

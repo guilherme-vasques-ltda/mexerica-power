@@ -66,8 +66,19 @@ export const channelsApi = {
     ipcRenderer.invoke('agent:getBotChatPlan', channelId, teamId),
   agentGetWorkPlan: (sessionId: string, teamId: string) =>
     ipcRenderer.invoke('agent:getWorkPlan', sessionId, teamId),
-  agentAddChannelAgent: (channelId: string, teamId: string, agentSessionId: string) =>
-    ipcRenderer.invoke('agent:addChannelAgent', channelId, teamId, agentSessionId),
+  agentAddChannelAgent: (
+    channelId: string,
+    teamId: string,
+    agentSessionId: string,
+    ownerReadsNoticed?: boolean,
+  ) =>
+    ipcRenderer.invoke(
+      'agent:addChannelAgent',
+      channelId,
+      teamId,
+      agentSessionId,
+      ownerReadsNoticed,
+    ),
   agentRemoveChannelAgent: (channelId: string, teamId: string, agentSessionId: string) =>
     ipcRenderer.invoke('agent:removeChannelAgent', channelId, teamId, agentSessionId),
   agentNotifyMention: (args: {

@@ -17,6 +17,7 @@ import {
   parseTower,
 } from './contract.ts'
 import { stepLabel, stepReason } from './labels.ts'
+import { parseAttention } from './parse-attention.ts'
 
 import type { BergaOperation } from './contract.ts'
 
@@ -207,6 +208,24 @@ test('preferences keep only the known fields', () => {
   })
 })
 
+test('the daily choice travels both ways, and stays absent on an older server', () => {
+  assert.deepEqual(
+    bergaRequest(team, { kind: 'preferences', preferences: { keepDaily: true } }).body,
+    { preferences: { keepDaily: true } },
+  )
+  const summary = { id: 'digest.2099-01-01', title: 'T' }
+  const now = parseBrief({
+    items: [{ ...summary, keepDaily: true }],
+    preferences: { keepDaily: false },
+  })
+  const older = parseBrief({ items: [summary], preferences: {} })
+
+  assert.equal(now.items[0].keepDaily, true)
+  assert.equal(now.preferences.keepDaily, false)
+  assert.equal('keepDaily' in older.items[0], false)
+  assert.equal('keepDaily' in older.preferences, false)
+})
+
 test('the tower keeps contract fields only and hides a teammate’s computer', () => {
   const page = parseTower({
     items: [
@@ -307,6 +326,53 @@ test('brief and route views parse defensively', () => {
   assert.equal(view.policy?.maxRunsPerMonth, 20)
   assert.equal(view.usage.runs, 3)
   assert.equal(view.runtimes[0].ready, true)
+})
+
+test('what Berga learned parses defensively, and an older server sends none', () => {
+  const item = { id: 's.1.n1', title: 'T' }
+  const brief = parseBrief({
+    items: [{ ...item, answers: ['never', 'maybe', 'earlier'] }, item],
+    later: [item, { title: 'no id' }],
+    learned: [
+      { id: 'mail:1:a', kind: 'mail', name: 'Boletins', answer: 'never', silenced: 2 },
+      { id: 'x', kind: 'decisions', answer: 'never' },
+      { id: 'y', kind: 'mail', answer: 'maybe' },
+    ],
+    ruleCreated: 'mail:1:a',
+  })
+
+  assert.deepEqual(brief.items[0].answers, ['earlier', 'never'])
+  assert.equal(brief.items[1].answers, undefined)
+  assert.equal(brief.later.length, 1)
+  assert.deepEqual(brief.learned, [
+    { id: 'mail:1:a', kind: 'mail', name: 'Boletins', answer: 'never', silenced: 2 },
+  ])
+  assert.equal(brief.ruleCreated, 'mail:1:a')
+  const old = parseBrief({ items: [item] })
+
+  assert.equal(old.learned, undefined)
+  assert.deepEqual(old.later, [])
+})
+
+test('an answer, an undo and what the summary told become one brief write each', () => {
+  const path = `/teams/${team}/berga/brief`
+  const id = 's.1.n1'
+
+  assert.deepEqual(bergaRequest(team, { kind: 'briefAnswer', id, answer: 'later' }), {
+    method: 'PUT',
+    path,
+    body: { answer: { id, answer: 'later' } },
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'undoBriefRule', id: 'mail:1:a' }).body, {
+    undoRule: 'mail:1:a',
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'opened', id: 'digest.d', told: [id] }).body, {
+    openedId: 'digest.d',
+    told: [id],
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'dismiss', id }).body, { dismissId: id })
+  assert.throws(() => bergaRequest(team, { kind: 'briefAnswer', id, answer: 'maybe' } as never))
+  assert.throws(() => bergaRequest(team, { kind: 'dismiss', id, told: ['../x'] }))
 })
 
 test('autonomy accepts only a rule digest, a safe revision and an explicit decision', () => {
@@ -761,7 +827,7 @@ test('bounded autonomy settings IPC validates caps, cooldowns, and audit refusal
   const autoPatch = {
     revision: 4,
     autonomousEnabled: true,
-    dailyAutoSendLimit: 5,
+    dailyAutoSendLimit: 2,
     cooldownMinutes: 120 as const,
   }
 
@@ -773,10 +839,34 @@ test('bounded autonomy settings IPC validates caps, cooldowns, and audit refusal
   for (const bad of [
     { revision: 1, autonomousEnabled: 'yes' },
     { revision: 1, dailyAutoSendLimit: 0 },
+    { revision: 1, dailyAutoSendLimit: 4 },
     { revision: 1, dailyAutoSendLimit: 11 },
     { revision: 1, cooldownMinutes: 45 },
   ])
     assert.throws(() => scheduleWrite(bad), /Invalid autopilot settings/)
+
+  // A server one version behind may still report the older, higher limits.
+  for (const older of [5, 10]) {
+    const { dailyAutoSendLimit, autoSendsRemainingToday } = parseAutopilotSettings({
+      scheduleEnabled: true,
+      paused: false,
+      intervalMinutes: 30,
+      dailyScanLimit: 8,
+      autonomousEnabled: true,
+      dailyAutoSendLimit: older,
+      autoSendsToday: 0,
+      autoSendsRemainingToday: older,
+      revision: 1,
+    })
+
+    assert.deepEqual(
+      { dailyAutoSendLimit, autoSendsRemainingToday },
+      {
+        dailyAutoSendLimit: 3,
+        autoSendsRemainingToday: 3,
+      },
+    )
+  }
 
   // If scheduleEnabled is false, parser forces autonomousEnabled false defensively.
   assert.equal(
@@ -1100,4 +1190,30 @@ test('the unread limits travel only with a value the server accepts', () => {
   })
   assert.throws(() => save({ unreadPauseLimit: 4 }))
   assert.throws(() => save({ unreadPauseDays: 0 }))
+})
+
+test('the monthly question is read whole and answered only with keep or pause', () => {
+  const askedAt = '2026-12-22T12:00:00.000Z'
+  const item = {
+    key: `autopilot-review:${askedAt}`,
+    kind: 'autopilot_review',
+    title: 'Automatic checks',
+    scans: 182,
+    opened: 0,
+    at: askedAt,
+  }
+
+  assert.deepEqual(parseAttention({ items: [item, { ...item, kind: 'later_kind' }] }), [item])
+  assert.deepEqual(bergaRequest(team, { kind: 'autopilotReview', askedAt, decision: 'keep' }), {
+    method: 'POST',
+    path: `/teams/${team}/berga/autopilot/review`,
+    body: { askedAt, decision: 'keep' },
+  })
+  for (const bad of [
+    { askedAt, decision: 'delete' },
+    { askedAt: 'soon', decision: 'keep' },
+  ])
+    assert.throws(() =>
+      bergaRequest(team, { kind: 'autopilotReview', ...bad } as Parameters<typeof bergaRequest>[1]),
+    )
 })

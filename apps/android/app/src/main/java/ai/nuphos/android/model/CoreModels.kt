@@ -92,8 +92,9 @@ data class TeamMembersEnvelope(val members: List<TeamMember> = emptyList())
 
 enum class HomePage(val title: String, val route: String) {
     Chats("Bots", "chats"),
-    Agent("Tasks", "agent"),
-    Inbox("Inbox", "inbox");
+    Agent("Jobs", "agent"),
+    Inbox("Inbox", "inbox"),
+    Areas("Areas", "areas");
 
     companion object {
         fun fromRoute(raw: String?): HomePage = entries.firstOrNull { it.route == raw } ?: Agent

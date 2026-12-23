@@ -36,6 +36,14 @@ export function registerConversationWatchdog(
   }
 }
 
+/** Whether any prompt of the conversation is waiting on a person: its approvals, questions and forms. */
+export function conversationWaitsOnHuman(teamId: string, conversationId: string): boolean {
+  for (const entry of activeWatchdogs.get(scopeKey(teamId, conversationId)) ?? [])
+    if (entry.watchdog.status().waitingOnHuman) return true
+
+  return false
+}
+
 export function holdConversationWatchdog(teamId: string, conversationId: string): () => void {
   const entries = [...(activeWatchdogs.get(scopeKey(teamId, conversationId)) ?? [])]
   const releases: (() => void)[] = []

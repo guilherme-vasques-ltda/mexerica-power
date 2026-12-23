@@ -68,6 +68,8 @@ data class AgentConversation(
     val runtimeState: JsonValue? = null,
     val activitySeq: JsonValue? = null,
     val readSeq: JsonValue? = null,
+    /** Mexerica (MEP-1774): which "mark as unread" `readSeq` belongs to; a higher one may bring it down. */
+    val readMarkVersion: JsonValue? = null,
     val unread: JsonValue? = null,
     val parentSessionId: String? = null,
     val canManage: Boolean? = null,
@@ -88,6 +90,8 @@ data class AgentConversation(
     val presence: BotPresence? = null,
     /** A Bot's face, e.g. `05-rembrandt`; null for a Task. */
     val avatar: String? = null,
+    /** The person picked the face only for its looks, so it names no role. */
+    val visualOnlyAvatar: Boolean? = null,
     /** The tint a Bot's face sits on, e.g. `sky`; null for none. */
     val avatarBackground: String? = null,
     /** A chat's newest post. Read through [lastPost], so a bad value only costs the preview. */

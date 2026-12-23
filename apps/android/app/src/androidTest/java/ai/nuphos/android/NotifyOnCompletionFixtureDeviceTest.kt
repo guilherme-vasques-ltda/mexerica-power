@@ -160,8 +160,9 @@ class NotifyOnCompletionFixtureDeviceTest {
         }
         compose.setContent {
             val base = LocalContext.current
+            val configuration = LocalConfiguration.current
             val context = remember {
-                base.createConfigurationContext(Configuration(base.resources.configuration).apply {
+                base.createConfigurationContext(Configuration(configuration).apply {
                     setLocale(Locale.forLanguageTag("pt-BR"))
                 })
             }
@@ -184,8 +185,9 @@ class NotifyOnCompletionFixtureDeviceTest {
             }
         }
         compose.waitUntil(10_000) {
-            compose.onAllNodesWithTag("account-sheet").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            compose.onAllNodesWithTag("settings-notifications").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
         }
+        compose.onNodeWithTag("settings-notifications").performScrollTo().performClick()
     }
 
     @Test fun switchOnThenOffIsSavedForThisPhone() {
@@ -208,9 +210,8 @@ class NotifyOnCompletionFixtureDeviceTest {
     @Test fun switchIsHiddenWithoutServerSupport() {
         render(supported = false)
         compose.waitUntil(10_000) {
-            compose.onAllNodesWithText("Notificações").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            compose.onAllNodesWithText("Notificações dos computadores").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
         }
-        compose.onNodeWithText("Notificações").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Notificações dos computadores").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("account-notify-on-completion").assertDoesNotExist()
     }

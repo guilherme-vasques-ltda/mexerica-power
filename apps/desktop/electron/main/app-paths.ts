@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { app } from 'electron'
 
+import './mexerica/packaged-debug-guard.ts'
 import { APP_NAME, packagedSmokeHome } from './env.ts'
 
 // `main.ts` imports this module first, and it has to stay first. Other modules read
@@ -48,7 +49,17 @@ function smokePaths(root: string) {
   return paths
 }
 
-const isolated = smokeHome === undefined ? null : smokePaths(smokeHome)
+function smokeProfile(root: string) {
+  try {
+    return smokePaths(root)
+  } catch (error) {
+    // The debug guard lets the smoke switches through for this profile: without it, no app.
+    if (app.isPackaged) app.exit(1)
+    throw error
+  }
+}
+
+const isolated = smokeHome === undefined ? null : smokeProfile(smokeHome)
 
 app.setName(APP_NAME)
 if (isolated) {

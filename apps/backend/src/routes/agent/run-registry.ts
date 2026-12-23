@@ -8,7 +8,10 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { cancelIdleCompactionForSession } from '@/mexerica/idle-compaction/schedule'
 import { createIdleReplay } from '@/mexerica/idle-replay/replay'
+import { heldOver } from '@/mexerica/queue-delivery/holds'
 import { liveWorkflowSteps } from '@/mexerica/workflows/withdraw'
+
+import { pauseGate } from '@/mexerica/turn-pause/admission'
 
 import { claimAgentRunOrEnqueue } from './claim-or-enqueue'
 import { AGENT_RUN_TTL_MS } from './constants'
@@ -210,25 +213,34 @@ export async function awaitQueuedTurn(
 
         if (ready.some((entry) => entry.id === args.messageId)) {
           const actor = args.actorUserId ?? args.userId
+          const paused = await pauseGate(args.sessionId)
           const carried = await takePendingUserMessages(
             args.userId,
             args.sessionId,
             ready.filter(
               (entry) =>
                 !entry.computerWait &&
+                (!paused || paused.admits(entry)) &&
                 !entry.metadata?.botTopicRelay &&
                 (entry.actorUserId ?? args.userId) === actor,
             ),
+            'forTurn',
           )
 
-          if (carried.some((entry) => entry.id === args.messageId))
-            return {
-              mode: 'run',
-              release,
-              carried: await liveWorkflowSteps(
-                carried.filter((entry) => entry.id !== args.messageId),
-              ),
-            }
+          if (carried.some((entry) => entry.id === args.messageId)) {
+            const others = await liveWorkflowSteps(
+              carried.filter((entry) => entry.id !== args.messageId),
+            )
+
+            // The handler waiting here answers for its own message. A withdrawn step is over.
+            heldOver(
+              args.userId,
+              args.sessionId,
+              carried.filter((entry) => !others.includes(entry)),
+            )
+
+            return { mode: 'run', release, carried: others }
+          }
         }
       } catch (error) {
         release()

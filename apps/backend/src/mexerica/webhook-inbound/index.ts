@@ -2,7 +2,9 @@ export { buildWebhookFilterView } from './filter-view'
 export { MAX_WEBHOOK_BODY_BYTES, parseWebhookPayload, readRawWebhookBody } from './raw-body'
 export {
   WEBHOOK_REPLAY_TTL_MS,
+  acceptWebhookDelivery,
   claimWebhookDelivery,
+  dropWebhookDelivery,
   normalizeDeliveryId,
   releaseWebhookDelivery,
   setupWebhookReplayIndexes,

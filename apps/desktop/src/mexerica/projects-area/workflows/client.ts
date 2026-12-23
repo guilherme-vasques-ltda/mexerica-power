@@ -14,6 +14,7 @@ import {
 
 import type { ProjectOperation, ProjectResponse } from '../../projects/contract.ts'
 import type {
+  RecoverAnswer,
   RunDecision,
   StoppedAutomation,
   Workflow,
@@ -186,6 +187,22 @@ export async function decideWorkflowRun(
   )
 }
 
+export async function recoverWorkflowRun(
+  teamId: string,
+  projectId: string,
+  runId: string,
+  answer: RecoverAnswer,
+): Promise<WorkflowRun> {
+  return runAnswer(
+    await request(teamId, {
+      kind: 'recoverWorkflowRun',
+      projectId,
+      runId: checkedId(runId, isWorkflowId),
+      ...answer,
+    }),
+  )
+}
+
 export async function pauseWorkflowRun(
   teamId: string,
   projectId: string,
@@ -237,6 +254,8 @@ export const isRepairConversationShared = hasCode('repair_conversation_shared')
 export const isRepairOff = hasCode('repair_off')
 export const isRepairBusy = hasCode('repair_busy')
 export const isAutomationNotStopped = hasCode('automation_not_stopped')
+
+export const isWorkflowCreatorGone = hasCode('workflow_creator_without_access')
 
 export const isWorkflowDisabled = (error: unknown): boolean =>
   error instanceof WorkflowsError && error.code === 'workflow_disabled'

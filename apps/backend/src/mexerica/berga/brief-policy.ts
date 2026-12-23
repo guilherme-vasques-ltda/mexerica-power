@@ -4,6 +4,10 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
+import { mayNotifyNow } from '../../../../../packages/notice-rule/src/notice-rule.ts'
+
+import type { SilencedUntil } from '../../../../../packages/notice-rule/src/notice-rule.ts'
+
 export type BriefSource = 'calendar' | 'email' | 'git'
 
 export type BriefPreferences = {
@@ -17,6 +21,8 @@ export type BriefPreferences = {
   focus: boolean
   /** Whether the daily summary of visible Tasks appears. */
   digest: boolean
+  /** The person's choice of a summary every day, even with the last ones ignored. */
+  keepDaily: boolean
 }
 
 /** Every source starts off: receiving an event is no consent to read it. */
@@ -29,6 +35,7 @@ export const DEFAULT_PREFERENCES: BriefPreferences = {
   timeZone: 'America/Sao_Paulo',
   focus: false,
   digest: true,
+  keepDaily: false,
 }
 
 export const MINUTE = 60_000
@@ -81,7 +88,10 @@ export function localTime(at: Date, timeZone: string): string {
 export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY)
 
-export function inQuietHours(prefs: BriefPreferences, now: Date): boolean {
+export function inQuietHours(
+  prefs: Pick<BriefPreferences, 'quietStart' | 'quietEnd' | 'timeZone'>,
+  now: Date,
+): boolean {
   const { quietStart: start, quietEnd: end } = prefs
 
   if (start === end) return false
@@ -90,9 +100,16 @@ export function inQuietHours(prefs: BriefPreferences, now: Date): boolean {
   return start < end ? minutes >= start && minutes < end : minutes >= start || minutes < end
 }
 
-/** Nothing interrupts during quiet hours or focus: no urgent exception is configurable yet. */
-export const mayInterrupt = (prefs: BriefPreferences, now: Date) =>
-  !prefs.focus && !inQuietHours(prefs, now)
+/**
+ * Nothing interrupts during quiet hours, focus or a silence of the person's notices: no urgent
+ * exception is configurable yet.
+ */
+export const mayInterrupt = (
+  prefs: BriefPreferences,
+  now: Date,
+  silencedUntil: SilencedUntil = null,
+) =>
+  !prefs.focus && !inQuietHours(prefs, now) && mayNotifyNow({ kind: 'other', silencedUntil, now })
 
 /** Days between summaries: each ignored one in a row stretches the wait, up to a week. */
 const CADENCE_DAYS = [1, 1, 2, 4, 7] as const
@@ -100,6 +117,14 @@ const CADENCE_DAYS = [1, 1, 2, 4, 7] as const
 export function digestEveryDays(ignored: number): number {
   return CADENCE_DAYS[Math.min(Math.max(ignored, 0), CADENCE_DAYS.length - 1)] ?? 7
 }
+
+export type SummaryPace = { everyDays: number; next: number }
+
+/** Days until the next summary now, and if this one is ignored too. */
+export const summaryPace = (ignored: number, keepDaily: boolean): SummaryPace =>
+  keepDaily
+    ? { everyDays: 1, next: 1 }
+    : { everyDays: digestEveryDays(ignored), next: digestEveryDays(ignored + 1) }
 
 export type MeetingPhase = 'soon' | 'imminent' | 'started'
 
@@ -111,7 +136,10 @@ export function meetingPhase(startsAt: Date, now: Date): MeetingPhase {
   return left <= IMMINENT_MINUTES * MINUTE ? 'imminent' : 'soon'
 }
 
-const minuteOfDay = z.number().int().min(0).max(1439)
+/** Show it when it happens, keep it for the daily summary, or do not show it. */
+export const BRIEF_ANSWERS = ['earlier', 'later', 'never'] as const
+
+export const minuteOfDay = z.number().int().min(0).max(1439)
 const preferencesInput = z
   .object({
     calendar: z.boolean(),
@@ -122,6 +150,7 @@ const preferencesInput = z
     timeZone: z.string().min(1).max(64).refine(validTimeZone, 'Unknown time zone'),
     focus: z.boolean(),
     digest: z.boolean(),
+    keepDaily: z.boolean(),
   })
   .partial()
   .strict()
@@ -133,10 +162,15 @@ const itemId = z
   .max(200)
   .regex(/^[\w.:-]+$/u)
 
+/** The kept cards the summary on screen told about, when the change is about that summary. */
+const toldIds = z.array(itemId).max(200).optional()
+
 const updateInput = z.union([
-  z.object({ dismissId: itemId }).strict(),
-  z.object({ openedId: itemId }).strict(),
+  z.object({ dismissId: itemId, told: toldIds }).strict(),
+  z.object({ openedId: itemId, told: toldIds }).strict(),
   z.object({ preferences: preferencesInput }).strict(),
+  z.object({ answer: z.object({ id: itemId, answer: z.enum(BRIEF_ANSWERS) }).strict() }).strict(),
+  z.object({ undoRule: itemId }).strict(),
 ])
 
 export type BriefUpdate = z.infer<typeof updateInput>
@@ -148,7 +182,7 @@ export function parseBriefUpdate(input: unknown): BriefUpdate {
     throw new AppError(
       400,
       'invalid_berga_brief',
-      'Send exactly one of {dismissId}, {openedId} or {preferences} with known fields',
+      'Send exactly one of {dismissId}, {openedId}, {preferences}, {answer} or {undoRule} with known fields',
     )
   }
 

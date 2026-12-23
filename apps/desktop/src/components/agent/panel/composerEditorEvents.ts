@@ -17,10 +17,11 @@ export function editorEvents(
     onKeyDown: (event: Parameters<NonNullable<EditorEvents['onKeyDown']>>[0]) => boolean
   },
   slash: typeof mentions,
-  actions: Pick<EditorEvents, 'onKeyDown' | 'onPaste'>,
+  actions: Pick<EditorEvents, 'onKeyDown' | 'onPaste'> & { onEdit?: () => void },
 ): EditorEvents {
   return {
     onInput: () => {
+      actions.onEdit?.()
       state.syncEmpty()
       mentions.onInput()
       slash.onInput()

@@ -8,10 +8,10 @@ import { claimStep, setStep } from './dispatch-claims'
 import {
   bergaDispatchDeps,
   botActor,
-  voiceStepMayStart,
   eligibleBot,
   reasonOf,
   refuseStep,
+  reportedForOthers,
   scopeOf,
   stepField,
   stopTask,
@@ -37,7 +37,6 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
 
   if (!(await getTeamMembership(doc.userId, doc.teamId)))
     throw refuseStep('You no longer belong to this team.')
-  await voiceStepMayStart(doc, step.botId)
   const bot = await eligibleBot(scope, step.botId, doc.originSessionId)
   const route = await bergaDispatchDeps.pickRoute(scope, bot, step, {
     key: step.key,
@@ -51,9 +50,9 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
       step.route.effort !== route.effort)
   )
     throw refuseStep(
-      'The route changed during recovery. Check the original Task before trying again.',
+      'The route changed during recovery. Check the original job before trying again.',
     )
-  const brief = step.brief ?? stepBrief(bot, step, dependenciesOf(doc, step), doc.voice)
+  const brief = step.brief ?? stepBrief(bot, step, dependenciesOf(doc, step))
 
   if (!(await setStep(doc, step, ['starting'], { route, brief, ...firstAttempt(step) })))
     throw refuseStep('The request ended before preparation.')
@@ -72,16 +71,16 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
     },
   )
 
-  if (threadId !== step.sessionId) throw new Error('The Task does not match this step.')
+  if (threadId !== step.sessionId) throw new Error('The job does not match this step.')
   prepared.done = true
   if (!(await setStep(doc, step, ['starting'], { prepared: true })))
     throw refuseStep('The request ended before launch.')
-  await voiceStepMayStart(doc, step.botId)
   await bergaDispatchDeps.startTurn({
     ...actor,
     targetSessionId: threadId,
     messageId,
     prompt: brief,
+    ...(await reportedForOthers(doc)),
   })
 }
 
@@ -162,12 +161,12 @@ async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
     if (!(await getTeamMembership(doc.userId, doc.teamId)))
       throw refuseStep('You no longer belong to this team.')
     await eligibleBot(scopeOf(doc), step.botId, doc.originSessionId)
-    await voiceStepMayStart(doc, step.botId)
     await bergaDispatchDeps.startTurn({
       ...botActor(doc, step.botId),
       targetSessionId: step.sessionId,
       messageId: `delegation-${step.sessionId}-retry`,
       prompt: retryBrief(step),
+      ...(await reportedForOthers(doc)),
     })
     const now = await bergaRequests().findOne({ _id: doc._id }, { projection: { status: 1 } })
 
@@ -209,7 +208,7 @@ export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
   if (!task || task.archivedAt || task.parentSessionId !== step.botId)
     return setStep(doc, step, [step.status], {
       status: 'failed',
-      reason: 'The Task was archived or moved before it reported.',
+      reason: 'The job was archived or moved before it reported.',
     })
   const report = task.taskReport
 
@@ -228,7 +227,7 @@ export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
 
   return setStep(doc, step, ['running'], {
     status: 'failed',
-    reason: 'The Task stopped twice without reporting a result, even after one automatic retry.',
+    reason: 'The job stopped twice without reporting a result, even after one automatic retry.',
     reasonCode: 'stalled_after_retry',
   })
 }

@@ -16,4 +16,9 @@ export type BoxStatus = {
   pausedBy?: string
   /** While an update restarts its host: when it began. Absent from older backends. */
   updateStartedAt?: string
+  /** On the team's own account, for those who manage it: when it pauses by itself. */
+  idle?: BoxIdle
 }
+
+/** `minutes` without use before it pauses, 0 to keep it on; `startsAt` while that is still to come. */
+export type BoxIdle = { minutes: number; startsAt?: string }

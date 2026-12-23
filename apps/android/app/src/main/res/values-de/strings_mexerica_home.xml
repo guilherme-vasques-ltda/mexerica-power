@@ -37,14 +37,14 @@
     <string name="mexerica_home_settings">Einstellungen</string>
     <string name="mexerica_home_sign_out_confirm">Von diesem Konto abmelden?</string>
     <string name="mexerica_home_search_label">Suchen</string>
-    <string name="mexerica_home_search_placeholder">Bots, Aufgaben und Posteingang durchsuchen</string>
+    <string name="mexerica_home_search_placeholder">Bots, Aufträge und Posteingang durchsuchen</string>
     <string name="mexerica_home_search_clear">Suche löschen</string>
     <string name="mexerica_home_filter_all">Alle</string>
     <string name="mexerica_home_recent">Letzte Suchen</string>
     <string name="mexerica_home_searching">suche</string>
     <string name="mexerica_home_nothing">Nichts gefunden</string>
-    <string name="mexerica_home_nothing_body">Kein Bot, keine Aufgabe und keine Frage mit „%1$s“</string>
-    <string name="mexerica_home_search_failed">Aufgaben konnten nicht gesucht werden</string>
+    <string name="mexerica_home_nothing_body">Kein Bot, kein Auftrag und keine Frage mit „%1$s“</string>
+    <string name="mexerica_home_search_failed">Aufträge konnten nicht gesucht werden</string>
     <string name="mexerica_home_list">Liste</string>
     <string name="mexerica_home_agenda">Zeitplan</string>
     <string name="mexerica_home_month">Monat</string>

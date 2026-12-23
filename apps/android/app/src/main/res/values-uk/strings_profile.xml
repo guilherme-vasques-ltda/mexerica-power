@@ -105,7 +105,7 @@
     <string name="profile_deletion_status_completed">Виконано</string>
     <string name="profile_deletion_status_unknown">Невідомий статус (%1$s)</string>
     <string name="profile_deletion_requested_at">Запитано: %1$s</string>
-    <string name="profile_deletion_complete_by">Завершити до: %1$s</string>
+    <string name="profile_deletion_complete_by">Обліковий запис вимкнено з: %1$s</string>
     <string name="profile_deletion_send_code_to">Надіслати код підтвердження на %1$s.</string>
     <string name="profile_deletion_send_code_failed">Не вдалося надіслати код. Спробуйте ще раз.</string>
     <string name="profile_deletion_no_receipt">Сервер не повернув підтвердження. Перевірте статус перед повтором.</string>
@@ -118,6 +118,8 @@
     <string name="profile_two_factor_remove_passkey_body">«%1$s» більше не працюватиме для цього облікового запису. Введіть код для підтвердження.</string>
     <plurals name="profile_devices_signed_out_others">
         <item quantity="one">Виконано вихід на %1$d іншому пристрої.</item>
+        <item quantity="few">Виконано вихід на %1$d інших пристроях.</item>
+        <item quantity="many">Виконано вихід на %1$d інших пристроях.</item>
         <item quantity="other">Виконано вихід на %1$d інших пристроях.</item>
     </plurals>
     <plurals name="profile_two_factor_recovery_codes_left">
@@ -126,7 +128,6 @@
         <item quantity="many">Залишилося %1$d кодів відновлення</item>
         <item quantity="other">Залишилося %1$d коду відновлення</item>
     </plurals>
-    <string name="account_danger_zone">Небезпечна зона</string>
     <string name="account_delete_account">Видалити обліковий запис</string>
     <string name="profile_usage_data">Надсилати дані використання</string>
     <string name="profile_usage_data_help">Збережено на цьому пристрої. Mexerica для Android поки не надсилає дані.</string>

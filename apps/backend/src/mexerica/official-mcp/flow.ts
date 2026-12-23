@@ -4,8 +4,8 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
 import { checkStart, placeSignIn, tooMany } from './accounts'
-import { availableProvider, callbackUri, privateMediaEnabled } from './availability'
-import { clientFor } from './clients'
+import { availableProvider, privateMediaEnabled, redirectUriFor } from './availability'
+import { clientFor, forgetClient, metadataFailure } from './clients'
 import {
   closeConnection,
   connectionView,
@@ -14,7 +14,13 @@ import {
   sweepAbandoned,
 } from './grants'
 import { currentEntry, stillMember } from './membership'
-import { authorizeUrl, exchangeCode, revokeGrant, verifyProvider } from './oauth'
+import {
+  OfficialMcpOAuthError,
+  authorizeUrl,
+  exchangeCode,
+  revokeGrant,
+  verifyProvider,
+} from './oauth'
 import { officialMcpProvider } from './providers'
 import { openOfficial, sealOfficial } from './seal'
 import {
@@ -36,13 +42,6 @@ const INITIATOR = /^[A-Za-z0-9_-]{32,128}$/u
 const notMember = () =>
   new AppError(403, 'forbidden', 'Only a member of this team can sign in here')
 
-const metadataFailure = () =>
-  new AppError(
-    502,
-    'official_mcp_provider_changed',
-    'The provider no longer matches its official sign-in; try again later',
-  )
-
 /**
  * Starts a sign-in for the person in this team: another account, or one of theirs again. A newer
  * start replaces an older one. A provider that offers only a broad permission needs the person's
@@ -56,6 +55,8 @@ export async function startSignIn(
     initiator: string
     acceptBroad?: boolean
     privateMedia?: boolean
+    /** Where the starting Desktop app listens on 127.0.0.1, for a provider that needs it. */
+    loopbackPort?: number
     target?: NonNullable<OfficialMcpPending['target']>
   },
   deps: FlowDeps = {},
@@ -81,7 +82,7 @@ export async function startSignIn(
 
   if (membership === null) throw notMember()
   await checkStart({ ...input, provider }, input.target)
-  const redirectUri = callbackUri(provider)
+  const redirectUri = redirectUriFor(provider, input.loopbackPort)
 
   if (!redirectUri) throw new AppError(404, 'official_mcp_unavailable', 'Not available')
   try {
@@ -89,14 +90,8 @@ export async function startSignIn(
   } catch {
     throw metadataFailure()
   }
-  let clientId: string
+  const clientId = await clientFor(provider, redirectUri, deps.fetch)
 
-  try {
-    clientId = await clientFor(provider, redirectUri, deps.fetch)
-  } catch (error) {
-    if (error instanceof AppError) throw error
-    throw metadataFailure()
-  }
   await sweepAbandoned(deps).catch(() => 0)
   for (const older of await officialMcpPending()
     .find({ teamId: input.teamId, userId: input.userId, provider: provider.id })
@@ -184,7 +179,10 @@ export async function finishCallback(
       },
       deps.fetch,
     )
-  } catch {
+  } catch (error) {
+    if (error instanceof OfficialMcpOAuthError && error.kind === 'invalid_client')
+      await forgetClient(provider, pending.clientId)
+
     return fail('official_mcp_exchange_failed')
   }
   const code = randomToken()

@@ -3,6 +3,7 @@
 // conversation, account and message documents gain no field, so an old app or server sees
 // nothing new. Names and folders live in the database; an object key is built from ids alone.
 import type { EncryptedEnvelope } from '@/models/common'
+import type { ClientSession } from 'mongodb'
 
 /** A bot's private space, a group's (a channel) or the team's. */
 export type StorageSpaceKind = 'bot' | 'group' | 'team' | 'personal' | 'document'
@@ -53,6 +54,10 @@ export type StorageSpace = {
    * reached only to copy those files and to delete them.
    */
   formerPayers?: string[]
+  /** The folders kept even while empty (MEP-1805); one with something in it needs no entry. */
+  folders?: string[]
+  /** When the space got its starting folders: once, so one the person removed never comes back. */
+  defaultFoldersAt?: Date
   createdAt: Date
   updatedAt: Date
 }
@@ -113,6 +118,9 @@ export type StorageFile = {
   createdAt: Date
   updatedAt: Date
 }
+
+/** Runs in the transaction that removes a deleted file's record. */
+export type RemovedHook = (file: StorageFile, session: ClientSession) => Promise<void>
 
 export type StorageConnectionService = 'r2' | 'aws' | 'b2' | 'bunny' | 'mamute' | 's3'
 

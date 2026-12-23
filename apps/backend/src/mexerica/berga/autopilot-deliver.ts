@@ -89,7 +89,7 @@ const defaultDeliverDeps: DeliverDeps = {
     getConversationWithMessages(sessionId, scope.userId, scope.teamId, { tail: TURN_HISTORY_TAIL }),
   recheckAutoAllowed: recheckAutoDeliveryAllowed,
   runTurn: (params) => turnRunner.runAgentForTrigger(params),
-  signToken: (userId) => signNuphosToken(userId, 8 * 60 * 60),
+  signToken: (userId, sessionId) => signNuphosToken(userId, 8 * 60 * 60, sessionId),
 }
 
 async function acquireSessionRun(
@@ -138,7 +138,7 @@ async function verifyClaimedHistory(input: {
   const history = await deps.readHistory(scope, proposal.sessionId)
 
   if (!history || history.conversation.archivedAt)
-    return staleRefusal('This task is no longer available.')
+    return staleRefusal('This job is no longer available.')
   if (
     history.messages.some((message) => message.messageId === messageId) ||
     (await deps.hasDeliveredMessage(scope.userId, proposal.sessionId, messageId))
@@ -152,7 +152,7 @@ async function verifyClaimedHistory(input: {
     buildExcerpt(history.messages.slice(-RECENT_TAIL), scope.userId)?.lastHumanMessageId !==
     proposal.lastHumanMessageId
   )
-    return staleRefusal('This task has newer activity.')
+    return staleRefusal('This job has newer activity.')
   if (input.consentAtMs !== undefined) {
     const autoRefusal = await deps.recheckAutoAllowed(
       scope,

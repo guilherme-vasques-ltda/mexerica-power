@@ -37,7 +37,13 @@ mock.module('../agent/useTeamDirectory', () => ({ useTeamDirectory: () => [] }))
 mock.module('../agent/channelPeople', () => ({
   addableAgents: () => [{ id: 'support-bot', name: 'Support Lead', email: '', agent: {} }],
   teammateBots: () => [
-    { id: 'sre-bot', name: 'SRE Bot · Yuanlin', email: 'yuanlin@example.com', agent: {} },
+    {
+      id: 'sre-bot',
+      name: 'SRE Bot · Yuanlin',
+      email: 'yuanlin@example.com',
+      agent: {},
+      guest: true,
+    },
   ],
 }))
 mock.module('../channels/botChannel', () => ({
@@ -158,7 +164,7 @@ test('Create makes the chat with its name and members, then opens it', async () 
     assert.deepEqual(calls, [
       ['create', 'team', true, 'Launch'],
       ['invite', 'made-group', 'team', ['richard'], false],
-      ['agent', 'made-group', 'team', 'support-bot'],
+      ['agent', 'made-group', 'team', 'support-bot', undefined],
     ])
     assert.deepEqual(ui.opened, ['made-group'])
   } finally {
@@ -200,11 +206,11 @@ test('one teammate Bot and nothing else opens a 1:1 chat with it, telling the ow
   const ui = await mount()
 
   try {
-    assert.equal(ui.has('p'), false)
+    assert.equal(ui.has('[data-guest-notice]'), false)
     await ui.click('[data-pick="sre-bot"]')
-    assert.equal(ui.has('p'), true)
+    assert.equal(ui.has('[data-guest-notice]'), true)
     await ui.click('button[type="submit"]')
-    assert.deepEqual(calls, [['dm', 'team', 'sre-bot']])
+    assert.deepEqual(calls, [['dm', 'team', 'sre-bot', true]])
     assert.deepEqual(ui.opened, ['bot-dm'])
   } finally {
     await ui.unmount()
@@ -217,9 +223,9 @@ test('your own Bot opens a 1:1 chat without the owner notice', async () => {
 
   try {
     await ui.click('[data-pick="support-bot"]')
-    assert.equal(ui.has('p'), false)
+    assert.equal(ui.has('[data-guest-notice]'), false)
     await ui.click('button[type="submit"]')
-    assert.deepEqual(calls, [['dm', 'team', 'support-bot']])
+    assert.deepEqual(calls, [['dm', 'team', 'support-bot', undefined]])
   } finally {
     await ui.unmount()
   }
@@ -232,10 +238,12 @@ test('a name, or a second pick, keeps it a group chat', async () => {
   try {
     await ui.type('Launch')
     await ui.click('[data-pick="sre-bot"]')
+    // Its owner can read a group too, so the notice shows there as well.
+    assert.equal(ui.has('[data-guest-notice]'), true)
     await ui.click('button[type="submit"]')
     assert.deepEqual(calls, [
       ['create', 'team', true, 'Launch'],
-      ['agent', 'made-group', 'team', 'sre-bot'],
+      ['agent', 'made-group', 'team', 'sre-bot', true],
     ])
   } finally {
     await ui.unmount()

@@ -110,8 +110,9 @@ export const SETTINGS_PT_BR = {
   'What is sent': 'O que é enviado',
   'Button “Send to Ana Souza”': 'Botão “Enviar para Ana Souza”',
   'Button “Send to ▮▮▮▮”': 'Botão “Enviar para ▮▮▮▮”',
-  'Field “Tax ID 123.456.789-00”': 'Campo “CPF 123.456.789-00”',
-  'Field “Tax ID ▮▮▮▮”': 'Campo “CPF ▮▮▮▮”',
+  'Button “Export PDF”': 'Botão “Exportar PDF”',
+  'Link “Contract 123.456.789-00”': 'Link “Contrato 123.456.789-00”',
+  'Link “▮▮▮▮”': 'Link “▮▮▮▮”',
   'Allow sending screen labels to Jev?': 'Permitir o envio dos nomes dos botões da tela?',
   Allow: 'Permitir',
   'Jev only breaks ties between similar targets. It can ask for more care or abstain, but never allow what is forbidden. Without your permission above, Skyberga decides only with what this Mac resolves.':

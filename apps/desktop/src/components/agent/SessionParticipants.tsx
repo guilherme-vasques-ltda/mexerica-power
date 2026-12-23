@@ -168,7 +168,7 @@ export function SessionParticipants({
                 channel: sessionId,
                 mode: 'room',
               })
-            : api.agentAddChannelAgent(sessionId, teamId, agent.id),
+            : api.agentAddChannelAgent(sessionId, teamId, agent.id, agent.guest),
         ),
     ])
       .then(invited)

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { z } from 'zod'
 
 import {
@@ -9,6 +10,7 @@ import {
   updateThread,
 } from '@/lib/agent/thread-bridge'
 import { stopAgentThread } from '@/lib/agent/thread-stop'
+import { threadShareGate } from '@/mexerica/reserved-bots/threads'
 
 import { MODEL_ID_HINT } from '@/lib/mcp/model-id-hint'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
@@ -213,7 +215,7 @@ export function threadToolModule(
           'Nest an existing Nuphos thread under another conversation in the sidebar, e.g. your own ' +
           'session_id to group threads you manage, or pass parentThreadId null to stop nesting it. ' +
           'Both must be conversations you own in this team, and the parent must not already be nested ' +
-          'below the thread. Changes the grouping and, with it, whose credentials and computers the ' +
+          'below the thread. A thread in a project only moves within that project. Changes the grouping and, with it, whose credentials and computers the ' +
           'thread uses: the top conversation above it, or its own once no longer nested. ' +
           'Runtime and messages stay.',
         inputSchema: toolInputJsonSchema(setParent),
@@ -243,9 +245,13 @@ export function threadToolModule(
           const parsed = send.safeParse(args)
 
           if (!parsed.success) return toolError(parsed.error.message)
+          // Mexerica (MEP-1574): a reserved Bot sends outside only what its owner approves.
+          const gate = await threadShareGate(ctx, parsed.data.threadId, parsed.data.prompt)
+
+          if ('refusal' in gate) return toolError(gate.refusal)
 
           return presentedByRuntime(publish, ctx, 'send_message_to_thread', parsed.data, () =>
-            sendAgentThreadMessage(ctx, parsed.data.threadId, parsed.data.prompt),
+            sendAgentThreadMessage(ctx, parsed.data.threadId, parsed.data.prompt, gate.approved),
           )
         },
         archive_thread: async (args) => {

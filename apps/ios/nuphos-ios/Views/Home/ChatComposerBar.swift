@@ -22,6 +22,8 @@ struct ChatComposerBar<Controls: View>: View {
     var dismissNextPrompt: ((NextPromptOffer) -> Bool)? = nil
     var nextPromptCapability: (() -> NextPromptCapability?)? = nil
     var setNextPromptGeneration: ((Bool) async throws -> Bool)? = nil
+    /// Mexerica (MEP-1770): suggested replies in a Bot's private chat; nil offers none.
+    var replies: ReplyChat? = nil
     /// What an `@` offers: the viewer's devices and other sessions; nil offers none.
     var mentions: MentionSource? = nil
     /// The team voice input transcribes for; nil hides the microphone.
@@ -110,6 +112,12 @@ struct ChatComposerBar<Controls: View>: View {
                     account: auth.user?.id, onAct: actOnNextPrompt, setGeneration: setNextPromptGeneration
                 )
             }
+            if let replies {
+                ReplySuggestionsBar(chat: replies, idle: takesSuggestion) {
+                    text = $0
+                    focused = true
+                }
+            }
             composerSurface
         }
         .onChange(of: nextPromptScope, initial: true) { _, scope in activeNextPromptScope = scope }
@@ -122,15 +130,18 @@ struct ChatComposerBar<Controls: View>: View {
     }
 
     private var nextPromptIdle: Bool {
-        guard let scope = nextPromptScope, activeNextPromptScope == scope,
-              NextPromptPreference.shared.shows(account: auth.user?.id), NextPromptOffer.canInsert(
+        guard let scope = nextPromptScope, activeNextPromptScope == scope else { return false }
+        return takesSuggestion
+    }
+
+    private var takesSuggestion: Bool {
+        NextPromptPreference.shared.shows(account: auth.user?.id) && NextPromptOffer.canInsert(
             draft: text, attachments: attachments.count,
             blocked: !canSend || isStreaming || editRequest.wrappedValue != nil || preparingSubmission ||
                 showPhotos || showFiles || showCamera || !photoItems.isEmpty || importingAttachments > 0 ||
                 dictation != nil || transcription != nil || attachmentError != nil,
             composing: composing
-        ) else { return false }
-        return true
+        )
     }
 
     private func actOnNextPrompt(_ offer: NextPromptOffer, insert: Bool) -> Bool {
@@ -495,7 +506,8 @@ struct ChatComposerBar<Controls: View>: View {
             }
             .buttonStyle(.plain)
             .hoverEffect()
-            .disabled(preparingSubmission)
+            // A live call holds the microphone.
+            .disabled(preparingSubmission || LiveCallCenter.shared.active)
             .accessibilityLabel("Voice input")
             .mexericaVoiceNote($voiceNote)
         }

@@ -36,15 +36,38 @@ final class MexericaHome {
     private(set) var capabilities = MexericaHomeCapabilities.none
     /// The team's projects (MEP-500), read with the rest on each refresh.
     let projects = MexericaProjectsStore()
+    /// The person's E-mail in this team (MEP-1722); shown only when the server offers it.
+    private(set) var mail: MailStore?
     /// The server's list, then each change not yet saved applied over it, in order.
     private(set) var sections: [BotSection] = []
     /// Read from the server: Sessions show only then.
     private(set) var sectionsLoaded = false
 
     var searchOpen = false
-    var showAccount = false
     var railOpen = false
     var tasksView: TasksView = .list
+    /// Berga of the open team: the card on Bots and its proposals in the Inbox.
+    let berga = MexericaBergaStore()
+    /// Devices asking into the person's Vault, which this one can approve.
+    private(set) var vaultPending: [VaultAPI.Device] = []
+    /// What the Inbox holds besides questions.
+    var inboxExtras: Int { berga.waiting.proposals.count + vaultPending.count }
+
+    /// Only a device already in the Vault can approve another, so any other shows nothing.
+    func refreshVault(token: String, userId: String) async {
+        guard let mine = VaultDeviceKey.meta(for: userId), let devices = try? await VaultAPI.devices(token: token),
+              devices.contains(where: { $0.id == mine.deviceId && $0.state == .enrolled }) else {
+            if !Task.isCancelled { vaultPending = [] }
+            return
+        }
+        vaultPending = devices.filter { $0.state == .pending && $0.id != mine.deviceId }
+    }
+
+    /// What the projects sheet opens on; nil while it is closed.
+    var projectsRoute: MexericaProjectsRoute?
+    /// Whether each list shows only what is unread (MEP-1743).
+    var unreadBots = false
+    var unreadTasks = false
     var sheet: SectionSheet?
     var toast: Toast?
     /// The drop places a dragged Bot is over, each with its Session's name (or "My Bots").
@@ -66,6 +89,7 @@ final class MexericaHome {
 
     var showsSections: Bool { capabilities.botSections && sectionsLoaded }
     var showsAgenda: Bool { capabilities.automationCalendar }
+    var showsMail: Bool { mail?.state != nil }
 
     /// Asks the server what it offers and reads the Sessions: on a team change and on coming back to the app.
     func refresh(token: String, teamId: String) async {
@@ -76,8 +100,11 @@ final class MexericaHome {
             pending = []
             sheet = nil
         }
+        if mail == nil || token != self.token || teamId != self.teamId { mail = MailStore(api: MailAPI(token: token, teamId: teamId)) }
         self.token = token
         self.teamId = teamId
+        berga.follow(token: token, teamId: teamId)
+        Task { [mail] in await mail?.refresh() }
         Task { await projects.refresh(token: token, teamId: teamId) }
         let capabilities = await MexericaHomeAPI.capabilities(token: token, teamId: teamId)
         guard teamId == self.teamId else { return }

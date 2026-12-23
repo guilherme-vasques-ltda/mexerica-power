@@ -59,10 +59,12 @@ private func localizedKeys(_ source: String) -> [String] {
 enum MexericaOfficialMcpTests {
     static func main() async {
         // The cards, by the contract.
-        check(Mcp.known.map(\.id) == ["titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo"], "the providers in order")
-        check(Mcp.known.map(\.name) == ["Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo"], "their names")
-        check(Mcp.known.map(\.category) == ["sales", "social", "finance", "media", "sales", "sales", "social", "research", "finance"], "their categories")
+        check(Mcp.known.map(\.id) == ["titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "rankagents", "bling"], "the providers in order")
+        check(Mcp.known.map(\.name) == ["Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Rank Agents", "Bling"], "their names")
+        check(Mcp.known.map(\.category) == ["sales", "social", "finance", "media", "sales", "sales", "social", "research", "finance", "research", "sales"], "their categories")
         check(Mcp.known.allSatisfy { !Mcp.text($0.id).isEmpty }, "each has its line")
+        check(Mcp.known.allSatisfy { FileManager.default.fileExists(atPath: "nuphos-ios/Assets.xcassets/Logos/\($0.logo).imageset/Contents.json") },
+              "each has its own logo in the app")
 
         // The server's list.
         let body = #"{"version":1,"providers":[{"id":"titanos","available":true,"broadOnly":false,"connection":{"status":"active","scopes":["read"],"botIds":["b1"]}},{"id":"nope","available":true,"broadOnly":false},{"id":"helium10","available":true,"broadOnly":true},{"id":"visor","available":false,"broadOnly":false},{"id":"otto","available":true,"broadOnly":false,"connection":{"status":"reconnect","scopes":[],"botIds":[]}},{"id":"higgsfield","available":true,"broadOnly":true,"connection":{"status":"closing","scopes":[],"botIds":[]}}]}"#
@@ -71,12 +73,23 @@ enum MexericaOfficialMcpTests {
         check(parsed.map(Mcp.action) == [.manage, .connect, .unavailable, .reconnect, .closing], "each card's action")
         check(parsed[0].connection?.botIds == ["b1"] && parsed[0].connection?.scopes == ["read"], "the connection's scopes and bots")
         check(Mcp.parseList(JSONValue.parse(#"{"version":2,"providers":[]}"#)) == nil, "another version hides the cards")
-        check(Mcp.status(parsed[2]) == "Not available on this server yet", "an unavailable card says so")
+        check(Mcp.status(parsed[2]) == "Not turned on yet · \(Mcp.text("visor"))", "an unavailable card says so and what it is for")
+        check(Mcp.turnOnHelp("Conty").contains("turn on Conty") && Mcp.turnOnRequest("Conty").contains("turn on Conty"), "it says what is missing and what to ask")
+        check(Mcp.workingFirst(parsed).map(\.id) == ["titanos", "helium10", "otto", "higgsfield", "visor"], "the ones that work come first")
 
         // The broad permission.
         check(!Mcp.canStart(provider("helium10", broadOnly: true), acceptedBroad: false), "broad-only needs the acceptance")
         check(Mcp.canStart(provider("helium10", broadOnly: true), acceptedBroad: true), "accepted, it starts")
         check(!Mcp.canStart(provider("visor", available: false), acceptedBroad: true), "an unavailable one never starts")
+
+        // An account that connects on the computer.
+        let onComputer = [nil, "reconnect", "active"].map { status in
+            Mcp.Provider(id: "titanos", available: true, broadOnly: false, connection: status.map { Mcp.Connection(status: $0, scopes: [], botIds: []) }, desktopOnly: true)
+        }
+        check(onComputer.map(Mcp.action) == [.computer, .computer, .manage], "it connects on the computer and is managed here")
+        check(!Mcp.canStart(onComputer[0], acceptedBroad: true), "and never starts here")
+        check(Mcp.status(onComputer[0]) == "Connect this account in Mexerica on your computer." && Mcp.errorText("official_mcp_desktop_only") == Mcp.status(onComputer[0]), "and says so")
+        check(Mcp.parseList(JSONValue.parse(#"{"version":1,"providers":[{"id":"titanos","available":true,"broadOnly":false,"desktopOnly":true}]}"#))?.first?.desktopOnly == true, "the server's list tells it")
 
         // The proof and the pages.
         let initiator = Mcp.newInitiator()
@@ -89,6 +102,7 @@ enum MexericaOfficialMcpTests {
         check(Mcp.isAuthorizeLink("conty", URL(string: "https://mcp.appconty.com/authorize")!), "Conty opens")
         check(Mcp.isAuthorizeLink("himetrica", URL(string: "https://app.himetrica.com/oauth/authorize")!), "Himetrica opens")
         check(Mcp.isAuthorizeLink("dinzo", URL(string: "https://api.dinzo.com.br/oauth/authorize")!), "Dinzo opens")
+        check(Mcp.isAuthorizeLink("rankagents", URL(string: "https://rankagents.app/oauth/authorize")!), "Rank Agents opens")
         check(!Mcp.isAuthorizeLink("himetrica", URL(string: "https://api.dinzo.com.br/oauth/authorize")!), "providers cannot swap sign-in hosts")
 
         // The return.

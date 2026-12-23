@@ -32,6 +32,8 @@ export type ReplyQuestion = {
   mexericaSettings?: AgentInputRequest['mexericaSettings']
   /** When its owner snoozed it out of their Inbox until. */
   snoozedUntil?: string
+  explain?: AgentInputRequest['explain']
+  revision?: number
 }
 
 /** A question card as the transcript shows it. */
@@ -65,6 +67,8 @@ export function requestQuestion({
   mexericaConnect,
   mexericaSettings,
   snoozedUntil,
+  explain,
+  revision,
 }: Pick<
   AgentInputRequest,
   | 'id'
@@ -85,6 +89,8 @@ export function requestQuestion({
   | 'mexericaConnect'
   | 'mexericaSettings'
   | 'snoozedUntil'
+  | 'explain'
+  | 'revision'
 >): ReplyQuestion {
   return {
     id,
@@ -104,6 +110,8 @@ export function requestQuestion({
     ...(category === 'preference' && mexericaConnect && { mexericaConnect }),
     ...(category === 'preference' && mexericaSettings && { mexericaSettings }),
     ...(snoozedUntil && { snoozedUntil }),
+    ...(explain && { explain }),
+    ...(revision !== undefined && { revision }),
   }
 }
 

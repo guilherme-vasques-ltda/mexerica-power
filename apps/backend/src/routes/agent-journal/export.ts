@@ -5,6 +5,7 @@ import { skillAuditEvent } from '@/lib/agent/skill-audit-events'
 import { skillEvents } from '@/lib/agent/skill-store/metadata'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { JOURNAL_COLLECTION } from '@/lib/journal'
 import {
   COMPLIANCE_EXPORT_SCHEMA_VERSION,
@@ -52,6 +53,9 @@ export function registerAgentJournalExportRoute(agentJournal: Hono<{ Variables: 
       scope === 'team'
         ? { 'actor.teamId': teamId }
         : { 'actor.userId': userId, ...(teamId ? { 'actor.teamId': teamId } : {}) }
+
+    // Mexerica (MEP-1574): an agent exports nothing of what is reserved from it.
+    Object.assign(selected, withoutHiddenSessions())
     const filterUserId = c.req.query('userId')
 
     if (filterUserId) {
@@ -143,7 +147,10 @@ export function registerAgentJournalExportRoute(agentJournal: Hono<{ Variables: 
           })),
         }
       : null
-    const resourceFilter: Record<string, unknown> = { phase: 'result' }
+    const resourceFilter: Record<string, unknown> = {
+      phase: 'result',
+      ...withoutHiddenSessions('conversationId'),
+    }
 
     if (scope === 'team') {
       resourceFilter.teamId = teamId

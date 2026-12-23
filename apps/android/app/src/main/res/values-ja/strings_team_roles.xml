@@ -9,7 +9,7 @@
     <string name="team_role_can">できること</string>
     <string name="team_role_cannot">できないこと</string>
     <string name="team_capability_view_team">チームのメンバー、ボード、ダッシュボード、接続済みアカウントを閲覧</string>
-    <string name="team_capability_chat">ボットとチャットし、タスクで作業</string>
+    <string name="team_capability_chat">ボットとチャットし、ジョブで作業</string>
     <string name="team_capability_query_databases">チームのデータベースに読み取り専用のクエリを実行</string>
     <string name="team_capability_use_credentials">チームのクラウド、Kubernetes、Git の認証情報を使用</string>
     <string name="team_capability_edit_shared_work">ボード、デザイン、アーキテクチャ図、チームダッシュボードを作成・編集</string>

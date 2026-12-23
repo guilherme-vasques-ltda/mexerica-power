@@ -2,12 +2,13 @@
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
+import { effectiveDailyAutoSendLimit } from './autopilot-auto-limit'
 import { patchedGuardLimits, resumeGuards } from './autopilot-guards-policy'
+import { reviewTransition } from './autopilot-review-policy'
 import { recordScheduleEvent } from './autopilot-schedule-events'
 import { applyAutopilotKillSwitch, autopilotSettings } from './autopilot-scheduler-store'
 import {
   DEFAULT_COOLDOWN_MINUTES,
-  DEFAULT_DAILY_AUTO_SEND_LIMIT,
   DEFAULT_DAILY_SCAN_LIMIT,
   DEFAULT_INTERVAL_MINUTES,
   isRestrictiveKillSwitchPatch,
@@ -38,7 +39,6 @@ export {
 export type { ClaimedSchedule, FinishClaimInput } from './autopilot-scheduler-store'
 export {
   DEFAULT_COOLDOWN_MINUTES,
-  DEFAULT_DAILY_AUTO_SEND_LIMIT,
   DEFAULT_DAILY_SCAN_LIMIT,
   DEFAULT_INTERVAL_MINUTES,
   effectiveAutoSendsToday,
@@ -138,7 +138,7 @@ async function createInitialSettings(
     dailyScanLimit: patch.dailyScanLimit ?? DEFAULT_DAILY_SCAN_LIMIT,
     autonomousEnabled,
     ...(autonomousEnabled ? { autonomousEnabledAt: now } : {}),
-    dailyAutoSendLimit: patch.dailyAutoSendLimit ?? DEFAULT_DAILY_AUTO_SEND_LIMIT,
+    dailyAutoSendLimit: effectiveDailyAutoSendLimit(patch.dailyAutoSendLimit),
     cooldownMinutes: patch.cooldownMinutes ?? DEFAULT_COOLDOWN_MINUTES,
     autoSendsToday: 0,
     ...patchedGuardLimits(null, patch),
@@ -177,8 +177,9 @@ function resolveAutoUpdate(
   const autonomousEnabled = scheduleEnabled ? (patch.autonomousEnabled ?? wasAuto) : false
   const set: Record<string, unknown> = {
     autonomousEnabled,
-    dailyAutoSendLimit:
-      patch.dailyAutoSendLimit ?? current.dailyAutoSendLimit ?? DEFAULT_DAILY_AUTO_SEND_LIMIT,
+    dailyAutoSendLimit: effectiveDailyAutoSendLimit(
+      patch.dailyAutoSendLimit ?? current.dailyAutoSendLimit,
+    ),
     cooldownMinutes: patch.cooldownMinutes ?? current.cooldownMinutes ?? DEFAULT_COOLDOWN_MINUTES,
   }
   const unset: Record<string, ''> = {}
@@ -204,11 +205,13 @@ function buildUpdatePayload(
   const nextActive = scheduleEnabled && !paused
   const nextScanAt = nextScheduleDate(current, nextActive, intervalMinutes, now)
   const resume = resumeGuards(current, paused, now)
+  const review = reviewTransition(current, nextActive, now)
   const unset: Record<string, ''> = {
     scanLeaseId: '',
     scanDueAt: '',
     ...auto.unset,
     ...resume.unset,
+    ...review.unset,
   }
   const set: Record<string, unknown> = {
     scheduleEnabled,
@@ -218,6 +221,7 @@ function buildUpdatePayload(
     ...auto.set,
     ...patchedGuardLimits(current, patch),
     ...resume.set,
+    ...review.set,
     locale: patch.locale ?? current.locale,
     updatedAt: now,
   }

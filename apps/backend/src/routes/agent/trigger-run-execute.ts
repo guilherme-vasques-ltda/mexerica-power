@@ -19,6 +19,9 @@ import { runRestrictedTopicAnswer } from '@/mexerica/bot-topics/restricted-answe
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { triggerTurnLimits } from '@/mexerica/trigger-timeout'
+import { isPauseNote } from '@/mexerica/turn-pause/actor'
+import { chatDrawsCard } from '@/mexerica/turn-pause/chat'
+import { TurnPaused } from '@/mexerica/turn-pause/guard'
 
 import { ensurePreviewChannelCredentialsSafe } from './chat-preview-credentials'
 import { isHeadlessPublicSearch, runClaudeCodePreviewChatTurn } from './chat-preview-turn'
@@ -36,6 +39,7 @@ import { acceptAgentRun, turnInputMessages } from './turn-start-frame'
 import { restoreArchivedForTurn } from './turn-unarchive'
 
 import type { AgentRun, AgentRunTrace } from './types'
+import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { AgentRunOutcome, TriggerRunParams } from '@/lib/agent/turn-runner'
 
 export type { AgentRunFrameSink, TriggerRunParams } from '@/lib/agent/turn-runner'
@@ -65,6 +69,12 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   const channelDefaults = source === 'discord.agent' || source === 'slack.agent'
   const fullAccessDefault =
     source !== 'agent.resource' && (channelDefaults || (params.origin ?? 'user') !== 'user')
+  // A resource turn that runs as someone other than the owner was started by that person: the
+  // button of a paused turn (MEP-1574), or an answer to a question. It acts as them, as a message
+  // of theirs would.
+  const humanTurn =
+    HUMAN_SENDER_SOURCES.has(source) ||
+    (source === 'agent.resource' && userId !== conversationOwnerUserId)
   const locale = params.locale ?? 'en-US'
   const requestId = randomUUID()
   const streamId = randomUUID()
@@ -261,6 +271,8 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       origin: params.origin ?? 'user',
       botTopicQuestionIds: params.botTopicQuestionIds,
       scheduledTriggerId: params.scheduledTriggerId,
+      automationId: params.automationId,
+      rehearsal: params.rehearsal,
       ...triggerTurnLimits(params.triggerTimeoutSeconds, HEADLESS_TURN_DEADLINE_MS),
       turnSource: source,
       compactionTarget: params.compactionTarget,
@@ -268,7 +280,14 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       observeRepeatedFailures: observeRepeatedFailures(source, params),
       // Only bridges whose actor is the verified human sender act as that sender;
       // triggers, agent threads and resource events act as the session owner.
-      humanTurn: HUMAN_SENDER_SOURCES.has(source),
+      humanTurn,
+      // The app that pressed a pause's button draws the card, so the same loop can pause again.
+      // In a chat, the app its last person wrote in says whether it draws it (MEP-1787).
+      turnPauseClient:
+        isPauseNote({
+          source,
+          metadata: messages.at(-1)?.metadata as MessageMetadata | undefined,
+        }) || (await chatDrawsCard(params.channelIds)),
       messages,
       firstMessage,
       locale,
@@ -281,7 +300,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
           teamId,
           provider: chatRuntime.endpoint.provider ?? 'claude-code',
           ...report,
-          actorUserId: HUMAN_SENDER_SOURCES.has(source) ? userId : conversationOwnerUserId,
+          actorUserId: humanTurn ? userId : conversationOwnerUserId,
           turnSource: source,
           runtimeId: chatRuntime.endpoint.runtimeId,
           deviceId: chatRuntime.endpoint.local?.deviceId,
@@ -313,7 +332,10 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
         awaitingDecision: activeRun.awaitingDecision,
       })?.kind === 'finished'
     // Mexerica (MEP-1627): a turn another conversation started may answer a queued fire too.
-    const ranToEnd = finished && run.ranToEnd ? { ranToEnd: true as const } : {}
+    const ranToEnd =
+      finished && run.ranToEnd
+        ? { ranToEnd: true as const, ...(activeRun.noNews ? { noNews: activeRun.noNews } : {}) }
+        : {}
 
     if (source === 'agent.resource') {
       if (!ended && !finished) return { status: 'completed', finishReason: 'incomplete' }
@@ -347,6 +369,9 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       }
       finishAgentRun(activeRun)
     }
+    // A paused turn did not fail: its card owns what comes next, so its chat gets no error line.
+    if (activeRun.abortController.signal.reason instanceof TurnPaused)
+      return { status: 'completed', finishReason: 'cancelled' }
     throw err
   }
 }

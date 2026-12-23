@@ -18,6 +18,9 @@ export type CatalogService = {
   setupRequested?: true
 }
 
+/** The theme the server says a logo disappears on; an older server's address names none. */
+export const logoTone = (logoUrl: string) => URL.parse(logoUrl)?.searchParams.get('tone')
+
 export type CatalogPage = { items: CatalogService[]; nextCursor: string | null }
 
 export type CatalogConnection = {

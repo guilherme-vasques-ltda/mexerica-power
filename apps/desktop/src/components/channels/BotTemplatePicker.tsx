@@ -12,14 +12,18 @@ import { useBotTemplates } from './botTemplates'
 import { filterBotTemplates, groupBotTemplates } from './botTemplateSearch'
 
 import type { BotTemplateCard } from './botTemplates'
+import type { ReactNode } from 'react'
 
 /** "Start from a template": the bundled catalog, searchable and grouped by category. */
 export function BotTemplatePicker({
   onPick,
   onClose,
+  before,
 }: {
   onPick: (template: { id: string; version: string }) => void
   onClose: () => void
+  /** Mexerica (MEP-1574): models of our own, above the catalog. */
+  before?: ReactNode
 }) {
   const templates = useBotTemplates()
   const [query, setQuery] = useState('')
@@ -49,6 +53,7 @@ export function BotTemplatePicker({
         </div>
       )}
       <div className={`space-y-5 px-5 pb-5 text-sm text-primary ${all.length > 0 ? '' : 'pt-5'}`}>
+        {before}
         {templates.isPending && <p className="text-secondary">{t('Loading templates…')}</p>}
         {templates.isError && (
           <div className="space-y-3">

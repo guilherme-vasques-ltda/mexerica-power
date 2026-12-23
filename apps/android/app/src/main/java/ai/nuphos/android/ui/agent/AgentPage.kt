@@ -2,39 +2,35 @@
 package ai.nuphos.android.ui.agent
 
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.home.ArrangeProjectsRow
+import ai.nuphos.android.mexerica.home.GroupHeader
+import ai.nuphos.android.mexerica.home.ProjectTag
+import ai.nuphos.android.mexerica.home.QuietLine
+import ai.nuphos.android.mexerica.home.StateHeader
+import ai.nuphos.android.mexerica.home.WorkGrouping
+import ai.nuphos.android.mexerica.home.WorkList
+import ai.nuphos.android.mexerica.home.WorkProjectRow
+import ai.nuphos.android.mexerica.home.WorkStatus
+import ai.nuphos.android.mexerica.home.workStatus
+import ai.nuphos.android.model.AgentConversation
+import ai.nuphos.android.model.HistoryTime
+import ai.nuphos.android.session.AgentStore
+import ai.nuphos.android.session.ArchivedList
+import ai.nuphos.android.session.ConversationNesting
+import ai.nuphos.android.session.HistoryStatus
+import ai.nuphos.android.session.RuntimeObservation
+import ai.nuphos.android.ui.LocalAgentStore
+import ai.nuphos.android.ui.chat.ChatComposer
+import ai.nuphos.android.ui.chats.TypingDots
+import ai.nuphos.android.ui.components.AgentAvatar
 import ai.nuphos.android.ui.components.PageEmptyState
+import ai.nuphos.android.ui.components.RuntimeMark
+import ai.nuphos.android.ui.theme.IosColor
 import ai.nuphos.android.ui.theme.IosText
 import ai.nuphos.android.ui.theme.LocalMuted
 import ai.nuphos.android.ui.theme.NuphosRadius
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import ai.nuphos.android.session.ConversationNesting
-import ai.nuphos.android.session.ArchivedList
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,58 +40,75 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Archive
-import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.LinkOff
-import androidx.compose.material.icons.outlined.Unarchive
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PersonRemove
 import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.WifiOff
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import ai.nuphos.android.ui.components.RuntimeMark
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
-import ai.nuphos.android.model.AgentConversation
-import ai.nuphos.android.model.HistoryTime
-import ai.nuphos.android.session.HistoryStatus
-import ai.nuphos.android.session.RuntimeObservation
-import ai.nuphos.android.session.AgentStore
-import ai.nuphos.android.ui.LocalAgentStore
-import ai.nuphos.android.ui.chat.ChatComposer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -122,7 +135,14 @@ fun AgentPage(
     val consentRevision = ai.nuphos.android.session.AiAccess.revision
     LaunchedEffect(store, team, revision) { store.loadCredentialOptions() }
     val authGeneration = auth.generation
-    val listedConversations = remember(store.conversations, store.bots) { store.listedConversations }
+    val home = ai.nuphos.android.mexerica.home.LocalMexericaHome.current
+    val unreadOnly = home?.unreadTasks == true
+    var statusClock by remember(store) { mutableStateOf(RuntimeObservation.now()) }
+    val owners = remember(store.conversations, store.bots) { ConversationNesting.botOwners(store.conversations + store.bots) }
+    val now = maxOf(statusClock, RuntimeObservation.now())
+    val statusOf: (AgentConversation) -> WorkStatus = { store.workStatus(it, now) }
+    val allTasks = WorkList.work(store.conversations, owners, statusOf)
+    val listedConversations = remember(allTasks, unreadOnly) { if (unreadOnly) ai.nuphos.android.mexerica.home.UnreadFilter.tasks(allTasks) else allTasks }
     val rowInteractions = remember(store, revision, consentRevision, authGeneration, team?.id) { ConversationRowInteractions() }
     val rowOrder = listedConversations.map { it.sessionId to it.parentSessionId }
     LaunchedEffect(rowOrder) { rowInteractions.dismiss() }
@@ -160,7 +180,6 @@ fun AgentPage(
             } })
     }
 
-    var statusClock by remember(store) { mutableStateOf(RuntimeObservation.now()) }
     LaunchedEffect(store, store.historyRevision, listedConversations, statusClock) {
         val now = RuntimeObservation.now()
         val expiry = listedConversations.mapNotNull { store.historyObservation(it)?.runtime?.observedAt?.plus(12.0) }.filter { it > now }.minOrNull()
@@ -209,19 +228,22 @@ fun AgentPage(
         }
     }
     val noProject = stringResource(R.string.agent_no_project)
-    val serverProjects = ai.nuphos.android.mexerica.home.LocalMexericaHome.current?.projects?.projects.orEmpty()
-    val tree = remember(listedConversations, foldedIds, account, noProject, serverProjects) {
-        ConversationNesting.nest(
-            ai.nuphos.android.mexerica.projects.ProjectsContract.withServerProjects(
-                ConversationNesting.withProjects(listedConversations, noProject), serverProjects, noProject),
-            foldedIds.toSet(),
-            account,
-            groupSections = false,
-            attention = { it.isWaiting || HistoryStatus.unread(it) },
-        )
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val projectOrder = remember(context) { ai.nuphos.android.mexerica.projects.ProjectOrder.shared(context) }
+    val serverProjects = projectOrder.arrange(home?.projects?.projects.orEmpty(), home?.teamId.orEmpty())
+    // A job in a folder is grouped too, on a server with no projects.
+    val canGroup = !unreadOnly && (serverProjects.isNotEmpty() || listedConversations.any { !it.workspace?.path.isNullOrEmpty() })
+    val byProject = canGroup && home?.workGrouping == WorkGrouping.Project
+    val folded = foldedIds.toSet()
+    val tree = when {
+        unreadOnly -> ai.nuphos.android.mexerica.home.UnreadFilter.flat(listedConversations, account)
+        byProject -> ConversationNesting.Result(WorkList.byProject(listedConversations, serverProjects, noProject, folded, account) {
+            statusOf(it) != WorkStatus.Finished || HistoryStatus.unread(it)
+        })
+        else -> ConversationNesting.nest(listedConversations, folded, account, groupSections = false, attention = { false })
     }
     LaunchedEffect(tree.rows.map { Triple(it.conversation.sessionId, it.depth, it.section) }) { rowInteractions.dismiss() }
-    LaunchedEffect(listState, store.hasMore, listedConversations) {
+    LaunchedEffect(listState, store.hasMore, listedConversations, store.conversations.size) {
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.key } }
             .collect { keys ->
                 // Source tail IDs may be folded or move in tree order; the explicit footer remains available.
@@ -245,6 +267,8 @@ fun AgentPage(
             showArchived = false
             nav.navigate("conversation/${android.net.Uri.encode(row.sessionId)}") { launchSingleTop = true }
         }
+        if (home != null && !showInitialLoading && (unreadOnly || allTasks.isNotEmpty()))
+            ai.nuphos.android.mexerica.home.UnreadFilterBar(unreadOnly) { home.unreadTasks = it }
         PullToRefreshBox(
             isRefreshing = store.isRefreshing && !showInitialLoading,
             onRefresh = store::refresh,
@@ -323,6 +347,7 @@ fun AgentPage(
                         }
                     }
                 }
+                unreadOnly && listedConversations.isEmpty() -> RefreshableHistoryState { ai.nuphos.android.mexerica.home.NothingUnread(R.drawable.home_tab_tasks) }
                 // With any task, the list stays, as on iOS.
                 store.hasRuntimes == false && listedConversations.isEmpty() -> {
                     RefreshableHistoryState { FirstRuntimePrompt() }
@@ -348,53 +373,70 @@ fun AgentPage(
                         contentPadding = PaddingValues(0.dp),
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                     ) {
-                        items(tree.rows, key = { "history:${it.conversation.sessionId}" }) { row ->
-                            val toggle = {
-                                foldedIds = if (row.conversation.sessionId in foldedIds) foldedIds - row.conversation.sessionId else foldedIds + row.conversation.sessionId
-                                store.saveFoldedThreadIds(account, team?.id, foldedIds.toSet())
+                        val toggle = { id: String ->
+                            foldedIds = if (id in foldedIds) foldedIds - id else foldedIds + id
+                            store.saveFoldedThreadIds(account, team?.id, foldedIds.toSet())
+                        }
+                        val task: @Composable (ConversationNesting.Row) -> Unit = { row ->
+                        val shownStatus = ConversationNesting.status(row) { store.historyObservation(it)?.label(now) }
+                        val ownStatus = if (row.conversation.isWaiting) needsInput else store.historyObservation(row.conversation)?.label(now)
+                        ConversationTreeRow(
+                            row = row,
+                            status = shownStatus,
+                            ownStatus = ownStatus,
+                            onWatch = if (store.canWatch(row.conversation)) ({ scope.launch { store.setWatching(row.conversation) } }) else null,
+                            watchBusy = store.isChangingWatch(row.conversation.sessionId),
+                            onUnlink = if (store.canUnlink(row.conversation)) ({ store.clearUnlinkError(); unlinkTarget = row.conversation }) else null,
+                            unlinking = store.unlinkingSessionId == row.conversation.sessionId,
+                            interactions = rowInteractions,
+                            onArchive = if (store.canArchive(row.conversation)) ({ store.clearRowActionError(); archiveTarget = row.conversation }) else null,
+                            onSetBot = if (store.canSetBot(row.conversation)) ({
+                                val target = row.conversation
+                                scope.launch(kotlinx.coroutines.Dispatchers.Main.immediate) {
+                                    val chat = store.setBot(target, true) ?: return@launch
+                                    nav.navigate("channel/${android.net.Uri.encode(chat)}") { launchSingleTop = true }
+                                }
+                            }) else null,
+                            onRename = if (store.canRename(row.conversation)) ({ store.clearRowActionError(); renameTarget = row.conversation }) else null,
+                            actionBusy = store.rowActionSessionId != null,
+                            onToggle = { toggle(row.conversation.sessionId) },
+                            onClick = { nav.navigate("conversation/${android.net.Uri.encode(row.conversation.sessionId)}") { popUpTo("home"); launchSingleTop = true } },
+                            selected = row.conversation.sessionId == selectedSessionId,
+                            botOwner = owners[row.conversation.sessionId]?.let(store::botRow),
+                            projectName = if (byProject) null else row.conversation.mexericaProjectId?.let { home?.projects?.named(it)?.name },
+                        )
+                        }
+                        fun tasks(rows: List<ConversationNesting.Row>) = items(rows, key = { "history:${it.conversation.sessionId}" }) { task(it) }
+                        if (!unreadOnly) item(key = "work-header") {
+                            GroupHeader(stringResource(R.string.mexerica_look_your_jobs), stringResource(R.string.mexerica_look_group_jobs), "work-grouping",
+                                if (canGroup && home != null) WorkGrouping.entries.map { it to stringResource(it.title) } else emptyList(),
+                                if (byProject) WorkGrouping.Project else WorkGrouping.Status) { home?.groupWork(it, context) }
+                        }
+                        when {
+                            unreadOnly -> tasks(tree.rows)
+                            byProject -> {
+                                WorkList.families(tree.rows).forEach { family ->
+                                    val head = family.first()
+                                    if (!head.conversation.isProject) { tasks(family); return@forEach }
+                                    item(key = "history:${head.conversation.sessionId}") {
+                                        val inside = family.drop(1).flatMap { listOf(it.conversation) + it.hidden } + head.hidden
+                                        WorkProjectRow(home, head, inside.map(statusOf)) { toggle(head.conversation.sessionId) }
+                                    }
+                                    tasks(family.drop(1))
+                                }
+                                if (serverProjects.size > 1) item(key = "work-arrange") { ArrangeProjectsRow { home?.projects?.arrange() } }
                             }
-                            // Tasks that need the viewer sit above this line, as on Desktop and iOS.
-                            if (row.divider) {
-                                HorizontalDivider(
-                                    Modifier.padding(
-                                        start = TreeGeometry.GUTTER.dp,
-                                        end = TreeGeometry.TRAILING_INSET.dp,
-                                        top = 8.dp,
-                                        bottom = 8.dp,
-                                    ).testTag("tasks-attention-divider"),
-                                    thickness = 1.dp,
-                                    color = MaterialTheme.colorScheme.outlineVariant,
-                                )
-                            }
-                            if (row.conversation.isProject) {
-                                ProjectRow(row, toggle)
-                            } else {
-                                val clock = maxOf(statusClock, RuntimeObservation.now())
-                                val shownStatus = ConversationNesting.status(row) { store.historyObservation(it)?.label(clock) }
-                                val ownStatus = if (row.conversation.isWaiting) needsInput else store.historyObservation(row.conversation)?.label(clock)
-                                ConversationTreeRow(
-                                    row = row,
-                                    status = shownStatus,
-                                    ownStatus = ownStatus,
-                                    onWatch = if (store.canWatch(row.conversation)) ({ scope.launch { store.setWatching(row.conversation) } }) else null,
-                                    watchBusy = store.isChangingWatch(row.conversation.sessionId),
-                                    onUnlink = if (store.canUnlink(row.conversation)) ({ store.clearUnlinkError(); unlinkTarget = row.conversation }) else null,
-                                    unlinking = store.unlinkingSessionId == row.conversation.sessionId,
-                                    interactions = rowInteractions,
-                                    onArchive = if (store.canArchive(row.conversation)) ({ store.clearRowActionError(); archiveTarget = row.conversation }) else null,
-                                    onSetBot = if (store.canSetBot(row.conversation)) ({
-                                        val target = row.conversation
-                                        scope.launch(kotlinx.coroutines.Dispatchers.Main.immediate) {
-                                            val chat = store.setBot(target, true) ?: return@launch
-                                            nav.navigate("channel/${android.net.Uri.encode(chat)}") { launchSingleTop = true }
-                                        }
-                                    }) else null,
-                                    onRename = if (store.canRename(row.conversation)) ({ store.clearRowActionError(); renameTarget = row.conversation }) else null,
-                                    actionBusy = store.rowActionSessionId != null,
-                                    onToggle = toggle,
-                                    onClick = { nav.navigate("conversation/${android.net.Uri.encode(row.conversation.sessionId)}") { popUpTo("home"); launchSingleTop = true } },
-                                    selected = row.conversation.sessionId == selectedSessionId,
-                                )
+                            else -> {
+                                val groups = WorkList.byStatus(tree.rows, statusOf)
+                                WorkStatus.shown.forEach { state ->
+                                    val rows = groups[state]
+                                    if (rows == null && state != WorkStatus.Running) return@forEach
+                                    item(key = "work-state:$state") {
+                                        StateHeader(stringResource(state.title))
+                                        if (rows == null) QuietLine(stringResource(R.string.mexerica_look_nothing_running))
+                                    }
+                                    rows?.let(::tasks)
+                                }
                             }
                         }
                         if (store.hasMore) {
@@ -441,6 +483,8 @@ internal fun ConversationTreeRow(
     onRename: (() -> Unit)? = null,
     onSetBot: (() -> Unit)? = null,
     ownStatus: String? = status,
+    botOwner: AgentConversation? = null,
+    projectName: String? = null,
 ) {
     val depth = row.depth.coerceAtMost(4)
     val levelDescription = stringResource(R.string.agent_sub_agent_level, row.depth)
@@ -467,45 +511,8 @@ internal fun ConversationTreeRow(
             depth = depth,
             ownStatus = ownStatus,
             treeRow = row,
-        )
-    }
-}
-
-/** A folder, not a conversation: the whole row folds what it holds. */
-@Composable
-internal fun ProjectRow(row: ConversationNesting.Row, onToggle: () -> Unit) {
-    val foldState = stringResource(if (row.folded) R.string.agent_collapsed else R.string.agent_expanded)
-    val muted = LocalMuted.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-            .treeLines(row, muted.copy(alpha = 0.4f), mark = TreeGeometry.FOLDER.toFloat())
-            .clickable(onClick = onToggle)
-            .semantics { stateDescription = foldState }
-            .testTag("task-project:${row.conversation.sessionId}")
-            .heightIn(min = 44.dp)
-            .padding(top = 8.dp, bottom = 8.dp, end = TreeGeometry.TRAILING_INSET.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // The folder takes a Task's runtime mark place, so the tree line runs from its centre.
-        Spacer(Modifier.width((TreeGeometry.GUTTER + row.depth.coerceAtMost(4) * TreeGeometry.INDENT).dp))
-        Box(Modifier.width(TreeGeometry.MARK.dp), contentAlignment = Alignment.Center) {
-            Icon(
-                painterResource(if (row.conversation.sessionId == ConversationNesting.NO_PROJECT) R.drawable.task_no_project else R.drawable.task_project),
-                contentDescription = null,
-                tint = muted,
-                modifier = Modifier.size(TreeGeometry.FOLDER.dp),
-            )
-        }
-        Text(
-            row.conversation.title,
-            style = IosText.footnote,
-            fontWeight = FontWeight.Medium,
-            color = muted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = TreeGeometry.AVATAR_TEXT_SPACING.dp),
+            botOwner = botOwner,
+            projectName = projectName,
         )
     }
 }
@@ -521,11 +528,9 @@ internal object TreeGeometry {
     /** iOS `ListRow` `HStack(spacing: 13)` between avatar and text column. */
     const val AVATAR_TEXT_SPACING = 13
     /** iOS `ListRow` vertical row padding. */
-    const val ROW_TOP = 12f
-    const val ROW_BOTTOM = 14.5f
-    /** iOS `ListRowMetrics.dot()` diameter. */
-    const val STATUS_DOT = 10.7f
-    /** A project's folder icon size, centred in the mark's place. */
+    const val ROW_TOP = 10f
+    const val ROW_BOTTOM = 10f
+    /** The archived row's icon size, centred in the mark's place. */
     const val FOLDER = 16
     /** iOS `ThreadTree.indent`: nested row indent per level. */
     const val INDENT = 32
@@ -605,6 +610,9 @@ internal fun ConversationRow(
     depth: Int = 0,
     ownStatus: String? = status,
     treeRow: ConversationNesting.Row? = null,
+    /** The Bot that started it, whose face it then wears. */
+    botOwner: AgentConversation? = null,
+    projectName: String? = null,
 ) {
     val rename = stringResource(R.string.agent_rename)
     val watch = stringResource(if (conversation.watching == true) R.string.agent_unwatch else R.string.agent_watch)
@@ -646,73 +654,33 @@ internal fun ConversationRow(
                 .padding(top = TreeGeometry.ROW_TOP.dp, bottom = TreeGeometry.ROW_BOTTOM.dp, end = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // As on iOS `ListRowMetrics.gutter`: 26dp state column at the leading edge, plain ink dots (no amber/red per #6459).
+            // Only what is wrong with the computer sits here; the state is at the end of the row, as on Bots.
             Box(
                 Modifier.width(TreeGeometry.GUTTER.dp).testTag("task-gutter:${conversation.sessionId}"),
                 contentAlignment = Alignment.Center,
             ) {
-                when {
-                    shownStatus == needsInput -> {
-                        Box(
-                            Modifier
-                                .size(TreeGeometry.STATUS_DOT.dp)
-                                .clip(CircleShape)
-                                .background(heading)
-                                .semantics { stateDescription = needsInput }
-                                .testTag("task-dot:${conversation.sessionId}"),
-                        )
-                    }
-                    shownStatus == runningLabel -> {
-                        CircularProgressIndicator(
-                            Modifier.size(12.dp).semantics { stateDescription = runningLabel },
-                            strokeWidth = 1.5.dp,
-                            color = muted,
-                        )
-                    }
-                    shownStatus == pausedLabel -> {
-                        Icon(
-                            painterResource(R.drawable.task_circle_alert),
-                            contentDescription = null,
-                            tint = muted,
-                            modifier = Modifier
-                                .size(14.dp)
-                                .semantics { stateDescription = pausedLabel }
-                                .testTag("task-paused:${conversation.sessionId}"),
-                        )
-                    }
-                    shownStatus == backgroundLabel -> {
-                        Box(
-                            Modifier
-                                .size(TreeGeometry.STATUS_DOT.dp)
-                                .clip(CircleShape)
-                                .background(heading)
-                                .semantics { stateDescription = backgroundDesc }
-                                .testTag("task-dot:${conversation.sessionId}"),
-                        )
-                    }
-                    shownStatus == "Unread" || HistoryStatus.unread(conversation) -> {
-                        Box(
-                            Modifier
-                                .size(TreeGeometry.STATUS_DOT.dp)
-                                .clip(CircleShape)
-                                .background(heading)
-                                .semantics { stateDescription = unreadDesc }
-                                .testTag("task-dot:${conversation.sessionId}"),
-                        )
-                    }
-                }
+                if (shownStatus == pausedLabel) Icon(
+                    painterResource(R.drawable.task_circle_alert),
+                    contentDescription = null,
+                    tint = muted,
+                    modifier = Modifier
+                        .size(14.dp)
+                        .semantics { stateDescription = pausedLabel }
+                        .testTag("task-paused:${conversation.sessionId}"),
+                )
             }
             // A thread indents after the gutter, so every state stays at the list's edge, as on iOS.
             if (depth > 0) Spacer(Modifier.width((depth * TreeGeometry.INDENT).dp))
             Box(
                 Modifier
                     .size(TreeGeometry.MARK.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+                    .background(if (botOwner != null) IosColor.raised else MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
                     .alpha(if (conversation.owner?.deactivated == true) 0.5f else 1f)
                     .testTag("task-avatar:${conversation.sessionId}"),
                 contentAlignment = Alignment.Center,
             ) {
-                RuntimeMark(conversation.agentRuntime, TreeGeometry.RUNTIME_LOGO.dp)
+                if (botOwner != null) AgentAvatar(botOwner.sessionId, botOwner.agentRuntime, TreeGeometry.MARK.dp)
+                else RuntimeMark(conversation.agentRuntime, TreeGeometry.RUNTIME_LOGO.dp)
             }
             Spacer(Modifier.width(TreeGeometry.AVATAR_TEXT_SPACING.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.5.dp)) {
@@ -749,13 +717,14 @@ internal fun ConversationRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        meta(conversation, detailStatus),
+                        meta(conversation, detailStatus, botOwner),
                         Modifier.weight(1f).testTag("task-meta:${conversation.sessionId}"),
                         style = IosText.subheadline,
-                        color = heading.copy(alpha = 0.52f),
+                        color = muted,
                         maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) Int.MAX_VALUE else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    projectName?.let { ProjectTag(it, Modifier.widthIn(max = 120.dp).testTag("task-project-tag:${conversation.sessionId}")) }
                     if (threads > 0) {
                         val foldState = stringResource(if (folded) R.string.agent_collapsed else R.string.agent_expanded)
                         val pillDescription = pluralStringResource(
@@ -799,6 +768,15 @@ internal fun ConversationRow(
                             tint = MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(18.dp),
                         )
+                    }
+                    val mark = Modifier.testTag("task-state:${conversation.sessionId}")
+                    when {
+                        shownStatus == needsInput -> Icon(painterResource(R.drawable.mexerica_lucide_circle_help), null,
+                            mark.size(17.dp).semantics { stateDescription = needsInput }, tint = IosColor.attention)
+                        shownStatus == runningLabel -> TypingDots(mark.semantics { stateDescription = runningLabel }, 5.dp, IosColor.link)
+                        shownStatus == backgroundLabel -> TypingDots(mark.semantics { stateDescription = backgroundDesc }, 5.dp, IosColor.link)
+                        shownStatus == "Unread" || HistoryStatus.unread(conversation) -> Icon(painterResource(R.drawable.mexerica_home_check), null,
+                            mark.size(18.dp).semantics { stateDescription = unreadDesc }, tint = IosColor.success)
                     }
                 }
             }
@@ -859,13 +837,14 @@ internal fun UnlinkConfirmation(target: AgentConversation, busy: Boolean, error:
     )
 }
 
-private fun meta(conversation: AgentConversation, status: String?): String {
+private fun meta(conversation: AgentConversation, status: String?, botOwner: AgentConversation?): String {
     val parts = mutableListOf<String>()
+    botOwner?.let { parts += it.displayTitle }
     if (!status.isNullOrEmpty()) parts += status
     conversation.activitySource?.origin?.takeIf { it != "nuphos" && it != "unknown" }?.let {
         parts += it.replaceFirstChar { c -> c.uppercase() }
     }
-    parts += ai.nuphos.android.model.RuntimeIdentity.detail(conversation.agentRuntime, conversation.runtimeLabel)
+    if (botOwner == null) parts += ai.nuphos.android.model.RuntimeIdentity.detail(conversation.agentRuntime, conversation.runtimeLabel)
     return parts.joinToString(" · ")
 }
 
@@ -968,6 +947,7 @@ fun NewTaskComposer(
     }
     val modelSettings = remember(store, selection, selection?.selected, store.workspaceRevision) { store.bindNewModelSettings(selection) }
     LaunchedEffect(modelSettings) { modelSettings?.refresh() }
+    ai.nuphos.android.mexerica.offline.OfflineNewChats(auth.token, team?.id)
     ChatComposer(
         autoFocus = true,
         bottomPadding = bottomPadding,

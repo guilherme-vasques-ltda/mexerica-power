@@ -33,9 +33,7 @@ class ProfileVaultDeviceTest {
         compose.setContent {
             NuphosTheme { CompositionLocalProvider(LocalAuthSession provides auth) { ProfileSheet(NuphosUser.preview, onDismiss = {}) } }
         }
-        val title = context.getString(R.string.vault_title)
-        compose.onNodeWithTag("profile-account-line-vault").performScrollTo()
-        compose.onAllNodesWithText(title)[0].performClick()
+        compose.onNodeWithTag("settings-vault").performScrollTo().performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText(context.getString(R.string.vault_intro)).fetchSemanticsNodes().isNotEmpty() }
     }
 }

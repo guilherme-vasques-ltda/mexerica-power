@@ -19,6 +19,11 @@ enum BotWidgetSnapshotTests {
 
         // Small picks the question that has waited longest, then the newest unread reply.
         precondition(snapshot.automaticBot?.name == "waiting-old")
+        // The car picks the same question, then a Bot at work, and never one that only posted.
+        precondition(snapshot.carBot?.name == "waiting-old")
+        precondition(BotWidgetSnapshot(bots: [bot("unread", .unread, minutesAgo: 1), bot("old", .running, minutesAgo: 9),
+                                              bot("new", .running, minutesAgo: 2)]).carBot?.name == "new")
+        precondition(BotWidgetSnapshot(bots: [bot("unread", .unread, minutesAgo: 1), bot("read", .read, minutesAgo: 1)]).carBot == nil)
         snapshot.bots.removeAll { $0.state == .waiting }
         precondition(snapshot.automaticBot?.name == "unread-new")
         // A turn alone waits on nobody: All caught up.
@@ -40,6 +45,11 @@ enum BotWidgetSnapshotTests {
         // The bubble shows the first paragraph as plain text.
         precondition(BotWidgetSnapshot.plain("**Q4 brief** is [ready](https://example.com).\n\nDetails follow.") == "Q4 brief is ready.")
         precondition(BotWidgetSnapshot.plain(String(repeating: "a", count: 400)).count == 280)
+        // Two lone tildes in the first paragraph stay as written, as in the chat (#7815); `~~` still strikes.
+        let tildes = BotWidgetSnapshot.plain("Moved ~/a and~/b, about ~3 GB.\n\nDetails follow.")
+        precondition(tildes == "Moved ~/a and~/b, about ~3 GB.", "plain kept \(tildes)")
+        let struck = BotWidgetSnapshot.plain("~~old~~ new")
+        precondition(struck == "old new", "plain kept \(struck)")
         // The viewer's own message is never the Bot's post (#6570).
         precondition(BotWidgetSnapshot.post("**Done**", mine: nil) == "Done" && BotWidgetSnapshot.post("**Done**", mine: false) == "Done")
         precondition(BotWidgetSnapshot.post("Thanks!", mine: true) == nil)

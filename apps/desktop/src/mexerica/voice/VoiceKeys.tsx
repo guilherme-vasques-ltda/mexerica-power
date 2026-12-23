@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { ExternalLink } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { parseAtlasError } from '../../api/errors'
 import { Button } from '../../components/ui/button'
@@ -143,7 +143,10 @@ export function VoiceKeyRow<P extends string>({
     setResult: (result: VoiceKeyTestResult | null) => void
   }
 }) {
+  const field = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState('')
+  // The button this row was pressed on: it keeps the keyboard focus while its change is saved.
+  const [pressed, setPressed] = useState<'test' | 'remove' | null>(null)
   const [localTested, setLocalTested] = useState<VoiceKeyTestResult | null>(null)
   const tested = testFeedback ? testFeedback.result : localTested
   const setTested = testFeedback?.setResult ?? setLocalTested
@@ -154,6 +157,7 @@ export function VoiceKeyRow<P extends string>({
 
   const test = () => {
     if (change.isBusy()) return
+    setPressed('test')
     setTested(null)
     void change.mutateAsync({ kind: 'test', provider }).then(
       (key) => setTested(voiceKeyTested(key)),
@@ -164,6 +168,7 @@ export function VoiceKeyRow<P extends string>({
   const save = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!value || change.isBusy()) return
+    field.current?.focus()
     setDraft('')
     setTested(null)
     change.mutate(
@@ -195,7 +200,14 @@ export function VoiceKeyRow<P extends string>({
         </div>
         {saved && (
           <div className="flex gap-2">
-            <Button size="xs" variant="secondary" type="button" disabled={busy} onClick={test}>
+            <Button
+              size="xs"
+              variant="secondary"
+              type="button"
+              disabled={busy}
+              focusableWhenDisabled={pressed === 'test'}
+              onClick={test}
+            >
               {testing ? t('Testing…') : t('Test')}
             </Button>
             <Button
@@ -203,10 +215,24 @@ export function VoiceKeyRow<P extends string>({
               variant="ghost"
               type="button"
               disabled={busy}
-              onClick={() => {
+              focusableWhenDisabled={pressed === 'remove'}
+              onClick={(event) => {
                 if (change.isBusy()) return
+                const button = event.currentTarget
+
+                setPressed('remove')
                 setTested(null)
-                change.mutate({ kind: 'remove', provider })
+                change.mutate(
+                  { kind: 'remove', provider },
+                  {
+                    onSuccess: () => {
+                      const at = document.activeElement
+
+                      // The button may be gone already, which leaves the focus on the page.
+                      if (at === button || at === document.body) field.current?.focus()
+                    },
+                  },
+                )
               }}
             >
               {t('Remove')}
@@ -221,6 +247,7 @@ export function VoiceKeyRow<P extends string>({
       )}
       <div className="flex gap-2">
         <input
+          ref={field}
           type="password"
           autoComplete="off"
           spellCheck={false}

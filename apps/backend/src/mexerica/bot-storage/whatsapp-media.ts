@@ -38,7 +38,8 @@ export type WhatsappMediaDeps = {
   context: (settings: MexericaBotStorageSettings) => BotStorageContext
   keys: () => SessionSealKeys
   /** The bridge while it is linked; null otherwise. */
-  bridge: () => Bridge | null
+  bridge: (botId: string) => Bridge | null | Promise<Bridge | null>
+  target?: (botId: string, chat: string, waId: string) => Promise<TranscriptTarget | null>
   numbers: { get(botId: string): Promise<WhatsappNumber | null> }
   /** Where the bridge PUTs a pending file: this server's ticket link. */
   address?: (fileId: string) => string
@@ -162,10 +163,11 @@ async function saveOnce(attempt: Attempt): Promise<StoredMediaField | 'retry' | 
  */
 export function whatsappMediaStore(deps: WhatsappMediaDeps) {
   return async (number: WhatsappNumber, event: Received): Promise<void> => {
-    const wanted = savable(deps, event)
+    const wanted = await savable(deps, number.botId, event)
 
     if (!wanted) return
-    const target = await findTranscriptTarget(deps.keys(), number.botId, event.chat, event.id)
+    const at = [number.botId, event.chat, event.id] as const
+    const target = await (deps.target?.(...at) ?? findTranscriptTarget(deps.keys(), ...at))
     const messageId = target?.messageId
 
     if (!target || !messageId) return
@@ -192,13 +194,14 @@ export function whatsappMediaStore(deps: WhatsappMediaDeps) {
 const NOT_SAVED: StoredMediaField = { state: 'not_saved' }
 
 /** The storage on, a received audio, video, photo or document, and a bridge that can send it; null otherwise. */
-function savable(deps: WhatsappMediaDeps, event: Received) {
+async function savable(deps: WhatsappMediaDeps, botId: string, event: Received) {
   const settings = deps.settings()
-  const bridge = deps.bridge()
   const media = event.media
   const kind = BRIDGE_MEDIA.find((type) => type === media?.type)
 
   if (!settings.enabled || !media || !kind || event.fromMe) return null
+  const bridge = await deps.bridge(botId)
+
   if (!bridge || !bridgeUploadsMedia(bridge)) return null
 
   return { settings, bridge, media, kind }

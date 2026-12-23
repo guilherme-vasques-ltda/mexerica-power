@@ -22,6 +22,8 @@ export type PromptTurnArgs = {
   turnOrigin?: AgentSessionOrigin
   /** Mexerica: the server's key of the round this turn starts on a person's computer (MEP-1488). */
   undoKey?: string
+  /** Mexerica: the owner, when this turn is their own request (own-request.ts). */
+  ownRequest?: string
   engineTopicRelay?: EngineTopicRelay
   locale: string
   /** What Nuphos adds to the turn, sent in the blocks before the user's own text. */
@@ -49,6 +51,8 @@ export type PromptTurnArgs = {
   onPermissionRequest?: OpenAbPermissionHandler
   authorizeComputerWait?: () => Promise<ComputerWaitDelivery>
   onPromptAccepted?: () => void
+  /** Asked last, before the agent gets the prompt. False when it must not get it. */
+  beforePrompt?: () => Promise<boolean>
   /** Stable execution id (`activeTurnKey`) sent to OpenAB so runtime steering binds to this turn (MEP-900). */
   executionId?: string
   captureCompletionSnapshot?: boolean

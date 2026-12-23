@@ -4,16 +4,16 @@
     <string name="mexerica_next_prompt_dismiss">Відхилити</string>
     <string name="mexerica_next_prompt_options">Параметри підказки</string>
     <string name="mexerica_next_prompt_show_here">Показувати на цьому пристрої</string>
-    <string name="mexerica_next_prompt_generate_here">Створювати в цьому завданні</string>
+    <string name="mexerica_next_prompt_generate_here">Створювати в цьому дорученні</string>
     <string name="mexerica_next_prompt_hide_hint">Приховування діє лише для вас на цьому пристрої. Воно не змінює те, що бачать інші, і не зменшує використання ШІ.</string>
-    <string name="mexerica_next_prompt_off_hint">Якщо вимкнути створення, нові підказки перестануть з\'являтися в усіх у цьому завданні.</string>
-    <string name="mexerica_next_prompt_off">У цьому завданні підказки наступного повідомлення вимкнено.</string>
+    <string name="mexerica_next_prompt_off_hint">Якщо вимкнути створення, нові підказки перестануть з\'являтися в усіх у цьому дорученні.</string>
+    <string name="mexerica_next_prompt_off">У цьому дорученні підказки наступного повідомлення вимкнено.</string>
     <string name="mexerica_next_prompt_turn_on">Увімкніть</string>
     <string name="mexerica_next_prompt_saving">Збереження…</string>
     <string name="mexerica_next_prompt_dismissed">Пропозицію відхилено.</string>
     <string name="mexerica_next_prompt_hidden">Підказки приховано на цьому пристрої. Їх можна знову показати в налаштуваннях.</string>
-    <string name="mexerica_next_prompt_turned_on">Підказки для цього завдання увімкнено.</string>
-    <string name="mexerica_next_prompt_turned_off">Підказки для цього завдання вимкнено.</string>
-    <string name="mexerica_next_prompt_failed">Не вдалося змінити підказки цього завдання. Спробуйте ще раз.</string>
-    <string name="mexerica_next_prompt_setting">Показувати запропоноване наступне повідомлення в завданнях на цьому пристрої.</string>
+    <string name="mexerica_next_prompt_turned_on">Підказки для цього доручення увімкнено.</string>
+    <string name="mexerica_next_prompt_turned_off">Підказки для цього доручення вимкнено.</string>
+    <string name="mexerica_next_prompt_failed">Не вдалося змінити підказки цього доручення. Спробуйте ще раз.</string>
+    <string name="mexerica_next_prompt_setting">Показувати запропоноване наступне повідомлення в дорученнях на цьому пристрої.</string>
 </resources>

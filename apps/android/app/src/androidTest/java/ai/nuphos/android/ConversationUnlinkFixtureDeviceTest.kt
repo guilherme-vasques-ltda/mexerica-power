@@ -180,7 +180,7 @@ class ConversationUnlinkFixtureDeviceTest {
     private fun openConfirm() {
         compose.onNodeWithTag("conversation-row:child").performTouchInput { longClick() }
         compose.onNodeWithTag("menu-unlink:child").performClick()
-        waitText("Unlink task?")
+        waitText("Unlink job?")
     }
     private fun confirm() { compose.onAllNodesWithText("Unlink").onLast().performClick() }
 
@@ -206,7 +206,7 @@ class ConversationUnlinkFixtureDeviceTest {
         openConfirm(); confirm()
         compose.waitUntil(5_000) { store.unlinkError != null && store.unlinkingSessionId == null }
         assertEquals("normal", child().parentSessionId); assertEquals(1, deletes())
-        compose.onNodeWithText("This task is unavailable or you no longer have permission to unlink it.").assertExists()
+        compose.onNodeWithText("This job is unavailable or you no longer have permission to unlink it.").assertExists()
         shot("denied")
         responseCode = 200; responseBody = "{}"; confirm()
         compose.waitUntil(5_000) { deletes() == 2 && store.unlinkingSessionId == null }
@@ -262,7 +262,7 @@ class ConversationUnlinkFixtureDeviceTest {
         render()
         compose.onNodeWithTag("conversation-row:child").performTouchInput { longClick() }
         compose.onNodeWithText("Rename").performClick()
-        waitText("Rename task")
+        waitText("Rename job")
         compose.onNode(hasSetTextAction() and hasText("Title")).performTextReplacement("Changed title")
         compose.onNodeWithText("Cancel").performClick()
         assertTrue(requests.none { it.method == "PATCH" })
@@ -350,7 +350,7 @@ class ConversationUnlinkFixtureDeviceTest {
         androidx.test.espresso.Espresso.pressBack()
         compose.onNodeWithTag("conversation-row:child").performTouchInput { longClick() }
         compose.onNodeWithTag("menu-archive:child").performClick()
-        compose.onNodeWithText("Archive task?").assertIsDisplayed()
+        compose.onNodeWithText("Archive job?").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
         assertTrue(requests.none { it.method in setOf("PUT", "PATCH", "DELETE") })
     }

@@ -28,9 +28,6 @@
     <string name="mexerica_live_loading">Loading…</string>
     <string name="mexerica_live_call">Call the Bot</string>
     <string name="mexerica_live_connecting">Connecting…</string>
-    <string name="mexerica_live_listening">Listening</string>
-    <string name="mexerica_live_speaking">Speaking</string>
-    <string name="mexerica_live_muted">Muted</string>
     <string name="mexerica_live_mute">Mute</string>
     <string name="mexerica_live_unmute">Unmute</string>
     <string name="mexerica_live_hang_up">Hang up</string>
@@ -39,8 +36,6 @@
     <string name="mexerica_live_ended_silence">The call ended after a long silence.</string>
     <string name="mexerica_live_error_microphone">Allow the microphone to call the Bot.</string>
     <string name="mexerica_live_error_connection">The call dropped.</string>
-    <string name="mexerica_live_show">Open</string>
-    <string name="mexerica_live_show_chat">Show the chat</string>
     <string name="mexerica_live_ended_goodbye">The call ended with a goodbye.</string>
     <string name="mexerica_live_ended_limit">The call reached its time limit.</string>
     <string name="mexerica_live_ended_provider">The voice provider ended the call. Try again.</string>
@@ -48,6 +43,7 @@
     <string name="mexerica_live_ended_server">The server restarted. Call again in a moment.</string>
     <string name="mexerica_live_ended_consent">The call ended because AI sharing or access to this account changed.</string>
     <string name="mexerica_live_ended_connection">The voice connection reached its time limit. You can call again.</string>
+    <string name="mexerica_live_ended_lost">The connection to the voice service was lost and could not be restored. Call again.</string>
     <string name="mexerica_live_ending">The call ends in %1$d s.</string>
     <string name="mexerica_live_ending_silence">The call ends in %1$d s because of silence. Speak to keep it going.</string>
     <string name="mexerica_live_ending_limit">The call reaches its time limit in %1$d s.</string>

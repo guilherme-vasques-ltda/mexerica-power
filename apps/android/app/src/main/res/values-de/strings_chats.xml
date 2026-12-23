@@ -35,7 +35,6 @@
         <item quantity="one">%1$s, %2$s und %3$d weitere Person arbeiten…</item>
         <item quantity="other">%1$s, %2$s und %3$d weitere arbeiten…</item>
     </plurals>
-    <string name="chats_unread_posts">ungelesene Beiträge</string>
     <string name="chats_opening">wird geöffnet</string>
     <string name="chats_untitled_chat">Chat ohne Titel</string>
     <string name="chats_new_bot_create">Erstellen</string>
@@ -122,9 +121,9 @@
     <string name="chats_wake_starting">Computer wird gestartet…</string>
     <string name="chats_wake_paused">Angehalten</string>
     <string name="chats_wake_failed">Computer konnte nicht geweckt werden.</string>
-    <string name="chat_integration_pick_hint">Wähle ein verbundenes Konto, damit diese Aufgabe es nutzen kann.</string>
-    <string name="chat_integration_owner_hint">Der Eigentümer der Aufgabe kann Zugangsdaten für diese Aufgabe wählen.</string>
+    <string name="chat_integration_pick_hint">Wähle ein verbundenes Konto, damit dieser Auftrag es nutzen kann.</string>
+    <string name="chat_integration_owner_hint">Der Eigentümer des Auftrags kann Zugangsdaten für diesen Auftrag wählen.</string>
     <string name="chat_integration_connect_hint_admin">Konto noch nicht verbunden? Füge es in Connectors hinzu, komm hierher zurück und wähle es aus.</string>
     <string name="chat_integration_connect_hint_member">Konto noch nicht verbunden? Bitte einen Team-Admin, es in Connectors hinzuzufügen, komm hierher zurück und wähle es aus.</string>
-    <string name="chats_working_open">Aufgabe öffnen</string>
+    <string name="chats_working_open">Auftrag öffnen</string>
 </resources>

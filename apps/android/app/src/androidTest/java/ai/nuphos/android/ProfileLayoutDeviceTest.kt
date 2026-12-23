@@ -27,7 +27,7 @@ import org.junit.runner.RunWith
 class ProfileLayoutDeviceTest {
     @get:Rule val compose = createComposeRule()
     private val calls = mutableListOf<String>()
-    private fun render(busy: Boolean = false, allowed: Boolean = true, large: Boolean = false) {
+    private fun render(busy: Boolean = false, allowed: Boolean = true, large: Boolean = false, page: ai.nuphos.android.mexerica.settings.SettingsPage? = null) {
         compose.setContent {
             NuphosTheme(darkTheme = InstrumentationRegistry.getArguments().getString("fixtureDark") == "true") {
                 val currentDensity = LocalDensity.current
@@ -36,6 +36,7 @@ class ProfileLayoutDeviceTest {
                     Column(Modifier.systemBarsPadding()) {
                         Text("SYNTHETIC PROFILE · no account / network", style = MaterialTheme.typography.labelSmall)
                         ProfileContent(
+                            page = page, onPage = { calls += it.tag },
                             canWithdraw = allowed, consentBusy = busy, consentError = null,
                             onDevices = { calls += "devices" }, onTwoFactor = { calls += "twoFactor" }, onPrivacy = { calls += "privacy" },
                             onWithdraw = { calls += "withdraw" }, onDeletion = { calls += "delete" },
@@ -58,22 +59,24 @@ class ProfileLayoutDeviceTest {
             }
         }
     }
-    @Test fun sectionsFollowTheIosOrderAndAllActionsRemainReachable() {
+    @Test fun theListLeadsWithSearchAndEachSubjectOpensItsPage() {
         render()
         capture("profile-top")
-        // No identity header, no inline editable fields and no standalone Sign out: as iOS.
         for (gone in listOf("Edit profile", "Sign out", "Synthetic Profile", "NAME", "EMAIL")) compose.onNodeWithText(gone).assertDoesNotExist()
-        val order = listOf("Account", "Voice input", "Appearance", "Privacy", "Danger zone")
-        assertEquals(order, order.sortedBy { name -> compose.onNodeWithTag("profile-group-$name").fetchSemanticsNode().positionInRoot.y })
-        for ((labelText, call) in listOf("Signed-in devices" to "devices", "Two-factor authentication" to "twoFactor", "App icon" to "app-icon", "Privacy policy" to "privacy", "Withdraw AI sharing consent" to "withdraw", "Delete account" to "delete")) {
-            compose.onNodeWithText(labelText).performScrollTo().assertIsDisplayed().performClick()
-            assertTrue(calls.contains(call))
-        }
-        assertEquals(listOf("devices", "twoFactor", "app-icon", "privacy", "withdraw", "delete"), calls)
+        compose.onNodeWithTag("settings-search").assertIsDisplayed()
+        val pages = listOf("settings-appearance", "settings-voice", "settings-security", "settings-privacy", "settings-deletion")
+        for (tag in pages) compose.onNodeWithTag(tag).performScrollTo().performClick()
+        assertEquals(pages.dropLast(1) + "delete", calls)
         capture("profile-bottom")
     }
+    @Test fun securityHoldsTheDevicesAndTheSecondStep() {
+        render(page = ai.nuphos.android.mexerica.settings.SettingsPage.Security)
+        compose.onNodeWithText("Signed-in devices").performClick()
+        compose.onNodeWithText("Two-factor authentication").performClick()
+        assertEquals(listOf("devices", "twoFactor"), calls)
+    }
     @Test fun usageDataSwitchSitsFirstInPrivacyAndToggles() {
-        render()
+        render(page = ai.nuphos.android.mexerica.settings.SettingsPage.Privacy)
         val top = { text: String -> compose.onNodeWithText(text).fetchSemanticsNode().positionInRoot.y }
         assertTrue(top("Send usage data") < top("Privacy policy"))
         compose.onNodeWithTag("account-usage-data").performScrollTo().assertIsOn().performClick().assertIsOff()
@@ -128,19 +131,18 @@ class ProfileLayoutDeviceTest {
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state("A"))
     }
     @Test fun busyConsentCannotInvokeWithdrawal() {
-        render(busy = true)
+        render(busy = true, page = ai.nuphos.android.mexerica.settings.SettingsPage.Privacy)
         compose.onNodeWithText("Withdraw AI sharing consent").performScrollTo().assertIsNotEnabled()
         assertTrue(calls.isEmpty())
     }
     @Test fun absentConsentHidesWithdrawalWithoutHidingOtherActions() {
-        render(allowed = false)
+        render(allowed = false, page = ai.nuphos.android.mexerica.settings.SettingsPage.Privacy)
         compose.onNodeWithText("Withdraw AI sharing consent").assertDoesNotExist()
-        compose.onNodeWithText("Delete account").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Privacy policy").performScrollTo().assertIsDisplayed()
     }
-    @Test fun largeTextKeepsDangerZoneReachable() {
+    @Test fun largeTextKeepsDeletionReachable() {
         render(large = true)
         compose.onNodeWithText("Delete account").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Danger zone").assertIsDisplayed()
         assertTrue(calls.isEmpty())
     }
     @Test fun editFormSavesOnceThenDisablesActions() {

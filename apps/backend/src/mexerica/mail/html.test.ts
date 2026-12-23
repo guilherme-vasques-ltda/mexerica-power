@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { cleanHtml, inlineImageIds } from './html'
+import { cleanHtml, inlineImageIds, textOfHtml } from './html'
 
 const show = (html: string, images = false, inline = new Map<string, string>()) =>
   cleanHtml(html, { images, inline })
@@ -79,6 +79,16 @@ test('a message with too many tags is shown up to a point, and quickly', () => {
 
   expect(show(`<p style="${'color:red;'.repeat(100_000)}">x</p>`).html).toBe('<p>x</p>')
   expect(performance.now() - styled).toBeLessThan(1000)
+  const address = `https://example.com/${'&lt!---->'.repeat(40_000)}`
+  const linked = performance.now()
+
+  expect(show(`<a href="${address}">x</a><img src="${address}">`, true).html).toBe(
+    '<a target="_blank" rel="noopener noreferrer">x</a>',
+  )
+  expect(performance.now() - linked).toBeLessThan(1000)
+  const long = `https://example.com/?q=${'a'.repeat(7000)}`
+
+  expect(show(`<a href="${long}">x</a>`).html).toContain(long)
   const whole = show('<p>one</p>'.repeat(10_000))
 
   expect(whole.truncated).toBeUndefined()
@@ -91,4 +101,20 @@ test('one image shown many times does not multiply without end', () => {
 
   expect(html.length).toBeGreaterThan(1024 * 1024)
   expect(html.length).toBeLessThan(33 * 1024 * 1024)
+})
+
+test('the words of an HTML message keep their lines and nothing else', () => {
+  const words = (html: string) => textOfHtml(show(html).html)
+
+  expect(
+    words(
+      '<style>p{}</style><h1>Hi &amp; bye</h1>\n<p>one<br>two  <b>bold</b></p><p></p><p></p><table><tr><td>a</td><td>1 &lt; 2</td></tr></table><script>x()</script>',
+    ),
+  ).toBe('Hi & bye\none\ntwo bold\n\na 1 < 2')
+  expect(words('&amp;lt;b&amp;gt;')).toBe('&lt;b&gt;')
+  const started = performance.now()
+
+  words('<b> </b>'.repeat(14_000) + '&lt;'.repeat(100_000))
+  textOfHtml('<br'.repeat(300_000))
+  expect(performance.now() - started).toBeLessThan(2000)
 })

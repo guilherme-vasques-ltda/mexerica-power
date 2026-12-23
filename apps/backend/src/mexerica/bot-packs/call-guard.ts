@@ -1,7 +1,8 @@
 import { config } from '@/config'
-import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { dashboardPanelIdFromSessionId } from '@/lib/dashboards/panel-principal'
 import { AppError } from '@/lib/errors'
+
+import { botSourceOf } from '../bot-topics/bot-source'
 
 import { packId, resolvePacks } from './model'
 import { mongoPackStore } from './store'
@@ -19,7 +20,7 @@ export type GuardDeps = {
 
 export const liveSource: GuardDeps['source'] = async (sessionId) => {
   if (dashboardPanelIdFromSessionId(sessionId)) return null
-  const source = await credentialSourceOf(sessionId)
+  const source = await botSourceOf(sessionId)
 
   if (!source) return undefined
 
@@ -29,6 +30,7 @@ export const liveSource: GuardDeps['source'] = async (sessionId) => {
         userId: source.userId,
         teamId: source.teamId,
         mcpServerIds: source.credentialAccess?.mcpServerIds ?? [],
+        ...(source.topic ? { topic: true as const } : {}),
       }
     : null
 }

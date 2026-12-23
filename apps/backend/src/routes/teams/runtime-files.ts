@@ -6,6 +6,7 @@ import {
   shareRuntimeFile,
 } from '@/lib/claude-code-preview/runtime-file'
 import { zv } from '@/lib/validate'
+import { refuseAgentIntoReserved } from '@/routes/agent/reserved-guard'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Hono } from 'hono'
@@ -23,6 +24,7 @@ export function registerRuntimeFileRoutes(teamScoped: Hono<{ Variables: TeamAuth
     async (c) => {
       const { sessionId, path } = c.req.valid('query')
 
+      await refuseAgentIntoReserved(c, sessionId)
       c.header('Cache-Control', 'no-store')
 
       return c.json(
@@ -48,6 +50,7 @@ export function registerRuntimeFileRoutes(teamScoped: Hono<{ Variables: TeamAuth
     async (c) => {
       const { sessionId, path } = c.req.valid('query')
 
+      await refuseAgentIntoReserved(c, sessionId)
       c.header('Cache-Control', 'no-store')
 
       return c.json(
@@ -73,6 +76,8 @@ export function registerRuntimeFileRoutes(teamScoped: Hono<{ Variables: TeamAuth
     ),
     async (c) => {
       const { sessionId, path } = c.req.valid('json')
+
+      await refuseAgentIntoReserved(c, sessionId)
 
       return c.json(
         await shareRuntimeFile(

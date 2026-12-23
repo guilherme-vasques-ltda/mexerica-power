@@ -23,7 +23,7 @@
     <string name="storetext_models_load_failed">无法加载模型设置，请重试。</string>
     <string name="storetext_models_change_failed">无法更改模型设置，请重试。</string>
     <string name="storetext_models_apply_failed">无法应用模型设置。请重试，或取消待处理的更改。</string>
-    <string name="storetext_runtime_selected">已选择此运行环境用于新任务。注册不代表提供商已就绪。</string>
+    <string name="storetext_runtime_selected">已选择此运行环境用于新工作。注册不代表提供商已就绪。</string>
     <string name="storetext_runtime_signin_maybe_started">登录可能已开始。重新开始前，请先读取已保存的状态。</string>
     <string name="storetext_runtime_signin_other_saved">已保存另一个登录。此次尝试无法提交或取消它。</string>
     <string name="storetext_runtime_signin_invalid_answer">请为当前登录步骤输入有效的回答。</string>

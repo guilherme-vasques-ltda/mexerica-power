@@ -36,3 +36,22 @@ export function createTurnRepeatGuard(emit: Emit, observeFailures = false) {
     },
   }
 }
+
+/** The turn stopped for good and waits for a person (MEP-1574). Carries ids and a tool name, nothing more. */
+export function turnPausedFrame(pause: {
+  id: string
+  code: string
+  count: number
+  tool: string | null
+  canReassign: boolean
+}): Record<string, unknown> {
+  return {
+    type: TURN_GUARD_FRAME,
+    guard: 'paused',
+    pauseId: pause.id,
+    code: pause.code,
+    count: pause.count,
+    tool: pause.tool,
+    canReassign: pause.canReassign,
+  }
+}

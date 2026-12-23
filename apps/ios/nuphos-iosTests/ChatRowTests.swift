@@ -11,6 +11,7 @@ enum ChatRowTests {
         foldsDeliveredMessagesIntoEventLines()
         showsSteeredNoticesAsEventLines()
         showsAnsweredQuestionsInsteadOfTheirNotice()
+        onlyAServerThatExplainsAnApprovalOffersIt()
         decodesSharedConversationPermissions()
         keepsThePlaceOfMessagesThatDoNotDecode()
         windowStartsAfterUnreadableMessages()
@@ -18,6 +19,7 @@ enum ChatRowTests {
         streamsCodexThinkingIntoOneRun()
         foldsFinishedWorkUnderOneHeader()
         liftsThreadBadgesOutOfTheFold()
+        keepsRenderedBlocksInTheOpen()
         keepsSecretRequestsOutOfTheFold()
         drawsNoToolRowForAQuestion()
         rendersReasoningMarkdown()
@@ -31,7 +33,32 @@ enum ChatRowTests {
         offersRetryOnlyForTheViewersLatestFailure()
         showsTheReasonOnlyOnTheFailedBubble()
         keepsAnIntegrationQuestionAsItsOwnRow()
+        warnsOnceAboutAHiddenOrder()
         print("Chat row grouping, reasoning text, run following and tool timing passed")
+    }
+
+    private static func warnsOnceAboutAHiddenOrder() {
+        var reducer = UIStreamReducer(message: ChatMessage(role: .assistant, parts: []))
+        for id in ["a", "b", "c"] {
+            _ = reducer.apply(.object(["type": .string("tool-input-available"), "toolCallId": .string(id), "toolName": .string("WebFetch"), "input": .object([:])]))
+            var done: [String: JSONValue] = ["type": .string("tool-output-available"), "toolCallId": .string(id), "output": .string("page")]
+            if id != "a" { done["outsideSignals"] = .array([.string("model_check"), .string("from_a_newer_server")]) }
+            _ = reducer.apply(.object(done))
+        }
+        _ = reducer.apply(.object(["type": .string("text-start"), "id": .string("t")]))
+        _ = reducer.apply(.object(["type": .string("text-delta"), "id": .string("t"), "delta": .string("Done.")]))
+        let rows = ChatRow.withOutsideSignals(ChatRow.assistantRows(reducer.message, live: false, lastApprovalCallId: nil), reducer.message)
+        let warnings = rows.compactMap { row -> [ChatPart.ToolPart]? in
+            if case .outsideSignals(_, let parts) = row { return parts }
+            return nil
+        }
+        #expect(warnings.map { $0.map(\.toolCallId) } == [["b", "c"]], "One line for the reply, naming only the calls that were flagged")
+        #expect(warnings.first?.first?.outsideSignals == [.modelCheck])
+        if case .outsideSignals = rows[1] {} else { Issue.record("The warning comes right after the activity that read the text") }
+        let stored = ChatPart(json: reducer.message.parts[1].json)
+        #expect(stored == reducer.message.parts[1], "The reasons survive being saved and read again")
+        let calm = ChatRow.assistantRows(ChatMessage(role: .assistant, parts: [reducer.message.parts[0]]), live: false, lastApprovalCallId: nil)
+        #expect(ChatRow.withOutsideSignals(calm, ChatMessage(role: .assistant, parts: [reducer.message.parts[0]])) == calm)
     }
 
     private static func rendersUploadedFilesWithoutTransportInstructions() {
@@ -115,6 +142,9 @@ enum ChatRowTests {
             #expect(message("agent.resource", "system", id, "Mexerica").event == .init(name: "Mexerica", logo: nil, text: "", botStart: true))
         }
         #expect(message("agent.thread", "agent", "nuphos:bot-greeting", "Mexerica").event?.botStart == false)
+        // Mexerica: nor is what the Bot is told when a person asks for a question in other words (MEP-1740).
+        #expect(message("agent.resource", "system", "mexerica:question-explain", "Mexerica").event
+            == .init(name: "Mexerica", logo: nil, text: "", explainAsked: true))
         #expect(message("agent.resource", "system", "trigger:1", "Hourly scan").event?.text == "First line\n\nDetails")
         // A Slack channel's wake line names the channel and opens nothing: its record stays hidden (#3924).
         let slack = message("agent.resource", "system", "slack-channel:r1", "Slack #deploys").event
@@ -272,6 +302,23 @@ enum ChatRowTests {
         #expect(ChatMessage.transcriptWindow(after, base: 10, full: false).baseIndex == 12)
     }
 
+    /// Mexerica (MEP-1830): without `explainable`, as from an older server, the approval draws no button.
+    private static func onlyAServerThatExplainsAnApprovalOffersIt() {
+        func approval(_ extra: [String: JSONValue]) -> ChatPart.ToolPart.Approval? {
+            var stream = UIStreamReducer(message: ChatMessage(role: .assistant, parts: []))
+            _ = stream.apply(.object(["type": .string("tool-input-available"), "toolCallId": .string("a"),
+                                      "toolName": .string("bash"), "input": .object([:])]))
+            _ = stream.apply(.object(["type": .string("tool-approval-request"), "toolCallId": .string("a"),
+                                      "approvalId": .string("openab:w")].merging(extra) { $1 }))
+            guard case .tool(let part)? = stream.message.parts.first else { return nil }
+            return part.approval
+        }
+        #expect(approval([:])?.explainable == false)
+        #expect(approval(["explainable": .bool(true)])?.explainable == true)
+        let answer = try? JSONDecoder().decode(ApprovalExplanation.self, from: Data(#"{"text":"It deletes.","more":false}"#.utf8))
+        #expect(answer == ApprovalExplanation(text: "It deletes.", more: false))
+    }
+
     private static func decodesSharedConversationPermissions() {
         let decoder = JSONDecoder()
         let member = try! decoder.decode(AgentConversationDetail.self, from: Data(#"{"messages":[],"isOwner":false,"readOnly":false}"#.utf8))
@@ -338,6 +385,16 @@ enum ChatRowTests {
         #expect(ChatRow.failedTurn(in: [theirs, failed], userId: "me", foreignChat: false) == nil)
         #expect(ChatRow.failedTurn(in: [theirs, failed], userId: "kim", foreignChat: true)?.prompt == "Deploy the API")
         #expect(ChatRow.failedTurn(in: [asked, failed], userId: "me", foreignChat: true) == nil)
+        // A cut reply goes on with the server's message, never the prompt again.
+        var cut = ChatPart.TurnInterruptedPart(json: .object(["type": .string("turn-interrupted"), "id": .string("cut"), "reason": .string("error"), "message": .string("Cut."), "code": .string("reply_cut"), "continueWith": .string("Continue from there.")]))!
+        let cutReply = ChatMessage(id: "c", role: .assistant, parts: [.turnInterrupted(cut)])
+        let next = ChatRow.failedTurn(in: [asked, cutReply], userId: "me", foreignChat: false)
+        #expect(next?.rowId == "interrupted.c.cut" && next?.prompt == "Continue from there." && next?.continues == true)
+        #expect(offered?.continues == false)
+        #expect(ChatRow.failedTurn(in: [asked, cutReply, .user("more")], userId: "me", foreignChat: false) == nil)
+        #expect(ChatRow.failureReport(rowId: "interrupted.c.cut", in: [asked, cutReply]) == nil)
+        cut.continueWith = nil
+        #expect(ChatRow.failedTurn(in: [asked, ChatMessage(id: "c", role: .assistant, parts: [.turnInterrupted(cut)])], userId: "me", foreignChat: false) == nil)
         // Copy reports the headline, the error and its time; a stopped line has none.
         let headline = String(localized: "Turn failed.")
         #expect(ChatRow.failureReport(rowId: "interrupted.f.int", in: [asked, failed]) == "\(headline)\nThe agent could not start.\n2026-01-01T00:00:00.000Z")
@@ -510,6 +567,25 @@ enum ChatRowTests {
             "tool.msg1", "tool.msg2",
             "text:Done.",
         ], "\(shape(rows))")
+    }
+
+    /// A block the Bot drew is its answer, as on Desktop: never a line in a run nor work inside
+    /// the fold. A failed call keeps its row.
+    private static func keepsRenderedBlocksInTheOpen() {
+        func block(_ state: ChatPart.ToolPart.State = .outputAvailable) -> ChatPart {
+            var call = ChatPart.ToolPart(toolCallId: "card", toolName: "mcp__tools__render_ui", isDynamic: false, state: state)
+            call.output = .object(["v": .number(1), "type": .string("message-draft"), "props": .object(["body": .string("Oi, Ana!")])])
+            return .tool(call)
+        }
+        func rows(_ parts: [ChatPart]) -> [String] {
+            shape(ChatRow.assistantRows(ChatMessage(id: "m", role: .assistant, parts: parts), live: false, lastApprovalCallId: nil))
+        }
+        let answer = rows([text("Here it is."), block(), text("Anything else?")])
+        #expect(answer == ["text:Here it is.", "tool.card", "text:Anything else?"], "\(answer)")
+        let folded = rows([tool("a"), block(), tool("b"), text("Done.")])
+        #expect(folded == ["work[run:tool.a run:tool.b]", "tool.card", "text:Done."], "\(folded)")
+        let failed = rows([text("Here it is."), block(.outputError), text("Sorry.")])
+        #expect(failed == ["text:Here it is.", "run:tool.card", "text:Sorry."], "\(failed)")
     }
 
     /// A question is answered from the Inbox and shown as its answered line, as Desktop draws it

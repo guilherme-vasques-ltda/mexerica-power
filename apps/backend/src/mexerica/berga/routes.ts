@@ -8,20 +8,21 @@ import { zv } from '@/lib/validate'
 
 import * as delegationGuide from '../delegation-guide/routes'
 
-import { createActionHistoryRoutes } from './action-history'
+import { createActionHistoryRoutes, historyCapabilities } from './action-history'
 import { listBergaAttention } from './attention'
 import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
 import { dismissAutopilot, listAutopilotHistory, sendAutopilotReply } from './autopilot'
 import { MAX_REPLY_CHARS } from './autopilot-deliver-safety'
 import { checkNow, showNotices } from './autopilot-guards'
 import { listScheduleEvents } from './autopilot-schedule-events'
+import { answerAutopilotReview, autopilotReviewAnswer } from './autopilot-review'
 import { answerAutopilotRule, listAutopilotRules, suggestAutopilotRules } from './autopilot-rules'
 import {
   normalizeAutopilotScope,
   readAutopilotSettings,
   updateAutopilotSettings,
 } from './autopilot-settings'
-import { bergaBrief, updateBergaBrief } from './brief'
+import { bergaBrief, briefView, updateBergaBrief } from './brief'
 import { createDirectorRoutes, directorCapabilities } from './director-routes'
 import {
   deliverBergaReport,
@@ -108,6 +109,7 @@ export function createBergaRoutes(options?: {
 }) {
   registerBerga()
   const app = new Hono<Env>()
+
   const canPause = options?.requestPause === true
   const canResume = canPause || options?.requestPause === 'resume-only'
   const pauseCapability = canResume ? { requestPause: 1 } : {}
@@ -135,7 +137,7 @@ export function createBergaRoutes(options?: {
       autopilotSchedule: 1,
       ...(config.mexericaBergaAutopilot.autonomousEnabled ? { autopilotAuto: 1 } : {}),
       autopilotRules: 1,
-      history: 1,
+      ...historyCapabilities,
       ...(bergaFullAccess() ? { botSections: 1 } : {}),
       ...directorCapabilities(),
       ...delegationGuide.delegationGuideCapabilities(),
@@ -251,6 +253,9 @@ export function createBergaRoutes(options?: {
       ),
     ),
   )
+  app.post('/autopilot/review', zv('json', autopilotReviewAnswer), async (c) =>
+    c.json(await answerAutopilotReview(scope(c), c.req.valid('json'))),
+  )
   app.get('/autopilot/rules', async (c) =>
     c.json(await listAutopilotRules(scope(c), options?.autopilotRules)),
   )
@@ -275,14 +280,14 @@ export function createBergaRoutes(options?: {
   )
   app.get('/brief', async (c) => {
     const member = scope(c)
-    const brief = await bergaBrief(member)
+    const brief = await bergaBrief(member, briefView(c.req.query()))
     const autonomySuggested =
       !brief.quiet && !brief.preferences.focus && (await hasSuggestion(member).catch(() => false))
 
     return c.json({ ...brief, autonomySuggested })
   })
   app.put('/brief', zv('json', record), async (c) =>
-    c.json(await updateBergaBrief(scope(c), c.req.valid('json'))),
+    c.json(await updateBergaBrief(scope(c), c.req.valid('json'), briefView(c.req.query()))),
   )
   app.get('/bots/:botId/route', bot, async (c) =>
     c.json(await readBergaRoutePolicy(scope(c), c.req.valid('param').botId)),

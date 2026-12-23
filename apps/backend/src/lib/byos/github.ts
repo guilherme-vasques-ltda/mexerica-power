@@ -116,21 +116,42 @@ type InstallationToken = { token: string; expiresAt: Date }
 const installationTokenCache = new Map<string, InstallationToken>()
 const installationTokenInflight = new Map<string, Promise<InstallationToken>>()
 
-function tokenCacheKey(installationId: number, permissions?: Record<string, string>): string {
-  if (!permissions) return String(installationId)
-  const pairs = Object.entries(permissions)
+/** Narrows a token to some repositories of the installation, for one project. */
+export type InstallationTokenLimit = { projectId: string; repositoryIds: number[] }
+
+/** GitHub's own ceiling on repositories per token. */
+const MAX_TOKEN_REPOSITORIES = 500
+
+function tokenCacheKey(
+  installationId: number,
+  permissions?: Record<string, string>,
+  limit?: { projectId: string; repositoryIds: number[] },
+): string {
+  if (!permissions && !limit) return String(installationId)
+  const pairs = Object.entries(permissions ?? {})
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([k, v]) => `${k}=${v}`)
     .join(',')
+  const only = limit ? `:${limit.projectId}:${limit.repositoryIds.join(',')}` : ''
 
-  return `${String(installationId)}:${pairs}`
+  return `${String(installationId)}:${pairs}${only}`
 }
 
 export async function getInstallationToken(
   installationId: number,
   permissions?: Record<string, string>,
+  limit?: InstallationTokenLimit,
 ): Promise<InstallationToken> {
-  const key = tokenCacheKey(installationId, permissions)
+  const repositoryIds = limit && [...new Set(limit.repositoryIds)].sort((a, b) => a - b)
+
+  // GitHub reads a missing list as every repository, so an empty one never reaches it.
+  if (repositoryIds && (!repositoryIds.length || repositoryIds.length > MAX_TOKEN_REPOSITORIES))
+    throw new Error('An installation token limit needs 1 to 500 repositories')
+  const key = tokenCacheKey(
+    installationId,
+    permissions,
+    limit && repositoryIds && { projectId: limit.projectId, repositoryIds },
+  )
   const cached = installationTokenCache.get(key)
 
   if (cached && cached.expiresAt.getTime() - 60_000 > Date.now()) return cached
@@ -139,13 +160,14 @@ export async function getInstallationToken(
 
   if (inflight) return inflight
 
-  const init: GithubRequestInit = permissions
-    ? {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ permissions }),
-      }
-    : { method: 'POST' }
+  const init: GithubRequestInit =
+    permissions || repositoryIds
+      ? {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ permissions, repository_ids: repositoryIds }),
+        }
+      : { method: 'POST' }
   const refresh = appRequest<{ token: string; expires_at: string }>(
     `/app/installations/${String(installationId)}/access_tokens`,
     init,

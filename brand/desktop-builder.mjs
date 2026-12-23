@@ -77,6 +77,9 @@ export default {
     }
   },
   electronLanguages: appLanguages,
+  // The installed app ignores Node's --inspect flags and the signal that opens the inspector.
+  // RunAsNode stays on: the app runs its own helpers with it.
+  electronFuses: { enableNodeCliInspectArguments: false, resetAdHocDarwinSignature: true },
   files: unusedModuleFiles,
   protocols: [{ name: identity.profileName, schemes: [identity.publicScheme] }],
   extraMetadata: {

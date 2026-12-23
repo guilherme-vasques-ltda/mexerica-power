@@ -74,6 +74,7 @@ test('one phone per tab: a second is refused, and the first keeps its watch', as
   const unexpose = exposeDockBrowserTabs({
     userId: 'u1',
     getState: store.getState,
+    dispatch: store.dispatch,
     actions: store.actions,
   })
   const first = window.nuphosWatchDockTab?.('chat', 'b1', 390, 700)
@@ -138,6 +139,7 @@ test("an agent's tab opens unseen in its conversation's dock, painting at a desk
   const unexpose = exposeDockBrowserTabs({
     userId: 'u1',
     getState: store.getState,
+    dispatch: store.dispatch,
     actions: store.actions,
   })
   const opened = window.nuphosOpenAgentTab?.('chat', TEAM, 'https://example.com/a?b=1')
@@ -181,5 +183,43 @@ test("an agent's tab opens unseen in its conversation's dock, painting at a desk
   assert.deepEqual(watchedTabsOf('chat'), [])
   setWatchedDockTab(tab.id, null)
   unregister()
+  unexpose()
+})
+
+test("an agent's show readies its tab without leaving the management page in front of the chat", () => {
+  const web = (id: string) => ({
+    ...createWorkspaceTab(TEAM),
+    id,
+    active: 'team.browser' as const,
+  })
+  const store = createWorkspaceStore(
+    createWorkspaceState({
+      chat: {
+        tabs: [web('front'), web('agent')],
+        activeTabId: 'front',
+        mountedTabIds: new Set(),
+        dockOpen: false,
+      },
+    }),
+  )
+  const globals = globalThis as unknown as { window?: Window }
+
+  globals.window ??= {} as Window
+  const unexpose = exposeDockBrowserTabs({
+    userId: 'u1',
+    getState: store.getState,
+    dispatch: store.dispatch,
+    actions: store.actions,
+  })
+
+  store.actions.selectSession('chat', { teamId: TEAM })
+  store.actions.openMainPage(TEAM)
+  assert.equal(window.nuphosShowAgentTab?.('chat', 'agent'), 'background')
+  assert.equal(store.getState().mainPageOpen, true)
+  assert.equal(store.getState().buckets.chat.activeTabId, 'agent')
+  assert.equal(store.getState().buckets.chat.dockOpen, true)
+  store.actions.selectSession('chat')
+  assert.equal(window.nuphosShowAgentTab?.('chat', 'agent'), 'visible')
+  assert.equal(window.nuphosShowAgentTab?.('chat', 'gone'), null)
   unexpose()
 })

@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import './mexerica/development-env.ts'
+
 import identity from '../../../backend/src/mexerica/identity.json' with { type: 'json' }
 import { devProfileName } from '../../../../brand/local-paths.ts'
 

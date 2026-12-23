@@ -77,6 +77,7 @@ export function teammateBots(
           name: `${bot.name} · ${member.name}`,
           email: member.email,
           agent: { avatar: bot.avatar },
+          guest: true as const,
         })),
     )
 }

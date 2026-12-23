@@ -4,6 +4,6 @@
     <string name="mexerica_voice_mark_delegated">ماخذ: کال</string>
     <string name="mexerica_voice_suspended">صوتی درخواست کے ذریعہ مکمل رسائی معطل کردی گئی ہے۔</string>
     <string name="mexerica_voice_suspended_type">صوتی درخواست کے ذریعہ مکمل رسائی معطل کردی گئی ہے۔ دوبارہ شروع کرنے کے لیے ایک نئی درخواست ٹائپ کریں۔</string>
-    <string name="mexerica_voice_suspended_type_waiting">وائس درخواست سے مکمل رسائی رکی ہے۔ ختم ہونے پر نئی درخواست لکھیں۔</string>
+    <string name="mexerica_voice_suspended_type_waiting">وائس درخواست سے مکمل رسائی رکی ہے۔ ٹاسک ختم ہونے پر نئی درخواست لکھیں۔</string>
     <string name="mexerica_voice_not_run">یہ صوتی درخواست نہیں چلائی گئی۔ ایپ میں درخواست ٹائپ کریں۔</string>
 </resources>

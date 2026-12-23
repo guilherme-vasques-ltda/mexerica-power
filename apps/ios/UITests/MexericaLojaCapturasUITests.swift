@@ -57,7 +57,7 @@ final class MexericaLojaCapturasUITests: XCTestCase {
     func test09Voice() {
         launch(["-page", "chats", "-preview-saved-account"])
         // The iPad's account sheet lists Voice itself; the iPhone's keeps it under Settings.
-        for names in [["Account", "Conta"], ["Settings", "Ajustes"]] {
+        for names in [["Account", "Conta", "Areas", "Áreas"], ["Settings", "Ajustes"]] {
             let button = app.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch
             if button.waitForExistence(timeout: 8) { button.tap() }
         }

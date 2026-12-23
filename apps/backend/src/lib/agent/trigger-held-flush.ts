@@ -32,6 +32,7 @@ export async function flushHeldDeliveries(
         ...(claim.meta?.deliveryId ? { deliveryId: claim.meta.deliveryId } : {}),
         ...(claim.meta?.source ? { webhookSource: claim.meta.source } : {}),
         ...(claim.meta?.event ? { webhookEvent: claim.meta.event } : {}),
+        ...(claim.meta?.fireId ? { fireId: claim.meta.fireId } : {}),
       }
 
   logEvent('info', 'webhook.held_fired', { trigger_id: triggerId, deliveries })

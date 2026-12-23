@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import { config } from '@/config'
 
+import { registerBotDeletionRoutes } from '../bot-deletion/routes'
 import { registerDrive } from '../drive/routes'
 
 import { botAccess, groupAccess, teamAccess } from './access'
@@ -34,6 +35,7 @@ export function botStorageCapabilities(
     s3?: boolean
     managed?: MexericaBotStorageSettings['managed']
     device?: boolean
+    botDeletion?: boolean
   },
 ) {
   if (!settings.enabled) return {}
@@ -49,6 +51,8 @@ export function botStorageCapabilities(
           botStorageDocuments: true,
           driveOwnPlace: true,
           driveMove: true,
+          // Folders are made, renamed and deleted on their own (MEP-1805).
+          driveFolders: true,
         }
       : {}),
     ...(settings.s3 ? { botStorageS3: true, botStorageMove: true } : {}),
@@ -59,6 +63,7 @@ export function botStorageCapabilities(
     // run by anyone else never gets those keys, so the apps never show the option there.
     ...(settings.managed ? { botStorageManaged: true } : {}),
     ...(settings.device ? { botStorageDevice: true } : {}),
+    ...(settings.botDeletion ? { botDeletion: true } : {}),
   }
 }
 
@@ -107,6 +112,11 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
   registerSpaceRoutes(app, '/teams/:teamId', teamAccess, shared)
   registerDrive(app, shared, requireShared)
   registerBackupRoutes(app, ready)
+  registerBotDeletionRoutes(app, () => {
+    if (!settings().botDeletion) unavailable()
+
+    return ready()
+  })
   registerConnectionRoutes(
     app,
     () => {

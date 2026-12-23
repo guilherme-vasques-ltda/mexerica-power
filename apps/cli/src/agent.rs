@@ -3,7 +3,7 @@
 //! for Nuphos, as the desktop app does, without the app. The runtime (openab,
 //! the ACP adapters and the desktop's host code) is a per-platform asset of
 //! this CLI release, fetched on first use and run on the user's own Node, or
-//! on Node.js 26 fetched from nodejs.org when the computer has no new enough one.
+//! on Node.js 24 fetched from nodejs.org when the computer has no new enough one.
 
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -125,10 +125,11 @@ pub async fn run(join: Option<String>) -> Result<i32> {
 }
 
 /// The Node.js LTS line fetched for a computer without a new enough Node.js, and its official builds.
-const NODE_FETCH: u64 = 26;
-const NODE_DIST: &str = "https://nodejs.org/dist/latest-v26.x";
+/// 24, not 26: the official 26 build needs libatomic.so.1, which a minimal Linux does not have.
+const NODE_FETCH: u64 = 24;
+const NODE_DIST: &str = "https://nodejs.org/dist/latest-v24.x";
 
-/// The Node.js on PATH when it is new enough. Otherwise Node.js 26 LTS kept in
+/// The Node.js on PATH when it is new enough. Otherwise Node.js 24 LTS kept in
 /// Node in the product data directory, fetched once and checked against the release's
 /// SHASUMS256.txt, with its bin directory to put first on the host's PATH.
 async fn node() -> Result<(PathBuf, Option<PathBuf>)> {

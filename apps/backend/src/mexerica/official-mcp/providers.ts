@@ -1,7 +1,9 @@
 import { config } from '@/config'
 
+import { blingProviders } from './providers-bling'
 import { contyHimetricaDinzoProviders } from './providers-conty-himetrica-dinzo'
 import { keepaProviders } from './providers-keepa'
+import { rankAgentsProviders } from './providers-rankagents'
 import titanosReadTools from './titanos-read-tools.json'
 
 import type { OfficialMcpProvider, OfficialMcpProviderId } from './provider-types'
@@ -256,6 +258,8 @@ export const OFFICIAL_MCP_PROVIDERS: Readonly<Record<OfficialMcpProviderId, Offi
       ]),
     },
     ...keepaProviders,
+    ...rankAgentsProviders,
+    ...blingProviders,
     ...contyHimetricaDinzoProviders,
   }
 

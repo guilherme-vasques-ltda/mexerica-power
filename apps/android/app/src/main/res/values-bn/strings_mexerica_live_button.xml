@@ -3,4 +3,5 @@
     <string name="mexerica_live_voice_button">লাইভ ভয়েস</string>
     <string name="mexerica_live_voice_off">লাইভ ভয়েস এই সার্ভারে উপলব্ধ নেই.</string>
     <string name="mexerica_live_voice_needs_key">লাইভ কথা বলতে, সেটিংস &gt; ভয়েস-এ একটি OpenAI বা Google কী সংরক্ষণ করুন।</string>
+    <string name="mexerica_bot_live_off">এই বটের জন্য কল বন্ধ। সেটিংস &gt; ভয়েস-এ চালু করুন।</string>
 </resources>

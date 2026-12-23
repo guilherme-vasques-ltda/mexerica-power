@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { describe, expect, test } from 'bun:test'
 
 import { classifyTurn, outcomeBody, plainText } from './turn-outcome'
@@ -55,6 +57,15 @@ describe('classifyTurn', () => {
     expect(
       classifyTurn({ frames: [complete, done], aborted: false, awaitingDecision: 'client-tool' }),
     ).toBeNull()
+  })
+
+  test('a Task that wrote no answer, even when asked again, says so in the person’s language', () => {
+    const noReply = { type: 'turn-interrupted', reason: 'error', message: 'x', code: 'no_reply' }
+    const outcome = classifyTurn({ frames: [frame(noReply), complete, done], aborted: false })
+
+    expect(outcome?.kind).toBe('failed')
+    expect(outcomeBody(outcome!, null)).toBe('The agent finished without a text response.')
+    expect(outcomeBody(outcome!, null, 'pt-BR')).toBe('O bot terminou sem responder com texto.')
   })
 
   test('an error frame is a failure with its first line', () => {
@@ -145,8 +156,26 @@ describe('plainText', () => {
     )
   })
 
+  test('keeps a lone tilde and drops only the strikethrough pair', () => {
+    expect(plainText('Copy ~/a and~/b, about ~3 GB.\n\nThe ~~old~~ plan ends.')).toBe(
+      'Copy ~/a and~/b, about ~3 GB. The old plan ends.',
+    )
+    expect(plainText('Down from ~~4 GB~~ to ~3 GB')).toBe('Down from 4 GB to ~3 GB')
+    expect(plainText('The ~~old plan')).toBe('The old plan')
+    expect(plainText('Run\n~~~sh\nnpm i\n~~~\ndone')).toBe('Run (code) done')
+  })
+
+  test('takes ~~~ as a fence only at a line start', () => {
+    expect(plainText('x ~~~~y~~~~ z')).toBe('x ~~~~y~~~~ z')
+    expect(plainText('Done~~~ The deploy is live')).toBe('Done~~~ The deploy is live')
+    expect(plainText('好的~~~ 已經幫你部署完成了')).toBe('好的~~~ 已經幫你部署完成了')
+    expect(plainText('Range 1~~~3')).toBe('Range 1~~~3')
+    expect(plainText('Run\n~~~~sh\nnpm i\n~~~~\ndone')).toBe('Run (code) done')
+  })
+
   test('drops a code block or link URL that a cut left open', () => {
     expect(plainText('Run\n```sh\nnpm i')).toBe('Run (code)')
+    expect(plainText('Run\n~~~sh\nnpm i')).toBe('Run (code)')
     expect(plainText('See [docs](https://x.io/do')).toBe('See docs')
   })
 })

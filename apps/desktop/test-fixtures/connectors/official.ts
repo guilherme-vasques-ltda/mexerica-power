@@ -63,8 +63,16 @@ const accountById = (id: string) => titanosAccounts.find((row) => row.id === id)
 
 /** The official connectors the preview answers with: none, turned off, or Titanos with two accounts. */
 export const officialMocks = (params: URLSearchParams) => {
-  const native = ['conty', 'himetrica', 'dinzo'] as const
+  const native = ['conty', 'himetrica', 'dinzo', 'rankagents', 'bling'] as const
   const accounts = new Map(native.map((id) => [id, [] as ReturnType<typeof account>[]]))
+
+  if (params.get('expired') === '1')
+    accounts.set('rankagents', [
+      {
+        ...account('c'.repeat(24), 'Rank Agents', ['bot-vendas'], 'rankagents'),
+        status: 'reconnect',
+      },
+    ])
   const listeners = new Set<(event: OfficialMcpReturn) => void>()
   let sequence = 0
 
@@ -133,11 +141,9 @@ export const officialMocks = (params: URLSearchParams) => {
         params.get('official') === 'accounts'
           ? officialAccounts(params.get('media') === '1')
           : params.get('official') === 'off'
-            ? ['titanos', 'helium10', 'junglescout'].map((id) => ({
+            ? (['titanos', 'helium10', 'junglescout', ...native] as const).map((id) => ({
                 id,
-                name: { titanos: 'Titanos', helium10: 'Helium 10', junglescout: 'Jungle Scout' }[
-                  id
-                ],
+                name: officialMcpName(id),
                 available: false,
                 broadOnly: id !== 'titanos',
               }))

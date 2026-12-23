@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isPauseNote } from '@/mexerica/turn-pause/actor'
+
 import type { InputRequest } from './db/pending-decision'
 import type { AgentCredentialAccess } from './db/shared'
 import type { MessageMetadata } from './message-metadata'
@@ -15,10 +17,14 @@ export type QueuedChatTurn = {
   initialSessionConfig?: RuntimeDefaults
   /** The sender's client draws the secure input card. */
   secretCard?: boolean
+  /** The sender's client shows an undo for what was done without asking. */
+  actionUndo?: boolean
   /** Chart types the sender's client can draw. */
   chartTypes?: string[]
   /** Chat UI blocks the sender's client can draw. */
   uiCatalog?: string[]
+  /** The sender's client draws the card of a paused turn (MEP-1574). */
+  turnPause?: true
   /** The question this message answers, resolved when the queued turn is admitted. */
   decisionReplyTo?: string
   kubeContext?: string
@@ -84,6 +90,10 @@ export type PendingUserMessage = {
   queueSequence?: number
   /** Mexerica (MEP-1558): a webhook message its owner released. Each is its own, whatever its text. */
   heldMessage?: true
+  /** Mexerica (MEP-1780): the owner pressed Run now, so it runs even while its Trigger is paused. */
+  manualFire?: true
+  /** Mexerica (MEP-1790): the owner watches this run. Its value is what the automation was then. */
+  rehearsal?: string
 }
 
 // A resource wake-up is only "<event> on <PR>"; the session reads the PR itself.
@@ -92,6 +102,7 @@ export type PendingUserMessage = {
 // message keeps its client id, so a resent copy of one already waiting is the same.
 export function wakeUpKey(message: PendingUserMessage): string {
   if (message.heldMessage) return `held ${message.id}`
+  if (message.rehearsal) return `rehearsal ${message.id}`
   if (message.source === 'app' || message.computerWait) return `app ${message.id}`
   if (message.source === 'agent.thread' && message.metadata?.botTopicRelay)
     return `bot-topic ${message.id}`
@@ -111,7 +122,7 @@ export function usageHeld(head: PendingUserMessage | undefined) {
 }
 
 /** A chat a turn shows typing in though no post there woke it: an answered question's, or a new Bot's own. */
-export const speaksInOf = (message: PendingUserMessage) =>
+export const speaksInOf = (message: Pick<PendingUserMessage, 'answers' | 'speaksIn'>) =>
   message.answers?.channelId ?? message.speaksIn
 
 // Answered in the transcript, so any turn can take them. A channel message
@@ -131,12 +142,20 @@ export function parkedFor(userId: string, actorUserId: string, sources?: readonl
     (!sources || sources.includes(message.source))
 }
 
+/**
+ * Mexerica: a notice someone other than the owner left the agent, such as a teammate's answer to its
+ * question. It runs as a turn of its own, as that person, never as the owner.
+ */
+export const isTeammateNotice = (message: PendingUserMessage, ownerUserId: string) =>
+  message.source === 'agent.resource' && (message.actorUserId ?? ownerUserId) !== ownerUserId
+
 // Private plugin instructions must never share a turn with another channel or scheduled event.
 export const requiresOwnTurn = (message: PendingUserMessage) =>
   Boolean(
     message.chat ||
     message.ownTurn ||
     message.metadata?.botTopicRelay ||
+    isPauseNote(message) ||
     (message.source === 'agent.resource' &&
       (message.triggerTimeoutSeconds !== undefined ||
         message.metadata?.sender.id === 'mexerica:plugins')),

@@ -25,7 +25,8 @@ const SENT_TO: Record<JevSource, SkyKey> = {
 function Example() {
   const rows = [
     [sky('Button “Send to Ana Souza”'), sky('Button “Send to ▮▮▮▮”')],
-    [sky('Field “Tax ID 123.456.789-00”'), sky('Field “Tax ID ▮▮▮▮”')],
+    [sky('Button “Export PDF”'), sky('Button “Export PDF”')],
+    [sky('Link “Contract 123.456.789-00”'), sky('Link “▮▮▮▮”')],
   ]
 
   return (
@@ -95,6 +96,11 @@ export function JevConsent({
         />
       }
     >
+      <p className="text-[12px] text-secondary">
+        {sky(
+          'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.',
+        )}
+      </p>
       {asking && !disabled ? (
         <div
           role="group"

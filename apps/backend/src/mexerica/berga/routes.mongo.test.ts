@@ -116,6 +116,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     await closeDb()
   })
 
+  test('the notices come in the language and the clock the app asked for', async () => {
+    const reader = appFor({ userId: new ObjectId().toHexString() })
+    const title = async (response: Response) =>
+      ((await response.json()) as { items: { title: string }[] }).items.map((item) => item.title)
+    const save = {
+      ...post({ preferences: { email: true } }),
+      method: 'PUT',
+    }
+
+    expect(await title(await reader.request('/berga/brief?lang=de&clock=24h', save))).toEqual([
+      'E-Mail wird nicht beobachtet',
+    ])
+    expect(await title(await reader.request('/berga/brief?lang=pt-BR&clock=12h'))).toEqual([
+      'E-mail sem acompanhamento',
+    ])
+    // An older app says nothing, and a value the server does not know changes nothing.
+    for (const path of ['/berga/brief', '/berga/brief?lang=xx&clock=later'])
+      expect(await title(await reader.request(path))).toEqual(['Email is not being watched'])
+  })
+
   test('only a signed-in owner on a compatible deployment may pause and resume a request', async () => {
     const origin = row('Origin')
     const key = randomUUID()
@@ -368,6 +388,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       autopilotAuto: 1,
       autopilotRules: 1,
       history: 1,
+      actAlone: 1,
       director: 1,
       directorLessons: 1,
       delegationGuide: 1,
@@ -427,6 +448,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       paused: true,
       scheduleEnabled: false,
       autonomousEnabled: false,
+    })
+  })
+
+  test('the monthly question takes only keep or pause, and only while it is open', async () => {
+    const path = '/berga/autopilot/review'
+    const askedAt = '2026-12-22T12:00:00.000Z'
+
+    for (const bad of [
+      {},
+      { askedAt, decision: 'delete' },
+      { askedAt: 'soon', decision: 'keep' },
+      { askedAt, decision: 'keep', userId: 'someone-else' },
+    ])
+      expect((await app.request(path, post(bad))).status).toBe(400)
+    const closed = await app.request(path, post({ askedAt, decision: 'keep' }))
+
+    expect(closed.status).toBe(409)
+    expect(await closed.json()).toMatchObject({
+      error: { code: 'berga_autopilot_review_closed' },
     })
   })
 

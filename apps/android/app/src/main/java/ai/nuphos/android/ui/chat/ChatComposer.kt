@@ -250,6 +250,8 @@ fun ChatComposer(
     sendRequest: SendRequest? = null,
     /** Mexerica: the live call button beside the microphone, only where the person can write. */
     liveCall: (@Composable () -> Unit)? = null,
+    /** Mexerica: suggested replies above an empty field (MEP-1770); each one fills it through the given function. */
+    replies: (@Composable (fill: (String) -> Boolean) -> Unit)? = null,
 ) {
     val store = LocalAgentStore.current
     val context = LocalContext.current
@@ -704,19 +706,22 @@ fun ChatComposer(
     fun liveOffer() = if (nextPromptOffer != null) nextPromptOffer() else
         NextPrompt.offer("$voiceTeam:$selectionScope", null, promptSuggestion(), null)
     val suggestion = liveOffer()?.takeIf { canFillPrompt() }
-    fun actOnNextPrompt(offer: NextPromptOffer, insert: Boolean): Boolean {
-        if (!canFillPrompt() || liveOffer() != offer) return false
-        if (!insert) return dismissNextPrompt(offer)
+    fun fillPrompt(value: String): Boolean {
+        if (!canFillPrompt()) return false
         return try {
-            updateText(offer.text)
-            if (fieldState.text.toString() != offer.text) return false
-            dismissNextPrompt(offer)
+            updateText(value)
+            if (fieldState.text.toString() != value) return false
             fieldFocus.requestFocus()
             true
         } catch (_: Exception) {
             pickerError = resources.getString(R.string.composer_draft_save_failed)
             false
         }
+    }
+    fun actOnNextPrompt(offer: NextPromptOffer, insert: Boolean): Boolean {
+        if (!canFillPrompt() || liveOffer() != offer) return false
+        if (!insert) return dismissNextPrompt(offer)
+        return fillPrompt(offer.text) && dismissNextPrompt(offer)
     }
     // What the corner does with a draft; Stop keeps its own button beside it, as on iOS.
     val sendAction = ComposerAction.current(isStreaming = turnAhead, hasPayload = hasPayload,
@@ -728,6 +733,7 @@ fun ChatComposer(
     Column(modifier.fillMaxWidth().imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(if (taskComposer) 6.dp else 8.dp)) {
     NextPromptControls(suggestion, nextPromptCapability(), canFillPrompt(), ::actOnNextPrompt, setNextPromptGeneration)
+    if (replies != null && suggestion == null && canFillPrompt()) replies(::fillPrompt)
     // iOS `ChatComposerBar` (ChatComposerBar.swift:158-162, Theme.swift:16, 42): 24pt continuous card on raised surface with hairline ring.
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("chat-composer-surface")
@@ -974,7 +980,7 @@ fun ChatComposer(
                 )
                 if (!expanded && !voice.active) {
                     if (effectiveDraftingEnabled && !voice.active) liveCall?.invoke()
-                    VoiceMic(taskComposer = taskComposer, enabled = effectiveDraftingEnabled && !picking && !voice.active, onClick = ::startVoice)
+                    VoiceMic(taskComposer = taskComposer, enabled = effectiveDraftingEnabled && !picking && !voice.active && !ai.nuphos.android.mexerica.voice.LiveCallRequest.active, onClick = ::startVoice)
                     TrailingButton(taskComposer = taskComposer, isStreaming = isStreaming || (stopsRuntimeTurn && onStop != null), hasPayload = hasPayload && canSubmit && !picking && !voice.active,
                         onStop = onStop, onSend = ::send, action = sendAction)
                 }
@@ -1054,7 +1060,7 @@ fun ChatComposer(
                 Spacer(Modifier.weight(1f))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (effectiveDraftingEnabled && !voice.active) liveCall?.invoke()
-                    VoiceMic(taskComposer = taskComposer, enabled = effectiveDraftingEnabled && !picking && !voice.active, onClick = ::startVoice)
+                    VoiceMic(taskComposer = taskComposer, enabled = effectiveDraftingEnabled && !picking && !voice.active && !ai.nuphos.android.mexerica.voice.LiveCallRequest.active, onClick = ::startVoice)
                     val stoppable = onStop != null && (isStreaming || stopsRuntimeTurn)
                     Row(horizontalArrangement = Arrangement.spacedBy(if (taskComposer) 6.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
                         // With a draft, Stop steps left so the corner keeps sending, as on iOS (6pt apart).

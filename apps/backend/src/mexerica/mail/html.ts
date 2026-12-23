@@ -19,6 +19,8 @@ const SIZED = ['align', 'valign', 'width', 'height', 'bgcolor']
 const TAGS = 30_000
 /** A longer style is dropped whole. */
 const STYLE_CHARS = 4000
+/** A longer address of a link or an image is dropped whole. */
+const ADDRESS_CHARS = 8000
 /** The same image can be shown many times, and each time it is written out again. */
 const INLINE_CHARS = 32 * 1024 * 1024
 
@@ -34,6 +36,36 @@ function firstTags(html: string) {
   }
 
   return html.slice(0, end)
+}
+
+const ENDS_LINE = /^(?:br\b|\/(?:blockquote|caption|center|d[dlt]|div|h[1-6]|li|p|pre|tr)$)/u
+const ENDS_CELL = /^\/t[dh]$/u
+
+/** The words of HTML that `cleanHtml` already cleaned, one line for each block. */
+export function textOfHtml(clean: string): string {
+  // Clean HTML writes `<` only where a tag starts.
+  const [first = '', ...rest] = clean.replace(/\s+/gu, ' ').split('<')
+  const words = rest.map((piece) => {
+    const end = piece.indexOf('>')
+
+    if (end < 0) return ''
+    const tag = piece.slice(0, end)
+
+    return `${ENDS_LINE.test(tag) ? '\n' : ENDS_CELL.test(tag) ? ' ' : ''}${piece.slice(end + 1)}`
+  })
+  const lines = [first, ...words]
+    .join('')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&amp;', '&')
+    .split('\n')
+    .map((line) => line.replace(/\s+/gu, ' ').trim())
+
+  return lines
+    .filter((line, index) => line || lines[index - 1])
+    .join('\n')
+    .trim()
 }
 
 /** The `cid:` names an HTML body shows, so only those parts are read. */
@@ -67,7 +99,7 @@ export function cleanHtml(
 
       return inlineChars > INLINE_CHARS ? undefined : image
     }
-    if (!/^(https?:)?\/\//iu.test(src)) return undefined
+    if (src.length > ADDRESS_CHARS || !/^(https?:)?\/\//iu.test(src)) return undefined
     if (!images) {
       blockedImages++
 
@@ -118,9 +150,14 @@ export function cleanHtml(
             : {}),
         },
       }),
-      a: (tagName, attribs) => ({
+      a: (tagName, { href = '', ...attribs }) => ({
         tagName,
-        attribs: { ...attribs, target: '_blank', rel: 'noopener noreferrer' },
+        attribs: {
+          ...(href && href.length <= ADDRESS_CHARS ? { href } : {}),
+          ...attribs,
+          target: '_blank',
+          rel: 'noopener noreferrer',
+        },
       }),
       img: (tagName, { src = '', ...attribs }) => {
         const shown = source(src.trim())

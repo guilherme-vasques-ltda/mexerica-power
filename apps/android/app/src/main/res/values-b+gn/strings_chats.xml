@@ -35,7 +35,6 @@
         <item quantity="one">%1$s, %2$s ha %3$d ambuéva omba’apo hína…</item>
         <item quantity="other">%1$s, %2$s ha %3$d ambuéva omba’apo hína…</item>
     </plurals>
-    <string name="chats_unread_posts">jehai nemoñe’ẽ’ỹva</string>
     <string name="chats_opening">ojepe’a hína</string>
     <string name="chats_untitled_chat">Ñemongeta ndorekóiva título</string>
     <string name="chats_new_bot_create">Omoheñói</string>
@@ -58,7 +57,7 @@
     <string name="chats_cancel_reply">Ombogue ñembohovái</string>
     <string name="chats_question_snooze">Opytu’u</string>
     <string name="chats_question_dismiss">Omosê haguã</string>
-    <string name="chats_question_snooze_hour">1 aravo’i</string>
+    <string name="chats_question_snooze_hour">1 aravo</string>
     <string name="chats_question_snooze_tomorrow">Ko\'êrõ, %1$s</string>
     <string name="chats_question_snooze_monday">Ágã lunes oúvape, %1$s</string>
     <string name="chats_question_dismiss_reason">Motivo (opcional) rehegua.</string>
@@ -126,5 +125,5 @@
     <string name="chat_integration_owner_hint">Tembiapo jára ikatu oiporavo credenciales ko tembiapópe g̃uarã.</string>
     <string name="chat_integration_connect_hint_admin">Cuenta noñembojoajúi gueteri? Emoĩ Connectors-pe, upéi ejevy ápe ha eiporavo.</string>
     <string name="chat_integration_connect_hint_member">Cuenta noñembojoajúi gueteri? Ejerure aty administrador-pe tomoĩ Connectors-pe, upéi ejevy ápe ha eiporavo.</string>
-    <string name="chats_working_open">Tembiaporã Abierta rehegua</string>
+    <string name="chats_working_open">Eipe’a tembiapo</string>
 </resources>

@@ -130,6 +130,10 @@ private fun WhatsappSheet(model: WhatsappModel, onDismiss: () -> Unit) {
                 Text(stringResource(R.string.mexerica_whatsapp_disconnect_stopped), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (model.disconnected == WhatsappContract.CONTENT_LEFT) {
+                Text(stringResource(R.string.mexerica_whatsapp_disconnect_content_left), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("mexerica-whatsapp-content-left"))
+            }
             val linked = WhatsappContract.linked(number.state)
             when {
                 linked -> Unit

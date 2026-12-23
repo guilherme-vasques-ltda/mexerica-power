@@ -42,7 +42,7 @@ export type Destination = {
   target: Target
   detail: string // verified account or project description
   grants: Record<string, Grant> // botId -> access, omit = no access
-  actions: ('followUp' | 'stop' | 'steer')[]
+  actions: ('followUp' | 'stop' | 'steer' | 'resume')[] // 'resume': a stopped task can go on
   overview?: string[] // botIds that may read everything running in the project
   mexericaProjectId?: string // the Mexerica project its work shows in (Projects area)
   auto?: Record<string, AutoRule> // botId -> rule; absent on an older server
@@ -60,6 +60,7 @@ export type Step = StepInput & {
   error?: string
   errorCode?: string
   spend?: number
+  ask?: true // nobody can tell whether it started; the person answers. Absent on an older server
 }
 export type Plan = {
   id: string
@@ -101,6 +102,7 @@ export type PluginOp =
   | { kind: 'refresh'; id: string }
   | { kind: 'followUp'; id: string; index: number; prompt: string; result: boolean }
   | { kind: 'stop'; id: string; index: number }
+  | { kind: 'checked'; id: string; index: number } // answers a step with `ask`
   // The person's side chat with a captain of a linked Capy project (Projects area).
   | { kind: 'captains'; id: string }
   | { kind: 'captainMessages'; id: string; captain: string; before?: string; after?: string }

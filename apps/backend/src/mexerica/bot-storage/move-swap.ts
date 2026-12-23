@@ -1,6 +1,8 @@
 // The one write that hands a file to its copy (MEP-180 S6), or changes nothing.
 import { withTransaction } from '@/lib/db'
 
+import { forgetFileText } from '../search/forget-texts'
+
 import { BotStorageError } from './files'
 import { MoveStop, ours } from './move-beat'
 import { refusedDestination } from './move-guard'
@@ -97,4 +99,7 @@ export async function swap(
       throw error
     }
   })
+  // A file kept on the person's own computer leaves no text on the server.
+  if (item.to.provider === 'device' && file.origin.kind === 'transfer')
+    await forgetFileText(file.origin.transferItemId)
 }

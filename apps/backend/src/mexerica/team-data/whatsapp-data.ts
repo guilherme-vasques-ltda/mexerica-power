@@ -45,9 +45,7 @@ async function botsOf(owner: Owner) {
 }
 
 /** Session rows left by any pairing attempt of these bots, counted by each one's retired mark. */
-async function eraseSessionsOf(owner: Owner) {
-  const bots = await botsOf(owner)
-
+async function eraseSessionsOf(bots: string[]) {
   for (let at = 0; at < bots.length; at += 100) {
     const marks = await whatsappNumberCollection()
       .find(
@@ -73,8 +71,7 @@ async function eraseSessionsOf(owner: Owner) {
  * Every inbox of these bots, with its contacts, messages, reply pace and wake record, once no
  * number of theirs is live.
  */
-async function eraseInboxesOf(owner: Owner) {
-  const bots = await botsOf(owner)
+async function eraseInboxesOf(bots: string[]) {
   let found = 0
 
   for (let at = 0; at < bots.length; at += 100) {
@@ -135,16 +132,27 @@ const eraseLateWrites = () => eraseMarks({})
 
 /** The inboxes go, and the erasure holds until a pass finds no reply or wake of these bots left. */
 async function inboxesAndLateWrites(owner: Owner) {
-  if (await eraseInboxesOf(owner)) throw new Error(LATE_WRITES)
+  if (await eraseInboxesOf(await botsOf(owner))) throw new Error(LATE_WRITES)
+}
+
+/**
+ * One deleted bot's sign-in and inbox (MEP-1606), once its number is retired. True while a late
+ * reply or wake was still found, so the caller looks again.
+ */
+export async function eraseBotWhatsapp(botId: string) {
+  if (!vaultBot(botId)) return false
+  await eraseSessionsOf([botId])
+
+  return (await eraseInboxesOf([botId])) > 0
 }
 
 const eraseTeamSessions = async (teamId: string) => {
   await signedOut({ teamId: sameTeam(teamId) })
-  await eraseSessionsOf({ teamId: sameTeam(teamId) })
+  await eraseSessionsOf(await botsOf({ teamId: sameTeam(teamId) }))
 }
 const eraseAccountSessions = async (userId: string) => {
   await signedOut({ ownerId: userId })
-  await eraseSessionsOf({ userId })
+  await eraseSessionsOf(await botsOf({ userId }))
 }
 const eraseTeamInboxes = async (teamId: string) => {
   await signedOut({ teamId: sameTeam(teamId) })

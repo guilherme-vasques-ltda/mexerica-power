@@ -56,7 +56,7 @@ export function useWorkSection({
 
   return {
     id: 'work',
-    title: t('Work'),
+    title: t('Progress|work-section'),
     content: (
       <WorkSection
         view={view}

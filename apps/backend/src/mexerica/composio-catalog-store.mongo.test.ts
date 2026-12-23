@@ -40,6 +40,7 @@ describe.skipIf(!mongoEnabled)('the stored catalog with MongoDB', () => {
         version: 'v1',
         contentType: 'image/svg+xml',
         data: new TextEncoder().encode('<svg/>'),
+        tone: 'light',
       },
       now,
     )
@@ -48,8 +49,14 @@ describe.skipIf(!mongoEnabled)('the stored catalog with MongoDB', () => {
     expect(kept?.rows).toEqual([row])
     expect(kept?.readAt).toEqual(now)
     expect([...(kept?.logos ?? [])]).toEqual([['notion', 'v1']])
+    expect([...(kept?.tones ?? [])]).toEqual([['notion', 'light']])
     expect(new TextDecoder().decode((await store.readLogo('notion'))?.data)).toBe('<svg/>')
     expect([...(await store.logoSources())]).toEqual([['notion', row.meta.logo]])
+    await db()
+      .collection('mexerica_composio_catalog_logos')
+      .updateOne({}, { $unset: { tone: 1 } })
+    expect([...(await store.logoSources())]).toEqual([])
+    expect((await store.readLogo('notion'))?.version).toBe('v1')
 
     expect(await store.claim(now, later)).toBe(true)
     expect(await store.claim(now, later)).toBe(false)

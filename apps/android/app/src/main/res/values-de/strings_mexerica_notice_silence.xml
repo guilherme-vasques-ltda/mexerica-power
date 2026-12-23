@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_silence_title">Nicht stören</string>
+    <string name="mexerica_silence_help">Du erfährst weiterhin, wenn ein Bot deine Antwort braucht oder es um die Sicherheit deines Kontos geht. Nichts wird gelöscht.</string>
+    <string name="mexerica_silence_pause">Hinweise pausieren</string>
+    <string name="mexerica_silence_one_hour">1 Stunde</string>
+    <string name="mexerica_silence_two_hours">2 Stunden</string>
+    <string name="mexerica_silence_until">Bis %1$s</string>
+    <string name="mexerica_silence_by_hand">Bis ich es ausschalte</string>
+    <string name="mexerica_silence_paused_until">Hinweise pausiert bis %1$s.</string>
+    <string name="mexerica_silence_paused_by_hand">Hinweise pausiert, bis du sie wieder einschaltest.</string>
+    <string name="mexerica_silence_resume">Hinweise wieder einschalten</string>
+    <string name="mexerica_silence_load_failed">Diese Einstellung konnte nicht geladen werden.</string>
+    <string name="mexerica_silence_save_failed">Die Einstellung konnte nicht gespeichert werden</string>
+</resources>

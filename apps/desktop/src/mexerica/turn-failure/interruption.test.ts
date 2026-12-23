@@ -10,7 +10,7 @@ const { interruptionText } = await import('./interruption.ts')
 test('the server’s lines for a turn without an answer are said in the app’s language', () => {
   assert.equal(
     interruptionText('AgentNotFound: Agent Not Found'),
-    'A IA escolhida para esta tarefa não foi encontrada onde ela roda. Escolha outra e tente de novo.',
+    'A IA escolhida para este trabalho não foi encontrada onde ela roda. Escolha outra e tente de novo.',
   )
   assert.equal(
     interruptionText('The agent failed before it could answer.'),
@@ -31,4 +31,23 @@ test('the server’s lines for a turn without an answer are said in the app’s 
     'A conversa ainda está abrindo. Sua mensagem sai assim que ela estiver pronta.',
   )
   assert.equal(interruptionText('Some other runtime line'), undefined)
+})
+
+test('OpenCode that did not open gets a next step, never its own output', () => {
+  const said =
+    'O OpenCode não abriu. Envie sua mensagem de novo. Se continuar falhando, atualize o OpenCode no computador ou escolha outra IA para o Bot.'
+
+  assert.equal(
+    interruptionText(
+      'OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.',
+    ),
+    said,
+  )
+  // An older server relays the program's own stack.
+  assert.equal(
+    interruptionText(
+      '**Agent Output**\nError: Standalone server exited before reporting readiness\n    at <anonymous> (B:/~BUN/root/chunk.js:2:1020)',
+    ),
+    said,
+  )
 })

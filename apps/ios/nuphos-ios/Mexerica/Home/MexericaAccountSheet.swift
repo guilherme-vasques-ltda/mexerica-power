@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// What the Account tab and the Atalhos drawer open: every working mobile destination wired
-/// directly to its real screen.
+/// The content of the Areas tab, and the destinations it shares with the Atalhos drawer: every
+/// working mobile destination wired directly to its real screen.
 struct MexericaAccountSheet: View {
     enum Destination: Identifiable, Hashable {
-        case agenda, runtimes, plugins, mcp, notes, people, tower, vault, switchTeam, settings, signOut
+        case agenda, runtimes, plugins, mcp, mail, notes, people, tower, vault, switchTeam, settings, signOut
 
         var id: Self { self }
     }
@@ -42,6 +42,10 @@ struct MexericaAccountSheet: View {
 
                 if store.selectedTeam != nil {
                     groupedCard {
+                        if home.showsMail {
+                            row("mail", Text("mail.title"), .mail)
+                            divider
+                        }
                         row("notes", Text("Notes"), .notes)
                         divider
                         row("people", Text("People"), .people)
@@ -78,9 +82,6 @@ struct MexericaAccountSheet: View {
             .padding(.bottom, 16)
         }
         .background(Theme.canvas)
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(Theme.canvas)
     }
 
     private var divider: some View {

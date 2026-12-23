@@ -1,5 +1,4 @@
 import { getTeamMembership } from '@/lib/identity'
-import { isPublicBot } from '@/mexerica/public-bots'
 import { personalCredentials } from '@/models/personal-credentials'
 
 import type { AgentConversation } from '@/lib/agent/db'
@@ -46,20 +45,17 @@ export async function resolveVerifiedActorUserId(
  * dispatchers and resource wakeups):
  * - Every external actor MUST resolve to a verified active Mexerica team member
  *   (`verifiedActorUserId`). Never fall back silently to the Bot owner's allowlist.
- * - Private Bots (`!isPublicBot(bot)`) may ONLY be dispatched by their verified
- *   owner or an explicit participant.
- * - Shared/public Bots (`isPublicBot(bot)`) may be dispatched by any verified
- *   active member of the same team, subject to integration credential allowlist
- *   checks for that verified actor.
+ * - A Bot may ONLY be dispatched by its verified owner or an explicit participant,
+ *   public or not: a dispatched turn runs with its owner's tools and accounts, while
+ *   a teammate reaches a public Bot only as a guest that replies and reacts (MEP-207).
  */
 export function canActorDispatchBot(input: {
-  bot: Pick<AgentConversation, 'userId' | 'public' | 'participantIds'>
+  bot: Pick<AgentConversation, 'userId' | 'participantIds'>
   verifiedActorUserId: string | null
 }): boolean {
   const { bot, verifiedActorUserId } = input
 
   if (!verifiedActorUserId) return false
-  if (isPublicBot(bot)) return true
 
   return (
     bot.userId === verifiedActorUserId || Boolean(bot.participantIds?.includes(verifiedActorUserId))

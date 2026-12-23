@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 /** Says a message came from a call, above it. Never the provider's name, nor whether it was proven. */
 @Composable
 fun VoiceMarkLabel(row: ChatRow.User, session: ChatSession) {
-    val messages = session.messages
+    val messages = session.shownMessages
     val mark = remember(row.id, row.messageId, messages) { VoiceMark.of(row.id, row.messageId, messages) } ?: return
     Text(stringResource(mark.label), style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("mexerica-voice-mark"))

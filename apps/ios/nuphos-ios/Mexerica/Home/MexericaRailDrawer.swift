@@ -237,6 +237,12 @@ struct MexericaRailDrawer: View {
                     close()
                     account(.people)
                 }
+                if home.showsMail {
+                    shortcutTile(icon: "mail", title: "mail.title", active: false, enabled: hasTeam) {
+                        close()
+                        account(.mail)
+                    }
+                }
                 shortcutTile(icon: "notes", title: "Notes", active: false, enabled: hasTeam) {
                     close()
                     account(.notes)

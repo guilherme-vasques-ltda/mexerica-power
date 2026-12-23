@@ -45,8 +45,8 @@ export const V13_PT_BR = {
   'Use Mexerica Cloud': 'Usar o Mexerica Cloud',
   'Chosen source: {source}. The labels go to {receiver}.':
     'Você escolheu {source}. Os nomes dos botões vão para {receiver}.',
-  'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.':
-    'Só nomes de botões e campos, com dados pessoais e segredos cobertos antes de sair deste Mac. Nunca o que você digitou. Vale para as cinco origens.',
+  'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+    'Só saem palavras comuns de botões e menus de uma lista fixa do Mexerica, com o tipo de cada controle e a ação pedida. Qualquer outro texto, como nomes, números e títulos, é coberto antes.',
   'I did not switch to another source: that choice is yours alone.':
     'Não troquei para outra origem: essa escolha é só sua.',
   'Gemini Decisions has no key': 'Falta a chave do Google',

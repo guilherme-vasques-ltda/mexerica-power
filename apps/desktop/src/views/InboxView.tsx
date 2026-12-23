@@ -6,6 +6,7 @@ import { toast } from '../components/ui/toast'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
 import { useAttention } from '../mexerica/berga/useAttention'
+import { atRevision } from '../mexerica/decision-revision'
 import { waitingMessages } from '../mexerica/held-messages/contract'
 import { InboxHeldMessages } from '../mexerica/held-messages/HeldMessages'
 import { useHeldMessages } from '../mexerica/held-messages/useHeldMessages'
@@ -109,7 +110,7 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
       teamId,
       row.conversation.sessionId,
       row.request.id,
-      reply,
+      'dismissed' in reply ? reply : atRevision(reply, row.request),
       (reason) =>
         toast.error(
           dismissed ? t('Could not dismiss question') : t('Could not send your answer'),

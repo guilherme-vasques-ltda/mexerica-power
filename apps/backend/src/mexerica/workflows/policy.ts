@@ -7,10 +7,12 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
+/** The Bot tool that says how an agent step ended. */
+export const STAGE_REPORT_TOOL = 'workflow_stage_report'
+
 export const MAX_STAGES = 12
 export const MAX_NAME = 80
 export const MAX_TITLE = 80
-export const MAX_INSTRUCTIONS = 2000
 export const MAX_PROMPT = 500
 export const MAX_MESSAGE = 500
 export const MAX_INPUT = 4000
@@ -52,6 +54,9 @@ export const DEFAULT_TIMEOUT_MINUTES: Record<StageKind, number> = {
 
 export type StageOutcome = 'advance' | 'retry' | 'block' | 'fail' | 'wait'
 export type Decision = 'approve' | 'reject' | 'cancel'
+/** How a person goes on after a failed agent step; ending the run is the usual cancel. */
+export const RECOVER_CHOICES = ['retry', 'handoff', 'skip', 'confirm'] as const
+export type RecoverChoice = (typeof RECOVER_CHOICES)[number]
 export type RunStatus =
   'queued' | 'running' | 'waiting_approval' | 'paused' | 'completed' | 'failed' | 'cancelled'
 
@@ -116,7 +121,7 @@ export type RunHistoryEntry = {
   to: RunStatus
   stageKey?: string
   outcome?: StageOutcome
-  decision?: Decision | RepairDecision
+  decision?: Decision | RepairDecision | RecoverChoice
   by?: string
 }
 
@@ -127,5 +132,29 @@ export type CancelledStage = {
   settled?: 'not_started' | 'finished'
 }
 
-export { MAX_STAGE_PROMPT, stagePrompt } from './stage-prompt'
+/** Why the current agent step failed. `said` is what its Bot reported, when it reported anything. */
+export type StageFailure = {
+  stageKey: string
+  cause: 'attempts_exhausted' | 'no_answer' | 'reported' | 'bot_missing'
+  said?: string
+  at: Date
+}
+
+/** A failed step the run went past because a person said so, never because its Bot finished. */
+export type SetAside = {
+  stageKey: string
+  choice: Exclude<RecoverChoice, 'retry' | 'handoff'>
+  by: string
+  at: Date
+}
+
+/** The Bot a person handed one step to: a conversation of their own, for that step of that run. */
+export type StepBot = {
+  stageKey: string
+  sessionId: string
+  userId: string
+  at: Date
+}
+
+export { MAX_INSTRUCTIONS, MAX_STAGE_PROMPT, stagePrompt } from './stage-prompt'
 export type { StagePromptInput } from './stage-prompt'

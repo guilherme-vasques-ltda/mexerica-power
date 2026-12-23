@@ -1,13 +1,21 @@
+import { carriesWarning } from '@/mexerica/outside-check/warning'
 import { isOutsideOutputBlock } from '@/mexerica/outside-content'
 
 import { detectOutsideSignals, outsideSignalsField, readOutsideSignals } from './detect'
 
-import type { OutsideSignal, OutsideSignalsField } from './detect'
+import type { OutsideSignalsField, ShownSignal } from './detect'
 
 type Fields = Record<string, unknown>
 
-const OWN_SEARCH_TOOLS = new Set(['web_search', 'web_fetch', 'social_search'])
-const CLAUDE_WEB_TOOLS = new Set(['WebFetch', 'WebSearch'])
+const OWN_SEARCH_TOOLS = new Set([
+  'web_search',
+  'web_fetch',
+  'social_search',
+  'research_search',
+  'research_read_page',
+])
+
+export const CLAUDE_WEB_TOOLS: ReadonlySet<string> = new Set(['WebFetch', 'WebSearch'])
 const OWN_TOOLS_SERVER = 'nuphos-tools'
 const OWN_SERVER_RE = /^nuphos-(?:tools|credentials)$/
 const MAX_DEPTH = 8
@@ -28,7 +36,7 @@ function parsedJson(text: string): unknown {
 }
 
 /** Every text inside a result, reading JSON carried as text too. The detector bounds its length. */
-function textsOf(result: unknown): string {
+export function textsOf(result: unknown): string {
   const texts: string[] = []
 
   const visit = (value: unknown, depth: number) => {
@@ -55,6 +63,16 @@ function textsOf(result: unknown): string {
   visit(result, 0)
 
   return texts.join('\n')
+}
+
+/** Why a result carries the warning: a model is only asked about what the detector lets through. */
+function warnedSignals(result: unknown): ShownSignal[] {
+  const text = textsOf(result)
+
+  if (!carriesWarning(text)) return []
+  const found = detectOutsideSignals(text)
+
+  return found.length > 0 ? found : ['model_check']
 }
 
 function carriesOutsideBlock(result: unknown): boolean {
@@ -102,13 +120,21 @@ export function outsideResultSignals(payload: Fields): OutsideSignalsField {
     ? !OWN_SERVER_RE.test(server) || carriesOutsideBlock(result)
     : CLAUDE_WEB_TOOLS.has(tool)
 
-  if (outside) return outsideSignalsField(detectOutsideSignals(textsOf(result)))
+  if (outside) {
+    return outsideSignalsField([
+      ...detectOutsideSignals(textsOf(result)),
+      ...(server ? warnedSignals(result) : []),
+    ])
+  }
+
+  // A service read from the command line answers there, with its warning.
+  if (!server && tool === 'Bash') return outsideSignalsField(warnedSignals(result))
 
   return server === OWN_TOOLS_SERVER ? outsideSignalsField(ownSearchSignals(tool, result)) : {}
 }
 
 /** The reasons our own search already found, in the answer it gave the Bot. */
-export function ownSearchSignals(toolName: string | undefined, output: unknown): OutsideSignal[] {
+export function ownSearchSignals(toolName: string | undefined, output: unknown): ShownSignal[] {
   if (!toolName || !OWN_SEARCH_TOOLS.has(toolName)) return []
 
   const find = (value: unknown, depth: number): Fields | undefined => {
@@ -130,12 +156,14 @@ export function ownSearchSignals(toolName: string | undefined, output: unknown):
     return find(Object.values(fields), depth + 1)
   }
 
-  return readOutsideSignals(find(output, 0)?.outsideSignals)
+  const known = readOutsideSignals(find(output, 0)?.outsideSignals)
+
+  return known.length > 0 ? known : warnedSignals(output)
 }
 
 /** The reasons already stored, by tool call. */
-export function storedOutsideSignals(stored: readonly unknown[]): Map<unknown, OutsideSignal[]> {
-  const kept = new Map<unknown, OutsideSignal[]>()
+export function storedOutsideSignals(stored: readonly unknown[]): Map<unknown, ShownSignal[]> {
+  const kept = new Map<unknown, ShownSignal[]>()
 
   for (const part of stored) {
     const signals = readOutsideSignals(fieldsOf(part)?.outsideSignals)
@@ -149,7 +177,7 @@ export function storedOutsideSignals(stored: readonly unknown[]): Map<unknown, O
 /** A sync from an app that does not know the field cannot erase what the server stored. */
 export function keepOutsideSignals(
   incoming: unknown[],
-  kept: ReadonlyMap<unknown, OutsideSignal[]>,
+  kept: ReadonlyMap<unknown, ShownSignal[]>,
 ): unknown[] {
   if (kept.size === 0) return incoming
 

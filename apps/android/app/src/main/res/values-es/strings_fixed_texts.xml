@@ -3,10 +3,10 @@
 <resources>
     <string name="fixed_use_passkey">Usar llave de acceso</string>
     <string name="fixed_bot_make_failed">No se pudo convertir en Bot. Inténtalo de nuevo.</string>
-    <string name="fixed_bot_turn_task_failed">No se pudo convertir en Tarea. Inténtalo de nuevo.</string>
+    <string name="fixed_bot_turn_task_failed">No se pudo convertir en Trabajo. Inténtalo de nuevo.</string>
     <string name="fixed_bot_open_failed">No se pudo abrir este Bot. Inténtalo de nuevo.</string>
     <string name="fixed_agent_rename_owner_only">Solo quien lo creó puede cambiarle el nombre.</string>
-    <string name="fixed_agent_archive_participant_only">Solo quien participa en esta tarea puede archivarla.</string>
+    <string name="fixed_agent_archive_participant_only">Solo quien participa en este trabajo puede archivarlo.</string>
     <string name="fixed_title_length">El título debe tener de 1 a 120 caracteres.</string>
     <string name="fixed_attachment_batch_limit">Los adjuntos superan el límite de tamaño.</string>
     <string name="fixed_attachment_file_limit">Un adjunto supera el tamaño máximo.</string>

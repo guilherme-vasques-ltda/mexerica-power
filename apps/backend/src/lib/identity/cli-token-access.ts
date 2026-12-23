@@ -61,12 +61,28 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   [/^(POST|PUT|PATCH|DELETE)$/, /^\/teams\/[^/]+\/(members|invitations)(\/|$)/],
   [/./, /^\/teams\/[^/]+\/(leave|billing|transfer-ownership)(\/|$)/],
   // A question card is the person's to answer: what they choose there is their say-so.
-  [/^POST$/, /^\/agent\/conversations\/[^/]+\/decisions\/[^/]+\/(answer|resolve)\/?$/],
+  [/^POST$/, /^\/agent\/conversations\/[^/]+\/decisions\/[^/]+\/(answer|resolve|explain)\/?$/],
   // So are a tool call's approval, a conversation's Full Access and credentials, and
   // importing Bots, which start in Full Access.
-  [/^POST$/, /^\/agent\/conversations\/[^/]+\/tool-approvals\/[^/]+\/?$/],
+  [/^POST$/, /^\/agent\/conversations\/[^/]+\/tool-approvals\/[^/]+(\/explain)?\/?$/],
   [/^PUT$/, /^\/agent\/auto-mode\/bypass\/?$/],
   [/^PATCH$/, /^\/agent\/conversations\/[^/]+\/credentials\/?$/],
+  // A Bot's face and standing instructions are its person's to change here; the Bot changes
+  // them in the chat. Its name is refused on the title route, which Tasks share (MEP-1834).
+  [/^(PUT|PATCH|DELETE)$/, /^\/agent\/conversations\/[^/]+\/avatar(\/|$)/],
+  [/^PATCH$/, /^\/agent\/conversations\/[^/]+\/instructions\/?$/],
+  // Who else reads a conversation, or may bring in or talk to a Bot, is the person's to say:
+  // it can come with use of their computer, and it outlives the token. A Bot invites with
+  // `channel_invite`, on its owner's word.
+  [/^(POST|DELETE)$/, /^\/agent\/conversations\/[^/]+\/participants(\/|$)/],
+  [/^PATCH$/, /^\/agent\/conversations\/[^/]+\/(access|visibility)\/?$/],
+  [/^POST$/, /^\/agent\/conversations\/[^/]+\/agents\/?$/],
+  [/^POST$/, /^(\/teams\/[^/]+)?\/slack\/mappings\/[^/]+\/[^/]+\/bots\/?$/],
+  // A linked chat account speaks as the person and approves for them, so they link their own.
+  // Installing Slack or Discord links whoever authorizes it.
+  [/^(PUT|DELETE)$/, /^\/(slack|lark)\/user-mappings(\/|$)/],
+  [/^POST$/, /^\/lark\/pair-code\/?$/],
+  [/^POST$/, /^\/teams\/[^/]+\/(slack|discord)-installations\/start-(oauth|link)\/?$/],
   // A linked PR's review watch caps the Bot's own automatic fixes: the person's switch.
   [/^PATCH$/, /^\/agent\/conversations\/[^/]+\/resources\/[^/]+\/watch\/?$/],
   [/^POST$/, /^\/agent\/bot-imports\/(preview|[^/]+\/apply)\/?$/],
@@ -109,7 +125,7 @@ export function cliTokenDenied(
   if (hit(SESSION_ONLY))
     return 'Sign in on your Mexerica server to do this; a CLI token or agent run cannot.'
   if (cliToken.kind !== 'personal' && hit(AGENT_DENIED)) {
-    return 'A bot or task cannot manage the account, its tokens, computers, agents, vault, team membership or billing, or answer its person’s questions, tool approvals and credential choices.'
+    return 'A bot or job cannot manage the account, its tokens, computers, agents, vault, team membership, billing, linked chat accounts, a Bot’s face and instructions or who a conversation is shared with, or answer its person’s questions, tool approvals and credential choices.'
   }
   if (cliToken.kind === 'run' && hit(RUN_DENIED)) {
     return 'A task reacts with message_react, as itself.'

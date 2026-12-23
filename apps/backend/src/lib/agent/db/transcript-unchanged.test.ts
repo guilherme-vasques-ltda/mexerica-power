@@ -1,8 +1,12 @@
 import { expect, test } from 'bun:test'
 
+import { useBotDeletion } from '@/lib/test/doubles/bot-deletion'
 import { useDb } from '@/lib/test/doubles/db'
 
 import { syncConversationTranscriptUnlocked } from './transcript'
+
+// No conversation here went with a deleted Bot.
+useBotDeletion({ wasDeletedWithBot: async () => false })
 
 const stored = [
   { _id: 'a', messageId: 'm0', index: 0, role: 'user', parts: [{ type: 'text', text: 'hi' }] },

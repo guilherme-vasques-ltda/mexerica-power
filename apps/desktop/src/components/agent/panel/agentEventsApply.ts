@@ -2,6 +2,7 @@
 import { t } from '../../../i18n/index.ts'
 import { runtimeStateOf } from '../../../lib/agentRuntimeStates'
 import { interruptionText } from '../../../mexerica/turn-failure/interruption'
+import { refreshOutbox } from '../../../mexerica/files/keep-send'
 import { memoryRefusalToast } from '../../../mexerica/machine-memory/refusal'
 import { trackError } from '../../../lib/analytics'
 import { toast } from '../../ui/toast'
@@ -122,6 +123,17 @@ export function applyStreamEvent(
         queueTranscriptSync(nextTab, 250)
 
         return nextTab
+      }
+      if (evType === 'kept') {
+        // This device keeps it and sends it later: it leaves the transcript for that strip (MEP-725).
+        const kept = dispatchedDraft(streamId)
+
+        void refreshOutbox()
+
+        return {
+          ...showTurnQueued(t, undefined),
+          messages: t.messages.filter((message) => message.id !== kept?.id),
+        }
       }
       if (evType === 'computer-wait-offer')
         return offeredComputerWait(t, dispatchedDraft(streamId), ev)

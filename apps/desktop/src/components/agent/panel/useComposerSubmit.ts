@@ -81,6 +81,7 @@ export function useComposerSubmit({
   onClearExtra,
   onSend,
   hold,
+  waitForPaste,
   clearDraft,
 }: {
   state: ComposerState
@@ -91,6 +92,8 @@ export function useComposerSubmit({
   onClearExtra?: (key?: string) => void
   onSend: ComposerSend
   hold: (text: string, send: () => void) => boolean
+  /** Null with no paste being read; otherwise whether the send that waits for it went out. */
+  waitForPaste: (mode?: ComposerSendMode) => boolean | Promise<boolean> | null
   clearDraft: () => void
 }) {
   const pendingSubmit = useRef(false)
@@ -155,7 +158,7 @@ export function useComposerSubmit({
       draftKey,
       text: state.readText(),
       // Its files upload first and the server keeps them with the held send.
-      files: [...state.filePaths],
+      files: [...state.readFilePaths()],
       folders: new Set(state.folderPaths),
       mentions: mentionedChipOffsets(editor),
     }
@@ -191,10 +194,14 @@ export function useComposerSubmit({
     // Only an offline computer blocks a send the person chose to hold for it (MEP-796).
     if (readOnly || (sendBlocked && mode !== 'computerWait')) return false
     if (state.composingRef.current) return false
+    const waiting = waitForPaste(mode)
+
+    if (waiting !== null) return waiting
     const raw = state.readText().trim()
     const v = composeOutgoing ? composeOutgoing(raw) : raw
+    const attached = state.readFilePaths()
 
-    if (!v && state.filePaths.length === 0) return false
+    if (!v && attached.length === 0) return false
     // Mexerica: a key in the message is held until the person picks (mexerica/paste-secret).
     if (
       !anyway &&
@@ -210,7 +217,6 @@ export function useComposerSubmit({
     }
     // A send that reports false refused the draft before it went anywhere, so
     // the text, its attachments and its folder chips stay for another try.
-    const attached = state.filePaths
     const sentFromKey = draftKey
     const sentMentions = mentionedChipOffsets(state.ref.current)
     const accepted = onSend(v, attached, undefined, { mode })

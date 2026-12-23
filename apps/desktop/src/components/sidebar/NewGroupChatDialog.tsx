@@ -9,6 +9,7 @@ import {
   externalMention,
   useExternalBots,
 } from '../../mexerica/bot-bridge/useExternalBots'
+import { GuestNotice } from '../../mexerica/guest-bot/GuestNotice'
 import { addableAgents, teammateBots } from '../agent/channelPeople'
 import { TeammatePicker } from '../agent/TeammatePicker'
 import { useTeamDirectory } from '../agent/useTeamDirectory'
@@ -49,12 +50,11 @@ export function NewGroupChatDialog({
   }, [teamId])
 
   const directory = useTeamDirectory(teamId)
-  const teammates = teammateBots(directory, viewerId, [])
   // The viewer is in every chat they make; their own Bots and teammates' public ones may join it too.
   const invitable = [
     ...(members ?? []).filter((member) => member.id !== viewerId),
     ...addableAgents(teamId, viewerId, []),
-    ...teammates,
+    ...teammateBots(directory, viewerId, []),
     ...externalBots.links.map((bot) => ({
       id: externalMention(bot.id),
       name: `${bot.name} · ${t('External')} · ${bot.account}`,
@@ -65,7 +65,6 @@ export function NewGroupChatDialog({
   ]
   const only = picked.length === 1 ? picked[0] : undefined
   const directBot = only?.agent && !name.trim() ? only : undefined
-  const teammateBot = teammates.some((bot) => bot.id === directBot?.id)
 
   const toggle = (member: Pickable) =>
     setPicked((current) =>
@@ -83,7 +82,7 @@ export function NewGroupChatDialog({
         const sessionId = directBot.externalLinkId
           ? (existing?.channel ??
             (await api.agentCreateChannel(teamId, false, link?.name ?? directBot.name)).sessionId)
-          : await openChatWithBot(teamId, directBot.id)
+          : await openChatWithBot(teamId, directBot.id, directBot.guest)
 
         if (directBot.externalLinkId && !existing) {
           await bridgeCall(teamId, {
@@ -125,7 +124,7 @@ export function NewGroupChatDialog({
                   channel: sessionId,
                   mode: 'room',
                 })
-              : api.agentAddChannelAgent(sessionId, teamId, agent.id),
+              : api.agentAddChannelAgent(sessionId, teamId, agent.id, agent.guest),
           ),
       ]).catch((err: unknown) => toast.apiError(t('Failed to add teammates'), err))
       await externalBots.refresh()
@@ -166,11 +165,7 @@ export function NewGroupChatDialog({
           disabled={busy}
           onToggle={toggle}
         />
-        {teammateBot && (
-          <p className="px-1 text-[12px] text-tertiary">
-            {t('The Bot’s owner can view this chat.')}
-          </p>
-        )}
+        {picked.some((member) => member.guest) && <GuestNotice />}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" size="sm" data-cancel onClick={onClose}>
             {t('Cancel')}

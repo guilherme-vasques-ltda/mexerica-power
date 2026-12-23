@@ -4,13 +4,20 @@ const TIMEOUT_MS = 15_000
 const MAX_BYTES = 64 * 1024
 
 /**
- * Why a provider exchange failed. `invalid_grant` makes the grant unusable; `ambiguous` means the
+ * Why a provider exchange failed. `invalid_grant` makes the grant unusable; `invalid_client` means
+ * the provider no longer knows our client; `limited` is a refusal for too many requests, with
+ * nothing spent; `ambiguous` means the
  * request may have reached the provider (a rotating refresh token may be spent), so it is not
  * repeated; `rejected` is a refusal or an answer outside the contract. Never carries the
  * provider's body, codes or tokens.
  */
 export class OfficialMcpOAuthError extends Error {
-  constructor(readonly kind: 'invalid_grant' | 'ambiguous' | 'rejected' | 'metadata') {
+  constructor(
+    readonly kind:
+      'invalid_grant' | 'invalid_client' | 'limited' | 'ambiguous' | 'rejected' | 'metadata',
+    /** For `limited`: how long the provider asked to wait. */
+    readonly retryAfterMs?: number,
+  ) {
     super(`Official MCP authorization failed (${kind})`)
   }
 }
@@ -62,7 +69,21 @@ export async function readJson(
   }
 }
 
-type Sent = { status: number; body: Record<string, unknown> | null }
+/** `Retry-After`, in seconds or as a date; null when absent or unreadable. */
+export function retryAfterMs(headers: Headers, now = Date.now()): number | null {
+  const value = headers.get('retry-after')?.trim()
+
+  if (!value) return null
+  const wait = /^\d+$/u.test(value) ? Number(value) * 1000 : Date.parse(value) - now
+
+  return Number.isFinite(wait) ? Math.max(0, wait) : null
+}
+
+type Sent = {
+  status: number
+  body: Record<string, unknown> | null
+  retryAfterMs: number | null
+}
 
 export async function send(
   fetchImpl: OAuthFetch,
@@ -85,5 +106,9 @@ export async function send(
     throw new OfficialMcpOAuthError('rejected')
   }
 
-  return { status: response.status, body: await readJson(response) }
+  return {
+    status: response.status,
+    body: await readJson(response),
+    retryAfterMs: retryAfterMs(response.headers),
+  }
 }

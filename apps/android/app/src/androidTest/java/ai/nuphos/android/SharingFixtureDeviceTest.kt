@@ -59,7 +59,7 @@ class SharingFixtureDeviceTest {
         compose.onNodeWithText("Share link").assertExists()
         compose.onNodeWithText("Copy link").assertExists()
         compose.onNodeWithText("General access").assertExists()
-        compose.onNodeWithText("In this task").assertExists()
+        compose.onNodeWithText("In this job").assertExists()
         compose.onNodeWithText("Synthetic Owner (you)").assertExists()
         compose.onNodeWithText("Owner").assertExists()
         snap("synthetic-owner-light")

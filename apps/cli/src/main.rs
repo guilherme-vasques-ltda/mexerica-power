@@ -61,24 +61,24 @@ enum Command {
     /// Send a message without the TUI and print the reply (reads stdin if no PROMPT).
     Exec {
         prompt: Option<String>,
-        /// Continue this task instead of starting one.
+        /// Continue this job instead of starting one.
         #[arg(long)]
         session: Option<String>,
-        /// Runtime for a new task (id or label).
+        /// Runtime for a new job (id or label).
         #[arg(long = "agent", alias = "runtime")]
         runtime: Option<String>,
         /// Approve commands that need approval (otherwise they are denied).
         #[arg(long)]
         approve: bool,
-        /// Team project (name or id) a new task opens in, with its GitHub repositories.
+        /// Team project (name or id) a new job opens in, with its GitHub repositories.
         #[arg(long, conflicts_with = "session")]
         project: Option<String>,
     },
-    /// Open the TUI on a task, or pick one.
+    /// Open the TUI on a job, or pick one.
     Resume { session: Option<String> },
-    /// List recent tasks, or find them by a word in the title or first message.
+    /// List recent jobs, or find them by a word in the title or first message.
     Conversations { query: Option<String> },
-    /// List a task's Triggers (schedules and webhooks) with their last and next run;
+    /// List a job's Triggers (schedules and webhooks) with their last and next run;
     /// without SESSION, your own Triggers in the team.
     #[command(alias = "trigger", args_conflicts_with_subcommands = true)]
     Triggers {
@@ -98,16 +98,16 @@ enum Command {
         #[arg(long, requires = "name")]
         create: bool,
     },
-    /// List runtimes (what tasks run on, such as Claude Code; find tasks with
-    /// `mexerica conversations`), move --session to one, pick one for new tasks
+    /// List runtimes (what jobs run on, such as Claude Code; find jobs with
+    /// `mexerica conversations`), move --session to one, pick one for new jobs
     /// with --default, or sign an existing runtime in with --login.
     #[command(name = "agents", alias = "runtime")]
     Runtime {
         name: Option<String>,
-        /// Move this task to the runtime NAME.
+        /// Move this job to the runtime NAME.
         #[arg(long)]
         session: Option<String>,
-        /// Make NAME the runtime every new task in the team starts on.
+        /// Make NAME the runtime every new job in the team starts on.
         #[arg(long = "default", requires = "name", conflicts_with_all = ["session", "login"])]
         make_default: bool,
         /// Sign the Cloud runtime NAME in to its provider account.
@@ -121,7 +121,7 @@ enum Command {
         /// Create a Bot named NAME.
         #[arg(long, requires = "name")]
         create: bool,
-        /// Mint a token a script can use as Bot NAME: it reads and posts in its channels and drives its Tasks over MCP, until the Bot is archived. Shown once.
+        /// Mint a token a script can use as Bot NAME: it reads and posts in its channels and drives its Jobs over MCP, until the Bot is archived. Shown once.
         #[arg(long, requires = "name", conflicts_with = "create")]
         token: bool,
         /// The new Bot's face, such as 01-vermeer-girl (the desktop's Bot picker shows them).
@@ -131,7 +131,7 @@ enum Command {
         #[arg(long = "agent", alias = "runtime", requires = "create")]
         runtime: Option<String>,
     },
-    /// Show or set a task's model and reasoning effort (--session), or list the runtime's models.
+    /// Show or set a job's model and reasoning effort (--session), or list the runtime's models.
     Model {
         value: Option<String>,
         #[arg(long)]
@@ -388,7 +388,7 @@ async fn main() {
 fn check_runtime_pick(command: &Option<Command>) -> Result<()> {
     if let Some(Command::Runtime { name: Some(name), session: None, make_default: false, login: false }) = command {
         let name = render::clean(name);
-        bail!("pass `--session ID` to move a task to {name}, or `--default` to start every new task on it");
+        bail!("pass `--session ID` to move a job to {name}, or `--default` to start every new job on it");
     }
     Ok(())
 }
@@ -780,7 +780,7 @@ async fn tui(start: app::Start, team: Option<String>) -> Result<i32> {
         let web = config::env_first(&["MEXERICA_WEB_URL", "NUPHOS_WEB_URL"])
             .unwrap_or_else(|| "https://web.mexerica.app".into());
         let path = render::clean(&format!("/teams/{team_id}/agent/{session_id}"));
-        println!("Task: {}{path}", web.trim_end_matches('/'));
+        println!("Job: {}{path}", web.trim_end_matches('/'));
         println!("Continue with: mexerica resume {}", render::clean(&session_id));
     }
     Ok(0)

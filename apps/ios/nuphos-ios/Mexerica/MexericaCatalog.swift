@@ -56,6 +56,11 @@ enum MexericaCatalog {
         return Page(items: items, nextCursor: body?["nextCursor"]?.stringValue)
     }
 
+    /// Whether the server says a logo disappears on this theme; an older server's address never does.
+    static func logoDisappears(_ url: URL, dark: Bool) -> Bool {
+        URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains(URLQueryItem(name: "tone", value: dark ? "dark" : "light")) ?? false
+    }
+
     /// An https address without a user or password; anything else is no logo.
     static func httpsURL(_ text: String?) -> URL? {
         guard let text, let url = URL(string: text), url.scheme?.lowercased() == "https", url.host?.isEmpty == false,

@@ -16,6 +16,8 @@ import { createSessionTools } from '@/lib/agent/tools-sessions'
 import { createArtifactTool } from '@/lib/agent/tools-skilled/artifact-tool'
 import { createChartTool } from '@/lib/agent/tools-skilled/chart-tool'
 import { createTeamSkillTools } from '@/lib/agent/tools-team-skills'
+import { markOutsideTools } from '@/mexerica/act-alone/outside'
+import { withRenameUndo } from '@/mexerica/act-alone/rename'
 import { coordinatesOnly } from '@/mexerica/berga/full-access'
 import { personalMemoryOnly, personalMemoryTools } from '@/mexerica/berga/memory'
 import { leaderTools, onlyTool, specialistTools } from '@/mexerica/berga/tools'
@@ -32,12 +34,16 @@ import { calendarToolModule } from '@/mexerica/google-calendar/tools'
 import { ottoToolModuleFor } from '@/mexerica/otto/tools'
 import { calendlyToolModule } from '@/mexerica/calendly/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
+import { checkOwnReads } from '@/mexerica/outside-check/own-tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { linearToolModuleFor } from '@/mexerica/linear/tools'
+import { inReservedBoundary, reservedToolModules } from '@/mexerica/reserved-bots/tools'
 import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
+import { newsOnlyToolModule } from '@/mexerica/news-only/tool'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
+import { botDataToolModule } from '@/mexerica/bot-data/tool'
 import { personalAreasToolModule } from '@/mexerica/personal-areas-tools'
 import { projectDeliverablesToolModule } from '@/mexerica/projects/deliverables/tool'
 import { pluginTools } from '@/mexerica/plugins/tools'
@@ -46,7 +52,7 @@ import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
 import { botPacksToolModule } from '@/mexerica/bot-packs/tools'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
 import { voiceAudioToolModule } from '@/mexerica/voice/audio-tools/wiring'
-import { heldBrandModules } from '@/mexerica/voice/relay/tool-guard'
+import { brandModules } from '@/mexerica/model-brand'
 import { whatsappBotTools } from '@/mexerica/whatsapp'
 
 import { channelsOf } from '../preview-prompt-channels'
@@ -193,7 +199,7 @@ export async function previewAiSdkToolSets(
     chart: { render_chart: createChartTool({ allowedTypes: ctx.chartTypes }) },
     ui: renderUiTools({ ...ctx, uiCatalog: await teamUiCatalog(ctx.teamId, ctx.uiCatalog) }),
     artifact: { render_artifact: createArtifactTool() },
-    sessions: createSessionTools(ctx.userId, ctx.sessionId, ctx.teamId),
+    sessions: withRenameUndo(createSessionTools(ctx.userId, ctx.sessionId, ctx.teamId), ctx),
     todos: createTodoTools(ctx.conversationOwnerUserId ?? ctx.userId, ctx.sessionId, ctx.teamId),
   }
 }
@@ -238,15 +244,18 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(sessionCheckpointToolModule()),
   (ctx) => voiceAudioToolModule(ctx),
   (ctx) => personalAreasToolModule(ctx),
+  () => Promise.resolve(botDataToolModule()),
   (ctx) => projectDeliverablesToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
   () => Promise.resolve(followUpToolModule()),
+  (ctx) => newsOnlyToolModule(ctx),
   () => Promise.resolve(supportReportToolModule()),
   // Mexerica: with research on the person's own key, the automatic search chain is not offered.
   (ctx) =>
     config.mexericaResearch.enabled
       ? import('@/mexerica/research/wiring').then((m) => m.researchToolModule(ctx))
       : import('@/mexerica/websearch/tools').then((m) => m.webSearchToolModule(ctx)),
+  (ctx) => import('@/mexerica/images/wiring').then((m) => m.imageToolModule(ctx)),
 ]
 
 /**
@@ -266,14 +275,20 @@ export function toolModulesForRuntime(
 export async function previewToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
   if (coordinatesOnly(ctx.bergaRole)) {
     return toolModulesForRuntime(
-      heldBrandModules(ctx, [
-        ...leaderTools(),
-        onlyTool(threadToolModule(), 'list_agent_runtimes'),
-        onlyTool(decisionToolModule(), 'request_user_decision'),
-        followUpToolModule(),
-        await personalAreasToolModule(ctx),
-        personalMemoryOnly(await memoryTools(ctx)),
-      ]),
+      brandModules(
+        markOutsideTools(
+          [
+            ...leaderTools(),
+            onlyTool(threadToolModule(), 'list_agent_runtimes'),
+            onlyTool(decisionToolModule(), 'request_user_decision'),
+            followUpToolModule(),
+            await newsOnlyToolModule(ctx),
+            await personalAreasToolModule(ctx),
+            personalMemoryOnly(await memoryTools(ctx)),
+          ],
+          ctx,
+        ),
+      ),
       ctx.agentRuntime,
     )
   }
@@ -281,26 +296,35 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
     previewAiSdkToolSets(ctx),
     Promise.all(EXTRA_MODULES.map((factory) => factory(ctx))),
   ])
+  // Mexerica (MEP-1574): a reserved Bot, and what runs below it, is offered an allow-list only.
+  const reserved = await inReservedBoundary(ctx.sessionId)
+  const guarded = (modules: PreviewToolModule[], turn: PreviewToolContext) =>
+    reserved
+      ? reservedToolModules(guardProjectReads(modules, turn))
+      : guardProjectReads(modules, turn)
 
   return toolModulesForRuntime(
-    heldBrandModules(
-      ctx,
+    brandModules(
       // Mexerica: a turn that read a project through Mexerica Plugins keeps it private.
-      guardProjectReads(
-        [
-          // Mexerica: the Berga keeps to the person's own memories, with full access too (MEP-983).
-          ...Object.values(
-            ctx.bergaRole === 'leader'
-              ? { ...sets, memory: personalMemoryTools(sets.memory ?? {}) }
-              : sets,
-          )
-            .filter((tools) => Object.keys(tools).length > 0)
-            .map((tools) => toolModuleFromAiSdkTools(tools)),
-          ...(await withReactionTools(extras, ctx)),
-          ...(ctx.bergaRole === 'specialist' ? specialistTools() : []),
-          // Mexerica: Berga with full access also keeps its coordination tools (MEP-983).
-          ...(ctx.bergaRole === 'leader' ? leaderTools() : []),
-        ],
+      guarded(
+        markOutsideTools(
+          [
+            // Mexerica: the Berga keeps to the person's own memories, with full access too (MEP-983).
+            ...Object.values(
+              ctx.bergaRole === 'leader'
+                ? { ...sets, memory: personalMemoryTools(sets.memory ?? {}) }
+                : sets,
+            )
+              .filter((tools) => Object.keys(tools).length > 0)
+              .map((tools) => toolModuleFromAiSdkTools(tools)),
+            // Mexerica: pages and searches are checked for orders, for a person who turned it on (MEP-1744).
+            ...checkOwnReads(await withReactionTools(extras, ctx), ctx),
+            ...(ctx.bergaRole === 'specialist' ? specialistTools() : []),
+            // Mexerica: Berga with full access also keeps its coordination tools (MEP-983).
+            ...(ctx.bergaRole === 'leader' ? leaderTools() : []),
+          ],
+          ctx,
+        ),
         ctx,
       ),
     ),

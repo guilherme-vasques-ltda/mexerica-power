@@ -12,11 +12,13 @@ import {
   safePluginLink,
   validSteps,
   statusText,
+  stopsForGood,
 } from './model'
 import { stepErrorText } from './auto-rule'
 import { PlanApproval, PlanHeader } from './PlanApproval'
 import { ReadOverviewNotice } from './ReadOverviewNotice'
 import { StepOwner } from './StepOwner'
+import { StopNotice } from './StopNotice'
 import './plugins.css'
 
 import type { Destination, Plan, PluginOp, StepInput } from './contract'
@@ -75,7 +77,7 @@ export function PluginPlanCard({
             plan.state !== 'draft' &&
             plan.action !== 'stop' &&
             saved?.status !== 'unknown'
-          const permanent = destination?.target.provider === 'devin'
+          const permanent = stopsForGood(destination)
           const missing =
             draft &&
             !plan.action &&
@@ -192,6 +194,14 @@ export function PluginPlanCard({
                         {t('Review changes')} ↗
                       </a>
                     )}
+                    {saved.ask && (
+                      <button
+                        disabled={busy || stale}
+                        onClick={() => run({ kind: 'checked', id: plan.id, index })}
+                      >
+                        {t('I checked')}
+                      </button>
+                    )}
                     {canAct &&
                       saved.remote &&
                       destination.actions.includes('followUp') &&
@@ -222,30 +232,15 @@ export function PluginPlanCard({
                       )}
                   </div>
                   {stop === index && (
-                    <div className="plugin-notice">
-                      <p>
-                        {permanent
-                          ? t(
-                              'This permanently terminates the Devin session. It cannot be resumed.',
-                            )
-                          : t(
-                              'Interrupt this work? Work already performed remains in the service.',
-                            )}
-                      </p>
-                      <div className="flex gap-3">
-                        <button
-                          className="plugin-button"
-                          disabled={busy}
-                          onClick={() => {
-                            run({ kind: 'stop', id: plan.id, index })
-                            setStop(null)
-                          }}
-                        >
-                          {t('Prepare interruption')}
-                        </button>
-                        <button onClick={() => setStop(null)}>{t('Back')}</button>
-                      </div>
-                    </div>
+                    <StopNotice
+                      permanent={permanent}
+                      busy={busy}
+                      onStop={() => {
+                        run({ kind: 'stop', id: plan.id, index })
+                        setStop(null)
+                      }}
+                      onBack={() => setStop(null)}
+                    />
                   )}
                   {follow === index && (
                     <div className="space-y-2">

@@ -120,6 +120,7 @@ export async function localExecToolModule(ctx: PreviewToolContext): Promise<Prev
           ...turn,
           ...(ctx.turnKey ? { turnKey: ctx.turnKey } : {}),
           locale: ctx.locale,
+          human: ctx.turnHuman === true,
           allowReflection:
             ctx.turnHuman === true && (!ctx.callerTurnKey || ctx.callerTurnKey === ctx.turnKey),
         },

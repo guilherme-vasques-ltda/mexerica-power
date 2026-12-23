@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the wait for a pasted file adds its lines */
 import clsx from 'clsx'
-import { ArrowUp, ChevronDown, ListOrdered, Square } from 'lucide-react'
+import { ArrowUp, ChevronDown, ListOrdered, LoaderCircle, Square } from 'lucide-react'
 
 import { t } from '../../../i18n'
 import { useComposerSendKeyMode } from '../../../mexerica/composer-send/preference'
@@ -126,6 +127,7 @@ function SendControls({
   canSendNow = false,
   slackThread,
   hasQueueablePayload,
+  preparing,
   sendDisabled,
   sendBlockedReason,
   onConnectAgent,
@@ -142,6 +144,8 @@ function SendControls({
   executing?: boolean
   slackThread?: AgentSlackThread | null
   hasQueueablePayload: boolean
+  /** The send waits for a pasted file that is still being read. */
+  preparing?: boolean
   sendDisabled: boolean
   /** Shown on the disabled button: why this message cannot go. */
   sendBlockedReason?: string | null
@@ -161,6 +165,8 @@ function SendControls({
         {!sendDisabled && hasQueueablePayload && (
           <button
             onClick={onSubmit}
+            disabled={preparing}
+            aria-busy={preparing}
             className={clsx(
               hero ? 'w-8 h-8 rounded-full' : 'w-7 h-7 rounded-md',
               'bg-action-primary hover:bg-action-primary/90 text-inverse flex items-center justify-center transition-colors',
@@ -171,28 +177,36 @@ function SendControls({
                 : t('Send response')
             }
           >
-            <ArrowUp className="w-4 h-4" strokeWidth={2.4} />
+            {preparing ? (
+              <LoaderCircle className="w-4 h-4 animate-spin" />
+            ) : (
+              <ArrowUp className="w-4 h-4" strokeWidth={2.4} />
+            )}
           </button>
         )}
-        {(canSteer || canSendNow) && !sendDisabled && hasQueueablePayload && onQueue && (
-          <Menu>
-            <MenuTrigger
-              className="flex h-7 w-5 items-center justify-center rounded-md text-secondary hover:bg-state-hover"
-              aria-label={t('Send options')}
-              title={t('Send options')}
-            >
-              <ChevronDown className="h-3.5 w-3.5" />
-            </MenuTrigger>
-            <MenuContent side="top" align="end">
-              <MenuItem icon={<ArrowUp className="h-4 w-4" />} onClick={onSendNow ?? onSubmit}>
-                {t('Send now')}
-              </MenuItem>
-              <MenuItem icon={<ListOrdered className="h-4 w-4" />} onClick={onQueue}>
-                {t('Queue after this turn')}
-              </MenuItem>
-            </MenuContent>
-          </Menu>
-        )}
+        {(canSteer || canSendNow) &&
+          !preparing &&
+          !sendDisabled &&
+          hasQueueablePayload &&
+          onQueue && (
+            <Menu>
+              <MenuTrigger
+                className="flex h-7 w-5 items-center justify-center rounded-md text-secondary hover:bg-state-hover"
+                aria-label={t('Send options')}
+                title={t('Send options')}
+              >
+                <ChevronDown className="h-3.5 w-3.5" />
+              </MenuTrigger>
+              <MenuContent side="top" align="end">
+                <MenuItem icon={<ArrowUp className="h-4 w-4" />} onClick={onSendNow ?? onSubmit}>
+                  {t('Send now')}
+                </MenuItem>
+                <MenuItem icon={<ListOrdered className="h-4 w-4" />} onClick={onQueue}>
+                  {t('Queue after this turn')}
+                </MenuItem>
+              </MenuContent>
+            </Menu>
+          )}
         <button
           onClick={onStop}
           className={clsx(
@@ -221,7 +235,8 @@ function SendControls({
     <span className="inline-flex" title={sendBlockedReason ?? undefined}>
       <button
         onClick={onSubmit}
-        disabled={sendDisabled}
+        disabled={sendDisabled || preparing}
+        aria-busy={preparing}
         aria-label={
           sendBlockedReason ? t('Send ({reason})', { reason: sendBlockedReason }) : t('Send')
         }
@@ -234,7 +249,11 @@ function SendControls({
         )}
         title={sendBlockedReason ? undefined : t('Send')}
       >
-        <ArrowUp className="w-4 h-4" strokeWidth={2.4} />
+        {preparing ? (
+          <LoaderCircle className="w-4 h-4 animate-spin" />
+        ) : (
+          <ArrowUp className="w-4 h-4" strokeWidth={2.4} />
+        )}
       </button>
     </span>
   )

@@ -12,6 +12,7 @@ import { logError } from '@/lib/observability'
 import { chatConnectOf } from './chat-connect'
 import { releaseSettingsCard } from './chat-settings/release'
 import { say } from './chat-settings/words'
+import { withAskedBy } from './own-request/mark'
 
 import type { ChatAnswerDeps } from './chat-connect-answer'
 import type * as ConversationTurn from '@/lib/agent/conversation-turn'
@@ -114,6 +115,7 @@ export async function closeAnswer(
     conversation: AgentConversation
     requestId: string
     answer: DecisionAnswer
+    actor: { id: string }
     verifiedChatConnect?: VerifiedChatConnect
     expectedRevision?: number
     requireUnarchived?: boolean
@@ -128,7 +130,8 @@ export async function closeAnswer(
     ...buildPendingUserMessage({
       renderedText: notice({ text }),
       source: 'agent.resource',
-      metadata: systemSender('nuphos:decision', 'Nuphos'),
+      actorUserId: args.actor.id,
+      metadata: withAskedBy(systemSender('nuphos:decision', 'Nuphos'), args.actor.id),
     }),
     answers: asked,
   })
@@ -178,6 +181,7 @@ export async function deliver(
   const { run } = await startConversationTurn(
     {
       userId: conversation.userId,
+      actorUserId: message.actorUserId,
       teamId,
       targetSessionId: sessionId,
       messageId: randomUUID(),

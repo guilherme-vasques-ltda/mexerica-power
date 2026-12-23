@@ -9,7 +9,7 @@
     <string name="team_role_can">Kann</string>
     <string name="team_role_cannot">Kann nicht</string>
     <string name="team_capability_view_team">Sieh sich die Mitglieder, Boards, Dashboards und verbundenen Konten des Teams an</string>
-    <string name="team_capability_chat">Chatte mit Bots und arbeitest du an Aufgaben</string>
+    <string name="team_capability_chat">Chatte mit Bots und arbeite in Aufträgen</string>
     <string name="team_capability_query_databases">Führe schreibgeschützte Abfragen in den Datenbanken des Teams aus</string>
     <string name="team_capability_use_credentials">Nutze die Cloud-, Kubernetes- und Git-Anmeldeinformationen des Teams</string>
     <string name="team_capability_edit_shared_work">Erstellen und bearbeite Boards, Designs, Architekturdiagramme und Team-Dashboards</string>

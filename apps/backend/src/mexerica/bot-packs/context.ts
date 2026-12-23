@@ -16,12 +16,14 @@ export type PackSource = {
   userId: string
   teamId: string
   mcpServerIds: readonly string[]
+  /** Asked from a private topic of the Bot, which has none of its plugin connections. */
+  topic?: true
 }
 
 /** Everything the rules read, injectable so the rules are tested without a database. */
 export type PackDeps = {
   enabled: () => boolean
-  /** The Bot a conversation belongs to: itself, or the Bot above a Task. */
+  /** The Bot a conversation belongs to: itself, or the Bot above a Task or a private topic. */
   source: (sessionId: string) => Promise<PackSource | null | undefined>
   servers: (teamId: string, ids: readonly string[]) => Promise<{ id: string; name: string }[]>
   /** The Bot's other packs of the kinds asked: connections, connector accounts and team skills. */
