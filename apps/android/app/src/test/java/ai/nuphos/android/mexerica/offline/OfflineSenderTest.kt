@@ -232,6 +232,25 @@ class OfflineSenderTest {
         assertEquals(1, kept("origin|bia").size)
     }
 
+    @Test fun aRefusedSessionsMessagesWaitThirtyDaysForItsNextSignIn() {
+        keep(withFile("a"))
+        keep(send("b"), account = "origin|bia")
+        val day = OfflineOutbox.UNCLAIMED_MS / 30
+        fun launch(days: Int, vararg signedIn: String) = OfflineOutbox(folder.root).run {
+            eraseUnclaimed(signedIn.toList(), clock + days * day)
+            listOf("origin|ana", "origin|bia").map { read(it).sends.size }
+        }
+
+        assertEquals(listOf(1, 1), launch(0, "origin|bia"))
+        assertEquals(listOf(1, 1), launch(29, "origin|bia"))
+        // Signed in again: the time starts over.
+        assertEquals(listOf(1, 1), launch(29, "origin|ana", "origin|bia"))
+        assertEquals(listOf(1, 1), launch(31, "origin|bia"))
+        assertEquals(listOf(1, 1), launch(60, "origin|bia"))
+        assertEquals(listOf(0, 1), launch(61, "origin|bia"))
+        assertTrue(files().isEmpty())
+    }
+
     @Test fun cancelErasesTheMessageAndItsCopyAndTheNextOneGoes() = runBlocking {
         keep(withFile("a"), send("b"))
         server.duringUpload = { outbox.update("origin|ana") { it.without("a") } }

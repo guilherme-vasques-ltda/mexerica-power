@@ -102,6 +102,26 @@ internal class OfflineOutbox(private val root: File) {
         folder(account).deleteRecursively()
     }
 
+    /**
+     * A refused session keeps its messages for the same account's next sign-in, which a deleted account
+     * never has: they go once nobody was signed in to it for [UNCLAIMED_MS].
+     */
+    @Synchronized fun eraseUnclaimed(signedIn: List<String>, now: Long) {
+        val claimed = signedIn.map { folder(it).name }.toSet()
+        root.listFiles { file -> file.isDirectory }?.forEach { folder ->
+            val mark = File(folder, "unclaimed")
+            val since = runCatching { mark.readText().toLong() }.getOrNull()?.takeIf { it <= now }
+            when {
+                folder.name in claimed -> mark.delete()
+                since == null -> runCatching { mark.writeText(now.toString()) }
+                now - since >= UNCLAIMED_MS -> {
+                    loaded.keys.removeAll { folder(it).name == folder.name }
+                    folder.deleteRecursively()
+                }
+            }
+        }
+    }
+
     fun copy(account: String, attachments: List<ComposerAttachment>): List<KeptFile> {
         read(account) // The first read sweeps copies no message holds: it comes before this one.
         val copies = mutableListOf<KeptFile>()
@@ -138,5 +158,10 @@ internal class OfflineOutbox(private val root: File) {
     private fun sweep(account: String, sends: List<KeptSend>) {
         val held = sends.flatMap { it.files }.map { it.file }.toSet()
         files(account).listFiles()?.filter { it.name !in held }?.forEach { it.delete() }
+    }
+
+    internal companion object {
+        /** How long the messages of an account nobody is signed in to wait for its next sign-in. */
+        const val UNCLAIMED_MS = 30 * 24 * 60 * 60 * 1000L
     }
 }

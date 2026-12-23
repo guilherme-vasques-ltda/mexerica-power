@@ -140,6 +140,10 @@ final class AuthSession {
         }
         #endif
 
+        // A registry that cannot be read says nothing about who is signed in.
+        if savedAccounts.error == nil {
+            MexericaOfflineSend.eraseUnclaimed(signedIn: savedAccounts.accounts.filter { $0.token != nil }.map(\.id))
+        }
         // The active account, or a token from before saved accounts. Both open
         // the same way, with no reset first: nothing is open to reset, and a
         // reset would drop the cache this launch paints from.
