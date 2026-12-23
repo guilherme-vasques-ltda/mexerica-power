@@ -4,7 +4,7 @@ import { keptInitiativeMark } from '@/mexerica/bot-initiative/mark'
 import { keptGuestMark } from '@/mexerica/guest-turn/mark'
 import { attributionWithHint, modelHintMetadata } from '@/mexerica/model-hint'
 import { keptOutsideSpans, outsideSpansBody } from '@/mexerica/outside-content'
-import { keptAskedBy } from '@/mexerica/own-request/mark'
+import { keptAskedBy, keptPostsFrom } from '@/mexerica/own-request/mark'
 import { keptVoiceMark } from '@/mexerica/voice/relay/voice-mark'
 
 import { trustedAvatarURL } from '../identity/avatar-url'
@@ -69,6 +69,7 @@ export type MessageMetadata = MessageHintMetadata & {
   guest?: true // Mexerica: posted by a public Bot's guest turn, for people to see
   initiative?: InitiativeMark // Mexerica: the Bot started this on its own (bot-initiative/mark.ts)
   askedBy?: string // Mexerica: the person behind a system message (own-request/mark.ts)
+  postsFrom?: number // Mexerica: the first post a channel's wake notice brings (own-request/mark.ts)
   outsideSpans?: [number, number][] // Mexerica: a meeting message's call ranges, fenced for the model
 }
 
@@ -212,6 +213,7 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     ...keptGuestMark(m),
     ...keptInitiativeMark(m),
     ...keptAskedBy(m),
+    ...keptPostsFrom(m),
     ...keptOutsideSpans(m),
   })
 }
@@ -251,6 +253,7 @@ export function attributionHeader(id: string, metadata: unknown): string {
     guest: _guest,
     initiative: _initiative,
     askedBy: _askedBy,
+    postsFrom: _postsFrom,
     outsideSpans: _outsideSpans,
     ...trusted
   } = attribution

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { strToU8, zipSync } from 'fflate'
 
+import { ReaderStopped } from '../search/limited-process'
 import { makePdf } from '../search/test-pdf'
 
 import { ZIP_LIMITS } from './zip-limits'
@@ -21,7 +22,7 @@ function locked(zip: Uint8Array) {
   return bytes
 }
 
-// The memory limit is the shell's `ulimit -v`, which only Linux applies.
+// The memory in use is read from /proc, which only Linux has.
 describe.skipIf(process.platform !== 'linux')('reading a ZIP in its own limited process', () => {
   test('lists the files and gives the text of those that have it', async () => {
     const found = await readZip(
@@ -171,10 +172,12 @@ describe.skipIf(process.platform !== 'linux')('reading a ZIP in its own limited 
   test('a file that ends the process still leaves the list', async () => {
     const bomb = makePdf(['x'], Buffer.alloc(400 * 1024 * 1024, ' '))
 
-    expect(await states(zipSync({ 'a.txt': strToU8('x'), 'bomba.pdf': bomb }))).toEqual({
-      'a.txt': 'skipped',
-      'bomba.pdf': 'skipped',
-    })
+    const zip = zipSync({ 'a.txt': strToU8('x'), 'bomba.pdf': bomb })
+
+    expect(await states(zip)).toEqual({ 'a.txt': 'skipped', 'bomba.pdf': 'skipped' })
+    await expect(
+      readZip(zip, undefined, { ...ZIP_LIMITS, listOnStop: false }),
+    ).rejects.toBeInstanceOf(ReaderStopped)
   }, 60_000)
 
   test('stops when its time runs out', async () => {

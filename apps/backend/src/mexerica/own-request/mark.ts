@@ -11,5 +11,11 @@ export function keptAskedBy(metadata: { source?: unknown; askedBy?: unknown }) {
     : {}
 }
 
+/** Where the posts a chat's notice brought start, so who wrote them can be told later. */
+export const keptPostsFrom = (metadata: { source?: unknown; postsFrom?: unknown }) =>
+  metadata.source === 'agent.resource' && Number.isSafeInteger(metadata.postsFrom)
+    ? { postsFrom: metadata.postsFrom as number }
+    : {}
+
 export const withAskedBy = (metadata: MessageMetadata, userId: string | undefined) =>
   userId ? { ...metadata, askedBy: userId } : metadata

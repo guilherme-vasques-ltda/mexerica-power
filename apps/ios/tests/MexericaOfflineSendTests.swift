@@ -119,6 +119,7 @@ enum MexericaOfflineSendTests {
         try await refusals()
         try await tooOld()
         try await isolation()
+        try await unclaimed()
         try await cancelling()
         try await liveCopies()
         try await limit()
@@ -322,6 +323,33 @@ enum MexericaOfflineSendTests {
         OfflineOutbox.erase("https://hub|ana", root: root)
         let left = FileManager.default.enumerator(atPath: root.path)?.allObjects.compactMap { $0 as? String } ?? []
         check(box().items.isEmpty && !left.contains { $0.contains("ana") }, "signing out erases messages and copies: \(left)")
+    }
+
+    static func unclaimed() async throws {
+        fresh()
+        let hub = Hub()
+        hub.online = false
+        let sender = hub.sender(box())
+        try keep(sender, send("a"), files: [("a.txt", .data(Data("a".utf8)))])
+        let day: TimeInterval = 24 * 60 * 60
+        func launch(_ days: Double, signedIn: [String] = []) {
+            OfflineOutbox.eraseUnclaimed(signedIn: signedIn, now: hub.now.addingTimeInterval(days * day), root: root)
+        }
+        func waits() -> Bool { FileManager.default.enumerator(atPath: root.path)?.contains { "\($0)".hasSuffix("message.json") } == true }
+
+        launch(0)
+        launch(29)
+        check(waits(), "a refused session keeps its messages for the next sign-in")
+        launch(29.5, signedIn: ["https://hub|ana"])
+        launch(31)
+        launch(60)
+        check(waits(), "signing in again starts the time over")
+        check(box().items.map(\.id) == ["a"], "and the message is still there to send")
+        launch(61)
+        launch(90)
+        check(waits(), "opening the account starts it over too")
+        launch(91)
+        check(!waits() && box().items.isEmpty, "after 30 days with nobody signed in they go")
     }
 
     static func cancelling() async throws {
