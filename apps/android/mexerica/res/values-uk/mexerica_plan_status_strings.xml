@@ -7,7 +7,7 @@
     <string name="mexerica_plan_status_seven_days">7 днів</string>
     <string name="mexerica_plan_status_expected">Очікуваний термін дії: %1$s</string>
     <string name="mexerica_plan_status_confirm">Підтвердити</string>
-    <string name="mexerica_plan_status_title">План авторизації прогресу</string>
+    <string name="mexerica_plan_status_title">Дозволи на перегляд перебігу виконання планів</string>
     <string name="mexerica_plan_status_plan">План %1$s</string>
     <string name="mexerica_plan_status_valid_until">Дійсний до %1$s</string>
     <string name="mexerica_plan_status_revoke">Відкликати</string>

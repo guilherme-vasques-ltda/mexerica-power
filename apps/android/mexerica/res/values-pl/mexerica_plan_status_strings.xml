@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_plan_status_view">Wyświetl postęp planu %1$s</string>
-    <string name="mexerica_plan_status_request_expires">To żądanie wygasa o %1$s</string>
+    <string name="mexerica_plan_status_request_expires">To żądanie wygasa %1$s</string>
     <string name="mexerica_plan_status_duration">Czas trwania autoryzacji</string>
     <string name="mexerica_plan_status_once">Tylko tym razem</string>
     <string name="mexerica_plan_status_seven_days">7 dni</string>
-    <string name="mexerica_plan_status_expected">Oczekiwany wygaśnięcie: %1$s</string>
+    <string name="mexerica_plan_status_expected">Przewidywane wygaśnięcie: %1$s</string>
     <string name="mexerica_plan_status_confirm">Potwierdź</string>
-    <string name="mexerica_plan_status_title">Planuj autoryzacje postępu</string>
-    <string name="mexerica_plan_status_plan">Zaplanuj %1$s</string>
+    <string name="mexerica_plan_status_title">Zgody na podgląd postępu planów</string>
+    <string name="mexerica_plan_status_plan">Plan %1$s</string>
     <string name="mexerica_plan_status_valid_until">Ważne do %1$s</string>
     <string name="mexerica_plan_status_revoke">Odwołaj</string>
     <string name="mexerica_plan_status_revoke_failed">Nie można cofnąć autoryzacji</string>

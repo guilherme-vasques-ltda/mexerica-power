@@ -137793,7 +137793,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Leugnen"
+            "value" : "Ablehnen"
           }
         },
         "es" : {
@@ -137823,7 +137823,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इन्कार"
+            "value" : "अस्वीकार करें"
           }
         },
         "id" : {
@@ -137835,7 +137835,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Negare"
+            "value" : "Rifiuta"
           }
         },
         "ja" : {
@@ -137883,13 +137883,13 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Заперечувати"
+            "value" : "Відхилити"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "انکار کرنا"
+            "value" : "مسترد کریں"
           }
         },
         "zh-Hans" : {
@@ -196442,13 +196442,13 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ পরিকল্পনা করুন"
+            "value" : "পরিকল্পনা %@"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plane %@"
+            "value" : "Plan %@"
           }
         },
         "es" : {
@@ -196472,7 +196472,7 @@
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plan %@ rehegua."
+            "value" : "Plan %@"
           }
         },
         "hi" : {
@@ -196508,7 +196508,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zaplanuj %@"
+            "value" : "Plan %@"
           }
         },
         "pt-BR" : {
@@ -211318,7 +211318,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "취소"
+            "value" : "철회"
           }
         },
         "pl" : {
@@ -211360,7 +211360,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "منسوخ کرنا"
+            "value" : "منسوخ کریں"
           }
         },
         "zh-Hans" : {

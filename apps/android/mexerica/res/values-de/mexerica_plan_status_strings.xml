@@ -7,8 +7,8 @@
     <string name="mexerica_plan_status_seven_days">7 Tage</string>
     <string name="mexerica_plan_status_expected">Voraussichtlicher Ablauf: %1$s</string>
     <string name="mexerica_plan_status_confirm">Bestätigen</string>
-    <string name="mexerica_plan_status_title">Plane Fortschrittsberechtigungen</string>
-    <string name="mexerica_plan_status_plan">Plane %1$s</string>
+    <string name="mexerica_plan_status_title">Berechtigungen zum Ansehen des Planfortschritts</string>
+    <string name="mexerica_plan_status_plan">Plan %1$s</string>
     <string name="mexerica_plan_status_valid_until">Gültig bis %1$s</string>
     <string name="mexerica_plan_status_revoke">Widerrufen</string>
     <string name="mexerica_plan_status_revoke_failed">Die Autorisierung konnte nicht widerrufen werden</string>

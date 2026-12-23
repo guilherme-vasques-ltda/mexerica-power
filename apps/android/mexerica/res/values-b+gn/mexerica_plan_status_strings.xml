@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_plan_status_view">Ohecha progreso plan rehegua %1$s.</string>
+    <string name="mexerica_plan_status_view">Ohecha plan %1$s progreso</string>
     <string name="mexerica_plan_status_request_expires">Ko mba’ejerure oñemohu’ã %1$s-pe.</string>
     <string name="mexerica_plan_status_duration">Autorización pukukue</string>
     <string name="mexerica_plan_status_once">Ko jey añoite</string>
     <string name="mexerica_plan_status_seven_days">7 ára pukukue</string>
     <string name="mexerica_plan_status_expected">Oñeha\'ãrõva vencimiento: %1$s</string>
     <string name="mexerica_plan_status_confirm">Omoañete</string>
-    <string name="mexerica_plan_status_title">Eplanea umi autorización progreso rehegua</string>
-    <string name="mexerica_plan_status_plan">Plan %1$s rehegua.</string>
+    <string name="mexerica_plan_status_title">Autorización ojehecha hag̃ua plan progreso</string>
+    <string name="mexerica_plan_status_plan">Plan %1$s</string>
     <string name="mexerica_plan_status_valid_until">Ovaléva %1$s peve.</string>
     <string name="mexerica_plan_status_revoke">Ojerevoka haguã</string>
     <string name="mexerica_plan_status_revoke_failed">Ndikatúi orrevoka autorización</string>

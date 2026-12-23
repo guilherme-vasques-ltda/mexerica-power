@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_plan_status_view">Просмотр хода выполнения плана %1$s</string>
-    <string name="mexerica_plan_status_request_expires">Срок действия этого запроса истекает в %1$s.</string>
+    <string name="mexerica_plan_status_request_expires">Срок действия этого запроса истекает %1$s</string>
     <string name="mexerica_plan_status_duration">Срок авторизации</string>
     <string name="mexerica_plan_status_once">Только на этот раз</string>
     <string name="mexerica_plan_status_seven_days">7 дней</string>
     <string name="mexerica_plan_status_expected">Ожидаемый срок действия: %1$s</string>
     <string name="mexerica_plan_status_confirm">Подтвердить</string>
-    <string name="mexerica_plan_status_title">Планирование авторизации прогресса</string>
+    <string name="mexerica_plan_status_title">Разрешения на просмотр хода выполнения планов</string>
     <string name="mexerica_plan_status_plan">План %1$s</string>
     <string name="mexerica_plan_status_valid_until">Действительно до %1$s</string>
     <string name="mexerica_plan_status_revoke">Отозвать</string>
