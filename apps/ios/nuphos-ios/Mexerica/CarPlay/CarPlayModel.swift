@@ -83,6 +83,11 @@ nonisolated enum CarPlayGate {
         }
     }
 
+    /// What waits is opened only where the server reads it in a call (`cards`); elsewhere its row only tells it is there.
+    static func opens(_ row: CarPlayRow, cards: Int?) -> Bool {
+        if case .waiting = row.target { cards == 1 } else { true }
+    }
+
     /// A call goes on only while the sign-in it was opened with is the active one.
     static func holds(_ opened: CarPlaySignIn, active: CarPlaySignIn?) -> Bool { opened == active }
 
