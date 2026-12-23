@@ -52,7 +52,11 @@ export function ReplyOptions({
       className="mb-2 min-w-0 text-[12px] text-tertiary"
     >
       <div className="mb-1 flex min-w-0 items-center gap-1">
-        <span className="min-w-0 flex-1 truncate">{t('Suggested replies')}</span>
+        <p className="min-w-0 flex-1">
+          {t('Suggested replies')}
+          <span aria-hidden> · </span>
+          {t('These suggestions use your own AI.')}
+        </p>
         <Button variant="ghost" size="xs" onClick={onDismiss}>
           {t('Dismiss')}
           <span aria-hidden>

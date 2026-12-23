@@ -194,6 +194,7 @@ test('each reply fills the box with its own words; Dismiss and Esc only take the
   expect(view.host.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe(
     'Suggested replies',
   )
+  expect(view.host.textContent).toContain('These suggestions use your own AI.')
   await act(() => view.button('Prefiro a azul')!.click())
   expect(acts).toEqual([[shown, true, 'Prefiro a azul']])
   await act(() => view.button('Dismiss')!.click())
@@ -201,7 +202,7 @@ test('each reply fills the box with its own words; Dismiss and Esc only take the
   await view.done()
 })
 
-test('Settings says whose AI it uses, starts off and only changes once the server confirms', async () => {
+test('Settings says whose AI it uses, follows the server and only changes once the server confirms', async () => {
   server = { version: 1, enabled: false, ai: 'ready' }
   const view = await mount(<ReplySuggestionsPreference teamId="team" />)
   const toggle = () => view.host.querySelector('[role="switch"]') as HTMLElement

@@ -8,7 +8,7 @@ import { requestSettingsSection } from '../settings-link/openSettings'
 import { useShowsNextPrompt } from './preference'
 import { useReplySwitch } from './replies'
 
-/** Appearance group: suggested replies in the person's Bot chats. Off until they turn it on. */
+/** Appearance group: suggested replies in the person's Bot chats. On until they turn it off. */
 export function ReplySuggestionsPreference({ teamId }: { teamId: string | undefined }) {
   const hintId = useId()
   const shows = useShowsNextPrompt()

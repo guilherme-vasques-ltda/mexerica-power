@@ -1,7 +1,7 @@
 // The suggested next message on the real composer, with fictitious data:
 // ?theme=light|dark, ?style=classic, ?locale=pt-BR|ur and
 // ?state=offer|menu|guest|off|settings|hero|replies|replies-menu, and
-// ?ai=ready|missing|unsupported with ?on=1 for the replies switch in settings.
+// ?ai=ready|missing|unsupported with ?on=0 for the replies switch in settings.
 import '@fontsource-variable/nunito'
 
 import { createRoot } from 'react-dom/client'
@@ -30,7 +30,7 @@ const known: Record<string, unknown> = {
   attachmentDirectoryPaths: [],
   mexericaReplySwitch: {
     version: 1,
-    enabled: bot || params.get('on') === '1',
+    enabled: params.get('on') !== '0',
     ai: params.get('ai') ?? 'ready',
   },
 }
