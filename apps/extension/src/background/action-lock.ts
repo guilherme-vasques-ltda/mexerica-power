@@ -163,7 +163,7 @@ export const PROTECTED_FIELD = `((el) => {
   if ((el.getAttribute('type') || '').toLowerCase() === 'password') return true;
   if (/current-password|new-password|one-time-code|cc-/.test((el.getAttribute('autocomplete') || '').toLowerCase())) return true;
   const meta = [el.getAttribute('name'), el.id, el.getAttribute('aria-label'), el.getAttribute('placeholder')].filter(Boolean).join(' ');
-  return /(pass(word|wd)?|secret|token|otp|2fa|cvv|cvc|card|pin\\b)/i.test(meta);
+  return /(pass(word|wd)?|senha|contrase|clave|secret|token|otp|2fa|cvv|cvc|card|pin\\b)/i.test(meta);
 })`
 
 /** Describes what an action would reach, before anything is sent to the page. */
@@ -179,13 +179,15 @@ export function actionFactsScript(action: BrowserAction): string {
     let hit = ${find};
     let nested = false;
     let unseen = false;
+    let inside = '';
     const point = ${target && 'x' in target ? `{ x: ${Number(target.x)}, y: ${Number(target.y)} }` : 'null'};
     while (hit) {
       const frame = hit.matches('iframe,frame,object,embed');
       let root = hit.shadowRoot;
       if (frame) try { root = hit.contentDocument; } catch { root = null; }
       if (!root) {
-        unseen = frame || (hit.localName.includes('-') && !hit.innerText?.trim());
+        const bare = hit.childElementCount === 0 && hit.matches('div,span,section,article,aside,main,header,footer,nav,p');
+        unseen = frame || ((bare || hit.localName.includes('-')) && !hit.innerText?.trim() && !hit.getAttribute('aria-label'));
         break;
       }
       if (point && frame) {
@@ -194,7 +196,10 @@ export function actionFactsScript(action: BrowserAction): string {
         point.y -= box.top + hit.clientTop;
       }
       const inner = point ? root.elementFromPoint(point.x, point.y) : root.activeElement;
-      if (!inner || inner === hit) break;
+      if (!inner || inner === hit) {
+        inside = [...root.children].filter((el) => !el.matches('style,script')).map((el) => el.innerText ?? '').join(' ');
+        break;
+      }
       nested = true;
       hit = inner;
     }
@@ -207,7 +212,7 @@ export function actionFactsScript(action: BrowserAction): string {
     const link = control?.matches?.('a[href]:not([role="button"])') ?? false;
     const textOf = (el) => [el?.getAttribute?.('aria-label'), el?.getAttribute?.('title'), el?.tagName === 'INPUT' ? el.value : el?.innerText].filter(Boolean).join(' ');
     const sentBy = ${action.kind === 'press'} && typed && submits ? [...form.elements].find((el) => el.matches(submitter)) ?? form.querySelector('input[type=image]') : null;
-    const label = (typed ? [control.getAttribute('aria-label'), control.getAttribute('placeholder'), textOf(sentBy)].filter(Boolean).join(' ') : textOf(control)).slice(0, 300);
+    const label = (typed ? [control.getAttribute('aria-label'), control.getAttribute('placeholder'), textOf(sentBy)].filter(Boolean).join(' ') : [textOf(control), inside].filter(Boolean).join(' ')).slice(0, 300);
     const loosePassword = () => [...(control?.getRootNode?.() ?? document).querySelectorAll('input[type=password]')].some((el) => !el.form && el.getClientRects().length > 0);
     const beside = form ? has('input[type=password]') : loosePassword();
     return {

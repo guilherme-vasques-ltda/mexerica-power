@@ -40,6 +40,11 @@ const PAGES: Record<string, string> = {
   '/inner': `<body style="margin:0">${PAY_BUTTON}`,
   '/shadow': `<title>Shadow</title><div id="h" style="${FRAME_STYLE}"></div>
     <script>h.attachShadow({mode:"open"}).innerHTML="${PAY_BUTTON}"</script>`,
+  '/closed': `<title>Closed</title><div id="h" style="${FRAME_STYLE}"></div>
+    <script>h.attachShadow({mode:"closed"}).innerHTML="${PAY_BUTTON}"</script>`,
+  '/component': `<title>Component</title><pay-box role="button" aria-label="" style="display:block;width:300px;height:100px"></pay-box>
+    <script>document.querySelector("pay-box").attachShadow({mode:"open"}).innerHTML="<span>Pay now</span>"</script>`,
+  '/shown': '<title>Shown</title><input name="senha" placeholder="Digite" value="saved-secret">',
   '/coupon': `<title>Coupon</title><form onsubmit="document.title='paid';return false">
     <input name="coupon" placeholder="Coupon"><button>Pay now</button></form>`,
   '/busy': `<title>Busy</title><p>private-text</p>
@@ -369,6 +374,11 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
       expect(result.ok).toBe(true)
       expect(JSON.stringify(result)).not.toContain('saved-secret')
     }
+    await visit('/shown')
+    const typed = await act('Digite', { kind: 'type', text: 'x' })
+
+    expect(typed.ok).toBe(true)
+    expect(JSON.stringify(typed)).not.toContain('saved-secret')
   }, 30_000)
 
   test('a login without a form also waits for the person', async () => {
@@ -385,12 +395,21 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
 
   test('payments inside frames, components and by Enter wait for the person', async () => {
     await inExtension('answer = false')
-    for (const path of ['/frame', '/sandboxed', '/shadow']) {
+    for (const path of ['/frame', '/sandboxed', '/shadow', '/closed']) {
       await visit(path)
       expect(
         await call('act', { tabId: back, action: { kind: 'click', target: { x: 100, y: 50 } } }),
       ).toMatchObject({ code: 'declined' })
     }
+    await visit('/component')
+    const [component] = (await look(back)).elements
+
+    expect(
+      await call('act', {
+        tabId: back,
+        action: { kind: 'click', target: { ref: component!.ref } },
+      }),
+    ).toMatchObject({ code: 'declined' })
     await visit('/coupon')
     expect(await act('Coupon', { kind: 'fill', text: 'x' })).toMatchObject({ ok: true })
     expect(
