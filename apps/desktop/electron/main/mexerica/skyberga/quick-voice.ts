@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 330] -- One place decides who holds the microphone. */
 // Main-process orchestrator for Skyberga Quick local voice, continuous wake word, mute,
 // barge-in, single microphone ownership with Live, and honest correction reconciliation.
 import { evaluateVoiceUtterance, reconcileVoiceCorrection } from './voice/veto.ts'
@@ -149,8 +150,17 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
 
       return
     }
+    const queue = deps.getActionQueue()
+
+    // With nothing sent and nothing waiting there is nothing to correct: the words stay whole.
+    if (decision.kind === 'correction' && !queue.dispatched.length && !queue.pending.length) {
+      await deps.onForwardText(text, { correction: false })
+      log(text.length, 'forward', earlyUsed)
+
+      return
+    }
     if (decision.kind === 'correction') {
-      const reconciled = reconcileVoiceCorrection(deps.getActionQueue())
+      const reconciled = reconcileVoiceCorrection(queue)
 
       if (reconciled.invalidatedPending.length > 0)
         await deps.invalidatePendingActions(reconciled.invalidatedPending.map((a) => a.id))
@@ -189,6 +199,11 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
 
   const offAsr = deps.asr.onEvent((event: AsrEvent) => {
     if (muted) return
+    if (event.type === 'ready') {
+      if (active) setPhase('listening')
+
+      return
+    }
     if (event.type === 'partial') {
       // Safety rule: partial transcripts NEVER execute commands; they only trigger barge-in pause or UI phase.
       if (deps.isExecuting()) handleBargeIn()
@@ -204,6 +219,9 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
       return
     }
     if (event.type === 'error') {
+      active = false
+      micOwner = 'none'
+      setPhase('idle')
       deps.onNotice?.({ kind: 'error', code: event.code })
     }
   })
@@ -230,7 +248,8 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
         setPhase(active ? 'listening' : 'idle')
       }
     },
-    async start(): Promise<boolean> {
+    /** `ask` lets macOS ask for speech recognition, which only a click of the person's does. */
+    async start(ask = false): Promise<boolean> {
       const flags = deps.flags()
 
       if (!flags.quick) return false
@@ -247,28 +266,34 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
 
         return true
       }
+      active = true
+      micOwner = 'local'
       const started = await deps.asr.start({
         locale: deps.locale?.() ?? 'pt-BR',
         onDeviceOnly: true,
+        continuous: flags.voiceContinuous,
+        ask,
+        hints: [flags.wakeWord.charAt(0).toUpperCase() + flags.wakeWord.slice(1)],
       })
 
       if (!started) {
         active = false
         micOwner = 'none'
         setPhase('idle')
-
-        return false
       }
-      active = true
-      micOwner = 'local'
-      setPhase('listening')
 
-      return true
+      return started
     },
     async stop(): Promise<void> {
       active = false
       wake.reset()
-      if (micOwner === 'local') await deps.asr.stop()
+      // What was said last is still being written when the microphone closes.
+      if (micOwner === 'local') {
+        setPhase('transcribing')
+        await deps.asr.stop()
+        // The next take may have opened the microphone while this one was still ending.
+        if (active) return
+      }
       micOwner = 'none'
       setPhase(muted ? 'muted' : 'idle')
     },

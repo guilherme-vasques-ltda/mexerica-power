@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
@@ -107,6 +107,48 @@ async function nextSent(socket: FakeSocket, index: number) {
   }
 
   return JSON.parse(socket.sent[index]!) as Record<string, unknown>
+}
+
+/** A clock only the test moves, so a busy machine cannot run a window out. */
+function testClock() {
+  let now = Date.now()
+  const timers = new Map<object, { at: number; run: () => void }>()
+  const spies = [
+    spyOn(Date, 'now').mockImplementation(() => now),
+    spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, ms = 0) => {
+      const timer = {}
+
+      timers.set(timer, { at: now + ms, run })
+
+      return timer
+    }) as never),
+    spyOn(globalThis, 'clearTimeout').mockImplementation(((timer: object) => {
+      timers.delete(timer)
+    }) as never),
+  ]
+
+  return {
+    /** Runs what falls due on the way, in order, then what that settled. */
+    async advance(ms: number) {
+      const end = now + ms
+
+      for (;;) {
+        const [due] = [...timers]
+          .filter(([, { at }]) => at <= end)
+          .sort(([, a], [, b]) => a.at - b.at)
+
+        if (!due) break
+        timers.delete(due[0])
+        now = due[1].at
+        due[1].run()
+      }
+      now = end
+      for (let turn = 0; turn < 20; turn++) await Promise.resolve()
+    },
+    [Symbol.dispose]() {
+      for (const spy of spies) spy.mockRestore()
+    },
+  }
 }
 
 describe('OpenAbAcpClient', () => {
@@ -327,18 +369,22 @@ describe('OpenAbAcpClient', () => {
       socketFactory: h.connect,
       promptTimeoutMs: 40,
     })
+
+    using clock = testClock()
     let settled = false
     const prompting = client
       .prompt('sess-live', 'hello', () => {})
       .finally(() => {
         settled = true
       })
+
+    await clock.advance(0)
     const promptFrame = await nextSent(h.socket(), 0)
 
     // Four heartbeats at 25ms each span 100ms — far past the 40ms window — but
     // each frame re-arms the timer, so the prompt must not time out.
     for (let i = 0; i < 4; i++) {
-      await Bun.sleep(25)
+      await clock.advance(25)
       h.socket().receive({
         jsonrpc: '2.0',
         method: 'session/update',
@@ -430,21 +476,25 @@ describe('OpenAbAcpClient', () => {
       promptFirstOutputTimeoutMs: 60,
       promptProgressTimeoutMs: 5_000,
     })
+
+    using clock = testClock()
     let settled = false
     const prompting = client
       .prompt('sess-slow', 'hello', () => {})
       .finally(() => {
         settled = true
       })
+
+    await clock.advance(0)
     const promptFrame = await nextSent(h.socket(), 0)
 
-    await Bun.sleep(30)
+    await clock.advance(30)
     h.socket().receive({
       jsonrpc: '2.0',
       method: 'session/update',
       params: { sessionId: 'sess-slow', update: { sessionUpdate: 'agent_thought_chunk' } },
     })
-    await Bun.sleep(120)
+    await clock.advance(120)
     expect(settled).toBe(false)
 
     h.socket().receive({ jsonrpc: '2.0', id: promptFrame.id, result: { stopReason: 'end_turn' } })
@@ -460,16 +510,20 @@ describe('OpenAbAcpClient', () => {
       promptTimeoutMs: 40,
       promptProgressTimeoutMs: 60,
     })
+
+    using clock = testClock()
     let settled = false
     const prompting = client
       .prompt('sess-long', 'hello', () => {})
       .finally(() => {
         settled = true
       })
+
+    await clock.advance(0)
     const promptFrame = await nextSent(h.socket(), 0)
 
     for (let i = 0; i < 10; i++) {
-      await Bun.sleep(20)
+      await clock.advance(20)
       h.socket().receive({
         jsonrpc: '2.0',
         method: 'session/update',
@@ -494,12 +548,16 @@ describe('OpenAbAcpClient', () => {
       promptTimeoutMs: 40,
       promptProgressTimeoutMs: 400,
     })
+
+    using clock = testClock()
     let settled = false
     const prompting = client
       .prompt('sess-deploy-wait', 'hello', () => {})
       .finally(() => {
         settled = true
       })
+
+    await clock.advance(0)
     const promptFrame = await nextSent(h.socket(), 0)
 
     h.socket().receive({
@@ -511,7 +569,7 @@ describe('OpenAbAcpClient', () => {
       },
     })
     for (let i = 0; i < 8; i++) {
-      await Bun.sleep(20)
+      await clock.advance(20)
       h.socket().receive({
         jsonrpc: '2.0',
         method: 'session/update',

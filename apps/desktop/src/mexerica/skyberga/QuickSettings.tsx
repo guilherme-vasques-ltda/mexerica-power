@@ -8,7 +8,7 @@ import { effectiveQuickSettings } from './quick-preferences.ts'
 import type { SkybergaSettingsPatch, SkybergaSettingsState } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
 
-type QuickToggle = 'ink' | 'instant' | 'voiceLocalOnly'
+type QuickToggle = 'ink' | 'instant' | 'voiceLocal' | 'voiceContinuous' | 'voiceLocalOnly'
 
 const CHILD_TOGGLES: readonly {
   key: QuickToggle
@@ -28,10 +28,22 @@ const CHILD_TOGGLES: readonly {
       'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.',
   },
   {
+    key: 'voiceLocal',
+    label: 'Voice on this Mac',
+    description:
+      'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.',
+  },
+  {
+    key: 'voiceContinuous',
+    label: 'Answer when I say “Skyberga”',
+    description:
+      'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.',
+  },
+  {
     key: 'voiceLocalOnly',
     label: 'Block Live mode',
     description:
-      'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.',
+      'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.',
   },
 ]
 
@@ -50,6 +62,8 @@ export function QuickSettings({
 }) {
   const active = effectiveQuickSettings(settings)
   const childDisabled = disabled || !active.enabled
+  const off = (key: QuickToggle) =>
+    childDisabled || (key === 'voiceContinuous' && !active.voiceLocal)
 
   return (
     <div id="skyberga-quick">
@@ -77,11 +91,11 @@ export function QuickSettings({
             key={key}
             label={sky(label)}
             description={sky(description)}
-            muted={childDisabled}
+            muted={off(key)}
             control={
               <Switch
                 checked={active[key]}
-                disabled={childDisabled}
+                disabled={off(key)}
                 label={sky(label)}
                 onChange={(next) => onSave({ quick: { [key]: next } })}
               />
