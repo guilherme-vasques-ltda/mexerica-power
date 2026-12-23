@@ -169,6 +169,7 @@ export type BgToPanelMessage =
   | { type: 'working-state'; working: boolean; label?: string; tabId?: number }
   | { type: 'approval-needed'; callId: string; tabId: number; title: string; detail: string }
   | { type: 'handoff-needed'; callId: string; tabId: number; message: string }
+  | { type: 'wait-settled'; callId: string }
   | { type: 'session-tabs'; tabs: ManagedTabInfo[] }
   | { type: 'debugger-detached'; tabId: number; reason: string }
   | { type: 'x-mention-ready'; mentionId: string }

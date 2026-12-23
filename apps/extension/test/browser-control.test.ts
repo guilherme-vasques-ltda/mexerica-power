@@ -243,12 +243,16 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
       const back = await open(false);
       globalThis.waits = new Map();
       globalThis.asked = [];
+      globalThis.askedIds = [];
+      globalThis.settled = [];
       globalThis.answer = true;
       globalThis.port = chrome.runtime.connect({ name: 'mexerica-panel' });
       port.onMessage.addListener((m) => {
         if (m.type === 'call-result') waits.get(m.callId)?.(m.result);
+        if (m.type === 'wait-settled') settled.push(m.callId);
         if (m.type === 'approval-needed') {
           asked.push(m.detail);
+          askedIds.push(m.callId);
           port.postMessage({ type: 'approval-reply', callId: m.callId, approved: answer });
         }
       });
@@ -408,6 +412,39 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
 
     expect(typing.steps).toMatchObject([{ status: 'refused', code: 'sensitive_field' }])
     await inExtension('answer = true')
+  }, 20_000)
+
+  test('each question of a batch has its own card, gone once answered, and Stop stays', async () => {
+    await fresh(front)
+    await inExtension('asked.length = askedIds.length = settled.length = 0; answer = true')
+    const banner = () =>
+      inExtension<number>(`
+        const [{ result }] = await chrome.scripting.executeScript({
+          target: { tabId: ${front} },
+          // The cursor alone keeps an empty host: only the banner gives it a height.
+          func: () => document.querySelector('[data-mexerica-overlay]')?.getBoundingClientRect().height ?? 0,
+        });
+        return result;`)
+    const running = batch(
+      [
+        ['Pay now', {}],
+        ['Pay now', {}],
+        [null, { kind: 'wait', ms: 2500 }],
+      ],
+      front,
+    )
+
+    while ((await inExtension<number>('return settled.length')) < 2) await Bun.sleep(50)
+    await Bun.sleep(1200)
+    const during = await inExtension<{ askedIds: string[]; settled: string[] }>(
+      'return { askedIds, settled }',
+    )
+
+    expect(new Set(during.askedIds).size).toBe(2)
+    expect(during.settled).toEqual(during.askedIds)
+    expect(await banner()).toBeGreaterThan(20)
+    expect((await running).status).toBe('done')
+    expect(await banner()).toBe(0)
   }, 20_000)
 
   test('a stop reaches a batch between its steps', async () => {

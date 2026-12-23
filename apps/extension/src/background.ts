@@ -90,7 +90,13 @@ const tabQueues = new Map<number, Promise<void>>()
 /** Tabs of the person with a step running now; the queue allows one step per tab. */
 const borrowedSteps = new Set<number>()
 /** Batches going on: a stop has to reach them between two steps, when nothing waits for it. */
-type RunningBatch = { sessionKey: string; stopped: boolean; receivedAt: number }
+type RunningBatch = {
+  sessionKey: string
+  stopped: boolean
+  receivedAt: number
+  /** The question it waits on now. Each has its own id, so an old card never answers a new one. */
+  asking?: string
+}
 const runningBatches = new Map<string, RunningBatch>()
 
 chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {})
@@ -506,6 +512,7 @@ async function waitForUserDecision(args: {
     pendingWaits.delete(args.callId)
     void clearNotice(`mexerica-${args.callId}`)
     void sendOverlay(args.tabId, { mode: 'clear' })
+    postToPanel(args.entry, { type: 'wait-settled', callId: args.callId })
     resolvePromise(value)
     void refreshBadges()
   }
@@ -687,6 +694,17 @@ async function executeExtensionCall(
   })
 }
 
+/** The banner with Stop, on the tab in front only; a tab behind shows nothing on the page. */
+async function showWorking(entry: PanelEntry, tabId: number, label?: string): Promise<void> {
+  if (tabId !== entry.tabId) return
+  await sendOverlay(tabId, {
+    mode: 'working',
+    label: label ?? t('working'),
+    stopText: t('stop'),
+    logoSvg: MEXERICA_SYMBOL_SVG,
+  })
+}
+
 type StepResult = { refused: ExtensionCallResult } | { changes?: PageChanges }
 
 /** One action on a page: the fixed lock and the person's mode first, then the action itself. */
@@ -696,7 +714,11 @@ async function performStep(
   tabId: number,
   action: BrowserAction,
   label?: string,
-  batch?: { progress: { sent: boolean; stopped: () => boolean }; maxWaitMs: number },
+  batch?: {
+    running?: RunningBatch
+    progress: { sent: boolean; stopped: () => boolean }
+    maxWaitMs: number
+  },
 ): Promise<StepResult> {
   if (entry.driverMode === 'read-only') {
     return {
@@ -707,9 +729,12 @@ async function performStep(
 
   if (entry.driverMode === 'ask' || lock) {
     const step = label || `${action.kind}${action.url ? ` → ${action.url}` : ''}`
+    const callId = batch ? crypto.randomUUID() : call.callId
+
+    if (batch?.running) batch.running.asking = callId
     const approved = await waitForUserDecision({
       entry,
-      callId: call.callId,
+      callId,
       tabId,
       kind: 'approval',
       title: t('approvalTitle'),
@@ -722,6 +747,8 @@ async function performStep(
         refused: { ok: false, code: 'declined', error: 'User declined this browser action.' },
       }
     }
+    // Answering took the banner away with the card, and the batch goes on.
+    if (batch) await showWorking(entry, tabId, call.params.label)
   }
   const outcome = await performObservedAction({
     tabId,
@@ -773,7 +800,10 @@ async function performBatch(
       if (url && !isWebUrl(url) && action.kind !== 'open' && action.kind !== 'navigate') {
         return { status: 'failed', error: 'Chrome internal pages cannot be inspected.' }
       }
+      // A page the last step opened has no banner yet.
+      await showWorking(entry, tabId, call.params.label)
       const result = await performStep(entry, call, tabId, action, action.label, {
+        ...(running ? { running } : {}),
         progress,
         maxWaitMs: Math.max(0, receivedAt + BATCH_END_MS - Date.now()),
       })
@@ -842,14 +872,7 @@ async function runSerializedTabOp(
   const isBackgroundTab = targetTabId !== entry.tabId
 
   try {
-    if (!isBackgroundTab && op !== 'handoff') {
-      await sendOverlay(targetTabId, {
-        mode: 'working',
-        label: params.label ?? t('working'),
-        stopText: t('stop'),
-        logoSvg: MEXERICA_SYMBOL_SVG,
-      })
-    }
+    if (op !== 'handoff') await showWorking(entry, targetTabId, params.label)
 
     if (op === 'look') {
       const snapshot = await lookTab(targetTabId)
@@ -1037,7 +1060,7 @@ chrome.runtime.onConnect.addListener((port) => {
       const batch = runningBatches.get(msg.callId)
 
       if (batch) batch.stopped = true
-      resolveWait(msg.callId, false)
+      resolveWait(batch?.asking ?? msg.callId, false)
 
       return
     }
