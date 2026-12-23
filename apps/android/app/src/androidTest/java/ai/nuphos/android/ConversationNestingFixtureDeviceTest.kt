@@ -2,7 +2,6 @@ package ai.nuphos.android
 
 import android.content.Context
 import androidx.activity.compose.setContent
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
@@ -173,7 +172,7 @@ class ConversationNestingFixtureDeviceTest {
         assertTrue(requests.none { it.method != "GET" })
     }
 
-    @Test fun syntheticTasksGroupUnderProjectsWithAttentionAboveTheDivider() {
+    @Test fun syntheticJobsGroupByStatusWithTheirHelpersUnderThem() {
         // Relative to now, so the rows show real ages. A larger value is newer.
         val at = { rank: Long -> java.time.Instant.now().minus(java.time.Duration.ofHours(50 - rank)) }
         val site = ai.nuphos.android.model.ConversationWorkspace("/work/site")
@@ -184,27 +183,24 @@ class ConversationNestingFixtureDeviceTest {
                 workspace = ai.nuphos.android.model.ConversationWorkspace("/work/api"), agentRuntime = "claude-code"),
             AgentConversation("notes", "A", "Summarize standup notes", lastActiveAt = at(40), agentRuntime = "codex"),
         ), first = "Refresh landing page")
-        // Unread work leads, then by newest activity, with No project for the rest.
-        val order = listOf("api", "Add rate limits", "No project", "Summarize standup notes", "site", "Refresh landing page")
-        val tops = order.map { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.top }
-        assertEquals(tops.sorted(), tops)
-        compose.onNodeWithTag("tasks-attention-divider").assertExists()
+        // Running first, empty here, then what finished, each job over the one it opened.
+        val top = { text: String -> compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top }
+        val heads = listOf("Working now", "Nothing running now", "Finished").map(top)
+        assertEquals(heads.sorted(), heads)
+        val jobs = listOf("Add rate limits", "Summarize standup notes", "Refresh landing page", "Proofread pricing copy")
+        jobs.forEach { assertTrue("$it is under Finished", top(it) > heads.last()) }
+        assertEquals("The helper job follows its own", jobs.map(top).filter { it > top("Refresh landing page") }.minOrNull(), top("Proofread pricing copy"))
         // Every Task shows its runtime mark.
         assertEquals(4, compose.onAllNodesWithTag("runtime-provider-mark", useUnmergedTree = true).fetchSemanticsNodes().size)
-        // The folder sits in a runtime mark's place, so a project's Tasks start one indent past its name.
-        val left = { text: String -> compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left }
-        val indent = with(compose.density) { 32.dp.toPx() }
-        assertEquals(indent, left("Summarize standup notes") - left("No project"), 0.5f)
-        assertEquals(indent, left("Refresh landing page") - left("site"), 0.5f)
         // An unread job says so at the end of its row.
         compose.onNodeWithTag("task-state:api", useUnmergedTree = true).assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(
             androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "Unread reply"))
-        shot("projects")
-        compose.onNodeWithTag("task-project:project:/work/site").performClick()
-        compose.onNodeWithText("Refresh landing page").assertDoesNotExist()
+        shot("by-status")
+        compose.onNodeWithTag("task-threads:landing", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Refresh landing page").assertExists()
         compose.onNodeWithText("Proofread pricing copy").assertDoesNotExist()
-        shot("project-folded")
-        compose.onNodeWithTag("task-project:project:/work/site").performClick()
+        shot("helper-folded")
+        compose.onNodeWithTag("task-threads:landing", useUnmergedTree = true).performClick()
         compose.onNodeWithText("Proofread pricing copy").assertExists()
         assertTrue(requests.none { it.method != "GET" })
     }

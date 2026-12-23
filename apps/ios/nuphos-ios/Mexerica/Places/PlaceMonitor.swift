@@ -1,4 +1,5 @@
-#if os(iOS) && !NUPHOS_SHARE_EXTENSION
+// Built only with `MEXERICA_PLACES`, which nothing sets: "Always" location waits for the automations that use it (MEP-1912).
+#if MEXERICA_PLACES && os(iOS) && !NUPHOS_SHARE_EXTENSION
 import CoreLocation
 import Observation
 import UIKit

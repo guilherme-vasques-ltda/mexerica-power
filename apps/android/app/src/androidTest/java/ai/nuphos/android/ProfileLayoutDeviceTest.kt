@@ -72,7 +72,7 @@ class ProfileLayoutDeviceTest {
     @Test fun securityHoldsTheDevicesAndTheSecondStep() {
         render(page = ai.nuphos.android.mexerica.settings.SettingsPage.Security)
         compose.onNodeWithText("Signed-in devices").performClick()
-        compose.onNodeWithText("Two-factor authentication").performClick()
+        compose.onNodeWithText("Authentication").performClick()
         assertEquals(listOf("devices", "twoFactor"), calls)
     }
     @Test fun usageDataSwitchSitsFirstInPrivacyAndToggles() {
@@ -198,7 +198,7 @@ class ProfileLayoutDeviceTest {
     @Test fun visualAccountStandard() = captureAccount(false)
     @Test fun visualAccountLarge() = captureAccount(true)
     private fun captureAccount(large: Boolean) {
-        render(large = large)
+        render(large = large, page = ai.nuphos.android.mexerica.settings.SettingsPage.Security)
         compose.onNodeWithText("Signed-in devices").performScrollTo().assertIsDisplayed()
         compose.waitForIdle()
         val args = InstrumentationRegistry.getArguments()
@@ -206,9 +206,9 @@ class ProfileLayoutDeviceTest {
         val theme = if (args.getString("fixtureDark") == "true") "dark" else "light"
         val size = if (large) "2x" else "1x"
         val dir = java.io.File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "profile-lines").apply { mkdirs() }
-        val bitmap = compose.onNodeWithTag("profile-group-Account").captureToImage().asAndroidBitmap()
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         java.io.File(dir, "$stage-$theme-$size.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-        val bounds = listOf("profile-group-Account", "profile-account-line-devices").mapNotNull { tag ->
+        val bounds = listOf("profile-account-line-devices").mapNotNull { tag ->
             val node = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().firstOrNull() ?: return@mapNotNull null
             "$tag=${node.boundsInRoot}"
         }
@@ -216,17 +216,18 @@ class ProfileLayoutDeviceTest {
         assertTrue(calls.isEmpty())
     }
     @Test fun accountRulesAlignToTextAndHaveNoTrailingBottomRule() {
-        render()
+        render(page = ai.nuphos.android.mexerica.settings.SettingsPage.Security)
         compose.onNodeWithText("Signed-in devices").performScrollTo()
-        val group = compose.onNodeWithTag("profile-group-Account").fetchSemanticsNode().boundsInRoot
+        // A row fills its group from side to side.
+        val group = compose.onNode(hasText("Signed-in devices") and hasClickAction()).fetchSemanticsNode().boundsInRoot
         val density = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
         for (suffix in listOf("devices")) {
             val line = compose.onNodeWithTag("profile-account-line-$suffix").fetchSemanticsNode().boundsInRoot
             assertEquals(16f * density, line.left - group.left, 1f)
             assertEquals(16f * density, group.right - line.right, 1f)
         }
-        // Two-factor authentication is the last Account row; nothing rules it off from below.
-        compose.onNodeWithTag("profile-account-line-workspace").assertDoesNotExist()
+        // Authentication is the last row here; nothing rules it off from below.
+        compose.onNodeWithTag("profile-account-line-outside-check").assertDoesNotExist()
         compose.onNodeWithTag("profile-disclosure-Signed-in devices", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Signed-in devices").performClick()
         assertEquals(listOf("devices"), calls)
