@@ -270,7 +270,13 @@ export async function fakeSession(
           ? { name: window.app, bundleId: window.bundle, sensitive: false, ownApp: false }
           : null
       },
-      resolveBundle: () => null,
+      resolveBundle: (bundle) => {
+        const window = Object.values(mac.windows).find((one) => one.bundle === bundle)
+
+        return window
+          ? { name: window.app, bundleId: bundle, sensitive: false, ownApp: false }
+          : null
+      },
       running: async () => true,
       open: ({ bundleId }) => open(bundleId),
     },

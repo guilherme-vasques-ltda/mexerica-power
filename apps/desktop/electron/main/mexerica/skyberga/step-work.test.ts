@@ -378,3 +378,29 @@ test('the number a site makes reaches a message and a note once, through a pause
   assert.ok(told.some(({ status }) => status === 'paused'))
   assert.equal(told.at(-1)?.status, 'done')
 })
+
+test('text never lands in the window the person moved to, even with no pause', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.windows.Diary = {
+      ...mac.windows.Notes!,
+      pid: 40,
+      id: 400,
+      app: 'Diary',
+      bundle: 'test.diary',
+      title: 'Diary',
+      controls: [{ role: 'AXTextArea' }],
+    }
+    mac.actMs = 40
+  })
+  const work = all([
+    { action: 'open_app', app: 'Notes' },
+    { action: 'type', role: 'AXTextArea', text: 'First' },
+    { action: 'type', role: 'AXTextArea', text: 'Second' },
+  ])
+
+  await until(() => mac.windows.Notes?.controls[0]?.value === 'First')
+  mac.front = 'Diary'
+  assert.equal((await work)?.status, 'done')
+  assert.equal(mac.windows.Diary?.controls[0]?.value, undefined)
+  assert.equal(mac.windows.Notes?.controls[0]?.value, 'Second')
+})

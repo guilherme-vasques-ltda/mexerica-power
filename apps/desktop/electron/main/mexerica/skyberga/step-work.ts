@@ -42,6 +42,8 @@ type Deps = {
   ) => Promise<StepResult>
   /** Waits for the control a step names to show up. False when it never did. */
   appears: (step: WorkStep, grant: SkybergaGrant, signal: AbortSignal) => Promise<boolean>
+  /** The app in front that may be worked on, or null. */
+  here: (grant: SkybergaGrant) => string | null
   look: (grant: SkybergaGrant, signal: AbortSignal) => Promise<WindowView | null>
 }
 
@@ -73,6 +75,19 @@ const opens = ({ direct }: WorkStep) =>
 const same = <T>(values: readonly T[]): T | null =>
   values.every((value) => value === values[0]) ? (values[0] ?? null) : null
 
+/** A click or a key may bring up another app by itself. Opening one and typing do not. */
+const mayMove = ({ direct, step }: WorkStep) =>
+  direct ? direct.action === 'keys' : step.action === 'click'
+
+const backTo = (app: string): WorkStep => ({
+  direct: { action: 'switch_app', app },
+  selector: null,
+  step: null,
+  ends: null,
+  mark: null,
+  keepsGoing: false,
+})
+
 export function createStepWork(deps: Deps) {
   let job: Job | null = null
   const listeners = new Set<(report: WorkReport) => void>()
@@ -87,6 +102,10 @@ export function createStepWork(deps: Deps) {
     const cleared = new Set<EndingKind>()
     /** Typing nobody could confirm since the last app was opened. */
     let textInDoubt = false
+    /** The app this work is in. The person may look at another one meanwhile. */
+    let place: string | null = null
+    let moves = false
+    let resumed = false
 
     for (const [index, step] of current.steps.entries()) {
       const report = (status: StepReport['status'], reason?: ToolRefusal) => {
@@ -106,6 +125,7 @@ export function createStepWork(deps: Deps) {
         const go = await deps.work.checkpoint(current.grant, signal)
 
         if (!go) return 'stopped'
+        resumed ||= go.lookAgain
         current.grant = go.grant
         if (step.ends && !cleared.has(step.ends)) {
           const kind = step.ends
@@ -129,10 +149,20 @@ export function createStepWork(deps: Deps) {
 
             return 'cancelled'
           }
+          resumed ||= held.lookAgain
           current.grant = held.grant
           cleared.add(kind)
         }
         const { generation } = current.grant
+
+        if (
+          place !== null &&
+          !opens(step) &&
+          (!moves || resumed) &&
+          deps.here(current.grant) !== place
+        )
+          await deps.run(backTo(place), current.grant, current.turnId, signal)
+        resumed = false
         const { outcome, sent } = await deps.run(step, current.grant, current.turnId, signal)
 
         if (signal.aborted) {
@@ -153,6 +183,8 @@ export function createStepWork(deps: Deps) {
         }
         if (outcome.ok || (step.keepsGoing && outcome.reason === 'unconfirmed')) {
           report('done')
+          place = deps.here(current.grant) ?? place
+          moves = mayMove(step)
           if (opens(step)) textInDoubt = false
           if (step.step?.action === 'type_text') typed = step.step.args.text
           break

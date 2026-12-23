@@ -88,6 +88,13 @@ export function createStepHands(deps: Deps) {
   }
 
   return {
+    here(grant: SkybergaGrant) {
+      const admitted = deps.checkCapture(grant)
+
+      return admitted.kind === 'allowed'
+        ? (admitted.surface.bundleId ?? admitted.surface.appName)
+        : null
+    },
     async run(
       step: WorkStep,
       grant: SkybergaGrant,
