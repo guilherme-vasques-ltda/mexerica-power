@@ -80,7 +80,7 @@ export function ReplyOptions({
             </MenuCheckboxItem>
             <p id={hintId} className="px-2.5 pb-1.5 pt-1 text-[12px] text-tertiary">
               {t(
-                'Suggestions are written by the AI you connected, with your plan or key, and count toward its use. Choosing one only fills the message box.',
+                'Suggestions are written by the AI you connected with your key, and count toward its use. Choosing one only fills the message box.',
               )}
             </p>
           </MenuContent>

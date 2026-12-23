@@ -33,7 +33,7 @@ export function ReplySuggestionsPreference({ teamId }: { teamId: string | undefi
       </div>
       <p id={hintId} className="mt-1 text-[12px] text-tertiary">
         {t(
-          'Suggestions are written by the AI you connected, with your plan or key, and count toward its use. Choosing one only fills the message box.',
+          'Suggestions are written by the AI you connected with your key, and count toward its use. Choosing one only fills the message box.',
         )}
       </p>
       {value.ai !== 'ready' && (
@@ -41,7 +41,7 @@ export function ReplySuggestionsPreference({ teamId }: { teamId: string | undefi
           <p className="text-[12px] text-secondary">
             {value.ai === 'unsupported'
               ? t(
-                  'The AI you connected cannot write suggestions yet. Connect Claude Code or an AI with a key.',
+                  'Suggestions do not use subscription plans yet. To get them, connect an AI with a key.',
                 )
               : t('No AI is connected on your computer yet.')}
           </p>

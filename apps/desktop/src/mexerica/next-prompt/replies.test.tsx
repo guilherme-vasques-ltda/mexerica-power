@@ -207,7 +207,7 @@ test('Settings says whose AI it uses, follows the server and only changes once t
   const view = await mount(<ReplySuggestionsPreference teamId="team" />)
   const toggle = () => view.host.querySelector('[role="switch"]') as HTMLElement
 
-  expect(view.host.textContent).toContain('written by the AI you connected, with your plan or key')
+  expect(view.host.textContent).toContain('written by the AI you connected with your key')
   expect(view.host.textContent).not.toContain('Connect an AI')
   expect(toggle().getAttribute('aria-checked')).toBe('false')
   refuse = true
@@ -235,6 +235,12 @@ test('without an AI, Settings says so and leads to where one is connected', asyn
   await act(() => view.button('Connect an AI')!.click())
   expect(opened).toEqual(['device.connectAi'])
   await view.done()
+  server = { version: 1, enabled: true, ai: 'unsupported' }
+  const plan = await mount(<ReplySuggestionsPreference teamId="team" />)
+
+  expect(plan.host.textContent).toContain('Suggestions do not use subscription plans yet.')
+  expect(plan.button('Connect an AI')).toBeDefined()
+  await plan.done()
   server = null
   const old = await mount(<ReplySuggestionsPreference teamId="team" />)
 
