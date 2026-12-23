@@ -2,6 +2,14 @@
 package ai.nuphos.android.ui.chats
 
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.ConversationSwipeCommand
+import ai.nuphos.android.mexerica.ConversationSwipePreference
+import ai.nuphos.android.mexerica.ConversationSwipeRow
+import ai.nuphos.android.mexerica.home.BotActivity
+import ai.nuphos.android.mexerica.home.BotRole
+import ai.nuphos.android.mexerica.home.BotRoleTag
+import ai.nuphos.android.mexerica.home.activity
+import ai.nuphos.android.mexerica.resolveConversationSwipe
 import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.ChatFace
 import ai.nuphos.android.model.HistoryTime
@@ -12,22 +20,18 @@ import ai.nuphos.android.ui.agent.dismissRowActionsOnOutsidePress
 import ai.nuphos.android.ui.components.AgentAvatar
 import ai.nuphos.android.ui.components.NuphosAvatar
 import ai.nuphos.android.ui.components.PageEmptyState
+import ai.nuphos.android.ui.theme.IosColor
 import ai.nuphos.android.ui.theme.IosText
 import ai.nuphos.android.ui.theme.LocalDarkTheme
 import ai.nuphos.android.ui.theme.LocalMuted
 import ai.nuphos.android.ui.theme.RaisedDark
 import ai.nuphos.android.ui.theme.RaisedLight
-import ai.nuphos.android.mexerica.ConversationSwipeCommand
-import ai.nuphos.android.mexerica.ConversationSwipePreference
-import ai.nuphos.android.mexerica.ConversationSwipeRow
-import ai.nuphos.android.mexerica.resolveConversationSwipe
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -55,7 +59,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
 import kotlinx.coroutines.delay
@@ -104,7 +107,7 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
     }
     val home = ai.nuphos.android.mexerica.home.LocalMexericaHome.current
     val unreadOnly = home?.unreadBots == true
-    val rows = if (unreadOnly) ai.nuphos.android.mexerica.home.UnreadFilter.bots(store.botsList) else store.listedBots
+    val rows = if (unreadOnly) ai.nuphos.android.mexerica.home.UnreadFilter.bots(store.botsList) else store.botsList
     val sections = ai.nuphos.android.mexerica.home.rememberBotSections()
     val berga = ai.nuphos.android.mexerica.berga.rememberBerga(ai.nuphos.android.mexerica.home.LocalMexericaHome.current, active)
     val openSession: (String) -> Unit = { nav.navigate("conversation/${android.net.Uri.encode(it)}") { launchSingleTop = true } }
@@ -225,12 +228,11 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
                         .dismissRowActionsOnOutsidePress(swipes),
                     state = listState,
                 ) {
-                    if (!unreadOnly) ai.nuphos.android.mexerica.berga.bergaItem(this, berga, openSession)
+                    if (!unreadOnly) ai.nuphos.android.mexerica.berga.bergaItem(this, berga, home, openSession)
                     if (!unreadOnly && store.pins.isNotEmpty()) item(key = "pinned-bots-shelf") {
                         PinShelf(
                             store.pins,
-                            status = { pinStatus(it, store.bots + store.conversations) },
-                            typing = { it.botTyping(store::typingIn) },
+                            activity = store::activity,
                             enabled = !store.savingPins,
                             onOpen = { row ->
                                 if (row.isChannel) nav.navigate("channel/${android.net.Uri.encode(row.sessionId)}") { launchSingleTop = true }
@@ -239,7 +241,7 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
                             onUnpin = { pin(it, false) },
                         )
                     }
-                    ai.nuphos.android.mexerica.home.botItems(this, sections.takeUnless { unreadOnly }, rows) { row ->
+                    ai.nuphos.android.mexerica.home.botItems(this, sections.takeUnless { unreadOnly }, rows, store::activity) { row ->
                         // As iOS's `acted`: a Bot's chat acts on its Bot; a group chat has no Bot, so only Pin.
                         val bot = (if (row.isChannel) row.botId else row.sessionId)?.let(store::botRow)?.takeIf { it.isBot }
                         val rowActions = actions(bot)
@@ -261,7 +263,7 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
                             accessibilityActions = listOf<Pair<String, () -> Unit>>(pinLabel to { pin(row, !pinned) }) +
                                 rowActions.filter { it.enabled }.map { it.label to it.invoke },
                             fullSwipe = swipeSettings.fullSwipe) {
-                            ChatRow(row, typing = row.botTyping(store::typingIn), selected = row.sessionId == selectedSessionId, opening = store.openingBotId == row.sessionId,
+                            ChatRow(row, typing = row.botTyping(store::typingIn), activity = store.activity(row), role = BotRole.title(bot)?.let { stringResource(it) }, selected = row.sessionId == selectedSessionId, opening = store.openingBotId == row.sessionId,
                                 pinned = pinned, pinEnabled = !store.savingPins, onPin = { pin(row, !pinned) }, actions = rowActions) {
                                 // A tap on any row first closes an open swipe, as on iOS.
                                 if (swipes.revealedId != null) swipes.dismiss()
@@ -296,16 +298,15 @@ private fun RefreshableChatsState(content: @Composable () -> Unit) {
 
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-internal fun ChatRow(chat: AgentConversation, typing: Boolean, selected: Boolean, opening: Boolean,
+internal fun ChatRow(chat: AgentConversation, typing: Boolean, activity: BotActivity, role: String?, selected: Boolean, opening: Boolean,
     pinned: Boolean, pinEnabled: Boolean, onPin: () -> Unit,
     actions: List<ai.nuphos.android.ui.agent.ConversationRowAction> = emptyList(), onOpen: () -> Unit) {
-    val unread = chat.isChannel && chat.hasUnreadPosts()
     val title = if (chat.isChannel) chat.displayTitleForChat else chat.displayTitle
     val preview = chat.previewLine
     var menu by remember { mutableStateOf(false) }
     val drag = ai.nuphos.android.mexerica.home.LocalBotRowDrag.current
     val typingLabel = stringResource(R.string.chats_is_typing, title)
-    val unreadLabel = stringResource(R.string.chats_unread_posts)
+    val stateLabel = if (activity == BotActivity.Quiet) null else stringResource(activity.title)
     val openingLabel = stringResource(R.string.chats_opening)
     val heading = MaterialTheme.colorScheme.onSurface
     val muted = LocalMuted.current
@@ -325,7 +326,7 @@ internal fun ChatRow(chat: AgentConversation, typing: Boolean, selected: Boolean
         }
     }
     // Laid out as iOS's ListRow (ConversationRow.swift): a 26dp state gutter, a 45dp avatar, 13dp to
-    // the text, the title line over a preview that always holds two lines, 12dp above and 14.5dp below.
+    // the text, the name with the Bot's function and the time over one line of preview that ends in its state.
     Row(
         Modifier.fillMaxWidth()
             .background(rowBackground)
@@ -333,16 +334,13 @@ internal fun ChatRow(chat: AgentConversation, typing: Boolean, selected: Boolean
             .combinedClickable(enabled = !opening, onClick = onOpen,
                 onLongClick = { menu = true }.takeIf { drag == null }, onLongClickLabel = stringResource(R.string.chats_more_actions))
             .testTag("chat-row:${chat.sessionId}").semantics {
-                contentDescription = listOfNotNull(title, if (typing) typingLabel else preview, unreadLabel.takeIf { unread }, openingLabel.takeIf { opening }).joinToString(", ")
+                contentDescription = listOfNotNull(title, role, if (typing) typingLabel else preview, stateLabel.takeUnless { typing }, openingLabel.takeIf { opening }).joinToString(", ")
             }
             // The chevron's glyph ends 16dp from the edge, as on iOS: its icon box carries 7dp of its own.
-            .padding(top = 12.dp, bottom = 14.5.dp, end = 9.dp),
+            .padding(top = 10.dp, bottom = 10.dp, end = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Held open when empty, so a state never moves the row.
-        Box(Modifier.width(RowGutter), contentAlignment = Alignment.Center) {
-            if (unread) Box(Modifier.size(10.7.dp).clip(CircleShape).background(heading).testTag("chat-unread"))
-        }
+        Spacer(Modifier.width(RowGutter))
         // Every Bot sits on a raised disc with a hairline ring, beneath the art and its runtime badge;
         // a group's faces keep their cluster.
         val group = (chat.faces?.size ?: 0) >= 2
@@ -357,8 +355,11 @@ internal fun ChatRow(chat: AgentConversation, typing: Boolean, selected: Boolean
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f).testTag("chat-title"), style = IosText.headline, color = heading,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(title, Modifier.weight(1f, fill = false).testTag("chat-title"), style = IosText.headline, color = heading,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    role?.let { BotRoleTag(it, Modifier.widthIn(max = 112.dp).testTag("chat-role:${chat.sessionId}")) }
+                }
                 Spacer(Modifier.width(8.dp))
                 Text(HistoryTime.stamp(chat.lastActiveAt), Modifier.testTag("chat-stamp:${chat.sessionId}"),
                     style = IosText.footnote.copy(fontFeatureSettings = "tnum"), color = stamp, maxLines = 1)
@@ -368,15 +369,18 @@ internal fun ChatRow(chat: AgentConversation, typing: Boolean, selected: Boolean
                     else Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp).testTag("chat-chevron"), tint = stamp)
                 }
             }
-            // Two lines always held (even when empty or short), matching iOS `lineLimit(2, reservesSpace: true)`
-            // so every row keeps one uniform pitch. As iMessage does, typing dots stand in for the post (#4508).
-            Box(Modifier.fillMaxWidth().padding(end = 7.dp).testTag("chat-preview:${chat.sessionId}")) {
-                Text(if (typing) "" else preview.orEmpty(), style = IosText.subheadline.copy(lineHeight = 22.sp),
-                    color = heading.copy(alpha = 0.52f), minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (typing) {
-                    Box(Modifier.height(20.dp), contentAlignment = Alignment.CenterStart) {
-                        TypingDots(size = 5.dp)
-                    }
+            // One line always held, so every row keeps one pitch. Typing dots stand in for the post (#4508).
+            Row(Modifier.fillMaxWidth().padding(end = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f).testTag("chat-preview:${chat.sessionId}"), contentAlignment = Alignment.CenterStart) {
+                    Text(if (typing) "" else preview.orEmpty(), style = IosText.subheadline, color = LocalMuted.current,
+                        minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (typing) TypingDots(size = 5.dp, color = IosColor.link)
+                }
+                when (activity) {
+                    BotActivity.Working -> if (!typing) TypingDots(Modifier.testTag("chat-working:${chat.sessionId}"), 5.dp, IosColor.link)
+                    BotActivity.Ready -> Icon(painterResource(R.drawable.mexerica_home_check), null,
+                        Modifier.size(18.dp).testTag("chat-ready:${chat.sessionId}"), tint = IosColor.success)
+                    BotActivity.Quiet -> Unit
                 }
             }
         }

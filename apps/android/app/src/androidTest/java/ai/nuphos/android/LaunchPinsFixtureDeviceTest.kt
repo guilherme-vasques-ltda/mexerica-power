@@ -67,7 +67,7 @@ class LaunchPinsFixtureDeviceTest {
         inst.runOnMainSync {
             val launched = AgentStore(token, context, launchLists = lists).also { store = it }
             assertEquals(listOf("bot-billing", "bot-docs"), launched.pins.map { it.sessionId })
-            assertEquals(listOf("bot-echo", "bot-atlas"), launched.listedBots.map { it.sessionId })
+            assertEquals(listOf("bot-echo", "bot-docs", "bot-atlas", "bot-billing"), launched.botsList.map { it.sessionId })
         }
     }
 }

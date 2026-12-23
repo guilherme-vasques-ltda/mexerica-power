@@ -61,45 +61,45 @@ internal val LightScheme = lightColorScheme(
 )
 
 internal val DarkScheme = darkColorScheme(
-    primary = Color(0xFFF58A1F),
-    onPrimary = Color(0xFF171A1D),
-    primaryContainer = Color(0xFF4A2C0A),
-    onPrimaryContainer = Color(0xFFF3F4F6),
-    secondary = Color(0xFFAEB4BC),
-    onSecondary = Color(0xFF171A1D),
-    secondaryContainer = Color(0xFF282C31),
-    onSecondaryContainer = Color(0xFFF3F4F6),
-    tertiary = Color(0xFFF47A3F),
-    onTertiary = Color(0xFF171A1D),
-    tertiaryContainer = Color(0xFF4A2C0A),
-    onTertiaryContainer = Color(0xFFF3F4F6),
+    primary = Color(0xFFF2F3F5),
+    onPrimary = Color(0xFF151618),
+    primaryContainer = Color(0xFF2A2C30),
+    onPrimaryContainer = Color(0xFFF2F3F5),
+    secondary = Color(0xFFB4B7BD),
+    onSecondary = Color(0xFF151618),
+    secondaryContainer = Color(0xFF2A2C30),
+    onSecondaryContainer = Color(0xFFF2F3F5),
+    tertiary = Color(0xFFF0A35E),
+    onTertiary = Color(0xFF151618),
+    tertiaryContainer = Color(0xFF3A2A1B),
+    onTertiaryContainer = Color(0xFFF2F3F5),
     error = Color(0xFFF06757),
-    onError = Color(0xFF171A1D),
+    onError = Color(0xFF151618),
     errorContainer = Color(0xFF5B1F18),
-    onErrorContainer = Color(0xFFF3F4F6),
+    onErrorContainer = Color(0xFFF2F3F5),
     background = CanvasDark,
-    onBackground = Color(0xFFF3F4F6),
+    onBackground = Color(0xFFF2F3F5),
     surface = SurfaceDark,
-    onSurface = Color(0xFFF3F4F6),
+    onSurface = Color(0xFFF2F3F5),
     surfaceVariant = BubbleDark,
-    onSurfaceVariant = Color(0xFFAEB4BC),
-    outline = Color(0xFF9AA1AA),
-    outlineVariant = Color(0xFF32373D),
+    onSurfaceVariant = Color(0xFFB4B7BD),
+    outline = Color(0xFFA0A3AA),
+    outlineVariant = Color(0xFF34363B),
     surfaceContainerLowest = SunkenDark,
     surfaceContainerLow = SurfaceLowDark,
-    surfaceContainer = Color(0xFF1D2024),
-    surfaceContainerHigh = Color(0xFF23272B),
-    surfaceContainerHighest = Color(0xFF30353B),
-    inverseSurface = Color(0xFFF3F4F6),
-    inverseOnSurface = Color(0xFF171A1D),
-    inversePrimary = Color(0xFFF58A1F),
+    surfaceContainer = Color(0xFF1F2124),
+    surfaceContainerHigh = Color(0xFF25272A),
+    surfaceContainerHighest = Color(0xFF34363B),
+    inverseSurface = Color(0xFFF2F3F5),
+    inverseOnSurface = Color(0xFF151618),
+    inversePrimary = Color(0xFFB4530A),
 )
 
 /**
  * Single Android app theme aligned with `packages/design-tokens` and iOS `Theme`.
  *
  * New screens should style directly with [MaterialTheme.colorScheme], [MaterialTheme.shapes], and
- * [MaterialTheme.typography] so they automatically inherit the Mexerica palette (neutral light, Ardósia dark), corner radii, and
+ * [MaterialTheme.typography] so they automatically inherit the Mexerica palette (neutral light, Grafite dark), corner radii, and
  * typography scale. [dynamicColor] (Material You wallpaper colors) remains opt-in so Android
  * stays visually consistent with iOS and Desktop by default.
  */

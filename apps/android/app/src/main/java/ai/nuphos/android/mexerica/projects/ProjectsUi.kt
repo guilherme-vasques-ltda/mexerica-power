@@ -6,7 +6,10 @@ import ai.nuphos.android.mexerica.home.MexericaHome
 import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.TeamMember
 import ai.nuphos.android.session.AgentStore
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +32,8 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -57,6 +62,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -75,14 +81,16 @@ fun ProjectsEntry(home: MexericaHome) {
     val state = home.projects ?: return
     if (!state.supported) return
     Row(
-        Modifier.fillMaxWidth().clickable { state.listOpen = true }.heightIn(min = 48.dp)
-            .padding(horizontal = 20.dp).testTag("projects-entry"),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(15.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer).clickable { state.listOpen = true }.heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp).testTag("projects-entry"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(painterResource(R.drawable.ic_resource_github), null, Modifier.size(20.dp))
+        Icon(painterResource(R.drawable.task_project), null, Modifier.size(20.dp))
         Text(stringResource(R.string.mexerica_projects_title), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Text(state.projects.size.toString(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(painterResource(R.drawable.mexerica_home_chev_r), null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -106,7 +114,7 @@ fun ProjectsOverlays(home: MexericaHome, store: AgentStore, newTask: (() -> Unit
     val state = home.projects ?: return
     if (!state.supported) return
     val teamId = home.teamId ?: return
-    if (state.listOpen) ProjectListSheet(state)
+    if (state.listOpen) ProjectListSheet(state, teamId)
     state.opened?.let { project ->
         ProjectSheet(state, project, store.conversations + store.bots,
             onNewTask = newTask?.let { open -> {
@@ -128,15 +136,24 @@ fun ProjectsOverlays(home: MexericaHome, store: AgentStore, newTask: (() -> Unit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ProjectListSheet(state: ProjectsState) {
-    ModalBottomSheet(onDismissRequest = { state.listOpen = false }) {
+private fun ProjectListSheet(state: ProjectsState, teamId: String) {
+    val context = LocalContext.current
+    val order = remember(context) { ProjectOrder.shared(context) }
+    val shown = order.arrange(state.projects, teamId)
+    fun move(from: Int, to: Int) = order.place(shown.map { it.id }.toMutableList().apply { add(to, removeAt(from)) }, teamId)
+    ModalBottomSheet(onDismissRequest = { state.listOpen = false; state.arranging = false }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().testTag("projects-sheet")) {
-            Text(stringResource(R.string.mexerica_projects_title), style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.mexerica_projects_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                if (shown.size > 1) TextButton(onClick = { state.arranging = !state.arranging }, modifier = Modifier.testTag("projects-sort")) {
+                    Text(stringResource(if (state.arranging) R.string.done else R.string.mexerica_look_sort))
+                }
+            }
             if (state.projects.isEmpty()) Text(stringResource(R.string.mexerica_projects_empty), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
-            state.projects.forEach { project ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { state.opened = project }.padding(horizontal = 24.dp)
+            shown.forEachIndexed { index, project ->
+                val pinned = order.isPinned(project.id, teamId)
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled = !state.arranging) { state.opened = project }.padding(start = 24.dp, end = 12.dp)
                     .testTag("project-row:${project.id}"), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Icon(Icons.Outlined.Folder, null, Modifier.size(24.dp))
@@ -145,9 +162,24 @@ private fun ProjectListSheet(state: ProjectsState) {
                         Text(pluralStringResource(R.plurals.mexerica_projects_repos_count, project.repos.size, project.repos.size), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    // Pinned ones stay first, so each moves only among its own kind.
+                    if (state.arranging) {
+                        fun near(step: Int) = shown.getOrNull(index + step)?.let { order.isPinned(it.id, teamId) == pinned } == true
+                        IconButton(onClick = { move(index, index - 1) }, enabled = near(-1), modifier = Modifier.testTag("project-up:${project.id}")) {
+                            Icon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.mexerica_look_move_up))
+                        }
+                        IconButton(onClick = { move(index, index + 1) }, enabled = near(1), modifier = Modifier.testTag("project-down:${project.id}")) {
+                            Icon(Icons.Outlined.KeyboardArrowDown, stringResource(R.string.mexerica_look_move_down))
+                        }
+                        IconButton(onClick = { order.togglePin(project.id, teamId) }, modifier = Modifier.testTag("project-pin:${project.id}")) {
+                            Icon(painterResource(if (pinned) R.drawable.bot_pin_off else R.drawable.bot_pin),
+                                stringResource(if (pinned) R.string.pins_unpin else R.string.pins_pin), Modifier.size(20.dp))
+                        }
+                    } else if (pinned) Icon(painterResource(R.drawable.bot_pin), stringResource(R.string.mexerica_look_pinned),
+                        Modifier.padding(end = 12.dp).size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            OutlinedButton(onClick = { state.creating = true }, modifier = Modifier.padding(24.dp).testTag("projects-new")) {
+            if (!state.arranging) OutlinedButton(onClick = { state.creating = true }, modifier = Modifier.padding(24.dp).testTag("projects-new")) {
                 Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.mexerica_projects_new))

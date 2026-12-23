@@ -62,8 +62,23 @@ fun rememberSearchActions(nav: NavHostController, store: AgentStore, home: Mexer
     }
 }
 
+/** [base] with the areas this home opens itself, each present only when the server and the plan allow it. */
+fun MexericaHome.areaActions(aiAllowed: Boolean, base: AccountActions): AccountActions {
+    val inTeam = aiAllowed && teamId != null
+    return AccountActions(
+        onAgenda = base.onAgenda, onRuntimes = base.onRuntimes, onPlugins = base.onPlugins, onSwitchSpace = base.onSwitchSpace,
+        onSettings = base.onSettings, onSignOut = base.onSignOut,
+        onNotes = { notesOpen = true }.takeIf { inTeam },
+        onMail = { mailOpen = true }.takeIf { aiAllowed && mail?.state != null },
+        onPeople = { peopleOpen = true }.takeIf { inTeam },
+        onTower = { towerOpen = true }.takeIf { inTeam },
+        onVault = { vaultOpen = true },
+        onMcp = { mcpOpen = true }.takeIf { inTeam },
+    )
+}
+
 /**
- * Home overlays: Account sheet, Leading Atalhos Drawer, Mexerica Plugins, Notes, People,
+ * Home overlays: Leading Atalhos Drawer, Mexerica Plugins, Notes, People,
  * Control Tower, Vault, and Session sheets.
  */
 @Composable
@@ -73,7 +88,6 @@ fun MexericaHomeOverlays(
     user: NuphosUser,
     teams: List<Team>,
     selectedTeamId: String?,
-    workspaceName: String?,
     inboxCount: Int,
     aiAllowed: Boolean,
     onSelectTeam: (Team) -> Unit,
@@ -81,24 +95,6 @@ fun MexericaHomeOverlays(
     openConversation: (String) -> Unit,
     actions: AccountActions,
 ) {
-    val wrapped = AccountActions(
-        onAgenda = actions.onAgenda?.let { open -> { home.accountOpen = false; open() } },
-        onRuntimes = { home.accountOpen = false; actions.onRuntimes() },
-        onPlugins = actions.onPlugins?.let { open -> { home.accountOpen = false; open() } },
-        onSwitchSpace = actions.onSwitchSpace?.let { open -> { home.accountOpen = false; open() } },
-        onSettings = { home.accountOpen = false; actions.onSettings() },
-        onSignOut = actions.onSignOut,
-        onNotes = { home.accountOpen = false; home.notesOpen = true }.takeIf { aiAllowed && home.teamId != null },
-        onMail = { home.accountOpen = false; home.mailOpen = true }.takeIf { aiAllowed && home.mail?.state != null },
-        onPeople = { home.accountOpen = false; home.peopleOpen = true }.takeIf { aiAllowed && home.teamId != null },
-        onTower = { home.accountOpen = false; home.towerOpen = true }.takeIf { aiAllowed && home.teamId != null },
-        onVault = { home.accountOpen = false; home.vaultOpen = true },
-        onMcp = { home.accountOpen = false; home.mcpOpen = true }.takeIf { aiAllowed && home.teamId != null },
-    )
-
-    if (home.accountOpen) {
-        MexericaAccountSheet(user, workspaceName, wrapped) { home.accountOpen = false }
-    }
     if (home.drawerOpen) {
         MexericaAtalhosDrawer(
             current = current,
@@ -109,7 +105,7 @@ fun MexericaHomeOverlays(
             inboxCount = inboxCount,
             onSelectTeam = onSelectTeam,
             onSelectPage = onSelectPage,
-            actions = wrapped,
+            actions = actions,
             onDismiss = { home.drawerOpen = false },
         )
     }

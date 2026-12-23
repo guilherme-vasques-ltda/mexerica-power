@@ -38,7 +38,12 @@ class MexericaHome(
     /** Whether each list shows only what is unread (MEP-1743). */
     var unreadBots by mutableStateOf(false)
     var unreadTasks by mutableStateOf(false)
-    var accountOpen by mutableStateOf(false)
+    var botGrouping by mutableStateOf(BotGrouping.Section)
+        private set
+    var workGrouping by mutableStateOf(WorkGrouping.Status)
+        private set
+    var bergaExpanded by mutableStateOf(true)
+        private set
     var drawerOpen by mutableStateOf(false)
     var pluginsOpen by mutableStateOf(false)
     var mcpOpen by mutableStateOf(false)
@@ -66,6 +71,30 @@ class MexericaHome(
     fun dismissHint(context: android.content.Context) {
         hintDismissed = true
         prefs(context).edit().putBoolean(HINT_KEY, true).apply()
+    }
+
+    fun groupBots(by: BotGrouping, context: android.content.Context) {
+        botGrouping = by
+        prefs(context).edit().putString(BOTS_KEY, by.name).apply()
+    }
+
+    fun groupWork(by: WorkGrouping, context: android.content.Context) {
+        workGrouping = by
+        prefs(context).edit().putString(WORK_KEY, by.name).apply()
+    }
+
+    fun expandBerga(expanded: Boolean, context: android.content.Context) {
+        bergaExpanded = expanded
+        prefs(context).edit().putBoolean(BERGA_KEY, expanded).apply()
+    }
+
+    /** What this device keeps about the home: the tip, how the lists are grouped and Berga's card. */
+    internal fun restore(context: android.content.Context) {
+        val saved = prefs(context)
+        hintDismissed = saved.getBoolean(HINT_KEY, false)
+        botGrouping = BotGrouping.entries.firstOrNull { it.name == saved.getString(BOTS_KEY, null) } ?: BotGrouping.Section
+        workGrouping = WorkGrouping.entries.firstOrNull { it.name == saved.getString(WORK_KEY, null) } ?: WorkGrouping.Status
+        bergaExpanded = saved.getBoolean(BERGA_KEY, true)
     }
 
     /** Sessions only when the server announces them and the person's copy has been read. */
@@ -108,9 +137,11 @@ class MexericaHome(
 
     companion object {
         private const val HINT_KEY = "sections_hint_dismissed"
+        private const val BOTS_KEY = "bots_grouping"
+        private const val WORK_KEY = "work_grouping"
+        private const val BERGA_KEY = "berga_expanded"
         internal fun prefs(context: android.content.Context) =
             context.applicationContext.getSharedPreferences("mexerica_home", android.content.Context.MODE_PRIVATE)
-        internal fun hintDismissed(context: android.content.Context) = prefs(context).getBoolean(HINT_KEY, false)
 
         /** The row's name as the Bots list shows it, for the notices. */
         fun rowTitle(row: ai.nuphos.android.model.AgentConversation): String =
@@ -133,7 +164,7 @@ fun rememberMexericaHome(token: String, teamId: String?, allowed: Boolean): Mexe
         MexericaHome(token, teamId.takeIf { api != null }, api?.let { BotSectionsStore(it, scope) },
             teamId?.takeIf { api != null }?.let { ai.nuphos.android.mexerica.projects.ProjectsState(ai.nuphos.android.mexerica.projects.ProjectsApi(token, it)) },
             teamId?.takeIf { api != null }?.let { ai.nuphos.android.mexerica.mail.MailStore(ai.nuphos.android.mexerica.mail.MailApi(token, it), scope) })
-            .also { it.hintDismissed = MexericaHome.hintDismissed(context) }
+            .also { it.restore(context) }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(home, lifecycle) {

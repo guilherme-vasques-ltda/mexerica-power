@@ -12,8 +12,7 @@ const normHex = (value) => value.trim().toUpperCase()
 const hexByte = (value) => value.replace(/^0x/i, '').padStart(2, '0').toUpperCase()
 const tokens = JSON.parse(read('design/tokens.json'))
 
-const dark = tokens.cor.escuro
-const iosDark = tokens.cor.escuroIos
+const phoneDark = tokens.cor.escuroCelular
 const light = tokens.cor.claro
 
 const IOS_THEME_LIGHT = 'ios/Theme.swift (light)'
@@ -102,7 +101,7 @@ for (const [swiftName, tokenKey] of [
   const found = matchSwiftAdaptive(swiftTheme, swiftName)
 
   check(IOS_THEME_LIGHT, tokenKey, light[tokenKey], found?.light)
-  check(IOS_THEME_DARK, tokenKey, iosDark[tokenKey], found?.dark)
+  check(IOS_THEME_DARK, tokenKey, phoneDark[tokenKey], found?.dark)
 }
 
 const launchBg = 'apps/ios/nuphos-ios/Assets.xcassets/LaunchBackground.colorset/Contents.json'
@@ -117,7 +116,7 @@ check(
 check(
   'ios/LaunchBackground (dark)',
   'surface.canvas',
-  iosDark['surface.canvas'],
+  phoneDark['surface.canvas'],
   hexFromColorset(launchBg, 'dark'),
 )
 check(
@@ -129,7 +128,7 @@ check(
 check(
   'ios/AccentColor (dark)',
   'action.primary',
-  iosDark['action.primary'],
+  phoneDark['action.primary'],
   hexFromColorset(accentColor, 'dark'),
 )
 
@@ -144,7 +143,7 @@ for (const [tokenKey, lightName, darkName] of [
   ['status.attention', 'AttentionLight', 'AttentionDark'],
 ]) {
   check(ANDROID_COLOR_LIGHT, tokenKey, light[tokenKey], matchKotlinColor(ktColor, lightName))
-  check(ANDROID_COLOR_DARK, tokenKey, dark[tokenKey], matchKotlinColor(ktColor, darkName))
+  check(ANDROID_COLOR_DARK, tokenKey, phoneDark[tokenKey], matchKotlinColor(ktColor, darkName))
 }
 
 check(
@@ -156,7 +155,7 @@ check(
 check(
   'android/Theme.kt (dark)',
   'action.primary',
-  dark['action.primary'],
+  phoneDark['action.primary'],
   matchSchemeColor(ktTheme, 'DarkScheme', 'primary'),
 )
 
@@ -170,7 +169,7 @@ for (const [xmlName, tokenKey] of [
   ['widget_heading', 'text.primary'],
   ['widget_muted', 'text.tertiary'],
 ]) {
-  check(ANDROID_WIDGET_DARK, tokenKey, dark[tokenKey], matchXmlColor(widgetNight, xmlName))
+  check(ANDROID_WIDGET_DARK, tokenKey, phoneDark[tokenKey], matchXmlColor(widgetNight, xmlName))
 }
 
 const failed = checks.filter((item) => !item.ok)
