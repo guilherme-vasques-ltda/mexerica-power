@@ -26,6 +26,9 @@ export type AgentTimelineEvent = {
   target?: AgentTimelinePerson
   from?: AgentTimelineRuntime
   to?: AgentTimelineRuntime
+  /** agent_reply_failed (Mexerica): the Bot that could not reply; `guest` for a teammate's Bot. */
+  agentId?: string
+  guest?: true
   /** Set when a fallback moved the session: its agent was low on usage, unreachable, or failed a turn. */
   reason?: 'quota' | 'offline' | 'failure'
   retrying?: boolean // runtime_moved: the turn that failed before the move runs again on `to`
