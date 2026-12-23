@@ -78,6 +78,15 @@ export const SAID = {
   unclearAnswer: fixedText(
     'The question still waits: the answer was not clear. Ask it again, with its choices.',
   ),
+  again: fixedText(
+    'The Bot already has this same request from this call, so it did not go a second time. Tell the person it was already handed over, and ask in one short sentence, yes or no, whether they want it done once more.',
+  ),
+  againCard: fixedText(
+    'The Bot already has this same request from this call, so it did not go a second time. Tell the person so in a few words, then ask again just for the yes or no to what you read out before.',
+  ),
+  notAgain: fixedText(
+    'Nothing went a second time. The request already handed over stays as it is.',
+  ),
   answered: fixedText('The answer went to the Bot, which goes on with it.'),
 }
 

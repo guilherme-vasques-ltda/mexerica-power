@@ -1,15 +1,18 @@
+import { Again } from './again'
+import { BotRequests } from './bot-requests'
 import { answerCard } from './card-answer'
 import { CardReader } from './card-reader'
 import { systemClock } from './clock'
 import { bareAnswer, holder, refuses } from './consent'
-import { afterGoodbye, repeating, whileWorking } from './ending'
+import { afterGoodbye, repeating } from './ending'
 import { backNote } from './operator-options'
 import { forProvider } from './redact'
 import { Unsent } from './said'
 import { TurnLedger } from './turns'
 import { VoiceNotes } from './voice-notes'
-import { SAID, UPDATE_PREFIX, answerNote, botStatus, sentNote } from './words'
+import { SAID, UPDATE_PREFIX, answerNote, botStatus } from './words'
 
+import type { Said } from './card-answer'
 import type { Clock } from './clock'
 import type { Redacted } from './redact'
 import type { OperatorOptions } from './operator-options'
@@ -45,7 +48,9 @@ export class LiveOperator {
   /** Being understood with no hand-over from the voice yet: one is still needed to send it. */
   private unasked: Utterance | undefined
   private readonly unsent = new Unsent()
-  /** Requests routed now, and turns of the Bot this call started that are not over. */
+  private readonly again: Again
+  private readonly bot: BotRequests
+  /** Requests routed now. */
   private working = 0
   private stop: (() => void) | undefined
   private done = false
@@ -54,6 +59,7 @@ export class LiveOperator {
   constructor(private readonly options: OperatorOptions) {
     this.clock = options.clock ?? systemClock
     this.notes = new VoiceNotes(this.clock)
+    this.again = new Again(this.clock)
     this.ledger = new TurnLedger(this.clock, (utterance) => {
       void this.settled(utterance)
     })
@@ -64,6 +70,15 @@ export class LiveOperator {
       ask: (text) => (this.done ? undefined : this.notes.once(text)),
       shown: (id) => options.card({ id, canAllowByVoice: true }),
       busy: () => this.done || this.notes.lost || this.routing > 0,
+    })
+    this.bot = new BotRequests({
+      clock: this.clock,
+      chat: options.chat,
+      cards: this.cards,
+      again: this.again,
+      over: () => this.done,
+      say: (text, task) => this.say(text, 'commentary', task),
+      data: (text, task) => this.sayData(text, task),
     })
   }
 
@@ -94,6 +109,7 @@ export class LiveOperator {
     } else if (event.type === 'reopening') this.lost()
     else if (event.type === 'resumed') {
       this.ledger.told()
+      this.again.back()
       this.notes.resume()
     } else if (event.type === 'interrupted' || event.type === 'error') this.ledger.forget()
     else if (event.type === 'closed') this.close()
@@ -169,12 +185,13 @@ export class LiveOperator {
     const task = this.waitingTask
 
     this.waitingTask = undefined
-    if (task || this.cards.readWhole() || (this.cards.card && refuses(utterance)))
-      await this.route(utterance, task ?? null)
+    const answers = this.cards.card ? refuses(utterance) : this.again.answers(utterance)
+
+    if (task || this.cards.readWhole() || answers) await this.route(utterance, task ?? null)
   }
 
   /** Whether a request of this call is open or the Bot works on one it sent: no silence then. */
-  readonly busy = () => this.waitingTask !== undefined || this.working > 0
+  readonly busy = () => this.waitingTask !== undefined || this.working > 0 || this.bot.running > 0
 
   private async route(utterance: Utterance, task: string | null) {
     this.routing++
@@ -185,14 +202,22 @@ export class LiveOperator {
     this.routed = utterance.revision
     const card = this.cards.card?.id ?? null
     const words = this.unsent.upTo(utterance, this.cards.readWhole()?.at)
-    const said = await Promise.all(words.map(({ text }) => forProvider(text, 'request')))
+    const clean = await Promise.all(words.map(({ text }) => forProvider(text, 'request')))
+    const said = { text: clean.join(' '), words }
 
     // A plain yes or no needs nobody to understand it: it counts at once, even right before hanging up.
     if (card && !utterance.echo && bareAnswer(utterance.text))
-      return this.answered(card, utterance, task, said.join(' '))
+      return this.answered(card, utterance, task, said)
+    const again = card
+      ? undefined
+      : this.again.settle(utterance, this.ledger, this.options.wordTimes)
+
+    if (again) this.unsent.clear()
+    if (again?.say) return this.say(again.say, 'commentary', task)
+    if (again?.send) return this.bot.send(again.send, task)
     this.working++
     this.unasked = task ? undefined : utterance
-    const ask = { said, card, action: this.tasks.get(task ?? '') }
+    const ask = { said: clean, card, action: this.tasks.get(task ?? '') }
     const proposal = await Promise.resolve(ask)
       .then((asked) => this.options.router(asked))
       .catch(() => false as const)
@@ -212,7 +237,7 @@ export class LiveOperator {
     }
     // What the router found nothing in is no part of the next request.
     if (!proposal) this.unsent.clear()
-    if (proposal) await this.act(proposal, utterance, task, said.join(' '))
+    if (proposal) await this.act(proposal, utterance, task, said)
     else if (task !== null && task === this.latestTask)
       this.say(
         this.held(utterance) ?? (proposal === false ? SAID.notSent : SAID.nothing),
@@ -221,23 +246,20 @@ export class LiveOperator {
       )
   }
 
-  private async act(proposal: Proposal, utterance: Utterance, task: string | null, said: string) {
+  private async act(proposal: Proposal, utterance: Utterance, task: string | null, said: Said) {
     const { chat } = this.options
 
     if (proposal.name === 'send_to_bot') {
       // A yes or no while a card waits is for the card, whatever the router made of it.
-      if (this.cards.waits() && bareAnswer(utterance.text)) {
-        await this.answered(this.cards.card?.id ?? '', utterance, task, said)
+      if (this.cards.waits() && bareAnswer(utterance.text))
+        return this.answered(this.cards.card?.id ?? '', utterance, task, said)
+      const echo = this.held(utterance)
 
-        return
-      }
-      const held = this.held(utterance)
+      if (!echo) this.unsent.clear()
+      const held = echo ?? this.again.hold(said.text, utterance, this.cards.waits())
 
-      if (!held) this.unsent.clear()
-      const sent = held ? null : await chat.send(said, () => this.done)
-
-      this.say(held ?? sentNote(sent, this.cards.readWhole() !== undefined), 'commentary', task)
-      if (sent?.done) void this.botAnswered(sent.done, task).catch(() => undefined)
+      if (held) this.say(held, 'commentary', task)
+      else await this.bot.send(said.text, task)
     } else if (proposal.name === 'bot_status') {
       const [working, waiting] = await Promise.all([chat.working(), chat.asks()])
 
@@ -251,7 +273,7 @@ export class LiveOperator {
     card: string,
     utterance: Utterance,
     task: string | null,
-    said: string,
+    said: Said,
     judged?: Judged,
   ) {
     const { cards, ledger, options } = this
@@ -270,28 +292,8 @@ export class LiveOperator {
 
   /** A goodbye counts only as the person's own words (rule 4.3); it ends once its sentence played. */
   private goodbye(utterance: Utterance, task: string | null) {
-    if (!this.ledger.ownWords(utterance)) {
-      this.say(SAID.stays, 'thinking', task)
-
-      return
-    }
+    if (!this.ledger.ownWords(utterance)) return this.say(SAID.stays, 'thinking', task)
     this.done = true
     afterGoodbye(this.clock, this.ledger, () => this.options.end('goodbye'))
-  }
-
-  private async botAnswered(done: Promise<string | null>, task: string | null) {
-    this.working++
-    const quiet = whileWorking(this.clock, () =>
-      this.cards.card ? undefined : this.say(SAID.working, 'commentary', task),
-    )
-    const sent = await done.finally(() => {
-      this.working--
-      quiet()
-    })
-    const answer = this.done || !sent ? null : await this.options.chat.reply(sent)
-
-    if (this.done) return
-    if (answer) this.sayData(await forProvider(`${UPDATE_PREFIX}${answer}`, 'update'), task)
-    else this.say(sent ? SAID.noAnswer : SAID.followInChat, 'commentary', task)
   }
 }
