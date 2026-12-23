@@ -18,7 +18,7 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
 - **Emergency stop:** press **`Esc` twice (`Esc Esc`)** anytime to stop immediately. Moving your physical mouse/keyboard or entering a macOS Secure Input (password) field also pauses Skyberga automatically.
 
 ## Features Inside Skyberga
-- **Listen while you point** (on by default): with the shortcut held, what you say becomes the text of the question, for you to check. It works once the microphone is allowed; pointing never asks for the permission.
+- **Listen while you point** (on by default; settings already saved with it off keep it off): with the shortcut held, what you say becomes the text of the question, for you to check. It works once the microphone is allowed; pointing never asks for the permission.
 - **Point and Ask (`Ctrl+Shift`):** hold shortcut to click UI elements or drag a region (min `16×16` pt), drop up to **5 pins**, inspect crops (60 s TTL in memory), copy answers, or paste into the target (Act mode only, never into protected surfaces).
 - **Draw on screen (`ink`, on by default, in Show me and Act):** draws boxes, arrows, highlights, numbered steps, and answer cards directly over the screen (`6 s` default TTL, `15 s` for answers). Strips links/HTML and blocks secret/OTP/password requests.
 - **Skyberga Quick (`Settings → Skyberga`):**

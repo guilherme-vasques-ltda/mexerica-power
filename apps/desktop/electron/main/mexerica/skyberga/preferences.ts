@@ -35,8 +35,8 @@ const defaults = (): MutableSettings => ({
 
 /** Present once the person has set the switch, so a saved `enabled` is their choice. */
 const chosen = (file: string) => file + '.chosen'
-/** The same for listening while pointing, which older builds saved as off and never read. */
-const listenChosen = (file: string) => file + '.listen'
+/** A saved file that cannot be trusted turns nothing on, the microphone included. */
+const unreadable = () => ({ ...defaults(), enabled: false, listenWhilePointing: false })
 
 export function preferences(dir: string) {
   let path = ''
@@ -90,14 +90,13 @@ export function preferences(dir: string) {
           }
           // Older builds saved `enabled: false` as a default the person never chose.
           if (!existsSync(chosen(path))) current.enabled = true
-          if (!existsSync(listenChosen(path))) current.listenWhilePointing = true
           if (current.decision.source === 'openrouter') {
             current.openrouterModel = selectedOpenRouterModel(current)
             current.decision.model = current.openrouterModel
           }
-        } else current.enabled = false
+        } else current = unreadable()
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') current.enabled = false
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') current = unreadable()
       }
     }
 
@@ -177,8 +176,6 @@ export function preferences(dir: string) {
       writeFileSync(path + '.new', JSON.stringify(next), { mode: 0o600 })
       renameSync(path + '.new', path)
       if (patch.enabled !== undefined) writeFileSync(chosen(path), '', { mode: 0o600 })
-      if (patch.listenWhilePointing !== undefined)
-        writeFileSync(listenChosen(path), '', { mode: 0o600 })
       current = next
 
       return current
