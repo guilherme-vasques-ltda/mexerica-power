@@ -63,6 +63,7 @@ const KEY_SHAPES: RegExp[] = [
   /\bxox[abposr]-[A-Za-z0-9-]{10,255}/g,
   /\bAIza[A-Za-z0-9_-]{35}/g,
   /\bglpat-[A-Za-z0-9_-]{20,255}/g,
+  /\bshp(?:at|ca|pa|ss)_[A-Fa-f0-9]{32}\b/g,
   /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,255}/g,
   /\bwhsec_[A-Za-z0-9]{20,255}/g,
   /\bnpm_[A-Za-z0-9]{36}\b/g,

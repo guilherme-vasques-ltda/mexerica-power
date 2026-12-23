@@ -32,6 +32,8 @@ sealed class ChatRow {
     }
     /** The emoji on a finished message, below it; [mine] is a message sent from this side, shown at the end. */
     data class Reactions(override val id: String, val messageId: String, val reactions: List<MessageReaction>, val mine: Boolean) : ChatRow()
+    /** Mexerica: what a rewind set aside after this message, with Undo (mexerica/rewind). */
+    data class Rewound(override val id: String, val messageId: String) : ChatRow()
     data class Downloads(override val id: String, val group: ai.nuphos.android.data.TransferDownloadGroup) : ChatRow()
     data class Memory(override val id: String, val created: Int, val updated: Int) : ChatRow()
     data class MemoryRecall(override val id: String, val entries: List<MemoryEntry>, val fetched: Int) : ChatRow()
@@ -117,6 +119,7 @@ sealed class ChatRow {
             failed = session.rejectedSubmission?.let { it.text.trim().ifEmpty { Words(R.string.convtext_photo_title) } },
             reactable = session.canReact,
             shownReactions = { session.reactionDrafts.shown(it.id, it.reactions) },
+            rewound = { session.rewinder.after(it).isNotEmpty() },
         )
 
         internal fun rows(
@@ -143,6 +146,8 @@ sealed class ChatRow {
             reactable: Boolean = false,
             /** A message's reactions with the viewer's changes the server has not caught up with yet. */
             shownReactions: (ChatMessage) -> List<MessageReaction> = { it.reactions },
+            /** Whether something was set aside after the message with this id. */
+            rewound: (String) -> Boolean = { false },
         ): List<ChatRow> {
             val rows = mutableListOf<ChatRow>()
             // Only a citation a row actually shows hides the card: a part still streaming stays Markdown.
@@ -210,6 +215,7 @@ sealed class ChatRow {
                             val text = if (calls == 0) Words(R.string.convtext_stopped_by_you) else Words.plural(R.plurals.convtext_stopped_by_you_calls, calls, calls)
                             rows += Hint("stopped.${message.id}", text, false)
                         }
+                        if (rewound(message.id)) rows += Rewound("rewound.${message.id}", message.id)
                     }
                     ChatMessage.Role.System -> Unit
                 }

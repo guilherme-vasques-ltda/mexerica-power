@@ -15,7 +15,29 @@ const CHAT_MODEL_INCOMPATIBLE: &str = "This model does not support chat. Choose 
 const OPENCODE_START: &str = "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.";
 
 #[rustfmt::skip]
-static TEXTS: [(&str, [&str; 20]); 155] = [
+static TEXTS: [(&str, [&str; 20]); 156] = [
+    (super::plan_status::ONLY_ONCE, [
+        "Aqui você só pode autorizar desta vez. No app, este mesmo pedido também pode oferecer 7 dias.",
+        "Aqui só pode autorizar desta vez. Na aplicação, este mesmo pedido também pode oferecer 7 dias.",
+        "Aquí solo puedes autorizarlo esta vez. En la app, esta misma solicitud también puede ofrecer 7 días.",
+        "Acá solo podés autorizarlo esta vez. En la app, esta misma solicitud también puede ofrecer 7 días.",
+        "Ici, vous ne pouvez l’autoriser que cette fois. Dans l’app, cette même demande peut aussi proposer 7 jours.",
+        "Di sini Anda hanya dapat mengizinkannya kali ini. Di aplikasi, permintaan yang sama mungkin juga menawarkan 7 hari.",
+        "ここでは今回のみ許可できます。アプリでは、同じリクエストで7日間も選べる場合があります。",
+        "여기서는 이번만 허용할 수 있습니다. 앱에서는 같은 요청에 7일 옵션도 있을 수 있습니다.",
+        "ที่นี่คุณอนุญาตได้เฉพาะครั้งนี้เท่านั้น ในแอป คำขอเดียวกันนี้อาจมีตัวเลือก 7 วันด้วย",
+        "在这里只能允许这一次。在应用中，同一请求可能还提供 7 天选项。",
+        "在這裡只能允許這一次。在應用程式中，同一個請求可能還提供 7 天選項。",
+        "यहाँ आप इसे केवल इस बार अनुमति दे सकते हैं। ऐप में, इसी अनुरोध पर 7 दिन का विकल्प भी मिल सकता है।",
+        "Qui puoi autorizzarla solo questa volta. Nell’app, questa stessa richiesta può offrire anche 7 giorni.",
+        "এখানে আপনি শুধু এইবারের জন্য অনুমতি দিতে পারেন। অ্যাপে, এই একই অনুরোধে 7 দিনের বিকল্পও থাকতে পারে।",
+        "Здесь можно разрешить только на этот раз. В приложении для этого же запроса может быть доступен вариант на 7 дней.",
+        "یہاں آپ صرف اس بار کی اجازت دے سکتے ہیں۔ ایپ میں اسی درخواست پر 7 دن کا اختیار بھی مل سکتا ہے۔",
+        "Ko’ápe ikatu remoneĩ ko jey añoite. App-pe, ko mba’ejerure voi ikatu oikuave’ẽ avei 7 ára.",
+        "Hier kannst du es nur dieses Mal erlauben. In der App kann dieselbe Anfrage auch 7 Tage anbieten.",
+        "Tutaj możesz zezwolić tylko tym razem. W aplikacji to samo żądanie może też oferować 7 dni.",
+        "Тут можна дозволити лише цього разу. У застосунку для цього самого запиту може бути доступний варіант на 7 днів.",
+    ]),
     (PREFS_SESSION_ONLY, [
         "Não foi possível salvar sua escolha. Ela vale só neste terminal.",
         "Não foi possível guardar a sua escolha. Só se aplica neste terminal.",

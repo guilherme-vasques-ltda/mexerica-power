@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import type { AgentRun } from './types'
@@ -9,6 +10,8 @@ import type { OpenAbPermissionOutcome } from '@/lib/claude-code-preview/openab-a
 import { useDb } from '@/lib/test/doubles/db'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
+
+useReservedBoundary(noReservedBots)
 
 useDb({
   db: () =>

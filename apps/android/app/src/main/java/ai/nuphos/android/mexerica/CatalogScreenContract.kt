@@ -47,9 +47,9 @@ object CatalogScreenContract {
         return CatalogPage(items, json["nextCursor"]?.stringValue)
     }
 
-    /** Whether the server says a logo disappears on dark; an older server's address never does. */
-    fun isDarkLogo(logoUrl: String): Boolean =
-        "tone=dark" in runCatching { URI(logoUrl).query }.getOrNull().orEmpty().split('&')
+    /** Whether the server says a logo disappears on this theme; an older server's address never does. */
+    fun logoDisappears(logoUrl: String, dark: Boolean): Boolean =
+        (if (dark) "tone=dark" else "tone=light") in runCatching { URI(logoUrl).query }.getOrNull().orEmpty().split('&')
 
     private fun httpsLogo(value: String?): String? = value?.let { runCatching { URI(it) }.getOrNull() }?.takeIf { it.scheme == "https" }?.toString()
 

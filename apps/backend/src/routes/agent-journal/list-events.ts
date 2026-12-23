@@ -12,6 +12,7 @@ import {
   runtimeImageEvents,
 } from '@/lib/claude-code-preview/runtime-image-audit'
 import { db } from '@/lib/db'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { JOURNAL_COLLECTION } from '@/lib/journal'
 import {
   JOURNAL_CONVERSATION_PROJECTION,
@@ -50,7 +51,10 @@ export async function listAuditEventsView(
 
   if (cursor) journalClauses.push(auditCursorClause('ts', 'agent', cursor))
 
-  const skillBase: Record<string, unknown> = { phase: 'result' }
+  const skillBase: Record<string, unknown> = {
+    phase: 'result',
+    ...withoutHiddenSessions('conversationId'),
+  }
 
   if (scope === 'team') {
     skillBase.teamId = teamId

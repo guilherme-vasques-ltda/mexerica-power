@@ -45,6 +45,7 @@ extension ChatRow {
                 if message.stoppedByUser == true, !isLive, !interrupted {
                     rows.append(.hint(id: "stopped.\(message.id)", text: stoppedText(message), isError: false))
                 }
+                if !session.rewinder.after(message.id).isEmpty { rows.append(.rewound(id: "rewound.\(message.id)", messageId: message.id)) }
             case .system:
                 continue
             }

@@ -138,6 +138,8 @@ type StreamDeps = {
   subscribeBoards?: SubscribeIds
   subscribeBoardFolders?: SubscribeIds
   isMember: () => Promise<boolean>
+  /** Mexerica (MEP-1574): asked at each change, since a chat may come into a reserved Bot's boundary. */
+  mayHear?: (sessionId: string) => Promise<boolean>
   heartbeatMs: number
   now?: () => number
 }
@@ -153,6 +155,7 @@ export function conversationChangesBody({
   subscribeBoards,
   subscribeBoardFolders,
   isMember,
+  mayHear,
   heartbeatMs,
   now = Date.now,
 }: StreamDeps): ReadableStream<Uint8Array> {
@@ -216,9 +219,14 @@ export function conversationChangesBody({
             : {}),
         }
 
-        void stillMember().then((member) => {
-          if (member) send(`data: ${JSON.stringify(change)}\n\n`)
-        })
+        void stillMember()
+          .then((member) => member && (mayHear?.(change.sessionId) ?? true))
+          .then(
+            (hears) => {
+              if (hears) send(`data: ${JSON.stringify(change)}\n\n`)
+            },
+            () => {},
+          )
       })
       unsubscribeBoards = subscribeBoards?.(teamId, (boardId) => {
         void stillMember().then((member) => {

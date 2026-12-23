@@ -2,7 +2,6 @@
 import { shell } from 'electron'
 
 import { showOnScreenChannels } from '../main/mexerica/show-on-screen/bridge.ts'
-import { windowCaptureChannels } from '../main/mexerica/window-capture/bridge.ts'
 import { openExternal } from '../main/open-external'
 import { projectMemoryChannels } from '../project-memory/service'
 
@@ -32,6 +31,7 @@ import { engineUpdatesChannels } from './engine-updates-electron'
 import { equivalentModelChannels } from './equivalent-models'
 import { modelCatalogChannels } from './model-catalog'
 import { autoCompactionChannels } from './auto-compaction'
+import { replySuggestionChannels } from './reply-suggestions'
 import { usageSpikeChannels } from './usage-spike'
 import { responseStyleChannels } from './response-style'
 import { instructionReviewChannels } from './instruction-review'
@@ -54,6 +54,7 @@ import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
 import { metaPdfChannels } from './meta-pdf-channels.ts'
+import { botInitiativeChannels } from './bot-initiative'
 import { noticeSilenceChannels } from './notice-silence'
 import { offlineOutboxChannels } from './offline-outbox-channels'
 import { personalNotesChannels } from './personal-notes'
@@ -99,6 +100,7 @@ export const mexericaAppChannels = {
   ...equivalentModelChannels,
   ...modelCatalogChannels,
   ...autoCompactionChannels,
+  ...replySuggestionChannels,
   ...usageSpikeChannels,
   ...responseStyleChannels,
   ...instructionReviewChannels,
@@ -106,7 +108,6 @@ export const mexericaAppChannels = {
   ...memoryMethodChannels,
   ...projectMemoryChannels,
   ...voiceChannels,
-  ...windowCaptureChannels,
   ...showOnScreenChannels,
   ...botStorageChannels,
   ...botDataChannels,
@@ -123,6 +124,7 @@ export const mexericaAppChannels = {
   ...personalPeopleChannels,
   ...personalNotesChannels,
   ...areaPreferenceChannels,
+  ...botInitiativeChannels,
   ...noticeSilenceChannels,
   ...taskCompletionChannels,
   ...searchChannels,

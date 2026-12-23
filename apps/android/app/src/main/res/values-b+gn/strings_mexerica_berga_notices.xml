@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notices_title">Peẽme guarã</string>
+    <string name="mexerica_notices_load_failed">Ndaikatúi okargá nde marandu.</string>
+    <string name="mexerica_notices_save_failed">Ndaikatúi osalva</string>
+    <string name="mexerica_notices_rules_full">Rehupytýma tembiapoukapy hu’ã. Embogue peteĩ “Mbaʼépa Berga oikuaa” ryepýpe.</string>
+    <string name="mexerica_notices_learned_now">Berga oikuaa ne ñembohováigui</string>
+    <string name="mexerica_notices_undo">Deshacer</string>
+    <string name="mexerica_notices_dismiss">Omosê haguã</string>
+    <string name="mexerica_notices_urgent">Urgente</string>
+    <string name="mexerica_notices_sooner">Voive</string>
+    <string name="mexerica_notices_later">Upe rire</string>
+    <string name="mexerica_notices_not_needed">Natekotevẽi kuri</string>
+    <string name="mexerica_notices_twice">Mokõi jey ojoapykuéri: %1$s</string>
+    <string name="mexerica_notices_effect_sooner">Ojehechauka oiko jave</string>
+    <string name="mexerica_notices_effect_later">Oho ára ñemombykýpe</string>
+    <string name="mexerica_notices_effect_never">Ndojehechaukái</string>
+    <string name="mexerica_notices_kept">Oñeñongatu ára ñemombyky peg̃uarã</string>
+    <string name="mexerica_notices_learned">Mbaʼépa Berga oikuaa</string>
+    <string name="mexerica_notices_learned_help">Mokõi ñembohovái joja ojoapykuéri oiko chugui tembiapoukapy. Ikatu rembogue ko’ápe.</string>
+    <string name="mexerica_notices_learned_none">Ne’ĩra oikuaa mba’eve.</string>
+    <string name="mexerica_notices_held">Ojejokóva koʼág̃a: %1$d</string>
+    <string name="mexerica_notices_mail">Correo electrónico rehegua</string>
+    <string name="mexerica_notices_meetings">Atykuéra</string>
+    <string name="mexerica_notices_pull">Pull request ndojejokovéima</string>
+    <string name="mexerica_notices_keep_daily">Eheja ára ha ára</string>
+    <string name="mexerica_notices_keep_daily_help">Resumen ou ára ha ára, noñemoñe’ẽiramo jepe.</string>
+    <string name="mexerica_notices_pace">Resumen ára ha ára cada %1$d ára umi ipahaitéva oho aja noñemoñe\'ẽi.</string>
+</resources>

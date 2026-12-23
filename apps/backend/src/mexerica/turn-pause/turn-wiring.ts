@@ -6,6 +6,7 @@ import { config } from '@/config'
 import { conversationWaitsOnHuman } from '@/mexerica/mcp-extras/watchdog-registry'
 
 import { turnPauseActive } from './active'
+import { chatPostOf } from './chat'
 import { createTurnPauseGuard } from './guard'
 import { turnPauseWaiting } from './waiting'
 
@@ -25,6 +26,8 @@ type Args = {
   sessionId: string
   turnKey: string
   channelIds: readonly string[]
+  /** The messages that started the turn: in a chat, they name the post it answers. */
+  inputs?: Parameters<typeof chatPostOf>[0]
   /** Started without anyone interactive: the scheduled and headless runs. */
   unattended: boolean
   /** The app that sent the turn announced the card with Continue, Reassign and Cancel. */
@@ -57,7 +60,9 @@ export function turnPausing(args: Args): TurnPausing {
       ownerUserId: args.userId,
       turnKey: args.turnKey,
       streamId: () => args.state().current().streamId,
-      ...(args.channelIds.length === 1 ? { channelId: args.channelIds[0] } : {}),
+      ...(args.channelIds.length === 1
+        ? { channelId: args.channelIds[0], chatPostId: () => chatPostOf(args.inputs ?? []) }
+        : {}),
       ...((args.actorUserId ?? args.userId) === args.userId
         ? {}
         : { askedByTeammate: true as const }),

@@ -34,6 +34,9 @@
     <string name="mexerica_whatsapp_send_ask">Питати перед кожним повідомленням</string>
     <string name="mexerica_whatsapp_send_auto">Надсилати без запиту</string>
     <string name="mexerica_whatsapp_retention_label">Зберігати отримані повідомлення</string>
+    <string name="mexerica_whatsapp_retention_unset">Ще не вибрано</string>
+    <string name="mexerica_whatsapp_retention_help">Після цього строку повідомлення видаляються і з комп’ютера Bot.</string>
+    <string name="mexerica_whatsapp_retention_unset_help">Поки ви не виберете строк, повідомлення залишаються на комп’ютері Bot, але зникають із застосунку через 90 днів.</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="one">%1$d день</item>
         <item quantity="few">%1$d дні</item>
@@ -65,6 +68,7 @@
     <string name="mexerica_whatsapp_disconnect_title">Відключити WhatsApp?</string>
     <string name="mexerica_whatsapp_disconnect_body">Bot перестає читати й відповідати на цей номер.</string>
     <string name="mexerica_whatsapp_disconnect_stopped">Відключено тут. Якщо телефон досі показує пристрій, видаліть його в WhatsApp.</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">Частина даних WhatsApp залишилася на комп’ютері бота. Щоб знову спробувати їх видалити, підключіть WhatsApp і відключіть його ще раз.</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp зараз недоступний. Спробуйте пізніше.</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp не відповів. Спробуйте ще раз.</string>
     <string name="mexerica_whatsapp_error_already_linked">У цього Bot уже є номер. Спочатку відключіть його.</string>

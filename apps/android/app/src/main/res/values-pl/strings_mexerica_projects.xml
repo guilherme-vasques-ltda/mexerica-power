@@ -34,7 +34,7 @@
     <string name="mexerica_projects_create">Utwórz projekt</string>
     <string name="mexerica_projects_save">Zapisz</string>
     <string name="mexerica_projects_delete_title">Usunąć %1$s?</string>
-    <string name="mexerica_projects_delete_body">Jego zlecenia i Bots pozostają bez projektu. Klony znajdujące się już na komputerach nie są usuwane.</string>
+    <string name="mexerica_projects_delete_body">Jego zlecenia i Bots pozostają bez projektu. Klony znajdujące się już na komputerach nie są usuwane. Otwarte wykonania przepływów pracy zostaną anulowane.</string>
     <string name="mexerica_projects_bot_menu">Projekt</string>
     <string name="mexerica_projects_bot_title">Projekt dla %1$s</string>
     <string name="mexerica_projects_none">Brak projektu</string>

@@ -197,10 +197,13 @@ class CatalogScreenTest {
         }
     }
 
-    @Test fun onlyALogoTheServerMarksIsDark() {
+    @Test fun aLogoDisappearsOnlyOnTheThemeTheServerNames() {
         val at = "https://api.example.test/composio-catalog/logos/intercom"
-        assertTrue(CatalogScreenContract.isDarkLogo("$at?v=1&tone=dark"))
-        for (older in listOf(at, "$at?v=1", "$at?v=tone%3Ddark")) assertFalse(CatalogScreenContract.isDarkLogo(older))
+        for (dark in listOf(true, false)) {
+            assertEquals(dark, CatalogScreenContract.logoDisappears("$at?v=1&tone=dark", dark))
+            assertEquals(!dark, CatalogScreenContract.logoDisappears("$at?v=1&tone=light", dark))
+        }
+        for (older in listOf(at, "$at?v=1", "$at?v=tone%3Ddark")) assertFalse(CatalogScreenContract.logoDisappears(older, true))
     }
 
     @Test fun aLogoThatIsNotHttpsIsNotKept() {

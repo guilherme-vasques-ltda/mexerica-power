@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notices_title">Untuk Anda</string>
+    <string name="mexerica_notices_load_failed">Tidak dapat memuat pemberitahuan Anda.</string>
+    <string name="mexerica_notices_save_failed">Tidak dapat menyimpan</string>
+    <string name="mexerica_notices_rules_full">Batas aturan tercapai. Urungkan satu di Yang dipelajari Berga.</string>
+    <string name="mexerica_notices_learned_now">Berga belajar dari jawaban Anda</string>
+    <string name="mexerica_notices_undo">Urungkan</string>
+    <string name="mexerica_notices_dismiss">Tutup</string>
+    <string name="mexerica_notices_urgent">Mendesak</string>
+    <string name="mexerica_notices_sooner">Lebih awal</string>
+    <string name="mexerica_notices_later">Nanti</string>
+    <string name="mexerica_notices_not_needed">Tidak perlu</string>
+    <string name="mexerica_notices_twice">Dua kali berturut-turut: %1$s</string>
+    <string name="mexerica_notices_effect_sooner">Muncul saat terjadi</string>
+    <string name="mexerica_notices_effect_later">Masuk ke ringkasan harian</string>
+    <string name="mexerica_notices_effect_never">Tidak muncul</string>
+    <string name="mexerica_notices_kept">Disimpan untuk ringkasan harian</string>
+    <string name="mexerica_notices_learned">Yang dipelajari Berga</string>
+    <string name="mexerica_notices_learned_help">Dua jawaban sama berturut-turut menjadi aturan. Anda bisa mengurungkannya di sini.</string>
+    <string name="mexerica_notices_learned_none">Belum ada yang dipelajari.</string>
+    <string name="mexerica_notices_held">Ditahan sekarang: %1$d</string>
+    <string name="mexerica_notices_mail">Email</string>
+    <string name="mexerica_notices_meetings">Rapat</string>
+    <string name="mexerica_notices_pull">Pull request tidak lagi terhambat</string>
+    <string name="mexerica_notices_keep_daily">Tetap harian</string>
+    <string name="mexerica_notices_keep_daily_help">Ringkasan datang setiap hari, meskipun belum dibaca.</string>
+    <string name="mexerica_notices_pace">Ringkasan harian setiap %1$d hari selama yang terakhir belum dibaca.</string>
+</resources>

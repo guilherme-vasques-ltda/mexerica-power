@@ -3,7 +3,11 @@ import { ObjectId } from 'mongodb'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
-import { tokenTeamFilter } from '@/lib/identity/token-team-scope'
+import {
+  isHiddenSession,
+  tokenTeamFilter,
+  withoutHiddenSessions,
+} from '@/lib/identity/token-team-scope'
 
 import { getConversationBySessionId } from './db'
 import { isTimeZone, parseDueAt } from './reminder-time'
@@ -34,6 +38,8 @@ export type Reminder = {
   kind?: ReminderKind
   /** Who scheduled a task: its owner, or the conversation itself with its own token. */
   createdBy?: 'owner' | 'conversation'
+  /** Mexerica: the conversation scheduled it in a turn its owner did not ask for. */
+  askedByOthers?: true
   status: ReminderStatus
   /** When a `task` was accepted by its conversation. It is never dispatched again. */
   dispatchedAt?: Date
@@ -106,6 +112,8 @@ type CreateReminder = {
   callerSessionId?: string
   /** Mexerica (MEP-1791): room for a text the server itself wrote. A request never sets it. */
   maxText?: number
+  /** Mexerica (MEP-1791): the server knows the words are not the owner's. A request never sets it. */
+  askedByOthers?: true
 }
 
 /** Who is asking: the owner, narrowed to one conversation when an agent conversation is. */
@@ -117,6 +125,7 @@ export async function ownConversation(userId: string, sessionId: string, teamId?
 
   if (
     !conversation ||
+    isHiddenSession(sessionId) ||
     conversation.userId !== userId ||
     !conversation.teamId ||
     (teamId && conversation.teamId !== teamId) ||
@@ -161,6 +170,10 @@ export async function createReminder(
   const conversation = await ownConversation(input.userId, sessionId, input.teamId)
 
   if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
+  const { askedByOwner } = await import('@/mexerica/chrome-extension/asker')
+  const askedByOthers =
+    input.askedByOthers ||
+    (Boolean(input.callerSessionId) && !(await askedByOwner({ userId: input.userId, sessionId })))
   const reminder: Reminder = {
     _id: new ObjectId(),
     userId: input.userId,
@@ -173,6 +186,7 @@ export async function createReminder(
       ? {
           kind: input.kind,
           createdBy: input.callerSessionId ? ('conversation' as const) : ('owner' as const),
+          ...(askedByOthers ? { askedByOthers: true as const } : {}),
         }
       : {}),
     status: 'pending',
@@ -218,6 +232,7 @@ export async function listReminders(
     .find({
       ...notACheck,
       userId: scope.userId,
+      ...withoutHiddenSessions(),
       ...(filter.teamId ? { teamId: filter.teamId } : {}),
       // An agent conversation sees only its own, whatever it asks for.
       ...(scope.sessionId
@@ -240,6 +255,7 @@ export async function getReminder(scope: ReminderScope, id: string): Promise<Rem
         _id: new ObjectId(id),
         userId: scope.userId,
         ...(tokenTeam ? { teamId: tokenTeam } : {}),
+        ...withoutHiddenSessions(),
         ...(scope.sessionId ? { sessionId: scope.sessionId } : {}),
       })
     : null

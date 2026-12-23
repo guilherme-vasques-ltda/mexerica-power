@@ -5,4 +5,7 @@
     <string name="mexerica_question_explain_pending">正在换一种方式解释。问题仍未关闭。</string>
     <string name="mexerica_question_explain_failed">无法请求解释。请重试。</string>
     <string name="mexerica_question_explain_asked">请求换一种说法解释问题</string>
+    <string name="mexerica_approval_explain_pending">正在换一种方式解释。请求仍未关闭。</string>
+    <string name="mexerica_approval_explain_note">由 AI 撰写，用于解释该请求。它不做任何决定，由你来选择。</string>
+    <string name="mexerica_approval_explain_no_model">目前没有已连接的 AI 能解释此内容。</string>
 </resources>

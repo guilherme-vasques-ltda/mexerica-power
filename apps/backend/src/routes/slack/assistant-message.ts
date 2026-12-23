@@ -245,7 +245,7 @@ export async function handleAssistantMessage(envelope: SlackEventEnvelope): Prom
       teamId: thread.teamId,
       channel: event.channel,
       threadTs,
-      nuphosToken: signNuphosToken(turnIdentity.actorUserId, 60 * 60 * 8),
+      nuphosToken: signNuphosToken(turnIdentity.actorUserId, 60 * 60 * 8, thread.sessionId),
       sender: { slackUserId: event.user, displayName: senderName },
       messages,
       firstMessage: text,

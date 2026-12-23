@@ -10,7 +10,7 @@ import { turnPauseCapabilities } from './routes'
 describe('what the server announces for a paused turn', () => {
   test('is the version and the three parts, only while the flag is on', () => {
     expect(turnPauseCapabilities(true)).toEqual({
-      turnPause: { version: 1, continue: true, cancel: true, reassign: true },
+      turnPause: { version: 1, continue: true, cancel: true, reassign: true, chats: true },
     })
     expect(turnPauseCapabilities(false)).toEqual({})
   })
@@ -51,7 +51,7 @@ describe('the app announces it can decide a paused turn', () => {
       expect(context(value).turnPause).toBeUndefined()
   })
 
-  test('what an older app, iOS, Android, the CLI or the extension sends never counts', () => {
+  test('what an older app, the CLI or the extension sends never counts', () => {
     for (const capabilities of [
       undefined,
       {},
@@ -69,22 +69,25 @@ describe('the app announces it can decide a paused turn', () => {
       ).toBeUndefined()
   })
 
-  test('only the Desktop app, which has the card, announces it', async () => {
+  test('only the apps that draw the card announce it, in a direct conversation and in a chat', async () => {
     const announces = async (path: string) => {
       const source = await Bun.file(new URL(`../../../../${path}`, import.meta.url)).text()
 
       expect(source).toContain('clientCapabilities')
 
-      return /turnPause\b/u.test(source)
+      return /turnPause\b|TurnPauses\.ANNOUNCED/u.test(source)
     }
 
-    expect(await announces('desktop/electron/agent/chat-attempt.ts')).toBe(true)
     for (const path of [
-      'ios/nuphos-ios/Services/Chat/ChatSession.swift',
+      'desktop/electron/agent/chat-request.ts',
+      'desktop/electron/agent/channels.ts',
+      'ios/nuphos-ios/Mexerica/OfflineSend/ChatSession+OfflineSend.swift',
+      'ios/nuphos-ios/Services/Chat/ChannelSession.swift',
       'android/app/src/main/java/ai/nuphos/android/session/ChatSession.kt',
-      'cli/src/transcript.rs',
-      'extension/src/api/mexerica-client.ts',
+      'android/app/src/main/java/ai/nuphos/android/session/ChannelSession.kt',
     ])
+      expect(await announces(path)).toBe(true)
+    for (const path of ['cli/src/transcript.rs', 'extension/src/api/mexerica-client.ts'])
       expect(await announces(path)).toBe(false)
   })
 

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notices_title">给你</string>
+    <string name="mexerica_notices_load_failed">无法加载你的通知。</string>
+    <string name="mexerica_notices_save_failed">无法保存</string>
+    <string name="mexerica_notices_rules_full">规则数量已达上限。请在“Berga 学到的内容”中撤销一条。</string>
+    <string name="mexerica_notices_learned_now">Berga 从你的回答中学到了</string>
+    <string name="mexerica_notices_undo">撤销</string>
+    <string name="mexerica_notices_dismiss">关闭</string>
+    <string name="mexerica_notices_urgent">紧急</string>
+    <string name="mexerica_notices_sooner">早点提醒</string>
+    <string name="mexerica_notices_later">稍后</string>
+    <string name="mexerica_notices_not_needed">不需要</string>
+    <string name="mexerica_notices_twice">连续两次：%1$s</string>
+    <string name="mexerica_notices_effect_sooner">发生时显示</string>
+    <string name="mexerica_notices_effect_later">放入每日摘要</string>
+    <string name="mexerica_notices_effect_never">不显示</string>
+    <string name="mexerica_notices_kept">留到每日摘要</string>
+    <string name="mexerica_notices_learned">Berga 学到的内容</string>
+    <string name="mexerica_notices_learned_help">连续两次相同的回答会成为规则。你可以在这里撤销。</string>
+    <string name="mexerica_notices_learned_none">还没有学到内容。</string>
+    <string name="mexerica_notices_held">当前已拦下：%1$d</string>
+    <string name="mexerica_notices_mail">邮件</string>
+    <string name="mexerica_notices_meetings">会议</string>
+    <string name="mexerica_notices_pull">Pull request 已解除阻塞</string>
+    <string name="mexerica_notices_keep_daily">保持每天</string>
+    <string name="mexerica_notices_keep_daily_help">即使未读，摘要也会每天送达。</string>
+    <string name="mexerica_notices_pace">最近的摘要未读，改为每 %1$d 天一次。</string>
+</resources>

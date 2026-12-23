@@ -213,6 +213,16 @@ test('a new project is created with its name, and the team sees it by default', 
   assert.deepEqual(messages, ['Project created'])
 })
 
+test('deleting a project says first that its open workflow runs are cancelled', async () => {
+  await render(saved)
+  await click('Delete project')
+  assert.match(
+    body.querySelector('[role="alertdialog"]')?.textContent ?? '',
+    /Its jobs and Bots stay.*Workflow runs still open are cancelled\./,
+  )
+  assert.deepEqual(sent(), [])
+})
+
 test('a new project accepts a custom name, but cannot save one that is blank', async () => {
   capabilities.projectCategories = 1
   await render()

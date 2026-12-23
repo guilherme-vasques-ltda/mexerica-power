@@ -13,7 +13,7 @@ import {
   terminal,
 } from './machine-shared'
 import { GATE_POLL_MS } from './policy'
-import { pauseFailed } from './recover'
+import { BOT_MISSING, pauseFailed } from './recover'
 
 import type { MachineRun, TransitionResult, WorkflowRules } from './machine-shared'
 import type { RunHistoryEntry, StageOutcome } from './policy'
@@ -112,7 +112,10 @@ export function applyStageOutcome(
     )
   }
 
-  if (stage.kind === 'agent_step') return ok(pauseFailed(run, stage, 'reported', now, entry))
+  if (stage.kind === 'agent_step')
+    return ok(
+      pauseFailed(run, stage, reason === BOT_MISSING ? 'bot_missing' : 'reported', now, entry),
+    )
 
   return terminal(run, 'failed', reason ?? 'failed', now, effects, failedHistory)
 }

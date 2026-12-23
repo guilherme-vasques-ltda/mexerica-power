@@ -8,6 +8,7 @@ import type {
   SetAside,
   StageDef,
   StageFailure,
+  StepBot,
   WorkflowDefinition,
 } from './policy'
 
@@ -39,6 +40,7 @@ export type MachineRun = {
   /** Set only while the run waits for a person because its agent step failed. */
   failure?: StageFailure
   setAside?: SetAside[]
+  stepBots?: StepBot[]
   /** A person's words for the next tries of the current step. */
   guidance?: string
 }
@@ -61,6 +63,7 @@ export type RunState = {
   cancelledStage?: CancelledStage
   failure?: StageFailure
   setAside?: SetAside[]
+  stepBots?: StepBot[]
   /** Null clears it; absent leaves it as it is. */
   guidance?: string | null
 }

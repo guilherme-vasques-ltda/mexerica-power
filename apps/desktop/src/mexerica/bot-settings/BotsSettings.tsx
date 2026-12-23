@@ -10,6 +10,7 @@ import { t } from '../../i18n'
 import { isBotRow } from '../../lib/agentAvatarChoices'
 import { queryClient } from '../../lib/query/client'
 import { SectionHeader } from '../../views/settings/shared'
+import { ReservedArchived } from '../reserved-bots/ReservedArchived'
 import { BotVoiceBadge } from '../voice/BotVoiceBadge'
 import { useBotVoices } from '../voice/use-bot-voice'
 import { useVoiceCapabilities } from '../voice/use-voice'
@@ -94,6 +95,7 @@ export function BotsSettings({
           )
         })}
       </ul>
+      <ReservedArchived teamId={teamId} />
     </div>
   )
 }

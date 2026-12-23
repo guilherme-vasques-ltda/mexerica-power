@@ -1,4 +1,4 @@
-// The PDFs attached to conversations wait here to be read (MEP-892). The queue is the attachment
+// The PDFs and .zip files attached to conversations wait here to be read (MEP-892). The queue is the attachment
 // texts themselves, so a restart loses none and two servers never read the same file.
 import { ObjectId } from 'mongodb'
 
@@ -17,8 +17,10 @@ import { storageFiles } from '../bot-storage/store'
 import { attachmentTextId, recordAttachmentExtractedText } from './attachment-text-contract'
 import { messageSearchDocId, onMessagesIndexed } from './indexer'
 import { stripIndex } from './forget-texts'
+import { FILE_TYPES, fileKind, readFileText } from './file-reader'
 import { boundedBytes } from './limited-process'
-import { PDF_LIMITS, readPdf } from './pdf-reader'
+import { PDF_EXTRACTOR_VERSION, requeueGivenUp } from './given-up'
+import { PDF_LIMITS } from './pdf-reader'
 import { attachmentTexts, messageSearchIndex } from './store'
 
 import type { IndexableMessage } from './indexer'
@@ -26,7 +28,6 @@ import type { AttachmentTextDoc, MessageSearchAttachmentEntry } from './types'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { StorageProvider } from '@/lib/storage'
 
-export const PDF_EXTRACTOR_VERSION = 1
 const MAX_ATTEMPTS = 3
 const RETRY_MS = 2 * 60_000
 const SWEEP_MS = 60_000
@@ -37,18 +38,15 @@ const CONVERSATION_WAITS_MS = [0, 2_000, 10_000]
 export type PdfQueueDeps = {
   source?: () => Pick<StorageProvider, 'presignDownload'>
   fetch?: (url: string, init: RequestInit) => Promise<Response>
-  read?: typeof readPdf
+  read?: typeof readFileText
   signal?: AbortSignal
 }
 
-const isPdf = (name: string, type?: string | null) =>
-  type?.toLowerCase() === 'application/pdf' || /\.pdf$/iu.test(name)
-
-/** A PDF still without text, or a group whose files the message does not name. */
+/** A file to read still without text, or a group whose files the message does not name. */
 const unread = (entry: MessageSearchAttachmentEntry) =>
   Boolean(entry.groupId) &&
   !entry.extractedAt &&
-  (!entry.fileName || isPdf(entry.fileName, entry.mimeType))
+  (!entry.fileName || fileKind(entry.fileName, entry.mimeType) !== null)
 
 async function conversationOf(sessionId: string, waits = CONVERSATION_WAITS_MS) {
   for (const wait of waits) {
@@ -87,18 +85,19 @@ async function queueGroup(
     'origin.transferItemId': { $in: items.map((item) => item._id.toHexString()) },
     'location.provider': 'device',
   })
-  const pdfs = items.filter(
-    (item) =>
-      item.status !== 'failed' &&
-      isPdf(item.fileName, item.contentType) &&
-      !onComputer.includes(item._id.toHexString()),
-  )
+  const files = items.flatMap((item) => {
+    const kind = fileKind(item.fileName, item.contentType)
 
-  if (!pdfs.length) return
+    return kind && item.status !== 'failed' && !onComputer.includes(item._id.toHexString())
+      ? [{ item, kind }]
+      : []
+  })
+
+  if (!files.length) return
   const now = new Date()
 
   await attachmentTexts().bulkWrite(
-    pdfs.map((item) => {
+    files.map(({ item, kind }) => {
       const fileId = item._id.toHexString()
       const doc: Omit<AttachmentTextDoc, '_id'> = {
         teamId: conversation.teamId,
@@ -106,7 +105,7 @@ async function queueGroup(
         groupId,
         fileId,
         fileName: item.fileName,
-        mimeType: 'application/pdf',
+        mimeType: FILE_TYPES[kind],
         ownerUserId: conversation.userId,
         uploadedBy: group.userId,
         state: item.declaredSize > PDF_LIMITS.bytes ? 'unreadable' : 'pending',
@@ -196,14 +195,21 @@ export async function readNextPdf(deps: PdfQueueDeps = {}): Promise<boolean> {
   )
 
   if (!file) return false
-  // Past the last attempt it is given up, whether the store failed or the server stopped midway.
-  let found: Awaited<ReturnType<typeof readPdf>> = null
+  // Past the last attempt it is given up, whether the store failed, the reader stopped or the
+  // server stopped midway.
+  let found: Awaited<ReturnType<typeof readFileText>> = null
 
-  if ((file.attempts ?? 0) <= MAX_ATTEMPTS) {
+  const attempts = file.attempts ?? 0
+
+  if (attempts <= MAX_ATTEMPTS) {
     try {
       const bytes = await bytesOf(file, deps)
 
-      found = bytes && (await (deps.read ?? readPdf)(bytes, deps.signal))
+      const kind = fileKind(file.fileName, file.mimeType) ?? 'pdf'
+
+      found =
+        bytes &&
+        (await (deps.read ?? readFileText)(bytes, kind, deps.signal, attempts === MAX_ATTEMPTS))
     } catch {
       return true
     }
@@ -228,7 +234,7 @@ export async function readNextPdf(deps: PdfQueueDeps = {}): Promise<boolean> {
   } else
     await attachmentTexts().updateOne(
       { _id: file._id, state: 'pending' },
-      { $set: { state: 'unreadable', updatedAt: new Date() } },
+      { $set: { state: file.extractedText ? 'read' : 'unreadable', updatedAt: new Date() } },
     )
   logEvent('info', 'mexerica.search.pdf_read', { read: Boolean(found) })
 
@@ -271,6 +277,13 @@ export function startPdfReading(): void {
 
   timer.unref()
   running = { stop, timer }
+  void requeueGivenUp()
+    .then(() => {
+      drain(signal)
+    })
+    .catch(() => {
+      logEvent('warn', 'mexerica.search.pdf_queue_failed', {})
+    })
 }
 
 export async function stopPdfReading(): Promise<void> {

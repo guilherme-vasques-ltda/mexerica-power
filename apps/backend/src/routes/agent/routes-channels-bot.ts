@@ -7,6 +7,8 @@ import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 
+import { refuseAgentIntoReserved } from './reserved-guard'
+
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 
@@ -38,6 +40,8 @@ async function botChannel(c: BotContext, botSessionId: string) {
   )
     throw new AppError(404, 'not_found', 'Channel not found')
   assertNotGuestChat(channel, bot.sessionId, bot.userId)
+  // Mexerica (MEP-1574): the channel counts only inside the boundary its Bot is in.
+  await refuseAgentIntoReserved(c, channel.sessionId)
 
   return { bot, channel }
 }

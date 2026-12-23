@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { NOT_BERGA } from '@/mexerica/berga/marker'
 
 import { lifecycleFilterQuery } from '@/mexerica/conversation-lifecycle/params'
+import { reservedViewFor } from '@/mexerica/reserved-bots/boundary'
 
 import { readableByFilter } from './access'
 import { withoutBotWork } from './bot-work'
@@ -63,6 +65,14 @@ export async function getConversations(
     bots?: boolean
     lifecycle?: ConversationLifecycleState
     taskCompletion?: TaskCompletionListing
+    /**
+     * Mexerica (MEP-1574): the listing is for an agent, given as its own session ('' when unknown).
+     * What sits inside another Bot's reserved boundary is left out; the reserved Bots stay as rows
+     * for the caller to show as stubs, except under a text search, which would read their text.
+     */
+    reservedFrom?: string
+    /** With `reservedFrom`: the reserved Bots are left out too, for a caller that shows no stubs. */
+    hideReservedBots?: true
   },
 ): Promise<{
   conversations: AgentConversation[]
@@ -83,15 +93,26 @@ export async function getConversations(
   const scope: ConversationsScope = options.scope ?? 'mine'
   const archivedForMe = `memberArchivedAt.${viewerUserId}`
   const sortField = CONVERSATION_SORT_FIELDS[options.sort ?? 'activity']
+  const reserved =
+    options.reservedFrom === undefined
+      ? undefined
+      : await reservedViewFor(options.teamId, options.reservedFrom)
+  const shown =
+    options.hideReservedBots || options.search?.trim() ? undefined : new Set(reserved?.roots)
   const query: Record<string, unknown> = {
     teamId: options.teamId,
     // Kept apart from the search $or below, which would otherwise replace it.
-    $and: [readableByFilter(viewerUserId)],
+    $and: [readableByFilter(viewerUserId, shown)],
     kind: options.channels ? 'channel' : { $ne: 'channel' },
     // A Slack channel's record is the Bots' alone: no listing shows it to anyone.
     external: { $exists: false },
   }
 
+  if (reserved) {
+    const hidden = shown ? reserved.hide : [...reserved.hide, ...reserved.roots]
+
+    if (hidden.length) (query.$and as unknown[]).push({ sessionId: { $nin: hidden } })
+  }
   if (scope === 'mine') query.userId = viewerUserId
   if (scope === 'shared') {
     query.participantIds = viewerUserId

@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
+import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 import { eventOnlyMessageField } from '@/mexerica/trigger-event-values'
 import { newsOnlyFields } from '@/mexerica/news-only/view'
@@ -42,6 +43,7 @@ export type CreateTriggerInput = {
   /** Auto-disable after this time (hourly expiry sweep). */
   expiresAt?: Date
   timeoutSeconds?: number
+  stopPoints?: string[]
   notifyMode?: NotifyMode
   /** Idempotency key: creating again with the same key returns the existing trigger. */
   dedupeKey?: string
@@ -72,6 +74,8 @@ export type UpdateTriggerPatch = {
   /** A new expiry, or null to remove it. */
   expiresAt?: Date | null
   timeoutSeconds?: number | null
+  /** An empty list removes the points. */
+  stopPoints?: string[]
   notifyMode?: NotifyMode
   /** An empty list removes the rules. */
   payloadFilters?: unknown
@@ -96,6 +100,7 @@ export async function assertBindableSession(
   if (
     !teamId ||
     !target ||
+    isHiddenSession(target.sessionId) ||
     target.archivedAt ||
     target.teamId !== teamId ||
     target.userId !== ownerUserId
@@ -222,6 +227,7 @@ export function serializeTrigger(
     ...(_id ? entityLink('trigger', _id.toString()) : {}),
     ...rest,
     timeoutSeconds: rest.timeoutSeconds ?? null,
+    stopPoints: rest.stopPoints ?? [],
     ...newsOnlyFields(rest, exposeReadsGate),
     ...(rest.scheduledGate
       ? {

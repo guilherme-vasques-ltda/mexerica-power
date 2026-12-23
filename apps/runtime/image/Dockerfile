@@ -18,6 +18,10 @@ FROM ${BASE_IMAGE:?BASE_IMAGE-build-arg-is-required-see-the-README} AS openab
 
 FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS common
 
+# Mexerica: arm64 is built under QEMU, whose default CPU crashes Node 26 (illegal instruction).
+# mexerica/montar-imagem.sh names a plainer one. A native build ignores it; it is not kept in the image.
+ARG QEMU_CPU
+
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Only what the agent loop, the helpers and the skills need on every turn.
@@ -80,7 +84,7 @@ COPY claude-agent-acp/package.json claude-agent-acp/package-lock.json \
      claude-agent-acp/patch-adapter.mjs claude-agent-acp/session-state.mjs \
      claude-agent-acp/turn-completion.mjs claude-agent-acp/default-effort.mjs \
      claude-agent-acp/project-instructions.mjs claude-agent-acp/ask-user-question.mjs \
-     claude-agent-acp/mcp-delivery.mjs \
+     claude-agent-acp/mcp-delivery.mjs claude-agent-acp/real-path.mjs \
      /opt/nuphos-claude-agent-acp/
 # The lockfile carries no libc field, so npm installs the musl build of the
 # SDK's native CLI beside the glibc one this Debian image runs.

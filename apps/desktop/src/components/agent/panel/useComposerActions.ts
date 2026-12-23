@@ -9,11 +9,11 @@ import { keyboardSendMode } from '../../../mexerica/composer-send/mode.ts'
 import { readComposerSendKeyMode } from '../../../mexerica/composer-send/preference.ts'
 import { canInsertNextPrompt, useNextPromptActions } from '../../../mexerica/next-prompt/offer'
 import { usePastedSecretGuard } from '../../../mexerica/paste-secret/usePastedSecretGuard'
+import { usePhraseCompletion } from '../../../mexerica/phrase-complete/usePhraseCompletion'
 import { runSendAndNext } from '../../../mexerica/quick-send/nextPendingConversation'
 import { handleQuickSendKeyDown } from '../../../mexerica/quick-send/shortcuts'
 import { askInConversation } from '../../../mexerica/show-on-screen/askInConversation'
-import { registerWindowCaptureTarget } from '../../../mexerica/window-capture/composerTarget'
-import { insertWindowCapture } from '../../../mexerica/window-capture/insertCapture'
+import { registerComposerTarget } from '../../../mexerica/show-on-screen/composerTarget'
 import { toast } from '../../ui/toast'
 
 import { dropAttachmentPaths } from './composerClipboard'
@@ -28,11 +28,9 @@ import { useComposerPaste } from './useComposerPaste'
 import { useComposerRecall } from './useComposerRecall'
 import { useComposerSeed } from './useComposerSeed'
 import { useComposerSubmit } from './useComposerSubmit.ts'
-import { useOfflineSubmit } from './useOfflineSubmit.ts'
 
 import type { LocalAgentSessionInfo, LocalSessionSource } from '../../../api'
 import type { AgentMessageMention } from '../../../api/agent-types'
-import type { WindowCaptureInsert } from '../../../mexerica/window-capture/composerTarget'
 import type { ComposerSend, ComposerSendMode } from './composerMentionChips'
 import type { ComposerRecall } from './composerRecall'
 import type { AgentPromptSeed } from './model'
@@ -54,7 +52,6 @@ export function useComposerActions(
     streaming,
     onSend,
     onSendFirstQueued,
-    onSendWhenOnline,
     pendingSeed,
     onSeedConsumed,
     dropRegisterRef,
@@ -72,7 +69,6 @@ export function useComposerActions(
     streaming: boolean
     onSend: ComposerSend
     onSendFirstQueued?: () => void
-    onSendWhenOnline?: (text: string) => Promise<boolean>
     pendingSeed?: AgentPromptSeed | null
     onSeedConsumed?: () => void
     dropRegisterRef?: { current: ((dt: DataTransfer) => void) | null }
@@ -82,14 +78,6 @@ export function useComposerActions(
   const pastes = useComposerPaste(state, draftKey, readOnly, attachPaths, sendWaiting)
   const recalls = useComposerRecall(state, readOnly, recall, pastes.hasPending)
   const secretGuard = usePastedSecretGuard(state.ref, state.syncEmpty, draftKey)
-  const submitOffline = useOfflineSubmit(
-    state,
-    secretGuard.hold,
-    clearDraft,
-    readOnly ? undefined : onSendWhenOnline,
-    pastes.hasPending,
-    composeOutgoing,
-  )
 
   function clearDraft() {
     state.clearEditor()
@@ -127,6 +115,8 @@ export function useComposerActions(
     state.syncEmpty()
   }
 
+  const phrases = usePhraseCompletion(state, !readOnly)
+
   useComposerSeed(state, {
     readOnly,
     sendBlocked,
@@ -146,7 +136,7 @@ export function useComposerActions(
     sendBlocked,
     composeOutgoing,
     onClearExtra,
-    onSend,
+    onSend: phrases.learning(onSend),
     hold: secretGuard.hold,
     waitForPaste: pastes.defer,
     clearDraft,
@@ -222,6 +212,7 @@ export function useComposerActions(
   )
 
   function onKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
+    if (phrases.onKeyDown(e)) return
     handleComposerKeyDown(e, state, {
       readOnly,
       sendBlocked,
@@ -260,8 +251,12 @@ export function useComposerActions(
     ),
   )
 
-  function actOnNextPrompt(offer: NonNullable<typeof state.nextPrompt>, insert: boolean) {
-    return applyNextPrompt(offer, insert ? insertText : undefined)
+  function actOnNextPrompt(
+    offer: NonNullable<typeof state.nextPrompt>,
+    insert: boolean,
+    text = offer.text,
+  ) {
+    return applyNextPrompt(offer, insert ? () => insertText(text) : undefined)
   }
   function attachPaths(paths: string[], marker?: HTMLElement) {
     if (paths.length === 0) return
@@ -292,19 +287,6 @@ export function useComposerActions(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dropRegisterRef, readOnly])
 
-  const insertCapture = useStableCallback(async (input: WindowCaptureInsert) => {
-    if (readOnly) return
-    try {
-      await insertWindowCapture(input, {
-        editor: state.ref.current,
-        addFiles: attachPaths,
-        syncEmpty: state.syncEmpty,
-      })
-    } catch (err) {
-      toast.apiError(t('Could not attach the window'), err)
-    }
-  })
-
   const destination = useStableCallback(() =>
     readOnly || !draftKey
       ? null
@@ -323,8 +305,7 @@ export function useComposerActions(
 
   useEffect(
     () =>
-      registerWindowCaptureTarget({
-        insert: insertCapture,
+      registerComposerTarget({
         destination,
         ask,
         active: () => {
@@ -338,7 +319,7 @@ export function useComposerActions(
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [insertCapture, destination, ask],
+    [destination, ask],
   )
 
   function onPaste(e: React.ClipboardEvent<HTMLDivElement>) {
@@ -372,11 +353,11 @@ export function useComposerActions(
   return {
     pastes,
     onEdit: pastes.edited,
+    takeBack: recalls.takeBack,
     submit,
     submitNow: () => submit('steer'),
     submitAndNext: () =>
       runSendAndNext(() => rawSubmit(keyboardSendMode(readComposerSendKeyMode()))),
-    submitOffline,
     secretDialog: secretGuard.dialog,
     secretChips: secretGuard.chips,
     hasSecretDraft: secretGuard.hasSecretDraft,

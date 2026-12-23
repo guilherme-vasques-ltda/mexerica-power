@@ -17,6 +17,7 @@ import {
 import {
   monthUsage,
   releaseStaleHolds,
+  reserveInTurn,
   reserveMinutes,
   settleMinutes,
   warnPastAlert,
@@ -145,6 +146,24 @@ describe.skipIf(!mongoEnabled)('managed transcription minutes with MongoDB', () 
     expect(await monthUsage(person, settings, now)).toMatchObject({ usedMinutes: 9 })
     expect(await reserveMinutes(job(61, person), settings, now)).toBe(false)
     expect(await reserveMinutes(job(60, person), settings, now)).toBe(true)
+  })
+
+  test('received files hold minutes one at a time, so the first one’s real length counts', async () => {
+    const person = `turn_${run}`
+    const files = Array.from({ length: 10 }, () => job(1, person))
+    const held = await Promise.all(files.map((file) => reserveInTurn(file, settings, now)))
+    const first = files[held.indexOf(true)]!
+    const next = files.find((file) => file !== first)!
+
+    expect(held.filter((answer) => answer === true)).toHaveLength(1)
+    expect(held.filter((answer) => answer === 'wait')).toHaveLength(9)
+    // A retry of the one that holds goes on; the others still wait.
+    expect(await reserveInTurn(first, settings, now)).toBe(true)
+    expect(await reserveInTurn(next, settings, now)).toBe('wait')
+    // Declared as one second, it took the whole month.
+    await settleMinutes(first, 600, settings, now)
+    expect(await reserveInTurn(next, settings, now)).toBe(false)
+    expect(await usage(person)).toMatchObject({ minutes: 1, absorbed: 9, reserved: 0 })
   })
 
   test('minutes settled by a server that stopped before the ledger reach it once', async () => {

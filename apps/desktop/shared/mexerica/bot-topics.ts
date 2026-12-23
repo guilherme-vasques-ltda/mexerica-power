@@ -21,6 +21,8 @@ export type BotTopicDecision = {
   options?: string[]
   multiSelect?: boolean
   questions?: { question: string; options?: string[]; multiSelect?: boolean }[]
+  /** Sent back with an answer, so a question changed meanwhile refuses it; absent from an older server. */
+  revision?: number
 }
 export type BotTopic = { sessionId: string; title: string; decisions?: BotTopicDecision[] }
 export type BotTopicCapability = 'model' | 'instructions' | 'native_model'
@@ -40,6 +42,7 @@ export type TopicDecisionAnswer = {
   choices?: string[]
   text?: string
   questions?: { choices?: string[]; text?: string }[]
+  revision?: number
 }
 
 const filled = (value: unknown): value is string => text(value) && value.trim() !== ''
@@ -86,6 +89,7 @@ function decisionOf(value: unknown): BotTopicDecision | null {
     question: item.question,
     ...choices,
     ...(questions ? { questions } : {}),
+    ...(Number.isSafeInteger(item.revision) ? { revision: item.revision as number } : {}),
   }
 }
 

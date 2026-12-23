@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { outsideHiddenSessions } from '@/lib/identity/token-team-scope'
+
 import type { ConversationTriggerRun } from '@/lib/agent/conversation-trigger-run'
 import type { AgentClientMeta, AgentConversation, AgentCredentialAccess } from '@/lib/agent/db'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
@@ -18,6 +20,10 @@ export type TriggerRunParams = {
   botTopicDelivery?: true
   botTopicQuestionIds?: string[]
   scheduledTriggerId?: string
+  /** Mexerica (MEP-1790): the automation this turn runs, by its schedule or by Run now. */
+  automationId?: string
+  /** Its owner watches this run and answers what it asks: what the automation was when it started. */
+  rehearsal?: string
   triggerTimeoutSeconds?: number
   // Actor for this turn. Tools and credentials always resolve as this user.
   userId: string
@@ -125,7 +131,11 @@ function resolve<K extends keyof TurnRunner>(name: K): TurnRunner[K] {
 
   if (!method) throw new Error(`Turn runner is not configured for ${name}`)
 
-  return method
+  // Mexerica (MEP-1574): a turn asked for by an agent is its own session's, not that agent's request.
+  return ((...args: never[]) =>
+    outsideHiddenSessions(() =>
+      (method as (...input: never[]) => unknown)(...args),
+    )) as TurnRunner[K]
 }
 
 // Some bridges capture individual methods at import time. Resolve each at call time.

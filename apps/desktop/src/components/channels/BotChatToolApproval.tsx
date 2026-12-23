@@ -1,14 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ShieldCheck } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { t } from '../../i18n'
+import { api } from '../../api'
+import { locale, t } from '../../i18n'
+import { ApprovalExplain } from '../../mexerica/approval-explain/ApprovalExplain'
 import { statusOffer } from '../../mexerica/plan-status-approval/contract'
 import { localExpiration } from '../../mexerica/plan-status-approval/format'
 import { StatusControls } from '../../mexerica/plan-status-approval/StatusControls'
+import { AlwaysInAutomation } from '../../mexerica/trigger-editor/AlwaysInAutomation'
 import { Button } from '../ui/button'
 import { toast, toastManager } from '../ui/toast'
 
 import { ApprovalReplyStatus } from './ApprovalReplyStatus'
+import { useTicking } from './useBotWork'
 import { useToolApproval } from './useToolApproval'
 import { ToolApprovalDetails } from './ToolApprovalDetails'
 
@@ -42,6 +46,9 @@ export function BotChatToolApproval({
   const [pending, setPending] = useState(false)
   const failedPlanToast = useRef<string | undefined>(undefined)
   const offer = statusOffer(planStatus?.offer)
+  const now = useTicking(Boolean(offer))
+  // Past it, the server takes the answer for this call only.
+  const durable = offer !== undefined && now < offer.waitUntil
 
   if (sent || (reply.result?.ok && !reply.result.late)) return null
   const decidePlan = async (answer: StatusAnswer) => {
@@ -78,13 +85,18 @@ export function BotChatToolApproval({
             {t('View progress for plan {number}', { number: offer.planRef })}
           </p>
           <p className="mt-1 text-xs text-secondary">
-            {offer.botName && `${offer.botName} · `}
-            {t('This request expires at {date}', { date: localExpiration(offer.waitUntil) })}
+            {[
+              offer.botName,
+              durable &&
+                t('This request expires at {date}', { date: localExpiration(offer.waitUntil) }),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
           <StatusControls
             decide={decidePlan}
             pending={pending}
-            sevenDaysUntil={offer.sevenDaysUntil}
+            sevenDaysUntil={durable ? offer.sevenDaysUntil : undefined}
           />
         </>
       ) : (
@@ -94,6 +106,11 @@ export function BotChatToolApproval({
             input={approval.input}
             risk={approval.risk}
           />
+          {approval.explainable && !reply.result?.ok && (
+            <ApprovalExplain
+              onAsk={() => api.agentExplainToolApproval(botId, approval.waitId, teamId, locale)}
+            />
+          )}
           <ApprovalReplyStatus timedOut={approval.timedOut} {...reply} />
         </>
       )}
@@ -107,6 +124,14 @@ export function BotChatToolApproval({
           >
             {approval.timedOut ? t('Send approval') : t('Approve once')}
           </Button>
+          {approval.automation && !approval.timedOut && (
+            <AlwaysInAutomation
+              teamId={teamId}
+              offer={approval.automation}
+              disabled={reply.sending}
+              onAllowed={() => void reply.decide('allow')}
+            />
+          )}
           <button
             type="button"
             disabled={reply.sending}

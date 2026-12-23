@@ -60,6 +60,9 @@ const spoken = (text: string): string =>
     .replaceAll(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
 
+/** A web address, or the address half of a Markdown link. */
+const ADDRESS = /\b[a-z][\w+.-]*:\/\/\S+|\bwww\.\S+|\]\([^)]*\)/giu
+
 const numbersIn = (words: string): string[] => words.match(/\p{N}+/gu) ?? []
 
 const line = (value: unknown, max: number): string =>
@@ -81,7 +84,7 @@ function jsonIn(reply: string): Record<string, unknown> | null {
 
 /**
  * The model's answer, held against the recording: a decision or next step whose quote was not said
- * is dropped, and so is a number nobody said. Null when the answer is not the JSON asked for.
+ * is dropped, and so is a number or a web address nobody said. Null when the answer is not the JSON asked for.
  */
 export function readMeetingSummary(reply: string, transcript: string): MeetingSummary | null {
   const answer = jsonIn(reply)
@@ -89,7 +92,9 @@ export function readMeetingSummary(reply: string, transcript: string): MeetingSu
   if (!answer || !Array.isArray(answer.summary)) return null
   const said = spoken(transcript)
   const numbers = new Set(numbersIn(said))
-  const invented = (text: string) => numbersIn(spoken(text)).some((number) => !numbers.has(number))
+  const invented = (text: string) =>
+    numbersIn(spoken(text)).some((number) => !numbers.has(number)) ||
+    (text.match(ADDRESS) ?? []).some((address) => !said.includes(spoken(address)))
 
   const points = (value: unknown): MeetingPoint[] => {
     const kept = new Map<string, MeetingPoint>()

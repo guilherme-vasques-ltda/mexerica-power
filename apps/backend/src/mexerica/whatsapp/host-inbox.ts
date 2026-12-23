@@ -14,10 +14,12 @@ import {
   afterCursor,
   cursorOf,
   inboxContacts,
+  inboxes,
   inboxMessages,
   isDuplicate,
   PAGE_LIMIT,
   parseObjectId,
+  readyInbox,
   wakeFields,
 } from './inbox-docs'
 import { readScope } from './inbox-history'
@@ -25,7 +27,14 @@ import { cleanRetired, inboxIsLive } from './inbox-life'
 import { doneView, pageOf } from './inbox-transcript'
 import { storedView } from './stored-media'
 
-import type { ContactDoc, Cursor, MessageDoc, WakeRequest } from './inbox-docs'
+import type {
+  ContactDoc,
+  Cursor,
+  ForgottenChat,
+  ForgottenTranscript,
+  MessageDoc,
+  WakeRequest,
+} from './inbox-docs'
 import type { LiveInbox } from './inbox-life'
 import type { BotView } from './inbox-history'
 import type { ContactView, MessageView } from './inbox-views'
@@ -135,7 +144,7 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       }
       if (!(await (options.stillLive?.() ?? true)) || !(await inboxIsLive(inboxId))) {
         await inboxMessages().deleteOne({ _id })
-        await dropNoticeIfEmpty(contact._id)
+        await dropNoticeIfEmpty(contact._id, new Date())
 
         return false
       }
@@ -233,7 +242,9 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       const inboxId = await liveNoticeInboxId(botId, 0, false)
       const contact = _id && inboxId ? await inboxContacts().findOne({ _id, inboxId, botId }) : null
 
-      if (!contact) return false
+      if (!contact || !inboxId) return false
+      // Noted first, so a server that stops halfway still has it deleted on the bot computer.
+      await noteForgotten(inboxId, contact)
       await inboxContacts().deleteOne({ _id: contact._id })
       await inboxMessages().deleteMany({ contactId: contact._id })
 
@@ -360,6 +371,81 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       const cut = new Date(now.getTime() - days * 86_400_000)
 
       await inboxMessages().deleteMany({ inboxId, receivedAt: { $lt: cut } })
+      for await (const contact of inboxContacts().find({
+        inboxId,
+        marked: false,
+        touchedAt: { $lt: cut },
+      })) {
+        // Not noted as forgotten: the bot computer goes by each message's age, so one that is still
+        // to be handed over when it comes back is never taken for an old one.
+        await dropNoticeIfEmpty(contact._id, cut)
+      }
+    },
+
+    /** The chats still here, by the key the bot computer knows them by. */
+    async chatKeys(botId: string): Promise<string[]> {
+      const inboxId = await liveNoticeInboxId(botId, 0, false)
+      const kept = inboxId
+        ? await inboxContacts()
+            .find({ inboxId, key: /^notice:/ }, { projection: { key: 1 } })
+            .toArray()
+        : []
+
+      return kept.map(({ key }) => key.slice('notice:'.length))
+    },
+
+    /**
+     * The chats still to be deleted on the bot computer, with what came after each was forgotten.
+     * One whose contact is still here is left for later: its deletion has not finished.
+     */
+    async forgotten(botId: string) {
+      const inbox = await inboxes().findOne({ botId, retired: false })
+      const chats: (Pick<ForgottenChat, 'id' | 'at' | 'chatKey'> & {
+        keep: string[]
+        keepChat: boolean
+      })[] = []
+
+      for (const { id, at, contactId, chatKey } of inbox?.forgotten ?? []) {
+        if (await inboxContacts().findOne({ _id: contactId }, { projection: { _id: 1 } })) continue
+        const again = await inboxContacts().findOne({
+          inboxId: inbox!._id,
+          key: `notice:${chatKey}`,
+        })
+        const kept = again
+          ? await inboxMessages()
+              .find({ contactId: again._id }, { projection: { waId: 1 } })
+              .toArray()
+          : []
+
+        chats.push({
+          id,
+          at,
+          chatKey,
+          keep: kept.map(({ waId }) => waId),
+          keepChat: again !== null,
+        })
+      }
+
+      return chats
+    },
+
+    async forgottenThere(botId: string, id: ObjectId): Promise<void> {
+      await inboxes().updateOne({ botId, retired: false }, { $pull: { forgotten: { id } } })
+    },
+
+    /** The transcripts still to be deleted on the bot computer. */
+    async forgottenTranscripts(botId: string): Promise<ForgottenTranscript[]> {
+      return (await inboxes().findOne({ botId, retired: false }))?.forgottenTranscripts ?? []
+    },
+
+    async transcriptForgottenThere(
+      botId: string,
+      { chatKey, waId }: ForgottenTranscript,
+    ): Promise<void> {
+      await inboxes().updateOne(
+        { botId, retired: false },
+        { $pull: { forgottenTranscripts: { chatKey, waId } } },
+      )
     },
 
     cleanRetired: (now: Date) => cleanRetired(now),
@@ -387,6 +473,15 @@ function mediaView(
   return { media, transcript: doneView(kept?.transcript ?? null, language) }
 }
 
+let indexed: Promise<unknown> | undefined
+
+/** Asked once per start; a server whose notices already repeat still takes messages. */
+function readyNotices(): Promise<unknown> {
+  indexed ??= readyInbox().catch(() => console.warn('[mexerica-whatsapp] inbox_index_failed'))
+
+  return indexed
+}
+
 const inboxesCol = () => inboxContacts().db.collection('mexerica_whatsapp_inboxes')
 
 async function liveNoticeInboxId(
@@ -394,6 +489,7 @@ async function liveNoticeInboxId(
   generation = 0,
   create = true,
 ): Promise<ObjectId | null> {
+  await readyNotices()
   const col = inboxesCol()
   const found = await col.findOne(
     { botId, retired: false },
@@ -464,9 +560,21 @@ async function noticeContact(
   return doc
 }
 
-async function dropNoticeIfEmpty(contactId: ObjectId): Promise<void> {
+async function dropNoticeIfEmpty(contactId: ObjectId, before: Date): Promise<void> {
   if (await inboxMessages().findOne({ contactId }, { projection: { _id: 1 } })) return
-  await inboxContacts().deleteOne({ _id: contactId, marked: false })
+  await inboxContacts().deleteOne({ _id: contactId, marked: false, touchedAt: { $lte: before } })
+}
+
+async function noteForgotten(inboxId: ObjectId, contact: ContactDoc): Promise<void> {
+  if (!contact.key.startsWith('notice:')) return
+  const chat = {
+    id: new ObjectId(),
+    at: new Date(),
+    contactId: contact._id,
+    chatKey: contact.key.slice(7),
+  }
+
+  await inboxes().updateOne({ _id: inboxId }, { $push: { forgotten: chat } })
 }
 
 /** The chat hash the host bridge puts on a notice: HMAC of the chat under the host key. */

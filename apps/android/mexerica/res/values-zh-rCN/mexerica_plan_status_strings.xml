@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_plan_status_view">查看计划 %1$s 的进度</string>
+    <string name="mexerica_plan_status_request_expires">此请求将于 %1$s 过期</string>
+    <string name="mexerica_plan_status_duration">授权期限</string>
+    <string name="mexerica_plan_status_once">仅此一次</string>
+    <string name="mexerica_plan_status_seven_days">7 天</string>
+    <string name="mexerica_plan_status_expected">预计到期时间：%1$s</string>
+    <string name="mexerica_plan_status_confirm">确认</string>
+    <string name="mexerica_plan_status_title">查看计划进度的授权</string>
+    <string name="mexerica_plan_status_plan">计划 %1$s</string>
+    <string name="mexerica_plan_status_valid_until">有效期至 %1$s</string>
+    <string name="mexerica_plan_status_revoke">撤销</string>
+    <string name="mexerica_plan_status_revoke_failed">无法撤销授权</string>
+    <string name="mexerica_plan_status_revoke_title">撤销授权？</string>
+    <string name="mexerica_plan_status_revoke_body">机器人需要获得你的授权才能再次查看此计划。</string>
+</resources>
