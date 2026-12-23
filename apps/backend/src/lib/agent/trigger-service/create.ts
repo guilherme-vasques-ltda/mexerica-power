@@ -168,6 +168,7 @@ export async function createTrigger(
       ...(input.expiresAt ? { expiresAt: input.expiresAt } : {}),
       ...(input.timeoutSeconds !== undefined ? { timeoutSeconds: input.timeoutSeconds } : {}),
       ...(input.stopPoints?.length ? { stopPoints: input.stopPoints } : {}),
+      ...(input.notifyMode === 'news' ? { notifyMode: input.notifyMode } : {}),
       ...(dedupeKey ? { dedupeKey } : {}),
       ...(minIntervalSeconds !== undefined ? { minIntervalSeconds } : {}),
       ...(payloadFilters.length > 0 ? { payloadFilters } : {}),

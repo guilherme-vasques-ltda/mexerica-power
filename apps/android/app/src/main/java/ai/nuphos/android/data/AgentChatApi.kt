@@ -36,8 +36,11 @@ object AgentChatApi {
         val mexericaProjectId: String? = null,
     )
 
-    fun chatRequest(token: String, body: ChatRequest): Request {
-        val json = Http.json.encodeToString(ChatRequestBody.serializer(), ChatRequestBody.from(body))
+    fun chatJson(body: ChatRequest): String = Http.json.encodeToString(ChatRequestBody.serializer(), ChatRequestBody.from(body))
+
+    fun chatRequest(token: String, body: ChatRequest): Request = chatRequest(token, body.teamId, body.id, chatJson(body))
+
+    fun chatRequest(token: String, teamId: String, sessionId: String, json: String): Request {
         return Request.Builder()
             .url("${NuphosApi.baseUrl(token)}/agent/chat")
             .post(json.toRequestBody(Http.jsonMedia))
@@ -46,7 +49,7 @@ object AgentChatApi {
             .header("Accept-Encoding", "identity")
             .header("x-atlas-client", Http.clientHeader())
             .header("x-atlas-locale", Locale.getDefault().toLanguageTag())
-            .header("x-atlas-url", "/teams/${body.teamId}/agent/${body.id}")
+            .header("x-atlas-url", "/teams/$teamId/agent/$sessionId")
             .build()
     }
 
@@ -59,6 +62,7 @@ object AgentChatApi {
         val body = ChatRequest(
             id = sessionId, teamId = teamId, messages = listOf(ChatMessage.user(text)),
             streamId = java.util.UUID.randomUUID().toString(),
+            clientCapabilities = mapOf(ai.nuphos.android.mexerica.turnpause.TurnPauses.ANNOUNCED),
         )
         return Http.client.newCall(chatRequest(token, body)).execute().use { it.isSuccessful }
     }

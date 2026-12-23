@@ -4,6 +4,7 @@ import ai.nuphos.android.BuildConfig
 import ai.nuphos.android.R
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.mexerica.CatalogCard
 import ai.nuphos.android.mexerica.CatalogGridContract
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -35,22 +36,27 @@ class OfficialMcpTest {
     @After fun reset() = OfficialMcpReturns.clear()
 
     @Test fun theProvidersSitInTheirContractCategories() {
-        assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "rankagents"), OfficialMcpContract.KNOWN.map { it.id })
-        assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Rank Agents"), OfficialMcpContract.KNOWN.map { it.name })
+        assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "rankagents", "bling"), OfficialMcpContract.KNOWN.map { it.id })
+        assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Rank Agents", "Bling"), OfficialMcpContract.KNOWN.map { it.name })
         val providers = OfficialMcpContract.KNOWN.map { OfficialMcpProvider(it.id, true, false, null) }
         assertEquals(
             listOf(CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.FINANCE, CatalogGridContract.MEDIA,
-                CatalogGridContract.SALES, CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.RESEARCH, CatalogGridContract.FINANCE, CatalogGridContract.RESEARCH),
+                CatalogGridContract.SALES, CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.RESEARCH, CatalogGridContract.FINANCE, CatalogGridContract.RESEARCH, CatalogGridContract.SALES),
             OfficialMcpContract.cards(providers, "").map { it.category })
         assertEquals(listOf("official-mcp:helium10"), OfficialMcpContract.cards(providers, "helium").map { it.slug })
     }
 
     @Test fun eachLogoIsBundled() {
         val root = listOf(File("../mexerica/assets/official-mcp-logos"), File("apps/android/mexerica/assets/official-mcp-logos")).first { it.isDirectory }
-        val initialInsteadOfLogo = setOf("conty", "himetrica", "dinzo")
-        assertEquals(initialInsteadOfLogo, OfficialMcpContract.KNOWN.filter { it.logo == null }.map { it.id }.toSet())
-        OfficialMcpContract.KNOWN.mapNotNull { it.logo }.forEach { assertTrue(it, File(root, it).isFile) }
+        OfficialMcpContract.KNOWN.map { it.logo }.forEach { assertTrue(it, File(root, it).isFile) }
         assertTrue(File(root, "ORIGEM.md").isFile)
+    }
+
+    @Test fun aProviderTheServerHasNotTurnedOnComesAfterTheOnesThatWork() {
+        val providers = listOf(OfficialMcpProvider("conty", false, false, null), OfficialMcpProvider("otto", true, false, null))
+        val merged = CatalogGridContract.merge(listOf("Reddit"), { it }, OfficialMcpContract.cards(providers, ""))
+        assertEquals(listOf("official-mcp:otto", "Reddit", "official-mcp:conty"), merged.map { (it as? CatalogCard)?.slug ?: it })
+        assertFalse(OfficialMcpContract.waiting(OfficialMcpProvider("conty", false, false, OfficialMcpConnection("active", emptyList(), emptyList()))))
     }
 
     @Test fun theListKeepsKnownProvidersAndReadsTheirState() {

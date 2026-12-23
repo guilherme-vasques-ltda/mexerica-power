@@ -1,0 +1,29 @@
+<resources>
+    <string name="mexerica_outside_check_title">লুকানো আদেশ যাচাই</string>
+    <string name="mexerica_outside_check_intro">কোনো পৃষ্ঠা, ইমেল বা সংযুক্ত সেবা আপনার Bot-এর জন্য আদেশ লুকিয়ে রাখতে পারে। Mexerica আগে থেকেই বিনামূল্যে এবং লেখা কাউকে না পাঠিয়ে সেগুলো খোঁজে; AI আরও বেশি খুঁজে পায়।</string>
+    <string name="mexerica_outside_check_switch">AI দিয়ে লুকানো আদেশ খুঁজুন</string>
+    <string name="mexerica_outside_check_where">আপনার Bots যা পড়ে তা Google-এ যায় এবং সন্দেহ হলে OpenAI-তেও যায়। আমরা যে পাসওয়ার্ড ও কী চিনতে পারি তা আগে সরিয়ে দেওয়া হয়।</string>
+    <string name="mexerica_outside_check_needs">চালু করতে নিচে একটি Google কী সংরক্ষণ করুন।</string>
+    <string name="mexerica_outside_check_stopped">নিচের একটি কী-তে সমস্যা আছে, তাই AI কিছু লেখা যাচাই করছে না।</string>
+    <string name="mexerica_outside_check_limit">দিনে সর্বোচ্চ %1$sটি লেখা। তার পরে, বা কোনো AI উত্তর না দিলে, Mexerica-এর বিনামূল্যের যাচাই একাই চলতে থাকে।</string>
+    <string name="mexerica_outside_check_cost">আনুমানিক খরচ</string>
+    <string name="mexerica_outside_check_cost_help">প্রায় %3$sটি লেখার জন্য মাসে %1$s থেকে %2$s, যা Google ও OpenAI আপনার অ্যাকাউন্ট থেকে নেয়।</string>
+    <string name="mexerica_outside_check_found">আদেশ পাওয়া গেলে</string>
+    <string name="mexerica_outside_check_found_help">আপনি একটি সতর্কতা দেখেন, এবং সেই উত্তর শেষ না হওয়া পর্যন্ত Bot নিজে থেকে কিছু করে না। webhook-এর বার্তা আপনার জন্য অপেক্ষা করে।</string>
+    <string name="mexerica_outside_check_groups">গ্রুপের Bots ও webhooks</string>
+    <string name="mexerica_outside_check_groups_help">অন্য কেউ কথা বললেও Bot-এর মালিকের পছন্দ ও কী কার্যকর হয়।</string>
+    <string name="mexerica_outside_check_google_help">প্রতিটি লেখা যাচাই করে। বিলিং চালু আছে এমন অ্যাকাউন্ট ব্যবহার করুন: বিনামূল্যের প্ল্যানে Google তাদের পণ্য উন্নত করতে লেখাটি ব্যবহার করতে পারে।</string>
+    <string name="mexerica_outside_check_openai_help">সন্দেহের ক্ষেত্রে সিদ্ধান্ত নেয়। এটি না থাকলে Google একাই সিদ্ধান্ত নেয়। ChatGPT প্ল্যানে এই কী থাকে না।</string>
+    <string name="mexerica_outside_check_refused">%1$s এই কী গ্রহণ করেনি। অন্য একটি সংরক্ষণ করুন।</string>
+    <string name="mexerica_outside_check_no_credit">%1$s অ্যাকাউন্টে ক্রেডিট নেই অথবা সীমা পেরিয়ে গেছে।</string>
+    <string name="mexerica_outside_check_ready">প্রস্তুত</string>
+    <string name="mexerica_outside_check_missing">নেই</string>
+    <string name="mexerica_outside_check_optional">ঐচ্ছিক</string>
+    <string name="mexerica_outside_check_attention">মনোযোগ প্রয়োজন</string>
+    <string name="mexerica_outside_check_shared_keys">এগুলো ভয়েসের একই কী: এখানে যা বদলাবেন, সেখানেও বদলাবে।</string>
+    <string name="mexerica_outside_check_load_failed">লুকানো আদেশ যাচাই লোড করা যায়নি।</string>
+    <string name="mexerica_outside_check_failed">লুকানো আদেশ যাচাই পরিবর্তন করা যায়নি</string>
+    <string name="mexerica_outside_check_needs_key">আগে কাজ করে এমন একটি Google কী সংরক্ষণ করুন।</string>
+    <string name="mexerica_outside_check_unreachable">সেবার সাথে যোগাযোগ করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="mexerica_outside_check_insecure">আপনার কী গোপন রাখতে এই যাচাইয়ের জন্য HTTPS সহ সার্ভার প্রয়োজন।</string>
+</resources>

@@ -149,6 +149,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       enabled: true,
       providers: ['helium10', 'titanos', 'visor'],
       rankAgents: false,
+      bling: false,
       titanosStudioRead: false,
       titanosPrivateMedia: false,
       titanosProof: undefined,
@@ -193,6 +194,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       expect(officialMcpProviders()).toEqual(['titanos', 'helium10'])
       config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, enabled: false }
       expect(officialMcpProviders()).toEqual([])
+    })
+
+    test('with no provider named, every ready one is offered; without the key, none is', () => {
+      const named = config.mexericaOfficialMcp
+
+      config.mexericaOfficialMcp = { ...named, providers: [], rankAgents: true }
+      expect(officialMcpProviders()).toEqual([
+        'titanos',
+        'helium10',
+        'junglescout',
+        'rankagents',
+        'conty',
+        'himetrica',
+        'dinzo',
+      ])
+      config.mexericaOfficialMcp = { ...named, providers: [], encryptionKey: undefined }
+      expect(officialMcpProviders()).toEqual([])
+    })
+
+    test('a provider nobody can turn on is left out of the list', async () => {
+      const ids = (await listForPerson({ teamId, userId })).map(({ id }) => id)
+
+      expect(ids).toContain('conty')
+      for (const id of ['otto', 'visor', 'higgsfield']) expect(ids).not.toContain(id)
     })
 
     test('a broad-only provider needs the explicit acceptance', async () => {
@@ -377,6 +402,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
 
         expect(listed.filter((row) => 'desktopOnly' in row).map(({ id }) => id)).toEqual([
           'helium10',
+          'bling',
         ])
       })
     })
@@ -462,7 +488,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
 
       expect(mine.find((row) => row.id === 'helium10')?.connection?.status).toBe('active')
       expect(theirs.find((row) => row.id === 'helium10')?.connection).toBeUndefined()
-      expect(mine.find((row) => row.id === 'visor')?.available).toBe(false)
+      expect(mine.find((row) => row.id === 'conty')?.available).toBe(false)
     })
   })
 

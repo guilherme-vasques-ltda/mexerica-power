@@ -172,6 +172,8 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
     /// Owner-only read state, shared by all of the owner's devices.
     let activitySeq: Int?
     let readSeq: Int?
+    /// Mexerica (MEP-1774): see `ConversationUnread.Marker.mark`.
+    let readMarkVersion: Int?
     /// The conversation that opened this one as a thread; the Agent page
     /// nests it there. Cleared when the owner unlinks it.
     var parentSessionId: String?
@@ -281,6 +283,7 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         runtimeState = try c.decodeIfPresent(JSONValue.self, forKey: .runtimeState)
         activitySeq = try? c.decodeIfPresent(Int.self, forKey: .activitySeq)
         readSeq = try? c.decodeIfPresent(Int.self, forKey: .readSeq)
+        readMarkVersion = try? c.decodeIfPresent(Int.self, forKey: .readMarkVersion)
         parentSessionId = try c.decodeIfPresent(String.self, forKey: .parentSessionId)
         watching = try? c.decodeIfPresent(Bool.self, forKey: .watching)
         kind = try? c.decodeIfPresent(String.self, forKey: .kind)
@@ -329,6 +332,7 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         self.runtimeState = runtimeState
         self.activitySeq = activitySeq
         self.readSeq = readSeq
+        readMarkVersion = nil
         self.parentSessionId = parentSessionId
     }
 }
@@ -471,6 +475,8 @@ struct AgentConversationDetail: Decodable, Sendable {
     let archivedAt: Date?
     let activitySeq: Int?
     let readSeq: Int?
+    /// Mexerica (MEP-1774): see `ConversationUnread.Marker.mark`.
+    let readMarkVersion: Int?
     let watching: Bool?
     let timelineEvents: [TimelineEvent]
     /// Answered questions whose agent has not run the answer yet, with the line their row shows.
@@ -522,7 +528,7 @@ struct AgentConversationDetail: Decodable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case avatar, faces, groupPhoto, group, kind, messageCount, transcriptUpdatedAt, isOwner, canManage, canArchive, messages, messagesFirstIndex, activeRun, runtimeState, readOnly, shareable, title, credentialAccess, credentialSource, agentRuntime, runtimeId, runtimeLabel, archivedAt, activitySeq, readSeq, watching, timelineEvents, waitingAnswers, promptSuggestion, questionsBotId
+        case avatar, faces, groupPhoto, group, kind, messageCount, transcriptUpdatedAt, isOwner, canManage, canArchive, messages, messagesFirstIndex, activeRun, runtimeState, readOnly, shareable, title, credentialAccess, credentialSource, agentRuntime, runtimeId, runtimeLabel, archivedAt, activitySeq, readSeq, readMarkVersion, watching, timelineEvents, waitingAnswers, promptSuggestion, questionsBotId
         case nextPrompt
     }
 
@@ -551,6 +557,7 @@ struct AgentConversationDetail: Decodable, Sendable {
         archivedAt = try? c.decodeIfPresent(Date.self, forKey: .archivedAt)
         activitySeq = try? c.decodeIfPresent(Int.self, forKey: .activitySeq)
         readSeq = try? c.decodeIfPresent(Int.self, forKey: .readSeq)
+        readMarkVersion = try? c.decodeIfPresent(Int.self, forKey: .readMarkVersion)
         watching = try? c.decodeIfPresent(Bool.self, forKey: .watching)
         timelineEvents = (try? c.decodeIfPresent([TimelineEvent].self, forKey: .timelineEvents)) ?? []
         waitingAnswers = (try? c.decodeIfPresent([WaitingAnswer].self, forKey: .waitingAnswers)) ?? []

@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 import { AppError } from '@/lib/errors'
 import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 import { eventOnlyMessageField } from '@/mexerica/trigger-event-values'
+import { newsOnlyFields } from '@/mexerica/news-only/view'
 import { redactPrecheckForHistory } from '@/mexerica/trigger-precheck-http'
 import { parseTriggerTimeout } from '@/mexerica/trigger-timeout'
 
@@ -19,6 +20,8 @@ import type {
   TriggerType,
   WebhookAuthMode,
 } from '../trigger-db'
+
+import type { NotifyMode } from '@/mexerica/news-only/mode'
 
 /** Who is performing a trigger mutation, and on whose behalf. */
 export type TriggerCallerContext = {
@@ -40,6 +43,7 @@ export type CreateTriggerInput = {
   expiresAt?: Date
   timeoutSeconds?: number
   stopPoints?: string[]
+  notifyMode?: NotifyMode
   /** Idempotency key: creating again with the same key returns the existing trigger. */
   dedupeKey?: string
   /** Ordinary trigger creation defaults to enabled. */
@@ -71,6 +75,7 @@ export type UpdateTriggerPatch = {
   timeoutSeconds?: number | null
   /** An empty list removes the points. */
   stopPoints?: string[]
+  notifyMode?: NotifyMode
   /** An empty list removes the rules. */
   payloadFilters?: unknown
   /** Webhook only: optional authentication pinning ('auto' by default). */
@@ -221,6 +226,7 @@ export function serializeTrigger(
     ...rest,
     timeoutSeconds: rest.timeoutSeconds ?? null,
     stopPoints: rest.stopPoints ?? [],
+    ...newsOnlyFields(rest, exposeReadsGate),
     ...(rest.scheduledGate
       ? {
           scheduledGate: sanitizeScheduledGateForRead(rest.scheduledGate, {

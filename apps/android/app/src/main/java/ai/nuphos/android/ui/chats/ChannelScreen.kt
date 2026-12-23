@@ -158,9 +158,10 @@ fun ChannelScreen(
     // up to its newest activity. Coming back reads it at once and marks what arrived meanwhile.
     LaunchedEffect(session, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            session.opened()
             launch { session.poll() }
             snapshotFlow { session.activitySeq to session.reads }.collect {
-                session.readUpToNewest { seq -> store.markChannelRead(session.teamId, session.channelId, seq) }
+                session.readUpToNewest { seq -> store.markChannelRead(session.teamId, session.channelId, seq, session.openedOn ?: 0) }
             }
         }
     }
@@ -466,6 +467,7 @@ fun ChannelScreen(
                     if (own && auth.aiAllowed) ai.nuphos.android.ui.chat.SwitchRuntimeButton { switchingBot = bot }
                 }
             }
+            ai.nuphos.android.mexerica.turnpause.ChannelTurnPauses(session, auth.token, inTurn.map { it.sessionId })
             if (writable) session.replying?.let { ReplyChip(it) { session.replying = null } }
             if (writable && onboarding != null && onboarding.teamId == session.teamId && onboarding.connectorKeys.isNotEmpty()) {
                 OnboardingConnectorActions(onboarding, store, checkNotNull(ai.nuphos.android.ui.LocalConnectorsStore.current), auth.token.orEmpty()) { submission ->

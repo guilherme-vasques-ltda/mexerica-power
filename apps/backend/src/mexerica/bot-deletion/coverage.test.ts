@@ -51,6 +51,9 @@ const STAYS: Record<string, string[]> = {
     'users',
     'vault_devices',
   ],
+  'the id is of one of the person’s own tasks, not of a conversation': [
+    'mexerica_personal_tasks_v1',
+  ],
   'it is the team’s or the person’s own work, which only says where it came from': [
     'agent_team_memories',
     'agent_team_memory_proposals',
@@ -70,7 +73,6 @@ const STAYS: Record<string, string[]> = {
   'it is a choice or permission of the person that only lists the id of a Bot': [
     'mexerica_external_mcp_connections',
     'mexerica_external_mcp_keys',
-    'mexerica_plan_status_approvals',
     'mexerica_research_choices',
     'mexerica_voice_audio_tools',
     'mexerica_voice_preferences',

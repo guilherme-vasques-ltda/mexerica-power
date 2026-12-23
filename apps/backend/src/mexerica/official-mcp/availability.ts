@@ -22,6 +22,26 @@ export function callbackUri(provider: OfficialMcpProvider): string | null {
     : null
 }
 
+/**
+ * Offered when the server names no provider. Keepa waits for the apps to open its sign-in, and
+ * Rank Agents and Bling each have their own switch.
+ */
+const READY: ReadonlySet<OfficialMcpProviderId> = new Set([
+  'titanos',
+  'helium10',
+  'junglescout',
+  'conty',
+  'himetrica',
+  'dinzo',
+])
+
+function selected(id: OfficialMcpProviderId, settings: typeof config.mexericaOfficialMcp) {
+  if (id === 'rankagents') return settings.rankAgents
+  if (id === 'bling') return settings.bling
+
+  return settings.providers.length > 0 ? settings.providers.includes(id) : READY.has(id)
+}
+
 /** Where this sign-in returns: our callback, or the port the starting Desktop app listens on. */
 export function redirectUriFor(provider: OfficialMcpProvider, loopbackPort?: number) {
   if (!provider.loopback) return callbackUri(provider)
@@ -43,9 +63,7 @@ export function providerAvailable(
 ): boolean {
   return (
     settings.enabled &&
-    (provider.id === 'rankagents'
-      ? settings.rankAgents
-      : settings.providers.includes(provider.id)) &&
+    selected(provider.id, settings) &&
     isClassified(provider) &&
     sealAvailable(settings) &&
     callbackUri(provider) !== null

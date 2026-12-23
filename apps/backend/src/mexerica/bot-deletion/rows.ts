@@ -61,6 +61,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_mcp_elicitations: 'sessionId',
   mexerica_mcp_external_reads: 'sessionId',
   mexerica_meeting_transcripts: 'sessionId',
+  mexerica_outside_suspect_turns: '_id',
   mexerica_rewound_messages: 'sessionId',
   mexerica_scheduled_checks: 'sessionId',
   mexerica_slack_decision_reconcile_jobs: 'sessionId',
@@ -100,6 +101,7 @@ export const BY_BOT: Record<string, string> = {
   mexerica_public_bots_usage: 'botId',
   mexerica_alone_actions: 'botId',
   mexerica_berga_autonomy: 'botId',
+  mexerica_plan_status_approvals: 'scope.botId',
   mexerica_berga_route_policies: 'botId',
 }
 

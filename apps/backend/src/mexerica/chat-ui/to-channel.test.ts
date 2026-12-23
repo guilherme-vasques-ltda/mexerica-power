@@ -56,6 +56,18 @@ describe('blocks as text where none is drawn (MEP-1096)', () => {
     expect(blockText(CARD, CHANNEL_BLOCK_MAX_CHARS)).toBe(toMarkdown(CARD as never))
   })
 
+  test('a text to send is never cut in half, and says what the card says', () => {
+    const body = 'Oi, Ana! '.repeat(300).trim()
+    const draft = {
+      v: 1,
+      type: 'message-draft',
+      props: { to: 'ana@exemplo.com', body },
+      fallback: '[Oi](https://exemplo.com)',
+    }
+
+    expect(blockText(draft, CHANNEL_BLOCK_MAX_CHARS)).toBe(`→ ana@exemplo.com\n\n${body}`)
+  })
+
   test('a render_ui part becomes its text; other parts are not blocks', () => {
     expect(uiPartText({ type: 'tool-render_ui', output: { ...CARD, label: 'x' } })).toBe(
       toMarkdown(CARD as never),

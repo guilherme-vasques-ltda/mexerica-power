@@ -94,6 +94,7 @@ class ChannelSession(
                 add("text" to JsonValue.Str(text)); add("id" to JsonValue.Str(id))
                 if (upload != null) add("upload" to JsonValue.Str(upload))
                 if (replyTo != null) add("replyTo" to JsonValue.Str(replyTo))
+                add("clientCapabilities" to JsonValue.obj(ai.nuphos.android.mexerica.turnpause.TurnPauses.ANNOUNCED))
             }
             AgentChatApi.send("POST", "agent/conversations/${android.net.Uri.encode(channelId)}/channel-messages", token,
                 query = listOf("teamId" to teamId), body = JsonValue.obj(*body.toTypedArray()))
@@ -180,8 +181,17 @@ class ChannelSession(
     /** Bumped after every read of the chat, so a failed read marker retries with the next poll. */
     var reads by mutableStateOf(0L)
         private set
+    /** Bumped by every change the server pushed for this chat, read or not: a Bot that paused posts nothing. */
+    var pushes by mutableStateOf(0)
+        private set
     private var markedSeq: Long? = null
         private set
+    private var markedVersion = 0L
+    /** Mexerica (MEP-1774): the unread mark this visit opened on; one made during it is not read from here. */
+    var openedOn: Long? = null
+        private set
+    /** The chat came on screen: its next read of the server says which mark it opens on. */
+    fun opened() { openedOn = null }
     private var revision: List<Any?>? = null
 
     /** Posts shown at once, until the chat returns them under the same id. */
@@ -475,7 +485,7 @@ class ChannelSession(
                 for (wake in wakes) when (wake) {
                     Wake.UP -> { pushed = true; if (refresh(force = true)) returning = false }
                     Wake.DOWN -> pushed = false
-                    Wake.CHANGED -> { changePending.set(false); if (refresh(force = true)) returning = false }
+                    Wake.CHANGED -> { changePending.set(false); pushes++; if (refresh(force = true)) returning = false }
                     // A pushed chat's posts are read only when it changes; who is here still is.
                     Wake.TICK -> { if (refresh(force = !loaded, probe = !pushed) && !pushed) returning = false; refreshQuestions(); resolveEntities() }
                 }
@@ -537,6 +547,9 @@ class ChannelSession(
 
     private fun noteActivity(detail: AgentConversationDetail) {
         val seq = detail.activitySeq?.numberValue?.toLong() ?: return
+        if (openedOn == null) openedOn = (HistoryStatus.sequence(detail.readMarkVersion) ?: 0).also { mark ->
+            if (mark > markedVersion) { markedVersion = mark; markedSeq = null }
+        }
         activitySeq = maxOf(activitySeq ?: seq, seq)
     }
 

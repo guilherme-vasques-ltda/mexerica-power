@@ -150,6 +150,23 @@ struct RuntimeObservationTests {
         #expect(!unread.contains(team: "t", session: "s"))
         unread.receive(team: "t", session: "s", activity: 4, read: 3, displayed: true)
         #expect(unread.contains(team: "t", session: "s") && unread.claimRead(team: "t", session: "s") == nil)
+        // Marked unread on another device: only the newer mark brings the marker back, and a chat
+        // open here keeps it until the person leaves and comes back.
+        let marked = ConversationUnread()
+        marked.receive(team: "t", session: "m", activity: 5, read: 5, displayed: false)
+        marked.receive(team: "t", session: "m", activity: 5, read: 4, mark: 1, displayed: false)
+        #expect(marked.contains(team: "t", session: "m") && marked.mark(team: "t", session: "m") == 1)
+        marked.receive(team: "t", session: "m", activity: 5, read: 5, displayed: false)
+        #expect(marked.contains(team: "t", session: "m")) // An answer from before the mark.
+        marked.setReading(true, reader: reader, team: "t", session: "m")
+        marked.receive(team: "t", session: "m", activity: 5, read: 4, mark: 1, displayed: true)
+        #expect(marked.claimRead(team: "t", session: "m") == 5)
+        marked.confirm(team: "t", session: "m", target: 5, .init(activity: 5, read: 5, mark: 1))
+        marked.receive(team: "t", session: "m", activity: 5, read: 4, mark: 2, displayed: true)
+        #expect(marked.contains(team: "t", session: "m") && marked.claimRead(team: "t", session: "m") == nil)
+        marked.setReading(false, reader: reader, team: "t", session: "m")
+        marked.setReading(true, reader: reader, team: "t", session: "m")
+        #expect(!marked.contains(team: "t", session: "m") && marked.claimRead(team: "t", session: "m") == 5)
         // HomeView keeps one reader per kind on its open selection: opening another
         // moves the reader, closing clears it without ids, and the kinds stay apart.
         let chat = UUID(), conversation = UUID()

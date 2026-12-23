@@ -17137,6 +17137,13 @@
                                   "type": "string"
                                 }
                               },
+                              "notifyMode": {
+                                "type": "string",
+                                "enum": [
+                                  "always",
+                                  "news"
+                                ]
+                              },
                               "minIntervalSeconds": {
                                 "type": "number"
                               },
@@ -17220,6 +17227,13 @@
                                 "items": {
                                   "type": "string"
                                 }
+                              },
+                              "notifyMode": {
+                                "type": "string",
+                                "enum": [
+                                  "always",
+                                  "news"
+                                ]
                               },
                               "minIntervalSeconds": {
                                 "type": "number"

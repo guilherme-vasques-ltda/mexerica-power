@@ -14,7 +14,7 @@ import {
 import { OPEN_RUN_STATUSES } from './policy'
 
 import type { MachineRun, TransitionResult, WorkflowRules } from './machine-shared'
-import type { CancelledStage, Decision, RunHistoryEntry, StageDef } from './policy'
+import type { CancelledStage, Decision, RecoverChoice, RunHistoryEntry, StageDef } from './policy'
 
 const MINUTE = 60_000
 
@@ -102,8 +102,10 @@ export function applyDecision(
       run.completedEffects.includes(idempotencyKeyFor(runIdOf(run), row.key, 0, run.round)),
     )
 
-  return ok(
-    enterStage(
+  const behind = new Set(rules.stages.slice(0, targetIndex).map((row) => row.key))
+
+  return ok({
+    ...enterStage(
       runIdOf(run),
       target,
       targetIndex,
@@ -114,7 +116,9 @@ export function applyDecision(
       run.status,
       used ? nextRound(run) : run.round,
     ),
-  )
+    // The steps from the target on run again, so what was skipped among them no longer is.
+    ...(run.setAside ? { setAside: run.setAside.filter((row) => behind.has(row.stageKey)) } : {}),
+  })
 }
 
 /** Pauses an open run; its pending effect key is dropped and the stage reruns on resume. */
@@ -130,12 +134,16 @@ export function pauseRun(run: MachineRun, now: Date, by?: string): TransitionRes
   )
 }
 
-/** Resumes a paused run on its current stage: a fresh timeout and a new wake-up, same attempt. */
+/**
+ * Resumes a paused run on its current stage: a fresh timeout and a new wake-up, same attempt. After
+ * a failed step the attempts start over, or an app that only knows Resume would get a single one.
+ */
 export function resumeRun(
   run: MachineRun,
   rules: WorkflowRules,
   now: Date,
   by?: string,
+  choice?: RecoverChoice,
 ): TransitionResult {
   if (run.status !== 'paused') return fail('illegal_transition')
   const stage = rules.stages[run.stageIndex]
@@ -143,21 +151,25 @@ export function resumeRun(
   if (!stage) return fail('unknown_stage')
   const status = statusForStage(stage, run.status)
   const round = nextRound(run)
+  const attempt = run.failure ? 0 : run.attempt
   const history = push(run, {
     at: now,
     from: run.status,
     to: status,
     stageKey: stage.key,
+    ...(choice ? { decision: choice } : {}),
     ...(by ? { by } : {}),
   })
 
   return ok(
     stateFrom(run, history, {
       status,
+      attempt,
       stageStartedAt: now,
       stageDeadlineAt: new Date(now.getTime() + stage.timeoutMinutes * MINUTE),
-      idempotencyKey: idempotencyKeyFor(runIdOf(run), stage.key, run.attempt, round),
+      idempotencyKey: idempotencyKeyFor(runIdOf(run), stage.key, attempt, round),
       round,
+      ...(run.failure ? { guidance: null } : {}),
     }),
   )
 }

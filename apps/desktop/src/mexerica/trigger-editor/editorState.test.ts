@@ -143,3 +143,20 @@ test('stop points are never sent to an old server or a channel post', () => {
       { patch: {} },
     )
 })
+
+test('the news switch is sent only when changed, and never to an older server', () => {
+  const always = { ...trigger, notifyMode: 'always' as const }
+  const draft = initialTriggerDraft(always)
+
+  assert.equal(draft.newsOnly, false)
+  assert.deepEqual(triggerEditPatch(always, draft, now), { patch: {} })
+  assert.deepEqual(triggerEditPatch(always, { ...draft, newsOnly: true }, now), {
+    patch: { notifyMode: 'news' },
+  })
+  const news = { ...trigger, notifyMode: 'news' as const }
+
+  assert.deepEqual(triggerEditPatch(news, { ...initialTriggerDraft(news), newsOnly: false }, now), {
+    patch: { notifyMode: 'always' },
+  })
+  assert.deepEqual(triggerEditPatch(trigger, { ...draft, newsOnly: true }, now), { patch: {} })
+})
