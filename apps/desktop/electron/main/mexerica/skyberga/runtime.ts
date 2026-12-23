@@ -267,6 +267,8 @@ export function createSkybergaRuntime(options: Options) {
             return pending.send()
           },
           pending.eventTag,
+          // The isolated browser outlives its steps, so a click in it never ends its process.
+          pending.eventTag === undefined ? undefined : observed.intent.target,
         )
 
         finished = result === 'verified' || typeof result === 'object'
@@ -470,7 +472,8 @@ export function createSkybergaRuntime(options: Options) {
 
     if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
       return 'refused'
-    if (!allowed()) return 'refused'
+    if (!(await controller.sharedInput.over(signal)) || !allowed() || activeExecutor)
+      return 'refused'
     const pending = await options.prepareQuickInput(input, target, signal)
 
     if (!pending) return 'refused'
@@ -490,7 +493,7 @@ export function createSkybergaRuntime(options: Options) {
       } else await stopExecutor(pending.child)
     }
 
-    armed = await watchdog.arm(grant, pending.child, eventTag, true)
+    armed = await watchdog.arm(grant, pending.child, eventTag, true, target)
     if (!armed || !allowed() || pending.canWrite?.() === false) {
       await release()
 

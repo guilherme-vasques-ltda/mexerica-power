@@ -1182,6 +1182,69 @@ test('in a session the person opened, their own mouse and keys never pause the B
   assert.equal((await r.controller.run(r.intent('while-typing', 'show'))).status, 'completed')
 })
 
+test('a key of the person in the same window cuts that step alone, and the next one waits for them', async () => {
+  let mono = 1000
+  let writes = 0
+  const writing = Promise.withResolvers<void>()
+  const cut = Promise.withResolvers<void>()
+  const seen: string[] = []
+  const r = rig({
+    monotonicNow: () => mono,
+    observe: async (intent) => ({
+      intent: { ...intent, target: { ...intent.target, snapshotId: 'snap-' + seen.push('look') } },
+      elementToken: 'token-' + seen.length,
+      identity: 'same window',
+      geometryExpiresAt: mono + 1000,
+      redactedSummary: 'Click Add in Calculator',
+    }),
+    dispatch: async (_observation, _signal, beforeWrite) => {
+      if (!beforeWrite()) return 'not_dispatched'
+      if (++writes > 1) return 'verified'
+      writing.resolve()
+      await cut.promise
+
+      return 'unknown'
+    },
+    settle: async () => true,
+  })
+
+  await r.start()
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  const { generation } = r.scope()
+  const first = r.controller.run(r.intent('first'))
+
+  await flush()
+  await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
+  await writing.promise
+  r.controller.handleGuardEvent(
+    { ...r.scope(), timestamp: 1, type: 'takeover', source: 'eventTap' },
+    'keyboard',
+  )
+  cut.resolve()
+  const result = await first
+
+  assert.ok(result.status === 'failed')
+  assert.equal(result.error, 'busy_human')
+  assert.equal(result.uncertainExecution, true)
+  assert.equal(r.controller.snapshot(owner)?.state, 'idle')
+  assert.equal(r.scope().generation, generation)
+
+  const looks = seen.length
+  const second = r.controller.run(r.intent('second'))
+
+  await flush()
+  assert.equal(seen.length, looks)
+  assert.equal(writes, 1)
+  mono += 2000
+  while (seen.length === looks) await flush()
+  await flush()
+  await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
+  assert.equal((await second).status, 'completed')
+  assert.ok(seen.length > looks)
+  assert.equal(writes, 2)
+})
+
 test('input another process synthesises, the pointing chord and Stop still pause or end it', async () => {
   for (const reason of [undefined, 'pointing'] as const) {
     const r = rig()
