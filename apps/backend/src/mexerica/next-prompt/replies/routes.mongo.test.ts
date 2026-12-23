@@ -216,7 +216,6 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
         { $set: { count: 200 } },
       )
     expect(await suggestReplies(await chatWith(), deps)).toEqual([])
-    // The session opened, and the AI got no text.
-    expect(await answer.mock.results[0]?.value).toBeUndefined()
+    expect(answer).not.toHaveBeenCalled()
   })
 })

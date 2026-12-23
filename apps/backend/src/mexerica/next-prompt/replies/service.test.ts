@@ -44,6 +44,7 @@ function setup(messageId: string, own = computer(ENGINE)) {
     ),
     endpoint: mock(() => Promise.resolve({})),
     runtimes: mock(() => Promise.resolve([own])),
+    left: mock(() => Promise.resolve(true)),
     reserve: mock(() => Promise.resolve(true)),
     answer,
   }
@@ -73,15 +74,20 @@ test('off, spent for the day or another newest message: no AI is asked', async (
   const one = ask()
   const off = setup(one.messageId)
   const spent = setup(one.messageId)
+  const last = setup(one.messageId)
   const moved = setup('newer')
 
   off.on.mockResolvedValue(false)
-  spent.reserve.mockResolvedValue(false)
-  for (const deps of [off, spent, moved]) expect(await suggestReplies(one, deps.all)).toEqual([])
+  spent.left.mockResolvedValue(false)
+  // Another request took the last one meanwhile.
+  last.reserve.mockResolvedValue(false)
+  for (const deps of [off, spent, last, moved])
+    expect(await suggestReplies(one, deps.all)).toEqual([])
   expect(off.answer).not.toHaveBeenCalled()
   expect(moved.answer).not.toHaveBeenCalled()
+  expect(spent.answer).not.toHaveBeenCalled()
   // The day's limit is read last: the session opened, and the AI got no text.
-  expect(await spent.answer.mock.results[0]?.value).toBeUndefined()
+  expect(await last.answer.mock.results[0]?.value).toBeUndefined()
   // Nothing was asked, so the same message may still get its suggestions.
   expect(await suggestReplies(one, setup(one.messageId).all)).toHaveLength(1)
 })

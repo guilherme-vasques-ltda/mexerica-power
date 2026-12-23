@@ -161,6 +161,18 @@ export function mongoVoiceKeyStore(keys = voiceKeyCollection): VoiceKeyStore {
 /** The counters behind every per-person check budget; each window expires on its own. */
 export const keyCheckCounters = () => db().collection<Counter>('mexerica_voice_counters')
 
+/** Whether the current window still has room, without using any of it. */
+export async function keyCheckLeft(
+  bucket: string,
+  limit: number,
+  windowMs: number,
+): Promise<boolean> {
+  const window = Math.floor(Date.now() / windowMs)
+  const counted = await keyCheckCounters().findOne({ _id: `${bucket}:${window}` })
+
+  return (counted?.count ?? 0) < limit
+}
+
 /** One more use of a per-person budget in the current window; false once it is spent. */
 export async function reserveKeyCheck(
   bucket: string,

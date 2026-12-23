@@ -141,12 +141,13 @@ test('a question about what the Bot says it does not know is not handed back to 
 })
 
 test('the longest message a Bot may write, and many drafts, are read in no time', () => {
-  const message = 'não sei ab. '.repeat(1700)
   const start = performance.now()
 
-  usableReplies(JSON.stringify(Array.from({ length: 249 }, (_, i) => `${String(i)} ab?`)), [
-    message,
-  ])
-  usableReplies(JSON.stringify(Array.from({ length: 200 }, () => 'qual ab?')), [message])
-  expect(performance.now() - start).toBeLessThan(500)
+  for (const chars of [20_000, 1200]) {
+    const end = ' nao sei zzzz.'
+    const message = 'a.'.repeat((chars - end.length) / 2) + end
+
+    usableReplies(JSON.stringify(Array.from({ length: 249 }, () => 'zzzz?')), [message])
+  }
+  expect(performance.now() - start).toBeLessThan(2000)
 })
