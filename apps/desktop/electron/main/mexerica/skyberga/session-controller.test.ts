@@ -1530,6 +1530,9 @@ test('the fixed lock is judged on the real observation, before redaction, with t
     'Finalizar compra',
     'Place your order',
     'Confirmar pagamento',
+    'Concluir compra',
+    'Confirm purchase',
+    'Confirmar transferência',
     'Pagar',
     'Transferir',
   ])
