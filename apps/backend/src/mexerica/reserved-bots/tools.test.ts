@@ -9,7 +9,7 @@ useReservedBoundary({ ...noReservedBots, reservedRootOf: async () => 'reserved' 
 const refused = (call: Record<string, unknown>) =>
   refuseReservedExecution('reserved', { toolCallId: 'call', ...call } as never)
 
-describe('a reserved Bot's call is identified by its tool', () => {
+describe('a call of a reserved Bot is identified by its tool', () => {
   const title = 'select:mcp__nuphos-tools__channel_read'
 
   test.each([
