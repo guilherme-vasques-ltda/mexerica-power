@@ -1,38 +1,64 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The pause of Skyberga in the person's Chrome: it cuts every call going on for that person
-// and refuses new ones until it is released. A helper job or a Bot in a group works in the same Chrome
-// under a conversation of its own, so the pause is of the person and not of one conversation.
+// The pause and the end of a Skyberga session in the person's Chrome. Both cut the calls going on for
+// what the person asked for in the conversation of that session, helper jobs and Bots it handed work
+// to included. Automations and other work of the person's Bots go on, in that conversation too. While
+// paused nothing of it goes out. After the end, or a pause whose app is gone, only what the person
+// asks for from then on does.
 import { dispatchExtensionCall } from './hub'
+import { traceWork } from './request-trace'
+import { stoppedAt } from './stop-store'
 
 import type { ExtensionCallResult } from './protocol'
+import type { Trace } from './request-trace'
+import type { StopScope } from './stop-store'
 
-type Running = { cancel: () => void; ended: Promise<unknown> }
+type Call = { userId: string; through: string[] }
+type Running = Call & { cancel: () => void; ended: Promise<unknown> }
 
-/** The Desktop renews a hold while Skyberga is paused, so one left by an app that quit ends alone. */
+/** The Desktop renews its pause, so one left by an app that quit stops refusing new requests. */
 const LEASE_MS = 60_000
 const HALT_WAIT_MS = 3000
 /** The longest a call may take: past it, Chrome cannot still be at one nobody heard the end of. */
 const LONGEST_CALL_MS = 180_000
 
-const holds = new Map<string, ReturnType<typeof setTimeout>>()
-const running = new Map<string, Set<Running>>()
-/** People with a call that went out and never answered, and until when Chrome may still be at it. */
-const unheard = new Map<string, number>()
+/** The pauses in force, by id: a person may have the app open on two computers. */
+const holds = new Map<string, StopScope & { lease: ReturnType<typeof setTimeout> }>()
+const running = new Set<Running>()
+/** Calls that went out and never answered, and until when Chrome may still be at them. */
+const unheard = new Map<Call, number>()
+/** Sessions that ended a moment ago, for a call checked before that was written. */
+const ends = new Map<string, StopScope & { at: number }>()
 
-/** Sends one call to Chrome, unless the person paused. */
+const refused = (error: string): ExtensionCallResult => ({ ok: false, code: 'stopped', error })
+const PAUSED =
+  'The person paused Skyberga. Nothing was sent to Chrome. Do not try again until they continue; then look at the page before going on.'
+const ENDED =
+  'The person ended this work in Chrome. Nothing was sent now, but earlier steps may have gone out. Do not try again: it only goes on if they ask for it in a new message.'
+
+const covers = ({ userId, conversationId }: StopScope, call: Call) =>
+  userId === call.userId && call.through.includes(conversationId)
+
+/** Why this work may not use Chrome now, or null. */
+function stopOf(call: Call, { at }: Trace, stop: number) {
+  if ([...holds.values()].some((hold) => covers(hold, call))) return PAUSED
+  const ended = [...ends.values()].some((end) => covers(end, call) && at <= end.at)
+
+  return ended || (stop && at <= stop) ? ENDED : null
+}
+
+/** Sends one call to Chrome, unless the person paused or ended the work it belongs to. */
 export async function callChrome(
-  args: Omit<Parameters<typeof dispatchExtensionCall>[0], 'onSent'>,
+  args: Omit<Parameters<typeof dispatchExtensionCall>[0], 'onSent'> & { sessionId: string },
 ): Promise<ExtensionCallResult> {
   const { userId } = args
+  const trace = await traceWork(args.sessionId, userId)
 
-  if (holds.has(userId)) {
-    return {
-      ok: false,
-      code: 'stopped',
-      error:
-        'The person paused Skyberga. Nothing was sent to Chrome. Do not try again until they continue; then look at the page before going on.',
-    }
-  }
+  if (!trace) return dispatchExtensionCall(args)
+  const { through } = trace
+  const stop = await stoppedAt(userId, through)
+  const why = stopOf({ userId, through }, trace, stop)
+
+  if (why) return refused(why)
   let cancel: (() => void) | undefined
   const ended = dispatchExtensionCall({
     ...args,
@@ -42,33 +68,26 @@ export async function callChrome(
   })
 
   if (!cancel) return ended
-  const calls = running.get(userId) ?? new Set()
-  const call = { cancel, ended }
+  const call = { userId, through, cancel, ended }
 
-  running.set(userId, calls.add(call))
+  running.add(call)
   try {
     const result = await ended
 
     // The hub answers with these for a panel that dropped or took too long. A handoff the person
     // ended says `stopped` too, and it does nothing on the page.
     if (args.op !== 'handoff' && (result.code === 'stopped' || result.code === 'timeout'))
-      unheard.set(userId, Date.now() + LONGEST_CALL_MS)
+      unheard.set(call, Date.now() + LONGEST_CALL_MS)
 
     return result
   } finally {
-    calls.delete(call)
-    if (calls.size === 0) running.delete(userId)
+    running.delete(call)
   }
 }
 
 /** True once every call has ended, so no other step goes out; false when that could not be told. */
-export async function holdChrome(userId: string, waitMs = HALT_WAIT_MS): Promise<boolean> {
-  const lease = setTimeout(() => holds.delete(userId), LEASE_MS)
-
-  lease.unref()
-  clearTimeout(holds.get(userId))
-  holds.set(userId, lease)
-  const calls = [...(running.get(userId) ?? [])]
+async function cutChrome(scope: StopScope, waitMs: number): Promise<boolean> {
+  const calls = [...running].filter((call) => covers(scope, call))
 
   for (const { cancel } of calls) cancel()
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -82,18 +101,53 @@ export async function holdChrome(userId: string, waitMs = HALT_WAIT_MS): Promise
   clearTimeout(timer)
   // The call that just ended says how a moment later.
   await Promise.resolve()
+  for (const [call, until] of unheard) if (until <= Date.now()) unheard.delete(call)
 
-  return ended && (unheard.get(userId) ?? 0) <= Date.now()
+  return ended && ![...unheard.keys()].some((call) => covers(scope, call))
 }
 
-export function releaseChrome(userId: string): void {
-  clearTimeout(holds.get(userId))
-  holds.delete(userId)
+const keyOf = ({ userId, conversationId }: StopScope, id: string) =>
+  JSON.stringify([userId, conversationId, id])
+
+/** The pause `id` is no longer in force here. What it stopped is kept with the conversation. */
+export function releaseChrome(scope: StopScope, id: string): void {
+  const key = keyOf(scope, id)
+
+  clearTimeout(holds.get(key)?.lease)
+  holds.delete(key)
 }
+
+export function holdChrome(
+  scope: StopScope,
+  id: string,
+  waitMs = HALT_WAIT_MS,
+  leaseMs = LEASE_MS,
+) {
+  releaseChrome(scope, id)
+  const lease = setTimeout(() => releaseChrome(scope, id), leaseMs)
+
+  lease.unref()
+  holds.set(keyOf(scope, id), { ...scope, lease })
+
+  return cutChrome(scope, waitMs)
+}
+
+export function endChrome(scope: StopScope, id: string, waitMs = HALT_WAIT_MS) {
+  const key = keyOf(scope, id)
+
+  releaseChrome(scope, id)
+  ends.set(key, { ...scope, at: Date.now() })
+  setTimeout(() => ends.delete(key), LEASE_MS).unref()
+
+  return cutChrome(scope, waitMs)
+}
+
+export const hasEnded = (scope: StopScope, id: string) => ends.has(keyOf(scope, id))
 
 export function clearHoldsForTests(): void {
-  for (const lease of holds.values()) clearTimeout(lease)
+  for (const { lease } of holds.values()) clearTimeout(lease)
   holds.clear()
   running.clear()
   unheard.clear()
+  ends.clear()
 }

@@ -7,7 +7,7 @@ import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 
-import { callChrome, clearHoldsForTests, holdChrome, releaseChrome } from './hold'
+import { callChrome, clearHoldsForTests, endChrome, holdChrome, releaseChrome } from './hold'
 import {
   attachExtensionStream,
   clearExtensionHubForTests,
@@ -31,6 +31,8 @@ import type { ExtensionServerEvent } from './protocol'
 const USER_A = '64b5f1c2e4b0a1d2c3e4f501'
 const USER_B = '64b5f1c2e4b0a1d2c3e4f502'
 const TEAM_1 = '64b5f1c2e4b0a1d2c3e4f511'
+const PAUSE = '22222222-2222-4222-8222-222222222222'
+const SCOPE_A = { userId: USER_A, conversationId: 'sess-1' }
 const LINK_1 = '11111111-1111-4111-8111-111111111111'
 
 useIdentity({
@@ -47,10 +49,9 @@ useIdentity({
         sessionId: 'login-b',
       } as never
     }
-    if (token === 'run-a') {
+    if (token === 'no-login-a') {
       return {
         user: { id: USER_A, email: 'a@mexerica.test', name: 'Alice' },
-        agentRun: { id: 'run' },
       } as never
     }
 
@@ -422,8 +423,10 @@ describe('the pause of Skyberga in Chrome', () => {
       op: 'act',
       params: {},
     })
+  /** A call is checked before it goes out. */
+  const goneOut = () => Bun.sleep(5)
 
-  test('cuts the call going on, waits for its end, and holds every conversation of the person', async () => {
+  test('cuts the call going on, waits for its end, and holds only that conversation', async () => {
     const events: string[] = []
 
     connect((event) => {
@@ -440,66 +443,113 @@ describe('the pause of Skyberga in Chrome', () => {
     })
     const running = act()
 
-    expect(await holdChrome(USER_A)).toBe(true)
+    await goneOut()
+    expect(await holdChrome(SCOPE_A, PAUSE)).toBe(true)
     expect(await running).toMatchObject({ ok: true, data: { status: 'stopped' } })
     expect(events).toEqual(['connected', 'call', 'cancel'])
 
     expect(await act()).toMatchObject({ ok: false, code: 'stopped' })
     expect(events).toHaveLength(3)
-    expect(await act('helper')).toMatchObject({ ok: false, code: 'stopped' })
-    expect(events).toHaveLength(3)
-
-    releaseChrome(USER_A)
-    void act()
+    void act('another')
+    await goneOut()
     expect(events).toHaveLength(4)
+
+    releaseChrome(SCOPE_A, PAUSE)
+    void act()
+    await goneOut()
+    expect(events).toHaveLength(5)
+  })
+
+  test('a call still being checked when the pause or the stop comes does not go out', async () => {
+    for (const cut of [holdChrome, endChrome]) {
+      const events: string[] = []
+
+      connect((event) => events.push(event.type))
+      const running = act()
+
+      expect(await cut(SCOPE_A, PAUSE)).toBe(true)
+      expect(await running).toMatchObject({ ok: false, code: 'stopped' })
+      expect(events).toEqual(['connected'])
+    }
+  })
+
+  test('continuing on one computer does not lift the pause of another', async () => {
+    const other = '33333333-3333-4333-8333-333333333333'
+
+    connect(() => {})
+    await holdChrome(SCOPE_A, PAUSE)
+    await holdChrome(SCOPE_A, other)
+    releaseChrome(SCOPE_A, PAUSE)
+    expect(await act()).toMatchObject({ ok: false, code: 'stopped' })
   })
 
   test('does not say it stopped when Chrome does not answer or its panel is gone', async () => {
     const detach = connect(() => {})
     const running = act()
 
-    expect(await holdChrome(USER_A, 20)).toBe(false)
+    await goneOut()
+    expect(await holdChrome(SCOPE_A, PAUSE, 20)).toBe(false)
     detach()
     expect(await running).toMatchObject({ ok: false, code: 'stopped' })
-    expect(await holdChrome(USER_A, 20)).toBe(false)
-    expect(await holdChrome(USER_B, 20)).toBe(true)
+    expect(await holdChrome(SCOPE_A, PAUSE, 20)).toBe(false)
+    expect(await holdChrome({ ...SCOPE_A, userId: USER_B }, PAUSE, 20)).toBe(true)
   })
 
-  test('the route holds only the work of who asks', async () => {
-    const app = new Hono()
-      .onError(errorHandler)
-      .route('/mexerica-chrome', createChromeExtensionRoutes())
-    const hold = async (token: string, held: boolean) => {
+  test('the route holds only the work of who asks, and keeps each pause and stop', async () => {
+    const kept: string[] = []
+    const keep = (what: string) => (scope: typeof SCOPE_A) => {
+      kept.push(`${what} ${scope.userId === USER_A ? 'a' : 'b'} ${scope.conversationId}`)
+
+      return Promise.resolve()
+    }
+    const app = new Hono().onError(errorHandler).route(
+      '/mexerica-chrome',
+      createChromeExtensionRoutes({
+        savePause: keep('pause'),
+        saveContinue: keep('continue'),
+        saveEnd: keep('end'),
+      }),
+    )
+    const ask = async (token: string, state: string) => {
       const response = await app.request('/mexerica-chrome/hold', {
         method: 'PUT',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ held }),
+        body: JSON.stringify({ state, pauseId: PAUSE, conversationId: 'sess-1' }),
       })
 
-      return response.json()
+      return [response.status, await response.json()]
     }
     let calls = 0
 
     connect((event) => {
       if (event.type === 'call') calls++
+      if (event.type === 'cancel')
+        resolveExtensionCallResult(USER_A, LINK_1, event.callId, { ok: true })
     })
-    expect(await hold('token-b', true)).toEqual({ held: true, stopped: true })
+    expect(await ask('token-b', 'paused')).toEqual([200, { state: 'paused', stopped: true }])
     void act()
+    await goneOut()
     expect(calls).toBe(1)
-    releaseChrome(USER_A)
-    clearHoldsForTests()
-    clearExtensionHubForTests()
-    connect((event) => {
-      if (event.type === 'call') calls++
-    })
-    expect(await hold('token-a', true)).toEqual({ held: true, stopped: true })
+    expect(await ask('token-a', 'paused')).toEqual([200, { state: 'paused', stopped: true }])
+    expect((await ask('no-login-a', 'running'))[0]).toBe(403)
+    expect((await ask('token-b', 'running'))[0]).toBe(200)
     await act()
     expect(calls).toBe(1)
-    expect(await hold('run-a', false)).toMatchObject({ error: { code: expect.any(String) } })
-    await act()
-    expect(calls).toBe(1)
-    expect(await hold('token-a', false)).toEqual({ held: false })
+    expect(await ask('token-a', 'running')).toEqual([200, { state: 'running' }])
     void act()
+    await goneOut()
     expect(calls).toBe(2)
+    expect(await ask('token-a', 'ended')).toEqual([200, { state: 'ended', stopped: true }])
+    // A renewal of the pause that was still on its way.
+    expect(await ask('token-a', 'paused')).toEqual([200, { state: 'ended', stopped: false }])
+    void act()
+    await goneOut()
+    expect(kept).toEqual([
+      'pause b sess-1',
+      'pause a sess-1',
+      'continue b sess-1',
+      'continue a sess-1',
+      'end a sess-1',
+    ])
   })
 })
