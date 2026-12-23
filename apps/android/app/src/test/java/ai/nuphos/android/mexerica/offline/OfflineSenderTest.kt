@@ -251,6 +251,22 @@ class OfflineSenderTest {
         assertTrue(files().isEmpty())
     }
 
+    @Test fun usingTheAccountStartsTheThirtyDaysOverWithoutOpeningTheAppAgain() {
+        keep(send("a"))
+        val day = OfflineOutbox.UNCLAIMED_MS / 30
+        fun launch(days: Int): Int = OfflineOutbox(folder.root).run {
+            eraseUnclaimed(emptyList(), clock + days * day)
+            read("origin|ana").sends.size
+        }
+
+        assertEquals(1, launch(0))
+        // Signed in on day 29, which writes only the team in use, and refused before the next launch.
+        outbox.update("origin|ana") { it.copy(team = "team") }
+        assertEquals(1, launch(31))
+        assertEquals(1, launch(60))
+        assertEquals(0, launch(61))
+    }
+
     @Test fun cancelErasesTheMessageAndItsCopyAndTheNextOneGoes() = runBlocking {
         keep(withFile("a"), send("b"))
         server.duringUpload = { outbox.update("origin|ana") { it.without("a") } }

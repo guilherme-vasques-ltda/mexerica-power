@@ -84,9 +84,10 @@ internal class OfflineOutbox(private val root: File) {
         kept ?: Kept(account)
     }
 
-    /** Saves what [change] makes of the account's record before anyone sees it. */
+    /** Saves what [change] makes of the account's record before anyone sees it. Only an account in use gets here. */
     @Synchronized fun update(account: String, change: (Kept) -> Kept): Kept {
         val before = read(account)
+        File(folder(account), UNCLAIMED).delete()
         val next = change(before)
         if (next == before) return before
         folder(account).mkdirs()
@@ -109,7 +110,7 @@ internal class OfflineOutbox(private val root: File) {
     @Synchronized fun eraseUnclaimed(signedIn: List<String>, now: Long) {
         val claimed = signedIn.map { folder(it).name }.toSet()
         root.listFiles { file -> file.isDirectory }?.forEach { folder ->
-            val mark = File(folder, "unclaimed")
+            val mark = File(folder, UNCLAIMED)
             val since = runCatching { mark.readText().toLong() }.getOrNull()?.takeIf { it <= now }
             when {
                 folder.name in claimed -> mark.delete()
@@ -161,6 +162,8 @@ internal class OfflineOutbox(private val root: File) {
     }
 
     internal companion object {
+        /** Since when nobody is signed in to the folder's account; using the account clears it. */
+        private const val UNCLAIMED = "unclaimed"
         /** How long the messages of an account nobody is signed in to wait for its next sign-in. */
         const val UNCLAIMED_MS = 30 * 24 * 60 * 60 * 1000L
     }
