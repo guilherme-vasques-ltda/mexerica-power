@@ -36,15 +36,17 @@ Open the automation in the conversation's side panel, in **Edit Bot → Advanced
 
 **Time limit per run** is optional, from **30 seconds to 30 minutes**. **Server default** restores the server's usual behavior. The clock starts when the Bot accepts the run, not while it waits in the queue. The limit applies to new runs that start a Bot turn, not to automations that post to a channel without starting their own turn. When time runs out, the turn stops and the run counts toward the five consecutive failures that pause an automation. Earlier actions are not undone; check what already happened before trying again. The control is hidden when the server is too old to support it.
 
-### Notify only when there is news
+### Create an automation in the calendar
 
-**Edit** has a switch, **Notify only when there is news**, one per automation and off by default. With it on, a run that finds nothing new since the earlier runs sends no notification and does not mark the conversation unread. It still ran: it counts as a good run and uses tokens as usual.
+On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and click an empty time. Choose **Every week** (on that day), **Weekdays**, or **Every day**, and the short form opens with the time filled in. **New automation** at the top opens the same form, starting at 09:00 every day.
 
-- **The Bot has to say so.** Only when the Bot records "nothing new" with a one-line reason is the run quiet. If it does not, you are notified as usual.
-- **What always notifies you:** an error, the time limit, an approval request, a question or a plan waiting for you, and any run in which someone wrote to the Bot. In a Bot's chat, what the Bot posts stays there and notifies as usual.
-- **History:** **Edit** lists the latest five runs since the switch was turned on, as **Ran, with news**, **Ran, nothing new** (with the Bot's reason, which only the automation's owner sees) or **Did not finish**.
-- **With Check before waking:** the two add up. That check decides whether the Bot wakes at all; this switch decides whether a run that happened notifies you.
-- **Phones:** iPhone and Android follow the switch, but it is changed on Desktop. It is hidden when the server is too old to support it.
+- **Fill in:** the name, what the Bot should do, the conversation and the schedule. Only your own conversations are listed. The next runs appear before you save.
+- **Nothing is created until you choose Create automation.** A double click does not create two, and if saving fails, what you wrote stays.
+- **With a Google account connected,** the same menu also offers **New event**.
+- **With the keyboard:** press Tab until an empty time is selected, move with the arrow keys and press Enter.
+- In **Month** view, clicking a day opens that day.
+- **Limit:** each team has a maximum number of active automations. When it is reached, pause or delete one first.
+- On **iPhone** and **Android**, ask a Bot in chat to create the automation. This form is only for schedules; webhooks and account events are also set up in chat.
 
 ### Run an automation now
 
@@ -69,6 +71,16 @@ A scheduled automation can look at your own data first and wake the Bot only if 
 - **Test check:** shows what would happen now. A test never wakes the Bot, never spends tokens and never changes what the check remembers.
 - **If a read fails:** the Bot is not woken. After 3 failures in a row the automation is paused, you get one notice, and the editor says it was paused; fix the check and turn the automation on again.
 - **Loops:** this kind of check is for scheduled automations (Triggers) only; Loops do not use it.
+
+### Notify only when there is news
+
+**Edit** has a switch, **Notify only when there is news**, one per automation and off by default. With it on, a run that finds nothing new since the earlier runs sends no notification and does not mark the conversation unread. It still ran: it counts as a good run and uses tokens as usual.
+
+- **The Bot has to say so.** Only when the Bot records "nothing new" with a one-line reason is the run quiet. If it does not, you are notified as usual.
+- **What always notifies you:** an error, the time limit, an approval request, a question or a plan waiting for you, and any run in which someone wrote to the Bot. In a Bot's chat, what the Bot posts stays there and notifies as usual.
+- **History:** **Edit** lists the latest five runs since the switch was turned on, as **Ran, with news**, **Ran, nothing new** (with the Bot's reason, which only the automation's owner sees) or **Did not finish**.
+- **With Check before waking:** the two add up. That check decides whether the Bot wakes at all; this switch decides whether a run that happened notifies you.
+- **Phones:** iPhone and Android follow the switch, but it is changed on Desktop. It is hidden when the server is too old to support it.
 
 ### Safety rules & limits
 
