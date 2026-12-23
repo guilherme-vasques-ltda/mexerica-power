@@ -72,6 +72,7 @@ export function watchSurface(executable: string) {
     launch: () =>
       spawn(executable, ['--watch-surface', ...PAGES], { stdio: ['ignore', 'pipe', 'ignore'] }),
     parse: (value) => sampleOf(value as Sample),
+    first: () => readSurface(executable, undefined, true),
     look: () => lookAtSurface(executable),
   })
 }

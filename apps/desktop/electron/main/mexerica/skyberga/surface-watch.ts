@@ -4,8 +4,12 @@
 // looked at again meanwhile, without holding the process either.
 import type { ChildProcess } from 'node:child_process'
 
-/** The helper looks about every 100 ms; an older answer is not used. */
-const FRESH_MS = 300
+/**
+ * An older answer is not used. The age counts from the start of a look, and a browser that is slow
+ * to tell its page takes about half a second: with less than that, every answer would come too old
+ * and Live would never pause for a bank.
+ */
+const FRESH_MS = 700
 const IDLE_MS = 2_000
 const RESTART_MS = 1_000
 const LONGEST_LINE = 65_536
@@ -14,17 +18,19 @@ type Watcher = Pick<ChildProcess, 'stdout' | 'once' | 'kill'>
 type Options<T> = {
   launch: () => Watcher
   parse: (value: unknown) => T | null
+  /** The look that holds the process, only for the first question: Live must not start blind. */
+  first: () => T | null
   /** One look of its own, for when the helper has no fresh answer. */
   look: () => Promise<T | null>
   now?: () => number
 }
 
-export function createSurfaceWatch<T>({ launch, parse, look, now = Date.now }: Options<T>) {
+export function createSurfaceWatch<T>({ launch, parse, first, look, now = Date.now }: Options<T>) {
   let watcher: Watcher | undefined
   let latest: { at: number; surface: T | null } | undefined
   let looking = false
   let told = 0
-  let asked = 0
+  let asked = -Infinity
   let startedAt = -Infinity
   let idle: ReturnType<typeof setInterval> | undefined
 
@@ -33,7 +39,6 @@ export function createSurfaceWatch<T>({ launch, parse, look, now = Date.now }: O
 
     watcher = undefined
     latest = undefined
-    told++
     clearInterval(idle)
     old?.kill()
   }
@@ -94,7 +99,10 @@ export function createSurfaceWatch<T>({ launch, parse, look, now = Date.now }: O
 
   return {
     read(): T | null {
+      const before = asked
+
       asked = now()
+      if (asked - before > IDLE_MS) latest = { at: asked, surface: first() }
       if (!watcher && asked - startedAt >= RESTART_MS) {
         try {
           start()
