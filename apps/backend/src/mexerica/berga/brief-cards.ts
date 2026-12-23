@@ -1,7 +1,8 @@
 // The BERGA brief's cards, written from a signal or a count without AI. Each says what its
 // source confirmed and what it did not, and offers a next step without taking it.
-import { MINUTE, localTime, meetingPhase } from './brief-policy'
+import { MINUTE, meetingPhase } from './brief-policy'
 
+import type { BriefTextKey, BriefWords } from './brief-copy'
 import type { PreMeetingPrep } from './brief-meeting-prep'
 import type { BriefPreferences, BriefSource } from './brief-policy'
 import type { BriefSignal } from './brief-store'
@@ -15,264 +16,245 @@ import type {
 } from './brief-types'
 import type { PullHealth } from '@/lib/agent/github-pull-health'
 
-const plural = (count: number, one: string, many: string) => (count === 1 ? one : many)
-
-const AGENDA_SUGGESTION =
-  'Sugestão: anote uma pauta curta e separe os documentos e pendências antes do início.'
-
 export function meetingDraft(
   signal: BriefSignal,
   check: NonNullable<TriggerCheck>,
   prefs: BriefPreferences,
   now: Date,
+  { say, time, list }: BriefWords,
   prep?: PreMeetingPrep,
 ): Draft | null {
   const id = (variant: string) => `s.${String(signal._id)}.${variant}`
-  const limit =
-    check.status === 'paused'
-      ? ['Alterações depois do aviso: o gatilho está pausado ou a conta precisa ser reconectada']
-      : []
+  const limit = check.status === 'paused' ? [say('triggerLimit')] : []
 
   if (signal.kind === 'meeting_changed') {
     if (now.getTime() - signal.receivedAt.getTime() > 2 * 60 * MINUTE) return null
 
     return {
       id: id('changed'),
-      title: 'Reunião alterada',
-      detail:
-        'Uma reunião com aviso mudou depois do aviso. O horário anterior deixou de valer; o novo aviso chega quando o calendário confirmar o início.',
+      title: say('changedTitle'),
+      detail: say('changedDetail'),
       at: signal.receivedAt.toISOString(),
       source: 'calendar',
       kind: 'meeting_changed',
       critical: false,
-      verified: ['O calendário informou uma alteração no evento'],
-      unverified: ['O que mudou', 'O novo horário', ...limit],
+      verified: [say('changedSeen')],
+      unverified: [say('changedWhat'), say('changedWhen'), ...limit],
     }
   }
   if (signal.kind !== 'meeting') return null
-  const unverified = ['Título, pauta e participantes', 'Se você aceitou o convite', ...limit]
+  const unverified = [say('meetingContent'), say('meetingAccepted'), ...limit]
 
   if (!signal.startsAt) {
     if (now.getTime() - signal.receivedAt.getTime() > 15 * MINUTE) return null
 
     return {
       id: id('soon'),
-      title: 'Reunião começando em breve',
-      detail: `O calendário avisou às ${localTime(signal.receivedAt, prefs.timeZone)} que uma reunião vai começar. Abra o convite no seu calendário para ver o horário e o link.`,
+      title: say('soonTitle'),
+      detail: say('soonDetail', { time: time(signal.receivedAt, prefs.timeZone) }),
       at: signal.receivedAt.toISOString(),
       source: 'calendar',
       kind: 'meeting',
       critical: false,
-      verified: ['O calendário avisou que a reunião vai começar'],
-      unverified: ['Horário exato: o gatilho não informa a antecedência', ...unverified],
+      verified: [say('meetingSeen')],
+      unverified: [say('soonExact'), ...unverified],
     }
   }
   const phase = meetingPhase(signal.startsAt, now)
 
   // Started (or past) meetings make no further noise.
   if (phase === 'started') return null
-  const minutes = Math.ceil((signal.startsAt.getTime() - now.getTime()) / MINUTE)
-  const time = localTime(signal.startsAt, prefs.timeZone)
-  const leads = [...(signal.leads ?? [])].sort((a, b) => b - a).join(' e ')
+  const n = Math.ceil((signal.startsAt.getTime() - now.getTime()) / MINUTE)
+  const starts = time(signal.startsAt, prefs.timeZone)
+  const leads = list([...(signal.leads ?? [])].sort((a, b) => b - a))
   const recapBullets = prep?.bullets ?? []
-  const formattedBullets = recapBullets.map((bullet) => `• ${bullet}`).join(' ')
-  const recapLine =
-    recapBullets.length > 0 ? ` Notas recentes de reuniões: ${formattedBullets}` : ''
+  const notes = recapBullets.map((bullet) => `• ${bullet}`).join(' ')
+  const recap = notes ? [say('recap', { notes })] : []
+  const detail =
+    phase === 'imminent'
+      ? [say('imminentDetail', { time: starts })]
+      : [say('upcomingDetail', { time: starts, n, leads }), say('agendaTip')]
 
   return {
     id: id(phase),
-    title:
-      phase === 'imminent'
-        ? `Reunião em ${String(minutes)} ${plural(minutes, 'minuto', 'minutos')}`
-        : `Reunião às ${time}`,
-    detail:
-      phase === 'imminent'
-        ? `Começa por volta de ${time}. Se ainda precisar, abra o link pelo convite no seu calendário.${recapLine}`
-        : `Começa por volta de ${time}, em ${String(minutes)} minutos. Horário calculado pelo aviso de ${leads} min do seu gatilho. ${AGENDA_SUGGESTION}${recapLine}`,
+    title: phase === 'imminent' ? say('meetingIn', { n }) : say('meetingAt', { time: starts }),
+    detail: [...detail, ...recap].join(' '),
     at: signal.startsAt.toISOString(),
     source: 'calendar',
     kind: 'meeting',
     critical: phase === 'imminent',
-    verified: [
-      'O calendário avisou que a reunião vai começar',
-      'Nenhum cancelamento ou alteração chegou depois do aviso',
-      ...(recapBullets.length > 0
-        ? ['As notas recentes vieram da sua categoria Reuniões (máx. 3 trechos)']
-        : []),
-    ],
-    unverified: ['Link da chamada', ...unverified],
-    ...(phase === 'soon' ? { suggestion: AGENDA_SUGGESTION } : {}),
+    verified: [say('meetingSeen'), say('meetingUnchanged'), ...(notes ? [say('recapSeen')] : [])],
+    unverified: [say('callLink'), ...unverified],
+    ...(phase === 'soon' ? { suggestion: say('agendaTip') } : {}),
   }
 }
 
-const CATEGORY_WORD = { invoice: 'fatura', renewal: 'renovação' } as const
-const MAIL_SUGGESTION =
-  'Sugestão: verifique no site ou app oficial do emissor se há renovação e qual é o prazo.'
+/** The very word the person's filter looks for, so it reads the same in every language. */
+const FILTER_WORD = { invoice: 'fatura', renewal: 'renovação' } as const
 
-export function mailDraft(signal: BriefSignal, check: NonNullable<TriggerCheck>): Draft | null {
-  const count = signal.count ?? 0
+export function mailDraft(
+  signal: BriefSignal,
+  check: NonNullable<TriggerCheck>,
+  { say }: BriefWords,
+): Draft | null {
+  const n = signal.count ?? 0
 
-  if (signal.kind !== 'mail' || count < 1) return null
+  if (signal.kind !== 'mail' || n < 1) return null
   // The category holds only while the Trigger keeps the query that guaranteed it.
   const category =
     signal.category && check.configRevision === (signal.configRevision ?? 0)
       ? signal.category
       : undefined
-  const arrived =
-    check.status === 'paused'
-      ? 'Chegaram antes da pausa do gatilho. A conta ou o gatilho precisa ser reativado; não consigo consultar mensagens novas.'
-      : 'Chegaram e passaram pelo filtro do seu gatilho. Não li o conteúdo.'
+  const word = category && FILTER_WORD[category]
+  const arrived = say(check.status === 'paused' ? 'mailPaused' : 'mailArrived')
 
   return {
-    id: `s.${String(signal._id)}.n${String(count)}`,
-    title: `${String(count)} ${plural(count, 'e-mail novo', 'e-mails novos')} em “${check.name}”`,
-    detail: category
-      ? `${arrived} O filtro só aceita assuntos com “${CATEGORY_WORD[category]}”. ${MAIL_SUGGESTION}`
-      : `${arrived} Abra no e-mail para conferir.`,
+    id: `s.${String(signal._id)}.n${String(n)}`,
+    title: say('mailTitle', { n, name: check.name }),
+    detail: [
+      arrived,
+      ...(word ? [say('mailCategory', { word }), say('mailTip')] : [say('mailOpen')]),
+    ].join(' '),
     at: signal.receivedAt.toISOString(),
     source: 'email',
     kind: 'mail',
     critical: false,
-    verified: [
-      'A mensagem chegou na conta conectada',
-      'Passou pelo filtro do gatilho',
-      ...(category ? [`O assunto contém “${CATEGORY_WORD[category]}”`] : []),
-    ],
-    unverified: [
-      'Remetente e conteúdo',
-      'Valor, vencimento e se há algo a pagar ou renovar',
-      'Nada foi respondido, pago ou cancelado',
-    ],
-    ...(category ? { suggestion: MAIL_SUGGESTION } : {}),
+    verified: [say('mailSeen'), say('mailFilter'), ...(word ? [say('mailSubject', { word })] : [])],
+    unverified: [say('mailContent'), say('mailAmount'), say('mailNothing')],
+    ...(word ? { suggestion: say('mailTip') } : {}),
   }
 }
 
-const HEALTH_COPY: Record<PullHealth, string> = {
-  checks_failed: 'A verificação automática (CI) falhou.',
-  changes_requested: 'A revisão pediu mudanças.',
-  conflict: 'Há conflito com a branch de destino.',
+const HEALTH_TEXT = {
+  checks_failed: 'gitFailed',
+  changes_requested: 'gitChanges',
+  conflict: 'gitConflict',
+} as const satisfies Record<PullHealth, BriefTextKey>
+
+const SETTLED_TEXT: Partial<Record<string, BriefTextKey>> = {
+  merged: 'gitMerged',
+  closed: 'gitClosed',
 }
 
-const SETTLED_COPY: Partial<Record<string, string>> = {
-  merged: 'Foi mesclado.',
-  closed: 'Foi fechado.',
-}
-
-export function gitDraft(signal: BriefSignal, resource: GitResource): Draft | null {
+export function gitDraft(
+  signal: BriefSignal,
+  resource: GitResource,
+  { say }: BriefWords,
+): Draft | null {
   const round = String(signal.round ?? 0)
   const base = {
     at: signal.receivedAt.toISOString(),
     source: 'git' as const,
     critical: false,
-    unverified: ['Outros bloqueios além do principal', 'O conteúdo das mudanças'],
+    verified: [say('gitSeen')],
+    unverified: [say('gitOthers'), say('gitContent')],
   }
 
   if (resource.state === 'open' && resource.health) {
     return {
       ...base,
       id: `s.${String(signal._id)}.${round}-${resource.health}`,
-      title: `Bloqueio em ${resource.title}`,
-      detail: HEALTH_COPY[resource.health],
+      title: say('gitBlocked', { name: resource.title }),
+      detail: say(HEALTH_TEXT[resource.health]),
       kind: 'git_blocked',
-      verified: ['Estado do pull request informado pelo GitHub'],
     }
   }
   if (!signal.blocked) return null
-  const settled = SETTLED_COPY[resource.state] ?? 'O bloqueio anterior foi resolvido.'
 
   return {
     ...base,
     id: `s.${String(signal._id)}.${round}-${resource.state}-ok`,
-    title: `${resource.title} sem bloqueio`,
-    detail: settled,
+    title: say('gitClear', { name: resource.title }),
+    detail: say(SETTLED_TEXT[resource.state] ?? 'gitResolved'),
     kind: 'git_recovered',
-    verified: ['Estado do pull request informado pelo GitHub'],
   }
 }
 
-const SOURCE_LABEL: Record<BriefSource, string> = {
-  calendar: 'Agenda',
-  email: 'E-mail',
-  git: 'GitHub',
-}
-
-export function sourceDraft(source: BriefSource, state: BriefSourceState, now: Date): Draft | null {
+export function sourceDraft(
+  source: BriefSource,
+  state: BriefSourceState,
+  now: Date,
+  { say }: BriefWords,
+): Draft | null {
   if (state === 'off' || state === 'watching') return null
   const why = {
-    paused: 'o gatilho está pausado ou a conta precisa ser reconectada',
-    no_trigger:
-      source === 'calendar'
-        ? 'não há gatilho “reunião prestes a começar” ativo'
-        : 'não há gatilho de e-mail novo ativo',
-    no_links: 'nenhuma conversa sua acompanha um pull request',
-  }[state]
+    paused: 'sourcePaused',
+    no_trigger: source === 'calendar' ? 'noMeetingTrigger' : 'noMailTrigger',
+    no_links: 'noLinks',
+  } as const
+  const name = source === 'git' ? 'GitHub' : say(source)
 
   return {
     id: `source.${source}.${state}`,
-    title: `${SOURCE_LABEL[source]} sem acompanhamento`,
-    detail: `Você ligou ${SOURCE_LABEL[source].toLowerCase()}, mas ${why}. Isso não quer dizer que está tudo em dia.`,
+    title: say('sourceTitle', { source: name }),
+    detail: `${say(why[state])} ${say('sourceNote')}`,
     at: now.toISOString(),
     source,
     kind: 'source_limit',
     critical: false,
     verified: [],
-    unverified: ['Novidades desta fonte'],
+    unverified: [say('sourceNews')],
   }
 }
 
-export function decisionsDraft(decisions: Decisions): Draft | null {
+export function decisionsDraft(decisions: Decisions, { say }: BriefWords): Draft | null {
   if (decisions.count < 1 || !decisions.latest) return null
 
   return {
     id: `decisions.${String(decisions.count)}-${String(decisions.latest.getTime())}`,
-    title: `${String(decisions.count)} ${plural(decisions.count, 'decisão aguarda', 'decisões aguardam')} você`,
-    detail: 'Responda na Caixa de entrada ou na conversa que perguntou.',
+    title: say('decisionsTitle', { n: decisions.count }),
+    detail: say('decisionsDetail'),
     ...(decisions.sessionId ? { sessionId: decisions.sessionId } : {}),
     at: decisions.latest.toISOString(),
     source: 'decisions',
     kind: 'decisions',
     critical: false,
-    verified: ['Pedidos de decisão abertos nas suas conversas'],
+    verified: [say('decisionsSeen')],
     unverified: [],
   }
 }
+
+/** "Blocked: 2 · Failed: 1", without the ones at zero: no plural to agree with. */
+export const countLine = (
+  { say }: BriefWords,
+  counts: readonly (readonly [BriefTextKey, number])[],
+): string[] =>
+  counts.filter(([, n]) => n > 0).map(([key, n]) => say('count', { label: say(key), n }))
 
 export function digestDraft(
   day: string,
   counts: TaskCounts,
   now: Date,
+  words: BriefWords,
   later: readonly Pick<Draft, 'title'>[] = [],
 ): Draft | null {
-  const parts = [
-    [counts.blocked, 'bloqueada', 'bloqueadas'],
-    [counts.failed, 'com falha', 'com falha'],
-    [counts.waiting, 'aguardando', 'aguardando'],
-    [counts.ready, 'pronta', 'prontas'],
-    [counts.done, 'concluída', 'concluídas'],
-  ] as const
-  const said = parts
-    .filter(([count]) => count > 0)
-    .map(([count, one, many]) => `${String(count)} ${plural(count, one, many)}`)
+  const { say } = words
+  const said = countLine(words, [
+    ['blocked', counts.blocked],
+    ['failed', counts.failed],
+    ['waiting', counts.waiting],
+    ['ready', counts.ready],
+    ['done', counts.done],
+  ])
 
   // An empty sweep says nothing rather than "all clear".
   if (said.length === 0 && later.length === 0) return null
-  const tasks = said.length
-    ? `${said.join(', ')}. Prontas e concluídas contam as últimas 24 h.`
-    : ''
-  const kept = later.length
-    ? `Guardados para o resumo: ${later.map((c) => c.title).join('; ')}.`
-    : ''
+  const titles = later.map((card) => card.title).join('; ')
 
   return {
     id: `digest.${day}`,
-    title: said.length ? 'Resumo das tarefas' : 'Resumo do dia',
-    detail: [tasks, kept].filter(Boolean).join(' '),
+    title: say(said.length ? 'jobsTitle' : 'dayTitle'),
+    detail: [
+      ...said,
+      ...(said.length ? [say('digestWindow')] : []),
+      ...(titles ? [say('digestKept', { titles })] : []),
+    ].join(' · '),
     ...(counts.sessionId ? { sessionId: counts.sessionId } : {}),
     at: now.toISOString(),
     source: 'tasks',
     kind: 'digest',
     critical: false,
-    verified: ['Relatórios das tarefas que você pode ver'],
-    unverified: ['Tarefas sem relatório nos últimos 7 dias'],
+    verified: [say('digestSeen')],
+    unverified: [say('digestMissing')],
   }
 }

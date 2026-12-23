@@ -4,7 +4,10 @@
 // resource), so a revoked or removed source drops out instead of lingering.
 import { ObjectId } from 'mongodb'
 
+import { accountLanguage } from '@/mexerica/push-copy'
+
 import { decisionsDraft, digestDraft, sourceDraft } from './brief-cards'
+import { briefWords } from './brief-copy'
 import { dailySummary, digestDay, markDigest, notFound } from './brief-digest'
 import { answersFor } from './brief-learning'
 import { answerCard, deliverLater, liveRules, placeCards, undoRule } from './brief-learning-store'
@@ -13,9 +16,11 @@ import { defaultDeps } from './brief-reads'
 import { signalDraft } from './brief-signal-card'
 import { briefPreferences, briefSignals, readPreferences, setupBriefIndexes } from './brief-store'
 
+import type { BriefClock } from './brief-copy'
 import type { BriefPreferences, BriefSource } from './brief-policy'
 import type { BriefScope, BriefSignal } from './brief-store'
 import type { BergaBrief, BergaBriefItem, BriefDeps, Draft, Listed } from './brief-types'
+import type { SupportedLanguage } from '@/mexerica/error-copy'
 
 export type {
   BergaBrief,
@@ -25,7 +30,18 @@ export type {
   TaskCounts,
 } from './brief-types'
 
-export type BriefOptions = { now?: Date; deps?: Partial<BriefDeps> }
+export { briefView } from './brief-copy'
+
+export type BriefOptions = {
+  now?: Date
+  deps?: Partial<BriefDeps>
+  /** The app's language; without it, the one saved in the account. */
+  language?: SupportedLanguage | null
+  clock?: BriefClock
+}
+
+const wordsFor = async (userId: string, { language, clock }: BriefOptions) =>
+  briefWords(language ?? (await accountLanguage(userId)), clock)
 
 /** Keeps links the person may open, applies quiet hours, focus and silence. */
 async function finalItems(
@@ -69,6 +85,7 @@ export async function bergaBrief(
 
   await setupBriefIndexes()
   const { doc, preferences, saved, revisions } = await readPreferences(cleanScope)
+  const words = await wordsFor(scope.userId, options)
   const [signals, sources, decisions, tasks, director] = await Promise.all([
     // Past cards are filtered here: the TTL monitor removes them only up to a minute later.
     briefSignals()
@@ -79,10 +96,10 @@ export async function bergaBrief(
     deps.sources(cleanScope, preferences),
     deps.decisions(cleanScope, now),
     preferences.digest ? deps.tasks(cleanScope, now) : Promise.resolve(null),
-    deps.director(cleanScope, now),
+    deps.director(cleanScope, now, words),
   ])
   const drafts: Listed[] = []
-  const reading = { scope: cleanScope, preferences, revisions, deps, now }
+  const reading = { scope: cleanScope, preferences, revisions, deps, now, words }
 
   for (const signal of signals) {
     const draft = await signalDraft(signal, reading)
@@ -91,13 +108,14 @@ export async function bergaBrief(
   }
   const rules = await liveRules(cleanScope, doc?.learning?.rules ?? [], deps)
   const placed = placeCards(drafts, rules, dailySummary(doc, preferences, now))
-  const summary = (day: string) => (tasks ? digestDraft(day, tasks, now, placed.later) : null)
+  const summary = (day: string) =>
+    tasks ? digestDraft(day, tasks, now, words, placed.later) : null
   const digest = await digestDay(cleanScope, doc, preferences, Boolean(summary('today')), now)
   const dismissed = new Set(doc?.dismissedIds ?? [])
   const extra = [
-    decisionsDraft(decisions),
+    decisionsDraft(decisions, words),
     ...(['calendar', 'email', 'git'] as const).map((source) =>
-      sourceDraft(source, sources[source], now),
+      sourceDraft(source, sources[source], now, words),
     ),
     digest.day ? summary(digest.day) : null,
     director,
@@ -200,7 +218,10 @@ async function cardOf(scope: BriefScope, id: string, options: BriefOptions) {
   const { preferences, revisions } = await readPreferences(scope)
   const deps = { ...defaultDeps, ...options.deps }
 
-  return (await signalDraft(signal, { scope, preferences, revisions, deps, now })) ?? undefined
+  const words = await wordsFor(scope.userId, options)
+  const reading = { scope, preferences, revisions, deps, now, words }
+
+  return (await signalDraft(signal, reading)) ?? undefined
 }
 
 /**

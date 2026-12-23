@@ -25,6 +25,7 @@ const t0 = new Date('2099-12-11T17:00:00Z')
 const at = (minutes: number) => new Date(t0.getTime() + minutes * 60_000)
 const nextDay = 24 * 60
 const noTasks = { waiting: 0, blocked: 0, failed: 0, ready: 0, done: 0 }
+const language = 'pt-BR'
 const deps: Partial<BriefDeps> = {
   gitResource: () => Promise.resolve(null),
   tasks: () => Promise.resolve(noTasks),
@@ -35,7 +36,11 @@ type Scope = { teamId: string; userId: string }
 async function person(): Promise<Scope> {
   const scope = { teamId: team, userId: new ObjectId().toHexString() }
 
-  await updateBergaBrief(scope, { preferences: { email: true, calendar: true } }, { now: t0, deps })
+  await updateBergaBrief(
+    scope,
+    { preferences: { email: true, calendar: true } },
+    { language, now: t0, deps },
+  )
 
   return scope
 }
@@ -84,9 +89,10 @@ const mail = (trigger: AgentTrigger, minutes: number) =>
     { event: 'gmail.new_message', message_id: `m${String(++messages)}` },
     at(minutes),
   )
-const read = (scope: Scope, minutes: number) => bergaBrief(scope, { now: at(minutes), deps })
+const read = (scope: Scope, minutes: number) =>
+  bergaBrief(scope, { language, now: at(minutes), deps })
 const change = (scope: Scope, body: unknown, minutes: number) =>
-  updateBergaBrief(scope, body, { now: at(minutes), deps })
+  updateBergaBrief(scope, body, { language, now: at(minutes), deps })
 const card = async (scope: Scope, minutes: number, title: string) =>
   (await read(scope, minutes)).items.find((item) => item.title.includes(title))
 
