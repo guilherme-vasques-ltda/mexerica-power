@@ -620,7 +620,7 @@ private final class SurfaceWatch {
     init(pageApps: String) { self.pageApps = pageApps }
 
     func send(_ at: Int, _ surface: [String: Any]?) {
-        guard var line = try? JSONSerialization.data(withJSONObject: ["at": at, "surface": surface ?? NSNull()])
+        guard var line = try? JSONSerialization.data(withJSONObject: ["at": at, "surface": surface.map { $0 as Any } ?? NSNull()])
         else { return }
         line.append(0x0a)
         FileHandle.standardOutput.write(line)
