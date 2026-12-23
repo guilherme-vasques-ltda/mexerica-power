@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { screen } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
 import type { ServerConfig } from '../../local-runtime/cua-host.ts'
+import { BROWSER_APPS } from '../../../mexerica/own-desktop.ts'
 import { isBounds } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import { isSurfaceIdentity } from './safety-gate.ts'
@@ -25,19 +26,22 @@ import type { createActionRunner } from './action-runner.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
 type Sample = Surface & { windowFrame: Electron.Rectangle; startTime: string }
-export function readSurface(executable: string, target?: WindowAddress): Sample | null {
+export function readSurface(
+  executable: string,
+  target?: WindowAddress,
+  withPages = false,
+): Sample | null {
+  const window = target ? [String(target.appPid), String(target.windowId)] : []
+  const pages = withPages ? ['--pages', BROWSER_APPS.map(({ source }) => source).join('|')] : []
+
   try {
     const value = JSON.parse(
-      execFileSync(
-        executable,
-        target ? ['--surface', String(target.appPid), String(target.windowId)] : ['--surface'],
-        {
-          encoding: 'utf8',
-          timeout: 250,
-          maxBuffer: 16384,
-          stdio: ['ignore', 'pipe', 'ignore'],
-        },
-      ),
+      execFileSync(executable, ['--surface', ...window, ...pages], {
+        encoding: 'utf8',
+        timeout: withPages ? 500 : 250,
+        maxBuffer: 16384,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }),
     ) as Sample
 
     if (
@@ -66,7 +70,7 @@ export function desktopDriver(
 ) {
   let host: CuaHost | undefined
 
-  const surface = (target?: WindowAddress): Sample | null => readSurface(executable, target)
+  const surface = (target?: WindowAddress): Sample | null => readSurface(executable, target, true)
 
   /** The control that takes the next key in this front window, decoded for the fixed lock. */
   function focus(target: WindowAddress): AxFacts | null {
