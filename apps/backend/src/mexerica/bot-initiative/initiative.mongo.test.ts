@@ -262,6 +262,41 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Bot that starts a conversation
     expect((await stored()).enabled).toBe(false)
   })
 
+  test('a chat that opened up, or a Bot that changed, while the model was thinking gets nothing', async () => {
+    const members = [{ userId: owner, role: 'ADMIN', joinedAt: T0 }] as never
+    const changes = [
+      () =>
+        agentConversations().updateOne(
+          { sessionId: CHAT },
+          { $set: { participantIds: [new ObjectId().toHexString()] } },
+        ),
+      () => agentConversations().updateOne({ sessionId: BOT }, { $set: { public: true } }),
+      () => agentConversations().updateOne({ sessionId: BOT }, { $set: { archivedAt: T0 } }),
+      () => teams().updateOne({ _id: team }, { $set: { members: [] } }),
+    ]
+
+    await waiting(['q1'])
+    for (const change of changes) {
+      const before = await agentConversations().find({ teamId: TEAM }).toArray()
+
+      answer = async () => {
+        await change()
+
+        return SPEAK
+      }
+      await allow()
+      await sweepInitiatives(deps())
+      await agentConversations().deleteMany({ teamId: TEAM })
+      await agentConversations().insertMany(before)
+      await teams().updateOne({ _id: team }, { $set: { members } })
+      await initiatives().deleteMany({ userId: OWNER })
+    }
+
+    expect(prompts).toHaveLength(changes.length)
+    expect(await posts()).toEqual([])
+    expect(await outreachOn(OWNER, DAY)).toBe(0)
+  })
+
   test('a server that stopped after posting counts it once and never repeats it', async () => {
     await allow()
     await waiting(['q1'])
