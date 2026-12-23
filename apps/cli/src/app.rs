@@ -1220,9 +1220,19 @@ impl App {
                 self.stream = None;
                 self.end_turn(error);
                 self.refresh_model_label();
+                self.take_usage_notice();
             }
             _ => {}
         }
+    }
+
+    /// Writes the day's notice of unusual use below the reply, when there is one to tell.
+    fn take_usage_notice(&mut self) {
+        let (api, team) = (self.api.clone(), self.team_id());
+        self.background(false, async move {
+            let lines = crate::mexerica::usage_notice::take(&api, &team).await;
+            Box::new(move |app: &mut App| app.pending_output.extend(lines)) as Apply
+        });
     }
 
     fn is_current(&self, stream_id: &str) -> bool {
