@@ -3,6 +3,7 @@ package ai.nuphos.android.model
 
 import ai.nuphos.android.R
 import ai.nuphos.android.data.ComputerPresence
+import ai.nuphos.android.mexerica.outsidesignals.withOutsideSignals
 import ai.nuphos.android.session.ChatSession
 import java.time.Instant
 
@@ -34,6 +35,8 @@ sealed class ChatRow {
     data class Downloads(override val id: String, val group: ai.nuphos.android.data.TransferDownloadGroup) : ChatRow()
     data class Memory(override val id: String, val created: Int, val updated: Int) : ChatRow()
     data class MemoryRecall(override val id: String, val entries: List<MemoryEntry>, val fetched: Int) : ChatRow()
+    /** Mexerica: calls of this reply that read something that may carry an order (mexerica/outsidesignals). */
+    data class OutsideSignals(override val id: String, val parts: List<ChatPart.Tool>) : ChatRow()
     data class Activity(val text: String?, val live: Boolean = true) : ChatRow() {
         override val id = "activity"
     }
@@ -193,7 +196,7 @@ sealed class ChatRow {
                         val open = index == messages.lastIndex && (runtimeTurnActive ||
                             message.parts.any { it is ChatPart.Tool && it.state == ChatPart.Tool.State.ApprovalRequested })
                         val offers = reactable && !isLive && !open
-                        rows += assistantRows(message, isLive, lastApprovalCallId, steeringIds, steeringSenders, groups)
+                        rows += withOutsideSignals(assistantRows(message, isLive, lastApprovalCallId, steeringIds, steeringSenders, groups), message)
                             .map { if (offers && it is AssistantText) it.copy(reactable = true) else it }
                         rows += anchoredDownloads[message.id].orEmpty().map { Downloads("downloads.${it.groupId}", it) }
                         if (!isLive && !open && message.hasRenderableContent) reactionRow(message, mine = false)
