@@ -12173,7 +12173,7 @@
   "You reached the limit of setup requests.": "आप सेटअप अनुरोधों की सीमा तक पहुंच गए हैं.",
   "You reached the monthly voice cap you set. Raise or remove it in Settings > Voice.": "आपने जो मासिक आवाज़ सीमा तय की थी, वह पूरी हो गई। इसे सेटिंग्स > आवाज़ में बढ़ाएँ या हटाएँ।",
   "You revoked the declaration on {date}. This connection keeps working as before.": "आपने {date} को घोषणा वापस ले ली। यह कनेक्शन पहले की तरह काम करता रहेगा।",
-  "You see a warning, and the Bot does not act on its own until that reply ends. A message from a webhook waits for you.": "आपको चेतावनी दिखती है और उस जवाब के ख़त्म होने तक Bot अपने आप कुछ नहीं करता। webhook का संदेश आपका इंतज़ार करता है।",
+  "You see a warning, and the Bot does not act on its own until you write to it again. A message from a webhook waits for you.": "आपको चेतावनी दिखती है और जब तक आप उसे दोबारा नहीं लिखते, Bot अपने आप कुछ नहीं करता। webhook का संदेश आपका इंतज़ार करता है।",
   "You selected {count} deliverables and the ZIP takes up to 200. Select fewer.": "आपने {count} डिलीवरेबल चुने हैं और ZIP में अधिकतम 200 आते हैं। कम चुनें।",
   "You sign in on the service page with the team’s account. New team connections start with no member allowed.": "आप टीम के खाते से सेवा पृष्ठ पर साइन इन करें। नई टीम के कनेक्शन बिना किसी सदस्य की अनुमति के शुरू होते हैं।",
   "You sign in on the service page; Mexerica never sees your password. New connections start with no Bot allowed.": "आप सेवा पृष्ठ पर साइन इन करें; Mexerica आपका पासवर्ड कभी नहीं देखता. नए कनेक्शन Bot की अनुमति के बिना शुरू होते हैं।",

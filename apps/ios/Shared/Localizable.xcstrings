@@ -387258,126 +387258,126 @@
         }
       }
     },
-    "You see a warning, and the Bot does not act on its own until that reply ends. A message from a webhook waits for you." : {
+    "You see a warning, and the Bot does not act on its own until you write to it again. A message from a webhook waits for you." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "আপনি একটি সতর্কতা দেখেন, এবং সেই উত্তর শেষ না হওয়া পর্যন্ত Bot নিজে থেকে কিছু করে না। webhook-এর বার্তা আপনার জন্য অপেক্ষা করে।"
+            "value" : "আপনি একটি সতর্কতা দেখেন, এবং আপনি তাকে আবার না লেখা পর্যন্ত Bot নিজে থেকে কিছু করে না। webhook-এর বার্তা আপনার জন্য অপেক্ষা করে।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du siehst eine Warnung, und der Bot handelt bis zum Ende dieser Antwort nicht eigenständig. Die Nachricht eines Webhooks wartet auf dich."
+            "value" : "Du siehst eine Warnung, und der Bot handelt nicht eigenständig, bis du ihm wieder schreibst. Die Nachricht eines Webhooks wartet auf dich."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ves un aviso y el Bot no actúa por su cuenta hasta que termina esa respuesta. El mensaje de un webhook espera tu decisión."
+            "value" : "Ves un aviso y el Bot no actúa por su cuenta hasta que le escribes de nuevo. El mensaje de un webhook espera tu decisión."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ves un aviso y el Bot no actúa por su cuenta hasta que termina esa respuesta. El mensaje de un webhook espera tu decisión."
+            "value" : "Ves un aviso y el Bot no actúa por su cuenta hasta que le escribes de nuevo. El mensaje de un webhook espera tu decisión."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous voyez un avertissement, et le Bot n’agit pas seul jusqu’à la fin de cette réponse. Le message d’un webhook attend votre décision."
+            "value" : "Vous voyez un avertissement, et le Bot n’agit pas seul tant que vous ne lui avez pas réécrit. Le message d’un webhook attend votre décision."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rehecha peteĩ marandu, ha Bot nomba’apói ijehegui opa peve pe ñembohovái. Peteĩ webhook marandu nera’arõ."
+            "value" : "Rehecha peteĩ marandu, ha Bot nomba’apói ijehegui ehai jey peve chupe. Peteĩ webhook marandu nera’arõ."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आपको चेतावनी दिखती है और उस जवाब के ख़त्म होने तक Bot अपने आप कुछ नहीं करता। webhook का संदेश आपका इंतज़ार करता है।"
+            "value" : "आपको चेतावनी दिखती है और जब तक आप उसे दोबारा नहीं लिखते, Bot अपने आप कुछ नहीं करता। webhook का संदेश आपका इंतज़ार करता है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anda melihat peringatan, dan Bot tidak bertindak sendiri sampai jawaban itu selesai. Pesan dari webhook menunggu Anda."
+            "value" : "Anda melihat peringatan, dan Bot tidak bertindak sendiri sampai Anda menulis kepadanya lagi. Pesan dari webhook menunggu Anda."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vedi un avviso e il Bot non agisce da solo fino alla fine di quella risposta. Il messaggio di un webhook aspetta te."
+            "value" : "Vedi un avviso e il Bot non agisce da solo finché non gli scrivi di nuovo. Il messaggio di un webhook aspetta te."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "警告が表示され、その返信が終わるまで Bot は自分の判断で操作しません。Webhook からのメッセージはあなたの確認を待ちます。"
+            "value" : "警告が表示され、あなたがもう一度メッセージを送るまで Bot は自分の判断で操作しません。Webhook からのメッセージはあなたの確認を待ちます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "경고가 표시되고, 그 답변이 끝날 때까지 Bot이 스스로 작업하지 않습니다. Webhook 메시지는 내 결정을 기다립니다."
+            "value" : "경고가 표시되고, 내가 다시 메시지를 보낼 때까지 Bot이 스스로 작업하지 않습니다. Webhook 메시지는 내 결정을 기다립니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Widzisz ostrzeżenie, a Bot nie działa samodzielnie do końca tej odpowiedzi. Wiadomość z webhooka czeka na Ciebie."
+            "value" : "Widzisz ostrzeżenie, a Bot nie działa samodzielnie, dopóki znowu do niego nie napiszesz. Wiadomość z webhooka czeka na Ciebie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Você vê um aviso, e o Bot não age sozinho até o fim daquela resposta. A mensagem de um link de aviso espera por você."
+            "value" : "Você vê um aviso, e o Bot não age sozinho até você escrever para ele de novo. A mensagem de um link de aviso espera por você."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vê um aviso, e o Bot não age sozinho até ao fim dessa resposta. A mensagem de um link de aviso espera por si."
+            "value" : "Vê um aviso, e o Bot não age sozinho até lhe escrever de novo. A mensagem de um link de aviso espera por si."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вы видите предупреждение, и Bot не действует сам до конца этого ответа. Сообщение от webhook ждёт вашего решения."
+            "value" : "Вы видите предупреждение, и Bot не действует сам, пока вы не напишете ему снова. Сообщение от webhook ждёт вашего решения."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คุณจะเห็นคำเตือน และ Bot จะไม่ทำอะไรเองจนกว่าคำตอบนั้นจะจบ ข้อความจาก Webhook จะรอคุณ"
+            "value" : "คุณจะเห็นคำเตือน และ Bot จะไม่ทำอะไรเองจนกว่าคุณจะเขียนถึง Bot อีกครั้ง ข้อความจาก Webhook จะรอคุณ"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ви бачите попередження, і Bot не діє сам до кінця цієї відповіді. Повідомлення від webhook чекає на ваше рішення."
+            "value" : "Ви бачите попередження, і Bot не діє сам, доки ви не напишете йому знову. Повідомлення від webhook чекає на ваше рішення."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "آپ کو انتباہ نظر آتا ہے، اور اس جواب کے ختم ہونے تک Bot خود سے کچھ نہیں کرتا۔ webhook کا پیغام آپ کا انتظار کرتا ہے۔"
+            "value" : "آپ کو انتباہ نظر آتا ہے، اور جب تک آپ اسے دوبارہ نہ لکھیں، Bot خود سے کچھ نہیں کرتا۔ webhook کا پیغام آپ کا انتظار کرتا ہے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您会看到警告，在该回复结束前 Bot 不会自行操作。来自 Webhook 的消息会等待您处理。"
+            "value" : "您会看到警告，在您再次给 Bot 发消息之前，它不会自行操作。来自 Webhook 的消息会等待您处理。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您會看到警告，在該回覆結束前 Bot 不會自行操作。來自 Webhook 的訊息會等待您處理。"
+            "value" : "您會看到警告，在您再次傳訊息給 Bot 之前，它不會自行操作。來自 Webhook 的訊息會等待您處理。"
           }
         }
       }

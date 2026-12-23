@@ -1,48 +1,96 @@
-// A turn that read what a model took for an order stops acting on its own until it ends: the same
-// place that holds back what a live call or a webhook started (lib/agent/auto-mode/store.ts).
+// A conversation that read what looks like an order asks before acting until its owner writes to it
+// again: the same place that holds back what a live call or a webhook started
+// (lib/agent/auto-mode/store.ts). Another server taking the reply over, a turn nobody typed and the
+// Bot a helper job reports to all stay held.
+import { isBot } from '@/lib/agent/db/read-state'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
-import { ownerTypedSince } from '@/mexerica/owner-typed'
+import { logError } from '@/lib/observability'
+import { personsOwnTurn } from '@/mexerica/turn-human'
 
 type SuspectDoc = {
-  /** The conversation. */
+  /** The conversation that read it. */
   _id: string
   teamId: string
   /** The turn that read it; absent for one the runtime started by itself. */
   turnKey?: string
+  /** Who asks before acting: the conversation, and those above it up to its Bot. */
+  holds: string[]
+  /** Whose owner writing again ends it: the same ones, also after one of them is let go. */
+  endedBy: string[]
   at: Date
   expiresAt: Date
 }
 
 const KEPT_MS = 7 * 24 * 60 * 60 * 1000
+const MAX_DEPTH = 10
 let indexed: Promise<unknown> | undefined
 
 export const suspectTurns = () => db().collection<SuspectDoc>('mexerica_outside_suspect_turns')
 
-async function activeTurn(sessionId: string) {
-  const doc = await agentConversations().findOne(
+const read = (sessionId: string) =>
+  agentConversations().findOne(
     { sessionId },
-    { projection: { teamId: 1, 'claudeCodePreviewContext.activeTurnKey': 1 } },
+    {
+      projection: {
+        teamId: 1,
+        userId: 1,
+        kind: 1,
+        avatar: 1,
+        parentSessionId: 1,
+        'claudeCodePreviewContext.activeTurnKey': 1,
+        'claudeCodePreviewContext.handedOffTurnKey': 1,
+      },
+    },
   )
 
-  return { teamId: doc?.teamId ?? '', turnKey: doc?.claudeCodePreviewContext?.activeTurnKey }
+type Conversation = Awaited<ReturnType<typeof read>>
+
+/** The turn under way, also while another server finishes it. */
+const turnOf = (conversation: Conversation) =>
+  conversation?.claudeCodePreviewContext?.activeTurnKey ??
+  conversation?.claudeCodePreviewContext?.handedOffTurnKey
+
+/** The conversations a helper job answers to, ending at its Bot; none for a Bot. */
+async function above(sessionId: string, conversation: Conversation): Promise<string[]> {
+  const found: string[] = []
+  let current = conversation
+
+  while (current?.parentSessionId && !isBot(current) && found.length < MAX_DEPTH) {
+    const next = current.parentSessionId
+    const parent = await read(next)
+
+    if (next === sessionId || found.includes(next)) break
+    if (parent?.userId !== current.userId || parent.kind === 'channel') break
+    found.push(next)
+    current = parent
+  }
+
+  return found
 }
 
 export async function markSuspectTurn(sessionId: string, now = new Date()): Promise<void> {
-  indexed ??= suspectTurns()
-    .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
-    .catch(() => {
-      // Only clears old marks: the turn is marked with or without it.
-      indexed = undefined
-    })
+  indexed ??= Promise.all([
+    suspectTurns().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    suspectTurns().createIndex({ holds: 1 }),
+    suspectTurns().createIndex({ endedBy: 1 }),
+  ]).catch(() => {
+    // Only for speed and for clearing old marks: it is held with or without them.
+    indexed = undefined
+  })
   await indexed
-  const { teamId, turnKey } = await activeTurn(sessionId)
+  const conversation = await read(sessionId)
+  const turnKey = turnOf(conversation)
+  // Not knowing who is above never leaves the conversation itself free.
+  const holds = [sessionId, ...(await above(sessionId, conversation).catch(() => []))]
 
   await suspectTurns().replaceOne(
     { _id: sessionId },
     {
-      teamId,
+      teamId: conversation?.teamId ?? '',
       ...(turnKey ? { turnKey } : {}),
+      holds,
+      endedBy: holds,
       at: now,
       expiresAt: new Date(now.getTime() + KEPT_MS),
     },
@@ -50,20 +98,39 @@ export async function markSuspectTurn(sessionId: string, now = new Date()): Prom
   )
 }
 
-async function suspect({ _id, turnKey, at }: SuspectDoc): Promise<boolean> {
-  // A turn without a key of its own is over once the owner writes again.
-  if (!turnKey) return !(await ownerTypedSince(_id, at))
-
-  return (await activeTurn(_id)).turnKey === turnKey
+/** Whether any of these conversations is held by something suspicious it or a helper job read. */
+export async function inSuspectTurn(...sessionIds: string[]): Promise<boolean> {
+  return (await suspectTurns().findOne({ holds: { $in: sessionIds } })) !== null
 }
 
-/** Whether the current turn of any of these conversations read something suspicious. */
-export async function inSuspectTurn(...sessionIds: string[]): Promise<boolean> {
-  for (const _id of new Set(sessionIds)) {
-    const mark = await suspectTurns().findOne({ _id })
+type StartingTurn = Parameters<typeof personsOwnTurn>[0] & {
+  sessionId: string
+  userId: string
+  actorUserId?: string
+  resume?: unknown
+}
 
-    if (mark && (await suspect(mark))) return true
+/**
+ * Lets go of a conversation when its owner writes to it from a signed-in app. A helper job goes with
+ * it once the reply that read it is over; until then, or when that cannot be told, it keeps asking.
+ */
+export async function ownerWroteAgain(turn: StartingTurn, incomingIds: string[]): Promise<void> {
+  const { sessionId, userId, actorUserId = userId, resume } = turn
+
+  if (resume || actorUserId !== userId || !personsOwnTurn(turn, incomingIds)) return
+  try {
+    for (const mark of await suspectTurns().find({ endedBy: sessionId }).toArray()) {
+      const over =
+        mark._id === sessionId ||
+        (mark.turnKey !== undefined && turnOf(await read(mark._id)) !== mark.turnKey)
+      // Matched on `at`, so a read that lands meanwhile stays.
+      const same = { _id: mark._id, at: mark.at }
+
+      if (over) await suspectTurns().deleteOne(same)
+      else await suspectTurns().updateOne(same, { $pull: { holds: sessionId } })
+    }
+  } catch (error) {
+    // Still held: the owner is asked once more than needed.
+    logError('outside_check.release_failed', error, { session_id: sessionId })
   }
-
-  return false
 }

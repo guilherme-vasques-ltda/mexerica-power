@@ -44,12 +44,12 @@ function delivered(trigger: AgentTrigger, payload: unknown, meta?: WebhookDelive
 type Delivered = NonNullable<ReturnType<typeof delivered>>
 
 /** What a model found where the detector saw nothing, for a Bot whose owner turned it on (MEP-1744). */
-async function foundByModel(ownerId: string, { text, outside }: Delivered) {
+async function foundByModel(ownerId: string, triggerId: string, { text, outside }: Delivered) {
   const words = outside.map(([start, end]) => text.slice(start, end)).join('\n')
 
-  return (await outsideCheck().check({ ownerId, text: words, place: 'webhook' })) === 'order'
-    ? shownExcerpt(words)
-    : undefined
+  const outcome = await outsideCheck().check({ ownerId, text: words, place: 'webhook', triggerId })
+
+  return outcome === 'order' ? shownExcerpt(words) : undefined
 }
 
 /** Undefined when the delivery may wake the Bot now. */
@@ -78,10 +78,10 @@ export async function holdSuspicious(
   if (!target || target.teamId !== teamId || target.archivedAt) return undefined
   // A group chat may have changed hands since the Trigger was made.
   const { userId } = target
-  const excerpt = found.excerpt ?? (await foundByModel(userId, found))
+  const triggerId = trigger._id.toHexString()
+  const excerpt = found.excerpt ?? (await foundByModel(userId, triggerId, found))
 
   if (excerpt === undefined) return undefined
-  const triggerId = trigger._id.toHexString()
   // The body counts too: a sender that repeats one id for different events loses none of them.
   const deliveryId = meta?.deliveryId ?? meta?.fireId
   const deliveryKey = deliveryId

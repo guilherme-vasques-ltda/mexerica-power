@@ -9,7 +9,7 @@
     <string name="mexerica_outside_check_cost">预计费用</string>
     <string name="mexerica_outside_check_cost_help">约 %3$s 段文本每月 %1$s 至 %2$s，由 Google 和 OpenAI 向您的账户收取。</string>
     <string name="mexerica_outside_check_found">发现命令时</string>
-    <string name="mexerica_outside_check_found_help">您会看到警告，在该回复结束前 Bot 不会自行操作。来自 Webhook 的消息会等待您处理。</string>
+    <string name="mexerica_outside_check_found_help">您会看到警告，在您再次给 Bot 发消息之前，它不会自行操作。来自 Webhook 的消息会等待您处理。</string>
     <string name="mexerica_outside_check_groups">群组中的 Bot 和 Webhook</string>
     <string name="mexerica_outside_check_groups_help">以 Bot 所有者的选择和密钥为准，即使是其他人在与它对话。</string>
     <string name="mexerica_outside_check_google_help">检查每段文本。请使用已开启结算的账户：在免费方案中，Google 可能会用这些文本改进其产品。</string>
