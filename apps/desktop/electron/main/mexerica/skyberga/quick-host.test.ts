@@ -50,12 +50,8 @@ test('production host refuses to open a link when the original grant or window c
           grant: () => current,
           snapshot: () => ({ state: 'idle' }),
         },
-        runtime: {
-          checkCapture: () => ({
-            kind: 'allowed',
-            surface: { windowId, appPid: 7, identity: 'fixture-window' },
-          }),
-        },
+        driver: { surface: () => ({ windowId, appPid: 7, identity: 'fixture-window' }) },
+        runtime: { checkOpen: () => ({ kind: 'allowed' }) },
       }),
       async () => {
         await Promise.resolve()
@@ -92,6 +88,8 @@ type Fixture = {
   gate?: string
   app?: { name: string; bundleId: string; sensitive: boolean; ownApp: boolean } | 'ambiguous' | null
   openExternal?: (url: string) => Promise<void>
+  /** Nothing in front: the desk, or only a full-screen menu. */
+  emptyDesk?: boolean
 }
 
 function openAppHost(fixture: Fixture = {}) {
@@ -117,12 +115,11 @@ function openAppHost(fixture: Fixture = {}) {
         grant: () => (fixture.session === false ? null : grant),
         snapshot: () => ({ state: 'idle' }),
       },
-      runtime: {
-        checkCapture: () =>
-          fixture.gate
-            ? { kind: fixture.gate }
-            : { kind: 'allowed', surface: { windowId: 1, appPid: 7, identity: 'fixture-window' } },
+      driver: {
+        surface: () =>
+          fixture.emptyDesk ? null : { windowId: 1, appPid: 7, identity: 'fixture-window' },
       },
+      runtime: { checkOpen: () => ({ kind: fixture.gate ?? 'allowed' }) },
     }),
     async () =>
       fixture.openExternal
@@ -149,6 +146,27 @@ test('open app launches the resolved installed app by bundle id', async () => {
 
   assert.deepEqual(result, { handled: true, ok: true, intent: 'open_app' })
   assert.deepEqual(calls, { resolved: ['Safari'], opened: ['com.apple.Safari'] })
+})
+
+test('an app and a site open with no window in front', async () => {
+  const opened: string[] = []
+  const app = openAppHost({ emptyDesk: true })
+  const site = openAppHost({
+    emptyDesk: true,
+    app: null,
+    openExternal: async (url) => void opened.push(url),
+  })
+
+  assert.deepEqual(await app.hooks.onQuickText('abre o Safari'), {
+    handled: true,
+    ok: true,
+    intent: 'open_app',
+  })
+  assert.deepEqual(app.calls.opened, ['com.apple.Safari'])
+  const result = await site.hooks.onQuickText('open YouTube')
+
+  assert.ok(result.handled && result.ok)
+  assert.deepEqual(opened, ['https://www.youtube.com/'])
 })
 
 test('open app refuses protected apps and Mexerica itself without launching anything', async () => {

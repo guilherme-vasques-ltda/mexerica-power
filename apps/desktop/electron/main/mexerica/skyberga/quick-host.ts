@@ -139,7 +139,7 @@ export function createQuickHostHooks(
     },
     resolveApp: (name) => apps.resolve(name),
     openApp: async (app, grant, signal) => {
-      const admitted = core.runtime.checkCapture(grant)
+      const admitted = core.runtime.checkOpen(grant)
 
       if (admitted.kind !== 'allowed') return { ok: false, error: refusal(admitted.kind) }
       const flags = quick()
@@ -162,9 +162,10 @@ export function createQuickHostHooks(
       }
     },
     openUrl: async (url, grant, signal) => {
-      const before = core.runtime.checkCapture(grant)
+      const before = core.runtime.checkOpen(grant)
 
-      if (before.kind !== 'allowed') return { ok: false, error: 'quick_protected_app' }
+      if (before.kind !== 'allowed') return { ok: false, error: refusal(before.kind) }
+      const front = core.driver.surface()
       pendingUrl?.abort()
       const opening = new AbortController()
 
@@ -181,9 +182,10 @@ export function createQuickHostHooks(
           !flags.instant
         )
           return { ok: false, error: 'quick_stale_target' }
-        const after = core.runtime.checkCapture(grant)
+        const now = core.driver.surface()
+        const sameFront = front && now ? sameSurface(front, now) : front === now
 
-        if (after.kind !== 'allowed' || !sameSurface(before.surface, after.surface))
+        if (core.runtime.checkOpen(grant).kind !== 'allowed' || !sameFront)
           return { ok: false, error: 'quick_stale_target' }
         await shell.openExternal(url)
 

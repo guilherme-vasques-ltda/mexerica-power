@@ -27,12 +27,8 @@ function desktop() {
     active: () => grant,
     current: () => true,
     controller: { grant: () => grant, snapshot: () => ({ state: 'idle' }) },
-    runtime: {
-      checkCapture: () => ({
-        kind: 'allowed',
-        surface: { windowId: 1, appPid: 7, identity: 'fixture-window' },
-      }),
-    },
+    driver: { surface: () => ({ windowId: 1, appPid: 7, identity: 'fixture-window' }) },
+    runtime: { checkOpen: () => ({ kind: 'allowed' }) },
   }
   const hooks = createQuickHostHooks(
     core as unknown as Parameters<typeof createQuickHostHooks>[0],
