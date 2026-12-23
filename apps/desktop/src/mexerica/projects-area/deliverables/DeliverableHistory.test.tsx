@@ -224,8 +224,13 @@ test('the history page lists who saved each version, compares one with the curre
       /Linha removidadois(?! novo)/,
       /Linha adicionadadois novo/,
       /Linha removidaPlano/,
+      /Linhas alteradas: 2 · novas: 0 · removidas: 0/,
     ])
       assert.match(text(view), seen)
+    assert.deepEqual(
+      [...view.container.querySelectorAll('del, ins')].map((mark) => mark.textContent),
+      ['novo', 'novo'],
+    )
     await act(async () => button(view, 'Abrir conversa').click())
     assert.deepEqual(conversations, ['s-9'])
     await act(async () => button(view, 'Restaurar versão').click())

@@ -26,9 +26,12 @@ export function CatalogConnector({
   logo,
   actionLabel,
   tag,
+  wrap,
 }: {
   /** A short mark beside the name; none by default. */
   tag?: ReactNode
+  /** Shows the description on up to three lines instead of one, when its end matters too. */
+  wrap?: boolean
   onActivate?: () => void
   logo?: ReactNode
   actionLabel?: string
@@ -92,6 +95,8 @@ export function CatalogConnector({
           </span>
           <OverflowMarquee text={sharingSummary ?? connectedSummary.text} className="min-w-0" />
         </span>
+      ) : wrap ? (
+        <span className="line-clamp-3 text-[11.5px] text-secondary">{item.description}</span>
       ) : (
         <OverflowMarquee text={item.description} className="text-[11.5px] text-secondary" />
       )}

@@ -470,7 +470,7 @@ class PersistentShareProcessDeviceTest {
             "denyConversation" -> {
                 detailStatus = 403
                 open(existing = true)
-                awaitText("Could not open task")
+                awaitText("Could not open job")
                 assertFiles(newKey())
                 assertEquals(mergedText, app.incomingShares.text(newKey()))
             }

@@ -47,6 +47,8 @@ export type AgentTrigger = {
   scheduleDescription?: string
   canDelete?: boolean
   canManage?: boolean
+  /** MEP-1780: this server runs one "Run now" press once, paused or not. Absent from older servers. */
+  canRunNow?: true
   nextRunAt?: string | null
   id: string
   userId: string
@@ -138,6 +140,29 @@ export type UpdateAgentTriggerInput = {
   /** `null` takes the check away; only sent when a server announced `gateReads`. */
   scheduledGate?: AgentTriggerReadsGateInput | AgentTriggerReadsRevokeInput | null
   enabled?: boolean
+}
+
+/** `duplicate`: the same press had already started it, so nothing ran twice. */
+export type RunAgentTriggerResult = { ok: true; fired: string; duplicate?: true }
+
+/** A new scheduled automation. The same `dedupeKey` sent again answers with the one already made. */
+export type CreateAgentTriggerInput = {
+  triggerType: 'cron'
+  name: string
+  messageTemplate: string
+  targetSessionId: string
+  cronExpression: string
+  timeZone: string
+  dedupeKey: string
+}
+
+export type AgentTriggerActionsApi = {
+  agentCreateTrigger(input: CreateAgentTriggerInput, teamId: string): Promise<AgentTrigger>
+  agentRunTrigger(
+    triggerId: string,
+    requestId: string,
+    teamId?: string,
+  ): Promise<RunAgentTriggerResult>
 }
 
 export type DeleteAgentTriggerResult = { ok: true; deleted: true }

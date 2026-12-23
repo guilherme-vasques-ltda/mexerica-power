@@ -276,7 +276,7 @@ class TaskScreenParityFixtureDeviceTest {
         compose.onNodeWithTag("task-loading").assertDoesNotExist()
     }
 
-    /** iOS `ContentUnavailableView("Couldn't load this task")`: the Lucide warning, the title and the reason, with no button. */
+    /** iOS `ContentUnavailableView("Couldn't load this job")`: the Lucide warning, the title and the reason, with no button. */
     @Test fun aTaskThatFailedToLoadSaysSoAsOnIos() {
         open("task-failed")
         compose.waitUntil(15_000) { compose.onAllNodesWithTag("chat-load-failed").fetchSemanticsNodes().isNotEmpty() }

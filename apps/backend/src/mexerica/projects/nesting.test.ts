@@ -15,6 +15,7 @@ type Doc = Record<string, unknown>
 
 const team = new ObjectId().toHexString()
 let docs: Doc[] = []
+let beforeUnset = async () => {}
 
 const match = (filter: Doc) =>
   docs.find((doc) =>
@@ -33,6 +34,7 @@ const collection = {
     const doc = match(filter)
 
     if (!doc) return { matchedCount: 0 }
+    if (update.$unset) await beforeUnset()
     Object.assign(doc, update.$set)
     for (const key of Object.keys(update.$unset ?? {})) delete doc[key]
 
@@ -40,7 +42,25 @@ const collection = {
   },
 }
 
-useDb({ db: (() => ({ collection: () => collection })) as unknown as typeof dbActual.db })
+let holder: unknown
+const locks = {
+  createIndex: async () => 'until',
+  updateOne: async (_filter: Doc, { $set }: { $set: Doc }) => {
+    if (holder && holder !== $set.owner) throw Object.assign(new Error('held'), { code: 11000 })
+    holder = $set.owner
+
+    return { matchedCount: 1 }
+  },
+  deleteOne: async () => {
+    holder = undefined
+  },
+}
+
+useDb({
+  db: (() => ({
+    collection: (name: string) => (name.endsWith('_locks') ? locks : collection),
+  })) as unknown as typeof dbActual.db,
+})
 useIdentity({ getTeamMembership: async () => ({ role: 'MEMBER' }) })
 
 let caller: Doc = {}
@@ -104,6 +124,28 @@ describe('nesting a thread', () => {
     await setAgentThreadParent(actor, 'loose', 'loose-lead')
     await setAgentThreadParent(actor, 'loose', null)
     await setAgentThreadParent(actor, 'loose', 'bot')
+    expect(parentOf('loose')).toBe('bot')
+  })
+
+  test('moves made at the same time are checked one after the other', async () => {
+    let release = () => {}
+    const others = new Promise<void>((resolve) => {
+      release = resolve
+    })
+
+    beforeUnset = () => Promise.race([others, Bun.sleep(100)])
+    const freed = setAgentThreadParent(actor, 'loose', null)
+
+    await Bun.sleep(10)
+    await Promise.allSettled([
+      setAgentThreadParent(actor, 'loose', 'bot').then(() =>
+        setAgentThreadParent(actor, 'task', 'loose'),
+      ),
+    ])
+    release()
+    await freed
+    beforeUnset = async () => {}
+    expect(parentOf('task')).toBe('loose')
     expect(parentOf('loose')).toBe('bot')
   })
 

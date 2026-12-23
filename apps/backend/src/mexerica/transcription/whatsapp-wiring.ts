@@ -23,11 +23,11 @@ import { mongoJobQueue, mongoMinuteBook } from './worker'
 import { startTranscriptionWorker } from './worker-loop'
 import { preferenceOf, TRANSCRIPTION_PROVIDERS } from './preferences'
 
+import type { TranscriptionBotRouteDeps } from './bot-routes'
 import type { MediaSyncDeps } from './media-sync'
 import type { TranscriptionProvider } from './preferences'
-import type { OwnerKey } from './worker'
+import type { OwnerKey, WorkerDeps } from './worker'
 import type { AuthVariables } from '@/middleware/auth'
-import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
 import type { NumberStore } from '@/mexerica/whatsapp/numbers'
 import type { Owned } from '@/mexerica/whatsapp/route-guards'
 import type { SessionSealKeys } from '@/mexerica/whatsapp/session-crypto'
@@ -36,8 +36,12 @@ import type { Hono } from 'hono'
 type Wiring = {
   keys: () => SessionSealKeys
   numbers: Pick<NumberStore, 'get' | 'ensure'>
-  /** The bridge while it is linked; null otherwise. */
-  bridge: () => BridgeClient | null
+  /** The bot's bridge while it is linked; null otherwise. */
+  bridge: WorkerDeps['bridge']
+  /** Host mode: how a message is found and its transcript kept, and whether media can leave. */
+  target?: WorkerDeps['target']
+  write?: WorkerDeps['write']
+  sends?: NonNullable<TranscriptionBotRouteDeps['sends']>
   log?: (event: string) => void
 }
 
@@ -72,7 +76,7 @@ export function transcriptionServiceHooks(wiring: Wiring) {
 
   return {
     transcribe: transcriptionIntake({ ...syncDeps, keys: wiring.keys }),
-    onAccountState: (bridge: BridgeClient, event: Parameters<typeof onOpen>[1]) => {
+    onAccountState: (...[bridge, event]: Parameters<typeof onOpen>) => {
       void mediaSyncDue(syncDeps)
         .then((due) => (due ? onOpen(bridge, event) : undefined))
         .catch(() => wiring.log?.('transcription.media_sync_failed'))
@@ -99,12 +103,11 @@ export function transcriptionWakeHold(botId: string, now: Date): Promise<boolean
 export function startWhatsappTranscription(wiring: Wiring): void {
   if (stop) return
   const resync = setInterval(() => {
-    const bridge = wiring.bridge()
-
-    if (!bridge) return
     void mediaSyncDue(syncDeps)
       .then((due) =>
-        due ? resyncBridgeMedia({ ...syncDeps, numbers: wiring.numbers }, bridge) : undefined,
+        due
+          ? resyncBridgeMedia({ ...syncDeps, numbers: wiring.numbers }, wiring.bridge)
+          : undefined,
       )
       .catch(() => wiring.log?.('transcription.media_resync_failed'))
   }, RESYNC_MS)
@@ -118,9 +121,13 @@ export function startWhatsappTranscription(wiring: Wiring): void {
     ownerKey,
     preference: preferenceOf,
     bridge: wiring.bridge,
-    target: (botId, chat, waId) => findTranscriptTarget(wiring.keys(), botId, chat, waId),
-    write: (target, media, transcript, options) =>
-      writeTranscript(wiring.keys(), target, media, transcript, new Date(), options),
+    target:
+      wiring.target ??
+      ((botId, chat, waId) => findTranscriptTarget(wiring.keys(), botId, chat, waId)),
+    write:
+      wiring.write ??
+      ((target, media, transcript, options) =>
+        writeTranscript(wiring.keys(), target, media, transcript, new Date(), options)),
     stored: (target, since) =>
       config.mexericaBotStorage.enabled
         ? storedMediaSource(storageContext(), target, since)

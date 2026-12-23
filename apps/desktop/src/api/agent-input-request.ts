@@ -47,6 +47,8 @@ export type AgentInputRequest = {
   mexericaConnect?: { service?: string }
   /** A settings authorization card (`preference`): the change a Bot proposed. */
   mexericaSettings?: { proposalId: string }
+  /** Mexerica: whether the Bot can be asked to say it in other words, and what it said. Absent from a server without it. */
+  explain?: { status: 'available' | 'pending' | 'used'; text?: string }
   askedAt: string
   /** Set aside by its owner: out of the Inbox until then (ISO), still answerable in its chat. */
   snoozedUntil?: string

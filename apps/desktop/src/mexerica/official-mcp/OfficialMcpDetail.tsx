@@ -10,6 +10,7 @@ import { useOwnBots } from '../connector-accounts/use-own-bots'
 import { officialMcpDescription } from './copy'
 import { OfficialMcpLogo } from './logos/OfficialMcpLogo'
 import { TitanosMedia } from './TitanosMedia'
+import { TurnOnRequest } from './TurnOnRequest'
 import { useOfficialMcpBot, useRenameOfficialMcp } from './use-official-mcp'
 
 import type {
@@ -152,19 +153,7 @@ export function OfficialMcpDetail({
           ? `${t('Your Bots')}: ${t('Read only')} · ${t('Private upload')}: ${t('Only you')}`
           : officialMcpDescription(provider.id)
       }
-      notice={
-        !provider.available && (
-          <div className="plugin-notice" role="status">
-            <p className="font-medium text-main">{t('Not turned on yet')}</p>
-            <p>
-              {t(
-                'An administrator needs to turn on {name} on this server. Then you sign in here with your own {name} account.',
-                { name: provider.name },
-              )}
-            </p>
-          </div>
-        )
-      }
+      notice={!provider.available && <TurnOnRequest name={provider.name} />}
       accounts={shown ? views : null}
       bots={bots}
       {...(provider.available &&

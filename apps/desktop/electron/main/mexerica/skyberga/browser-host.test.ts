@@ -254,7 +254,10 @@ test('an unconfirmed browser effect stays uncertain', async (t) => {
   state.verified = false
   const receipt = await prepared.write(() => true)
 
-  assert.equal(await prepared.verify(receipt, signal), 'unknown')
+  assert.deepEqual(await prepared.verify(receipt, signal), {
+    verification: 'unknown',
+    evidence: {},
+  })
   assert.equal(state.writes, 1)
 })
 

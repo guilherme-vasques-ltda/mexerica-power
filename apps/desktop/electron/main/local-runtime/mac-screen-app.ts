@@ -2,12 +2,13 @@
 // This computer's own screen (mac-screen.ts) as the app wires it: the tunnel's deps
 // and the notice shown while a phone has control.
 
-import { app, Notification, systemPreferences } from 'electron'
+import { app, systemPreferences } from 'electron'
 
 import { t } from '../i18n.ts'
 
 import { chromeBridge, foregroundInputAllowed } from '../mexerica/chrome-agent/controller.ts'
 import { registerBrowserAccess } from '../../mexerica/cua-policy.ts'
+import { openNotice } from '../../mexerica/notice-gate.ts'
 
 import { createDockTerminalStream } from '../../agent/dock-terminal.ts'
 import {
@@ -32,13 +33,13 @@ import type { LocalRuntimeTunnelStatus } from './tunnel-protocol.ts'
 
 /** Whoever sits at this computer sees when their phone takes it over. */
 function announceControl(human: boolean): void {
-  if (!human || !Notification.isSupported()) return
-  new Notification({
+  if (!human) return
+  openNotice('security', {
     title: t('This computer is controlled from your phone'),
     body: t(
       'Nuphos on your phone took over this screen. It stops when the phone hands it back or closes the desktop.',
     ),
-  }).show()
+  })?.show()
 }
 
 /** macOS's own prompt, with a button to Settings: without Accessibility the host does not start. */

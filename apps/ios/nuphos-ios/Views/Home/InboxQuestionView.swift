@@ -61,6 +61,7 @@ struct InboxQuestionView: View {
                         .padding(.top, 18)
                         .accessibilityIdentifier("inbox.body")
                 }
+                QuestionExplainView(question: question, questions: inbox).padding(.top, 8)
                 if let files = question.request.files, !files.isEmpty {
                     TransferCard(groupIds: files, fromUser: false, resolve: inbox.transferGroup)
                         .padding(.top, 18)

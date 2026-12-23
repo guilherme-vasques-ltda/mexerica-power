@@ -54,6 +54,10 @@ export type StorageSpace = {
    * reached only to copy those files and to delete them.
    */
   formerPayers?: string[]
+  /** The folders kept even while empty (MEP-1805); one with something in it needs no entry. */
+  folders?: string[]
+  /** When the space got its starting folders: once, so one the person removed never comes back. */
+  defaultFoldersAt?: Date
   createdAt: Date
   updatedAt: Date
 }
