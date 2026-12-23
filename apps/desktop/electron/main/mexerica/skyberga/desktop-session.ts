@@ -3,6 +3,7 @@
 import { join } from 'node:path'
 import { app, clipboard } from 'electron'
 import { keychainFor } from '../../../auth/token-store.ts'
+import { browsersAllowedHere } from '../../../mexerica/cua-policy.ts'
 import { captureHeld } from '../../../mexerica/vault-totp/capture-guard.ts'
 import { authSession } from '../../../auth-session.ts'
 import { raiseWindow } from '../../../window-raise.ts'
@@ -220,7 +221,9 @@ export function createDesktopSession(state: PanelState) {
     browserPage: (surface) =>
       driver.browser.runs(surface.appPid)
         ? driver.browser.pageOf(surface.appPid, surface.windowId)
-        : ordinaryPage(surface.pages),
+        : browsersAllowedHere()
+          ? ordinaryPage(surface.pages)
+          : null,
     userForbiddenApps: () => values().userApps.map((a) => a.bundleId),
     // Raw legacy calls cannot attest their origin or a one-use exec approval.
     hadSurfaceRead: () => true,
