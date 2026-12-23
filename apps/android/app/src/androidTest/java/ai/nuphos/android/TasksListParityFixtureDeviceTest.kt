@@ -276,7 +276,8 @@ class TasksListParityFixtureDeviceTest {
 
         // Row geometry matches iOS ListRowMetrics & ThreadTree.
         val listBounds = compose.onNodeWithTag("tasks-list").fetchSemanticsNode().boundsInRoot
-        val gutterBounds = compose.onNodeWithTag("task-gutter:task-waiting", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        // Empty on this row, so it has a width but no visible bounds.
+        val gutter = compose.onNodeWithTag("task-gutter:task-waiting", useUnmergedTree = true).fetchSemanticsNode()
         val avatarBounds = compose.onNodeWithTag("task-avatar:task-waiting", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val childAvatarBounds = compose.onNodeWithTag("task-avatar:task-child-1", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val titleNode = compose.onNodeWithTag("task-title:task-waiting", useUnmergedTree = true)
@@ -287,8 +288,8 @@ class TasksListParityFixtureDeviceTest {
         val metaNode = compose.onNodeWithTag("task-meta:task-waiting", useUnmergedTree = true)
         val metaBounds = metaNode.fetchSemanticsNode().boundsInRoot
 
-        assertEquals(0f, dp(gutterBounds.left - listBounds.left), 0.75f)
-        assertEquals(TreeGeometry.GUTTER.toFloat(), dp(gutterBounds.width), 0.75f)
+        assertEquals(0f, dp(gutter.positionInRoot.x - listBounds.left), 0.75f)
+        assertEquals(TreeGeometry.GUTTER.toFloat(), dp(gutter.size.width.toFloat()), 0.75f)
         assertEquals(TreeGeometry.GUTTER.toFloat(), dp(avatarBounds.left - listBounds.left), 0.75f)
         assertEquals(TreeGeometry.MARK.toFloat(), dp(avatarBounds.width), 0.75f)
         assertEquals(TreeGeometry.MARK.toFloat(), dp(avatarBounds.height), 0.75f)
@@ -318,10 +319,9 @@ class TasksListParityFixtureDeviceTest {
         // Paused row shows muted circle-alert (no amber dot).
         compose.onNodeWithTag("task-paused:task-paused", useUnmergedTree = true).assertExists()
 
-        // Attention divider insets: 26dp leading, 16dp trailing.
-        val dividerBounds = compose.onNodeWithTag("tasks-attention-divider").fetchSemanticsNode().boundsInRoot
-        assertEquals(TreeGeometry.GUTTER.toFloat(), dp(dividerBounds.left - listBounds.left), 0.75f)
-        assertEquals(TreeGeometry.TRAILING_INSET.toFloat(), dp(listBounds.right - dividerBounds.right), 0.75f)
+        // The state's name heads its rows, in place of the old divider.
+        compose.onNodeWithTag("tasks-attention-divider").assertDoesNotExist()
+        assertTrue("Waiting heads its rows", compose.onNodeWithText("Waiting for you").fetchSemanticsNode().boundsInRoot.bottom <= titleBounds.top)
 
         // Sub-thread capsule pill sits on the detail line at 24dp height without inflating row height.
         val pillBounds = compose.onNodeWithTag("task-threads:task-parent", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
