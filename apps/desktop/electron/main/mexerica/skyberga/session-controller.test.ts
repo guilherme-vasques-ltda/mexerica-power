@@ -1281,6 +1281,12 @@ test('a session opens in the start mode main allows: Act when acting is allowed,
   }
 })
 
+/** Everything a snapshot says, without its random ids and hashes: one may hold any four digits. */
+const withoutRandom = (snapshot: SessionSnapshot) =>
+  JSON.stringify(snapshot, (key, value: unknown) =>
+    ['sessionId', 'ticketId', 'argsHash', 'targetHash'].includes(key) ? undefined : value,
+  )
+
 type LockCase = {
   name: string
   appName: string
@@ -1522,7 +1528,7 @@ test('the fixed lock is judged on the real observation, before redaction, with t
     assert.ok(snapshot?.state === 'awaiting_approval', c.name)
     assert.equal(snapshot.approval.lock, lock, c.name)
     assert.ok(isSessionSnapshot(snapshot), c.name)
-    assert.ok(!JSON.stringify(snapshot).includes(raw), c.name)
+    assert.ok(!withoutRandom(snapshot).includes(raw), c.name)
     assert.equal(result.status, 'cancelled', c.name)
     assert.deepEqual(written, [], c.name)
   }

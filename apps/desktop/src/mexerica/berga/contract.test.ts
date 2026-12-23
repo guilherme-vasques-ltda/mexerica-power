@@ -208,6 +208,24 @@ test('preferences keep only the known fields', () => {
   })
 })
 
+test('the daily choice travels both ways, and stays absent on an older server', () => {
+  assert.deepEqual(
+    bergaRequest(team, { kind: 'preferences', preferences: { keepDaily: true } }).body,
+    { preferences: { keepDaily: true } },
+  )
+  const summary = { id: 'digest.2099-01-01', title: 'T' }
+  const now = parseBrief({
+    items: [{ ...summary, keepDaily: true }],
+    preferences: { keepDaily: false },
+  })
+  const older = parseBrief({ items: [summary], preferences: {} })
+
+  assert.equal(now.items[0].keepDaily, true)
+  assert.equal(now.preferences.keepDaily, false)
+  assert.equal('keepDaily' in older.items[0], false)
+  assert.equal('keepDaily' in older.preferences, false)
+})
+
 test('the tower keeps contract fields only and hides a teammate’s computer', () => {
   const page = parseTower({
     items: [

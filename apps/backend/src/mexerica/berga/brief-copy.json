@@ -84,7 +84,15 @@
     "finished": "Finished",
     "directorSeen": "Jobs you see in the Control tower that changed since the last look",
     "directorRest": "Jobs beyond the first five wait for the next look",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "one": "If you do not open this summary, the next one comes in {n} day.",
+      "other": "If you do not open this summary, the next one comes in {n} days."
+    },
+    "digestSlowed": {
+      "one": "It comes every {n} day because the last ones were not opened.",
+      "other": "It comes every {n} days because the last ones were not opened."
+    }
   },
   "pt-BR": {
     "changedTitle": "Reunião alterada",
@@ -171,7 +179,15 @@
     "finished": "Terminaram",
     "directorSeen": "Trabalhos que você vê na Torre e mudaram desde a última olhada",
     "directorRest": "Trabalhos além dos cinco primeiros ficam para a próxima olhada",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "one": "Se você não abrir este resumo, o próximo chega em {n} dia.",
+      "other": "Se você não abrir este resumo, o próximo chega em {n} dias."
+    },
+    "digestSlowed": {
+      "one": "Chega a cada {n} dia porque os últimos não foram abertos.",
+      "other": "Chega a cada {n} dias porque os últimos não foram abertos."
+    }
   },
   "pt-PT": {
     "changedTitle": "Reunião alterada",
@@ -258,7 +274,15 @@
     "finished": "Terminaram",
     "directorSeen": "Trabalhos que vê na Torre e que mudaram desde a última verificação",
     "directorRest": "Trabalhos além dos cinco primeiros ficam para a próxima verificação",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "one": "Se não abrir este resumo, o próximo chega daqui a {n} dia.",
+      "other": "Se não abrir este resumo, o próximo chega daqui a {n} dias."
+    },
+    "digestSlowed": {
+      "one": "Chega a cada {n} dia porque os últimos não foram abertos.",
+      "other": "Chega a cada {n} dias porque os últimos não foram abertos."
+    }
   },
   "es": {
     "changedTitle": "Reunión modificada",
@@ -345,7 +369,15 @@
     "finished": "Terminaron",
     "directorSeen": "Trabajos que ves en la Torre y que cambiaron desde la última revisión",
     "directorRest": "Los trabajos después de los cinco primeros quedan para la próxima revisión",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "one": "Si no abres este resumen, el próximo llega en {n} día.",
+      "other": "Si no abres este resumen, el próximo llega en {n} días."
+    },
+    "digestSlowed": {
+      "one": "Llega cada {n} día porque no se abrieron los últimos.",
+      "other": "Llega cada {n} días porque no se abrieron los últimos."
+    }
   },
   "es-AR": {
     "changedTitle": "Reunión modificada",
@@ -432,7 +464,15 @@
     "finished": "Terminaron",
     "directorSeen": "Trabajos que ves en la Torre y que cambiaron desde la última revisión",
     "directorRest": "Los trabajos después de los cinco primeros quedan para la próxima revisión",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "one": "Si no abrís este resumen, el próximo llega en {n} día.",
+      "other": "Si no abrís este resumen, el próximo llega en {n} días."
+    },
+    "digestSlowed": {
+      "one": "Llega cada {n} día porque no se abrieron los últimos.",
+      "other": "Llega cada {n} días porque no se abrieron los últimos."
+    }
   },
   "fr": {
     "changedTitle": "Réunion modifiée",
@@ -519,7 +559,15 @@
     "finished": "Terminés",
     "directorSeen": "Travaux visibles dans la Tour qui ont changé depuis le dernier passage",
     "directorRest": "Au-delà des cinq premiers, les travaux attendent le prochain passage",
-    "count": "{label} : {n}"
+    "count": "{label} : {n}",
+    "digestSlowing": {
+      "one": "Si vous n’ouvrez pas ce résumé, le prochain arrive dans {n} jour.",
+      "other": "Si vous n’ouvrez pas ce résumé, le prochain arrive dans {n} jours."
+    },
+    "digestSlowed": {
+      "one": "Il arrive tous les {n} jour, car les derniers n’ont pas été ouverts.",
+      "other": "Il arrive tous les {n} jours, car les derniers n’ont pas été ouverts."
+    }
   },
   "it": {
     "changedTitle": "Riunione modificata",
@@ -606,7 +654,15 @@
     "finished": "Terminati",
     "directorSeen": "Lavori che vedi nella Torre e che sono cambiati dall’ultimo controllo",
     "directorRest": "I lavori oltre i primi cinque restano per il prossimo controllo",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "one": "Se non apri questo riepilogo, il prossimo arriva tra {n} giorno.",
+      "other": "Se non apri questo riepilogo, il prossimo arriva tra {n} giorni."
+    },
+    "digestSlowed": {
+      "one": "Arriva ogni {n} giorno perché gli ultimi non sono stati aperti.",
+      "other": "Arriva ogni {n} giorni perché gli ultimi non sono stati aperti."
+    }
   },
   "de": {
     "changedTitle": "Besprechung geändert",
@@ -693,7 +749,15 @@
     "finished": "Fertig",
     "directorSeen": "Jobs, die du im Kontrollturm siehst und die sich seit dem letzten Blick geändert haben",
     "directorRest": "Jobs nach den ersten fünf warten auf den nächsten Blick",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "one": "Wenn du diese Zusammenfassung nicht öffnest, kommt die nächste in {n} Tag.",
+      "other": "Wenn du diese Zusammenfassung nicht öffnest, kommt die nächste in {n} Tagen."
+    },
+    "digestSlowed": {
+      "one": "Sie kommt alle {n} Tag, weil die letzten nicht geöffnet wurden.",
+      "other": "Sie kommt alle {n} Tage, weil die letzten nicht geöffnet wurden."
+    }
   },
   "pl": {
     "changedTitle": "Spotkanie zmienione",
@@ -786,7 +850,19 @@
     "finished": "Zakończone",
     "directorSeen": "Zadania botów widoczne w Wieży kontrolnej, które zmieniły się od ostatniego przeglądu",
     "directorRest": "Zadania botów po pierwszych pięciu czekają na następny przegląd",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "one": "Jeśli nie otworzysz tego podsumowania, następne przyjdzie za {n} dzień.",
+      "few": "Jeśli nie otworzysz tego podsumowania, następne przyjdzie za {n} dni.",
+      "many": "Jeśli nie otworzysz tego podsumowania, następne przyjdzie za {n} dni.",
+      "other": "Jeśli nie otworzysz tego podsumowania, następne przyjdzie za {n} dnia."
+    },
+    "digestSlowed": {
+      "one": "Przychodzi co {n} dzień, bo ostatnie nie zostały otwarte.",
+      "few": "Przychodzi co {n} dni, bo ostatnie nie zostały otwarte.",
+      "many": "Przychodzi co {n} dni, bo ostatnie nie zostały otwarte.",
+      "other": "Przychodzi co {n} dnia, bo ostatnie nie zostały otwarte."
+    }
   },
   "ru": {
     "changedTitle": "Встреча изменена",
@@ -879,7 +955,19 @@
     "finished": "Завершены",
     "directorSeen": "Работы, которые вы видите в Диспетчерской вышке и которые изменились с прошлого просмотра",
     "directorRest": "Работы после первых пяти ждут следующего просмотра",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "one": "Если не открыть эту сводку, следующая придёт через {n} день.",
+      "few": "Если не открыть эту сводку, следующая придёт через {n} дня.",
+      "many": "Если не открыть эту сводку, следующая придёт через {n} дней.",
+      "other": "Если не открыть эту сводку, следующая придёт через {n} дня."
+    },
+    "digestSlowed": {
+      "one": "Приходит раз в {n} день, потому что последние не были открыты.",
+      "few": "Приходит раз в {n} дня, потому что последние не были открыты.",
+      "many": "Приходит раз в {n} дней, потому что последние не были открыты.",
+      "other": "Приходит раз в {n} дня, потому что последние не были открыты."
+    }
   },
   "uk": {
     "changedTitle": "Зустріч змінено",
@@ -972,7 +1060,19 @@
     "finished": "Завершені",
     "directorSeen": "Роботи, які ви бачите в Диспетчерській вежі та які змінилися з останнього перегляду",
     "directorRest": "Роботи після перших п’яти чекають наступного перегляду",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "one": "Якщо не відкрити цей підсумок, наступний надійде через {n} день.",
+      "few": "Якщо не відкрити цей підсумок, наступний надійде через {n} дні.",
+      "many": "Якщо не відкрити цей підсумок, наступний надійде через {n} днів.",
+      "other": "Якщо не відкрити цей підсумок, наступний надійде через {n} дня."
+    },
+    "digestSlowed": {
+      "one": "Надходить раз на {n} день, бо останні не було відкрито.",
+      "few": "Надходить раз на {n} дні, бо останні не було відкрито.",
+      "many": "Надходить раз на {n} днів, бо останні не було відкрито.",
+      "other": "Надходить раз на {n} дня, бо останні не було відкрито."
+    }
   },
   "hi": {
     "changedTitle": "मीटिंग बदली गई",
@@ -1059,7 +1159,15 @@
     "finished": "समाप्त",
     "directorSeen": "नियंत्रण टावर में दिखने वाले काम जो पिछली जाँच के बाद बदले",
     "directorRest": "पहले पाँच के बाद के काम अगली जाँच का इंतज़ार करेंगे",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "one": "अगर आप यह सारांश नहीं खोलते, तो अगला {n} दिन में आएगा।",
+      "other": "अगर आप यह सारांश नहीं खोलते, तो अगला {n} दिनों में आएगा।"
+    },
+    "digestSlowed": {
+      "one": "यह हर {n} दिन में आता है, क्योंकि पिछले सारांश नहीं खोले गए।",
+      "other": "यह हर {n} दिनों में आता है, क्योंकि पिछले सारांश नहीं खोले गए।"
+    }
   },
   "bn": {
     "changedTitle": "মিটিং পরিবর্তিত হয়েছে",
@@ -1146,7 +1254,15 @@
     "finished": "শেষ হয়েছে",
     "directorSeen": "কন্ট্রোল টাওয়ারে আপনি যে কাজ দেখেন এবং শেষবার দেখার পর বদলেছে",
     "directorRest": "প্রথম পাঁচটির পরের কাজ পরেরবার দেখার অপেক্ষায় থাকে",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "one": "এই সারসংক্ষেপ না খুললে পরেরটি {n} দিন পরে আসবে।",
+      "other": "এই সারসংক্ষেপ না খুললে পরেরটি {n} দিন পরে আসবে।"
+    },
+    "digestSlowed": {
+      "one": "এটি {n} দিন পরপর আসে, কারণ শেষেরগুলো খোলা হয়নি।",
+      "other": "এটি {n} দিন পরপর আসে, কারণ শেষেরগুলো খোলা হয়নি।"
+    }
   },
   "ur": {
     "changedTitle": "ملاقات تبدیل ہو گئی",
@@ -1233,7 +1349,15 @@
     "finished": "ختم ہوئے",
     "directorSeen": "کنٹرول ٹاور میں نظر آنے والے کام جو پچھلی نظر کے بعد تبدیل ہوئے",
     "directorRest": "پہلے پانچ کے بعد کے کام اگلی نظر کے منتظر ہیں",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "one": "اگر آپ یہ خلاصہ نہیں کھولتے تو اگلا {n} دن میں آئے گا۔",
+      "other": "اگر آپ یہ خلاصہ نہیں کھولتے تو اگلا {n} دنوں میں آئے گا۔"
+    },
+    "digestSlowed": {
+      "one": "یہ ہر {n} دن بعد آتا ہے کیونکہ پچھلے خلاصے نہیں کھولے گئے۔",
+      "other": "یہ ہر {n} دن بعد آتا ہے کیونکہ پچھلے خلاصے نہیں کھولے گئے۔"
+    }
   },
   "gn": {
     "changedTitle": "Atyguasu oñemoambue",
@@ -1320,7 +1444,15 @@
     "finished": "Opapáva",
     "directorSeen": "Tembiapo rehecháva Torre de control-pe ha oñemoambuéva pe jehecha paha guive",
     "directorRest": "Umi tembiapo po peteĩha rire oha’arõ jehecha oúvape",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "one": "Nereipe’áiramo ko resumen, ambue oúta {n} ára rire.",
+      "other": "Nereipe’áiramo ko resumen, ambue oúta {n} ára rire."
+    },
+    "digestSlowed": {
+      "one": "Ou {n} ára javeve, noñembojurujái rupi umi ipahague.",
+      "other": "Ou {n} ára javeve, noñembojurujái rupi umi ipahague."
+    }
   },
   "id": {
     "changedTitle": "Rapat berubah",
@@ -1404,7 +1536,13 @@
     "finished": "Selesai",
     "directorSeen": "Pekerjaan yang Anda lihat di Menara kendali dan berubah sejak pemeriksaan terakhir",
     "directorRest": "Pekerjaan setelah lima yang pertama menunggu pemeriksaan berikutnya",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "other": "Jika Anda tidak membuka ringkasan ini, yang berikutnya datang dalam {n} hari."
+    },
+    "digestSlowed": {
+      "other": "Datang setiap {n} hari karena yang terakhir tidak dibuka."
+    }
   },
   "ja": {
     "changedTitle": "会議が変更されました",
@@ -1488,7 +1626,13 @@
     "finished": "終了",
     "directorSeen": "管制塔に表示され、前回の確認から変わったジョブ",
     "directorRest": "6件目以降のジョブは次回の確認を待ちます",
-    "count": "{label}:{n}"
+    "count": "{label}:{n}",
+    "digestSlowing": {
+      "other": "このまとめを開かないと、次は{n}日後に届きます。"
+    },
+    "digestSlowed": {
+      "other": "最近のまとめが開かれていないため、{n}日ごとに届きます。"
+    }
   },
   "ko": {
     "changedTitle": "회의가 변경됨",
@@ -1572,7 +1716,13 @@
     "finished": "끝남",
     "directorSeen": "관제탑에서 볼 수 있고 마지막 확인 이후 바뀐 작업",
     "directorRest": "처음 다섯 개 이후의 작업은 다음 확인을 기다립니다",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "other": "이 요약을 열지 않으면 다음 요약은 {n}일 후에 옵니다."
+    },
+    "digestSlowed": {
+      "other": "최근 요약을 열지 않아 {n}일마다 옵니다."
+    }
   },
   "th": {
     "changedTitle": "การประชุมมีการเปลี่ยนแปลง",
@@ -1656,7 +1806,13 @@
     "finished": "เสร็จสิ้น",
     "directorSeen": "งานที่คุณเห็นในหอควบคุมและเปลี่ยนไปตั้งแต่การตรวจครั้งก่อน",
     "directorRest": "งานหลังห้ารายการแรกรอการตรวจครั้งถัดไป",
-    "count": "{label}: {n}"
+    "count": "{label}: {n}",
+    "digestSlowing": {
+      "other": "หากคุณไม่เปิดสรุปนี้ สรุปถัดไปจะมาในอีก {n} วัน"
+    },
+    "digestSlowed": {
+      "other": "มาทุก {n} วันเพราะไม่ได้เปิดสรุปล่าสุด"
+    }
   },
   "zh-Hans": {
     "changedTitle": "会议有变动",
@@ -1740,7 +1896,13 @@
     "finished": "已结束",
     "directorSeen": "你在控制塔中能看到、且自上次查看后有变化的工作",
     "directorRest": "前五项之外的工作留到下次查看",
-    "count": "{label}:{n}"
+    "count": "{label}:{n}",
+    "digestSlowing": {
+      "other": "如果不打开这份摘要，下一份将在 {n} 天后送达。"
+    },
+    "digestSlowed": {
+      "other": "由于最近的摘要没有打开，现在每 {n} 天送达一次。"
+    }
   },
   "zh-Hant": {
     "changedTitle": "會議有變動",
@@ -1824,6 +1986,12 @@
     "finished": "已結束",
     "directorSeen": "你在控制塔中能看到、且自上次查看後有變化的工作",
     "directorRest": "前五項之外的工作留到下次查看",
-    "count": "{label}:{n}"
+    "count": "{label}:{n}",
+    "digestSlowing": {
+      "other": "如果不開啟這份摘要，下一份將在 {n} 天後送達。"
+    },
+    "digestSlowed": {
+      "other": "由於最近的摘要沒有開啟，現在每 {n} 天送達一次。"
+    }
   }
 }

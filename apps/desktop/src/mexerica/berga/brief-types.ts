@@ -23,6 +23,8 @@ export type BriefItem = {
   suggestion?: string
   /** The Director's summary (`kind: 'director'`); an older server sends none. */
   director?: { lines: DirectorBriefLine[] }
+  /** The summary is, or is about to be, less than daily. */
+  keepDaily?: boolean
   /** The answers that teach Berga about notices like this one; an older server sends none. */
   answers?: BriefAnswer[]
 }
@@ -53,6 +55,8 @@ export type BriefPreferences = {
   focus: boolean
   /** A daily summary of the person's tasks. */
   digest: boolean
+  /** Every day, even unread; absent on a server that cannot keep it so. */
+  keepDaily?: boolean
 }
 
 export type Brief = {
