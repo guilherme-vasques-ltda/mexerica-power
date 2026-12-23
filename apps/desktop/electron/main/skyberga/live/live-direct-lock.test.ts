@@ -76,6 +76,7 @@ function live(
       current: () => true,
       checkKey: () => ({ kind: 'allowed' }),
       checkCapture: () => ({ kind: 'allowed', surface }),
+      checkOpen: () => ({ kind: 'allowed' }),
       surface: () => surface,
       focus: () => (options.focus === undefined ? field : options.focus),
       page: () => options.page ?? null,

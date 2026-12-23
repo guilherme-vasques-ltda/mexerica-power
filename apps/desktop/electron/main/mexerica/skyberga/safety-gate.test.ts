@@ -153,6 +153,27 @@ test('the desktop-owned process is denied even if the window has a harmless name
   assert.deepEqual(f.gate.action(intent), denied)
 })
 
+test('opening an app may leave Mexerica behind, never a protected window or a busy person', () => {
+  const f = fixture()
+
+  assert.deepEqual(f.gate.open(grant), { kind: 'allowed' })
+  f.setSurface({ bundleId: 'computer.mexerica.desktop', appName: 'Mexerica' })
+  assert.deepEqual(f.gate.open(grant), { kind: 'allowed' })
+  assert.deepEqual(f.gate.capture(grant), denied)
+  f.setHealth({ human: true })
+  assert.deepEqual(f.gate.open(grant), { kind: 'busy_human', status: 409 })
+  f.setHealth({ human: false, secureInput: true })
+  assert.deepEqual(f.gate.open(grant), { kind: 'comm_error' })
+  f.setHealth({ secureInput: false })
+  assert.deepEqual(f.gate.open({ ...grant, generation: 2 }), denied)
+  f.setSurface({ bundleId: 'com.1password.1password', appName: '1Password' })
+  assert.deepEqual(f.gate.open(grant), denied)
+  f.setSurface({ bundleId: 'com.apple.Safari', appName: 'Safari' })
+  assert.deepEqual(f.gate.open(grant), denied)
+  f.setPage('https://example.com/')
+  assert.deepEqual(f.gate.open(grant), { kind: 'allowed' })
+})
+
 test('gate maps human contention to 409, denies policy at 403 and fails closed on comm errors', () => {
   const f = fixture()
 

@@ -30,7 +30,7 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
 - **Skyberga Live:** live voice + screen (max 1 fps, 960 px). In one session it listens, sees the screen, talks and, in Act, does things for you:
   - clicks, right-clicks, types and scrolls on a control;
   - presses keys, including Enter, ⌘A, ⌘C, ⌘V, Delete, ⌘W and ⌘Q (never lock screen, log out or force quit, and never on Mexerica itself). It does not type in terminal apps, and in a code editor or another window that may have a terminal inside it leaves Enter to you after pasting or picking an earlier command;
-  - scrolls the whole window, opens or switches apps, and opens http/https sites;
+  - scrolls the whole window, opens or switches apps, and opens http/https sites. Opening an app or a site also works with no window open, or with Mexerica in front;
   - works in the person's own browser (Safari, Chrome and other browsers that tell macOS their page address): fills in fields and presses buttons and links in the page in front. It stays out of Mexerica's own pages, banks and payment sites, password managers on the web, browser settings, saved passwords, extension pages and local files, and out of any page whose address the browser does not tell. With **Keep bots out of browsers** turned on, it stays out of the person's browser altogether;
   - points at things with an arrow and a short note such as "click here", in Show me and Act.
   - draws freely over the window while it explains: circles, boxes, lines, arrows, freehand paths and a few words, up to 8 at a time. The drawing fades by itself.

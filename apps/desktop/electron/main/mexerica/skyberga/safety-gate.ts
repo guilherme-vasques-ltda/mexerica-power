@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 350] -- The own-app page check sits with the other browser checks. */
+/* eslint max-lines: ["error", 390] -- The own-app page check sits with the other browser checks. */
 import {
   canCapture,
   isActionIntent,
@@ -23,7 +23,12 @@ import {
   safeExec,
   systemApps,
 } from './surface-policy.ts'
-import { isBrowserApp, isOwnSurface, isOwnWebPage } from '../../../mexerica/own-desktop.ts'
+import {
+  isBrowserApp,
+  isOwnApp,
+  isOwnSurface,
+  isOwnWebPage,
+} from '../../../mexerica/own-desktop.ts'
 import { isQuickShortcut } from './quick-input.ts'
 import { keyEffect } from './typed-guard-keys.ts'
 import type { LivePointPaste } from './point-reply.ts'
@@ -205,6 +210,43 @@ export class SafetyGate {
     const { windowId, appPid, identity, bundleId, appName } = admitted.surface
 
     return { kind: 'allowed', surface: { windowId, appPid, identity, bundleId, appName } }
+  }
+
+  /**
+   * Opening an app or a site reads and drives no window, so none has to be in front, and
+   * Mexerica itself may be. Another protected window in front still refuses it.
+   */
+  open(grant: SkybergaGrant): CuaGateResult {
+    const admitted = this.inspect(grant)
+
+    if (admitted.kind === 'allowed') return ALLOWED
+    try {
+      if (!this.idle(grant)) return admitted
+      const surface = this.deps.surface()
+
+      return !surface ||
+        isOwnApp({ pid: surface.appPid, bundleId: surface.bundleId, name: surface.appName })
+        ? ALLOWED
+        : admitted
+    } catch {
+      return admitted
+    }
+  }
+
+  /** The session may act now, whatever is on the screen. */
+  private idle(grant: SkybergaGrant): boolean {
+    const current = this.deps.currentGrant()
+    const { secureInput, tapActive, human } = this.deps.health()
+
+    return (
+      this.deps.enabled() &&
+      isSkybergaGrant(grant) &&
+      current !== null &&
+      sameGrant(current, grant) &&
+      tapActive &&
+      !secureInput &&
+      !human
+    )
   }
 
   private inspect(
