@@ -59,4 +59,5 @@
     <string name="mexerica_catalog_grid_line_finance">Pagamenti e contabilità.</string>
     <string name="mexerica_catalog_grid_ai">IA e Bot</string>
     <string name="mexerica_catalog_grid_line_ai">Modelli e strumenti IA.</string>
+    <string name="mexerica_catalog_grid_line_other">Un altro servizio che i tuoi Bot possono usare.</string>
 </resources>

@@ -46,7 +46,7 @@ struct MexericaOfficialMcpRow: View {
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
-        .onTapGesture { if action != .unavailable { model.opened = provider.id } }
+        .onTapGesture { model.opened = provider.id }
         .accessibilityIdentifier("mexericaOfficialMcp.card.\(provider.id)")
     }
 
@@ -79,6 +79,7 @@ struct MexericaOfficialMcpSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Bindable var model: MexericaOfficialMcpModel
     @State private var accepted = false
+    @State private var copied = false
 
     var body: some View {
         let provider = model.provider(model.opened)
@@ -95,7 +96,7 @@ struct MexericaOfficialMcpSheet: View {
                         Text(verbatim: MexericaOfficialMcp.text(provider.id))
                         Text(verbatim: action == .connect
                              ? String(localized: "You sign in on the service's own page. Mexerica never sees your password, and the connection is yours only.")
-                             : MexericaOfficialMcp.status(provider))
+                             : action == .unavailable ? MexericaOfficialMcp.turnOnHelp(provider.known.name) : MexericaOfficialMcp.status(provider))
                             .font(Theme.Text.caption)
                             .foregroundStyle(Theme.muted)
                             .accessibilityIdentifier("mexericaOfficialMcp.status")
@@ -112,6 +113,13 @@ struct MexericaOfficialMcpSheet: View {
                         .listRowBackground(Theme.surface)
                     }
                     Section {
+                        if action == .unavailable {
+                            Button(copied ? LocalizedStringKey("Copied") : LocalizedStringKey("Copy request")) {
+                                UIPasteboard.general.string = MexericaOfficialMcp.turnOnRequest(provider.known.name)
+                                copied = true
+                            }
+                            .accessibilityIdentifier("mexericaOfficialMcp.copyRequest")
+                        }
                         if signIn {
                             Button {
                                 Task { await model.connect(provider, acceptBroad: accepted) }
@@ -148,13 +156,8 @@ struct MexericaOfficialMcpSheet: View {
     }
 }
 
-@ViewBuilder
 private func officialMcpLogo(_ provider: MexericaOfficialMcp.Known, size: CGFloat) -> some View {
-    if let logo = provider.logo {
-        BrandLogo(name: logo, size: size)
-    } else {
-        MexericaCatalogLogo(slug: "official-mcp:\(provider.id)", name: provider.name, size: size)
-    }
+    BrandLogo(name: provider.logo, size: size)
 }
 
 extension View {

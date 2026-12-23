@@ -71,6 +71,7 @@ export type HostContentReader = (
 export type NoticeSentReply = {
   id?: string
   text: string
+  media?: MessageMedia
   at: Date
   stillLive: () => Promise<boolean>
 }
@@ -195,7 +196,7 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
           by: doc.fromMe ? ((doc as { by?: 'bot' }).by ?? 'phone') : 'contact',
           ...(doc.delivery ? { delivery: doc.delivery } : {}),
           kind: doc.kind,
-          text: kept?.text ?? null,
+          text: kept?.text || null,
           senderName: kept?.senderName ?? null,
           at: doc.at.toISOString(),
           ...mediaView(doc, kept),
@@ -312,7 +313,8 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
           fromMe: true,
           by: 'bot',
           ...(sent.id ? {} : { delivery: 'unknown' as const }),
-          kind: 'text',
+          kind: sent.media ? 'other' : 'text',
+          ...(sent.media ? { media: sent.media } : {}),
           sealed: null,
           at: sent.at,
           receivedAt: now,

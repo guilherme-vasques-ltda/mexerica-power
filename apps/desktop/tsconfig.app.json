@@ -66,6 +66,7 @@
     "test-fixtures/stream-pacing/*.tsx",
     "test-fixtures/voice/*.tsx",
     "test-fixtures/research/*.tsx",
+    "test-fixtures/outside-check/*.tsx",
     "test-fixtures/images/*.tsx",
     "test-fixtures/context-usage/*.tsx",
     "test-fixtures/minimap/*.tsx",
@@ -81,7 +82,9 @@
     "test-fixtures/search-palette/*.tsx",
     "test-fixtures/berga-history/*.tsx",
     "test-fixtures/team-status/*.tsx",
+    "test-fixtures/usage-spike/*.tsx",
     "test-fixtures/personal-capy/*.tsx",
+    "test-fixtures/reserved-time/*.tsx",
     "test-fixtures/question-explain/*.tsx"
   ],
   // Unit tests run under `node --test` (pnpm test), not the renderer build, and

@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { toolError } from '@/lib/mcp/protocol'
 import { auditLegacyMcpDispatch } from '@/mexerica/connection-policy-store'
 import { parseMcpQueryArgs } from '@/mexerica/connector-query-tools'
+import { checkedResult } from '@/mexerica/outside-check/mcp-reply'
+import { readCheck } from '@/mexerica/outside-check/wiring'
 
 import { catalogCards } from './directed-card-http'
 import { markCatalogExternalRead, publishMarkedOrdinaryResult } from './external-read'
@@ -139,7 +141,7 @@ export function ownerCatalogDispatch(
             return true
           })
 
-          return await publishMarkedOrdinaryResult(
+          const published = await publishMarkedOrdinaryResult(
             result,
             [...state.protectedValues, ...upstream.protectedValues()],
             async () => {
@@ -149,6 +151,8 @@ export function ownerCatalogDispatch(
               return request.live()
             },
           )
+
+          return await checkedResult(published, readCheck({ sessionId, userId: actorId }))
         } catch {
           return toolError('The remote MCP request failed.')
         }
