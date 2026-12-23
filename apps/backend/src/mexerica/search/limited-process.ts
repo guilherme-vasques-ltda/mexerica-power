@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 
 /**
  * Bun reserves many times the memory it uses, so a low `ulimit -v` ends it on good files too. The
- * memory in use is watched from here instead; this one only stops a runaway.
+ * memory in use is watched from here instead; this one only stops a runaway. `ulimit -d` counts only
+ * what it can write to, and holds the memory even while this server is too busy to watch.
  */
 const ADDRESS_SPACE_KB = 64 * 1024 * 1024
 const MEMORY_CHECK_MS = 20
@@ -13,7 +14,7 @@ const MEMORY_CHECK_MS = 20
 // so does a system without /proc, where the memory cannot be watched. Should the machine run out of
 // memory, the system ends this process before any other.
 const LIMITED =
-  '[ -r /proc/self/status ] && echo 1000 > /proc/self/oom_score_adj && ulimit -v "$1" && ulimit -t "$2" && ulimit -c 0 && shift 2 && exec nice -n 10 "$@"'
+  '[ -r /proc/self/status ] && echo 1000 > /proc/self/oom_score_adj && ulimit -v "$1" && ulimit -d 600000 && ulimit -t "$2" && ulimit -c 0 && shift 2 && exec nice -n 10 "$@"'
 
 /** `memoryKb` is the memory in use, not what the process reserves. */
 export type ProcessLimits = { memoryKb: number; cpuSeconds: number; wallMs: number }
