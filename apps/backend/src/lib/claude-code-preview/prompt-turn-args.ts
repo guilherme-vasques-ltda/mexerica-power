@@ -51,6 +51,8 @@ export type PromptTurnArgs = {
   onPermissionRequest?: OpenAbPermissionHandler
   authorizeComputerWait?: () => Promise<ComputerWaitDelivery>
   onPromptAccepted?: () => void
+  /** Asked last, before the agent gets the prompt. False when it must not get it. */
+  beforePrompt?: () => Promise<boolean>
   /** Stable execution id (`activeTurnKey`) sent to OpenAB so runtime steering binds to this turn (MEP-900). */
   executionId?: string
   captureCompletionSnapshot?: boolean
