@@ -78,7 +78,7 @@ struct MexericaProjectsSheet: View {
                 }
             }
             .navigationDestination(for: String.self) { id in
-                MexericaProjectDetail(projectId: id, exit: leave)
+                MexericaProjectDetail(projectId: id, exit: leave) { path = [] }
             }
             .sheet(isPresented: $creating) {
                 MexericaProjectEditor(project: nil) { saved in path = [saved.id] }
@@ -143,6 +143,8 @@ struct MexericaVisibilityIcon: View {
 struct MexericaProjectDetail: View {
     let projectId: String
     let exit: (MexericaProjectsExit) -> Void
+    /// The person deleted it here: back to the list.
+    let deleted: () -> Void
     @Environment(MexericaHome.self) private var home
     @Environment(AgentStore.self) private var store
     @State private var editing = false
@@ -228,7 +230,7 @@ struct MexericaProjectDetail: View {
             }
         }
         .sheet(isPresented: $editing) {
-            MexericaProjectEditor(project: project) { _ in }
+            MexericaProjectEditor(project: project, saved: { _ in }, deleted: deleted)
                 .environment(home)
                 .environment(store)
         }

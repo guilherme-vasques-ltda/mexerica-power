@@ -32,6 +32,7 @@ import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { ownerTopicReply } from '@/mexerica/bot-topics/human-answer'
 import { appDirectory, assertGuestNoticed } from '@/mexerica/guest-turn/add'
+import { announcesTurnPause } from '@/mexerica/turn-pause/chat'
 
 import { buildConversationOwnerMap } from './conversation-view'
 import { refuseAgentIntoReserved } from './reserved-guard'
@@ -296,6 +297,7 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
     metadata,
     files: upload ? [upload] : [],
     signedIn: Boolean(c.get('sessionId')),
+    turnPause: announcesTurnPause(body),
     topicReply: ownerTopicReply(c.req.header('X-Atlas-Locale'), !token && !c.get('agentRun')),
   })
   // Speaking in a channel is joining it, as it is anywhere else.

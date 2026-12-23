@@ -35,6 +35,9 @@
     <string name="mexerica_whatsapp_send_ask">Preguntarme antes de cada mensaje</string>
     <string name="mexerica_whatsapp_send_auto">Enviar sin preguntar</string>
     <string name="mexerica_whatsapp_retention_label">Guardar los mensajes recibidos durante</string>
+    <string name="mexerica_whatsapp_retention_unset">Sin elegir todavía</string>
+    <string name="mexerica_whatsapp_retention_help">Pasado ese tiempo, los mensajes también se borran de la computadora del bot.</string>
+    <string name="mexerica_whatsapp_retention_unset_help">Mientras no elijas, los mensajes se quedan en la computadora del bot, pero salen de la app después de 90 días.</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="one">%1$d día</item>
         <item quantity="many">%1$d días</item>
@@ -65,6 +68,7 @@
     <string name="mexerica_whatsapp_disconnect_title">¿Desconectar WhatsApp?</string>
     <string name="mexerica_whatsapp_disconnect_body">El bot deja de leer y responder este número.</string>
     <string name="mexerica_whatsapp_disconnect_stopped">Desconectado aquí. Si el teléfono aún muestra este dispositivo, quítalo en WhatsApp > Dispositivos vinculados.</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">Algunos datos de WhatsApp siguen en el ordenador del bot. Para intentar borrarlos de nuevo, vincula WhatsApp y desvincúlalo otra vez.</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp no está disponible ahora. Inténtalo más tarde.</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp no respondió. Inténtalo de nuevo.</string>
     <string name="mexerica_whatsapp_error_already_linked">Este bot ya tiene un número. Desconéctalo primero.</string>

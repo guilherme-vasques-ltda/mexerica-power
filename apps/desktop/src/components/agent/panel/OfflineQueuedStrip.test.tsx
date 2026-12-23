@@ -1,26 +1,63 @@
 import { expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-test('the local queue distinguishes waiting messages from uncertain delivery', async () => {
-  const loaded = await import('./OfflineQueuedStrip').catch(() => null)
+import { OfflineQueuedStrip } from './OfflineQueuedStrip'
 
-  expect(loaded).not.toBeNull()
-  const Strip = loaded!.OfflineQueuedStrip
-  const html = renderToStaticMarkup(
-    <Strip
-      offline={false}
-      items={[
-        { id: 'one', text: 'First fixture', state: 'unconfirmed' },
-        { id: 'two', text: 'Second fixture', state: 'offline' },
-      ]}
-      onDiscard={() => {}}
-      onTry={() => {}}
-    />,
+import type { OutboxItem } from '../../../../shared/mexerica/offline-outbox'
+
+const item = (id: string, more: Partial<OutboxItem> = {}): OutboxItem => ({
+  id,
+  sessionId: 's1',
+  text: `Fixture ${id}`,
+  files: [],
+  state: 'offline',
+  ...more,
+})
+const show = (items: OutboxItem[], offline = false) =>
+  renderToStaticMarkup(
+    <OfflineQueuedStrip items={items} offline={offline} onDiscard={() => {}} onTry={() => {}} />,
   )
 
+test('the local queue distinguishes waiting messages from uncertain delivery', () => {
+  const html = show([item('one', { state: 'unconfirmed' }), item('two')])
+
   expect(html).toContain('Delivery unconfirmed')
+  expect(html).toContain('Waiting for connection')
   expect(html).toContain('Queued on this device')
-  expect(html).toContain('Check delivery')
   expect(html).toContain('Try now')
   expect(html).toContain('Cancel')
+})
+
+test('files show their names and how much of them is up', () => {
+  const html = show([item('one', { text: '', files: ['plan.pdf', 'demo.mov'], progress: 42 })])
+
+  expect(html).toContain('plan.pdf, demo.mov')
+  expect(html).toContain('42%')
+})
+
+test('a refused message says so, and offline only Cancel works', () => {
+  const html = show([item('one', { state: 'failed' })], true)
+
+  expect(html).toContain('Message not sent')
+  expect(html.match(/ disabled=""/g)?.length).toBe(1)
+})
+
+test('a message the AI cannot take yet says it goes by itself, until the tries run out', () => {
+  const waiting = 'Waiting for the AI to be ready. The message goes out by itself.'
+
+  expect(show([item('one', { busy: true })])).toContain(waiting)
+  // Its try is under way: still the same wait for its person.
+  expect(show([item('one', { state: 'unconfirmed', busy: true })])).toContain(waiting)
+  expect(show([item('one', { busy: true })], true)).toContain('Waiting for connection')
+  expect(show([item('one', { state: 'failed', busy: true })])).toContain(
+    'Your message was not sent. Send it again.',
+  )
+})
+
+test('what was written after it waits for the AI too, in that conversation only', () => {
+  const count = (items: OutboxItem[]) => show(items).match(/Waiting for the AI/g)?.length ?? 0
+
+  expect(count([item('one', { busy: true }), item('two')])).toBe(2)
+  expect(count([item('one', { busy: true }), item('two', { sessionId: 's2' })])).toBe(1)
+  expect(count([item('one', { busy: true, state: 'failed' }), item('two')])).toBe(0)
 })

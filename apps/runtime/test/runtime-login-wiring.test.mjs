@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -145,11 +146,11 @@ test('a joined container signs Claude in with a login script that reads the URL 
   // A container given NUPHOS_JOIN_TOKEN signs in with the claude-login.mjs from this CLI
   // release, not the image's own copy. Releases before 0.9.1 only find a URL on the
   // `visit:` line, and the Claude CLI now prints it on the next one (#6332).
-  const [, pinned] = dockerfile.match(/^ARG NUPHOS_AGENT_VERSION=(\S+)$/mu) ?? []
-  assert.ok(
-    pinned?.localeCompare('0.9.1', undefined, { numeric: true }) >= 0,
-    `NUPHOS_AGENT_VERSION=${pinned}`,
-  )
+  // Mexerica: montar-imagem.sh builds that CLI from this repository and passes its version in.
+  const cargo = readFileSync(new URL('../../cli/Cargo.toml', import.meta.url), 'utf8')
+  const [, built] = cargo.match(/^version = "(\S+)"$/mu) ?? []
+  assert.match(dockerfile, /^ARG NUPHOS_AGENT_VERSION$/mu)
+  assert.ok(built?.localeCompare('0.9.1', undefined, { numeric: true }) >= 0, `version=${built}`)
 })
 
 test('every sign-in CLI keeps the proxy and CA settings, wherever its wrapper is shipped', () => {

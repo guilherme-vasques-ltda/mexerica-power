@@ -1,5 +1,6 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/access'
+import { taskReports } from '@/lib/agent/task-reports'
 import { AppError } from '@/lib/errors'
 import { sameBoundary } from '@/mexerica/reserved-bots/boundary'
 
@@ -88,6 +89,16 @@ export const botActor = (doc: BergaRequestDoc, botId: string): ThreadActor => ({
   locale: doc.locale,
 })
 
+/** On what a request sends once a report not only the owner asked for is in it (own-request/mark.ts). */
+export async function reportedForOthers(doc: BergaRequestDoc): Promise<{ askedByOthers?: true }> {
+  const report = await taskReports().findOne(
+    { sessionId: { $in: doc.steps.map((step) => step.sessionId) }, askedByOthers: true },
+    { projection: { _id: 1 } },
+  )
+
+  return report ? { askedByOthers: true } : {}
+}
+
 export async function stopTask(doc: BergaRequestDoc, step: StoredStep) {
   try {
     await bergaDispatchDeps.stopThread(botActor(doc, step.botId), step.sessionId)
@@ -96,17 +107,4 @@ export async function stopTask(doc: BergaRequestDoc, step: StoredStep) {
   } catch (error) {
     return `Stop requested, but not confirmed: ${reasonOf(error)}`
   }
-}
-
-/**
- * A request made on a voice turn starts a step only while the permission of the call it was
- * confirmed in still holds, for that Bot: the call ending, the permission taken back or lapsing,
- * and a server that restarted meanwhile all leave its steps unstarted.
- */
-export async function voiceStepMayStart(doc: BergaRequestDoc, botId: string) {
-  if (!doc.voice) return
-  const { voiceRequestLive } = await import('@/mexerica/voice/relay/berga-delegate-voice')
-
-  if (!(await voiceRequestLive(doc, botId)))
-    throw refuseStep('The call this was asked in is over. Ask again in the app.')
 }

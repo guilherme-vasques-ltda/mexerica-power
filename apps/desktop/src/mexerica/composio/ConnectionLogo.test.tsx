@@ -140,6 +140,25 @@ test('an image that fails to load falls back to the initial', async () => {
   await view.unmount()
 })
 
+test('a logo gets a background only on the theme the server says it disappears on', async () => {
+  const at = 'https://api.example.test/composio-catalog/logos'
+  const view = await render([
+    { toolkit: 'intercom', name: 'Intercom', logoUrl: `${at}/intercom?v=1&tone=dark` },
+    { toolkit: 'mapflow', name: 'Mapflow', logoUrl: `${at}/mapflow?v=1&tone=light` },
+    { toolkit: 'miro', name: 'Miro', logoUrl: `${at}/miro?v=1` },
+  ])
+  const plates = (row: string) =>
+    view.container
+      .querySelector(`[data-row="${row}"] img`)
+      ?.className.split(' ')
+      .filter((name) => name.includes('bg-'))
+
+  assert.deepEqual(plates('intercom'), ['dark:bg-white'])
+  assert.deepEqual(plates('mapflow'), ['bg-black', 'dark:bg-transparent'])
+  assert.deepEqual(plates('miro'), [])
+  await view.unmount()
+})
+
 test('a logo shows on a neutral square while it loads, and the square goes once it has', async () => {
   const view = await render([
     {

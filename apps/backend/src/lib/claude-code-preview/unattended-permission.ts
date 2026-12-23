@@ -5,6 +5,7 @@ import {
   dispatchedToolName,
   permissionCall,
 } from '@/mexerica/dispatched-tool/permission-name'
+import { NO_NEWS_TOOL } from '@/mexerica/news-only/tool-name'
 
 import { nuphosToolName, parseToolUpdate, prettifyToolTitle } from './preview-agent-update'
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
@@ -106,6 +107,9 @@ export function allowedUnattended(
   // schema before calling it, which runs nothing and tells it only its own name (#5108).
   if (tool === DISPATCH_TOOL)
     return (input as { arguments?: unknown } | undefined)?.arguments === undefined
+
+  // Mexerica (MEP-1768): it only ends the run quietly, and the server refuses it in any other turn.
+  if (tool === NO_NEWS_TOOL) return true
 
   const channelId = (input as { channelId?: unknown } | undefined)?.channelId
 

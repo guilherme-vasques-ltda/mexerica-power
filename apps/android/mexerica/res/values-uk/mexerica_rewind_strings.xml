@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_rewind_action">Повернутися до цього місця</string>
+    <string name="mexerica_rewind_title">Повернутися до цієї відповіді?</string>
+    <string name="mexerica_rewind_body">Повідомлення після цієї відповіді зникнуть із розмови, і Бот більше їх не отримуватиме. Файли, спогади та Доручення залишаться як є. Це можна скасувати.</string>
+    <string name="mexerica_rewind_chat_body">Повідомлення після цієї відповіді зникнуть із цього чату, і Бот більше їх не отримуватиме. Сказане в групах, файли, спогади та Доручення залишаться як є. Це можна скасувати.</string>
+    <string name="mexerica_rewind_confirm">Повернутися</string>
+    <string name="mexerica_rewind_wait">Щоб повернутися, дочекайтеся кінця відповіді.</string>
+    <string name="mexerica_rewind_set_aside">Відкладено повідомлень після цієї відповіді: %1$d</string>
+    <string name="mexerica_rewind_undo">Скасувати</string>
+    <string name="mexerica_rewind_undo_title">Скасувати повернення?</string>
+    <string name="mexerica_rewind_undo_body">Відкладені повідомлення повернуться. Те, що зараз іде після цієї відповіді, буде відкладено замість них, і до цього можна буде повернутися.</string>
+    <string name="mexerica_rewind_failed">Не вдалося повернути розмову назад</string>
+    <string name="mexerica_rewind_undo_failed">Не вдалося скасувати повернення</string>
+    <string name="mexerica_rewind_decision_pending">Спершу дайте відповідь на відкритий запит.</string>
+    <string name="mexerica_rewind_busy">У цій розмові щось іще виконується або очікує. Дочекайтеся завершення або зупиніть.</string>
+    <string name="mexerica_rewind_mixed">Після цієї відповіді Бот одночасно виконував й іншу роботу (інший чат, автоматизація, інший Бот або інша людина), тому розділити їх не можна. Спробуйте новішу відповідь.</string>
+    <string name="mexerica_rewind_inside_reply">Бот продовжив працювати після цього повідомлення. Поверніться до останнього повідомлення цієї відповіді.</string>
+    <string name="mexerica_rewind_changed">Розмова змінилася. Спробуйте ще раз.</string>
+    <string name="mexerica_rewind_connection">Перевірте підключення та повторіть спробу.</string>
+</resources>

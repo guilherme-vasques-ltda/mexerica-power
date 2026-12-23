@@ -10,6 +10,7 @@ import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { createProjectRoutes } from '@/mexerica/projects/routes'
 
+import { removeAccess, seedProject, seedTeam } from './access-test-support'
 import { reportAgentResult, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 
@@ -172,6 +173,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
   beforeAll(async () => {
     await connectDb()
     await setupWorkflowIndexes()
+    await seedTeam(teamA, [ANA, BIA, CAIO])
+    await seedProject(teamA, projectA, ANA)
   })
   beforeEach(async () => {
     await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
@@ -192,6 +195,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
   afterAll(async () => {
     await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
     await workflowRuns().deleteMany({ teamId: { $in: [teamA, teamB] } })
+    await removeAccess(teamA)
     await agentConversations().deleteOne({ sessionId: sessionA })
     await closeDb()
   })
@@ -386,7 +390,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
         stageKey: 'work',
         cause: 'reported',
         said: 'No access',
-        choices: ['retry', 'skip', 'confirm', 'cancel'],
+        choices: ['retry', 'handoff', 'skip', 'confirm', 'cancel'],
         canGuide: true,
       },
     })
@@ -396,7 +400,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     // Who may run the workflow but not write to the Bot chooses, and gives it no instruction.
     h.as(BIA, 'EDITOR')
     expect((await listed()).failure).toMatchObject({
-      choices: ['retry', 'skip', 'confirm', 'cancel'],
+      choices: ['retry', 'handoff', 'skip', 'confirm', 'cancel'],
       canGuide: false,
     })
     const guided = { choice: 'retry', version, guidance: 'Open the other conversation' }
@@ -413,6 +417,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     h.as(ANA)
     expect((await recover({ choice: 'skip' })).status).toBe(400)
     expect((await recover({ choice: 'skip', version, guidance: 'x' })).status).toBe(400)
+    expect((await recover({ choice: 'handoff', version })).status).toBe(400)
+    expect((await recover({ choice: 'retry', version, sessionId: sessionA })).status).toBe(400)
+    expect((await recover({ choice: 'handoff', version, sessionId: 'nope' })).status).toBe(400)
     expect((await recover({ choice: 'retry', version, guidance: 'x'.repeat(501) })).status).toBe(
       400,
     )

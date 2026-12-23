@@ -328,7 +328,17 @@ function hostNoticesInbox(settings: MexericaWhatsappSettings) {
     messages: (...args: Parameters<Inbox['messages']>) => hostNotices!.messages(...args),
     update: (botId: string, contactId: string, patch: { marked?: boolean; read?: true }) =>
       hostNotices!.update(botId, contactId, patch),
-    forget: (botId: string, contactId: string) => hostNotices!.forget(botId, contactId),
+    forget: async (botId: string, contactId: string) => {
+      const forgotten = await hostNotices!.forget(botId, contactId)
+
+      // Not waited for: with the computer away, the sweep asks again.
+      if (forgotten)
+        void whatsappHostService(settings)
+          ?.tidy(botId)
+          .catch(() => undefined)
+
+      return forgotten
+    },
     wipe: (botId: string, generation: number) => hostNotices!.wipe(botId, generation),
     keepSent: async (
       botId: string,

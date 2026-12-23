@@ -92,6 +92,13 @@ const served = Object.entries(routeAccess)
 const off = (key: string) => !skybergaEnabled() && key.includes(' /teams/:teamId/skyberga/')
 const { mcp, ...routes } = declared
 
+// Routes that read the body before they look at who calls: a valid one, so the answer is the refusal.
+const PERMISSIONS = 'POST /teams/:teamId/mexerica-home/automation-permissions/:triggerId'
+const bodies: Record<string, object> = {
+  [PERMISSIONS]: { kind: 'open_site', target: 'https://example.com' },
+  [`${PERMISSIONS}/rehearse`]: { requestId: '3f0c2a52-6f0e-4c1b-9d59-0a4f5b8f7c11' },
+}
+
 function concrete(path: string): string {
   return path
     .replace(/:file\{[^}]*\}\}/, '0a')
@@ -107,7 +114,7 @@ async function ask(key: string, bearer: string) {
   const { status } = await app.request(concrete(path), {
     method,
     headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json' },
-    ...(method === 'GET' ? {} : { body: '{}' }),
+    ...(method === 'GET' ? {} : { body: JSON.stringify(bodies[key] ?? {}) }),
   })
 
   return { status, met }

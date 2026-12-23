@@ -437,3 +437,90 @@ describe('a relay call', () => {
     expect(h.ended()).toBe('consent')
   })
 })
+
+describe('a call whose provider session is replaced', () => {
+  test('the microphone waits, the latest 5 s, and reaches the new session in order', async () => {
+    const sent: number[] = []
+    const order: string[] = []
+    const h = harness({
+      watch: {
+        upstream: (event) => order.push(event.type),
+        played: () => undefined,
+        sent: (bytes) => {
+          order.push('sent')
+          sent.push(bytes)
+        },
+      },
+    })
+
+    await h.call.open()
+    h.emit({ type: 'reopening' })
+    for (let s = 0; s < 7; s++) {
+      for (let i = 0; i < 25; i++) h.call.receive(FRAME)
+      h.advance(1)
+    }
+    expect(h.upstream.audio).toBe(0)
+    h.emit({ type: 'resumed' })
+    expect(h.upstream.audio).toBe(125)
+    expect(sent).toHaveLength(125)
+    expect(order.slice(0, 3)).toEqual(['reopening', 'resumed', 'sent'])
+    h.call.receive(FRAME)
+    expect(h.upstream.audio).toBe(126)
+    expect(h.types()).not.toContain('flush')
+    h.call.end('hangup')
+    expect(h.ends[0]).toMatchObject({ reason: 'hangup', droppedIn: 50, reopened: 1 })
+  })
+
+  test('muted stays muted in the new session', async () => {
+    const h = harness()
+
+    await h.call.open()
+    h.call.receive('{"type":"mute","on":true}')
+    h.emit({ type: 'reopening' })
+    h.call.receive(FRAME)
+    h.emit({ type: 'resumed' })
+    expect(h.upstream).toMatchObject({ audio: 0, endAudio: 2 })
+    h.call.end('hangup')
+  })
+
+  test('the time limit counts from the start of the call, and holds while it reopens', async () => {
+    const h = harness({ maxCallSeconds: 90 })
+
+    await h.call.open()
+    h.live(40)
+    h.emit({ type: 'reopening' })
+    h.emit({ type: 'resumed' })
+    h.live(45)
+    expect(h.ended()).toBeUndefined()
+    h.emit({ type: 'reopening' })
+    h.live(5)
+    expect(h.ended()).toBe('limit')
+  })
+
+  test('consent withdrawn while it reopens ends the call', async () => {
+    const h = harness({ allowed: () => Promise.resolve(false) })
+
+    await h.call.open()
+    h.emit({ type: 'reopening' })
+    h.live(5)
+    await Bun.sleep(0)
+    expect(h.ended()).toBe('consent')
+    expect(h.upstream.closes).toBe(1)
+  })
+
+  test('a connection that could not be opened again, or a key refused by then, ends it with its own code', async () => {
+    const lost = harness()
+
+    await lost.call.open()
+    lost.emit({ type: 'reopening' })
+    lost.emit({ type: 'closed', reason: 'lost' })
+    expect(lost.ended()).toBe('lost')
+    const key = harness()
+
+    await key.call.open()
+    key.emit({ type: 'reopening' })
+    key.emit({ type: 'error', error: new AppError(422, 'voice_key_invalid', 'refused') })
+    key.emit({ type: 'closed', reason: 'provider' })
+    expect(key.ended()).toBe('key')
+  })
+})

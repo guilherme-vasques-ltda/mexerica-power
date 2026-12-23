@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_rewind_action">Riavvolgi fino a qui</string>
+    <string name="mexerica_rewind_title">Riavvolgere fino a questa risposta?</string>
+    <string name="mexerica_rewind_body">I messaggi dopo questa risposta escono dalla conversazione e il Bot non li riceve più. File, memorie e Lavori restano come sono. Puoi annullare.</string>
+    <string name="mexerica_rewind_chat_body">I messaggi dopo questa risposta escono da questa chat e il Bot non li riceve più. Ciò che è stato detto nei gruppi, i file, le memorie e i Lavori restano come sono. Puoi annullare.</string>
+    <string name="mexerica_rewind_confirm">Riavvolgi</string>
+    <string name="mexerica_rewind_wait">Attendi la fine della risposta per riavvolgere.</string>
+    <string name="mexerica_rewind_set_aside">Messaggi messi da parte dopo questa risposta: %1$d</string>
+    <string name="mexerica_rewind_undo">Annulla</string>
+    <string name="mexerica_rewind_undo_title">Annullare il riavvolgimento?</string>
+    <string name="mexerica_rewind_undo_body">I messaggi messi da parte tornano. Ciò che ora segue questa risposta viene messo da parte al loro posto, e potrai tornarci.</string>
+    <string name="mexerica_rewind_failed">Impossibile riavvolgere la conversazione</string>
+    <string name="mexerica_rewind_undo_failed">Impossibile annullare il riavvolgimento</string>
+    <string name="mexerica_rewind_decision_pending">Rispondi prima alla richiesta aperta.</string>
+    <string name="mexerica_rewind_busy">C’è ancora qualcosa in corso o in attesa in questa conversazione. Attendi la fine o interrompilo.</string>
+    <string name="mexerica_rewind_mixed">Dopo questa risposta il Bot svolgeva anche un altro lavoro nello stesso momento (un’altra chat, un’automazione, un altro Bot o un’altra persona), quindi non è possibile separarli. Prova con una risposta più recente.</string>
+    <string name="mexerica_rewind_inside_reply">Il Bot ha continuato a lavorare dopo questo messaggio. Riavvolgi fino all’ultimo messaggio di quella risposta.</string>
+    <string name="mexerica_rewind_changed">La conversazione è cambiata. Riprova.</string>
+    <string name="mexerica_rewind_connection">Controlla la connessione e riprova.</string>
+</resources>

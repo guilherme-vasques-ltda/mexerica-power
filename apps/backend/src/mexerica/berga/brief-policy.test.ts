@@ -10,6 +10,7 @@ import {
   mayInterrupt,
   meetingPhase,
   parseBriefUpdate,
+  summaryPace,
 } from './brief-policy'
 
 const prefs = { ...DEFAULT_PREFERENCES, timeZone: 'America/Sao_Paulo' }
@@ -51,6 +52,17 @@ describe('BERGA brief rules', () => {
 
   test('ignored summaries stretch the cadence up to a week', () => {
     expect([0, 1, 2, 3, 4, 9].map(digestEveryDays)).toEqual([1, 1, 2, 4, 7, 7])
+  })
+
+  test('the pace knows the next step before it is taken, and a daily choice has none', () => {
+    expect([0, 1, 2, 3, 4].map((ignored) => summaryPace(ignored, false))).toEqual([
+      { everyDays: 1, next: 1 },
+      { everyDays: 1, next: 2 },
+      { everyDays: 2, next: 4 },
+      { everyDays: 4, next: 7 },
+      { everyDays: 7, next: 7 },
+    ])
+    expect(summaryPace(9, true)).toEqual({ everyDays: 1, next: 1 })
   })
 
   test('a meeting is imminent from four minutes and silent once started', () => {

@@ -26,6 +26,8 @@ export function chatKeyOf(noticeKey: Buffer, chat: string): string {
 
 const CHAT_KEY = /^[a-f0-9]{64}$/
 const MESSAGE_ID = /^[0-9A-Za-z_-]{1,128}$/
+/** How far ahead a message's time may be before it is a wrong clock, in seconds. */
+const AHEAD = 86_400
 /** The most the server keeps of one transcript. */
 const MAX_TRANSCRIPT_CHARS = 200_000
 
@@ -41,7 +43,7 @@ export class LocalInbox {
     private readonly noticeKey: Buffer,
   ) {}
 
-  async keep(message: IncomingMessage): Promise<MessageNotice> {
+  async keep(message: IncomingMessage, history = false): Promise<MessageNotice> {
     const generation = message.generation ?? 0
     const chatKey = chatKeyOf(this.noticeKey, message.chat)
     const content = {
@@ -51,6 +53,9 @@ export class LocalInbox {
       ...(message.text !== undefined ? { text: message.text } : {}),
       ...(message.media ? { media: message.media } : {}),
       timestamp: message.timestamp,
+      keptAt: Date.now() / 1000,
+      // The age the owner's retention counts: history by its own time, the rest by its arrival.
+      ...(history ? { history: true } : {}),
       fromMe: message.fromMe,
     }
 
@@ -150,6 +155,7 @@ export class LocalInbox {
       sender: chat,
       text,
       timestamp: typeof at === 'number' && Number.isFinite(at) ? at : Math.floor(Date.now() / 1000),
+      keptAt: Date.now() / 1000,
       fromMe: true,
     }
 
@@ -180,6 +186,151 @@ export class LocalInbox {
 
     if (!kept[message]) throw new ProtocolError('unknown_message', 'no such message here')
     await this.store.write(account, generation, { [`transcript:${chatKey}:${id}`]: text })
+  }
+
+  /**
+   * Deletes what is kept of a chat forgotten at `since`, in seconds of this computer. What arrived
+   * after that stays, and so do the messages in `keep`, which the server got after it. The address
+   * goes with the last message, unless `keepChat`. A chat not kept here is already forgotten.
+   */
+  async forget(
+    account: string,
+    generation: number,
+    chatKey: unknown,
+    since: number,
+    keep: unknown,
+    keepChat: unknown,
+  ): Promise<void> {
+    if (
+      typeof chatKey !== 'string' ||
+      !CHAT_KEY.test(chatKey) ||
+      !Number.isFinite(since) ||
+      !Array.isArray(keep)
+    ) {
+      throw new ProtocolError('bad_request', 'invalid chat to forget')
+    }
+    const kept = new Set<unknown>(keep)
+
+    for (const name of await this.store.list(account, generation)) {
+      const [kind, chat, id] = name.split(':')
+
+      if (kind === 'chat' || chat !== chatKey || kept.has(id)) continue
+      const message = `msg:${chatKey}:${id}`
+      const content = await this.content(account, generation, message)
+
+      if (!(Number(content?.keptAt) > since)) await this.drop(account, generation, message)
+    }
+    await this.dropEmptyChats(account, generation, keepChat === true ? [chatKey] : [], chatKey)
+  }
+
+  /**
+   * Does the same to what this pairing keeps here and then to what each one before it left. One
+   * that fails stops none of the others, and fails the whole once all had their turn.
+   */
+  async eachAttempt(
+    account: string,
+    generation: number,
+    work: (attempt: number) => Promise<void>,
+  ): Promise<void> {
+    const failed: unknown[] = []
+    const fail = (error: unknown) => {
+      failed.push(error)
+
+      return []
+    }
+
+    await work(generation).catch(fail)
+    for (const attempt of await this.store.attempts(account).catch(fail))
+      if (attempt < generation) await work(attempt).catch(fail)
+    if (failed.length > 0) throw failed[0]
+  }
+
+  /** What is kept under a message's name; null for one that does not open. */
+  private content(
+    account: string,
+    generation: number,
+    name: string,
+  ): Promise<Record<string, unknown> | null> {
+    return this.store
+      .read(account, generation, [name])
+      .then((values) => JSON.parse(values[name] ?? '{}') as Record<string, unknown>)
+      .catch(() => null)
+  }
+
+  private drop(account: string, generation: number, name: string): Promise<void> {
+    return this.store.write(account, generation, {
+      [name]: null,
+      [name.replace('msg:', 'transcript:')]: null,
+    })
+  }
+
+  /** Deletes the address of the chats, or of `only` one, with no message left and not in `keep`. */
+  async dropEmptyChats(
+    account: string,
+    generation: number,
+    keep: unknown,
+    only?: string,
+  ): Promise<void> {
+    if (!Array.isArray(keep)) throw new ProtocolError('bad_request', 'invalid chats to keep')
+    const names = await this.store.list(account, generation)
+    const used = new Set<unknown>(keep)
+
+    for (const name of names) if (name.startsWith('msg:')) used.add(name.split(':')[1])
+    const gone = names.filter((name) => {
+      const [kind, chat] = name.split(':')
+
+      return kind === 'chat' && !used.has(chat) && (only === undefined || chat === only)
+    })
+
+    await this.store.write(
+      account,
+      generation,
+      Object.fromEntries(gone.map((name) => [name, null])),
+    )
+  }
+
+  /**
+   * Deletes the messages older than `before`, in seconds, with their transcripts. Answers the ones
+   * from after `now`, the server time, which an older server does not give: their age is unknown
+   * until `ageFrom`.
+   */
+  async expire(
+    account: string,
+    generation: number,
+    before: unknown,
+    now: unknown = Number.MAX_SAFE_INTEGER,
+  ): Promise<string[]> {
+    if (![before, now].every((time) => Number.isSafeInteger(time))) {
+      throw new ProtocolError('bad_request', 'invalid time')
+    }
+    const ahead: string[] = []
+
+    for (const name of await this.store.list(account, generation)) {
+      if (!name.startsWith('msg:')) continue
+      // One that does not open is left alone, and does not stop the others.
+      const content = await this.content(account, generation, name)
+      const sent = Number(content?.timestamp)
+      // The newer of the two: the clock of this computer may have been late when it arrived.
+      const own = content?.history ? sent : Math.max(sent, Number(content?.keptAt ?? sent))
+      const at = Number(content?.agedFrom ?? own)
+
+      if (at < (before as number)) await this.drop(account, generation, name)
+      else if (at > (now as number) + AHEAD) ahead.push(name)
+    }
+
+    return ahead
+  }
+
+  /** From here on these messages, if still kept, are as old as `now` says, not as they said. */
+  async ageFrom(account: string, generation: number, names: string[], now: unknown): Promise<void> {
+    for (const name of names) {
+      const content = await this.content(account, generation, name)
+
+      if (content?.timestamp === undefined) continue
+      await this.store.write(account, generation, {
+        [name]: JSON.stringify({ ...content, agedFrom: now }),
+      })
+    }
   }
 
   clear(account: string, generation: number): Promise<void> {

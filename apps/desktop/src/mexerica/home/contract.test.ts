@@ -169,3 +169,51 @@ test('held messages: the list and the four decisions, on the routes the server m
     assert.throws(() => decide(decision))
   assert.throws(() => decide({ action: 'run' }, '../x'))
 })
+
+test('automation permissions: list, allow one and take one back, with nothing else crossing', () => {
+  const triggerId = 'b'.repeat(24)
+  const permissionId = 'c'.repeat(24)
+  const path = `/teams/team1/mexerica-home/automation-permissions/${triggerId}`
+  const action = { kind: 'save_folder', target: '/Users/ana/Reports' } as const
+  const allow = (value: unknown) =>
+    homeRequest('team1', { kind: 'allowAutomationAction', triggerId, action: value } as never)
+  const remove = (id: unknown) =>
+    homeRequest('team1', {
+      kind: 'removeAutomationPermission',
+      triggerId,
+      permissionId: id,
+    } as never)
+
+  assert.deepEqual(homeRequest('team1', { kind: 'automationPermissions', triggerId }), {
+    method: 'GET',
+    path,
+  })
+  assert.deepEqual(allow({ ...action, userId: 'other' }), { method: 'POST', path, body: action })
+  // Which computer it is stays in the app.
+  assert.deepEqual(
+    homeRequest('team1', {
+      kind: 'allowAutomationAction',
+      triggerId,
+      action,
+      onThisComputer: true,
+    }),
+    { method: 'POST', path, body: action },
+  )
+  const rehearsed = { ...action, basis: 'a'.repeat(64) }
+
+  assert.deepEqual(allow(rehearsed), { method: 'POST', path, body: rehearsed })
+  assert.throws(() => allow({ ...action, basis: 'x' }))
+  assert.deepEqual(remove(permissionId), { method: 'DELETE', path: `${path}/${permissionId}` })
+  for (const value of [null, {}, { ...action, kind: 'run_command' }, { ...action, target: '' }])
+    assert.throws(() => allow(value))
+  for (const id of [undefined, '../x', 7]) assert.throws(() => remove(id))
+  const rehearse = (requestId: unknown) =>
+    homeRequest('team1', { kind: 'rehearseAutomation', triggerId, requestId } as never)
+
+  assert.deepEqual(rehearse('press-0001'), {
+    method: 'POST',
+    path: `${path}/rehearse`,
+    body: { requestId: 'press-0001' },
+  })
+  for (const id of [undefined, '../x', 7]) assert.throws(() => rehearse(id))
+})

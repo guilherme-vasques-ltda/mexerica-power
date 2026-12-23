@@ -253,9 +253,9 @@ export function ProjectForm({
         <AppAlertDialog
           open
           title={t('Delete {name}?', { name: project.name })}
-          description={t(
+          description={`${t(
             'Its tasks and Bots stay, without the project. Clones already on computers are not deleted.',
-          )}
+          )} ${t('Workflow runs still open are cancelled.')}`}
           confirmLabel={t('Delete project')}
           destructive
           onConfirm={() => remove.mutate()}

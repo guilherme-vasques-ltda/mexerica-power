@@ -148,7 +148,9 @@ describe('chrome extension bot awareness, status & linkId targeting', () => {
   test('chromeExtNote and withPageContext surface live connected panels safely per turn', async () => {
     expect(chromeExtNote).toContain('chrome_extension')
     expect(chromeExtNote).toContain('op: "status"')
-    expect(chromeExtTurnLine({ userId: USER_A, teamId: TEAM_1, sessionId: 'sess-1' })).toBeNull()
+    expect(
+      await chromeExtTurnLine({ userId: USER_A, teamId: TEAM_1, sessionId: 'sess-1' }),
+    ).toBeNull()
 
     registerExtensionLink(USER_A, {
       linkId: LINK_1,
@@ -162,7 +164,7 @@ describe('chrome extension bot awareness, status & linkId targeting', () => {
     })
     attachExtensionStream(USER_A, LINK_1, { send: () => {}, close: () => {} })
 
-    const directLine = chromeExtTurnLine({
+    const directLine = await chromeExtTurnLine({
       userId: USER_A,
       teamId: TEAM_1,
       sessionId: 'sess-1',

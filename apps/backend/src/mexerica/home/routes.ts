@@ -12,6 +12,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { zv } from '@/lib/validate'
 
 import { config } from '@/config'
+import { createAutomationPermissionRoutes } from '../automation-permissions/routes'
 import { createHeldMessageRoutes } from '../held-messages/routes'
 import { createLoopRoutes } from '../loops/routes'
 import { createScheduledCheckRoutes } from '../scheduled-gate/once/routes'
@@ -33,6 +34,7 @@ export const MEXERICA_HOME_CAPABILITIES = {
   automationCalendar: 1,
   heldMessages: 1,
   statusSummary: 1,
+  automationPermissions: 1,
 } as const
 
 /** The capabilities, with `loops` only while Loops are switched on and `gateReads` while checks by reads are. */
@@ -94,6 +96,7 @@ export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
 
   app.get('/capabilities', (c) => c.json(homeCapabilities(loops, gateReads, scheduledChecks)))
   app.route('/held-messages', createHeldMessageRoutes())
+  app.route('/automation-permissions', createAutomationPermissionRoutes())
   if (loops) app.route('/loops', createLoopRoutes())
   if (scheduledChecks) app.route('/scheduled-checks', createScheduledCheckRoutes())
   if (gateReads) app.route('/trigger-gate-reads', createGateReadsRoutes())

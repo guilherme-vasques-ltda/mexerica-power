@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_rewind_action">Przewiń do tego miejsca</string>
+    <string name="mexerica_rewind_title">Przewinąć do tej odpowiedzi?</string>
+    <string name="mexerica_rewind_body">Wiadomości po tej odpowiedzi znikną z rozmowy, a Bot przestanie je otrzymywać. Pliki, wspomnienia i Zlecenia pozostaną bez zmian. Możesz to cofnąć.</string>
+    <string name="mexerica_rewind_chat_body">Wiadomości po tej odpowiedzi znikną z tego czatu, a Bot przestanie je otrzymywać. To, co powiedziano w grupach, pliki, wspomnienia i Zlecenia pozostaną bez zmian. Możesz to cofnąć.</string>
+    <string name="mexerica_rewind_confirm">Przewiń</string>
+    <string name="mexerica_rewind_wait">Aby przewinąć, poczekaj na koniec odpowiedzi.</string>
+    <string name="mexerica_rewind_set_aside">Wiadomości odłożone po tej odpowiedzi: %1$d</string>
+    <string name="mexerica_rewind_undo">Cofnij</string>
+    <string name="mexerica_rewind_undo_title">Cofnąć przewinięcie?</string>
+    <string name="mexerica_rewind_undo_body">Odłożone wiadomości wrócą. To, co teraz następuje po tej odpowiedzi, zostanie odłożone zamiast nich i możesz do tego wrócić.</string>
+    <string name="mexerica_rewind_failed">Nie udało się przewinąć rozmowy</string>
+    <string name="mexerica_rewind_undo_failed">Nie udało się cofnąć przewinięcia</string>
+    <string name="mexerica_rewind_decision_pending">Najpierw odpowiedz na otwartą prośbę.</string>
+    <string name="mexerica_rewind_busy">W tej rozmowie coś jeszcze trwa lub czeka. Poczekaj na koniec albo to zatrzymaj.</string>
+    <string name="mexerica_rewind_mixed">Po tej odpowiedzi Bot wykonywał jednocześnie też inną pracę (inny czat, automatyzacja, inny Bot lub inna osoba), więc nie da się ich rozdzielić. Spróbuj z nowszą odpowiedzią.</string>
+    <string name="mexerica_rewind_inside_reply">Bot pracował dalej po tej wiadomości. Przewiń do ostatniej wiadomości tej odpowiedzi.</string>
+    <string name="mexerica_rewind_changed">Rozmowa się zmieniła. Spróbuj ponownie.</string>
+    <string name="mexerica_rewind_connection">Sprawdź połączenie i spróbuj ponownie.</string>
+</resources>

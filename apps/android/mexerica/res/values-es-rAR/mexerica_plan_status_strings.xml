@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_plan_status_view">Ver el progreso del plan %1$s</string>
+    <string name="mexerica_plan_status_request_expires">Esta solicitud vence el %1$s</string>
+    <string name="mexerica_plan_status_duration">Duración de la autorización</string>
+    <string name="mexerica_plan_status_once">Solo esta vez</string>
+    <string name="mexerica_plan_status_seven_days">7 días</string>
+    <string name="mexerica_plan_status_expected">Vencimiento previsto: %1$s</string>
+    <string name="mexerica_plan_status_confirm">Confirmar</string>
+    <string name="mexerica_plan_status_title">Autorizaciones para consultar el progreso de los planes</string>
+    <string name="mexerica_plan_status_plan">Plan %1$s</string>
+    <string name="mexerica_plan_status_valid_until">Válida hasta %1$s</string>
+    <string name="mexerica_plan_status_revoke">Revocar</string>
+    <string name="mexerica_plan_status_revoke_failed">No se pudo revocar la autorización</string>
+    <string name="mexerica_plan_status_revoke_title">¿Revocar la autorización?</string>
+    <string name="mexerica_plan_status_revoke_body">El bot necesitará tu autorización para volver a consultar este plan.</string>
+</resources>

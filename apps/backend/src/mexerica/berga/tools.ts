@@ -76,7 +76,7 @@ function tool<T extends z.ZodType>(
           const { userId, teamId, locale, sessionId } = ctx
           const turnKey = ctx.ownerRequestId ?? ctx.turnKey
 
-          if (ctx.bergaRole === 'leader' && !LEADER_READS.has(name) && !ownerAsked(ctx, name)) {
+          if (ctx.bergaRole === 'leader' && !LEADER_READS.has(name) && !ownerAsked(ctx)) {
             return toolError(
               'A new request from the owner is required. Check the existing request instead.',
             )

@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import * as chatConnect from '@/mexerica/chat-connect-publisher'
+import { askMark } from '@/mexerica/chrome-extension/asker'
 import { withAskedBy } from '@/mexerica/own-request/mark'
 import { isSensitiveSecretRequest } from '@/mexerica/slack-decision-blocks'
 import { reconcileSlackDecisionCards } from '@/mexerica/slack-decision-reconcile'
@@ -129,7 +130,7 @@ export async function answerDecision(args: {
   teamId: string
   /** Given only by the server once it checked a Mexerica Plugins card: it closes it, or null. */
   verifiedChatConnect?: chatConnect.VerifiedChatConnect
-  /** Mexerica: atomic revision guard for Slack inline decisions. */
+  /** Mexerica: atomic revision guard, for an answer to the question as it was shown. */
   expectedRevision?: number
   /** Mexerica: requires the conversation to be unarchived in the atomic close filter. */
   requireUnarchived?: boolean
@@ -165,6 +166,9 @@ export async function answerDecision(args: {
     ? { ...asked, slackMessages: freshSlackMessages }
     : asked
 
+  // Before the answer wakes the asker: who asked for the work its question comes from.
+  const mark = asked.about?.length ? await askMark(conversation) : {}
+
   if (args.verifiedChatConnect) await chatConnect.deliver(args, () => import('./conversation-turn'))
   // Only the original conversation may see the full card. Related conversations and
   // the model still receive only the excerpt in the notice.
@@ -184,7 +188,7 @@ export async function answerDecision(args: {
     await recordInChannel(conversation, asked, visible, actor, teamId)
   }
   if (!args.verifiedChatConnect && !conversation.botTopicOf)
-    await tellAbout(conversation, asked, answer, { ...who, id: actor.id }, teamId)
+    await tellAbout(conversation, asked, answer, { ...who, id: actor.id }, teamId, mark)
   if (!args.skipSlackReconcile && freshSlackMessages?.length) {
     void reconcileSlackDecisionCards(
       {
@@ -319,6 +323,7 @@ async function wakeAsker(
     'agent.resource',
     {
       ...withAskedBy(systemSender(SENDER, 'Nuphos'), actorUserId),
+      decisionId: request.id,
       ...(answeredCard ? { answeredCard } : {}),
     },
   ).catch(async (error: unknown) => {
@@ -343,6 +348,7 @@ async function tellAbout(
   answer: DecisionAnswer,
   who: Answerer & { id: string },
   teamId: string,
+  mark: Awaited<ReturnType<typeof askMark>>,
 ) {
   const linked = new Set(conversation.linkedResources?.map((resource) => resource.id))
   const refs = (request.about ?? []).filter((ref) => !linked.has(ref))
@@ -376,7 +382,7 @@ async function tellAbout(
         target,
         answerNotice(request, answer, who, asker),
         'agent.resource',
-        withAskedBy(systemSender(SENDER, 'Nuphos'), who.id),
+        { ...withAskedBy(systemSender(SENDER, 'Nuphos'), who.id), ...mark },
       )
 
       run.catch((error: unknown) => {

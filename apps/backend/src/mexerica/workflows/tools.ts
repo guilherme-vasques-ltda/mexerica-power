@@ -8,12 +8,14 @@ import { agentConversations } from '@/lib/agent/db'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { askMark } from '@/mexerica/chrome-extension/asker'
 import { checkTurnTokens } from '@/mexerica/loops/advance'
 import { parseVerdictRecord } from '@/mexerica/loops/verdict'
 
 import { getWorkflowRun } from './management'
 import { MAX_INPUT, MAX_OUTPUT, STAGE_REPORT_TOOL } from './policy'
 import { reportAgentResult, startRun } from './service'
+import { stepRoom } from './step-bot'
 import { workflows } from './store'
 
 import type { WorkflowRun } from './store'
@@ -92,12 +94,13 @@ export function workflowToolModule(enabled = config.mexericaWorkflows): PreviewT
         if (!data.success) return toolError('Invalid arguments. Check the tool definition.')
         const run = await getWorkflowRun(ctx.teamId, data.data.runId)
 
-        if (run.definitionSnapshot.sessionId !== ctx.sessionId)
+        const { sessionId } = stepRoom(run)
+
+        if (sessionId !== ctx.sessionId)
           return toolError('This conversation cannot report this workflow run.')
         const summary = data.data.summary ?? ''
         const now = new Date()
-        const tokens =
-          (await checkTurnTokens(run.definitionSnapshot.sessionId, run.stageStartedAt)) ?? 0
+        const tokens = (await checkTurnTokens(sessionId, run.stageStartedAt)) ?? 0
         const verdict = parseVerdictRecord(summary, run.lastVerdict, now) ?? undefined
         const updated = await reportAgentResult(
           ctx.teamId,
@@ -144,6 +147,7 @@ export function workflowToolModule(enabled = config.mexericaWorkflows): PreviewT
           projectId,
           workflowId: data.data.workflowId,
           startedBy: owner(ctx),
+          ...(await askMark(ctx)),
           ...(data.data.input === undefined ? {} : { input: data.data.input }),
         })
 

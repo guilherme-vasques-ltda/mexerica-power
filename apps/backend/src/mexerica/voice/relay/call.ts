@@ -1,19 +1,16 @@
 import { CallAudio } from './call-audio'
-import { warning } from './ending'
-import { MessageRate } from './limits'
-import { RELAY_AUDIO, RELAY_PROTOCOL, RELAY_RATE, parseAppMessage, serverText } from './protocol'
+import { CLOSED, FAILURES, warning } from './ending'
+import { HeldAudio } from './held-audio'
+import { MessageRate, MicRate } from './limits'
+import { CallPace } from './pace'
+import { RELAY_AUDIO, RELAY_PROTOCOL, parseAppMessage, serverText } from './protocol'
 
-import type { AppSocket, CallSummary, EndReason, ServerMessage } from './protocol'
-import type { CallWatch, Upstream, UpstreamEvent, UpstreamListener } from './upstream/types'
+import type { RelayCallOptions } from './call-options'
+import type { CallSummary, EndReason, ServerMessage } from './protocol'
+import type { Upstream, UpstreamEvent } from './upstream/types'
 
 export type { AppSocket, CallSummary } from './protocol'
 export { OUT_QUEUE_BYTES } from './call-audio'
-
-const BYTES_PER_SECOND = RELAY_RATE * 2
-/** An app may send up to 1.5x real time; the excess is dropped, with 1 s of slack. */
-const IN_RATE = BYTES_PER_SECOND * 1.5
-/** Audio frames an app may send a second: 1.5x real time in 20 ms frames, the smallest in use. */
-const IN_FRAMES = 75
 
 const TICK_MS = 1_000
 const PING_MS = 10_000
@@ -23,24 +20,6 @@ const WARN_SECONDS = 60
 const DRAIN_SECONDS = 5
 /** Every this many ticks the server checks consent, the account and the sign-in again. */
 const ALLOWED_TICKS = 5
-
-export type RelayCallOptions = {
-  socket: AppSocket
-  maxCallSeconds: number
-  /** Silence before the call ends, told to the app in \`ready\`. */
-  silenceSeconds?: number
-  /** Opens the provider session; its events come to `onEvent`. */
-  connect: (onEvent: UpstreamListener, signal: AbortSignal) => Promise<Upstream>
-  /** How a failure to open ends the call: `key`, `busy` or `provider`. */
-  failed: (error: unknown) => Promise<EndReason>
-  /** Once, when the call is over on both sides. */
-  onEnd: (summary: CallSummary, audio: CallAudio['evidence']) => void
-  shuttingDown: () => boolean
-  /** Whether consent, the account and the sign-in still hold; false or a failure ends the call. */
-  allowed?: () => Promise<boolean>
-  watch?: CallWatch
-  now?: () => number
-}
 
 /**
  * One live call between an app and a provider. The app's messages go through the allowlist and
@@ -61,28 +40,31 @@ export class RelayCall {
   private pongN = 0
   private lastPong: number
   private readonly startedAt: number
-  private tokens = IN_RATE
-  private frames = IN_FRAMES
-  private refilled: number
+  private readonly mic: MicRate
   private limitAt = Infinity
   private warned = false
   private drainAt: number | undefined
   private timer: ReturnType<typeof setInterval> | undefined
   private usageSeconds: number | undefined
   private droppedIn = 0
+  private reopened = 0
+  /** The microphone while a lost provider session is replaced. */
+  private readonly held = new HeldAudio()
   private unknown = 0
   private reported = false
   /** How a provider's own close ends the call: a refused key, or any other failure. */
   private failure: EndReason = 'provider'
+  private readonly pace: CallPace
   private readonly rate = new MessageRate()
   private ticks = 0
   private readonly now: () => number
 
   constructor(private readonly options: RelayCallOptions) {
     this.now = options.now ?? Date.now
+    this.pace = new CallPace(options.pace, (message) => this.send(message))
     this.startedAt = this.now()
     this.lastPong = this.startedAt
-    this.refilled = this.startedAt
+    this.mic = new MicRate(this.startedAt)
   }
 
   /** The app is connected: the provider session opens, and the microphone only flows after it. */
@@ -120,6 +102,7 @@ export class RelayCall {
       protocol: RELAY_PROTOCOL,
       audio: RELAY_AUDIO,
       limits: { maxCallSeconds: seconds, silenceSeconds: this.options.silenceSeconds },
+      ...this.pace.offer(upstream),
     })
     this.send({ type: 'phase', name: 'live' })
   }
@@ -131,7 +114,13 @@ export class RelayCall {
 
     const rate = message ? this.rate.judge(message.type, this.now()) : 'end'
 
-    if (rate === 'drop') return
+    if (rate === 'drop') {
+      // The app waits for an answer to each pace it asks for.
+      if (message?.type === 'pace')
+        this.send({ type: 'pace', value: message.value, applied: false })
+
+      return
+    }
     if (!message || rate === 'end') {
       this.end('protocol')
 
@@ -150,6 +139,7 @@ export class RelayCall {
       this.pongN = message.n
       this.lastPong = this.now()
     } else if (message.type === 'hangup') this.end('hangup')
+    else if (message.type === 'pace') this.pace.ask(message.value, this.upstream, this.now())
     else {
       this.audio.played(message.seq)
       this.options.watch?.played(message.seq)
@@ -173,24 +163,31 @@ export class RelayCall {
   }
 
   private audioIn(pcm: Uint8Array) {
-    const now = this.now()
-    const seconds = (now - this.refilled) / 1000
-
-    this.tokens = Math.min(IN_RATE, this.tokens + seconds * IN_RATE)
-    this.frames = Math.min(IN_FRAMES, this.frames + seconds * IN_FRAMES)
-    this.refilled = now
+    this.mic.refill(this.now())
     if (!this.live || this.muted || !this.upstream) return
-    if (this.tokens < pcm.byteLength || this.frames < 1) {
-      this.droppedIn++
+    if (this.mic.take(pcm.byteLength)) this.forward(pcm)
+    else this.droppedIn++
+  }
 
-      return
-    }
-    this.tokens -= pcm.byteLength
-    this.frames -= 1
-    if (this.upstream.sendAudio(pcm)) {
+  private forward(pcm: Uint8Array) {
+    // Sending is what finds a stalled session out: that frame waits for the next one too.
+    if (!this.held.waiting && this.upstream?.sendAudio(pcm)) {
       this.audio.evidence.inputFrames++
       this.options.watch?.sent(pcm.byteLength, pcm)
-    } else this.droppedIn++
+    } else this.droppedIn += this.held.waiting ? this.held.keep(pcm) : 1
+  }
+
+  /** The pace in use, for a session that replaces a lost one. */
+  get paceInUse() {
+    return this.pace.inUse
+  }
+
+  /** The new session gets what waited for it; the call's own clock never stopped. */
+  private resumed() {
+    this.reopened++
+    this.pace.resumed(this.upstream)
+    if (this.muted) this.upstream?.endAudio()
+    for (const pcm of this.held.release()) this.forward(pcm)
   }
 
   private onUpstream(event: UpstreamEvent) {
@@ -202,17 +199,14 @@ export class RelayCall {
     else if (event.type === 'usage') {
       if (event.seconds !== undefined) this.usageSeconds = event.seconds
     } else if (event.type === 'error') {
-      this.failure = event.error.code === 'voice_provider_limited' ? 'busy' : 'provider'
+      this.failure = FAILURES[event.error.code] ?? 'provider'
     } else if (event.type === 'closed') {
-      const closed =
-        event.reason === 'dropped' || event.reason === 'expired'
-          ? ({ dropped: 'dropped', expired: 'connection' } as const)[event.reason]
-          : this.failure
-
-      if (!this.ended) this.end(event.reason === 'client' ? 'provider' : closed)
+      if (!this.ended) this.end(CLOSED[event.reason] ?? this.failure)
       this.report()
-    }
+    } else if (event.type === 'reopening') this.held.start()
+    this.pace.upstream(event)
     this.options.watch?.upstream(event, this.seq)
+    if (event.type === 'resumed') this.resumed()
   }
 
   private audioOut(pcm: Uint8Array) {
@@ -251,7 +245,8 @@ export class RelayCall {
           inSeconds: Math.max(0, Math.round((this.limitAt - now) / 1000)),
         })
       }
-      if (this.live) this.options.watch?.tick?.()
+      this.pace.tick(now)
+      if (this.live && !this.held.waiting) this.options.watch?.tick?.()
       if (now - this.startedAt >= (this.pingN + 1) * PING_MS) {
         this.pingN++
         this.send({ type: 'ping', n: this.pingN })
@@ -268,6 +263,7 @@ export class RelayCall {
       ...(this.usageSeconds === undefined ? {} : { usageSeconds: this.usageSeconds }),
       droppedIn: this.droppedIn,
       droppedOut: this.audio.droppedOut,
+      ...(this.reopened > 0 ? { reopened: this.reopened } : {}),
       unknown: this.unknown,
     }
 

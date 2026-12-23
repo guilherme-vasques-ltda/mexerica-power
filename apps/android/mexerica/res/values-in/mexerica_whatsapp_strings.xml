@@ -35,6 +35,9 @@
     <string name="mexerica_whatsapp_send_ask">Tanya saya sebelum setiap pesan</string>
     <string name="mexerica_whatsapp_send_auto">Kirim tanpa bertanya</string>
     <string name="mexerica_whatsapp_retention_label">Simpan pesan yang diterima selama</string>
+    <string name="mexerica_whatsapp_retention_unset">Belum dipilih</string>
+    <string name="mexerica_whatsapp_retention_help">Setelah waktu ini, pesan juga dihapus dari komputer bot.</string>
+    <string name="mexerica_whatsapp_retention_unset_help">Selama Anda belum memilih, pesan tetap ada di komputer bot, tetapi hilang dari aplikasi setelah 90 hari.</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="other">%1$d hari</item>
     </plurals>
@@ -63,6 +66,7 @@
     <string name="mexerica_whatsapp_disconnect_title">Putuskan WhatsApp?</string>
     <string name="mexerica_whatsapp_disconnect_body">Bot berhenti membaca dan membalas nomor ini.</string>
     <string name="mexerica_whatsapp_disconnect_stopped">Terputus di sini. Jika ponsel masih menampilkan perangkat ini, hapus di WhatsApp > Perangkat tertaut.</string>
+    <string name="mexerica_whatsapp_disconnect_content_left">Sebagian data WhatsApp masih ada di komputer bot. Untuk mencoba menghapusnya lagi, hubungkan WhatsApp lalu putuskan sekali lagi.</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp sedang tidak tersedia. Coba lagi nanti.</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp tidak menjawab. Coba lagi.</string>
     <string name="mexerica_whatsapp_error_already_linked">Bot ini sudah punya nomor. Putuskan dulu.</string>
