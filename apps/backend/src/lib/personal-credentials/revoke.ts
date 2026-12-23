@@ -123,7 +123,7 @@ export async function deletePersonalCredential(
 }
 
 export async function deleteAllPersonalCredentials(userId: string): Promise<void> {
-  // First: no provider can make these fail, so one that fails below cannot leave these keys behind.
+  // First: these need no provider, so one that fails below cannot leave these keys behind.
   await deleteAllVoiceKeys(userId)
   await eraseAccountResearch(userId)
   await endAccountImages(userId)
