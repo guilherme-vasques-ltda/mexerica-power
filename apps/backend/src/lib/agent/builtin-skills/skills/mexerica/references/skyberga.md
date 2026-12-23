@@ -15,7 +15,7 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
 3. **Act (`act`):** clicks, types (up to 8,192 chars), scrolls, or navigates an isolated browser.
 
 **No per-action approval:** in Background and Act, Skyberga acts right away. It stops and asks you (approval card with a "Why" line) only at the **fixed lock**, which cannot be turned off: a **password field**, the **Vault** (or a verification / one-time code field), and **payments** (a closed list of payment and bank sites and apps, and card fields such as card number, CVV or expiry). Live keys, scrolling, opening apps and opening sites never ask: on a locked target they simply stop and tell you that part is yours.
-- **Emergency stop:** press **`Esc` twice (`Esc Esc`)** anytime to stop immediately. Moving your physical mouse/keyboard or entering a macOS Secure Input (password) field also pauses Skyberga automatically.
+- **Pause and stop:** press **`Esc` twice (`Esc Esc`)** anytime, in any app, to pause right away; **Continue** goes on. **Stop** ends the session. Moving your mouse does not stop it. A macOS password field in focus (Secure Input) pauses Skyberga automatically.
 
 ## Features Inside Skyberga
 - **Listen while you point** (on by default; settings already saved with it off keep it off): with the shortcut held, what you say becomes the text of the question, for you to check. It works once the microphone is allowed; pointing never asks for the permission.
@@ -57,7 +57,7 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
   - After **5 seconds** without use it shrinks to the face and the state, with Pause still one click away. Move the pointer over it to see it in full. It opens by itself when Skyberga needs you or something failed.
   - Drag it anywhere; it remembers the place on each screen. Double-click it to send it back to the top.
   - The arrow, or `Ctrl+Shift+Space`, opens the conversation, where you write and choose the mode.
-  - After a pause it says **Interrupted**, and whether it was the button, the keyboard or the mouse. If Continue also brings the microphone or the screen of Live back, the bar says so.
+  - After a pause it says **Paused**. If Continue also brings the microphone or the screen of Live back, the bar says so.
   - A microphone or screen icon beside the state means Live is sending it right now. While the bar is on the screen, the Mac's menu bar does not repeat the **LIVE** item.
   - The session closes after **30 min** without use; while you use it, it stays open.
 - **Every step is checked:** after each click, key, scroll or opening, Skyberga looks at the screen again. It says a step worked only when it saw something change (**Checked: …**). When it saw nothing change, it says **I could not confirm the result** and asks you to check; it never repeats on its own a step that may already have worked. Typing counts as done only when the field itself shows it. A change in the window is a sign that the step landed, not a promise that the whole task is right.

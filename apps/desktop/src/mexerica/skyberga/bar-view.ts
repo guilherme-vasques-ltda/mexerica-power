@@ -38,13 +38,11 @@ export const NO_ACTIVITY: BarUpdate = {
   step: null,
   needs: null,
   hold: false,
-  by: null,
   notch: null,
   home: true,
 }
 
 type Acting = Extract<SessionSnapshot, { state: 'acting' }>['action']
-type PauseReason = Extract<SessionSnapshot, { state: 'paused_human' }>['pauseReason']
 
 const DOING: Record<Acting, BarKey> = {
   show: 'Showing',
@@ -55,20 +53,6 @@ const DOING: Record<Acting, BarKey> = {
   browser_click: 'Clicking',
   browser_type: 'Typing',
   browser_navigate: 'Opening',
-}
-const PAUSED: Record<PauseReason, BarKey> = {
-  manual: 'Interrupted (button)',
-  keyboard: 'Interrupted (keyboard)',
-  escape: 'Interrupted (keyboard)',
-  mouse: 'Interrupted (mouse)',
-  takeover: 'Interrupted',
-  pointing: 'Interrupted',
-  pointingEnded: 'Interrupted',
-  approvalDeclined: 'Interrupted',
-  approvalExpired: 'Interrupted',
-  secureInput: 'I need you',
-  tapLost: 'Interrupted',
-  disconnected: 'Interrupted',
 }
 
 export type BarInput = {
@@ -100,7 +84,7 @@ type Part = Pick<BarView, 'mascot' | 'tone' | 'title'> & Partial<BarView>
 
 function pausedPart(
   snapshot: Extract<SessionSnapshot, { state: 'paused_human' }>,
-  { live, update = NO_ACTIVITY }: BarInput,
+  { live }: BarInput,
   say: (key: SkyKey) => string,
 ): Part {
   const { pauseReason } = snapshot
@@ -111,12 +95,7 @@ function pausedPart(
   return {
     mascot: secure ? 'precisa-resposta' : 'dormindo',
     tone: secure ? 'attention' : 'warning',
-    title: say(
-      update.by === 'voice' && pauseReason === 'manual'
-        ? 'Interrupted (voice)'
-        : PAUSED[pauseReason],
-    ),
-    short: say(secure ? 'I need you' : 'Interrupted'),
+    title: say(secure ? 'I need you' : 'Paused'),
     // What comes back already says that Continue goes on, so it takes the place of that line.
     detail:
       back && !secure && !lost
@@ -208,6 +187,10 @@ export function barView(input: BarInput): BarView {
   const phase = live?.view.phase
   const who = phase === 'speaking' ? 'model' : 'user'
   const said = phase === 'speaking' || phase === 'listening' ? live?.captions[who] : null
+  const onAir = { mic: sending(live, 'mic'), screen: sending(live, 'screen') }
+  // It goes on until told to stop, and “say stop” only holds while something is listening.
+  const goesOn = part.running === true && update.hold
+  const spoken = goesOn && onAir.mic
   const short = needs ? say('I need you') : (part.short ?? part.title)
 
   return {
@@ -217,14 +200,15 @@ export function barView(input: BarInput): BarView {
     action: 'pause',
     end: 'stop',
     ...part,
+    ...(goesOn && !spoken ? { detail: say('Esc twice pauses. Stop ends it.') } : {}),
     ...(needs ? { mascot: 'precisa-resposta', tone: 'attention', detail: needs } : {}),
     title: needs
       ? short
-      : part.running && update.hold
+      : spoken
         ? say('{action}… say “stop”', { action: part.title })
         : part.title,
     short,
-    onAir: { mic: sending(live, 'mic'), screen: sending(live, 'screen') },
+    onAir,
     said: said ? { who, text: captionTail(said) } : null,
     canResume: canResumeSession(snapshot),
     attention:

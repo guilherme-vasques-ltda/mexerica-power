@@ -56,9 +56,6 @@ export const LIVE_PT_BR = {
   'Mute microphone': 'Silenciar microfone',
   'Unmute microphone': 'Reativar microfone',
   'Interrupt speech': 'Interromper fala',
-  'Esc interrupts the speech. Stop, or Esc twice, ends everything.':
-    'Esc interrompe a fala. Parar, ou Esc duas vezes, encerra tudo.',
-  'Stop, or Esc twice, ends everything.': 'Parar, ou Esc duas vezes, encerra tudo.',
   'Turn Live mode on?': 'Ligar o Modo Live?',
   'Your microphone and your screen go live to {provider}, {source}, until you stop.':
     'O seu microfone e a sua tela vão ao vivo para o {provider}, {source}, até você parar.',
@@ -133,8 +130,6 @@ export const LIVE_PT_BR = {
   'A Skyberga safety rule refused the request. Nothing was sent.':
     'Uma regra de segurança do Skyberga recusou o pedido. Nada foi enviado.',
   'I lost the connection to the Mac|live': 'Perdi a conexão com o Mac',
-  'I do not know whether the request arrived. If Live was on, end it with Stop or Esc twice.':
-    'Não sei se o pedido chegou. Se o Live estava ligado, encerre com Parar ou Esc duas vezes.',
   // Settings
   'Ready: {provider} {source}, with {media}.': 'Pronto: {provider} {source}, com {media}.',
   'Chosen, without permission: {provider} {source}, with {media}.':

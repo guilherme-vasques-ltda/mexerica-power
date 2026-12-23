@@ -148,7 +148,7 @@ export function LiveUnknown({ live }: { live: HudLive }) {
           'I do not know whether the microphone and the screen are being sent. Stop to be sure.',
         )}
       </p>
-      <p>{sky('Stop, or Esc twice, ends everything.')}</p>
+      <p>{sky('Esc twice pauses. Stop ends it.')}</p>
       <Row>
         <Button size="sm" variant="secondary" disabled={!live.canEnd} onClick={live.onEnd}>
           {sky('Stop Live')}
@@ -251,7 +251,7 @@ export function LiveQuestion({ live }: { live: HudLive }) {
       <Title>{title}</Title>
       <p data-live-question>{live.question}</p>
       <p>{sky('Protected apps and password fields pause everything.')}</p>
-      <p>{sky('Stop, or Esc twice, ends everything.')}</p>
+      <p>{sky('Esc twice pauses. Stop ends it.')}</p>
       <Row>
         <Button size="sm" disabled={live.busy} onClick={() => live.onAnswer(true)}>
           {sky(voiceConnectionQuestion ? 'Start call' : 'Turn Live on')}

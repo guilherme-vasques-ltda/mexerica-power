@@ -19,11 +19,7 @@ export const BAR_PT_BR = {
   '{action}… say “stop”': '{action}… diga “pare”',
   'I need you': 'Preciso de você',
   'Answer below.': 'Responda abaixo.',
-  Interrupted: 'Interrompido',
-  'Interrupted (voice)': 'Interrompido (voz)',
-  'Interrupted (button)': 'Interrompido (botão)',
-  'Interrupted (keyboard)': 'Interrompido (teclado)',
-  'Interrupted (mouse)': 'Interrompido (mouse)',
+  Paused: 'Pausado',
   'I stopped. Choose Continue when you want me back.':
     'Parei. Toque em Continuar quando quiser que eu volte.',
   'Leave the password field, then choose Continue.': 'Saia do campo de senha e toque em Continuar.',
@@ -64,11 +60,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}… diga “para”',
     'I need you': 'Preciso de si',
     'Answer below.': 'Responda abaixo.',
-    Interrupted: 'Interrompido',
-    'Interrupted (voice)': 'Interrompido (voz)',
-    'Interrupted (button)': 'Interrompido (botão)',
-    'Interrupted (keyboard)': 'Interrompido (teclado)',
-    'Interrupted (mouse)': 'Interrompido (rato)',
+    Paused: 'Em pausa',
     'I stopped. Choose Continue when you want me back.':
       'Parei. Escolha Continuar quando quiser que eu volte.',
     'Leave the password field, then choose Continue.':
@@ -105,11 +97,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}… di «para»',
     'I need you': 'Te necesito',
     'Answer below.': 'Responde abajo.',
-    Interrupted: 'Interrumpido',
-    'Interrupted (voice)': 'Interrumpido (voz)',
-    'Interrupted (button)': 'Interrumpido (botón)',
-    'Interrupted (keyboard)': 'Interrumpido (teclado)',
-    'Interrupted (mouse)': 'Interrumpido (ratón)',
+    Paused: 'En pausa',
     'I stopped. Choose Continue when you want me back.':
       'Me he detenido. Elige Continuar cuando quieras que vuelva.',
     'Leave the password field, then choose Continue.':
@@ -146,11 +134,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}… decí «pará»',
     'I need you': 'Te necesito',
     'Answer below.': 'Respondé abajo.',
-    Interrupted: 'Interrumpido',
-    'Interrupted (voice)': 'Interrumpido (voz)',
-    'Interrupted (button)': 'Interrumpido (botón)',
-    'Interrupted (keyboard)': 'Interrumpido (teclado)',
-    'Interrupted (mouse)': 'Interrumpido (mouse)',
+    Paused: 'En pausa',
     'I stopped. Choose Continue when you want me back.':
       'Me detuve. Elegí Continuar cuando quieras que vuelva.',
     'Leave the password field, then choose Continue.':
@@ -187,11 +171,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}… dites « stop »',
     'I need you': 'J’ai besoin de vous',
     'Answer below.': 'Répondez ci-dessous.',
-    Interrupted: 'Interrompu',
-    'Interrupted (voice)': 'Interrompu (voix)',
-    'Interrupted (button)': 'Interrompu (bouton)',
-    'Interrupted (keyboard)': 'Interrompu (clavier)',
-    'Interrupted (mouse)': 'Interrompu (souris)',
+    Paused: 'En pause',
     'I stopped. Choose Continue when you want me back.':
       'Je me suis arrêté. Choisissez Continuer pour que je reprenne.',
     'Leave the password field, then choose Continue.':
@@ -228,11 +208,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}… di’ «stop»',
     'I need you': 'Ho bisogno di te',
     'Answer below.': 'Rispondi qui sotto.',
-    Interrupted: 'Interrotto',
-    'Interrupted (voice)': 'Interrotto (voce)',
-    'Interrupted (button)': 'Interrotto (pulsante)',
-    'Interrupted (keyboard)': 'Interrotto (tastiera)',
-    'Interrupted (mouse)': 'Interrotto (mouse)',
+    Paused: 'In pausa',
     'I stopped. Choose Continue when you want me back.':
       'Mi sono fermato. Scegli Continua quando vuoi che riprenda.',
     'Leave the password field, then choose Continue.':
@@ -269,11 +245,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action} … sag „Stopp“',
     'I need you': 'Ich brauche dich',
     'Answer below.': 'Antworte unten.',
-    Interrupted: 'Unterbrochen',
-    'Interrupted (voice)': 'Unterbrochen (Stimme)',
-    'Interrupted (button)': 'Unterbrochen (Taste)',
-    'Interrupted (keyboard)': 'Unterbrochen (Tastatur)',
-    'Interrupted (mouse)': 'Unterbrochen (Maus)',
+    Paused: 'Pausiert',
     'I stopped. Choose Continue when you want me back.':
       'Ich habe angehalten. Wähle Fortsetzen, wenn ich weitermachen soll.',
     'Leave the password field, then choose Continue.':
@@ -310,11 +282,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}… powiedz „stop”',
     'I need you': 'Potrzebuję Cię',
     'Answer below.': 'Odpowiedz poniżej.',
-    Interrupted: 'Przerwano',
-    'Interrupted (voice)': 'Przerwano (głos)',
-    'Interrupted (button)': 'Przerwano (przycisk)',
-    'Interrupted (keyboard)': 'Przerwano (klawiatura)',
-    'Interrupted (mouse)': 'Przerwano (mysz)',
+    Paused: 'Wstrzymano',
     'I stopped. Choose Continue when you want me back.':
       'Zatrzymałem się. Wybierz Kontynuuj, gdy mam wrócić.',
     'Leave the password field, then choose Continue.': 'Opuść pole hasła i wybierz Kontynuuj.',
@@ -350,11 +318,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}… скажите «стоп»',
     'I need you': 'Нужна ваша помощь',
     'Answer below.': 'Ответьте ниже.',
-    Interrupted: 'Прервано',
-    'Interrupted (voice)': 'Прервано (голос)',
-    'Interrupted (button)': 'Прервано (кнопка)',
-    'Interrupted (keyboard)': 'Прервано (клавиатура)',
-    'Interrupted (mouse)': 'Прервано (мышь)',
+    Paused: 'На паузе',
     'I stopped. Choose Continue when you want me back.':
       'Я остановился. Нажмите «Продолжить», когда мне вернуться.',
     'Leave the password field, then choose Continue.':
@@ -391,11 +355,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}… скажіть «стоп»',
     'I need you': 'Потрібна ваша допомога',
     'Answer below.': 'Дайте відповідь нижче.',
-    Interrupted: 'Перервано',
-    'Interrupted (voice)': 'Перервано (голос)',
-    'Interrupted (button)': 'Перервано (кнопка)',
-    'Interrupted (keyboard)': 'Перервано (клавіатура)',
-    'Interrupted (mouse)': 'Перервано (миша)',
+    Paused: 'На паузі',
     'I stopped. Choose Continue when you want me back.':
       'Я зупинився. Натисніть «Продовжити», коли мені повернутися.',
     'Leave the password field, then choose Continue.':
@@ -432,11 +392,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}…说“停”',
     'I need you': '需要你',
     'Answer below.': '请在下方回答。',
-    Interrupted: '已中断',
-    'Interrupted (voice)': '已中断（语音）',
-    'Interrupted (button)': '已中断（按钮）',
-    'Interrupted (keyboard)': '已中断（键盘）',
-    'Interrupted (mouse)': '已中断（鼠标）',
+    Paused: '已暂停',
     'I stopped. Choose Continue when you want me back.': '我停下了。想让我继续时，请选择“继续”。',
     'Leave the password field, then choose Continue.': '请离开密码框，然后选择“继续”。',
     'I stopped to be safe. Continue comes back when I can go on.':
@@ -470,11 +426,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}…說「停」',
     'I need you': '需要你',
     'Answer below.': '請在下方回答。',
-    Interrupted: '已中斷',
-    'Interrupted (voice)': '已中斷（語音）',
-    'Interrupted (button)': '已中斷（按鈕）',
-    'Interrupted (keyboard)': '已中斷（鍵盤）',
-    'Interrupted (mouse)': '已中斷（滑鼠）',
+    Paused: '已暫停',
     'I stopped. Choose Continue when you want me back.':
       '我停下來了。想讓我繼續時，請選擇「繼續」。',
     'Leave the password field, then choose Continue.': '請離開密碼欄位，然後選擇「繼續」。',
@@ -509,11 +461,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}…「止めて」と言ってください',
     'I need you': 'あなたの操作が必要です',
     'Answer below.': '下で答えてください。',
-    Interrupted: '中断しました',
-    'Interrupted (voice)': '中断しました（音声）',
-    'Interrupted (button)': '中断しました（ボタン）',
-    'Interrupted (keyboard)': '中断しました（キーボード）',
-    'Interrupted (mouse)': '中断しました（マウス）',
+    Paused: '一時停止中',
     'I stopped. Choose Continue when you want me back.':
       '止まりました。再開するときは「続ける」を選んでください。',
     'Leave the password field, then choose Continue.':
@@ -550,11 +498,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}… “멈춰”라고 말하세요',
     'I need you': '도움이 필요해요',
     'Answer below.': '아래에서 답해 주세요.',
-    Interrupted: '중단됨',
-    'Interrupted (voice)': '중단됨(음성)',
-    'Interrupted (button)': '중단됨(버튼)',
-    'Interrupted (keyboard)': '중단됨(키보드)',
-    'Interrupted (mouse)': '중단됨(마우스)',
+    Paused: '일시 정지됨',
     'I stopped. Choose Continue when you want me back.':
       '멈췄어요. 다시 시작하려면 계속을 선택하세요.',
     'Leave the password field, then choose Continue.':
@@ -591,11 +535,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}… พูดว่า “หยุด”',
     'I need you': 'ต้องการคุณ',
     'Answer below.': 'ตอบด้านล่าง',
-    Interrupted: 'ถูกขัดจังหวะ',
-    'Interrupted (voice)': 'ถูกขัดจังหวะ (เสียง)',
-    'Interrupted (button)': 'ถูกขัดจังหวะ (ปุ่ม)',
-    'Interrupted (keyboard)': 'ถูกขัดจังหวะ (แป้นพิมพ์)',
-    'Interrupted (mouse)': 'ถูกขัดจังหวะ (เมาส์)',
+    Paused: 'หยุดชั่วคราว',
     'I stopped. Choose Continue when you want me back.':
       'ฉันหยุดแล้ว เลือกทำต่อเมื่ออยากให้ฉันกลับมา',
     'Leave the password field, then choose Continue.': 'ออกจากช่องรหัสผ่าน แล้วเลือกทำต่อ',
@@ -631,11 +571,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}… ucapkan “berhenti”',
     'I need you': 'Saya butuh Anda',
     'Answer below.': 'Jawab di bawah.',
-    Interrupted: 'Terhenti',
-    'Interrupted (voice)': 'Terhenti (suara)',
-    'Interrupted (button)': 'Terhenti (tombol)',
-    'Interrupted (keyboard)': 'Terhenti (keyboard)',
-    'Interrupted (mouse)': 'Terhenti (mouse)',
+    Paused: 'Dijeda',
     'I stopped. Choose Continue when you want me back.':
       'Saya berhenti. Pilih Lanjutkan jika ingin saya kembali.',
     'Leave the password field, then choose Continue.':
@@ -672,11 +608,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}… “रुको” कहें',
     'I need you': 'आपकी ज़रूरत है',
     'Answer below.': 'नीचे जवाब दें।',
-    Interrupted: 'रोका गया',
-    'Interrupted (voice)': 'रोका गया (आवाज़)',
-    'Interrupted (button)': 'रोका गया (बटन)',
-    'Interrupted (keyboard)': 'रोका गया (कीबोर्ड)',
-    'Interrupted (mouse)': 'रोका गया (माउस)',
+    Paused: 'रुका हुआ',
     'I stopped. Choose Continue when you want me back.':
       'मैं रुक गया हूँ। मुझे वापस लाने के लिए जारी रखें चुनें।',
     'Leave the password field, then choose Continue.':
@@ -713,11 +645,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}… “থামো” বলুন',
     'I need you': 'আপনাকে দরকার',
     'Answer below.': 'নিচে উত্তর দিন।',
-    Interrupted: 'থামানো হয়েছে',
-    'Interrupted (voice)': 'থামানো হয়েছে (কণ্ঠ)',
-    'Interrupted (button)': 'থামানো হয়েছে (বোতাম)',
-    'Interrupted (keyboard)': 'থামানো হয়েছে (কীবোর্ড)',
-    'Interrupted (mouse)': 'থামানো হয়েছে (মাউস)',
+    Paused: 'বিরতিতে',
     'I stopped. Choose Continue when you want me back.':
       'আমি থেমেছি। আমাকে ফেরাতে চাইলে চালিয়ে যান বেছে নিন।',
     'Leave the password field, then choose Continue.':
@@ -754,11 +682,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}… ”رکو“ کہیں',
     'I need you': 'آپ کی ضرورت ہے',
     'Answer below.': 'نیچے جواب دیں۔',
-    Interrupted: 'روک دیا گیا',
-    'Interrupted (voice)': 'روک دیا گیا (آواز)',
-    'Interrupted (button)': 'روک دیا گیا (بٹن)',
-    'Interrupted (keyboard)': 'روک دیا گیا (کی بورڈ)',
-    'Interrupted (mouse)': 'روک دیا گیا (ماؤس)',
+    Paused: 'وقفے پر',
     'I stopped. Choose Continue when you want me back.':
       'میں رک گیا ہوں۔ مجھے واپس لانے کے لیے جاری رکھیں چنیں۔',
     'Leave the password field, then choose Continue.':
@@ -795,11 +719,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     '{action}… say “stop”': '{action}… ere “epyta”',
     'I need you': 'Aikotevẽ nderehe',
     'Answer below.': 'Embohovái iguýpe.',
-    Interrupted: 'Oñemopyta',
-    'Interrupted (voice)': 'Oñemopyta (ñe’ẽ)',
-    'Interrupted (button)': 'Oñemopyta (votõ)',
-    'Interrupted (keyboard)': 'Oñemopyta (teclado)',
-    'Interrupted (mouse)': 'Oñemopyta (mouse)',
+    Paused: 'Opytu’u',
     'I stopped. Choose Continue when you want me back.':
       'Apyta. Eiporavo Eku’ejey reipotárõ ajevy.',
     'Leave the password field, then choose Continue.':

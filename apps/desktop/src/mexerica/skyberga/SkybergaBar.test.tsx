@@ -153,7 +153,6 @@ test('it says the kind of action, and how to stop one that goes on', () => {
   assert.equal(title(acting('click')), 'Clicando')
   assert.equal(title(acting('browser_navigate')), 'Abrindo')
   assert.equal(title(acting('scroll')), 'Rolando')
-  assert.equal(title(acting('scroll'), { hold: true }), 'Rolando… diga “pare”')
   assert.equal(title(fixtures.idle!, { step: 'Preenchendo o cadastro' }), 'Preenchendo o cadastro')
 })
 
@@ -179,6 +178,18 @@ test('it shows what Live is sending whatever Skyberga is doing', () => {
   assert.deepEqual(onAir('live', 'live'), { mic: true, screen: true })
   assert.deepEqual(onAir('muted', 'live'), { mic: false, screen: true })
   assert.deepEqual(barView({ snapshot: fixtures.acting! }).onAir, { mic: false, screen: false })
+  // “Say stop” is only offered while something is listening.
+  const scrolling = (mic: string) =>
+    barView({
+      snapshot: { ...fixtures.acting!, action: 'scroll' } as typeof fixtures.acting,
+      live: live(mic, 'live'),
+      update: { ...NO_ACTIVITY, hold: true },
+      language: 'pt-BR',
+    })
+
+  assert.equal(scrolling('live').title, 'Rolando… diga “pare”')
+  assert.equal(scrolling('muted').title, 'Rolando')
+  assert.equal(scrolling('muted').detail, 'Esc duas vezes pausa. Parar encerra.')
 })
 
 test('a pause says what Continue also puts back on the air', () => {
@@ -202,14 +213,9 @@ test('a pause says what Continue also puts back on the air', () => {
   assert.equal(barView({ snapshot: paused('manual') }).back, null)
 })
 
-test('a pause says where it came from', () => {
-  const title = (reason: string, by: Update['by'] = null) =>
-    barView({ snapshot: paused(reason), update: { ...NO_ACTIVITY, by }, language: 'pt-BR' }).title
-
-  assert.equal(title('manual'), 'Interrompido (botão)')
-  assert.equal(title('manual', 'voice'), 'Interrompido (voz)')
-  assert.equal(title('escape'), 'Interrompido (teclado)')
-  assert.equal(title('keyboard'), 'Interrompido (teclado)')
+test('a pause reads the same wherever it came from', () => {
+  for (const reason of ['manual', 'escape', 'keyboard', 'mouse'])
+    assert.equal(barView({ snapshot: paused(reason), language: 'pt-BR' }).title, 'Pausado')
 })
 
 test('one click pauses and one click continues, small or in full', async () => {
@@ -220,7 +226,7 @@ test('one click pauses and one click continues, small or in full', async () => {
   assert.equal(r.shape(), 'small')
   await r.click('Pause')
   assert.deepEqual(r.commands, ['pause'])
-  assert.match(r.bar().textContent, /Interrupted \(button\)/)
+  assert.match(r.bar().textContent, /Paused/)
   assert.equal(r.shape(), 'full', 'a pause shows itself in full')
   await r.click('Continue')
   assert.deepEqual(r.commands, ['pause', 'resume'])

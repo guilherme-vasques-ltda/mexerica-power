@@ -16,7 +16,6 @@ export type Go = {
   lookAgain: boolean
 }
 
-export type PausedBy = 'voice' | 'button' | 'keyboard'
 /** What the bar says of the work. Translated, and never a password or typed text. */
 export type Activity = {
   step: string | null
@@ -24,7 +23,6 @@ export type Activity = {
   needs: string | null
   /** The step goes on until someone says stop, as in scrolling. */
   hold: boolean
-  by: PausedBy | null
 }
 
 type Sessions = Pick<SkybergaSessionController, 'grant' | 'snapshot' | 'command' | 'subscribe'>
@@ -34,7 +32,7 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
   /** Moves at each pause asked here, also while already paused: a waiting Continue gives way. */
   let pauses = 0
 
-  let activity: Activity = { step: null, needs: null, hold: false, by: null }
+  let activity: Activity = { step: null, needs: null, hold: false }
   const listeners = new Set<() => void>()
 
   function show(next: Partial<Activity>) {
@@ -87,7 +85,6 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
   }
 
   const unsubscribe = controller.subscribe((snapshot) => {
-    if (snapshot.state !== 'paused_human') show({ by: null })
     if (snapshot.state !== 'stopped') return
     show({ step: null, needs: null, hold: false })
     if (current?.sessionId === snapshot.sessionId) {
@@ -100,11 +97,9 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
   return {
     paused,
     /** Cuts the queue and the step in course before it returns. */
-    pause(by: PausedBy = 'button') {
+    pause() {
       pauses++
-      if (paused()) return
-      void command('pause')
-      if (paused()) show({ by })
+      if (!paused()) void command('pause')
     },
     /** False while something still keeps it paused, such as a password field in focus. */
     async resume(): Promise<boolean> {

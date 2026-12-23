@@ -7,6 +7,7 @@ import { BUTTON_LABELS } from '../../../electron/main/mexerica/skyberga/button-l
 import { exportAxLabel } from '../../../electron/main/mexerica/skyberga/decision-redaction.ts'
 import { LOCALES } from '../../i18n/languages.ts'
 
+import { CONTROL_LOCALES, CONTROL_PT_BR } from './copy.control.ts'
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
 import { LIVE_ACT_LOCALES, LIVE_ACT_PT_BR } from './copy.live-act.ts'
 import { LIVE_CAPTION_LOCALES, LIVE_CAPTION_PT_BR } from './copy.live-caption.ts'
@@ -150,6 +151,17 @@ test('what Live and Act do on their own reads in all 21 app locales (MEP-1217)',
     for (const key of Object.keys(LIVE_ACT_PT_BR) as (keyof typeof LIVE_ACT_PT_BR)[]) {
       assert.ok(table[key]?.trim(), `${code}: ${key}`)
       assert.deepEqual(placeholders(table[key]), placeholders(key), `${code}: ${key}`)
+      assert.equal(sky(key, undefined, code), table[key])
+    }
+  }
+})
+
+test('how to pause and end the work reads in all 21 app locales', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
+    const table = CONTROL_LOCALES[code as keyof typeof CONTROL_LOCALES]
+
+    for (const key of Object.keys(CONTROL_PT_BR) as (keyof typeof CONTROL_PT_BR)[]) {
+      assert.ok(table[key].trim() && table[key] !== key, `${code}: ${key}`)
       assert.equal(sky(key, undefined, code), table[key])
     }
   }

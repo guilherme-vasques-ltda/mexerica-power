@@ -62,7 +62,8 @@ function Bar({
   ...update
 }: { of: unknown; small?: boolean; onAir?: boolean; back?: string | null } & Update) {
   const now = { ...NO_ACTIVITY, ...update }
-  const view = { ...barView({ snapshot: of as Snapshot, update: now }), back }
+  const base = barView({ snapshot: of as Snapshot, update: now })
+  const view = { ...base, back, detail: back ? null : base.detail }
 
   return (
     <SkybergaBar
@@ -115,13 +116,13 @@ createRoot(root).render(
       <Bar of={acting('type_text')} step="Preenchendo o campo Cidade" />
     </Screen>
     <Screen name="Scrolling, goes on">
-      <Bar of={acting('scroll')} hold onAir />
+      <Bar of={acting('scroll')} hold />
     </Screen>
     <Screen name="Needs the person">
       <Bar of={f.idle} needs="O portal pediu a senha. Digite na página." />
     </Screen>
-    <Screen name="Interrupted by voice">
-      <Bar of={paused('manual')} by="voice" back={sky(COMES_BACK.both)} />
+    <Screen name="Paused, Live comes back">
+      <Bar of={paused('manual')} back={sky(COMES_BACK.both)} />
     </Screen>
     <Screen name="Password field">
       <Bar of={f.secure_input} />
@@ -129,7 +130,7 @@ createRoot(root).render(
     <Screen name="Small">
       <Bar of={acting('scroll')} small onAir />
     </Screen>
-    <Screen name="Small and interrupted, moved">
+    <Screen name="Small and paused, moved">
       <Bar of={paused('escape')} small home={false} />
     </Screen>
     <Screen name="Around the camera" camera>

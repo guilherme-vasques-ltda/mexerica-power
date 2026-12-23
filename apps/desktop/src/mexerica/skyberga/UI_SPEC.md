@@ -74,13 +74,14 @@ o overlay nativo, que usa as cinco cores fixas da marca (`brand/assets/logo/LEIA
 
 - `type: 'panel'`, sem moldura, transparente, não redimensionável, sem ícone no Dock.
   **[congelada]**
-- **Largura fixa de 392 pt.** A altura acompanha o conteúdo (de 132 a 460 pt) e cresce para o lado
-  oposto ao canto onde o HUD está preso.
+- **Largura fixa de 392 pt.** A altura acompanha o conteúdo (de 132 a 460 pt) e cresce para
+  baixo, a partir da barra.
 - A janela tem 28 pt de margem transparente para a sombra. Cliques na margem atravessam para o app
   de baixo.
 - Flutua sobre qualquer app, em todos os Spaces e sobre tela cheia.
-- **Posição padrão:** canto inferior direito da tela onde está o ponteiro, a 20 pt da área útil
-  (`visibleFrame`). Pode ser arrastado pelo cabeçalho. A posição é lembrada por tela.
+- **Posição padrão:** barra no centro do topo do monitor em que o Skyberga trabalha. O HUD abre para
+  baixo a partir dela. Pode ser arrastada, o lugar é lembrado por tela, e o duplo clique devolve ao
+  topo.
 - **Não atrapalha:** se o anel ou o rótulo do overlay encostar no HUD, o HUD desliza para o canto
   oposto da mesma tela em 220 ms. Ele nunca cobre o alvo.
 - **Não aparece na captura:** o HUD e o overlay ficam fora do que o `cua-driver` e o recorte
@@ -157,14 +158,14 @@ Regras:
 - Se **Permitir o modo Agir** estiver desligado nas Configurações, a opção Agir fica apagada, com a
   dica “Ligue em Configurações › Skyberga”.
 - Na **primeira vez** neste Mac, escolher Agir abre uma confirmação dentro do HUD: “No modo Agir o
-  Skyberga move o mouse e digita por você. Você assume mexendo o mouse, e para tudo com Esc duas
-  vezes.” Botões **Ligar o Agir** e **Agora não**.
+  Skyberga move o mouse e digita por você. Mexer o seu mouse não o interrompe. Esc duas
+  vezes pausa. Parar encerra.” Botões **Ligar o Agir** e **Agora não**.
 - Agir → Mostre-me é imediato e cancela o que estava pendente.
 - Apagado durante `pointing` e nos erros sem sessão (`409`).
 
 ### 4.6 Parar e Retomar
 
-- **Parar** fica sempre no canto superior direito do HUD, em todos os estados com sessão viva.
+- **Parar** fica sempre na barra, ao lado de Pausar ou Continuar, em todos os estados com sessão viva.
   Mesmo lugar, mesmo tamanho (30 pt de altura), quadrado `status.danger` + “Parar”. Um clique para
   tudo, sem confirmação. **[congelada]**
 - **`Esc` `Esc`** (duas vezes em 400 ms) para tudo de qualquer app. É fixo, não configurável.
@@ -712,7 +713,7 @@ Configurações e na dica do chip.
 | Expires in {n} s                                                | Expira em {n} s                                           |
 | Card in focus. Enter approves, Esc declines.                    | Cartão em foco. Enter aprova, Esc recusa.                 |
 | Without focus, Enter does not approve.                          | Sem foco, Enter não aprova.                               |
-| Move the mouse or type to take over.                            | Mexa o mouse ou tecle para assumir.                       |
+| Esc twice pauses. Stop ends it.                                 | Esc duas vezes pausa. Parar encerra.                      |
 | This Mac is already in use                                      | Este Mac já está em uso                                   |
 | I do not act in this app                                        | Não ajo neste app                                         |
 | Your own key is not responding                                  | Chave própria sem resposta                                |
@@ -1160,7 +1161,7 @@ seções anteriores mudou de regra.
   não volta. O aceite é conferido de novo no clique.
 - Voltar para Mostre-me nunca pergunta e derruba uma pergunta aberta.
 - No Segundo plano o painel diz “Agindo em segundo plano no {app}” e “Seu mouse e seu teclado
-  continuam com você. Parar, ou Esc duas vezes, encerra.”
+  continuam com você. Esc duas vezes pausa. Parar encerra.”
 - O cartão de aprovação ganha a linha **Modo**, com o nome e o que o modo faz.
 
 ### 20.3 Evidência depois da ação
