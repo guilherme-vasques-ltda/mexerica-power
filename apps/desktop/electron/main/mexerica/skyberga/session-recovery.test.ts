@@ -281,3 +281,114 @@ test('an app that never answers in time ends the step without a click', async ()
   assert.equal(result.status, 'failed')
   assert.equal(writes(), 0)
 })
+
+/** A click the executor could not confirm, on a window that shows `labels` one read after another. */
+async function uncertainClick(options: {
+  labels: string[]
+  action?: 'click' | 'type_text'
+  frontAfter?: number
+}) {
+  let reads = 0
+  let sent = 0
+  const label = () => options.labels[Math.min(reads, options.labels.length) - 1] ?? ''
+  const runner = createActionRunner({
+    browser: {} as never,
+    current: () => true,
+    admit: () => ({ kind: 'allowed' }),
+    resolver: createAxResolver(async () => assert.fail('one local match is enough')),
+    front: () => ({ windowId: (sent && options.frontAfter) || target.windowId }),
+    snapshot: async () => {
+      const id = 'read-' + String(++reads)
+      const node = (index: number, role: string, text: string) => ({
+        index,
+        parent_index: null,
+        depth: 0,
+        role,
+        label: text,
+        frame: { x: 10, y: 10 + index * 40, width: 60, height: 20 },
+        element_token: id + ':' + String(index),
+      })
+
+      return {
+        snapshot_id: id,
+        observedAt: performance.now(),
+        pid: target.appPid,
+        window_id: target.windowId,
+        frontmost: true,
+        surfaceIdentity: 'window',
+        windowFrame: frame,
+        displayId: target.displayId,
+        scale: target.scale,
+        appName: target.appName,
+        windowTitle: 'Notes',
+        nodes: [node(1, 'AXButton', 'Send'), node(2, 'AXStaticText', label())],
+      } satisfies AxSnapshot
+    },
+    highlight: async () => () => true,
+    describeSensitiveAction: () => 'Type in Notes',
+    prepare: async () => ({
+      child: {} as ChildProcessWithoutNullStreams,
+      write: async () => {
+        sent++
+      },
+      verify: async () => unconfirmed,
+      discard() {},
+    }),
+  })
+  const r = await rig({
+    resolve: runner.resolve,
+    observe: runner.observe,
+    confirm: runner.confirm,
+    dispatch: async (observed, signal, beforeWrite) => {
+      const prepared = await runner.prepareDispatch(observed, signal)
+
+      return prepared && beforeWrite(prepared.canWrite) ? prepared.send() : 'not_dispatched'
+    },
+  })
+  const result =
+    options.action === 'type_text'
+      ? await r.controller.run({
+          requestId: 'typed',
+          action: 'type_text',
+          grant: r.controller.grant()!,
+          target,
+          args: { text: 'hello' },
+          browser: null,
+        })
+      : await r.click('uncertain')
+
+  return { result, sent: () => sent, state: r.state }
+}
+
+test('a click whose effect shows up later in the window is confirmed by it, and sent once', async () => {
+  const { result, sent, state } = await uncertainClick({ labels: ['Draft', 'Draft', 'On its way'] })
+
+  assert.equal(result.status, 'completed')
+  assert.equal(result.observedSummary, 'content_changed')
+  assert.equal(sent(), 1)
+  assert.equal(state(), 'idle')
+})
+
+test('a click that opens another window is confirmed by that window', async () => {
+  const { result } = await uncertainClick({ labels: ['Draft'], frontAfter: 7 })
+
+  assert.equal(result.status, 'completed')
+  assert.equal(result.observedSummary, 'window_changed')
+})
+
+test('a click with nothing to show for it is never called done, and is not sent again', async () => {
+  for (const labels of [['Draft'], ['10:41', '10:42', '10:43']]) {
+    const { result, sent } = await uncertainClick({ labels })
+
+    assert.equal(result.status, 'failed')
+    assert.equal(result.uncertainExecution, true)
+    assert.equal(sent(), 1)
+  }
+})
+
+test('typing is confirmed by its own field, never by something else that changed', async () => {
+  const { result } = await uncertainClick({ labels: ['Draft', 'Saved'], action: 'type_text' })
+
+  assert.equal(result.status, 'failed')
+  assert.equal(result.observedSummary, 'no_change')
+})

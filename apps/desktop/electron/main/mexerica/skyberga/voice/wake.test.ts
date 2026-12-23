@@ -56,3 +56,19 @@ test('continuous wake-word gate rejects pre-wake phrases, strips wake prefix and
   gate.reset()
   assert.equal(gate.isArmed(), false)
 })
+
+test('the wake word is heard as the recognizer writes it, and other words are not it', () => {
+  for (const heard of ['sky berga abre o app', 'Skyberg, abre o app', 'Esky berga abre o app']) {
+    const gate = createWakeWordGate({ wakeWord: 'skyberga' })
+    const result = gate.check(heard, true)
+
+    assert.equal(result.allowed, !heard.startsWith('Esky'), heard)
+    if (result.allowed) assert.equal(result.stripped, 'abre o app')
+  }
+  for (const other of ['iceberg à vista', 'sua conta chegou', 'segunda eu volto', 'só abre isso'])
+    assert.equal(
+      createWakeWordGate({ wakeWord: 'skyberga' }).check(other, true).allowed,
+      false,
+      other,
+    )
+})

@@ -56,6 +56,8 @@ export const VOICE_ERRORS = Object.freeze([
   'voice_unavailable',
   'voice_local_unavailable',
   'voice_wake_required',
+  'voice_permission_denied',
+  'voice_language_missing',
 ] as const)
 
 export const VERIFY_ERRORS = Object.freeze([
@@ -162,6 +164,8 @@ const VOICE_MODEL_MESSAGES: Readonly<Record<VoiceErrorCode, string>> = Object.fr
   voice_unavailable: 'Voice input is unavailable right now.',
   voice_local_unavailable: 'On-device speech recognition is unavailable on this device.',
   voice_wake_required: 'Say the configured wake word before issuing a continuous voice command.',
+  voice_permission_denied: 'macOS has not allowed the microphone or speech recognition.',
+  voice_language_missing: 'This Mac has no on-device speech recognition for this language.',
 })
 
 const VERIFY_MODEL_MESSAGES: Readonly<Record<VerifyErrorCode, string>> = Object.freeze({

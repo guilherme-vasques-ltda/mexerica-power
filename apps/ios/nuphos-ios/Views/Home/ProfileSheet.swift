@@ -21,6 +21,7 @@ struct ProfileSheet: View {
     @State private var showTwoFactor = false
     @State private var privacyError: String?
     @State private var noticeSilence = NoticeSilenceModel()
+    @State private var outsideCheckReads: Int?
     @AppStorage(Whisper.promptKey) private var whisperPrompt = Whisper.defaultPrompt
 
     private var sendNoticeSilence: NoticeSilenceModel.Send {
@@ -65,14 +66,14 @@ struct ProfileSheet: View {
                         NavigationLink("Vault") { VaultView(token: token, userId: user.id) }
                             .accessibilityIdentifier("profile-vault")
                     }
-                    OutsideCheckLink()
+                    OutsideCheckLink(readsPerDay: outsideCheckReads)
                     NavigationLink("Authentication") { twoFactor }
                     VoiceSettingsLink()
                 }
                 .listRowBackground(Theme.surface)
                 .mexericaVoiceOffer()
 
-                BotReactionsSection(teamId: store?.selectedTeam?.id)
+                BotReactionsSection()
 
                 #if os(iOS)
                 Section {
@@ -208,6 +209,7 @@ struct ProfileSheet: View {
             .navigationDestination(isPresented: $showTwoFactor) { twoFactor }
             .task(id: session.token) { await noticeSilence.load(send: sendNoticeSilence) }
             .loadsReplySwitch(teamId: store?.selectedTeam?.id)
+            .mexericaSettingsOffers(outsideCheckReads: $outsideCheckReads, teamId: store?.selectedTeam?.id)
             .onAppear { if openTwoFactor { showTwoFactor = true } }
             .sheet(isPresented: $editing) { EditProfileSheet(user: currentUser) }
             // Once as the page appears: the plan and account details are read here, nowhere else.

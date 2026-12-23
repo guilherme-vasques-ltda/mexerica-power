@@ -114,6 +114,7 @@ test('a server with the area reads its offer, and an unknown version or shape hi
     disconnectLocal: true,
     mediaStored: false,
     historyChoice: false,
+    retentionDays: [7, 30, 90],
     pictures: false,
     contacts: true,
     transcription: { media: ['audio', 'video'], contacts: ['marked', 'all'] },
@@ -144,6 +145,26 @@ test('a server with the area reads its offer, and an unknown version or shape hi
     parseWhatsappCapabilities({ ...CAPABILITIES, wake: ['on-demand', 'later'] })?.wake,
     ['on-demand'],
   )
+})
+
+test('how long messages are kept is read as picked unless the server says it was not', async () => {
+  const { request, seen } = server({ area: true, transcription: true })
+  const number = await runWhatsapp(request, 'team1', 'bot1', { kind: 'number' })
+  const unset = { ...NUMBER, settings: { ...NUMBER.settings, retentionChosen: false } }
+
+  assert.equal(number.settings.retentionDays, 30)
+  assert.equal(number.settings.retentionChosen, true)
+  assert.equal(parseWhatsappNumber(unset).settings.retentionChosen, false)
+  assert.deepEqual(
+    parseWhatsappCapabilities({ ...CAPABILITIES, inbox: undefined })?.retentionDays,
+    [],
+  )
+  // Only the days go to the server, which refuses a field it does not know.
+  await runWhatsapp(request, 'team1', 'bot1', {
+    kind: 'settings',
+    settings: { retentionDays: 7, retentionChosen: true },
+  })
+  assert.deepEqual(seen.at(-1)?.body, { retentionDays: 7 })
 })
 
 test('a server before turnRefusal shows no refusal', async () => {

@@ -393600,6 +393600,378 @@
         }
       }
     },
+    "Explaining it another way. The request stays open." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অন্যভাবে বোঝানো হচ্ছে। অনুরোধটি খোলা থাকছে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird anders erklärt. Die Anfrage bleibt offen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explicándolo de otra manera. La solicitud sigue abierta."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explicándolo de otra forma. El pedido sigue abierto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle explication en cours. La demande reste ouverte."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oñemyesakã hína ambue hendáicha. Mba’ejerure opyta gueteri ijurujáva."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरे तरीके से समझाया जा रहा है। अनुरोध खुला रहेगा।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sedang dijelaskan dengan cara lain. Permintaannya tetap terbuka."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo spiego in un altro modo. La richiesta resta aperta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の言い方で説明しています。リクエストは開いたままです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 방식으로 설명하는 중입니다. 요청은 그대로 열려 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyjaśniamy to inaczej. Prośba pozostaje otwarta."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explicando de outro jeito. O pedido continua aberto."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A explicar de outra forma. O pedido continua aberto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объясняем по-другому. Запрос остаётся открытым."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังอธิบายด้วยวิธีอื่น คำขอยังเปิดอยู่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пояснюємо інакше. Запит залишається відкритим."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دوسرے طریقے سے سمجھایا جا رہا ہے۔ درخواست کھلی رہے گی۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在换一种方式解释。请求仍未关闭。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在換一種方式說明。請求仍未關閉。"
+          }
+        }
+      }
+    },
+    "Written by AI to explain the request. It decides nothing: the choice is yours." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অনুরোধটি বোঝাতে AI এটি লিখেছে। এটি কিছুই ঠিক করে না: সিদ্ধান্ত আপনার।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von einer KI geschrieben, um die Anfrage zu erklären. Sie entscheidet nichts: Die Wahl liegt bei dir."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escrito por IA para explicar la solicitud. No decide nada: la elección es tuya."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escrito por IA para explicar el pedido. No decide nada: la elección es tuya."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrit par une IA pour expliquer la demande. Elle ne décide de rien : le choix vous appartient."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IA ohai omyesakã hag̃ua mba’ejerure. Ndodesidíri mba’eve: nde reiporavo."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अनुरोध समझाने के लिए AI ने लिखा है। यह कुछ तय नहीं करता: चुनाव आपका है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ditulis oleh AI untuk menjelaskan permintaan. AI tidak memutuskan apa pun: pilihan ada di tangan Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scritto da un’IA per spiegare la richiesta. Non decide nulla: la scelta è tua."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リクエストを説明するためにAIが書いた文章です。何も決定しません。選ぶのはあなたです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요청을 설명하기 위해 AI가 작성했습니다. 아무것도 결정하지 않으며 선택은 사용자의 몫입니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napisane przez AI, aby wyjaśnić prośbę. O niczym nie decyduje: wybór należy do Ciebie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escrito por IA para explicar o pedido. Não decide nada: a escolha é sua."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escrito por IA para explicar o pedido. Não decide nada: a escolha é sua."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Написано ИИ, чтобы объяснить запрос. Он ничего не решает: выбор за вами."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขียนโดย AI เพื่ออธิบายคำขอ ไม่ได้ตัดสินใจอะไรแทน คุณเป็นผู้เลือกเอง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Написано ШІ, щоб пояснити запит. Він нічого не вирішує: вибір за вами."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "درخواست سمجھانے کے لیے AI نے لکھا ہے۔ یہ کچھ طے نہیں کرتا: انتخاب آپ کا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 AI 撰写，用于解释该请求。它不做任何决定，由你来选择。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 AI 撰寫，用於說明此請求。它不做任何決定，由你來選擇。"
+          }
+        }
+      }
+    },
+    "No connected AI can explain this right now." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সংযুক্ত কোনো AI এখন এটি বোঝাতে পারছে না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine verbundene KI kann das gerade erklären."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna IA conectada puede explicar esto ahora."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna IA conectada puede explicar esto ahora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune IA connectée ne peut expliquer cela pour le moment."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ko’ág̃a ndaipóri IA oñembojoajúva ikatúva omyesakã kóva."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी कोई कनेक्टेड AI इसे समझा नहीं सकता।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada AI terhubung yang dapat menjelaskan ini sekarang."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna IA collegata può spiegarlo in questo momento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今これを説明できる接続済みのAIがありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 이것을 설명할 수 있는 연결된 AI가 없습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Żadna połączona AI nie może teraz tego wyjaśnić."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma IA conectada consegue explicar isto agora."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma IA ligada consegue explicar isto agora."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ни один подключённый ИИ сейчас не может это объяснить."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขณะนี้ไม่มี AI ที่เชื่อมต่ออยู่ที่อธิบายเรื่องนี้ได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жоден підключений ШІ зараз не може це пояснити."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس وقت کوئی منسلک AI اسے نہیں سمجھا سکتا۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前没有已连接的 AI 能解释此内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前沒有已連接的 AI 能說明此內容。"
+          }
+        }
+      }
+    },
     "Could not ask for an explanation. Try again." : {
       "localizations" : {
         "bn" : {

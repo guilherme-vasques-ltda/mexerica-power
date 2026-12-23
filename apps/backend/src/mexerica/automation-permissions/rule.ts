@@ -109,15 +109,31 @@ export function nativeAction(
   return url && { kind: 'open_site', host: normalizeHostname(url.hostname) }
 }
 
+// What a Bot reads by itself as its rules; the rest of them live in hidden folders, never allowed.
+const INSTRUCTIONS = /(?:^|[\\/])(?:claude(?:\.local)?|agents?(?:\.override)?|gemini|hermes)\.md$/iu
+
+export const savesInstructions = (action: NativeAction): boolean =>
+  action.kind === 'save_folder' && INSTRUCTIONS.test(action.path ?? '')
+
 export function allowsAction(permission: AutomationAction, action: NativeAction): boolean {
   if (permission.kind !== action.kind) return false
   if (action.kind === 'open_site')
     return permission.target === action.host && !isPrivateOrLocalHostname(action.host)
   // `relativeFile` also takes a relative path, which says nothing about where it really is.
   if (!action.path || !workspaceRoot(action.path)) return false
+  if (savesInstructions(action)) return false
   const inside = relativeFile(permission.target, action.path)
 
   return inside !== undefined && !hidden(inside) && !credentialTarget([action.path], '/')
+}
+
+/** The narrowest permission that covers one call: its own folder or site, or none that may be given. */
+export function actionTarget(action: NativeAction): AutomationAction | undefined {
+  const raw = action.kind === 'open_site' ? action.host : action.path?.replace(/[\\/][^\\/]*$/u, '')
+  const target = raw && parseTarget(action.kind, raw)
+  const permission = target ? { kind: action.kind, target } : undefined
+
+  return permission && allowsAction(permission, action) ? permission : undefined
 }
 
 /** What a permission was given for: other instructions, Bot or computer ask the owner again. */

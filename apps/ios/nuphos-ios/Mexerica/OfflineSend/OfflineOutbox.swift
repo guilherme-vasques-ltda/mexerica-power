@@ -73,6 +73,7 @@ final class OfflineOutbox {
         items = []
         folder = account.map { Self.folder($0, root) }
         guard let folder else { return }
+        try? FileManager.default.removeItem(at: folder.appending(path: Self.unclaimed))
         let kept = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         items = kept.compactMap { copy in
             let record = copy.appending(path: Self.record)
@@ -145,7 +146,29 @@ final class OfflineOutbox {
         try? FileManager.default.removeItem(at: folder(account, root))
     }
 
+    /// How long the messages of an account nobody is signed in to wait for its next sign-in.
+    static let unclaimedLifetime: TimeInterval = 30 * 24 * 60 * 60
+
+    /// A refused session keeps its messages for the same account's next sign-in, which a deleted
+    /// account never has: they go once nobody was signed in to it for `unclaimedLifetime`.
+    static func eraseUnclaimed(signedIn: [String], now: Date = .now, root: URL = OfflineOutbox.defaultRoot) {
+        let claimed = Set(signedIn.map { folder($0, root).lastPathComponent })
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? [] {
+            let folder = root.appending(path: name, directoryHint: .isDirectory)
+            let mark = folder.appending(path: unclaimed)
+            if claimed.contains(name) {
+                try? FileManager.default.removeItem(at: mark)
+            } else if let since = (try? String(contentsOf: mark, encoding: .utf8)).flatMap(TimeInterval.init), since <= now.timeIntervalSince1970 {
+                if now.timeIntervalSince1970 - since >= unclaimedLifetime { try? FileManager.default.removeItem(at: folder) }
+            } else {
+                try? Data("\(now.timeIntervalSince1970)".utf8).write(to: mark, options: .atomic)
+            }
+        }
+    }
+
     private static let record = "message.json"
+    /// Since when nobody is signed in to the folder's account; opening the account clears it.
+    private static let unclaimed = "unclaimed"
 
     private static func folder(_ account: String, _ root: URL) -> URL {
         root.appending(path: account.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? account, directoryHint: .isDirectory)

@@ -1,10 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ShieldCheck } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { t } from '../../i18n'
+import { api } from '../../api'
+import { locale, t } from '../../i18n'
+import { ApprovalExplain } from '../../mexerica/approval-explain/ApprovalExplain'
 import { statusOffer } from '../../mexerica/plan-status-approval/contract'
 import { localExpiration } from '../../mexerica/plan-status-approval/format'
 import { StatusControls } from '../../mexerica/plan-status-approval/StatusControls'
+import { AlwaysInAutomation } from '../../mexerica/trigger-editor/AlwaysInAutomation'
 import { Button } from '../ui/button'
 import { toast, toastManager } from '../ui/toast'
 
@@ -103,6 +106,11 @@ export function BotChatToolApproval({
             input={approval.input}
             risk={approval.risk}
           />
+          {approval.explainable && !reply.result?.ok && (
+            <ApprovalExplain
+              onAsk={() => api.agentExplainToolApproval(botId, approval.waitId, teamId, locale)}
+            />
+          )}
           <ApprovalReplyStatus timedOut={approval.timedOut} {...reply} />
         </>
       )}
@@ -116,6 +124,14 @@ export function BotChatToolApproval({
           >
             {approval.timedOut ? t('Send approval') : t('Approve once')}
           </Button>
+          {approval.automation && !approval.timedOut && (
+            <AlwaysInAutomation
+              teamId={teamId}
+              offer={approval.automation}
+              disabled={reply.sending}
+              onAllowed={() => void reply.decide('allow')}
+            />
+          )}
           <button
             type="button"
             disabled={reply.sending}

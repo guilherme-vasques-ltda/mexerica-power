@@ -93,3 +93,40 @@ test('sherpa stub reports voice_local_unavailable and fake engine replays in-mem
   assert.ok(events.some((e) => e.type === 'partial' && e.text === 'para'))
   assert.ok(events.some((e) => e.type === 'final' && e.text === 'para'))
 })
+
+test('stopping waits for the last words, and a helper that is lost says so', async () => {
+  const helpers: (EventEmitter & { stdin: PassThrough; stdout: PassThrough })[] = []
+  const events: AsrEvent[] = []
+  const engine = createAppleSpeechAsrEngine({
+    platform: 'darwin',
+    executable: '/opt/skyberga-asr',
+    launch: (() => {
+      const child = Object.assign(new EventEmitter(), {
+        stdin: new PassThrough(),
+        stdout: new PassThrough(),
+        exitCode: null,
+        signalCode: null,
+        kill: () => true,
+      })
+
+      child.stdin.on('data', (chunk: Buffer) => {
+        if (!chunk.toString('utf8').includes('"stop"')) return
+        child.stdout.write('{"type":"final","text":"rola para baixo"}\n{"type":"end"}\n')
+      })
+      helpers.push(child)
+
+      return child
+    }) as never,
+  })
+
+  engine.onEvent((event) => events.push(event))
+  await engine.start({ locale: 'pt-BR' })
+  await engine.stop()
+  assert.deepEqual(events, [{ type: 'final', text: 'rola para baixo' }])
+
+  await engine.start({ locale: 'pt-BR' })
+  helpers[0]?.emit('exit')
+  assert.equal(events.length, 1)
+  helpers[1]?.emit('exit')
+  assert.deepEqual(events.at(-1), { type: 'error', code: 'voice_local_unavailable' })
+})

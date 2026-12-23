@@ -85,7 +85,10 @@ export function localTime(at: Date, timeZone: string): string {
 export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY)
 
-export function inQuietHours(prefs: BriefPreferences, now: Date): boolean {
+export function inQuietHours(
+  prefs: Pick<BriefPreferences, 'quietStart' | 'quietEnd' | 'timeZone'>,
+  now: Date,
+): boolean {
   const { quietStart: start, quietEnd: end } = prefs
 
   if (start === end) return false
@@ -125,7 +128,7 @@ export function meetingPhase(startsAt: Date, now: Date): MeetingPhase {
 /** Show it when it happens, keep it for the daily summary, or do not show it. */
 export const BRIEF_ANSWERS = ['earlier', 'later', 'never'] as const
 
-const minuteOfDay = z.number().int().min(0).max(1439)
+export const minuteOfDay = z.number().int().min(0).max(1439)
 const preferencesInput = z
   .object({
     calendar: z.boolean(),
@@ -147,9 +150,12 @@ const itemId = z
   .max(200)
   .regex(/^[\w.:-]+$/u)
 
+/** The kept cards the summary on screen told about, when the change is about that summary. */
+const toldIds = z.array(itemId).max(200).optional()
+
 const updateInput = z.union([
-  z.object({ dismissId: itemId }).strict(),
-  z.object({ openedId: itemId }).strict(),
+  z.object({ dismissId: itemId, told: toldIds }).strict(),
+  z.object({ openedId: itemId, told: toldIds }).strict(),
   z.object({ preferences: preferencesInput }).strict(),
   z.object({ answer: z.object({ id: itemId, answer: z.enum(BRIEF_ANSWERS) }).strict() }).strict(),
   z.object({ undoRule: itemId }).strict(),

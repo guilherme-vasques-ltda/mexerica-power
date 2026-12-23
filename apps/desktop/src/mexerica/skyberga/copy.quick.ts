@@ -19,8 +19,19 @@ export const QUICK_PT_BR = {
   'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
     'Permite comandos leves de navegação (rolar, abas, zoom, buscar, voltar, avançar e recarregar) mesmo no modo Mostre-me. Cliques, desfazer e abrir apps ou endereços continuam exigindo o modo Agir.',
   'Block Live mode': 'Bloquear Modo Live',
-  'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-    'Encerra qualquer sessão Live do Skyberga e impede que outra comece. Transcrição local e palavra de ativação ainda não estão disponíveis.',
+  'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+    'Encerra qualquer sessão Live do Skyberga e impede que outra comece. A Voz neste Mac continua funcionando.',
+  'Voice on this Mac': 'Voz neste Mac',
+  'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+    'O microfone do painel entende você neste Mac, e o som nunca sai dele. Em português e inglês, comandos curtos, como abrir um site ou um app, rolar e trocar de aba, acontecem na hora. Desligado, ele usa a voz de Configurações › Voz.',
+  'Answer when I say “Skyberga”': 'Responder quando eu disser “Skyberga”',
+  'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+    'Deixa o microfone aberto enquanto o painel do Skyberga está aberto, e o que você diz depois de “Skyberga” é enviado na hora. O resto é descartado neste Mac.',
+  'Say “Skyberga” and what you want.': 'Diga “Skyberga” e o que você quer.',
+  'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+    'Permita que o Mexerica use o Microfone e o Reconhecimento de Fala em Ajustes do Sistema › Privacidade e Segurança e tente de novo.',
+  'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+    'Este Mac ainda não entende o seu idioma sozinho. Adicione-o em Ajustes do Sistema › Teclado › Ditado, ou desligue Voz neste Mac para usar a voz de Configurações › Voz.',
   'Verify results': 'Verificar resultado',
   'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
     'Confere a tela e a árvore de acessibilidade após um passo aprovado antes de dizer pronto. Apenas leitura: a verificação nunca envia cliques nem teclas extras.',
@@ -101,8 +112,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos ligeros de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Muéstrame. Clics, deshacer y abrir apps o direcciones siguen requiriendo modo Actuar.',
     'Block Live mode': 'Bloquear modo Live',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      'Finaliza cualquier sesión Live de Skyberga e impide iniciar otra. La transcripción local y la palabra de activación todavía no están disponibles.',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      'Finaliza cualquier sesión Live de Skyberga e impide iniciar otra. La Voz en este Mac sigue funcionando.',
+    'Voice on this Mac': 'Voz en este Mac',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      'El micrófono del panel te entiende en este Mac y el sonido nunca sale de él. En inglés y portugués, los comandos cortos, como abrir un sitio o una app, desplazarse y cambiar de pestaña, ocurren al instante. Si está desactivado, usa la voz de Configuración › Voz.',
+    'Answer when I say “Skyberga”': 'Responder cuando diga “Skyberga”',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Mantiene el micrófono abierto mientras el panel de Skyberga está abierto, y lo que dices después de “Skyberga” se envía al instante. Todo lo demás se descarta en este Mac.',
+    'Say “Skyberga” and what you want.': 'Di “Skyberga” y lo que quieres.',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      'Permite que Mexerica use el Micrófono y el Reconocimiento de voz en Ajustes del Sistema › Privacidad y seguridad e inténtalo de nuevo.',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      'Este Mac todavía no entiende tu idioma por sí solo. Añádelo en Ajustes del Sistema › Teclado › Dictado, o desactiva Voz en este Mac para usar la voz de Configuración › Voz.',
     'Verify results': 'Verificar resultados',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Comprueba la pantalla y el árbol de accesibilidad tras un paso aprobado antes de confirmar. Solo lectura: la verificación nunca envía clics ni teclas adicionales.',
@@ -178,8 +200,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Autorise la navigation légère (défilement, onglets, zoom, recherche, retour, suivant et actualiser) en mode Montrer. Les clics, l’annulation et l’ouverture d’apps ou d’adresses exigent toujours le mode Agir.',
     'Block Live mode': 'Bloquer le mode Live',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      'Met fin à toute session Skyberga Live et empêche le démarrage d’une autre. La transcription locale et le mot d’activation ne sont pas encore disponibles.',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      'Met fin à toute session Skyberga Live et empêche le démarrage d’une autre. La Voix sur ce Mac continue de fonctionner.',
+    'Voice on this Mac': 'Voix sur ce Mac',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      'Le micro du panneau vous comprend sur ce Mac, et le son n’en sort jamais. En anglais et en portugais, les commandes courtes, comme ouvrir un site ou une app, faire défiler et changer d’onglet, s’exécutent aussitôt. Désactivé, il utilise la voix de Paramètres › Voix.',
+    'Answer when I say “Skyberga”': 'Répondre quand je dis « Skyberga »',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Garde le micro ouvert tant que le panneau Skyberga est ouvert, et ce que vous dites après « Skyberga » est envoyé aussitôt. Tout le reste est supprimé sur ce Mac.',
+    'Say “Skyberga” and what you want.': 'Dites « Skyberga » et ce que vous voulez.',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      'Autorisez Mexerica à utiliser le Microphone et la Reconnaissance vocale dans Réglages Système › Confidentialité et sécurité, puis réessayez.',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      'Ce Mac ne comprend pas encore votre langue à lui seul. Ajoutez-la dans Réglages Système › Clavier › Dictée, ou désactivez Voix sur ce Mac pour utiliser la voix de Paramètres › Voix.',
     'Verify results': 'Vérifier les résultats',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Vérifie l’écran et l’arbre d’accessibilité après une étape approuvée avant de confirmer. Lecture seule : la vérification n’envoie jamais de clics ni de touches supplémentaires.',
@@ -255,8 +288,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Mengizinkan navigasi ringan (gulir, tab, zoom, cari, kembali, maju, muat ulang) saat mode Tunjukkan. Klik, urungkan, dan membuka aplikasi atau alamat tetap memerlukan mode Bertindak.',
     'Block Live mode': 'Blokir mode Live',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      'Akhiri sesi Skyberga Live yang aktif dan cegah sesi baru. Transkripsi lokal dan kata pemicu belum tersedia.',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      'Akhiri sesi Skyberga Live yang aktif dan cegah sesi baru. Suara di Mac ini tetap berfungsi.',
+    'Voice on this Mac': 'Suara di Mac ini',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      'Mikrofon di panel memahami Anda di Mac ini, dan suaranya tidak pernah keluar dari Mac. Dalam bahasa Inggris dan Portugis, perintah singkat seperti membuka situs atau app, menggulir, dan berpindah tab langsung dijalankan. Jika dimatikan, mikrofon memakai suara dari Pengaturan › Suara.',
+    'Answer when I say “Skyberga”': 'Jawab saat saya mengucapkan “Skyberga”',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Mikrofon tetap terbuka selama panel Skyberga terbuka, dan yang Anda ucapkan setelah “Skyberga” langsung dikirim. Selain itu dibuang di Mac ini.',
+    'Say “Skyberga” and what you want.': 'Ucapkan “Skyberga” dan apa yang Anda inginkan.',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      'Izinkan Mexerica memakai Mikrofon dan Pengenalan Ucapan di Pengaturan Sistem › Privasi & Keamanan, lalu coba lagi.',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      'Mac ini belum memahami bahasa Anda sendiri. Tambahkan di Pengaturan Sistem › Papan Ketik › Dikte, atau matikan Suara di Mac ini untuk memakai suara dari Pengaturan › Suara.',
     'Verify results': 'Verifikasi hasil',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Memeriksa layar dan pohon aksesibilitas setelah langkah yang disetujui sebelum menyatakan selesai. Hanya baca: verifikasi tidak pernah mengirim klik atau tombol tambahan.',
@@ -331,8 +375,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'ガイドモード中でも軽いナビゲーション（スクロール、タブ、拡大縮小、検索、戻る、進む、再読み込み）を使えるようにします。クリック・元に戻す・アプリやURLを開く操作は引き続き実行モードが必要です。',
     'Block Live mode': 'Live モードをブロック',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      'Skyberga Live の実行中のセッションを終了し、新しいセッションを開始できないようにします。ローカル文字起こしと起動ワードはまだ利用できません。',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      'Skyberga Live の実行中のセッションを終了し、新しいセッションを開始できないようにします。「この Mac での音声」は引き続き使えます。',
+    'Voice on this Mac': 'この Mac での音声',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      'パネルのマイクはこの Mac の中で音声を理解し、音が外に出ることはありません。英語とポルトガル語では、サイトやアプリを開く、スクロールする、タブを切り替えるなどの短いコマンドがすぐに実行されます。オフにすると、設定 › 音声 の音声を使います。',
+    'Answer when I say “Skyberga”': '「Skyberga」と言ったら応答する',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Skyberga のパネルが開いている間はマイクを開いたままにし、「Skyberga」の後に話した内容をすぐに送信します。それ以外はこの Mac の中で破棄されます。',
+    'Say “Skyberga” and what you want.': '「Skyberga」に続けて、してほしいことを話してください。',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      'システム設定 › プライバシーとセキュリティで、Mexerica にマイクと音声認識の使用を許可してから、もう一度試してください。',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      'この Mac はまだ単独ではお使いの言語を理解できません。システム設定 › キーボード › 音声入力で追加するか、「この Mac での音声」をオフにして 設定 › 音声 の音声を使ってください。',
     'Verify results': '結果を検証する',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       '承認された操作の後に画面とアクセシビリティツリーを確認してから完了を報告します。読み取り専用で、追加のクリックやキー入力は行いません。',
@@ -408,8 +463,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '안내 모드에서도 가벼운 탐색 명령(스크롤, 탭, 확대/축소, 찾기, 뒤로, 앞으로, 새로고침)을 실행할 수 있습니다. 클릭, 실행 취소, 앱·주소 열기는 여전히 실행 모드가 필요합니다.',
     'Block Live mode': 'Live 모드 차단',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      '진행 중인 Skyberga Live 세션을 종료하고 새 세션을 차단합니다. 로컬 음성 기록과 호출 단어는 아직 사용할 수 없습니다.',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      '진행 중인 Skyberga Live 세션을 종료하고 새 세션을 차단합니다. 이 Mac에서 음성 사용은 계속 작동합니다.',
+    'Voice on this Mac': '이 Mac에서 음성 사용',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      '패널의 마이크가 이 Mac 안에서 말을 알아듣고, 소리는 밖으로 나가지 않습니다. 영어와 포르투갈어로는 사이트나 앱 열기, 스크롤, 탭 전환 같은 짧은 명령이 바로 실행됩니다. 끄면 설정 › 음성의 음성을 사용합니다.',
+    'Answer when I say “Skyberga”': '“Skyberga”라고 말하면 응답',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Skyberga 패널이 열려 있는 동안 마이크를 켜 두고, “Skyberga” 다음에 한 말을 바로 보냅니다. 나머지는 이 Mac에서 버려집니다.',
+    'Say “Skyberga” and what you want.': '“Skyberga”라고 말한 다음 원하는 것을 말하세요.',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      '시스템 설정 › 개인정보 보호 및 보안에서 Mexerica의 마이크와 음성 인식 사용을 허용한 다음 다시 시도하세요.',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      '이 Mac은 아직 자체적으로 사용자의 언어를 알아듣지 못합니다. 시스템 설정 › 키보드 › 받아쓰기에서 추가하거나, 이 Mac에서 음성 사용을 끄고 설정 › 음성의 음성을 사용하세요.',
     'Verify results': '결과 확인',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       '승인된 단계 후 화면과 손쉬운 사용 트리를 확인한 뒤 완료를 알립니다. 읽기 전용이며 추가 클릭이나 키 입력을 보내지 않습니다.',
@@ -484,8 +550,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'อนุญาตคำสั่งนำทางเบาๆ (เลื่อน แท็บ ซูม ค้นหา ย้อนกลับ ไปข้างหน้า โหลดใหม่) ในโหมดแสดงให้ดู การคลิก ย้อนกลับการแก้ไข และเปิดแอปหรือที่อยู่ยังต้องใช้โหมดลงมือทำ',
     'Block Live mode': 'บล็อกโหมด Live',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      'จบเซสชัน Skyberga Live ที่กำลังทำงานและป้องกันการเริ่มเซสชันใหม่ ยังไม่รองรับการถอดเสียงในเครื่องและคำปลุก',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      'จบเซสชัน Skyberga Live ที่กำลังทำงานและป้องกันการเริ่มเซสชันใหม่ เสียงบน Mac เครื่องนี้ยังใช้งานได้',
+    'Voice on this Mac': 'เสียงบน Mac เครื่องนี้',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      'ไมโครโฟนในแผงเข้าใจคำพูดของคุณบน Mac เครื่องนี้ และเสียงไม่ออกจากเครื่อง ในภาษาอังกฤษและโปรตุเกส คำสั่งสั้นๆ เช่น เปิดเว็บไซต์หรือแอป เลื่อนหน้า และสลับแท็บ จะทำงานทันที เมื่อปิด จะใช้เสียงจากการตั้งค่า › เสียง',
+    'Answer when I say “Skyberga”': 'ตอบเมื่อฉันพูดว่า “Skyberga”',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'เปิดไมโครโฟนไว้ตลอดเวลาที่แผง Skyberga เปิดอยู่ และส่งสิ่งที่คุณพูดหลังคำว่า “Skyberga” ทันที ส่วนที่เหลือจะถูกทิ้งบน Mac เครื่องนี้',
+    'Say “Skyberga” and what you want.': 'พูดว่า “Skyberga” แล้วบอกสิ่งที่คุณต้องการ',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      'อนุญาตให้ Mexerica ใช้ไมโครโฟนและการจำคำพูดในการตั้งค่าระบบ › ความเป็นส่วนตัวและความปลอดภัย แล้วลองอีกครั้ง',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      'Mac เครื่องนี้ยังไม่เข้าใจภาษาของคุณด้วยตัวเอง เพิ่มภาษาในการตั้งค่าระบบ › แป้นพิมพ์ › การป้อนตามคำบอก หรือปิดเสียงบน Mac เครื่องนี้เพื่อใช้เสียงจากการตั้งค่า › เสียง',
     'Verify results': 'ตรวจสอบผลลัพธ์',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'ตรวจสอบหน้าจอและโครงสร้างการช่วยการเข้าถึงหลังขั้นตอนที่อนุมัติก่อนแจ้งว่าเสร็จสิ้น อ่านอย่างเดียว ไม่ส่งการคลิกหรือการกดปุ่มเพิ่ม',
@@ -558,8 +635,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允许在指引模式下执行轻量导航指令（滚动、标签页、缩放、查找、后退、前进和刷新）。点击、撤销以及打开应用或网址仍需执行模式。',
     'Block Live mode': '阻止 Live 模式',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      '结束正在运行的 Skyberga Live 会话并阻止新会话。本地转写和唤醒词尚不可用。',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      '结束正在运行的 Skyberga Live 会话并阻止新会话。“在这台 Mac 上使用语音”仍可使用。',
+    'Voice on this Mac': '在这台 Mac 上使用语音',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      '面板里的麦克风在这台 Mac 上听懂你说的话，声音不会离开它。使用英语和葡萄牙语时，打开网站或应用、滚动、切换标签页等简短命令会立即执行。关闭后，使用“设置 › 语音”中的语音。',
+    'Answer when I say “Skyberga”': '我说“Skyberga”时回应',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Skyberga 面板打开时麦克风保持开启，你在“Skyberga”之后说的话会立即发送。其他内容会在这台 Mac 上丢弃。',
+    'Say “Skyberga” and what you want.': '说“Skyberga”，再说你想做什么。',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      '请在“系统设置”›“隐私与安全性”中允许 Mexerica 使用麦克风和语音识别，然后重试。',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      '这台 Mac 还不能独立听懂你的语言。请在“系统设置”›“键盘”›“听写”中添加，或关闭“在这台 Mac 上使用语音”，改用“设置 › 语音”中的语音。',
     'Verify results': '结果校验',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       '在批准的步骤执行后检查屏幕和辅助功能树再报告完成。只读检查，绝不会发送额外点击或按键。',
@@ -628,8 +716,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允許在引導模式下執行輕量導覽指令（捲動、分頁、縮放、尋找、上一頁、下一頁與重新整理）。點擊、復原及開啟應用程式或網址仍需執行模式。',
     'Block Live mode': '封鎖 Live 模式',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      '結束執行中的 Skyberga Live 工作階段並阻止新工作階段。本機轉錄和喚醒詞尚未提供。',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      '結束執行中的 Skyberga Live 工作階段並阻止新工作階段。「在這台 Mac 上使用語音」仍可使用。',
+    'Voice on this Mac': '在這台 Mac 上使用語音',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      '面板裡的麥克風在這台 Mac 上聽懂你說的話，聲音不會離開它。使用英文和葡萄牙文時，打開網站或 App、捲動、切換分頁等簡短指令會立即執行。關閉後，使用「設定 › 語音」中的語音。',
+    'Answer when I say “Skyberga”': '我說「Skyberga」時回應',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Skyberga 面板打開時麥克風保持開啟，你在「Skyberga」之後說的話會立即傳送。其他內容會在這台 Mac 上捨棄。',
+    'Say “Skyberga” and what you want.': '說「Skyberga」，再說你想做什麼。',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      '請在「系統設定」›「隱私權與安全性」中允許 Mexerica 使用麥克風和語音辨識，然後再試一次。',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      '這台 Mac 還無法獨立聽懂你的語言。請在「系統設定」›「鍵盤」›「聽寫」中加入，或關閉「在這台 Mac 上使用語音」，改用「設定 › 語音」中的語音。',
     'Verify results': '結果驗證',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       '在核准的步驟執行後檢查螢幕與輔助使用樹再回報完成。唯讀檢查，絕不會送出額外點擊或按鍵。',
@@ -698,8 +797,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos livianos de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Mostrame. Clics, deshacer y abrir apps o direcciones siguen necesitando el modo Actuar.',
     'Block Live mode': 'Bloquear modo Live',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      'Termina cualquier sesión Live de Skyberga e impide iniciar otra. La transcripción local y la palabra de activación todavía no están disponibles.',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      'Termina cualquier sesión Live de Skyberga e impide iniciar otra. La Voz en esta Mac sigue funcionando.',
+    'Voice on this Mac': 'Voz en esta Mac',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      'El micrófono del panel te entiende en esta Mac y el sonido nunca sale de ella. En inglés y portugués, los comandos cortos, como abrir un sitio o una app, desplazarse y cambiar de pestaña, pasan al instante. Si está desactivado, usa la voz de Configuración › Voz.',
+    'Answer when I say “Skyberga”': 'Responder cuando diga “Skyberga”',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Mantiene el micrófono abierto mientras el panel de Skyberga está abierto, y lo que decís después de “Skyberga” se envía al instante. Todo lo demás se descarta en esta Mac.',
+    'Say “Skyberga” and what you want.': 'Decí “Skyberga” y lo que querés.',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      'Permití que Mexerica use el Micrófono y el Reconocimiento de voz en Ajustes del Sistema › Privacidad y seguridad y volvé a intentarlo.',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      'Esta Mac todavía no entiende tu idioma por sí sola. Agregalo en Ajustes del Sistema › Teclado › Dictado, o desactivá Voz en esta Mac para usar la voz de Configuración › Voz.',
     'Verify results': 'Verificar resultados',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Revisa la pantalla y el árbol de accesibilidad tras un paso aprobado antes de confirmar. Solo lectura: la verificación nunca envía clics ni teclas extra.',
@@ -775,8 +885,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos leves de navegação (deslocar, separadores, zoom, procurar, retroceder, avançar e recarregar) no modo Mostrar-me. Cliques, anular e abrir apps ou endereços continuam a exigir o modo Agir.',
     'Block Live mode': 'Bloquear modo Live',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      'Termina qualquer sessão Live ativa do Skyberga e impede o início de outra. A transcrição local e a palavra de ativação ainda não estão disponíveis.',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      'Termina qualquer sessão Live ativa do Skyberga e impede o início de outra. A Voz neste Mac continua a funcionar.',
+    'Voice on this Mac': 'Voz neste Mac',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      'O microfone do painel percebe o que diz neste Mac, e o som nunca sai dele. Em português e inglês, comandos curtos, como abrir um site ou uma app, deslocar e mudar de separador, acontecem de imediato. Desligado, usa a voz de Definições › Voz.',
+    'Answer when I say “Skyberga”': 'Responder quando eu disser “Skyberga”',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Mantém o microfone aberto enquanto o painel do Skyberga está aberto, e o que diz depois de “Skyberga” é enviado de imediato. O resto é eliminado neste Mac.',
+    'Say “Skyberga” and what you want.': 'Diga “Skyberga” e o que quer.',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      'Permita que o Mexerica use o Microfone e o Reconhecimento de Fala em Definições do Sistema › Privacidade e Segurança e tente de novo.',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      'Este Mac ainda não percebe o seu idioma sozinho. Adicione-o em Definições do Sistema › Teclado › Ditado, ou desligue Voz neste Mac para usar a voz de Definições › Voz.',
     'Verify results': 'Verificar resultados',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Verifica o ecrã e a árvore de acessibilidade após um passo aprovado antes de confirmar. Só de leitura: a verificação nunca envia cliques nem teclas extra.',
@@ -852,8 +973,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'दिखाएँ मोड में हल्के नेविगेशन कमांड (स्क्रॉल, टैब, ज़ूम, खोजें, पीछे, आगे और रीलोड) चलने देता है। क्लिक, पूर्ववत और ऐप या पते खोलने के लिए अभी भी काम करें मोड चाहिए।',
     'Block Live mode': 'Live मोड ब्लॉक करें',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      'किसी भी सक्रिय Skyberga Live सत्र को समाप्त करता है और नया शुरू होने से रोकता है। स्थानीय ट्रांसक्रिप्शन और वेक वर्ड अभी उपलब्ध नहीं हैं।',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      'किसी भी सक्रिय Skyberga Live सत्र को समाप्त करता है और नया शुरू होने से रोकता है। “इस Mac पर आवाज” काम करती रहती है।',
+    'Voice on this Mac': 'इस Mac पर आवाज',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      'पैनल का माइक्रोफ़ोन आपकी बात इसी Mac पर समझता है, और आवाज इससे बाहर नहीं जाती। अंग्रेज़ी और पुर्तगाली में साइट या ऐप खोलने, स्क्रॉल करने और टैब बदलने जैसे छोटे कमांड तुरंत चलते हैं। बंद होने पर यह सेटिंग्स › आवाज वाली आवाज इस्तेमाल करता है।',
+    'Answer when I say “Skyberga”': '“Skyberga” कहने पर जवाब दें',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Skyberga पैनल खुला रहने तक माइक्रोफ़ोन चालू रखता है, और “Skyberga” के बाद आप जो कहते हैं वह तुरंत भेजा जाता है। बाकी सब इसी Mac पर हटा दिया जाता है।',
+    'Say “Skyberga” and what you want.': '“Skyberga” कहें और बताएं कि आप क्या चाहते हैं।',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      'सिस्टम सेटिंग्स › गोपनीयता और सुरक्षा में Mexerica को माइक्रोफ़ोन और वाक् पहचान इस्तेमाल करने की अनुमति दें, फिर दोबारा कोशिश करें।',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      'यह Mac अभी आपकी भाषा अपने आप नहीं समझता। इसे सिस्टम सेटिंग्स › कीबोर्ड › डिक्टेशन में जोड़ें, या सेटिंग्स › आवाज वाली आवाज इस्तेमाल करने के लिए “इस Mac पर आवाज” बंद करें।',
     'Verify results': 'परिणाम जाँचें',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'पूरा बताने से पहले मंज़ूर चरण के बाद स्क्रीन और एक्सेसिबिलिटी ट्री की जाँच करता है। केवल पढ़ने के लिए: कभी अतिरिक्त क्लिक या कुंजियाँ नहीं भेजता।',
@@ -927,8 +1059,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Consente comandi leggeri di navigazione (scorrimento, schede, zoom, trova, indietro, avanti e ricarica) in modalità Mostrami. Clic, annulla e apertura di app o indirizzi richiedono ancora la modalità Agisci.',
     'Block Live mode': 'Blocca modalità Live',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      'Termina qualsiasi sessione Live attiva di Skyberga e impedisce di avviarne un’altra. Trascrizione locale e parola di attivazione non sono ancora disponibili.',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      'Termina qualsiasi sessione Live attiva di Skyberga e impedisce di avviarne un’altra. La Voce su questo Mac continua a funzionare.',
+    'Voice on this Mac': 'Voce su questo Mac',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      'Il microfono del pannello ti capisce su questo Mac e il suono non ne esce mai. In inglese e portoghese, i comandi brevi, come aprire un sito o un’app, scorrere e cambiare scheda, vengono eseguiti subito. Se disattivata, usa la voce di Impostazioni › Voce.',
+    'Answer when I say “Skyberga”': 'Rispondi quando dico “Skyberga”',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Tiene aperto il microfono finché il pannello di Skyberga è aperto, e ciò che dici dopo “Skyberga” viene inviato subito. Tutto il resto viene eliminato su questo Mac.',
+    'Say “Skyberga” and what you want.': 'Di’ “Skyberga” e cosa vuoi.',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      'Consenti a Mexerica di usare il Microfono e il Riconoscimento vocale in Impostazioni di Sistema › Privacy e sicurezza, poi riprova.',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      'Questo Mac non capisce ancora la tua lingua da solo. Aggiungila in Impostazioni di Sistema › Tastiera › Dettatura, oppure disattiva Voce su questo Mac per usare la voce di Impostazioni › Voce.',
     'Verify results': 'Verifica risultati',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Controlla lo schermo e l’albero di accessibilità dopo un passaggio approvato prima di confermare. Solo lettura: la verifica non invia clic o tasti extra.',
@@ -1005,8 +1148,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'আমাকে দেখান মোডে হালকা নেভিগেশন কমান্ড (স্ক্রল, ট্যাব, জুম, খোঁজা, পিছনে, সামনে ও রিলোড) চালাতে দেয়। ক্লিক, আনডু এবং অ্যাপ বা ঠিকানা খুলতে এখনো কাজ করুন মোড লাগে।',
     'Block Live mode': 'Live মোড ব্লক করুন',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      'চলমান যেকোনো Skyberga Live সেশন শেষ করে এবং নতুনটি শুরু হতে দেয় না। লোকাল ট্রান্সক্রিপশন ও ওয়েক ওয়ার্ড এখনো নেই।',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      'চলমান যেকোনো Skyberga Live সেশন শেষ করে এবং নতুনটি শুরু হতে দেয় না। “এই Mac-এ ভয়েস” কাজ করতে থাকে।',
+    'Voice on this Mac': 'এই Mac-এ ভয়েস',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      'প্যানেলের মাইক্রোফোন এই Mac-এই আপনার কথা বোঝে, আর শব্দ কখনো এর বাইরে যায় না। ইংরেজি ও পর্তুগিজে সাইট বা অ্যাপ খোলা, স্ক্রল করা ও ট্যাব বদলানোর মতো ছোট কমান্ড সঙ্গে সঙ্গে চলে। বন্ধ থাকলে এটি সেটিংস › ভয়েস-এর ভয়েস ব্যবহার করে।',
+    'Answer when I say “Skyberga”': 'আমি “Skyberga” বললে সাড়া দাও',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Skyberga প্যানেল খোলা থাকা পর্যন্ত মাইক্রোফোন চালু রাখে, আর “Skyberga”-র পরে আপনি যা বলেন তা সঙ্গে সঙ্গে পাঠানো হয়। বাকি সব এই Mac-এই ফেলে দেওয়া হয়।',
+    'Say “Skyberga” and what you want.': '“Skyberga” বলুন, তারপর কী চান বলুন।',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      'সিস্টেম সেটিংস › গোপনীয়তা এবং নিরাপত্তা-এ Mexerica-কে মাইক্রোফোন ও স্পিচ রিকগনিশন ব্যবহারের অনুমতি দিন, তারপর আবার চেষ্টা করুন।',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      'এই Mac এখনো নিজে থেকে আপনার ভাষা বোঝে না। সিস্টেম সেটিংস › কীবোর্ড › ডিকটেশন-এ ভাষাটি যোগ করুন, অথবা সেটিংস › ভয়েস-এর ভয়েস ব্যবহার করতে “এই Mac-এ ভয়েস” বন্ধ করুন।',
     'Verify results': 'ফলাফল যাচাই করুন',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'সম্পন্ন বলার আগে অনুমোদিত ধাপের পর স্ক্রিন ও অ্যাক্সেসিবিলিটি ট্রি যাচাই করে। শুধু পড়া: যাচাইকরণ কখনো বাড়তি ক্লিক বা কী পাঠায় না।',
@@ -1081,8 +1235,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Разрешает лёгкие команды навигации (прокрутка, вкладки, масштаб, поиск, назад, вперёд и обновление) в режиме «Покажи мне». Клики, отмена и открытие приложений или адресов по-прежнему требуют режим «Действовать».',
     'Block Live mode': 'Заблокировать режим Live',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      'Завершает любую активную сессию Skyberga Live и запрещает запускать новую. Локальная транскрипция и слово активации пока недоступны.',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      'Завершает любую активную сессию Skyberga Live и запрещает запускать новую. «Голос на этом Mac» продолжает работать.',
+    'Voice on this Mac': 'Голос на этом Mac',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      'Микрофон на панели понимает вас прямо на этом Mac, и звук никогда его не покидает. На английском и португальском короткие команды, например открыть сайт или приложение, прокрутить страницу или сменить вкладку, выполняются сразу. Если выключить, используется голос из раздела «Настройки › Голос».',
+    'Answer when I say “Skyberga”': 'Отвечать, когда я говорю «Skyberga»',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Держит микрофон включённым, пока открыта панель Skyberga, и сразу отправляет то, что вы говорите после «Skyberga». Всё остальное удаляется на этом Mac.',
+    'Say “Skyberga” and what you want.': 'Скажите «Skyberga» и что вам нужно.',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      'Разрешите Mexerica использовать микрофон и распознавание речи в разделе «Системные настройки › Конфиденциальность и безопасность» и повторите попытку.',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      'Этот Mac пока не понимает ваш язык самостоятельно. Добавьте его в разделе «Системные настройки › Клавиатура › Диктовка» или выключите «Голос на этом Mac», чтобы использовать голос из раздела «Настройки › Голос».',
     'Verify results': 'Проверять результаты',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Проверяет экран и дерево доступности после одобренного шага перед тем, как сообщить о готовности. Только чтение: никаких лишних кликов или клавиш.',
@@ -1158,8 +1323,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'دکھائیں موڈ میں ہلکی نیویگیشن کمانڈز (اسکرول، ٹیب، زوم، تلاش، پیچھے، آگے اور ریلوڈ) چلنے دیتا ہے۔ کلکس، انڈو اور ایپس یا پتے کھولنے کے لیے عمل کریں موڈ درکار ہے۔',
     'Block Live mode': 'Live موڈ بلاک کریں',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      'کسی بھی فعال Skyberga Live سیشن کو ختم کرتا ہے اور نیا شروع ہونے سے روکتا ہے۔ مقامی ٹرانسکرپشن اور ویک ورڈ ابھی دستیاب نہیں۔',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      'کسی بھی فعال Skyberga Live سیشن کو ختم کرتا ہے اور نیا شروع ہونے سے روکتا ہے۔ “اس Mac پر آواز” کام کرتی رہتی ہے۔',
+    'Voice on this Mac': 'اس Mac پر آواز',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      'پینل کا مائیکروفون آپ کی بات اسی Mac پر سمجھتا ہے، اور آواز کبھی اس سے باہر نہیں جاتی۔ انگریزی اور پرتگالی میں سائٹ یا ایپ کھولنے، اسکرول کرنے اور ٹیب بدلنے جیسی مختصر کمانڈز فوراً چلتی ہیں۔ بند ہونے پر یہ ترتیبات › آواز والی آواز استعمال کرتا ہے۔',
+    'Answer when I say “Skyberga”': 'جب میں “Skyberga” کہوں تو جواب دیں',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'جب تک Skyberga کا پینل کھلا ہے مائیکروفون کھلا رکھتا ہے، اور “Skyberga” کے بعد آپ جو کہتے ہیں وہ فوراً بھیج دیا جاتا ہے۔ باقی سب اسی Mac پر ضائع کر دیا جاتا ہے۔',
+    'Say “Skyberga” and what you want.': '“Skyberga” کہیں اور بتائیں کہ آپ کیا چاہتے ہیں۔',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      'سسٹم سیٹنگز › رازداری اور سیکیورٹی میں Mexerica کو مائیکروفون اور تقریر کی شناخت استعمال کرنے کی اجازت دیں، پھر دوبارہ کوشش کریں۔',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      'یہ Mac ابھی آپ کی زبان خود نہیں سمجھتا۔ اسے سسٹم سیٹنگز › کی بورڈ › ڈکٹیشن میں شامل کریں، یا ترتیبات › آواز والی آواز استعمال کرنے کے لیے “اس Mac پر آواز” بند کریں۔',
     'Verify results': 'نتائج کی تصدیق کریں',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'مکمل کہنے سے پہلے منظور شدہ قدم کے بعد اسکرین اور ایکسیسبلٹی ٹری چیک کرتا ہے۔ صرف پڑھنے کے لیے: اضافی کلکس یا کیز نہیں بھیجتا۔',
@@ -1233,8 +1409,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Oheja jeguata jerure (scroll, tab, zoom, jeheka) Ehechauka módope. Klik ha app jeipe’a oikotevẽ Ejapo módo.',
     'Block Live mode': 'Ejoko Live módo',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      'Ombopaha Skyberga Live ha ndohejavéi oñepyrũ ambue. Transcripción local ha ñe’ẽ oñepyrũva ndaipóri gueteri.',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      'Ombopaha Skyberga Live ha ndohejavéi oñepyrũ ambue. Ñe’ẽ ko Mac-pe omba’apo gueteri.',
+    'Voice on this Mac': 'Ñe’ẽ ko Mac-pe',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      'Pe panel micrófono nehendu ha nentende ko Mac-pe, ha pe tyapu ndosẽi chugui. Inglés ha portugués-pe, umi comando mbyky, ojepe’a haguã peteĩ sitio térã app, ojeku’e haguã ha oñemoambue haguã pestaña, oiko voi. Oñembogue jave, oipuru pe ñe’ẽ oĩva Ñemboheko › Ñe’ẽ-pe.',
+    'Answer when I say “Skyberga”': 'Embohovái ha’e jave “Skyberga”',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Omoĩ micrófono ijurujái Skyberga panel ijurujái aja, ha pe ere va’ekue “Skyberga” rire oñemondo voi. Opa ambue mba’e oñemombo ko Mac-pe.',
+    'Say “Skyberga” and what you want.': 'Ere “Skyberga” ha pe reipotáva.',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      'Eheja Mexerica oipuru Micrófono ha Reconocimiento de voz Sistema Ñemboheko › Privacidad & Seguridad-pe, upéi eñeha’ã jey.',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      'Ko Mac ne’ĩra ontende ne ñe’ẽ ijeheguiete. Embojuaju Sistema Ñemboheko › Teclado › Dictado-pe, térã embogue Ñe’ẽ ko Mac-pe reipuru haguã pe ñe’ẽ oĩva Ñemboheko › Ñe’ẽ-pe.',
     'Verify results': 'Ehechajey osẽva',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Ohechajey pantálla peteĩ jehasa rire he’i mboyve oĩma. Omoñe’ẽnte: nomondói klik térã tekla extra.',
@@ -1308,8 +1495,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Erlaubt einfache Navigationsbefehle (Scrollen, Tabs, Zoom, Suchen, Zurück, Vorwärts und Neu laden) im Modus Zeig mir. Klicks, Rückgängig und das Öffnen von Apps oder Adressen erfordern weiter Handeln.',
     'Block Live mode': 'Live-Modus blockieren',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      'Beendet jede aktive Skyberga-Live-Sitzung und verhindert den Start einer neuen. Lokale Transkription und Aktivierungswort sind noch nicht verfügbar.',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      'Beendet jede aktive Skyberga-Live-Sitzung und verhindert den Start einer neuen. „Stimme auf diesem Mac“ funktioniert weiter.',
+    'Voice on this Mac': 'Stimme auf diesem Mac',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      'Das Mikrofon im Panel versteht dich auf diesem Mac, und der Ton verlässt ihn nie. Auf Englisch und Portugiesisch werden kurze Befehle wie eine Website oder App öffnen, scrollen und den Tab wechseln sofort ausgeführt. Ausgeschaltet nutzt es die Stimme aus Einstellungen › Stimme.',
+    'Answer when I say “Skyberga”': 'Antworten, wenn ich „Skyberga“ sage',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Lässt das Mikrofon an, solange das Skyberga-Panel offen ist, und sendet sofort, was du nach „Skyberga“ sagst. Alles andere wird auf diesem Mac verworfen.',
+    'Say “Skyberga” and what you want.': 'Sag „Skyberga“ und was du möchtest.',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      'Erlaube Mexerica in Systemeinstellungen › Datenschutz & Sicherheit die Nutzung von Mikrofon und Spracherkennung und versuche es erneut.',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      'Dieser Mac versteht deine Sprache noch nicht selbst. Füge sie in Systemeinstellungen › Tastatur › Diktat hinzu oder schalte „Stimme auf diesem Mac“ aus, um die Stimme aus Einstellungen › Stimme zu nutzen.',
     'Verify results': 'Ergebnisse prüfen',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Prüft Bildschirm und Bedienungshilfen-Baum nach einem genehmigten Schritt vor der Fertigmeldung. Nur lesend: Es werden nie zusätzliche Klicks oder Tasten gesendet.',
@@ -1386,8 +1584,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Pozwala na lekkie polecenia nawigacji (przewijanie, karty, zoom, szukanie, wstecz, dalej i odśwież) w trybie Pokaż mi. Kliknięcia, cofanie i otwieranie aplikacji nadal wymagają trybu Działaj.',
     'Block Live mode': 'Zablokuj tryb Live',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      'Kończy każdą aktywną sesję Skyberga Live i zapobiega uruchamianiu kolejnej. Lokalna transkrypcja i słowo wybudzania nie są jeszcze dostępne.',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      'Kończy każdą aktywną sesję Skyberga Live i zapobiega uruchamianiu kolejnej. „Głos na tym Macu” nadal działa.',
+    'Voice on this Mac': 'Głos na tym Macu',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      'Mikrofon w panelu rozumie Cię na tym Macu, a dźwięk nigdy go nie opuszcza. Po angielsku i portugalsku krótkie polecenia, takie jak otwarcie strony lub aplikacji, przewijanie i zmiana karty, wykonują się od razu. Po wyłączeniu używa głosu z Ustawienia › Głos.',
+    'Answer when I say “Skyberga”': 'Odpowiadaj, gdy powiem „Skyberga”',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Trzyma mikrofon włączony, dopóki panel Skyberga jest otwarty, i od razu wysyła to, co powiesz po „Skyberga”. Cała reszta jest usuwana na tym Macu.',
+    'Say “Skyberga” and what you want.': 'Powiedz „Skyberga” i czego chcesz.',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      'Zezwól Mexerica na używanie mikrofonu i rozpoznawania mowy w Ustawienia systemowe › Prywatność i ochrona, a potem spróbuj ponownie.',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      'Ten Mac nie rozumie jeszcze samodzielnie Twojego języka. Dodaj go w Ustawienia systemowe › Klawiatura › Dyktowanie albo wyłącz „Głos na tym Macu”, aby używać głosu z Ustawienia › Głos.',
     'Verify results': 'Sprawdzaj wyniki',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Sprawdza ekran i drzewo dostępności po zatwierdzonym kroku przed zgłoszeniem gotowości. Tylko odczyt: nigdy nie wysyła dodatkowych kliknięć ani klawiszy.',
@@ -1463,8 +1672,19 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Дозволяє легкі команди навігації (прокручування, вкладки, масштаб, пошук, назад, уперед і оновлення) у режимі «Покажи мені». Кліки, скасування й відкриття застосунків потребують режиму «Діяти».',
     'Block Live mode': 'Заблокувати режим Live',
-    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
-      'Завершує будь-яку активну сесію Skyberga Live і не дає почати нову. Локальна транскрипція та слово активації ще недоступні.',
+    'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
+      'Завершує будь-яку активну сесію Skyberga Live і не дає почати нову. «Голос на цьому Mac» працює далі.',
+    'Voice on this Mac': 'Голос на цьому Mac',
+    'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
+      'Мікрофон на панелі розуміє вас прямо на цьому Mac, і звук ніколи його не залишає. Англійською та португальською короткі команди, як-от відкрити сайт чи програму, прокрутити сторінку або змінити вкладку, виконуються одразу. Якщо вимкнути, використовується голос із розділу «Налаштування › Голос».',
+    'Answer when I say “Skyberga”': 'Відповідати, коли я кажу «Skyberga»',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac.':
+      'Тримає мікрофон увімкненим, доки відкрита панель Skyberga, і одразу надсилає те, що ви кажете після «Skyberga». Усе інше видаляється на цьому Mac.',
+    'Say “Skyberga” and what you want.': 'Скажіть «Skyberga» і що вам потрібно.',
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
+      'Дозвольте Mexerica використовувати мікрофон і розпізнавання мовлення в розділі «Системні параметри › Приватність і безпека» та спробуйте ще раз.',
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.':
+      'Цей Mac поки не розуміє вашу мову самостійно. Додайте її в розділі «Системні параметри › Клавіатура › Диктування» або вимкніть «Голос на цьому Mac», щоб використовувати голос із розділу «Налаштування › Голос».',
     'Verify results': 'Перевіряти результати',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Перевіряє екран і дерево доступності після схваленого кроку перед звітом про завершення. Лише читання: жодних зайвих кліків чи клавіш.',

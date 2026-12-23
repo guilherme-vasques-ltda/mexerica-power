@@ -44,6 +44,8 @@ import {
   stopIdleCompactionSweeper,
 } from '@/mexerica/idle-compaction/sweeper'
 import { startIdleReplaySweeper } from '@/mexerica/idle-replay/sweeper'
+import { createInitiativeRoutes } from '@/mexerica/bot-initiative/routes'
+import { startInitiativeSweeper, stopInitiativeSweeper } from '@/mexerica/bot-initiative/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
 import { ISSUER_PATH, RESOURCE_PATH } from '@/mexerica/external-mcp/contract'
@@ -53,7 +55,10 @@ import { OPENAI_ASYNC_PATH } from '@/mexerica/openai-async/privacy'
 import { createOpenAIAsyncRoutes } from '@/mexerica/openai-async/routes'
 import { createMailRoutes } from '@/mexerica/mail/routes'
 import { createPluginRoutes, requirePerson, startPluginWorker } from '@/mexerica/plugins/routes'
+import { setVoiceApp } from '@/mexerica/voice/relay/app-side'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
+import { voiceConnections } from '@/routes/agent/voice-connections'
+import { sendSpoken } from '@/routes/agent/voice-send'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 import { startMessageSearchBackfill, stopMessageSearchBackfill } from '@/mexerica/search/backfill'
 import { startUnfinishedUploadSweep } from '@/mexerica/resumable-upload/sweep'
@@ -243,12 +248,18 @@ app.route('/mexerica-private', createPrivateRoomRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
 app.route('/mexerica-reply-suggestions', createReplySuggestionRoutes(requireAuth))
 app.route('/mexerica-silence', createSilenceRoutes())
+app.route('/mexerica-initiative', createInitiativeRoutes(requireAuth))
 app.route('/mexerica-vault', createVaultEntryRoutes())
 app.route(OPENAI_ASYNC_PATH, createOpenAIAsyncRoutes(requireAuth))
 app.route(
   '/mexerica-settings',
   createChatSettingsRoutes(async (path, init) => await app.request(path, init)),
 )
+setVoiceApp({
+  dispatch: async (path, init) => await app.request(path, init),
+  send: sendSpoken,
+  connected: voiceConnections,
+})
 app.route('/mexerica-plugins', createPluginRoutes())
 app.route(
   '/mexerica-mail',
@@ -347,6 +358,7 @@ export async function startMexericaJobs(): Promise<void> {
   startGoogleRevocationSweep()
   startAutopilotScheduler()
   startLoopSweeper()
+  startInitiativeSweeper()
   startWorkflowSweeper()
   startIdleCompactionSweeper(undefined, {
     loadPriorMessages: (intent) =>
@@ -367,6 +379,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
   stopBellSweep?.()
   stopLoopSweeper()
+  stopInitiativeSweeper()
   stopWorkflowSweeper()
   stopIdleCompactionSweeper()
   stopIdleReplaySweep?.()

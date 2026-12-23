@@ -7,7 +7,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { withinPointWindow } from './point-capture.ts'
 import type { PointPinCapture } from './point-capture.ts'
-import type { SurfaceIdentity } from './safety-gate.ts'
+import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 
 type Metadata = Pick<
   AxSnapshot,
@@ -21,7 +21,7 @@ type Metadata = Pick<
   | 'bundleId'
 >
 export function windowSelector(
-  metadata: Metadata & Pick<OverlayTarget, 'appPid' | 'windowId'>,
+  metadata: Metadata & WindowAddress,
   snapshotId: string,
 ): OverlayTarget {
   const { appPid, windowId, displayId, scale, windowFrame, appName } = metadata
@@ -44,6 +44,7 @@ export function windowSelector(
   }
 }
 
+type WindowRead = Pick<ActionIntent, 'grant'> & { target: WindowAddress }
 type DriverRead = (
   tool: 'get_window_state',
   args: Record<string, unknown>,
@@ -76,7 +77,7 @@ function frame(v: unknown): OverlayTarget['bounds'] | undefined {
 /** Decode the Spike's tree_format=elements. Keep only the allowlisted fields, including no observations. */
 export function decodeDriverAx(
   value: unknown,
-  target: Pick<OverlayTarget, 'appPid' | 'windowId'>,
+  target: WindowAddress,
   metadata: Metadata,
   observedAt: number,
 ): AxSnapshot | null {
@@ -164,7 +165,7 @@ export function decodeDriverAx(
 async function readDriverWindow(
   read: DriverRead,
   frontmost: () => Metadata | null,
-  target: Pick<OverlayTarget, 'appPid' | 'windowId'>,
+  target: WindowAddress,
   session: string,
   signal: AbortSignal,
   monotonicNow: () => number,
@@ -217,10 +218,10 @@ async function readDriverWindow(
  */
 export function createDriverWindowObserver(
   read: DriverRead,
-  frontmost: (intent: ActionIntent) => Metadata | null,
+  frontmost: (window: WindowRead) => Metadata | null,
   monotonicNow = () => performance.now(),
 ) {
-  return (intent: ActionIntent, signal: AbortSignal) =>
+  return (intent: WindowRead, signal: AbortSignal) =>
     readDriverWindow(
       read,
       () => frontmost(intent),

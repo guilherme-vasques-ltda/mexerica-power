@@ -307,6 +307,8 @@ enum ChatPart: Equatable, Sendable {
             var approved: Bool?
             var reason: String?
             var source: String?
+            /// The server can say the action in plain words (MEP-1830); an older one never says so.
+            var explainable = false
         }
 
         var toolCallId: String

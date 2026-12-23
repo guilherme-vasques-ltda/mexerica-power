@@ -22,6 +22,8 @@ export type UpstreamEvent =
   | { type: 'delegation'; id: string; client: boolean; action?: 'send' | 'status' }
   /** The provider took a note the server sent, by the id the server gave it. */
   | { type: 'appended'; clientEventId: string }
+  /** The provider took, or refused, an instruction given with `adjust`; the call goes on. */
+  | { type: 'adjusted'; clientEventId: string; applied: boolean }
   | { type: 'turn_end' }
   | { type: 'interrupted' }
   /** Gemini counts tokens; GPT-Live counts the session's billed seconds, already summed. */
@@ -50,6 +52,11 @@ export type Upstream = {
   ) => string | undefined
   /** Asks the voice model to say a fixed server sentence; never anyone's words. */
   instruct?: (text: Redacted) => void
+  /**
+   * Changes how the voice speaks from now on, without cutting it: answers the id `adjusted` comes
+   * with. Absent when the provider cannot.
+   */
+  adjust?: (text: Redacted) => string | undefined
   /** When the provider itself ends the session (GPT-Live says so); the call ends before it. */
   readonly expiresAt?: Date
 }

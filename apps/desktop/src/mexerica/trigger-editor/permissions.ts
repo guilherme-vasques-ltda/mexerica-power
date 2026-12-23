@@ -17,6 +17,8 @@ export type AutomationPermission = AutomationAction & {
 export type AutomationPermissions = {
   state: 'ready' | 'full_access' | 'not_applied' | 'not_started'
   runtimeId?: string
+  /** The server can run it with its owner answering what it asks. */
+  rehearsal?: true
   permissions: AutomationPermission[]
 }
 
@@ -33,13 +35,14 @@ function parsePermission(value: unknown): AutomationPermission[] {
 
 /** A kind of permission this app does not know is left out; an unknown state reads as not applied. */
 export function parsePermissions(value: unknown): AutomationPermissions | null {
-  const { state, runtimeId, permissions } = (value ?? {}) as Record<string, unknown>
+  const { state, runtimeId, rehearsal, permissions } = (value ?? {}) as Record<string, unknown>
 
   if (typeof state !== 'string' || !Array.isArray(permissions)) return null
 
   return {
     state: STATES.find((each) => each === state) ?? 'not_applied',
     ...(typeof runtimeId === 'string' ? { runtimeId } : {}),
+    ...(rehearsal === true ? { rehearsal } : {}),
     permissions: permissions.flatMap(parsePermission),
   }
 }
@@ -71,11 +74,23 @@ export async function readPermissions(
   }
 }
 
-export const allowAction = (teamId: string, triggerId: string, action: AutomationAction) =>
-  answered(askHome(teamId, { kind: 'allowAutomationAction', triggerId, action }))
+export const allowAction = (
+  teamId: string,
+  triggerId: string,
+  action: AutomationAction & { basis?: string },
+  onThisComputer = false,
+) => answered(askHome(teamId, { kind: 'allowAutomationAction', triggerId, action, onThisComputer }))
 
 export const removePermission = (teamId: string, triggerId: string, permissionId: string) =>
   answered(askHome(teamId, { kind: 'removeAutomationPermission', triggerId, permissionId }))
+
+/** Runs it now, for real, and asks its owner in its conversation; answers which one. */
+export async function rehearseAutomation(teamId: string, triggerId: string, requestId: string) {
+  const answer = await askHome(teamId, { kind: 'rehearseAutomation', triggerId, requestId })
+  const { sessionId } = (answer ?? {}) as { sessionId?: unknown }
+
+  return typeof sessionId === 'string' ? sessionId : undefined
+}
 
 export const permissionsQuery = (teamId: string, triggerId: string) =>
   queryOptions({
