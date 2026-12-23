@@ -5,7 +5,7 @@ import { COMES_BACK } from './live-view.ts'
 import { captionTail } from './useLiveCaptions.ts'
 import { sky, skyLanguage } from './copy.ts'
 
-import type { BarUpdate } from '../../../electron/main/mexerica/skyberga/host-wire.ts'
+import type { BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { MexeriquinhaState } from '../mexeriquinhaState.ts'
 import type { CommandError, SessionSnapshot } from './bridge.ts'
 import type { BarKey } from './copy.bar.ts'

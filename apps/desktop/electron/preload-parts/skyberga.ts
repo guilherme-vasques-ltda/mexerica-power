@@ -42,10 +42,10 @@ import {
 } from '../main/mexerica/skyberga/settings-wire.ts'
 import type { SkybergaSettingsBridge } from '../main/mexerica/skyberga/settings-wire.ts'
 
+import type { BarUpdate } from '../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaBridge, SkybergaPointBridge } from '../../../../packages/skyberga/src/v1.3.ts'
 import type {
   Availability,
-  BarUpdate,
   HostEvent,
   InkUpdate,
   PanelRequest,

@@ -7,14 +7,8 @@ export const HUD_PT_BR = {
   Mode: 'Modo',
   Stop: 'Parar',
   Close: 'Fechar',
-  Resume: 'Retomar',
-  'Resuming…': 'Retomando…',
-  'End session': 'Encerrar sessão',
   'Try again': 'Tentar de novo',
   'Open Settings': 'Abrir Configurações',
-  'Test the key': 'Testar a chave',
-  'See protected apps': 'Ver apps protegidos',
-  'Ask with text only': 'Perguntar só com texto',
 
   'Ready to help': 'Pronto para ajudar',
   'Open Skyberga': 'Abrir Skyberga',
@@ -36,10 +30,7 @@ export const HUD_PT_BR = {
   'Nothing happens without your yes.': 'Nada acontece sem o seu sim.',
   'Check before sending': 'Confira antes de enviar',
   'Nothing has left this Mac yet.': 'Nada saiu deste Mac ainda.',
-  'Paused by you': 'Pausado por você',
   Paused: 'Pausado',
-  'You are in control': 'O controle é seu',
-  'I never resume on my own.': 'Eu nunca retomo sozinho.',
   'Session ended': 'Sessão encerrada',
   'Nothing else will be done.': 'Nada mais será feito.',
 
@@ -158,8 +149,6 @@ export const HUD_PT_BR = {
   'Turn Act on': 'Ligar o Agir',
   'Not now': 'Agora não',
 
-  'Approve once': 'Aprovar uma vez',
-  Decline: 'Recusar',
   'Expires in {n} s': 'Expira em {n} s',
   'Card in focus. Enter approves, Esc declines.': 'Cartão em foco. Enter aprova, Esc recusa.',
   '{keys} brings focus here. Without focus, Enter does not approve.':

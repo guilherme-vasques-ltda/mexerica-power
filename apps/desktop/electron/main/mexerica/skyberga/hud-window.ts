@@ -5,7 +5,8 @@ import { isAbsolute } from 'node:path'
 import { createBarPlace } from './bar-place.ts'
 import { createPointerForwardingGate } from './pointer-forwarding-gate.ts'
 
-import type { BarMove, BarPlaceOptions } from './bar-place.ts'
+import type { BarPlaceOptions } from './bar-place.ts'
+import type { BarMove } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { BrowserWindow, BrowserWindowConstructorOptions, Point, Rectangle } from 'electron'
 
 export const HUD_URL = 'app://./local-runtime/skyberga-hud.html'

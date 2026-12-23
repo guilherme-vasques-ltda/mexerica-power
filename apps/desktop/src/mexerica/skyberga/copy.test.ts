@@ -156,7 +156,7 @@ test('what Live and Act do on their own reads in all 21 app locales (MEP-1217)',
   }
 })
 
-test('how to pause and end the work reads in all 21 app locales', () => {
+test('how to pause, go on, approve and end the work reads in all 21 app locales', () => {
   for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
     const table = CONTROL_LOCALES[code as keyof typeof CONTROL_LOCALES]
 

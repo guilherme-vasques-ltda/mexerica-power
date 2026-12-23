@@ -11,7 +11,7 @@ import { SETTINGS_IPC, fields } from './settings-wire.ts'
 
 import type { PanelState, createDesktopSession } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
-import type { BarUpdate } from './host-wire.ts'
+import type { BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { QuickRunResult } from './quick-runner.ts'
 import type { WebContents } from 'electron'
 

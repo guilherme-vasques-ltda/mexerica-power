@@ -7,7 +7,7 @@ import { desktopBridge } from './desktop-bridge.ts'
 import { sky } from './copy.ts'
 import { SkybergaHudApp } from './SkybergaHudApp'
 
-import type { BarMove } from '../../../electron/main/mexerica/skyberga/bar-place.ts'
+import type { BarMove } from '../../../../../packages/skyberga/src/bar.ts'
 import type { SkyKey } from './copy.ts'
 import type { DesktopBridge } from './desktop-bridge.ts'
 import type { SkybergaDictation, UseSkybergaDictation } from './dictation.ts'

@@ -8,7 +8,7 @@ import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
 import { sky } from './copy.ts'
 
-import type { BarFrame, BarMove } from '../../../electron/main/mexerica/skyberga/bar-place.ts'
+import type { BarFrame, BarMove } from '../../../../../packages/skyberga/src/bar.ts'
 import type { BarView } from './bar-view.ts'
 import type { HudTone } from './hud-view.ts'
 import type { PointerEvent, ReactNode } from 'react'

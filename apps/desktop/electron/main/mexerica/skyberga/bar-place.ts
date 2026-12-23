@@ -2,6 +2,7 @@
 // Where the Skyberga bar sits: the top centre of the screen Skyberga works on, or the place the
 // person dragged it to on that screen. Main moves the window; the page only reports the gesture.
 import type { Point, Rectangle } from 'electron'
+import type { BarFrame, BarMove } from '../../../../../../packages/skyberga/src/bar.ts'
 
 export type BarScreen = {
   bounds: Rectangle
@@ -11,9 +12,6 @@ export type BarScreen = {
 }
 /** The middle of the bar and its top edge, as fractions of the screen. */
 export type BarSpot = { x: number; y: number }
-export type BarMove = 'start' | 'move' | 'end' | 'home'
-/** What the page draws around: the camera, and whether the bar hangs from the top edge. */
-export type BarFrame = { notch: { width: number; height: number } | null; home: boolean }
 
 const MARGIN = 8
 /** Letting go this close to the top centre puts the bar back there. */

@@ -3,6 +3,7 @@
 // before each step, and nobody else keeps a "paused" of their own: the session controller owns it.
 import { isDeepStrictEqual } from 'node:util'
 
+import type { Activity } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 
@@ -14,15 +15,6 @@ export type Go = {
   grant: SkybergaGrant
   /** The screen may have changed since the grant that was passed: read it before acting. */
   lookAgain: boolean
-}
-
-/** What the bar says of the work. Translated, and never a password or typed text. */
-export type Activity = {
-  step: string | null
-  /** What only the person can do, in one line. */
-  needs: string | null
-  /** The step goes on until someone says stop, as in scrolling. */
-  hold: boolean
 }
 
 type Sessions = Pick<SkybergaSessionController, 'grant' | 'snapshot' | 'command' | 'subscribe'>

@@ -2,8 +2,7 @@
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
 
-import type { BarFrame, BarMove } from './bar-place.ts'
-import type { Activity } from './work.ts'
+import type { BarMove, BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { QuickRunError } from './quick-runner-types.ts'
 import type { VoiceErrorCode } from '../../../../../../packages/skyberga/src/quick.ts'
 
@@ -47,7 +46,6 @@ export type PanelRequest =
         | 'clearInk'
         | 'barState'
     }
-export type BarUpdate = Activity & BarFrame
 const line = (v: unknown) => v === null || (typeof v === 'string' && v.length <= 500)
 const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0
 
