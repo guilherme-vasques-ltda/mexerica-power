@@ -9,7 +9,7 @@ import { setSearchInFiles, useSearchInFiles } from './searchInFiles'
 
 const NAMED = 3
 
-/** Under the chips: also look inside the PDFs, when the server can. */
+/** Under the chips: also look inside the PDFs and .zip files, when the server can. */
 export function SearchInFilesOption() {
   const { chosen, offered } = useSearchInFiles()
 
@@ -30,7 +30,7 @@ export function SearchInFilesOption() {
   }, [chosen, offered])
 
   if (!offered) return null
-  const label = t('Also search inside PDFs')
+  const label = t('Also search inside files')
 
   return (
     <div
@@ -42,7 +42,7 @@ export function SearchInFilesOption() {
         <div className="text-secondary">{label}</div>
         {chosen && (
           <div className="text-tertiary">
-            {t('Only PDFs sent in conversations since this option arrived.')}
+            {t('Only PDFs and .zip files sent since the search began to read them.')}
           </div>
         )}
       </div>
@@ -52,7 +52,7 @@ export function SearchInFilesOption() {
   )
 }
 
-/** The PDFs the search could not look inside, so "not found" is never said of them. */
+/** The files the search could not look inside, so "not found" is never said of them. */
 export function UnreadFiles({ names }: { names: readonly string[] }) {
   if (!names.length) return null
   const rest = names.length - NAMED
@@ -60,7 +60,7 @@ export function UnreadFiles({ names }: { names: readonly string[] }) {
 
   return (
     <p role="status" className="px-2.5 py-1.5 text-xs break-words text-tertiary">
-      {t('Could not read inside these PDFs: {files}', {
+      {t('Could not read inside these files: {files}', {
         files: rest > 0 ? `${named} ${t('+{count} more', { count: rest })}` : named,
       })}
     </p>

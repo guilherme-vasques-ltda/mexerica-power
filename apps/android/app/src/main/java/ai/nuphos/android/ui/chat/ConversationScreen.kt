@@ -1210,7 +1210,10 @@ private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: Chat
             Text(reason?.let { stringResource(R.string.chat_authorization_required_reason, it) } ?: stringResource(R.string.chat_authorization_required),
                 style = IosText.footnote, color = body)
         }
-        if (enabled) {
+        val plan = session.planStatusRequest(part.toolCallId)
+        if (enabled && plan != null) {
+            ai.nuphos.android.mexerica.planstatus.PlanStatusActions(plan, !session.readOnly && session.canReply) { session.decidePlanStatus(plan, it) }
+        } else if (enabled) {
             val canAnswer = !session.readOnly && (if (session.isNative) session.canReply else session.canSubmit)
             part.approval?.takeIf { it.explainable && canAnswer }?.let { approval ->
                 ai.nuphos.android.mexerica.approvalexplain.ApprovalExplain(approval.id) { session.explainApproval(approval.id, it) }

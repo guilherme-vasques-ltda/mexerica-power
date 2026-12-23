@@ -68,6 +68,8 @@ class ChatSession(
     private val readEarlier: suspend (String, String, String, Int, Int) -> ai.nuphos.android.mexerica.messagesearch.MessagePage = { token, team, id, before, limit ->
         ai.nuphos.android.mexerica.messagesearch.MessageSearchApi(token, team).earlier(id, before, limit)
     },
+    private val answerPlanStatus: suspend (String, String, ai.nuphos.android.mexerica.planstatus.PlanStatusRequest, ai.nuphos.android.mexerica.planstatus.PlanStatusAnswer) -> Unit =
+        ai.nuphos.android.mexerica.planstatus.PlanStatusApi(token)::decide,
 ) {
     private val localSenders = ai.nuphos.android.model.LocalMessageSenders()
     private var localSenderKey: String? = null
@@ -906,6 +908,37 @@ class ChatSession(
                 submissionPending = false
                 replySubmissionPending = false
                 replaceTool(mi, pi, part)
+                showError(e)
+            }
+        }
+    }
+
+    /** Mexerica: the durations the server offers for the plan-progress read this call waits on. */
+    fun planStatusRequest(toolCallId: String) =
+        ai.nuphos.android.mexerica.planstatus.PlanStatusContract.request(runtimeObservation?.snapshot, toolCallId)
+
+    /** Mexerica: answers a plan-progress card on its own route; the turn goes on in the server and the poll follows it. */
+    fun decidePlanStatus(request: ai.nuphos.android.mexerica.planstatus.PlanStatusRequest, answer: ai.nuphos.android.mexerica.planstatus.PlanStatusAnswer) {
+        observationClock = RuntimeObservation.now()
+        if (!permissions.writable || !canReply) return
+        val (mi, pi, part) = findTool(request.toolCallId) ?: return
+        if (part.state != ChatPart.Tool.State.ApprovalRequested) return
+        submissionPending = true
+        lockRuntimeReply(request.toolCallId)
+        replaceTool(mi, pi, part.copy(
+            state = ChatPart.Tool.State.ApprovalResponded,
+            approval = part.approval?.copy(approved = answer != ai.nuphos.android.mexerica.planstatus.PlanStatusAnswer.Deny),
+            startedAt = Instant.now().toEpochMilli().toDouble(),
+        ))
+        error = null
+        scope.launch {
+            try {
+                answerPlanStatus(teamId, sessionId, request, answer)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                submissionPending = false
+                replySubmissionPending = false
+                findTool(request.toolCallId)?.let { (m, p, now) -> if (now.state == ChatPart.Tool.State.ApprovalResponded) replaceTool(m, p, part) }
                 showError(e)
             }
         }
