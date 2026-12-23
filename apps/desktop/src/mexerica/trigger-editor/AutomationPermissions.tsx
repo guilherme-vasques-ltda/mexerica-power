@@ -46,18 +46,21 @@ const stateText = (state: Permissions['state']) =>
       ? t('The AI of this Bot does not ask before each action, so this list does not apply to it.')
       : t('Send the Bot a first message to choose what this automation can do alone.')
 
-/** What the owner lets one scheduled automation do with nobody there. Hidden on older servers. */
-export function AutomationPermissions({
-  teamId,
-  triggerId,
-  unsaved,
-}: {
+type Props = {
   teamId: string
   triggerId: string
   /** The form has changes: saving other instructions would end what is allowed now. */
   unsaved: boolean
-}) {
-  const { data } = useQuery(permissionsQuery(teamId, triggerId))
+}
+
+/** What the owner lets one scheduled automation do with nobody there. Hidden on older servers. */
+export function AutomationPermissions(props: Props) {
+  const { data } = useQuery(permissionsQuery(props.teamId, props.triggerId))
+
+  return data ? <PermissionList {...props} data={data} /> : null
+}
+
+function PermissionList({ teamId, triggerId, unsaved, data }: Props & { data: Permissions }) {
   const here = useThisComputer()
   const client = useQueryClient()
   const section = useRef<HTMLFieldSetElement>(null)
@@ -65,8 +68,6 @@ export function AutomationPermissions({
     mutationFn: (request: () => Promise<Permissions>) => request(),
     onSuccess: (next) => client.setQueryData(permissionsQuery(teamId, triggerId).queryKey, next),
   })
-
-  if (!data) return null
   const local =
     data.runtimeId !== undefined && agentTier({ id: data.runtimeId, label: '' }, here) === 'local'
   const allow = (action: AutomationAction) =>
