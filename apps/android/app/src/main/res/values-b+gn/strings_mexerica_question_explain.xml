@@ -5,4 +5,7 @@
     <string name="mexerica_question_explain_pending">Oñemyesakã hína ambue hendáicha. Porandu opyta gueteri ijurujáva.</string>
     <string name="mexerica_question_explain_failed">Ndaikatúi ojejerure ñemyesakã. Eha’ã jey.</string>
     <string name="mexerica_question_explain_asked">Ojerure porandu ambue ñe’ẽme</string>
+    <string name="mexerica_approval_explain_pending">Oñemyesakã hína ambue hendáicha. Mba’ejerure opyta gueteri ijurujáva.</string>
+    <string name="mexerica_approval_explain_note">IA ohai omyesakã hag̃ua mba’ejerure. Ndodesidíri mba’eve: nde reiporavo.</string>
+    <string name="mexerica_approval_explain_no_model">Ko’ág̃a ndaipóri IA oñembojoajúva ikatúva omyesakã kóva.</string>
 </resources>

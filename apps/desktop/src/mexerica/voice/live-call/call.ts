@@ -132,6 +132,12 @@ export class LiveCall {
     const { pace } = this.state
 
     if (this.over || !pace) return
+    // A late answer to a pace asked for before: the one asked for now still waits for its own.
+    if (pace.asked && pace.asked !== value) {
+      if (applied) this.set({ pace: { current: value, asked: pace.asked } })
+
+      return
+    }
     this.set({ pace: applied ? { current: value } : { current: pace.current, refused: true } })
     if (!applied) return
     this.paceApplied?.()

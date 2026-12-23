@@ -194,6 +194,24 @@ test('a pace is in use only once the server says so; a refused one goes back', a
   assert.equal(h.call.current.phase, 'live')
 })
 
+test('a late answer to the pace asked before is not taken for the one asked now', async () => {
+  const h = harness()
+  const kept: string[] = []
+
+  await h.call.start()
+  h.say({ type: 'ready', maxCallSeconds: 1800, pace: 'normal' })
+  h.say({ type: 'phase', name: 'live' })
+  h.call.setPace('slow', () => kept.push('slow'))
+  h.say({ type: 'pace', value: 'slow', applied: false })
+  h.call.setPace('fast', () => kept.push('fast'))
+  h.say({ type: 'pace', value: 'slow', applied: true })
+  assert.deepEqual(h.call.current.pace, { current: 'slow', asked: 'fast' })
+  assert.deepEqual(kept, [])
+  h.say({ type: 'pace', value: 'fast', applied: false })
+  assert.deepEqual(h.call.current.pace, { current: 'slow', refused: true })
+  assert.deepEqual(kept, [])
+})
+
 test('a server that offers no pace is never sent one', async () => {
   const h = harness()
 
