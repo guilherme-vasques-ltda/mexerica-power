@@ -48,12 +48,14 @@ test('a request carries its revision, also before any change, and never the poin
       { ...asked, id: 'q1' },
       { ...asked, id: 'q2', askedAt: askedAt(2), revision: 3 },
     ],
+    claudeCodePreviewContext: { cwd: '/w', runStopPoints: ['Pay a bill'] },
   })
 
   expect(body.inputRequests).toMatchObject([
     { id: 'q1', revision: 0 },
     { id: 'q2', revision: 3 },
   ])
+  expect(body.claudeCodePreviewContext).toEqual({ cwd: '/w' })
   expect(JSON.stringify(body)).not.toContain('Pay a bill')
 })
 

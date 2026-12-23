@@ -514,6 +514,7 @@ struct ChannelView: View {
                 text: $draft,
                 canSend: channel.loaded && !channel.readOnly && channel.wakingPostId == nil && !channel.wakeFailed,
                 editRequest: $channel.unsent,
+                replies: replyChat,
                 // `@` offers the chat's own agents, by name, then the viewer's other Bots and tasks, as their links.
                 mentions: MentionSource(
                     teamId: channel.teamId,
@@ -536,6 +537,19 @@ struct ChannelView: View {
             .environment(\.mexericaLiveCall, liveCallControl.entry { liveCallBot })
             #endif
         }
+    }
+
+    /// Mexerica (MEP-1770): what else waits for the person comes before suggested replies.
+    private var replyChat: ReplyChat? {
+        guard let bot = channel.botId, owns(bot), channel.agents.count == 1 else { return nil }
+        let runtime = store.observations.value(team: channel.teamId, session: bot)
+        let last = channel.posts.last.flatMap { $0.isRecord || $0.sending ? nil : $0 }
+        return ReplyChat(
+            teamId: channel.teamId, channelId: channel.channelId, loaded: channel.loaded && channel.loadError == nil,
+            newest: last.flatMap { ReplyAsks.answerable(id: $0.id, fromBot: $0.isAgent, sentAt: $0.sentAt) },
+            free: !channel.readOnly && channel.replying == nil && channel.questions.list.isEmpty && runtime?.holdsRequest != true,
+            working: !typing.isEmpty || !inTurn.isEmpty || fallbackBot != nil || runtime?.turnActive == true
+        )
     }
 
     private func reply(to post: ChannelPost) {

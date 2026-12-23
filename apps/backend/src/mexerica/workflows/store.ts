@@ -11,6 +11,7 @@ import type {
   RunStatus,
   SetAside,
   StageFailure,
+  StepBot,
   WorkflowDefinition,
 } from './policy'
 import type { RepairState } from './repair/types'
@@ -55,6 +56,8 @@ export type WorkflowRun = {
   failure?: StageFailure
   /** The failed steps a person skipped or marked as done. */
   setAside?: SetAside[]
+  /** The steps a person handed to another of their Bots. */
+  stepBots?: StepBot[]
   /** What a person asked of the Bot when trying the current step again. */
   guidance?: string
   lastOutput?: string

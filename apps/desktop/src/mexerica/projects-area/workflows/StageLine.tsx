@@ -65,12 +65,15 @@ function stateTextClass(state: StageState): string {
 export function StageLine({
   stages,
   run,
+  botNames = {},
 }: {
   stages: readonly WorkflowStage[]
   run: Pick<
     WorkflowRun,
-    'status' | 'stageIndex' | 'cancelledStage' | 'repair' | 'failure' | 'setAside'
+    'status' | 'stageIndex' | 'cancelledStage' | 'repair' | 'failure' | 'setAside' | 'stepBots'
   >
+  /** The titles of the person's own Bot conversations, by id. */
+  botNames?: Readonly<Record<string, string | undefined>>
 }) {
   const states = stageStates(stages, run)
 
@@ -78,6 +81,8 @@ export function StageLine({
     <ol aria-label={t('Steps')} className="space-y-0">
       {stages.map((stage, index) => {
         const state = states[index] ?? 'pending'
+        const handed = run.stepBots?.find((row) => row.stageKey === stage.key)
+        const name = handed?.sessionId ? botNames[handed.sessionId] : undefined
         const current = index === run.stageIndex && isOpenRun(run.status)
         const highlighted = current || FAILED.includes(state) || state === 'may_finish'
 
@@ -106,6 +111,11 @@ export function StageLine({
               <span className={clsx('text-[12px]', stateTextClass(state))}>
                 {stageStateLabel(state, run.status === 'paused')}
               </span>
+              {handed && (
+                <span className="min-w-0 break-words text-[12px] text-tertiary">
+                  {name ? t('Handed to {name}', { name }) : t('Handed to another Bot')}
+                </span>
+              )}
             </span>
           </li>
         )

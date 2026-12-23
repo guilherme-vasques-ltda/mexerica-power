@@ -9,6 +9,7 @@ import { NoticeSilenceRow } from '../notice-silence/NoticeSilenceRow'
 import { useNoticeSilence } from '../notice-silence/useNoticeSilence'
 import { NextPromptPreference } from '../next-prompt/NextPromptPreference'
 import { ReplySuggestionsPreference } from '../next-prompt/ReplySuggestionsPreference'
+import { PhrasePreference } from '../phrase-complete/PhrasePreference'
 import { BotReactionsSection } from '../reactions/BotReactionsSection'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
 import { TurnChangesPreference } from '../turn-changes/TurnChangesPreference'
@@ -81,6 +82,7 @@ export function AppearanceWithParts({
         <WaitingTipsPreference />
         <NextPromptPreference />
         <ReplySuggestionsPreference teamId={teamId} />
+        <PhrasePreference />
         <WindowCapturePreference />
         <BotFixPreference />
         <PromptLinkPreference />

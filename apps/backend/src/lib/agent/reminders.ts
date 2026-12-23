@@ -108,6 +108,8 @@ type CreateReminder = {
   callerSessionId?: string
   /** Mexerica (MEP-1791): room for a text the server itself wrote. A request never sets it. */
   maxText?: number
+  /** Mexerica (MEP-1791): the server knows the words are not the owner's. A request never sets it. */
+  askedByOthers?: true
 }
 
 /** Who is asking: the owner, narrowed to one conversation when an agent conversation is. */
@@ -165,7 +167,8 @@ export async function createReminder(
   if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
   const { askedByOwner } = await import('@/mexerica/chrome-extension/asker')
   const askedByOthers =
-    Boolean(input.callerSessionId) && !(await askedByOwner({ userId: input.userId, sessionId }))
+    input.askedByOthers ||
+    (Boolean(input.callerSessionId) && !(await askedByOwner({ userId: input.userId, sessionId })))
   const reminder: Reminder = {
     _id: new ObjectId(),
     userId: input.userId,
@@ -178,7 +181,7 @@ export async function createReminder(
       ? {
           kind: input.kind,
           createdBy: input.callerSessionId ? ('conversation' as const) : ('owner' as const),
-          ...(askedByOthers ? { askedByOthers } : {}),
+          ...(askedByOthers ? { askedByOthers: true as const } : {}),
         }
       : {}),
     status: 'pending',

@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { STAGE_REPORT_TOOL } from './policy'
+import { stepRoom } from './step-bot'
 import { workflowRuns } from './store'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -24,13 +25,14 @@ export async function stageEndAfterRead(
     .findOne({
       _id: new ObjectId(runId),
       teamId: ctx.teamId,
-      'definitionSnapshot.sessionId': ctx.sessionId,
       status: 'running',
       pendingEffectKey: effectKey,
     })
     .catch(() => null)
 
-  return run?.definitionSnapshot.stages[run.stageIndex]?.kind === 'agent_step'
+  if (!run || stepRoom(run).sessionId !== ctx.sessionId) return null
+
+  return run.definitionSnapshot.stages[run.stageIndex]?.kind === 'agent_step'
     ? { runId, effectKey, outcome, summary: '' }
     : null
 }

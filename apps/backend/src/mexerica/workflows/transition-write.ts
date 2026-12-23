@@ -41,6 +41,7 @@ export function transitionUpdate(
     ...(state.cancelledStage ? { cancelledStage: state.cancelledStage } : {}),
     ...(state.failure ? { failure: state.failure } : {}),
     ...(state.setAside ? { setAside: state.setAside } : {}),
+    ...(state.stepBots ? { stepBots: state.stepBots } : {}),
     ...(typeof state.guidance === 'string' ? { guidance: state.guidance } : {}),
     ...(extra.tokens === undefined ? {} : { tokens: extra.tokens }),
     ...(extra.lastOutput === undefined ? {} : { lastOutput: extra.lastOutput }),
