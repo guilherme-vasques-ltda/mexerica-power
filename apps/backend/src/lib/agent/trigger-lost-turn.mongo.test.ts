@@ -497,7 +497,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: a lost turn settles its
 
     for (const [answer, reason] of [
       ['end_turn', 'stop'],
-      ['max_tokens', 'stop'],
+      ['max_tokens', 'incomplete'],
       ['refusal', 'stop'],
       ['cancelled', 'cancelled'],
     ] as const) {
