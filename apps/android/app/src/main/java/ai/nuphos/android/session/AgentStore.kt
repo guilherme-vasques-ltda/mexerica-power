@@ -104,13 +104,13 @@ class AgentStore(
         return conversations.filter { it.parentSessionId == under && (it.teamId == null || it.teamId == teamId) }
             .sortedWith(compareBy<AgentConversation> { taskState(it, now).ordinal }.thenByDescending { it.lastActiveAt })
     }
-    suspend fun markRead(teamId: String, sessionId: String, seq: Long) = ConversationReadApi.mark(token, teamId, sessionId, seq)
+    suspend fun markRead(teamId: String, sessionId: String, seq: Long, markVersion: Long) = ConversationReadApi.mark(token, teamId, sessionId, seq, markVersion)
     /** A file group a question's body cites, with fresh links. Team-scoped, so any member who sees the question can read it. */
     suspend fun transferGroup(teamId: String, groupId: String) = TransferDownloads.group(token, teamId, groupId)
     fun applyRead(teamId: String, sessionId: String, seq: Long, state: ConversationReadApi.State) {
         if (!hasAiAccess() || selectedTeam?.id != teamId) return
         fun merged(rows: List<AgentConversation>) = rows.map { row ->
-            if ((row.teamId ?: teamId) == teamId && row.sessionId == sessionId) HistoryStatus.mergeRead(row, seq, state.activitySeq, state.readSeq) else row
+            if ((row.teamId ?: teamId) == teamId && row.sessionId == sessionId) HistoryStatus.mergeRead(row, seq, state.activitySeq, state.readSeq, state.markVersion) else row
         }
         conversations = merged(conversations)
         bots = merged(bots)
@@ -415,7 +415,7 @@ class AgentStore(
             botReads[botId] = target
             storeScope.launch {
                 try {
-                    applyRead(team, botId, target, markRead(team, botId, target))
+                    applyRead(team, botId, target, markRead(team, botId, target, HistoryStatus.sequence(row.readMarkVersion) ?: 0))
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -593,21 +593,27 @@ class AgentStore(
     fun channel(sessionId: String): AgentConversation? = channels.firstOrNull { it.sessionId == sessionId }
 
     /** What this device has marked read, so a listing already on its way cannot bring a chat's dot back. */
-    private val channelReads = mutableMapOf<String, Long>()
+    private val channelReads = mutableMapOf<String, ConversationReadApi.State>()
 
     private fun withLocalRead(row: AgentConversation): AgentConversation {
-        val read = channelReads[row.sessionId] ?: return row
+        val known = channelReads[row.sessionId] ?: return row
+        val read = known.readSeq
+        // Marked unread since, on some device: what was read before no longer counts.
+        if ((HistoryStatus.sequence(row.readMarkVersion) ?: 0) > known.markVersion) return row
         val activity = HistoryStatus.sequence(row.activitySeq) ?: return row
-        if ((HistoryStatus.sequence(row.readSeq) ?: 0) >= read) return row
-        return row.copy(readSeq = ai.nuphos.android.data.JsonValue.Number(read.toDouble()), unread = ai.nuphos.android.data.JsonValue.Bool(activity > read))
+        val sameMark = (HistoryStatus.sequence(row.readMarkVersion) ?: 0) == known.markVersion
+        if (sameMark && (HistoryStatus.sequence(row.readSeq) ?: 0) >= read) return row
+        return row.copy(readMarkVersion = ai.nuphos.android.data.JsonValue.Number(known.markVersion.toDouble()), readSeq = ai.nuphos.android.data.JsonValue.Number(read.toDouble()), unread = ai.nuphos.android.data.JsonValue.Bool(activity > read))
     }
 
     /** Marks an open chat read; its row shows as read at once, not only after the next listing. */
-    suspend fun markChannelRead(teamId: String, sessionId: String, seq: Long) {
+    suspend fun markChannelRead(teamId: String, sessionId: String, seq: Long, markVersion: Long) {
         if (disposed || !hasAiAccess() || selectedTeam?.id != teamId) return
-        val state = markRead(teamId, sessionId, seq)
+        val state = markRead(teamId, sessionId, seq, markVersion)
         if (disposed || !hasAiAccess() || selectedTeam?.id != teamId) return
-        channelReads[sessionId] = maxOf(channelReads[sessionId] ?: 0, minOf(seq, state.readSeq))
+        val known = channelReads[sessionId]
+        if (known == null || state.markVersion > known.markVersion) channelReads[sessionId] = state
+        else if (state.markVersion == known.markVersion && state.readSeq > known.readSeq) channelReads[sessionId] = state
         channels = channels.map { if (it.sessionId == sessionId) withLocalRead(it) else it }
     }
 

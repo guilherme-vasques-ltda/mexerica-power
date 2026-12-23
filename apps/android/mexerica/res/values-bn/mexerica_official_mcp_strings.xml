@@ -27,9 +27,13 @@
     <string name="mexerica_official_mcp_error_expired">সাইন ইনের মেয়াদ শেষ। আবার চেষ্টা করুন।</string>
     <string name="mexerica_official_mcp_error_cancelled">সাইন-ইন বাতিল করা হয়েছে৷</string>
     <string name="mexerica_official_mcp_error_failed">যুক্ত করা যায়নি। আবার চেষ্টা করুন।</string>
-    <string name="mexerica_official_mcp_text_conty">Conty-তে নির্মাতাদের ক্যাম্পেইন ও ফলাফল। শুধু পড়ার জন্য।</string>
-    <string name="mexerica_official_mcp_text_himetrica">Himetrica-তে ওয়েবসাইটের ভিজিট ও ফলাফল। শুধু পড়ার জন্য।</string>
-    <string name="mexerica_official_mcp_text_dinzo">Dinzo-তে ব্যক্তিগত খরচ ও অ্যাকাউন্টের স্থিতি। শুধু পড়ার জন্য।</string>
+    <string name="mexerica_official_mcp_text_conty">ক্রিয়েটর ক্যাম্পেইন। সাবস্ক্রিপশনসহ ব্র্যান্ড অ্যাকাউন্ট দরকার। শুধু পড়ার জন্য।</string>
+    <string name="mexerica_official_mcp_text_himetrica">ওয়েবসাইটের ট্রাফিক। Starter বা তার উপরের প্ল্যান দরকার। শুধু পড়ার জন্য।</string>
+    <string name="mexerica_official_mcp_text_dinzo">খরচ ও ব্যালেন্স। Premium বা Ultra প্ল্যান দরকার। শুধু পড়ার জন্য।</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot-এর প্রবেশাধিকার সঙ্গে সঙ্গে বন্ধ হবে। Dinzo-তেও প্রবেশাধিকার সরাতে Dinzo-র সেটিংস থেকে Mexerica-র সংযোগ বিচ্ছিন্ন করুন।</string>
     <string name="mexerica_official_mcp_text_rankagents">AI টুলের পর্যালোচনা ও র‍্যাঙ্কিং। শুধু পড়ার জন্য।</string>
+    <string name="mexerica_official_mcp_off">এখনো চালু হয়নি</string>
+    <string name="mexerica_official_mcp_ask">যিনি এই সার্ভার চালান, তাঁকে এখনও %1$s চালু করতে হবে। অনুরোধটি কপি করে তাঁকে পাঠান। তারপর আপনি এখানে নিজের অ্যাকাউন্ট দিয়ে সাইন ইন করবেন।</string>
+    <string name="mexerica_official_mcp_request">অনুগ্রহ করে আমাদের Mexerica সার্ভারে %1$s চালু করুন, যাতে আমি আমার অ্যাকাউন্ট দিয়ে সাইন ইন করতে পারি।</string>
+    <string name="mexerica_official_mcp_copy_request">অনুরোধ কপি করুন</string>
 </resources>

@@ -28,6 +28,8 @@ data class StorageCapabilities(
     val device: Boolean = false,
     /** Connecting a bucket of the person's own (MEP-1270). */
     val s3: Boolean = false,
+    /** Folders made, renamed and deleted on their own (MEP-1805). */
+    val folders: Boolean = false,
 ) {
     companion object {
         val NONE = StorageCapabilities(botStorage = false, shared = false, quota = false)
@@ -39,7 +41,8 @@ data class StorageCapabilities(
                 move = root.isTrue("botStorageS3") && root.isTrue("botStorageMove"),
                 backup = root.isTrue("botStorageBackup"),
                 device = root.isTrue("botStorageDevice"),
-                s3 = root.isTrue("botStorageS3"))
+                s3 = root.isTrue("botStorageS3"),
+                folders = root.isTrue("driveFolders"))
         }
     }
 }

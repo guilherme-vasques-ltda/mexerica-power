@@ -56,6 +56,16 @@ For a built-in provider, both the server and the connected Desktop must support 
 - The same sentences are also recognized in common disguises: encoded (base64, hexadecimal, rot13, web address or page codes), with look-alike letters or digits in place of letters, spelled out letter by letter, or written backwards. Very long texts are not checked in full.
 - It covers Mexerica's own web search (when the server administrator turns it on), web pages, web search and connected MCP services read by Claude Code, and connected MCP services read by Codex. It does not cover Codex's own web search, terminal commands or the other engines, and it does not appear in the iPhone, iPad and Android apps yet.
 
+### Optional: a check by AI, on your own keys (`Settings → Privacy and security → Hidden order check`, Desktop)
+- **Off until you turn it on.** While it is off, no text is sent to anyone for this, and the free check above works as always. The section shows only on servers that offer it.
+- **What it needs:** a **Google (Gemini)** key, made at aistudio.google.com/apikey, is required. An **OpenAI** key, made at platform.openai.com/api-keys, is optional and decides the cases in doubt; without it, Google decides alone. Paste each one on that same screen. They are the same keys as in **Settings → Voice**, so one already saved there shows as **Ready**. A ChatGPT plan does not include an OpenAI key.
+- **Where the text goes:** what your Bots read goes to Google and, only when Google is in doubt, to OpenAI. Passwords and keys Mexerica recognizes are removed first. A long text goes as its start and its end. Use a Google account with billing on: on the free plan, Google may use the text to improve its products.
+- **What it covers:** web search and pages, web research, connected MCP services, e-mail and other connected accounts the Bot reads, and what a webhook delivers.
+- **When it finds an order,** or the free check above does while this one is on: the reply shows the same warning, and the Bot stops acting on its own until that reply ends, even with Full Access. A webhook message is held for you, like the other held messages. It never allows something that would ask you, and "nothing found" does not mean the text is safe.
+- **Groups and webhooks:** the choice and the keys of the Bot's owner count, whoever is talking to it.
+- **Cost:** Google and OpenAI charge your accounts; the estimate is 20 to 60 US cents a month for about 900 texts. Up to 2,000 texts per person per day by default (a server administrator can change it).
+- **If a key is refused, has no credit, or the AI does not answer in time,** the Bot does not wait: the free check continues alone, and the screen says which key needs attention. Removing the Google key turns the check off.
+
 ## Bots editing in the same folder
 
 - When two running Jobs under the same account share a project folder on the same computer, Mexerica can tell a Bot that another Bot edited a file it recently read or edited. The Bot gets a stronger notice if the lines overlap or the changed lines are unknown. With known, separate line ranges, the notice only says that the file is shared.
@@ -163,6 +173,17 @@ Open **Bot resource use** near the bottom of the sidebar to see the processor an
 
 The first version does not show work started by separately installed programs or on other computers, even if they belong to the same team. It never acts on either. It is offered by servers that support it and can be turned off by the server administrator. The readings stay on this computer.
 
+## Send a .zip to a Bot
+
+Attach a `.zip` to a message and the Bot receives, with it, the list of the files inside and the text of the ones that can be read: plain text files (notes, CSV, code and similar) and PDFs that have text. The Bot also gets the file itself, so it can open the rest with its own tools when you ask.
+
+- **Limits:** a `.zip` of up to **25 MB**; the first **3** in one message; the first **200** files listed and up to **50** read, each up to **10 MB** and **50 MB** in all once opened. About **20,000 characters** of text go to the Bot, at most 8,000 from one file.
+- **Only listed, never opened:** a `.zip` inside the `.zip`, a file with a password (send a copy without the password), a link, and a file whose name points outside the folder.
+- Images, Word, Excel and PowerPoint files inside the `.zip` are listed without their text.
+- If the `.zip` is damaged, too large or takes too long, your message is still sent and the Bot is told it could not be listed.
+- The server opens the `.zip` to do this and does not keep the text it read. The message search does not look inside `.zip` files.
+- In a channel, or in a file that arrives from Slack during a task, the Bot gets the `.zip` without this list and opens it with its own tools.
+
 ## Window capture (Desktop)
 
 In a Job, Project or Bot chat, open the attachment menu and choose **Capture window**, or press **⌘⇧2** (Ctrl+Shift+2 on Windows and Linux). On macOS, Mexerica steps aside and captures the window right behind it; pressing the shortcut while another app is in front captures that app's window. On macOS the window's on-screen text also arrives as a removable **Window text** chip, with secrets replaced by `[redacted]`. On Windows and Linux a picker shows the open windows, and the chosen one arrives as an image only. The picture is a normal image attachment, so you can draw on it before sending. Nothing is sent automatically: review the draft and send it yourself. Mexerica windows, payment and bank apps or pages, password managers, System Settings and the apps you protected in the screen assistant settings are never captured. If macOS Screen Recording is off, Mexerica tells you and offers **Allow screen recording**. Turn the feature off in **Settings → Appearance → Window capture** (on by default); that also turns off the shortcut and the menu item.
@@ -176,7 +197,7 @@ In Bots, Session groups and the folded Bot helper jobs list, compact counters sh
 When the person comes back to a Job, a Bot chat or a group after 30 minutes or more, and something changed, a small card sits above the message box:
 
 - **You asked**: the person's own last message, cut short, with secrets hidden.
-- **Since then**: how many replies or messages arrived, with **Go to the first one**. In a Job it also counts the files changed on this computer. If the Bot ticked steps of its own checklist, it says how many, who says so (**The Bot says** or **The app checked**) and how long ago.
+- **Since then**: how many replies or messages arrived, with **Go to the first one**. In a Job it also counts the files changed on this computer. If the Bot ticked steps of its own checklist, it says how many, who says so (**The Bot says** or **The app checked**) and how long ago. A GitHub pull request linked to the conversation gets its own line when it was linked, passed or failed its checks, or was merged since, with how long ago. That is what the server had already stored: the card does not wait for GitHub.
 - **Needs you**: the open questions and approvals, with **Show**, which goes to them. Answering still happens only in the original card.
 
 It uses only what the app already has: no AI writes it and nothing extra is spent. A part with nothing to say is left out, and with nothing new there is no card. It goes away when the person dismisses it, writes a message or a turn starts, and a dismissed card returns only with something new. The time of the last visit stays on this device, per account. Turn it off in **Settings → Appearance → Where you left off** (on by default). iPhone and Android do not have it.
@@ -193,6 +214,14 @@ In a Job, to go back to an earlier point, hover one of the Bot's earlier replies
 - **When:** wait for the reply to end (or stop it), let queued messages go, and answer any open question or approval first.
 - **Phones:** the iPhone and Android apps show the conversation already rewound when it is reopened, but do not offer the action yet. An app that still shows the old messages cannot bring them back by sending.
 - **Older servers:** the action does not appear. A server administrator can also turn it off.
+
+## Mark a conversation as unread (Desktop)
+
+To come back to something later, mark it unread. In a Job, hover a reply and choose **Mark as unread from here**; in a chat with a Bot, right-click the message. To mark the whole conversation, right-click it in the sidebar and choose **Mark as unread**. The conversation is highlighted in the list again and counts as unread on all your devices, including the phone apps. A line that says **Unread** stays above the reply you marked, and opening the conversation again takes you to it; if that message is gone, the conversation opens at its end.
+
+- **While it is open:** a conversation you mark stays unread until you leave it and come back. **Mark as read**, in the same place, takes the mark back right away.
+- **Only for you:** in a chat with other people, nobody else's unread state changes, and no notification is sent.
+- **Where it does not appear:** on work inside a Bot (it has no highlight of its own), on a conversation with no reply yet, and with a server that has not been updated. The phone apps show the mark, but do not offer the action yet; an app that has not been updated may show the conversation as read until it restarts, and reading there clears the mark.
 
 ## Effort when the model or AI changes
 A saved effort level that the new model or AI does not offer is carried to the closest level it does offer (the higher one when two are equally close, so `xhigh` can become `max`), instead of going back to the default. A level you choose now is never swapped: if it is not offered, the choice is refused.
@@ -219,7 +248,7 @@ The on-screen keyboard on phones and tablets works as before. In the Chrome exte
 Centralizes everything waiting on you so nothing gets lost as chats scroll:
 
 - **Decision cards:** multiple-choice or free-text questions (`Choose`, `Send`, `Dismiss`). Only a conversation's owner can approve connection requests.
-- **I don't understand (Desktop, iPhone and Android):** a button on a Bot's question card, in the chat and in the Inbox. The Bot explains the same question in everyday words, says what happens with each option and gives a short example. The explanation appears on the card under **In other words**. Asking for it is never an answer, an approval or a refusal: the question stays open with the same options, for everyone in the conversation. Anyone who can reply in the conversation can ask, and tapping again while it is on its way does nothing. A question can be explained up to 3 times; after that, answer in your own words or dismiss it. The button does not appear on tool approval cards, on cards for secrets, connections, plans, settings or computers, in a Bot's topics, or on a server that does not offer it yet.
+- **I don't understand (Desktop, iPhone and Android):** a button on a Bot's question card, in the chat and in the Inbox. The Bot explains the same question in everyday words, says what happens with each option and gives a short example. The explanation appears on the card under **In other words**. Asking for it is never an answer, an approval or a refusal: the question stays open with the same options, for everyone in the conversation. Anyone who can reply in the conversation can ask, and tapping again while it is on its way does nothing. A question can be explained up to 3 times; after that, answer in your own words or dismiss it. If the Bot changes the question, the old explanation leaves the card and the count starts again. The button does not appear on tool approval cards, on cards for secrets, connections, plans, settings or computers, in a Bot's topics, or on a server that does not offer it yet.
 - **Suggested answers (Desktop):** when a Bot asks a simple preference question you already answered, with the same options, Berga shows that answer with your earlier question, its date and the conversation. Nothing is sent until you choose **Use this answer**; the chat then says **Berga answered**. **Don't suggest again** stops it for that question, and **Undo** brings it back. Only answers you gave yourself, signed in to the app, in a conversation you own and in the same team count. If your last two answers differ, there is no suggestion. Approvals, risks, secrets, connections, plans and Mexerica Plugins actions never get one. An answer already sent to the Bot cannot be taken back. On iPhone, Android, the CLI and the Chrome extension, and on an older server, questions work as before, without the suggestion.
 - **Tool approval cards:** `Approve once` / `Deny` for protected actions.
 - **Vault secret card (`Save secret to Vault`):** when a Bot requests a key, token, or password, you type it directly into the encrypted card — **it never appears in the chat or reaches the AI**. Requires Vault enabled on this computer (`Settings → Vault`).
