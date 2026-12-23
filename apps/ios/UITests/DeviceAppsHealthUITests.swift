@@ -146,18 +146,18 @@ final class DeviceAppsHealthUITests: XCTestCase {
         choice.tap()
     }
 
-    /// Home → Account → Mexerica Plugins → Add connector, where Device apps is the first section.
+    /// Home → Areas → Mexerica Plugins → Add connector, where Device apps is the first section.
     private func openDeviceApps(style: String) throws {
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-preview-home", "-preview-no-push",
                                "-page", "agent", "-AppleInterfaceStyle", style]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "NUPHOS_PREVIEW_REQUESTS": requests.path]
         app.launch()
-        let account = app.buttons["Account"].firstMatch
-        XCTAssertTrue(account.waitForExistence(timeout: 15), "The home screen has no Account")
+        let account = app.accountEntry
+        XCTAssertTrue(account.waitForExistence(timeout: 15), "The home screen has no Areas")
         account.tap()
         let plugins = app.buttons["Mexerica Plugins"].firstMatch
-        XCTAssertTrue(plugins.waitForExistence(timeout: 10), "Account offers no Mexerica Plugins")
+        XCTAssertTrue(plugins.waitForExistence(timeout: 10), "Areas offers no Mexerica Plugins")
         plugins.tap()
         let add = app.buttons["Add connector"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 15), "No Add connector")
