@@ -455,6 +455,10 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
 
     await Bun.sleep(1200)
     await setAccess(false)
+    let ended = false
+
+    void running.finally(() => (ended = true))
+    while (!ended) expect(await attachedTabs()).not.toContain(back)
     const result = await running
 
     expect(result).toMatchObject({ ok: false, code: 'no_tab' })
