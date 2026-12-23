@@ -141,10 +141,7 @@ export function CatalogServicePage({
       logo={logo(40)}
       smallLogo={logo(28)}
       name={name}
-      description={
-        catalogServiceText({ slug, authState: 'composio_managed' }) ||
-        t('Connected through {name}.', { name: t('Mexerica Plugins') })
-      }
+      description={catalogServiceText({ slug, authState: 'composio_managed' })}
       notice={notice}
       accounts={views}
       bots={bots}

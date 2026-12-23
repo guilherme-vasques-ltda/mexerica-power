@@ -11,14 +11,9 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { bergaProtected, isBerga } from '@/mexerica/berga/marker'
-import { assertStaysInProject } from '@/mexerica/projects/github-scope'
+import { nestInProject } from '@/mexerica/projects/nesting'
 
-import {
-  getConversationBySessionId,
-  recordAgentEvent,
-  setConversationArchived,
-  setConversationParent,
-} from './db'
+import { getConversationBySessionId, recordAgentEvent, setConversationArchived } from './db'
 import { isChannel } from './db/channels'
 import { relatedQuestionsNote } from './db/pending-decision'
 import { entityLink } from './entity-link'
@@ -268,8 +263,7 @@ export async function setAgentThreadParent(
   parentThreadId: string | null,
 ) {
   await authorizeThreadActor(actor)
-  await assertStaysInProject(actor, threadId, parentThreadId)
-  const result = await setConversationParent(threadId, actor.userId, actor.teamId, parentThreadId)
+  const result = await nestInProject(actor, threadId, parentThreadId)
 
   if (result === 'not_found') throw new Error('Thread must be a conversation you own in this team.')
   if (result === 'invalid_parent') {

@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
+import { MAX_SUMMARY_TRANSCRIPT } from '../../../../../packages/personal-areas/src/meeting-summary.ts'
+
 export const RECEIPT_WINDOW_MS = 86_400_000
 export const MAX_NOTES = 1_000
 export const MAX_BODY = 100_000
@@ -50,6 +52,12 @@ export const operation = z.discriminatedUnion('kind', [
   z.object({ ...update, kind: z.literal('note.edit'), fields }).strict(),
   z.object({ ...update, kind: z.literal('note.delete') }).strict(),
 ])
+export const meetingWords = z
+  .object({
+    transcript: z.string().trim().min(1).max(MAX_SUMMARY_TRANSCRIPT),
+    locale: z.string().regex(/^[\w-]{2,35}$/u),
+  })
+  .strict()
 export const search = z.object({ query: z.string().trim().min(1).max(200) }).strict()
 
 export type Operation = z.infer<typeof operation>

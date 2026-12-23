@@ -24,11 +24,11 @@ export function officialMcpDescription(id: OfficialMcpId): string {
     case 'junglescout':
       return t('Amazon categories, brands, sales and keywords on Jungle Scout. Read only.')
     case 'conty':
-      return t('Creator campaigns and results in Conty. Read only.')
+      return t('Creator campaigns. Needs a brand account with a subscription. Read only.')
     case 'himetrica':
-      return t('Website traffic and results in Himetrica. Read only.')
+      return t('Website traffic. Needs the Starter plan or higher. Read only.')
     case 'dinzo':
-      return t('Personal spending and balances in Dinzo. Read only.')
+      return t('Spending and balances. Needs the Premium or Ultra plan. Read only.')
     case 'keepa':
       return t('Look up Amazon products and price history in Keepa. Read only.')
     case 'rankagents':

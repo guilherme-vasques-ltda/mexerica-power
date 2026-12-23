@@ -1,10 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
+import { UsageSpikeHost } from '../../mexerica/usage-spike/UsageSpikeHost'
 
 import { BotTaskMode } from './BotTaskMode'
 import { WorkspaceDockPanels } from './WorkspaceDockPanels'
 import { WorkspaceMainPage } from './WorkspaceMainPage'
+import { useWorkspacePane } from './WorkspacePaneContext'
 import { WorkspaceSessionPane } from './WorkspaceSessionPane'
 
 import type { WorkspaceController } from './useWorkspaceController'
@@ -21,12 +24,16 @@ export function WorkspaceConversationSurface({
   ws: WorkspaceController
   user: UserInfo
 }) {
+  const paneActive = useWorkspacePane()?.active ?? true
   const { taskSessionId } = ws
   const { openTask } = ws.workspaceActions
   const taskOpen = Boolean(taskSessionId) && !ws.mainPageOpen
 
   return (
     <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
+      {ws.scope?.teamId && paneActive && (
+        <UsageSpikeHost teamId={ws.scope.teamId} onOpenConversation={ws.openConversationInNewTab} />
+      )}
       <div className="relative flex flex-1 min-h-0 min-w-0 overflow-hidden">
         <div
           className={clsx('min-h-0 min-w-0 flex-1', ws.mainPageTab ? 'hidden' : 'flex')}

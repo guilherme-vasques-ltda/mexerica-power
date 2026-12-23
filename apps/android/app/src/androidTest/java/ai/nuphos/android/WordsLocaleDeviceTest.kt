@@ -34,7 +34,7 @@ class WordsLocaleDeviceTest {
             assertEquals(context.getString(R.string.convtext_just_now), ChatTime.label(now, now))
             assertNotEquals("Just now", ChatTime.label(now, now))
             assertEquals(context.getString(R.string.convtext_conflict_busy), AgentChatApi.Conflict.ConversationBusy.message)
-            assertNotEquals("This task is busy with another reply.", AgentChatApi.Conflict.ConversationBusy.message)
+            assertNotEquals("This job is busy with another reply.", AgentChatApi.Conflict.ConversationBusy.message)
         }
     }
 }

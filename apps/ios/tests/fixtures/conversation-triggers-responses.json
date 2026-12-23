@@ -263,7 +263,8 @@
         "triggerType": "cron",
         "cronExpression": "0 10 * * 1",
         "scheduleDescription": "Mondays at 10:00 UTC",
-        "canManage": true
+        "canManage": true,
+        "canRunNow": true
       },
       {
         "id": "inbox",
@@ -281,6 +282,13 @@
     "body": {
       "conversations": [],
       "hasMore": false
+    }
+  },
+  "POST /agent/triggers/weekly/test-fire": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "fired": "Weekly dependency review"
     }
   },
   "PATCH /agent/triggers/weekly": {
