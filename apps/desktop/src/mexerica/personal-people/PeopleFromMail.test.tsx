@@ -249,6 +249,18 @@ test('asks the server for the period, and an older one is stopped by the dates',
   assert.equal(box('velho@loja.invalid'), null)
 })
 
+test('a long list draws only the rows in view, and saves everyone checked', async () => {
+  const everyone = Array.from({ length: 120 }, (_, index) => at(`contato${index}@loja.invalid`))
+
+  sent = [[message(1, everyone), message(2, everyone)]]
+  await find()
+  assert.ok(page.querySelectorAll('ul[aria-label="People"] > li').length < everyone.length)
+  await press('Save selected (120)')
+  for (let round = 0; round < 50 && store.people.length < everyone.length; round += 1)
+    await settle()
+  assert.equal(new Set(store.people.map(({ contact }) => contact)).size, everyone.length)
+})
+
 test('without an account it says what to do, and without E-mail there is no way in', async () => {
   accounts = []
   await mount()
