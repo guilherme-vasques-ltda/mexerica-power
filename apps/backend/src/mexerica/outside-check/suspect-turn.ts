@@ -1,5 +1,5 @@
 // A conversation that read what looks like an order asks before acting until its owner writes to it
-// again, or for a day: the same place that holds back what a live call or a webhook started
+// again, or for 36 hours: the same place that holds back what a live call or a webhook started
 // (lib/agent/auto-mode/store.ts). Another server taking the reply over, a turn nobody typed and the
 // Bot a helper job reports to all stay held.
 import { isBot } from '@/lib/agent/db/read-state'
@@ -22,8 +22,8 @@ type SuspectDoc = {
   expiresAt: Date
 }
 
-/** A Bot that works alone, with nobody writing to it, is let go after this. */
-export const HELD_MS = 24 * 60 * 60 * 1000
+/** A Bot nobody writes to is let go after this: past a daily job, so it does not end during one. */
+export const HELD_MS = 36 * 60 * 60 * 1000
 const MAX_DEPTH = 10
 let indexed: Promise<unknown> | undefined
 

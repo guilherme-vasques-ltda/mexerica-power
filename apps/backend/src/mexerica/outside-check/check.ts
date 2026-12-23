@@ -82,7 +82,8 @@ const REMEMBERED_MAX = 2000
 // with no spaces, such as compact JSON, what can be part of a key.
 function withoutCutEnd(text: string): string {
   const word = text.search(/\s\S*$/)
-  const at = text.length - word <= CUT_CHARS ? word : text.search(/[^\w+/=.~%-][\w+/=.~%-]*$/)
+  const at =
+    word >= 0 && text.length - word <= CUT_CHARS ? word : text.search(/[^\w+/=.~%-][\w+/=.~%-]*$/)
 
   return text.slice(0, Math.max(at + 1, text.length - CUT_CHARS))
 }
@@ -100,7 +101,9 @@ export function outgoing(text: string): Asked & { partial: boolean } {
   const head = redactSecretsSync(whole ? text : withoutCutEnd(text.slice(0, SCAN_HEAD_CHARS)))
   const tail = whole ? head : redactSecretsSync(withoutCutStart(text.slice(-SCAN_TAIL_CHARS)))
   const partial = !whole || head.length > SENT_CHARS
-  const opened = decoded(text).join('\n')
+  // Only the start of a long text, which costs the same however long it is.
+  const blocks = decoded(whole ? text : text.slice(0, SCAN_HEAD_CHARS)).join('\n')
+  const opened = whole ? blocks : withoutCutEnd(blocks)
 
   return {
     text: partial ? `${head.slice(0, HEAD_CHARS)}\n[...]\n${tail.slice(-TAIL_CHARS)}` : head,

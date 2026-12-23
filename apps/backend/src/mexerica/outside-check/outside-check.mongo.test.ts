@@ -139,12 +139,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the check of outside text with M
     expect(await free(sessionId)).toBe(false)
   })
 
-  test('it ends by itself after a day, for a Bot nobody writes to', async () => {
+  test('it lasts past the next daily job, and then ends by itself for a Bot nobody writes to', async () => {
     const sessionId = await conversation()
     const ago = (ms: number) => new Date(Date.now() - ms)
 
     await setSessionBypass(sessionId, owner, true)
-    await markSuspectTurn(sessionId, ago(HELD_MS - 60_000))
+    await markSuspectTurn(sessionId, ago(25 * 60 * 60 * 1000))
     expect(await free(sessionId)).toBe(false)
     await markSuspectTurn(sessionId, ago(HELD_MS + 1000))
     expect(await free(sessionId)).toBe(true)
