@@ -98,6 +98,25 @@ final class OfferedEntriesUITests: XCTestCase {
         shot("pause-alerts-on")
     }
 
+    func testASwitchThatIsOnIsGreenLight() throws { try switchColor(dark: false) }
+    func testASwitchThatIsOnIsGreenDark() throws { try switchColor(dark: true) }
+
+    private func switchColor(dark: Bool) throws {
+        try openSettings("appearance", [:], ["-AppleInterfaceStyle", dark ? "Dark" : "Light"])
+        let avatars = app.switches["Bot avatars"].firstMatch
+        _ = avatars.waitForExistence(timeout: 5)
+        // Clear of the home indicator, which takes the taps at the bottom edge.
+        for _ in 0..<10 where !(avatars.exists && avatars.frame.maxY < 700) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(avatars.exists)
+        if avatars.value as? String != "1" {
+            avatars.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        }
+        XCTAssertEqual(avatars.value as? String, "1")
+        sleep(1)
+        shot("switch-on-\(dark ? "dark" : "light")")
+        try avatars.assertSwitchIsGreen(dark: dark)
+    }
+
     private func reach(_ element: XCUIElement) -> Bool {
         _ = element.waitForExistence(timeout: 5)
         for _ in 0..<10 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }

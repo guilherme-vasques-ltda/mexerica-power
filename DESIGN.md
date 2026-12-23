@@ -87,7 +87,7 @@ Há duas paletas. O **escuro (Ardósia)** e o **claro**, que é o claro neutro d
 
 Onde o claro é espelhado: `apps/android/.../ui/theme/Color.kt` e `Theme.kt` (`LightScheme`), `res/values/colors.xml` (janela de abertura), `apps/extension/static/tokens.css` (`:root[data-theme='light']`) e `apps/ios/Shared/Theme.swift` (com `LaunchBackground` e `AccentColor`). Quem muda um valor claro muda nos quatro lugares no mesmo PR. Os widgets noturnos do Android (`colors_widget.xml`, `BotWidgetViews.kt`) espelham Ardósia.
 
-**Grafite, o escuro do celular.** Por decisão do dono (22 e 23/12/2026), o iOS e o Android têm um escuro próprio, neutro, em que o laranja só aparece em sinais pequenos (contador, trabalho em andamento, link). A ação principal é quase branca com texto escuro. O claro dos dois continua o de todas as plataformas. Só mudam os tokens abaixo; os outros seguem Ardósia. Vive em `Theme.swift`, `LaunchBackground` e `AccentColor` no iOS, em `Color.kt` e `Theme.kt` (`DarkScheme`) no Android, e em `cor.escuroCelular` de `design/tokens.json`; `scripts/check-mobile-tokens.mjs` compara os três.
+**Grafite, o escuro do celular.** Por decisão do dono (22 e 23/12/2026), o iOS e o Android têm um escuro próprio, neutro, em que o laranja só aparece em sinais pequenos (contador, trabalho em andamento, link). A ação principal é quase branca com texto escuro. No iOS, o interruptor ligado usa `status.success`, no claro e no escuro: quase branco, esconderia o botão dele. O claro dos dois continua o de todas as plataformas. Só mudam os tokens abaixo; os outros seguem Ardósia. Vive em `Theme.swift`, `LaunchBackground` e `AccentColor` no iOS, em `Color.kt` e `Theme.kt` (`DarkScheme`) no Android, e em `cor.escuroCelular` de `design/tokens.json`; `scripts/check-mobile-tokens.mjs` compara os três.
 
 | Token              | Grafite (celular) |
 | ------------------ | ----------------- |
@@ -219,7 +219,7 @@ Antes de criar, procure. No Desktop: Base UI (`@base-ui/react`) primeiro, depois
 | --------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | Ação com texto              | `Button` (`primary`, `secondary`, `ghost`, `destructive`; tamanhos `xs` 24, `sm` 32, `md` 36, `lg`) | `<button>` estilizado na tela               |
 | Ação só com ícone           | `IconButton` (`sm` 24, `md` 28, `lg` 32)                                                            | ícone clicável sem rótulo                   |
-| Liga e desliga              | `Switch` (36 x 20, ligado em `action.primary`)                                                      | checkbox para preferência imediata          |
+| Liga e desliga              | `Switch` (36 x 20, ligado em `action.primary`); no iOS, `Toggle`, ligado em `status.success`        | checkbox para preferência imediata          |
 | Ajustar dentro de uma faixa | `Slider` da Base UI, com rótulo, valor visível e marcos legíveis                                    | `<input type="range">` estilizado na tela   |
 | Escolher um de vários       | `AppSelect` (`components/ui/select.tsx`), `Combobox` quando há busca                                | `<select>` nativo                           |
 | Menu de ações               | `Menu` (`components/ui/menu.tsx`), `ContextMenu`                                                    | popover feito à mão                         |

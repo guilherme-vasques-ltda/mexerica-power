@@ -195,6 +195,7 @@ struct HomeView: View {
                     }
                 }
                 .environment(store)
+                .toggleStyle(SwitchColor())
                 .presentationDetents([.large])
             }
             // The new chat opens on Bots, where it is listed, once the sheet is gone.
@@ -225,6 +226,7 @@ struct HomeView: View {
                 if let store {
                     mexericaDestinationView(destination, store: store)
                         .environment(home)
+                        .toggleStyle(SwitchColor())
                 }
             }
             .mexericaApprovalNotice(store?.approvalDefault) { showProfile = true }
@@ -242,6 +244,7 @@ struct HomeView: View {
                 }
                 .environment(store)
                 .environment(connectors)
+                .toggleStyle(SwitchColor())
             }
             #if DEBUG
             .overlay {
