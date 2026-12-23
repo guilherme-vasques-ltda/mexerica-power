@@ -168,6 +168,8 @@ export type AgentConversation = ConversationTaskState & {
   mexericaRewinds?: import('@/mexerica/rewind/store').RewindMark[]
   /** Mexerica (MEP-1551): when a rewind, or its undo, last ended the agent's session here. */
   mexericaRewoundAt?: Date
+  /** Mexerica (MEP-1787): the last position a rewind took a message from; none after it is used again. */
+  mexericaIndexFloor?: number
   parentSessionId?: string // The managing conversation: create_thread's opener or set_thread_parent's choice.
   botTopicOf?: string
   botTopicInstructions?: string

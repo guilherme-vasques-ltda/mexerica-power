@@ -5,6 +5,7 @@ import { Fragment, useCallback, useMemo, useState } from 'react'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
+import { ChatRewindNotice, useChatRewind } from '../../mexerica/chat/rewind/ChatRewind'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { readableRefText } from '../../mexerica/entity-refs/text'
 import { replyMarkItems } from '../../mexerica/mark-unread/actions'
@@ -194,6 +195,7 @@ export function ChannelMessages({
     ? postMenuItems({ ...menu, takeHome: takeHome(menu.messageId) }, onReply)
     : []
   const { from, showEarlier } = useRecentPosts(messages, channelId)
+  const rewind = useChatRewind()
   const handleReply = useStableCallback((message: AgentPersistedMessage) => {
     const reply = replyTo(message)
 
@@ -208,7 +210,13 @@ export function ChannelMessages({
         x: event.clientX,
         y: event.clientY,
         messageId: message.id,
-        marking: replyMarkItems(channelId, message.id, senderOf(message) === viewerId),
+        marking: [
+          ...replyMarkItems(channelId, message.id, senderOf(message) === viewerId),
+          ...rewind.itemsFor(
+            message.id,
+            parseMessageMetadata(message.metadata)?.sender.type === 'agent',
+          ),
+        ],
         selection,
         text: readableRefText(textOf(message)),
         ...(reply ? { reply } : {}),
@@ -253,6 +261,7 @@ export function ChannelMessages({
               />
               {localVideo(message.id, senderOf(message))}
             </div>
+            <ChatRewindNotice messageId={message.id} />
           </>
         ),
       }
@@ -291,6 +300,7 @@ export function ChannelMessages({
           onOpenTask={openTask}
         />
       )}
+      {rewind.dialog}
       {menuItems.length > 0 && menu && (
         <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} items={menuItems} />
       )}

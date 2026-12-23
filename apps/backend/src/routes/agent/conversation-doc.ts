@@ -20,6 +20,7 @@ export function serializeConversationDoc(
     // Sent to the owner as `rewinds` (mexerica/rewind/view.ts).
     mexericaRewinds: _mexericaRewinds,
     mexericaRewoundAt: _mexericaRewoundAt,
+    mexericaIndexFloor: _mexericaIndexFloor,
     // Sent per viewer with the read state (mexerica/mark-unread/mark.ts).
     mexericaUnreadMark: _mexericaUnreadMark,
     mexericaMemberUnreadMarks: _mexericaMemberUnreadMarks,
