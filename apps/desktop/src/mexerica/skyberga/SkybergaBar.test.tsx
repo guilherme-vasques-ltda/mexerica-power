@@ -1,0 +1,294 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+
+import { afterEach, jest, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+const dom = new Window()
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+for (const [key, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+
+const { SkybergaHudApp } = await import('./SkybergaHudApp')
+const { BAR_SHRINK_MS } = await import('./useBarShape.ts')
+const { NO_ACTIVITY, barView } = await import('./bar-view.ts')
+const { BAR_LOCALES, BAR_PT_BR } = await import('./copy.bar.ts')
+const { createMemoryBridge } = await import('./memory-bridge.ts')
+const { createMemorySettingsBridge } = await import('./memory-settings.ts')
+const { resolveSkybergaPreloadApi } = await import('./preload-adapter.ts')
+const { LOCALES } = await import('../../i18n/languages.ts')
+const { skybergaFixtures } = await import('../../../../../packages/skyberga/src/fixtures.ts')
+const { createRoot } = await import('react-dom/client')
+
+type Props = Parameters<typeof SkybergaHudApp>[0]
+type Update = NonNullable<Props['bar']>['update']
+type Snapshot = NonNullable<Parameters<typeof barView>[0]['snapshot']>
+
+const fixtures = skybergaFixtures as unknown as Record<string, Snapshot>
+const paused = (pauseReason: string) =>
+  ({ ...fixtures.paused_human, pauseReason, canResume: true }) as Snapshot
+const roots: ReturnType<typeof createRoot>[] = []
+
+afterEach(async () => {
+  jest.useRealTimers()
+  for (const root of roots.splice(0)) await act(() => root.unmount())
+  dom.document.body.innerHTML = ''
+})
+
+const settle = async () => {
+  for (let turn = 0; turn < 12; turn++) await Promise.resolve()
+}
+
+async function mount(snapshot: Snapshot | null, update: Partial<Update> = {}) {
+  const container = dom.document.createElement('div')
+  const session = createMemoryBridge(snapshot)
+  const commands: string[] = []
+  const moves: string[] = []
+  const focus = new Set<(target: unknown) => void>()
+  const raw = {
+    session: {
+      ...session,
+      command: (command: Parameters<typeof session.command>[0]) => {
+        commands.push(command.type)
+
+        return session.command(command)
+      },
+    },
+    settings: createMemorySettingsBridge({ enabled: true }),
+    getCropPreviewSrc: async () => null,
+    onFocusRequest: (listener: (target: unknown) => void) => {
+      focus.add(listener)
+
+      return () => focus.delete(listener)
+    },
+  }
+  const root = createRoot(container as unknown as HTMLElement)
+  const api = resolveSkybergaPreloadApi({ mexericaSkyberga: raw })
+
+  dom.document.body.append(container)
+  roots.push(root)
+  const render = (next: Partial<Update>) =>
+    act(async () => {
+      root.render(
+        createElement(SkybergaHudApp, {
+          api,
+          conversationId: 'c',
+          onSend: () => {},
+          onClose: () => {},
+          onOpenSettings: () => {},
+          bar: { update: { ...NO_ACTIVITY, ...next }, onMove: (move) => moves.push(move) },
+        }),
+      )
+      await settle()
+    })
+
+  await render(update)
+  const bar = () => container.querySelector('[data-skyberga-bar]')!
+  const button = (name: string) =>
+    [...container.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === name)
+
+  return {
+    container,
+    commands,
+    moves,
+    render,
+    bar,
+    button,
+    shape: () => bar().getAttribute('data-skyberga-bar'),
+    click: (name: string) =>
+      act(async () => {
+        button(name)?.click()
+        await settle()
+      }),
+    fire: (type: string, more: object = {}, on: () => unknown = bar) =>
+      act(async () => {
+        ;(on() as Element).dispatchEvent(
+          new dom.PointerEvent(type, { bubbles: true, button: 0, ...more }) as unknown as Event,
+        )
+        await settle()
+      }),
+    ask: (target: string) =>
+      act(async () => {
+        focus.forEach((listener) => listener(target))
+        await settle()
+      }),
+    wait: (ms: number) =>
+      act(async () => {
+        jest.advanceTimersByTime(ms)
+        await settle()
+      }),
+  }
+}
+
+test('every word of the bar is in the 21 languages', () => {
+  const holes = (text: string) => [...text.matchAll(/\{\w+\}/g)].map(String)
+
+  for (const { code } of LOCALES) {
+    if (code === 'en') continue
+    assert.deepEqual(Object.keys(BAR_LOCALES[code]).sort(), Object.keys(BAR_PT_BR).sort(), code)
+    for (const [key, text] of Object.entries(BAR_LOCALES[code])) {
+      assert.ok(text.trim(), `${code}: ${key}`)
+      assert.deepEqual(holes(text), holes(key), `${code}: ${key}`)
+    }
+  }
+})
+
+test('it says the kind of action, and how to stop one that goes on', () => {
+  const title = (snapshot: Snapshot, update: Partial<Update> = {}) =>
+    barView({ snapshot, update: { ...NO_ACTIVITY, ...update }, language: 'pt-BR' }).title
+  const acting = (action: string) => ({ ...fixtures.acting, action }) as Snapshot
+
+  assert.equal(title(acting('type_text')), 'Digitando')
+  assert.equal(title(acting('click')), 'Clicando')
+  assert.equal(title(acting('browser_navigate')), 'Abrindo')
+  assert.equal(title(acting('scroll')), 'Rolando')
+  assert.equal(title(acting('scroll'), { hold: true }), 'Rolando… diga “pare”')
+  assert.equal(title(fixtures.idle!, { step: 'Preenchendo o cadastro' }), 'Preenchendo o cadastro')
+})
+
+test('it shows what Live is sending whatever Skyberga is doing', () => {
+  const live = (mic: string, screen: string) =>
+    ({
+      view: {
+        phase: 'listening',
+        media: [
+          { kind: 'mic', state: mic },
+          { kind: 'screen', state: screen },
+        ],
+      },
+      captions: {},
+      question: null,
+      setup: null,
+      error: null,
+      preparingVoiceConnection: false,
+    }) as unknown as NonNullable<Parameters<typeof barView>[0]['live']>
+  const onAir = (mic: string, screen: string) =>
+    barView({ snapshot: fixtures.acting!, live: live(mic, screen) }).onAir
+
+  assert.deepEqual(onAir('live', 'live'), { mic: true, screen: true })
+  assert.deepEqual(onAir('muted', 'live'), { mic: false, screen: true })
+  assert.deepEqual(barView({ snapshot: fixtures.acting! }).onAir, { mic: false, screen: false })
+})
+
+test('a pause says where it came from', () => {
+  const title = (reason: string, by: Update['by'] = null) =>
+    barView({ snapshot: paused(reason), update: { ...NO_ACTIVITY, by }, language: 'pt-BR' }).title
+
+  assert.equal(title('manual'), 'Interrompido (botão)')
+  assert.equal(title('manual', 'voice'), 'Interrompido (voz)')
+  assert.equal(title('escape'), 'Interrompido (teclado)')
+  assert.equal(title('keyboard'), 'Interrompido (teclado)')
+})
+
+test('one click pauses and one click continues, small or in full', async () => {
+  jest.useFakeTimers()
+  const r = await mount(fixtures.acting!)
+
+  await r.wait(BAR_SHRINK_MS)
+  assert.equal(r.shape(), 'small')
+  await r.click('Pause')
+  assert.deepEqual(r.commands, ['pause'])
+  assert.match(r.bar().textContent, /Interrupted \(button\)/)
+  assert.equal(r.shape(), 'full', 'a pause shows itself in full')
+  await r.click('Continue')
+  assert.deepEqual(r.commands, ['pause', 'resume'])
+  assert.ok(r.button('Pause'))
+})
+
+test('unused it shrinks to the face and the state, and the pointer opens it', async () => {
+  jest.useFakeTimers()
+  const r = await mount(fixtures.acting!)
+
+  assert.equal(r.shape(), 'full')
+  await r.wait(BAR_SHRINK_MS - 1)
+  assert.equal(r.shape(), 'full')
+  await r.wait(1)
+  assert.equal(r.shape(), 'small')
+  assert.ok(r.container.querySelector('img'))
+  await r.fire('pointerover')
+  assert.equal(r.shape(), 'full')
+  await r.wait(BAR_SHRINK_MS * 3)
+  assert.equal(r.shape(), 'full', 'never from under the pointer')
+  await r.fire('pointerout')
+  await r.wait(BAR_SHRINK_MS)
+  assert.equal(r.shape(), 'small')
+})
+
+test('it stays in full while the person is needed or something failed', async () => {
+  jest.useFakeTimers()
+  for (const [name, text] of [
+    ['awaiting_approval', /I need you/],
+    ['secure_input', /I need you/],
+    ['comm_error', /It did not work/],
+  ] as const) {
+    const r = await mount(fixtures[name]!)
+
+    await r.wait(BAR_SHRINK_MS * 2)
+    assert.equal(r.shape(), 'full', name)
+    assert.match(r.bar().textContent, text)
+  }
+  const r = await mount(fixtures.idle!)
+
+  await r.wait(BAR_SHRINK_MS)
+  assert.equal(r.shape(), 'small')
+  await r.render({ needs: 'Type the password on the page.' })
+  assert.equal(r.shape(), 'full')
+  assert.match(r.bar().textContent, /I need you.*Type the password on the page\./)
+})
+
+test('Continue waits while a password field is in focus', async () => {
+  const r = await mount(fixtures.secure_input!)
+
+  assert.equal(r.button('Continue')?.hasAttribute('disabled'), true)
+  await r.click('Continue')
+  assert.deepEqual(r.commands, [])
+})
+
+test('the arrow and the shortcut open the conversation', async () => {
+  const r = await mount(fixtures.idle!)
+
+  assert.equal(r.container.querySelector('input'), null)
+  await r.click('Show more')
+  assert.equal(r.shape(), 'open')
+  assert.ok(r.container.querySelector('input'))
+  await r.click('Show less')
+  assert.equal(r.container.querySelector('input'), null)
+  await r.ask('composer')
+  assert.equal(dom.document.activeElement, r.container.querySelector('input') as never)
+})
+
+test('it is dragged from anywhere but its buttons, and a double click sends it home', async () => {
+  const r = await mount(fixtures.idle!)
+  const grip = () => r.bar().firstElementChild
+
+  await r.fire('pointerdown', { screenX: 10, screenY: 10 }, grip)
+  await r.fire('pointermove', { screenX: 11, screenY: 11 }, grip)
+  assert.deepEqual(r.moves, [], 'a click is not a drag')
+  await r.fire('pointermove', { screenX: 40, screenY: 60 }, grip)
+  await r.fire('pointerup', {}, grip)
+  assert.deepEqual(r.moves, ['start', 'move', 'end'])
+  await r.fire('pointerdown', { screenX: 0, screenY: 0 }, () => r.button('Pause'))
+  await r.fire('pointermove', { screenX: 90, screenY: 90 }, grip)
+  assert.equal(r.moves.length, 3)
+  await r.fire('dblclick', {}, grip)
+  assert.equal(r.moves.at(-1), 'home')
+})
+
+test('around a camera nothing is drawn in the middle of the first line', async () => {
+  const r = await mount(fixtures.acting!, { notch: { width: 200, height: 37 } })
+  const line = r.container.querySelector('[data-bar-notch]')
+
+  assert.equal(line?.textContent, '')
+  assert.match(line?.getAttribute('style') ?? '', /height: 37px.*min-width: 288px/)
+  assert.ok(line?.querySelector('img'))
+  await r.render({ notch: null, home: false })
+  assert.equal(r.container.querySelector('[data-bar-notch]'), null)
+})

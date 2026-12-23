@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { ThemeProvider } from '../../hooks/ThemeProvider'
 
+import { NO_ACTIVITY } from './bar-view.ts'
 import { desktopBridge } from './desktop-bridge.ts'
 import { sky } from './copy.ts'
 import { SkybergaHudApp } from './SkybergaHudApp'
 
+import type { BarMove } from '../../../electron/main/mexerica/skyberga/bar-place.ts'
 import type { SkyKey } from './copy.ts'
 import type { DesktopBridge } from './desktop-bridge.ts'
 import type { SkybergaDictation, UseSkybergaDictation } from './dictation.ts'
@@ -66,6 +68,19 @@ export function DesktopHud() {
   const [inkVisible, setInkVisible] = useState(false)
   const [quickNotice, setQuickNotice] = useState<string>()
   const [waiting, setWaiting] = useState(false)
+  const [update, setUpdate] = useState(NO_ACTIVITY)
+
+  useEffect(() => {
+    const off = bridge?.host.onBar?.(setUpdate)
+
+    void bridge?.host.bar?.().then((now) => now && setUpdate(now))
+
+    return off
+  }, [bridge])
+  const bar = useMemo(
+    () => ({ update, onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }) }),
+    [bridge, update],
+  )
 
   useEffect(() => {
     let live = true
@@ -98,6 +113,7 @@ export function DesktopHud() {
     <ThemeProvider isolated>
       <SkybergaHudApp
         cornerStatus
+        bar={bar}
         inkCount={inkVisible ? 1 : 0}
         onClearInk={() => host.request({ type: 'clearInk' })}
         api={api}

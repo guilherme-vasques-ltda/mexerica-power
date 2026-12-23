@@ -2,8 +2,10 @@
 import { createRequire } from 'node:module'
 import { isAbsolute } from 'node:path'
 
+import { createBarPlace } from './bar-place.ts'
 import { createPointerForwardingGate } from './pointer-forwarding-gate.ts'
 
+import type { BarMove, BarPlaceOptions } from './bar-place.ts'
 import type { BrowserWindow, BrowserWindowConstructorOptions, Point, Rectangle } from 'electron'
 
 export const HUD_URL = 'app://./local-runtime/skyberga-hud.html'
@@ -21,7 +23,8 @@ type HudOptions = {
   /** Main obtains cursor positions in Electron screen coordinates (DIP). */
   cursor?: () => Point
   workArea?: (bounds: Rectangle) => Rectangle | undefined
-  anchor?: boolean
+  /** Hangs the panel from the top of the screen, where the person can drag it. */
+  bar?: BarPlaceOptions & { moved: () => void }
 }
 
 export function createSkybergaHudWindow(
@@ -46,6 +49,8 @@ export function createSkybergaHudWindow(
     skipTaskbar: true,
     resizable: false,
     fullscreenable: false,
+    // Without it macOS keeps a window below the menu bar.
+    ...(options.bar ? { enableLargerThanScreen: true } : {}),
     webPreferences: {
       preload: options.preload,
       partition: options.partition,
@@ -90,6 +95,20 @@ export function createSkybergaHudWindow(
     updateInputScope()
   }
 
+  const bar =
+    options.bar &&
+    createBarPlace(
+      { getBounds: () => win.getBounds(), setBounds: (bounds) => win.setBounds(bounds, false) },
+      options.bar,
+    )
+
+  function placed(moved: boolean) {
+    if (!moved) return
+    pointer?.stop()
+    updateInputScope()
+    options.bar?.moved()
+  }
+
   function captureExclusion(): number | null {
     if (win.isDestroyed()) return null
     const id = Number(/^window:(\d+):/.exec(win.getMediaSourceId())?.[1])
@@ -122,6 +141,7 @@ export function createSkybergaHudWindow(
       win.isDestroyed()
     )
       return
+    if (bar) return placed(bar.resize(size))
     const bounds = win.getBounds()
     let area: Rectangle | undefined
 
@@ -145,12 +165,8 @@ export function createSkybergaHudWindow(
     const maxHeight = Math.max(1, bottom - top - 16)
     const width = Math.min(maxWidth, Math.max(320, Math.ceil(size.width)))
     const height = Math.min(maxHeight, Math.max(120, Math.ceil(size.height)))
-    const x = options.anchor
-      ? Math.max(left, right - width - 8)
-      : Math.max(left, Math.min(bounds.x, right - width))
-    const y = options.anchor
-      ? Math.max(top, bottom - height - 8)
-      : Math.max(top, Math.min(bounds.y, bottom - height))
+    const x = Math.max(left, Math.min(bounds.x, right - width))
+    const y = Math.max(top, Math.min(bounds.y, bottom - height))
 
     if (x === bounds.x && y === bounds.y && width === bounds.width && height === bounds.height)
       return
@@ -162,6 +178,7 @@ export function createSkybergaHudWindow(
   }
 
   win.setContentProtection(true)
+  if (bar) win.setAlwaysOnTop(true, 'screen-saver')
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (event) => event.preventDefault())
@@ -209,6 +226,20 @@ export function createSkybergaHudWindow(
     setFocus,
     setClickThrough,
     resizeContent,
+    shown: () => bar !== undefined && !win.isDestroyed() && win.isVisible(),
+    frame: () => bar?.frame() ?? { notch: null, home: false },
+    moveBar(step: BarMove) {
+      if (win.isDestroyed() || clickThrough) return
+      placed(bar?.move(step) ?? false)
+      options.bar?.moved()
+    },
+    /** Goes to the screen where the work is. */
+    follow(target: Rectangle) {
+      if (!win.isDestroyed()) placed(bar?.follow(target) ?? false)
+    },
+    screensChanged() {
+      if (!win.isDestroyed()) placed(bar?.refresh() ?? false)
+    },
     // ScreenCaptureKit adapters must exclude this CGWindowID from their capture filter.
     captureExclusion,
     approvalFocused: (ticketId: string) =>

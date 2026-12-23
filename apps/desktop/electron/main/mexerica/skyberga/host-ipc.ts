@@ -3,7 +3,7 @@ import { ipcMain } from 'electron'
 
 import { raiseWindow } from '../../../window-raise.ts'
 
-import { HOST_IPC, INK_STATE_IPC, isPanelRequest, isVoiceUpdate } from './host-wire.ts'
+import { BAR_IPC, HOST_IPC, INK_STATE_IPC, isPanelRequest, isVoiceUpdate } from './host-wire.ts'
 import { frameOf } from './ipc.ts'
 import { sameGrant } from './safety-gate.ts'
 import { matches } from './session-link.ts'
@@ -11,6 +11,7 @@ import { SETTINGS_IPC, fields } from './settings-wire.ts'
 
 import type { PanelState, createDesktopSession } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
+import type { BarUpdate } from './host-wire.ts'
 import type { QuickRunResult } from './quick-runner.ts'
 import type { WebContents } from 'electron'
 
@@ -23,7 +24,14 @@ export type PanelHostHooks = {
 
 export function registerPanelHost(
   state: PanelState,
-  { active, controller, stop, crops, ink }: NonNullable<ReturnType<typeof createDesktopSession>>,
+  {
+    active,
+    controller,
+    stop,
+    crops,
+    ink,
+    work,
+  }: NonNullable<ReturnType<typeof createDesktopSession>>,
   trusted: (sender: WebContents) => TrustedFrame | undefined,
   hooks?: PanelHostHooks,
 ) {
@@ -33,6 +41,19 @@ export function registerPanelHost(
     if (hud && !hud.isDestroyed())
       hud.webContents.mainFrame.send(INK_STATE_IPC, { type: 'inkState', visible })
   })
+
+  const bar = (): BarUpdate => ({
+    ...work.activity(),
+    ...(state.hud?.frame() ?? { notch: null, home: true }),
+  })
+  const showBar = () => {
+    const hud = state.hud?.win
+
+    if (hud && !hud.isDestroyed()) hud.webContents.mainFrame.send(BAR_IPC, bar())
+  }
+  const offWork = work.onActivity(showBar)
+
+  state.barMoved = showBar
 
   // Only the two current main frames can exchange these messages. The isolated HUD
   // has no account API, microphone permission, or way to target another conversation.
@@ -62,6 +83,12 @@ export function registerPanelHost(
     )
       return null
     if (request.type === 'context') return context.conversationId
+    if (request.type === 'barState') return bar()
+    if (request.type === 'bar') {
+      state.hud.moveBar(request.move)
+
+      return null
+    }
     if (request.type === 'close') return stop()
     if (request.type === 'clearInk') {
       void ink.clear('user')
@@ -122,6 +149,8 @@ export function registerPanelHost(
 
   return () => {
     offInk()
+    offWork()
+    state.barMoved = undefined
     ipcMain.removeHandler(HOST_IPC)
     ipcMain.removeHandler(SETTINGS_IPC.resize)
   }

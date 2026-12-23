@@ -8,6 +8,7 @@ import {
   globalShortcut,
   ipcMain,
   powerMonitor,
+  screen,
   session,
   systemPreferences,
 } from 'electron'
@@ -17,6 +18,7 @@ import { serveAppAssets } from '../../app-protocol.ts'
 import { onComputerAccessRevoked } from '../../local-runtime/computer-access.ts'
 import { getLocalRuntimeState } from '../../local-runtime/index.ts'
 import { allowsSessionMode, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { createBarSpots } from './bar-spots.ts'
 import { registerAvailability } from './availability.ts'
 import { personalConnectionTests } from './decision-providers.ts'
 import { appUrl, createDesktopSession } from './desktop-session.ts'
@@ -56,6 +58,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   let activation = 0
   let accelerator: string | undefined
   const idle = createIdleStop(stop)
+  const barSpots = createBarSpots(core.dir)
+  const screensChanged = () => state.hud?.screensChanged()
 
   function trusted(sender: WebContents): TrustedFrame | undefined {
     const win = BrowserWindow.fromWebContents(sender)
@@ -144,6 +148,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     settingsFrame,
     openCredentialDialog,
     desktopFeatures.live,
+    () => state.hud?.shown() ?? false,
   )
   const panelProtocol = session.fromPartition(partition).protocol
   const manageKey = keyDialog(core.keychain, openCredentialDialog)
@@ -303,7 +308,13 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       idle.start()
       bindShortcut()
       const panel = createSkybergaHudWindow(BrowserWindow, {
-        anchor: true,
+        bar: {
+          screens: () => screen.getAllDisplays(),
+          cursor: () => screen.getCursorScreenPoint(),
+          spots: barSpots,
+          platform: process.platform,
+          moved: () => state.barMoved?.(),
+        },
         document: HUD_URL,
         partition,
         preload: join(dirname(fileURLToPath(import.meta.url)), 'preload.cjs'),
@@ -323,9 +334,13 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         })
     }
     idle.used()
+    if (snapshot.overlay) state.hud?.follow(snapshot.overlay.bounds)
     state.hud?.setClickThrough(!state.measured || snapshot.state === 'pointing')
     voice.refresh()
   })
+  screen.on('display-added', screensChanged)
+  screen.on('display-removed', screensChanged)
+  screen.on('display-metrics-changed', screensChanged)
   const detach = attachSkyberga({
     locked: () => Boolean(controller.grant()),
     request: live.request,
@@ -347,6 +362,9 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       if (state.closed) return
       state.closed = true
       stopLive?.()
+      screen.off('display-added', screensChanged)
+      screen.off('display-removed', screensChanged)
+      screen.off('display-metrics-changed', screensChanged)
       detach()
       offAuth()
       offAccess()

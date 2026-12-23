@@ -2,11 +2,14 @@
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
 
+import type { BarFrame, BarMove } from './bar-place.ts'
+import type { Activity } from './work.ts'
 import type { QuickRunError } from './quick-runner-types.ts'
 import type { VoiceErrorCode } from '../../../../../../packages/skyberga/src/quick.ts'
 
 export const HOST_IPC = 'skyberga:v2:host'
 export const INK_STATE_IPC = 'skyberga:v2:ink-state'
+export const BAR_IPC = 'skyberga:v2:bar'
 export const AVAILABILITY_IPC = 'skyberga:v2:availability'
 
 const AVAILABILITY = [
@@ -31,6 +34,7 @@ export type CropOffer = { id: string; generation: number; selectionId: string } 
 export type PanelRequest =
   | { type: 'cropAck'; id: string; accepted: boolean }
   | { type: 'send'; text: string }
+  | { type: 'bar'; move: BarMove }
   | { type: 'settings'; part: 'jev' | 'protectedApps' | 'live' | 'quick' }
   | {
       type:
@@ -41,7 +45,22 @@ export type PanelRequest =
         | 'close'
         | 'context'
         | 'clearInk'
+        | 'barState'
     }
+export type BarUpdate = Activity & BarFrame
+const line = (v: unknown) => v === null || (typeof v === 'string' && v.length <= 500)
+const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0
+
+export const isBarUpdate = (v: unknown): v is BarUpdate =>
+  fields(v, ['step', 'needs', 'hold', 'by', 'notch', 'home']) &&
+  line(v.step) &&
+  line(v.needs) &&
+  typeof v.hold === 'boolean' &&
+  typeof v.home === 'boolean' &&
+  (v.by === null || v.by === 'voice' || v.by === 'button' || v.by === 'keyboard') &&
+  (v.notch === null ||
+    (fields(v.notch, ['width', 'height']) && positive(v.notch.width) && positive(v.notch.height)))
+
 export type VoiceUpdate =
   | { type: 'phase'; phase: 'idle' | 'recording' | 'transcribing' }
   | { type: 'transcript'; text: string }
@@ -102,6 +121,9 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
       uuid(v.id) &&
       typeof v.accepted === 'boolean') ||
     (fields(v, ['type', 'text']) && v.type === 'send' && text(v.text)) ||
+    (fields(v, ['type', 'move']) &&
+      v.type === 'bar' &&
+      ['start', 'move', 'end', 'home'].some((move) => move === v.move)) ||
     (fields(v, ['type', 'part']) &&
       v.type === 'settings' &&
       (v.part === 'jev' ||
@@ -117,6 +139,7 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
         'close',
         'context',
         'clearInk',
+        'barState',
       ].some((t) => t === v.type))
   )
 }

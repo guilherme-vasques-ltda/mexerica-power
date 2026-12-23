@@ -1,8 +1,10 @@
 import clsx from 'clsx'
 import { useImperativeHandle, useRef, useState } from 'react'
 
+import { Button } from '../../components/ui/button'
 import { isExecutionMode } from '../../../../../packages/skyberga/src/v1.3.ts'
 
+import { liveNeedsPerson } from './bar-view.ts'
 import { canResumeSession } from './bridge.ts'
 import { sky } from './copy.ts'
 import { hudView, refusedView } from './hud-view.ts'
@@ -55,6 +57,8 @@ export type SkybergaHudViewProps = {
   autoCloseMs?: number
   handle?: Ref<SkybergaHudHandle>
   fill?: boolean
+  /** Inside the bar, which already has the state and the buttons: only what the bar lacks. */
+  inBar?: { open: boolean; small: boolean }
   onStop: () => void
   onClose: () => void
   onResume: () => void
@@ -202,6 +206,66 @@ export function SkybergaHudView(props: SkybergaHudViewProps) {
     props.onClose,
   )
 
+  const composer = (
+    <HudComposer
+      live={props.live}
+      draft={controls.draft}
+      onDraftChange={controls.setDraft}
+      onSend={props.onSend}
+      onReleaseFocus={props.onReleaseFocus}
+      mode={controls.mode}
+      modeLocked={view.modeLocked}
+      actAllowed={props.actAllowed ?? true}
+      onModeChange={controls.chooseMode}
+      jev={view.jev}
+      onOpenJev={() => props.onAction?.('openSettings')}
+      voice={props.voice}
+      now={now}
+      inputRef={controls.inputRef}
+    />
+  )
+  const { inBar } = props
+
+  if (inBar) {
+    const { open, small } = inBar
+    const failed = view.notice?.kind === 'error' ? view.notice : null
+
+    return (
+      <div
+        data-bar-body={open ? 'open' : 'needs'}
+        data-state={snapshot?.state ?? 'none'}
+        className="max-w-full pb-1 empty:hidden"
+      >
+        {!small && props.onClearInk && (props.inkCount ?? 0) > 0 && (
+          <Button variant="secondary" size="xs" className="mx-3 my-1" onClick={props.onClearInk}>
+            {sky('Clear drawings')}
+          </Button>
+        )}
+        <HudBody
+          snapshot={snapshot}
+          view={{
+            ...view,
+            notice: failed,
+            ...(open ? {} : { hint: null, summary: null, evidence: null }),
+          }}
+          refused={refusedLine}
+          resuming={props.resuming ?? false}
+          confirmingMode={controls.confirmingMode}
+          focusShortcut={shortcuts?.focusHud}
+          now={now}
+          approvalRef={controls.approvalRef}
+          onApproval={props.onApproval}
+          onNoticeAction={controls.onNoticeAction}
+          onModeAnswer={controls.answerMode}
+        />
+        {props.verification && <VerifyNotice notice={props.verification} />}
+        {props.live && (open || liveNeedsPerson(props.live, snapshot)) && (
+          <LiveStrip live={props.live} />
+        )}
+        {open && composer}
+      </div>
+    )
+  }
   const header = headerOf(view, props)
 
   return (
@@ -239,22 +303,7 @@ export function SkybergaHudView(props: SkybergaHudViewProps) {
       />
       {props.verification && <VerifyNotice notice={props.verification} />}
       {props.live && <LiveStrip live={props.live} />}
-      <HudComposer
-        live={props.live}
-        draft={controls.draft}
-        onDraftChange={controls.setDraft}
-        onSend={props.onSend}
-        onReleaseFocus={props.onReleaseFocus}
-        mode={controls.mode}
-        modeLocked={view.modeLocked}
-        actAllowed={props.actAllowed ?? true}
-        onModeChange={controls.chooseMode}
-        jev={view.jev}
-        onOpenJev={() => props.onAction?.('openSettings')}
-        voice={props.voice}
-        now={now}
-        inputRef={controls.inputRef}
-      />
+      {composer}
     </section>
   )
 }

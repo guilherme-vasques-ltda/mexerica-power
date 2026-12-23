@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The one pause of Skyberga. Quick commands, Live, the browser and work in several steps all ask here
 // before each step, and nobody else keeps a "paused" of their own: the session controller owns it.
+import { isDeepStrictEqual } from 'node:util'
+
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 
@@ -14,12 +16,34 @@ export type Go = {
   lookAgain: boolean
 }
 
+export type PausedBy = 'voice' | 'button' | 'keyboard'
+/** What the bar says of the work. Translated, and never a password or typed text. */
+export type Activity = {
+  step: string | null
+  /** What only the person can do, in one line. */
+  needs: string | null
+  /** The step goes on until someone says stop, as in scrolling. */
+  hold: boolean
+  by: PausedBy | null
+}
+
 type Sessions = Pick<SkybergaSessionController, 'grant' | 'snapshot' | 'command' | 'subscribe'>
 
 export function createWork(controller: Sessions, readyMs = READY_MS) {
   let current: { sessionId: string; abort: AbortController } | null = null
   /** Moves at each pause, so a Continue still waiting for the executor gives way to it. */
   let pauses = 0
+
+  let activity: Activity = { step: null, needs: null, hold: false, by: null }
+  const listeners = new Set<() => void>()
+
+  function show(next: Partial<Activity>) {
+    const merged = { ...activity, ...next }
+
+    if (isDeepStrictEqual(merged, activity)) return
+    activity = merged
+    for (const listener of listeners) listener()
+  }
 
   const session = () => {
     const grant = controller.grant()
@@ -63,7 +87,10 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
   }
 
   const unsubscribe = controller.subscribe((snapshot) => {
-    if (snapshot.state === 'stopped' && current?.sessionId === snapshot.sessionId) {
+    if (snapshot.state !== 'paused_human') show({ by: null })
+    if (snapshot.state !== 'stopped') return
+    show({ step: null, needs: null, hold: false })
+    if (current?.sessionId === snapshot.sessionId) {
       current.abort.abort()
       current = null
     }
@@ -73,9 +100,11 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
   return {
     paused,
     /** Cuts the queue and the step in course before it returns. */
-    pause() {
+    pause(by: PausedBy = 'button') {
       pauses++
-      if (!paused()) void command('pause')
+      if (paused()) return
+      void command('pause')
+      if (paused()) show({ by })
     },
     /** False while something still keeps it paused, such as a password field in focus. */
     async resume(): Promise<boolean> {
@@ -94,6 +123,14 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     },
     stop() {
       void command('stop')
+    },
+    step: (step: string | null, { hold = false } = {}) => show({ step, hold: hold && !!step }),
+    needs: (needs: string | null) => show({ needs }),
+    activity: () => activity,
+    onActivity(listener: () => void) {
+      listeners.add(listener)
+
+      return () => void listeners.delete(listener)
     },
     /** For work that outlives a pause: it ends only when the session does. */
     signal,
@@ -115,6 +152,7 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     },
     dispose() {
       unsubscribe()
+      listeners.clear()
       current?.abort.abort()
       current = null
     },
