@@ -11,7 +11,7 @@ const classic = params.get('style') === 'classic'
 
 if (classic) localStorage.setItem('mexerica.style', 'classic')
 const LONG =
-  'Sexta-feira a padaria fecha às 14h para a troca do forno. Os pedidos de sábado precisam entrar até quinta às 18h. Dúvidas com a Marina, no canal de entregas. Obrigado a todos pela ajuda nesta semana! 🧡'
+  'Sexta-feira a padaria fecha às 14h para a troca do forno. Os pedidos de sábado precisam entrar até quinta às 18h. Dúvidas com a Marina, no canal de entregas. Obrigado a todos pela ajuda na semana! 🧡'
 let state = {
   maxChars: 200,
   notice: {
@@ -21,6 +21,12 @@ let state = {
   } as { text: string; until: string; revision: string } | null,
 }
 const known: Record<string, unknown> = {
+  localDiagnosticsGetState: async () => ({
+    revision: 1,
+    pressure: { thermal: 'nominal', thermalNotice: null, cpu: [] },
+    paused: [],
+    conflict: null,
+  }),
   mexericaTeamNotice: async () => state,
   mexericaPublishTeamNotice: async (_team: string, { text, until }: TeamNoticeDraft) =>
     (state = { ...state, notice: { text, until, revision: crypto.randomUUID() } }),

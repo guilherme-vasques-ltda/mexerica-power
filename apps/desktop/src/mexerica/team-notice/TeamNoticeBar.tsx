@@ -14,7 +14,7 @@ export function TeamNoticeBar({ teamId }: { teamId: string }) {
   return (
     <div role="status" aria-label={t('Team notice')}>
       {shown && (
-        <div className="flex items-start gap-2 border-b border-line-subtle bg-surface-muted px-3.5 py-1.5">
+        <div className="flex items-start gap-2 border-b border-line-control bg-surface-muted px-3.5 py-1.5">
           <Megaphone aria-hidden className="mt-1 size-3.5 shrink-0 text-secondary" />
           <p
             dir="auto"
