@@ -52,16 +52,15 @@ final class CatalogLogoToneUITests: XCTestCase {
         shot("logo-tone-light")
     }
 
-    /// Home → Account → Mexerica Plugins, with only the sample services left by the search.
+    /// Home → Areas → Mexerica Plugins, with only the sample services left by the search.
     private func openConnectors(style: String) throws {
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-preview-home", "-preview-no-push",
                                "-page", "agent", "-AppleInterfaceStyle", style]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
-        let account = app.buttons["Account"].firstMatch
-        XCTAssertTrue(account.waitForExistence(timeout: 15), "The home screen has no Account")
-        account.tap()
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 15), "The home screen has no way to the account")
+        app.accountEntry.tap()
         let plugins = app.buttons["Mexerica Plugins"].firstMatch
         XCTAssertTrue(plugins.waitForExistence(timeout: 10), "Account offers no Mexerica Plugins")
         plugins.tap()
