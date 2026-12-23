@@ -19,7 +19,7 @@ Open **Automation calendar** from the sidebar to see scheduled work across **Day
 
 Triggers wake an existing Bot or Job conversation automatically without anyone typing at that moment. Every trigger belongs to **one conversation** — readers of the conversation can see its triggers, and only the owner can edit them.
 
-### Three trigger types
+### Four trigger types
 
 1. **Scheduled (`cron`):** runs on a cron schedule with an explicit time zone.
 2. **Webhook (`webhook`):** runs when an external service calls its unique URL (`POST /webhooks/:triggerId`) with `X-Webhook-Secret` (or `?secret=`). The secret is shown once at creation and can be rotated. Also verifies **AWS SNS** signatures and CloudWatch notifications.
@@ -29,6 +29,7 @@ Triggers wake an existing Bot or Job conversation automatically without anyone t
    - `GOOGLECALENDAR_GOOGLE_CALENDAR_EVENT_CREATED_TRIGGER`
    - `GOOGLECALENDAR_GOOGLE_CALENDAR_EVENT_UPDATED_TRIGGER`
    - `GOOGLECALENDAR_EVENT_CANCELED_DELETED_TRIGGER`
+4. **Place (`place`):** runs when its owner arrives at a place saved on their iPhone, or leaves it. Only the owner creates one, on the iPhone or by voice in a call opened there; a Bot cannot create it. See **Automations by place** below.
 
 ### Edit an automation on Desktop
 
@@ -53,11 +54,32 @@ On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and
 - **With the keyboard:** press Tab until an empty time is selected, move with the arrow keys and press Enter.
 - In **Month** view, clicking a day opens that day.
 - **Limit:** each team has a maximum number of active automations. When it is reached, pause or delete one first.
-- On **iPhone** and **Android**, ask a Bot in chat to create the automation. This form is only for schedules; webhooks and account events are also set up in chat.
+- On **iPhone**, use **Areas → Automations** (below). On **Android**, ask a Bot in chat to create the automation. This form is only for schedules; webhooks and account events are also set up in chat.
+
+### Automations on iPhone
+
+Open **Areas → Automations** to see every automation of the team you can see, grouped **By place**, **By time** and **By a notice from another service**. Each row has its switch; tap one for its instructions, **Run now**, its last runs, **Edit** and **Delete automation**. **See the agenda** opens the calendar.
+
+- **Create:** tap **+**, choose **At a time**, **When I arrive** or **When I leave**, then the Bot and what to do. Only your own Bots are listed.
+- **Schedules the form cannot show,** such as one day of the month, stay as they are: change them on Desktop or by asking the Bot.
+- The page appears where the server offers the automation calendar.
+
+### Automations by place
+
+An automation can start **when you arrive** at a place or **when you leave** it, even with the app closed. Choose one of your saved places or save a new one while creating it.
+
+- **By voice, also in CarPlay:** in a live call opened on the iPhone, say, for example, "when I get to the office, tell me my messages". The voice reads back when, the place, what to do and the Bot, and creates it only after a clear yes. In the car a spoken yes is enough here, because it is your own request; approving something a Bot asks for in the car still takes a tap. If the place is not saved, the voice says so and never guesses.
+- **Permission:** iOS needs location set to **Always**, with **Precise Location** on. The app explains this and asks only after you save such an automation. Without it, the automation is saved and waits; **Run now** still works.
+- **Privacy:** the address and the coordinates of a place never leave the iPhone. When one starts, the server learns only which automation it was, and whether you arrived or left. Bots cannot see your places. What you write or say yourself, such as the name of a place in a call, is handled like any other message.
+- **Other devices:** Desktop and Android list these automations, and there you can pause, run or delete them. On another iPhone, the automation asks you to choose the place on that iPhone before it can start there.
+- **Without internet,** the arrival waits and is sent when the connection returns, for up to 1 hour; after that it is dropped and the last runs say so. The same arrival never runs twice. Crossing the same border again within 10 minutes counts as the same visit.
+- **Pausing:** an automation paused on the iPhone and turned back on from Desktop or Android starts by place again only after you open the app on the iPhone once.
+- **Limits:** up to 20 places, each about 200 meters around the pin. It runs with only what you already allowed: arriving approves nothing.
+- The options are hidden when the server is too old or has them turned off. Exporting a team leaves these automations out and lists them to recreate.
 
 ### Run an automation now
 
-**Run now** runs an automation once, right away, to test it or to make up for a missed run. On **Desktop** it is in the automation's row in the conversation's side panel, in its **Automation Calendar** details and in **Edit**. On **iPhone** and **Android**, open the conversation's automations and tap one. Only the owner sees it, and a Bot can never use it.
+**Run now** runs an automation once, right away, to test it or to make up for a missed run. On **Desktop** it is in the automation's row in the conversation's side panel, in its **Automation Calendar** details and in **Edit**. On **iPhone** and **Android**, open the conversation's automations and tap one; on iPhone, **Areas → Automations** has it too. Only the owner sees it, and a Bot can never use it.
 
 - **It is a real run:** it uses the automation's permissions, can send messages and spends the same as any other run. The app asks before it starts.
 - **One press, one run:** a double click or a retry after losing the connection does not run it twice.

@@ -31,6 +31,7 @@ At the top of **Stats**, **Summary of Bot conversations** shows one or two short
 - A number that could not be read is left out, never shown as zero. With no questions and nothing else to say, it says so; if nothing could be read, the line is hidden. If you lose access to the team, the line disappears the next time the app checks (it is not notified in real time). Older self-hosted servers without this feature do not show it.
 
 ### Tips while you wait
+
 On the computer, when a reply takes more than 10 seconds, a short line under the working line can teach one thing the app does, for example a keyboard shortcut or how to quote part of a message. There is one tip per reply, only about something that conversation has, and it goes away when the reply ends, fails or the Bot needs you. Press **Close tip** to never see that tip again on this computer. To turn all tips off, open **Settings → Appearance → Tips while you wait**. Zen mode shows no tips. Phones do not have this.
 
 ### Analyze an image
@@ -103,6 +104,14 @@ If one part of the window cannot be shown (a chat, a side panel, the sidebar, th
 - **Notifications per phone:** in **Settings → Notifications** you can turn **Notify when a reply is ready** on or off on each phone. With it off, the phone still alerts you only when a conversation needs you: approvals, questions, plans, errors and reminders. The unread badge keeps updating either way. The switch appears only when the server supports it. To pause alerts for a while on every device, use **Do not disturb**, just above it.
 - **iOS extras:** supports **Device apps** (Calendar, Reminders, Contacts, Location — not Notes), home screen Widgets, Live Activities, and Share Extension. **Android** cannot connect Device apps; where the server supports it, **Settings → Computers → Device apps** lists your devices and what each one can connect, read-only.
 - **Mobile onboarding status:** signed-out Cloud builds show an animated Welcome screen with language selection before sign-in (self-hosted goes straight to sign-in). The post-login free-computer Cloud Tour is currently disabled in mobile builds.
+
+### Places (iPhone and iPad)
+
+In **Settings → Places**, save where you work, study or live, up to 20 places: search for an address, use your current location or move the map. A place is watched only while an automation that is on uses it (see **Automations by place** in the automations guide); Mexerica then notices when you come within about 200 meters and when you leave, and the page shows the last arrival or departure.
+
+- **Permission:** iOS is asked for **Always** location only when you create an automation by place, never for saving a place.
+- **Privacy:** places stay on that device. Addresses and coordinates are not sent to Mexerica or to your Bots, and they are not in backups. Signing out erases them. The map and the address search are from Apple.
+- **Android** does not have Places yet.
 
 ## Mexerica for Chrome (Extension, Manifest V3)
 
