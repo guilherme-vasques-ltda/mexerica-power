@@ -141,18 +141,25 @@ test('several sends share one countdown that says how many, and cancelling sends
   const { begin, steps, hold, mac } = await rig(undefined, 150)
   const seen: (Hold | null)[] = []
 
-  hold.subscribe((value) => seen.push(value))
+  hold.subscribe((value) => {
+    seen.push(value)
+    // The bar takes a moment to draw it.
+    if (value && seen.length === 1) setTimeout(() => hold.shown(value.endsAt), 100)
+  })
   const twice = [...chat, type('Message', 'And the note'), click('Deliver', { ends: 'send' })]
 
   assert.equal((await steps.wait(begin(twice).id, 20_000))?.status, 'done')
   assert.deepEqual(
-    seen.map((value) => value && [value.kind, value.count]),
-    [['send', 2], null],
+    seen.map((value) => value && [value.kind, value.count, value.what, value.to]),
+    [['send', 2, 'other', 'Messenger'], ['send', 2, 'other', 'Messenger'], null],
   )
+  assert.ok(seen[1]!.endsAt - seen[0]!.endsAt >= 90, 'the time ran before it was on the screen')
   assert.equal(mac.sent.length, 2)
   const { id } = begin(twice, 'next')
 
   await until(() => hold.current() !== null)
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  assert.equal(mac.sent.length, 2, 'nothing goes while nobody saw the countdown')
   hold.cancel()
   assert.equal((await steps.wait(id, 20_000))?.status, 'cancelled')
   assert.equal(mac.sent.length, 2)
@@ -293,4 +300,81 @@ test('a list with one malformed step runs nothing, and a button that sends is kn
   )
 
   assert.deepEqual(kinds, ['send', 'send', 'delete', null, null])
+})
+
+/** Answers as the model would: it only knows the request and what each answer brings back. */
+function pretendBot(answer: WorkReport | null, done: number): object[] | null {
+  if (done === 0)
+    return [
+      site,
+      type('Name', 'Ana'),
+      type('Email', 'ana at lab'),
+      click('Send form', { ends: 'send', what: 'form', to: 'lab.test' }),
+    ]
+  const receipt = answer?.screen?.controls
+    .map(({ label }) => /Receipt (\S+)/.exec(label)?.[1])
+    .find(Boolean)
+
+  return done === 1 && receipt
+    ? [
+        { action: 'open_app', app: 'Messenger' },
+        type('Message', 'Your receipt is ' + receipt),
+        click('Deliver', { ends: 'send', what: 'message', to: 'Bia' }),
+        { action: 'open_app', app: 'Notes' },
+        {
+          action: 'type',
+          role: 'AXTextArea',
+          text: 'Receipt ' + receipt,
+          what: 'note',
+          to: 'Notes',
+        },
+      ]
+    : null
+}
+
+test('the number a site makes reaches a message and a note once, through a pause and another window', async () => {
+  const receipt = 'R-' + String(Math.floor(Math.random() * 90_000) + 10_000)
+  const { begin, steps, work, mac } = await rig((mac) => {
+    const { controls } = mac.windows.Safari!
+    const { press } = controls[2]!
+
+    controls[2]!.press = (current) => {
+      press!(current)
+      controls.push({ role: 'AXStaticText', label: 'Receipt ' + receipt })
+    }
+    mac.actMs = 10
+  })
+  const told: WorkReport[] = []
+
+  steps.subscribe((report) => told.push(report))
+  const first = await steps.wait(begin(pretendBot(null, 0)!).id, 20_000)
+
+  assert.equal(first?.status, 'done')
+  const next = pretendBot(first, 1)
+
+  assert.ok(next, 'the receipt did not reach the Bot')
+  const { id } = begin(next)
+
+  await until(() => mac.windows.Messenger?.controls[0]?.value?.includes(receipt) === true)
+  work.pause()
+  await steps.wait(id, 50)
+  assert.equal(steps.current()?.status, 'paused')
+  // The person looks at something else meanwhile.
+  mac.front = 'Safari'
+  await steps.wait(id, 50)
+  const sentWhilePaused = mac.sent.length
+
+  assert.equal(await work.resume(), true)
+  const last = await steps.wait(id, 20_000)
+
+  assert.equal(sentWhilePaused, 1)
+  assert.equal(last?.status, 'done', JSON.stringify(last))
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab', 'message:Your receipt is ' + receipt])
+  assert.equal(mac.windows.Notes?.controls[0]?.value, 'Receipt ' + receipt)
+  assert.deepEqual(last?.marks, [
+    { index: 2, ends: 'send', what: 'message', to: 'Bia' },
+    { index: 4, ends: null, what: 'note', to: 'Notes' },
+  ])
+  assert.ok(told.some(({ status }) => status === 'paused'))
+  assert.equal(told.at(-1)?.status, 'done')
 })

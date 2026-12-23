@@ -4,9 +4,10 @@
 import { pauseFor } from './step-evidence.ts'
 
 import type { EndingKind, SkybergaHold } from './hold.ts'
+import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { WindowView } from './window-view.ts'
-import type { WorkStep } from './work-step.ts'
+import type { WorkMark, WorkStep } from './work-step.ts'
 import type { ToolOutcome, ToolRefusal } from '../../skyberga/live/live-transport.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
@@ -22,12 +23,16 @@ export type WorkReport = {
   status: 'running' | 'paused' | 'done' | 'failed' | 'uncertain' | 'cancelled' | 'stopped'
   steps: StepReport[]
   total: number
+  /** The steps that matter to the person, also the ones still to come. */
+  marks: ({ index: number } & WorkMark)[]
   /** The window in front once it ended. */
   screen: WindowView | null
 }
 
 type Deps = {
   work: Pick<SkybergaWork, 'checkpoint' | 'signal' | 'paused'>
+  /** Tells when the session pauses or goes on. */
+  sessions: Pick<SkybergaSessionController, 'subscribe'>
   hold: Pick<SkybergaHold, 'wait'>
   run: (
     step: WorkStep,
@@ -65,8 +70,12 @@ const SCROLL_MAX_MS = 10 * 60_000
 const opens = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
 
+const same = <T>(values: readonly T[]): T | null =>
+  values.every((value) => value === values[0]) ? (values[0] ?? null) : null
+
 export function createStepWork(deps: Deps) {
   let job: Job | null = null
+  const listeners = new Set<(report: WorkReport) => void>()
   /** The last text typed, and the sends nobody could confirm: neither is ever sent twice. */
   let typed = ''
   let doubtful = new Set<string>()
@@ -82,6 +91,7 @@ export function createStepWork(deps: Deps) {
     for (const [index, step] of current.steps.entries()) {
       const report = (status: StepReport['status'], reason?: ToolRefusal) => {
         current.report.steps.push({ index, status, ...(reason && { reason }) })
+        tell(current)
       }
 
       if (step.ends && (textInDoubt || doubtful.has(sendKey(step)))) {
@@ -99,8 +109,19 @@ export function createStepWork(deps: Deps) {
         current.grant = go.grant
         if (step.ends && !cleared.has(step.ends)) {
           const kind = step.ends
-          const count = current.steps.slice(index).filter(({ ends }) => ends === kind).length
-          const held = await deps.hold.wait(current.grant, { kind, count }, signal)
+          const marks = current.steps
+            .slice(index)
+            .flatMap(({ mark }) => (mark?.ends === kind ? [mark] : []))
+          const held = await deps.hold.wait(
+            current.grant,
+            {
+              kind,
+              count: marks.length,
+              what: same(marks.map(({ what }) => what)) ?? 'other',
+              to: same(marks.map(({ to }) => to)),
+            },
+            signal,
+          )
 
           if (!held) return 'stopped'
           if (held === 'cancelled') {
@@ -177,6 +198,7 @@ export function createStepWork(deps: Deps) {
 
     if (go) current.report.screen = await deps.look(go.grant, signal).catch(() => null)
     current.report.status = ending ?? 'done'
+    tell(current)
   }
 
   const reported = ({ report }: Job): WorkReport =>
@@ -184,7 +206,23 @@ export function createStepWork(deps: Deps) {
       report.status === 'running' && deps.work.paused() ? { ...report, status: 'paused' } : report,
     )
 
+  function tell(current: Job) {
+    if (current !== job) return
+    for (const listener of listeners) listener(reported(current))
+  }
+  deps.sessions.subscribe(() => {
+    if (job?.report.status === 'running') tell(job)
+  })
+
   return {
+    current: () => job && reported(job),
+    subscribe(listener: (report: WorkReport) => void) {
+      listeners.add(listener)
+
+      return () => {
+        listeners.delete(listener)
+      }
+    },
     /**
      * Starts the steps, or returns the same work when the request is repeated. A new request from
      * the person takes the place of what was left. Null while this turn's work is still running.
@@ -212,7 +250,14 @@ export function createStepWork(deps: Deps) {
         grant,
         steps,
         abort,
-        report: { work: id, status: 'running', steps: [], total: steps.length, screen: null },
+        report: {
+          work: id,
+          status: 'running',
+          steps: [],
+          total: steps.length,
+          marks: steps.flatMap(({ mark }, index) => (mark ? [{ index, ...mark }] : [])),
+          screen: null,
+        },
         finished: Promise.resolve(),
       }
 
@@ -220,6 +265,7 @@ export function createStepWork(deps: Deps) {
         finish(next, AbortSignal.any([ended, abort.signal])),
       )
       job = next
+      tell(next)
 
       return reported(next)
     },

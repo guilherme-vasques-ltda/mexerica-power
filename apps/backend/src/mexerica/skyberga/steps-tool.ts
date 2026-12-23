@@ -79,6 +79,16 @@ export const stepsToolDefinition = {
               enum: ['send', 'delete'],
               description: 'This step sends something to someone, or deletes for good.',
             },
+            what: {
+              type: 'string',
+              enum: ['form', 'message', 'note', 'file', 'other'],
+              description:
+                'With ends, or on the step that saves: what it is, for the person to read.',
+            },
+            to: {
+              type: 'string',
+              description: 'With what: the person, site or app it goes to. Never the text typed.',
+            },
           },
         },
       },

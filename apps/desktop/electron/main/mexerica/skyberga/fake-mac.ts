@@ -307,7 +307,7 @@ export async function fakeSession(
     finishTurn: () => {},
     signalFor: (grant) => controller.signalFor(grant),
   })
-  const steps = createStepWork({ work, hold, ...hands })
+  const steps = createStepWork({ work, hold, sessions: controller, ...hands })
 
   return { owner, controller, surface, snapshot, direct, checkCapture, work, hold, steps }
 }

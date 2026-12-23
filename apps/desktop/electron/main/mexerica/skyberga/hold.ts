@@ -3,12 +3,15 @@
 // by itself unless the person cancels. Pausing holds it back and Continue counts again.
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
+import type { WorkKind } from './work-step.ts'
 import type { Go, SkybergaWork } from './work.ts'
 
 export const HOLD_MS = 3000
 
 export type EndingKind = 'send' | 'delete'
-export type Hold = { kind: EndingKind; count: number; endsAt: number }
+/** `to` is null when there are several places, or none is known. */
+export type HoldFor = { kind: EndingKind; count: number; what: WorkKind; to: string | null }
+export type Hold = HoldFor & { endsAt: number }
 type Sessions = Pick<SkybergaSessionController, 'subscribe'>
 
 export function createHold(
@@ -19,6 +22,7 @@ export function createHold(
   const listeners = new Set<(hold: Hold | null) => void>()
   let shown: Hold | null = null
   let cancelShown: (() => void) | null = null
+  let startShown: (() => void) | null = null
   let last: Promise<unknown> = Promise.resolve()
 
   const show = (hold: Hold | null) => {
@@ -26,10 +30,11 @@ export function createHold(
     for (const listener of listeners) listener(hold)
   }
 
-  function countdown(what: Pick<Hold, 'kind' | 'count'>, signal: AbortSignal) {
+  function countdown(what: HoldFor, signal: AbortSignal) {
     return new Promise<'elapsed' | 'cancelled' | 'interrupted'>((resolve) => {
       const end = (how: 'elapsed' | 'cancelled' | 'interrupted') => {
         clearTimeout(timer)
+        startShown = null
         off()
         signal.removeEventListener('abort', interrupt)
         cancelShown = null
@@ -37,7 +42,11 @@ export function createHold(
         resolve(how)
       }
       const interrupt = () => end('interrupted')
-      const timer = setTimeout(() => end('elapsed'), holdMs)
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const start = () => {
+        startShown = null
+        timer = setTimeout(() => end('elapsed'), holdMs)
+      }
       const off = sessions.subscribe((snapshot) => {
         if (snapshot.state === 'stopped') interrupt()
         // Esc is a pause everywhere else. Here the person is saying no to what is about to go.
@@ -47,13 +56,20 @@ export function createHold(
 
       signal.addEventListener('abort', interrupt, { once: true })
       cancelShown = () => end('cancelled')
+      // With a bar to show it, the time only runs once the person can see it.
+      if (listeners.size === 0) start()
+      else
+        startShown = () => {
+          start()
+          show({ ...what, endsAt: Date.now() + holdMs })
+        }
       show({ ...what, endsAt: Date.now() + holdMs })
     })
   }
 
   async function count(
     grant: SkybergaGrant,
-    what: Pick<Hold, 'kind' | 'count'>,
+    what: HoldFor,
     signal: AbortSignal,
   ): Promise<Go | 'cancelled' | null> {
     for (;;) {
@@ -69,7 +85,7 @@ export function createHold(
 
   return {
     /** One at a time on this computer. Null when the session or `signal` ended. */
-    wait(grant: SkybergaGrant, what: Pick<Hold, 'kind' | 'count'>, signal: AbortSignal) {
+    wait(grant: SkybergaGrant, what: HoldFor, signal: AbortSignal) {
       const next = last.then(() => count(grant, what, signal))
 
       last = next.catch(() => null)
@@ -83,6 +99,10 @@ export function createHold(
       return () => {
         listeners.delete(listener)
       }
+    },
+    /** The bar has it on the screen: the three seconds start now. */
+    shown(endsAt: number) {
+      if (shown?.endsAt === endsAt) startShown?.()
     },
     cancel() {
       cancelShown?.()
