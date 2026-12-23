@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -89,6 +91,32 @@ class BergaNoticesScreenTest {
         tap("berga-rule-created-action")
         compose.onAllNodesWithTag("berga-rule-created").assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.mexerica_notices_learned_help)).assertCountEquals(0)
+    }
+
+    @Test fun keepsTheSummaryDaily() = keepDaily("claro", dark = false)
+
+    @Test fun keepsTheSummaryDailyInDark() = keepDaily("escuro", dark = true)
+
+    private fun keepDaily(name: String, dark: Boolean) {
+        reply = BergaNoticesTest.SLOWING
+        show(dark)
+        compose.onAllNodesWithTag("berga-daily-switch").assertCountEquals(0)
+        save("android-$name-3-aviso")
+        reply = BergaNoticesTest.DAILY
+        tap("berga-keep-daily")
+        compose.onAllNodesWithTag("berga-keep-daily").assertCountEquals(0)
+        compose.onNodeWithTag("berga-daily-switch").assertIsOn()
+        save("android-$name-4-mantido")
+        reply = BergaNoticesTest.BETWEEN
+        tap("berga-daily-switch")
+        compose.onNodeWithTag("berga-daily-switch").assertIsOff()
+        save("android-$name-5-dias-sem-resumo")
+    }
+
+    @Test fun anOlderServerHasNoDailyChoice() {
+        show()
+        compose.onAllNodesWithTag("berga-daily-switch").assertCountEquals(0)
+        compose.onAllNodesWithTag("berga-keep-daily").assertCountEquals(0)
     }
 
     @Test fun opensTheConversation() {

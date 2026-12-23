@@ -23,4 +23,7 @@
     <string name="mexerica_notices_mail">邮件</string>
     <string name="mexerica_notices_meetings">会议</string>
     <string name="mexerica_notices_pull">Pull request 已解除阻塞</string>
+    <string name="mexerica_notices_keep_daily">保持每天</string>
+    <string name="mexerica_notices_keep_daily_help">即使未读，摘要也会每天送达。</string>
+    <string name="mexerica_notices_pace">最近的摘要未读，改为每 %1$d 天一次。</string>
 </resources>

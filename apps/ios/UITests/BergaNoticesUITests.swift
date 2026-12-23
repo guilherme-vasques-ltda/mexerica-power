@@ -37,6 +37,38 @@ final class BergaNoticesUITests: XCTestCase {
         shot("no-route", "Light")
     }
 
+    func testKeepsTheSummaryDailyLight() throws { try keepDaily("Light") }
+    func testKeepsTheSummaryDailyDark() throws { try keepDaily("Dark") }
+
+    private func keepDaily(_ style: String) throws {
+        responses["GET \(route)brief"] = summary(daily: false)
+        try openTower(style)
+        let keep = app.buttons["berga.keepDaily"]
+        XCTAssertTrue(keep.waitForExistence(timeout: 15), "The summary does not offer Keep daily: \(app.debugDescription)")
+        shot("slowing", style)
+        responses["PUT \(route)brief"] = summary(daily: true)
+        responses["GET \(route)brief"] = summary(daily: true)
+        try write()
+        reach(keep, "Keep daily is out of reach")
+        keep.tap()
+        let daily = app.switches["berga.dailySwitch"]
+        XCTAssertTrue(daily.waitForExistence(timeout: 10), "The switch that undoes it is missing: \(app.debugDescription)")
+        XCTAssertEqual(daily.value as? String, "1")
+        XCTAssertFalse(keep.exists, "The offer stays after the choice")
+        shot("daily", style)
+        let writes = try String(contentsOf: sent, encoding: .utf8)
+        XCTAssertTrue(writes.contains("keepDaily"), "The choice did not reach the server")
+    }
+
+    private func summary(daily: Bool) -> [String: Any] {
+        var digest: [String: Any] = ["id": "digest.2026-12-20", "title": "Resumo dos Trabalhos",
+                                     "detail": daily ? "Prontos: 1" : "Prontos: 1 · Se você não abrir este resumo, o próximo chega em 2 dias.",
+                                     "at": "2026-12-20T12:00:00.000Z"]
+        if !daily { digest["keepDaily"] = true }
+        return ["status": 200, "body": ["items": [digest], "learned": [Any](), "preferences": ["digest": true, "keepDaily": daily],
+                                        "cadence": ["everyDays": 1, "ignored": daily ? 0 : 1]] as [String: Any]]
+    }
+
     private func notices(_ style: String) throws {
         responses["GET \(route)brief"] = brief(answered: false)
         try openTower(style)
