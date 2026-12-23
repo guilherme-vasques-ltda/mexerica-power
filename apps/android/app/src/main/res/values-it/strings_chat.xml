@@ -228,4 +228,11 @@
     <string name="chat_bot_edit_instructions">Istruzioni</string>
     <string name="chat_bot_edit_instructions_placeholder">Dì a questo Bot come lavorare...</string>
     <string name="chat_bot_edit_save_failed">Impossibile salvare Bot</string>
+    <string name="chat_trigger_run">Esegui ora</string>
+    <string name="chat_trigger_run_title">Eseguire “%1$s” ora?</string>
+    <string name="chat_trigger_run_body">Viene eseguita davvero, con le autorizzazioni di questa automazione. Il prossimo orario non cambia.</string>
+    <string name="chat_trigger_run_body_event">Viene eseguita davvero, con le autorizzazioni di questa automazione, usando un evento di prova al posto di uno reale.</string>
+    <string name="chat_trigger_run_paused">È in pausa e resta in pausa dopo questa esecuzione.</string>
+    <string name="chat_trigger_run_started">L’automazione è partita. Se il Bot è occupato, viene eseguita appena si libera.</string>
+    <string name="chat_trigger_run_failed">Impossibile eseguire l’automazione</string>
 </resources>

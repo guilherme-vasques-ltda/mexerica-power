@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_alone_switch">جو واپس ہو سکے وہ بغیر پوچھے کریں</string>
+    <string name="mexerica_alone_on_help">جب آپ اپنی نجی چیٹ میں کہتے ہیں تو Berga اور خودکار طور پر منظور کرنے والے Bots یہ فوراً کر دیتے ہیں۔ آپ دیکھ سکتے ہیں کہ کیا بدلا اور 30 دن تک اسے کالعدم کر سکتے ہیں۔</string>
+    <string name="mexerica_alone_off_help">بند: Berga اور آپ کے Bots ان میں سے ہر تبدیلی سے پہلے پوچھتے ہیں۔</string>
+    <string name="mexerica_alone_always_ask">ہمیشہ پہلے پوچھیں</string>
+    <string name="mexerica_alone_always_ask_kind">ہمیشہ پہلے پوچھیں: %1$s</string>
+    <string name="mexerica_alone_will_ask">اب سے آپ سے پہلے پوچھا جائے گا</string>
+    <string name="mexerica_alone_load_failed">آپ کے انتخاب لوڈ نہیں ہو سکے۔</string>
+    <string name="mexerica_alone_save_failed">بچا نہیں سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_alone_notes">نوٹس</string>
+    <string name="mexerica_alone_people">لوگ</string>
+    <string name="mexerica_alone_bot_faces">Bots کے چہرے</string>
+    <string name="mexerica_alone_conversation_names">گفتگو کے نام</string>
+    <string name="mexerica_alone_undo">کالعدم</string>
+    <string name="mexerica_alone_undone">کالعدم</string>
+    <string name="mexerica_alone_undo_failed">کالعدم نہیں ہو سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_alone_changed_after">اس کے بعد کچھ بدل گیا، اس لیے کچھ کالعدم نہیں کیا گیا</string>
+    <string name="mexerica_alone_renamed">گفتگو کا نام تبدیل ہوا: %1$s → %2$s</string>
+    <string name="mexerica_alone_new_face">%1$s کا نیا چہرہ: %2$s → %3$s</string>
+    <string name="mexerica_alone_contact_added">رابطہ شامل کیا گیا: %1$s</string>
+    <string name="mexerica_alone_contact_updated">رابطہ اپ ڈیٹ کیا گیا: %1$s</string>
+    <string name="mexerica_alone_note_saved">محفوظ شدہ نوٹ: %1$s</string>
+    <string name="mexerica_alone_note_updated">نوٹ اپ ڈیٹ کیا گیا: %1$s</string>
+    <string name="mexerica_alone_field_name">نام</string>
+    <string name="mexerica_alone_field_category">زمرہ</string>
+    <string name="mexerica_alone_field_contact">رابطہ کریں</string>
+    <string name="mexerica_alone_field_title">عنوان</string>
+    <string name="mexerica_alone_field_text">متن</string>
+    <string name="mexerica_alone_field_face">چہرہ</string>
+    <string name="mexerica_alone_changes">تبدیلیاں جو کالعدم ہو سکتی ہیں</string>
+    <string name="mexerica_alone_changes_empty">ابھی کوئی تاریخچہ نہیں</string>
+    <string name="mexerica_alone_changes_failed">سرگزشت لوڈ نہیں ہو سکی</string>
+    <string name="mexerica_alone_changes_kept">جو تبدیلیاں کالعدم ہو سکتی ہیں وہ %1$d دن تک رکھی جاتی ہیں۔</string>
+    <string name="mexerica_alone_load_more">مزید لوڈ کریں</string>
+    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_today">آج</string>
+</resources>

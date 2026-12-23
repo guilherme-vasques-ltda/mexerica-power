@@ -127,7 +127,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_storage_spaces',
-    holds: "Each bot's, group's and team's storage space and who pays for it",
+    holds: "Each bot's, group's and team's storage space, its folder names and who pays for it",
     exported: false,
     why: 'Files are not part of the team ZIP',
     eraseTeam: eraseTeamStorage,
