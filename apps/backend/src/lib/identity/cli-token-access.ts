@@ -86,6 +86,8 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   // A linked PR's review watch caps the Bot's own automatic fixes: the person's switch.
   [/^PATCH$/, /^\/agent\/conversations\/[^/]+\/resources\/[^/]+\/watch\/?$/],
   [/^POST$/, /^\/agent\/bot-imports\/(preview|[^/]+\/apply)\/?$/],
+  // A package's update and starting notes change what a Bot is told: the person's choice.
+  [/^(PUT|POST)$/, /^\/agent\/mexerica-bot-packages(\/|$)/],
   // The vault's devices and items: an agent could enroll and approve its own key, or delete
   // or overwrite what only the person's devices can open. Reading returns ciphertext only.
   [/^(POST|PUT|PATCH|DELETE)$/, /^\/vault\/(devices|items)(\/|$)/],
