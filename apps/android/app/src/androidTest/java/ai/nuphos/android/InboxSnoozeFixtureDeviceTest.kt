@@ -59,6 +59,9 @@ class InboxSnoozeFixtureDeviceTest {
         override suspend fun dismiss(sessionId: String, requestId: String, reason: String?) { dismissed += requestId to reason }
     }
 
+    private val auth get() =
+        (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as NuphosApplication).authSession
+
     private val agents get() = ai.nuphos.android.session.AgentStore("synthetic-no-credentials",
         InstrumentationRegistry.getInstrumentation().targetContext)
 
@@ -69,7 +72,8 @@ class InboxSnoozeFixtureDeviceTest {
         val store = agents
         compose.setContent {
             NuphosTheme {
-                androidx.compose.runtime.CompositionLocalProvider(ai.nuphos.android.ui.LocalAgentStore provides store) {
+                androidx.compose.runtime.CompositionLocalProvider(ai.nuphos.android.ui.LocalAgentStore provides store,
+                    ai.nuphos.android.ui.LocalAuthSession provides auth) {
                     InboxPage(inbox, rememberNavController(), allowed = { true })
                 }
             }
@@ -114,7 +118,8 @@ class InboxSnoozeFixtureDeviceTest {
         val store = agents
         compose.setContent {
             NuphosTheme {
-                androidx.compose.runtime.CompositionLocalProvider(ai.nuphos.android.ui.LocalAgentStore provides store) {
+                androidx.compose.runtime.CompositionLocalProvider(ai.nuphos.android.ui.LocalAgentStore provides store,
+                    ai.nuphos.android.ui.LocalAuthSession provides auth) {
                     InboxPage(inbox, rememberNavController(), allowed = { true })
                 }
             }
@@ -139,7 +144,8 @@ class InboxSnoozeFixtureDeviceTest {
         val store = agents
         compose.setContent {
             NuphosTheme {
-                androidx.compose.runtime.CompositionLocalProvider(ai.nuphos.android.ui.LocalAgentStore provides store) {
+                androidx.compose.runtime.CompositionLocalProvider(ai.nuphos.android.ui.LocalAgentStore provides store,
+                    ai.nuphos.android.ui.LocalAuthSession provides auth) {
                     InboxPage(inbox, rememberNavController(), allowed = { true })
                 }
             }
@@ -169,7 +175,8 @@ class InboxSnoozeFixtureDeviceTest {
         val store = agents
         compose.setContent {
             NuphosTheme {
-                androidx.compose.runtime.CompositionLocalProvider(ai.nuphos.android.ui.LocalAgentStore provides store) {
+                androidx.compose.runtime.CompositionLocalProvider(ai.nuphos.android.ui.LocalAgentStore provides store,
+                    ai.nuphos.android.ui.LocalAuthSession provides auth) {
                     InboxPage(inbox, rememberNavController(), allowed = { true })
                 }
             }

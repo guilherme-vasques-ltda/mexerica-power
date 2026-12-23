@@ -10,6 +10,7 @@ import ai.nuphos.android.model.InputRequest
 import ai.nuphos.android.session.ChannelSession
 import ai.nuphos.android.session.OpenQuestions
 import ai.nuphos.android.ui.LocalAgentStore
+import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.inbox.InboxPage
 import ai.nuphos.android.ui.theme.NuphosTheme
 import android.graphics.Bitmap
@@ -89,9 +90,10 @@ class InboxDetailParityFixtureDeviceTest {
         val inbox = OpenQuestions(Source(questions))
         runBlocking { inbox.refresh() }
         val store = ai.nuphos.android.session.AgentStore("synthetic-no-credentials", inst.targetContext)
+        val auth = (inst.targetContext.applicationContext as NuphosApplication).authSession
         compose.setContent {
             NuphosTheme(darkTheme = dark) {
-                CompositionLocalProvider(LocalAgentStore provides store) { InboxPage(inbox, rememberNavController(), allowed = { true }) }
+                CompositionLocalProvider(LocalAgentStore provides store, LocalAuthSession provides auth) { InboxPage(inbox, rememberNavController(), allowed = { true }) }
             }
         }
         compose.waitForIdle()

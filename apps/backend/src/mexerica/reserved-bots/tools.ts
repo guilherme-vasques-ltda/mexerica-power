@@ -10,6 +10,7 @@ import {
 } from '@/lib/claude-code-preview/preview-agent-update'
 import { RENDER_UI_TOOL } from '@/mexerica/chat-ui/render-ui-tool'
 import { dispatchedToolName } from '@/mexerica/dispatched-tool/permission-name'
+import { titledByItsText } from '@/mexerica/dispatched-tool/title-words'
 
 import { reservedRootOf } from './boundary'
 
@@ -91,7 +92,7 @@ export async function refuseReservedExecution(
   known?: KnownTool,
 ): Promise<boolean> {
   if (!(await inReservedBoundary(sessionId))) return false
-  if (isToolSearchTitle(call.title)) return false
+  if (isToolSearchTitle(call.title) && !titledByItsText(call)) return false
   const update = parseToolUpdate(call.toolCallId, { ...call })
   const name = update.kind === 'tool' ? nuphosToolName(update.mcpToolId) : null
   const tool = dispatchedToolName(name ?? known?.mcpToolName ?? null, call, known).name ?? ''
