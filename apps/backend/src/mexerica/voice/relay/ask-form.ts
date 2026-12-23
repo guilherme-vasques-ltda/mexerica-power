@@ -53,7 +53,7 @@ export function form(
     reply: async (said) => {
       const { revision } = record
 
-      if (said.verdict === 'no' && field?.type !== 'boolean')
+      if (said.verdict === 'no' && (said.refused || field?.type !== 'boolean'))
         return send(record._id, { action: 'decline', revision })
       if (!field)
         return said.verdict === 'yes'

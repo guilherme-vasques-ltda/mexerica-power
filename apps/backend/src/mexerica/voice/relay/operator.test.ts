@@ -8,7 +8,7 @@ import { voiceRouter } from './router'
 import { ECHO_MARGIN_MS } from './turns'
 import { SAID, UPDATE_PREFIX } from './words'
 
-import type { Ask } from './ask'
+import type { Ask, Said } from './ask'
 import type { CarCall } from './car'
 import type { ChatBridge } from './chat'
 import type { Judged, Proposal, Router, RouterAsk } from './router'
@@ -76,6 +76,7 @@ function harness(
     proposal: options.proposal === undefined ? null : options.proposal,
   }
   const answers: string[][] = []
+  const given: Said[] = []
   const sent: string[] = []
   const replyReads: string[] = []
   const turns: ((runId: string | null) => void)[] = []
@@ -92,6 +93,7 @@ function harness(
 
       if (!card) return Promise.resolve('changed')
       state.cards = state.cards.filter((item) => item !== card)
+      given.push(said)
       answers.push([card.id, said.verdict, ...(said.verdict === 'other' ? [said.words] : [])])
 
       return Promise.resolve('taken')
@@ -181,6 +183,7 @@ function harness(
     operator,
     state,
     answers,
+    given,
     sent,
     replyReads,
     /** The turn the last message started is over, after the run with this reply id, or none. */
@@ -896,6 +899,21 @@ describe('a call from the car', () => {
       await h.say('não')
       expect(h.answers).toEqual([['q-1', 'no']])
     }
+  })
+
+  test.each(CARS)('%s: a no refuses all of it, and the Bot gets a plain no', async (car) => {
+    const longer = 'não tem problema, pode publicar'
+    const said = async (inCar?: CarCall) => {
+      const h = harness({ car: inCar, cards: [APPROVAL], proposal: allow('no', 'question-1') })
+
+      await h.announce('Posso publicar? Publicar ou Esperar?')
+      await h.say(longer)
+
+      return h.given
+    }
+
+    expect(await said(car)).toEqual([{ verdict: 'no', words: 'não', refused: true }])
+    expect(await said()).toEqual([{ verdict: 'no', words: longer }])
   })
 
   test('an ordinary question is answered aloud, and another request still goes to the Bot', async () => {

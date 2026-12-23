@@ -1,5 +1,5 @@
 import { onlyByTap } from './car'
-import { bareAnswer, verdictOf } from './consent'
+import { bareAnswer, plainNo, verdictOf } from './consent'
 import { SAID, answerNote, tapNote } from './words'
 
 import type { Said as Answer } from './ask'
@@ -39,6 +39,14 @@ export async function answerCard(
     // Judged with something begun before the end of the reading, it may be that and no answer.
     if (said.words.some((one) => !ledger.follows(one, read.at, options.wordTimes))) return 'unclear'
   }
+
+  // In the car the voice said that a no refuses all of it, so the Bot gets that and no other words.
+  if (onlyByTap(card.ask, options.car))
+    return give({ cards, options }, card, {
+      verdict: 'no',
+      words: plainNo(options.language),
+      refused: true,
+    })
 
   return give({ cards, options }, card, { verdict, words: said.text })
 }

@@ -18,8 +18,11 @@ export type Ask = {
   unread?: true
 }
 
-/** `yes` or `no` when the words are one, and the words themselves. */
-export type Said = { verdict: 'yes' | 'no' | 'other'; words: string }
+/**
+ * `yes` or `no` when the words are one, and the words themselves. `refused` is a no to the whole ask,
+ * never to one field of it.
+ */
+export type Said = { verdict: 'yes' | 'no' | 'other'; words: string; refused?: true }
 export type Outcome = 'taken' | 'unclear' | 'changed'
 
 export type Reply = (said: Said) => Promise<boolean | 'unclear'>
