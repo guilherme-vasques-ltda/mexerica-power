@@ -70,6 +70,7 @@ export function noticeAlert(notice: CalendlyNotice, language: string | null) {
 export function phoneNotice(notice: CalendlyNotice): PhoneNotice {
   return {
     kind: CALENDLY_PUSH_KIND,
+    about: 'other',
     teamId: notice.teamId,
     key: `calendly:${notice._id.toHexString()}`,
     alert: (language) => noticeAlert(notice, language),

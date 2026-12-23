@@ -10,6 +10,7 @@ import type { ZipEntry } from './zip-directory'
 
 const maxRead = Number(process.argv[2])
 const maxChars = Number(process.argv[3])
+const maxFileChars = Number(process.argv[4])
 const started = Date.now()
 let read = 0
 let bytesLeft: number = ZIP_LIMITS.expandedBytes
@@ -43,7 +44,7 @@ async function open(entry: ZipEntry): Promise<Pick<ZipFile, 'state' | 'text'>> {
     return { state: 'skipped' }
   read += 1
   bytesLeft -= entry.size
-  const max = Math.min(charsLeft, ZIP_LIMITS.fileChars)
+  const max = Math.min(charsLeft, maxFileChars)
 
   try {
     const bytes = entry.read()
@@ -72,9 +73,10 @@ async function list() {
   let total = 0
 
   for (const entry of zipEntries(Buffer.from(await Bun.stdin.arrayBuffer()))) {
-    if (/^__MACOSX\/|(?:^|\/)\.DS_Store$/u.test(entry.name)) continue
     total += 1
-    if (total > ZIP_LIMITS.listed) continue
+    // What macOS adds is only counted.
+    if (/^__MACOSX\/|(?:^|\/)\.DS_Store$/u.test(entry.name) || files.length >= ZIP_LIMITS.listed)
+      continue
     const name = entry.name.replaceAll(/[\p{C}\p{Zl}\p{Zp}]/gu, '\u{FFFD}')
 
     files.push({

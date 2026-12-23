@@ -17131,6 +17131,12 @@
                               "timeoutSeconds": {
                                 "type": "integer"
                               },
+                              "stopPoints": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "notifyMode": {
                                 "type": "string",
                                 "enum": [
@@ -17215,6 +17221,12 @@
                               },
                               "timeoutSeconds": {
                                 "type": "integer"
+                              },
+                              "stopPoints": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               },
                               "notifyMode": {
                                 "type": "string",

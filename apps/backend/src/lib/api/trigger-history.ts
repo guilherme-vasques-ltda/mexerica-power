@@ -20,6 +20,7 @@ const configSchema = z
     enabled: z.boolean().optional(),
     expiresAt: z.string().optional(),
     timeoutSeconds: z.number().int().optional(),
+    stopPoints: z.array(z.string()).optional(),
     notifyMode: z.enum(['always', 'news']).optional(),
     minIntervalSeconds: z.number().optional(),
     payloadFilters: z.unknown().optional(),

@@ -116,6 +116,11 @@ export function MessageSearchResults({
                     {t('Message match in {file}', { file: attachmentName })}
                   </span>
                 )}
+                {hit.attachment?.inside && (
+                  <span className="truncate text-[11px] text-secondary">
+                    {hit.attachment.inside}
+                  </span>
+                )}
                 {page && (
                   <span className="shrink-0 text-[11px] text-secondary">
                     {t('Page {page}', { page: String(page) })}

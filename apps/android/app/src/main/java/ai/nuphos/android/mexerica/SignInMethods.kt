@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -61,6 +62,7 @@ private fun SignInMethodsSection(email: String, onLeave: () -> Unit) {
     val auth = LocalAuthSession.current
     val token = auth.token ?: return
     val context = LocalContext.current
+    val resources = LocalResources.current
     val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
     val api = remember(token) { SignInMethodsApi(token) }
@@ -92,8 +94,8 @@ private fun SignInMethodsSection(email: String, onLeave: () -> Unit) {
             } catch (e: Exception) {
                 when {
                     SignInMethodsContract.needsFreshSignIn(e) -> signInAgain = true
-                    SignInMethodsContract.isLastMethod(e) -> notice = context.getString(R.string.mexerica_auth_last_method)
-                    !canceled[0] -> notice = context.getString(failed)
+                    SignInMethodsContract.isLastMethod(e) -> notice = resources.getString(R.string.mexerica_auth_last_method)
+                    !canceled[0] -> notice = resources.getString(failed)
                 }
             } finally {
                 busy = false

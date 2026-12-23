@@ -207,7 +207,7 @@ Attach a `.zip` to a message and the Bot receives, with it, the list of the file
 - **Only listed, never opened:** a `.zip` inside the `.zip`, a file with a password (send a copy without the password), a link, and a file whose name points outside the folder.
 - Images, Word, Excel and PowerPoint files inside the `.zip` are listed without their text.
 - If the `.zip` is damaged, too large or takes too long, your message is still sent and the Bot is told it could not be listed.
-- The server opens the `.zip` to do this and does not keep the text it read. The message search does not look inside `.zip` files.
+- The server opens the `.zip` to do this. When the server offers the search inside files, it also keeps the text for that search: see **Search messages and attachments**.
 - In a channel, or in a file that arrives from Slack during a task, the Bot gets the `.zip` without this list and opens it with its own tools.
 
 ## Window capture (Desktop)
@@ -314,12 +314,13 @@ Type at least **2 characters** in Search (**⌘K** / **Ctrl+K**) and the first l
 
 Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Bot and job names. Type a word or phrase and matching messages appear in their own **Messages** group, or pick the **Messages** filter to see only them. Each result shows the conversation, a short excerpt with your words highlighted, who sent it and when; click it (or press Enter) to open the conversation right at that message.
 
-- **Attachments:** file names of attachments are searched too, and the result shows which file matched. To search the text inside PDFs, see below.
-- **Inside PDFs (when the server offers it):** once you type, **Also search inside PDFs** appears under the filters. It starts off, and this device remembers your choice; **⌘⇧F** / **Ctrl+Shift+F** turns it on and off. Turned on, a result found inside a PDF shows the page and an excerpt; choose it to open the PDF at that page. If the PDF is no longer kept, the conversation opens at the message it was sent in.
-  - Only PDFs sent in conversations after the server turned this on are searched, up to **25 MB** each. In a long PDF only the beginning is searched: about **64,000 characters**, roughly the first 20 full pages.
-  - In a channel, everyone who can read it finds its PDFs. In any other conversation, only the person who sent the PDF does.
-  - Scanned, password-protected, damaged or too large PDFs cannot be read; the search names them at the end of the list instead of saying nothing was found.
-  - To make this search work, the server reads the PDFs sent in conversations and keeps their text, even when the option is off in your search. This is also true for a Bot that keeps its files on your own computer: the text of a PDF you send it stays on the server. Deleting the message, the conversation, the kept file or the account also removes the text. Word, Excel and PowerPoint files are searched by name only. The option is on Desktop only for now.
+- **Attachments:** file names of attachments are searched too, and the result shows which file matched. To search the text inside PDFs and `.zip` files, see below.
+- **Inside files (when the server offers it):** once you type, **Also search inside files** appears under the filters. It starts off, and this device remembers your choice; **⌘⇧F** / **Ctrl+Shift+F** turns it on and off. Turned on, a result found inside a PDF shows the page and an excerpt; choose it to open the PDF at that page. If the PDF is no longer kept, the conversation opens at the message it was sent in. A result found inside a `.zip` shows the name of the file in it and an excerpt; choose it to open the conversation at the message the `.zip` was sent in.
+  - Only PDFs and `.zip` files sent in conversations after the server began to read each of them are searched, up to **25 MB** each. In a long PDF only the beginning is searched: about **64,000 characters**, roughly the first 20 full pages.
+  - In a `.zip`, the search finds the names of the first **200** files and the text of up to **50** of them, plain text or PDF: about **64,000 characters** in all, at most 16,000 from one file. A `.zip` inside it and files with a password are found by name only.
+  - In a channel, everyone who can read it finds what is inside its files. In any other conversation, only the person who sent the file does.
+  - Scanned, password-protected or damaged PDFs, damaged `.zip` files, and files that are too large cannot be read; the search names them at the end of the list instead of saying nothing was found.
+  - To make this search work, the server reads the PDFs and `.zip` files sent in conversations and keeps their text, even when the option is off in your search. This is also true for a Bot that keeps its files on your own computer: the text of a PDF or `.zip` you send it stays on the server. Deleting the message, the conversation, the kept file or the account also removes the text. Word, Excel and PowerPoint files are searched by name only. The option is on Desktop only for now.
 - **What is searched:** only conversations and channels you can open right now. If you lose access, their messages stop appearing. Deleted or retracted messages leave the search. Archived conversations and Berga's chat are not searched.
 - **Limits:** up to **200 characters** per search; results come **20 at a time**, with **Load more** for the next ones.
 - **Indexing older messages…:** right after a server update, older messages are still being added. The search already works, but some older results may be missing until it finishes.
