@@ -168,7 +168,7 @@ test('a Bot that joins other people during the reading does not get the answer',
         alone = false
         seen.push((await stillValid?.()) ?? true)
 
-        return { ok: false, error: { code: 'cancelled', message: 'no longer valid' } }
+        return { ok: false, error: { code: 'not_authorized', message: 'no longer valid' } }
       },
     },
   })

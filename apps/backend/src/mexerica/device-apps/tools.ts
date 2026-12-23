@@ -16,9 +16,9 @@ import { markBots } from '../plugins/private-bots'
 import { approveDeviceAppCall, DEVICE_APP_TOOL } from './approval'
 import { removedItem } from './cards'
 import { deviceAppDefinitions } from './definition'
-import { deviceAppHosts } from './devices'
+import { deviceAppHosts, pickHost } from './devices'
 import { mongoDeviceAppGrantStore } from './grants'
-import { HEALTH_NOTE, healthRequest } from './health'
+import { HEALTH_NOTE, healthRequest, SHARED_BOT } from './health'
 import { iphoneTransport } from './iphone-transport'
 import { authorizedTurn } from './live-turn'
 import { macTransport } from './mac-transport'
@@ -86,9 +86,6 @@ const defaults = (): DeviceAppToolDeps => ({
 const ALLOW_HINT =
   'Tell the person, in their language, that they can allow it in the app under Device apps, for this bot and this device.'
 
-const SHARED_BOT =
-  'Nothing was read. Tell the person, in their language: this Bot is in a chat other people read or in an outside channel, so it cannot read Health; use a Bot that talks only with you. Do not retry.'
-
 /** Why this turn may not reach the person's device apps, or null. */
 export function deviceAppScopeProblem(ctx: PreviewToolContext): string | null {
   if (ctx.turnOrigin !== 'user' || !ctx.turnKey)
@@ -97,23 +94,6 @@ export function deviceAppScopeProblem(ctx: PreviewToolContext): string | null {
     return 'Only the person who owns this conversation can let it use their device apps.'
 
   return null
-}
-
-function pickHost(
-  hosts: DeviceAppHost[],
-  wanted: unknown,
-): { host: DeviceAppHost } | { problem: string } {
-  const labels = hosts.map((h) => h.label).join(', ')
-
-  if (hosts.length === 0) return { problem: 'No device of this person can answer this app.' }
-  if (typeof wanted === 'string' && wanted !== '') {
-    const host = hosts.find((h) => h.deviceId === wanted || h.label === wanted)
-
-    return host ? { host } : { problem: `Unknown device. Known: ${labels}.` }
-  }
-  if (hosts.length === 1 && hosts[0]) return { host: hosts[0] }
-
-  return { problem: `Several devices can answer; ask the person which and pass device: ${labels}.` }
 }
 
 const record = (value: unknown): Record<string, unknown> =>

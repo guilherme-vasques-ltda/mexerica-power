@@ -44,3 +44,6 @@ export function healthRequest(
 
   return { args: { ...asked, from, to } }
 }
+
+export const SHARED_BOT =
+  'Nothing was read. Tell the person, in their language: this Bot is in a chat other people read or in an outside channel, so it cannot read Health; use a Bot that talks only with you. Do not retry.'
