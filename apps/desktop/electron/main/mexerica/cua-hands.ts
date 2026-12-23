@@ -6,7 +6,7 @@ import { grantedAppOfPid, listedApp } from '../../mexerica/cua-app-identity.ts'
 import { actionRefusal, appRefusal, inFront } from '../../mexerica/cua-destination.ts'
 import { localFile, planInput, UNVERIFIED } from '../../mexerica/cua-lock.ts'
 import { needsWholeWindow, seenWindow, wholeWindow } from '../../mexerica/cua-seen.ts'
-import { typingCut } from '../../mexerica/cua-typing.ts'
+import { inputCut } from '../../mexerica/cua-typing.ts'
 import { CuaHost, failed } from '../local-runtime/cua-host.ts'
 
 import { lockFiles } from './cua-lock-files.ts'
@@ -200,7 +200,7 @@ export class CuaHands {
     }
     await this.reach(grants)
     const { observe, ...args } = plan.args
-    const done = typingCut(plan.actions, await this.send(turn, plan.tool, args))
+    const done = inputCut(plan.actions, await this.send(turn, plan.tool, args))
 
     return observe && typeof observe === 'object'
       ? await this.after(turn, plan.actions, observe as Args, done)

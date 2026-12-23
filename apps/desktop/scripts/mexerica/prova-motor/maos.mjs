@@ -76,13 +76,22 @@ export async function salvarComoOBot({ programa, leitor, arquivo, texto, ate }) 
       element_token: await ficha(editor, papel, /./),
       text: texto,
     })
-    await agir('hotkey', {
-      ...editor,
-      element_token: await ficha(editor, papel, /./),
-      keys: ['ctrl', 's'],
-      delivery_mode: 'foreground',
-    })
-    const caixa = await janela((j) => j.pid === editor.pid && j.window_id !== editor.window_id)
+    const salvar = async () =>
+      await agir('hotkey', {
+        ...editor,
+        element_token: await ficha(editor, papel, /./),
+        keys: ['ctrl', 's'],
+        delivery_mode: 'foreground',
+      })
+    const abriu = () => janela((j) => j.pid === editor.pid && j.window_id !== editor.window_id)
+    const pedido = await salvar()
+    let caixa = await abriu()
+
+    // What the answer asks for, and only when it asks.
+    if (!caixa && pedido.isError && pedido.dito.includes('Send the key once more')) {
+      await salvar()
+      caixa = await abriu()
+    }
 
     if (!caixa) return [false, passos]
     const dialogo = { pid: caixa.pid, window_id: caixa.window_id }

@@ -280,3 +280,21 @@ test('typing cut by something that opened says how to go on, and no other failur
   assert.doesNotMatch(said(await act(cut, 'press_key', { key: 'enter' })), /set_value/)
   assert.doesNotMatch(said(await act('window closed', 'type_text', { text: 'a' })), /set_value/)
 })
+
+test('a key refused while the focus moved is sent once, and the answer asks for a look first', async () => {
+  const moved = 'input interrupted: focus moved away from the guarded window'
+  const { run, started } = setup(true, { fails: moved })
+
+  await run('get_window_state', EDITOR)
+  const before = started[0]!.calls.length
+  const key = await run('hotkey', {
+    ...EDITOR,
+    element_token: 's1:1',
+    keys: ['ctrl', 's'],
+    delivery_mode: 'foreground',
+  })
+
+  assert.equal(key.isError, true)
+  assert.match(said(key), /focus moved away.*read this one again.*only if nothing changed/)
+  assert.equal(started[0]!.calls.length, before + 1)
+})

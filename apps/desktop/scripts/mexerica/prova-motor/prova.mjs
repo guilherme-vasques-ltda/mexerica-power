@@ -472,21 +472,30 @@ async function tarefas(rodada) {
       element_token: await ficha(mesa, editor),
       text: RELATORIO,
     })
-    const salvar = await mesa.chamar('hotkey', {
-      ...ref(editor),
-      element_token: await ficha(mesa, editor),
-      keys: [so.mod, 's'],
-      ...frente,
-    })
-
-    if (so.salvarComo) {
-      const caixa = await ate(
+    const mandarSalvar = async () =>
+      await mesa.chamar('hotkey', {
+        ...ref(editor),
+        element_token: await ficha(mesa, editor),
+        keys: [so.mod, 's'],
+        ...frente,
+      })
+    const caixaAberta = (prazo) =>
+      ate(
         async () =>
           (await janelas()).find(
             (janela) => janela.pid === editor.pid && janela.window_id !== editor.window_id,
           ),
-        8000,
+        prazo,
       )
+    let salvar = await mandarSalvar()
+
+    if (so.salvarComo) {
+      // As the Desktop tells the Bot: look first, and send the key again only if nothing opened.
+      if (salvar.texto.includes('focus moved away') && !(await caixaAberta(1500))) {
+        dizer('     Ctrl+S refused, nothing opened, sent once more')
+        salvar = await mandarSalvar()
+      }
+      const caixa = await caixaAberta(8000)
 
       if (!caixa) return [false, `no save dialog: ${salvar.texto.slice(0, 200)}`]
       await espera(500)
