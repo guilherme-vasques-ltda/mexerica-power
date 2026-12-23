@@ -47,10 +47,11 @@ final class ProvaRebobinarUITests: XCTestCase {
         XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
 
         // Accepted.
+        try askToRewind(place, style, shots: false)
+        // Only now: the app reads the conversation again on its own, and a cut one offers no Rewind here.
         responses["POST /agent/conversations/\(id)/rewind"] = ["status": 200, "body": ["rewinds": [Any]()]]
         try conversation(id, chat: chat, rewound: true)
         try write()
-        try askToRewind(place, style, shots: false)
         app.alerts.buttons["Rebobinar"].tap()
         let undo = app.buttons["rewind.undo.r1"]
         XCTAssertTrue(undo.waitForExistence(timeout: 15), "The line with Undo is missing: \(app.debugDescription)")
@@ -73,8 +74,8 @@ final class ProvaRebobinarUITests: XCTestCase {
         let item = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Rebobinar até aqui")).firstMatch
         if !item.waitForExistence(timeout: 5) {
             // The text menu is a bar that pages.
-            let more = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", ["Mostrar mais itens", "Avançar", "Show more items", "Forward"]))
-            for at in more.allElementsBoundByIndex where at.exists && at.isHittable { at.tap(); if item.waitForExistence(timeout: 2) { break } }
+            let next = app.buttons["Página Seguinte"]
+            for _ in 0..<4 where !item.exists && next.exists && next.isHittable { next.tap(); _ = item.waitForExistence(timeout: 2) }
         }
         XCTAssertTrue(item.exists, "The menu has no Rewind: \(app.debugDescription)")
         if shots { shot("rebobinar-\(place)-menu", style) }
