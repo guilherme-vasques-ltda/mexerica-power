@@ -6,6 +6,7 @@
     <string name="mexerica_turn_pause_label">O bot parou e precisa de você</string>
     <string name="mexerica_turn_pause_nothing_lost">Nada se perdeu. Escolha o que acontece agora.</string>
     <string name="mexerica_turn_pause_others_decide">Quem cuida deste Bot decide. Uma nova mensagem sua também faz ele continuar.</string>
+    <string name="mexerica_turn_pause_away">Este Bot está em pausa. Ele responde quando voltar.</string>
     <string name="mexerica_turn_pause_pick">Escolha o Bot que assume este trabalho</string>
     <string name="mexerica_turn_pause_back">Voltar</string>
     <string name="mexerica_turn_pause_continue">Continuar</string>

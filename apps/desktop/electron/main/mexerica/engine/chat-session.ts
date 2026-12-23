@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { unavailable } from './bindings.ts'
 import { fields } from './chat-tools.ts'
-import { chatTurn } from './chat-turn.ts'
+import { chatTurn, toollessTurn } from './chat-turn.ts'
+import { earlyTurn } from './early-turn.ts'
 import { responsesAttachmentMeta } from './responses-attachment-host.ts'
 
 import type { Runtime } from './chat-turn.ts'
@@ -14,10 +15,14 @@ export type Session = {
   id: string
   scope: string
   model?: string
+  /** Opened to write one answer: no actions, no credential, no saved history. */
+  toolless?: boolean
   owner?: symbol
   epoch: string
   revision: number
-  active?: ReturnType<typeof chatTurn>
+  active?: ReturnType<typeof chatTurn> | ReturnType<typeof toollessTurn>
+  /** A session without actions gets its process ready as it opens. */
+  early?: ReturnType<typeof earlyTurn>
   lastOutcome?: { result: { stopReason: string } } | { error: { message: string } }
 }
 
@@ -32,7 +37,8 @@ export function idleNativeSession(
   allowActive = false,
 ) {
   const matches = [...sessions.values()].filter(
-    (session) => session.scope === scope && session.model === model && session.owner,
+    (session) =>
+      session.scope === scope && session.model === model && session.owner && !session.toolless,
   )
   const session = matches.at(0)
 
@@ -72,6 +78,26 @@ export function snapshot(session: Session) {
   }
 }
 
+/** Starts what the one answer of a session without actions will need; its prompt says why it cannot. */
+export function warm(
+  host: EngineHost,
+  instanceId: string,
+  runtime: Runtime,
+  session: Session,
+  meta: Fields,
+) {
+  try {
+    const { request } = toollessTurn(runtime, session, {
+      _meta: { 'dev.openab/sessionMeta': meta },
+      prompt: [{ type: 'text', text: '' }],
+    })
+
+    session.early = earlyTurn(host, instanceId, { ...request, text: () => {} })
+  } catch {
+    session.early = undefined
+  }
+}
+
 type Request = {
   host: EngineHost
   instanceId: string
@@ -92,7 +118,9 @@ export async function prompt({
   notify,
 }: Request) {
   if (session.active) throw unavailable()
-  const turn = chatTurn(runtime, instanceId, session, params)
+  const turn = session.toolless
+    ? toollessTurn(runtime, session, params)
+    : chatTurn(runtime, instanceId, session, params)
   const sessionId = session.id
   const send = (update: Fields) => notify('session/update', { sessionId, update })
   const pushState = () => {
@@ -111,6 +139,9 @@ export async function prompt({
     return result
   }
 
+  const { early } = session
+
+  session.early = undefined
   session.active = turn
   session.lastOutcome = undefined
   const modelCalls: ModelCallUsage[] = []
@@ -121,13 +152,14 @@ export async function prompt({
     if (fields(params._meta)['ai.nuphos/acknowledgePrompt'] === true)
       notify('_openab/session/prompt_accepted', { sessionId, requestId })
     pushState()
-    const ended = await host.turn(instanceId, {
+    const request = {
       ...turn.request,
       text,
-      onModelCall: (call) => {
+      onModelCall: (call: ModelCallUsage) => {
         modelCalls.push(call)
       },
-    })
+    }
+    const ended = await (early ? early.finish(request) : host.turn(instanceId, request))
     const { coverage } = ended
 
     usage = ended.usage
