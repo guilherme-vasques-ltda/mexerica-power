@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { getShortcutGroups } from '../../lib/shortcutsCatalog.ts'
+import plain from '../plain-text/en.json' with { type: 'json' }
 
 import { tipText, WAITING_TIPS } from './tips.ts'
 
@@ -19,11 +20,20 @@ function sourceOf(path: string): string {
   }
 }
 
+/** The keys that read as this name: itself, or a key whose English was rewritten to it. */
+const keysReading = (name: string) => [
+  name,
+  ...Object.entries(plain).flatMap(([key, text]) => (text === name ? [key] : [])),
+]
+
+const draws = (path: string, name: string) =>
+  keysReading(name).some((key) => sourceOf(path).includes(`t('${key}')`))
+
 /** The controls a tip names that the file said to draw them no longer does. */
 const missingControls = (tips: readonly WaitingTip[]) =>
   tips.flatMap((tip) =>
     tip.controls
-      .filter((control) => !sourceOf(control.drawnIn).includes(`t('${control.name()}')`))
+      .filter((control) => !draws(control.drawnIn, control.name()))
       .map((control) => `${tip.id}: "${control.name()}" is not in ${control.drawnIn}`),
   )
 
