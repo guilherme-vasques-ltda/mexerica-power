@@ -143,22 +143,19 @@ test('other instructions, another conversation or another computer is another ba
     expect(permissionBasis({ ...now, ...change })).not.toBe(permissionBasis(now))
 })
 
-test('the files a Bot takes as its instructions are read, never written, alone', () => {
-  for (const name of ['CLAUDE.md', 'claude.MD', 'CLAUDE.local.md', 'sub/AGENTS.md']) {
-    const path = `${folder.target}/${name}`
+test('the files a Bot takes as its rules are read, never saved, alone', () => {
+  const save = { ...folder, kind: 'save_folder' as const }
+  const saves = (name: string) =>
+    allowsAction(save, { kind: 'save_folder', path: `${folder.target}/${name}` })
 
-    expect(allowsAction(folder, read(path))).toBe(true)
-    expect(allowsAction({ ...folder, kind: 'save_folder' }, { kind: 'save_folder', path })).toBe(
-      false,
-    )
-    expect(actionTarget({ kind: 'save_folder', path })).toBeUndefined()
-  }
-  expect(
-    allowsAction(
-      { ...folder, kind: 'save_folder' },
-      { kind: 'save_folder', path: `${folder.target}/sales-agents.md` },
-    ),
-  ).toBe(true)
+  for (const name of [
+    ...['CLAUDE.md', 'claude.MD', 'CLAUDE.local.md', 'AGENTS.md', 'sub/Agents.md'],
+    ...['.claude/settings.json', '.CLAUDE/rules/x.md', 'sub/.claude/skills/a/SKILL.md'],
+  ])
+    expect(saves(name)).toBe(false)
+  for (const name of ['may.md', 'sales-agents.md', 'CLAUDE.md.txt']) expect(saves(name)).toBe(true)
+  expect(allowsAction(folder, read(`${folder.target}/CLAUDE.md`))).toBe(true)
+  expect(actionTarget({ kind: 'save_folder', path: `${folder.target}/CLAUDE.md` })).toBeUndefined()
 })
 
 describe('what a card offers to allow for good', () => {

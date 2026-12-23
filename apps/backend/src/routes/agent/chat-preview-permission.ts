@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { privateRun, readPermissions } from '@/mexerica/berga/autonomy-read'
+import { planStatusPermissions } from '@/mexerica/plan-status-approval/permission'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 
+import type { ReadPermissions } from '@/mexerica/berga/autonomy-read'
 import type { PreviewChatTurnArgs, PreviewRunState, createPreviewToolLog } from './chat-preview-run'
 import type {
   AcpHttpMcpServer,
@@ -111,7 +113,14 @@ export function turnPermissions(
   callbacks: Pick<Bridge, 'handleTool' | 'onDecision' | 'automation'>,
 ): OpenAbPermissionHandler {
   const turn = ownerReadTurn(args, servers, state)
-  const reads = turn && readPermissions(turn)
+  const { teamId, sessionId, userId } = args
+  const ownerReads = turn && readPermissions(turn)
+  const planReads =
+    teamId && args.endpoint.provider === 'claude-code'
+      ? planStatusPermissions({ teamId, sessionId, userId })
+      : undefined
+  const reads: ReadPermissions = async (...input) =>
+    (await ownerReads?.(...input)) ?? (await planReads?.(...input))
 
   // Mexerica: after a plugin read, every native or MCP call asks the person (MEP-593).
   return (request) =>

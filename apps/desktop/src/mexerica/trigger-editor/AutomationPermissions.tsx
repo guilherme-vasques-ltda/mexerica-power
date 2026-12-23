@@ -13,6 +13,7 @@ import { t } from '../../i18n'
 import { agentTier } from '../../lib/agentName'
 import { HomeError } from '../home/client'
 
+import { FOLDER_NOT_FOUND } from './automationAction'
 import { kindLabel } from './kindLabel'
 import { allowAction, permissionsQuery, removePermission } from './permissions'
 
@@ -51,6 +52,7 @@ export function AutomationPermissions({
   unsaved: boolean
 }) {
   const { data } = useQuery(permissionsQuery(teamId, triggerId))
+  const here = useThisComputer()
   const client = useQueryClient()
   const section = useRef<HTMLFieldSetElement>(null)
   const change = useMutation({
@@ -59,13 +61,17 @@ export function AutomationPermissions({
   })
 
   if (!data) return null
+  const local =
+    data.runtimeId !== undefined && agentTier({ id: data.runtimeId, label: '' }, here) === 'local'
   const allow = (action: AutomationAction) =>
     change
-      .mutateAsync(() => allowAction(teamId, triggerId, action))
+      .mutateAsync(() => allowAction(teamId, triggerId, action, local))
       .then(
         () => true,
         (error: unknown) => {
-          if (error instanceof HomeError && error.status === 400)
+          if (error instanceof HomeError && error.status === FOLDER_NOT_FOUND)
+            toast.error(t('This folder was not found on this computer.'))
+          else if (error instanceof HomeError && error.status === 400)
             toast.error(
               action.kind === 'open_site'
                 ? t('Enter the address of one public site, like example.com.')
@@ -148,28 +154,25 @@ export function AutomationPermissions({
           })}
         </ul>
       )}
-      {data.state === 'ready' && (
-        <NewPermission runtimeId={data.runtimeId} unsaved={unsaved} onAllow={allow} />
-      )}
+      {data.state === 'ready' && <NewPermission local={local} unsaved={unsaved} onAllow={allow} />}
     </fieldset>
   )
 }
 
 function NewPermission({
-  runtimeId,
+  local,
   unsaved,
   onAllow,
 }: {
-  runtimeId?: string
+  /** The Bot runs on this computer, which can choose and check the folder. */
+  local: boolean
   unsaved: boolean
   onAllow: (action: AutomationAction) => Promise<boolean>
 }) {
-  const here = useThisComputer()
   const [kind, setKind] = useState<PermissionKind>('save_folder')
   const [target, setTarget] = useState('')
   const hint = useId()
   const site = kind === 'open_site'
-  const local = runtimeId !== undefined && agentTier({ id: runtimeId, label: '' }, here) === 'local'
   const ready = !unsaved && target.trim() !== ''
   const add = async () => {
     if (ready && (await onAllow({ kind, target: target.trim() }))) setTarget('')
@@ -228,6 +231,13 @@ function NewPermission({
       </div>
       <p id={hint} className="text-xs leading-5 text-secondary">
         {unsaved ? t('Save your changes before allowing something new.') : kindHint(kind)}
+        {!unsaved && !site && !local && (
+          <span className="mt-1 block">
+            {t(
+              'Type the folder exactly as that computer shows it. A shortcut or different capital letters do not work.',
+            )}
+          </span>
+        )}
       </p>
     </div>
   )

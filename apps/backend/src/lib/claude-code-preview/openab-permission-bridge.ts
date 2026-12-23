@@ -276,6 +276,7 @@ export async function handleOpenAbPermissionRequest(
     toolCall: {
       ...previewToolCall(call.shown.title, shownInput),
       ...risk,
+      ...read?.shown,
       ...(offer ? { automation: offer } : {}),
     },
     ...(summary ? { nativeCuaSummary: summary } : {}),

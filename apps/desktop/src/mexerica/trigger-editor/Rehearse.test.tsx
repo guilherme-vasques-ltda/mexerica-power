@@ -187,5 +187,6 @@ test('Always allows only the folder it names, then answers the card', async () =
     kind: 'allowAutomationAction',
     triggerId,
     action: { kind: offer.kind, target: offer.target },
+    onThisComputer: false,
   })
 })

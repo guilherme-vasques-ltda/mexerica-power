@@ -109,7 +109,7 @@ export function nativeAction(
   return url && { kind: 'open_site', host: normalizeHostname(url.hostname) }
 }
 
-// The Bot reads these by itself as its instructions, so writing one always asks.
+// What a Bot reads by itself as its rules; the rest of them live in hidden folders, never allowed.
 const INSTRUCTIONS = /(?:^|[\\/])(?:claude(?:\.local)?|agents(?:\.override)?|gemini)\.md$/iu
 
 export function allowsAction(permission: AutomationAction, action: NativeAction): boolean {

@@ -74,8 +74,12 @@ export async function readPermissions(
   }
 }
 
-export const allowAction = (teamId: string, triggerId: string, action: AutomationAction) =>
-  answered(askHome(teamId, { kind: 'allowAutomationAction', triggerId, action }))
+export const allowAction = (
+  teamId: string,
+  triggerId: string,
+  action: AutomationAction,
+  onThisComputer = false,
+) => answered(askHome(teamId, { kind: 'allowAutomationAction', triggerId, action, onThisComputer }))
 
 export const removePermission = (teamId: string, triggerId: string, permissionId: string) =>
   answered(askHome(teamId, { kind: 'removeAutomationPermission', triggerId, permissionId }))
