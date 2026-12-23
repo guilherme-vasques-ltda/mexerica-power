@@ -56,9 +56,9 @@ enum MexericaCatalog {
         return Page(items: items, nextCursor: body?["nextCursor"]?.stringValue)
     }
 
-    /// Whether the server says a logo disappears on dark; an older server's address never does.
-    static func isDarkLogo(_ url: URL) -> Bool {
-        URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains(URLQueryItem(name: "tone", value: "dark")) ?? false
+    /// Whether the server says a logo disappears on this theme; an older server's address never does.
+    static func logoDisappears(_ url: URL, dark: Bool) -> Bool {
+        URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains(URLQueryItem(name: "tone", value: dark ? "dark" : "light")) ?? false
     }
 
     /// An https address without a user or password; anything else is no logo.
