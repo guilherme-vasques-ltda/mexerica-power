@@ -1,12 +1,16 @@
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { AppError } from '@/lib/errors'
 import { getNuphosUserById } from '@/lib/identity/auth'
-import { startSession } from '@/lib/identity/start-session'
+import { isMfaEnabled } from '@/lib/identity/mfa'
+import { createMfaChallenge } from '@/lib/identity/mfa-challenge'
+import { issueSession } from '@/lib/identity/start-session'
 import { completeNativeSession, findPendingNativeSession } from '@/lib/native-auth'
 import { signInSource } from '@/lib/request-origin'
 import { appLink } from '@/mexerica/app-link'
 import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
 import { browserPage } from '@/mexerica/browser-page'
+import { askerBehind } from '@/mexerica/external-mcp/asker'
+import { pageLanguage, secondFactorPage } from '@/mexerica/external-mcp/pages'
 import {
   beginSocialLinkConfirmation,
   findSocialLinkConfirmation,
@@ -23,6 +27,7 @@ import {
 import type { SocialProvider } from '@/lib/identity/social'
 import type { NuphosUser } from '@/lib/identity'
 import type { NativeDeliveryTarget } from '@/lib/native-auth'
+import type { SecondFactor } from '@/mexerica/external-mcp/pages'
 import type { Context } from 'hono'
 
 export async function beginConfirmation(
@@ -79,8 +84,6 @@ export async function confirmSocialLink(c: Context) {
 
     return await finishSignIn(c, user, pending, delivery, true)
   } catch (error) {
-    if (error instanceof AppError && error.code === 'mfa_required')
-      return c.html(socialLinkResultPage(lang, true), 401)
     if (error instanceof AppError && error.code === 'otp_invalid')
       return c.html(socialLinkPage(lang, 'invalid'), 400)
     deleteCookie(c, SOCIAL_LINK_COOKIE, { path: '/', secure: true })
@@ -118,7 +121,31 @@ export async function finishSignIn(
   linked = false,
 ) {
   if (attempt.handle && delivery) return deliverNative(c, attempt.handle, user.id, delivery)
-  const session = await startSession(c, user)
+  if (await isMfaEnabled(user.id))
+    return askSecondFactor(
+      c,
+      { mfaToken: await createMfaChallenge(user.id), next: attempt.next, linked },
+      401,
+    )
+
+  return openBrowserSession(c, user, attempt.next, linked)
+}
+
+/** Asks for the second factor, still saying which app the sign-in is for. */
+export async function askSecondFactor(c: Context, step: SecondFactor, status: 400 | 401 | 429) {
+  const asker = await askerBehind(step.next)
+
+  return c.html(secondFactorPage(pageLanguage(c), { ...step, asker }), status)
+}
+
+/** Signs the browser in, once every factor the account requires has passed. */
+export async function openBrowserSession(
+  c: Context,
+  user: NuphosUser,
+  next?: string,
+  linked = false,
+) {
+  const session = await issueSession(c, user)
 
   setCookie(c, '__Host-nuphos-social', session.token, {
     httpOnly: true,
@@ -127,7 +154,7 @@ export async function finishSignIn(
     path: '/',
     maxAge: 30 * 24 * 60 * 60,
   })
-  if (attempt.next) return c.redirect(attempt.next)
+  if (next) return c.redirect(next)
   if (linked) return c.html(socialLinkResultPage(c.req.header('Accept-Language')))
 
   return c.html(
