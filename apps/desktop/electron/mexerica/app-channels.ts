@@ -31,6 +31,7 @@ import { engineUpdatesChannels } from './engine-updates-electron'
 import { equivalentModelChannels } from './equivalent-models'
 import { modelCatalogChannels } from './model-catalog'
 import { autoCompactionChannels } from './auto-compaction'
+import { usageSpikeChannels } from './usage-spike'
 import { responseStyleChannels } from './response-style'
 import { instructionReviewChannels } from './instruction-review'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
@@ -96,6 +97,7 @@ export const mexericaAppChannels = {
   ...equivalentModelChannels,
   ...modelCatalogChannels,
   ...autoCompactionChannels,
+  ...usageSpikeChannels,
   ...responseStyleChannels,
   ...instructionReviewChannels,
   ...memoryCenterChannels,

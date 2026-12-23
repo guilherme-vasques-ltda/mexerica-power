@@ -63,6 +63,8 @@ enum MexericaOfficialMcpTests {
         check(Mcp.known.map(\.name) == ["Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Rank Agents"], "their names")
         check(Mcp.known.map(\.category) == ["sales", "social", "finance", "media", "sales", "sales", "social", "research", "finance", "research"], "their categories")
         check(Mcp.known.allSatisfy { !Mcp.text($0.id).isEmpty }, "each has its line")
+        check(Mcp.known.allSatisfy { FileManager.default.fileExists(atPath: "nuphos-ios/Assets.xcassets/Logos/\($0.logo).imageset/Contents.json") },
+              "each has its own logo in the app")
 
         // The server's list.
         let body = #"{"version":1,"providers":[{"id":"titanos","available":true,"broadOnly":false,"connection":{"status":"active","scopes":["read"],"botIds":["b1"]}},{"id":"nope","available":true,"broadOnly":false},{"id":"helium10","available":true,"broadOnly":true},{"id":"visor","available":false,"broadOnly":false},{"id":"otto","available":true,"broadOnly":false,"connection":{"status":"reconnect","scopes":[],"botIds":[]}},{"id":"higgsfield","available":true,"broadOnly":true,"connection":{"status":"closing","scopes":[],"botIds":[]}}]}"#
@@ -71,7 +73,9 @@ enum MexericaOfficialMcpTests {
         check(parsed.map(Mcp.action) == [.manage, .connect, .unavailable, .reconnect, .closing], "each card's action")
         check(parsed[0].connection?.botIds == ["b1"] && parsed[0].connection?.scopes == ["read"], "the connection's scopes and bots")
         check(Mcp.parseList(JSONValue.parse(#"{"version":2,"providers":[]}"#)) == nil, "another version hides the cards")
-        check(Mcp.status(parsed[2]) == "Not available on this server yet", "an unavailable card says so")
+        check(Mcp.status(parsed[2]) == "Not turned on yet · \(Mcp.text("visor"))", "an unavailable card says so and what it is for")
+        check(Mcp.turnOnHelp("Conty").contains("turn on Conty") && Mcp.turnOnRequest("Conty").contains("turn on Conty"), "it says what is missing and what to ask")
+        check(Mcp.workingFirst(parsed).map(\.id) == ["titanos", "helium10", "otto", "higgsfield", "visor"], "the ones that work come first")
 
         // The broad permission.
         check(!Mcp.canStart(provider("helium10", broadOnly: true), acceptedBroad: false), "broad-only needs the acceptance")
