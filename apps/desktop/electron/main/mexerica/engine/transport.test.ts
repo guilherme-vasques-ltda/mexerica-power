@@ -230,6 +230,41 @@ test('a session without actions answers one text, keeps nothing and stays apart 
   assert.equal((await host.probe(id)).tokens, 21)
 })
 
+test('a session without actions opens its process early and contacts no AI until it has words', async (t) => {
+  const { client, host, id, keys } = await session(t)
+  const reads = t.mock.method(keys, 'get')
+  const starts = t.mock.method(host, 'turn')
+  const { sessionId: apart } = await client.get('session/new', { _meta: bare })
+
+  assert.ok(typeof apart === 'string')
+  assert.equal(starts.mock.callCount(), 1)
+  await new Promise((resolve) => setTimeout(resolve, 600))
+  assert.deepEqual(client.updates, [])
+  assert.equal((await host.probe(id)).tokens, 0)
+  const before = reads.mock.callCount()
+
+  assert.deepEqual(await client.get('session/prompt', message(apart, 'draft', bare)), {
+    stopReason: 'end_turn',
+  })
+  assert.equal(starts.mock.callCount(), 1)
+  assert.equal(reads.mock.callCount(), before)
+  // Closed before its words: the process goes away and nothing was asked.
+  const { sessionId: dropped } = await client.get('session/new', { _meta: bare })
+
+  await client.get('session/close', { sessionId: dropped })
+  await assert.rejects(Promise.resolve(starts.mock.calls[1]!.result), { name: 'AbortError' })
+  // Words for another model start over instead of going to the one prepared.
+  const { sessionId: other } = await client.get('session/new', { _meta: bare })
+  const changed = {
+    ...bare,
+    'ai.nuphos/session': { ...bare['ai.nuphos/session'], systemPrompt: 'Other.' },
+  }
+
+  await client.get('session/prompt', message(String(other), 'draft', changed))
+  assert.equal(starts.mock.callCount(), 4)
+  assert.equal((await host.probe(id)).tokens, 14)
+})
+
 test('the AI Mexerica pays for never writes in a session without actions', async (t) => {
   const { host, id } = setup(t, {
     managed: { resolve: async () => ({ ...config, key: async () => null }) },

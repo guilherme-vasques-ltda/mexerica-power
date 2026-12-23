@@ -284,6 +284,13 @@ container's limits. The agent command itself is not pinned there: it stays on
 [OpenAB's documentation](https://github.com/openabdev/openab) for the rest of
 `config.toml`.
 
+A conversation left idle for 30 minutes has its agent process stopped, which frees
+its memory. The next message starts it again with the same history. A conversation
+that is answering, waiting for an approval or running a background task is left
+alone. Change the time with `idle_hibernate_secs` under `[pool]`, or with
+`OPENAB_IDLE_HIBERNATE_SECS`; `0` turns it off for that runtime. On the backend,
+`MEXERICA_IDLE_HIBERNATION=false` turns it off for every connected runtime.
+
 ### What each provider needs beyond the password
 
 Each runtime owns its own login. Mexerica never stores the account and never sends
