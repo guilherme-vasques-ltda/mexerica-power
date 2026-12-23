@@ -15,7 +15,7 @@ import { bank, matchesProtectedApp, normalize, systemApps } from './surface-poli
 
 import type { ResolvedQuickApp } from './quick-runner-types.ts'
 
-type Run = (file: string, args: readonly string[]) => Promise<string>
+type Run = (file: string, args: readonly string[], timeout?: number) => Promise<string>
 
 type Options = {
   protectedApps: () => readonly string[]
@@ -39,12 +39,15 @@ type InstalledApp = { path: string; name: string; shown: string }
 
 const withoutSuffix = (name: string) => name.replace(/\.app$/i, '')
 
-const runFile: Run = (file, args) =>
+/** `open` answers only after the app starts, which can take seconds the first time. */
+const OPEN_TIMEOUT_MS = 10_000
+
+const runFile: Run = (file, args, timeout = 1500) =>
   new Promise((resolve, reject) => {
     execFile(
       file,
       args,
-      { encoding: 'utf8', timeout: 1500, maxBuffer: 256 * 1024, env: { PATH: '/usr/bin:/bin' } },
+      { encoding: 'utf8', timeout, maxBuffer: 256 * 1024, env: { PATH: '/usr/bin:/bin' } },
       (error, stdout) =>
         error ? reject(new Error('App helper failed', { cause: error })) : resolve(stdout),
     )
@@ -183,7 +186,7 @@ export function createQuickApps(options: Options) {
     async open(app: ResolvedQuickApp): Promise<void> {
       if (platform !== 'darwin' || !BUNDLE_ID.test(app.bundleId) || app.sensitive || app.ownApp)
         throw new Error('App cannot be opened')
-      await run('/usr/bin/open', ['-b', app.bundleId])
+      await run('/usr/bin/open', ['-b', app.bundleId], OPEN_TIMEOUT_MS)
     },
   }
 }
