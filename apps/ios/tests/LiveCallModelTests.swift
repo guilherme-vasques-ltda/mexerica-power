@@ -392,6 +392,8 @@ enum LiveCallModelTests {
         // The car asks for what already waits, and shows its buttons only where the server takes them.
         let car = LiveCallModel.callBody(sessionId: "b1", provider: "openai", model: nil, voice: nil, language: "en", silenceSeconds: nil, cards: true)
         check(car["cards"] as? Bool == true, "the car's call reads what waits")
+        check(LiveCallModel.callBody(sessionId: "b1", provider: "openai", model: nil, voice: nil, language: "en", silenceSeconds: nil, car: true)["car"] as? Bool == true
+              && car["car"] == nil, "a call says it is in the car only when it is")
         check(LiveCallModel.callBody(sessionId: "b1", provider: "openai", model: nil, voice: nil, language: "en", silenceSeconds: nil)["cards"] == nil,
               "any other call says nothing of it")
         check(LiveCallModel.showsCards(Data(#"{"call":{"id":"c1","cards":1}}"#.utf8)), "a server that takes the buttons")

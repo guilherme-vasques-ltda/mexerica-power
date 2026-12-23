@@ -50,6 +50,8 @@ function rig(
   options: {
     surface?: Surface | null
     admission?: CaptureAdmission
+    /** The gate's answer for opening, when it differs from the one for the window in front. */
+    open?: CuaGateResult
     key?: CuaGateResult
     executor?: 'sent' | 'refused' | 'unknown'
     running?: string[]
@@ -68,7 +70,7 @@ function rig(
   const urls: string[] = []
   let surface = options.surface === undefined ? notes : options.surface
   const shows = (next: Partial<Surface>) => {
-    if (surface && !options.nothingSeen) surface = { ...surface, ...next }
+    if (!options.nothingSeen) surface = { ...(surface ?? notes), ...next }
   }
   const run = createLiveDirect({
     platform: 'darwin',
@@ -78,6 +80,11 @@ function rig(
         kind: 'allowed',
         surface: surface ?? { appPid: 1, windowId: 1, identity: 'none' },
       },
+    checkOpen: () => {
+      const { kind } = options.open ?? options.admission ?? { kind: 'allowed' }
+
+      return kind === 'policy_denied' ? { kind, status: 403 } : ({ kind } as CuaGateResult)
+    },
     checkKey: () => options.key ?? { kind: 'allowed' },
     surface: () => surface,
     focus: () =>
@@ -199,6 +206,32 @@ test('secure input sends nothing: the gate pauses and the executor refusal is ne
 
   assert.equal(await refused.run({ action: 'keys', keys: 'return' }), 'target_changed')
   assert.equal(await rig({ executor: 'unknown' }).run({ action: 'keys', keys: 'tab' }), 'failed')
+})
+
+test('with no window in front, apps and sites open and everything else still waits for one', async () => {
+  const empty = {
+    surface: null,
+    admission: { kind: 'comm_error' },
+    open: { kind: 'allowed' },
+  } as const
+
+  assert.equal(await rig(empty).run({ action: 'open_app', app: 'Safari' }), 'done')
+  assert.equal(await rig(empty).run({ action: 'switch_app', app: 'Safari' }), 'done')
+  assert.equal(
+    await rig(empty).run({ action: 'open_url', url: 'https://example.com/docs' }),
+    'done',
+  )
+  const r = rig(empty)
+
+  assert.equal(await r.run({ action: 'open_app', app: '1Password' }), 'protected_app')
+  assert.equal(await r.run({ action: 'open_app', app: 'PayPal' }), 'locked')
+  assert.equal(
+    await r.run({ action: 'open_url', url: 'https://www.paypal.com/checkout' }),
+    'locked',
+  )
+  assert.equal(await r.run({ action: 'open_app', app: 'Safari' }, 'show'), 'act_only')
+  assert.equal(await r.run({ action: 'keys', keys: 'return' }), 'live_paused')
+  assert.deepEqual([r.sent, r.opened, r.urls], [[], [], []])
 })
 
 test('a payment app, payment site or payment window is left to the person', async () => {

@@ -117,13 +117,13 @@ export function registerDesktopLive(
       const access = allowed(grant)
       const metadata = access && driver.metadata(access)
 
-      if (!metadata || !current) return null
+      if (!current) return null
 
       return {
         grant: current,
         allowAct: core.values().allowAct,
         appsOff: isExecutionMode(current.mode) && !appsAllowed(),
-        target: windowSelector(metadata, 'live-selector'),
+        target: metadata && windowSelector(metadata, 'live-selector'),
       }
     },
     async submit(intent, turnId) {
@@ -234,8 +234,11 @@ export function registerDesktopLive(
   })
   const offSession = controller.subscribe(followSession(live))
 
-  liveInput.event = (event) => {
+  liveInput.event = (event, reason) => {
     if (!isGuardEvent(event) || !sameScope(event, live.snapshot())) return
+    // The person's own key or click in the window being written in cuts that step, never Live.
+    if (event.type === 'takeover' && reason && reason !== 'pointing' && controller.personStarted())
+      return
     if (event.type === 'escape' || event.type === 'takeover') void live.interrupt()
     else if (event.type === 'secureInput') live.suspend('secure_input')
     else live.suspend('window_lost')
