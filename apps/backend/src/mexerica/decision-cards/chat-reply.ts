@@ -7,6 +7,8 @@ import {
 } from '@/lib/claude-code-preview/decision-waiter'
 import { logError } from '@/lib/observability'
 
+import { OWN_CARD_FIELDS } from '../question-explain/record'
+
 import { finishApprovalInChat } from './store'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -31,17 +33,9 @@ export function hasComposerText(message: UIMessage | undefined): message is UIMe
 }
 
 const plainQuestion = {
-  status: 'open',
-  planId: { $exists: false },
-  mexericaConnect: { $exists: false },
-  mexericaSettings: { $exists: false },
-  secretName: { $exists: false },
-  secretDestination: { $exists: false },
-  fields: { $exists: false },
-  desktop: { $exists: false },
-  providers: { $exists: false },
-  credentials: { $exists: false },
-} satisfies Record<string, unknown> & { status: InputRequest['status'] }
+  status: 'open' as InputRequest['status'],
+  ...Object.fromEntries(OWN_CARD_FIELDS.map((field) => [field, { $exists: false }])),
+}
 
 const scopeOf = ({ sessionId, userId, teamId }: CardScope): CardScope => ({
   sessionId,

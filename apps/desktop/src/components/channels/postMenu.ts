@@ -17,6 +17,8 @@ export type PostMenu = {
   copyImage?: () => void
   /** Mexerica: the viewer's Bots whose private notebook can take this post. */
   takeHome?: TakeHome
+  /** Mexerica (MEP-1774): "Mark as unread from here", where the server offers it. */
+  marking?: ContextMenuItem[]
 }
 
 /**
@@ -61,10 +63,12 @@ export function postMenuItems(
     ? [{ key: 'copy', label: t('Copy'), icon: Copy, onSelect: onCopy }]
     : []
   const { reply } = menu
-  const replying: ContextMenuItem[] =
-    reply && onReply
+  const replying: ContextMenuItem[] = [
+    ...(reply && onReply
       ? [{ key: 'reply', label: t('Reply'), icon: CornerUpLeft, onSelect: () => onReply(reply) }]
-      : []
+      : []),
+    ...(menu.marking ?? []),
+  ]
 
   const taking = takeHomeItems(menu.takeHome)
 

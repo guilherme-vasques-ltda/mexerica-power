@@ -21,6 +21,7 @@ import { identifyUser, track } from './lib/analytics'
 import { LocalPressureNotice } from './mexerica/computers/LocalPressureNotice'
 import { PanelErrorBoundary } from './mexerica/error-recovery/PanelErrorBoundary'
 import { LegalConsentGate } from './mexerica/legal-consent/LegalConsentGate'
+import { TerminalKeyQuestion } from './mexerica/terminal-key/TerminalKeyQuestion'
 import { AgentSetupHost } from './views/onboarding/setup/AgentSetupHost'
 import { BoxPaywallHost } from './views/settings/BoxPaywall'
 
@@ -184,6 +185,7 @@ function SignedInApp() {
               }}
               onLogout={() => logout()}
             />
+            <TerminalKeyQuestion active={adding === null} />
           </LegalConsentGate>
         </PanelErrorBoundary>
         <BoxPaywallHost />

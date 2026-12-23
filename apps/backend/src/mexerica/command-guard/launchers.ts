@@ -5,7 +5,7 @@
 // hands that text over to be read as a command line of its own, and so do an alias, a trap
 // and a prompt, which keep code for the shell to run later.
 import { folderOf } from './paths'
-import { VARIABLE } from './shell-expansions'
+import { VARIABLE, unreadable } from './shell-expansions'
 import { joined, program, shortOption } from './words'
 
 /** A place a program may start: its word, the words it gets, and the folder it runs in. */
@@ -158,20 +158,28 @@ function findScripts(rest: string[]): string[] {
 
 const GIT_VALUE = /^(?:-[cC]|--(?:git-dir|work-tree|namespace|exec-path|super-prefix|config-env))$/u
 
-/** What `git -c alias.<name>=<command> <name>` runs: a git command, or a shell one after `!`. */
+/**
+ * What `git -c alias.<name>=<command> <name>` runs: a git command, or a shell one after `!`.
+ * `--config-env` takes the command from a variable, which nobody can read here.
+ */
 function aliasScripts(rest: string[]): string[] {
   let at = 0
   const aliases = new Map<string, string>()
 
   while (rest[at]?.startsWith('-')) {
-    const [, name, value] = /^alias\.([^=]+)=(.*)$/isu.exec(rest[at + 1] ?? '') ?? []
+    const option = rest[at] ?? ''
+    const attached = option.startsWith('--config-env=')
+    const pair = attached ? option.slice(option.indexOf('=') + 1) : (rest[at + 1] ?? '')
+    const [, name, value] = /^alias\.([^=]+)=(.*)$/isu.exec(pair) ?? []
 
-    if (rest[at] === '-c' && name && value !== undefined) aliases.set(name.toLowerCase(), value)
+    if (name && value !== undefined && /^(?:-c$|--config-env)/u.test(option))
+      aliases.set(name.toLowerCase(), option === '-c' ? value : VARIABLE)
     at += GIT_VALUE.test(rest[at] ?? '') ? 2 : 1
   }
   const alias = aliases.get((rest[at] ?? '').toLowerCase())
 
   if (alias === undefined) return []
+  if (unreadable(alias)) return [VARIABLE]
   const given = joined(rest.slice(at + 1))
 
   return [
@@ -241,8 +249,13 @@ const PROMPTS = new Set([
   'RPS1',
 ])
 
+/** A git alias set through the environment: what it runs cannot be followed. */
+const GIT_ALIAS = /^GIT_CONFIG_(?:KEY_\d+=alias\.|PARAMETERS=.*alias\.)/isu
+const GIT_KEY = /^GIT_CONFIG_KEY_\d+=/u
+
 export function promptScripts(words: string[]): string[] {
   return words.flatMap((word) => {
+    if (GIT_ALIAS.test(word) || (GIT_KEY.test(word) && unreadable(word))) return [VARIABLE]
     const at = word.indexOf('=')
 
     return at > 0 && PROMPTS.has(word.slice(0, at)) ? [word.slice(at + 1)] : []

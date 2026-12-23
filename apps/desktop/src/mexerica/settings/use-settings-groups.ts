@@ -6,6 +6,9 @@ import { withConnectAiSettings } from '../connect-ai/settings-nav'
 import { useConnectedAppsOffered } from '../connected-apps/query'
 import { withDeviceAppsSettings } from '../device-apps/settings-nav'
 import { useStorageCapabilities } from '../files/use-bot-files'
+import { useNoticeSilence } from '../notice-silence/useNoticeSilence'
+import { withOutsideCheckSettings } from '../outside-check/settings-nav'
+import { useOutsideCheckOffer } from '../outside-check/use-outside-check'
 import { useProjectManagementEnabled } from '../projects/queries'
 import { withReactionSettings } from '../reactions/settings-nav'
 import { useReactionCapabilities } from '../reactions/state'
@@ -25,12 +28,15 @@ export function useSettingsGroups(userId: string, teamId: string | undefined): S
   const offered = withManagementSettings(
     withDeviceAppsSettings(
       withConnectAiSettings(
-        withImageSettings(
-          withResearchSettings(
-            withReactionSettings(useVoiceSettingsNav(base, userId), useReactionCapabilities()),
-            Boolean(useResearchOffer(userId)),
+        withOutsideCheckSettings(
+          withImageSettings(
+            withResearchSettings(
+              withReactionSettings(useVoiceSettingsNav(base, userId), useReactionCapabilities()),
+              Boolean(useResearchOffer(userId)),
+            ),
+            Boolean(useImageOffer(userId)),
           ),
-          Boolean(useImageOffer(userId)),
+          Boolean(useOutsideCheckOffer(userId)),
         ),
       ),
     ),
@@ -39,6 +45,7 @@ export function useSettingsGroups(userId: string, teamId: string | undefined): S
   const berga = useBergaEnabled(teamId)
   const files = useStorageCapabilities()
   const connectedApps = useConnectedAppsOffered(userId)
+  const silence = useNoticeSilence().data?.supported === true
   const projects = useProjectManagementEnabled(teamId)
 
   return unifiedSettingsGroups(offered, {
@@ -47,5 +54,6 @@ export function useSettingsGroups(userId: string, teamId: string | undefined): S
     projects,
     connectedApps,
     teamChatSettings: Boolean(teamId),
+    silence,
   })
 }

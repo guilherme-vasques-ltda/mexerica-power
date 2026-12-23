@@ -189,7 +189,7 @@ class ChatSession(
     internal fun applyConfirmedTitle(value: String) { title = value }
     var messages by mutableStateOf(listOf<ChatMessage>())
         private set
-    data class ReadTranscript(val generation: Long, val seq: Long, val messages: List<ChatMessage>)
+    data class ReadTranscript(val generation: Long, val seq: Long, val messages: List<ChatMessage>, val markVersion: Long = 0)
     var readTranscript by mutableStateOf<ReadTranscript?>(null)
         private set
     private var recallRows by mutableStateOf(setOf<ChatRow.MemoryRecall>())
@@ -204,6 +204,7 @@ class ChatSession(
         if (detail.isOwner != true || seq == null || ((detail.messagesFirstIndex ?: 0) != 0 && detail.activeRun != null) || messages != detail.messages) { readTranscript = null; return }
         if (readTranscript?.seq != seq || readTranscript?.messages != messages)
             readTranscript = ReadTranscript(++readGeneration, seq, messages)
+        readTranscript = readTranscript?.copy(markVersion = HistoryStatus.sequence(detail.readMarkVersion) ?: 0)
     }
     var baseIndex by mutableStateOf(0)
         private set
@@ -1485,6 +1486,7 @@ class ChatSession(
                     "localTools" to JsonValue.Bool(false),
                     "serverQueue" to JsonValue.Bool(true),
                     "secretCard" to JsonValue.Bool(true),
+                    "actionUndo" to JsonValue.Bool(true),
                     "chartTypes" to JsonValue.Arr(listOf("area", "bar", "line", "pie", "donut").map(JsonValue::Str)),
                     "uiCatalog" to JsonValue.Arr(MexericaUiCatalog.announced.map(JsonValue::Str)),
                 ),

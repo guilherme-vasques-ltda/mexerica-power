@@ -11,11 +11,13 @@ import { agentCredentialsPreloadApi } from './agent-credentials/preload'
 import { approvalDefaultPreloadApi } from './approval-default-preload'
 import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
 import { autoCompactionPreloadApi } from './auto-compaction-preload'
+import { usageSpikePreloadApi } from './usage-spike-preload'
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
 import { botTopicsPreloadApi } from './bot-topics-preload'
 import { catalogPreloadApi } from './catalog-preload'
 import { chatPreviewsPreloadApi } from './chat-previews-preload'
 import { checkpointsPreloadApi } from './checkpoints-preload'
+import { terminalKeyPreloadApi } from './terminal-key-preload'
 import { computerUsePreloadApi } from './computer-use-preload'
 import { computerWaitPreloadApi } from './computer-wait-preload'
 import { connectedAppsPreloadApi } from './connected-apps-preload'
@@ -34,6 +36,7 @@ import { machineMemoryPreloadApi } from './machine-memory-preload'
 import { mcpExtrasPreloadApi } from './mcp-extras-preload'
 import { mcpIconsPreloadApi } from './mcp-icons-preload'
 import { memoryPreloadApi } from './memory-preload'
+import { noticeSilencePreloadApi } from './notice-silence-preload'
 import { personalAreasPreloadApi } from './personal-areas-preload'
 import { pluginComponentsPreloadApi } from './plugin-components-preload'
 import { mailPreloadApi } from './mail-preload'
@@ -42,9 +45,11 @@ import { projectsPreloadApi } from './projects-preload'
 import { publicSearchPreloadApi } from './public-search-preload'
 import { sealedPreloadApi } from './sealed-preload'
 import { mcpCallAuditPreloadApi } from './mcp-call-audit-preload'
+import { outsideCheckPreloadApi } from './outside-check-preload'
 import { imagesPreloadApi } from './images-preload'
 import { publicBotsPreloadApi } from './public-bots-preload'
 import { researchPreloadApi } from './research-preload'
+import { markUnreadPreloadApi } from './mark-unread-preload'
 import { rewindPreloadApi } from './rewind-preload'
 import { searchPreloadApi } from './search-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
@@ -89,6 +94,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...equivalentModelPreloadApi,
     ...modelCatalogPreloadApi,
     ...autoCompactionPreloadApi,
+    ...usageSpikePreloadApi,
     ...responseStylePreloadApi,
     ...instructionReviewPreloadApi,
     ...instructionVersionsPreloadApi,
@@ -373,10 +379,13 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...publicBotsPreloadApi,
     ...connectedAppsPreloadApi,
     ...rewindPreloadApi,
+    ...markUnreadPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,
     ...personalAreasPreloadApi,
+    ...noticeSilencePreloadApi,
     ...checkpointsPreloadApi,
+    ...terminalKeyPreloadApi,
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
@@ -386,6 +395,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...turnPausePreloadApi,
     ...audioToolsPreloadApi,
     ...researchPreloadApi,
+    ...outsideCheckPreloadApi,
     ...imagesPreloadApi,
     ...voiceCostPreloadApi,
     ...transcriptionPreloadApi,

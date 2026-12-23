@@ -1,6 +1,6 @@
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 import { redactSecretsSync } from '@/lib/secrets/scan'
-import { detectOutsideSignals, readOutsideSignals } from '@/mexerica/outside-signals/detect'
+import { detectOutsideSignals, joinOutsideSignals } from '@/mexerica/outside-signals/detect'
 
 import type { RawSearchItem } from './parsers'
 import type { WebFetchPage, WebSearchItem } from './schema'
@@ -46,7 +46,7 @@ export function webSignalFields({ injectionSignalsDetected, outsideSignals }: We
 function joinSignals(found: readonly WebSignals[]): WebSignals {
   return {
     injectionSignalsDetected: found.some((one) => one.injectionSignalsDetected),
-    outsideSignals: readOutsideSignals(found.flatMap((one) => one.outsideSignals)),
+    outsideSignals: joinOutsideSignals(found.flatMap((one) => one.outsideSignals)),
   }
 }
 
@@ -109,7 +109,7 @@ export function sanitizeWebText(
   // The person is warned only about what the Bot received, not about the part that was cut.
   // Phrases are read in what is left; the signs that cleaning removes, in the original.
   const outsideSignals = truncated
-    ? readOutsideSignals([
+    ? joinOutsideSignals([
         ...detectOutsideSignals(capped.text),
         ...detectOutsideSignals(boundedInput.slice(0, options.maxChars)).filter(
           (signal) =>

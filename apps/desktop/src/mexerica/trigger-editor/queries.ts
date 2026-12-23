@@ -6,7 +6,11 @@ import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 import { nextOccurrencesAfter } from '../../views/triggers/calendar/occurrences'
 
-import type { AgentTrigger, UpdateAgentTriggerInput } from '../../api/agent-trigger-types'
+import type {
+  AgentTrigger,
+  CreateAgentTriggerInput,
+  UpdateAgentTriggerInput,
+} from '../../api/agent-trigger-types'
 
 export const conversationTriggersQuery = (teamId: string, sessionId: string) =>
   queryOptions({
@@ -22,6 +26,16 @@ export const triggerQuery = (teamId: string, id: string) =>
     queryFn: () => api.agentGetTrigger(id, teamId),
     refetchOnMount: 'always' as const,
   })
+
+export function useCreateTrigger(teamId: string) {
+  const client = useQueryClient()
+
+  return useMutation({
+    mutationKey: queryKeys.triggers(teamId),
+    mutationFn: (input: CreateAgentTriggerInput) => api.agentCreateTrigger(input, teamId),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.triggers(teamId) }),
+  })
+}
 
 export function useUpdateTrigger(teamId: string) {
   const client = useQueryClient()
