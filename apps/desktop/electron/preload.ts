@@ -9,6 +9,7 @@ import { resourceMonitorApi } from './mexerica/resource-monitor-preload'
 import { responsesAttachmentApi } from './mexerica/responses-attachment-preload'
 import { showOnScreenApi } from './mexerica/show-on-screen-preload'
 import { agentApi } from './preload-parts/api-agent'
+import { agentTriggerActionsApi } from './preload-parts/api-agent-trigger-actions'
 import { appConfigApi } from './preload-parts/api-app-config'
 import { awsApi } from './preload-parts/api-aws'
 import { bindingAccessApi } from './preload-parts/api-binding-access'
@@ -72,6 +73,7 @@ const api = {
   ...teamOAuthApi,
   ...githubCliApi,
   ...agentApi,
+  ...agentTriggerActionsApi,
   ...integrationsApi,
   ...posthogApi,
   ...plaudApi,

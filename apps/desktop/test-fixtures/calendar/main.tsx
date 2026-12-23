@@ -71,6 +71,14 @@ const known: Record<string, (...args: never[]) => unknown> = {
 
       return triggers.find((row) => row.id === id)
     }),
+  agentCreateTrigger: (input: Partial<AgentTrigger> & { name: string }) =>
+    write(() => {
+      const made = routine({ ...input, id: `t${String(triggers.length + 1)}` })
+
+      triggers = [...triggers, made]
+
+      return made
+    }),
   agentRunTrigger: (id: string) =>
     write(() => ({ ok: true, fired: triggers.find((row) => row.id === id)?.name })),
   agentListConversations: () => ({
@@ -78,10 +86,10 @@ const known: Record<string, (...args: never[]) => unknown> = {
   }),
 }
 const api = new Proxy(known, {
-  get:
-    (target, key: string) =>
-    async (...args: never[]) =>
-      (await target[key]?.(...args)) ?? null,
+  get: (target, key: string) =>
+    key === 'clock'
+      ? undefined
+      : async (...args: never[]) => (await target[key]?.(...args)) ?? null,
 })
 
 Object.assign(window, { api })
@@ -90,6 +98,9 @@ if (params.get('style') === 'classic') {
   await import('../../src/mexerica/theme/classic.css')
   document.documentElement.setAttribute('data-mexerica-style', 'classic')
 }
+const { startClockPreference } = await import('../../src/mexerica/clock-format/preference')
+
+startClockPreference(params.get('lang') ?? 'pt-BR')
 const { queryClient } = await import('../../src/lib/query/client')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 const { AutomationCalendarView } =
