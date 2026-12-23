@@ -52,20 +52,37 @@ const windowsApp = (executable: string): GrantedApp | null =>
       }
     : null
 
-/** The app behind a process, or null when the system does not say. */
+const powershell = (exec: Run, script: string) =>
+  exec('powershell', [
+    ...['-NoProfile', '-NonInteractive', '-Command'],
+    `[Console]::OutputEncoding=[Text.Encoding]::UTF8; ${script}`,
+  ])
+
+/** Windows draws the frame of store apps in one shared process: the app is the one inside the frame. */
+const FRAME_HOST = /\\ApplicationFrameHost\.exe$/i
+const hostedPath = (window: number) =>
+  `$w=Add-Type -PassThru -Namespace Mexerica -Name Frame -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);'; ` +
+  `$c=$w::FindWindowEx([IntPtr]${String(window)},[IntPtr]::Zero,'Windows.UI.Core.CoreWindow',[NullString]::Value); ` +
+  '$p=[uint32]0; if($c -ne [IntPtr]::Zero){[void]$w::GetWindowThreadProcessId($c,[ref]$p); (Get-Process -Id $p).Path}'
+
+async function windowsAppOf(pid: number, window: number, exec: Run): Promise<GrantedApp | null> {
+  const program = await powershell(exec, `(Get-Process -Id ${String(pid)}).Path`)
+
+  if (!FRAME_HOST.test(program)) return windowsApp(program)
+  const hosted = window > 0 ? await powershell(exec, hostedPath(window)) : ''
+
+  return FRAME_HOST.test(hosted) ? null : windowsApp(hosted)
+}
+
+/** The app behind a process and its window, or null when the system does not say. */
 export async function grantedAppOfPid(
   pid: number,
   platform: NodeJS.Platform = process.platform,
   exec: Run = run,
+  window = 0,
 ): Promise<GrantedApp | null> {
   try {
-    if (platform === 'win32')
-      return windowsApp(
-        await exec('powershell', [
-          ...['-NoProfile', '-NonInteractive', '-Command'],
-          `[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-Process -Id ${String(pid)}).Path`,
-        ]),
-      )
+    if (platform === 'win32') return await windowsAppOf(pid, window, exec)
 
     return await macApp(await exec('ps', ['-p', String(pid), '-o', 'comm=']), exec)
   } catch {
