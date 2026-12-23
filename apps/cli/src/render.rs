@@ -263,6 +263,7 @@ pub fn approval(part: &Value) -> Vec<Line<'static>> {
         Span::styled(format!("{title} wants to run:"), Style::default().add_modifier(Modifier::BOLD)),
     ])];
     lines.extend(body.lines().map(|l| Line::from(vec![Span::styled("  │ ", dim()), Span::raw(l.to_string())])));
+    lines.extend(crate::mexerica::plan_status::hint(part).map(|text| Line::from(Span::styled(format!("  {text}"), dim()))));
     lines
 }
 
