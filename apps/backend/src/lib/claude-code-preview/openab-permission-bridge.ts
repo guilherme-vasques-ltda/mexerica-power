@@ -37,7 +37,7 @@ import type { OpenAbPermissionOutcome, OpenAbPermissionRequest } from './openab-
 import type { wokenInOwnerBotChat } from './owner-bot-chat'
 import type { PreviewAgentUpdate } from './preview-agent-update'
 import type { KnownTool, UnattendedRun } from './unattended-permission'
-import type { AutomationRun } from '@/mexerica/automation-permissions/decide'
+import type { RunPermissions } from '@/mexerica/automation-permissions/decide'
 import type { ReadPermissions } from '@/mexerica/berga/autonomy-read'
 
 // Keep the human decision inside OpenAB's ACP prompt deadline.
@@ -93,7 +93,7 @@ export async function handleOpenAbPermissionRequest(
     knownTool?: KnownTool
     reads?: ReadPermissions
     /** Mexerica (MEP-1790): the automation this turn runs, and what its owner lets it do alone. */
-    automation?: Pick<AutomationRun, 'decide'>
+    automation?: RunPermissions
     emit: (frame: Record<string, unknown>) => void
     handleTool: (update: Extract<PreviewAgentUpdate, { kind: 'tool' }>) => void
     /** Stops waiting when the turn is stopped; the agent is then answered with a cancel. */
@@ -236,8 +236,12 @@ export async function handleOpenAbPermissionRequest(
 
   if (alone === true) return allow('automation', 'The owner allowed this in the automation.')
 
-  // Headless turns can only ask in the owner's Bot chat.
-  if (unattended.failFast && !(await askableInOwnerBotChat(args, deps.inOwnerBotChat)))
+  // Headless turns can only ask in the owner's Bot chat, or in a rehearsal the owner watches.
+  if (
+    unattended.failFast &&
+    !args.automation?.rehearsal &&
+    !(await askableInOwnerBotChat(args, deps.inOwnerBotChat))
+  )
     return settleDenied(
       commandGuard.unanswered(guard, () =>
         mustAsk
@@ -260,13 +264,20 @@ export async function handleOpenAbPermissionRequest(
     request.toolCall,
     args.knownTool,
   )
+  const offer =
+    mustAsk || revealedTool !== null ? undefined : args.automation?.offer(request.toolCall)
   const wait = await deps.registerWait({
     ...(read ? { waitId: read.waitId } : {}),
     userId: args.userId,
     sessionId: args.conversationId,
     kind: 'agent-permission',
     ref: toolCallId,
-    toolCall: { ...previewToolCall(call.shown.title, shownInput), ...risk, ...read?.shown },
+    toolCall: {
+      ...previewToolCall(call.shown.title, shownInput),
+      ...risk,
+      ...read?.shown,
+      ...(offer ? { automation: offer } : {}),
+    },
     ...(summary ? { nativeCuaSummary: summary } : {}),
     approvalCard,
     timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
@@ -307,6 +318,7 @@ export async function handleOpenAbPermissionRequest(
     explainable: true,
     ...(summary ? { hasNativeCuaSummary: true } : {}),
     ...risk,
+    ...(offer ? { automation: offer } : {}),
     options: shownOptions,
   })
 

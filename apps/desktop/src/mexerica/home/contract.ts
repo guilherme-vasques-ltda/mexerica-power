@@ -27,11 +27,13 @@ export type HomeOperation =
   | {
       kind: 'allowAutomationAction'
       triggerId: string
-      action: AutomationAction
+      /** `basis`, from a rehearsal's card: what was rehearsed. */
+      action: AutomationAction & { basis?: string }
       /** The Bot runs here: main looks the folder up and sends where it really is. */
       onThisComputer?: boolean
     }
   | { kind: 'removeAutomationPermission'; triggerId: string; permissionId: string }
+  | { kind: 'rehearseAutomation'; triggerId: string; requestId: string }
   | { kind: 'gateReadsTest'; triggerId: string; scheduledGate: unknown }
 
 export type HomeResponse =
@@ -112,19 +114,26 @@ function permissionsPath(base: string, triggerId: unknown, permissionId?: unknow
   return `${base}/automation-permissions/${ids.join('/')}`
 }
 
-function checkedAction(value: unknown): AutomationAction {
-  const { kind, target } = (value ?? {}) as Partial<AutomationAction>
+function checkedRequestId(value: unknown): string {
+  if (typeof value !== 'string' || !SECTION_ID.test(value)) throw new Error('Invalid request')
+
+  return value
+}
+
+function checkedAction(value: unknown): AutomationAction & { basis?: string } {
+  const { kind, target, basis } = (value ?? {}) as Partial<AutomationAction & { basis: string }>
 
   if (
     !kind ||
     !PERMISSION_KINDS.includes(kind) ||
     typeof target !== 'string' ||
     !target ||
-    target.length > 4096
+    target.length > 4096 ||
+    (basis !== undefined && !(typeof basis === 'string' && /^[a-f\d]{64}$/u.test(basis)))
   )
     throw new Error('Invalid permission')
 
-  return { kind, target }
+  return { kind, target, ...(basis === undefined ? {} : { basis }) }
 }
 
 /** A draft of the reads gate: a small object with a few steps; the server checks every field. */
@@ -256,6 +265,12 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
       return {
         method: 'DELETE',
         path: permissionsPath(base, unchecked.triggerId, unchecked.permissionId ?? null),
+      }
+    case 'rehearseAutomation':
+      return {
+        method: 'POST',
+        path: `${permissionsPath(base, unchecked.triggerId)}/rehearse`,
+        body: { requestId: checkedRequestId(unchecked.requestId) },
       }
     case 'gateReadsTest':
       return {

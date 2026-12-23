@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { allowsAction, nativeAction, parseTarget, permissionBasis } from './rule'
+import { actionTarget, allowsAction, nativeAction, parseTarget, permissionBasis } from './rule'
 
 const read = (path?: string) => ({ kind: 'read_folder' as const, path })
 const folder = { kind: 'read_folder' as const, target: '/Users/ana/Reports' }
@@ -156,4 +156,29 @@ test('the files a Bot takes as its rules are read, never saved, alone', () => {
     expect(saves(name)).toBe(false)
   for (const name of ['may.md', 'sales-agents.md', 'CLAUDE.md.txt']) expect(saves(name)).toBe(true)
   expect(allowsAction(folder, read(`${folder.target}/CLAUDE.md`))).toBe(true)
+  expect(actionTarget({ kind: 'save_folder', path: `${folder.target}/CLAUDE.md` })).toBeUndefined()
+})
+
+describe('what a card offers to allow for good', () => {
+  test.each([
+    ['/Users/ana/Reports/may.md', '/Users/ana/Reports'],
+    ['C:\\Users\\ana\\Reports\\may.md', 'C:/Users/ana/Reports'],
+    ['/Users/ana/may.md', undefined],
+    ['/etc/hosts', undefined],
+    ['/Users/ana/.ssh/config', undefined],
+    ['/Users/ana/Reports/.env', undefined],
+    [undefined, undefined],
+  ])('the folder of %s', (path, target) => {
+    const kind = 'save_folder' as const
+
+    expect(actionTarget({ kind, path })).toEqual(target ? { kind, target } : undefined)
+  })
+
+  test('the exact site, never one of the local network', () => {
+    const site = (host: string) => actionTarget({ kind: 'open_site', host })
+
+    expect(site('news.example.com')).toEqual({ kind: 'open_site', target: 'news.example.com' })
+    expect(site('localhost')).toBeUndefined()
+    expect(site('192.168.0.1')).toBeUndefined()
+  })
 })
