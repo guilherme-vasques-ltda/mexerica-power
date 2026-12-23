@@ -5,6 +5,7 @@ import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import { hashToken } from '@/lib/oauth/tokens'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 
 import { connectionPolicyWrite, decideConnectionAction, policyFromWrite } from './connection-policy'
 import { mcpBodyNeedsCheck } from './connection-policy-mcp'
@@ -18,6 +19,8 @@ import type { ConnectionEffect, ConnectionPolicy } from './connection-policy'
 import type { ManagedConnection } from './connection-policy-routes'
 import type { ConnectionPair, ConnectionPolicyStore } from './connection-policy-store'
 import type { db } from '@/lib/db'
+
+useReservedBoundary(noReservedBots)
 
 const owner = { id: '64b5f1c2e4b0a1d2c3e4f5aa' }
 const teamId = '64b5f1c2e4b0a1d2c3e4f5bb'

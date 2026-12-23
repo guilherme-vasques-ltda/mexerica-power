@@ -8,6 +8,7 @@ import { logError } from '@/lib/observability'
 import { inBotScope } from '@/routes/mcp/bot-scope'
 import { nuphosCheck } from '@/routes/mcp/check'
 import { admitMcpSubscription } from '@/routes/mcp/subscription-limit'
+import { callerMayReach } from '@/mexerica/reserved-bots/caller'
 
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
@@ -64,7 +65,10 @@ export async function subscribeMcpSession(c: Context<{ Variables: AuthVariables 
 
   if (botSessionId && !inBotScope(botSessionId, await getConversationBySessionId(sessionId)))
     return c.json(fail(null, -32000, 'Session not found.'), 404)
-  const initial = await sessionNotification(sessionId, userId)
+  // The chat may have come into a reserved Bot's boundary since: asked again before every read (MEP-1574).
+  const read = async () =>
+    (await callerMayReach(c, sessionId)) ? sessionNotification(sessionId, userId) : null
+  const initial = await read()
 
   if (!initial) return c.json(fail(null, -32000, 'Session not found.'), 404)
   const admission = await admitMcpSubscription(userId)
@@ -121,7 +125,7 @@ export async function subscribeMcpSession(c: Context<{ Variables: AuthVariables 
         }
         await stream.sleep(1000)
         if (stream.aborted) return
-        current = await sessionNotification(sessionId, userId)
+        current = await read()
         if (stream.aborted) return
         await stream.write(': keepalive\n\n')
       }

@@ -379,6 +379,7 @@ describe('provider surface', () => {
         'mexerica_memory_controls',
         'mexerica_memory_reviews',
         'mexerica_memory_writes',
+        'agent_conversations',
       ],
     })
     expect(await nativeMemoryProvider.availability({ teamId: null })).toEqual({ state: 'ready' })

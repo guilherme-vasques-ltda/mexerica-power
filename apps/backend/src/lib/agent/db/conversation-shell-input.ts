@@ -44,6 +44,8 @@ export type ConversationShellInput = {
     visualOnlyAvatar?: true
     background?: string
     public?: boolean
+    /** Mexerica (MEP-1574): born reserved from other Bots. */
+    reserved?: true
     change: ConversationTimelineEvent
   }
   workspace?: NonNullable<AgentConversation['workspace']>

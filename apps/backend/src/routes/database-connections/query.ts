@@ -8,6 +8,7 @@ import {
 import { classifyDatabaseError } from '@/lib/database-connections'
 import { mongoAuditStatement, mongoQueryShape, runMongoReadQuery } from '@/lib/database-query'
 import { AppError } from '@/lib/errors'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { zv } from '@/lib/validate'
 import { databaseQueryAudits } from '@/models'
 import {
@@ -139,6 +140,7 @@ databaseConnectionQueryRoutes.get(
       .find({
         teamId: connection.teamId,
         connectionId: connection._id,
+        ...withoutHiddenSessions(),
       })
       .sort({ createdAt: -1 })
       .limit(limit)

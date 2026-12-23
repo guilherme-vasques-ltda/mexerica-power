@@ -9,6 +9,7 @@ import { verifyAgentForActor } from '@/lib/agents/identity'
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { AppError } from '@/lib/errors'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
+import { asAgent } from '@/mexerica/reserved-bots/scope'
 import { requireAuth } from '@/middleware/auth'
 import { agentSessions } from '@/routes/agent-sessions'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
@@ -67,7 +68,11 @@ export const requireUserOrConversationAuth: MiddlewareHandler<{
     c.set('authToken', token)
     c.set('conversationAgent', agent)
 
-    return next()
+    return asAgent(
+      c,
+      { observer: agent.sessionId, userId: panelClaims.sub, teamId: panelClaims.tid },
+      next,
+    )
   }
   const claims = verifyPreviewMcpToken(token)
 
@@ -91,7 +96,7 @@ export const requireUserOrConversationAuth: MiddlewareHandler<{
   c.set('userId', claims.sub)
   c.set('authToken', token)
   c.set('conversationAgent', claims.lim ? { ...agent, credentialLimit: claims.lim } : agent)
-  await next()
+  await asAgent(c, { observer: claims.sid, userId: claims.sub, teamId: claims.tid }, next)
 }
 
 const PANEL_DENIAL =

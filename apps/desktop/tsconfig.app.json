@@ -79,6 +79,7 @@
     "test-fixtures/method-proposal/*.tsx",
     "test-fixtures/reply-cards/*.tsx",
     "test-fixtures/responses-attachments/*.tsx",
+    "test-fixtures/reserved-bots/*.tsx",
     "test-fixtures/search-palette/*.tsx",
     "test-fixtures/berga-history/*.tsx",
     "test-fixtures/team-status/*.tsx",

@@ -5,6 +5,7 @@
 // stored: when the desktop goes, so does the entry.
 
 import { agentConversations } from '@/lib/agent/db/shared'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { localRuntimeId, parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { getAgentDevice } from '@/lib/agent/devices/store'
@@ -83,7 +84,7 @@ type ConversationsOf = (sessionIds: string[]) => Promise<Conversation[]>
 const storedConversations: ConversationsOf = (sessionIds) =>
   agentConversations()
     .find(
-      { sessionId: { $in: sessionIds } },
+      { sessionId: { $in: sessionIds }, ...withoutHiddenSessions() },
       { projection: { _id: 0, sessionId: 1, userId: 1, teamId: 1, title: 1 } },
     )
     .toArray()
