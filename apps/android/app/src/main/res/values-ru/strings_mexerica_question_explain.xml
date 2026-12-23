@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_question_explain_ask">Мне непонятно</string>
+    <string name="mexerica_question_explain_title">Другими словами</string>
+    <string name="mexerica_question_explain_pending">Объясняем по-другому. Вопрос остаётся открытым.</string>
+    <string name="mexerica_question_explain_failed">Не удалось запросить объяснение. Попробуйте ещё раз.</string>
+    <string name="mexerica_question_explain_asked">Запрошено объяснение вопроса другими словами</string>
+</resources>

@@ -1,4 +1,5 @@
-// The transcription queue's loop: every few seconds it claims what is due, at most two at once.
+// The transcription queue's loop: every few seconds it claims what is due, at most two at once
+// and one per owner, so a slow computer never keeps the others waiting.
 import { workJob } from './worker'
 
 import type { WorkerDeps } from './worker-deps'
@@ -13,11 +14,14 @@ const SWEEP_TICKS = 150
 
 /** Polls the queue every few seconds, at most two records at once; returns its stop. */
 export function startTranscriptionWorker(deps: WorkerDeps): () => void {
-  const state = { running: 0, stopped: false, ticks: 0 }
+  const state = { owners: new Set<string>(), running: 0, stopped: false, ticks: 0 }
   const tick = async (onlyCancelled: boolean) => {
     while (!state.stopped && state.running < PARALLEL) {
       const job = await deps.queue
-        .claim((deps.now ?? (() => new Date()))(), LEASE_MS, { onlyCancelled })
+        .claim((deps.now ?? (() => new Date()))(), LEASE_MS, {
+          onlyCancelled,
+          skipOwners: [...state.owners],
+        })
         .catch(() => {
           deps.log?.('transcription.claim_failed')
 
@@ -26,10 +30,12 @@ export function startTranscriptionWorker(deps: WorkerDeps): () => void {
 
       if (!job) return
       state.running++
+      state.owners.add(job.ownerId)
       void workJob(deps, job)
         .catch(() => undefined)
         .finally(() => {
           state.running--
+          state.owners.delete(job.ownerId)
         })
     }
   }
