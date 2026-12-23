@@ -74,7 +74,7 @@ test('an older desktop, a scheduled turn and a malformed call run nothing', asyn
   expect((await old.run({ steps })).isError).toBe(true)
   expect(old.calls).toEqual([])
   const { run, calls, module } = await setup()
-  const scheduled = module.handlers({ ...ctx, turnOrigin: 'automation' }).skyberga_steps!
+  const scheduled = module.handlers({ ...ctx, turnOrigin: 'trigger' }).skyberga_steps!
 
   expect((await scheduled({ steps })).isError).toBe(true)
   for (const bad of [
