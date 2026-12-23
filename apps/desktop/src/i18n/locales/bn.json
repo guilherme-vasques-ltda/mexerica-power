@@ -11876,7 +11876,7 @@
   "Waiting for folder selection…": "ফোল্ডার নির্বাচনের জন্য অপেক্ষা করা হচ্ছে...",
   "Waiting for input": "ইনপুট জন্য অপেক্ষা করছে",
   "Waiting for logs…": "লগের জন্য অপেক্ষা করা হচ্ছে...",
-  "Waiting for memory to free up on {name}. The message goes out by itself.": "{name}-এ মেমরি খালি করার জন্য অপেক্ষা করা হচ্ছে। বার্তা নিজেই বেরিয়ে যায়।",
+  "Waiting for memory to free up on {name}. The message goes out by itself.": "{name}-এ মেমরি খালি হওয়ার অপেক্ষা করা হচ্ছে। বার্তাটি নিজে থেকেই পাঠানো হবে।",
   "Waiting for metrics": "মেট্রিক্সের জন্য অপেক্ষা করা হচ্ছে",
   "Waiting for microphone permission…": "মাইক্রোফোনের অনুমতির অপেক্ষা…",
   "Waiting for plan approval": "পরিকল্পনা অনুমোদনের জন্য অপেক্ষা করা হচ্ছে",
