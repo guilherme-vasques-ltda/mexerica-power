@@ -10292,6 +10292,7 @@
   "The connection renews by itself while Grok uses it. Unused, it ends on {time}.": "Grokが使っている間、接続は自動で更新されます。使わないと{time}に終了します。",
   "The connection renews by itself while Muse uses it. Unused, it ends on {time}.": "Muse が使っている間、接続は自動で更新されます。使わないと{time}に終了します。",
   "The connection to the server dropped.": "サーバーとの接続が切れました。",
+  "The connection to the voice service was lost and could not be restored. Call again.": "音声サービスとの接続が切れ、復旧できませんでした。もう一度電話してください。",
   "The connection was cancelled.": "接続はキャンセルされました。",
   "The conversation already moved, but its files did not go along.": "会話はすでに移動しましたが、ファイルは一緒に移動しませんでした。",
   "The conversation already moved. Try again.": "会話はすでに移動しています。もう一度お試しください。",

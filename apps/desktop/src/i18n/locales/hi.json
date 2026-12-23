@@ -10292,6 +10292,7 @@
   "The connection renews by itself while Grok uses it. Unused, it ends on {time}.": "Grok के उपयोग के दौरान कनेक्शन अपने आप नवीनीकृत होता है। उपयोग न होने पर यह {time} को समाप्त हो जाएगा।",
   "The connection renews by itself while Muse uses it. Unused, it ends on {time}.": "Muse के उपयोग के दौरान कनेक्शन अपने आप नवीनीकृत होता है। उपयोग न होने पर यह {time} को समाप्त हो जाएगा।",
   "The connection to the server dropped.": "सर्वर से कनेक्शन टूट गया.",
+  "The connection to the voice service was lost and could not be restored. Call again.": "वॉइस सेवा से कनेक्शन टूट गया और दोबारा नहीं जुड़ सका। फिर से कॉल करें।",
   "The connection was cancelled.": "कनेक्शन रद्द कर दिया गया.",
   "The conversation already moved, but its files did not go along.": "बातचीत पहले ही ले जाई जा चुकी है, लेकिन उसकी फ़ाइलें साथ नहीं गईं।",
   "The conversation already moved. Try again.": "बातचीत पहले ही ले जाई जा चुकी है। फिर से कोशिश करें।",

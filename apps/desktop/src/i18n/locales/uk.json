@@ -10292,6 +10292,7 @@
   "The connection renews by itself while Grok uses it. Unused, it ends on {time}.": "Підключення оновлюється саме, поки Grok його використовує. Якщо не використовується, воно закінчиться {time}.",
   "The connection renews by itself while Muse uses it. Unused, it ends on {time}.": "Підключення оновлюється саме, поки Muse його використовує. Якщо не використовується, воно закінчиться {time}.",
   "The connection to the server dropped.": "Підключення до сервера обірвалося.",
+  "The connection to the voice service was lost and could not be restored. Call again.": "З’єднання з голосовим сервісом перервалося, відновити його не вдалося. Зателефонуйте ще раз.",
   "The connection was cancelled.": "Підключення було скасовано.",
   "The conversation already moved, but its files did not go along.": "Розмову вже перенесено, але її файли не поїхали разом із нею.",
   "The conversation already moved. Try again.": "Розмова вже перенесена. Спробуйте ще раз.",

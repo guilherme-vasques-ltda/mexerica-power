@@ -1,6 +1,9 @@
+import { SAID } from './words'
+
 import type { ChatBridge } from './chat'
 import type { Clock } from './clock'
 import type { Router } from './router'
+import type { TurnLedger, Utterance } from './turns'
 
 /** What a call gives its operator to work with. */
 export type OperatorOptions = {
@@ -13,4 +16,16 @@ export type OperatorOptions = {
   end: (reason: 'goodbye') => void
   wordTimes?: false
   clock?: Clock
+}
+
+/**
+ * Starts the ledger over for a new provider session, and what that session is told first: `open` is
+ * the person's last utterance when no request took it yet.
+ */
+export function backNote(ledger: TurnLedger, open: Utterance | undefined) {
+  const cut = ledger.restart()
+
+  if (cut || (open && !ledger.answered(open))) return SAID.backRepeat
+
+  return open ? SAID.backOpen : SAID.back
 }

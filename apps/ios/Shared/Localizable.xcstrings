@@ -246110,6 +246110,130 @@
         }
       }
     },
+    "The connection to the voice service was lost and could not be restored. Call again." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ভয়েস পরিষেবার সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে এবং আর ফেরানো যায়নি। আবার কল করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Verbindung zum Sprachdienst ist abgebrochen und konnte nicht wiederhergestellt werden. Ruf noch einmal an."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se perdió la conexión con el servicio de voz y no se pudo recuperar. Volvé a llamar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se perdió la conexión con el servicio de voz y no se pudo recuperar. Vuelve a llamar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion au service vocal a été perdue et n’a pas pu être rétablie. Rappelez."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okañy joaju servicio de voz ndive ha ndaikatúi ojejapo jey. Ehenói jey."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वॉइस सेवा से कनेक्शन टूट गया और दोबारा नहीं जुड़ सका। फिर से कॉल करें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koneksi ke layanan suara terputus dan tidak dapat dipulihkan. Telepon lagi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connessione al servizio vocale si è interrotta e non è stato possibile ripristinarla. Richiama."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声サービスとの接続が切れ、復旧できませんでした。もう一度電話してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 서비스와의 연결이 끊겨 복구하지 못했습니다. 다시 전화하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Połączenie z usługą głosową zostało przerwane i nie udało się go przywrócić. Zadzwoń ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conexão com o serviço de voz caiu e não deu para retomar. Ligue de novo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A ligação ao serviço de voz caiu e não foi possível retomá-la. Ligue de novo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Соединение с голосовым сервисом прервалось, восстановить его не удалось. Позвоните ещё раз."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเชื่อมต่อกับบริการเสียงขาดหายและกู้คืนไม่ได้ โปรดโทรอีกครั้ง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З’єднання з голосовим сервісом перервалося, відновити його не вдалося. Зателефонуйте ще раз."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وائس سروس سے کنکشن ٹوٹ گیا اور بحال نہ ہو سکا۔ دوبارہ کال کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与语音服务的连接已断开，且无法恢复。请重新拨打。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與語音服務的連線已中斷，且無法恢復。請重新撥打。"
+          }
+        }
+      }
+    },
     "The provider's connection reached its time limit. Call again." : {
       "localizations" : {
         "es" : {

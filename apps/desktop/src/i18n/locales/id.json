@@ -10292,6 +10292,7 @@
   "The connection renews by itself while Grok uses it. Unused, it ends on {time}.": "Koneksi diperbarui otomatis selama Grok memakainya. Jika tidak dipakai, koneksi berakhir pada {time}.",
   "The connection renews by itself while Muse uses it. Unused, it ends on {time}.": "Koneksi diperbarui otomatis selama Muse memakainya. Jika tidak dipakai, koneksi berakhir pada {time}.",
   "The connection to the server dropped.": "Koneksi ke server terputus.",
+  "The connection to the voice service was lost and could not be restored. Call again.": "Koneksi ke layanan suara terputus dan tidak dapat dipulihkan. Telepon lagi.",
   "The connection was cancelled.": "Koneksi dibatalkan.",
   "The conversation already moved, but its files did not go along.": "Percakapan sudah dipindahkan, tetapi filenya tidak ikut pindah.",
   "The conversation already moved. Try again.": "Percakapan sudah dipindahkan. Coba lagi.",

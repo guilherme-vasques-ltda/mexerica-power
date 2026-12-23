@@ -10292,6 +10292,7 @@
   "The connection renews by itself while Grok uses it. Unused, it ends on {time}.": "Die Verbindung erneuert sich selbst, solange Grok sie nutzt. Ungenutzt endet sie am {time}.",
   "The connection renews by itself while Muse uses it. Unused, it ends on {time}.": "Die Verbindung erneuert sich selbst, solange Muse sie nutzt. Ungenutzt endet sie am {time}.",
   "The connection to the server dropped.": "Die Verbindung zum Server wurde unterbrochen.",
+  "The connection to the voice service was lost and could not be restored. Call again.": "Die Verbindung zum Sprachdienst ist abgebrochen und konnte nicht wiederhergestellt werden. Ruf noch einmal an.",
   "The connection was cancelled.": "Die Verbindung wurde abgebrochen.",
   "The conversation already moved, but its files did not go along.": "Die Unterhaltung wurde bereits verschoben, aber ihre Dateien gingen nicht mit.",
   "The conversation already moved. Try again.": "Die Unterhaltung wurde bereits verschoben. Versuche es erneut.",

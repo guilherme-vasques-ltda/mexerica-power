@@ -10292,6 +10292,7 @@
   "The connection renews by itself while Grok uses it. Unused, it ends on {time}.": "Grok 使用期間，連線會自動續期。若未使用，將於 {time} 結束。",
   "The connection renews by itself while Muse uses it. Unused, it ends on {time}.": "Muse 使用期間，連線會自動續期。若未使用，將於 {time} 結束。",
   "The connection to the server dropped.": "與伺服器的連線已中斷。",
+  "The connection to the voice service was lost and could not be restored. Call again.": "與語音服務的連線已中斷，且無法恢復。請重新撥打。",
   "The connection was cancelled.": "連線已取消。",
   "The conversation already moved, but its files did not go along.": "對話已經移動，但其檔案沒有一起移動。",
   "The conversation already moved. Try again.": "對話已經移動。請再試一次。",

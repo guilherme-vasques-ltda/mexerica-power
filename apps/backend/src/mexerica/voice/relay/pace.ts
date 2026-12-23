@@ -29,6 +29,17 @@ export class CallPace {
     return this.current && upstream.adjust ? { pace: this.current } : {}
   }
 
+  /** What a session that replaces a lost one starts with. */
+  get inUse() {
+    return this.current
+  }
+
+  /** A new session took over: a pace still waiting for its answer is asked of it. */
+  resumed(upstream: Upstream | undefined) {
+    if (this.asked && !this.asked.late) this.ask(this.asked.pace, upstream, this.asked.at)
+    else this.asked = undefined
+  }
+
   ask(pace: Pace, upstream: Upstream | undefined, now: number) {
     const id = this.current && upstream?.adjust?.(fixedText(livePaceText(pace)))
 
