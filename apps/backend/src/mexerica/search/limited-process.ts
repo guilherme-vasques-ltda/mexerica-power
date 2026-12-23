@@ -23,7 +23,10 @@ export async function boundedBytes(
   return Buffer.concat(chunks)
 }
 
-/** The JSON a worker prints about the bytes it is given, or null when it broke or passed a limit. */
+/** The process ended without an answer, which says nothing about the file: it may be read again. */
+export class ReaderStopped extends Error {}
+
+/** The JSON a worker prints about the bytes it is given; throws ReaderStopped when it gives none. */
 export async function readLimited<T>(
   worker: string,
   args: readonly number[],
@@ -31,7 +34,7 @@ export async function readLimited<T>(
   limits: ProcessLimits,
   maxAnswerBytes: number,
   signal?: AbortSignal,
-): Promise<T | null> {
+): Promise<T> {
   const child = Bun.spawn(
     [
       'sh',
@@ -58,12 +61,11 @@ export async function readLimited<T>(
   try {
     const answer = await boundedBytes(child.stdout, maxAnswerBytes)
 
-    if (!answer || (await child.exited) !== 0) return null
-
-    return JSON.parse(Buffer.from(answer).toString()) as T
+    if (answer && (await child.exited) === 0) return JSON.parse(Buffer.from(answer).toString()) as T
   } catch {
-    return null
+    // An answer cut short is no answer.
   } finally {
     child.kill('SIGKILL')
   }
+  throw new ReaderStopped('The file reader stopped')
 }

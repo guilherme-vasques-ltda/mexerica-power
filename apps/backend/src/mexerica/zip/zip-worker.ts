@@ -1,6 +1,6 @@
 // Reads one ZIP from stdin and prints its files, with the text of those that have it, as JSON. It
 // runs alone in a process with little memory and time (zip-reader.ts) and writes nothing to disk.
-import { pdfPages } from '../search/pdf-text'
+import { endWithoutMemory, pdfPages } from '../search/pdf-text'
 
 import { zipEntries } from './zip-directory'
 import { ZIP_LIMITS } from './zip-limits'
@@ -63,7 +63,9 @@ async function open(entry: ZipEntry): Promise<Pick<ZipFile, 'state' | 'text'>> {
     charsLeft -= text.length
 
     return { state: partial ? 'partial' : 'read', text }
-  } catch {
+  } catch (error) {
+    endWithoutMemory(error)
+
     return { state: 'unreadable' }
   }
 }
@@ -89,5 +91,11 @@ async function list() {
   return { files, total }
 }
 
-await Bun.write(Bun.stdout, JSON.stringify(await list().catch(() => null)))
+const answer = await list().catch((error: unknown) => {
+  endWithoutMemory(error)
+
+  return null
+})
+
+await Bun.write(Bun.stdout, JSON.stringify(answer))
 process.exit(0)
