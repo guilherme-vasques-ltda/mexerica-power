@@ -28,9 +28,16 @@ const known: Record<string, unknown> = {
     conflict: null,
   }),
   mexericaTeamNotice: async () => state,
-  mexericaPublishTeamNotice: async (_team: string, { text, until }: TeamNoticeDraft) =>
-    (state = { ...state, notice: { text, until, revision: crypto.randomUUID() } }),
-  mexericaRemoveTeamNotice: async () => (state = { ...state, notice: null }),
+  mexericaPublishTeamNotice: async (_team: string, { text, until }: TeamNoticeDraft) => {
+    state = { ...state, notice: { text, until, revision: crypto.randomUUID() } }
+
+    return state
+  },
+  mexericaRemoveTeamNotice: async () => {
+    state = { ...state, notice: null }
+
+    return state
+  },
 }
 
 Object.assign(window, {

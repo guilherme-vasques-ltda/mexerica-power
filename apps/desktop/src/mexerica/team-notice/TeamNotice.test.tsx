@@ -50,15 +50,20 @@ Object.assign(dom, {
       sent.push(draft)
       if (refuse) throw new Error(refuse)
 
-      return (teams[teamId] = {
-        maxChars: 200,
-        notice: notice(draft.text, 'new', draft.until),
-      })
+      const next = { maxChars: 200, notice: notice(draft.text, 'new', draft.until) }
+
+      teams[teamId] = next
+
+      return next
     },
     mexericaRemoveTeamNotice: async (teamId: string, seen: string) => {
       sent.push(seen)
 
-      return (teams[teamId] = { maxChars: 200, notice: null })
+      const next = { maxChars: 200, notice: null }
+
+      teams[teamId] = next
+
+      return next
     },
   },
 })

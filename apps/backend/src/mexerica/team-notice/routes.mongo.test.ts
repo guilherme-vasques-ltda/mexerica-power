@@ -104,7 +104,7 @@ describe.skipIf(!hasMongo)('team notice with MongoDB', () => {
   test('the second of two administrators is told, and erases nothing unseen', async () => {
     const [one, two] = await Promise.all([publish('Um'), publish('Dois', null, { user: 'bia' })])
 
-    expect([one.status, two.status].sort()).toEqual([200, 409])
+    expect([one.status, two.status].sort((a, b) => a - b)).toEqual([200, 409])
     const first = (await read()).notice!
     const next = (await (await publish('Três', first.revision)).json()) as Body
 
