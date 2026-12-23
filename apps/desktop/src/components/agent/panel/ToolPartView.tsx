@@ -203,8 +203,10 @@ export function ToolPartView({
         <AuthorizationApprovalActions
           toolCallId={part.toolCallId}
           nativeApprovalId={part.approval?.hasNativeCuaSummary ? part.approval.id : undefined}
+          explainId={part.approval?.explainable ? part.approval.id : undefined}
           reason={part.authorization?.reason}
           risk={part.approval?.risk}
+          automation={part.approval?.automation}
           action={label}
         />
       )}

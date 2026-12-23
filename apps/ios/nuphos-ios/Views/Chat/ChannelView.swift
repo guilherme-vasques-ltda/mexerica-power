@@ -147,15 +147,18 @@ struct ChannelView: View {
                                desktop = DesktopSession(teamId: channel.teamId, sessionId: bot.sessionId, token: store.token)
                            } : nil,
                            edit: bot.ownsChat ? { editingBot = bot } : nil)
-            BotRuntimeCard(bot: bot) { runtime in
-                Task {
-                    do { try await bot.move(to: runtime); await store.reload() }
-                    catch { switchError = error.localizedDescription }
+            // Mexerica: each card below brings its own space, so one that shows nothing leaves no gap.
+            VStack(spacing: 0) {
+                BotRuntimeCard(bot: bot) { runtime in
+                    Task {
+                        do { try await bot.move(to: runtime); await store.reload() }
+                        catch { switchError = error.localizedDescription }
+                    }
                 }
+                MexericaWhatsappCard(bot: bot)
+                BotToolsCard(bot: bot)
+                BotInitiativeCard(bot: bot)
             }
-            MexericaWhatsappCard(bot: bot)
-            BotToolsCard(bot: bot)
-            BotInitiativeCard(bot: bot)
         }
         return AgentSummaryPanel(session: bot, close: { shownBot = nil }, archive: {}, lead: AnyView(lead), access: AnyView(BotAccessCard(bot: bot))) { task in
             open(task.sessionId, title: task.displayTitle)

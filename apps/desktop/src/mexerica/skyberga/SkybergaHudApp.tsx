@@ -71,12 +71,21 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
   const scene = snapshot
     ? `${snapshot.sessionId}/${String(snapshot.generation)}/${snapshot.state}`
     : ''
+  // What was said while pointing, kept for the crop on the page when it arrived.
+  const [asked, setAsked] = useState<{ of: string; text: string } | null>(null)
+  const cropNow = useRef<string | null>(null)
+
+  useEffect(() => {
+    cropNow.current = selection?.selectionId ?? null
+  }, [selection])
   const dictation = useDictation({
-    // What was said only ever fills the box. Sending it is the person's own Enter or click.
-    onText: useCallback((text: string) => {
+    // What was said only ever fills a box. Sending it is the person's own Enter or click.
+    onText: useCallback((text: string, options?: { pointing?: boolean }) => {
       const said = text.trim()
 
-      if (said) setDraft((kept) => (kept.trim() ? `${kept.trimEnd()} ${said}` : said))
+      if (!said) return
+      if (options?.pointing && cropNow.current) setAsked({ of: cropNow.current, text: said })
+      else setDraft((kept) => (kept.trim() ? `${kept.trimEnd()} ${said}` : said))
     }, []),
   })
   const voice = useHudVoice(dictation, scene)
@@ -131,6 +140,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
         <div ref={cropRef} className="min-w-0">
           <PointAndAskCard
             selection={selection}
+            initialText={asked?.of === selection.selectionId ? asked.text : undefined}
             previewSrc={preview.src}
             previewFailed={preview.failed}
             now={now}

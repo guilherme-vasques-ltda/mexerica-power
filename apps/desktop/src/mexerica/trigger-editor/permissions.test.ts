@@ -14,6 +14,15 @@ test('the list is read with care: what this app does not know is left out', () =
     }),
     { state: 'ready', runtimeId: 'local_u_d', permissions: [row] },
   )
+  // Only a server that says it can rehearse gets the button.
+  assert.equal(
+    parsePermissions({ state: 'ready', permissions: [], rehearsal: true })?.rehearsal,
+    true,
+  )
+  assert.equal(
+    parsePermissions({ state: 'ready', permissions: [], rehearsal: 1 })?.rehearsal,
+    undefined,
+  )
   assert.equal(
     parsePermissions({ state: 'ready', permissions: [{ ...row, current: undefined }] })
       ?.permissions[0]?.current,

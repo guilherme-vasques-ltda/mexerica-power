@@ -23,6 +23,7 @@ import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
 import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpToMessage'
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
 import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
+import { ChatRewindScope } from '../../mexerica/chat/rewind/ChatRewind'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
 import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
@@ -529,19 +530,27 @@ export function ChannelPane({
                 {detail && (
                   <QuoteJumpContext.Provider value={jumpToQuoted}>
                     <VisualizePromptContext.Provider value={prompt.actions}>
-                      <ChannelMessages
-                        messages={messages}
-                        events={events}
-                        agents={agents}
-                        viewerId={user.id}
+                      <ChatRewindScope
                         teamId={teamId}
-                        onOpenBot={openBot}
-                        onOpenNuphosLink={onOpenNuphosLink}
                         channelId={channelId}
-                        extraRows={timelineRows}
-                        fallbackBot={fallbackBot}
-                        onReply={detail.readOnly ? undefined : handleReply}
-                      />
+                        chat={detail}
+                        busy={preparingFirstReply}
+                        onChanged={refresh}
+                      >
+                        <ChannelMessages
+                          messages={messages}
+                          events={events}
+                          agents={agents}
+                          viewerId={user.id}
+                          teamId={teamId}
+                          onOpenBot={openBot}
+                          onOpenNuphosLink={onOpenNuphosLink}
+                          channelId={channelId}
+                          extraRows={timelineRows}
+                          fallbackBot={fallbackBot}
+                          onReply={detail.readOnly ? undefined : handleReply}
+                        />
+                      </ChatRewindScope>
                     </VisualizePromptContext.Provider>
                   </QuoteJumpContext.Provider>
                 )}
