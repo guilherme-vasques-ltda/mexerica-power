@@ -41,6 +41,41 @@ async function eventually(check: () => Promise<void>) {
     }
 }
 
+// Here for its real Redis: each sender's app chooses the id of its own send.
+describe.skipIf(!redis)('two people whose messages share an id', () => {
+  const enabled = config.redis.enabled
+  const mine = { ...agent('mine'), id: 'shared-id' }
+  const theirs = { ...mine, renderedText: 'theirs', actorUserId: 'colleague' }
+
+  beforeAll(() => {
+    config.redis.enabled = true
+  })
+  beforeEach(async () => {
+    const keys = await redis!.direct.keys(`*${OWNER}*`)
+
+    if (keys.length) await redis!.direct.del(...keys)
+    await enqueuePendingUserMessage(OWNER, SESSION, mine)
+    await enqueuePendingUserMessage(OWNER, SESSION, theirs)
+  })
+  afterAll(() => {
+    config.redis.enabled = enabled
+  })
+
+  test('a drain gives each one only their own', async () => {
+    const drained = async (actor: string) =>
+      (await drainPendingUserMessages(OWNER, SESSION, actor)).map((m) => m.renderedText)
+
+    expect(await drained(OWNER)).toEqual(['mine'])
+    expect(await stored()).toEqual(['theirs'])
+    expect(await drained('colleague')).toEqual(['theirs'])
+  })
+
+  test('taking one leaves the other waiting', async () => {
+    await takePendingUserMessages(OWNER, SESSION, [theirs])
+    expect(await stored()).toEqual(['mine'])
+  })
+})
+
 describe.skipIf(!redis)('a lost or late reply from Redis', () => {
   const enabled = config.redis.enabled
 

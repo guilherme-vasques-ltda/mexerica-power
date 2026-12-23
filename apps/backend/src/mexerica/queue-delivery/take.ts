@@ -13,7 +13,9 @@ import { askRedis } from './settle'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { Queue } from './claims'
 
-const waitIdOf = (message: PendingUserMessage) => message.computerWait?.waitId ?? ''
+// With its sender: a send's id is chosen by its client, and never takes another person's.
+const wantKey = ({ id, source, actorUserId = '', computerWait }: PendingUserMessage) =>
+  `${computerWait?.waitId ?? ''} ${source} ${actorUserId} ${id}`
 
 // Asked again with the same operation, it answers with what that operation already took.
 const TAKE = `
@@ -32,7 +34,7 @@ const TAKE = `
   for i = #items, 1, -1 do
     local ok, item = pcall(cjson.decode, items[i])
     local wait = ok and type(item) == 'table' and type(item.computerWait) == 'table' and item.computerWait.waitId or ''
-    if ok and type(item) == 'table' and wanted[wait .. ' ' .. tostring(item.id)] then
+    if ok and type(item) == 'table' and wanted[wait .. ' ' .. tostring(item.source) .. ' ' .. tostring(item.actorUserId or '') .. ' ' .. tostring(item.id)] then
       table.insert(found, 1, { raw = items[i], before = before })
     else before = redis.sha1hex(items[i]) end
   end
@@ -60,7 +62,7 @@ export async function takeStored(
   if (!config.redis.enabled || messages.length === 0) return []
   const op = randomUUID()
   const field = (_: unknown, i: number) => `${op}:${i + 1}`
-  const wanted = JSON.stringify(messages.map((message) => `${waitIdOf(message)} ${message.id}`))
+  const wanted = JSON.stringify(messages.map(wantKey))
   const until = String(Date.now() + HOLD_MS)
   const taken = await askRedis((c) =>
     c.eval(

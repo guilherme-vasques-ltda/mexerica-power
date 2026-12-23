@@ -817,9 +817,11 @@ test('with Redis, a take removes exactly its own messages', async () => {
     eval: async (_script: string, _keys: number, ...args: string[]) => {
       if (!args[6]?.startsWith('[')) return 1
       const wanted = JSON.parse(args[6]) as string[]
-      const taken = list.filter((raw) =>
-        wanted.includes(` ${(JSON.parse(raw) as PendingUserMessage).id}`),
-      )
+      const taken = list.filter((raw) => {
+        const { id, source, actorUserId = '' } = JSON.parse(raw) as PendingUserMessage
+
+        return wanted.includes(` ${source} ${actorUserId} ${id}`)
+      })
 
       list.splice(0, list.length, ...list.filter((raw) => !taken.includes(raw)))
 
