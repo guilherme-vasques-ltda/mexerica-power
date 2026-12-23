@@ -73,7 +73,6 @@ const STAYS: Record<string, string[]> = {
     'mexerica_plan_status_approvals',
     'mexerica_research_choices',
     'mexerica_voice_audio_tools',
-    'mexerica_voice_preferences',
     'push_devices',
     'teams',
   ],
