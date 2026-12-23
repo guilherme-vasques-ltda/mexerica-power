@@ -119,6 +119,8 @@ async function open(surface: keyof typeof SURFACES, explainable: boolean, answer
     decided,
     text: () => container.textContent ?? '',
     ask: () => button(/I don't understand/),
+    /** What stands under the text: the button, or the place it keeps, both as tall. */
+    place: () => container.querySelector('[data-approval-explain]')?.lastElementChild?.classList,
     choices: () => [button(/^Approve/)?.disabled, button(/^(Deny|Not now)$/)?.disabled],
     close: () => act(() => root.unmount()),
   }
@@ -134,12 +136,14 @@ for (const surface of ['panel', 'chat', 'inbox'] as const) {
     const button = card.ask()
 
     assert.ok(button)
+    assert.ok(card.place()?.contains('h-8'))
     await act(async () => {
       button.click()
       button.click()
     })
     assert.deepEqual(card.asked, [['bot-1', 'wait-1', 'team', 'en']])
     assert.equal(card.ask(), undefined)
+    assert.ok(card.place()?.contains('h-8'))
     assert.match(card.text(), /The request stays open/)
     assert.deepEqual(card.choices(), [false, false])
 
@@ -148,6 +152,7 @@ for (const surface of ['panel', 'chat', 'inbox'] as const) {
     assert.deepEqual(card.choices(), [false, false])
     await act(async () => card.ask()?.click())
     assert.equal(card.ask(), undefined)
+    assert.ok(card.place()?.contains('h-8'))
     assert.match(card.text(), /deletes the folder/)
     assert.deepEqual(card.choices(), [false, false])
     assert.deepEqual(card.decided, [])
@@ -165,6 +170,7 @@ for (const surface of ['panel', 'chat', 'inbox'] as const) {
     assert.match(card.text(), /Could not ask for an explanation/)
     await act(async () => card.ask()?.click())
     assert.match(card.text(), /No connected AI can explain this/)
+    assert.ok(card.place()?.contains('h-8'))
     assert.equal(card.ask(), undefined)
     assert.deepEqual(card.choices(), [false, false])
     assert.deepEqual(card.decided, [])
