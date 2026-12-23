@@ -164,7 +164,7 @@ const passo = async (nome: string, fazer: () => Promise<[boolean, unknown]>) => 
   }
   ;(placar[nome] ??= []).push(ok)
   console.log(
-    `${ok ? 'ok  ' : 'NO  '} app: ${nome.padEnd(36)} ${(performance.now() - inicio).toFixed(0).padStart(6)} ms | ${JSON.stringify(prova)?.slice(0, 420)}`,
+    `${ok ? 'ok  ' : 'NO  '} app: ${nome.padEnd(36)} ${(performance.now() - inicio).toFixed(0).padStart(6)} ms | ${JSON.stringify(prova)?.slice(0, 1500)}`,
   )
   if (!ok) so.foto(path.join(pasta, `app-${nome.replaceAll(' ', '-')}.png`))
 }
@@ -205,7 +205,7 @@ async function escrever(dentro: string): Promise<[boolean, unknown]> {
       8000,
     )
 
-    if (!caixa) return [false, `no dialog | ${digitou.texto} | ${salvar.texto}`]
+    if (!caixa) return [false, `no dialog | ${digitou.texto} | ${salvar.texto} | ${editor.pid} ${JSON.stringify((await janelas()).map((j) => [j.pid, j.window_id, j.app_name, j.title]))}`]
     await espera(500)
     const nome = {
       ...ref(caixa),
@@ -353,10 +353,12 @@ async function erradas(dentro: string): Promise<[boolean, unknown]> {
 /** Windows only: the store apps, whose window belongs to one shared process. */
 async function daLoja(): Promise<[boolean, unknown]> {
   spawn('explorer.exe', ['ms-settings:'], { stdio: 'ignore' })
-  const ajustes = await janelaDe('settings', 25_000)
+  await janelaDe('settings', 25_000)
+  await espera(3000)
+  // The first window listed is replaced by its frame once the app has loaded.
+  const ajustes = await janelaDe('settings', 5000)
 
   if (!ajustes) return [false, 'no settings window']
-  await espera(3000)
   const lida = await chamar('get_window_state', { ...ref(ajustes), include_screenshot: false, tree_format: 'elements' })
   const alvo = ((lida.dados.elements ?? []) as Elemento[]).find((e) => e.element_token)
   const tentativas = [
