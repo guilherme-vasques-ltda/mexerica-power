@@ -61,7 +61,8 @@ export function createMailImport(scope: PeopleScope) {
                   kind: 'person.edit',
                   id: choice.into.id,
                   baseRev: revision,
-                  fields: fieldsOf(choice.into),
+                  // The server keeps a field that does not arrive, so an empty one is said.
+                  fields: { ...fieldsOf(choice.into), contact: choice.into.contact ?? '' },
                 }
               : { kind: 'person.delete', id: operation.id, baseRev: revision },
           )

@@ -61,7 +61,8 @@ async function server(_: PeopleScope, request: PeopleRequest): Promise<PeopleRep
   if (request.kind === 'snapshot') return ok(structuredClone(store))
   if (applied >= refuseAfter) return { ok: false, status: 0 }
   applied += 1
-  const op = request.operation
+  // What crosses to the server: a field with no value does not arrive.
+  const op = JSON.parse(JSON.stringify(request.operation)) as typeof request.operation
   const index = store.people.findIndex(({ id }) => id === op.id)
   const revision = store.revision + 1
 
@@ -190,6 +191,19 @@ test('undo leaves alone someone changed after the import', async () => {
   await press('Undo')
   assert.equal(store.people.length, 1)
   assert.match(text(), /People saved: 1/)
+})
+
+test('undo takes the address back from a contact saved before that field existed', async () => {
+  const { contact: _none, ...older } = person('a', 'Ana Souza')
+
+  store.people = [{ ...older, notes: 'Escreve de ana@loja.invalid' }]
+  await find()
+  await press('Save selected (1)')
+  assert.equal(store.people.length, 1)
+  assert.equal(store.people[0]?.contact, 'ana@loja.invalid')
+  await press('Undo')
+  assert.equal(store.people[0]?.contact, '')
+  assert.equal(store.people[0]?.notes, 'Escreve de ana@loja.invalid')
 })
 
 test('someone already there is not offered again; a same name waits for the person', async () => {
