@@ -257,6 +257,18 @@ describe('a dispatcher call whose tool is not known yet takes the strictest rule
     )
     expect(await decided(true)).toBe('asked')
   })
+  test('Berga as coordinator only refuses a shell by its tool, not by its title', async () => {
+    const rawInput = { command: 'ls', description: 'select: files' }
+    const call = {
+      updates: [],
+      permission: { title: rawInput.description, name: 'Bash', kind: 'execute', rawInput },
+    }
+    const { decision } = await withBergaFullAccess(false, () =>
+      decide(call, { conversationId: BERGA }),
+    )
+
+    expect(decision).toBe(JSON.stringify({ outcome: { outcome: 'selected', optionId: 'reject' } }))
+  })
   test('an automatic turn does not run it', async () => {
     const run = { deadlineAt: Date.now() + 60_000, channelIds: ['channel-1'] }
     const call = runtimes['OpenCode dispatcher']!('channel_post', { channelId: 'channel-1' })

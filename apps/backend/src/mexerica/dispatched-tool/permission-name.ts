@@ -103,11 +103,7 @@ export function dispatchedToolName(
 export function permissionCall(toolCall: OpenAbPermissionRequest['toolCall'], known?: KnownTool) {
   const update = parseToolUpdate(toolCall.toolCallId, { ...toolCall })
   const fromUpdate = update.kind === 'tool' ? nuphosToolName(update.mcpToolId) : null
-  const { name, input } = dispatchedToolName(
-    known?.mcpToolName ?? fromUpdate ?? nuphosToolName(toolCall.title),
-    toolCall,
-    known,
-  )
+  const { name, input } = dispatchedToolName(known?.mcpToolName ?? fromUpdate, toolCall, known)
   const dispatched = name === UNRESOLVED_DISPATCH || viaDispatcher(toolCall)
   const inner =
     dispatched && name !== null && name !== UNRESOLVED_DISPATCH && name !== DISPATCH_TOOL
