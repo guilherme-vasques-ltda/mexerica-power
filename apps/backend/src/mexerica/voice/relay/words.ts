@@ -35,6 +35,12 @@ export const SAID = {
   queued: fixedText(
     'The Bot is busy with another job, so the request waits in its queue. Tell the person; its answer comes once the Bot gets to it.',
   ),
+  queuedCard: fixedText(
+    'The request waits in the queue behind what the Bot is doing now; nothing was lost. Tell the person in a few words, then ask again just for the yes or no to what you read out before.',
+  ),
+  gone: fixedText(
+    'What was asked no longer waits, so this answer changed nothing: it was answered somewhere else or took too long. Tell the person, and that they can ask for it again.',
+  ),
   appLater: fixedText('The request is with the Bot, which is busy. Its answer will be in the app.'),
   notSent: fixedText(
     'The request could not reach the Bot just now. Tell the person, and offer to try again.',
@@ -55,7 +61,7 @@ export const SAID = {
   denied: fixedText('The no was taken: the Bot will not do it.'),
   stays: fixedText('The call goes on: the server did not take that as a goodbye from the person.'),
   yesOrNo: fixedText(
-    'The card still waits: that was not a clear yes or no. Ask the person to answer it with just yes or no.',
+    'The card still waits: that was not a clear yes or no, and nothing else went to the Bot. Ask the person to answer it with just yes or no, and to say anything else again after that.',
   ),
   unclearAnswer: fixedText(
     'The question still waits: the answer was not clear. Ask it again, with its choices.',
@@ -70,11 +76,11 @@ export function botStatus(working: boolean, card: string | number) {
   return fixedText(`${UPDATE_PREFIX}The Bot is ${working ? 'working' : 'idle'}; ${waits}.`)
 }
 
-/** What the voice model is told of a request just sent: with the Bot, queued behind a turn, or not sent. */
-export function sentNote(sent: Sent | null) {
+/** What the voice model is told of a request just sent: with the Bot, queued behind a turn (and a card), or not sent. */
+export function sentNote(sent: Sent | null, card = false) {
   if (!sent) return SAID.notSent
   if (sent.closed) return SAID.closed
-  if (sent.queued) return SAID.queued
+  if (sent.queued) return card ? SAID.queuedCard : SAID.queued
 
   return sent.done ? SAID.sent : SAID.appLater
 }

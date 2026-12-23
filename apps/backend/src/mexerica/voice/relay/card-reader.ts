@@ -16,7 +16,7 @@ import type { TurnLedger } from './turns'
 /** `at` is the part being read, or the last one once all of it was. */
 export type Card = { id: string; ask: Ask; parts: Part[]; at: number; tries: number }
 
-/** A part the voice keeps leaving words out of is read this many times, then waits for the person. */
+/** A part the voice keeps leaving words out of is read this many times, then once more if they answer. */
 const READ_TRIES = 3
 
 type Reads = {
@@ -78,14 +78,20 @@ export class CardReader {
 
     if (key === this.waiting && !again) return
     // Read again, it goes on from the part that was not heard.
-    const at = key === this.waiting ? (this.card?.at ?? 0) : 0
+    const { at, tries } = (key === this.waiting && this.card) || { at: 0, tries: 0 }
 
+    if (ask && tries > READ_TRIES) {
+      ledger.told()
+      this.reads.say(await screenNote({ ...ask, unread: true }))
+
+      return
+    }
     this.waiting = key
     this.answered()
     if (!ask) return
     const id = `${ask.kind === 'open' ? 'question' : 'card'}-${String(++this.count)}`
 
-    this.card = { id, ask, parts: await askParts(ask), at, tries: again ? 1 : 0 }
+    this.card = { id, ask, parts: await askParts(ask), at, tries: again ? Math.max(tries, 1) : 0 }
     this.reads.shown(id)
     this.read(this.card)
   }

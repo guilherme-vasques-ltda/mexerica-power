@@ -11,6 +11,8 @@ const MARKS_MAX = 3_000
 export class MicMarks {
   private sentMs = 0
   private marks: { endMs: number; at: number }[] = []
+  /** How far the provider's clock ran past the audio: it goes on when the network held some back. */
+  private aheadMs = 0
 
   constructor(private readonly clock: Clock) {}
 
@@ -21,12 +23,20 @@ export class MicMarks {
     if (this.marks.length > MARKS_MAX) this.marks.shift()
   }
 
-  /** When the audio at this offset reached the server, or NaN when it cannot be placed. */
-  placed(offsetMs: number | undefined) {
+  /** When the audio from one offset to another reached the server, or NaN where it cannot be placed. */
+  placed(startMs: number | undefined, endMs: number | undefined) {
+    if (endMs !== undefined && this.marks.length > 0)
+      this.aheadMs = Math.max(this.aheadMs, endMs - this.sentMs)
+
+    return { from: this.at(startMs), to: this.at(endMs) }
+  }
+
+  private at(offsetMs: number | undefined) {
     const first = this.marks[0]
+    const sentMs = (offsetMs ?? Number.NaN) - this.aheadMs
 
-    if (offsetMs === undefined || !first || offsetMs < first.endMs - 1_000) return Number.NaN
+    if (!first || !(sentMs >= first.endMs - 1_000)) return Number.NaN
 
-    return this.marks.find((mark) => mark.endMs > offsetMs)?.at ?? Number.NaN
+    return (this.marks.find((mark) => mark.endMs > sentMs) ?? this.marks.at(-1))?.at ?? Number.NaN
   }
 }

@@ -484,6 +484,61 @@ describe('what the Bot asks is asked and answered aloud', () => {
     await h.say('sim')
     expect(h.answers).toEqual([])
     expect(h.told.at(-1)?.text).toContain('leave no word out')
+    // Said yes to again, still unread: the person is told where it waits, and it is never allowed.
+    await h.announce('O Bot quer enviar um e-mail.')
+    await h.advance(4_000)
+    h.operator.upstream({ type: 'delegation', id: 'del-2', client: true }, h.seq())
+    await h.say('sim')
+    expect(h.answers).toEqual([])
+    expect(h.told.at(-1)?.text).toContain('cannot read out whole')
+  })
+
+  test('another request said while a card waits goes to the queue whole, and the card is still answered', async () => {
+    const h = harness({ proposal: { name: 'send_to_bot' } })
+
+    h.state.queued = true
+    await h.announce()
+    await h.say('pede para o Financeiro')
+    await h.say('montar uma lista')
+    expect(h.sent).toEqual([])
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.advance(0)
+    expect(h.sent).toEqual(['pede para o Financeiro montar uma lista'])
+    expect(h.told.at(-1)?.text).toBe(SAID.queuedCard)
+    expect(h.answers).toEqual([])
+    await h.say('sim')
+    expect(h.answers).toEqual([['wait-1', 'yes']])
+  })
+
+  test('a yes counts when the provider’s clock ran ahead of the audio it was sent', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce()
+    await h.advance(3_000)
+    const { startMs, endMs } = h.speak(600)
+
+    h.operator.upstream(
+      {
+        type: 'transcript',
+        speaker: 'person',
+        text: 'sim',
+        startMs: startMs + 5_000,
+        endMs: endMs + 5_000,
+      },
+      h.seq(),
+    )
+    await h.advance(2_100)
+    expect(h.answers).toEqual([['wait-1', 'yes']])
+  })
+
+  test('a yes to what no longer waits is told so, never left as done', async () => {
+    const h = harness({ proposal: allow() })
+
+    await h.announce()
+    h.state.cards = []
+    await h.say('sim')
+    expect(h.answers).toEqual([])
+    expect(h.told.at(-1)?.text).toBe(SAID.gone)
   })
 
   test('what the server cannot read whole is only told, and no yes allows it', async () => {

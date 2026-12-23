@@ -7,8 +7,8 @@ import { forCard } from './redact'
  * whether the voice really read each one.
  */
 
-/** One value a request runs with, by the name the server knows it by. */
-export type Field = [name: string, value: string]
+/** One value a request runs with, by the name the server knows it by, and whether it is the server's own word. */
+export type Field = [name: string, value: string, own?: true]
 
 /** The Bot's own folder on the server, where its commands start: no news to anybody. */
 const OWN_FOLDER = '/share/mexerica/agent/'
@@ -19,8 +19,8 @@ export const inWords = (text: string) => `[${text}]`
 /** Every value of a request, whatever its shape, in its order. */
 export function fieldsOf(input: unknown, name = 'input'): Field[] {
   if (input === undefined || input === null) return []
-  if (input === '') return [[name, inWords('empty')]]
-  if (typeof input === 'boolean') return [[name, inWords(input ? 'yes' : 'no')]]
+  if (input === '') return [[name, inWords('empty'), true]]
+  if (typeof input === 'boolean') return [[name, inWords(input ? 'yes' : 'no'), true]]
   if (Array.isArray(input)) return input.flatMap((item: unknown) => fieldsOf(item, name))
   if (typeof input === 'object')
     return Object.entries(input).flatMap(([key, value]) =>
@@ -29,6 +29,24 @@ export function fieldsOf(input: unknown, name = 'input'): Field[] {
 
   return [[name, String(input as string | number)]]
 }
+
+/** What kind of action it is, in one word a tool defines: the voice says it in the call's language, as the title. */
+const ACTION_NAME = /^(?:action|kind|method|mode|operation|status|tool|type)$/iu
+const ONE_WORD = /^[a-z][a-z_-]{0,30}$/iu
+
+/** An address as a person reads it: without what every one has, and with its codes as the letters they are. */
+const readableUrls = (text: string) =>
+  text.replace(/\bhttps?:\/\/[^\s"'<>`]+/giu, (url) => {
+    const [path = '', ...query] = url.replace(/^https:\/\//iu, '').split('?')
+
+    try {
+      return [path, ...query.map((part) => part.replaceAll('+', ' '))]
+        .map(decodeURIComponent)
+        .join('?')
+    } catch {
+      return url
+    }
+  })
 
 /** What the voice is given to read at once, and the words of it that it has to say. */
 export type Part = { text: string; judged: string }
@@ -79,12 +97,14 @@ export async function partsOf(title: string, fields: Field[], titleToo = false):
 
   for (const text of pieces(plainTitle(await forCard(title))))
     add(text, fields.length === 0 || titleToo ? text : '')
-  for (const [name, value] of fields) {
+  for (const [name, value, own] of fields) {
+    const action = ACTION_NAME.test(name) && ONE_WORD.test(value)
+    const shown = action ? value.replaceAll('_', ' ') : readableUrls(value)
     // Redacted with its name, which may be what tells that it is a secret.
-    const clean = (await forCard(`${name}: ${value}`)).slice(name.length + 2)
+    const clean = (await forCard(`${name}: ${shown}`)).slice(name.length + 2)
 
     for (const [at, text] of pieces(clean).entries())
-      add(at === 0 ? `${name.replaceAll('_', ' ')}: ${text}` : text, text)
+      add(at === 0 ? `${name.replaceAll('_', ' ')}: ${text}` : text, own || action ? '' : text)
   }
 
   return parts
@@ -105,6 +125,12 @@ const spokenWords = (text: string) =>
 
 /** This many words in a row that nobody said are something left out. */
 const LEFT_OUT = 2
+/** With no word of it to look for, the voice still has to have said something of it. */
+const SOMETHING = 3
+/** What forCard puts where a secret or a code was. */
+const MASKS = /\[(?:REDACTED:[a-z\d-]+|code of \d+ characters)\]/gu
+/** How an address starts, which a voice spells in its own language. */
+const SPELLED = new Set(['http', 'https', 'www'])
 
 /** Whether `word` starts at `from` in what was heard, and how many heard words it took. */
 function spansOf(word: string, heard: string[], from: number) {
@@ -156,12 +182,13 @@ function inOrder(words: string[], heard: string[]) {
  */
 export function readOut(said: string, judged: string) {
   const heard = spokenWords(said)
-  const words = spokenWords(judged.replace(/\[[^[\]]*\]/gu, ' ')).filter((word) => word.length > 1)
+  const words = spokenWords(judged.replace(MASKS, ' ')).filter(
+    (word) => word.length > 1 && !SPELLED.has(word),
+  )
   const found = inOrder(words, heard)
 
   return (
-    heard.length > 0 &&
-    (found.at(-1) ?? true) &&
+    (found.at(-1) ?? heard.length >= SOMETHING) &&
     !found.some((_, at) => !found.slice(at, at + LEFT_OUT).includes(true))
   )
 }

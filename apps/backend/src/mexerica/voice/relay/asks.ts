@@ -39,6 +39,9 @@ const onScreen = (request: InputRequest) =>
   'mexericaConnect' in request ||
   (request.category === 'credential' && !request.options?.length)
 
+const side = (name: string, value: string): Field =>
+  value ? [name, value] : [name, inWords('empty'), true]
+
 async function question(
   call: VoiceCall,
   request: InputRequest,
@@ -66,8 +69,8 @@ async function question(
       title: `change the setting ${change.setting}`,
       fields: [
         ['of', change.targetName],
-        ['from', change.beforeDisplay || inWords('empty')],
-        ['to', change.afterDisplay || inWords('empty')],
+        side('from', change.beforeDisplay),
+        side('to', change.afterDisplay),
       ],
       reply: yesNo((yes) =>
         asPerson(`/mexerica-settings/proposals/${proposal}/${yes ? 'approve' : 'refuse'}`, {

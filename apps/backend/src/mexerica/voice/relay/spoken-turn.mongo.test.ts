@@ -10,6 +10,7 @@ import { getSessionBypass, setSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { clearPendingUserMessages, hasPendingUserMessage } from '@/lib/agent/pending-messages'
+import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { startQueuedTurn } from '@/lib/agent/queued-turn'
 import * as runStore from '@/lib/agent/run-store'
 import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
@@ -281,6 +282,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a request said in a live call', 
 
     expect([first?.queued, second?.queued]).toEqual([true, true])
     expect(await hasPendingUserMessage(OWNER, BERGA, second?.id ?? '')).toBe(true)
+    // A typed one would cancel the approval the Bot waits on; the call is asking that one aloud.
+    expect(await hasWaitingMessageFrom(OWNER, BERGA, OWNER)).toBe(false)
     agentRuns.delete(busy.key)
     await startQueuedTurn(OWNER, BERGA, true)
     expect(await first?.done).toBe(first?.id ?? '')

@@ -334,7 +334,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what waits on the person in a ca
       ['device', 'MacBook'],
       ['title', 'Dentista'],
       ['start', '2026-12-23T09:00:00-03:00'],
-      ['date', '[in past]'],
+      ['date', '[in past]', true],
     ])
     expect(await answer('Dentista', yes)).toBe('taken')
     expect(posts).toEqual([

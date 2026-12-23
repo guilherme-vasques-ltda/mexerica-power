@@ -1,5 +1,6 @@
 import { resolvePreviewDecision } from '@/lib/claude-code-preview/decision-waiter'
 import { recordNativeCuaSummaryRead } from '@/lib/claude-code-preview/native-cua-summary-receipt'
+import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
 import { UNNAMED } from '@/mexerica/dispatched-tool/permission-name'
 
 import { yesNo } from './ask'
@@ -25,7 +26,9 @@ function asked({ toolCall, nativeCuaSummary }: PreviewWait) {
   const command = (input as { command?: unknown } | undefined)?.command
 
   // A command's title is the command, or what the Bot calls it: the command itself is read.
-  return { title: command ? 'run a command' : title, fields }
+  if (command) return { title: 'run a command', fields }
+
+  return { title: title.endsWith(DISPATCH_TOOL) ? 'use one of its own tools' : title, fields }
 }
 
 export function permission(call: VoiceCall, wait: PreviewWait): Known {
@@ -54,7 +57,11 @@ export function permission(call: VoiceCall, wait: PreviewWait): Known {
 /** An action in an app of a device, as its card shows it, when this server made the card. */
 export function appAction(id: string): Pick<Known, 'kind' | 'title' | 'fields' | 'unread'> {
   const { operation, dateWarnings = [], ...rest } = cardWords(id) ?? {}
-  const warnings = dateWarnings.map((code): Field => ['date', inWords(code.replaceAll('_', ' '))])
+  const warnings = dateWarnings.map((code): Field => [
+    'date',
+    inWords(code.replaceAll('_', ' ')),
+    true,
+  ])
 
   return operation
     ? { kind: 'yesno', title: operation, fields: [...fieldsOf(rest), ...warnings] }

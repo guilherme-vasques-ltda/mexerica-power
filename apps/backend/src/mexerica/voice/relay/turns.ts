@@ -90,8 +90,7 @@ export class TurnLedger {
     const now = this.clock.now()
 
     if (!text.trim()) return
-    const from = this.mic.placed(startMs)
-    const to = this.mic.placed(endMs)
+    const { from, to } = this.mic.placed(startMs, endMs)
     const timed = Number.isFinite(from) && Number.isFinite(to) && to >= from
 
     if (this.pieces.length === 0) {

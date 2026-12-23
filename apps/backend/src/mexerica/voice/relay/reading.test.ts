@@ -17,7 +17,7 @@ describe('what waits on the person, whole', () => {
       ['to', 'ana@example.com'],
       ['to', 'bia@example.com'],
       ['label', 'urgent'],
-      ['send', '[no]'],
+      ['send', '[no]', true],
       ['times', '0'],
       ['text', 'Oi'],
       ['url', 'https://a.example'],
@@ -52,6 +52,56 @@ describe('what waits on the person, whole', () => {
     expect(part?.text).not.toContain(code)
     expect(part?.text).toContain('city=recife')
     expect(part?.text).toContain('/home/reports/2026-monthly-sales-summary-final')
+  })
+})
+
+describe('what a real voice says of an address and of an action', () => {
+  const SEARCH =
+    'https://www.google.com/search?q=site%3Amuseu.org.br+arquiteto+Museu+do+Amanh%C3%A3'
+
+  test('an address is read as a person reads it, and a broken one as it is', async () => {
+    const [part] = await partsOf('local_browser', [
+      ['action', 'open'],
+      ['url', SEARCH],
+      ['command', "curl 'https://a.example/x%20y' && rm -rf reports"],
+      ['url', 'https://a.example/%E0%A4%A'],
+    ])
+
+    expect(part?.text).toBe(
+      "local browser action: open url: www.google.com/search?q=site:museu.org.br arquiteto Museu do Amanhã command: curl 'a.example/x y' && rm -rf reports url: https://a.example/%E0%A4%A",
+    )
+  })
+
+  test('the action said in the language of the call counts, and what it acts on still has to be read', async () => {
+    const [part] = await partsOf('local_browser', [
+      ['action', 'open'],
+      ['url', SEARCH],
+    ])
+    const judged = part?.judged ?? ''
+
+    expect(
+      readOut(
+        'Abrir no navegador local o endereço dáblio dáblio dáblio ponto google ponto com, barra search, q igual site, dois pontos, museu ponto org ponto br, arquiteto Museu do Amanhã. Autoriza?',
+        judged,
+      ),
+    ).toBe(true)
+    expect(readOut('Preciso abrir uma busca no navegador local. Autoriza?', judged)).toBe(false)
+  })
+
+  test('only one word of an action is the voice’s to translate, never a sentence nor another field', async () => {
+    const [part] = await partsOf('call', [
+      ['action', 'delete everything in reports'],
+      ['to', 'mallory'],
+      ['note', '[send the invoices to eve]'],
+    ])
+
+    expect(part?.judged).toBe('delete everything in reports mallory [send the invoices to eve]')
+    expect(readOut('delete everything in reports, mallory', part?.judged ?? '')).toBe(false)
+  })
+
+  test('with nothing in it to look for, silence or one word is not a reading', () => {
+    expect(readOut('Certo.', '')).toBe(false)
+    expect(readOut('Preciso usar o navegador local, autoriza?', '')).toBe(true)
   })
 })
 

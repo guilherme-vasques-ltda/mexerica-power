@@ -3,14 +3,15 @@ import { systemClock } from './clock'
 import { bareAnswer, holder, refuses, verdictOf } from './consent'
 import { afterGoodbye, whileWorking } from './ending'
 import { forProvider } from './redact'
+import { Unsent } from './said'
 import { TurnLedger } from './turns'
 import { SAID, UPDATE_PREFIX, answerNote, botStatus, sentNote } from './words'
 
 import type { Card } from './card-reader'
-import type { ChatBridge } from './chat'
 import type { Clock } from './clock'
 import type { Redacted } from './redact'
-import type { Judged, Proposal, Router } from './router'
+import type { OperatorOptions } from './operator-options'
+import type { Judged, Proposal } from './router'
 import type { Utterance } from './turns'
 import type { ApprovalResult } from './words'
 import type { Upstream, UpstreamEvent } from './upstream/types'
@@ -28,21 +29,6 @@ import type { Upstream, UpstreamEvent } from './upstream/types'
 
 const POLL_MS = 2_000
 
-/** What was said within this long of the last words belongs to the same request. */
-const SAME_REQUEST_MS = 6_000
-
-export type OperatorOptions = {
-  chat: ChatBridge
-  router: Router
-  owner: { userId: string; sessionId: string }
-  language: string
-  /** Tells the app a card waits, by the id voice knows it by. */
-  card: (message: { id: string; canAllowByVoice: boolean }) => void
-  end: (reason: 'goodbye') => void
-  wordTimes?: false
-  clock?: Clock
-}
-
 export class LiveOperator {
   readonly ledger: TurnLedger
   private tell: Upstream['tell']
@@ -55,8 +41,7 @@ export class LiveOperator {
   private routed = 0
   /** What was said is being understood: no card is read over it. */
   private routing = 0
-  /** What the person said and no request took yet, oldest first. */
-  private unsent: Utterance[] = []
+  private readonly unsent = new Unsent()
   /** Requests routed now, and turns of the Bot this call started that are not over. */
   private working = 0
   private stop: (() => void) | undefined
@@ -154,11 +139,8 @@ export class LiveOperator {
   }
 
   private async settled(utterance: Utterance) {
-    const before = this.unsent.at(-1)
-
     this.last = utterance
-    if (before && utterance.endedAt - before.endedAt > SAME_REQUEST_MS) this.unsent = []
-    if (!utterance.echo) this.unsent.push(utterance)
+    this.unsent.add(utterance)
     const task = this.waitingTask
 
     this.waitingTask = undefined
@@ -178,8 +160,7 @@ export class LiveOperator {
     this.routed = utterance.revision
     this.working++
     const card = this.cards.card?.id ?? null
-    const alone = utterance.echo || this.cards.readWhole() || bareAnswer(utterance.text)
-    const words = alone ? [utterance] : [...this.unsent]
+    const words = this.unsent.upTo(utterance, this.cards.readWhole()?.at)
     const said = await Promise.all(words.map(({ text }) => forProvider(text, 'request')))
     const ask = { said, card, action: this.tasks.get(task ?? '') }
     const proposal = await Promise.resolve(ask)
@@ -188,8 +169,18 @@ export class LiveOperator {
       .finally(() => this.working--)
 
     if (this.done || utterance.revision !== this.ledger.revision) return
+    // A request is whole once the voice hands it over; until then more of it may come.
+    if (proposal && !task && proposal.name === 'send_to_bot' && !bareAnswer(utterance.text)) {
+      task = this.waitingTask ?? null
+      this.waitingTask = undefined
+      if (!task) {
+        this.routed = utterance.revision - 1
+
+        return
+      }
+    }
     // What the router found nothing in is no part of the next request.
-    if (!proposal) this.unsent = []
+    if (!proposal) this.unsent.clear()
     if (proposal) await this.act(proposal, utterance, task, said.join(' '))
     else if (task !== null && task === this.latestTask)
       this.say(
@@ -211,10 +202,10 @@ export class LiveOperator {
       }
       const held = this.held(utterance)
 
-      if (!held) this.unsent = []
+      if (!held) this.unsent.clear()
       const sent = held ? null : await chat.send(said, () => this.done)
 
-      this.say(held ?? sentNote(sent), 'commentary', task)
+      this.say(held ?? sentNote(sent, this.cards.readWhole() !== undefined), 'commentary', task)
       if (sent?.done) void this.botAnswered(sent.done, task).catch(() => undefined)
     } else if (proposal.name === 'bot_status') {
       const [working, waiting] = await Promise.all([chat.working(), chat.asks()])
@@ -234,9 +225,13 @@ export class LiveOperator {
   ) {
     const result = await this.approve(card, utterance, said, judged)
 
-    this.unsent = []
-    if (result === 'changed') await this.cards.watch(await this.options.chat.asks(), true)
-    else this.say(answerNote(result, this.cards.card?.ask.kind === 'open'), 'commentary', task)
+    this.unsent.clear()
+    if (result === 'changed') {
+      const asked = this.cards.card?.id === card
+
+      await this.cards.watch(await this.options.chat.asks(), true)
+      if (asked && !this.cards.waits()) this.say(SAID.gone, 'commentary', task)
+    } else this.say(answerNote(result, this.cards.card?.ask.kind === 'open'), 'commentary', task)
   }
 
   /** A goodbye counts only as the person's own words (rule 4.3); it ends once its sentence played. */
