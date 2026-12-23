@@ -31,9 +31,6 @@ const check = (ok: unknown, what: string) => {
   return !!ok
 }
 const file = (path: string) => (existsSync(path) ? readFileSync(path, 'utf8') : '')
-const shot = (name: string) => {
-  try { execFileSync('/usr/sbin/screencapture', ['-x', process.env.LAB_OUT + '/' + name + '.png']) } catch {}
-}
 const openChat = (name: string) => execFileSync(process.env.LAB_ROOT + '/abrir', [name])
 
 const forms: string[] = []
@@ -76,6 +73,7 @@ const steps = createStepWork({
     snapshot: async (read: any, signal: any) => {
       const from = performance.now()
       const seen = await driver.snapshot(read, signal).catch((e: Error) => { console.log('   reading threw', e.message); return null })
+      last = seen ?? last
       if (!seen) console.log('   empty reading, ms', Math.round(performance.now() - from), signal.aborted ? 'cut' : '')
       return seen
     },
@@ -87,6 +85,8 @@ const steps = createStepWork({
     finishTurn: (g: any, t: string) => runtime.finishTurn(g, t), signalFor: controller.signalFor.bind(controller),
   } as any),
 })
+let last: any
+const nodes = (name: string) => console.log('   nodes ' + name, JSON.stringify(last?.nodes.map((n: any) => [n.role, n.label, n.title, n.description, n.enabled])).slice(0, 1800))
 const requests: string[] = []
 const told: string[] = []
 let provider: any
@@ -137,7 +137,6 @@ async function whole(kind: string) {
   const from = performance.now()
   rmSync('/tmp/recados.txt', { force: true }); rmSync('/tmp/caderno.txt', { force: true }); forms.length = 0
   const site = await end(begin([{ action: 'open_url', url: 'http://127.0.0.1:8765/form' }, type('Name', 'Ana'), type('Email', 'ana at lab'), send('Send form', 'form', '127.0.0.1')], kind), 'site')
-  shot(kind + '-site')
   let seen = site.screen
   for (let i = 0; i < 10 && !seen?.controls.some((c: any) => c.label.includes(number)); i++) { await wait(300); seen = (await end(begin([], kind), 'look')).screen }
   check(forms.length === 1 && forms[0] === 'Ana|ana at lab', kind + ': the form arrived once, whole ' + JSON.stringify(forms))
@@ -159,7 +158,6 @@ async function whole(kind: string) {
     id = begin([{ action: 'switch_app', app: 'Recados' }], kind); await end(id, 'back')
     r = await end(begin([send('Deliver', 'message', 'Bia'), ...note('Number ' + found)], kind), 'message and note')
   }
-  shot(kind + '-end')
   check(r.status === 'done', kind + ': every step ended well')
   check(file('/tmp/recados.txt') === 'Bia:Your number is ' + number + '\n', kind + ': Bia got it once: ' + JSON.stringify(file('/tmp/recados.txt')))
   check(file('/tmp/caderno.txt') === 'Number ' + number, kind + ': the note is saved: ' + JSON.stringify(file('/tmp/caderno.txt')))
@@ -185,6 +183,7 @@ try {
   console.log('## recipient')
   await reset()
   await end(begin(chat('Only Bia'), 'r-right'), 'the right conversation')
+  nodes('after the send')
   check(file('/tmp/recados.txt') === 'Bia:Only Bia\n', 'the right conversation gets it once ' + JSON.stringify(file('/tmp/recados.txt')))
   await reset()
   for (const when of ['before writing', 'while counting']) for (let i = 0; i < 5; i++) {
