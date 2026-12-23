@@ -38,23 +38,47 @@ export function placeWords(value: unknown): PlaceWords | undefined {
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' })
 const wordsIn = (text: string) =>
-  [...segmenter.segment(text.normalize('NFC').toLowerCase())]
+  [...segmenter.segment(text)]
     .filter((part) => part.isWordLike)
-    .map((part) => part.segment)
+    .map(({ segment, index }) => ({
+      word: segment.toLowerCase(),
+      from: index,
+      to: index + segment.length,
+    }))
 
-/** Whether `written` is one unbroken run of the person's words, numbers included. */
-function saidBy(said: string, written: string) {
-  const heard = wordsIn(said)
-  const wrote = wordsIn(written)
+/**
+ * What to do, in the person's own words. The model only points at it: a word left out at the edge
+ * can turn it around ("do not delete"). Said after the place, it is all that follows the place;
+ * said before, it begins where the sentence does. The place and the task must each be one unbroken
+ * run of what was said, numbers included; otherwise there is none.
+ */
+function taskSaid(said: string, place: string, task: string) {
+  const text = said.normalize('NFC')
+  const heard = wordsIn(text)
+  const runs = (written: string) => {
+    const wrote = wordsIn(written.normalize('NFC'))
 
-  return wrote.length > 0 && heard.some((_, at) => wrote.every((word, i) => heard[at + i] === word))
+    return heard.flatMap((_, at) =>
+      wrote.length > 0 && wrote.every(({ word }, i) => heard[at + i]?.word === word)
+        ? [{ start: at, end: at + wrote.length }]
+        : [],
+    )
+  }
+  const places = runs(place)
+  const tasks = runs(task)
+  const before = places.find(({ end }) => tasks.some(({ start }) => start >= end))
+  const first = tasks.find(({ end }) => places.some(({ start }) => start >= end))
+  const opening = heard[before?.end ?? 0]
+  const end = before ? text.length : heard[(first?.end ?? 0) - 1]?.to
+
+  return opening && end && text.slice(opening.from, end).trim()
 }
 
 /** The function a voice model or the router calls for it. */
 export const PLACE_FUNCTION = {
   name: 'place_automation',
   description:
-    'Prepares an automation that the Bot runs every time the person arrives at a place, or every time they leave it. Only when the person asked for that. place and task are each one unbroken piece of their own words, copied exactly, without the words that say when. The server reads it all back and asks yes or no before anything is created.',
+    'Prepares an automation that the Bot runs every time the person arrives at a place, or every time they leave it. Only when the person asked for that. place and task are each one unbroken piece of their own words, copied exactly, without the words that say when, and with every condition or exception they said. The server reads it all back and asks yes or no before anything is created.',
   parameters: {
     type: 'object',
     properties: {
@@ -121,9 +145,11 @@ export class PlaceAutomations {
    * Prepares one from what the person said, and tells the voice what to say of it. What a model
    * wrote counts only while it is exactly what the person said.
    */
-  async propose({ event, place, task }: PlaceWords, said: string): Promise<Redacted> {
+  async propose({ event, place, ...model }: PlaceWords, said: string): Promise<Redacted> {
     this.waiting = undefined
-    if (!saidBy(said, place) || !saidBy(said, task)) return SAID.placeAgain
+    const task = taskSaid(said, place, model.task)
+
+    if (!task || task.length > TASK_MAX) return SAID.placeAgain
     const id = `place-${String(++this.count)}`
     const words = { event, place, task }
     const fields: Field[] = [

@@ -182,6 +182,54 @@ describe('an automation by place in a call', () => {
     }
   })
 
+  test('a cut by the model at the edge of the task never changes what is read and created', async () => {
+    for (const [said, task, whole] of [
+      [
+        'quando eu chegar em casa, não apague os arquivos',
+        'apague os arquivos',
+        'não apague os arquivos',
+      ],
+      [
+        'quando eu chegar em casa apague os arquivos, menos os do projeto',
+        'apague os arquivos',
+        'apague os arquivos, menos os do projeto',
+      ],
+      ['ao sair de casa mande 50 mil reais', 'mande 50', 'mande 50 mil reais'],
+      [
+        'não apague os arquivos quando eu chegar em casa',
+        'apague os arquivos',
+        'não apague os arquivos',
+      ],
+      [
+        'me mande os recados, quando eu chegar em casa',
+        'me mande os recados',
+        'me mande os recados',
+      ],
+      ['quando eu chegar em casa ponha a luz em 50%', 'ponha a luz em 50', 'ponha a luz em 50%'],
+      ['家に着いたら電気をつけて', '電気をつけて', undefined],
+    ] as const) {
+      const h = harness()
+      const place = said.includes('casa') ? 'casa' : '家'
+
+      expect(await h.places.propose({ ...WORDS, place, task }, said)).toBe(SAID.placeNext)
+      const [ask] = await h.chat.asks()
+      const read = ask?.fields?.find(([name]) => name === 'what to do')?.[1]
+
+      if (whole) expect(read).toBe(whole)
+      else expect(read).toContain(task)
+      await h.chat.answer(ask!.key, { verdict: 'yes', words: 'sim' })
+      expect(h.toApp.at(-1)).toMatchObject({ type: 'place_create', task: read })
+    }
+  })
+
+  test('a task that holds the place in it is asked again', async () => {
+    const h = harness()
+    const said = 'me mande os recados quando eu chegar em casa'
+
+    expect(await h.places.propose({ ...WORDS, task: said }, said)).toBe(SAID.placeAgain)
+    expect(h.toApp).toEqual([])
+  })
+
   test('through the operator: the request, the reading, the yes, and nothing to the Bot', async () => {
     const h = harness()
     const told: string[] = []
