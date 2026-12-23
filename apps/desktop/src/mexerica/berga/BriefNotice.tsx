@@ -3,12 +3,14 @@ import { X } from 'lucide-react'
 import { useState } from 'react'
 
 import { IconButton } from '../../components/ui/icon-button'
+import { Button } from '../../components/ui/button'
 import { StatusDot } from '../../components/ui/status-dot'
 import { t } from '../../i18n'
 
+import { answerLabel } from './brief-model'
 import { shortTime } from './labels'
 
-import type { BriefItem } from './contract'
+import type { BriefAnswer, BriefItem } from './contract'
 
 /** One private notice, with what was and was not checked behind it. */
 export function BriefNotice({
@@ -17,6 +19,7 @@ export function BriefNotice({
   pending,
   onOpen,
   onSeen,
+  onAnswer,
   onDismiss,
 }: {
   item: BriefItem
@@ -24,6 +27,7 @@ export function BriefNotice({
   pending: boolean
   onOpen?: () => void
   onSeen: () => void
+  onAnswer: (answer: BriefAnswer) => void
   onDismiss: () => void
 }) {
   const [checks, setChecks] = useState(false)
@@ -96,6 +100,25 @@ export function BriefNotice({
             </button>
           )}
         </p>
+        {item.answers && (
+          <div
+            role="group"
+            aria-label={t('About notices like this')}
+            className="-ms-2 mt-0.5 flex flex-wrap"
+          >
+            {item.answers.map((answer) => (
+              <Button
+                key={answer}
+                size="xs"
+                variant="ghost"
+                disabled={pending}
+                onClick={() => onAnswer(answer)}
+              >
+                {answerLabel(answer)}
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
       <IconButton
         size="sm"

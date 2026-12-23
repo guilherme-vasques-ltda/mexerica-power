@@ -21,6 +21,8 @@ for (const [key, value] of Object.entries(browser))
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 let saved = true
 let calls: BergaOperation[] = []
+let extra: Record<string, unknown> = {}
+let refuse: BergaResponse | undefined
 
 const brief = () => ({
   items: [
@@ -65,12 +67,14 @@ const brief = () => ({
   interrupt: true,
   cadence: { everyDays: 2, ignored: 1 },
   generatedAt: '2026-12-11T10:00:00Z',
+  ...extra,
 })
 
 Object.assign(dom, {
   api: {
     mexericaBerga: (_team: string, op: BergaOperation): Promise<BergaResponse> => {
       calls.push(op)
+      if (refuse && op.kind !== 'brief') return Promise.resolve(refuse)
 
       return Promise.resolve({ ok: true, value: brief() })
     },
@@ -91,6 +95,8 @@ beforeEach(() => {
   queryClient.clear()
   calls = []
   saved = true
+  extra = {}
+  refuse = undefined
   dom.document.body.innerHTML = ''
 })
 
@@ -188,4 +194,82 @@ test('the urgent band lists only what may interrupt now', async () => {
   assert.match(text, /Reunião em 4 min/)
   assert.doesNotMatch(text, /Resumo do dia/)
   await band.unmount()
+})
+
+const mail = {
+  id: 's.sig-2.n1',
+  title: '1 e-mail novo em “Boletins”',
+  detail: '',
+  at: '2026-12-11T10:00:00Z',
+  source: 'email',
+  kind: 'mail',
+  answers: ['earlier', 'later', 'never'],
+}
+const digest = { id: 'digest.2026-12-11', title: 'Resumo do dia', at: '2026-12-11T09:00:00Z' }
+const rule = { id: 'mail:t1:f1', kind: 'mail', name: 'Boletins', answer: 'never', silenced: 2 }
+
+test('an older server offers no answers and no list', async () => {
+  const panel = await render(BriefPanel)
+
+  await panel.press('Notice settings')
+  assert.equal(panel.find('Not needed'), undefined)
+  assert.doesNotMatch(panel.container.textContent ?? '', /What Berga learned|Kept for/)
+  await panel.unmount()
+})
+
+test('each notice sends its answer, named as a group for screen readers', async () => {
+  extra = { items: [mail], later: [], learned: [] }
+  const panel = await render(BriefPanel)
+  const group = panel.container.querySelector('[role="group"]')
+
+  assert.equal(group?.getAttribute('aria-label'), 'About notices like this')
+  assert.equal(group?.querySelectorAll('button').length, 3)
+  await panel.press('Not needed')
+  assert.deepEqual(calls.at(-1), { kind: 'briefAnswer', id: mail.id, answer: 'never' })
+  await panel.unmount()
+})
+
+test('a refused answer leaves the notice where it was', async () => {
+  extra = { items: [mail], later: [], learned: [] }
+  refuse = { ok: false, status: 500, message: 'down' }
+  const panel = await render(BriefPanel)
+
+  await panel.press('Later')
+  assert.match(panel.container.textContent ?? '', /Boletins/)
+  assert.equal(panel.find('Later')?.disabled, false)
+  // Gone on another device: the panel reads again instead of complaining.
+  refuse = { ok: false, status: 404, message: 'gone' }
+  await panel.press('Later')
+  assert.equal(calls.at(-1)?.kind, 'brief')
+  await panel.unmount()
+})
+
+test('kept notices open on request, can come sooner, and the summary says which it told', async () => {
+  extra = { items: [digest], later: [mail], learned: [] }
+  const panel = await render(BriefPanel)
+
+  assert.doesNotMatch(panel.container.textContent ?? '', /Boletins/)
+  await panel.press('Kept for the daily summary1')
+  assert.match(panel.container.textContent ?? '', /Boletins/)
+  assert.equal(panel.find('Later'), undefined)
+  await panel.press('Sooner')
+  assert.deepEqual(calls.at(-1), { kind: 'briefAnswer', id: mail.id, answer: 'earlier' })
+  await panel.press('Dismiss')
+  assert.deepEqual(calls.at(-1), { kind: 'dismiss', id: digest.id, told: [mail.id] })
+  await panel.unmount()
+})
+
+test('the list says what each rule does and undoes it, keeping the keyboard in place', async () => {
+  extra = { items: [], later: [], learned: [rule] }
+  const panel = await render(BriefPanel)
+
+  await panel.press('Notice settings')
+  const text = panel.container.textContent ?? ''
+
+  assert.match(text, /Email · Boletins/)
+  assert.match(text, /Does not show · Held back now: 2/)
+  await panel.press('Undo: Email · Boletins')
+  assert.deepEqual(calls.at(-1), { kind: 'undoBriefRule', id: rule.id })
+  assert.equal(dom.document.activeElement?.textContent, 'What Berga learned')
+  await panel.unmount()
 })
