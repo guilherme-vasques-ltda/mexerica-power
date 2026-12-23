@@ -157,8 +157,8 @@ Regras:
 - Se **Permitir o modo Agir** estiver desligado nas Configurações, a opção Agir fica apagada, com a
   dica “Ligue em Configurações › Skyberga”.
 - Na **primeira vez** neste Mac, escolher Agir abre uma confirmação dentro do HUD: “No modo Agir o
-  Skyberga move o mouse e digita por você. Você assume mexendo o mouse, e para tudo com Esc duas
-  vezes.” Botões **Ligar o Agir** e **Agora não**.
+  Skyberga move o mouse e digita por você. Mexer o seu mouse não o interrompe. Esc duas
+  vezes pausa. Parar encerra.” Botões **Ligar o Agir** e **Agora não**.
 - Agir → Mostre-me é imediato e cancela o que estava pendente.
 - Apagado durante `pointing` e nos erros sem sessão (`409`).
 
@@ -712,7 +712,7 @@ Configurações e na dica do chip.
 | Expires in {n} s                                                | Expira em {n} s                                           |
 | Card in focus. Enter approves, Esc declines.                    | Cartão em foco. Enter aprova, Esc recusa.                 |
 | Without focus, Enter does not approve.                          | Sem foco, Enter não aprova.                               |
-| Move the mouse or type to take over.                            | Mexa o mouse ou tecle para assumir.                       |
+| Esc twice pauses. Stop ends it.                                 | Esc duas vezes pausa. Parar encerra.                      |
 | This Mac is already in use                                      | Este Mac já está em uso                                   |
 | I do not act in this app                                        | Não ajo neste app                                         |
 | Your own key is not responding                                  | Chave própria sem resposta                                |
@@ -1160,7 +1160,7 @@ seções anteriores mudou de regra.
   não volta. O aceite é conferido de novo no clique.
 - Voltar para Mostre-me nunca pergunta e derruba uma pergunta aberta.
 - No Segundo plano o painel diz “Agindo em segundo plano no {app}” e “Seu mouse e seu teclado
-  continuam com você. Parar, ou Esc duas vezes, encerra.”
+  continuam com você. Esc duas vezes pausa. Parar encerra.”
 - O cartão de aprovação ganha a linha **Modo**, com o nome e o que o modo faz.
 
 ### 20.3 Evidência depois da ação
