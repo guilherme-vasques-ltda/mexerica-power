@@ -5,7 +5,15 @@ const MISSING = [
   ['not find', "n't find", 'not found', 'do not know', "don't know", 'do not have', "don't have"],
   ['not sure', 'left blank', 'in blank', 'still open', 'unknown', 'not decided'],
   ['nao encontrei', 'nao achei', 'nao sei', 'nao tenho', 'em branco', 'sem decisao'],
-  ['falta definir', 'falta so definir', 'nao localizei', 'em aberto', 'nao consegui encontrar', 'no encontre', 'no pude encontrar'],
+  [
+    'falta definir',
+    'falta so definir',
+    'nao localizei',
+    'em aberto',
+    'nao consegui encontrar',
+    'no encontre',
+    'no pude encontrar',
+  ],
   ['no se ', 'no tengo', 'en blanco', 'sin definir', 'pas trouve', 'ne sais pas', "n'ai pas"],
   ['en blanc', 'non ho trovato', 'non lo so', 'non so ', 'in bianco', 'da definire'],
   ['nicht gefunden', 'nicht finden', 'weiß nicht', 'leer gelassen', 'nicht bekannt'],
@@ -55,7 +63,9 @@ function subjects(text: string): Set<string> {
   return new Set(
     words
       .map(({ segment }) => segment)
-      .filter((word) => /^[\p{sc=Latin}\p{sc=Cyrillic}\d'-]+$/u.test(word) ? word.length >= 4 : word.length >= 2)
+      .filter((word) =>
+        /^[\p{sc=Latin}\p{sc=Cyrillic}\d'-]+$/u.test(word) ? word.length >= 4 : word.length >= 2,
+      )
       .filter((word) => !FILLER.has(word)),
   )
 }

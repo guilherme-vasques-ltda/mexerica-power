@@ -126,7 +126,10 @@ test('a question about what the Bot says it does not know is not handed back to 
   // Telling the Bot what it lacks is a good reply.
   expect(left(invite, 'Vou te passar o endereço agora')).toHaveLength(1)
   for (const [message, reply] of [
-    ['I left out the security section because I could not find the current rules.', 'Where can I find the current security rules?'],
+    [
+      'I left out the security section because I could not find the current rules.',
+      'Where can I find the current security rules?',
+    ],
     ['No encontré la dirección del local.', '¿Cuál es la dirección del local?'],
     ['Ich habe die Adresse nicht gefunden.', 'Wie lautet die Adresse?'],
     ['Я не нашёл адрес склада.', 'Какой адрес склада?'],

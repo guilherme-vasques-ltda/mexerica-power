@@ -189,7 +189,8 @@ test('what changes while the session opens sends no text and spends nothing of t
     deps.answer.mockImplementation(async ({ ready }) => {
       if (change === 'on') deps.on.mockResolvedValue(false)
       if (change === 'bot') deps.bot.mockResolvedValue(undefined as never)
-      if (change === 'newest') deps.newest.mockResolvedValue({ id: 'newer', from: 'bot', lines: [] })
+      if (change === 'newest')
+        deps.newest.mockResolvedValue({ id: 'newer', from: 'bot', lines: [] })
       words = await ready?.()
 
       return words ? '["Qual fica pronto primeiro?"]' : undefined
