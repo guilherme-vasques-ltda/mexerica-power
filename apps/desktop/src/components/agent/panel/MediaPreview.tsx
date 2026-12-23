@@ -125,7 +125,15 @@ export function VideoThumb({
 }
 
 /** Where a PDF's bytes live: the group's file record, not its presigned link. */
-export type PdfSource = { teamId: string; groupId: string; fileId: string; size: number | null }
+export type PdfSource = {
+  teamId: string
+  groupId: string
+  fileId: string
+  size: number | null
+  /** Mexerica: the bytes when the caller already has them, and the page to open at. */
+  bytes?: Uint8Array<ArrayBuffer>
+  page?: number
+}
 
 /**
  * A PDF in a frame of its own, over a blob of bytes the main process read.
@@ -143,7 +151,7 @@ export type PdfSource = { teamId: string; groupId: string; fileId: string; size:
  * is certain whoever wrote them.
  */
 export function PdfFrame({ source, name }: { source: PdfSource; name: string }) {
-  const { teamId, groupId, fileId, size } = source
+  const { teamId, groupId, fileId, size, bytes: held, page } = source
   // A size the record already rules out is failed from the start, never read.
   const tooBig = size !== null && size > PDF_PREVIEW_BYTES_MAX
   const [blob, setBlob] = useState<string | null>(null)
@@ -154,7 +162,11 @@ export function PdfFrame({ source, name }: { source: PdfSource; name: string }) 
     let active = true
     let made: string | undefined
 
-    void api.fileTransferReadOne({ teamId, groupId, fileId, maxBytes: PDF_PREVIEW_BYTES_MAX }).then(
+    const reading = held
+      ? Promise.resolve(held)
+      : api.fileTransferReadOne({ teamId, groupId, fileId, maxBytes: PDF_PREVIEW_BYTES_MAX })
+
+    void reading.then(
       (bytes) => {
         if (!active) return
         if (!bytes) {
@@ -177,7 +189,7 @@ export function PdfFrame({ source, name }: { source: PdfSource; name: string }) 
       active = false
       if (made) URL.revokeObjectURL(made)
     }
-  }, [teamId, groupId, fileId, size, tooBig])
+  }, [teamId, groupId, fileId, held, size, tooBig])
 
   if (failed)
     return (
@@ -188,7 +200,11 @@ export function PdfFrame({ source, name }: { source: PdfSource; name: string }) 
 
   if (blob)
     return (
-      <iframe src={blob} title={name} className="h-full w-full rounded-lg bg-white shadow-2xl" />
+      <iframe
+        src={page ? `${blob}#page=${String(page)}` : blob}
+        title={name}
+        className="h-full w-full rounded-lg bg-white shadow-2xl"
+      />
     )
 
   return <span role="status" aria-label={t('Loading {name}', { name })} />

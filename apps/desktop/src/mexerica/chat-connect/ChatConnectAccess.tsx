@@ -103,7 +103,9 @@ export function ConnectedLine({ done }: { done: { bots: number; forThisBot: bool
   return (
     <p className="text-[13px] text-main">
       {done.forThisBot
-        ? t('Connected. Enabled for {count} Bots, this one included.', { count: done.bots })
+        ? done.bots === 1
+          ? t('Connected. Enabled for this Bot.')
+          : t('Connected. Enabled for {count} Bots, this one included.', { count: done.bots })
         : t('Connected. This Bot is not enabled to use it.')}
     </p>
   )

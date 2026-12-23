@@ -56,6 +56,7 @@ import { createPluginRoutes, requirePerson, startPluginWorker } from '@/mexerica
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 import { startMessageSearchBackfill, stopMessageSearchBackfill } from '@/mexerica/search/backfill'
+import { startPdfReading, stopPdfReading } from '@/mexerica/search/pdf-queue'
 import { createMessageSearchRoutes } from '@/mexerica/search/routes'
 import { startGmailReviewSweep } from '@/mexerica/gmail-review-live'
 import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations'
@@ -116,6 +117,7 @@ import { linearAppRoutes } from '@/routes/linear-app'
 import { mcp } from '@/routes/mcp'
 import { meetingsRoutes } from '@/routes/meetings'
 import { createAreaPreferenceRoutes } from '@/routes/mexerica-areas'
+import { createSilenceRoutes } from '@/routes/mexerica-silence'
 import { oauthRoutes } from '@/routes/oauth'
 import { personalCredentialRoutes } from '@/routes/personal-credentials'
 import { plaudAppRoutes } from '@/routes/plaud-app'
@@ -234,6 +236,7 @@ app.route('/mexerica-images', createImageRoutes(imageRouteDeps(), requireAuth))
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
+app.route('/mexerica-silence', createSilenceRoutes())
 app.route('/mexerica-vault', createVaultEntryRoutes())
 app.route(OPENAI_ASYNC_PATH, createOpenAIAsyncRoutes(requireAuth))
 app.route(
@@ -347,6 +350,7 @@ export async function startMexericaJobs(): Promise<void> {
   stopIdleBoxSweep = startIdleBoxSweep()
   stopModelCatalogRefresh = startModelCatalogRefresh()
   startMessageSearchBackfill()
+  startPdfReading()
   startConversationFileMoveSweep()
   stopImageSweep ??= startImageSweep()
 }
@@ -365,6 +369,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopModelCatalogRefresh?.()
   await Promise.allSettled([
     stopMessageSearchBackfill(),
+    stopPdfReading(),
     stopSlackDecisionReconcileSweep?.(),
     stopAutopilotScheduler(),
   ])

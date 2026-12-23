@@ -2,6 +2,7 @@
 import { BrowserWindow } from 'electron'
 
 import * as agent from '../agent'
+import { refreshNoticeSilence } from '../mexerica/notice-silence.ts'
 
 import type {
   BotImportSelection,
@@ -51,7 +52,7 @@ export const agentChannelChannels = {
   'agent:makeBot': (_e: unknown, sessionId: string, teamId: string) =>
     agent.makeBot(sessionId, teamId),
   'agent:listChannelMentions': (_e: unknown, teamId: string) => agent.listChannelMentions(teamId),
-  'agent:notifyMention': (
+  'agent:notifyMention': async (
     e: IpcMainInvokeEvent,
     args: {
       messageId: string
@@ -61,7 +62,12 @@ export const agentChannelChannels = {
       teamId?: string
       owner?: string
     },
-  ) => agent.notifyMention({ ...args, parentWindow: BrowserWindow.fromWebContents(e.sender) }),
+  ) => {
+    const parentWindow = BrowserWindow.fromWebContents(e.sender)
+
+    await refreshNoticeSilence()
+    agent.notifyMention({ ...args, parentWindow })
+  },
   'agent:listChannelAgents': (_e: unknown, channelId: string, teamId: string) =>
     agent.listChannelAgents(channelId, teamId),
   'agent:getBotChatPlan': (_e: unknown, channelId: string, teamId: string) =>

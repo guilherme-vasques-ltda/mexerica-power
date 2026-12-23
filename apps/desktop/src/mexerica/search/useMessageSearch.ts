@@ -1,12 +1,15 @@
 // Original clean-room implementation for Mexerica (MEP-898).
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { setSearchInFilesOffered, useSearchInFiles } from './searchInFiles'
+
 import type {
   MessageSearchHit,
   MessageSearchIpcResponse,
 } from '../../../shared/mexerica/message-search'
 
 const INITIAL_LIMIT = 20
+const NO_NAMES: string[] = []
 
 type SearchState = {
   key: string
@@ -14,6 +17,7 @@ type SearchState = {
   cursor: string | null
   hasMore: boolean
   indexingPending: boolean
+  unread: string[]
   error: boolean
 }
 
@@ -23,6 +27,7 @@ const EMPTY_STATE: SearchState = {
   cursor: null,
   hasMore: false,
   indexingPending: false,
+  unread: [],
   error: false,
 }
 
@@ -50,7 +55,7 @@ function mergeUniqueHits(
 
 function invokeMessageSearch(
   teamId: string,
-  params: { q: string; ownerId?: string; limit: number; cursor?: string },
+  params: { q: string; ownerId?: string; inFiles?: true; limit: number; cursor?: string },
 ): Promise<MessageSearchIpcResponse> | null {
   const bridge = (window as { api?: typeof window.api }).api
 
@@ -66,7 +71,8 @@ export function useMessageSearch(args: {
   const { teamId, query, ownerId, enabled } = args
   const trimmed = query.trim()
   const active = enabled && trimmed.length > 0
-  const queryKey = active ? `${teamId}:${ownerId ?? ''}:${trimmed}` : ''
+  const inFiles = useSearchInFiles().on || undefined
+  const queryKey = active ? `${teamId}:${ownerId ?? ''}:${inFiles ? 'files' : ''}:${trimmed}` : ''
   const [state, setState] = useState<SearchState>(EMPTY_STATE)
   const [loadingMore, setLoadingMore] = useState(false)
   const generationRef = useRef(0)
@@ -78,7 +84,12 @@ export function useMessageSearch(args: {
     generationRef.current = generation
     moreInFlightRef.current = false
     if (!active) return
-    const pending = invokeMessageSearch(teamId, { q: trimmed, ownerId, limit: INITIAL_LIMIT })
+    const pending = invokeMessageSearch(teamId, {
+      q: trimmed,
+      ownerId,
+      inFiles,
+      limit: INITIAL_LIMIT,
+    })
 
     if (!pending) return
 
@@ -92,18 +103,21 @@ export function useMessageSearch(args: {
             cursor: null,
             hasMore: false,
             indexingPending: false,
+            unread: [],
             // 404 means the connected backend predates MEP-898: degrade silently.
             error: res.status !== 404,
           })
 
           return
         }
+        setSearchInFilesOffered(Boolean(res.value.files))
         setState({
           key: queryKey,
           hits: mergeUniqueHits([], res.value.hits),
           cursor: res.value.nextCursor,
           hasMore: res.value.hasMore,
           indexingPending: res.value.indexingPending,
+          unread: res.value.files?.unread ?? [],
           error: false,
         })
       })
@@ -111,7 +125,7 @@ export function useMessageSearch(args: {
         if (generationRef.current !== generation) return
         setState({ ...EMPTY_STATE, key: queryKey, error: true })
       })
-  }, [active, ownerId, queryKey, teamId, trimmed])
+  }, [active, inFiles, ownerId, queryKey, teamId, trimmed])
 
   const loadMore = useCallback(async () => {
     const currentCursor = state.key === queryKey ? state.cursor : null
@@ -120,6 +134,7 @@ export function useMessageSearch(args: {
     const pending = invokeMessageSearch(teamId, {
       q: trimmed,
       ownerId,
+      inFiles,
       limit: INITIAL_LIMIT,
       cursor: currentCursor,
     })
@@ -156,7 +171,7 @@ export function useMessageSearch(args: {
         setLoadingMore(false)
       }
     }
-  }, [active, ownerId, queryKey, state.cursor, state.key, teamId, trimmed])
+  }, [active, inFiles, ownerId, queryKey, state.cursor, state.key, teamId, trimmed])
 
   const settled = active && state.key === queryKey
   const bridge = (window as { api?: { mexericaSearchMessages?: unknown } }).api
@@ -169,6 +184,7 @@ export function useMessageSearch(args: {
     error: settled ? state.error : false,
     hasMore: settled ? state.hasMore : false,
     indexingPending: settled ? state.indexingPending : false,
+    unread: settled ? state.unread : NO_NAMES,
     loadMore,
   }
 }

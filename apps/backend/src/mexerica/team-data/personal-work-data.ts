@@ -2,6 +2,7 @@
 import { AREA_PREFERENCES_DATA } from '../area-preferences/store'
 import { PERSONAL_NOTES_TEAM_DATA } from '../personal-notes/team-data'
 import { PERSONAL_PEOPLE_TEAM_DATA } from '../personal-people/team-data'
+import { NOTICE_SILENCE_DATA } from '../silence/store'
 import { SHARED_TASK_DATA } from '../shared-tasks/erasure'
 
 import { PERSONAL_TASKS_TEAM_DATA } from './personal-tasks-data'
@@ -14,4 +15,5 @@ export const PERSONAL_WORK_TEAM_DATA: TeamDataEntry[] = [
   PERSONAL_PEOPLE_TEAM_DATA,
   PERSONAL_NOTES_TEAM_DATA,
   AREA_PREFERENCES_DATA,
+  NOTICE_SILENCE_DATA,
 ]
