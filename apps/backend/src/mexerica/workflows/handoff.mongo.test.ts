@@ -1,0 +1,314 @@
+// Workflows (MEP-1791) against MongoDB: a failed step handed to another Bot. The wake-ups, the Bot
+// tool and the guard of a held turn are the real ones. Runs when TEST_MONGODB_URI is set.
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { agentConversations } from '@/lib/agent/db/shared'
+import { reminders, setupReminderIndexes } from '@/lib/agent/reminders'
+import { closeDb, connectDb } from '@/lib/db'
+import { teams } from '@/lib/identity/shared'
+import { WORKFLOWS_TEAM_DATA } from '@/mexerica/team-data/workflows-data'
+
+import { stageEndAfterRead } from './after-read'
+import { resetStageRunners, setStageRunners } from './ports'
+import { presentRun } from './present'
+import { HANDED_OVER_NOTE } from './recover'
+import { recover } from './recovery'
+import { workflowStageRunners } from './runners'
+import { createWorkflow, pauseRun, resumeRun, startRun } from './service'
+import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
+import { sweepWorkflows } from './sweeper'
+import { STAGE_REPORT_TOOL, workflowToolModule } from './tools'
+
+import type { StageDef } from './policy'
+import type { WorkflowRun } from './store'
+
+const teamId = new ObjectId()
+const team = teamId.toHexString()
+const ana = new ObjectId().toHexString()
+const bia = new ObjectId().toHexString()
+const projectId = 'project-handoff'
+const first = `wf-handoff-${team}`
+const second = `${first}-second`
+const biaBot = `${first}-bia`
+// The Bot tool reads the real clock, so the sweeps run right around it.
+const T0 = new Date()
+const later = (seconds: number) => new Date(T0.getTime() + seconds * 1000)
+
+const agent = (key: string): StageDef => ({
+  key,
+  title: key,
+  kind: 'agent_step',
+  timeoutMinutes: 10,
+  instructions: `Do ${key}`,
+})
+const conversation = (sessionId: string, userId: string, over: Record<string, unknown> = {}) => ({
+  sessionId,
+  teamId: team,
+  userId,
+  mexericaProjectId: projectId,
+  title: sessionId,
+  generalAccess: 'none',
+  firstMessage: 'hi',
+  messageCount: 0,
+  createdAt: T0,
+  lastActiveAt: T0,
+  ...over,
+})
+const read = async (run: WorkflowRun) => (await workflowRuns().findOne({ _id: run._id }))!
+const wakeUp = async (run: WorkflowRun) =>
+  reminders().findOne({ dedupeKey: `wf-${(await read(run)).pendingEffectKey ?? ''}` })
+
+/** The Bot of that conversation reports the step the run is on, through its own tool. */
+async function report(sessionId: string, userId: string, run: WorkflowRun, outcome: string) {
+  const { pendingEffectKey } = await read(run)
+  const tools = workflowToolModule(true).handlers({ userId, teamId: team, sessionId, locale: 'en' })
+  const answer = await tools[STAGE_REPORT_TOOL]!({
+    runId: run._id.toHexString(),
+    effectKey: pendingEffectKey,
+    outcome,
+    summary: `${sessionId} says ${outcome}`,
+  })
+
+  return (answer as { isError?: boolean }).isError === true ? 'refused' : 'taken'
+}
+
+async function failedOnSecond(): Promise<WorkflowRun> {
+  const definition = await createWorkflow(
+    team,
+    projectId,
+    ana,
+    { name: 'Three', sessionId: first, stages: [agent('a'), agent('b'), agent('c')] },
+    T0,
+  )
+  const run = await startRun(
+    { teamId: team, projectId, workflowId: definition._id.toHexString(), startedBy: ana },
+    T0,
+  )
+
+  await sweepWorkflows(later(1))
+  await report(first, ana, run, 'advance')
+  await sweepWorkflows(later(2))
+  await report(first, ana, run, 'fail')
+
+  return read(run)
+}
+
+const handOver = async (run: WorkflowRun, by: string, sessionId: string, guidance?: string) =>
+  recover(
+    team,
+    run._id.toHexString(),
+    by,
+    { choice: 'handoff', version: (await read(run)).version, sessionId, guidance },
+    later(10),
+  )
+
+async function codeOf(promise: Promise<unknown>) {
+  try {
+    await promise
+
+    return null
+  } catch (error) {
+    return (error as { code?: string }).code
+  }
+}
+
+const clean = async () => {
+  await workflows().deleteMany({ teamId: team })
+  await workflowRuns().deleteMany({ teamId: team })
+  await reminders().deleteMany({ teamId: team })
+  await agentConversations().deleteMany({ teamId: team })
+}
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another Bot', () => {
+  beforeAll(async () => {
+    await connectDb()
+    await setupReminderIndexes()
+    await setupWorkflowIndexes()
+    await teams().insertOne({
+      _id: teamId,
+      name: 'handoff-test',
+      avatarUrl: '',
+      ownerID: new ObjectId(ana),
+      contactEmails: [],
+      createdAt: T0,
+      updatedAt: T0,
+      members: [
+        { userId: new ObjectId(ana), role: 'ADMIN', joinedAt: T0 },
+        { userId: new ObjectId(bia), role: 'EDITOR', joinedAt: T0 },
+      ],
+    } as never)
+  })
+  beforeEach(async () => {
+    await clean()
+    await agentConversations().insertMany([
+      conversation(first, ana),
+      conversation(second, ana),
+      conversation(biaBot, bia),
+    ] as never)
+    setStageRunners(workflowStageRunners())
+  })
+  afterAll(async () => {
+    await clean()
+    await teams().deleteOne({ _id: teamId })
+    resetStageRunners()
+    await closeDb()
+  })
+
+  test('only that step runs with the other Bot, told what it takes over', async () => {
+    const run = await failedOnSecond()
+    const handed = await handOver(run, ana, second, 'Use the archive')
+
+    expect(handed).toMatchObject({
+      status: 'queued',
+      stageIndex: 1,
+      attempt: 0,
+      stepBots: [{ stageKey: 'b', sessionId: second, userId: ana }],
+    })
+    expect(handed.failure).toBeUndefined()
+    expect(handed.history.at(-1)).toMatchObject({ decision: 'handoff', by: ana })
+    await sweepWorkflows(later(11))
+    const wake = await wakeUp(run)
+
+    expect(wake).toMatchObject({ sessionId: second, userId: ana, status: 'pending' })
+    for (const part of ['Do b', 'Use the archive', HANDED_OVER_NOTE, `${first} says advance`])
+      expect(wake?.text).toContain(part)
+    // The Bot that had the step can no longer answer for it, even with the right key.
+    expect(await report(first, ana, run, 'advance')).toBe('refused')
+    expect(await report(second, ana, run, 'advance')).toBe('taken')
+    await sweepWorkflows(later(13))
+    expect(await wakeUp(run)).toMatchObject({ sessionId: first })
+    expect((await wakeUp(run))?.text).not.toContain(HANDED_OVER_NOTE)
+    expect(await report(second, ana, run, 'advance')).toBe('refused')
+    expect(await report(first, ana, run, 'advance')).toBe('taken')
+    expect(await read(run)).toMatchObject({ status: 'completed' })
+  })
+
+  test('a person hands it only to a Bot of their own in the project', async () => {
+    const run = await failedOnSecond()
+
+    await agentConversations().insertMany([
+      conversation(`${first}-elsewhere`, bia, { mexericaProjectId: 'another' }),
+      conversation(`${first}-archived`, bia, { archivedAt: T0 }),
+      conversation(`${first}-channel`, bia, { kind: 'channel' }),
+    ] as never)
+    for (const [by, sessionId] of [
+      [bia, second],
+      [ana, biaBot],
+      [ana, first],
+      [bia, `${first}-elsewhere`],
+      [bia, `${first}-archived`],
+      [bia, `${first}-channel`],
+      [bia, 'missing'],
+    ] as const)
+      expect(await codeOf(handOver(run, by, sessionId))).toBe('invalid_session')
+    expect(await read(run)).toEqual(run)
+    await handOver(run, bia, biaBot)
+    await sweepWorkflows(later(11))
+    expect(await wakeUp(run)).toMatchObject({ sessionId: biaBot, userId: bia })
+  })
+
+  test('pausing takes the wake-up back from the other Bot, and resuming calls it again', async () => {
+    const run = await failedOnSecond()
+
+    await handOver(run, bia, biaBot)
+    await sweepWorkflows(later(11))
+    const before = await wakeUp(run)
+
+    await pauseRun(team, run._id.toHexString(), later(12), ana)
+    expect(await reminders().findOne({ _id: before!._id })).toMatchObject({ status: 'cancelled' })
+    await resumeRun(team, run._id.toHexString(), later(13), ana)
+    await sweepWorkflows(later(14))
+    expect(await wakeUp(run)).toMatchObject({ sessionId: biaBot, userId: bia })
+  })
+
+  test('only who writes to the Bot that has the step now may guide it', async () => {
+    const run = await failedOnSecond()
+
+    await handOver(run, bia, biaBot)
+    await sweepWorkflows(later(11))
+    await report(biaBot, bia, run, 'fail')
+    const { version } = await read(run)
+    const guided = (by: string) =>
+      recover(
+        team,
+        run._id.toHexString(),
+        by,
+        { choice: 'retry', version, guidance: 'Go on' },
+        later(20),
+      )
+
+    expect(await codeOf(guided(ana))).toBe('conversation_read_only')
+    expect(await guided(bia)).toMatchObject({ status: 'queued', stepBots: [{ userId: bia }] })
+  })
+
+  test('a Bot that is gone, or left the project, makes the step fail with that reason', async () => {
+    const run = await failedOnSecond()
+
+    await handOver(run, bia, biaBot)
+    await agentConversations().updateOne(
+      { sessionId: biaBot },
+      { $set: { mexericaProjectId: 'another' } },
+    )
+    await sweepWorkflows(later(11))
+    expect(await read(run)).toMatchObject({
+      status: 'paused',
+      reason: 'stage_failed',
+      failure: { stageKey: 'b', cause: 'bot_missing' },
+    })
+    await handOver(run, ana, first)
+    await agentConversations().deleteOne({ sessionId: first })
+    await sweepWorkflows(later(12))
+    expect(await read(run)).toMatchObject({ failure: { cause: 'bot_missing' } })
+    await handOver(run, ana, second)
+    await sweepWorkflows(later(13))
+    expect(await wakeUp(run)).toMatchObject({ sessionId: second })
+  })
+
+  test('a repair stays with its owner, where nobody else reads', async () => {
+    const run = await failedOnSecond()
+
+    await workflowRuns().updateOne(
+      { _id: run._id },
+      { $set: { repair: { ownerUserId: ana, steps: [] } as never } },
+    )
+    expect(await codeOf(handOver(run, bia, biaBot))).toBe('repair_needs_owner')
+    await agentConversations().updateOne({ sessionId: second }, { $set: { participantIds: [bia] } })
+    expect(await codeOf(handOver(run, ana, second))).toBe('repair_conversation_shared')
+    await agentConversations().updateOne({ sessionId: second }, { $set: { participantIds: [] } })
+    expect(await handOver(run, ana, second)).toMatchObject({ status: 'queued' })
+  })
+
+  test('a turn held after a plugin read ends the step only from the Bot that has it', async () => {
+    const run = await failedOnSecond()
+
+    await handOver(run, ana, second)
+    await sweepWorkflows(later(11))
+    const { pendingEffectKey: effectKey } = await read(run)
+    const args = { runId: run._id.toHexString(), effectKey, outcome: 'advance', summary: 'x' }
+    const held = (sessionId: string) =>
+      stageEndAfterRead({ teamId: team, sessionId, turnOrigin: 'trigger' }, STAGE_REPORT_TOOL, args)
+
+    expect(await held(first)).toBeNull()
+    expect(await held(second)).toMatchObject({ outcome: 'advance', summary: '' })
+  })
+
+  test('others see that it was handed over, not to which conversation', async () => {
+    const run = await handOver(await failedOnSecond(), bia, biaBot)
+    const seenBy = (userId: string) =>
+      presentRun(run, later(11), { userId, canDecide: true }).stepBots
+
+    expect(seenBy(bia)).toEqual([{ stageKey: 'b', sessionId: biaBot }])
+    expect(seenBy(ana)).toEqual([{ stageKey: 'b', sessionId: null }])
+  })
+
+  test('erasing an account leaves nothing of its Bot in the run of someone else', async () => {
+    const run = await handOver(await failedOnSecond(), bia, biaBot)
+    const entry = WORKFLOWS_TEAM_DATA.find((row) => row.collection === 'mexerica_workflow_runs')
+
+    await entry!.eraseAccount!(bia)
+    expect(JSON.stringify((await read(run)).stepBots)).not.toContain(biaBot)
+    await sweepWorkflows(later(11))
+    expect(await read(run)).toMatchObject({ failure: { cause: 'bot_missing' } })
+  })
+})
