@@ -1,7 +1,9 @@
 import { NO_QUEUE_CAPABILITIES, parseQueueCapabilities } from '../../src/mexerica/queue/contract.ts'
 import { callJson, teamQuery } from '../agent/http.ts'
+import { authSession } from '../auth-session.ts'
 
 import { withDraftFiles } from './computer-wait-files.ts'
+import { offlineSendAnnounced, rememberOfflineSend } from './offline-announced.ts'
 
 import type { ComputerWaitDraft } from '../../src/mexerica/computer-wait/contract.ts'
 import type { QueueCapabilities } from '../../src/mexerica/queue/contract.ts'
@@ -13,10 +15,17 @@ let known: QueueCapabilities = NO_QUEUE_CAPABILITIES
 
 /** What the server announces; an old server, or any failure, turns everything off. */
 export async function readQueueCapabilities(): Promise<QueueCapabilities> {
+  const account = authSession.context()
+
   try {
     known = parseQueueCapabilities(await callJson('GET', '/agent/mexerica-queue/capabilities'))
+    rememberOfflineSend(account, known.offlineSend === true)
   } catch {
-    known = NO_QUEUE_CAPABILITIES
+    // With no connection, what this server last said about messages kept here still holds.
+    known = {
+      ...NO_QUEUE_CAPABILITIES,
+      ...(offlineSendAnnounced(account) ? { offlineSend: true as const } : {}),
+    }
   }
 
   return known

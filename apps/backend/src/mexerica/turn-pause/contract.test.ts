@@ -79,9 +79,9 @@ describe('the app announces it can decide a paused turn', () => {
     }
 
     for (const path of [
-      'desktop/electron/agent/chat-attempt.ts',
+      'desktop/electron/agent/chat-request.ts',
       'desktop/electron/agent/channels.ts',
-      'ios/nuphos-ios/Services/Chat/ChatSession.swift',
+      'ios/nuphos-ios/Mexerica/OfflineSend/ChatSession+OfflineSend.swift',
       'ios/nuphos-ios/Services/Chat/ChannelSession.swift',
       'android/app/src/main/java/ai/nuphos/android/session/ChatSession.kt',
       'android/app/src/main/java/ai/nuphos/android/session/ChannelSession.kt',
