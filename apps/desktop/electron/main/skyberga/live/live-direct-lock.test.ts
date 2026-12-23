@@ -141,6 +141,13 @@ test('a focused card field locks keys', async () => {
   await assertLocked({ focus: { role: 'AXTextField', description: 'CVV' } }, writes)
 })
 
+test('a focused button that finishes a purchase locks keys, on any site', async () => {
+  await assertLocked({ surface: chrome, focus: { role: 'AXButton', label: 'Finalizar compra' } }, [
+    enter,
+    { action: 'keys', keys: 'space' },
+  ])
+})
+
 test('the Vault or a verification code locks keys, by window or by field', async () => {
   await assertLocked({ surface: { ...notes, windowTitle: 'Cofre' } }, writes)
   await assertLocked({ focus: { role: 'AXTextField', label: 'Verification code' } }, writes)
