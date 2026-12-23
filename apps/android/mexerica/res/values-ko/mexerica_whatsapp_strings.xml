@@ -35,6 +35,9 @@
     <string name="mexerica_whatsapp_send_ask">메시지마다 먼저 묻기</string>
     <string name="mexerica_whatsapp_send_auto">묻지 않고 보내기</string>
     <string name="mexerica_whatsapp_retention_label">받은 메시지 보관 기간</string>
+    <string name="mexerica_whatsapp_retention_unset">아직 선택 안 함</string>
+    <string name="mexerica_whatsapp_retention_help">이 기간이 지나면 메시지가 봇 컴퓨터에서도 삭제됩니다.</string>
+    <string name="mexerica_whatsapp_retention_unset_help">선택하기 전까지 메시지는 봇 컴퓨터에 남아 있지만, 90일이 지나면 앱에서는 사라집니다.</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="other">%1$d일</item>
     </plurals>
