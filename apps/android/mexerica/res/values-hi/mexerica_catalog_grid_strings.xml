@@ -59,4 +59,5 @@
     <string name="mexerica_catalog_grid_line_finance">भुगतान और लेखा।</string>
     <string name="mexerica_catalog_grid_ai">AI और Bots</string>
     <string name="mexerica_catalog_grid_line_ai">AI मॉडल और टूल।</string>
+    <string name="mexerica_catalog_grid_line_other">एक और सेवा जिसका उपयोग आपके Bot कर सकते हैं।</string>
 </resources>

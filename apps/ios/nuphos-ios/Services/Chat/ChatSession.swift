@@ -640,7 +640,7 @@ final class ChatSession {
     }
 
     /// The latest failed turn's line and the prompt Retry resends, while it can be sent.
-    var failedTurn: (rowId: String, prompt: String)? {
+    var failedTurn: (rowId: String, prompt: String, continues: Bool)? {
         guard !isStreaming, canSubmit else { return nil }
         return ChatRow.failedTurn(in: messages, userId: userId, foreignChat: !isOwner)
     }

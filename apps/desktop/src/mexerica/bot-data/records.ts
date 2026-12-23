@@ -49,3 +49,15 @@ export function filterRecords(rows: SavedRecord[], query: string, bot: string, d
       ),
   )
 }
+
+/** What the screen asks the computer: everything kept, what a cleanup deletes, or to delete it. */
+export type BotDataOp =
+  { kind: 'view' } | { kind: 'preview'; id: string } | { kind: 'confirm'; token: string }
+
+export type BotDataResult<Kind extends BotDataOp['kind']> = {
+  view: BotDataView
+  preview: { count: number; token: string }
+  confirm: void
+}[Kind]
+
+export type BotDataView = { databases: Usage[]; records: Record<string, SavedRecord[]> }

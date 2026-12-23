@@ -4,7 +4,9 @@ import { bodyLimit } from 'hono/body-limit'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
-import { noteId, notFound, operation, search } from './model'
+import { summarizeMeeting } from '../meeting-summary/summarize'
+
+import { meetingWords, noteId, notFound, operation, search } from './model'
 import { createPersonalNotesService } from './store'
 
 import type { Owner } from './store'
@@ -15,6 +17,7 @@ type Deps = {
   enabled: (owner: Owner) => boolean
   server: string
   service: ReturnType<typeof createPersonalNotesService>
+  summarize?: typeof summarizeMeeting
 }
 
 async function body(c: { req: { json: () => Promise<unknown> } }) {
@@ -58,7 +61,13 @@ export function createPersonalNotesRoutes(
   })
 
   app.get('/capability', (c) =>
-    c.json({ personalNotes: true, version: 1, noteExtras: 1, teamName: c.get('team').name }),
+    c.json({
+      personalNotes: true,
+      version: 1,
+      noteExtras: 1,
+      meetingSummary: 1,
+      teamName: c.get('team').name,
+    }),
   )
   app.get('/notes', async (c) =>
     c.json({ notes: await deps.service.list(c.get('personalNotesOwner')) }),
@@ -85,6 +94,15 @@ export function createPersonalNotesRoutes(
     if (!parsed.success) throw new AppError(400, 'invalid_request', 'Invalid notes operation.')
 
     return c.json(await deps.service.apply(c.get('personalNotesOwner'), parsed.data))
+  })
+  app.post('/meeting-summary', bodyLimit({ maxSize: 512_000 }), async (c) => {
+    const parsed = meetingWords.safeParse(await body(c))
+
+    if (!parsed.success) throw new AppError(400, 'invalid_request', 'Invalid meeting transcript.')
+    const { teamId, userId } = c.get('personalNotesOwner')
+    const summarize = deps.summarize ?? summarizeMeeting
+
+    return c.json({ summary: await summarize({ teamId, userId }, parsed.data) })
   })
 
   return app

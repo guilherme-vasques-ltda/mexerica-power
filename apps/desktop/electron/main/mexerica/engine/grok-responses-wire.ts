@@ -74,6 +74,7 @@ export async function postGrokResponse({
   key,
   reflectsKey = nativeOutputGuard(key),
   report,
+  cut,
 }: {
   send: typeof fetch
   now: () => number
@@ -83,6 +84,8 @@ export async function postGrokResponse({
   key: string
   reflectsKey?: (text: string) => boolean
   report: (call: GrokModelCallUsage) => void
+  /** Set by a caller that keeps the text of a reply cut at the output limit; without it, one fails. */
+  cut?: () => void
 }) {
   if (Buffer.byteLength(body) > MAX_BODY) throw failed()
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(300_000)])
@@ -114,7 +117,14 @@ export async function postGrokResponse({
     usage = record(reply?.usage)
     if (reply?.model !== model || !oneOf(reply.status, outcomes)) throw failed()
     terminal = reply.status
-    if (terminal !== 'completed' || reply.error) throw failed()
+    if (reply.error) throw failed()
+    if (
+      terminal === 'incomplete' &&
+      cut &&
+      record(reply.incomplete_details)?.reason === 'max_output_tokens'
+    )
+      cut()
+    else if (terminal !== 'completed') throw failed()
     deadline.throwIfAborted()
 
     return reply.output
@@ -193,7 +203,8 @@ function assistantParts(content: unknown[], text: string[]) {
   })
 }
 
-export function grokOutput(output: unknown) {
+/** `cut`: the reply stopped at its output limit, so its last item may be partial and no tool runs. */
+export function grokOutput(output: unknown, cut = false) {
   if (!Array.isArray(output)) throw failed()
   const input: Record<string, unknown>[] = []
   const calls: { id: string; name: string; args: unknown }[] = []
@@ -206,7 +217,8 @@ export function grokOutput(output: unknown) {
     const { type, id, status } = item
 
     if (id !== undefined && !opaque(id)) throw failed()
-    if (status !== undefined && status !== 'completed') throw failed()
+    if (status !== undefined && status !== 'completed' && !(cut && status === 'incomplete'))
+      throw failed()
     const identity = id === undefined ? {} : { id }
 
     if (type === 'function_call') {
@@ -230,7 +242,7 @@ export function grokOutput(output: unknown) {
       throw failed()
     }
   }
-  if (!calls.length && !text.some(Boolean)) throw failed()
+  if (cut ? calls.length : !calls.length && !text.some(Boolean)) throw failed()
 
   return { input, calls, text }
 }

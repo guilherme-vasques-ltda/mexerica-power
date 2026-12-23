@@ -27,9 +27,13 @@
     <string name="mexerica_official_mcp_error_expired">Термін входу минув. Спробуйте ще раз.</string>
     <string name="mexerica_official_mcp_error_cancelled">Вхід скасовано.</string>
     <string name="mexerica_official_mcp_error_failed">Не вдалося підключитися. Спробуйте ще раз.</string>
-    <string name="mexerica_official_mcp_text_conty">Кампанії з креаторами та їхні результати в Conty. Лише читання.</string>
-    <string name="mexerica_official_mcp_text_himetrica">Відвідуваність і показники сайту в Himetrica. Лише читання.</string>
-    <string name="mexerica_official_mcp_text_dinzo">Особисті витрати й залишки на рахунках у Dinzo. Лише читання.</string>
+    <string name="mexerica_official_mcp_text_conty">Кампанії з авторами. Потрібен обліковий запис бренду з підпискою. Лише читання.</string>
+    <string name="mexerica_official_mcp_text_himetrica">Трафік сайту. Потрібен тариф Starter або вищий. Лише читання.</string>
+    <string name="mexerica_official_mcp_text_dinzo">Витрати й залишки. Потрібен тариф Premium або Ultra. Лише читання.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot одразу втратять доступ. Щоб також відкликати доступ у Dinzo, відʼєднайте Mexerica в налаштуваннях Dinzo.</string>
     <string name="mexerica_official_mcp_text_rankagents">Огляди та рейтинги інструментів ШІ. Лише читання.</string>
+    <string name="mexerica_official_mcp_off">Ще не ввімкнено</string>
+    <string name="mexerica_official_mcp_ask">Той, хто керує цим сервером, ще має ввімкнути %1$s. Скопіюйте запит і надішліть цій людині. Потім ви ввійдете тут зі своїм обліковим записом.</string>
+    <string name="mexerica_official_mcp_request">Будь ласка, увімкніть %1$s на нашому сервері Mexerica, щоб можна було ввійти з моїм обліковим записом.</string>
+    <string name="mexerica_official_mcp_copy_request">Копіювати запит</string>
 </resources>

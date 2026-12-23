@@ -1,6 +1,6 @@
 // Project workflows (MEP-1389): shared by the renderer and main, which routes these operations.
 import { boundedInput, draftValue, fail } from './input.ts'
-import { isRunDecision, isWorkflowsOperation } from './model.ts'
+import { GUIDANCE_LIMIT, isRecoverChoice, isRunDecision, isWorkflowsOperation } from './model.ts'
 
 import type { WorkflowsOperation } from './model.ts'
 
@@ -78,6 +78,25 @@ export function workflowsRequest(
       method: 'POST',
       path: `${runPath(base, unchecked.runId)}/decide`,
       body: { decision, ...(version === undefined ? {} : { version }) },
+    }
+  }
+  if (unchecked.kind === 'recoverWorkflowRun') {
+    const choice: unknown = unchecked.choice
+    const version: unknown = unchecked.version
+    const guidance: unknown = unchecked.guidance
+
+    if (!isRecoverChoice(choice)) fail('Invalid choice')
+    if (!(Number.isSafeInteger(version) && (version as number) >= 0)) fail('Invalid version')
+    if (
+      guidance !== undefined &&
+      !(choice === 'retry' && typeof guidance === 'string' && guidance.length <= GUIDANCE_LIMIT)
+    )
+      fail('Invalid guidance')
+
+    return {
+      method: 'POST',
+      path: `${runPath(base, unchecked.runId)}/recover`,
+      body: { choice, version, ...(guidance === undefined ? {} : { guidance }) },
     }
   }
   const action = RUN_ACTION[unchecked.kind]

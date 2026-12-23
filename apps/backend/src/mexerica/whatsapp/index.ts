@@ -34,6 +34,7 @@ import { botTurnRuntime, noteTurnRefusal } from './turn-runtime'
 import { turnsOn, turnsOnFor } from './turn-gate'
 import { whatsappSuspended } from './suspension'
 import { runWakeTurn } from './wake-turn'
+import { replyMedia, SEND_FILE_TIMEOUT_MS, stageFile } from './reply-media'
 import { forgetPace, reserveReply } from './reply-pace'
 import { mongoSealedRows } from './session-rows'
 import { sealedSessionVault } from './session-vault'
@@ -322,10 +323,9 @@ function hostNoticesInbox(settings: MexericaWhatsappSettings) {
   hostNotices ??= noticesFor(settings)
 
   return {
-    contacts: (botId: string, cursor?: never) => hostNotices!.contacts(botId, cursor),
-    contact: (botId: string, contactId: string) => hostNotices!.contact(botId, contactId),
-    messages: (botId: string, contactId: string, cursor?: never) =>
-      hostNotices!.messages(botId, contactId, cursor),
+    contacts: (...args: Parameters<Inbox['contacts']>) => hostNotices!.contacts(...args),
+    contact: (...args: Parameters<Inbox['contact']>) => hostNotices!.contact(...args),
+    messages: (...args: Parameters<Inbox['messages']>) => hostNotices!.messages(...args),
     update: (botId: string, contactId: string, patch: { marked?: boolean; read?: true }) =>
       hostNotices!.update(botId, contactId, patch),
     forget: (botId: string, contactId: string) => hostNotices!.forget(botId, contactId),
@@ -402,8 +402,8 @@ function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
       suspended: whatsappSuspended,
       numbers: mongoNumberStore(),
       inbox: () => hostNoticesInbox(settings) as never,
-      target: (botId, contactId, inReplyTo) =>
-        hostNotices!.replyTargetHost(botId, contactId, inReplyTo) as never,
+      target: (botId, contactId, inReplyTo, view) =>
+        hostNotices!.replyTargetHost(botId, contactId, inReplyTo, view) as never,
       reserve: reserveReply,
       forget: forgetPace,
       send: async (params) => {
@@ -416,13 +416,31 @@ function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
           throw Object.assign(new Error('no chat on this computer'), { code: 'unknown_chat' })
         }
 
-        return client.request('message.replyTo', {
+        const to = {
           account: params.account,
           generation: params.generation,
           chatKey: params.chatKey,
-          text: params.text,
           ...(params.quote ? { quote: params.quote } : {}),
-        })
+        }
+
+        return params.file
+          ? client.request(
+              'message.fileTo',
+              { ...to, token: params.file.token, ...(params.text ? { caption: params.text } : {}) },
+              SEND_FILE_TIMEOUT_MS,
+            )
+          : client.request('message.replyTo', { ...to, text: params.text })
+      },
+      file: replyMedia({
+        context: () => (config.mexericaBotStorage.enabled ? storageContext() : null),
+        bridge: async (botId) => (await whatsappHostService(settings)?.mediaBridge(botId)) ?? null,
+      }),
+      stage: async (number, file) => {
+        const client = await whatsappHostService(settings)?.bridgeFor(number.botId)
+
+        if (!client) throw new Error('the bot computer is off')
+
+        return stageFile(client, number, file)
       },
     }
   }
