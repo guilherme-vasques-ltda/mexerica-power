@@ -14,8 +14,14 @@ import { handedBot, ownInProject, stepRoom } from './step-bot'
 import { stageReminderKey } from './withdraw'
 
 import type { StageRunners } from './ports'
+import type { WorkflowRun } from './store'
 
 const REMINDER_DELAY_MS = 5_000
+
+/** The creator wrote the steps; whoever started the run, moved it on or took a step over asked too. */
+const onlyCreatorsRequest = (run: WorkflowRun, stepOwner: string) =>
+  !run.askedByOthers &&
+  [run.startedBy, stepOwner].every((userId) => userId === run.definitionSnapshot.createdBy)
 
 export function workflowStageRunners(): StageRunners {
   return {
@@ -48,8 +54,7 @@ export function workflowStageRunners(): StageRunners {
           dedupeKey: stageReminderKey(effectKey),
           dueAt,
           maxText: MAX_STAGE_PROMPT,
-          // Whoever took the step over did not write it: the workflow's creator did.
-          ...(userId === run.definitionSnapshot.createdBy ? {} : { askedByOthers: true as const }),
+          ...(onlyCreatorsRequest(run, userId) ? {} : { askedByOthers: true as const }),
           text: stagePrompt({
             runId: run._id.toHexString(),
             effectKey,

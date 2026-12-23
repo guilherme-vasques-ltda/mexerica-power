@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+import { askMark } from '@/mexerica/chrome-extension/asker'
 
 import { cancelRun, recordLateResult } from './cancel'
 import {
@@ -17,9 +18,9 @@ import { MAX_INPUT, MAX_OUTPUT, MAX_SESSION } from './policy'
 import { decideRepair } from './repair/flow'
 import { repairHolds } from './repair/machine'
 import { repairForRun, repairsAutomation } from './repair/start'
-import { ownInProject } from './step-bot'
+import { ownInProject, stepRoom } from './step-bot'
 import { insertOpenRun, workflowRuns, workflows } from './store'
-import { saveTransition, transitionUpdate } from './transition-write'
+import { movedBy, saveTransition, transitionUpdate } from './transition-write'
 import { withdrawStageReminder } from './withdraw'
 
 import type { Decision, StageOutcome, WorkflowDefinition } from './policy'
@@ -85,6 +86,8 @@ export type StartRunInput = {
   input?: string
   /** The stopped automation a repair workflow is started for. */
   automationId?: string
+  /** A Bot starts it in a turn its owner did not ask for. */
+  askedByOthers?: true
 }
 
 export async function startRun(input: StartRunInput, now = new Date()): Promise<WorkflowRun> {
@@ -131,6 +134,7 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
     ...repair,
     tokens: 0,
     startedBy: input.startedBy,
+    ...(input.askedByOthers ? { askedByOthers: true } : {}),
     trigger: input.trigger ?? { kind: 'manual' },
     history: [],
     version: 1,
@@ -173,7 +177,7 @@ export async function decide(
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
 
-  return saveTransition(run, result.state, now)
+  return saveTransition(run, result.state, now, movedBy(run, userId))
 }
 
 export async function pauseRun(
@@ -207,7 +211,7 @@ export async function resumeRun(
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
 
-  return saveTransition(run, result.state, now)
+  return saveTransition(run, result.state, now, movedBy(run, by))
 }
 
 /** Callers must have verified the run belongs to the caller's team; teamId scopes reads and writes. */
@@ -254,6 +258,8 @@ export async function reportAgentResult(
       : {
           lastOutput: text,
           lastOutputStage: run.definitionSnapshot.stages[run.stageIndex]?.key,
+          // The next steps read it, and someone else may have written in that turn.
+          ...(await askMark(stepRoom(run))),
         }
   const updated = await workflowRuns().findOneAndUpdate(
     {
