@@ -54,6 +54,10 @@ export type FakeMac = {
   silent: number
   /** The next readings that come back empty, as while a window is still being drawn. */
   blind: number
+  /** The next times there is no window in front, as while an app is coming up. */
+  empty: number
+  /** The next actions the executor refuses before writing anything. */
+  unready: number
   /** Called when an action is ready and about to be sent. */
   prepared?: (action: string) => void
 }
@@ -112,6 +116,8 @@ export function fakeMac(): FakeMac {
     spent: { read: 0, act: 0 },
     silent: 0,
     blind: 0,
+    empty: 0,
+    unready: 0,
   }
 }
 
@@ -124,6 +130,11 @@ export async function fakeSession(
   let reads = 0
   const readings = new Map<string, FakeWindow>()
   const surface = (): Surface | null => {
+    if (mac.empty > 0) {
+      mac.empty--
+
+      return null
+    }
     const window = mac.front === null ? null : mac.windows[mac.front]
 
     return window
@@ -253,6 +264,11 @@ export async function fakeSession(
       const prepared = await runner.prepareDispatch(observed, signal)
 
       mac.prepared?.(observed.intent.action)
+      if (mac.unready > 0) {
+        mac.unready--
+
+        return 'not_dispatched'
+      }
 
       return prepared && beforeWrite(prepared.canWrite) ? prepared.send() : 'not_dispatched'
     },

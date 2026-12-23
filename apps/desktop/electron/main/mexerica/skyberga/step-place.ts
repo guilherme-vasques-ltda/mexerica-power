@@ -95,7 +95,9 @@ export function createStepPlace({ steps, shown, written, here, look, appears, wa
         !recipient || (recipient.name !== null && sight.names.includes(recipient.name))
       const sight = await read((seen) => !recipient?.name || !!place?.content || isOpen(seen))
 
-      if (!sight || !place) return 'unreadable'
+      if (!sight) return 'unreadable'
+      // Right after an app or a page opens there may be no window yet when this step starts.
+      place ??= { window: sight.window, content: null }
       if (!sameSurface(sight.window, place.window)) return 'changed'
       if (place.content && sight.content !== place.content) return 'changed'
       if (!isOpen(sight)) return 'recipient'

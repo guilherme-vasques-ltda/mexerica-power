@@ -149,6 +149,38 @@ test('a window that cannot be read for a moment is read again, and nothing is se
   assert.deepEqual(mac.sent, [])
 })
 
+test('an app with no window yet, or an action refused before it was written, is tried once more', async () => {
+  const run = async (change: (mac: FakeMac) => void, over: number) => {
+    const mac = fakeMac()
+    const { steps, controller } = await fakeSession(mac)
+    let changed = false
+
+    steps.subscribe(({ steps: done }) => {
+      if (changed || done.length !== over) return
+      changed = true
+      change(mac)
+    })
+    steps.start(controller.grant()!, 'turn', 'work', readWorkSteps(chat)!)
+
+    return { report: await steps.wait('work', 20_000), mac }
+  }
+
+  for (const [change, over] of [
+    [(mac: FakeMac) => (mac.empty = 2), 1],
+    [(mac: FakeMac) => (mac.unready = 1), 1],
+    [(mac: FakeMac) => (mac.unready = 1), 2],
+  ] as const) {
+    const { report, mac } = await run(change, over)
+
+    assert.equal(report?.status, 'done')
+    assert.deepEqual(mac.sent, ['message:Form sent'])
+  }
+  const { report, mac } = await run((mac) => (mac.unready = 9), 2)
+
+  assert.equal(report?.status, 'failed')
+  assert.deepEqual(mac.sent, [])
+})
+
 test('a pause keeps what is left, and Continue goes on from the same step', async () => {
   const { begin, steps, work, mac } = await rig((mac) => {
     mac.actMs = 20
