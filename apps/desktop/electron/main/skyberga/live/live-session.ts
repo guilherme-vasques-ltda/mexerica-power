@@ -26,8 +26,9 @@ export function followSession(live: Live) {
     const before = live.snapshot()?.broadcast
     const paused = snapshot.state === 'paused_human'
 
-    if (paused) live.suspend(reasonOf(snapshot))
-    else if (snapshot.state === 'stopped') live.suspend('consent_revoked')
+    const took = paused && live.suspend(reasonOf(snapshot))
+
+    if (snapshot.state === 'stopped') live.suspend('consent_revoked')
     live.sync(snapshot.state === 'stopped' ? null : snapshot)
     // Escape reaches Live first: it is the same pause, seen from the other side.
     if (
@@ -36,7 +37,7 @@ export function followSession(live: Live) {
       before.state !== 'live_off' &&
       (before.state !== 'live_paused' || before.pausedReason === 'user_interrupted')
     )
-      live.hold(reasonOf(snapshot))
+      live.hold(took)
     if (snapshot.state === 'idle') live.release()
   }
 }

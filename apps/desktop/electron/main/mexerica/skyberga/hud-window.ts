@@ -66,6 +66,7 @@ export function createSkybergaHudWindow(
   let focusedTicket: string | null = null
 
   let clickThrough = false
+  let answering = true
   const getScreen = () =>
     (createRequire(import.meta.url)('electron') as typeof import('electron')).screen
   const cursor =
@@ -185,6 +186,16 @@ export function createSkybergaHudWindow(
   win.webContents.on('will-navigate', (event) => event.preventDefault())
   win.webContents.on('will-frame-navigate', (event) => event.preventDefault())
   win.webContents.on('will-attach-webview', (event) => event.preventDefault())
+  // An empty bar has no Stop on it. Closing it ends the session, and Live with it.
+  win.webContents.on('render-process-gone', () => {
+    if (!win.isDestroyed()) win.destroy()
+  })
+  win.on('unresponsive', () => {
+    answering = false
+  })
+  win.on('responsive', () => {
+    answering = true
+  })
   win.on('show', updateInputScope)
   win.on('hide', updateInputScope)
   win.on('move', updateInputScope)
@@ -227,7 +238,8 @@ export function createSkybergaHudWindow(
     setFocus,
     setClickThrough,
     resizeContent,
-    shown: () => bar !== undefined && !win.isDestroyed() && win.isVisible(),
+    /** The person can see it and use it, so nothing else needs to say what Live sends. */
+    shown: () => bar !== undefined && !win.isDestroyed() && win.isVisible() && answering,
     frame: () => bar?.frame() ?? { notch: null, home: false },
     moveBar(step: BarMove) {
       if (win.isDestroyed() || clickThrough) return
