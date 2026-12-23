@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 330] -- The cut mark and the pause (MEP-1077) sit with the gate they extend. */
+/* eslint max-lines: ["error", 390] -- The cut mark, the pause (MEP-1077) and the hands (MEP-1818) sit with the gate they extend. */
 import { randomUUID } from 'node:crypto'
 import {
   isChromeTool,
@@ -8,9 +8,11 @@ import {
 } from '../../../src/mexerica/chrome-agent/arguments.ts'
 import { brandText } from '../../../src/mexerica/brand.ts'
 import { noteComputerUse } from '../../mexerica/computer-use-activity.ts'
+import { planInput } from '../../mexerica/cua-lock.ts'
 import { cuaCallPolicy, isInputCall } from '../../mexerica/cua-policy.ts'
 
 import { runChromeTool } from './chrome-agent-adapter.ts'
+import { CuaHands } from '../mexerica/cua-hands.ts'
 import { skybergaLocked } from '../mexerica/skyberga/entry.ts'
 import { CUA_INPUT_BLOCKED, CuaHost, cuaInputCleanup, failed } from './cua-host.ts'
 import { cuaDriverConfig, fitFrame } from './cua-stream-config.ts'
@@ -41,6 +43,15 @@ export type NativeCua = { chrome?: ChromeBridge; mac?: MacPidInput }
 type Listener = (event: SocketEvent) => void
 
 const hosts = new Map<string, CuaHost>()
+const hands = new Map<string, CuaHands>()
+
+function handsOf(session: string): CuaHands {
+  const known = hands.get(session) ?? new CuaHands(session)
+
+  hands.set(session, known)
+
+  return known
+}
 
 const PAUSED = COMPUTER_USE_PAUSED
 const STOPPED =
@@ -67,6 +78,8 @@ export class LocalCuaStream implements SocketLike {
     /** The bundled Cua Driver, which runs `tool`. */
     driver: () => ServerConfig | null
     host: (key: string, session: string, config: ServerConfig) => CuaHost
+    /** The driver that acts, behind the destination lock (MEP-1818). */
+    hands: (session: string) => Pick<CuaHands, 'run'>
     policy: CuaCallPolicy // Mexerica's computer-side guard (MEP-712), never absent
     /** Whether the person paused computer use here; while paused nothing runs. */
     paused?: () => boolean
@@ -77,6 +90,7 @@ export class LocalCuaStream implements SocketLike {
   constructor(deps: Partial<LocalCuaStream['deps']> = {}) {
     this.deps = {
       driver: () => null,
+      hands: handsOf,
       inputCleanup: cuaInputCleanup,
       host: (key, session, config) => {
         const host: CuaHost = new CuaHost(
@@ -230,8 +244,14 @@ export class LocalCuaStream implements SocketLike {
   }
 
   private async runLegacy(call: CuaCall, allowed: () => boolean): Promise<CuaToolResult> {
-    if (isInputCall(call))
-      return failed('Computer input is blocked because the destination cannot be verified.')
+    const inHands = isInputCall(call) || this.readsForInput(call)
+
+    // What says nothing sure about its destination stops before any driver starts (MEP-988).
+    if (isInputCall(call)) {
+      const planned = planInput(call)
+
+      if ('refusal' in planned) return failed(planned.refusal)
+    }
     const config = this.deps.driver()
 
     if (!config)
@@ -239,12 +259,6 @@ export class LocalCuaStream implements SocketLike {
         brandText('This Nuphos build has no Cua Driver. Update Nuphos on this computer.'),
       )
     const key = `driver:${call.session}`
-    let host = hosts.get(key)
-
-    if (!host) {
-      host = this.deps.host(key, call.session, config)
-      hosts.set(key, host)
-    }
     const elicit = (request: CuaElicitation) =>
       new Promise<boolean>((resolve) => {
         if (this.readyState !== 1 || this.abort.signal.aborted) {
@@ -258,7 +272,40 @@ export class LocalCuaStream implements SocketLike {
         this.emit('message', { data: JSON.stringify({ t: 'elicit', id, ...request }) })
       })
 
-    return await host.run(call, this.abort.signal, elicit, allowed)
+    const look = (asked: CuaCall) => {
+      let host = hosts.get(key)
+
+      if (!host) {
+        host = this.deps.host(key, call.session, config)
+        hosts.set(key, host)
+      }
+
+      return host.run(asked, this.abort.signal, elicit, allowed)
+    }
+
+    if (!inHands) return await look(call)
+
+    return await this.deps.hands(call.session).run({
+      call,
+      signal: this.abort.signal,
+      elicit,
+      allowed,
+      config,
+      look: (tool, args) => look({ ...call, code: undefined, tool, arguments: args }),
+    })
+  }
+
+  /** A window read while app control is on here: its elements are what the next action names. */
+  private readsForInput(call: CuaCall): boolean {
+    const { pid, window_id } = call.arguments ?? {}
+
+    return (
+      call.tool === 'get_window_state' &&
+      call.computerAccess === 'screen' &&
+      typeof pid === 'number' &&
+      typeof window_id === 'number' &&
+      (hands.has(call.session) || this.deps.gate?.('apps', false) === true)
+    )
   }
 
   private emit(type: string, event: SocketEvent): void {

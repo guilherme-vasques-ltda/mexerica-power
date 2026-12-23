@@ -140,6 +140,45 @@ test('a message with the Bot’s own buttons gets no suggestions', async () => {
   expect(deps.answer).not.toHaveBeenCalled()
 })
 
+test('the AI waits 0.6 s from the Bot’s message and is not asked if another one arrives', async () => {
+  const one = ask()
+  const deps = setup(one.messageId)
+  const newest = (id: string, sentAt: number) =>
+    Promise.resolve({
+      id,
+      from: 'bot',
+      sentAt: new Date(sentAt).toISOString(),
+      lines: [{ from: 'bot', text: 'Tenho duas versões prontas.' }],
+    })
+  const sentAt = Date.now()
+  let words: boolean | undefined
+
+  deps.newest.mockImplementation(() => newest(one.messageId, sentAt))
+  deps.answer.mockImplementation(async ({ ready }) => {
+    words = await ready?.()
+
+    return words ? '["Qual fica pronto primeiro?"]' : undefined
+  })
+  expect(await suggestReplies(one, deps.all)).toHaveLength(1)
+  expect(Date.now() - sentAt).toBeGreaterThanOrEqual(595)
+  const passing = ask()
+
+  deps.newest.mockImplementation(() =>
+    newest(Date.now() - later < 300 ? passing.messageId : 'newer', later),
+  )
+  const later = Date.now()
+
+  expect(await suggestReplies(passing, deps.all)).toEqual([])
+  expect(words).toBe(false)
+  // An older message has already waited.
+  const old = ask()
+  const start = Date.now()
+
+  deps.newest.mockImplementation(() => newest(old.messageId, start - 5000))
+  expect(await suggestReplies(old, deps.all)).toHaveLength(1)
+  expect(Date.now() - start).toBeLessThan(300)
+})
+
 test('an answer that arrives late, or fails, shows nothing', async () => {
   const late = ask()
   const deps = setup(late.messageId)

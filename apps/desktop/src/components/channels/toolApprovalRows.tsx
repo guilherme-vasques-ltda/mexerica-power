@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { decidePlanStatus } from '../../mexerica/plan-status-approval/decide'
+
 import { BotChatToolApproval } from './BotChatToolApproval'
 import { pendingToolApprovals } from './toolApprovals'
 
@@ -25,7 +27,19 @@ export function toolApprovalRows(
     node: (
       // Inset past the faces on both sides, so the card lines up with the bubbles.
       <div className="px-[2.375rem]" data-open-question>
-        <BotChatToolApproval teamId={teamId} botId={botId} approval={approval} />
+        <BotChatToolApproval
+          teamId={teamId}
+          botId={botId}
+          approval={approval}
+          planStatus={
+            approval.planStatus === undefined
+              ? undefined
+              : {
+                  offer: approval.planStatus,
+                  decide: (answer) => decidePlanStatus(teamId, botId, approval, answer),
+                }
+          }
+        />
       </div>
     ),
   }))

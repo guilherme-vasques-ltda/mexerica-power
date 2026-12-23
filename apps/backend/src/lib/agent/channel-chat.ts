@@ -13,6 +13,8 @@ import { stampSignedInPost } from '@/mexerica/notebooks/post'
 import { isPublicBot } from '@/mexerica/public-bots'
 import { guestBotsOpen } from '@/mexerica/public-bots-state'
 import { reactedInChannel } from '@/mexerica/reactions/social-channel'
+import { endPauseByMessage } from '@/mexerica/turn-pause/admission'
+import { stampPauseClient } from '@/mexerica/turn-pause/chat'
 
 import { externalPost } from './channel-external-post'
 import { hasChannelPost, persistChannelPost } from './channel-post-transcript'
@@ -29,6 +31,7 @@ import { notePost } from './mentions'
 import { takeCreatedTriggers } from './pending-created-triggers'
 import { listPendingUserMessages } from './pending-queue'
 import { lastTurnTooLong, noteReplyFailed } from './reply-failed'
+import { sessionReleased } from './session-released'
 
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
@@ -42,6 +45,8 @@ type Post = {
   files?: object[]
   /** Typed in the app by a signed-in person, not sent with a CLI or agent-run token. */
   signedIn?: boolean
+  /** The app it was typed in draws the card of a paused turn (MEP-1787). */
+  turnPause?: boolean
   /** Mexerica (MEP-1768): an automation's fire that marks nothing unread; its Bot's turn decides. */
   newsOnly?: true
   topicReply?: (
@@ -69,6 +74,7 @@ export async function postChannelMessage(
 
   if (duplicate || (!topicReply && !(await persist()))) return false
   await stampSignedInPost(channel, post, authorSessionId)
+  if (!authorSessionId) await stampPauseClient(channel, post)
   let told = !post.newsOnly
   const tell = async () => {
     await bumpConversationActivity(channel.sessionId, channel.userId)
@@ -118,7 +124,7 @@ export async function wakeAfterTurn(agentSessionId: string): Promise<void> {
 export async function wakeChannelAgents(
   channel: AgentConversation & { teamId: string },
   authorSessionId: string | undefined,
-  post?: Pick<Post, 'text' | 'metadata' | 'newsOnly'>,
+  post?: Pick<Post, 'text' | 'metadata' | 'signedIn' | 'newsOnly'>,
 ): Promise<boolean> {
   const recipients = await addressedAgents(
     channel,
@@ -131,7 +137,12 @@ export async function wakeChannelAgents(
   const waits = authorSessionId !== undefined || post?.newsOnly === true
   const woken = await Promise.all(
     recipients.map((sessionId) =>
-      notifyAgent(channel, sessionId, waits).catch(async (error: unknown) => {
+      notifyAgent(
+        channel,
+        sessionId,
+        waits,
+        post?.signedIn && !channel.external ? post.metadata.sender.id : undefined,
+      ).catch(async (error: unknown) => {
         logError('agent.channel.wake_failed', error, {
           channel_id: channel.sessionId,
           session_id: sessionId,
@@ -231,6 +242,8 @@ export async function notifyAgent(
   channel: AgentConversation & { teamId: string },
   sessionId: string,
   fromAgent: boolean,
+  /** Who typed the post in the signed-in app: it ends the Bot's pause, as in a direct conversation (MEP-1787). */
+  person?: string,
 ): Promise<boolean> {
   const agent = await getConversationBySessionId(sessionId)
 
@@ -254,6 +267,15 @@ export async function notifyAgent(
   // The title is a member's words, so it travels only in the metadata.
   const metadata = channelNoticeSender(channel.teamId, channel, wakeName(channel))
 
+  // A teammate carries on only what stopped in this chat, never what the owner left open elsewhere.
+  const resumed =
+    person !== undefined &&
+    (await endPauseByMessage(
+      sessionId,
+      person,
+      person === agent.userId ? undefined : channel.sessionId,
+    ))
+
   // An agent's posts still wait for the turn to end: one wake per turn (#1458).
   if (!fromAgent && (await steerRunningTurn(agent, channel, metadata))) return true
   const waiting = (await listPendingUserMessages(agent.userId, sessionId)).find(
@@ -261,6 +283,8 @@ export async function notifyAgent(
   )
   const queued = waiting?.id ?? (await startNotice(channel, agent, metadata))
 
+  // What the pause held, this chat's own notice included, starts now.
+  if (resumed) sessionReleased(agent.userId, sessionId)
   // A turn still starting refused the steer above: the post must not wait for its end.
   if (queued && !fromAgent) steerQueuedNotice(agent, channel, metadata, queued)
 

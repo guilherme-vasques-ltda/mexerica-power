@@ -47,6 +47,22 @@ function fixture(initialized: Record<string, unknown>, prompt = drafts) {
   return { client, connect }
 }
 
+test('the text waits for the caller’s word, with the session already open, and may never go', async () => {
+  const { client, connect } = fixture(engine)
+  const ready = mock(() => {
+    expect(client.createSession).toHaveBeenCalledTimes(1)
+    expect(client.prompt).not.toHaveBeenCalled()
+
+    return Promise.resolve(false)
+  })
+
+  expect(await ownAiAnswer({ ...question, ready }, connect)).toBeUndefined()
+  expect(client.prompt).not.toHaveBeenCalled()
+  expect(client.closeSession).toHaveBeenCalledTimes(1)
+  ready.mockResolvedValue(true)
+  expect(await ownAiAnswer({ ...question, ready }, connect)).toBe('["a"]')
+})
+
 test('the AI built into Desktop gets the text alone: no tool, no credential', async () => {
   const { client, connect } = fixture(engine)
 

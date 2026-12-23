@@ -17,6 +17,8 @@ enum MexericaWhatsapp {
         var localDisconnect: Bool
         /// The bot's contacts list (`/contacts`) exists on this server.
         var inbox: Bool
+        /// The bridge and the message content live on the bot's own computer.
+        var host = false
     }
 
     /// Why the bot's last WhatsApp turn did not run; the reasons the app does not know read as `other`.
@@ -31,6 +33,8 @@ enum MexericaWhatsapp {
         var power: String
         var sendMode: String
         var retentionDays: Int?
+        /// False only when the server says the owner picked none yet, so none is applied.
+        var retentionChosen = true
     }
 
     /// `GET /:teamId/bots/:botId`: never the session, the QR history or the full number.
@@ -87,7 +91,8 @@ enum MexericaWhatsapp {
             riskNoticeVersion: notice, pairing: pairing, wake: strings(body["wake"]) ?? [], power: strings(body["power"]) ?? [],
             sendModes: strings(body["sendModes"]) ?? [], intervalMinutes: min...max,
             retentionDays: (body["inbox"]?["retentionDays"]?.arrayValue ?? []).compactMap(int),
-            localDisconnect: body["disconnect"]?["local"]?.boolValue == true, inbox: body["inbox"]?.objectValue != nil)
+            localDisconnect: body["disconnect"]?["local"]?.boolValue == true, inbox: body["inbox"]?.objectValue != nil,
+            host: body["host"]?.boolValue == true)
     }
 
     static func number(_ body: JSONValue?) -> Number? {
@@ -99,7 +104,8 @@ enum MexericaWhatsapp {
         return Number(
             state: state, maskedNumber: body["maskedNumber"]?.stringValue, pairedAt: date(body["pairedAt"]),
             settings: Settings(wake: wake, intervalMinutes: interval, power: power, sendMode: sendMode,
-                               retentionDays: int(settings["retentionDays"])),
+                               retentionDays: int(settings["retentionDays"]),
+                               retentionChosen: settings["retentionChosen"]?.boolValue != false),
             riskAccepted: risk, turnRefusal: turnRefusal(body["turnRefusal"]))
     }
 

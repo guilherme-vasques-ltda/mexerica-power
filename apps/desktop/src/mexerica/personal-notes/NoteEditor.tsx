@@ -7,6 +7,7 @@ import { IconButton } from '../../components/ui/icon-button'
 import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
+import { MeetingNextSteps, MeetingSummaryLine } from '../meetings/MeetingSummary'
 import { CategoryPicker } from '../personal-areas/CategoryPicker'
 
 import { apply, describe, fieldsOf, saveNote, when } from './actions'
@@ -30,6 +31,7 @@ export function NoteEditor({
   categories,
   register,
   offline,
+  summary,
   onGone,
   onBack,
 }: Props & {
@@ -37,6 +39,8 @@ export function NoteEditor({
   categories: readonly Category[]
   register: (note: OpenNote | null) => void
   offline: boolean
+  /** The server can summarize a recording. */
+  summary: boolean
   onGone: () => void
   onBack: () => void
 }) {
@@ -225,6 +229,14 @@ export function NoteEditor({
           </div>
         </section>
       )}
+      <MeetingSummaryLine
+        scope={scope}
+        id={note.id}
+        draft={draft}
+        available={summary}
+        disabled={offline || status === 'conflict'}
+        onChange={edit}
+      />
       <textarea
         className={`${fieldClass} min-h-[280px] resize-y py-3 text-[14px] leading-relaxed`}
         aria-label={t('Note text')}
@@ -234,6 +246,7 @@ export function NoteEditor({
         readOnly={status === 'conflict'}
         onChange={(event) => edit({ body: event.target.value })}
       />
+      <MeetingNextSteps scope={scope} id={note.id} draft={draft} disabled={offline} />
       <div className="flex items-center gap-2">
         <p className="flex-1 text-[11px] text-tertiary">
           {t('{count} of {max} characters', {

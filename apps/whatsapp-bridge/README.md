@@ -40,6 +40,14 @@ minute. `message.fileTo {account, generation, chatKey, token, caption, quote}`
 sends it, once; `media.drop` forgets it. An audio takes no caption, and an Ogg one
 goes as a voice message.
 
+With `inbox.forget`, the bridge also deletes from what it keeps.
+`inbox.forget {account, generation, chatKey, ago, keep, keepChat}` deletes one
+chat, forgotten `ago` seconds before the request: what arrived here after that
+stays, and so do the message ids in `keep`. Its address goes when no message is
+left, unless `keepChat`. `inbox.expire {account, generation, before, keepChats}`
+deletes messages older than `before`, in seconds, with their transcripts, and
+then the address of each chat with no message left that is not in `keepChats`.
+
 ## What stays on the server
 
 The bridge keeps nothing on disk. The server answers its `auth.*` requests from
