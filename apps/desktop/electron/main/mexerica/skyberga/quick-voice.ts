@@ -291,6 +291,8 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
       if (micOwner === 'local') {
         setPhase('transcribing')
         await deps.asr.stop()
+        // The next take may have opened the microphone while this one was still ending.
+        if (active) return
       }
       micOwner = 'none'
       setPhase(muted ? 'muted' : 'idle')

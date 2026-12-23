@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 372] -- The engine card (MEP-1078) is wired with the other settings. */
+/* eslint max-lines: ["error", 380] -- The engine card (MEP-1078) is wired with the other settings. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -7,6 +7,7 @@ import {
   dialog,
   globalShortcut,
   ipcMain,
+  powerMonitor,
   session,
   systemPreferences,
 } from 'electron'
@@ -28,6 +29,7 @@ import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
 import { HOST_IPC } from './host-wire.ts'
 import { registerSkybergaIpc } from './ipc.ts'
+import { watchScreenAway } from './screen-away.ts'
 import { liveKeyStatus } from '../../skyberga/live/live-key-prompt.ts'
 import { SETTINGS_IPC, effectiveQuickSettings } from './settings-wire.ts'
 import { registerDesktopLive } from '../../skyberga/live/desktop-live.ts'
@@ -184,6 +186,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   })
 
   const quickHost = createQuickHostHooks(core)
+  const screenAway = watchScreenAway(powerMonitor, () => voice.refresh())
   const voice = createPanelVoice({
     asr: createAppleSpeechAsrEngine({ executable: join(core.root, 'skyberga-asr') }),
     settings: () => ({
@@ -194,7 +197,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       const context = active()
       const snapshot = state.hud && context && controller.snapshot(context)
 
-      return snapshot && snapshot.state !== 'stopped'
+      return snapshot && snapshot.state !== 'stopped' && !screenAway.away()
         ? { id: snapshot.sessionId, pointing: snapshot.state === 'pointing' }
         : null
     },
@@ -348,6 +351,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       offAuth()
       offAccess()
       offLive?.()
+      screenAway.dispose()
       voice.dispose()
       live.dispose?.()
       offIpc()
