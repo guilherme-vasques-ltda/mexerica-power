@@ -108,7 +108,7 @@ final class BergaRowUITests: XCTestCase {
             let matches = wantsDark ? device == .dark : device == .light
             print("MOBILE_THEME \(name) requested=\(style) device=\(device) darkPixels=\(darkPixels)/256")
             if !rendered || !matches || (darkPixels > samples.count / 2) != wantsDark {
-                mismatchedScreens.append(name)
+                mismatchedScreens.append("\(name) (device \(device.rawValue), dark \(darkPixels)/256)")
             }
         }
         let note: [String: Any] = ["id": "n1", "rev": 1, "title": noteTitle, "body": ptBR ? "Frutas e flores" : "Fruit and flowers", "category": ptBR ? "Compras" : "Shopping"]

@@ -21,7 +21,9 @@ final class MexericaBarraCapturasUITests: XCTestCase {
             .appending(path: "tests/fixtures/mexerica-home-responses.json")
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-previewUserName", "Ana Souza",
-                               "-preview-home", "-preview-no-push", "-no-animations", "-preview-saved-account", "-page", "chats", "-preview-live-call"]
+                               "-preview-home", "-preview-no-push", "-no-animations", "-preview-saved-account", "-page", "chats", "-preview-live-call",
+                               // No order or pins left by another run.
+                               "-mexerica.projects.order", ""]
         let live = URL.temporaryDirectory.appending(path: "barra-\(UUID()).json")
         try team(from: fixture).write(to: live)
         addTeardownBlock { try? FileManager.default.removeItem(at: live) }

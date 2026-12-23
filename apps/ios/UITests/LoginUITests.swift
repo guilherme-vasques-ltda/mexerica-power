@@ -86,16 +86,16 @@ final class LoginUITests: XCTestCase {
         code.typeText("123456")
         let account = app.accountEntry
         XCTAssertTrue(account.waitForExistence(timeout: 10))
-        account.tap()
+        app.openSettings()
         app.buttons["Add account"].tap()
         XCTAssertTrue(email.waitForExistence(timeout: 5))
         XCTAssertEqual(email.value as? String, email.placeholderValue)
         XCTAssertFalse(code.exists)
         app.buttons["Back"].tap()
         XCTAssertTrue(account.waitForExistence(timeout: 10))
-        account.tap()
+        app.openSettings()
         app.buttons["Account options for alex@example.com"].tap()
-        app.buttons["Sign out"].firstMatch.tap()
+        app.tapSignOut()
         app.sheets.buttons["Sign out"].tap()
         XCTAssertTrue(email.waitForExistence(timeout: 5))
     }
@@ -137,7 +137,7 @@ final class LoginUITests: XCTestCase {
 
         let account = app.accountEntry
         XCTAssertTrue(account.waitForExistence(timeout: 10))
-        account.tap()
+        app.openSettings()
         app.buttons["Add account"].tap()
         XCTAssertTrue(start.waitForExistence(timeout: 5), "Adding an account does not open the welcome")
         XCTAssertTrue(language.exists, "Adding an account does not offer the language")
@@ -150,9 +150,9 @@ final class LoginUITests: XCTestCase {
         app.buttons["Back"].tap()
         XCTAssertTrue(account.waitForExistence(timeout: 10), "Back from the welcome does not return to the account in use")
 
-        account.tap()
+        app.openSettings()
         app.buttons["Account options for alex@example.com"].tap()
-        app.buttons["Sign out"].firstMatch.tap()
+        app.tapSignOut()
         app.sheets.buttons["Sign out"].tap()
         XCTAssertTrue(start.waitForExistence(timeout: 5), "Signing out does not open the welcome")
         let sheetGone = expectation(for: NSPredicate(format: "exists == false"),
