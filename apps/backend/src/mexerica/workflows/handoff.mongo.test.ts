@@ -7,6 +7,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { reminders, setupReminderIndexes } from '@/lib/agent/reminders'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
+import { projects } from '@/mexerica/projects/store'
 import { WORKFLOWS_TEAM_DATA } from '@/mexerica/team-data/workflows-data'
 
 import { stageEndAfterRead } from './after-read'
@@ -19,6 +20,7 @@ import { createWorkflow, pauseRun, resumeRun, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 import { sweepWorkflows } from './sweeper'
 import { STAGE_REPORT_TOOL, workflowToolModule } from './tools'
+import { skipStaleWorkflowAlarm } from './withdraw'
 
 import type { StageDef } from './policy'
 import type { WorkflowRun } from './store'
@@ -27,7 +29,7 @@ const teamId = new ObjectId()
 const team = teamId.toHexString()
 const ana = new ObjectId().toHexString()
 const bia = new ObjectId().toHexString()
-const projectId = 'project-handoff'
+const projectId = `project-handoff-${team}`
 const first = `wf-handoff-${team}`
 const second = `${first}-second`
 const biaBot = `${first}-bia`
@@ -113,11 +115,27 @@ async function codeOf(promise: Promise<unknown>) {
   }
 }
 
+const setRole = (role: 'EDITOR' | 'VIEWER') =>
+  teams().updateOne(
+    { _id: teamId, 'members.userId': new ObjectId(bia) },
+    { $set: { 'members.$.role': role } },
+  )
+/** The ways Bia stops being able to run the step she took over. */
+const LOSES_ACCESS: [string, () => Promise<unknown>][] = [
+  [
+    'taken off the project',
+    () => projects().updateOne({ _id: projectId }, { $set: { memberIds: [] } }),
+  ],
+  ['made a viewer', () => setRole('VIEWER')],
+  ['left without the project', () => projects().deleteOne({ _id: projectId })],
+]
+
 const clean = async () => {
   await workflows().deleteMany({ teamId: team })
   await workflowRuns().deleteMany({ teamId: team })
   await reminders().deleteMany({ teamId: team })
   await agentConversations().deleteMany({ teamId: team })
+  await projects().deleteMany({ teamId: team })
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another Bot', () => {
@@ -134,7 +152,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
       createdAt: T0,
       updatedAt: T0,
       members: [
-        { userId: new ObjectId(ana), role: 'ADMIN', joinedAt: T0 },
+        { userId: new ObjectId(ana), role: 'ADMINISTRATOR', joinedAt: T0 },
         { userId: new ObjectId(bia), role: 'EDITOR', joinedAt: T0 },
       ],
     } as never)
@@ -146,6 +164,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
       conversation(second, ana),
       conversation(biaBot, bia),
     ] as never)
+    await projects().insertOne({
+      _id: projectId,
+      teamId: team,
+      name: 'Handoff',
+      folder: 'handoff',
+      repos: [],
+      instructions: '',
+      visibility: 'members',
+      memberIds: [bia],
+      createdBy: ana,
+      revision: 1,
+      createdAt: T0,
+      updatedAt: T0,
+    })
+    await setRole('EDITOR')
     setStageRunners(workflowStageRunners())
   })
   afterAll(async () => {
@@ -269,6 +302,33 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
     await handOver(run, ana, second)
     await sweepWorkflows(later(13))
     expect(await wakeUp(run)).toMatchObject({ sessionId: second })
+  })
+
+  test.each(LOSES_ACCESS)('a person %s has no Bot woken by the step they took', async (_, lose) => {
+    const run = await failedOnSecond()
+    const missing = {
+      status: 'paused',
+      reason: 'stage_failed',
+      failure: { stageKey: 'b', cause: 'bot_missing' },
+    }
+
+    await handOver(run, bia, biaBot)
+    await sweepWorkflows(later(11))
+    const wake = (await wakeUp(run))!
+
+    // Still theirs to run: the wake-up goes out.
+    expect(await skipStaleWorkflowAlarm(wake, later(12))).toBe(false)
+    await lose()
+    expect(await skipStaleWorkflowAlarm(wake, later(13))).toBe(true)
+    expect(await reminders().findOne({ _id: wake._id })).toMatchObject({ status: 'cancelled' })
+    expect(await read(run)).toMatchObject(missing)
+    // Trying again does not wake it either.
+    const { version } = await read(run)
+
+    await recover(team, run._id.toHexString(), ana, { choice: 'retry', version }, later(14))
+    await sweepWorkflows(later(15))
+    expect(await read(run)).toMatchObject(missing)
+    expect(await reminders().countDocuments({ sessionId: biaBot, status: 'pending' })).toBe(0)
   })
 
   test('a repair stays with its owner, where nobody else reads', async () => {
