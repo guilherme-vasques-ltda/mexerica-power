@@ -21,6 +21,8 @@ export type BriefPreferences = {
   focus: boolean
   /** Whether the daily summary of visible Tasks appears. */
   digest: boolean
+  /** The person's choice of a summary every day, even with the last ones ignored. */
+  keepDaily: boolean
 }
 
 /** Every source starts off: receiving an event is no consent to read it. */
@@ -33,6 +35,7 @@ export const DEFAULT_PREFERENCES: BriefPreferences = {
   timeZone: 'America/Sao_Paulo',
   focus: false,
   digest: true,
+  keepDaily: false,
 }
 
 export const MINUTE = 60_000
@@ -115,6 +118,14 @@ export function digestEveryDays(ignored: number): number {
   return CADENCE_DAYS[Math.min(Math.max(ignored, 0), CADENCE_DAYS.length - 1)] ?? 7
 }
 
+export type SummaryPace = { everyDays: number; next: number }
+
+/** Days until the next summary now, and if this one is ignored too. */
+export const summaryPace = (ignored: number, keepDaily: boolean): SummaryPace =>
+  keepDaily
+    ? { everyDays: 1, next: 1 }
+    : { everyDays: digestEveryDays(ignored), next: digestEveryDays(ignored + 1) }
+
 export type MeetingPhase = 'soon' | 'imminent' | 'started'
 
 export function meetingPhase(startsAt: Date, now: Date): MeetingPhase {
@@ -139,6 +150,7 @@ const preferencesInput = z
     timeZone: z.string().min(1).max(64).refine(validTimeZone, 'Unknown time zone'),
     focus: z.boolean(),
     digest: z.boolean(),
+    keepDaily: z.boolean(),
   })
   .partial()
   .strict()

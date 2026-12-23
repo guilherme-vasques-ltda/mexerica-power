@@ -277,3 +277,44 @@ test('the list says what each rule does and undoes it, keeping the keyboard in p
   assert.equal(dom.document.activeElement?.textContent, 'What Berga learned')
   await panel.unmount()
 })
+
+test('a summary about to slow down offers to stay daily, and the settings undo it', async () => {
+  const preferences = { ...brief().preferences, keepDaily: false }
+
+  extra = { items: [{ ...digest, keepDaily: true }], preferences }
+  const panel = await render(BriefPanel)
+  const offers = () =>
+    [...panel.container.querySelectorAll('button')].filter(
+      (node) => node.textContent?.trim() === 'Keep daily',
+    ).length
+
+  assert.equal(offers(), 1)
+  extra = {
+    items: [digest],
+    preferences: { ...preferences, keepDaily: true },
+    cadence: { everyDays: 1, ignored: 0 },
+  }
+  await panel.press('Keep daily')
+  assert.deepEqual(calls.at(-1), { kind: 'preferences', preferences: { keepDaily: true } })
+  assert.equal(offers(), 0)
+  await panel.press('Notice settings')
+  await panel.press('Keep daily')
+  assert.deepEqual(calls.at(-1), { kind: 'preferences', preferences: { keepDaily: false } })
+  await panel.unmount()
+})
+
+test('between slower summaries the choice stays beside the pace; an older server has none', async () => {
+  extra = { items: [], preferences: { ...brief().preferences, keepDaily: false } }
+  let panel = await render(BriefPanel)
+
+  await panel.press('Keep daily')
+  assert.deepEqual(calls.at(-1), { kind: 'preferences', preferences: { keepDaily: true } })
+  await panel.unmount()
+  queryClient.clear()
+  extra = {}
+  panel = await render(BriefPanel)
+  await panel.press('Notice settings')
+  assert.match(panel.container.textContent ?? '', /every 2 days/)
+  assert.equal(panel.find('Keep daily'), undefined)
+  await panel.unmount()
+})

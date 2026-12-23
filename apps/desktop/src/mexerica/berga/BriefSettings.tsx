@@ -73,6 +73,20 @@ export function BriefSettings({
           onChange={(digest) => onChange({ digest })}
         />
       </div>
+      {preferences.digest && preferences.keepDaily !== undefined && (
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium text-primary">{t('Keep daily')}</p>
+            <p className="text-secondary">{t('The summary comes every day, even unread.')}</p>
+          </div>
+          <Switch
+            checked={preferences.keepDaily}
+            disabled={pending}
+            label={t('Keep daily')}
+            onChange={(keepDaily) => onChange({ keepDaily })}
+          />
+        </div>
+      )}
       {brief.learned && (
         <LearnedRules rules={brief.learned} pending={pending} onUndo={onUndoRule} />
       )}
