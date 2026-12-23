@@ -11,7 +11,7 @@ import { createQuickApps } from './quick-app.ts'
 import { validateInstantUrl } from './instant.ts'
 import { isLiveShortcut } from './live-keys.ts'
 import { sameSurface } from './safety-gate.ts'
-import { watchFor, windowTrace } from './step-evidence.ts'
+import { pauseFor, watchFor, windowTrace } from './step-evidence.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
@@ -120,9 +120,11 @@ export function createLiveDirect(deps: Deps) {
       surfaceIdentity: surface.identity,
     }
 
-    const before = await deps
-      .trace(grant, target, AbortSignal.any([signal, AbortSignal.timeout(TRACE_MS)]))
-      .catch(() => null)
+    // Only the waiting ends: cutting a reading short stops the reader and pauses Live.
+    const before = await Promise.race([
+      deps.trace(grant, target, signal).catch(() => null),
+      pauseFor(TRACE_MS, signal).then(() => null),
+    ])
 
     // The page and the focus may change during that reading, so every lock is read after it.
     if (!ready(grant, signal)) return 'live_paused'

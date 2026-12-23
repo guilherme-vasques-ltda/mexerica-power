@@ -40,9 +40,11 @@ type Stream = Media & {
   provider: LiveConfig['provider']
   abort: AbortController
   tools: number
-  /** Ends with the last step asked for. False when it failed, so the ones behind it do not run. */
-  steps: Promise<boolean>
+  /** Ends with the last step asked for, saying what the ones asked for with it may still do. */
+  steps: Promise<Line>
 }
+/** After `unsure`, the focus may not be where the plan put it. After `failed`, nothing runs. */
+type Line = 'clear' | 'unsure' | 'failed'
 const MAX_QUEUED_TOOLS = 8
 const fail = (error: LiveError): LiveCommandReply => ({ ok: false, error })
 
@@ -192,7 +194,7 @@ export function createLiveController(options: LiveOptions) {
       provider: selected.provider,
       abort: new AbortController(),
       tools: 0,
-      steps: Promise.resolve(true),
+      steps: Promise.resolve('clear'),
     }
     const signal = active.abort.signal
 
@@ -251,15 +253,18 @@ export function createLiveController(options: LiveOptions) {
         tool: async (call) => {
           if (!snapshot?.broadcast.active || !check(active, selected)) return refused('live_paused')
           if (active.tools >= MAX_QUEUED_TOOLS) return refused('busy')
-          const before = active.tools ? active.steps : Promise.resolve(true)
+          const before = active.tools ? active.steps : Promise.resolve<Line>('clear')
+          const action = (call.input as { action?: unknown } | null)?.action
 
           active.tools++
-          const step = before.then(async (succeeded): Promise<ToolOutcome> => {
+          const step = before.then(async (line): Promise<ToolOutcome> => {
             try {
               if (!snapshot?.broadcast.active || !check(active, selected))
                 return refused('live_paused')
-              // Steps asked for together were planned on the screen before the failure.
-              if (!succeeded) return refused('busy')
+              // Steps asked for together were planned on the screen before the failure. A key has no
+              // target of its own: it goes wherever the focus is.
+              if (line === 'failed' || (line === 'unsure' && action === 'keys'))
+                return refused('busy')
               const outcome = await options.tool(snapshot, grant, call, signal)
 
               return outcome.ok && !check(active, selected) ? refused('live_paused') : outcome
@@ -268,13 +273,18 @@ export function createLiveController(options: LiveOptions) {
             }
           })
 
-          // A step that was sent but not confirmed does not hold the next one: that one finds its
-          // own target first. Typing does, because half a text must not be sent by the step behind.
-          const typing = (call.input as { action?: unknown } | null)?.action === 'type'
+          // A step that was sent but not confirmed only holds the keys behind it: the other steps
+          // find their own target first. Typing holds them all, because half a text must not be
+          // sent by the step behind. Scrolling the window leaves the focus alone, and keys asked for
+          // one after another are one sequence.
+          active.steps = Promise.all([before, step]).then(
+            ([line, outcome]): Line => {
+              if (outcome.ok) return line
+              if (outcome.reason !== 'unconfirmed' || action === 'type') return 'failed'
 
-          active.steps = step.then(
-            (outcome) => outcome.ok || (outcome.reason === 'unconfirmed' && !typing),
-            () => false,
+              return action === 'keys' || action === 'window_scroll' ? line : 'unsure'
+            },
+            () => 'failed',
           )
 
           return step
