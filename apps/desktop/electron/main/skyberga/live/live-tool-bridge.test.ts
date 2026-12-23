@@ -385,7 +385,7 @@ test('a Live act carries exactly one step: click, right click, typing or scrolli
       { ok: false, reason: 'invalid_request' },
       JSON.stringify(input),
     )
-  assert.equal(sent.length, 4)
+  assert.equal(sent.length, 5)
   // A read tool never takes a step.
   assert.deepEqual(
     await bridge(
