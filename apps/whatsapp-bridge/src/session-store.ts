@@ -39,7 +39,12 @@ async function attemptDir(root: string, account: string, generation: number): Pr
       if (found.isSymbolicLink() || !found.isDirectory()) throw new BadPath()
     } catch (error) {
       if ((error as NodeJS.ErrnoException | null)?.code !== 'ENOENT') throw error
-      await mkdir(level, { mode: 0o700, recursive: level === root })
+      // Another call may have made it meanwhile: what is there now is checked all the same.
+      await mkdir(level, { mode: 0o700, recursive: level === root }).catch(
+        (made: NodeJS.ErrnoException) => {
+          if (made.code !== 'EEXIST') throw made
+        },
+      )
       const made = await lstat(level)
 
       if (made.isSymbolicLink() || !made.isDirectory()) throw new BadPath()
@@ -104,8 +109,14 @@ export function fileSessionStore(root: string): SessionStore {
     async clear(account, generation) {
       const dir = await attemptDir(root, account, generation)
 
-      for (const name of await readdir(dir))
-        await unlink(path.join(dir, name)).catch(() => undefined)
+      let failed: unknown
+
+      for (const name of await readdir(dir)) {
+        await unlink(path.join(dir, name)).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== 'ENOENT') failed ??= error
+        })
+      }
+      if (failed) throw failed
     },
     async list(account, generation) {
       const names = await readdir(await attemptDir(root, account, generation))

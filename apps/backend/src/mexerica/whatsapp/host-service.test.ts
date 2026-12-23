@@ -236,6 +236,8 @@ describe('host whatsapp service (MEP-397)', () => {
         request: async (method: string, params: unknown) => {
           asked.push([method, params])
           if (fails) throw new Error('away')
+          if ((params as { chatKey?: string }).chatKey === 'STUCK')
+            throw Object.assign(new Error('no'), { code: 'internal' })
           if ((params as { id?: string }).id === 'GONE')
             throw Object.assign(new Error('no'), { code: 'unknown_message' })
 
@@ -276,6 +278,10 @@ describe('host whatsapp service (MEP-397)', () => {
     time += 6 * 60 * 60_000
     await svc.tidy('bot1')
     expect(asked).toHaveLength(5)
+    // One the computer could not delete stays noted, and the next one is still asked.
+    pending = ['STUCK', 'FINE'].map((id) => ({ id, at: new Date(time), ...chat, chatKey: id }))
+    await svc.tidy('bot1')
+    expect(pending.map(({ id }) => id)).toEqual(['STUCK'])
   })
 
   test('while the owner picked no time to keep messages, nothing is deleted for its age', async () => {

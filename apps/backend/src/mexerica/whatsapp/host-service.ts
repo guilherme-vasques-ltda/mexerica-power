@@ -254,13 +254,24 @@ export class HostWhatsappService {
 
     if (!client?.features.has(FORGET_FEATURE)) return
     const at = { account: botId, generation: number.generation }
+    // What that computer could not delete is asked again later, and does not hold the rest.
+    const asked = (method: string, params: object, timeoutMs?: number) =>
+      client.request(method, { ...at, ...params }, timeoutMs).then(
+        () => true,
+        (error: unknown) => {
+          if ((error as { code?: unknown } | null)?.code !== 'internal') throw error
+          this.log('whatsapp.host_tidy_incomplete')
+
+          return false
+        },
+      )
 
     for (const { id, at: forgottenAt, ...chat } of await this.deps.notices.forgotten(botId)) {
       // How long ago, and not when: the clock of that computer may be another.
       const ago = Math.max(0, this.now().getTime() - forgottenAt.getTime()) / 1000
 
-      await client.request('inbox.forget', { ...at, ...chat, ago })
-      await this.deps.notices.forgottenThere(botId, id)
+      if (await asked('inbox.forget', { ...chat, ago }))
+        await this.deps.notices.forgottenThere(botId, id)
     }
     for (const transcript of await this.deps.notices.forgottenTranscripts(botId)) {
       const { chatKey, waId: id } = transcript
@@ -281,11 +292,7 @@ export class HostWhatsappService {
 
     const keepChats = await this.deps.notices.chatKeys(botId)
 
-    await client.request(
-      'inbox.expire',
-      { ...at, before, now: seconds, keepChats },
-      EXPIRE_TIMEOUT_MS,
-    )
+    await asked('inbox.expire', { before, now: seconds, keepChats }, EXPIRE_TIMEOUT_MS)
     this.expiredAt.set(botId, now)
   }
 
