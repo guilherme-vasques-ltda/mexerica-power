@@ -217,6 +217,16 @@ for (const [who, as] of [
     expect(bot?.instructions).toBeUndefined()
   })
 
+  test(`${who} does not rename a Bot through its chat in another app`, async () => {
+    await botChat('')
+    await agentConversations().updateOne({ sessionId: 'bot-chat' }, {
+      $set: { external: 'telegram' },
+    } as never)
+    signedInAs = as
+    expect((await patch('bot-chat/title', { title: 'Scout' })).status).toBe(403)
+    expect((await agentConversations().findOne({ sessionId: 'bot' }))?.title).toBe('Writer')
+  })
+
   test(`${who} still renames a job`, async () => {
     await agentConversations().insertOne({
       sessionId: 'job',

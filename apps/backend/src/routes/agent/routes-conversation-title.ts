@@ -51,9 +51,12 @@ agent.patch('/conversations/:sessionId/title', async (c) => {
   return c.json({ title: title.data })
 })
 
-/** A Bot's name is its person's to change here, through its own chat too; the Bot changes it in the chat (MEP-1834). */
+/**
+ * A Bot's name is its person's to change here, through its own chat too; the Bot changes it in the
+ * chat (MEP-1834). A conversation this caller cannot read is refused too: it may be a Bot's chat in another app.
+ */
 function refuseAgentRename(c: AgentCaller, chat: AgentConversation | null) {
-  if (isAgentCaller(c) && chat && (isBot(chat) || isBotChat(chat)))
+  if (isAgentCaller(c) && (!chat || isBot(chat) || isBotChat(chat)))
     throw new AppError(403, 'cli_token_forbidden', 'A bot or job cannot rename a Bot')
 }
 
