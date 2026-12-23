@@ -10,6 +10,7 @@ import { createReminder, reminders } from '@/lib/agent/reminders'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { withAskedBy } from '@/mexerica/own-request/mark'
+import { pauseNoteId, TURN_PAUSE_SENDER } from '@/mexerica/turn-pause/actor'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
 
@@ -22,6 +23,7 @@ import {
 } from './hub'
 import { chromeExtensionToolModule, chromeExtTurnLine } from './tool-module'
 
+import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
 
 const run = new ObjectId().toHexString()
@@ -71,14 +73,27 @@ async function post(metadata: unknown, chat = group) {
   await agentConversations().updateOne({ sessionId: chat }, { $set: { messageCount: count } })
 }
 
-async function startTurn(messages: { metadata?: unknown }[], sessionId = bot, resumed = false) {
+type Opening = { id?: string; metadata?: unknown; speaksIn?: string } & Pick<
+  Partial<PendingUserMessage>,
+  'answers'
+>
+
+async function startTurn(
+  messages: Opening[],
+  sessionId = bot,
+  resumed = false,
+  channelIds?: string[],
+) {
   const turnKey = `turn-${String(++turns)}`
 
   await agentConversations().updateOne(
     { sessionId },
     { $set: { claudeCodePreviewContext: { activeTurnKey: turnKey } } },
   )
-  await stampChromeAsk({ sessionId, teamId: team, turnKey, userId: owner, resumed }, messages)
+  await stampChromeAsk(
+    { sessionId, teamId: team, turnKey, userId: owner, resumed, channelIds },
+    messages,
+  )
 }
 
 /** The notice the Bot really gets of a chat's new posts. */
@@ -289,6 +304,85 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("who may ask for the owner's Chro
       { metadata: { ...systemSender(`nuphos:channel-reminder:${group}`, 'x'), postsFrom: 0 } },
     ])
     expect(await reaches()).toBe(reached)
+  })
+
+  test('what nobody asked for now is refused while a teammate is among the last requests', async () => {
+    await post(person(mate))
+    await wake()
+    await endTurn()
+    await post(person(owner), direct)
+    await wake(direct)
+    expect(await reaches()).toBe(true)
+    // The Bot woke by itself, or a notice of the product came: either may follow the teammate's.
+    await endTurn()
+    expect(await reaches()).toBe(false)
+    await startTurn(event('mexerica:plugins'))
+    expect(await reaches()).toBe(false)
+    await post(person(owner), direct)
+    await wake(direct)
+    expect(await reaches()).toBe(true)
+  })
+
+  test("the owner's answer, a resumed turn and Continue go on with the owner's last turn", async () => {
+    const goesOn = [
+      () => startTurn(event('nuphos:decision', owner)),
+      () => startTurn([], bot, true),
+      () => startTurn([{ id: pauseNoteId('p1', 'continue'), ...event(TURN_PAUSE_SENDER)[0] }]),
+    ]
+
+    await post(person(mate))
+    await wake()
+    for (const go of goesOn) {
+      await go()
+      expect(await reaches()).toBe(false)
+    }
+    await post(person(owner), direct)
+    await wake(direct)
+    for (const go of goesOn) {
+      await go()
+      expect(await reaches()).toBe(true)
+    }
+  })
+
+  test.each([
+    ['its message', undefined],
+    ['its run', [group]],
+  ])('a teammate who writes in the group %s speaks in is refused', async (_from, channelIds) => {
+    await post(person(mate))
+    await startTurn(
+      [
+        {
+          id: pauseNoteId('p2', 'reassign'),
+          ...event(TURN_PAUSE_SENDER)[0],
+          ...(channelIds ? {} : { speaksIn: group }),
+        },
+      ],
+      bot,
+      false,
+      channelIds,
+    )
+    // What was there before is not part of the turn, until the turn reads it.
+    expect(await reaches()).toBe(true)
+    await post(person(owner))
+    expect(await reaches()).toBe(true)
+    const { markRead } = await unread(group)
+    const unmark = await markRead()
+
+    expect(await reaches()).toBe(false)
+    await unmark()
+    expect(await reaches()).toBe(true)
+    await post(person(mate))
+    expect(await reaches()).toBe(false)
+  })
+
+  test("an outside event in the group next to the owner's request is refused", async () => {
+    await post(person(owner))
+    await post(systemSender('github', 'GitHub'))
+    await wake()
+    expect(await reaches()).toBe(false)
+    await post(person(owner))
+    await wake()
+    expect(await reaches()).toBe(true)
   })
 
   test('work handed over is asked by whoever asked when it was sent', async () => {

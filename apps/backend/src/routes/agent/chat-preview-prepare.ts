@@ -424,7 +424,14 @@ export async function preparePreviewTurn(
   const delivered = [...deliveredInputs, ...carried]
 
   await stampChromeAsk(
-    { sessionId, teamId, turnKey: requestId, userId, resumed: Boolean(args.resume) },
+    {
+      sessionId,
+      teamId,
+      turnKey: requestId,
+      userId,
+      resumed: Boolean(args.resume),
+      channelIds: args.run.channelIds,
+    },
     delivered,
   ).catch((err: unknown) => {
     traceAgentChatError('agent.chat.chrome_ask.error', err, args.run.trace, {})
