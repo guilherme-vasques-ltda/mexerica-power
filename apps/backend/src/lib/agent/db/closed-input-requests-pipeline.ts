@@ -31,6 +31,7 @@ export function buildAtomicClosePipeline({
     id: litId,
     question: '$$req.question',
     stopPoint: '$$req.stopPoint',
+    runStopPoints: '$$req.runStopPoints',
     outcome: { $literal: outcome },
     ...(messageId && { messageId: { $literal: messageId } }),
     ...(forceResolution && { resolution: { $literal: effectiveResolution } }),

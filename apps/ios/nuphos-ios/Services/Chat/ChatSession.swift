@@ -91,6 +91,15 @@ final class ChatSession {
     private(set) var timelineEvents: [AgentConversationDetail.TimelineEvent] = []
     /// What each answered question still waits for, by request id, already phrased by the backend.
     private(set) var waitingAnswers: [String: String] = [:]
+    /// "Rewind to here" and Undo (Mexerica, MEP-1851).
+    @ObservationIgnored private(set) lazy var rewinder = Rewinder(
+        chat: false,
+        lastMessageId: { [weak self] in self?.messages.last?.id },
+        working: { [weak self] in self.map { $0.isStreaming || $0.streaming } ?? true },
+        send: { [token, teamId, sessionId] in try await RewindAPI.send($0, token: token, teamId: teamId, sessionId: sessionId) },
+        reread: { [weak self] in await self?.reloadFromServer() })
+    /// The conversation was rewound or brought back since these messages were read: the server's replace them, even when they are fewer.
+    @ObservationIgnored private var rewound = false
     private(set) var isBot = false
     /// Offered Share: a Task a person opened, as the server decides it.
     private(set) var shareable = false
@@ -463,6 +472,7 @@ final class ChatSession {
             fromDevice = false
             serverTail = ServerTail(detail)
             adopt(detail)
+            rewound = false
             updateReactionViewer()
             var msgs = detail.messages
             receiveRuntime(detail.runtimeState, observedAt: observedAt)
@@ -978,6 +988,30 @@ final class ChatSession {
         startTurn(TurnOptions(streamId: newId(), continueAfterInterruption: true, resumeReason: "approval-decision"))
     }
 
+    /// Mexerica: the durations the server offers for the plan-progress read this call waits on.
+    func planStatusRequest(_ toolCallId: String) -> PlanStatus.Request? {
+        PlanStatus.request(runtimeObservation?.snapshot, toolCallId: toolCallId)
+    }
+
+    /// Mexerica: answers a plan-progress card on its own route; the turn goes on in the server and the poll follows it.
+    func decide(_ request: PlanStatus.Request, _ answer: PlanStatus.Answer) {
+        guard canReply, let (mi, pi, part) = findTool(request.toolCallId), part.state == .approvalRequested else { return }
+        var updated = part
+        updated.state = .approvalResponded
+        updated.approval?.approved = answer != .deny
+        updated.startedAt = Date.now.timeIntervalSince1970 * 1000
+        messages[mi].parts[pi] = .tool(updated)
+        error = nil
+        Task {
+            do {
+                try await PlanStatusAPI(token: token, teamId: teamId, botId: sessionId).decide(request, answer)
+            } catch {
+                if let (mi, pi, now) = findTool(request.toolCallId), now.state == .approvalResponded { messages[mi].parts[pi] = .tool(part) }
+                self.error = error.localizedDescription
+            }
+        }
+    }
+
     // MARK: - Plans
 
     func plan(_ planId: String) async throws -> Plan {
@@ -1268,18 +1302,28 @@ final class ChatSession {
         guard let detail = try? await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId) else { return }
         messages = detail.messages
         baseIndex = detail.messagesFirstIndex ?? 0
+        followRewinds(detail)
+        rewound = false
+    }
+
+    private func followRewinds(_ detail: AgentConversationDetail) {
+        if rewinder.follow(detail) { rewound = true }
     }
 
     private func adoptTranscript(from detail: AgentConversationDetail, observedAt: TimeInterval) {
         serverTail = ServerTail(detail)
         fromDevice = false
+        followRewinds(detail)
         let serverTotal = (detail.messagesFirstIndex ?? 0) + detail.messages.count
         let localTotal = baseIndex + messages.count
-        guard serverTotal >= localTotal, !detail.messages.isEmpty else { return }
+        guard rewound || serverTotal >= localTotal, !detail.messages.isEmpty else { return }
 
         let serverBase = detail.messagesFirstIndex ?? 0
         let adopted: [ChatMessage]
-        if isNativeRuntime {
+        if rewound {
+            adopted = detail.messages
+            rewound = false
+        } else if isNativeRuntime {
             adopted = RuntimeTranscript.reconcile(server: detail.messages, serverBase: serverBase, local: messages, localBase: baseIndex)
         } else if serverTotal == localTotal, serverBase == baseIndex,
            zip(detail.messages, messages).allSatisfy({ $0.role == $1.role }) {
@@ -1348,6 +1392,7 @@ final class ChatSession {
         waitingAnswers = Dictionary(detail.waitingAnswers.map { ($0.requestId, $0.note) }, uniquingKeysWith: { first, _ in first })
         isArchived = detail.archivedAt != nil
         isWatching = detail.watching
+        followRewinds(detail)
     }
 
     /// Idle poll: the Claude Code runtime can start turns on its own
@@ -1365,7 +1410,7 @@ final class ChatSession {
             // tail (hundreds of KB, decoded on the main thread) is read only
             // when the conversation moved or a run is live.
             guard let head = try? await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId, tail: 1, displayed: false) else { continue }
-            let moved = (head.activeRun.map { $0.streamId != endedStreamId } ?? false) || ServerTail(head) != serverTail
+            let moved = (head.activeRun.map { $0.streamId != endedStreamId } ?? false) || ServerTail(head) != serverTail || rewound || rewinder.differs(from: head.rewinds)
             guard let detail = moved ? try? await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId) : head else { continue }
             guard !Task.isCancelled else { return }
             receiveRuntime(detail.runtimeState, observedAt: observedAt)
@@ -1384,6 +1429,7 @@ final class ChatSession {
                     messages: &messages,
                     baseIndex: &baseIndex
                 )
+                rewound = false
                 startTurn(TurnOptions(streamId: follow, explicitResume: true, resumeFrom: 0))
                 continue
             }

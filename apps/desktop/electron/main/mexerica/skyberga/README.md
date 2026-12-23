@@ -103,7 +103,7 @@ disconnects. The controller closes the previous stream and rechecks its
 current grant and consent before a retry. Screen-only Live does not open audio.
 
 - The Quick setting `voiceLocalOnly` is displayed as **Block Live mode**. Enabling it stops Skyberga Live and prevents new Live sessions; turning it off does not restart a session. It does not change other dictation features.
-- The on-device ASR helper, voice controller, buffering, wake-word and correction logic have isolated tests. They are not connected to the production HUD or microphone in this phase.
+- The on-device ASR helper, voice controller, buffering, wake-word and correction logic have isolated tests. `panel-voice.ts` connects them to the panel's microphone. With the wake word on, the helper teaches the Brazilian Portuguese recognizer how "Skyberga" is said (`SFCustomLanguageModelData`, prepared on the Mac; only the name and a few request words are stored, never audio or what was said). Without it the name is written as everyday words, which must not be accepted as the name. What is said while one request closes waits in memory for the next one.
 
 ## Verification groundwork (Phase 4)
 

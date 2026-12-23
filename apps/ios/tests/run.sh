@@ -22,6 +22,9 @@ swiftc -parse-as-library nuphos-ios/Mexerica/McpDeviceBinding.swift tests/McpDev
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/OfflineSend/OfflineOutbox.swift \
   nuphos-ios/Mexerica/OfflineSend/OfflineSender.swift nuphos-ios/Mexerica/OfflineSend/ResumableUpload.swift tests/MexericaOfflineSendTests.swift -o "$test_dir/mexerica-offline-send-tests"
 "$test_dir/mexerica-offline-send-tests"
+# Rewind to here: who is offered it, what is asked first, the refusals and Undo (MEP-1851).
+swiftc -parse-as-library -default-isolation MainActor tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Rewind/Rewind.swift tests/RewindTests.swift -o "$test_dir/rewind-tests"
+"$test_dir/rewind-tests"
 # A Bot's failed reply in its chat: the capability and the reasons, with and without it (MEP-430).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift tests/MexericaReplyFailureTests.swift -o "$test_dir/reply-failure-tests"
 "$test_dir/reply-failure-tests"
@@ -96,6 +99,12 @@ swiftc -parse-as-library nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nupho
 # The bot's transcription and translation tools, against servers with and without them (MEP-191).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Transcription/BotTools.swift tests/BotToolsTests.swift -o "$test_dir/bot-tools-tests"
 "$test_dir/bot-tools-tests"
+# Whether a Bot may write first, against servers with and without it (MEP-1769).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/BotInitiative/BotInitiative.swift tests/BotInitiativeTests.swift -o "$test_dir/bot-initiative-tests"
+"$test_dir/bot-initiative-tests"
+# Checking one plan's progress once or for seven days (MEP-775).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/PlanStatus/PlanStatus.swift tests/PlanStatusTests.swift -o "$test_dir/plan-status-tests"
+"$test_dir/plan-status-tests"
 "$test_dir/origin-host-guard-tests"
 swiftc nuphos-ios/Mexerica/SkillPacks/SkillPacksContract.swift tests/SkillPacksContractTests.swift -o "$test_dir/skill-packs-contract-tests"
 # The bot's sticker: which reply parts the app draws, and which row they replace (MEP-171).
@@ -117,6 +126,10 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
 # Berga on the Bots list: the count, the routes and the answers, with and without the server's Berga (MEP-657).
 swiftc -parse-as-library nuphos-ios/Mexerica/Berga/MexericaBerga.swift tests/MexericaBergaTests.swift -o "$test_dir/mexerica-berga-tests"
 "$test_dir/mexerica-berga-tests"
+# Berga's notices in the Tower: the answers, what the summary told and an older server (MEP-322).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/Berga/Notices/BergaNotices.swift \
+  nuphos-ios/Mexerica/Berga/Notices/BergaNoticesModel.swift tests/BergaNoticesTests.swift -o "$test_dir/berga-notices-tests"
+"$test_dir/berga-notices-tests"
 # Projects' pure rules: capabilities, names the server accepts, the bodies sent, a project's rows (MEP-500).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Projects/MexericaProjects.swift tests/MexericaProjectsTests.swift -o "$test_dir/mexerica-projects-tests"
 # A removed person: the app's label, never the server's English name, only for an exact true (MEP-1272).
@@ -141,6 +154,8 @@ swiftc -parse-as-library -default-isolation MainActor tests/support/LinuxLocaliz
   tests/ClockFormatTests.swift -o "$test_dir/clock-format-tests"
 "$test_dir/clock-format-tests"
 swiftc -parse-as-library nuphos-ios/Mexerica/NextPrompt/NextPrompt.swift nuphos-ios/Mexerica/NextPrompt/NextPromptPreference.swift tests/NextPromptTests.swift -o "$test_dir/next-prompt-tests"
+swiftc -parse-as-library nuphos-ios/Mexerica/NextPrompt/ReplySuggestions.swift tests/ReplySuggestionsTests.swift -o "$test_dir/reply-suggestions-tests"
+"$test_dir/reply-suggestions-tests"
 "$test_dir/next-prompt-tests"
 # Approve automatically by default only on a server that announces the destructive command check (MEP-1429).
 swiftc -parse-as-library nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift \
@@ -275,6 +290,7 @@ chat_sources=(
   nuphos-ios/Services/Chat/MarkdownImages.swift \
   nuphos-ios/Services/Chat/Visualize.swift \
   nuphos-ios/Models/AgentConversation.swift \
+  nuphos-ios/Mexerica/Rewind/Rewind.swift nuphos-ios/Mexerica/Rewind/RewindAPI.swift \
   nuphos-ios/Mexerica/QuestionExplain/QuestionExplanation.swift nuphos-ios/Mexerica/QuestionExplain/QuestionExplainAPI.swift \
   nuphos-ios/Mexerica/ApprovalExplain/ApprovalExplanation.swift \
   nuphos-ios/Mexerica/NextPrompt/NextPrompt.swift \
@@ -324,7 +340,7 @@ chat_sources=(
   nuphos-ios/Mexerica/MessageSearch/MessageSearch.swift nuphos-ios/Mexerica/MessageSearch/EarlierTranscript.swift \
   nuphos-ios/Services/Chat/ChannelSession.swift)
 # A Bot the share sheet suggests, and a chat the share extension posts to (#5732).
-for chat_test in BotShareSuggestionTests CancelledLoadTests MexericaProjectChatTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests RemovedSenderTests StaleLinksTests TaskCompletionTests TeamInvitationTests UploadProgressTests; do
+for chat_test in BotShareSuggestionTests CancelledLoadTests MexericaProjectChatTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests RewindChatTests RemovedSenderTests StaleLinksTests TaskCompletionTests TeamInvitationTests UploadProgressTests; do
   swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
     -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
     "${chat_sources[@]}" "tests/$chat_test.swift" -o "$test_dir/$chat_test"
@@ -353,7 +369,7 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
 "$test_dir/team-members-tests"
 
 # The share sheet suggesting only the listed Bots (#5840), the store and the session it keeps (#3525), a kept chat the list shows changed (#5791), the runtimes it reloads, a chat moved between them (#4214), a run over that the conversation still names (#5248), the archived read Retry repeats (#5470), a model picked during a reply that outlives the app (#5613), the pins a cold start shows before the favorites are read, a pinned Bot whose Task's only question is snoozed (#6646), a queued message taken back that a read in flight must not bring back, a team that removed this account, which the store leaves (#6813), and a send kept on the device when its connection drops (MEP-725), with what they name. Analytics and AuthSession are stand-ins in the tests.
-for store_test in BotShareListingTests ChannelListCatchUpTests ChatReopenTests RuntimeReloadTests RuntimeMoveTests EndedRunTests RuntimePollTests ArchivedRetryTests PendingModelTests LaunchPinsTests PinStateSnoozeTests QueueTakeBackTests RemovedTeamTests TurnPauseLiveTests VoiceMarkRowsTests OfflineSendChatTests; do
+for store_test in BotShareListingTests ChannelListCatchUpTests ChatReopenTests RuntimeReloadTests RuntimeMoveTests EndedRunTests RuntimePollTests ArchivedRetryTests PendingModelTests LaunchPinsTests PinStateSnoozeTests QueueTakeBackTests RemovedTeamTests TurnPauseLiveTests VoiceMarkRowsTests OfflineSendChatTests RewindSessionTests; do
 swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
   -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
   "${chat_sources[@]}" \
@@ -362,6 +378,7 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift \
   nuphos-ios/Services/Chat/ChatSession.swift nuphos-ios/Mexerica/OfflineSend/ChatSession+OfflineSend.swift \
   nuphos-ios/Mexerica/NextPrompt/NextPromptAPI.swift \
+  nuphos-ios/Mexerica/PlanStatus/PlanStatus.swift nuphos-ios/Mexerica/PlanStatus/PlanStatusAPI.swift \
   nuphos-ios/Mexerica/MexericaChatQueue.swift \
   nuphos-ios/Services/Chat/UIStreamReducer.swift \
   nuphos-ios/Services/Chat/RuntimeTranscript.swift \

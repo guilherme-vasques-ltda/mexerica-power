@@ -5,7 +5,7 @@ import { ObjectId } from 'mongodb'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { attributionHeader, parseMessageMetadata } from '@/lib/agent/message-metadata'
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 import { loops } from '@/mexerica/loops/store'
@@ -45,6 +45,7 @@ const deps = (now = T0) => ({
   },
 })
 const stored = async () => (await initiatives().findOne({ _id: initiativeId(OWNER, BOT) }))!
+const deletions = () => db().collection<{ _id: string }>('account_deletion_requests')
 const posts = () => agentMessages().find({ sessionId: CHAT }).sort({ index: 1 }).toArray()
 
 async function allow(fields: Partial<Initiative> = {}) {
@@ -124,6 +125,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Bot that starts a conversation
     await initiatives().deleteMany({ userId: OWNER })
     await loops().deleteMany({ userId: OWNER })
     await outreach().deleteMany({ userId: OWNER })
+    await deletions().deleteOne({ _id: OWNER })
   })
   afterAll(async () => {
     await users().deleteOne({ _id: owner })
@@ -273,6 +275,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Bot that starts a conversation
       () => agentConversations().updateOne({ sessionId: BOT }, { $set: { public: true } }),
       () => agentConversations().updateOne({ sessionId: BOT }, { $set: { archivedAt: T0 } }),
       () => teams().updateOne({ _id: team }, { $set: { members: [] } }),
+      () => deletions().insertOne({ _id: OWNER }),
     ]
 
     await waiting(['q1'])
@@ -289,6 +292,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Bot that starts a conversation
       await agentConversations().deleteMany({ teamId: TEAM })
       await agentConversations().insertMany(before)
       await teams().updateOne({ _id: team }, { $set: { members } })
+      await deletions().deleteOne({ _id: OWNER })
       await initiatives().deleteMany({ userId: OWNER })
     }
 
@@ -376,6 +380,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Bot that starts a conversation
     )
 
     expect(prompts).toEqual([])
+  })
+
+  test('a person who asked to delete the account hears nothing, and no model is asked', async () => {
+    await deletions().insertOne({ _id: OWNER })
+    await allow()
+    await waiting(['q1'])
+    await sweepInitiatives(deps())
+
+    expect(prompts).toEqual([])
+    expect(await posts()).toEqual([])
   })
 
   test('one daily limit per person, shared by everything that speaks unasked', async () => {
@@ -478,6 +492,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Bot that starts a conversation
       deleting = true
       expect((await call('PUT', '', { enabled: true, timeZone })).status).toBe(409)
       expect(await initiatives().countDocuments({ userId: OWNER })).toBe(0)
+    })
+
+    test('while the account is being deleted it can only be turned off', async () => {
+      deleting = true
+      expect((await call('PUT', '', { enabled: false, timeZone })).body).toMatchObject({
+        enabled: false,
+      })
+      expect(await initiatives().countDocuments({ userId: OWNER })).toBe(0)
+      await allow()
+      expect((await call('PUT', '', { quietStart: 60, timeZone })).status).toBe(409)
+      expect((await call('PUT', '', { enabled: false, timeZone })).status).toBe(200)
+      expect((await stored()).enabled).toBe(false)
     })
 
     test('a Bot without a private chat cannot be turned on', async () => {

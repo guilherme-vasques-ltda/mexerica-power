@@ -3,6 +3,7 @@ import { MicMarks } from './mic-marks'
 import { readOut } from './reading'
 
 import type { Clock } from './clock'
+import type { Announcing } from './reading'
 
 /**
  * The call's ledger of who said what and when, on the server's own clock: each utterance of the
@@ -43,19 +44,6 @@ export type Utterance = {
   over: boolean
   /** Counts every utterance; a task answers only the latest. */
   revision: number
-}
-
-type Announcing = {
-  cardId: string
-  eventId: string
-  appended: boolean
-  spoke: boolean
-  lastSeq: number
-  /** What the voice has to read out of it. */
-  judged: string
-  at: number
-  /** The operator's transcript since the provider took the note. */
-  words: string
 }
 
 export class TurnLedger {
@@ -194,6 +182,24 @@ export class TurnLedger {
     this.cancelSettle = undefined
     this.pieces = []
     this.forget()
+  }
+
+  /**
+   * The provider session was lost: the next one's word times start from zero, and no card counts as
+   * announced. Answers whether the person was cut in the middle of saying something.
+   */
+  restart() {
+    const cut = this.pieces.length > 0
+
+    this.reset()
+    this.mic.restart()
+
+    return cut
+  }
+
+  /** Whether the operator said anything back to this utterance. */
+  answered(utterance: Utterance) {
+    return this.operatorAudioAt > utterance.endedAt - SETTLE_MAX_MS
   }
 
   private overTalk(from: number, to: number) {

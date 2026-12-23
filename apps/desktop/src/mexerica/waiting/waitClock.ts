@@ -28,9 +28,10 @@ export function waitLeft(since: number, ms: number, now = Date.now()): number {
 /**
  * True once the wait named `key` has lasted `ms`. Leaving the conversation and coming
  * back keeps the count; the wait ending starts it over. Everything on one waiting line
- * passes the same `waiting`, and narrows the result for itself.
+ * passes the same `waiting`, and narrows the result for itself. `began` is when the
+ * answer was asked for, where that is known: the count survives a reload.
  */
-export function useWaitedFor(key: string, waiting: boolean, ms: number): boolean {
+export function useWaitedFor(key: string, waiting: boolean, ms: number, began?: number): boolean {
   const [due, setDue] = useState<string | null>(null)
 
   useEffect(() => {
@@ -39,13 +40,15 @@ export function useWaitedFor(key: string, waiting: boolean, ms: number): boolean
 
       return
     }
-    const timer = setTimeout(() => setDue(key), waitLeft(waitStartedAt(key), ms))
+    // A start in the future is another clock's; count from now instead.
+    const since = waitStartedAt(key, Math.min(began ?? Infinity, Date.now()))
+    const timer = setTimeout(() => setDue(key), waitLeft(since, ms))
 
     return () => {
       clearTimeout(timer)
       setDue(null)
     }
-  }, [key, waiting, ms])
+  }, [key, waiting, ms, began])
 
   return waiting && due === key
 }

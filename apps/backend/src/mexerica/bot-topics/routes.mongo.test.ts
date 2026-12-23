@@ -1132,6 +1132,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
         {
           id: sameId,
           category: card.category,
+          revision: 0,
           question: card.question,
           options: card.options,
           questions: card.questions,

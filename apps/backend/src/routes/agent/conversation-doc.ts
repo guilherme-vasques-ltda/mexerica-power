@@ -7,6 +7,7 @@ import { serializeSessionCheckpoint } from '@/mexerica/session-checkpoint'
 
 import type { ClosedInputRequest } from '@/lib/agent/db/closed-input-requests'
 import type { ConversationInputRequests } from '@/lib/agent/db/pending-decision'
+import type { ConversationPreviewContext } from '@/lib/agent/db/shared'
 import type { AgentTokenUsageSummary } from '@/lib/agent/token-usage'
 
 export function serializeConversationDoc(
@@ -58,15 +59,25 @@ export function serializeConversationDoc(
   const serializedCheckpoint = serializeSessionCheckpoint(checkpoint)
 
   if (serializedCheckpoint) rest.checkpoint = serializedCheckpoint
+
+  // Mexerica (MEP-1782): the points a running turn is under are the owner's automation text.
+  if (rest.claudeCodePreviewContext) {
+    const { runStopPoints: _points, ...context } =
+      rest.claudeCodePreviewContext as ConversationPreviewContext
+
+    rest.claudeCodePreviewContext = context
+  }
   if (externalBotDirectLink) rest.externalBotDirect = true
   const open = openInputRequests(conversation as ConversationInputRequests, answering).map(
     ({
       slackMessages: _slackMessages,
       slackPublishPending: _slackPublishPending,
-      revision: _revision,
+      runStopPoints: _runStopPoints,
       explain: _explain,
+      revision,
       ...publicRequest
-    }) => publicRequest,
+      // Mexerica (MEP-1782): always sent, so an app knows this server takes it back with an answer.
+    }) => ({ ...publicRequest, revision: revision ?? 0 }),
   )
 
   // Mexerica (MEP-1740): its presence tells an app this server can explain the question.

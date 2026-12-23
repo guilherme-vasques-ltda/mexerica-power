@@ -70,6 +70,11 @@ async function harness({ pace, adjusts = true }: { pace?: Pace; adjusts?: boolea
       call.tick()
     },
     paces: () => texts.filter((text) => text.type === 'pace'),
+    reopen: () => {
+      listener?.({ type: 'reopening' })
+      listener?.({ type: 'resumed' })
+    },
+    inUse: () => call.paceInUse,
     ready: () => texts.find((text) => text.type === 'ready'),
     ended: () => texts.find((text) => text.type === 'ended')?.reason,
     closes: () => closes,
@@ -163,6 +168,22 @@ describe('the pace of an open call', () => {
     expect(h.ended()).toBeUndefined()
     h.ask('slow')
     expect(h.ended()).toBe('protocol')
+  })
+
+  test('a session that replaces a lost one starts with the pace in use; one still asked is asked again', async () => {
+    const h = await harness({ pace: 'normal' })
+
+    h.ask('slow')
+    h.settle('adjust-1', true)
+    h.reopen()
+    expect(h.inUse()).toBe('slow')
+    expect(h.told).toHaveLength(1)
+    h.ask('fast')
+    h.reopen()
+    expect(h.told).toEqual([livePaceText('slow'), livePaceText('fast'), livePaceText('fast')])
+    h.settle('adjust-3', true)
+    expect(h.paces().at(-1)).toEqual({ type: 'pace', value: 'fast', applied: true })
+    h.hangup()
   })
 
   test('words are never a pace', () => {

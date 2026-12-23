@@ -65,6 +65,16 @@ final class ChannelSession {
     /// The Bots here whose turn stopped by itself (Mexerica).
     let turnPauses: TurnPauses
 
+    /// The chat's Bot is in a turn, here or in another chat: the server rewinds nothing until it ends.
+    var botWorking = false
+    /// "Rewind to here" and Undo, in the owner's 1:1 chat with a Bot (Mexerica, MEP-1851).
+    @ObservationIgnored private(set) lazy var rewinder = Rewinder(
+        chat: true,
+        lastMessageId: { [weak self] in self?.posts.last?.id },
+        working: { [weak self] in self.map { $0.botWorking || !$0.sending.isEmpty } ?? true },
+        send: { [token, teamId, channelId] in try await RewindAPI.send($0, token: token, teamId: teamId, sessionId: channelId) },
+        reread: { [weak self] in await self?.refresh(force: true) })
+
     private let token: String
     private(set) var revision: AgentConversationDetail.ChannelRevision?
     /// A resend of the same post reuses its id, so a post that did land is not doubled.
@@ -246,6 +256,7 @@ final class ChannelSession {
         sending = ChannelPost.stillSending(stored: stored, sending: sending)
         sendingUploads = sendingUploads.filter { id, _ in sending.contains { $0.id == id } }
         events = detail.timelineEvents
+        rewinder.follow(detail)
         agents = listed
         // A teammate's Bot is in none of this viewer's lists: its face comes from the chat.
         for agent in listed { BotFaces.shared.learn(agent.sessionId, avatar: agent.avatar, background: agent.avatarBackground) }

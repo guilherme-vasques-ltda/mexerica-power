@@ -26,6 +26,8 @@ export function chatKeyOf(noticeKey: Buffer, chat: string): string {
 
 const CHAT_KEY = /^[a-f0-9]{64}$/
 const MESSAGE_ID = /^[0-9A-Za-z_-]{1,128}$/
+/** How far ahead a message's time may be before it is a wrong clock, in seconds. */
+const AHEAD = 86_400
 /** The most the server keeps of one transcript. */
 const MAX_TRANSCRIPT_CHARS = 200_000
 
@@ -221,6 +223,28 @@ export class LocalInbox {
     await this.dropEmptyChats(account, generation, keepChat === true ? [chatKey] : [], chatKey)
   }
 
+  /**
+   * Does the same to what this pairing keeps here and then to what each one before it left. One
+   * that fails stops none of the others, and fails the whole once all had their turn.
+   */
+  async eachAttempt(
+    account: string,
+    generation: number,
+    work: (attempt: number) => Promise<void>,
+  ): Promise<void> {
+    const failed: unknown[] = []
+    const fail = (error: unknown) => {
+      failed.push(error)
+
+      return []
+    }
+
+    await work(generation).catch(fail)
+    for (const attempt of await this.store.attempts(account).catch(fail))
+      if (attempt < generation) await work(attempt).catch(fail)
+    if (failed.length > 0) throw failed[0]
+  }
+
   /** What is kept under a message's name; null for one that does not open. */
   private content(
     account: string,
@@ -265,20 +289,47 @@ export class LocalInbox {
     )
   }
 
-  /** Deletes the messages older than `before`, in seconds, with their transcripts. */
-  async expire(account: string, generation: number, before: unknown): Promise<void> {
-    if (typeof before !== 'number' || !Number.isSafeInteger(before)) {
+  /**
+   * Deletes the messages older than `before`, in seconds, with their transcripts. Answers the ones
+   * from after `now`, the server time, which an older server does not give: their age is unknown
+   * until `ageFrom`.
+   */
+  async expire(
+    account: string,
+    generation: number,
+    before: unknown,
+    now: unknown = Number.MAX_SAFE_INTEGER,
+  ): Promise<string[]> {
+    if (![before, now].every((time) => Number.isSafeInteger(time))) {
       throw new ProtocolError('bad_request', 'invalid time')
     }
+    const ahead: string[] = []
+
     for (const name of await this.store.list(account, generation)) {
       if (!name.startsWith('msg:')) continue
       // One that does not open is left alone, and does not stop the others.
       const content = await this.content(account, generation, name)
       const sent = Number(content?.timestamp)
       // The newer of the two: the clock of this computer may have been late when it arrived.
-      const at = content?.history ? sent : Math.max(sent, Number(content?.keptAt ?? sent))
+      const own = content?.history ? sent : Math.max(sent, Number(content?.keptAt ?? sent))
+      const at = Number(content?.agedFrom ?? own)
 
-      if (at < before) await this.drop(account, generation, name)
+      if (at < (before as number)) await this.drop(account, generation, name)
+      else if (at > (now as number) + AHEAD) ahead.push(name)
+    }
+
+    return ahead
+  }
+
+  /** From here on these messages, if still kept, are as old as `now` says, not as they said. */
+  async ageFrom(account: string, generation: number, names: string[], now: unknown): Promise<void> {
+    for (const name of names) {
+      const content = await this.content(account, generation, name)
+
+      if (content?.timestamp === undefined) continue
+      await this.store.write(account, generation, {
+        [name]: JSON.stringify({ ...content, agedFrom: now }),
+      })
     }
   }
 

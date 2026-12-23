@@ -9,6 +9,7 @@ import { keyboardSendMode } from '../../../mexerica/composer-send/mode.ts'
 import { readComposerSendKeyMode } from '../../../mexerica/composer-send/preference.ts'
 import { canInsertNextPrompt, useNextPromptActions } from '../../../mexerica/next-prompt/offer'
 import { usePastedSecretGuard } from '../../../mexerica/paste-secret/usePastedSecretGuard'
+import { usePhraseCompletion } from '../../../mexerica/phrase-complete/usePhraseCompletion'
 import { runSendAndNext } from '../../../mexerica/quick-send/nextPendingConversation'
 import { handleQuickSendKeyDown } from '../../../mexerica/quick-send/shortcuts'
 import { askInConversation } from '../../../mexerica/show-on-screen/askInConversation'
@@ -116,6 +117,8 @@ export function useComposerActions(
     state.syncEmpty()
   }
 
+  const phrases = usePhraseCompletion(state, !readOnly)
+
   useComposerSeed(state, {
     readOnly,
     sendBlocked,
@@ -135,7 +138,7 @@ export function useComposerActions(
     sendBlocked,
     composeOutgoing,
     onClearExtra,
-    onSend,
+    onSend: phrases.learning(onSend),
     hold: secretGuard.hold,
     waitForPaste: pastes.defer,
     clearDraft,
@@ -211,6 +214,7 @@ export function useComposerActions(
   )
 
   function onKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
+    if (phrases.onKeyDown(e)) return
     handleComposerKeyDown(e, state, {
       readOnly,
       sendBlocked,
@@ -365,6 +369,7 @@ export function useComposerActions(
   return {
     pastes,
     onEdit: pastes.edited,
+    takeBack: recalls.takeBack,
     submit,
     submitNow: () => submit('steer'),
     submitAndNext: () =>

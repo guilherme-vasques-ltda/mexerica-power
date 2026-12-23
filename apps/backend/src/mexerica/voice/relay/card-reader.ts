@@ -22,8 +22,10 @@ const READ_TRIES = 3
 type Reads = {
   clock: Clock
   ledger: TurnLedger
-  /** Tells the voice model, and gives the note's event id. */
-  say: (text: Redacted) => string | undefined
+  /** Tells the voice model something, told again if its session is lost before it is said. */
+  say: (text: Redacted) => void
+  /** Has it read a card, and gives the note's event id; never told again from an old note. */
+  ask: (text: Redacted) => string | undefined
   /** A card is being asked, by the id voice knows it by. */
   shown: (id: string) => void
   /** The call is over, or what was just said is being understood: nothing is read over it. */
@@ -34,6 +36,8 @@ export class CardReader {
   /** What is being asked now. */
   card: Card | undefined
   private count = 0
+  /** Each look that may read a card: only the latest one does. */
+  private round = 0
   /** The key of what waits first, asked or not. */
   private waiting = ''
   /** Waits only the screen can take: each is told once. */
@@ -44,6 +48,14 @@ export class CardReader {
 
   close() {
     this.turnPage?.()
+  }
+
+  /** The session that was reading is gone: the next look reads what waits from its first part. */
+  lost() {
+    this.turnPage?.()
+    this.round++
+    this.waiting = ''
+    this.answered()
   }
 
   /** Whether anything that can be answered aloud waits. */
@@ -86,21 +98,26 @@ export class CardReader {
 
       return
     }
+    const round = ++this.round
+
     this.waiting = key
     this.answered()
     if (!ask) return
+    const parts = await askParts(ask)
+
+    if (round !== this.round) return
     const id = `${ask.kind === 'open' ? 'question' : 'card'}-${String(++this.count)}`
 
-    this.card = { id, ask, parts: await askParts(ask), at, tries: again ? Math.max(tries, 1) : 0 }
+    this.card = { id, ask, parts, at, tries: again ? Math.max(tries, 1) : 0 }
     this.reads.shown(id)
     this.read(this.card)
   }
 
   private read(card: Card) {
-    const { ledger, say } = this.reads
+    const { ledger, ask } = this.reads
 
     ledger.told()
-    const eventId = say(askNote(card, card.tries > 0))
+    const eventId = ask(askNote(card, card.tries > 0))
 
     card.tries++
     if (eventId) ledger.announce(card.id, eventId, card.parts[card.at]?.judged ?? '')

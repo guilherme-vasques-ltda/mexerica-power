@@ -34,7 +34,8 @@ const BROKEN: Record<string, string> = {
 
 /**
  * A program that says its version and the session it finds, then answers each line it gets. With
- * no session, as when it is tried out, it answers as the bridge does.
+ * no session, as when it is tried out, it answers as the bridge does, after other lines and in
+ * two pieces.
  */
 const program = (version: string) =>
   Buffer.from(
@@ -47,9 +48,10 @@ if (existsSync(paired)) {
   process.stdout.write('${version} ' + session + ' ' + process.env.MEXERICA_WHATSAPP_HOST_KEY)
   process.stdin.on('data', (line) => process.stdout.write('${version} sent ' + line))
 } else {
+  process.stdout.write('starting\\n{"t":"evt","e":"hello","p":{}}\\n{"t":"res"')
   process.stdin.on('data', (line) => {
     const { id } = JSON.parse(String(line))
-    process.stdout.write(JSON.stringify({ t: 'res', id, ok: true, r: {} }) + '\\n')
+    process.stdout.write(',"id":' + id + ',"ok":true,"r":{}}\\n')
   })
 }
 `,

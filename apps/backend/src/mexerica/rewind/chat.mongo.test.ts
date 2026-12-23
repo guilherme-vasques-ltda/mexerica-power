@@ -6,10 +6,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 
 import { appendConversationMessages } from '@/lib/agent/db'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { answerNotice } from '@/lib/agent/decision-answer'
+import { systemSender } from '@/lib/agent/message-metadata'
 import { closeDb, connectDb } from '@/lib/db'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { usePendingQueue } from '@/lib/test/doubles/pending-queue'
 import { useRedis } from '@/lib/test/doubles/redis'
+import { REMINDER_SENDER_PREFIX } from '@/mexerica/own-request/woken-by'
 import { messageSearchIndex } from '@/mexerica/search/store'
 import { REWIND_TEAM_DATA } from '@/mexerica/team-data/rewind-data'
 
@@ -69,6 +72,7 @@ async function put(
 }
 
 const person = (id: string) => ({
+  version: 1,
   source: 'nuphos',
   sender: { type: 'user', id, displayName: 'P' },
   sentAt: new Date().toISOString(),
@@ -94,6 +98,27 @@ const notice = (where: string, postId?: string) => ({
       }
     : {}),
 })
+
+const asking = (id: string) => ({
+  type: 'tool-request_user_decision',
+  toolCallId: `call-${id}`,
+  state: 'output-available',
+  input: {},
+  output: { requestId: id },
+})
+/** What the Bot is given once its question is answered. */
+const told = (id: string) =>
+  answerNotice(
+    { id, question: 'Which color?' } as never,
+    { text: 'blue' },
+    { displayName: 'P', owner: true },
+  )
+
+/** The owner answers the Bot's question on its card: the Bot is given it, and the chat keeps it. */
+async function answer(id: string) {
+  await put(bot, told(id), { metadata: systemSender('nuphos:decision', 'Nuphos') })
+  await put(chat, 'blue', { metadata: { ...person(owner), requestId: id } })
+}
 
 /** Someone writes in a chat, the Bot's turn opens, it posts there and ends. Returns its post. */
 async function turn(where: string, text: string, who = owner, extra: object[] = []) {
@@ -247,6 +272,37 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('rewinding a 1:1 chat with a Bot'
     expect(await read(bot)).toMatchObject({ compactionSummary: 'covers one' })
   })
 
+  test('what the owner said in the Bot’s own conversation leaves with the turn', async () => {
+    const one = await turn(chat, 'one')
+
+    await put(bot, 'tell me there', { metadata: person(owner) })
+    await put(chat, 'here it is', { metadata: asBot() })
+    await put(bot, `told ${chat}`, { role: 'assistant' })
+    expect(await rewindTo(one)).toHaveLength(1)
+    expect(await texts(bot)).toEqual([`one: ${chat}`, 'did one'])
+  })
+
+  test('the owner’s answer the Bot kept silent on, and its reminder, leave and return', async () => {
+    const one = await turn(chat, 'one')
+
+    await put(bot, 'on its own', { metadata: notice(randomUUID()) })
+    await put(bot, 'asked', { role: 'assistant', parts: [asking('q1')] })
+    await answer('q1')
+    await put(bot, 'noted', { role: 'assistant' })
+    await put(bot, 'say it there', {
+      metadata: systemSender(`${REMINDER_SENDER_PREFIX}${chat}`, 'Nuphos'),
+    })
+    await put(bot, 'nothing to say', { role: 'assistant' })
+    const before = [await stored(chat), await stored(bot)]
+    const [mark] = await rewindTo(one)
+
+    expect(await texts(chat)).toEqual(['one?', 'one!'])
+    // The turn that asked was not of this chat: only the answer's leaves.
+    expect(await texts(bot)).toEqual([`one: ${chat}`, 'did one', 'on its own', 'asked'])
+    await undo(mark?.id)
+    expect([await stored(chat), await stored(bot)]).toEqual(before)
+  })
+
   describe('refuses, and changes nothing', () => {
     const refused = async (messageId: string, code: string) => {
       const before = [await stored(chat), await stored(bot), await stored(group)]
@@ -277,6 +333,47 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('rewinding a 1:1 chat with a Bot'
 
       await turn(chat, 'two', owner, [{ type: 'tool', input: { channelId: group } }])
       await refused(one, 'rewind_mixed')
+    })
+
+    test('a later turn a teammate opened in the Bot’s own conversation', async () => {
+      const one = await turn(chat, 'one')
+
+      await put(bot, 'tell her', { metadata: person(mate) })
+      await put(chat, 'Ana asked for it', { metadata: asBot() })
+      await put(bot, `told ${chat}`, { role: 'assistant' })
+      await refused(one, 'rewind_mixed')
+    })
+
+    test('a later turn a teammate joined in the Bot’s own conversation', async () => {
+      const one = await turn(chat, 'one')
+
+      await put(bot, 'tell me there', { metadata: person(owner) })
+      await put(chat, 'here it is', { metadata: asBot() })
+      await put(bot, `told ${chat}`, {
+        role: 'assistant',
+        parts: [{ type: 'data-steering', data: { id: 's2', metadata: person(mate) } }],
+      })
+      await refused(one, 'rewind_mixed')
+    })
+
+    test('an answer whose turn also worked in a group', async () => {
+      const one = await turn(chat, 'one')
+
+      await answer('q1')
+      await put(bot, `told ${group}`, { role: 'assistant' })
+      await refused(one, 'rewind_mixed')
+    })
+
+    test('a reply whose turn also took an answer given after it', async () => {
+      await put(bot, `one: ${chat}`, { metadata: notice(chat) })
+      const one = await put(chat, 'one!', { metadata: asBot() })
+
+      await put(chat, 'blue', { metadata: { ...person(owner), requestId: 'q1' } })
+      await put(bot, 'did both', {
+        role: 'assistant',
+        parts: [{ type: 'data-steering', data: { id: 's1', text: told('q1') } }],
+      })
+      await refused(one, 'rewind_inside_reply')
     })
 
     test('a reply the Bot went on from', async () => {

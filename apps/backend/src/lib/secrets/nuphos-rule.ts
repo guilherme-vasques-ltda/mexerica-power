@@ -77,6 +77,12 @@ const TOKEN_SHAPES: Shape[] = [
   { kind: 'slack-token', pattern: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/dg },
   // InstaBox API keys: `ibk_` and 52 characters (InstaBox's malformed_key docs).
   { kind: 'instabox-api-key', pattern: /\bibk_[A-Za-z0-9]{52}\b/dg },
+  // Mexerica: Telegram bot tokens. No word boundary: the API address glues it to `bot`. The colon may
+  // be URL-encoded, and what is glued to the end goes with it.
+  {
+    kind: 'telegram-bot-token',
+    pattern: /(?<!\d)\d{5,16}(?::|%3[Aa])A[A-Za-z0-9_-]{34,}/dg,
+  },
   // Mexerica: SendGrid API keys, `SG.` and two parts of 22 and 43 characters.
   { kind: 'sendgrid', pattern: /\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/dg },
   // OpenAI-compatible keys without the marker the preset's openai rule requires.

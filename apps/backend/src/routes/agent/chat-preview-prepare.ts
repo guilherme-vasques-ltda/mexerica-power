@@ -460,7 +460,12 @@ export async function preparePreviewTurn(
         await withPageContext(
           withSpokenRequest(
             withUnattendedRun(
-              await withStopPoints(args.turnContext, delivered),
+              await withStopPoints(args.turnContext, delivered, {
+                sessionId,
+                teamId,
+                turnKey: requestId,
+                decisionReplyTo: args.decisionReplyTo,
+              }),
               args.origin,
               delivered,
               newsTurn,

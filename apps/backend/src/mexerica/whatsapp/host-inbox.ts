@@ -27,7 +27,14 @@ import { cleanRetired, inboxIsLive } from './inbox-life'
 import { doneView, pageOf } from './inbox-transcript'
 import { storedView } from './stored-media'
 
-import type { ContactDoc, Cursor, ForgottenChat, MessageDoc, WakeRequest } from './inbox-docs'
+import type {
+  ContactDoc,
+  Cursor,
+  ForgottenChat,
+  ForgottenTranscript,
+  MessageDoc,
+  WakeRequest,
+} from './inbox-docs'
 import type { LiveInbox } from './inbox-life'
 import type { BotView } from './inbox-history'
 import type { ContactView, MessageView } from './inbox-views'
@@ -424,6 +431,21 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
 
     async forgottenThere(botId: string, id: ObjectId): Promise<void> {
       await inboxes().updateOne({ botId, retired: false }, { $pull: { forgotten: { id } } })
+    },
+
+    /** The transcripts still to be deleted on the bot computer. */
+    async forgottenTranscripts(botId: string): Promise<ForgottenTranscript[]> {
+      return (await inboxes().findOne({ botId, retired: false }))?.forgottenTranscripts ?? []
+    },
+
+    async transcriptForgottenThere(
+      botId: string,
+      { chatKey, waId }: ForgottenTranscript,
+    ): Promise<void> {
+      await inboxes().updateOne(
+        { botId, retired: false },
+        { $pull: { forgottenTranscripts: { chatKey, waId } } },
+      )
     },
 
     cleanRetired: (now: Date) => cleanRetired(now),
