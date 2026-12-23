@@ -76,7 +76,8 @@ type PanelEntry = {
 
 type PendingWait = {
   callId: string
-  sessionKey: string
+  /** The panel it belongs to; its conversation may change while this waits. */
+  entry: PanelEntry
   tabId: number
   kind: 'approval' | 'handoff'
   settle: (value: boolean) => void
@@ -91,7 +92,8 @@ const tabQueues = new Map<number, Promise<void>>()
 const borrowedSteps = new Set<number>()
 /** Batches going on: a stop has to reach them between two steps, when nothing waits for it. */
 type RunningBatch = {
-  sessionKey: string
+  /** The panel that started it; its conversation may change while this runs. */
+  entry: PanelEntry
   stopped: boolean
   receivedAt: number
   /** The question it waits on now. Each has its own id, so an old card never answers a new one. */
@@ -171,6 +173,8 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 })
 
 onDebuggerDetach((tabId, reason) => {
+  // Cancel on Chrome's own bar is a stop too; the next step would take the tab again.
+  if (reason === 'canceled_by_user') void stopAllWork()
   forgetCdpTab(tabId)
   void sendOverlay(tabId, { mode: 'clear' })
   for (const entry of panels.values()) {
@@ -318,7 +322,7 @@ async function refreshBadges(): Promise<void> {
 
 function stopBatches(sessionKey?: string): void {
   for (const batch of runningBatches.values()) {
-    if (sessionKey === undefined || batch.sessionKey === sessionKey) batch.stopped = true
+    if (sessionKey === undefined || batch.entry.sessionKey === sessionKey) batch.stopped = true
   }
 }
 
@@ -340,7 +344,7 @@ async function stopSessionWork(sessionKey: string, primaryTabId: number | null):
   const waitTabIds = new Set<number>()
 
   for (const pending of [...pendingWaits.values()]) {
-    if (pending.sessionKey !== sessionKey) continue
+    if (pending.entry.sessionKey !== sessionKey) continue
     waitTabIds.add(pending.tabId)
     pending.settle(false)
   }
@@ -519,7 +523,7 @@ async function waitForUserDecision(args: {
 
   pendingWaits.set(args.callId, {
     callId: args.callId,
-    sessionKey: args.entry.sessionKey,
+    entry: args.entry,
     tabId: args.tabId,
     kind: args.kind,
     settle,
@@ -1043,7 +1047,7 @@ chrome.runtime.onConnect.addListener((port) => {
       // Known from its arrival, so a stop also reaches a batch still waiting for its tab.
       if (op === 'act_batch') {
         runningBatches.set(callId, {
-          sessionKey: entry.sessionKey,
+          entry,
           stopped: false,
           receivedAt: Date.now(),
         })

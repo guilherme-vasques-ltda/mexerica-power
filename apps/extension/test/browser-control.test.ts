@@ -157,7 +157,8 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
 
     cpSync(join(extRoot, 'static'), dist, { recursive: true })
     const build = await Bun.build({
-      entrypoints: [join(extRoot, 'src/background.ts')],
+      entrypoints: [join(extRoot, 'src/background.ts'), join(extRoot, 'src/panel/chat-view.ts')],
+      root: join(extRoot, 'src'),
       outdir: dist,
       target: 'browser',
     })
@@ -253,7 +254,7 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
         if (m.type === 'approval-needed') {
           asked.push(m.detail);
           askedIds.push(m.callId);
-          port.postMessage({ type: 'approval-reply', callId: m.callId, approved: answer });
+          if (answer !== null) port.postMessage({ type: 'approval-reply', callId: m.callId, approved: answer });
         }
       });
       globalThis.call = (op, params) => new Promise((done) => {
@@ -463,6 +464,122 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect(await attachedTabs()).not.toContain(back)
     expect((await look(back)).textExcerpt).not.toContain('Saved')
   }, 20_000)
+
+  test('a stop reaches a batch after the conversation in the panel changed', async () => {
+    await fresh()
+    const running = batch([
+      [null, { kind: 'wait', ms: 1500 }],
+      ['Save', {}],
+    ])
+
+    await Bun.sleep(500)
+    await inExtension(`
+      const prefs = { type: 'panel-prefs', driverMode: 'auto', backgroundMode: 'tab-group' };
+      port.postMessage({ ...prefs, sessionKey: 'another' });
+      port.postMessage({ type: 'stop-session' });
+      port.postMessage({ ...prefs, sessionKey: 's' });`)
+    expect(await running).toMatchObject({ status: 'stopped', reason: 'person' })
+    expect((await look(back)).textExcerpt).not.toContain('Saved')
+  }, 20_000)
+
+  test('a double click on one card of the page does not approve the next one', async () => {
+    await fresh(front)
+    await setAccess(true, 'ask')
+    await inExtension('asked.length = 0; answer = null')
+    const { targetInfos } = await send<{ targetInfos: { targetId: string; url: string }[] }>(
+      'Target.getTargets',
+    )
+    const url = await inExtension<string>(`return (await chrome.tabs.get(${front})).url`)
+    const { targetId } = targetInfos.find((target) => target.url === url)!
+    const { sessionId } = await send<{ sessionId: string }>('Target.attachToTarget', {
+      targetId,
+      flatten: true,
+    })
+    const press = async () => {
+      const { x, y } = await inExtension<{ x: number; y: number }>(`
+        const [{ result }] = await chrome.scripting.executeScript({
+          target: { tabId: ${front} },
+          func: () => {
+            const { right, bottom } = document.querySelector('[data-mexerica-overlay]').getBoundingClientRect();
+            return { x: right - 40, y: bottom - 26 };
+          },
+        });
+        return result;`)
+
+      for (const type of ['mousePressed', 'mouseReleased'])
+        await send(
+          'Input.dispatchMouseEvent',
+          { type, x, y, button: 'left', clickCount: 1 },
+          sessionId,
+        )
+    }
+    const cards = async (count: number) => {
+      while ((await inExtension<number>('return asked.length')) < count) await Bun.sleep(10)
+    }
+    const title = () => inExtension<string>(`return (await chrome.tabs.get(${front})).title`)
+    const cardHeight = () =>
+      inExtension<number>(`
+        const [{ result }] = await chrome.scripting.executeScript({
+          target: { tabId: ${front} },
+          func: () => document.querySelector('[data-mexerica-overlay]')?.getBoundingClientRect().height ?? 0,
+        });
+        return result;`)
+
+    try {
+      const running = batch(
+        [
+          ['Save', {}],
+          ['Pay now', {}],
+        ],
+        front,
+      )
+
+      await cards(1)
+      await Bun.sleep(700)
+      await press()
+      await cards(2)
+      while ((await cardHeight()) < 80) await Bun.sleep(10)
+      await press()
+      // Long enough for a payment that did go through to show.
+      await Bun.sleep(2000)
+      expect(await title()).toBe('Page')
+      await press()
+      expect((await running).status).toBe('done')
+      expect(await title()).toBe('paid')
+    } finally {
+      await send('Target.detachFromTarget', { sessionId })
+      await inExtension('answer = true')
+      await setAccess(true)
+    }
+  }, 20_000)
+
+  test('nor does a double click on one card of the side panel', async () => {
+    const approved = await inExtension<string[][]>(`
+      const { renderMessagesList } = await import('/panel/chat-view.js');
+      const container = document.createElement('div');
+      const done = [];
+      const seen = [];
+      const show = (...ids) => renderMessagesList({
+        container, messages: [], streamingText: '', tools: [], handoffs: [],
+        approvals: ids.map((callId) => ({ callId, kind: 'browser', title: callId, detail: callId })),
+        onApprove: (card) => { done.push(card.callId); show('second'); },
+      });
+      const press = () => {
+        container.querySelector('.action-card-btns .mx-btn-primary').click();
+        seen.push([...done]);
+      };
+      const later = () => new Promise((r) => setTimeout(r, 600));
+      show('first', 'second');
+      await later();
+      press();
+      press();
+      show('second');
+      await later();
+      press();
+      return seen;`)
+
+    expect(approved).toEqual([['first'], ['first'], ['first', 'second']])
+  })
 
   test('a page confirmation never holds the work', async () => {
     await fresh()
