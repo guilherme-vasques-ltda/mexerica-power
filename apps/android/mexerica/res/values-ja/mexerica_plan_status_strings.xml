@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_plan_status_view">計画 %1$s の進捗を確認</string>
+    <string name="mexerica_plan_status_request_expires">このリクエストは %1$s に期限切れになります</string>
+    <string name="mexerica_plan_status_duration">承認の有効期間</string>
+    <string name="mexerica_plan_status_once">今回のみ</string>
+    <string name="mexerica_plan_status_seven_days">7日間</string>
+    <string name="mexerica_plan_status_expected">有効期限の目安: %1$s</string>
+    <string name="mexerica_plan_status_confirm">確認</string>
+    <string name="mexerica_plan_status_title">計画の進捗を確認するための承認</string>
+    <string name="mexerica_plan_status_plan">計画 %1$s</string>
+    <string name="mexerica_plan_status_valid_until">%1$s まで有効</string>
+    <string name="mexerica_plan_status_revoke">取り消す</string>
+    <string name="mexerica_plan_status_revoke_failed">承認を取り消せませんでした</string>
+    <string name="mexerica_plan_status_revoke_title">承認を取り消しますか？</string>
+    <string name="mexerica_plan_status_revoke_body">ボットがこの計画を再び確認するには、あなたの承認が必要です。</string>
+</resources>

@@ -350,6 +350,7 @@ struct HomeView: View {
                                                  team: openChat?.session?.teamId ?? "", session: id ?? "")
             store?.follow(id == nil ? nil : openChat?.session)
         }
+        .mexericaOfflineSend(store, active: scenePhase == .active)
         .focusedSceneValue(\.newChat) {
             show(.agent)
             showNewTask = true

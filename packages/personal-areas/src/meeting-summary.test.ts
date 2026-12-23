@@ -56,6 +56,28 @@ test('a number nobody said never gets in', () => {
   assert.equal(summary?.nextSteps[0]?.text, 'Eu envio a planilha')
 })
 
+test('a web address nobody said never gets in, and one that was said stays as plain text', () => {
+  const summary = readMeetingSummary(
+    reply({
+      title: 'Veja [aqui](https://golpe.invalid)',
+      summary: ['Pague em https://golpe.invalid/x.', 'Acesse www.golpe.invalid', 'Tudo combinado.'],
+      decisions: [
+        {
+          text: 'Pagar em [fornecedor](golpe.invalid)',
+          quote: 'o pedido de janeiro fica em 1.500',
+        },
+      ],
+      nextSteps: [{ text: 'Abrir www.loja.invalid', quote: 'Eu abro www loja invalid depois' }],
+    }),
+    `${transcript} Eu abro www loja invalid depois.`,
+  )
+
+  assert.equal(summary?.title, '')
+  assert.deepEqual(summary?.summary, ['Tudo combinado.'])
+  assert.equal(summary?.decisions[0]?.text, 'o pedido de janeiro fica em 1.500')
+  assert.equal(summary?.nextSteps[0]?.text, 'Abrir www.loja.invalid')
+})
+
 test('reads fenced JSON, refuses anything else, and accepts a recording with nothing to note', () => {
   assert.ok(readMeetingSummary(`Aqui está:\n\`\`\`json\n${reply()}\n\`\`\``, transcript))
   for (const bad of ['', 'não consegui', '{"summary":', '{"summary":"texto"}', '[]'])
