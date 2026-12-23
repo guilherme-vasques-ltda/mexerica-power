@@ -2,10 +2,10 @@ export const DRIVE_BROWSER = 'browse:'
 
 const TEAM_FOLDER = `${DRIVE_BROWSER}folder:`
 
-/** The read-only browser opened at a folder of the team's Drive. */
+/** The rail's Drive opened at a folder of the team's Drive. */
 export const driveFolderFilter = (folder: string) => `${TEAM_FOLDER}${folder}`
 
-/** What an address of the read-only browser opens: a team folder, a document, or neither. */
+/** What an address of the rail's Drive opens: a team folder, a document, or neither. */
 export function driveBrowserIntent(filter: string): { documentId: string; folder?: string } {
   return filter.startsWith(TEAM_FOLDER)
     ? { documentId: '', folder: filter.slice(TEAM_FOLDER.length) }
@@ -98,6 +98,8 @@ export type EditorProps = {
   onChange: (doc: DriveDoc) => void
   onClose: () => void
   onAsk: (botId: string, prompt: string) => void
+  /** Opens with the sharing panel, as asked from the list. */
+  sharing?: boolean
 }
 
 export const MAX_DRIVE_UPLOAD = 100 * 1024 * 1024
@@ -121,6 +123,11 @@ export type DriveOperation =
   | { kind: 'change'; id: string; version: number; change: DriveAction }
   | { kind: 'files'; target: DriveTarget; folder: string }
   | { kind: 'download'; target: DriveTarget; id: string; name: string }
+  | { kind: 'trash'; target: DriveTarget }
+  | { kind: 'changeFile'; target: DriveTarget; id: string; folder?: string; name?: string }
+  | { kind: 'trashFile' | 'restoreFile'; target: DriveTarget; id: string }
+  | { kind: 'createFolder' | 'deleteFolder'; target: DriveTarget; folder: string }
+  | { kind: 'renameFolder'; target: DriveTarget; folder: string; to: string }
   | { kind: 'browser' }
   | { kind: 'browserFiles'; target: DriveTarget; folder: string }
   | { kind: 'browserDocuments' }

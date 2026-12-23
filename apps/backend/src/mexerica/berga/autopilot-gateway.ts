@@ -42,6 +42,8 @@ export type GatewayClassifyDeps = {
   routeId?: string
   /** An answer that arrived but cannot be used is an error, never a reason to ask another engine. */
   strict?: boolean
+  /** The longest answer asked for; the Director's short verdict when absent. */
+  maxTokens?: number
 }
 
 export async function readTeamPlan(teamId: string): Promise<string> {
@@ -105,7 +107,7 @@ export async function completeViaMexericaAi(
     body: {
       model: route.id,
       stream: false,
-      max_tokens: MAX_TOKENS,
+      max_tokens: overrides.maxTokens ?? MAX_TOKENS,
       messages,
     },
     signal,

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_folders_new">โฟลเดอร์ใหม่</string>
+    <string name="mexerica_folders_taken">มีโฟลเดอร์ชื่อนี้อยู่ที่นี่แล้ว</string>
+    <string name="mexerica_folders_forbidden">คุณไม่มีสิทธิ์เปลี่ยนทุกอย่างในนี้</string>
+    <string name="mexerica_folders_invalid">ชื่อนี้มีอักขระที่ใช้ไม่ได้</string>
+    <string name="mexerica_folders_delete_title">ลบโฟลเดอร์ “%1$s” หรือไม่</string>
+    <string name="mexerica_folders_delete_body">ไฟล์ในโฟลเดอร์จะไปอยู่ในถังขยะและเอกสารจะถูกเก็บถาวร คุณกู้คืนได้ทั้งสองอย่าง หน้าที่เผยแพร่จากโฟลเดอร์นี้จะหายไปจาก Wiki</string>
+    <string name="mexerica_folders_move_title">ย้าย %1$s</string>
+    <string name="mexerica_folders_move_here">ย้ายมาที่นี่</string>
+</resources>

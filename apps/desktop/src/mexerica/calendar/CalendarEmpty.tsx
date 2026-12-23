@@ -20,7 +20,7 @@ function EmptyCard({ title, text, action }: { title: string; text?: string; acti
 
 /**
  * Why the period shows nothing: no automation at all, the filters hiding this period's,
- * or none due here. Automations are made by asking a Bot in chat, so that is the way offered.
+ * or none due here. Automations are made with New automation, an empty time, or a Bot in chat.
  */
 export function CalendarEmpty({
   automations,
@@ -33,7 +33,7 @@ export function CalendarEmpty({
   mode: ScheduleViewMode
   showAll: () => void
 }) {
-  const ask = t('Ask a Bot in chat to schedule recurring work.')
+  const ask = t('Create an automation here or ask a Bot in chat to schedule recurring work.')
 
   if (!automations) return <EmptyCard title={t('No automations yet')} text={ask} />
   if (hiddenCount) {

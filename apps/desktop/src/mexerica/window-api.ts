@@ -3,14 +3,20 @@
 import type { AgentCredentialsWindowApi } from '../../shared/mexerica/agent-credentials'
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
+import type { TerminalKeyWindowApi } from '../../shared/mexerica/terminal-key'
 import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
 import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
 import type { ModelCatalogWindowApi } from '../../shared/mexerica/model-catalog'
 import type { ConnectedAppsWindowApi } from '../../shared/mexerica/connected-apps'
 import type { McpCallAuditWindowApi } from '../../shared/mexerica/mcp-call-audit'
 import type { PublicBotsWindowApi } from '../../shared/mexerica/public-bots'
+import type {
+  ConversationReadWindowApi,
+  MarkUnreadWindowApi,
+} from '../../shared/mexerica/mark-unread'
 import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
+import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
@@ -18,6 +24,7 @@ import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type {
+  FoundFile,
   MemorySearchIpcResponse,
   MessageSearchIpcResponse,
   MessageSearchParams,
@@ -110,6 +117,7 @@ import type {
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
+import type { OutsideCheckWindowApi } from './outside-check/window-api'
 import type { ImagesWindowApi } from './images/window-api'
 import type { ResearchWindowApi } from './research/window-api'
 import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
@@ -145,6 +153,7 @@ export type MexericaWindowApi = SealedWindowApi &
   TurnPauseWindowApi &
   AudioToolsWindowApi &
   ResearchWindowApi &
+  OutsideCheckWindowApi &
   ImagesWindowApi &
   VoiceCostWindowApi &
   TranscriptionWindowApi &
@@ -169,6 +178,7 @@ export type MexericaWindowApi = SealedWindowApi &
   PersonalAreasWindowApi &
   NoticeSilenceWindowApi &
   CheckpointsWindowApi &
+  TerminalKeyWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
   SkillApprovalWindowApi &
@@ -178,12 +188,15 @@ export type MexericaWindowApi = SealedWindowApi &
   EquivalentModelsWindowApi &
   ModelCatalogWindowApi &
   AutoCompactionWindowApi &
+  UsageSpikeWindowApi &
   ResponseStyleWindowApi &
   InstructionReviewWindowApi &
   McpCallAuditWindowApi &
   PublicBotsWindowApi &
   ConnectedAppsWindowApi &
   RewindWindowApi &
+  MarkUnreadWindowApi &
+  ConversationReadWindowApi &
   ApprovalDefaultWindowApi &
   AgentCredentialsWindowApi &
   McpExtrasWindowApi &
@@ -475,6 +488,7 @@ type MexericaBridge = AiBridge & {
   /** Null on a 404: the card is not shown. */
   mexericaBotTools(botId: string): Promise<BotTools | null>
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
+  mexericaReadFoundFile(teamId: string, file: FoundFile): Promise<Uint8Array<ArrayBuffer> | null>
   mexericaSearchMemories(teamId: string, query: string): Promise<MemorySearchIpcResponse>
   /** Forwards a GET or PUT under the packs route; a refusal comes back as its status. */
   mexericaBotPacksRequest(

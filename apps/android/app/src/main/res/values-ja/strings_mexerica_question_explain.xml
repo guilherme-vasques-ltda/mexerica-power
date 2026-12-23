@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_question_explain_ask">よくわかりません</string>
+    <string name="mexerica_question_explain_title">言い換えると</string>
+    <string name="mexerica_question_explain_pending">別の言い方で説明しています。質問は開いたままです。</string>
+    <string name="mexerica_question_explain_failed">説明を依頼できませんでした。もう一度お試しください。</string>
+    <string name="mexerica_question_explain_asked">質問の言い換えを依頼しました</string>
+</resources>

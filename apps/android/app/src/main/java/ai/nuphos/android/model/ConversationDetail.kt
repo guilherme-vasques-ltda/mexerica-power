@@ -42,6 +42,8 @@ data class InputRequest(
     val mexericaConnect: JsonValue? = null,
     /** Mexerica: the settings card this question asks to draw (`mexerica/ChatSettingsContract.kt`). */
     val mexericaSettings: JsonValue? = null,
+    /** Mexerica: whether the Bot can be asked to say it in other words, and what it said; absent from a server without it. */
+    val explain: ai.nuphos.android.mexerica.questionexplain.QuestionExplanation? = null,
 ) {
     /** Its owner set it aside until a time still to come. */
     fun snoozed(now: Instant): Boolean = Instants.parse(snoozedUntil)?.isAfter(now) == true
@@ -103,6 +105,8 @@ data class AgentConversationDetail(
     val transcriptUpdatedAt: String? = null,
     val activitySeq: JsonValue? = null,
     val readSeq: JsonValue? = null,
+    /** Mexerica (MEP-1774): which "mark as unread" `readSeq` belongs to; a higher one may bring it down. */
+    val readMarkVersion: JsonValue? = null,
     val unread: JsonValue? = null,
     val title: String? = null,
     @Serializable(with = InstantAsStringSerializerNullable::class)
