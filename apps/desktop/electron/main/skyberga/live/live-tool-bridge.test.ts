@@ -94,12 +94,25 @@ for (const tool of LIVE_TOOLS) {
         ),
         { ok: false, reason: 'invalid_request' },
       )
+      // A long connection keeps working, and a recent call sent again still runs once.
+      for (let i = 0; i < 300; i++)
+        assert.deepEqual(
+          await bridge(snapshot, grant, { ...call, id: 'long-' + String(i) }, signal),
+          {
+            ok: true,
+          },
+        )
+      assert.deepEqual(await bridge(snapshot, grant, { ...call, id: 'long-200' }, signal), {
+        ok: false,
+        reason: 'already_handled',
+      })
+      assert.equal(calls, 301)
       generation++
       assert.deepEqual(await bridge(snapshot, grant, { ...call, id: 'stale' }, signal), {
         ok: false,
         reason: 'screen_unavailable',
       })
-      assert.equal(calls, 1)
+      assert.equal(calls, 301)
     },
   )
 }
