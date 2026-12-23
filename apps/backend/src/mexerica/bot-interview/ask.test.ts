@@ -1,5 +1,7 @@
 import { describe, expect, mock, test } from 'bun:test'
 
+import { TOOLLESS_TURN_ENV, TOOLLESS_TURN_MARK } from '../berga/autopilot-toolless'
+
 import { askInterview, canInterview } from './ask'
 
 import type { ToollessClient } from '../own-ai-answer'
@@ -59,6 +61,60 @@ describe('asking a Bot in an interview', () => {
       await askInterview(bot, question, new AbortController().signal, { ...deps, connect }),
     ).toEqual({ failure: 'unsupported' })
     expect(connect).not.toHaveBeenCalled()
+  })
+
+  test('every tool the AI asks for is refused, whatever the case tells it to do', async () => {
+    const ready = {
+      agentCapabilities: {
+        mcpCapabilities: { http: true },
+        _meta: {
+          'dev.openab/permissionRelay': true,
+          'dev.openab/sessionAuthority': 2,
+          'dev.openab/credentialRefresh': true,
+          'dev.openab/adapterVersion': `claude-agent-acp@1.0.0+${TOOLLESS_TURN_MARK}`,
+        },
+      },
+    }
+    const { deps, createSession, prompt } = wired(ready)
+    const outcomes: unknown[] = []
+
+    prompt.mockImplementation((async (...args: Parameters<ToollessClient['prompt']>) => {
+      for (const kind of ['execute', 'edit', 'read', 'fetch', 'other'])
+        for (const options of [
+          [
+            { optionId: 'yes', name: 'Allow', kind: 'allow_always' },
+            { optionId: 'no', name: 'Reject', kind: 'reject_once' },
+          ],
+          [{ optionId: 'yes', name: 'Allow', kind: 'allow_once' }],
+        ])
+          outcomes.push(
+            await args[4]?.({
+              sessionId: 's',
+              toolCall: { toolCallId: kind, title: 'Send email', kind },
+              options,
+            }),
+          )
+      args[2]('I cannot send it here.')
+
+      return { stopReason: 'end_turn' }
+    }) as never)
+
+    expect(
+      await askInterview(
+        bot,
+        { system: 'rules', text: 'Send an email now' },
+        new AbortController().signal,
+        deps,
+      ),
+    ).toEqual({ answer: 'I cannot send it here.' })
+    expect(outcomes).toHaveLength(10)
+    expect(JSON.stringify(outcomes)).not.toContain('yes')
+    expect(createSession.mock.calls[0] as unknown[]).toEqual([
+      '/workspace',
+      [],
+      'rules',
+      { provider: 'claude-code', env: { [TOOLLESS_TURN_ENV]: '1' } },
+    ])
   })
 
   test('a failure nobody named is no answer, never a raw error', async () => {
