@@ -1,33 +1,29 @@
 # Consentimento para consultar o andamento de um plano
 
-O adaptador está desligado por padrão e não está ligado ao runtime. A API e os
-cartões existentes continuam avulsos. Não há rota de leitura ou gerenciamento
-nova, opção anunciada pelo servidor nem alteração em clientes antigos.
+Ligado para todos. No chat privado com o Bot, o cartão de `plugin_status` de um
+plano confirmado oferece "só desta vez" ou "7 dias". No Desktop, o cartão mostra a
+escolha e as configurações do Bot listam e revogam o que está valendo. iOS, Android
+e CLI ignoram o campo novo e mostram o cartão avulso. Um app novo com servidor
+antigo não recebe a oferta e também fica no avulso.
 
-Os testes do adaptador exercitam chamada, relógio, clique e banco simulados.
-Um teste separado verifica índices e transições em MongoDB local descartável.
-A prévia Desktop, em `apps/desktop/src/mexerica/plan-status-approval/fixture`,
-usa os componentes reais com dados fictícios. iOS e Android continuam usando
-as suas superfícies de aprovação avulsa e Ferramentas do Bot.
+## Caminho de uma chamada
 
-## Fronteira para uma futura ligação
+1. `permission.ts` entra no gancho `reads` da ponte de permissão, depois das
+   recusas e do "sempre perguntar". Voz e leitura externa no turno retiram o gancho.
+   Só vale a chamada principal do Claude Code, com `planId` e, no máximo, `label`.
+2. `live.ts` reconhece o turno por `activeAudience`: mensagem da própria pessoa,
+   no app, no chat privado. Automação, delegação e turno de retorno ficam fora.
+3. Com regra válida, a ponte **reserva** um uso para o número daquela chamada, por
+   60 segundos, e só então libera. Sem regra, abre o cartão. O prazo de sete dias
+   só nasce de um clique assinado do app, com o prazo dentro da assinatura.
+4. `execution.ts` lê o número em `params._meta["claudecode/toolUseId"]`, consome a
+   reserva numa gravação condicional e entrega só estado e progresso.
 
-`pluginPlanStatusApproval` é o ponto de composição com a persistência e as
-conexões reais. Não é uma rota nem aceita o objeto de prova de um cliente ou
-modelo. Só seria seguro chamá-lo depois de o adaptador confirmar **a mesma
-invocação** no pedido de `allow_once` e no leitor local de `plugin_status`. O
-token de toda a execução, o ID informado nos argumentos MCP e o ID do plano
-não comprovam essa correspondência.
-
-A futura ligação tem de usar as checagens de `ownerReadTurn`, do clique
-autenticado e das restrições existentes, fornecendo a versão atual de
-responsabilidade, não apenas a identidade. Um retorno da pessoa anterior não
-pode restaurar a mesma versão. O ponto de entrada deve manter as recusas
-existentes, não registrar o piloto para voz, acesso total, terminal,
-automações, subagentes, delegações ou chamadas de origem ambígua, e não
-aceitar um prazo vindo de clientes sem suporte. Sem essas garantias, o
-adaptador não pode ser montado. O caminho de leitura externa e a política de
-automação não participam.
+Uma chamada com número e sem reserva segue a aprovação avulsa, como antes. Uma
+chamada **sem** número enquanto há reserva no turno não lê e encerra a regra. O
+número não é segredo: quem tiver o token do turno e o número obtém, no máximo,
+aquela mesma leitura, uma vez. O token do turno já permitia chamar a ferramenta
+diretamente; esta mudança não abre nem fecha esse caminho.
 
 O `read` revalida o plano e a conexão antes de iniciar, aceita apenas o
 `planId` vinculado pelo servidor e devolve só estado e progresso das etapas.
@@ -67,4 +63,4 @@ No Desktop: `node --test src/mexerica/plan-status-approval/contract.test.ts`
 e `bun test src/components/channels/BotChatToolApproval.test.tsx`.
 Para a prévia, na pasta `apps/desktop`:
 `node_modules/.bin/vite --config src/mexerica/plan-status-approval/fixture/vite.config.mjs`.
-Use `?avulso` para comparar com o cartão sem suporte a prazo.
+Use `?avulso` para comparar com o cartão sem suporte a prazo e `?claro` para o tema claro.
