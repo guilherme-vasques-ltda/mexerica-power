@@ -95,7 +95,9 @@ export class CardReader {
     const until = clock.now() + HEARING_MAX_MS
 
     while (this.hearing() && clock.now() < until)
-      await new Promise<void>((resolve) => void clock.after(HEARING_MS, resolve))
+      await new Promise<void>((resolve) => {
+        clock.after(HEARING_MS, resolve)
+      })
 
     return !this.hearing()
   }
