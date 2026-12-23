@@ -462,6 +462,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn in a chat', () => 
     ).toHaveLength(1)
   })
 
+  test('group: a teammate’s message leaves open what the owner’s own chat paused', async () => {
+    await say(owner, oneToOne, 'list it')
+    await ran(1)
+    const [card] = await cards(owner, oneToOne)
+
+    loops = false
+    await say(mate, group, 'Nina, are you there?')
+    await until(async () => (await listPendingUserMessages(owner, bot)).length === 1)
+    await wait(200)
+    expect(await cards(owner, oneToOne)).toMatchObject([{ id: card!.id }])
+    expect(turns.filter(({ session }) => session === bot)).toHaveLength(1)
+    // The owner's own message, in whichever chat, still carries the Bot on.
+    await say(owner, group, 'go on')
+    await until(async () => (await cards(owner, oneToOne)).length === 0)
+    await until(async () => (await listPendingUserMessages(owner, bot)).length === 0)
+  })
+
   test('topic: a private topic takes the Continue of its owner, and no one else’s', async () => {
     const { admitsDelivery } = await import('@/lib/agent/conversation-turn')
     const { TURN_PAUSE_SENDER, pauseNoteId } = await import('./actor')

@@ -6214,7 +6214,7 @@
   "No account connected yet. Sign in with your own {name} account.": "Todavía no hay ninguna cuenta conectada. Iniciá sesión con tu propia cuenta de {name}.",
   "No accounts linked yet.": "Aún no hay cuentas vinculadas.",
   "No accounts match \"{filter}\"": "Ninguna cuenta coincide con \"{filter}\"",
-  "No active authorizations": "No hay autorizaciones activás",
+  "No active authorizations": "No hay autorizaciones activas",
   "No active conditions": "No hay condiciones activás",
   "No active tasks to monitor.": "No hay trabajos activos para seguir.",
   "No alerts match \"{filter}\"": "Ninguna alerta coincide con \"{filter}\"",

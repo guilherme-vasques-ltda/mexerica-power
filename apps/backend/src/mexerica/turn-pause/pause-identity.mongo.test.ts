@@ -1,11 +1,22 @@
 // MEP-1574 against a real MongoDB: whose access a turn has after a button of the card. The buttons,
 // the queue, the executor, the conversation token and the credential route are the real ones; only
 // the runtime and the mail provider are doubles. Runs when TEST_MONGODB_URI is set.
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  setDefaultTimeout,
+  spyOn,
+  test,
+} from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { TURN_PAUSE_LIMITS } from '@/config/mexerica-turn-pause'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import {
@@ -27,6 +38,8 @@ import { personalCredentials } from '@/models'
 import * as agentRoutes from '@/routes/agent'
 import { composioRoutes } from '@/routes/personal-credential-handouts'
 
+setDefaultTimeout(120_000)
+
 type Prompt = {
   runtime: { env: Record<string, string> }
   text?: string
@@ -35,6 +48,17 @@ type Prompt = {
   onAgentUpdate: (update: Record<string, unknown>) => void
   onTextDelta: (delta: string) => void
 }
+
+/** From the limit on, the Bot thinks between steps: long enough for a pause to land on a busy machine. */
+const thinks = (signal: AbortSignal, step: number) =>
+  new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, step >= TURN_PAUSE_LIMITS.error ? 15_000 : 20)
+
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer)
+      resolve()
+    })
+  })
 
 let onPrompt: (args: Prompt) => Promise<void> = async () => {}
 
@@ -103,7 +127,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('whose access a turn has after th
   }
 
   const until = async (check: () => unknown) => {
-    const end = Date.now() + 15_000
+    const end = Date.now() + 50_000
 
     while (!(await check())) {
       if (Date.now() > end) throw new Error('timed out')
@@ -237,7 +261,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('whose access a turn has after th
           ...step,
           status: status === 200 && !failing ? 'completed' : 'failed',
         })
-        await new Promise((resolve) => setTimeout(resolve, 20))
+        await thinks(args.signal, i + 1)
       }
       // A turn that works and writes nothing is asked once more for its answer, in a turn of its own.
       if (!args.signal.aborted) args.onTextDelta('Done.')
