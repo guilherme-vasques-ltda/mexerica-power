@@ -37,6 +37,7 @@ test('a general change selects every suite that needs a database, and only those
     'scripts/mexerica/db-tests.mjs',
   ])
     assert.deepEqual(selectSuites(sources, [path]), all)
+  assert.deepEqual(selectSuites(sources, null), all)
 })
 
 test('the parts share every suite once, by weight', () => {
@@ -62,10 +63,16 @@ test('a failure or a skipped test is not a pass', () => {
 
 test('only a failure that repeats and is not listed is new', () => {
   const ok = { ok: true }
-  const bad = { ok: false }
+  const bad = { ok: false, failed: ['a'], skipped: ['b'] }
 
   assert.equal(outcomeOf('s', [ok], {}), 'passed')
   assert.equal(outcomeOf('s', [bad, ok], {}), 'unstable')
   assert.equal(outcomeOf('s', [bad, bad], {}), 'new')
-  assert.equal(outcomeOf('s', [bad, bad], { s: 'MEP-1' }), 'known')
+  assert.equal(outcomeOf('s', [bad, bad], { s: { a: 'MEP-1' } }), 'new')
+  assert.equal(outcomeOf('s', [bad, bad], { s: { a: 'MEP-1', b: 'no service' } }), 'known')
+  assert.equal(outcomeOf('s', [bad, bad], { s: { '*': 'MEP-1' } }), 'known')
+  // It broke before naming a test.
+  const crash = { ok: false, failed: [], skipped: [] }
+
+  assert.equal(outcomeOf('s', [crash, crash], { s: { '*': 'MEP-1' } }), 'new')
 })

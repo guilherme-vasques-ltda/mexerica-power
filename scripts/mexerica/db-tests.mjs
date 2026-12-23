@@ -1,13 +1,12 @@
 // Runs the backend suites that need a real MongoDB or Redis (.github/workflows/mexerica-db-tests.yml):
-// node scripts/mexerica/db-tests.mjs <part> <parts> <base-rev>. A failing suite runs once more, and
-// only a failure that repeats and db-tests-known.json does not list makes it exit 1.
-import { execFileSync, spawn } from 'node:child_process'
+// node scripts/mexerica/db-tests.mjs <part> <parts> [base-rev], every suite without a base. One that
+// fails runs once more; only a repeated failure db-tests-known.json does not list makes it exit 1.
+import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const BACKEND = 'apps/backend'
-const WORKERS = 3
 const SUITE_LIMIT_MS = 6 * 60_000
 /** A change to one of these can change any suite. */
 const GENERAL =
@@ -36,7 +35,7 @@ export function readSources(root) {
 
 export const needsDatabase = (path, text) =>
   path.endsWith('.mongo.test.ts') ||
-  (path.endsWith('.test.ts') && text.includes('process.env.TEST_REDIS_URL'))
+  (path.endsWith('.test.ts') && /process\.env\.TEST_(REDIS_URL|BOT_STORAGE_S3_ENDPOINT)/.test(text))
 
 function importsOf(path, text, sources) {
   return [...text.replace(TYPE_IMPORT, '').matchAll(IMPORT)].flatMap(([, spec]) => {
@@ -53,11 +52,12 @@ function importsOf(path, text, sources) {
 const isBackendAsset = (path) =>
   path.startsWith(`${BACKEND}/`) && !path.endsWith('.md') && !CODE.test(path)
 
-/** The suites a change to these files can affect. */
+/** The suites a change to these files can affect; every one when there is no change to follow. */
 export function selectSuites(sources, changed) {
   const suites = [...sources].filter(([path, text]) => needsDatabase(path, text)).map(([p]) => p)
 
-  if (changed.some((path) => GENERAL.test(path) || isBackendAsset(path))) return suites.sort()
+  if (!changed || changed.some((path) => GENERAL.test(path) || isBackendAsset(path)))
+    return suites.sort()
   const importers = new Map()
 
   for (const [path, text] of sources)
@@ -104,45 +104,36 @@ export function verdictOf(code, output) {
   return { ok: code === 0 && skipped.length === 0, failed, skipped }
 }
 
-/** new: failed twice and is not listed. known: failed and is listed. unstable: passed the second time. */
+// known: each test that failed or skipped twice is listed, by name or by "*" for the whole suite.
+// unstable: the second run passed.
 export function outcomeOf(suite, runs, known) {
   if (runs[0].ok) return 'passed'
-  if (known[suite]) return 'known'
+  const last = runs.at(-1)
 
-  return runs.at(-1).ok ? 'unstable' : 'new'
+  if (last.ok) return 'unstable'
+  const listed = known[suite] ?? {}
+  const tests = [...last.failed, ...last.skipped]
+
+  return tests.length > 0 && tests.every((test) => listed[test] ?? listed['*']) ? 'known' : 'new'
 }
 
-function runSuite(root, suite, worker, attempt) {
-  const { TEST_MONGODB_URI, TEST_REDIS_URL } = process.env
-  const name = suite.replace(/\W+/g, '_').slice(-24)
+/** One process and one MongoDB database for the suite. */
+function runSuite(root, suite, attempt) {
   const started = Date.now()
-
-  return new Promise((done) => {
-    const child = spawn('bun', ['test', relative(BACKEND, suite)], {
-      cwd: join(root, BACKEND),
-      env: {
-        ...process.env,
-        MONGODB_URI: TEST_MONGODB_URI,
-        MONGODB_DB: `nuphos_test_${worker}_${attempt}_${name}`,
-        // A suite may flush the Redis database it is given.
-        TEST_REDIS_URL: `${TEST_REDIS_URL}/${worker}`,
-      },
-    })
-    let output = ''
-    const limit = setTimeout(() => {
-      output += `\n(fail) stopped after ${SUITE_LIMIT_MS / 60_000} minutes\n`
-      child.kill('SIGKILL')
-    }, SUITE_LIMIT_MS)
-
-    for (const stream of [child.stdout, child.stderr])
-      stream.on('data', (chunk) => {
-        output += chunk
-      })
-    child.on('close', (code) => {
-      clearTimeout(limit)
-      done({ ...verdictOf(code, output), output, seconds: (Date.now() - started) / 1000 })
-    })
+  const { status, stdout, stderr, error } = spawnSync('bun', ['test', relative(BACKEND, suite)], {
+    cwd: join(root, BACKEND),
+    env: {
+      ...process.env,
+      MONGODB_DB: `nuphos_test_${attempt}_${suite.replace(/\W+/g, '_').slice(-24)}`,
+    },
+    encoding: 'utf8',
+    maxBuffer: 512 * 1024 * 1024,
+    timeout: SUITE_LIMIT_MS,
+    killSignal: 'SIGKILL',
   })
+  const output = [stdout, stderr, error?.message].filter(Boolean).join('\n')
+
+  return { ...verdictOf(status, output), output, seconds: (Date.now() - started) / 1000 }
 }
 
 function print(suite, outcome, runs) {
@@ -179,33 +170,28 @@ function summarize(results, total) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join('\n')}\n`)
 }
 
-async function main([part, parts, base]) {
+function main([part, parts, base]) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
   const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' })
-  const changed = git('diff', '-z', '--name-only', '--no-renames', `${base}...HEAD`)
-    .split('\0')
-    .filter(Boolean)
+  const changedSince = (rev) =>
+    git('diff', '-z', '--name-only', '--no-renames', `${rev}...HEAD`).split('\0').filter(Boolean)
   const known = JSON.parse(readFileSync(new URL('db-tests-known.json', import.meta.url), 'utf8'))
-  const selected = selectSuites(readSources(root), changed)
+  const selected = selectSuites(readSources(root), base ? changedSince(base) : null)
   const mine = partOf(selected, (s) => statSync(join(root, s)).size, Number(part), Number(parts))
-  const queue = [...mine]
-  const results = []
+  // One at a time: some suites count what the whole server reads.
+  const results = mine.map((suite) => {
+    const runs = [runSuite(root, suite, 1)]
 
-  const work = async (worker) => {
-    for (let suite = queue.shift(); suite; suite = queue.shift()) {
-      const runs = [await runSuite(root, suite, worker, 1)]
+    if (!runs[0].ok) runs.push(runSuite(root, suite, 2))
+    const outcome = outcomeOf(suite, runs, known)
 
-      if (!runs[0].ok) runs.push(await runSuite(root, suite, worker, 2))
-      const outcome = outcomeOf(suite, runs, known)
+    print(suite, outcome, runs)
 
-      results.push({ suite, outcome, runs })
-      print(suite, outcome, runs)
-    }
-  }
+    return { suite, outcome, runs }
+  })
 
-  await Promise.all(Array.from({ length: WORKERS }, (_, worker) => work(worker)))
   summarize(results, selected.length)
   if (results.some(({ outcome }) => outcome === 'new')) process.exitCode = 1
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(2))
+if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2))

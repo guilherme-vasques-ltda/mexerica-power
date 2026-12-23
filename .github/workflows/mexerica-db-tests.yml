@@ -1,10 +1,11 @@
 name: Mexerica database tests
 
 # The backend suites that need a real MongoDB or Redis, which "Mexerica PR
-# checks" leaves out. Informative: nothing here is a required check and
+# checks" leaves out. A pull request runs the ones its changes reach, on two
+# machines; every night, and by hand, main runs them all, on six. Informative: nothing here is a required check and
 # `Mexerica PR checks ok` does not read it, so a failure never holds a merge.
 #
-# Every job runs the pull request's own code on a GitHub-hosted Linux runner,
+# Every job runs the pull request's own code, or main's, on a GitHub-hosted Linux runner,
 # with a read-only token, no secrets, no environment and no cache. The databases
 # are containers of the job itself, reachable only from it and gone with it.
 #
@@ -20,16 +21,19 @@ on:
       - .bun-version
       - .github/workflows/mexerica-db-tests.yml
       - scripts/mexerica/db-tests*
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch:
 
 concurrency:
-  group: mexerica-db-tests-${{ github.event.pull_request.number }}
+  group: mexerica-db-tests-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions: {}
 
 jobs:
   suites:
-    name: Database tests (${{ matrix.part }}/6, informative)
+    name: Database tests (part ${{ matrix.part }}, informative)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -37,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6]
+        part: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2]' || '[1, 2, 3, 4, 5, 6]') }}
     services:
       redis:
         image: redis:7.2-alpine@sha256:29e8589c3f9ba699b5f7aa4b3c7733c58852a3626439e619aa0ee78de08c6ca0
@@ -49,7 +53,7 @@ jobs:
       # The whole history, to find what the pull request changed since the base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -73,10 +77,26 @@ jobs:
           timeout 120 bash -c 'until docker exec mongo mongosh --quiet --eval "
             try { rs.status() } catch (e) { rs.initiate({ _id: \"rs0\", members: [{ _id: 0, host: \"127.0.0.1:27017\" }] }) }
             quit(db.hello().isWritablePrimary ? 0 : 1)"; do sleep 2; done'
+      # The file store the e2e scenarios use. It answers its health check before its S3 API, so a
+      # signed request says when it is ready. The keys are fixtures of this container only.
+      - name: Start the file store
+        env:
+          IMAGE: rustfs/rustfs:1.0.0@sha256:8cc9801755448b71a786705ce76692c77e14936cccd87cf2fc31842e58f4d1ff
+        run: |
+          docker run -d --name storage -p 127.0.0.1:9000:9000 -e RUSTFS_ADDRESS=0.0.0.0:9000 \
+            -e RUSTFS_ACCESS_KEY=db-tests-access-key -e RUSTFS_SECRET_KEY=db-tests-secret-key "$IMAGE"
+          timeout 60 bash -c 'until curl -sf -o /dev/null --aws-sigv4 aws:amz:us-east-1:s3 \
+            --user db-tests-access-key:db-tests-secret-key http://127.0.0.1:9000/; do sleep 1; done'
       - name: Run the suites
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           PART: ${{ matrix.part }}
+          PARTS: ${{ strategy.job-total }}
           TEST_MONGODB_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
-          TEST_REDIS_URL: redis://127.0.0.1:6379
-        run: node scripts/mexerica/db-tests.mjs "$PART" 6 "$BASE"
+          MONGODB_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
+          TEST_CRASH_REPORT_MONGODB_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
+          TEST_REDIS_URL: redis://127.0.0.1:6379/0
+          TEST_BOT_STORAGE_S3_ENDPOINT: http://127.0.0.1:9000
+          TEST_BOT_STORAGE_S3_ACCESS_KEY_ID: db-tests-access-key
+          TEST_BOT_STORAGE_S3_SECRET_ACCESS_KEY: db-tests-secret-key
+        run: node scripts/mexerica/db-tests.mjs "$PART" "$PARTS" "$BASE"
