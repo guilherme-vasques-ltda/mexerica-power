@@ -1,5 +1,15 @@
 // A question about what the Bot just said it does not know only comes back to the person (MEP-1770).
 
+import { LINE_CHARS } from './prompt'
+
+const fold = (text: string) =>
+  text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036F]/gu, '')
+    .normalize('NFC')
+    .toLowerCase()
+    .replaceAll('’', "'")
+
 /** How a sentence says a detail is missing, without marks and in small letters. */
 const MISSING = [
   ['not find', "n't find", 'not found', 'do not know', "don't know", 'do not have', "don't have"],
@@ -23,7 +33,9 @@ const MISSING = [
   ['空欄', '찾지 못', '모르', '비워', '没有找到', '没找到', '不知道', '空白'],
   ['沒有找到', '沒找到', 'ไม่พบ', 'ไม่ทราบ', 'ไม่รู้', 'नहीं मिल', 'नहीं पता', 'खाली'],
   ['পাইনি', 'জানি না', 'খালি', 'نہیں مل', 'معلوم نہیں', 'خالی'],
-].flat()
+]
+  .flat()
+  .map(fold)
 
 /** Asking for an idea or an opinion: the Bot can answer that about anything. */
 const ADVICE = [
@@ -31,7 +43,9 @@ const ADVICE = [
   ['conseil', 'consigl', 'vorschl', 'vorschlag', 'empfiehl', 'empfehl', 'propon', 'polec', 'радиш'],
   ['предлож', 'предлаг', 'посовет', 'пропону', 'порад', 'saran', 'rekomend', 'おすすめ', '提案'],
   ['추천', '제안', '建议', '建議', '推荐', '推薦', 'แนะนำ', 'सुझाव', 'পরামর্শ', 'تجویز', 'مشورہ'],
-].flat()
+]
+  .flat()
+  .map(fold)
 
 /** Long enough to look like a subject, yet only holding a sentence together. */
 const FILLER = new Set(
@@ -46,14 +60,6 @@ const FILLER = new Set(
     ['какой', 'какая', 'какие', 'когда', 'який', 'яка', 'коли', 'yang', 'untuk', 'dengan', 'mana'],
   ].flat(),
 )
-
-const fold = (text: string) =>
-  text
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036F]/gu, '')
-    .normalize('NFC')
-    .toLowerCase()
-    .replaceAll('’', "'")
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' })
 
@@ -70,20 +76,28 @@ function subjects(text: string): Set<string> {
   )
 }
 
-/** Whether `draft` asks the Bot for a detail its own message says it does not have. */
-export function asksForMissing(draft: string, message: string | undefined): boolean {
-  if (!message || !/[?？؟]/u.test(draft)) return false
+/** What the Bot's message says it does not have, read once per answer and only as far as the AI read it. */
+export function missingIn(message = ''): Set<string> {
+  const sentences = message.slice(0, LINE_CHARS).split(/[.!?。！？۔।\n]+/u)
+
+  return new Set(
+    sentences
+      .filter((sentence) => {
+        const folded = fold(sentence)
+
+        return MISSING.some((part) => folded.includes(part))
+      })
+      .flatMap((sentence) => [...subjects(sentence)]),
+  )
+}
+
+/** Whether `draft` asks the Bot for one of those. */
+export function asksForMissing(draft: string, missing: ReadonlySet<string>): boolean {
+  if (missing.size === 0 || !/[?？؟]/u.test(draft)) return false
   const question = fold(draft)
 
-  if (ADVICE.some((part) => question.includes(fold(part)))) return false
-  const asked = subjects(draft)
-
-  return message.split(/[.!?。！？۔।\n]+/u).some((sentence) => {
-    const folded = fold(sentence)
-
-    return (
-      MISSING.some((part) => folded.includes(fold(part))) &&
-      [...subjects(sentence)].some((word) => asked.has(word))
-    )
-  })
+  return (
+    !ADVICE.some((part) => question.includes(part)) &&
+    [...subjects(draft)].some((word) => missing.has(word))
+  )
 }

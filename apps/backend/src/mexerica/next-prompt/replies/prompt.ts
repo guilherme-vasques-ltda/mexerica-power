@@ -5,7 +5,8 @@ import { redactReportText } from '@/mexerica/redaction'
 export type ReplyLine = { from: 'person' | 'bot'; text: string }
 
 export const REPLY_CONTEXT_MESSAGES = 6
-const LINE_CHARS = 1200
+/** What the AI reads of each message. */
+export const LINE_CHARS = 1200
 
 export const REPLY_SYSTEM_PROMPT = [
   'You help a person answer a message from their assistant. You only write short drafts; the person edits and sends them.',
