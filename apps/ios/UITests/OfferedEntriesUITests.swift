@@ -96,6 +96,39 @@ final class OfferedEntriesUITests: XCTestCase {
         shot("pause-alerts-on")
     }
 
+    /// A switch that is on shows the action color, not the text color, which in dark hides its white knob.
+    func testASwitchThatIsOnShowsTheActionColorLight() throws { try switchColor("Light", red: 0xB4, green: 0x53, blue: 0x0A) }
+    func testASwitchThatIsOnShowsTheActionColorDark() throws { try switchColor("Dark", red: 0xF5, green: 0x8A, blue: 0x1F) }
+
+    private func switchColor(_ style: String, red: Int, green: Int, blue: Int) throws {
+        try openAccount("Settings", [:], ["-AppleInterfaceStyle", style])
+        let avatars = app.switches["Bot avatars"].firstMatch
+        _ = avatars.waitForExistence(timeout: 5)
+        // Clear of the home indicator, which takes the taps at the bottom edge.
+        for _ in 0..<10 where !(avatars.exists && avatars.frame.maxY < 700) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(avatars.exists)
+        if avatars.value as? String != "1" {
+            avatars.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        }
+        XCTAssertEqual(avatars.value as? String, "1")
+        sleep(1)
+        shot("switch-on-\(style.lowercased())")
+        let image = try XCTUnwrap(avatars.screenshot().image.cgImage)
+        XCTAssertGreaterThan(try pixels(of: image, near: [red, green, blue]), 400, "The switch is not in the action color")
+    }
+
+    private func pixels(of image: CGImage, near color: [Int]) throws -> Int {
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+            space: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let bytes = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+        return (0..<image.width * image.height).filter { pixel in
+            (0..<3).allSatisfy { abs(Int(bytes[pixel * 4 + $0]) - color[$0]) <= 16 }
+        }.count
+    }
+
     private func reach(_ element: XCUIElement) -> Bool {
         _ = element.waitForExistence(timeout: 5)
         for _ in 0..<10 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }

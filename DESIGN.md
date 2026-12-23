@@ -202,7 +202,7 @@ Antes de criar, procure. No Desktop: Base UI (`@base-ui/react`) primeiro, depois
 | --------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | Ação com texto              | `Button` (`primary`, `secondary`, `ghost`, `destructive`; tamanhos `xs` 24, `sm` 32, `md` 36, `lg`) | `<button>` estilizado na tela               |
 | Ação só com ícone           | `IconButton` (`sm` 24, `md` 28, `lg` 32)                                                            | ícone clicável sem rótulo                   |
-| Liga e desliga              | `Switch` (36 x 20, ligado em `action.primary`)                                                      | checkbox para preferência imediata          |
+| Liga e desliga              | `Switch` (36 x 20, ligado em `action.primary`); no iOS, `Toggle`, que já vem nessa cor pela raiz    | checkbox para preferência imediata          |
 | Ajustar dentro de uma faixa | `Slider` da Base UI, com rótulo, valor visível e marcos legíveis                                    | `<input type="range">` estilizado na tela   |
 | Escolher um de vários       | `AppSelect` (`components/ui/select.tsx`), `Combobox` quando há busca                                | `<select>` nativo                           |
 | Menu de ações               | `Menu` (`components/ui/menu.tsx`), `ContextMenu`                                                    | popover feito à mão                         |
