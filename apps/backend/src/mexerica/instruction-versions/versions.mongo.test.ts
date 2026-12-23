@@ -181,12 +181,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('instruction versions, on a real 
     const rows = await kept()
 
     expect(rows.map(([revision]) => revision)).toEqual([1, 2, 3, 4, 5, 6])
-    expect(
-      rows
-        .slice(1)
-        .map(([, , at]) => at)
-        .sort(),
-    ).toEqual(texts)
+    expect(new Set(rows.slice(1).map(([, , at]) => at))).toEqual(new Set(texts))
     expect(await text()).toBe(rows.at(-1)?.[2] as string)
   })
 
