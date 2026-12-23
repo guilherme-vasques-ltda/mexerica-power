@@ -47746,13 +47746,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "营销代理"
+            "value" : "营销机构"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "行銷代理商"
+            "value" : "行銷公司"
           }
         }
       }
