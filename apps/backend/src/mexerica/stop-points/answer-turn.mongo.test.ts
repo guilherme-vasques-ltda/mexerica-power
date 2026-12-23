@@ -80,7 +80,9 @@ async function until(done: () => unknown) {
   }
 }
 const ran = () => until(() => turns.length > 0)
-const idle = () => until(async () => !(await runAdmission.activeRunForSession(owner, sessionId)))
+// A turn lets go of the conversation after its run ends; until then a message joins the queue, which
+// is off here.
+const idle = () => until(() => !runAdmission.localSessionHasWork(owner, sessionId))
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('the answer to a stop point', () => {
   const spies = [
