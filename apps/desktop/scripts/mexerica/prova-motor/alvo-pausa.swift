@@ -11,7 +11,7 @@ func anotar(_ item: [String: Any]) {
 final class Folha: NSView {
   override var acceptsFirstResponder: Bool { true }
   override func keyDown(with e: NSEvent) {
-    anotar(["t": Date().timeIntervalSince1970 * 1000, "c": e.keyCode == 53 ? "" : (e.characters ?? ""), "k": Int(e.keyCode)])
+    anotar(["t": Date().timeIntervalSince1970 * 1000, "c": e.keyCode == 53 || e.keyCode == 6 ? "" : (e.characters ?? ""), "k": Int(e.keyCode)])
   }
 }
 let app = NSApplication.shared
@@ -26,6 +26,6 @@ app.activate(ignoringOtherApps: true)
 DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
   janela.makeKeyAndOrderFront(nil)
   app.activate(ignoringOtherApps: true)
-  anotar(["pronta": true])
+  anotar(["pronta": true, "janela": janela.windowNumber])
 }
 app.run()

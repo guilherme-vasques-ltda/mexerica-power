@@ -6,11 +6,15 @@ import IOKit.hid
 // Prints the time of the last press.
 let modo = CommandLine.arguments[1]
 let vezes = Int(CommandLine.arguments[2])!
+// esc, z (the person's own letter) or mover (the mouse moves)
+let oque = CommandLine.arguments.count > 3 ? CommandLine.arguments[3] : "esc"
 var ultimo = 0.0
 func agora() -> Double { Date().timeIntervalSince1970 * 1000 }
 let fonte = CGEventSource(stateID: .hidSystemState)
 func postar(_ baixo: Bool, _ marca: Int64) {
-  let e = CGEvent(keyboardEventSource: fonte, virtualKey: 53, keyDown: baixo)!
+  let e = oque == "mover"
+    ? CGEvent(mouseEventSource: fonte, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: baixo ? 420 : 440, y: 400), mouseButton: .left)!
+    : CGEvent(keyboardEventSource: fonte, virtualKey: oque == "z" ? 6 : 53, keyDown: baixo)!
   e.setIntegerValueField(.eventSourceUserData, value: marca)
   if modo == "campo" { e.setIntegerValueField(.eventSourceUnixProcessID, value: 0) }
   e.post(tap: .cghidEventTap)
@@ -30,7 +34,7 @@ case "campo":
 case "toque":
   // A tap in front of the others clears the sender, which is what a real key has.
   let toque = CGEvent.tapCreate(tap: .cghidEventTap, place: .headInsertEventTap, options: .defaultTap,
-    eventsOfInterest: 1 << CGEventType.keyDown.rawValue | 1 << CGEventType.keyUp.rawValue, callback: { _, _, e, _ in
+    eventsOfInterest: 1 << CGEventType.keyDown.rawValue | 1 << CGEventType.keyUp.rawValue | 1 << CGEventType.mouseMoved.rawValue, callback: { _, _, e, _ in
       if e.getIntegerValueField(.eventSourceUserData) == 5353 {
         e.setIntegerValueField(.eventSourceUnixProcessID, value: 0)
         e.setIntegerValueField(.eventSourceUserData, value: 0)
@@ -52,7 +56,7 @@ case "teclado":
   guard let d = unsafeBitCast(c, to: Criar.self)(nil, props, 0)?.takeRetainedValue() else { fputs("no device\n", stderr); exit(4) }
   usleep(800_000)
   apertar { baixo in
-    let r: [UInt8] = [0, 0, baixo ? 0x29 : 0, 0, 0, 0, 0, 0]
+    let r: [UInt8] = [0, 0, baixo ? (oque == "z" ? 0x1D : 0x29) : 0, 0, 0, 0, 0, 0]
     let e = unsafeBitCast(m, to: Mandar.self)(d, mach_absolute_time(), r, r.count)
     if e != 0 { fputs("report \(e)\n", stderr) }
   }

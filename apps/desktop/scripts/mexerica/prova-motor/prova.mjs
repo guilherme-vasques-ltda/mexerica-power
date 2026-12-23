@@ -60,6 +60,8 @@ sh('codesign', '-f', '-s', '-', '--entitlements', here('teclado.plist'), bin('es
 
 // How does this Mac label an Escape that goes through the HID system?
 let escape = null
+let person = null
+let canMove = false
 for (const [name, file, args] of [
   ['virtual keyboard', bin('escape-teclado'), ['teclado', '1']],
   ['virtual keyboard as root', 'sudo', ['-n', bin('escape'), 'teclado', '1']],
@@ -81,6 +83,8 @@ for (const [name, file, args] of [
   if (/tecla 53 pid 0 fonte 1/.test(heard)) {
     log('using', name)
     escape = () => Number(execFileSync(file, [...args.slice(0, -1), '2'], { encoding: 'utf8' }))
+    person = (what) => Number(execFileSync(file, [...args.slice(0, -1), '1', what], { encoding: 'utf8' }))
+    canMove = args.at(-2) !== 'teclado'
     break
   }
 }
@@ -93,12 +97,14 @@ const read = () =>
     ? readFileSync(register, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
     : []
 await until(() => read().some((e) => e.pronta), 15000)
+const windowId = read().find((e) => e.pronta)?.janela
+log('target window', windowId)
 const typed = () => read().filter((e) => e.c)
 const text = () => typed().map((e) => e.c).join('')
 
 const owner = { deviceId: 'desk', conversationId: 'chat', userId: 'member' }
 const surface = {
-  bundleId: 'com.example.alvo', appName: 'ALVO', windowTitle: 'ALVO', windowId: 1,
+  bundleId: 'com.example.alvo', appName: 'ALVO', windowTitle: 'ALVO', windowId,
   appPid: target.pid, identity: 'alvo-1', focused: true, category: 'ordinary',
 }
 const bounds = { x: 0, y: 0, width: 10, height: 10 }
@@ -201,7 +207,7 @@ const job = (async () => {
           requestId: `r-${i}-${spawned}-${Date.now()}`,
           grant,
           target: {
-            appName: 'ALVO', redactedWindowTitle: null, displayId: 'display', windowId: 1, appPid: target.pid,
+            appName: 'ALVO', redactedWindowTitle: null, displayId: 'display', windowId, appPid: target.pid,
             scale: 2, bounds, snapshotId: 'ax',
             semantic: { role: 'AXButton', redactedLabel: 'Add', hierarchy: [], relativeBounds: bounds },
           },
@@ -250,6 +256,42 @@ async function round(kind, i) {
 }
 for (let i = 1; i <= 20; i++) await round('pause', i)
 if (escape) for (let i = 1; i <= 10; i++) await round('escape', i)
+// The person types in the very window, or only moves the mouse: nothing pauses, and Live stays on.
+const shared = { cut: [], again: [] }
+if (person) {
+  let pauses = 0
+  controller.subscribe((s) => {
+    if (running && s.state === 'paused_human') pauses++, log('paused by', s.pauseReason)
+  })
+  const cutsAtStart = cuts
+  let keys = 0
+  for (let i = 1; i <= 15; i++) {
+    const before = text().length
+    if (!(await until(() => text().length > before + 3))) { check(false, `key ${i}: nothing is being typed`); break }
+    await sleep(Math.random() * 200)
+    const from = person('z')
+    keys++
+    await sleep(700)
+    const last = typed().at(-1)?.t ?? 0
+    shared.cut.push(Math.max(0, Math.round(last - from)))
+    const size = text().length
+    if (!(await until(() => text().length > size, 5000))) { check(false, `key ${i}: he did not go on by himself`); break }
+    shared.again.push(Date.now() - Math.round(from))
+  }
+  const mine = read().filter((e) => e.k === 6).length
+  check(mine === keys, `the person's own keys all reached the window (${mine} of ${keys})`)
+  log('steps cut in the middle by those keys:', cuts - cutsAtStart)
+  check(cuts > cutsAtStart, 'at least one key landed in the middle of a step')
+  if (canMove) {
+    const before = cuts
+    for (let i = 0; i < 10; i++) { person('mover'); await sleep(60) }
+    check(cuts === before, 'moving the mouse cuts nothing')
+  } else log('moving the mouse was not tried: this keyboard has no mouse')
+  check(pauses === 0, `nothing paused while the person typed and moved the mouse (${pauses})`)
+  check(live.snapshot()?.broadcast.active === true, 'Live stayed on the air')
+  log('last key after the person typed, ms:', shared.cut, 'going on by himself, ms:', shared.again)
+  check(Math.max(...shared.cut) <= 300, `key in the same window: worst ${Math.max(...shared.cut)} ms`)
+}
 running = false
 await Promise.race([job, sleep(8000)])
 await sleep(300)
