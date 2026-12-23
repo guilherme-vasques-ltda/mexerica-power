@@ -266,9 +266,9 @@ export async function reportAgentResult(
       : {
           lastOutput: text,
           lastOutputStage: run.definitionSnapshot.stages[run.stageIndex]?.key,
-          // The next steps read it, and someone else may have written in that turn.
-          ...(await askMark(stepRoom(run))),
         }
+  // The next steps may read what it said, and someone else may have written in that turn.
+  const mark = text === undefined ? {} : await askMark(stepRoom(run))
   const updated = await workflowRuns().findOneAndUpdate(
     {
       _id: run._id,
@@ -277,7 +277,7 @@ export async function reportAgentResult(
       status: 'running',
       pendingEffectKey: effectKey,
     },
-    transitionUpdate(state, now, { tokens: nextTokens, ...written, lastVerdict }),
+    transitionUpdate(state, now, { tokens: nextTokens, ...written, ...mark, lastVerdict }),
     { returnDocument: 'after' },
   )
 

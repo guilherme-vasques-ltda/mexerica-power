@@ -243,6 +243,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('whose request a workflow step is
     expect(await stepReaches(id)).toBe(false)
   })
 
+  test('so does what a failed step said, once its owner takes it as done', async () => {
+    const id = await started([agent('a'), agent('b')], ana)
+
+    expect(await stepReaches(id, wrote(bia))).toBe(false)
+    await report(id, 'fail')
+    await forgetAsks()
+    const { version } = await read(id)
+
+    await recover(team, id, ana, { choice: 'confirm', version }, later(3))
+    await sweepWorkflows(later(4))
+    expect((await read(id)).lastOutput).toBe('Said')
+    expect(await stepReaches(id)).toBe(false)
+  })
+
   test('an automation is its owner’s request, except when something outside fires it', async () => {
     const trigger = { _id: new ObjectId(), teamId: team, userId: ana, name: 'Automation' } as never
 
