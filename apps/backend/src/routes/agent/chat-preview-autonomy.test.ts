@@ -165,6 +165,7 @@ test('reading the Tower and the person’s own areas never shows a card, with or
     {},
     { toolCallId: 'labelled', rawInput: { label: 'Conferir Bots' } },
     tool('berga_directory', { label: 'Bots' }),
+    tool('berga_bots', { label: 'Seus Bots' }),
     tool('list_agent_runtimes', { label: 'Agentes' }),
     tool('berga_tower', { label: 'Torre', status: 'attention' }),
     {
