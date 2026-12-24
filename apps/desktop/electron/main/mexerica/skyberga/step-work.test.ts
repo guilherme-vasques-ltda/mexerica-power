@@ -123,6 +123,57 @@ test('a control that shows up late is waited for', async () => {
   assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
 })
 
+test('opening a site alone waits for the requested page, not just a front window', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.blind = 4
+  })
+  const opened = await all([site])
+
+  assert.equal(opened?.status, 'done')
+  assert.ok(opened.screen?.controls.some(({ label }) => label === 'Name'))
+  assert.deepEqual(mac.acted, ['open:com.apple.Safari'])
+})
+
+test('a transient missing receipt view is read again without submitting the form twice', async () => {
+  const { all, mac, steps } = await rig()
+
+  steps.subscribe(({ steps: done, status }) => {
+    if (status === 'running' && done.length === 4) mac.blind = 3
+  })
+  const result = await all(form)
+
+  assert.ok(result?.screen?.controls.some(({ label }) => label === 'Received'))
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+})
+
+test('a system menu settling after a refused first field does not change the Safari form', async () => {
+  const { all, mac, steps } = await rig()
+  const controls = mac.windows.Safari!.controls
+  const [name, email, submit] = controls
+  let refused = false
+
+  controls.unshift({ role: 'AXWebArea', label: 'Test site' })
+  for (const field of controls.slice(1)) field.inside = 0
+  submit!.press = () => {
+    mac.sent.push(`form:${name!.value}:${email!.value}`)
+    controls.push({ role: 'AXStaticText', label: 'Received', inside: 0 })
+  }
+  steps.subscribe(({ steps: done }) => {
+    if (done.length !== 1 || refused) return
+    refused = true
+    mac.unready = 1
+  })
+  mac.prepared = () => {
+    if (!mac.unready) return
+    controls.push({ role: 'AXMenuBar' }, { role: 'AXMenuBarItem', label: 'View', inside: 4 })
+  }
+  const result = await all(form)
+
+  assert.equal(result?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+  assert.equal(mac.acted.filter((what) => what === 'Safari:type_text:Name').length, 1)
+})
+
 test('a window that cannot be read for a moment is read again, and nothing is sent blind', async () => {
   for (const at of [0, 1]) {
     const mac = fakeMac()

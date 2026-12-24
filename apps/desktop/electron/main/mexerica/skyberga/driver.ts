@@ -18,6 +18,7 @@ import { prepareNativeExecution, verifyNativeAction } from './execution-adapter.
 import type { DriverResult } from './session-controller.ts'
 import type { PointWindow } from './point-reply.ts'
 import { readFocus } from './confirm-policy.ts'
+import { ordinaryOrigin } from './browser-page.ts'
 import type { AxFacts } from './confirm-policy.ts'
 import type { LiveKeysInput } from './live-keys.ts'
 import type { QuickInput } from './quick-input.ts'
@@ -91,6 +92,7 @@ export function desktopDriver(
 
     return {
       ...live,
+      site: ordinaryOrigin(live.pages),
       frontmost: true,
       surfaceIdentity: live.identity,
       displayId: String(display.id),

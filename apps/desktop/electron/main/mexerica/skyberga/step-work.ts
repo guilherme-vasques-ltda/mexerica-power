@@ -2,9 +2,10 @@
 /* eslint max-lines: ["error", 420] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
-import { pauseFor } from './step-evidence.ts'
+import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
-import { createStepPlace, opens, retryRefusal } from './step-place.ts'
+import { createStepPlace, opens } from './step-place.ts'
+import { retryRefusal } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { sendRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { saves, sendsOnReturn } from './work-step.ts'
@@ -283,7 +284,11 @@ export function createStepWork(deps: Deps) {
     // Esc during the countdown also pauses: the answer does not wait for Continue.
     const go = deps.work.paused() ? null : await deps.work.checkpoint(current.grant, signal)
 
-    const sight = go && (await deps.look(go.grant, signal).catch(() => null))
+    const sight =
+      go &&
+      (await watchFor(() => deps.look(go.grant, signal).catch(() => null), signal, {
+        watchMs: !ending && current.steps.length ? STEP_WATCH_MS : 0,
+      }))
 
     if (sight) {
       const { screen, window, content } = sight

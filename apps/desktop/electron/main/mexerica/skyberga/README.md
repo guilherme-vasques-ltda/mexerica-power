@@ -58,6 +58,12 @@ When a reply to `steps` or `steps-wait` is lost, the tool returns `unreachable` 
 work ID. Wait on that ID; neither an empty list nor a new start recovers pending work. A different
 session cannot read the report. A delayed stop for a previous turn cannot cancel a newer request.
 
+`open_url` waits for the browser to report the requested web origin; a new foreground window
+alone is not enough. A form needs one known ordinary origin. A refusal before a field was written
+can be retried after Safari refreshes its system menu, not when page text, origin or window changes.
+Each dispatch still matches the whole fresh reading. A missing view after a completed step is read
+again, without running the step again.
+
 An executor outside the session, such as a batch in Chrome, registers with
 `core.work.onHalt({ stop, go, end })`. Only Continue calls `go`; pointing during a pause keeps it
 stopped. Stop, 30 minutes unused and closing the app call `end`, paused or not: end the work of this

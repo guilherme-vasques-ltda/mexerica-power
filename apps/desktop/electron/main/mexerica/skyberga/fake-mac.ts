@@ -34,6 +34,7 @@ export type FakeWindow = {
   app: string
   bundle: string
   title: string
+  site?: string
   controls: FakeControl[]
   /** How many times the file open here was written, when there is one. */
   file?: number
@@ -80,6 +81,7 @@ export function fakeMac(): FakeMac {
     app,
     bundle,
     title: app,
+    ...(app === 'Safari' && { site: 'https://lab.test' }),
     controls,
   })
   const chat = (window: FakeWindow) => ({ ...window, title: 'Bia - ' + window.app })
@@ -159,6 +161,7 @@ export async function fakeSession(
           bundleId: window.bundle,
           appName: window.app,
           windowTitle: window.title,
+          ...(window.site && { pages: [window.site] }),
           category: 'ordinary',
           focused: true,
         }
@@ -202,6 +205,7 @@ export async function fakeSession(
       appName: window.app,
       bundleId: window.bundle,
       windowTitle: window.title,
+      site: window.site,
       nodes: window.controls.map(({ role, label, value, inside, row }, index) => ({
         index,
         parent_index: inside ?? null,

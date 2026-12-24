@@ -4,13 +4,13 @@
 import { createHash } from 'node:crypto'
 import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
-import { pauseFor, showsSaved } from './step-evidence.ts'
+import { showsSaved } from './step-evidence.ts'
+import { openedOrigin } from './step-retry.ts'
 
 import type { SurfaceIdentity } from './safety-gate.ts'
 import type { Sight, StepWindow } from './window-view.ts'
 import type { Drafts } from './recipient.ts'
 import type { WorkStep } from './work-step.ts'
-import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
 
 /** The window the steps are in. `content` is what it has to show still, when that matters. */
 export type Place = { window: StepWindow; content: string | null }
@@ -31,42 +31,6 @@ type Deps = {
 
 /** A conversation just asked for, or a window still being drawn, may take this long to be read. */
 const OPENS_MS = 3000
-const MAY_BE_LATE: ReadonlySet<ToolRefusal> = new Set([
-  'target_changed',
-  'not_found',
-  'screen_unavailable',
-  'person_busy',
-  'live_paused',
-  'failed',
-])
-
-/** A field of the page an address just opened, with nothing but fields written since. */
-function intoOpenedPage(steps: readonly WorkStep[], index: number) {
-  if (steps[index]?.step?.action !== 'type_text') return false
-  let before = index - 1
-
-  while (steps[before]?.step?.action === 'type_text') before--
-
-  return steps[before]?.direct?.action === 'open_url'
-}
-
-export function retryRefusal(steps: readonly WorkStep[], index: number, signal: AbortSignal) {
-  const cold = intoOpenedPage(steps, index)
-  let until = 0
-  let tries = 1
-
-  return async (reason: ToolRefusal, appears: () => Promise<boolean>) => {
-    // On a page still coming up each try is refused fast, so there only the time counts.
-    if (!MAY_BE_LATE.has(reason) || (!cold && tries >= 5)) return false
-    until ||= performance.now() + (cold ? 25_000 : 6000)
-    tries++
-    await pauseFor(250, signal)
-
-    return (
-      !signal.aborted && performance.now() < until && (await appears()) && performance.now() < until
-    )
-  }
-}
 
 export const opens = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
@@ -194,6 +158,11 @@ export function createStepPlace({
       }
 
       if (!sight) return 'unreadable'
+      if (recipient?.form && sight.page) {
+        const wanted = openedOrigin(steps, index)
+
+        if (!sight.window.site || (wanted && sight.window.site !== wanted)) return 'changed'
+      }
       // Right after an app or a page opens there may be no window yet when this step starts.
       place ??= { window: sight.window, content: null }
       // The title may only come once the page or the conversation asked for is open.

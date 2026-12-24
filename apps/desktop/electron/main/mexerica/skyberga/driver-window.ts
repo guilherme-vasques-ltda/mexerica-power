@@ -16,6 +16,7 @@ type Metadata = Pick<
   | 'scale'
   | 'windowFrame'
   | 'windowTitle'
+  | 'site'
   | 'appName'
   | 'surfaceIdentity'
   | 'bundleId'
@@ -148,6 +149,7 @@ export function decodeDriverAx(
 
   return {
     ...(metadata.bundleId ? { bundleId: metadata.bundleId } : {}),
+    ...(metadata.site && { site: metadata.site }),
     frontmost,
     observedAt,
     surfaceIdentity,
@@ -202,6 +204,7 @@ async function readDriverWindow(
   return !signal.aborted &&
     after?.frontmost &&
     before.surfaceIdentity === after.surfaceIdentity &&
+    before.site === after.site &&
     before.displayId === after.displayId &&
     before.scale === after.scale &&
     before.windowFrame.x === after.windowFrame.x &&

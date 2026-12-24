@@ -19,7 +19,7 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
 
 ## Asking for Several Things at Once
 Type a request in the panel or hold the microphone to dictate it. Check the words, then send it. A request can cross apps and sites, for example, “Fill in the form, send Ana the number it gives you and save that number in my note.” The Bot works through the steps in order and tells you what it could confirm.
-- **It waits for a slow screen** and tries again only when nothing was sent. If a step still does not work, the Bot reads the window and looks for another way.
+- **It waits for a slow screen.** Opening a browser window is not enough: the browser must show the site you asked for. If the site redirects elsewhere or the address cannot be checked, Skyberga does not fill in the form. It tries a step again only when it knows the step did not run.
 - **Pause keeps your place.** Continue goes on from the step that was next. If something else is open by then, the Bot looks at the screen again and does only the steps that were left.
 - **It stays in the right window.** A step only happens in the window the steps were in. If you open another app or another conversation, also during the three seconds, nothing is sent or deleted there: the Bot looks again and decides.
 - **It checks who a message is for.** Before writing and sending, the window itself has to show the name of the person or group the Bot was asked to write to, in its title or in the heading above the message. If it shows someone else, or no name, nothing is sent: open the right conversation, or let the Bot leave the text written and send it yourself. The three seconds to cancel come on top of this.
