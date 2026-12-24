@@ -10,7 +10,7 @@ import { restoreArchivedConversation, setConversationArchived } from '@/lib/agen
 import { addChannelAgent, leaveChats, removeChannelAgent } from '@/lib/agent/db/bot-membership'
 import { inviteConversationParticipants, setGeneralAccess } from '@/lib/agent/db/participants'
 import { agentConversations } from '@/lib/agent/db/shared'
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 import { addUserToTeam } from '@/lib/identity/teams'
@@ -295,6 +295,68 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Plugins • private history stay
     await inviteConversationParticipants(id, { id: t.other, name: 'Other' }, [t.third])
     expect(await t.reads(id, t.third)).toBe(true)
     await setGeneralAccess(id, 'reply')
+  })
+
+  test('a chat of someone else stays theirs to share, however the Bot goes', async () => {
+    const t = await setup()
+
+    for (const leave of [
+      (id: string, botId: string) => removeChannelAgent(id, botId),
+      (_id: string, botId: string) => t.toTask(botId),
+      (_id: string, botId: string) =>
+        eraseRows({ _id: botId, teamId: t.teamId, userId: t.owner, sessionIds: [botId] } as never),
+      async (_id: string, botId: string) => {
+        await agentConversations().deleteOne({ sessionId: botId })
+        await eraseRows({
+          _id: botId,
+          teamId: t.teamId,
+          userId: t.owner,
+          sessionIds: [botId],
+        } as never)
+      },
+    ]) {
+      const botId = await t.bot(false)
+      // Its owner brought the Bot in, then left.
+      const id = await t.add({
+        kind: 'channel',
+        group: true,
+        userId: t.other,
+        agentSessionIds: [botId],
+      })
+
+      await t.mark(botId)
+      await leave(id, botId)
+      expect((await t.row(id))?.agentSessionIds).toEqual([])
+      expect(await pluginMarkedBots().countDocuments({ _id: id })).toBe(0)
+      await inviteConversationParticipants(id, { id: t.other, name: 'Other' }, [t.third])
+      expect(await t.reads(id, t.third)).toBe(true)
+      await setGeneralAccess(id, 'reply')
+    }
+  })
+
+  test('deleting the Bot keeps its owner’s own group private', async () => {
+    const t = await setup()
+
+    for (const [gone, marked] of [
+      [false, true],
+      [true, true],
+      [true, false],
+    ] as const) {
+      const botId = await t.bot(marked)
+      const id = await t.chat(botId, { group: true })
+
+      // A plan counts as a mark, but names nobody.
+      if (!marked)
+        await db().collection('mexerica_coding_plans').insertOne({ teamId: t.teamId, botId })
+      if (gone) await agentConversations().deleteOne({ sessionId: botId })
+      await eraseRows({
+        _id: botId,
+        teamId: t.teamId,
+        userId: t.owner,
+        sessionIds: [botId],
+      } as never)
+      await expect(t.invite(id)).rejects.toMatchObject(refusal)
+    }
   })
 
   test('nothing changes for a Bot that is not marked', async () => {

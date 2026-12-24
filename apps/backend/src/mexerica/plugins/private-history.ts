@@ -2,7 +2,7 @@ import { generalAccessOf, isBot } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 
-import { guarding, markBots, markedBots, otherMembers } from './private-marks'
+import { guarding, markBots, markedBots, otherMembers, pluginMarkedBots } from './private-marks'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
@@ -20,20 +20,36 @@ export async function keepsHistory(current: AgentConversation) {
 
 /**
  * Before a Bot leaves a chat. One only its owner reads keeps the Bot's mark and closes to the team;
- * one already shared with other people stays as it is.
+ * one already shared with other people, or owned by someone else, stays as it is.
  */
 export async function keepChatPrivate(channelId: string, botId: string) {
   if (!(await guarding()) || !(await markedBots([botId])).size) return
   const current = await agentConversations().findOne({ sessionId: channelId })
 
   if (!current?.teamId || !current.agentSessionIds?.includes(botId)) return
-  if (!(await onlyOwnerReads(current))) return
+  if (!(await ownsBot(botId, current.userId)) || !(await onlyOwnerReads(current))) return
   await markBots({ teamId: current.teamId, userId: current.userId }, [channelId])
   if (generalAccessOf(current) !== 'none')
     await agentConversations().updateOne(
       { sessionId: channelId },
       { $set: { generalAccess: 'none' }, $inc: { notebookPublicEpoch: 1 } },
     )
+}
+
+/**
+ * While a Bot is being deleted its conversation is gone; its mark still names its owner. A Bot that
+ * counts as marked without one names nobody, and the chat stays private.
+ */
+async function ownsBot(botId: string, userId: string) {
+  const projection = { userId: 1 }
+  const [bot, mark] = await Promise.all([
+    agentConversations().findOne({ sessionId: botId }, { projection }),
+    pluginMarkedBots().findOne({ _id: botId }, { projection }),
+  ])
+
+  const owner = (bot ?? mark)?.userId
+
+  return !owner || owner === userId
 }
 
 async function onlyOwnerReads(current: AgentConversation) {
