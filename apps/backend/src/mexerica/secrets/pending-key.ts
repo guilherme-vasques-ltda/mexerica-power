@@ -45,8 +45,11 @@ const NAME_REACH = 64
 // Longer than any key. Without it, each chunk would scan again a run that never ends.
 const MAX_HELD = 8_192
 
-/** Where a key that may still be growing begins at the end of `raw`; raw.length when none. */
-export function pendingKeyStart(raw: string): number {
+/**
+ * Where a key that may still be growing begins at the end of `raw`; raw.length when none. `next` is
+ * the text already known to follow: a bare number before it cannot begin a key any more.
+ */
+export function pendingKeyStart(raw: string, next = ''): number {
   const text = escapesAsSpace(raw)
   let run = text.length
 
@@ -69,7 +72,7 @@ export function pendingKeyStart(raw: string): number {
   for (const pattern of [AWS_VALUE, BEARER_VALUE, TELEGRAM_VALUE]) {
     const value = pattern.exec(text.slice(from))
 
-    if (value) starts.push(from + value.index)
+    if (value && !(next && /^\d+$/.test(value[0]))) starts.push(from + value.index)
   }
 
   return Math.min(...starts.filter((start) => text.length - start <= MAX_HELD))

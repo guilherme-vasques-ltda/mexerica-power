@@ -220,6 +220,17 @@ describe('a key in streamed text', () => {
     }
   })
 
+  test('a server token right after a number is masked at the end of the turn', async () => {
+    const token = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
+      userId: 'u1',
+      sessionId: 'conv-1',
+      teamId: 't1',
+    })
+
+    expect(stream(['a%20', token]).text).toBe('a%20[redacted]')
+  })
+
   test('a key that ends the turn is masked', () => {
     for (const key of Object.values(KEYS))
       expect(stream(Array.from(`x\n${key}`)).text).not.toContain(key)

@@ -116,7 +116,10 @@ function heldBack(emit: (text: string, metadata?: PreviewTextMetadata) => void) 
       const words = all.startsWith(sent) ? before : ''
       const tokenCut = Math.max(0, pendingTokenStart(context + fresh) - context.length)
       // What goes out must not end inside a key: a token may seem to begin in the middle of one.
-      const cut = Math.max(0, pendingKeyStart(words + fresh.slice(0, tokenCut)) - words.length)
+      const cut = Math.max(
+        0,
+        pendingKeyStart(words + fresh.slice(0, tokenCut), fresh.slice(tokenCut)) - words.length,
+      )
 
       if (all !== raw) replaceOwners(fresh.length, Boolean(sent) && !context)
       held = fresh.slice(cut)
