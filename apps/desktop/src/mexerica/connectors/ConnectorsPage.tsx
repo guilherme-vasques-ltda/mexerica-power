@@ -1,5 +1,5 @@
 import { Plug } from 'lucide-react'
-import { Suspense, lazy, useCallback, useContext, useState } from 'react'
+import { Suspense, lazy, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react'
 
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
@@ -56,13 +56,19 @@ export function ConnectorsPage() {
   const subpage = detail ? detail.name : header?.back ? header.title : null
   const goHome = () => {
     if (detail) update({ detail: null })
-    else header?.back?.()
+    header?.back?.()
   }
+  // A connection managed from its connector's page goes back there first.
+  const parent = !detail
+    ? header?.parent
+    : header?.back
+      ? { title: header.title, back: () => update({ detail: null }) }
+      : undefined
 
   return (
     <ConnectorsPageLayout
       subpage={subpage}
-      parent={detail ? undefined : header?.parent}
+      parent={parent}
       onHome={goHome}
       onManage={header?.manage}
     >
@@ -105,12 +111,28 @@ export function ConnectorsPageLayout({
   onManage?: () => void
   children: ReactNode
 }) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const listTop = useRef(0)
+  const onList = subpage === null
+
+  useLayoutEffect(() => {
+    const top = onList ? listTop.current : 0
+
+    if (scroller.current) scroller.current.scrollTop = top
+  }, [onList, subpage])
+
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
+    <div
+      ref={scroller}
+      onScroll={(event) => {
+        if (onList) listTop.current = event.currentTarget.scrollTop
+      }}
+      className="min-h-0 flex-1 overflow-y-auto"
+    >
       <main className="plugins-page">
         {subpage ? (
           <PageCrumbs
-            home={t('Connectors')}
+            home={t('Back to list')}
             trail={[
               ...(parent ? [{ label: parent.title, go: parent.back }] : []),
               { label: subpage },

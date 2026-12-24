@@ -65,13 +65,12 @@ const team = (calls: string[]): AppRailProps => ({
   tabs: { page: 0, onPage: (page) => calls.push(`page ${String(page)}`), counts: [2, 0, 0] },
   stats: { teamId: 't', active: 'team.agent', agentSessionId: null, onSelect: () => {} },
   catalog: { active: false, onOpen: () => calls.push('catalog') },
-  onOpenSettings: () => calls.push('team settings'),
   onOpenUserSettings: () => calls.push('settings'),
   user: { ...user },
   onLogout: () => {},
 })
 
-test('the rail has the three tabs, Catalog, Settings and the profile', async () => {
+test('the rail has the three tabs, Catalog and the profile', async () => {
   const calls: string[] = []
   const view = await render(team(calls))
 
@@ -230,35 +229,40 @@ test('the profile menu opens Stats, between the accounts and Settings', async ()
   }
 })
 
-test('the gear opens Settings itself, with no menu in between', async () => {
+test('Settings has no button of its own: the profile menu opens it once', async () => {
   const calls: string[] = []
   const view = await render(team(calls))
 
+  Object.defineProperty(dom, 'api', {
+    configurable: true,
+    value: { authListAccounts: () => Promise.resolve([]) },
+  })
   try {
-    const gear = view.button('Settings')
+    assert.equal(view.button('Settings'), undefined)
+    await act(() => view.button('Example Person')?.click())
+    const settings = [...dom.document.querySelectorAll('[role="menuitem"]')].filter((item) =>
+      item.textContent?.trim().startsWith('Settings'),
+    )
 
-    assert.ok(gear, 'a Settings button')
-    assert.equal(gear.getAttribute('aria-haspopup'), null)
-    await act(() => gear.click())
+    assert.equal(settings.length, 1)
+    await act(() => (settings[0] as unknown as HTMLElement).click())
     assert.deepEqual(calls, ['settings'])
-    assert.equal(dom.document.querySelectorAll('[role="menuitem"]').length, 0)
   } finally {
     await view.unmount()
   }
 })
 
-test('a ready update marks the gear', async () => {
+test('a ready update marks the profile, where Settings opens', async () => {
   update = { version: '9.9.9', percent: null, install: () => {} }
   const view = await render(team([]))
 
   try {
-    const gear = view.button('Settings')
-    const dot = view.container.querySelector(
-      '[role="img"][aria-label="Update ready — version 9.9.9"]',
+    assert.ok(
+      view.container.querySelector(
+        '[data-tour-target="settings"] [role="img"][aria-label="Update ready — version 9.9.9"]',
+      ),
+      'the update dot sits on the profile',
     )
-
-    assert.ok(dot, 'the update dot sits on the gear')
-    assert.equal(gear?.getAttribute('aria-describedby'), dot.id)
   } finally {
     update = null
     await view.unmount()
