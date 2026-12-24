@@ -67,6 +67,20 @@ test('a button that finishes a purchase or a transfer is known in every language
   )
 })
 
+test('buying with one click and sending an amount pay, and sending anything else does not', () => {
+  assert.deepEqual(
+    wrong(
+      "Comprar com 1 clique|Comprar ya|Bestellung abschicken|Envoyer de l'argent|Send $50|Enviar R$ 50,00|付款",
+      true,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    wrong('Send|Send 2 files|Enviar|Enviar 3 fotos|Abschicken|Envoyer|付款方式', false),
+    [],
+  )
+})
+
 test('ordinary words around shopping, files and forms stay free', () => {
   assert.deepEqual(
     wrong(

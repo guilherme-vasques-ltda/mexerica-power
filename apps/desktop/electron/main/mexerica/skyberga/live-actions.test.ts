@@ -62,6 +62,8 @@ function rig(
     onTrace?: () => void
     /** How long each reading of the window takes. */
     traceMs?: number
+    /** The person was typing in the window when the step came. */
+    waited?: boolean
   } = {},
 ) {
   const sent: unknown[] = []
@@ -90,6 +92,7 @@ function rig(
     focus: () =>
       options.focus === undefined ? { role: 'AXTextArea', title: 'Note' } : options.focus,
     page: () => options.page?.() ?? null,
+    waited: async () => options.waited === true,
     trace: async (_grant, _target, signal) => {
       options.onTrace?.()
       signal.addEventListener('abort', () => cut.push(signal.reason))
@@ -97,6 +100,7 @@ function rig(
 
       return String(options.nothingSeen ? 0 : sent.length)
     },
+    written: async () => null,
     sendWindow: async (_grant, input, target) => {
       sent.push({ input, target })
 
@@ -148,6 +152,18 @@ test('each Live step runs right away on the happy path', async () => {
   ])
   assert.deepEqual(r.opened, ['com.apple.Safari', 'com.apple.Safari', 'com.apple.Safari'])
   assert.deepEqual(r.urls, ['https://example.com/docs'])
+})
+
+test('a key chosen before the person was done in the window is not sent', async () => {
+  let looks = 0
+  const r = rig({ waited: true, onTrace: () => looks++ })
+
+  assert.equal(await r.run({ action: 'keys', keys: 'return' }), 'person_busy')
+  assert.equal(
+    await r.run({ action: 'window_scroll', direction: 'down', amount: 1 }),
+    'person_busy',
+  )
+  assert.equal(r.sent.length + looks, 0)
 })
 
 test('system keys that lock, log out or force quit never reach the executor', async () => {

@@ -17,7 +17,6 @@ import {
   standsIn,
 } from './decision-client.ts'
 import type { DecisionAnswer, DecisionFailure, DecisionQuery } from './decision-client.ts'
-
 import { axLocks } from './confirm-policy.ts'
 import { controlIdentityOf } from './control-identity.ts'
 import type { ControlIdentity } from './control-identity.ts'
@@ -50,6 +49,7 @@ export type AxSnapshot = {
   scale: number
   appName: string
   windowTitle: string
+  site?: string | null
   bundleId?: string
   nodes: readonly Node[]
 }
