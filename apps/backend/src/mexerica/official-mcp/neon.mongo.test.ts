@@ -85,7 +85,7 @@ async function signIn(connectionId?: string) {
       userId,
       provider: provider.id,
       initiator,
-      ...(connectionId && { target: { kind: 'replace', connectionId } }),
+      ...(connectionId && { target: { kind: 'replace' as const, connectionId } }),
     },
     deps(),
   )
