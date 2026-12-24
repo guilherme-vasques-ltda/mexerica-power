@@ -239,3 +239,19 @@ test('a step that gave up while paused does not run after Continue', async () =>
   gaveUp.abort()
   assert.equal(await waiting, null)
 })
+
+test('the bar hears the step and what is needed, also across a pause', async () => {
+  const r = await rig()
+  const seen: unknown[] = []
+
+  r.work.onActivity(() => seen.push(r.work.activity()))
+  r.work.step('Scrolling', { hold: true })
+  r.work.step('Scrolling', { hold: true })
+  r.work.pause()
+  assert.deepEqual(r.work.activity(), { step: 'Scrolling', needs: null, hold: true })
+  assert.equal(await r.work.resume(), true)
+  r.work.needs('Type the password')
+  r.work.stop()
+  assert.deepEqual(r.work.activity(), { step: null, needs: null, hold: false })
+  assert.equal(seen.length, 3)
+})

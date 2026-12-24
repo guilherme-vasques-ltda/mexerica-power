@@ -1,6 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The one pause of Skyberga. Quick commands, Live, the browser and work in several steps all ask here
 // before each step, and nobody else keeps a "paused" of their own: the session controller owns it.
+import { isDeepStrictEqual } from 'node:util'
+
+import type { Activity } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 
@@ -20,6 +23,17 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
   let current: { sessionId: string; abort: AbortController } | null = null
   /** Moves at each pause asked here, also while already paused: a waiting Continue gives way. */
   let pauses = 0
+
+  let activity: Activity = { step: null, needs: null, hold: false }
+  const listeners = new Set<() => void>()
+
+  function show(next: Partial<Activity>) {
+    const merged = { ...activity, ...next }
+
+    if (isDeepStrictEqual(merged, activity)) return
+    activity = merged
+    for (const listener of listeners) listener()
+  }
 
   const session = () => {
     const grant = controller.grant()
@@ -63,7 +77,9 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
   }
 
   const unsubscribe = controller.subscribe((snapshot) => {
-    if (snapshot.state === 'stopped' && current?.sessionId === snapshot.sessionId) {
+    if (snapshot.state !== 'stopped') return
+    show({ step: null, needs: null, hold: false })
+    if (current?.sessionId === snapshot.sessionId) {
       current.abort.abort()
       current = null
     }
@@ -98,6 +114,16 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     stop() {
       void command('stop')
     },
+    step: (step: string | null, { hold = false } = {}) => show({ step, hold: hold && !!step }),
+    needs: (needs: string | null) => show({ needs }),
+    activity: () => activity,
+    onActivity(listener: () => void) {
+      listeners.add(listener)
+
+      return () => {
+        listeners.delete(listener)
+      }
+    },
     /** For work that outlives a pause: it ends only when the session does. */
     signal,
     /**
@@ -118,6 +144,7 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     },
     dispose() {
       unsubscribe()
+      listeners.clear()
       current?.abort.abort()
       current = null
     },

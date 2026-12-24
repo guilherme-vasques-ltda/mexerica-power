@@ -6,6 +6,7 @@ import type { LiveConfig } from '../../../../../../packages/skyberga/src/v1.4.ts
 import { SkybergaSessionController } from '../../mexerica/skyberga/session-controller.ts'
 import { createWork } from '../../mexerica/skyberga/work.ts'
 import { createLiveController } from './live-controller.ts'
+import type { LiveOptions } from './live-media.ts'
 import { followSession } from './live-session.ts'
 
 const owner = { deviceId: 'desk', userId: 'user', conversationId: 'chat' }
@@ -21,6 +22,7 @@ const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 10))
 async function rig(t: TestContext, selected = config) {
   const calls = { opened: 0, closed: 0 }
   let consent = true
+  let provider: Parameters<LiveOptions['connect']>[2] | undefined
   const session = new SkybergaSessionController({
     enabled: () => true,
     blockingReason: () => null,
@@ -37,8 +39,9 @@ async function rig(t: TestContext, selected = config) {
     grant: () => session.grant(),
     consent: () => consent,
     blocked: () => null,
-    connect: async () => {
+    connect: async (_config, _signal, events) => {
       calls.opened++
+      provider = events
 
       return {
         audio: () => true,
@@ -52,8 +55,11 @@ async function rig(t: TestContext, selected = config) {
     },
     openAudio: async () => ({ mute() {}, interrupt: async () => {}, close() {} }) as never,
     capture: async () => null,
-    tool: async () => ({ ok: true }),
-    cancelTools() {},
+    // A step stays in course, and ending it pauses the session, as in the app.
+    tool: () => new Promise(() => {}),
+    cancelTools(grant) {
+      if (session.signalFor(grant)) session.revokeOnDisconnect()
+    },
   })
   const work = createWork(session)
 
@@ -82,6 +88,10 @@ async function rig(t: TestContext, selected = config) {
       sessionId: session.grant()!.sessionId,
       generation: session.grant()!.generation,
     }),
+    async step() {
+      void provider?.tool({ id: 'step', tool: 'act', input: { action: 'click' } })
+      await settle()
+    },
     revoke() {
       consent = false
     },
@@ -209,4 +219,32 @@ test('a muted Live with no screen stays muted after Continue, and opens nothing'
   await settle()
   assert.equal(r.calls.opened, 1)
   assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'mic_muted')
+})
+
+test('a Live that stops by itself in the middle of a step stays off after Continue', async (t) => {
+  for (const reason of ['consent_revoked', 'cost_cap', 'audio_failed'] as const) {
+    const r = await rig(t)
+
+    await r.step()
+    r.live.suspend(reason)
+    await settle()
+    assert.equal(r.work.paused(), true, 'the step in course took the session with it')
+    assert.equal(r.live.snapshot()?.broadcast.pausedReason, reason)
+    assert.equal(r.comesBack(), null, reason)
+    assert.equal(await r.work.resume(), true)
+    await settle()
+    assert.equal(r.calls.opened, 1, reason)
+  }
+})
+
+test('a pause in the middle of a step still brings Live back', async (t) => {
+  const r = await rig(t)
+
+  await r.step()
+  r.work.pause()
+  await settle()
+  assert.equal(r.comesBack(), 'screen')
+  assert.equal(await r.work.resume(), true)
+  await settle()
+  assert.equal(r.live.snapshot()?.broadcast.active, true)
 })

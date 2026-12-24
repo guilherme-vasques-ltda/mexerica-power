@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 380] -- The engine card (MEP-1078) is wired with the other settings. */
+/* eslint max-lines: ["error", 385] -- The engine card (MEP-1078) and the bar are wired with the rest. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -17,6 +17,7 @@ import { serveAppAssets } from '../../app-protocol.ts'
 import { onComputerAccessRevoked } from '../../local-runtime/computer-access.ts'
 import { getLocalRuntimeState } from '../../local-runtime/index.ts'
 import { allowsSessionMode, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { createBarHost } from './bar-host.ts'
 import { registerAvailability } from './availability.ts'
 import { personalConnectionTests } from './decision-providers.ts'
 import { appUrl, createDesktopSession } from './desktop-session.ts'
@@ -56,6 +57,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   let activation = 0
   let accelerator: string | undefined
   const idle = createIdleStop(stop)
+  const bar = createBarHost(core.dir, state)
 
   function trusted(sender: WebContents): TrustedFrame | undefined {
     const win = BrowserWindow.fromWebContents(sender)
@@ -144,6 +146,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     settingsFrame,
     openCredentialDialog,
     desktopFeatures.live,
+    () => state.hud?.shown() ?? false,
   )
   const panelProtocol = session.fromPartition(partition).protocol
   const manageKey = keyDialog(core.keychain, openCredentialDialog)
@@ -303,7 +306,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       idle.start()
       bindShortcut()
       const panel = createSkybergaHudWindow(BrowserWindow, {
-        anchor: true,
+        bar: bar.options,
         document: HUD_URL,
         partition,
         preload: join(dirname(fileURLToPath(import.meta.url)), 'preload.cjs'),
@@ -323,9 +326,11 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         })
     }
     idle.used()
+    if (snapshot.overlay) state.hud?.follow(snapshot.overlay.bounds)
     state.hud?.setClickThrough(!state.measured || snapshot.state === 'pointing')
     voice.refresh()
   })
+
   const detach = attachSkyberga({
     locked: () => Boolean(controller.grant()),
     request: live.request,
@@ -347,6 +352,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       if (state.closed) return
       state.closed = true
       stopLive?.()
+      bar.dispose()
       detach()
       offAuth()
       offAccess()
