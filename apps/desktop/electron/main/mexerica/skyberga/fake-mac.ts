@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 370] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 380] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -56,8 +56,10 @@ export type FakeMac = {
   blind: number
   /** The next times there is no window in front, as while an app is coming up. */
   empty: number
-  /** The next actions the executor refuses before writing anything. */
+  /** The next actions the executor refuses, once allowed to write and before writing anything. */
   unready: number
+  /** The next actions given up before they are allowed to write, as when no mark can be drawn. */
+  unmarked: number
   /** Called when an action is ready and about to be sent. */
   prepared?: (action: string) => void
 }
@@ -118,6 +120,7 @@ export function fakeMac(): FakeMac {
     blind: 0,
     empty: 0,
     unready: 0,
+    unmarked: 0,
   }
 }
 
@@ -264,8 +267,14 @@ export async function fakeSession(
       const prepared = await runner.prepareDispatch(observed, signal)
 
       mac.prepared?.(observed.intent.action)
+      if (mac.unmarked > 0) {
+        mac.unmarked--
+
+        return 'not_dispatched'
+      }
       if (mac.unready > 0) {
         mac.unready--
+        beforeWrite(prepared?.canWrite)
 
         return 'not_dispatched'
       }

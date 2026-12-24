@@ -150,7 +150,7 @@ test('a window that cannot be read for a moment is read again, and nothing is se
 })
 
 test('an app with no window yet, or an action refused before it was written, is tried again', async () => {
-  const run = async (what: 'empty' | 'unready', times: number, over: number) => {
+  const run = async (what: 'empty' | 'unready' | 'unmarked', times: number, over: number) => {
     const mac = fakeMac()
     const { steps, controller } = await fakeSession(mac)
     let changed = false
@@ -170,6 +170,7 @@ test('an app with no window yet, or an action refused before it was written, is 
     ['unready', 1, 1],
     ['unready', 1, 2],
     ['unready', 4, 1],
+    ['unmarked', 2, 2],
   ] as const) {
     const { report, mac } = await run(what, times, over)
 
