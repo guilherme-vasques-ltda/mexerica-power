@@ -13,11 +13,11 @@ import {
   amountsIn,
   framesMoney,
   isPayment,
-  mayPayUnseen,
+  lookUnseen,
   needsFacts,
   sameMoney,
 } from './action-lock'
-import { finalTotal } from './pay-total'
+import { finalTotal, namesTotal } from './pay-total'
 import { onDownloadEvent, reportDownloads, startedDownloads } from './downloads'
 import { keyEvents } from './keyboard'
 import { DATA_RESOURCE_TYPES, NetworkDevtoolsTracker } from './network-devtools'
@@ -53,7 +53,7 @@ type ActingState = { answer: PageDialog['answer']; dialogs: PageDialog[]; openin
 
 const acting = new Map<number, ActingState>()
 /** Tabs a lock read for the step about to go out, and what the guard cannot watch there. */
-const checkedTabs = new Map<number, { frames?: Money; opaque?: boolean }>()
+const checkedTabs = new Map<number, { frames?: Money; opaque?: string }>()
 const isolatedWorlds = new Map<number, { key: string; contextId: number }>()
 let cdpEventHooked = false
 
@@ -363,34 +363,46 @@ export async function lockForAction(
 
   if (!kind) return null
   if (kind === 'unseen') {
-    checkedTabs.set(tabId, { opaque: true })
+    const { pays, label } = await lookThere(tabId, action)
 
-    return { kind, amounts: [], unverified: await mayPayThere(tabId, action) }
+    checkedTabs.set(tabId, { opaque: label })
+
+    return { kind, label, amounts: [], unverified: pays }
   }
-  if (kind !== 'payment') return { kind, amounts: [] }
+  if (kind !== 'payment') return { kind, label: facts.label, amounts: [] }
   const frames = await framesMoney(tabId).catch(() => null)
   const page = await evalInIsolated<Money>(tabId, readMoneyScript)
   const amounts = amountsIn(`${page.text}\n${frames?.text ?? ''}\n${facts.label}`)
-  const total = frames && finalTotal(facts.label, [...page.totals, ...frames.totals])
+  // A total elsewhere on the page may be of something else than what this button charges.
+  const linked = /\p{Nd}/u.test(facts.label) || namesTotal(facts.near ?? '')
+  const readable = frames !== null && !facts.pieces && facts.label.length < 300
+  const total =
+    linked && readable ? finalTotal(facts.label, [...page.totals, ...frames.totals]) : null
 
   if (frames) checkedTabs.set(tabId, { frames })
 
   return {
     kind,
+    label: facts.label,
     amounts,
     ...(total ? { total } : {}),
     unverified: isPayment(action, facts) && !total,
   }
 }
 
-async function mayPayThere(tabId: number, { target }: BrowserAction): Promise<boolean> {
-  if (!target) return mayPayUnseen(tabId, null)
-  if ('x' in target) return mayPayUnseen(tabId, { x: Number(target.x), y: Number(target.y) })
+async function lookThere(
+  tabId: number,
+  action: BrowserAction,
+): Promise<{ pays: boolean; label: string }> {
+  const { target } = action
+
+  if (!target) return lookUnseen(tabId, null, action)
+  if ('x' in target) return lookUnseen(tabId, { x: Number(target.x), y: Number(target.y) }, action)
   const at = await locateRef(tabId, target.ref)
 
   return !at.ok || at.x === undefined || at.y === undefined
-    ? true
-    : mayPayUnseen(tabId, { x: at.x, y: at.y })
+    ? { pays: true, label: '' }
+    : lookUnseen(tabId, { x: at.x, y: at.y }, action)
 }
 
 /**
@@ -523,8 +535,12 @@ const verdictOf = (tabId: number) =>
 async function guardStep(tabId: number, action: BrowserAction): Promise<boolean> {
   const seen = checkedTabs.get(tabId)
 
-  await evalInIsolated(tabId, guardScript(action, seen !== undefined, seen?.opaque === true))
-  if (seen?.opaque) return !(await mayPayThere(tabId, action))
+  await evalInIsolated(tabId, guardScript(action, seen !== undefined, seen?.opaque !== undefined))
+  if (seen?.opaque !== undefined) {
+    const { pays, label } = await lookThere(tabId, action)
+
+    return !pays && label === seen.opaque
+  }
   if (!seen?.frames) return true
   const now = await framesMoney(tabId).catch(() => null)
 

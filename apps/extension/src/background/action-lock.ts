@@ -5,6 +5,7 @@ import {
 
 import { TOTAL_LABELS, namesTotal } from './pay-total'
 
+import type { TotalSeen } from './pay-total'
 import type { BrowserAction } from '../shared/protocol'
 
 const PROTECTED_NAMES = String.raw`(pass(word|wd)?|senha|contrase|clave|secret|token|otp|2fa|cvv|cvc|card|pin\b)`
@@ -15,6 +16,8 @@ export type ActionLock = 'password' | 'vault' | 'payment' | 'unseen'
 export type FoundLock = {
   kind: ActionLock
   amounts: string[]
+  /** What the button said: a yes to it covers no other. */
+  label: string
   /** What a payment will charge. */
   total?: string
   /** What it would do, or for how much, cannot be told: no yes covers it and the person does it. */
@@ -31,6 +34,10 @@ export type ActionFacts = {
   passwordForm: boolean
   nestedPassword: boolean
   cardForm: boolean
+  /** Its numbers come in pieces, such as small cents, so an amount read from it may be wrong. */
+  pieces?: boolean
+  /** The closest text around the button that shows any money: what it charges has to be there. */
+  near?: string
 }
 
 /** Words that finish a purchase, anywhere in a button or at the start of a link. */
@@ -228,9 +235,14 @@ export function actionFactsScript(action: BrowserAction): string {
     const submitter = 'button:not([type=button]):not([type=reset]),input[type=submit],input[type=image]';
     const submits = Boolean(form) && (typed ? control.tagName === 'INPUT' : control?.matches?.(submitter) ?? false);
     const link = control?.matches?.('a[href]:not([role="button"])') ?? false;
-    const textOf = (el) => [el?.getAttribute?.('aria-label'), el?.getAttribute?.('title'), el?.tagName === 'INPUT' ? el.value : el?.innerText].filter(Boolean).join(' ');
+    const textOf = (el) => [el?.getAttribute?.('aria-label'), el?.getAttribute?.('title'), el?.tagName === 'INPUT' ? el.value : el?.innerText].filter((text, at, all) => text && all.findIndex((other) => other?.trim() === text.trim()) === at).join(' ');
     const sentBy = ${action.kind === 'press'} && typed && submits ? [...form.elements].find((el) => el.matches(submitter)) ?? form.querySelector('input[type=image]') : null;
     const label = (typed ? [control.getAttribute('aria-label'), control.getAttribute('placeholder'), textOf(sentBy)].filter(Boolean).join(' ') : [textOf(control), inside].filter(Boolean).join(' ')).slice(0, 300);
+    const digits = control && !typed ? [...control.querySelectorAll('*'), control].flatMap((el) => [...el.childNodes]).filter((node) => node.nodeType === 3 && /\\p{Nd}/u.test(node.nodeValue)).length : 0;
+    let near = '';
+    for (let at = control; at && !near; at = at.parentElement ?? at.getRootNode().host ?? at.ownerDocument.defaultView?.frameElement) {
+      if (new RegExp(${JSON.stringify(AMOUNT.source)}, 'u').test(at.innerText ?? '')) near = at.innerText;
+    }
     const loosePassword = () => [...(control?.getRootNode?.() ?? document).querySelectorAll('input[type=password]')].some((el) => !el.form && el.getClientRects().length > 0);
     const beside = form ? has('input[type=password]') : loosePassword();
     return {
@@ -238,6 +250,8 @@ export function actionFactsScript(action: BrowserAction): string {
       label,
       link,
       unseen,
+      pieces: digits > 1,
+      near,
       activates: nested || !typed || submits || control.type === 'password',
       nestedPassword: nested && control?.type === 'password',
       passwordForm: control?.type === 'password' || (beside && !link && (!typed || submits || (!form && ${action.kind === 'press'}))),
@@ -280,7 +294,7 @@ export function changedAmounts(seen: readonly string[], now: readonly string[]):
 }
 
 /** What a page shows about money: all its text, and each place that says the total. */
-export type Money = { text: string; totals: string[] }
+export type Money = { text: string; totals: TotalSeen[] }
 
 /**
  * Everything a person reads in a page: components and what fields hold included, protected fields not.
@@ -305,35 +319,66 @@ function moneyInSight(protectedNames: string, totalLabels: string[], amount: str
   const shown = (el: HTMLElement) =>
     [el.innerText ?? '', ...fields([...el.querySelectorAll<HTMLElement>('*')])].join('\n')
   const all = inside(document)
-  const totals = all.flatMap((el) => {
-    const own = [...el.childNodes]
-      .map((node) => (node.nodeType === 3 ? node.nodeValue : ''))
-      .join(' ')
+  const visible = (el: Element) =>
+    el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+  const ownText = (el: Element) =>
+    [...el.childNodes].map((node) => (node.nodeType === 3 ? node.nodeValue : '')).join(' ')
+  const totals = all.flatMap((el): TotalSeen[] => {
+    const own = ownText(el)
     const label = own
       .normalize('NFKC')
       .replace(new RegExp(amount, 'gu'), ' ')
       .replace(/[\p{Nd}\p{P}\p{S}\s]+/gu, ' ')
       .trim()
       .toLowerCase()
+    const named = totalLabels.includes(label)
+    const mentions = totalLabels.some((name) =>
+      /[\p{Script=Han}\p{Script=Thai}\p{Script=Hangul}]/u.test(name)
+        ? label.includes(name)
+        : ` ${label} `.includes(` ${name} `),
+    )
 
-    if (!totalLabels.includes(label)) return []
-    if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return []
-    let box: HTMLElement | null = el
-
-    while (box && !/\p{Nd}/u.test(shown(box))) {
-      const next: Element | null = box.nextElementSibling
-
-      if (box.matches('dt') && next?.matches('dd')) box = next as HTMLElement
-      else box = box.parentElement
-    }
-
-    if (!box) return []
-    // Side by side on the screen, the label and the amount may have nothing between them in the text.
-    const text = shown(box)
+    if (!mentions || /(^| )sub total/.test(label) || !visible(el)) return []
     const name = own.trim().toLowerCase()
-    const at = /\p{Nd}/u.test(name) ? -1 : text.toLowerCase().indexOf(name)
+    // Side by side on the screen, the label and the amount may have nothing between them in the text.
+    const besides = (box: HTMLElement) => {
+      const text = shown(box)
+      const at = /\p{Nd}/u.test(name) ? -1 : text.toLowerCase().indexOf(name)
 
-    return [at < 0 ? text : `${text.slice(0, at)}\n${text.slice(at + name.length)}`]
+      return at < 0 ? text : `${text.slice(0, at)}\n${text.slice(at + name.length)}`
+    }
+    let box: HTMLElement = el
+
+    // The nearest thing beside the label is its amount, or it has none: never the price of another line.
+    while (!/[\p{L}\p{N}\p{S}]/u.test(besides(box))) {
+      const drawn = [...box.querySelectorAll('*')].some((part) => {
+        const { width, height } = part.getBoundingClientRect()
+
+        return !part.contains(el) && !part.textContent?.trim() && width > 1 && height > 1
+      })
+      const next: Element | null = box.nextElementSibling
+      const up: HTMLElement | null =
+        box.matches('dt') && next?.matches('dd') ? (next as HTMLElement) : box.parentElement
+
+      if (drawn || !up) return named ? [{ text: '', named }] : []
+      box = up
+    }
+    const text = besides(box)
+    const parts = [box, ...box.querySelectorAll('*')].filter((part) =>
+      /\p{Nd}/u.test(ownText(part)),
+    )
+    const pieces = parts.reduce(
+      (count, part) =>
+        count +
+        [...part.childNodes].filter(
+          (node) => node.nodeType === 3 && /\p{Nd}/u.test(node.nodeValue ?? ''),
+        ).length,
+      0,
+    )
+
+    if (!named) return /\p{Nd}/u.test(text) ? [{ text, named }] : []
+
+    return [{ text: pieces > 1 || !parts.every(visible) ? '' : text, named }]
   })
   const roots = all.flatMap((el) =>
     el.shadowRoot ? ([...el.shadowRoot.children] as HTMLElement[]) : [],
@@ -401,6 +446,9 @@ type Reached = {
   label: string
   link: boolean
   cardForm: boolean
+  /** A field, where a click only puts the cursor. */
+  field: boolean
+  url: string
   text: string
 }
 
@@ -422,7 +470,15 @@ function reachedAt(point: Point): Reached {
       while (index < window.length && window[index] !== contentWindow) index++
       const frame = { index, point: within }
 
-      return { frame, label: '', link: false, cardForm: false, text: '' }
+      return {
+        frame,
+        label: '',
+        link: false,
+        cardForm: false,
+        field: false,
+        url: location.href,
+        text: '',
+      }
     }
     const root = chrome.dom.openOrClosedShadowRoot(hit as HTMLElement)
 
@@ -438,7 +494,7 @@ function reachedAt(point: Point): Reached {
   }
   const control =
     hit?.closest<HTMLElement>(
-      'a[href],button,input,select,summary,[role="button"],[role="link"]',
+      'a[href],button,input,textarea,select,summary,[role="button"],[role="link"]',
     ) ?? (hit as HTMLElement | null)
   const form = control?.closest('form')
   const label = [
@@ -456,6 +512,11 @@ function reachedAt(point: Point): Reached {
     cardForm: Boolean(
       form?.querySelector('[autocomplete^="cc-"],[name*="card" i],[name*="cvv" i],[name*="cvc" i]'),
     ),
+    field:
+      control?.matches(
+        'input:not([type=submit]):not([type=button]):not([type=image]):not([type=reset]),textarea,select',
+      ) ?? false,
+    url: location.href,
     text: document.body?.innerText ?? '',
   }
 }
@@ -476,7 +537,11 @@ function framePath(): string {
 }
 
 /** What an action reaches in a part of the page the guard cannot read. Null when nobody can tell. */
-async function reached(tabId: number, point: Point): Promise<Reached | null> {
+async function reached(
+  tabId: number,
+  point: Point,
+): Promise<(Reached & { urls: string[] }) | null> {
+  const urls: string[] = []
   const paths = await inTime(
     chrome.scripting.executeScript({
       target: { tabId, allFrames: true },
@@ -501,23 +566,32 @@ async function reached(tabId: number, point: Point): Promise<Reached | null> {
     )
     const result = read?.result
 
-    if (!result?.frame) return result ?? null
+    if (!result) return null
+    urls.push(result.url)
+    if (!result.frame) return { ...result, urls }
     path.push(result.frame.index)
     at = result.frame.point
   }
 }
 
-/** Whether an action in an unread part of the page may pay. Not knowing counts as yes. */
-export async function mayPayUnseen(tabId: number, point: Point): Promise<boolean> {
+/** What is in an unread part of the page, and whether it may pay. Not knowing counts as yes. */
+export async function lookUnseen(
+  tabId: number,
+  point: Point,
+  action: BrowserAction,
+): Promise<{ pays: boolean; label: string }> {
   const found = await reached(tabId, point).catch(() => null)
 
-  if (!found || found.cardForm) return true
-  if (found.label) {
-    return amountsIn(found.label).length > 0 || paysNow(found.label, found.link)
-  }
+  if (!found) return { pays: true, label: '' }
+  const { label, link, text, urls } = found
+  const typing = found.field && action.kind !== 'press'
+  const onPaymentSite = urls.some(paymentSite) && !link && !typing
+  // It may have no words of its own, such as an icon: only on a page that is not about paying.
+  const says = label
+    ? amountsIn(label).length > 0 || paysNow(label, link)
+    : paysNow(text, false) || namesTotal(text)
 
-  // It has no words of its own, such as an icon: only on a page that is not about paying.
-  return paysNow(found.text, false) || namesTotal(found.text)
+  return { pays: found.cardForm || onPaymentSite || says, label }
 }
 
 /** Whether a protected action is itself the payment, or a button of a payment site that may be. */

@@ -745,9 +745,16 @@ async function performStep(
   }
   /** Each lock the person said yes to, as it was then. */
   const approved = new Map<FoundLock['kind'], FoundLock>()
-  const newMoney = (seen: FoundLock, now: FoundLock) =>
-    changedAmounts(seen.amounts, now.amounts) ||
-    (seen.total === now.total ? '' : `${seen.total ?? '—'} → ${now.total ?? '—'}`)
+  const whatChanged = (seen: FoundLock, now: FoundLock) =>
+    [
+      changedAmounts(seen.amounts, now.amounts) ||
+        (seen.total === now.total ? '' : `${seen.total ?? '—'} → ${now.total ?? '—'}`),
+      seen.label === now.label
+        ? ''
+        : `${seen.label.slice(0, 60) || '—'} → ${now.label.slice(0, 60) || '—'}`,
+    ]
+      .filter(Boolean)
+      .join(' · ')
   let asked = false
   const ask = async (lock: FoundLock | null): Promise<StepResult | null> => {
     checkStop()
@@ -755,7 +762,7 @@ async function performStep(
       return { refused: { ok: false, code: 'sensitive_field', error: BY_HAND } }
     }
     const seen = lock && approved.get(lock.kind)
-    const money = [lock?.total, seen && newMoney(seen, lock)]
+    const money = [lock?.total, seen && whatChanged(seen, lock)]
       .filter(Boolean)
       .map((text) => ` · ${text}`)
       .join('')
@@ -801,7 +808,7 @@ async function performStep(
 
         const seen = found && approved.get(found.kind)
 
-        return seen && !found.unverified && !newMoney(seen, found) ? null : found
+        return seen && !found.unverified && !whatChanged(seen, found) ? null : found
       },
       settle: call.params.settle,
       ...(batch ? { progress: batch.progress } : {}),

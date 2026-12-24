@@ -15,7 +15,7 @@ const GUARD_MS = 5000
 export const readFactsScript = (action: BrowserAction): string => `(() => {
   const el = ${targetScript(action)};
   const facts = ${actionFactsScript(action)};
-  globalThis.__mexericaRead = { el, facts: JSON.stringify(facts) };
+  globalThis.__mexericaRead = { el, facts: JSON.stringify({ ...facts, near: '' }) };
   return facts;
 })()`
 
@@ -47,7 +47,7 @@ export function guardScript(action: BrowserAction, checked: boolean, opaque: boo
     const reaches = (hit) => hit === read.el || (hit instanceof Element && read.el instanceof Element && (read.el.contains(hit) || hit.contains(read.el) || hit.closest('label')?.control === read.el));
     const same = (event) =>
       Boolean(read) && (event.view !== window || reaches(event.target)) &&
-      (${String(typing)} || (JSON.stringify(${actionFactsScript(action)}) === read.facts &&
+      (${String(typing)} || (JSON.stringify({ ...${actionFactsScript(action)}, near: '' }) === read.facts &&
         (!read.money || money(${MONEY_IN_SIGHT}) === money(read.money))));
     const guard = { opaque: ${String(opaque)} && Boolean(read?.el?.matches?.('iframe,frame,object,embed')), seen: false, blocked: false, over: false, until: Date.now() + ${GUARD_MS} };
     const check = (event) => {

@@ -56,7 +56,7 @@ export const TOTAL_LABELS = [
 ]
 
 /** Currencies that name only one. "$" and "pesos" name several, so they need a code next to them. */
-const CLEAR = String.raw`(?:(?<!\p{L})(?:R\$|US\$|BRL|USD|EUR|GBP|JPY|INR|PLN|UAH|RUB|IDR|MXN|ARS|Rp|reais|euros?|rupiah|zł|złotych)(?!\p{L})|[€£₹₩₽₺₴฿₫₦৳])`
+const CLEAR = String.raw`(?:(?<!\p{L})(?:R\$|US\$|BRL|USD|EUR|GBP|JPY|INR|PLN|UAH|RUB|IDR|MXN|ARS|Rp|reais|euros?|rupiah|zł|złotych)(?!\p{L})|(?<!\p{L})£|[€₹₩₽₺₴฿₫₦৳])`
 const DIGITS = String.raw`\p{Nd}(?:[\p{Nd}.,'’\u00a0\u202f]*\p{Nd})?`
 /** A number read to its end, never only its first digits. */
 const WHOLE = String.raw`${DIGITS}(?![.,'’\u00a0\u202f]?\p{Nd})`
@@ -66,29 +66,87 @@ const LINE = new RegExp(
   'gu',
 )
 
+/** Whole words of a button that say it pays, and nothing else, next to the amount. */
+const PAY_BUTTONS = [
+  'pay',
+  'pay now',
+  'confirm payment',
+  'confirm and pay',
+  'pagar',
+  'pagar agora',
+  'pagar ahora',
+  'confirmar pagamento',
+  'confirmar e pagar',
+  'confirmar pago',
+  'confirmar y pagar',
+  'payer',
+  'payer maintenant',
+  'paga',
+  'paga ora',
+  'bezahlen',
+  'jetzt bezahlen',
+  'zapłać',
+  'оплатить',
+  'оплатити',
+  'bayar',
+  'bayar sekarang',
+  'भुगतान करें',
+  'পেমেন্ট করুন',
+  'ادائیگی کریں',
+  '支払う',
+  '결제하기',
+  'ชำระเงิน',
+  '立即支付',
+  '立即付款',
+  '確認付款',
+]
+
 /** The one amount of a text, with its currency. Null when it has another number or leaves doubt. */
-export function clearAmount(text: string): string | null {
+function onlyAmount(text: string): { found: string; amount: string } | null {
   const currencies = new Set(text.match(new RegExp(`${CLEAR}|[$¥]`, 'gu')))
   const [found, ...others] = text.match(LINE) ?? []
 
   if (!found || others.length || text.match(new RegExp(DIGITS, 'gu'))?.length !== 1) return null
   currencies.delete('$')
 
-  return currencies.size === 1 ? found.replace(/\s+/g, '') : null
+  return currencies.size === 1 ? { found, amount: found.replace(/\s+/g, '') } : null
 }
+
+/** The same, when the text says nothing else than one of these names: "from" or "+ tax" is a doubt. */
+export function clearAmount(text: string, names: readonly string[]): string | null {
+  const only = onlyAmount(text)
+
+  if (!only) return null
+  const rest = text
+    .replace(only.found, ' ')
+    .normalize('NFKC')
+    .replace(/[\s:;.,|·•]+/gu, ' ')
+  const name = rest.trim().toLowerCase()
+
+  return !name || names.includes(name) ? only.amount : null
+}
+
+/** A place that speaks of a total. `named`: with a name of the list, so its amount has to be clear. */
+export type TotalSeen = { text: string; named: boolean }
 
 /** Whether a line of a text names the total. */
 export const namesTotal = (text: string): boolean =>
   text.split('\n').some((line) => {
-    const name = line.replace(new RegExp(CLEAR, 'gu'), ' ').replace(/[\p{Nd}\p{P}\p{S}\s]+/gu, ' ')
+    const name = line
+      .replace(new RegExp(CLEAR.replaceAll('(?<!\\p{L})', ''), 'gu'), ' ')
+      .replace(/[\p{Nd}\p{P}\p{S}\s]+/gu, ' ')
 
     return TOTAL_LABELS.includes(name.trim().toLowerCase())
   })
 
 /** What a payment will charge, told by its button or by the total of the page. Null in any doubt. */
-export function finalTotal(label: string, totals: readonly string[]): string | null {
-  const told = [...(/\p{Nd}/u.test(label) ? [label] : []), ...totals].map(clearAmount)
+export function finalTotal(label: string, totals: readonly TotalSeen[]): string | null {
+  const told = [
+    ...(/\p{Nd}/u.test(label) ? [clearAmount(label, PAY_BUTTONS)] : []),
+    ...totals.filter(({ named }) => named).map(({ text }) => clearAmount(text, TOTAL_LABELS)),
+  ]
+  const others = totals.filter(({ named }) => !named).map(({ text }) => onlyAmount(text)?.amount)
   const [first] = told
 
-  return first && told.every((amount) => amount === first) ? first : null
+  return first && [...told, ...others].every((amount) => amount === first) ? first : null
 }
