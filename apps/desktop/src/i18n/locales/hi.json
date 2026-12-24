@@ -1770,7 +1770,7 @@
   "Choose what this computer shares with Nuphos.": "चुनें कि यह कंप्यूटर Nuphos के साथ क्या साझा करता है।",
   "Choose when Mexerica alerts you.": "चुनें कि Mexerica आपको कब सूचना दे।",
   "Choose where Bots turn audio or video into text. Set up translation in the Bot’s tools when available. Nothing is processed here.": "चुनें कि Bot कहाँ ऑडियो या वीडियो को लिखित रूप में बदलें। अनुवाद की सुविधा हो तो उसे Bot के टूल में सेट करें। यहाँ कोई फ़ाइल प्रोसेस नहीं होती।",
-  "Choose where Capy projects and Captains appear in Tasks. Only you see this.": "चुनें कि Capy के प्रोजेक्ट और कप्तान “काम” में कहाँ दिखें। यह सिर्फ़ आपको दिखता है।",
+  "Choose where Capy projects and Captains appear in Jobs. Only you see this.": "चुनें कि Capy के प्रोजेक्ट और कप्तान “काम” में कहाँ दिखें। यह सिर्फ़ आपको दिखता है।",
   "Choose where your AI is. You can have more than one connection to the same provider.": "चुनें कि आपका AI कहां है. आपके पास एक ही प्रदाता से एक से अधिक कनेक्शन हो सकते हैं।",
   "Choose whether to add the link to the draft, replace the draft or cancel.": "चुनें कि लिंक को ड्राफ़्ट में जोड़ना है, ड्राफ़्ट बदलना है या रद्द करना है।",
   "Choose which Bots can narrate a text, create a sound effect or remove noise from a recording. These permissions do not change how a Bot speaks. Only ElevenLabs is available for these tools here.": "चुनें कि कौन से बॉट कोई पाठ पढ़कर सुना सकते हैं, ध्वनि प्रभाव बना सकते हैं या रिकॉर्डिंग से शोर हटा सकते हैं। ये अनुमतियाँ बॉट की आवाज़ नहीं बदलतीं। यहाँ ये टूल केवल ElevenLabs के साथ उपलब्ध हैं।",

@@ -8,6 +8,7 @@ import { AppError } from '@/lib/errors'
 import { webhookKeyEnvs } from '../webhook-secrets'
 
 import { AgentApiError, agentClients } from './agent-clients'
+import { saveCapyLink } from './personal-capy-link-write'
 import { externalBotProviders } from './providers'
 import {
   bridgeLinks,
@@ -135,38 +136,8 @@ export async function personalCapyAccount(scope: Scope, session: ClientSession) 
     revision: hash(`${saved.key.iv}:${saved.key.authTag}:${saved.key.ciphertext}`),
     links: saved.links ?? [],
     save: (link: Omit<CapyLink, 'mexericaProject'> & { mexericaProject: string | null }) =>
-      saveCapyLink(saved, link),
+      saveCapyLink(agentAccounts(), saved, link),
   }
-}
-
-/** Replaces one source's link in a single write; null removes it. False when the key changed. */
-async function saveCapyLink(
-  saved: AgentAccountDoc,
-  {
-    source,
-    sourceId,
-    mexericaProject,
-  }: Omit<CapyLink, 'mexericaProject'> & { mexericaProject: string | null },
-) {
-  const others = {
-    $filter: {
-      input: { $ifNull: ['$links', []] },
-      cond: {
-        $not: [
-          { $and: [{ $eq: ['$$this.source', source] }, { $eq: ['$$this.sourceId', sourceId] }] },
-        ],
-      },
-    },
-  }
-  const links =
-    mexericaProject === null
-      ? others
-      : { $concatArrays: [others, [{ $literal: { source, sourceId, mexericaProject } }]] }
-  const result = await agentAccounts().updateOne({ _id: saved._id, 'key.iv': saved.key.iv }, [
-    { $set: { links } },
-  ])
-
-  return result.matchedCount === 1
 }
 
 export async function account(

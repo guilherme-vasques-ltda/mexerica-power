@@ -1770,7 +1770,7 @@
   "Choose what this computer shares with Nuphos.": "Choisissez ce que cet ordinateur partage avec Nuphos.",
   "Choose when Mexerica alerts you.": "Choisissez quand Mexerica vous prévient.",
   "Choose where Bots turn audio or video into text. Set up translation in the Bot’s tools when available. Nothing is processed here.": "Choisissez où les Bots transcrivent les contenus audio ou vidéo. Configurez la traduction dans les outils du Bot si elle est disponible. Aucun traitement n’a lieu ici.",
-  "Choose where Capy projects and Captains appear in Tasks. Only you see this.": "Choisissez où les projets et capitaines Capy apparaissent dans Travaux. Vous seul le voyez.",
+  "Choose where Capy projects and Captains appear in Jobs. Only you see this.": "Choisissez où les projets et capitaines Capy apparaissent dans Travaux. Vous seul le voyez.",
   "Choose where your AI is. You can have more than one connection to the same provider.": "Choisissez où se trouve votre IA. Vous pouvez avoir plusieurs connexions au même fournisseur.",
   "Choose whether to add the link to the draft, replace the draft or cancel.": "Choisissez d’ajouter le lien au brouillon, de remplacer le brouillon ou d’annuler.",
   "Choose which Bots can narrate a text, create a sound effect or remove noise from a recording. These permissions do not change how a Bot speaks. Only ElevenLabs is available for these tools here.": "Choisissez les Bots qui peuvent lire un texte à voix haute, créer un effet sonore ou supprimer le bruit d’un enregistrement. Ces autorisations ne changent pas la voix du Bot. Ici, seul ElevenLabs propose ces outils.",

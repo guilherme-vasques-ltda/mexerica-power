@@ -35,7 +35,7 @@ export function useCapyProjectRows(
         rows.set(captain.mexericaProject, list)
       }
     const icon = (
-      <span className="inline-flex size-[22px] items-center justify-center [&_.plugin-provider-mark]:size-4 [&_.plugin-provider-mark]:basis-4">
+      <span className="inline-flex size-4 items-center justify-center [&_.plugin-provider-mark]:size-4 [&_.plugin-provider-mark]:basis-4">
         <ProviderMark provider="capy" decorative />
       </span>
     )

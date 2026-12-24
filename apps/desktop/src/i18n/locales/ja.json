@@ -1770,7 +1770,7 @@
   "Choose what this computer shares with Nuphos.": "このコンピュータが Nuphos と共有する情報を選択します。",
   "Choose when Mexerica alerts you.": "Mexerica が通知するタイミングを選びます。",
   "Choose where Bots turn audio or video into text. Set up translation in the Bot’s tools when available. Nothing is processed here.": "Bot が音声や動画を文字に起こす場所を選びます。翻訳が利用できる場合は Bot のツールで設定します。ここでは処理しません。",
-  "Choose where Capy projects and Captains appear in Tasks. Only you see this.": "Capy のプロジェクトとキャプテンを「ジョブ」のどこに表示するかを選びます。表示されるのは自分だけです。",
+  "Choose where Capy projects and Captains appear in Jobs. Only you see this.": "Capy のプロジェクトとキャプテンを「ジョブ」のどこに表示するかを選びます。表示されるのは自分だけです。",
   "Choose where your AI is. You can have more than one connection to the same provider.": "AI の場所を選んでください。同じプロバイダーに複数の接続を作れます。",
   "Choose whether to add the link to the draft, replace the draft or cancel.": "リンクを下書きに追加するか、下書きを置き換えるか、キャンセルするかを選んでください。",
   "Choose which Bots can narrate a text, create a sound effect or remove noise from a recording. These permissions do not change how a Bot speaks. Only ElevenLabs is available for these tools here.": "文章の読み上げ、効果音の作成、録音のノイズ除去を許可する Bot を選びます。これらの権限で Bot の声は変わりません。ここでこれらのツールを使えるのは ElevenLabs のみです。",

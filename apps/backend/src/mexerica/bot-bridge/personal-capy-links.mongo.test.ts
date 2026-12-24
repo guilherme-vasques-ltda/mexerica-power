@@ -9,7 +9,8 @@ import { teams, users } from '@/lib/identity/shared'
 
 import { projects } from '../projects/store'
 
-import { agentAccounts, connectAgent, disconnectAgent } from './agents'
+import { agentAccounts, connectAgent, disconnectAgent, personalCapyAccount } from './agents'
+import { CAPY_LINK_LIMIT } from './personal-capy-link-write'
 import { createBotBridge } from './routes'
 
 process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY ??= '34'.repeat(32)
@@ -142,6 +143,32 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect((await link(ana, null)).status).toBe(200)
       expect((await link(ana, null, 'project')).status).toBe(200)
       expect(await tree(ana)).toMatchObject({ links: [], captains: [] })
+
+      // Writes that arrive together cannot pass the limit.
+      const at = (n: number) => ({
+        source: 'captain' as const,
+        sourceId: `jam_${n}`,
+        mexericaProject: shared,
+      })
+
+      await agentAccounts().updateOne(scope(ana), {
+        $set: { links: Array.from({ length: CAPY_LINK_LIMIT - 1 }, (_, n) => at(n)) },
+      })
+      const session = db().client.startSession()
+      const saved = await personalCapyAccount(scope(ana), session)
+
+      await session.endSession()
+      if (!saved) throw new Error('Connection expected')
+      const stored = async () => (await agentAccounts().findOne(scope(ana)))?.links
+      const raced = await Promise.all(
+        Array.from({ length: 8 }, (_, n) => saved.save(at(CAPY_LINK_LIMIT + n))),
+      )
+
+      expect(raced.filter(Boolean)).toHaveLength(1)
+      expect(await stored()).toHaveLength(CAPY_LINK_LIMIT)
+      expect(await saved.save({ ...at(0), mexericaProject: closed })).toBe(true)
+      expect(await saved.save({ ...at(0), mexericaProject: null })).toBe(true)
+      expect(await stored()).toHaveLength(CAPY_LINK_LIMIT - 1)
 
       // A replaced key keeps the person's links; disconnecting removes them with the key.
       await connectAgent(scope(bia), 'capy', `capy_${'z'.repeat(43)}`)

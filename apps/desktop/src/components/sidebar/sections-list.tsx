@@ -106,7 +106,7 @@ export function SidebarSectionList({
                                 data-ph-mask=""
                               >
                                 <NestedRowBody trail={trail} expanded={false}>
-                                  {item.node}
+                                  <div className="ps-3">{item.node}</div>
                                 </NestedRowBody>
                               </div>
                             )

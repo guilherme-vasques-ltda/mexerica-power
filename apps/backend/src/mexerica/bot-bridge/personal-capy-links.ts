@@ -10,6 +10,7 @@ import { projects } from '../projects/store'
 
 import { AgentApiError, readCapy } from './agent-clients'
 import { personalCapyAccount } from './agents'
+import { CAPY_LINK_LIMIT } from './personal-capy-link-write'
 import { capyId, captainPage } from './personal-capy-schema'
 import { capyLost, capyView } from './personal-capy-view'
 import { conflict, member } from './store'
@@ -19,7 +20,7 @@ import type { operation } from './operations'
 import type { Scope } from './store'
 import type { ClientSession } from 'mongodb'
 
-export const CAPY_LINK_LIMIT = 50
+export { CAPY_LINK_LIMIT }
 /** Captain pages read to follow a linked Capy project: 1,000 Captains. */
 const PAGE_LIMIT = 10
 
@@ -201,7 +202,11 @@ async function link(
 
     if (!listed && fresh.links.length >= CAPY_LINK_LIMIT) throw conflict()
   }
-  if (!(await fresh.save({ source, sourceId, mexericaProject }))) throw capyLost()
+  if (!(await fresh.save({ source, sourceId, mexericaProject }))) {
+    // A replaced or removed key still reads as lost; otherwise the list filled up meanwhile.
+    await reauthorize()
+    throw conflict()
+  }
 
   return { ok: true as const }
 }
