@@ -129,7 +129,7 @@ export function createStepPlace({
       if (paused && !place?.content) return 'changed'
       const front = here()
       const recipient = recipientOf(steps, index, drafts)
-      const opening = opens(steps[index - 1] ?? step)
+      const opening = step.ends !== 'delete' && opens(steps[index - 1] ?? step)
 
       if (
         front &&
@@ -159,7 +159,31 @@ export function createStepPlace({
         !recipient ||
         (recipient.form && sight.page) ||
         (recipient.name !== null && sight.names.includes(recipient.name))
-      const sight = await read((seen) => !recipient?.name || !!place?.content || isOpen(seen))
+      let sight = await read((seen) => !recipient?.name || !!place?.content || isOpen(seen))
+
+      if (
+        sight?.pageContent &&
+        !place?.content &&
+        !paused &&
+        recipient?.form &&
+        steps[index - 1]?.direct?.action === 'open_url' &&
+        step.step?.action === 'type_text'
+      ) {
+        const first = sight
+        let previous = first.content
+        let stable = false
+        const settled = await read((seen) => {
+          stable = seen.content === previous
+          previous = seen.content
+
+          return stable
+        })
+
+        if (!settled || !stable) return 'unreadable'
+        if (!sameSurface(first.window, settled.window) || first.pageContent !== settled.pageContent)
+          return 'changed'
+        sight = settled
+      }
 
       if (!sight) return 'unreadable'
       // Right after an app or a page opens there may be no window yet when this step starts.
@@ -242,6 +266,7 @@ export function createStepPlace({
 
         return false
       }
+
       return sight !== null && sight.content !== place?.content
     },
     /** This step is over: where the next one belongs. */
