@@ -16,14 +16,23 @@ const page=`<!doctype html><title>Test site</title><h1>Test site</h1><form id=f>
 <script>f.onsubmit=async(ev)=>{ev.preventDefault();const t=await(await fetch('/send',{method:'POST',body:n.value+'|'+e.value})).text();
 r.innerHTML='<p>Protocol</p><p>'+t+'</p>'}</script>`
 
+const changedPage=`<!doctype html><meta charset="utf-8"><title>Cadastro</title><h1>Cadastro</h1>
+<form id=f hidden><label>Correio <input id=e aria-label=Correio></label><p>
+<label>Nome <input id=n aria-label=Nome></label><p>
+<button type=submit>Enviar formulário</button></form><div id=r></div>
+<script>setTimeout(()=>{f.hidden=false},850)
+f.onsubmit=async(ev)=>{ev.preventDefault();const t=await(await fetch('/send',{method:'POST',body:n.value+'|'+e.value})).text();
+setTimeout(()=>{r.innerHTML='<p>Protocolo</p><p>'+t+'</p>'},600)}</script>`
+
 export async function journeys({open,compose,select,notify,button,ready,hud,shot,until,log,draws,stopped}) {
   const forms=[]
+  let changed=false
   const server=createServer((req,res)=>{
     res.setHeader('Cache-Control','no-store')
     if(req.url==='/form' && req.method==='GET'){
-      log('site opened')
+      log('site opened',changed?'reordered':'original')
       res.setHeader('Content-Type','text/html; charset=utf-8')
-      return res.end(page)
+      return res.end(changed?changedPage:page)
     }
     if(req.url!=='/send'||req.method!=='POST'){res.statusCode=404;return res.end()}
     let body=''
@@ -43,7 +52,7 @@ export async function journeys({open,compose,select,notify,button,ready,hud,shot
     const external=await button('[data-bar-end]')
     await until('Stop closes bar',()=>hud().isDestroyed(),5000)
     log('Stop times',external?'AX':'renderer',stamp()-at,'total',stopped()-at,'received')
-    return true
+    return external && stopped()>=at
   }
   const fresh=async()=>{
     for (const name of ['TextEdit','Recados','Safari']) await command('/usr/bin/pkill',['-x',name]).catch(()=>{})
@@ -55,11 +64,12 @@ export async function journeys({open,compose,select,notify,button,ready,hud,shot
     forms.length=0
   }
   const once=async (kind)=>{
+    changed=kind.endsWith('-pt')
     const test=[]
     const check=(what,ok)=>test.push(verify(kind+' '+what,ok))
     await fresh()
     await open()
-    const input=await compose(kind)
+    const input=await compose(kind.split('-')[0])
     const tools=await select()
     const before=draws.length
     const from=stamp()
@@ -84,7 +94,10 @@ export async function journeys({open,compose,select,notify,button,ready,hud,shot
       check('passed old deadline with no delivery',await file('/tmp/recados.txt')==='')
       check('continue by AX',await button('[data-bar-action="resume"]'))
       log('paused for',stamp()-during)
-      if(await noticed('Bia'))await shot(hud(),kind+'-after-resume')
+      if(await noticed('Bia')){
+        await until('resumed view',()=>draws.length>=before+3||finished)
+        if(!finished)await shot(hud(),kind+'-after-resume')
+      }
     }
     const report=await result
     await notify(report.answer)
@@ -109,7 +122,7 @@ export async function journeys({open,compose,select,notify,button,ready,hud,shot
   }
   try {
     let passed=true
-    for(const kind of ['typed','speech']) {
+    for(const kind of ['typed','speech','speech-pt','typed-pt']) {
       log('begin',kind)
       try {
         const ok=await once(kind)
