@@ -14,6 +14,7 @@ import { fillTemplate, savedLanguage } from '../push-copy'
 
 import copyByLanguage from './notice-copy.json'
 import { supportMessages } from './store'
+import { supportChatOn } from './switch'
 
 import type { SupportedLanguage } from '../error-copy'
 import type { EmailFailure, EmailState, SupportMessage } from './store'
@@ -79,12 +80,16 @@ export function noticeView(email: EmailState, now: Date) {
   }
 }
 
-/** One try to notify. False when the notice was already sent or another try is under way. */
+/**
+ * One try to notify. False when the notice was already sent, another try is under way, or the
+ * support chat is off: then it stays as it was, to be sent again once it is back on.
+ */
 export async function sendNotice(
   messageId: ObjectId,
   now: Date,
   deps: NoticeDeps = {},
 ): Promise<boolean> {
+  if (!supportChatOn()) return false
   const message = await supportMessages().findOneAndUpdate(
     {
       _id: messageId,

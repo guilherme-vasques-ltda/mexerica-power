@@ -10,8 +10,10 @@ import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 import { users } from '@/lib/identity/shared'
 import { errorHandler } from '@/lib/errors'
+import { OFFICIAL_API_URL } from '@/mexerica/product-urls'
 
 import { NOW, setup, signedRequest } from '../gestao/app-test-support'
+import { createSupportTicketRoutes } from '../support-tickets/routes'
 import { mongoSupportReportStore, supportQuotas } from '../support-tickets/store'
 import { SUPPORT_TICKET_DATA } from '../team-data/support-ticket-data'
 
@@ -53,6 +55,8 @@ const mails: Mail[] = []
 let provider: () => Response | Promise<Response> = () => Response.json({ id: 'mail' })
 const realFetch = globalThis.fetch
 const realEmail = { ...config.email }
+const realTickets = { ...config.mexericaSupportTickets }
+const realGestao = { ...config.mexericaGestao }
 let clock = NOW
 
 function person(userId: ObjectId, extra: Record<string, unknown> = {}) {
@@ -65,7 +69,7 @@ function person(userId: ObjectId, extra: Record<string, unknown> = {}) {
     for (const [key, value] of Object.entries(extra)) c.set(key as never, value as never)
     await next()
   })
-  root.route('/', createSupportChatRoutes({ available: () => true, now: () => clock }))
+  root.route('/', createSupportChatRoutes({ now: () => clock }))
 
   return {
     get: (path: string) => root.request(`/mexerica-support${path}`),
@@ -138,6 +142,8 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
     mails.length = 0
     provider = () => Response.json({ id: 'mail' })
     Object.assign(config.email, { resendApiKey: 're_simulated', from: 'no-reply@example.test' })
+    Object.assign(config.mexericaSupportTickets, { enabled: true, publicUrl: OFFICIAL_API_URL })
+    Object.assign(config.mexericaGestao, { enabled: true, listenHost: 'entry', entry: {} })
     globalThis.fetch = (async (
       url: string,
       init: { body: string; headers: Record<string, string> },
@@ -153,6 +159,8 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
   afterEach(async () => {
     globalThis.fetch = realFetch
     Object.assign(config.email, realEmail)
+    Object.assign(config.mexericaSupportTickets, realTickets)
+    Object.assign(config.mexericaGestao, realGestao)
     await supportTickets().deleteMany(mine)
     await supportMessages().deleteMany(mine)
     await supportQuotas().deleteMany({ _id: { $in: [ANA.toHexString(), BIA.toHexString()] } })
@@ -292,6 +300,67 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
 
     // A message is notified only through its own ticket.
     await call('notify', { id: other.id, message: failed.id })
+    expect(mails).toHaveLength(2)
+  })
+
+  test('switched off, neither side reads or writes, no e-mail leaves, and all is back once on', async () => {
+    const { id } = await open(ANA, 'Pedido')
+    const { call, ticket } = panel()
+
+    provider = () => new Response('down', { status: 500 })
+    await ticket('reply', { id, clientId: randomUUID(), text: 'Resposta' })
+    await settled(id)
+    const failed = (await ticket('read', { id })).messages[1]!
+    const waiting = (await addMessage(
+      (await findTicket(id))!,
+      { from: 'team', clientId: randomUUID(), text: 'Outra' },
+      NOW,
+    ))!.row
+    const kept = async () => [await findTicket(id), await supportMessages().find(mine).toArray()]
+    const before = await kept()
+    const announced = async () =>
+      (await (
+        await createSupportTicketRoutes().request('/mexerica-support/capabilities')
+      ).json()) as { supportChat?: number }
+
+    provider = () => Response.json({ id: 'mail' })
+    mails.length = 0
+    expect((await announced()).supportChat).toBe(1)
+    config.mexericaSupportTickets.enabled = false
+    expect(await announced()).not.toHaveProperty('supportChat')
+    for (const [path, body] of [
+      ['list', {}],
+      ['read', { id }],
+      ['reply', { id, clientId: randomUUID(), text: 'x' }],
+      ['notify', { id, message: failed.id }],
+      ['status', { id, from: 'in_review', to: 'resolved' }],
+    ] as const) {
+      const refused = await call(path, body)
+
+      expect(refused.status).toBe(400)
+      expect(await refused.json()).toEqual({ error: { code: 'support_disabled' } })
+    }
+    const ana = person(ANA)
+    const written = { clientId: randomUUID(), text: 'x' }
+
+    for (const response of [
+      await ana.get('/tickets'),
+      await ana.get(`/tickets/${id}`),
+      await ana.post('/tickets', written),
+      await ana.post(`/tickets/${id}/messages`, written),
+      await ana.post(`/tickets/${id}/seen`),
+    ])
+      expect(response.status).toBe(404)
+    // An answer kept just before the switch: its e-mail does not go out either.
+    expect(await sendNotice(waiting._id, NOW)).toBe(false)
+    expect(mails).toEqual([])
+    expect(await kept()).toEqual(before)
+
+    config.mexericaSupportTickets.enabled = true
+    expect((await ticket('notify', { id, message: failed.id })).messages[1]!.email?.state).toBe(
+      'sent',
+    )
+    expect(await sendNotice(waiting._id, NOW)).toBe(true)
     expect(mails).toHaveLength(2)
   })
 

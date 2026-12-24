@@ -20,6 +20,7 @@ import {
   QUEUES,
   supportMessages,
 } from './store'
+import { supportChatOn } from './switch'
 import { operatorTicket, operatorTicketRow } from './view'
 
 import type { Operation, OperationResult } from '../gestao/operations'
@@ -60,8 +61,15 @@ async function accountOf(body: Record<string, unknown>) {
   return ticket ? { kind: 'account' as const, id: ticket.userId } : undefined
 }
 
+/** With the support chat off, nothing is read, written or sent from here either. */
+const whileOn = (operation: Operation): Operation => ({
+  ...operation,
+  run: (input) =>
+    supportChatOn() ? operation.run(input) : Promise.resolve(bad('support_disabled')),
+})
+
 export function ticketOperations(deps: { notice?: NoticeDeps } = {}): Record<string, Operation> {
-  return {
+  const operations: Record<string, Operation> = {
     'POST /v1/tickets/list': {
       action: 'tickets.list',
       capability: 'tickets.read',
@@ -177,4 +185,8 @@ export function ticketOperations(deps: { notice?: NoticeDeps } = {}): Record<str
       },
     },
   }
+
+  return Object.fromEntries(
+    Object.entries(operations).map(([route, operation]) => [route, whileOn(operation)]),
+  )
 }

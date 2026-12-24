@@ -5,8 +5,6 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
-import { config } from '@/config'
-import { supportChatAvailable } from '@/config/mexerica-support-tickets'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
@@ -24,6 +22,7 @@ import {
   openTicket,
   ticketsOf,
 } from './store'
+import { supportChatOn } from './switch'
 import { personTicket, personTicketRow } from './view'
 
 import type { SupportTicket } from './store'
@@ -50,17 +49,12 @@ function titleOf(message: string): string {
   return letters.length > TITLE_MAX ? `${letters.slice(0, TITLE_MAX - 1).join('')}…` : line
 }
 
-export function createSupportChatRoutes(
-  deps: { available?: () => boolean; now?: () => Date } = {},
-) {
-  const available =
-    deps.available ??
-    (() => supportChatAvailable(config.mexericaSupportTickets, config.mexericaGestao))
+export function createSupportChatRoutes(deps: { now?: () => Date } = {}) {
   const now = deps.now ?? (() => new Date())
   const app = new Hono<{ Variables: AuthVariables }>()
 
   app.use('/mexerica-support/tickets/*', requireSignedInPerson, async (c, next) => {
-    if (!available())
+    if (!supportChatOn())
       throw new AppError(404, 'mexerica_support_disabled', 'This server has no support chat')
     await next()
     c.header('Cache-Control', 'no-store')
