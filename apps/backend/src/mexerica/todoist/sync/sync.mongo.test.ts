@@ -88,7 +88,7 @@ async function pair(title = 'Comprar café') {
 
 // Real Mongo and the real My tasks; Todoist is simulated.
 describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist and My tasks in sync', () => {
-  beforeAll(open)
+  beforeAll(() => open(process.env.TEST_MONGODB_URI))
   afterAll(async () => {
     restore()
     await closeDb()

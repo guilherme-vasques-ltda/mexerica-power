@@ -85,12 +85,14 @@ const ALL = ['read', 'create', 'edit', 'delete'] as const
 
 // Real Mongo, never the default database; Todoist is simulated.
 describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist on MongoDB', () => {
-  beforeAll(open)
+  beforeAll(() => open(process.env.TEST_MONGODB_URI))
   afterAll(async () => {
+    delete process.env.MEXERICA_TODOIST
     restore()
     await closeDb()
   })
   beforeEach(async () => {
+    delete process.env.MEXERICA_TODOIST
     todoist = await reset()
     ana = todoist.addAccount('ana')
     asked = []

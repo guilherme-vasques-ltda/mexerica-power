@@ -24,11 +24,8 @@ export const owner = (): Owner => ({ teamId, userId, membership: 0 })
 
 const saved = { calendar: config.mexericaGoogleCalendar, url: config.agent.publicBackendUrl }
 
-export async function open() {
-  if (
-    config.mongoUri !== process.env.TEST_MONGODB_URI ||
-    !/^nuphos_test(?:_|$)/u.test(config.mongoDb)
-  )
+export async function open(testUri: string | undefined) {
+  if (config.mongoUri !== testUri || !/^nuphos_test(?:_|$)/u.test(config.mongoDb))
     throw new Error('Use an isolated nuphos_test database')
   await connectDb()
   config.mexericaGoogleCalendar = {
@@ -43,7 +40,6 @@ export async function open() {
 export function restore() {
   config.mexericaGoogleCalendar = saved.calendar
   config.agent.publicBackendUrl = saved.url
-  delete process.env.MEXERICA_TODOIST
 }
 
 export async function seedTeam(entries: { userId: string; ended?: boolean }[]) {
@@ -66,7 +62,6 @@ export async function seedTeam(entries: { userId: string; ended?: boolean }[]) {
 }
 
 export async function reset(): Promise<FakeTodoist> {
-  delete process.env.MEXERICA_TODOIST
   for (const each of [todoistClients(), todoistPending(), todoistConnections(), todoistSyncs()])
     await each.deleteMany({} as never)
   await db().collection('mexerica_personal_tasks_v1').deleteMany({})
