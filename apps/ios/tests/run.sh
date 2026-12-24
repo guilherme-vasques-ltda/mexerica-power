@@ -23,5 +23,7 @@ python3 -I tests/conferir-pacote.py "$out/ensaio.ipa" --versao "$version" --buil
 echo "== o conferidor recusa um pacote sem manifesto"
 rm "$out/Payload/"*.app/PlugIns/NuphosShare.appex/PrivacyInfo.xcprivacy
 (cd "$out" && zip -qry sem.ipa Payload)
-if python3 -I tests/conferir-pacote.py "$out/sem.ipa" --versao "$version" --sem-assinatura | grep FALHA; then echo "recusou"; else echo "NAO recusou"; falhou=1; fi
+python3 -I tests/conferir-pacote.py "$out/sem.ipa" --versao "$version" --sem-assinatura > "$out/sem.txt"; s=$?
+grep FALHA "$out/sem.txt"
+if [ "$s" = 1 ] && [ "$(grep -c FALHA "$out/sem.txt")" = 1 ] && grep -q "NuphosShare: manifesto de privacidade: não existe" "$out/sem.txt"; then echo "recusou"; else echo "NAO recusou"; falhou=1; fi
 exit "$falhou"
