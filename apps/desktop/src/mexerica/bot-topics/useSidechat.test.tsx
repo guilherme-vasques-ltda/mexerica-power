@@ -284,7 +284,7 @@ test('a task that fails to start opens and announces nothing, and keeps the text
   assert.deepEqual(opened, [])
   assert.deepEqual(announced, [])
   assert.deepEqual(toasts, ['Could not send the job to the topic'])
-  assert.deepEqual(reasons, ['boom'])
+  assert.deepEqual(reasons, ['Your message was not sent'])
   assert.equal(latest.busy, false)
   await act(() => root.unmount())
 })
@@ -352,6 +352,25 @@ for (const [name, event, reason] of [
     'Stop ends the check',
     { type: 'topic-send-refused', reason: 'stopped' },
     /^Your message was not sent$/,
+  ],
+  [
+    'the server answers with its own technical text',
+    {
+      type: 'error',
+      error:
+        'Agent chat request failed with unauthorized (HTTP 401 Unauthorized).\nfictício\ncontext=phase=run',
+    },
+    /^Your message was not sent$/,
+  ],
+  [
+    'the server says something the app knows how to translate',
+    { type: 'error', error: 'Agent not found\ncontext=phase=run' },
+    /^The AI chosen for this job was not found/,
+  ],
+  [
+    'the AI needs a new sign-in',
+    { type: 'agent-setup-required', message: 'Your runtime sign-in is no longer valid.' },
+    /^The key or the provider was not accepted/,
   ],
   ['the Bot is busy', { type: 'runtime-not-ready' }, /ready yet$/],
   ['the connection never says what happened', { type: 'chat-unconfirmed' }, /./],

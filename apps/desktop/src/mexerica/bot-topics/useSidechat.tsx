@@ -13,6 +13,8 @@ import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { announce } from '../a11y/announce'
+import { interruptionText } from '../turn-failure/interruption'
+import { failureText } from '../turn-failure/reason'
 
 import { resolveSidechatModel, sidechatTask } from './sidechat'
 import { StartTopicDialog } from './StartTopicDialog'
@@ -51,6 +53,17 @@ const NOT_SENT = new Set([
 /** The task did not go, for a reason already in the person's words. */
 class TaskNotSent extends Error {}
 
+/** Why the task did not go. These two events carry the server's own English, never shown as is. */
+function notSentReason(event: TaskEvent): string {
+  if (event.type === 'agent-setup-required') return failureText('auth')
+  if (event.type === 'error')
+    return (
+      interruptionText(String(event.error).split('\ncontext=')[0]) ?? t('Your message was not sent')
+    )
+
+  return sideSendFailure(event)
+}
+
 /**
  * Sends the task as the topic's first message, with no model of its own: the topic's stays.
  * `started` once the turn is past the server's model check, `unconfirmed` when it waits on
@@ -71,7 +84,7 @@ export function sendTopicTask(
       // `reset-partial`: the app is trying the same send again.
       if (id !== streamId || opensRun(received) || received.type === 'reset-partial') return
       stop()
-      if (NOT_SENT.has(received.type ?? '')) reject(new TaskNotSent(sideSendFailure(received)))
+      if (NOT_SENT.has(received.type ?? '')) reject(new TaskNotSent(notSentReason(received)))
       else resolve(received.type === 'queued' ? 'unconfirmed' : 'started')
     })
 
