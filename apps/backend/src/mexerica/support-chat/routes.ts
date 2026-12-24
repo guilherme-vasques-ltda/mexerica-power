@@ -75,6 +75,7 @@ export function createSupportChatRoutes(
     return ticket
   }
   const read = async (ticket: SupportTicket) => personTicket(ticket, await messagesOf(ticket._id))
+
   app.get('/mexerica-support/tickets', async (c) =>
     c.json({ tickets: (await ticketsOf(c.get('userId'), LISTED)).map(personTicketRow) }),
   )
