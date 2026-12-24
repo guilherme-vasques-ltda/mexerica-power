@@ -1,0 +1,89 @@
+import { agentMessages } from '@/lib/agent/db/shared'
+import { parseMessageMetadata } from '@/lib/agent/message-metadata'
+
+import type { AgentMessage } from '@/lib/agent/db/shared'
+
+/** One Confluence Cloud page, as its full address names it. */
+export type ConfluencePage = { site: string; space: string; id: string }
+
+const SITE = /^[a-z0-9][a-z0-9-]*\.atlassian\.net$/u
+const PATH = /^\/wiki\/spaces\/(~?[\w:.-]{1,255})\/pages\/(?:edit-v2\/)?(\d{1,20})(?:\/[^/]*)?\/?$/u
+const LINK = /https:\/\/[^\s<>"'`()[\]{}|\\]+/gu
+const MAX_MESSAGES = 50
+
+/**
+ * The page an address names, only when it says the site, the space and the page: a short link, a
+ * search, a space's home, a blog post or a custom domain does not.
+ */
+export function confluencePage(address: string): ConfluencePage | null {
+  if (address.length > 2048 || !URL.canParse(address)) return null
+  const url = new URL(address)
+
+  if (url.protocol !== 'https:' || url.port || url.username || url.password) return null
+  if (!SITE.test(url.hostname)) return null
+  const match = PATH.exec(url.pathname.replace(/%7e/iu, '~'))
+
+  return match ? { site: url.hostname, space: match[1]!, id: match[2]! } : null
+}
+
+export const samePage = (a: ConfluencePage, b: ConfluencePage) =>
+  a.site === b.site && a.id === b.id && a.space.toLowerCase() === b.space.toLowerCase()
+
+/** Whether the owner wrote it in the app: not a Bot, a guest, a CLI key or the answer to a card. */
+function writtenBy(row: AgentMessage, owner: string) {
+  const meta = parseMessageMetadata(row.metadata)
+
+  return (
+    meta?.source === 'nuphos' &&
+    meta.sender.type === 'user' &&
+    meta.sender.id === owner &&
+    !meta.sender.onBehalfOf &&
+    !row.metadata?.unattested &&
+    !row.metadata?.cliTokenId &&
+    !row.metadata?.sourceSessionId &&
+    !row.metadata?.requestId &&
+    !row.origin &&
+    !row.turnKind &&
+    !row.turnOrigin
+  )
+}
+
+/**
+ * Whether the owner sent this page's link in this conversation. An address that only a Bot, a file
+ * or another page brought up opens nothing.
+ */
+export async function pageSentByOwner(
+  page: ConfluencePage,
+  where: { sessionId: string; owner: string },
+): Promise<boolean> {
+  const rows = await agentMessages()
+    .find({
+      sessionId: where.sessionId,
+      userId: where.owner,
+      role: 'user',
+      'metadata.sender.id': where.owner,
+      // Digits only, by `confluencePage`.
+      'parts.text': { $regex: page.id },
+    })
+    .sort({ index: -1 })
+    .limit(MAX_MESSAGES)
+    .toArray()
+
+  return rows.some(
+    (row) =>
+      writtenBy(row, where.owner) &&
+      row.parts.some((part) => {
+        const { type, text } = part as { type?: unknown; text?: unknown }
+
+        return (
+          type === 'text' &&
+          typeof text === 'string' &&
+          (text.match(LINK) ?? []).some((link) => {
+            const sent = confluencePage(link.replace(/[.,;:!?*_]{1,3}$/u, ''))
+
+            return sent !== null && samePage(sent, page)
+          })
+        )
+      }),
+  )
+}

@@ -13,6 +13,7 @@ export const OFFICIAL_MCP_IDS = [
   'himetrica',
   'dinzo',
   'keepa',
+  'confluence',
   'rankagents',
   'bling',
 ] as const
@@ -59,6 +60,7 @@ const NAMES: Record<OfficialMcpId, string> = {
   himetrica: 'Himetrica',
   dinzo: 'Dinzo',
   keepa: 'Keepa',
+  confluence: 'Confluence',
   rankagents: 'Rank Agents',
   bling: 'Bling',
 }
@@ -67,7 +69,7 @@ const NAMES: Record<OfficialMcpId, string> = {
 export const officialMcpName = (id: OfficialMcpId): string => NAMES[id]
 
 /** The Connectors grid's category for each card (ids of `catalog-categories.ts`). */
-export type OfficialMcpCategory = 'sales' | 'social' | 'finance' | 'media' | 'research'
+export type OfficialMcpCategory = 'sales' | 'social' | 'finance' | 'media' | 'research' | 'document'
 
 const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   titanos: 'sales',
@@ -80,6 +82,7 @@ const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   himetrica: 'research',
   dinzo: 'finance',
   keepa: 'research',
+  confluence: 'document',
   rankagents: 'research',
   bling: 'sales',
 }
@@ -212,6 +215,7 @@ const AUTHORIZE_HOST: Record<Exclude<OfficialMcpId, 'keepa'>, string> = {
   conty: 'mcp.appconty.com',
   himetrica: 'app.himetrica.com',
   dinzo: 'api.dinzo.com.br',
+  confluence: 'auth.atlassian.com',
   rankagents: 'rankagents.app',
   bling: 'mcp.bling.com.br',
 }

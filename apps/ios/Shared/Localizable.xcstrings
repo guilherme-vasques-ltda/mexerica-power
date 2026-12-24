@@ -109470,6 +109470,130 @@
         }
       }
     },
+    "Reads the Confluence page whose link you send in the chat. Read only." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "চ্যাটে আপনি যে Confluence পৃষ্ঠার লিঙ্ক পাঠান, সেটি পড়ে। শুধু পড়ার জন্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liest die Confluence-Seite, deren Link du im Chat sendest. Nur Lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lee la página de Confluence cuyo enlace envías en el chat. Solo lectura."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lee la página de Confluence cuyo enlace mandás en el chat. Solo lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lit la page Confluence dont vous envoyez le lien dans la discussion. Lecture seule."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omoñe’ẽ pe Confluence kuatiarogue reguerahaukáva ijoaju ñemongetápe. Moñe’ẽrãnte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चैट में आप जिस Confluence पेज का लिंक भेजते हैं, उसे पढ़ता है। सिर्फ़ पढ़ने के लिए।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membaca halaman Confluence yang tautannya Anda kirim di chat. Hanya baca."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legge la pagina di Confluence di cui invii il link nella chat. Sola lettura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャットで送ったリンクのConfluenceページを読み取ります。読み取り専用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅에 보낸 링크의 Confluence 페이지를 읽습니다. 읽기 전용."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czyta stronę Confluence, do której link wyślesz na czacie. Tylko odczyt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lê a página do Confluence cujo link você envia na conversa. Só leitura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lê a página do Confluence cuja ligação envia na conversa. Só leitura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Читает страницу Confluence, ссылку на которую вы отправите в чат. Только чтение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อ่านหน้า Confluence จากลิงก์ที่คุณส่งในแชต อ่านอย่างเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Читає сторінку Confluence, посилання на яку ви надішлете в чат. Лише читання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "چیٹ میں آپ جس Confluence صفحے کا لنک بھیجیں، اسے پڑھتا ہے۔ صرف پڑھنے کے لیے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取您在聊天中发送链接的 Confluence 页面。只读。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讀取您在聊天中傳送連結的 Confluence 頁面。唯讀。"
+          }
+        }
+      }
+    },
     "Ready to see" : {
       "localizations" : {
         "bn" : {

@@ -32,6 +32,7 @@
     <string name="mexerica_official_mcp_text_dinzo">Pengeluaran dan saldo. Perlu paket Premium atau Ultra. Hanya baca.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Akses Bot langsung dicabut. Untuk mencabut akses di Dinzo juga, putuskan sambungan Mexerica di pengaturan Dinzo.</string>
     <string name="mexerica_official_mcp_text_rankagents">Ulasan dan peringkat alat AI. Hanya baca.</string>
+    <string name="mexerica_official_mcp_text_confluence">Membaca halaman Confluence yang tautannya Anda kirim di chat. Hanya baca.</string>
     <string name="mexerica_official_mcp_text_bling">Produk, stok, pesanan, faktur, dan tagihan di Bling. Hanya baca.</string>
     <string name="mexerica_official_mcp_off">Belum diaktifkan</string>
     <string name="mexerica_official_mcp_ask">Pengelola server ini masih perlu mengaktifkan %1$s. Salin permintaannya dan kirimkan kepadanya. Setelah itu, Anda masuk di sini dengan akun Anda sendiri.</string>

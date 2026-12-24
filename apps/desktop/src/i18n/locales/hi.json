@@ -7986,6 +7986,7 @@
   "Reads aloud, no calls": "ज़ोर से पढ़ता है, कोई कॉल नहीं",
   "Reads from my data": "मेरे डेटा की रीडिंग",
   "Reads replies with": "के साथ उत्तर पढ़ता है",
+  "Reads the Confluence page whose link you send in the chat. Read only.": "चैट में आप जिस Confluence पेज का लिंक भेजते हैं, उसे पढ़ता है। सिर्फ़ पढ़ने के लिए।",
   "Ready": "तैयार",
   "Ready for review": "समीक्षा के लिए तैयार",
   "Ready for review|berga": "समीक्षा की प्रतीक्षा में",

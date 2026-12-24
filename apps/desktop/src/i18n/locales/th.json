@@ -7986,6 +7986,7 @@
   "Reads aloud, no calls": "อ่านออกเสียง ไม่รับสาย",
   "Reads from my data": "อ่านข้อมูลของฉัน",
   "Reads replies with": "อ่านคำตอบด้วย",
+  "Reads the Confluence page whose link you send in the chat. Read only.": "อ่านหน้า Confluence จากลิงก์ที่คุณส่งในแชต อ่านอย่างเดียว",
   "Ready": "พร้อม",
   "Ready for review": "พร้อมให้รีวิว",
   "Ready for review|berga": "รอการตรวจสอบ",

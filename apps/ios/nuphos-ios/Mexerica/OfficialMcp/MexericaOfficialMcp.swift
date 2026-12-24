@@ -25,6 +25,7 @@ enum MexericaOfficialMcp {
         Known(id: "conty", name: "Conty", category: "social", logo: "logo-official-conty", authorizeHost: "mcp.appconty.com"),
         Known(id: "himetrica", name: "Himetrica", category: "research", logo: "logo-official-himetrica", authorizeHost: "app.himetrica.com"),
         Known(id: "dinzo", name: "Dinzo", category: "finance", logo: "logo-official-dinzo", authorizeHost: "api.dinzo.com.br"),
+        Known(id: "confluence", name: "Confluence", category: "document", logo: "logo-official-confluence", authorizeHost: "auth.atlassian.com"),
         Known(id: "rankagents", name: "Rank Agents", category: "research", logo: "logo-official-rankagents", authorizeHost: "rankagents.app"),
         Known(id: "bling", name: "Bling", category: "sales", logo: "logo-official-bling", authorizeHost: "mcp.bling.com.br"),
     ]
@@ -143,6 +144,7 @@ enum MexericaOfficialMcp {
         case "conty": String(localized: "Creator campaigns. Needs a brand account with a subscription. Read only.")
         case "himetrica": String(localized: "Website traffic. Needs the Starter plan or higher. Read only.")
         case "dinzo": String(localized: "Spending and balances. Needs the Premium or Ultra plan. Read only.")
+        case "confluence": String(localized: "Reads the Confluence page whose link you send in the chat. Read only.")
         case "rankagents": String(localized: "Reviews and rankings of AI tools. Read only.")
         case "bling": String(localized: "Products, stock, orders, invoices and bills in Bling. Read only.")
         default: ""

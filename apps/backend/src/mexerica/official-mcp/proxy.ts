@@ -13,6 +13,7 @@ import { enforceConfiguredConnectionPolicy } from '../connection-policy-store'
 import { catalogFetch } from '../mcp-discovery/forward-scope'
 
 import { providerAvailable } from './availability'
+import { confluenceReply } from './confluence'
 import { eraseWhere } from './connections'
 import { closeConnection } from './grants'
 import { stillMember } from './membership'
@@ -191,7 +192,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       const account = usable.connection._id.toHexString()
 
       // One call here may send several requests: each one needs the account still allowed.
-      if (provider.id === 'rankagents') await authorize(account)
+      if (provider.id === 'rankagents' || provider.id === 'confluence') await authorize(account)
       await assertConnectorAllowed(c.get('agent'), teamId, account, deps.packs)
     })
 
@@ -199,6 +200,18 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       return rankAgentsReply({
         provider,
         connection: usable.connection,
+        body,
+        send,
+        signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
+        deps,
+      })
+    }
+    if (provider.id === 'confluence') {
+      return confluenceReply({
+        provider,
+        connection: usable.connection,
+        owner: usable.connection.userId,
+        sessionId: c.get('agent').sessionId,
         body,
         send,
         signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),

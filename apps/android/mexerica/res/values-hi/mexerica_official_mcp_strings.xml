@@ -32,6 +32,7 @@
     <string name="mexerica_official_mcp_text_dinzo">खर्च और बैलेंस। Premium या Ultra प्लान चाहिए। सिर्फ़ पढ़ने की अनुमति।</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot की पहुँच तुरंत हट जाती है। Dinzo में भी पहुँच हटाने के लिए, Dinzo की सेटिंग में Mexerica का कनेक्शन हटाएँ।</string>
     <string name="mexerica_official_mcp_text_rankagents">AI टूल की समीक्षाएँ और रैंकिंग। सिर्फ़ पढ़ने की अनुमति।</string>
+    <string name="mexerica_official_mcp_text_confluence">चैट में आप जिस Confluence पेज का लिंक भेजते हैं, उसे पढ़ता है। सिर्फ़ पढ़ने के लिए।</string>
     <string name="mexerica_official_mcp_text_bling">Bling में उत्पाद, स्टॉक, ऑर्डर, इनवॉइस और बिल। सिर्फ़ पढ़ने की अनुमति।</string>
     <string name="mexerica_official_mcp_off">अभी तक चालू नहीं हुआ</string>
     <string name="mexerica_official_mcp_ask">इस सर्वर को चलाने वाले व्यक्ति को अभी %1$s चालू करना है। अनुरोध कॉपी करके उन्हें भेजें। फिर आप यहाँ अपने खाते से साइन इन करें।</string>

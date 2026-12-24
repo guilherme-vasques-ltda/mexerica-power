@@ -9,6 +9,7 @@ export type OfficialMcpProviderId =
   | 'conty'
   | 'himetrica'
   | 'dinzo'
+  | 'confluence'
   | 'rankagents'
   | 'bling'
 
@@ -57,6 +58,11 @@ export type OfficialMcpProvider = {
    * own port, and so its own registered client.
    */
   loopback?: true
+  /**
+   * The apps already connect this service another way: it is offered only where the server names it,
+   * and stays out of the list until then, so nobody sees the service twice.
+   */
+  namedOnly?: true
   /** A meta-tool that runs another tool by name: allowed only for a read tool named in `name`. */
   dispatchTool?: { name: string; argument: string; local: ReadonlySet<string> }
 }

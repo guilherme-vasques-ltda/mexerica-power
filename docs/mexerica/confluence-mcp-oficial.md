@@ -1,0 +1,41 @@
+# Confluence pelo MCP oficial (MEP-1961)
+
+Primeiro fluxo: ler uma página que a pessoa indica pelo link. Fontes lidas em 24/12/2026.
+**Nenhum login real foi feito.** O que está aqui vem de documentação, metadados públicos e testes com dados fictícios.
+
+## Contrato
+
+| Item                | Valor                                                                          | Fonte                                                                                                                                   |
+| :------------------ | :----------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
+| Servidor            | `https://mcp.atlassian.com/v2/mcp`                                             | [Guia da Atlassian](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/) |
+| Login               | OAuth com PKCE S256, cliente público, registro dinâmico, renovação e revogação | Metadados de `mcp.atlassian.com` e `auth.atlassian.com`                                                                                 |
+| Permissões pedidas  | `read:confluence:agent-interface` e `offline_access`                           | [Ferramentas](https://support.atlassian.com/atlassian-ai-gateway/docs/supported-tools/) e metadados                                     |
+| Ferramenta          | `getConfluenceContent`                                                         | Mesma página, grupo `read_confluence`                                                                                                   |
+| Argumentos enviados | `cloudId` (endereço do site), `content_id`, `detail: full`, `content_format`   | [Skills oficiais](https://github.com/atlassian/atlassian-mcp-server/tree/main/skills)                                                   |
+| Site                | A pessoa marca na tela da Atlassian                                            | Guia da Atlassian                                                                                                                       |
+
+A Atlassian deixa escolher o site, não o espaço. Por isso o limite de espaço e página é nosso:
+
+1. O Bot só pode passar um link completo, que já diz site, espaço e página.
+2. A própria pessoa precisa ter enviado esse link naquela conversa. Link vindo de Bot, convidado, chave da CLI, resposta de cartão ou de dentro de uma página não vale.
+3. O servidor monta o pedido do zero. Nada do que o Bot escreve segue para a Atlassian.
+4. A resposta só é entregue se o número, o site e o espaço forem os do link. Página movida ou resposta sem essa confirmação é descartada.
+
+A mesma permissão cobre outras leituras do Confluence, como comentários e lista de espaços. Elas são recusadas aqui, assim como busca, Jira, Trello, escrita e os executores `executeRead`, `executeWrite` e `executeDestructive`.
+
+**Gasto:** só as ferramentas marcadas como Enriched usam créditos Rovo, e `getConfluenceContent` não é uma delas. `ai_summary` nunca é pedido.
+
+## Convivência
+
+A conexão do Confluence pelos Mexerica Plugins, o Jira e o Trello não mudam, e nenhuma conta migra. Cada login tem registro, permissão e revogação próprios. O servidor só oferece este serviço quando `confluence` está em `MEXERICA_OFFICIAL_MCP_PROVIDERS`. App antigo ignora o serviço; app novo com servidor antigo não o recebe.
+
+## O que só um login real confirma
+
+1. A Atlassian aceita registrar o Mexerica e o endereço de retorno do nosso servidor. O administrador de cada organização precisa liberar o domínio, e há um [relato aberto](https://github.com/atlassian/atlassian-mcp-server/issues/254) de domínio liberado que continuou bloqueado.
+2. A resposta do login não traz permissão além da pedida; se trouxer, o login é recusado.
+3. A resposta traz `id`, `title`, `externalUrl` e `body.value`. A Atlassian não publica esse formato; `externalUrl` foi visto só em código público de terceiros. Se faltar, a leitura é recusada, nunca liberada.
+4. `cloudId` aceita o endereço do site, como diz a descrição pública da ferramenta.
+
+## Manutenção
+
+Quando a Atlassian mudar a página de ferramentas ou o [changelog](https://developer.atlassian.com/cloud/rovo-mcp/changelog/), confira a ferramenta, a permissão e se ela segue fora das Enriched. `confluence.test.ts` guarda os metadados publicados: se um endereço mudar, o login para até alguém revisar `providers-confluence.ts`.
