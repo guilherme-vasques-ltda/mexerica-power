@@ -251,7 +251,7 @@ test("each tab shows its own settings, and only this Bot's notebook is read", as
   assert.match(editor.container.textContent, /applies at once: connections/)
   assert.doesNotMatch(editor.container.textContent, /applies at once: general/)
   await editor.tab('Automations')
-  assert.match(editor.container.textContent, /No triggers yet/)
+  assert.match(editor.container.textContent, /No automations yet/)
   assert.match(editor.container.textContent, /\/review/)
   assert.equal(reads.length, 0, 'the notebook is not read before its tab opens')
   await editor.tab('Instructions')
@@ -259,6 +259,19 @@ test("each tab shows its own settings, and only this Bot's notebook is read", as
     reads.filter(({ op }) => op === 'entries').map(({ sessionId }) => sessionId),
     ['bot-1'],
   )
+  await editor.unmount()
+})
+
+test('Commands and Memory open and close like the other sections', async () => {
+  const editor = await render({ initialTab: 'automations' })
+  const heading = (title: string) =>
+    [...editor.container.querySelectorAll('h3 button')].find((row) => row.textContent === title)
+
+  assert.equal(heading('Commands')?.getAttribute('aria-expanded'), 'true')
+  await editor.press('Commands')
+  assert.equal(heading('Commands')?.getAttribute('aria-expanded'), 'false')
+  await editor.tab('Instructions')
+  assert.equal(heading('Memory')?.getAttribute('aria-expanded'), 'true')
   await editor.unmount()
 })
 

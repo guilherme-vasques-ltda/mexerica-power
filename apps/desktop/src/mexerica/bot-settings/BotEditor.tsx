@@ -11,6 +11,7 @@ import { useLeaveGuard } from '../settings-link/leaveGuard'
 import { BotCommandsSection } from './BotCommandsSection'
 import { BotMemorySection } from './BotMemorySection'
 import { BOT_TABS } from './route'
+import { SectionFold } from './section-fold'
 import { useBotDraft } from './useBotDraft'
 
 import type { BotTab } from './route'
@@ -26,7 +27,7 @@ const LABELS: Record<BotTab, () => string> = {
 }
 
 const tabClass =
-  'flex min-h-10 shrink-0 items-center whitespace-nowrap border-b-2 border-transparent px-0.5 text-[13px] ' +
+  '-mb-px flex min-h-10 shrink-0 items-center whitespace-nowrap border-b-2 border-transparent px-0.5 text-[13px] ' +
   'font-medium text-secondary outline-none hover:text-main aria-selected:border-action-primary ' +
   'aria-selected:text-main focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus'
 
@@ -105,13 +106,17 @@ export function BotEditor({
             onInstructionsChange={(next) => draft.edit({ instructions: next })}
           />
         </DraftForm>
-        <BotMemorySection teamId={teamId} bot={bot} />
+        <SectionFold value="open">
+          <BotMemorySection teamId={teamId} bot={bot} />
+        </SectionFold>
       </>
     ),
     automations: (
       <>
         <BotTriggers teamId={teamId} sessionId={bot} name={title} />
-        <BotCommandsSection runtimeId={runtimeId} />
+        <SectionFold value="open">
+          <BotCommandsSection runtimeId={runtimeId} />
+        </SectionFold>
       </>
     ),
     tools: null,
@@ -161,7 +166,7 @@ export function BotEditor({
           </span>
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             size="sm"
             disabled={draft.saving}
             onClick={draft.discard}

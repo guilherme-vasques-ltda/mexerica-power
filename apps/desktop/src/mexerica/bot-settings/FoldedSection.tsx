@@ -44,7 +44,7 @@ export function FoldedSection({
       >
         <div className="flex items-center">
           <h3 className="min-w-0 flex-1">
-            <Collapsible.Trigger className="group flex w-full items-center gap-2 px-3.5 py-3 text-start text-[13px] font-medium text-main outline-none transition-colors hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus motion-reduce:transition-none">
+            <Collapsible.Trigger className="group flex w-full items-center gap-2 px-4 py-3 text-start text-[13px] font-semibold text-main outline-none transition-colors hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus motion-reduce:transition-none">
               <span className="min-w-0 flex-1">{title}</span>
               {tag}
               <ChevronDown
@@ -56,7 +56,7 @@ export function FoldedSection({
           {open && action && <div className="shrink-0 pe-2">{action}</div>}
         </div>
         <Collapsible.Panel keepMounted={seen} className="t-acc-collapsible">
-          <div className={clsx('pb-3', !flush && 'px-3.5')}>
+          <div className={clsx('pb-3', !flush && 'px-4')}>
             <SectionFold value={null}>{children}</SectionFold>
           </div>
         </Collapsible.Panel>

@@ -24,7 +24,7 @@ export function BotMemorySection({ teamId, bot }: { teamId: string; bot: string 
         {targets.isError || !targets.data ? (
           <ReadStatus query={targets} />
         ) : target ? (
-          <Notebook owner={owner} filter="" target={target} />
+          <Notebook inset owner={owner} filter="" target={target} />
         ) : (
           <p className="text-secondary">{t('This Bot has no notebook you can open here.')}</p>
         )}
