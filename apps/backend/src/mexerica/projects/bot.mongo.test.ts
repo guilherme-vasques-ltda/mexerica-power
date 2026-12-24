@@ -215,16 +215,46 @@ describe.skipIf(!mongoEnabled)('a project opens on its own Bot (MEP-1974)', () =
     expect((await row(ordinaryBot))?.projectBotOf).toBeUndefined()
   })
 
-  test('only the person who made the project opens it, in a team project too', async () => {
+  test('only the person who made the project opens it', async () => {
     const shared = await newProject({ name: 'Da equipe', visibility: 'team' })
     const hidden = await newProject({ name: 'Só da Ana' })
 
     expect(await code(open(shared, as(bia, 'ADMINISTRATOR')))).toBe('project_bot_owner_only')
     expect(await code(open(hidden, as(bia, 'ADMINISTRATOR')))).toBe('project_not_found')
-    const bot = await row((await open(shared)).sessionId)
+    const bot = await row((await open(hidden)).sessionId)
 
     expect(conversationAccess(bot!, bia)).toBeNull()
     expect(conversationAccess(bot!, ana)).toBe('owner')
+  })
+
+  test('a project others see gets no Bot, not even for who made it', async () => {
+    for (const visibility of ['team', 'members'] as const) {
+      const project = await newProject({
+        name: `Vista por outros: ${visibility}`,
+        visibility,
+        ...(visibility === 'members' ? { memberIds: [bia] } : {}),
+      })
+
+      expect(await code(open(project))).toBe('project_bot_private_only')
+      expect(await row(projectBotSessionId(team, project._id))).toBeNull()
+    }
+  })
+
+  test('a project shared and then private again opens on the same Bot, with its history', async () => {
+    const project = await newProject({ name: 'Vai e volta' })
+    const { sessionId } = await open(project)
+
+    await say(sessionId, 'lembre disto')
+    const change = async (expectedRevision: number, visibility: 'team' | 'private') =>
+      (await updateProject(live, as(ana), project._id, { expectedRevision, visibility })).revision
+    const shared = await change(1, 'team')
+
+    expect(await code(open(project))).toBe('project_bot_private_only')
+    expect(conversationAccess((await row(sessionId))!, bia)).toBeNull()
+    expect((await row(sessionId))?.archivedAt).toBeUndefined()
+    await change(shared, 'private')
+    expect((await open(project)).sessionId).toBe(sessionId)
+    expect(await agentMessages().countDocuments({ sessionId })).toBe(1)
   })
 
   test('with no AI in the team nothing is made, and it says what is missing', async () => {
@@ -413,10 +443,24 @@ describe.skipIf(!mongoEnabled)('a project opens on its own Bot (MEP-1974)', () =
     })
 
     expect(renamed.rules).toEqual(rules)
+    // Shared with the team, the project keeps its rules but no conversation follows them.
+    const shared = await updateProject(live, as(ana), project._id, {
+      expectedRevision: renamed.revision,
+      visibility: 'team',
+    })
+
+    expect(shared.rules).toEqual(rules)
+    expect(await projectBlock(await row(child))).not.toContain('Rode os testes')
+    const { revision } = await updateProject(live, as(ana), project._id, {
+      expectedRevision: shared.revision,
+      visibility: 'private',
+    })
+
+    expect(await projectBlock(await row(child))).toContain('- Rode os testes antes de propor.')
     expect(
       await code(
         updateProject(live, as(bia), project._id, {
-          expectedRevision: renamed.revision,
+          expectedRevision: revision,
           rules: [],
         }),
       ),

@@ -1,8 +1,9 @@
-// A project's own Bot (MEP-1974): one for each project, made the first time its maker opens the
+// A project's own Bot (MEP-1974): one for each private project, made the first time its maker opens the
 // project and the same one ever after. It is a Bot like any other, so nobody else reads it, but it
 // opens from its project instead of the Bots list, and nothing moves, shares or archives it while
 // the project exists. It starts with no connection of the person's: its Git reach is the project's
-// repositories (see github-scope.ts), and its computer is the one it runs on.
+// repositories (see github-scope.ts), and its computer is the one it runs on. A project that stops
+// being private keeps its Bot, with what was said, and opens on it again once it is private again.
 import { createHash } from 'node:crypto'
 
 import { createBot } from '@/lib/agent/bots'
@@ -124,6 +125,12 @@ export async function openProjectBot(
       403,
       'project_bot_owner_only',
       'Only the person who made the project talks with its Bot',
+    )
+  if (project.visibility !== 'private')
+    throw new AppError(
+      409,
+      'project_bot_private_only',
+      'Only a private project opens on a Bot of its own',
     )
   let bot = await find(project)
 

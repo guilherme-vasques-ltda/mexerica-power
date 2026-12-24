@@ -41,7 +41,7 @@ const project = (id: string, over: object = {}) => ({
     { id: RULE, text: 'Run the tests first.', active: true },
     { id: DRAFT, text: 'Maybe write docs.', active: false },
   ],
-  visibility: 'team',
+  visibility: 'private',
   memberIds: [],
   createdBy: 'ana',
   canEdit: true,
@@ -104,10 +104,12 @@ const tasks: AreaTask[] = [
   },
 ]
 
+let nativeTasks = new Map([[P, tasks]])
+
 mock.module('../useAreaData', () => ({
   linkedConnections: () => [],
   areaKeys: { area: () => ['area'], external: () => ['external'] },
-  useNativeTasks: () => new Map([[P, tasks]]),
+  useNativeTasks: () => nativeTasks,
   useExternalTasks: () => ({ byProject: new Map(), failed: false, behindSince: undefined }),
   useProjectArea: () => ({
     area: { groups: [], placements: [] },
@@ -236,6 +238,59 @@ test('a Trabalho opens its own chat, and Back returns to the list and the Bot as
   } finally {
     await view.close()
   }
+})
+
+test('a Trabalho of another project never opens here: the list of this one shows', async () => {
+  const view = await open(`${Q}/work/w1`)
+  const front = () => view.container.querySelector('.project-home')?.getAttribute('data-front')
+
+  try {
+    assert.deepEqual(view.chats(), [`bot-of-${Q}`])
+    assert.doesNotMatch(view.text(), /Fix the menu|Job of/)
+    assert.match(view.text(), /Bot of the project Bosque/)
+    assert.equal(front(), 'side')
+    // The same address under its own project still opens it.
+    await view.go(`${P}/work/w1`)
+    assert.deepEqual(view.chats(), [`bot-of-${P}`, 'w1'])
+    // Moved to the other project while open: this one goes back to its list, and it opens there.
+    nativeTasks = new Map([[Q, tasks]])
+    await view.go(`${P}/work/w1`)
+    assert.deepEqual(view.chats(), [`bot-of-${P}`])
+    assert.equal(front(), 'side')
+    await view.go(`${Q}/work/w1`)
+    assert.deepEqual(view.chats(), [`bot-of-${Q}`, 'w1'])
+    assert.match(view.text(), /Fix the menu.*Job of Bosque/)
+    // The Bot's own chat is not a Trabalho either, nor is anything before the list is read.
+    await view.go(`${P}/work/bot-of-${Q}`)
+    assert.deepEqual(view.chats(), [`bot-of-${P}`])
+    nativeTasks = new Map()
+    await view.go(`${Q}/work/w1`)
+    assert.deepEqual(view.chats(), [`bot-of-${Q}`])
+  } finally {
+    nativeTasks = new Map([[P, tasks]])
+    await view.close()
+  }
+})
+
+test('a project others see keeps the groups page for who made it, and no Bot is asked for', async () => {
+  for (const visibility of ['team', 'members']) {
+    projects = [project(P, { visibility }), project(Q)]
+    for (const address of [P, `${P}/work/w1`, `${P}/context/rules`]) {
+      const view = await open(address)
+
+      try {
+        assert.match(view.text(), /New group/)
+        assert.deepEqual(view.chats(), [])
+        assert.equal(
+          ops.some((op) => op.kind === 'openBot'),
+          false,
+        )
+      } finally {
+        await view.close()
+      }
+    }
+  }
+  projects = [project(P), project(Q, { repos: [] })]
 })
 
 test('rules in force and drafts are apart, and each opens on its own', async () => {

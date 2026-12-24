@@ -1,5 +1,5 @@
 // Opening a project's own Bot (MEP-1974), under the project routes and with the Projects area: only
-// the person who made the project, from the app.
+// the person who made a private project, from the app.
 import { Hono } from 'hono'
 import { z } from 'zod'
 

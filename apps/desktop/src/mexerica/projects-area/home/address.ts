@@ -35,6 +35,16 @@ export function projectPlaceFilter(projectId: string, place: ProjectPlace): stri
 
 export const projectGroupsFilter = (projectId: string) => `${projectId}/groups`
 
+/**
+ * The place, once its Trabalho is known to be this project's. An address kept from before, or from
+ * another project, names a chat that is not: its list shows instead, and that chat is never opened.
+ */
+export function placeWithin(place: ProjectPlace, tasks: { sessionId?: string }[]): ProjectPlace {
+  if (place.screen !== 'work' || !place.sessionId) return place
+
+  return tasks.some((task) => task.sessionId === place.sessionId) ? place : { screen: 'work' }
+}
+
 /** One step up: a rule to the rules, a Trabalho to the list, a list to the Bot's chat. */
 export function placeAbove(place: ProjectPlace): ProjectPlace | undefined {
   if (place.screen === 'work') return place.sessionId ? { screen: 'work' } : { screen: 'chat' }

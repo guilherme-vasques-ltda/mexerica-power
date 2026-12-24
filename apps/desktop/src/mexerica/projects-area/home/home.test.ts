@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { placeAbove, projectPlaceFilter, projectPlaceOf } from './address.ts'
+import { placeAbove, placeWithin, projectPlaceFilter, projectPlaceOf } from './address.ts'
 import { groupWork, workGroupOf } from './work.ts'
 
 import type { AreaTask } from '../model.ts'
@@ -38,6 +38,23 @@ test('every place in a project has an address that leads back to it', () => {
     assert.deepEqual(projectPlaceOf(projectPlaceFilter('p', place)), place)
   for (const other of ['p/groups', 'p/loose', 'p/22222222-2222-2222-2222-222222222222'])
     assert.equal(projectPlaceOf(other), undefined)
+})
+
+test('only a Trabalho of the project has a place in it', () => {
+  const mine = [{ sessionId: 'w1' }, {}]
+
+  assert.deepEqual(placeWithin({ screen: 'work', sessionId: 'w1' }, mine), {
+    screen: 'work',
+    sessionId: 'w1',
+  })
+  assert.deepEqual(placeWithin({ screen: 'work', sessionId: 'w2' }, mine), { screen: 'work' })
+  assert.deepEqual(placeWithin({ screen: 'work', sessionId: 'w1' }, []), { screen: 'work' })
+  for (const place of [
+    { screen: 'chat' },
+    { screen: 'work' },
+    { screen: 'context', tab: 'wiki' },
+  ] as ProjectPlace[])
+    assert.equal(placeWithin(place, []), place)
 })
 
 test('Back goes up one step at a time', () => {

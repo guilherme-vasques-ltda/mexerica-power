@@ -12,7 +12,7 @@ import { ProjectError } from '../../projects/client'
 import { openProjectPage } from '../../projects/project-page'
 import { projectBotQuery } from '../../projects/queries'
 
-import { placeAbove, projectGroupsFilter, projectPlaceFilter } from './address'
+import { placeAbove, placeWithin, projectGroupsFilter, projectPlaceFilter } from './address'
 import { Chat } from './Chat'
 import { ContextPanel } from './ContextPanel'
 import { WorkPanel } from './WorkPanel'
@@ -40,7 +40,8 @@ type Props = {
 }
 
 export function ProjectHome(props: Props) {
-  const { teamId, project, place, tasks, now, onNavigate, actions } = props
+  const { teamId, project, tasks, now, onNavigate, actions } = props
+  const place = placeWithin(props.place, tasks)
   const userId = useCurrentUser()?.id ?? ''
   const opened = useQuery(
     { ...projectBotQuery(teamId, userId, project.id), enabled: Boolean(userId) },

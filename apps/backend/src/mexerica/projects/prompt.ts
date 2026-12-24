@@ -55,7 +55,9 @@ export function renderProjectBlock(
       `- ${repo.fullName}, branch \`${repo.branch}\` → \`${root}/${repoFolder(repo.fullName)}\``,
   )
   const instructions = project.instructions.trim()
-  const rules = (project.rules ?? []).filter((rule) => rule.active)
+  // Rules are kept beside the project's Bot (MEP-1974), so they hold only where that page exists.
+  const rules =
+    project.visibility === 'private' ? (project.rules ?? []).filter((rule) => rule.active) : []
 
   return [
     '<mexerica_project>',

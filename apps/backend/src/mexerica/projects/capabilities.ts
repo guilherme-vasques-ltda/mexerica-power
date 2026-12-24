@@ -8,7 +8,7 @@ export const MEXERICA_PROJECTS_CAPABILITIES = {
 } as const
 
 /** What this server announces, with notes and the area only while the operator turns them on.
- * With the area, `projectBot` says each project opens on its own Bot, and `projectRules` that it keeps
+ * With the area, `projectBot` says each private project opens on its own Bot, and `projectRules` that it keeps
  * rules, in force or as drafts (MEP-1974).
  * With deliverables, `deliverableMentions` says the Bot reads a cited one with the permission of
  * the person who cites it (MEP-1308); an older server lacks it and the apps offer no citation. */

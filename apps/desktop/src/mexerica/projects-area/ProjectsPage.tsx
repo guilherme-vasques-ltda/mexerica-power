@@ -172,8 +172,9 @@ function ProjectsArea({
       .catch((error: unknown) => toast.apiError(t('Could not move the task'), error))
   const group = groupKey ? views.find((view) => (view.id ?? 'loose') === groupKey) : undefined
 
-  // The project's Bot talks only with who made the project; everyone else keeps the groups page.
-  const ownsBot = hasBot && Boolean(userId) && project.createdBy === userId
+  // Only a private project opens on its Bot, for who made it; every other one keeps the groups page.
+  const ownsBot =
+    hasBot && Boolean(userId) && project.visibility === 'private' && project.createdBy === userId
   const place = ownsBot && !group ? projectPlaceOf(filter) : undefined
   const captain = talkTo && (
     <button type="button" className="plugin-button" onClick={() => setChat({ draft: '' })}>
