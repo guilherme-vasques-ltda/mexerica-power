@@ -20,6 +20,27 @@ import { installAndJoinCommand } from '../../../../backend/src/mexerica/join-com
 
 import { joinCommand } from './joinCommand.ts'
 
+/** What a machine may already have set: another server, another sign-in and other folders. */
+const inherited = Object.fromEntries(
+  [
+    'MEXERICA_API_URL',
+    'NUPHOS_API_URL',
+    'ATLAS_API_URL',
+    'MEXERICA_JOIN_TOKEN',
+    'NUPHOS_JOIN_TOKEN',
+    'MEXERICA_CLI_TOKEN',
+    'NUPHOS_CLI_TOKEN',
+    'NUPHOS_SESSION_TOKEN',
+    'MEXERICA_AGENT_HOME',
+    'NUPHOS_AGENT_HOME',
+    'NUPHOS_CLI_CONFIG',
+    'NUPHOS_LOCAL_RUNTIME_DIR',
+    'MEXERICA_DOWNLOAD_URL',
+    'NUPHOS_LATEST_URL',
+    'NUPHOS_ARCHIVE',
+  ].map((name) => [name, `/inherited/${name}`]),
+)
+
 test(
   'the command names the API and runs only the provisioned Mexerica CLI',
   { skip: process.platform === 'win32' },
@@ -44,15 +65,16 @@ test(
 
       symlinkSync(path.dirname(config), alias)
       const join = { token: "to'k", expiresAt: '', apiUrl: 'https://api.example.test' }
-      const run = (apiUrl: string | null, inherited = path.dirname(config)) =>
+      const run = (apiUrl: string | null, folder = path.dirname(config)) =>
         spawnSync('/bin/sh', ['-c', joinCommand({ ...join, apiUrl })], {
           encoding: 'utf8',
           env: {
+            ...inherited,
             HOME: home,
             PATH: `${pathBin}:/usr/bin:/bin`,
-            NUPHOS_CLI_CONFIG: path.join(inherited, 'config.yaml'),
-            NUPHOS_AGENT_HOME: inherited,
-            NUPHOS_LOCAL_RUNTIME_DIR: inherited,
+            NUPHOS_CLI_CONFIG: path.join(folder, 'config.yaml'),
+            NUPHOS_AGENT_HOME: folder,
+            NUPHOS_LOCAL_RUNTIME_DIR: folder,
           },
         })
 
@@ -63,10 +85,15 @@ test(
       mkdirSync(privateBin, { recursive: true })
       writeFileSync(
         path.join(privateBin, 'nuphos'),
-        '#!/bin/sh\ntest -z "${NUPHOS_CLI_CONFIG+x}${NUPHOS_AGENT_HOME+x}${NUPHOS_LOCAL_RUNTIME_DIR+x}" || exit 98\nprintf "%s|%s|%s" "$NUPHOS_API_URL" "$NUPHOS_JOIN_TOKEN" "$1"\n',
+        '#!/bin/sh\ntest -z "${NUPHOS_CLI_CONFIG+x}${NUPHOS_AGENT_HOME+x}${NUPHOS_LOCAL_RUNTIME_DIR+x}" || exit 98\nenv | grep -E "^(MEXERICA|NUPHOS|ATLAS)_" | sort >"$HOME/agent-env"\nprintf "%s|%s|%s" "$NUPHOS_API_URL" "$NUPHOS_JOIN_TOKEN" "$1"\n',
         { mode: 0o700 },
       )
       assert.equal(run(join.apiUrl).stdout, "https://api.example.test|to'k|agent")
+      // Only this join's server and code reach the CLI, whatever the machine had set.
+      assert.deepEqual(readFileSync(path.join(home, 'agent-env'), 'utf8').trim().split('\n'), [
+        'NUPHOS_API_URL=https://api.example.test',
+        "NUPHOS_JOIN_TOKEN=to'k",
+      ])
       assert.equal(run(null, alias).stdout, "|to'k|agent")
       assert.equal(readFileSync(official, 'utf8'), original)
       for (const file of [service, config]) assert.equal(readFileSync(file, 'utf8'), 'unchanged')
@@ -144,7 +171,7 @@ test(
       }
       writeFileSync(
         path.join(home, 'nuphos'),
-        '#!/bin/sh\ncase "$1" in --version) echo fixture 0.0.1;; agent) printf "%s|%s|%s\\n" "$NUPHOS_JOIN_TOKEN" "$NUPHOS_API_URL" "$PATH";; esac\n',
+        '#!/bin/sh\ncase "$1" in --version) echo fixture 0.0.1;; agent) env | grep -E "^(MEXERICA|NUPHOS|ATLAS)_" | sort >"$HOME/agent-env"; printf "%s|%s|%s\\n" "$NUPHOS_JOIN_TOKEN" "$NUPHOS_API_URL" "$PATH";; esac\n',
       )
       const asset = path.join(home, 'asset')
       const tar = spawnSync('/usr/bin/tar', ['-czf', asset, '-C', home, 'nuphos'])
@@ -199,6 +226,7 @@ test(
         spawnSync('/bin/sh', ['-c', command], {
           encoding: 'utf8',
           env: {
+            ...inherited,
             HOME: home,
             PATH: pathEnv,
             STATUS,
@@ -223,6 +251,10 @@ test(
       assert.equal(success.status, 0, success.stderr)
       assert.match(success.stdout, /Installed fixture/)
       assert.ok(success.stdout.includes(`test'token|https://example.test|${pathEnv}`))
+      const agentEnv = readFileSync(path.join(home, 'agent-env'), 'utf8')
+
+      assert.doesNotMatch(agentEnv, /inherited/)
+      assert.match(agentEnv, /^NUPHOS_API_URL=https:\/\/example\.test$/m)
       assert.equal(statSync(installed).mode & 0o777, 0o700)
       for (const [file, text] of fixtures) assert.equal(readFileSync(file, 'utf8'), text)
     } finally {

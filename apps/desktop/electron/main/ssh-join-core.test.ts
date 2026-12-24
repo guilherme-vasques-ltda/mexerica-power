@@ -105,7 +105,7 @@ test('the script starts the agent in the background with the token from stdin', 
     sshJoinScript({ token: 'nj_1', apiUrl: 'https://api.mexerica.app' }),
     /NUPHOS_API_URL='https:\/\/api.mexerica.app' /,
   )
-  assert.doesNotMatch(sshJoinScript({ token: 'nj_1', apiUrl: null }), /API_URL/)
+  assert.doesNotMatch(sshJoinScript({ token: 'nj_1', apiUrl: null }), /API_URL=/)
   // An agent that exits without joining fails the run with its log, instead of a silent wait;
   // one that installed the systemd service exits once it joined.
   assert.match(
@@ -118,6 +118,27 @@ test('the script starts the agent in the background with the token from stdin', 
   assert.match(script, /Device: [^\n]*"\$cred" 2>\/dev\/null \|\| true\n/)
   assert.throws(() => sshJoinScript({ token: "x'; rm -rf ~", apiUrl: null }))
 })
+
+/** What a machine may already have set: another server, another sign-in and other folders. */
+const inherited = Object.fromEntries(
+  [
+    'MEXERICA_API_URL',
+    'NUPHOS_API_URL',
+    'ATLAS_API_URL',
+    'MEXERICA_JOIN_TOKEN',
+    'NUPHOS_JOIN_TOKEN',
+    'MEXERICA_CLI_TOKEN',
+    'NUPHOS_CLI_TOKEN',
+    'NUPHOS_SESSION_TOKEN',
+    'MEXERICA_AGENT_HOME',
+    'NUPHOS_AGENT_HOME',
+    'NUPHOS_CLI_CONFIG',
+    'NUPHOS_LOCAL_RUNTIME_DIR',
+    'MEXERICA_DOWNLOAD_URL',
+    'NUPHOS_LATEST_URL',
+    'NUPHOS_ARCHIVE',
+  ].map((name) => [name, `/inherited/${name}`]),
+)
 
 /** Whether this machine's OpenSSL checks ed25519, as the installer check does with the release key. */
 const openssl3 = /^OpenSSL [3-9]/u.test(
@@ -140,11 +161,13 @@ test(
       const url = 'https://download.mexerica.app/cli/install.sh'
       const installer = [
         'printf "%s" "${NUPHOS_JOIN_TOKEN:-none}" >"$HOME/installer-saw"',
+        'env >"$HOME/installer-env"',
         'mkdir -p "$NUPHOS_INSTALL_DIR"',
         'cat >"$NUPHOS_INSTALL_DIR/nuphos" <<"CLI"',
         '#!/bin/sh',
         'mkdir -p "$NUPHOS_AGENT_HOME"',
         'printf "%s" "$NUPHOS_JOIN_TOKEN" >"$HOME/agent-saw"',
+        'env | grep -E "^(MEXERICA|NUPHOS|ATLAS)_" | sort >"$HOME/agent-env"',
         'echo \'{"deviceId": "device-1"}\' >"$NUPHOS_AGENT_HOME/device-credential.json"',
         'CLI',
         'chmod 700 "$NUPHOS_INSTALL_DIR/nuphos"',
@@ -175,12 +198,15 @@ test(
         ].join('\n'),
         { mode: 0o700 },
       )
-      const script = sshJoinScript({ token: 'fixture', apiUrl: null, cliInstallUrl: url }, key)
+      const script = sshJoinScript(
+        { token: 'fixture', apiUrl: 'https://api.example.test', cliInstallUrl: url },
+        key,
+      )
       const child = () =>
         spawnSync('/bin/sh', ['-s'], {
           input: script,
           encoding: 'utf8',
-          env: { HOME: home, PATH: `${bin}:/usr/bin:/bin` },
+          env: { ...inherited, HOME: home, PATH: `${bin}:/usr/bin:/bin` },
         })
 
       writeFileSync(join(home, 'signature'), signature('cli/latest'))
@@ -197,6 +223,15 @@ test(
       assert.equal(joined.status, 0, joined.stderr)
       assert.equal(readFileSync(join(home, 'installer-saw'), 'utf8'), 'none')
       assert.equal(readFileSync(join(home, 'agent-saw'), 'utf8'), 'fixture')
+      // Nothing the machine had set reaches either of them: only this join's server and folder do.
+      assert.doesNotMatch(readFileSync(join(home, 'installer-env'), 'utf8'), /\/inherited\//)
+      assert.deepEqual(readFileSync(join(home, 'agent-env'), 'utf8').trim().split('\n'), [
+        'MEXERICA_API_URL=https://api.example.test',
+        'MEXERICA_JOIN_TOKEN=fixture',
+        'NUPHOS_AGENT_HOME=' + join(home, '.local/share/mexerica/agent'),
+        'NUPHOS_API_URL=https://api.example.test',
+        'NUPHOS_JOIN_TOKEN=fixture',
+      ])
       assert.equal(sshJoinDevice(joined.stdout), 'device-1')
       assert.equal((joined.stdout + joined.stderr).includes('fixture'), false)
     } finally {

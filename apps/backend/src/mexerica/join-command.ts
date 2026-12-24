@@ -48,12 +48,23 @@ export function installerSignatureCheck(file: string, url: string, key = RELEASE
     ].join(' '),
   ].join('; ')
 }
-const pathOverrides = 'NUPHOS_CLI_CONFIG NUPHOS_AGENT_HOME NUPHOS_LOCAL_RUNTIME_DIR'
+
+/**
+ * Dropped before the CLI runs: a server, sign-in, token or folder the machine already has set
+ * would win over the ones of this join. The CLI reads each MEXERICA_* name before its NUPHOS_* one.
+ */
+export const joinOverrides = [
+  'MEXERICA_API_URL NUPHOS_API_URL ATLAS_API_URL',
+  'MEXERICA_JOIN_TOKEN NUPHOS_JOIN_TOKEN',
+  'MEXERICA_CLI_TOKEN NUPHOS_CLI_TOKEN NUPHOS_SESSION_TOKEN',
+  'MEXERICA_AGENT_HOME NUPHOS_AGENT_HOME NUPHOS_CLI_CONFIG NUPHOS_LOCAL_RUNTIME_DIR',
+  'MEXERICA_DOWNLOAD_URL NUPHOS_DOWNLOAD_URL NUPHOS_LATEST_URL NUPHOS_VERSION NUPHOS_ARCHIVE',
+].join(' ')
 
 export function privateJoinCommand(token: string, apiUrl: string | null): string {
   const api = apiUrl ? `NUPHOS_API_URL=${shellValue(apiUrl)} ` : ''
 
-  return `(${privateCliAvailable} && unset ${pathOverrides} && ${api}NUPHOS_JOIN_TOKEN=${shellValue(token)} ${privateCliPosix} agent)`
+  return `(${privateCliAvailable} && unset ${joinOverrides} && ${api}NUPHOS_JOIN_TOKEN=${shellValue(token)} ${privateCliPosix} agent)`
 }
 
 export function publishedCliInstaller(value: string | undefined): string | undefined {
@@ -85,7 +96,7 @@ function installerCommand(
   if (!url) return null
 
   return [
-    `(set -e; unset NUPHOS_DOWNLOAD_URL NUPHOS_LATEST_URL NUPHOS_VERSION ${pathOverrides}`,
+    `(set -e; unset ${joinOverrides}`,
     // A private directory (mktemp -d is 0700) holds the script and every file its check reads.
     'tmp=$(mktemp -d); trap \'rm -rf "$tmp"\' EXIT',
     `status=$(curl -q -fsS --globoff --proto '=https' -o "$tmp/install.sh" -w '%{http_code}' -- ${shellValue(url)})`,

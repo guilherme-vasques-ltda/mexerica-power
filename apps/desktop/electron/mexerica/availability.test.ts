@@ -12,6 +12,7 @@ const listening: unknown[] = []
 
 mock.module('../atlas/client.ts', {
   namedExports: {
+    getApiUrl: () => 'https://signed-in.example.test',
     call: async (_method: string, path: string) => {
       requests.push(path)
 
@@ -68,7 +69,11 @@ const { runPasskeyCeremony } = await import('../auth/passkey.ts')
 
 test('the one-time command asks the backend for one pairing credential', async () => {
   requests.length = 0
-  assert.equal((await boxJoinToken()).token, 'join-token')
+  const join = await boxJoinToken()
+
+  assert.equal(join.token, 'join-token')
+  // The backend named no address: the code still goes only to the one signed in to.
+  assert.equal(join.apiUrl, 'https://signed-in.example.test')
   assert.deepEqual(requests, ['/agent/devices/join-tokens'])
 })
 
@@ -86,6 +91,7 @@ test('adding a computer by SSH hands the credential to ssh on stdin only', async
   assert.doesNotMatch(spawned[0]?.join(' ') ?? '', /StrictHostKeyChecking|UserKnownHostsFile/u)
   assert.equal(stdin.length, 1)
   assert.match(stdin[0] ?? '', /NUPHOS_JOIN_TOKEN='join-token'/u)
+  assert.match(stdin[0] ?? '', /NUPHOS_API_URL='https:\/\/signed-in\.example\.test'/u)
 })
 
 test('adding a computer by SSH refuses a target that is not a host', async () => {

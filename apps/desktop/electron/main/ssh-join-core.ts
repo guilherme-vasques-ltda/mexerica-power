@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isAbsolute, join } from 'node:path'
 
-import { installCliCommand } from '../../../backend/src/mexerica/join-command.ts'
+import { installCliCommand, joinOverrides } from '../../../backend/src/mexerica/join-command.ts'
 import { SSH_TARGET } from '../../src/lib/sshTarget.ts'
 
 import type { SshHost, SshJoinProblem } from '../../src/api/device-types.ts'
@@ -185,7 +185,7 @@ export function sshJoinScript(
     'root="$HOME/.local/share/mexerica"',
     'cli="$root/bin/nuphos"',
     '{ test -x "$cli" && test -f "$cli" && test ! -L "$cli" && test "$(cd -P "$root/bin" && pwd -P)" = "$(cd -P "$HOME" && pwd -P)/.local/share/mexerica/bin"; } || { echo "Provision the Mexerica CLI at ~/.local/share/mexerica/bin/nuphos before joining over SSH." >&2; exit 1; }',
-    'unset NUPHOS_CLI_CONFIG NUPHOS_LOCAL_RUNTIME_DIR',
+    `unset ${joinOverrides}`,
     'export NUPHOS_AGENT_HOME="$root/agent"',
     'cred="$NUPHOS_AGENT_HOME/device-credential.json"',
     '{ test ! -L "$NUPHOS_AGENT_HOME" && test ! -L "$cred" && test ! -L "$HOME/.mexerica-agent.log"; } || { echo "Refusing to use linked Mexerica agent data or log paths." >&2; exit 1; }',
