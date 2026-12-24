@@ -39,8 +39,10 @@ export { MAX_UNDO_BODY } from './run-shared'
 export type { From, Services } from './run-shared'
 
 export const MAX_CREATES_PER_TURN = 5
+
 /** A list this short carries the notes too, so an edit starts from what is saved. */
 const NOTES_SHOWN = 5
+
 /** The preference key a person sets to stop Berga and the Bots from saving on their own. */
 export const AUTOSAVE_KEY = 'autosave'
 

@@ -34,10 +34,9 @@ function areas() {
   const services = {
     tasks: createPersonalTasksService(store as never, 'synthetic-key'),
   } as unknown as Services
-  let turns = 0
 
   return async (tool: string, args: object, change: object = {}, turn = true) => {
-    const ctx = context(`run-tasks-${String((turns += 1))}-${crypto.randomUUID()}`, change)
+    const ctx = context(`run-tasks-${crypto.randomUUID()}`, change)
     const module = await personalAreasToolModule(ctx, {
       turn: () => Promise.resolve(turn),
       area: () => true,
