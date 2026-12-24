@@ -7,7 +7,7 @@ import { activityOf, endingOf } from './step-activity.ts'
 import { createStepPlace, opens } from './step-place.ts'
 import { fieldRefusal, retryRefusal } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
-import { sendRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
+import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { saves, sendsOnReturn } from './work-step.ts'
 
 import type { EndingKind, SkybergaHold } from './hold.ts'
@@ -87,9 +87,8 @@ const SCROLL_MAX_MS = 10 * 60_000
 export function createStepWork(deps: Deps) {
   let job: Job | null = null
   const listeners = new Set<(report: WorkReport) => void>()
-  /** An attempted send, including one whose answer was lost, must not go out again. */
   let typed = ''
-  let attempted = sendRecord()
+  let effects = effectRecord()
   let session = ''
   const started = new Set<string>()
   let drafts = NO_DRAFTS
@@ -100,6 +99,7 @@ export function createStepWork(deps: Deps) {
   const dropped = { at: -1, turns: new Set<string>() }
 
   async function perform(current: Job, signal: AbortSignal): Promise<Ending | null> {
+    const attempted = effects
     const cleared = new Set<EndingKind>()
     /** Typing nobody could confirm since the last app was opened. */
     let textInDoubt = false
@@ -130,13 +130,12 @@ export function createStepWork(deps: Deps) {
         tell(current)
       }
 
-      if (
-        (index === 0 && attempted.repeats(current.steps, typed)) ||
-        (step.ends && (textInDoubt || attempted.has(step, typed)))
-      ) {
-        report('failed', textInDoubt ? 'unconfirmed' : 'already_handled')
+      const prior = attempted.block(current.steps, index, typed, textInDoubt)
 
-        return 'uncertain'
+      if (prior) {
+        report(prior.status === 'cancelled' ? 'cancelled' : 'failed', prior.reason)
+
+        return prior.status
       }
       const lost = place.lost(index)
       const changed = (): Ending => {
@@ -185,6 +184,7 @@ export function createStepWork(deps: Deps) {
           // Continue counts again, but only after the place is looked at again.
           if (held === 'interrupted') continue
           if (held === 'cancelled' || held === 'notice_unavailable') {
+            attempted.add(step, typed, held)
             report('cancelled', held === 'notice_unavailable' ? held : undefined)
 
             return 'cancelled'
@@ -201,7 +201,7 @@ export function createStepWork(deps: Deps) {
           place.of(index),
         )
 
-        if (sent && step.ends) attempted.add(step, typed)
+        if (sent) attempted.add(step, typed)
         if (sent && !step.ends) {
           place.written(step)
           drafts = afterStep(drafts, step)
@@ -362,7 +362,7 @@ export function createStepWork(deps: Deps) {
         typed = ''
         drafts = NO_DRAFTS
         pending.clear()
-        attempted = sendRecord()
+        effects = effectRecord()
       }
       const previous = job
       const steps = sendsOnReturn(asSaid, drafts)
@@ -370,7 +370,7 @@ export function createStepWork(deps: Deps) {
       started.add(id)
       previous?.abort.abort()
       // Only the person can ask for the same send again.
-      if (previous && previous.turnId !== turnId) attempted = sendRecord()
+      if (previous && previous.turnId !== turnId) effects = effectRecord()
       const abort = new AbortController()
 
       // A stop can get here before the steps it was meant for.

@@ -57,6 +57,9 @@ ends only with the session. Live follows the same pause through `live-session.ts
 When a reply to `steps` or `steps-wait` is lost, the tool returns `unreachable` with the original
 work ID. Wait on that ID; neither an empty list nor a new start recovers pending work. A different
 session cannot read the report. A delayed stop for a previous turn cannot cancel a newer request.
+The same request cannot repeat an attempted send, permanent deletion or save by submitting a new
+list. The check also applies to an item later in that list, before its text can be entered twice.
+A cancelled action stays cancelled for the request. Only a new request can ask for it again.
 
 `open_url` waits for the browser to report the requested web origin; a new foreground window
 alone is not enough. A form needs one known ordinary origin. A refusal before a field was written
