@@ -3,7 +3,7 @@
     <string name="mexerica_compact_hint">釋放 AI 的記憶空間，不改變你的訊息</string>
     <string name="mexerica_compact_running">正在壓縮對話…</string>
     <string name="mexerica_compact_done">對話已壓縮。你的訊息沒有變更。</string>
-    <string name="mexerica_compact_renewed">此 AI 無法壓縮，因此以最近的訊息開始了新的工作階段。較早的細節已不在它的記憶中。</string>
+    <string name="mexerica_compact_renewed">AI 已以最近的訊息開始新的工作階段。較早的細節已不在它的記憶中。</string>
     <string name="mexerica_compact_nothing">目前沒有可壓縮的內容。</string>
     <string name="mexerica_compact_busy">AI 正在忙或在等你。請在它完成後再試一次。</string>
     <string name="mexerica_compact_offline">AI 已離線。請在它恢復後再試一次。</string>
@@ -15,4 +15,8 @@
     <string name="mexerica_compact_private">在無痕模式中，每則訊息都重新開始，因此沒有可壓縮的內容。</string>
     <string name="mexerica_compact_no_ai">此聊天中沒有 AI 回覆。</string>
     <string name="mexerica_compact_connection">請檢查連線後再試一次。</string>
+    <string name="mexerica_compact_confirm_title">要開始新的 AI 工作階段嗎？</string>
+    <string name="mexerica_compact_confirm_body">Mexerica 找不到壓縮此 AI 的方法。新的工作階段只會以最近的訊息重新開始上下文。你的訊息會留在聊天中，但 AI 會失去較早的細節，且此操作無法復原。</string>
+    <string name="mexerica_compact_confirm">開始新的工作階段</string>
+    <string name="mexerica_compact_unchanged">沒有任何變更。對話未壓縮。</string>
 </resources>

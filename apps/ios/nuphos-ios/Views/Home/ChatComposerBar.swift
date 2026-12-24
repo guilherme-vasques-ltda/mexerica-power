@@ -760,8 +760,8 @@ struct ChatComposerBar<Controls: View>: View {
     /// Mexerica (MEP-1981): `/compact` runs here and never reaches the chat.
     private func compact(_ command: CompactCommand, keepingFocus: Bool) {
         let token = auth.token ?? "", team = voiceTeamId ?? "", chat = compactChat ?? ""
-        guard Compactor.shared.run(command, chat: compactChat, ask: {
-            try await CompactAPI.run(token: token, teamId: team, sessionId: chat)
+        guard Compactor.shared.run(command, chat: compactChat, ask: { renew in
+            try await CompactAPI.run(token: token, teamId: team, sessionId: chat, renew: renew)
         }) else { return }
         text = ""
         focused = keepingFocus

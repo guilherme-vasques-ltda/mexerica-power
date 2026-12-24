@@ -7,7 +7,10 @@ import { agentConversations, liveAttachment } from '@/lib/agent/db/shared'
 import { updateConversationSettings } from '@/lib/agent/db/settings-history'
 import { hasQueuedTranscriptMessage } from '@/lib/agent/pending-queue'
 import { turnRunner } from '@/lib/agent/turn-runner'
+import { CodexTurnFailedError } from '@/lib/claude-code-preview/codex-turn-failure'
+import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
+import { isRuntimeRefusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { probeExecutionState } from '@/lib/claude-code-preview/session-execution-state'
 import { AppError } from '@/lib/errors'
@@ -17,6 +20,7 @@ import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { endAgentSession } from '@/mexerica/rewind/session'
 
+import { renewalAgreed } from './agreement'
 import { compactionResult, nativeCompactCommand, nothingToCompact } from './outcome'
 
 import type { CompactionEvidence, CompactionResult } from './outcome'
@@ -25,10 +29,14 @@ import type { AgentConversation } from '@/lib/agent/db'
 /** The recent history a new session starts on is at most about this many tokens (HISTORY_BUDGET_CHARS). */
 const RENEW_ABOVE_TOKENS = 32_000
 
-/** The sessions of the caller's own that answer in this conversation: itself, or a chat's Bots. */
+/**
+ * The sessions of the caller's own that answer in this conversation: itself, or a chat's Bots.
+ * `only` keeps the ones an answer names.
+ */
 export async function compactionTargets(
   conversation: AgentConversation,
   userId: string,
+  only?: readonly string[],
 ): Promise<AgentConversation[]> {
   const ids = conversation.agentSessionIds ?? []
   const own =
@@ -46,7 +54,9 @@ export async function compactionTargets(
             .toArray()
   const targets = own.filter((session) => session.userId === userId && session.teamId)
 
-  if (targets.length > 0) return targets
+  const chosen = only ? targets.filter(({ sessionId }) => only.includes(sessionId)) : targets
+
+  if (chosen.length > 0) return chosen
   if (conversation.kind === 'channel' && ids.length === 0)
     throw new AppError(409, 'compaction_no_session', 'No AI answers in this chat')
   throw new AppError(403, 'compaction_not_owner', 'Only the owner can compact this session')
@@ -101,10 +111,18 @@ const live = {
 
 export type ManualCompactionDeps = typeof live
 
+const agentAnswered = (error: unknown) =>
+  error instanceof OpenAbRpcError ||
+  error instanceof CodexTurnFailedError ||
+  isRuntimeRefusal(error) ||
+  nothingToCompact(errorText(error))
+
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
+/** `agreement` is the person's yes to a new session (agreement.ts), read against the locked session. */
 export async function compactSession(
   target: AgentConversation,
+  agreement?: string,
   deps: ManualCompactionDeps = live,
 ): Promise<CompactionResult> {
   const { sessionId, userId } = target
@@ -126,9 +144,10 @@ export async function compactSession(
     )
       return 'busy'
 
-    return await compactClaimed(conversation, deps)
+    return await compactClaimed(conversation, agreement, deps)
   } catch (error) {
     if (nothingToCompact(errorText(error))) return 'nothing'
+    if (isRuntimeRefusal(error)) return 'busy'
     logError('mexerica.manual_compaction.failed', error, { session_id: sessionId })
 
     return error instanceof AppError && error.code === 'runtime_offline' ? 'offline' : 'failed'
@@ -139,6 +158,7 @@ export async function compactSession(
 
 async function compactClaimed(
   conversation: AgentConversation,
+  agreement: string | undefined,
   deps: ManualCompactionDeps,
 ): Promise<CompactionResult> {
   const { sessionId, userId, teamId } = conversation
@@ -153,11 +173,12 @@ async function compactClaimed(
     // Ending the session would end what still runs in it.
     if (Object.values(state.asyncTasks ?? {}).some((task) => task.state === 'running'))
       return 'busy'
+    if (!renewalAgreed(agreement, conversation)) return 'confirm'
 
     return (await deps.renew(conversation)) ? 'renewed' : 'failed'
   }
   let evidence: CompactionEvidence | undefined
-  const ended = await deps.run({
+  const turn = deps.run({
     userId,
     teamId,
     sessionId,
@@ -179,7 +200,11 @@ async function compactClaimed(
     locale: conversation.metadata?.locale ?? 'en-US',
   })
 
-  if (ended.status !== 'completed' || !evidence) return 'failed'
+  await turn.catch((error: unknown) => {
+    // Only the agent's own word makes it a failure once the command is out.
+    if (!evidence || agentAnswered(error)) throw error
+    logError('mexerica.manual_compaction.unconfirmed', error, { session_id: sessionId })
+  })
 
-  return compactionResult(evidence, state.contextUsage)
+  return evidence ? compactionResult(evidence, state.contextUsage) : 'failed'
 }

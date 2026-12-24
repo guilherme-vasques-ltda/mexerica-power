@@ -50,6 +50,14 @@ run('a chat reaches the caller’s own live Bots, and no one else’s', async ()
   expect((await compactionTargets(group, owner)).map(({ sessionId }) => sessionId)).toEqual([
     mine.sessionId,
   ])
+  const second = await store({ avatar: 'd' })
+  const both = await store({
+    kind: 'channel',
+    agentSessionIds: [mine.sessionId, second.sessionId, theirs.sessionId],
+  })
+  const renewed = await compactionTargets(both, owner, [second.sessionId, theirs.sessionId])
+
+  expect(renewed.map(({ sessionId }) => sessionId)).toEqual([second.sessionId])
   const others = await store({ kind: 'channel', agentSessionIds: [theirs.sessionId] })
 
   await expect(compactionTargets(others, owner)).rejects.toMatchObject({

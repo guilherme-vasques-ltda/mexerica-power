@@ -34,7 +34,10 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
@@ -47,6 +50,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -70,6 +74,8 @@ class CompactScreenTest {
     private val team = Team("aaaaaaaaaaaaaaaaaaaaaaaa", "Fixture")
     private val posts = mutableListOf<String>()
     private val compactions = CopyOnWriteArrayList<String>()
+    private val bodies = CopyOnWriteArrayList<String>()
+    @Volatile private var answer = "compacted"
     private lateinit var previous: OkHttpClient
     private lateinit var store: AgentStore
 
@@ -90,8 +96,13 @@ class CompactScreenTest {
         Http.client = OkHttpClient.Builder().addInterceptor { chain ->
             val url = chain.request().url
             val compaction = url.encodedPath.endsWith("/compact")
-            if (compaction) compactions += "${chain.request().method} ${url.encodedPath}?${url.query}"
-            val body = if (compaction) "  {\"results\":[{\"sessionId\":\"b\",\"title\":\"Nina\",\"result\":\"compacted\"}]}" else "{}"
+            val sent = if (compaction) Buffer().also { chain.request().body?.writeTo(it) }.readUtf8() else ""
+            if (compaction) {
+                compactions += "${chain.request().method} ${url.encodedPath}?${url.query}"
+                bodies += sent
+            }
+            val result = if ("signed" in sent) "renewed" else answer
+            val body = if (compaction) "  {\"results\":[{\"sessionId\":\"b\",\"title\":\"Nina\",\"result\":\"$result\",\"renewal\":\"signed\"}]}" else "{}"
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("fixture")
                 .body(body.toResponseBody(Http.jsonMedia)).build()
         }.build()
@@ -155,6 +166,26 @@ class CompactScreenTest {
         assertTrue(posts.isEmpty())
         assertEquals("", typed())
         assertTrue(compose.onAllNodesWithText("/compact").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test fun aNewSessionIsAskedAboutAndOnlyAYesStartsIt() {
+        answer = "confirm"
+        val title = context.getString(R.string.mexerica_compact_confirm_title)
+        fun ask() {
+            say("/compact")
+            until { compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() }
+        }
+        ask()
+        compose.onNodeWithTag("compact-keep").performClick()
+        waitForNotice(R.string.mexerica_compact_unchanged)
+        assertEquals(listOf("{}"), bodies)
+        ask()
+        compose.onNodeWithText(context.getString(R.string.mexerica_compact_confirm_body)).assertIsDisplayed()
+        compose.onNodeWithTag("compact-confirm").performClick()
+        waitForNotice(R.string.mexerica_compact_renewed)
+        assertEquals(listOf("{}", "{}", "{\"renew\":[\"signed\"]}"), bodies)
+        assertTrue(posts.isEmpty())
+        assertTrue(compose.onAllNodesWithText(title).fetchSemanticsNodes().isEmpty())
     }
 
     @Test fun moreTextStaysInTheComposer() {

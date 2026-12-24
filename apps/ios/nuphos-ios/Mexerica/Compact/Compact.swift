@@ -20,6 +20,8 @@ enum CompactCommand: Equatable {
 struct CompactOutcome: Decodable, Equatable {
     var title: String?
     var result: String
+    /// With `confirm`: the server's proof of what was asked, sent back as the yes.
+    var renewal: String?
 
     static func decode(_ data: Data) throws -> [CompactOutcome] {
         struct Answer: Decodable { let results: [CompactOutcome] }
@@ -31,7 +33,7 @@ struct CompactOutcome: Decodable, Equatable {
     var text: String {
         switch result {
         case "compacted": String(localized: "Conversation compacted. Your messages are unchanged.")
-        case "renewed": String(localized: "This AI cannot compact, so it started a new session with the recent messages. Older details left its memory.")
+        case "renewed": String(localized: "The AI started a new session with the recent messages. Older details left its memory.")
         case "nothing": String(localized: "There is nothing to compact yet.")
         case "busy": String(localized: "The AI is busy or waiting for you. Try again when it finishes.")
         case "offline": String(localized: "The AI is offline. Try again when it is back.")
@@ -67,15 +69,22 @@ final class Compactor {
         var running = false
     }
 
+    /// Whether the AI of a chat may restart, which nothing undoes; `names` are the Bots of a group.
+    struct Question {
+        let names: [String]
+        fileprivate let said: CheckedContinuation<Bool, Never>
+    }
+
     static let shared = Compactor()
     /// The key of a chat still to start.
     static let newChat = ""
 
     private(set) var notices: [String: Notice] = [:]
+    private(set) var questions: [String: Question] = [:]
 
     /// Runs the command, or says why not; true when the composer may clear.
     @discardableResult
-    func run(_ command: CompactCommand, chat: String?, ask: @escaping () async throws -> [CompactOutcome]) -> Bool {
+    func run(_ command: CompactCommand, chat: String?, ask: @escaping ([String]) async throws -> [CompactOutcome]) -> Bool {
         let key = chat ?? Self.newChat
         guard notices[key]?.running != true else { return command == .alone }
         guard command == .alone else {
@@ -87,8 +96,12 @@ final class Compactor {
             return true
         }
         notices[key] = Notice(lines: [String(localized: "Compacting the conversation…")], running: true)
-        Task { notices[key] = await Self.answer(ask) }
+        Task { notices[key] = await outcome(key, ask) }
         return true
+    }
+
+    func answer(_ yes: Bool, chat: String?) {
+        questions.removeValue(forKey: chat ?? Self.newChat)?.said.resume(returning: yes)
     }
 
     /// A finished notice goes; a running one stays until the server answers.
@@ -97,14 +110,28 @@ final class Compactor {
         if let notice = notices[key], notice.id == id, !notice.running { notices[key] = nil }
     }
 
-    private static func answer(_ ask: () async throws -> [CompactOutcome]) async -> Notice {
+    private func outcome(_ key: String, _ ask: ([String]) async throws -> [CompactOutcome]) async -> Notice {
         do {
-            let outcomes = try await ask()
+            var outcomes = try await ask([])
             guard !outcomes.isEmpty else { throw CompactRefused(code: nil) }
-            return Notice(lines: outcomes.map { outcome in
-                guard outcomes.count > 1, let title = outcome.title else { return outcome.text }
-                return "\(title): \(outcome.text)"
-            }, isError: outcomes.contains { !$0.succeeded })
+            let group = outcomes.count > 1
+            var lines: [String] = []
+            var isError = false
+            // Asked again when the session changed, or the answer took too long.
+            while true {
+                let asking = outcomes.filter { $0.result == "confirm" }
+                for outcome in outcomes where outcome.result != "confirm" {
+                    lines.append(group ? [outcome.title, outcome.text].compactMap(\.self).joined(separator: ": ") : outcome.text)
+                    isError = isError || !outcome.succeeded
+                }
+                guard !asking.isEmpty else { return Notice(lines: lines, isError: isError) }
+                let names = group ? asking.compactMap(\.title) : []
+                guard await withCheckedContinuation({ questions[key] = Question(names: names, said: $0) }) else {
+                    lines.append(String(localized: "Nothing changed. The conversation was not compacted."))
+                    return Notice(lines: lines, isError: isError)
+                }
+                outcomes = try await ask(asking.compactMap(\.renewal))
+            }
         } catch let refused as CompactRefused {
             return Notice(lines: [refused.text], isError: refused.code != "conversation_not_found")
         } catch is URLError {

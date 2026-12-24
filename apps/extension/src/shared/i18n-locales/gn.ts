@@ -200,7 +200,7 @@ export const GN: Record<MessageKey, string> = {
   compactRunning: 'Oñemombyky hína ñemongeta…',
   compactDone: 'Oñemombykýma ñemongeta. Ne marandu noñemoambuéi.',
   compactRenewed:
-    "Ko IA ndaikatúi omombyky, upévare oñepyrũ tembiapo pyahu umi marandu ipyahuvévape. Umi mba'e itujavéva osẽ imandu'agui.",
+    "IA oñepyrũ tembiapo pyahu umi marandu ipyahuvévape. Umi mba'e itujavéva osẽ imandu'agui.",
   compactNothing: "Ndaipóri gueteri mba'e oñemombyky haguã.",
   compactBusy: "IA omba'apo hína térã nera'arõ. Eha'ã jey opa vove.",
   compactOffline: "IA noñembojoajúi. Eha'ã jey ojevy vove.",
@@ -211,4 +211,9 @@ export const GN: Record<MessageKey, string> = {
   compactOldServer: 'Embohekopyahu mohendahavusu emombyky haguã ñemongeta.',
   compactAlone: "Emondo /compact ha'eño, jehai ha marandurenda'ỹre.",
   compactConnection: 'Ehecháke ne joaju ha eñeha’ã jey.',
+  compactConfirmTitle: '¿Oñepyrũ IA rembiapo pyahu?',
+  compactConfirmBody:
+    "Mexerica ndojuhúi mba'éichapa omombykýta ko IA. Tembiapo pyahu omoñepyrũ jey icontexto umi marandu ipyahuvéva ndive añoite. Ne marandukuéra opyta chat-pe, ha katu IA operde umi mba'e itujavéva, ha péva ndaikatúi ojedesatina.",
+  compactConfirm: 'Oñepyrũ tembiapo pyahu',
+  compactUnchanged: "Mba'eve noñemoambuéi. Noñemombykýi ñemongeta.",
 }

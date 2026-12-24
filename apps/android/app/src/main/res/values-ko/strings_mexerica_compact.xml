@@ -3,7 +3,7 @@
     <string name="mexerica_compact_hint">메시지를 바꾸지 않고 AI의 기억 공간을 비웁니다</string>
     <string name="mexerica_compact_running">대화를 압축하는 중…</string>
     <string name="mexerica_compact_done">대화를 압축했습니다. 메시지는 그대로입니다.</string>
-    <string name="mexerica_compact_renewed">이 AI는 압축할 수 없어 최근 메시지로 새 세션을 시작했습니다. 오래된 세부 내용은 AI의 기억에서 빠졌습니다.</string>
+    <string name="mexerica_compact_renewed">AI가 최근 메시지로 새 세션을 시작했습니다. 오래된 세부 내용은 AI의 기억에서 빠졌습니다.</string>
     <string name="mexerica_compact_nothing">아직 압축할 내용이 없습니다.</string>
     <string name="mexerica_compact_busy">AI가 작업 중이거나 답을 기다리고 있습니다. 끝나면 다시 시도하세요.</string>
     <string name="mexerica_compact_offline">AI가 오프라인입니다. 돌아오면 다시 시도하세요.</string>
@@ -15,4 +15,8 @@
     <string name="mexerica_compact_private">시크릿에서는 메시지마다 새로 시작하므로 압축할 내용이 없습니다.</string>
     <string name="mexerica_compact_no_ai">이 채팅에는 응답하는 AI가 없습니다.</string>
     <string name="mexerica_compact_connection">연결을 확인한 후 다시 시도하세요.</string>
+    <string name="mexerica_compact_confirm_title">새 AI 세션을 시작할까요?</string>
+    <string name="mexerica_compact_confirm_body">Mexerica가 이 AI를 압축할 방법을 찾지 못했습니다. 새 세션은 최근 메시지만으로 맥락을 다시 시작합니다. 메시지는 채팅에 그대로 남지만 AI는 오래된 세부 내용을 잃으며, 이 작업은 되돌릴 수 없습니다.</string>
+    <string name="mexerica_compact_confirm">새 세션 시작</string>
+    <string name="mexerica_compact_unchanged">바뀐 것이 없습니다. 대화를 압축하지 않았습니다.</string>
 </resources>

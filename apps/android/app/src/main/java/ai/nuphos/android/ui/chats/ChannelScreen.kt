@@ -1467,6 +1467,7 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
         AlertDialog(onDismissRequest = { session.sendError = null }, title = { Text(stringResource(R.string.chats_send_failed_title)) },
             text = { Text(message) }, confirmButton = { TextButton(onClick = { session.sendError = null }) { Text(stringResource(R.string.chats_ok)) } })
     }
+    ai.nuphos.android.mexerica.compact.CompactQuestion(session.channelId)
     ai.nuphos.android.ui.chat.ChatComposer(
         isStreaming = false,
         slashCommands = ai.nuphos.android.mexerica.compact.Compact.offered(emptyList(), stringResource(R.string.mexerica_compact_hint)),

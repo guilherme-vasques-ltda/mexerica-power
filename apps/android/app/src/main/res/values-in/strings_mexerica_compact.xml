@@ -3,7 +3,7 @@
     <string name="mexerica_compact_hint">Melegakan memori AI tanpa mengubah pesan Anda</string>
     <string name="mexerica_compact_running">Meringkas percakapan…</string>
     <string name="mexerica_compact_done">Percakapan diringkas. Pesan Anda tidak berubah.</string>
-    <string name="mexerica_compact_renewed">AI ini tidak bisa meringkas, jadi ia memulai sesi baru dengan pesan terbaru. Detail lama sudah keluar dari memorinya.</string>
+    <string name="mexerica_compact_renewed">AI memulai sesi baru dengan pesan terbaru. Detail lama sudah keluar dari memorinya.</string>
     <string name="mexerica_compact_nothing">Belum ada yang perlu diringkas.</string>
     <string name="mexerica_compact_busy">AI sedang sibuk atau menunggu Anda. Coba lagi setelah selesai.</string>
     <string name="mexerica_compact_offline">AI sedang offline. Coba lagi saat sudah kembali.</string>
@@ -15,4 +15,8 @@
     <string name="mexerica_compact_private">Dalam mode penyamaran setiap pesan dimulai dari awal, jadi tidak ada yang perlu diringkas.</string>
     <string name="mexerica_compact_no_ai">Tidak ada AI yang menjawab di chat ini.</string>
     <string name="mexerica_compact_connection">Periksa koneksi Anda lalu coba lagi.</string>
+    <string name="mexerica_compact_confirm_title">Mulai sesi AI baru?</string>
+    <string name="mexerica_compact_confirm_body">Mexerica tidak menemukan cara meringkas AI ini. Sesi baru memulai ulang konteksnya hanya dengan pesan terbaru. Pesan Anda tetap ada di chat, tetapi AI kehilangan detail lama, dan ini tidak bisa dibatalkan.</string>
+    <string name="mexerica_compact_confirm">Mulai sesi baru</string>
+    <string name="mexerica_compact_unchanged">Tidak ada yang berubah. Percakapan tidak diringkas.</string>
 </resources>

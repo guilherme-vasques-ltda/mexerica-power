@@ -4,6 +4,7 @@ import { afterEach, beforeEach, mock, spyOn, test } from 'bun:test'
 import { toast } from '../../components/ui/toast'
 
 import { compactCommand, compactConversation } from './compact'
+import { pendingRenewal } from './renewal'
 import { wrapCompactSend } from './wrapSend'
 
 const shown: [string, string][] = []
@@ -94,6 +95,71 @@ test('every other ending is told apart and is no success', async () => {
     assert.notEqual(shown.at(-1)?.[0], 'success', result)
   }
   assert.equal(new Set(shown.slice(1).map(([, title]) => title)).size, 7)
+})
+
+const asks = (renewal = 'signed') => ({
+  results: [{ sessionId: 'bot', title: 'Bot', result: 'confirm', renewal }],
+})
+const question = async () => {
+  for (let i = 0; i < 20 && !pendingRenewal('chat'); i += 1) await Promise.resolve()
+
+  return pendingRenewal('chat')
+}
+
+test('a new session waits for a yes, and a no leaves everything as it was', async () => {
+  answer = async () => asks()
+  const refusedRun = compactConversation(scope)
+
+  ;(await question())?.answer(false)
+  await refusedRun
+  assert.deepEqual(calls, [['chat', 'team']])
+  assert.match(shown.at(-1)?.[1] ?? '', /Nothing changed/)
+
+  calls = []
+  const agreed = compactConversation(scope)
+  const asked = await question()
+
+  answer = async () => ({ results: [{ sessionId: 'bot', result: 'renewed' }] })
+  asked?.answer(true)
+  await agreed
+  assert.deepEqual(calls, [
+    ['chat', 'team'],
+    ['chat', 'team', ['signed']],
+  ])
+  assert.match(shown.at(-1)?.[1] ?? '', /started a new session/)
+  assert.equal(pendingRenewal('chat'), undefined)
+})
+
+test('an answer the server no longer takes is asked again, never assumed', async () => {
+  answer = async () => asks('old')
+  const run = compactConversation(scope)
+  const first = await question()
+
+  answer = async () => asks('new')
+  first?.answer(true)
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.equal(calls.length, 2)
+  pendingRenewal('chat')?.answer(false)
+  await run
+  assert.equal(calls.length, 2)
+})
+
+test('in a group only the Bots that need it are asked about', async () => {
+  answer = async () => ({
+    results: [
+      { sessionId: 'a', title: 'Ana', result: 'compacted' },
+      { sessionId: 'b', title: 'Rui', result: 'confirm', renewal: 'signed-b' },
+    ],
+  })
+  const run = compactConversation(scope)
+  const asked = await question()
+
+  assert.deepEqual(asked?.names, ['Rui'])
+  answer = async () => ({ results: [{ sessionId: 'b', title: 'Rui', result: 'renewed' }] })
+  asked?.answer(true)
+  await run
+  assert.deepEqual(calls.at(-1), ['chat', 'team', ['signed-b']])
+  assert.match(shown.at(-1)?.[1] ?? '', /^Rui: /)
 })
 
 test('a group names each Bot', async () => {

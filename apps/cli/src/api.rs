@@ -434,7 +434,8 @@ impl Api {
 
     /// Mexerica (MEP-1981): a summary can take minutes, so only silence ends the wait; the server
     /// writes a blank every few seconds until the answer.
-    pub async fn compact(&self, team: &str, session: &str) -> Result<Value, ApiError> {
+    /// `renew` holds the `renewal` of each session the person agreed to restart, which nothing undoes.
+    pub async fn compact(&self, team: &str, session: &str, renew: &[String]) -> Result<Value, ApiError> {
         let path = format!("/agent/conversations/{session}/compact");
         if !is_safe_request_path(&path) {
             return Err(ApiError::invalid_path());
@@ -443,7 +444,7 @@ impl Api {
         let request = self
             .request(Method::POST, &path)
             .query(&[("teamId", team)])
-            .json(&serde_json::json!({}))
+            .json(&if renew.is_empty() { serde_json::json!({}) } else { serde_json::json!({ "renew": renew }) })
             .timeout(Duration::from_secs(3600));
         let response =
             tokio::time::timeout(IDLE_TIMEOUT, request.send()).await.map_err(quiet)?.map_err(ApiError::network)?;

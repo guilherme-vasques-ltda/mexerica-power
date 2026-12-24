@@ -4,6 +4,7 @@ import { stream } from 'hono/streaming'
 import { getReadableConversation } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
 
+import { askRenewal, renewalSession } from './agreement'
 import { compactionTargets, compactSession } from './service'
 
 import type { Context } from 'hono'
@@ -14,6 +15,21 @@ type CompactionEnv = { Variables: { userId: string } }
 const KEEP_ALIVE_MS = 10_000
 
 const live = { targets: compactionTargets, compact: compactSession, keepAliveMs: KEEP_ALIVE_MS }
+
+/** The answers the person gave, by the session each names; any other body answers nothing. */
+async function agreements(c: Context): Promise<Map<string, string>> {
+  const body: unknown = await c.req.json().catch(() => null)
+  const renew = body && typeof body === 'object' && 'renew' in body ? body.renew : undefined
+  const tokens = Array.isArray(renew) ? renew.filter((token) => typeof token === 'string') : []
+
+  return new Map(
+    tokens.flatMap((token): [string, string][] => {
+      const sessionId = renewalSession(token)
+
+      return sessionId ? [[sessionId, token]] : []
+    }),
+  )
+}
 
 export function createManualCompactionRoutes<E extends CompactionEnv>(
   caller: {
@@ -37,7 +53,12 @@ export function createManualCompactionRoutes<E extends CompactionEnv>(
 
     // Not the plain `not_found` a server without this route answers.
     if (!conversation) throw new AppError(404, 'conversation_not_found', 'Conversation not found')
-    const targets = await deps.targets(conversation, userId)
+    const agreed = await agreements(c)
+    const targets = await deps.targets(
+      conversation,
+      userId,
+      agreed.size > 0 ? [...agreed.keys()] : undefined,
+    )
 
     c.header('content-type', 'application/json')
     c.header('cache-control', 'no-store')
@@ -48,11 +69,17 @@ export function createManualCompactionRoutes<E extends CompactionEnv>(
 
       try {
         const results = await Promise.all(
-          targets.map(async (target) => ({
-            sessionId: target.sessionId,
-            title: target.title,
-            result: await deps.compact(target).catch(() => 'failed' as const),
-          })),
+          targets.map(async (target) => {
+            const { sessionId, title } = target
+            const result = await deps
+              .compact(target, agreed.get(sessionId))
+              .catch(() => 'failed' as const)
+
+            // Sent back in `renew` as the yes to this very session.
+            return result === 'confirm'
+              ? { sessionId, title, result, renewal: askRenewal(target) }
+              : { sessionId, title, result }
+          }),
         )
 
         await out.write(JSON.stringify({ results }))

@@ -48,8 +48,28 @@ final class MexericaCompactUITests: XCTestCase {
         try answer("chat-bot-trip", ["results": [["sessionId": "bot-trip", "result": "renewed"]]])
         open("chat-bot-trip", .light, ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"])
         try send("/compact", button: "Enviar")
-        expect("Esta IA não consegue compactar, então começou uma sessão nova com as mensagens recentes. Os detalhes mais antigos saíram da memória dela.")
+        expect("A IA começou uma sessão nova com as mensagens recentes. Os detalhes mais antigos saíram da memória dela.")
         keep("renewed-pt-BR")
+    }
+
+    /// The fixture answers the same each time, so a yes shows as a second request and the question again.
+    func testANewSessionIsAskedAboutFirst() throws {
+        try answer("chat-bot-trip", ["results": [["sessionId": "bot-trip", "result": "confirm", "renewal": "signed"]]])
+        open("chat-bot-trip", .light, ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"])
+        try send("/compact", button: "Enviar")
+        let question = app.alerts["Começar uma sessão nova da IA?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 10), app.debugDescription)
+        keep("question-pt-BR")
+        XCTAssertEqual(try requests().count, 1)
+        question.buttons["Começar sessão nova"].tap()
+        let deadline = Date.now.addingTimeInterval(10)
+        while try requests().count < 2, Date.now < deadline { usleep(200_000) }
+        XCTAssertEqual(try requests().count, 2, "The yes was not sent")
+        XCTAssertTrue(question.buttons["Cancelar"].waitForExistence(timeout: 10))
+        question.buttons["Cancelar"].tap()
+        expect("Nada mudou. A conversa não foi compactada.")
+        keep("kept-pt-BR")
+        XCTAssertEqual(try requests().count, 2, "A no was sent")
     }
 
     private func directChat(_ appearance: XCUIDevice.Appearance, _ name: String) throws {

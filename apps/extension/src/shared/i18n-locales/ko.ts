@@ -199,7 +199,7 @@ export const KO: Record<MessageKey, string> = {
   compactRunning: '대화를 압축하는 중…',
   compactDone: '대화를 압축했습니다. 메시지는 그대로입니다.',
   compactRenewed:
-    '이 AI는 압축할 수 없어 최근 메시지로 새 세션을 시작했습니다. 오래된 세부 내용은 AI의 기억에서 빠졌습니다.',
+    'AI가 최근 메시지로 새 세션을 시작했습니다. 오래된 세부 내용은 AI의 기억에서 빠졌습니다.',
   compactNothing: '아직 압축할 내용이 없습니다.',
   compactBusy: 'AI가 작업 중이거나 답을 기다리고 있습니다. 끝나면 다시 시도하세요.',
   compactOffline: 'AI가 오프라인입니다. 돌아오면 다시 시도하세요.',
@@ -210,4 +210,9 @@ export const KO: Record<MessageKey, string> = {
   compactOldServer: '대화를 압축하려면 서버를 업데이트하세요.',
   compactAlone: '텍스트나 파일 없이 /compact만 보내세요.',
   compactConnection: '연결을 확인한 후 다시 시도하세요.',
+  compactConfirmTitle: '새 AI 세션을 시작할까요?',
+  compactConfirmBody:
+    'Mexerica가 이 AI를 압축할 방법을 찾지 못했습니다. 새 세션은 최근 메시지만으로 맥락을 다시 시작합니다. 메시지는 채팅에 그대로 남지만 AI는 오래된 세부 내용을 잃으며, 이 작업은 되돌릴 수 없습니다.',
+  compactConfirm: '새 세션 시작',
+  compactUnchanged: '바뀐 것이 없습니다. 대화를 압축하지 않았습니다.',
 }

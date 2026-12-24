@@ -579,6 +579,7 @@ fun ConversationScreen(
                     ai.nuphos.android.mexerica.offline.OfflineStrip(session.offline, onDelivered = session::reloadFromServer)
                     ai.nuphos.android.mexerica.voice.VoiceSuspensionNotice(session)
                     ai.nuphos.android.mexerica.turnpause.ConversationTurnPause(session, Modifier.weight(1f, fill = false))
+                    ai.nuphos.android.mexerica.compact.CompactQuestion(sessionId)
                     ChatComposer(
                         nextPromptOffer = { session.nextPromptOffer },
                         dismissNextPrompt = session::dismissNextPrompt,

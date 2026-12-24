@@ -5,13 +5,16 @@ import type { ContextUsage } from '@/mexerica/context-usage'
 
 export type CompactionResult =
   | 'compacted'
-  /** The agent has no compaction of its own: its next message opens a session on the recent history. */
+  /** No compaction of its own was found: its next message opens a session on the recent history. */
   | 'renewed'
+  /** It would be renewed, which nothing undoes: untouched until the person says yes. */
+  | 'confirm'
   | 'nothing'
   | 'busy'
   | 'offline'
+  /** Nothing reached the agent, or the agent itself said that it failed. */
   | 'failed'
-  /** The agent ended without saying that it compacted. */
+  /** The agent got the command and never said how it ended: it may have compacted. */
   | 'unconfirmed'
 
 /** What a manual compaction turn saw. */
@@ -22,7 +25,7 @@ export type CompactionEvidence = {
   usage?: ContextUsage
 }
 
-/** Agents whose pinned adapter compacts, for a sleeping session that lists no commands yet. */
+/** Agents known to compact. A list that is missing or cut never says that they cannot. */
 const NATIVE: Partial<Record<OpenAbProvider, string>> = {
   'claude-code': '/compact',
   codex: '/compact',
@@ -35,12 +38,9 @@ export function nativeCompactCommand(
   provider: OpenAbProvider,
   commands?: readonly AgentCommand[],
 ): string | undefined {
-  if (!commands) return NATIVE[provider]
-  if (commands.some(({ name }) => name === 'compact')) return '/compact'
-
-  return provider === 'hermes' && commands.some(({ name }) => name === 'compress')
-    ? '/compress'
-    : undefined
+  return (
+    NATIVE[provider] ?? (commands?.some(({ name }) => name === 'compact') ? '/compact' : undefined)
+  )
 }
 
 const COMPACTION_STEP = /^Context (?:compacting|compacted|compaction failed)$/

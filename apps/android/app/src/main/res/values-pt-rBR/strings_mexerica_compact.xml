@@ -3,7 +3,7 @@
     <string name="mexerica_compact_hint">Libera a memória da IA sem mudar suas mensagens</string>
     <string name="mexerica_compact_running">Compactando a conversa…</string>
     <string name="mexerica_compact_done">Conversa compactada. Suas mensagens não mudaram.</string>
-    <string name="mexerica_compact_renewed">Esta IA não consegue compactar, então começou uma sessão nova com as mensagens recentes. Os detalhes mais antigos saíram da memória dela.</string>
+    <string name="mexerica_compact_renewed">A IA começou uma sessão nova com as mensagens recentes. Os detalhes mais antigos saíram da memória dela.</string>
     <string name="mexerica_compact_nothing">Ainda não há nada para compactar.</string>
     <string name="mexerica_compact_busy">A IA está ocupada ou esperando você. Tente de novo quando ela terminar.</string>
     <string name="mexerica_compact_offline">A IA está offline. Tente de novo quando ela voltar.</string>
@@ -15,4 +15,8 @@
     <string name="mexerica_compact_private">No incógnito cada mensagem começa do zero, então não há nada para compactar.</string>
     <string name="mexerica_compact_no_ai">Nenhuma IA responde neste chat.</string>
     <string name="mexerica_compact_connection">Verifique sua conexão e tente de novo.</string>
+    <string name="mexerica_compact_confirm_title">Começar uma sessão nova da IA?</string>
+    <string name="mexerica_compact_confirm_body">O Mexerica não encontrou como compactar esta IA. Uma sessão nova reinicia o contexto dela só com as mensagens recentes. Suas mensagens continuam no chat, mas a IA perde os detalhes mais antigos, e isso não pode ser desfeito.</string>
+    <string name="mexerica_compact_confirm">Começar sessão nova</string>
+    <string name="mexerica_compact_unchanged">Nada mudou. A conversa não foi compactada.</string>
 </resources>

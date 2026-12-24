@@ -3,7 +3,7 @@
     <string name="mexerica_compact_hint">आपके संदेश बदले बिना AI की मेमोरी खाली करता है</string>
     <string name="mexerica_compact_running">बातचीत संक्षिप्त हो रही है…</string>
     <string name="mexerica_compact_done">बातचीत संक्षिप्त हो गई। आपके संदेश नहीं बदले।</string>
-    <string name="mexerica_compact_renewed">यह AI संक्षिप्त नहीं कर सकता, इसलिए इसने हाल के संदेशों के साथ नया सत्र शुरू किया। पुराने विवरण इसकी मेमोरी से हट गए।</string>
+    <string name="mexerica_compact_renewed">AI ने हाल के संदेशों के साथ नया सत्र शुरू किया। पुराने विवरण इसकी मेमोरी से हट गए।</string>
     <string name="mexerica_compact_nothing">अभी संक्षिप्त करने के लिए कुछ नहीं है।</string>
     <string name="mexerica_compact_busy">AI व्यस्त है या आपका इंतज़ार कर रहा है। उसके पूरा होने पर फिर कोशिश करें।</string>
     <string name="mexerica_compact_offline">AI ऑफ़लाइन है। उसके लौटने पर फिर कोशिश करें।</string>
@@ -15,4 +15,8 @@
     <string name="mexerica_compact_private">गुप्त मोड में हर संदेश नए सिरे से शुरू होता है, इसलिए संक्षिप्त करने के लिए कुछ नहीं है।</string>
     <string name="mexerica_compact_no_ai">इस चैट में कोई AI जवाब नहीं देता।</string>
     <string name="mexerica_compact_connection">अपना कनेक्शन जांचें और पुनः प्रयास करें।</string>
+    <string name="mexerica_compact_confirm_title">AI का नया सत्र शुरू करें?</string>
+    <string name="mexerica_compact_confirm_body">Mexerica को इस AI को संक्षिप्त करने का तरीका नहीं मिला। नया सत्र इसका संदर्भ केवल हाल के संदेशों से फिर शुरू करता है। आपके संदेश चैट में रहते हैं, लेकिन AI पुराने विवरण खो देता है, और इसे वापस नहीं किया जा सकता।</string>
+    <string name="mexerica_compact_confirm">नया सत्र शुरू करें</string>
+    <string name="mexerica_compact_unchanged">कुछ नहीं बदला। बातचीत संक्षिप्त नहीं की गई।</string>
 </resources>

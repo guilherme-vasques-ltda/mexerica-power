@@ -205,7 +205,7 @@ export const ID: Record<MessageKey, string> = {
   compactRunning: 'Meringkas percakapan…',
   compactDone: 'Percakapan diringkas. Pesan Anda tidak berubah.',
   compactRenewed:
-    'AI ini tidak bisa meringkas, jadi ia memulai sesi baru dengan pesan terbaru. Detail lama sudah keluar dari memorinya.',
+    'AI memulai sesi baru dengan pesan terbaru. Detail lama sudah keluar dari memorinya.',
   compactNothing: 'Belum ada yang perlu diringkas.',
   compactBusy: 'AI sedang sibuk atau menunggu Anda. Coba lagi setelah selesai.',
   compactOffline: 'AI sedang offline. Coba lagi saat sudah kembali.',
@@ -216,4 +216,9 @@ export const ID: Record<MessageKey, string> = {
   compactOldServer: 'Perbarui server untuk meringkas percakapan.',
   compactAlone: 'Kirim /compact saja, tanpa teks atau file.',
   compactConnection: 'Periksa koneksi Anda lalu coba lagi.',
+  compactConfirmTitle: 'Mulai sesi AI baru?',
+  compactConfirmBody:
+    'Mexerica tidak menemukan cara meringkas AI ini. Sesi baru memulai ulang konteksnya hanya dengan pesan terbaru. Pesan Anda tetap ada di chat, tetapi AI kehilangan detail lama, dan ini tidak bisa dibatalkan.',
+  compactConfirm: 'Mulai sesi baru',
+  compactUnchanged: 'Tidak ada yang berubah. Percakapan tidak diringkas.',
 }

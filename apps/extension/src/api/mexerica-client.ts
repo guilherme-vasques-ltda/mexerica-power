@@ -600,14 +600,24 @@ export class MexericaClient {
     }
   }
 
-  /** `/compact` (MEP-1981); the server writes blanks ahead of the JSON while the AI works. */
+  /**
+   * `/compact` (MEP-1981); the server writes blanks ahead of the JSON while the AI works. `renew`
+   * holds the `renewal` of each session the person agreed to restart, which nothing undoes.
+   */
   compactConversation(
     sessionId: string,
     teamId: string,
-  ): Promise<{ results: { sessionId: string; title?: string; result: string }[] }> {
+    renew?: string[],
+  ): Promise<{
+    results: { sessionId: string; title?: string; result: string; renewal?: string }[]
+  }> {
     return this.requestJson(
       `/agent/conversations/${encodeURIComponent(sessionId)}/compact?teamId=${encodeURIComponent(teamId)}`,
-      { method: 'POST' },
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(renew ? { renew } : {}),
+      },
     )
   }
 

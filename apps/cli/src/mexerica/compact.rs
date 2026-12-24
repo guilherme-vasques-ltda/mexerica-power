@@ -15,6 +15,12 @@ pub const RUNNING: &str = "Compacting the conversation…";
 pub const NOTHING: &str = "There is nothing to compact yet.";
 pub const ALONE: &str = "Send /compact alone, without text or files.";
 pub const PRIVATE: &str = "In incognito every message starts fresh, so there is nothing to compact.";
+pub const UNCHANGED: &str = "Nothing changed. The conversation was not compacted.";
+pub const ASK: &str = "Start a new AI session?";
+pub const ASK_BODY: &str = "Mexerica found no way to compact this AI. A new session restarts its context with only the recent messages. Your messages stay in the chat, but the AI loses the older details, and this cannot be undone.";
+pub const KEEP: &str = "Keep the current session";
+pub const START: &str = "Start new session";
+const GO_AHEAD: &str = "To go ahead, run `{command}`.";
 const FAILED: &str = "Could not compact the conversation. Try again.";
 
 #[derive(Debug, PartialEq)]
@@ -37,10 +43,7 @@ pub fn typed(text: &str) -> Option<Typed> {
 fn sentence(result: &str) -> (&'static str, bool) {
     match result {
         "compacted" => ("Conversation compacted. Your messages are unchanged.", true),
-        "renewed" => (
-            "This AI cannot compact, so it started a new session with the recent messages. Older details left its memory.",
-            true,
-        ),
+        "renewed" => ("The AI started a new session with the recent messages. Older details left its memory.", true),
         "nothing" => (NOTHING, true),
         "busy" => ("The AI is busy or waiting for you. Try again when it finishes.", false),
         "offline" => ("The AI is offline. Try again when it is back.", false),
@@ -58,6 +61,7 @@ fn report(answer: &Value) -> (Vec<String>, bool) {
     let mut good = true;
     let lines = results
         .iter()
+        .filter(|one| one["result"] != "confirm")
         .map(|one| {
             let (text, ok) = sentence(one["result"].as_str().unwrap_or_default());
             good &= ok;
@@ -68,6 +72,28 @@ fn report(answer: &Value) -> (Vec<String>, bool) {
         })
         .collect();
     (lines, good)
+}
+
+/// The sessions that restart only with the person's yes.
+#[derive(Debug, Default, PartialEq)]
+pub struct Renewal {
+    /// The Bots, when a group has more than one.
+    pub names: Vec<String>,
+    /// What the server signed about the question, sent back as the yes.
+    pub proof: Vec<String>,
+}
+
+fn renewal(answer: &Value) -> Option<Renewal> {
+    let results = answer["results"].as_array()?;
+    let asked: Vec<&Value> = results.iter().filter(|one| one["result"] == "confirm").collect();
+    if asked.is_empty() {
+        return None;
+    }
+    let texts = |key: &str| asked.iter().filter_map(|one| one[key].as_str()).map(String::from).collect::<Vec<_>>();
+    Some(Renewal {
+        names: if results.len() > 1 { texts("title").iter().map(|name| clean(name)).collect() } else { vec![] },
+        proof: texts("renewal"),
+    })
 }
 
 fn refusal(error: ApiError) -> String {
@@ -82,16 +108,17 @@ fn refusal(error: ApiError) -> String {
     tr(text, &[])
 }
 
-/// What to show for a compaction in the TUI.
-pub async fn notice(api: &Api, team: &str, session: &str) -> String {
-    match api.compact(team, session).await {
-        Ok(answer) => report(&answer).0.join("\n"),
-        Err(error) => refusal(error),
+/// What to show for a compaction in the TUI, and what it must ask first.
+pub async fn notice(api: &Api, team: &str, session: &str, renew: &[String]) -> (String, Option<Renewal>) {
+    match api.compact(team, session, renew).await {
+        Ok(answer) => (report(&answer).0.join("\n"), renewal(&answer)),
+        Err(error) => (refusal(error), None),
     }
 }
 
 /// `mexerica compact --session ID`, and `exec "/compact"`. Exit status 1 when nothing was compacted.
-pub async fn command(ctx: &Ctx, session: Option<&str>) -> Result<i32> {
+/// Only `--new-session` lets it restart a session; without it the text says what that would do.
+pub async fn command(ctx: &Ctx, session: Option<&str>, new_session: bool) -> Result<i32> {
     let Some(session) = session else {
         println!("{}", tr(NOTHING, &[]));
         return Ok(0);
@@ -99,24 +126,47 @@ pub async fn command(ctx: &Ctx, session: Option<&str>) -> Result<i32> {
     if !ctx.json {
         eprintln!("{}", tr(RUNNING, &[]));
     }
-    let answer = match ctx.api.compact(&ctx.team_id(), session).await {
+    let team = ctx.team_id();
+    let compact = |renew: Vec<String>| {
+        let team = &team;
+        async move { ctx.api.compact(team, session, &renew).await }
+    };
+    let mut answers = vec![match compact(vec![]).await {
         Ok(answer) => answer,
         Err(error) => bail!(refusal(error)),
-    };
-    let (lines, good) = report(&answer);
+    }];
+    if let Some(asked) = renewal(&answers[0]).filter(|_| new_session) {
+        answers[0]["results"].as_array_mut().into_iter().for_each(|all| all.retain(|one| one["result"] != "confirm"));
+        match compact(asked.proof).await {
+            Ok(answer) => answers.push(answer),
+            Err(error) => bail!(refusal(error)),
+        }
+    }
+    let results: Vec<Value> =
+        answers.iter().filter_map(|answer| answer["results"].as_array()).flatten().cloned().collect();
+    let answer = serde_json::json!({ "results": results });
+    let (mut lines, good) = report(&answer);
+    let asked = renewal(&answer);
+    if let Some(asked) = &asked {
+        lines.extend((!asked.names.is_empty()).then(|| asked.names.join(", ")));
+        lines.push(tr(ASK_BODY, &[]));
+        lines.push(tr(UNCHANGED, &[]));
+        let command = format!("mexerica compact --session {session} --new-session");
+        lines.push(tr(GO_AHEAD, &[("command", &command)]));
+    }
     if ctx.json {
         println!("{answer}");
     } else {
         println!("{}", lines.join("\n"));
     }
-    Ok(i32::from(!good))
+    Ok(i32::from(!good || asked.is_some()))
 }
 
 #[cfg(test)]
 mod tests {
     use serde_json::json;
 
-    use super::{refusal, report, typed, Typed, FAILED};
+    use super::{refusal, renewal, report, typed, Renewal, Typed, FAILED};
     use crate::api::ApiError;
 
     #[test]
@@ -155,6 +205,19 @@ mod tests {
         let (lines, good) = report(&answer);
         assert!(lines[0].starts_with("Ana: ") && lines[1].starts_with("Rui: "));
         assert!(!good);
+    }
+
+    #[test]
+    fn a_new_session_is_asked_about_and_never_reported_as_done() {
+        let answer = json!({ "results": [
+            { "title": "Ana", "result": "compacted" },
+            { "title": "Rui", "result": "confirm", "renewal": "signed" }
+        ] });
+        assert_eq!(renewal(&answer), Some(Renewal { names: vec!["Rui".into()], proof: vec!["signed".into()] }));
+        assert_eq!(report(&answer).0.len(), 1);
+        let one = json!({ "results": [{ "title": "Rui", "result": "confirm", "renewal": "signed" }] });
+        assert_eq!(renewal(&one), Some(Renewal { names: vec![], proof: vec!["signed".into()] }));
+        assert_eq!(renewal(&json!({ "results": [{ "result": "renewed" }] })), None);
     }
 
     #[test]

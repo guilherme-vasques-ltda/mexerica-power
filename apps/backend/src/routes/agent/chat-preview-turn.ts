@@ -332,7 +332,16 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
               return delivery
             }
           : undefined,
-      beforePrompt: handOff.deliver,
+      beforePrompt: args.onManualCompaction
+        ? async () => {
+            const delivered = await handOff.deliver()
+
+            // From here on the agent may compact, whatever becomes of its answer.
+            if (delivered) args.onManualCompaction?.({ text: '' })
+
+            return delivered
+          }
+        : handOff.deliver,
       onPromptAccepted: wait
         ? () => {
             if (!receipt.deliveryId) return
@@ -427,7 +436,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       ),
     })
 
+  // Mexerica (MEP-1981): a compaction's command and output are no messages, however it ends.
   const persistInterrupted = async (error: unknown) =>
+    !compact &&
     persistInterruptedPreviewTurn({
       ...args,
       run: state.current(),
@@ -449,6 +460,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     toolError: string,
     extra: { onLocalDisconnect?: (frame: Record<string, unknown>) => void } = {},
   ) =>
+    !compact &&
     persistHandedOffPreviewTurn({
       ...args,
       ...extra,
@@ -519,7 +531,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) }))
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
 
-    if (!compact && !resent && (!wait || receipt.accepted)) await persistInterrupted(err)
+    if (!resent && (!wait || receipt.accepted)) await persistInterrupted(err)
 
     state.unbind()
     await clearActiveTurn()

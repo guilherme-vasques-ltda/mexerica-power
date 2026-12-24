@@ -26,7 +26,7 @@ class CompactTest {
         answer: suspend () -> List<Compact.Outcome> = { listOf(Compact.Outcome("Bot", "compacted")) },
     ) = Compact.send(ComposerSubmission(text), CoroutineScope(Dispatchers.Unconfined), "token", teamId, sessionId,
         say = { id, name -> said += id to name },
-        ask = { token, team, session -> asked += listOf(token, team, session); answer() },
+        ask = { token, team, session, renew -> asked += listOf(token, team, session) + renew; answer() },
         send = { sent += it.text; true })
 
     @Test
@@ -64,6 +64,25 @@ class CompactTest {
         assertTrue(said.all { it.first == R.string.mexerica_compact_running })
         answer.complete(Compact.decode("  {\"results\":[{\"title\":\"Ana\",\"result\":\"compacted\"},{\"title\":\"Rui\",\"result\":\"offline\"}]}"))
         assertEquals(listOf(R.string.mexerica_compact_done to "Ana", R.string.mexerica_compact_offline to "Rui"), said.takeLast(2))
+    }
+
+    @Test
+    fun aNewSessionWaitsForAYesAndIsSentBackWithItsProof() {
+        val asks = Compact.decode("{\"results\":[{\"title\":\"Ana\",\"result\":\"compacted\"},{\"title\":\"Rui\",\"result\":\"confirm\",\"renewal\":\"signed\"}]}")
+        for (yes in listOf(false, true)) {
+            said.clear()
+            asked.clear()
+            send("/compact", sessionId = "renew", answer = { if (asked.size == 1) asks else listOf(Compact.Outcome("Rui", "renewed")) })
+            val question = Compact.questions.getValue("renew")
+            assertEquals(listOf("Rui"), question.names)
+            assertEquals(listOf(listOf("token", "team", "renew")), asked)
+            question.answer(yes)
+            assertTrue(Compact.questions.isEmpty())
+            assertEquals(if (yes) listOf("token", "team", "renew", "signed") else listOf("token", "team", "renew"), asked.last())
+            assertEquals(if (yes) R.string.mexerica_compact_renewed to "Rui" else R.string.mexerica_compact_unchanged to null, said.last())
+        }
+        assertEquals("{\"renew\":[\"signed\"]}", Compact.body(listOf("signed")).compact)
+        assertEquals("{}", Compact.body(emptyList()).compact)
     }
 
     @Test

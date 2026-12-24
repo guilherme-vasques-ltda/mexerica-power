@@ -46,6 +46,8 @@ export function renderMessagesList(args: {
   messages: ChatMessage[]
   streamingText: string
   statusNotice?: string
+  /** A question of the app itself, under the messages. */
+  question?: HTMLElement
   tools: ToolBadge[]
   approvals: ApprovalCardData[]
   handoffs: { callId: string; message: string }[]
@@ -317,6 +319,7 @@ export function renderMessagesList(args: {
     note.textContent = args.statusNotice
     container.appendChild(note)
   }
+  if (args.question) container.appendChild(args.question)
 
   if (args.streamingText) {
     const row = document.createElement('div')

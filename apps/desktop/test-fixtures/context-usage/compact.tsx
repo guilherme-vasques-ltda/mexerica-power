@@ -10,8 +10,10 @@ import type { UserInfo } from '../../src/types'
 const params = new URLSearchParams(location.search)
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
-localStorage.setItem('nuphos.theme', 'light')
-document.documentElement.classList.add('light')
+const theme = params.get('theme') ?? 'light'
+
+localStorage.setItem('nuphos.theme', theme)
+document.documentElement.classList.add(theme)
 
 const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { queryClient } = await import('../../src/lib/query/client')
@@ -40,7 +42,10 @@ Object.assign(window, {
             {
               sessionId: 'bot',
               title: 'Bot',
-              result: (params.get('result') ?? 'compacted') as CompactionResult,
+              result: (args[2]
+                ? 'renewed'
+                : (params.get('result') ?? 'compacted')) as CompactionResult,
+              renewal: 'signed',
             },
           ],
         }

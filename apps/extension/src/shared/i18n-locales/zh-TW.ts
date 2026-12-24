@@ -196,8 +196,7 @@ export const ZH_TW: Record<MessageKey, string> = {
   aboutLinkIosBeta: 'iPhone 和 iPad 測試版',
   compactRunning: '正在壓縮對話…',
   compactDone: '對話已壓縮。你的訊息沒有變更。',
-  compactRenewed:
-    '此 AI 無法壓縮，因此以最近的訊息開始了新的工作階段。較早的細節已不在它的記憶中。',
+  compactRenewed: 'AI 已以最近的訊息開始新的工作階段。較早的細節已不在它的記憶中。',
   compactNothing: '目前沒有可壓縮的內容。',
   compactBusy: 'AI 正在忙或在等你。請在它完成後再試一次。',
   compactOffline: 'AI 已離線。請在它恢復後再試一次。',
@@ -208,4 +207,9 @@ export const ZH_TW: Record<MessageKey, string> = {
   compactOldServer: '請更新伺服器以壓縮對話。',
   compactAlone: '請單獨傳送 /compact，不要附上文字或檔案。',
   compactConnection: '請檢查連線後再試一次。',
+  compactConfirmTitle: '要開始新的 AI 工作階段嗎？',
+  compactConfirmBody:
+    'Mexerica 找不到壓縮此 AI 的方法。新的工作階段只會以最近的訊息重新開始上下文。你的訊息會留在聊天中，但 AI 會失去較早的細節，且此操作無法復原。',
+  compactConfirm: '開始新的工作階段',
+  compactUnchanged: '沒有任何變更。對話未壓縮。',
 }

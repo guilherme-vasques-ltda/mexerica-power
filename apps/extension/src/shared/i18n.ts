@@ -223,7 +223,7 @@ const PT_BR = {
   compactRunning: 'Compactando a conversa…',
   compactDone: 'Conversa compactada. Suas mensagens não mudaram.',
   compactRenewed:
-    'Esta IA não consegue compactar, então começou uma sessão nova com as mensagens recentes. Os detalhes mais antigos saíram da memória dela.',
+    'A IA começou uma sessão nova com as mensagens recentes. Os detalhes mais antigos saíram da memória dela.',
   compactNothing: 'Ainda não há nada para compactar.',
   compactBusy: 'A IA está ocupada ou esperando você. Tente de novo quando ela terminar.',
   compactOffline: 'A IA está offline. Tente de novo quando ela voltar.',
@@ -234,6 +234,11 @@ const PT_BR = {
   compactOldServer: 'Atualize o servidor para compactar conversas.',
   compactAlone: 'Envie /compact sozinho, sem texto nem arquivos.',
   compactConnection: 'Verifique sua conexão e tente de novo.',
+  compactConfirmTitle: 'Começar uma sessão nova da IA?',
+  compactConfirmBody:
+    'O Mexerica não encontrou como compactar esta IA. Uma sessão nova reinicia o contexto dela só com as mensagens recentes. Suas mensagens continuam no chat, mas a IA perde os detalhes mais antigos, e isso não pode ser desfeito.',
+  compactConfirm: 'Começar sessão nova',
+  compactUnchanged: 'Nada mudou. A conversa não foi compactada.',
 } as const
 
 const EN: Record<keyof typeof PT_BR, string> = {
@@ -437,7 +442,7 @@ const EN: Record<keyof typeof PT_BR, string> = {
   compactRunning: 'Compacting the conversation…',
   compactDone: 'Conversation compacted. Your messages are unchanged.',
   compactRenewed:
-    'This AI cannot compact, so it started a new session with the recent messages. Older details left its memory.',
+    'The AI started a new session with the recent messages. Older details left its memory.',
   compactNothing: 'There is nothing to compact yet.',
   compactBusy: 'The AI is busy or waiting for you. Try again when it finishes.',
   compactOffline: 'The AI is offline. Try again when it is back.',
@@ -448,6 +453,11 @@ const EN: Record<keyof typeof PT_BR, string> = {
   compactOldServer: 'Update the server to compact conversations.',
   compactAlone: 'Send /compact alone, without text or files.',
   compactConnection: 'Check your connection and try again.',
+  compactConfirmTitle: 'Start a new AI session?',
+  compactConfirmBody:
+    'Mexerica found no way to compact this AI. A new session restarts its context with only the recent messages. Your messages stay in the chat, but the AI loses the older details, and this cannot be undone.',
+  compactConfirm: 'Start new session',
+  compactUnchanged: 'Nothing changed. The conversation was not compacted.',
 }
 
 export type MessageKey = keyof typeof PT_BR

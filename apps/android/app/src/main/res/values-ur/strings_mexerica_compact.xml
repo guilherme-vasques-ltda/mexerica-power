@@ -3,7 +3,7 @@
     <string name="mexerica_compact_hint">آپ کے پیغامات بدلے بغیر AI کی یادداشت خالی کرتا ہے</string>
     <string name="mexerica_compact_running">گفتگو مختصر ہو رہی ہے…</string>
     <string name="mexerica_compact_done">گفتگو مختصر ہو گئی۔ آپ کے پیغامات نہیں بدلے۔</string>
-    <string name="mexerica_compact_renewed">یہ AI مختصر نہیں کر سکتا، اس لیے اس نے حالیہ پیغامات کے ساتھ نیا سیشن شروع کیا۔ پرانی تفصیلات اس کی یادداشت سے نکل گئیں۔</string>
+    <string name="mexerica_compact_renewed">AI نے حالیہ پیغامات کے ساتھ نیا سیشن شروع کیا۔ پرانی تفصیلات اس کی یادداشت سے نکل گئیں۔</string>
     <string name="mexerica_compact_nothing">ابھی مختصر کرنے کے لیے کچھ نہیں ہے۔</string>
     <string name="mexerica_compact_busy">AI مصروف ہے یا آپ کا انتظار کر رہا ہے۔ اس کے ختم ہونے پر دوبارہ کوشش کریں۔</string>
     <string name="mexerica_compact_offline">AI آف لائن ہے۔ اس کی واپسی پر دوبارہ کوشش کریں۔</string>
@@ -15,4 +15,8 @@
     <string name="mexerica_compact_private">پوشیدہ موڈ میں ہر پیغام نئے سرے سے شروع ہوتا ہے، اس لیے مختصر کرنے کے لیے کچھ نہیں۔</string>
     <string name="mexerica_compact_no_ai">اس چیٹ میں کوئی AI جواب نہیں دیتا۔</string>
     <string name="mexerica_compact_connection">اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_compact_confirm_title">AI کا نیا سیشن شروع کریں؟</string>
+    <string name="mexerica_compact_confirm_body">Mexerica کو اس AI کو مختصر کرنے کا طریقہ نہیں ملا۔ نیا سیشن اس کا سیاق صرف حالیہ پیغامات کے ساتھ دوبارہ شروع کرتا ہے۔ آپ کے پیغامات چیٹ میں رہتے ہیں، لیکن AI پرانی تفصیلات کھو دیتا ہے، اور اسے واپس نہیں کیا جا سکتا۔</string>
+    <string name="mexerica_compact_confirm">نیا سیشن شروع کریں</string>
+    <string name="mexerica_compact_unchanged">کچھ نہیں بدلا۔ گفتگو مختصر نہیں کی گئی۔</string>
 </resources>

@@ -7,9 +7,11 @@ import ai.nuphos.android.model.ComposerSubmission
 import ai.nuphos.android.ui.chat.AgentCommand
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.runtime.mutableStateMapOf
 import java.io.IOException
 import java.net.URLEncoder
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -21,8 +23,29 @@ object Compact {
     /** [Alone] is the command; [Mixed] starts with it but carries more, which would be lost. */
     enum class Command { Alone, Mixed }
 
-    /** What one AI session answered; [title] names its Bot in a group. */
-    data class Outcome(val title: String?, val result: String)
+    /**
+     * What one AI session answered; [title] names its Bot in a group. [renewal] comes with `confirm`: the
+     * server's proof of what was asked, sent back as the yes.
+     */
+    data class Outcome(val title: String?, val result: String, val renewal: String? = null)
+
+    /** Whether the AI of a chat may restart, which nothing undoes; [names] are the Bots of a group. */
+    class Question(val names: List<String>, private val said: CompletableDeferred<Boolean>) {
+        fun answer(yes: Boolean) { said.complete(yes) }
+    }
+
+    /** By chat, so a question that outlives its screen is still there when it opens again. */
+    internal val questions = mutableStateMapOf<String, Question>()
+
+    private suspend fun confirm(sessionId: String, names: List<String>): Boolean {
+        val said = CompletableDeferred<Boolean>()
+        questions[sessionId] = Question(names, said)
+        try {
+            return said.await()
+        } finally {
+            questions.remove(sessionId)
+        }
+    }
 
     private val command = Regex("""^/compact(?:\s|$)""", RegexOption.IGNORE_CASE)
     private val running = mutableSetOf<String>()
@@ -38,7 +61,7 @@ object Compact {
         listOf(AgentCommand("compact", description)) + commands.filterNot { it.name.equals("compact", ignoreCase = true) }
 
     fun decode(body: String): List<Outcome> = JsonValue.parse(body.trim())?.get("results")?.arrayValue
-        ?.map { Outcome(it["title"]?.stringValue, it["result"]?.stringValue.orEmpty()) }
+        ?.map { Outcome(it["title"]?.stringValue, it["result"]?.stringValue.orEmpty(), it["renewal"]?.stringValue) }
         ?: throw ai.nuphos.android.data.NuphosApi.Failure.InvalidResponse
 
     fun text(result: String): Int = when (result) {
@@ -64,11 +87,14 @@ object Compact {
         else -> R.string.mexerica_compact_failed
     }
 
-    private suspend fun request(token: String, teamId: String, sessionId: String): List<Outcome> {
+    internal fun body(renew: List<String>): JsonValue =
+        if (renew.isEmpty()) JsonValue.obj() else JsonValue.obj("renew" to JsonValue.Arr(renew.map { JsonValue.Str(it) }))
+
+    private suspend fun request(token: String, teamId: String, sessionId: String, renew: List<String>): List<Outcome> {
         val id = URLEncoder.encode(sessionId, "UTF-8").replace("+", "%20")
         // The server writes a blank every few seconds while the AI writes its summary.
         return decode(AgentChatApi.send("POST", "agent/conversations/$id/compact", token, listOf("teamId" to teamId),
-            JsonValue.obj(), encodedPath = true, timeoutSeconds = 60))
+            body(renew), encodedPath = true, timeoutSeconds = 60))
     }
 
     /**
@@ -82,7 +108,7 @@ object Compact {
         teamId: String?,
         sessionId: String?,
         say: (Int, String?) -> Unit,
-        ask: suspend (String, String, String) -> List<Outcome> = ::request,
+        ask: suspend (String, String, String, List<String>) -> List<Outcome> = ::request,
         send: (ComposerSubmission) -> Boolean,
     ): Boolean {
         when (read(submission.text, submission.attachments.size)) {
@@ -101,8 +127,19 @@ object Compact {
         if (!running.add(sessionId)) return true
         scope.launch {
             try {
-                val outcomes = ask(token, teamId, sessionId)
-                outcomes.forEach { say(text(it.result), it.title?.takeIf { outcomes.size > 1 }) }
+                var outcomes = ask(token, teamId, sessionId, emptyList())
+                val group = outcomes.size > 1
+                // Asked again when the session changed, or the answer took too long.
+                while (true) {
+                    val (asking, done) = outcomes.partition { it.result == "confirm" }
+                    done.forEach { say(text(it.result), it.title?.takeIf { group }) }
+                    if (asking.isEmpty()) break
+                    if (!confirm(sessionId, if (group) asking.mapNotNull { it.title } else emptyList())) {
+                        say(R.string.mexerica_compact_unchanged, null)
+                        break
+                    }
+                    outcomes = ask(token, teamId, sessionId, asking.mapNotNull { it.renewal })
+                }
             } catch (failure: Exception) {
                 if (failure is CancellationException) throw failure
                 say(reason(failure), null)

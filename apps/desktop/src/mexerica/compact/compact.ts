@@ -4,7 +4,9 @@ import { isNetworkError, parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import type { CompactionResult } from '../../../shared/mexerica/compact'
+import { askToRenew } from './renewal'
+
+import type { CompactionAnswer, CompactionResult } from '../../../shared/mexerica/compact'
 
 /** The chat a composer writes to; without a session it is a conversation still to start. */
 export type CompactScope = { teamId?: string; sessionId?: string; newChat?: boolean }
@@ -27,7 +29,7 @@ function resultText(result: CompactionResult): string {
       return t('Conversation compacted. Your messages are unchanged.')
     case 'renewed':
       return t(
-        'This AI cannot compact, so it started a new session with the recent messages. Older details left its memory.',
+        'The AI started a new session with the recent messages. Older details left its memory.',
       )
     case 'nothing':
       return t('There is nothing to compact yet.')
@@ -37,6 +39,8 @@ function resultText(result: CompactionResult): string {
       return t('The AI is offline. Try again when it is back.')
     case 'unconfirmed':
       return t('The AI did not confirm the compaction.')
+    // Asked about before it gets here.
+    case 'confirm':
     case 'failed':
     default:
       return t('Could not compact the conversation. Try again.')
@@ -69,6 +73,10 @@ const showResult = (result: CompactionResult, name?: string) => {
   else toast.error(text)
 }
 
+const showResults = (results: CompactionAnswer['results'], group: boolean) => {
+  for (const { title, result } of results) showResult(result, group ? title : undefined)
+}
+
 const running = new Set<string>()
 
 export async function compactConversation({ teamId, sessionId, newChat }: CompactScope) {
@@ -86,10 +94,29 @@ export async function compactConversation({ teamId, sessionId, newChat }: Compac
   if (running.has(sessionId)) return
   running.add(sessionId)
   try {
-    const { results } = await window.api.mexericaCompact(sessionId, teamId)
+    let { results } = await window.api.mexericaCompact(sessionId, teamId)
+    const group = results.length > 1
 
-    for (const { title, result } of results)
-      showResult(result, results.length > 1 ? title : undefined)
+    // Asked again when the session changed, or the answer took too long.
+    for (;;) {
+      const asking = results.filter(({ result }) => result === 'confirm')
+
+      showResults(
+        results.filter(({ result }) => result !== 'confirm'),
+        group,
+      )
+      if (asking.length === 0) return
+      const names = group ? asking.flatMap(({ title }) => title ?? []) : []
+
+      if (!(await askToRenew(sessionId, names))) {
+        toast.info(t('Nothing changed. The conversation was not compacted.'))
+
+        return
+      }
+      const renew = asking.flatMap(({ renewal }) => renewal ?? [])
+
+      results = (await window.api.mexericaCompact(sessionId, teamId, renew)).results
+    }
   } catch (error) {
     toast.error(errorText(error))
   } finally {

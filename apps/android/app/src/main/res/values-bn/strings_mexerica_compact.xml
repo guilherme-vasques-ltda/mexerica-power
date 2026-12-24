@@ -3,7 +3,7 @@
     <string name="mexerica_compact_hint">আপনার বার্তা না বদলে AI-এর মেমরি খালি করে</string>
     <string name="mexerica_compact_running">কথোপকথন সংক্ষিপ্ত হচ্ছে…</string>
     <string name="mexerica_compact_done">কথোপকথন সংক্ষিপ্ত হয়েছে। আপনার বার্তা বদলায়নি।</string>
-    <string name="mexerica_compact_renewed">এই AI সংক্ষিপ্ত করতে পারে না, তাই সাম্প্রতিক বার্তা নিয়ে নতুন সেশন শুরু করেছে। পুরোনো বিবরণ এর মেমরি থেকে সরে গেছে।</string>
+    <string name="mexerica_compact_renewed">AI সাম্প্রতিক বার্তা নিয়ে নতুন সেশন শুরু করেছে। পুরোনো বিবরণ এর মেমরি থেকে সরে গেছে।</string>
     <string name="mexerica_compact_nothing">এখনও সংক্ষিপ্ত করার কিছু নেই।</string>
     <string name="mexerica_compact_busy">AI ব্যস্ত বা আপনার অপেক্ষায় আছে। শেষ হলে আবার চেষ্টা করুন।</string>
     <string name="mexerica_compact_offline">AI অফলাইনে আছে। ফিরে এলে আবার চেষ্টা করুন।</string>
@@ -15,4 +15,8 @@
     <string name="mexerica_compact_private">ইনকগনিটোতে প্রতিটি বার্তা নতুন করে শুরু হয়, তাই সংক্ষিপ্ত করার কিছু নেই।</string>
     <string name="mexerica_compact_no_ai">এই চ্যাটে কোনো AI উত্তর দেয় না।</string>
     <string name="mexerica_compact_connection">আপনার সংযোগ পরীক্ষা করুন এবং আবার চেষ্টা করুন.</string>
+    <string name="mexerica_compact_confirm_title">AI-এর নতুন সেশন শুরু করবেন?</string>
+    <string name="mexerica_compact_confirm_body">Mexerica এই AI সংক্ষিপ্ত করার উপায় খুঁজে পায়নি। নতুন সেশন শুধু সাম্প্রতিক বার্তা দিয়ে এর প্রসঙ্গ আবার শুরু করে। আপনার বার্তা চ্যাটে থাকে, কিন্তু AI পুরোনো বিবরণ হারায়, আর এটি ফেরানো যায় না।</string>
+    <string name="mexerica_compact_confirm">নতুন সেশন শুরু করুন</string>
+    <string name="mexerica_compact_unchanged">কিছুই বদলায়নি। কথোপকথন সংক্ষিপ্ত করা হয়নি।</string>
 </resources>

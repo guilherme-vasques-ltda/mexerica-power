@@ -20,15 +20,15 @@ enum CompactTests {
 
         // Nothing is asked for extra text or a chat still to start.
         let compactor = Compactor()
-        check(!compactor.run(.mixed, chat: "c", ask: { fatalError("asked") }), "The text with the command is dropped")
+        check(!compactor.run(.mixed, chat: "c", ask: { _ in fatalError("asked") }), "The text with the command is dropped")
         check(compactor.notices["c"]?.lines == ["Send /compact alone, without text or files."], "No reason for the refusal")
-        check(compactor.run(.alone, chat: nil, ask: { fatalError("asked") }), "A new chat keeps the command")
+        check(compactor.run(.alone, chat: nil, ask: { _ in fatalError("asked") }), "A new chat keeps the command")
         check(compactor.notices[Compactor.newChat]?.lines == ["There is nothing to compact yet."], "A new chat does not say so")
 
         // Running until the server answers, asked once, and done only then.
         var asked = 0
         var release: CheckedContinuation<Void, Never>?
-        let ask: () async throws -> [CompactOutcome] = {
+        let ask: ([String]) async throws -> [CompactOutcome] = { _ in
             asked += 1
             await withCheckedContinuation { release = $0 }
             return [CompactOutcome(title: "Nina", result: "compacted")]
@@ -46,7 +46,7 @@ enum CompactTests {
         check(compactor.notices["c"] == nil, "A finished notice cannot be put away")
 
         // A group names each Bot, and one that did not compact is no success.
-        compactor.run(.alone, chat: "c") { group }
+        compactor.run(.alone, chat: "c") { _ in group }
         let both = await settled(compactor)
         check(both.isError && both.lines == ["Nina: Conversation compacted. Your messages are unchanged.",
                                              "Ada: The AI is busy or waiting for you. Try again when it finishes."], "The Bots are not told apart")
@@ -54,7 +54,7 @@ enum CompactTests {
         // Every other ending has its own words, and only the first two are no error.
         var seen: Set<String> = []
         for result in ["renewed", "nothing", "busy", "offline", "unconfirmed", "failed"] {
-            compactor.run(.alone, chat: "c") { [CompactOutcome(title: nil, result: result)] }
+            compactor.run(.alone, chat: "c") { _ in [CompactOutcome(title: nil, result: result)] }
             let notice = await settled(compactor)
             check(seen.insert(notice.lines[0]).inserted && !notice.lines[0].contains("Conversation compacted"), "\(result) reads as another ending")
             check(notice.isError == !["renewed", "nothing"].contains(result), "\(result) has the wrong tone")
@@ -67,13 +67,31 @@ enum CompactTests {
             (CompactRefused(code: "other"), "Could not compact the conversation. Try again."),
             (URLError(.notConnectedToInternet), "Check your connection and try again."),
         ] {
-            compactor.run(.alone, chat: "c") { throw error }
+            compactor.run(.alone, chat: "c") { _ in throw error }
             let notice = await settled(compactor)
             check(notice.lines == [text], "\(error) says \(notice.lines)")
         }
-        compactor.run(.alone, chat: "c") { [] }
+        compactor.run(.alone, chat: "c") { _ in [] }
         let empty = await settled(compactor)
         check(empty.isError, "An answer with no session reads as success")
+
+        // A new session waits for a yes, sent back with the server's proof; a no changes nothing.
+        let mixed = try CompactOutcome.decode(Data(#"{"results":[{"title":"Nina","result":"compacted"},{"title":"Ada","result":"confirm","renewal":"signed"}]}"#.utf8))
+        for yes in [false, true] {
+            var sent: [[String]] = []
+            compactor.run(.alone, chat: "c") { renew in
+                sent.append(renew)
+                return renew.isEmpty ? mixed : [CompactOutcome(title: "Ada", result: "renewed")]
+            }
+            while compactor.questions["c"] == nil { await Task.yield() }
+            check(compactor.questions["c"]?.names == ["Ada"] && sent == [[]], "It restarted before the answer")
+            compactor.answer(yes, chat: "c")
+            let notice = await settled(compactor)
+            check(sent == (yes ? [[], ["signed"]] : [[]]) && compactor.questions.isEmpty, "The answer was not what was sent")
+            check(notice.lines == ["Nina: Conversation compacted. Your messages are unchanged.", yes
+                ? "Ada: The AI started a new session with the recent messages. Older details left its memory."
+                : "Nothing changed. The conversation was not compacted."], "The answer reads wrong: \(notice.lines)")
+        }
         print("Compact tests passed")
     }
 

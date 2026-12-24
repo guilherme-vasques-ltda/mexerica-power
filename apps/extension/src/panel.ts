@@ -3,7 +3,7 @@ import { MexericaApiError, MexericaClient } from './api/mexerica-client'
 import { installMexericaAnnotator } from './content/annotator'
 import { probeFrameworkAtPoint } from './content/framework-probe'
 import { readCurrentPageInTab } from './content/read-page'
-import { compactCommand, compactConversation } from './mexerica/compact'
+import { compactCommand, compactConversation, renewalCard } from './mexerica/compact'
 import { composerKeyAction, readComposerSendKeyMode } from './mexerica/composer-send'
 import { compositeAnnotatedScreenshot } from './panel/annotate-canvas'
 import {
@@ -136,7 +136,10 @@ let modelLoadGen = 0
 let claimingXMention = false
 let errorBanner = ''
 /** What `/compact` said last in each conversation (MEP-1981). */
-const compactNotices = new Map<string, { text: string; running?: boolean }>()
+const compactNotices = new Map<
+  string,
+  { text: string; running?: boolean; question?: HTMLElement }
+>()
 let storageListenerInstalled = false
 let tabSyncListenerInstalled = false
 let tabSyncTimer: ReturnType<typeof setTimeout> | null = null
@@ -1887,7 +1890,18 @@ async function runCompact(command: 'alone' | 'mixed', input: HTMLTextAreaElement
   input.value = ''
   if (!isExistingConversation && messages.length === 0) return show(t('compactNothing'))
   show(t('compactRunning'), true)
-  show(await compactConversation(client, sessionId, activeTeamId))
+  const ask = (names: string[]) =>
+    new Promise<boolean>((resolve) => {
+      const question = renewalCard(names, (yes) => {
+        show(yes ? t('compactRunning') : '', true)
+        resolve(yes)
+      })
+
+      compactNotices.set(sessionId, { text: '', running: true, question })
+      refreshChatArea()
+    })
+
+  show(await compactConversation(client, sessionId, activeTeamId, ask))
 }
 
 async function handleSendOrStop(
@@ -2423,6 +2437,7 @@ function refreshChatArea(): void {
     messages,
     streamingText: activeRun?.state.text ?? '',
     statusNotice: activeRun?.statusNotice || compactNotices.get(activeSessionId)?.text,
+    question: compactNotices.get(activeSessionId)?.question,
     tools: activeRun?.state.tools ?? [],
     approvals: allPendingApprovals(),
     handoffs: pendingHandoffs,

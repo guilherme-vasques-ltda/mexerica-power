@@ -13,7 +13,10 @@ test('the command is the one the agent lists, or its adapter has while it sleeps
   expect(nativeCompactCommand('pi')).toBe('/compact')
   expect(nativeCompactCommand('cursor')).toBeUndefined()
   expect(nativeCompactCommand('grok', [command('compress')])).toBeUndefined()
-  expect(nativeCompactCommand('codex', [])).toBeUndefined()
+  expect(nativeCompactCommand('custom', [command('compact')])).toBe('/compact')
+  // A list that came empty, or without it, does not make a known agent one that cannot.
+  expect(nativeCompactCommand('codex', [])).toBe('/compact')
+  expect(nativeCompactCommand('claude-code', [command('review')])).toBe('/compact')
 })
 
 test('only the compaction step of the adapters counts', () => {

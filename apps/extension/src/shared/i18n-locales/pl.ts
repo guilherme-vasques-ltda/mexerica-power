@@ -203,7 +203,7 @@ export const PL: Record<MessageKey, string> = {
   compactRunning: 'Kompaktowanie rozmowy…',
   compactDone: 'Rozmowa skompaktowana. Twoje wiadomości się nie zmieniły.',
   compactRenewed:
-    'Ta AI nie potrafi kompaktować, więc rozpoczęła nową sesję z ostatnimi wiadomościami. Starsze szczegóły zniknęły z jej pamięci.',
+    'AI rozpoczęła nową sesję z ostatnimi wiadomościami. Starsze szczegóły zniknęły z jej pamięci.',
   compactNothing: 'Nie ma jeszcze czego kompaktować.',
   compactBusy: 'AI jest zajęta lub czeka na Ciebie. Spróbuj ponownie, gdy skończy.',
   compactOffline: 'AI jest offline. Spróbuj ponownie, gdy wróci.',
@@ -214,4 +214,9 @@ export const PL: Record<MessageKey, string> = {
   compactOldServer: 'Zaktualizuj serwer, aby kompaktować rozmowy.',
   compactAlone: 'Wyślij samo /compact, bez tekstu i plików.',
   compactConnection: 'Sprawdź połączenie i spróbuj ponownie.',
+  compactConfirmTitle: 'Rozpocząć nową sesję AI?',
+  compactConfirmBody:
+    'Mexerica nie znalazła sposobu na kompaktowanie tej AI. Nowa sesja rozpoczyna jej kontekst od nowa, tylko z ostatnimi wiadomościami. Twoje wiadomości zostają na czacie, ale AI traci starsze szczegóły i nie można tego cofnąć.',
+  compactConfirm: 'Rozpocznij nową sesję',
+  compactUnchanged: 'Nic się nie zmieniło. Rozmowa nie została skompaktowana.',
 }

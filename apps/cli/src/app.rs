@@ -104,6 +104,10 @@ enum PickAction {
     SessionOption {
         config_id: String,
     },
+    /// Mexerica (MEP-1981): whether `session` may restart; its rows are no and yes.
+    Renewal {
+        session: String,
+    },
 }
 
 /// A question the composer answers instead of sending a message.
@@ -571,7 +575,13 @@ impl App {
         }
         let input_lines = self.composer_view(area.width.saturating_sub(6)).0.len().clamp(1, 6) as u16;
         let sessions = matches!(self.picker, Some(Picker { action: PickAction::Conversation, .. }));
-        let max_panel = if sessions { 0 } else { area.height / 2 };
+        // What a new session costs is read in full before its answers.
+        let renewing = matches!(self.picker, Some(Picker { action: PickAction::Renewal { .. }, .. }));
+        let max_panel = match (sessions, renewing) {
+            (true, _) => 0,
+            (_, true) => area.height.saturating_sub(input_lines + 5),
+            _ => area.height / 2,
+        };
         let panel = render::wrap(&self.panel_lines(max_panel as usize), area.width);
         let panel_height = (panel.len() as u16).min(max_panel);
         let [top, _, chat_area, panel_area, composer_area, footer] = Layout::vertical([
@@ -845,7 +855,11 @@ impl App {
     /// command list, an approval prompt or the spinner, and any notice.
     fn panel_lines(&self, max: usize) -> Vec<Line<'static>> {
         if let Some(picker) = &self.picker {
-            return picker_lines(picker, (picker.items.len() + 2).min(max));
+            let rows = picker_lines(picker, (picker.items.len() + 2).min(max));
+            if !matches!(picker.action, PickAction::Renewal { .. }) {
+                return rows;
+            }
+            return self.notice_lines().into_iter().chain(rows).collect();
         }
         if let Some(cmds) = self.command_hints() {
             return cmds;
@@ -901,10 +915,14 @@ impl App {
         if self.scroll > 0 {
             lines.push(Line::from(Span::styled(format!("▼ {} more", self.scroll), dim())).centered());
         }
-        if let Some(notice) = &self.notice {
-            lines.push(Line::from(Span::styled(notice.clone(), Style::default().fg(Color::Yellow))));
-        }
+        lines.extend(self.notice_lines());
         lines
+    }
+
+    fn notice_lines(&self) -> Vec<Line<'static>> {
+        let style = Style::default().fg(Color::Yellow);
+        let notice = self.notice.as_deref().unwrap_or_default();
+        notice.lines().map(|line| Line::from(Span::styled(line.to_string(), style))).collect()
     }
 
     fn command_hints(&self) -> Option<Vec<Line<'static>>> {
@@ -1877,12 +1895,57 @@ impl App {
         if self.is_new {
             return self.notice = Some(lang::tr(compact::NOTHING, &[]));
         }
-        let (api, team, id) = (self.api.clone(), self.team_id(), self.session_id.clone());
+        self.run_compact(self.session_id.clone(), vec![]);
+    }
+
+    fn run_compact(&mut self, id: String, renew: Vec<String>) {
+        use crate::mexerica::{compact, lang};
+        let (api, team) = (self.api.clone(), self.team_id());
         self.notice = Some(lang::tr(compact::RUNNING, &[]));
         self.background(false, async move {
-            let notice = compact::notice(&api, &team, &id).await;
-            Box::new(move |app: &mut App| app.notice = Some(notice)) as Apply
+            let (notice, asked) = compact::notice(&api, &team, &id, &renew).await;
+            Box::new(move |app: &mut App| app.compacted(id, notice, asked)) as Apply
         });
+    }
+
+    /// Asks before a new session, with "keep" selected. In another conversation, or with another
+    /// list open, by now, it is not asked, so nothing changes.
+    fn compacted(&mut self, session: String, notice: String, asked: Option<crate::mexerica::compact::Renewal>) {
+        use crate::mexerica::{compact, lang};
+        let Some(asked) = asked else { return self.notice = Some(notice) };
+        if self.session_id != session || self.picker.is_some() {
+            return self.notice = Some(lang::tr(compact::UNCHANGED, &[]));
+        }
+        let body: Vec<String> = [notice, asked.names.join(", "), lang::tr(compact::ASK_BODY, &[])]
+            .into_iter()
+            .filter(|line| !line.is_empty())
+            .collect();
+        self.notice = Some(body.join("\n"));
+        self.picker = Some(Picker {
+            title: lang::tr(compact::ASK, &[]),
+            items: vec![
+                (lang::tr(compact::KEEP, &[]), String::new(), Value::Null),
+                (lang::tr(compact::START, &[]), String::new(), serde_json::json!(asked.proof)),
+            ],
+            selected: 0,
+            action: PickAction::Renewal { session },
+        });
+    }
+
+    fn answer_renewal(&mut self, session: String, proof: &Value) {
+        use crate::mexerica::{compact, lang};
+        let renew: Vec<String> =
+            proof.as_array().into_iter().flatten().filter_map(|one| one.as_str()).map(String::from).collect();
+        if renew.is_empty() || self.session_id != session {
+            return self.notice = Some(lang::tr(compact::UNCHANGED, &[]));
+        }
+        self.run_compact(session, renew);
+    }
+
+    fn close_picker(&mut self) {
+        if let Some(Picker { action: PickAction::Renewal { session }, .. }) = self.picker.take() {
+            self.answer_renewal(session, &Value::Null);
+        }
     }
 
     /// Archives this conversation and starts a new one; the request finishes
@@ -1977,8 +2040,8 @@ impl App {
         match key.code {
             KeyCode::Up => picker.selected = picker.selected.saturating_sub(1),
             KeyCode::Down => picker.selected = (picker.selected + 1).min(picker.items.len().saturating_sub(1)),
-            KeyCode::Esc => self.picker = None,
-            KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => self.picker = None,
+            KeyCode::Esc => self.close_picker(),
+            KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => self.close_picker(),
             KeyCode::Char('p') if matches!(picker.action, PickAction::Conversation) => self.toggle_pin(),
             KeyCode::Char('l') if matches!(picker.action, PickAction::Runtime) => {
                 let Some((_, _, agent)) = picker.items.get(picker.selected).cloned() else { return };
@@ -1996,6 +2059,7 @@ impl App {
                     PickAction::Runtime => self.choose_runtime(value),
                     PickAction::Conversation => self.resume(value),
                     PickAction::SessionOption { config_id } => self.choose_session_option(config_id, value),
+                    PickAction::Renewal { session } => self.answer_renewal(session, &value),
                 }
             }
             _ => {}
@@ -2185,6 +2249,40 @@ mod tests {
         app.submit().await;
         assert!(app.input.is_empty() && app.messages.is_empty() && app.stream.is_none());
         assert!(app.notice.is_some());
+    }
+
+    #[tokio::test]
+    async fn a_new_session_needs_a_yes_and_starts_on_no() {
+        use crate::mexerica::compact::{Renewal, RUNNING, UNCHANGED};
+        use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+        let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
+        let mut app = App::new(Api::new("http://127.0.0.1:9".into(), String::new()), Prefs::default());
+        let ask = |app: &mut App| {
+            let asked = Renewal { names: vec![], proof: vec!["signed".into()] };
+            app.compacted(app.session_id.clone(), String::new(), Some(asked));
+        };
+        for no in [KeyCode::Enter, KeyCode::Esc] {
+            ask(&mut app);
+            assert!(app.picker.is_some());
+            app.on_picker_key(key(no)).await;
+            assert!(app.picker.is_none());
+            assert_eq!(app.notice.take(), Some(crate::mexerica::lang::tr(UNCHANGED, &[])));
+        }
+        ask(&mut app);
+        app.is_new = false;
+        let mut screen = ratatui::Terminal::new(ratatui::backend::TestBackend::new(60, 24)).unwrap();
+        screen.draw(|f| app.draw(f)).unwrap();
+        let shown = screen.backend().to_string();
+        println!("{shown}");
+        let start = crate::mexerica::lang::tr(crate::mexerica::compact::START, &[]);
+        assert!(shown.contains(&start), "{shown}");
+        app.on_picker_key(key(KeyCode::Down)).await;
+        app.on_picker_key(key(KeyCode::Enter)).await;
+        assert_eq!(app.notice.take(), Some(crate::mexerica::lang::tr(RUNNING, &[])));
+
+        // An answer that comes once another conversation is open asks nothing there.
+        app.compacted("another".into(), String::new(), Some(Renewal::default()));
+        assert!(app.picker.is_none());
     }
 
     #[test]

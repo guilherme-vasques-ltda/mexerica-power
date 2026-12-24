@@ -206,7 +206,7 @@ export const FR: Record<MessageKey, string> = {
   compactRunning: 'Compactage de la conversation…',
   compactDone: 'Conversation compactée. Vos messages sont inchangés.',
   compactRenewed:
-    'Cette IA ne sait pas compacter : elle a ouvert une nouvelle session avec les messages récents. Les détails plus anciens ont quitté sa mémoire.',
+    "L'IA a ouvert une nouvelle session avec les messages récents. Les détails plus anciens ont quitté sa mémoire.",
   compactNothing: "Il n'y a encore rien à compacter.",
   compactBusy: "L'IA est occupée ou vous attend. Réessayez quand elle aura terminé.",
   compactOffline: "L'IA est hors ligne. Réessayez à son retour.",
@@ -217,4 +217,9 @@ export const FR: Record<MessageKey, string> = {
   compactOldServer: 'Mettez le serveur à jour pour compacter les conversations.',
   compactAlone: 'Envoyez /compact seul, sans texte ni fichiers.',
   compactConnection: 'Vérifiez votre connexion et réessayez.',
+  compactConfirmTitle: "Ouvrir une nouvelle session de l'IA ?",
+  compactConfirmBody:
+    "Mexerica n'a pas trouvé comment compacter cette IA. Une nouvelle session réinitialise son contexte avec les seuls messages récents. Vos messages restent dans le chat, mais l'IA perd les détails plus anciens, et cette action est irréversible.",
+  compactConfirm: 'Ouvrir une nouvelle session',
+  compactUnchanged: "Rien n'a changé. La conversation n'a pas été compactée.",
 }

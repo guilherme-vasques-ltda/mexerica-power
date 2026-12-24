@@ -317,7 +317,7 @@ pub async fn exec(
 ) -> Result<i32> {
     use crate::mexerica::{compact, lang};
     match compact::typed(&prompt) {
-        Some(compact::Typed::Alone) => return compact::command(ctx, session.as_deref()).await,
+        Some(compact::Typed::Alone) => return compact::command(ctx, session.as_deref(), false).await,
         Some(compact::Typed::Mixed) => bail!(lang::tr(compact::ALONE, &[])),
         None => {}
     }

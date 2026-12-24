@@ -3,7 +3,7 @@
     <string name="mexerica_compact_hint">Libère la mémoire de l\'IA sans modifier vos messages</string>
     <string name="mexerica_compact_running">Compactage de la conversation…</string>
     <string name="mexerica_compact_done">Conversation compactée. Vos messages sont inchangés.</string>
-    <string name="mexerica_compact_renewed">Cette IA ne sait pas compacter : elle a ouvert une nouvelle session avec les messages récents. Les détails plus anciens ont quitté sa mémoire.</string>
+    <string name="mexerica_compact_renewed">L\'IA a ouvert une nouvelle session avec les messages récents. Les détails plus anciens ont quitté sa mémoire.</string>
     <string name="mexerica_compact_nothing">Il n\'y a encore rien à compacter.</string>
     <string name="mexerica_compact_busy">L\'IA est occupée ou vous attend. Réessayez quand elle aura terminé.</string>
     <string name="mexerica_compact_offline">L\'IA est hors ligne. Réessayez à son retour.</string>
@@ -15,4 +15,8 @@
     <string name="mexerica_compact_private">En navigation privée, chaque message repart de zéro : il n\'y a rien à compacter.</string>
     <string name="mexerica_compact_no_ai">Aucune IA ne répond dans ce chat.</string>
     <string name="mexerica_compact_connection">Vérifiez votre connexion et réessayez.</string>
+    <string name="mexerica_compact_confirm_title">Ouvrir une nouvelle session de l\'IA ?</string>
+    <string name="mexerica_compact_confirm_body">Mexerica n\'a pas trouvé comment compacter cette IA. Une nouvelle session réinitialise son contexte avec les seuls messages récents. Vos messages restent dans le chat, mais l\'IA perd les détails plus anciens, et cette action est irréversible.</string>
+    <string name="mexerica_compact_confirm">Ouvrir une nouvelle session</string>
+    <string name="mexerica_compact_unchanged">Rien n\'a changé. La conversation n\'a pas été compactée.</string>
 </resources>

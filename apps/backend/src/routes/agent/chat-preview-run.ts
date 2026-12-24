@@ -53,7 +53,10 @@ export type PreviewChatTurnArgs = {
   turnSource?: string
   botTopicQuestionIds?: string[]
   compactionTarget?: CompactionTarget
-  /** Mexerica (MEP-1981): gets what a compaction the person asked for did, instead of the transcript. */
+  /**
+   * Mexerica (MEP-1981): gets what a compaction the person asked for did, instead of the
+   * transcript: nothing yet as its command goes out, then what the agent answered.
+   */
   onManualCompaction?: (evidence: CompactionEvidence) => void
   triggerKind?: ConversationTriggerRunKind
   /** Server-side origin confirmed this turn started without interactive input. */

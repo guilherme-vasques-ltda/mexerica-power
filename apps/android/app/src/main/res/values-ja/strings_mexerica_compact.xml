@@ -3,7 +3,7 @@
     <string name="mexerica_compact_hint">メッセージを変えずにAIの記憶を空けます</string>
     <string name="mexerica_compact_running">会話を圧縮しています…</string>
     <string name="mexerica_compact_done">会話を圧縮しました。メッセージは変わっていません。</string>
-    <string name="mexerica_compact_renewed">このAIは圧縮できないため、最近のメッセージで新しいセッションを始めました。古い詳細はAIの記憶から外れています。</string>
+    <string name="mexerica_compact_renewed">AIは最近のメッセージで新しいセッションを始めました。古い詳細はAIの記憶から外れています。</string>
     <string name="mexerica_compact_nothing">まだ圧縮するものはありません。</string>
     <string name="mexerica_compact_busy">AIは作業中か、あなたの返答を待っています。終わってからもう一度お試しください。</string>
     <string name="mexerica_compact_offline">AIはオフラインです。復帰したらもう一度お試しください。</string>
@@ -15,4 +15,8 @@
     <string name="mexerica_compact_private">シークレットではメッセージごとに新しく始まるため、圧縮するものはありません。</string>
     <string name="mexerica_compact_no_ai">このチャットで応答するAIはありません。</string>
     <string name="mexerica_compact_connection">接続を確認して、もう一度お試しください。</string>
+    <string name="mexerica_compact_confirm_title">AIの新しいセッションを始めますか？</string>
+    <string name="mexerica_compact_confirm_body">MexericaはこのAIを圧縮する方法を見つけられませんでした。新しいセッションでは、最近のメッセージだけでコンテキストが最初からになります。メッセージはチャットに残りますが、AIは古い詳細を失い、元に戻すことはできません。</string>
+    <string name="mexerica_compact_confirm">新しいセッションを始める</string>
+    <string name="mexerica_compact_unchanged">何も変わっていません。会話は圧縮されませんでした。</string>
 </resources>

@@ -8,6 +8,7 @@ import { runtimeAllows } from '../../../lib/runtimeExecution'
 import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
+import { RenewalQuestion } from '../../../mexerica/compact/RenewalQuestion'
 import { wrapCompactSend } from '../../../mexerica/compact/wrapSend'
 import { currentContextUsage } from '../../../mexerica/chat/contextUsage'
 import { NativeToolsProof } from '../../../mexerica/chat/NativeToolsProof'
@@ -290,6 +291,7 @@ export function Composer({
 
   return (
     <div className={clsx(hero && 'pt-5', !hero && (sidebar ? 'pb-2' : 'pb-3'))}>
+      <RenewalQuestion sessionId={compact.sessionId} />
       <div className="relative w-full">
         {queued}
         {attachments.ui}
