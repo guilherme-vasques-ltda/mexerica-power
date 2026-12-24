@@ -95,8 +95,9 @@ export function watchOutside(turn: Turn, startedWithMore: boolean) {
       if (acpCall?.tool) names.set(toolCallId, acpCall.tool)
       const name = names.get(toolCallId)
 
-      // Marked as soon as the tool is known; one that never says its name, when it ends.
-      if (!name && status !== 'completed' && status !== 'failed') return
+      // Marked as soon as the tool is known. One that never says its name, such as a Codex command,
+      // counts from the moment it runs: the model may read its output before it ends.
+      if (!name && (!status || status === 'pending')) return
       if (name !== TOOL_SEARCH && !nuphosToolName(name)) void once()
     },
   }

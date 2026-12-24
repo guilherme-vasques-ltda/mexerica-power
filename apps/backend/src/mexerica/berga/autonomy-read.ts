@@ -22,8 +22,11 @@ type ReadTurn = {
   execution: string
   messageId: string
   privateRun: () => Promise<boolean>
-  /** Codex only: the other Mexerica calls of this turn still waiting on a result. */
-  otherOpenCalls?: (toolCallId: string) => KnownTool[]
+  /**
+   * Codex only: the other Mexerica calls of this turn still waiting on a result, or undefined when
+   * the call asked about is not waiting on one.
+   */
+  otherOpenCalls?: (toolCallId: string) => KnownTool[] | undefined
 }
 
 export type Permission = {
@@ -71,9 +74,9 @@ function codexTool(
 ) {
   if (!request.mcpApproval || !knownTool) return
 
-  const others = otherOpenCalls(request.toolCall.toolCallId).map(codexCall)
+  const others = otherOpenCalls(request.toolCall.toolCallId)?.map(codexCall)
 
-  return others.every((tool) => tool && tool !== EDIT_TOOL) ? codexCall(knownTool) : undefined
+  return others?.every((tool) => tool && tool !== EDIT_TOOL) ? codexCall(knownTool) : undefined
 }
 
 const DISPATCHER = `mcp__nuphos-tools__${DISPATCH_TOOL}`

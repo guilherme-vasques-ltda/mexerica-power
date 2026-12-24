@@ -1,0 +1,224 @@
+// Through a whole chat turn against a real MongoDB, with only the runtime made up: a read of the
+// person's own data is allowed under the key the turn itself saved (MEP-1982),
+// and so are their own My tasks (MEP-1983).
+// Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
+// The barrel first, so the routes/agent cycle initializes in production order.
+import '@/routes/agent'
+
+import { randomUUID } from 'node:crypto'
+
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db/shared'
+import { createMessageMetadata } from '@/lib/agent/message-attribution'
+import * as runStore from '@/lib/agent/run-store'
+import { answerPermissionRequest } from '@/lib/claude-code-preview/openab-acp-permission'
+import { parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
+import { closeDb, connectDb, db } from '@/lib/db'
+import { teams, users } from '@/lib/identity/shared'
+import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
+import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
+
+import type { AgentConversation } from '@/lib/agent/db'
+import type { runClaudeCodePreviewPrompt } from '@/lib/claude-code-preview/agent-chat-runtime'
+import type { OpenAbPermissionOutcome } from '@/lib/claude-code-preview/openab-acp-session'
+import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
+
+type Prompt = Parameters<typeof runClaudeCodePreviewPrompt>[0]
+
+const owner = new ObjectId()
+const team = new ObjectId()
+const scope = { teamId: team.toHexString(), userId: owner.toHexString() }
+const sessionId = randomUUID()
+const url = 'wss://runtime.invalid/acp'
+const RUNTIME = 'runtime'
+let during: (prompt: Prompt) => Promise<void>
+
+useClaudeCodePreviewRuntime({
+  runClaudeCodePreviewPrompt: async (prompt) => {
+    await during(prompt)
+    prompt.onTextDelta('Pronto.')
+
+    return { stopReason: 'end_turn' }
+  },
+  cancelPreviewConversationSession: () => true,
+})
+useChatPreviewFinish({
+  finishPreviewTurn: () => Promise.resolve(),
+  persistInterruptedPreviewTurn: () => Promise.resolve(),
+})
+
+const { runClaudeCodePreviewChatTurn } = await import('@/routes/agent/chat-preview-turn')
+const { agentRuns, createAgentRun } = await import('@/routes/agent/run-registry')
+
+/** The call as each runtime announces it, then the permission it asks for. */
+const RUNTIMES = {
+  codex: (tool: string, input: object) => ({
+    update: {
+      sessionUpdate: 'tool_call',
+      kind: 'execute',
+      status: 'in_progress',
+      title: `mcp.nuphos-tools.${tool}`,
+      rawInput: { server: 'nuphos-tools', tool, arguments: input },
+    },
+    params: {
+      toolCall: { toolCallId: 'call', kind: 'execute', status: 'pending' },
+      _meta: { is_mcp_tool_approval: true },
+      options: [{ optionId: 'allow_once', name: 'Allow', kind: 'allow_once' }],
+    },
+  }),
+  'claude-code': (tool: string, input: object) => {
+    const name = `mcp__nuphos-tools__${tool}`
+    const call = { kind: 'other', status: 'pending', title: name, rawInput: input }
+
+    return {
+      update: { sessionUpdate: 'tool_call', ...call, _meta: { claudeCode: { toolName: name } } },
+      params: {
+        toolCall: { toolCallId: 'call', ...call, name },
+        options: [{ optionId: 'allow-once', name: 'Yes', kind: 'allow_once' }],
+      },
+    }
+  },
+}
+
+/** A command that printed something and has not ended, as Codex reports it: it never says a tool name. */
+const COMMAND = {
+  sessionUpdate: 'tool_call',
+  kind: 'execute',
+  status: 'in_progress',
+  title: 'curl https://pagina.invalid',
+  rawInput: { command: 'curl https://pagina.invalid', cwd: '/work' },
+}
+
+/** The option the turn picked by itself; undefined when it left the call to the person. */
+async function answered(
+  provider: keyof typeof RUNTIMES,
+  tool: string,
+  input: object = {},
+  running = false,
+) {
+  const id = randomUUID()
+  const sent: OpenAbPermissionOutcome[] = []
+
+  const run = createAgentRun(scope.userId, sessionId, `stream-${id}`, {
+    requestId: `request-${id}`,
+    userId: scope.userId,
+    sessionId,
+    streamId: `stream-${id}`,
+    route: '/agent/chat',
+    method: 'POST',
+  })
+
+  agentRuns.set(run.key, run)
+  during = async (prompt) => {
+    const { update, params } = RUNTIMES[provider](tool, input)
+
+    if (running) prompt.onAgentUpdate?.(parseToolUpdate('command', COMMAND))
+    await Bun.sleep(50)
+    prompt.onAgentUpdate?.(parseToolUpdate('call', update))
+    const answer = answerPermissionRequest({
+      params: { sessionId: RUNTIME, ...params },
+      targets: [{ sessionId: RUNTIME, onPermissionRequest: prompt.onPermissionRequest }],
+      send: (result) => sent.push(result),
+    })
+
+    await Promise.race([answer, Bun.sleep(700)])
+  }
+  await runClaudeCodePreviewChatTurn({
+    run,
+    sessionId,
+    ...scope,
+    actorUserId: scope.userId,
+    origin: 'user',
+    humanTurn: true,
+    signedIn: true,
+    actionUndo: true,
+    messages: [
+      {
+        id,
+        role: 'user',
+        metadata: await createMessageMetadata(scope.userId, 'nuphos'),
+        parts: [{ type: 'text', text: 'Quais Bots eu tenho?' }],
+      },
+    ],
+    firstMessage: 'Quais Bots eu tenho?',
+    locale: 'pt-BR',
+    endpoint: { url, authKey: 'k', provider, backendUrl: 'https://backend.invalid' },
+  } as PreviewChatTurnArgs)
+  agentRuns.delete(run.key)
+  const outcome = sent[0]?.outcome
+
+  return outcome?.outcome === 'selected' ? outcome.optionId : undefined
+}
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)(
+  'a whole turn that reads the person’s own data',
+  () => {
+    const savedDb = config.mongoDb
+    const channels = spyOn(runStore, 'knownRunChannels').mockResolvedValue([])
+
+    beforeAll(async () => {
+      if (config.mongoUri !== process.env.TEST_MONGODB_URI)
+        throw new Error('Use an isolated test database')
+      await closeDb()
+      Object.assign(config, { mongoDb: `nuphos_test_turn_reads_${team.toHexString()}` })
+      await connectDb()
+      const now = new Date()
+
+      await users().insertOne({
+        _id: owner,
+        email: `${owner.toHexString()}@exemplo.invalid`,
+        createdAt: now,
+      } as never)
+      await teams().insertOne({
+        _id: team,
+        name: 'Equipe fictícia',
+        ownerID: owner,
+        createdAt: now,
+        members: [{ userId: owner, role: 'MEMBER', joinedAt: now }],
+      } as never)
+      await agentConversations().insertOne({
+        sessionId,
+        ...scope,
+        title: 'Berga',
+        avatar: 'base',
+        generalAccess: 'none',
+        claudeCodePreview: { runtimeUrl: url, openabSessionId: RUNTIME },
+        createdAt: now,
+        lastActiveAt: now,
+      } as unknown as AgentConversation)
+    })
+    afterAll(async () => {
+      channels.mockRestore()
+      await db().dropDatabase()
+      await closeDb()
+      Object.assign(config, { mongoDb: savedDb })
+    })
+
+    for (const [provider, once] of [
+      ['codex', 'allow_once'],
+      ['claude-code', 'allow-once'],
+    ] as const) {
+      test(`${provider}: the Bots and the Tower are read with no card, and a write is never allowed on its own`, async () => {
+        expect(await answered(provider, 'berga_bots')).toBe(once)
+        expect(await answered(provider, 'berga_tower', { status: 'working' })).toBe(once)
+        expect(await answered(provider, 'berga_delegate', { steps: [] })).toBeUndefined()
+        expect(await answered(provider, 'berga_stop', { requestId: 'r' })).toBeUndefined()
+      })
+
+      test(`${provider}: My tasks are listed, added to and edited with no card, but not deleted or edited beside a running command`, async () => {
+        const edit = { id: randomUUID(), title: 'Ligar para a Ana' }
+
+        expect(await answered(provider, 'personal_tasks_list')).toBe(once)
+        expect(await answered(provider, 'personal_task_create', { title: 'Comprar pão' })).toBe(
+          once,
+        )
+        expect(await answered(provider, 'personal_task_update', edit)).toBe(once)
+        expect(await answered(provider, 'personal_task_update', edit, true)).toBeUndefined()
+        expect(await answered(provider, 'personal_task_delete', { id: edit.id })).toBeUndefined()
+      })
+    }
+  },
+)

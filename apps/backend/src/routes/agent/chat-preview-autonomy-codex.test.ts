@@ -49,7 +49,7 @@ const run = {
   userId: 'owner',
   streamId: 'stream',
   channelIds: [] as string[],
-  trace: { route: '/agent/chat', requestId: 'turn' },
+  trace: { route: '/agent/chat', requestId: 'http-request' },
 }
 const args = {
   ...owner,
@@ -92,9 +92,9 @@ const mcp = (tool: string, input: unknown = {}, server = 'nuphos-tools'): Payloa
   rawInput: { server, tool, arguments: input },
 })
 
-function codex(edits = true) {
+function codex({ edits = true, key = 'turn' } = {}) {
   const log = createPreviewToolLog()
-  const turn = ownerReadTurn(args, [mount], state, log)
+  const turn = ownerReadTurn(args, [mount], state, key, log)
 
   if (!turn) throw new Error('Missing turn')
   const reads = readPermissions(turn, undefined, () => Promise.resolve(edits))
@@ -226,6 +226,12 @@ test('a shell, a request with its own text or an unknown id never passes as a re
     expect((await asks('one', change)).card).toBe(true)
   }
   expect((await codex().asks('elicitation-nuphos-tools')).card).toBe(true)
+
+  const { started, asks } = codex()
+
+  started('done', mcp('berga_bots'))
+  started('done', { sessionUpdate: 'tool_call_update', status: 'completed', rawOutput: {} })
+  expect((await asks('done')).card).toBe(true)
 })
 
 test('with a write still open the id may be the wrong one, so the person is asked', async () => {
@@ -286,7 +292,7 @@ test('My tasks: deleting, an unclear target, another owner and other tools still
 
 test('My tasks: an edit asks in a turn that read something from outside, and so does a call beside it', async () => {
   const edit = mcp('personal_task_update', { id: ID, title: 'x' })
-  const outside = codex(false)
+  const outside = codex({ edits: false })
 
   outside.started('edit', edit)
   expect((await outside.asks('edit')).card).toBe(true)
@@ -321,7 +327,14 @@ test('a shared chat, a newer turn, a group run or another person’s turn still 
     expect((await asks('one', { more })).card).toBe(true)
   }
   expect(
-    ownerReadTurn({ ...args, origin: 'trigger' }, [mount], state, createPreviewToolLog()),
+    ownerReadTurn({ ...args, origin: 'trigger' }, [mount], state, 'turn', createPreviewToolLog()),
   ).toBeUndefined()
-  expect(ownerReadTurn(args, [mount], state)).toBeUndefined()
+  expect(ownerReadTurn(args, [mount], state, 'turn')).toBeUndefined()
+})
+
+test('the turn is known by the execution id it saved, never by the id of the HTTP request', async () => {
+  const { started, asks } = codex({ key: 'http-request' })
+
+  started('one', mcp('berga_bots'))
+  expect((await asks('one')).card).toBe(true)
 })
