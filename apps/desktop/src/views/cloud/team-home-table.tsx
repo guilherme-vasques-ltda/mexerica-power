@@ -6,7 +6,7 @@ import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { ConnectorsPageFrame } from '../../mexerica/connectors/host'
-import { useConnectorCatalog } from '../../mexerica/use-connector-catalog'
+import { useGridCatalog } from '../../mexerica/use-connector-catalog'
 import { McpCardLogo, useMcpIcons, withCustomMcpCards } from '../../mexerica/custom-mcp-grid'
 import * as Plugins from '../../mexerica/composio/catalog-grid'
 import { STICKY_HEADER, useHeaderHeight } from '../../mexerica/composio/use-header-height'
@@ -87,7 +87,7 @@ export function IntegrationCatalog({
 }) {
   const [catalogTab, setCatalogTab] = useState<'mine' | 'shared' | 'browse'>('browse')
   const installedKeys = useMemo(() => new Set<string>(rows.map((row) => row.provider)), [rows])
-  const catalog = useConnectorCatalog(installedKeys, teamId)
+  const catalog = useGridCatalog(installedKeys, teamId)
   const terms = useMemo(() => searchTerms(filter), [filter])
   const personal = useMemo(() => matchingPersonalConnectors(terms), [terms])
   const plugins = Plugins.useCatalogGrid({ teamId, filter, catalog, rows, onAdd, onOpen })
@@ -265,7 +265,7 @@ export function IntegrationCatalog({
                     connected: connectedSummary !== null,
                     shared:
                       installed.some((row) => sharing?.[row.key]?.shared === true) ||
-                      plugins.flags(item.key).shared,
+                      plugins.nativeShared(item.key),
                     node: (
                       <CatalogConnector
                         key={item.card?.key ?? item.key}

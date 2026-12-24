@@ -61,7 +61,6 @@ export function ottoCards(card: OttoCardState, category: string): BrowseCard[] {
           installed={[]}
           connectedSummary={connected}
           logo={<OfficialMcpLogo id="otto" size={20} />}
-          actionLabel={connected ? t('Manage') : t('Open')}
           onActivate={() => card.setOpen(true)}
           onAdd={() => card.setOpen(true)}
           onOpen={() => card.setOpen(true)}

@@ -53,8 +53,8 @@ export function ConnectorBrowse({
   const own = (id: CategoryPick, view: CardView) =>
     [
       ...(sections.find((section) => section.id === id)?.cards ?? []),
-      ...(id === 'more' ? [] : officialMcpCards(grid.official, id)),
-      ...(id === 'more' ? [] : agendasCards(grid.agendas, id)),
+      ...(id === 'more' ? [] : officialMcpCards(grid.official, id, grid.withAccounts)),
+      ...(id === 'more' ? [] : agendasCards(grid.agendas, id, grid.withAccounts)),
       ...(id === 'more' ? [] : ottoCards(grid.otto, id)),
       ...(id === 'more' ? [] : boxAccountsCards(grid.boxAccounts, id)),
     ].filter((card) => inView(card, view))
