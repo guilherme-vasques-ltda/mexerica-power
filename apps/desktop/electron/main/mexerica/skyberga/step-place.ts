@@ -86,7 +86,6 @@ export function createStepPlace({
   /** What typing leaves as it is, since the first text of a send still to come. */
   let around: string | null = null
   let sending: { name: string; before: string[] } | null = null
-  let firstPage: string | null = null
   const app = (window: StepWindow) => window.bundleId || String(window.appPid)
 
   /** Whether this step sends, or types what is about to be sent. */
@@ -205,13 +204,6 @@ export function createStepPlace({
         (!step.ends || (!recipient && !step.recipient))
       )
         return 'recipient'
-      firstPage =
-        !paused &&
-        recipient?.form &&
-        step.step?.action === 'type_text' &&
-        steps[index - 1]?.direct?.action === 'open_url'
-          ? sight.pageContent
-          : null
       sending =
         step.ends === 'send' && recipient?.name && !recipient.form
           ? { name: recipient.name, before: sight.sentItems }
@@ -249,24 +241,25 @@ export function createStepPlace({
 
       return false
     },
-    /** Whether a send, or its text, was refused because its place is gone. An empty reading is no proof. */
+    /**
+     * Whether a send, or its text, was refused because its place is gone. An empty reading is no
+     * proof. A field can be refused with the cursor already put in it, and a browser then draws its
+     * own button there: as after typing, what is around the fields tells whether it is the same place.
+     */
     async gone(index: number) {
       const sight = feeds(index) ? await look() : null
 
+      if (!sight || sight.content === place?.content) return false
       if (
-        sight &&
-        place &&
-        firstPage &&
-        firstPage === sight.pageContent &&
-        sameSurface(place.window, sight.window)
-      ) {
-        place.content = sight.content
-        around = sight.around
+        !place ||
+        moves(steps[index]!) ||
+        sight.around !== around ||
+        !sameSurface(sight.window, place.window)
+      )
+        return true
+      place.content = sight.content
 
-        return false
-      }
-
-      return sight !== null && sight.content !== place?.content
+      return false
     },
     /** This step is over: where the next one belongs. */
     async settle(index: number) {
