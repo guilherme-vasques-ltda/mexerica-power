@@ -6,7 +6,7 @@ for h in guard capture executor overlay; do P=""; [ $h = capture ] && P=-parse-a
 xcrun swiftc -O -target arm64-apple-macosx12.0 local-runtime/computer-use-permission.swift -o $RT/cua-permission 2>/dev/null
 curl -fsSL -o /tmp/cua.tgz https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.76.7/cua-driver-rs-0.76.7-darwin-universal.tar.gz && mkdir -p /tmp/cua && tar -xf /tmp/cua.tgz -C /tmp/cua && lipo /tmp/cua/*/cua-driver -thin arm64 -output $RT/cua-driver && codesign --force --sign - $RT/cua-driver
 npx -y pnpm@10.34.9 install --frozen-lockfile --ignore-scripts > /tmp/pnpm.log 2>&1; echo "pnpm rc $?"; wait
-if [ -n "$LAB_DIAG" ]; then python3 "$R/lab/diag.py" local-runtime/skyberga-executor.swift /tmp/executor-diag.swift && xcrun swiftc -O -target arm64-apple-macosx14.0 /tmp/executor-diag.swift -o $RT/skyberga-executor || { echo "diag executor failed"; exit 1; }; fi
+if true; then python3 "$R/lab/diag.py" local-runtime/skyberga-executor.swift /tmp/executor-diag.swift && xcrun swiftc -O -target arm64-apple-macosx14.0 /tmp/executor-diag.swift -o $RT/skyberga-executor || { echo "diag executor failed"; exit 1; }; fi
 cd $R; xcrun swiftc lab/abrir.swift -o $RT/abrir
 xcrun swiftc lab/clicar.swift -o $RT/clicar || exit 1
 xcrun swiftc lab/janelas.swift -o $RT/janelas || exit 1

@@ -107,9 +107,9 @@ const t0 = performance.now()
 const epoch0 = Date.now()
 const at = () => String(Math.round(performance.now() - t0)).padStart(7)
 let execSeen = 0
-const execLog = () => {
+const execLog = (show = true) => {
   const lines = file('/tmp/exec.log').split('\n').filter(Boolean)
-  for (const line of lines.slice(execSeen)) console.log(String(Number(line.split(' ')[0]) - epoch0).padStart(7), '    executor', line.split(' ').slice(1).join(' '))
+  if (show) for (const line of lines.slice(execSeen)) console.log(String(Number(line.split(' ')[0]) - epoch0).padStart(7), '    executor', line.split(' ').slice(1).join(' '))
   execSeen = lines.length
 }
 const tuple = (n: any) => [n.role, n.label ?? '', n.title ?? '', n.description ?? ''].join('|').slice(0, 90)
@@ -258,7 +258,8 @@ const steps = createStepWork({
         execLog()
         if (r.status !== 'completed') for (const ms of [250, 900]) setTimeout(() => console.log(at(), ' focus later', JSON.stringify(driver.focus(target))), ms)
       }
-      if (r.status !== 'completed') console.log('   action', intent.action, intent.target.semantic.redactedLabel, r.status, r.error, r.observedSummary ?? '')
+      if (!DIAG) execLog(r.status !== 'completed')
+      if (r.status !== 'completed') console.log(at(), '   action', intent.action, intent.target.semantic.redactedLabel, r.status, r.error, r.observedSummary ?? '', 'verification', r.verification, 'focus', JSON.stringify(driver.focus({ appPid: intent.target.appPid, windowId: intent.target.windowId })))
       return r
     },
     finishTurn: (g: any, t: string) => runtime.finishTurn(g, t), signalFor: controller.signalFor.bind(controller),
@@ -411,6 +412,8 @@ async function reset() {
 
 check(await barUp() && await press('Pausar', true), 'the bar is on the screen and its buttons can be reached from outside')
 await shot('barra')
+await wait(2500)
+console.log('   with only the bar up, busiest', execFileSync('/bin/ps', ['-Aceo', 'pcpu,comm', '-r'], { encoding: 'utf8' }).split('\n').slice(1, 6).map((l) => l.trim()).join(' · '))
 if (DIAG) {
   const form = () => [{ action: 'open_url', url: 'http://127.0.0.1:8765/form' }, type('Name', 'Ana'), type('Email', 'ana at lab'), send('Send form', 'form', '127.0.0.1')]
   for (let i = 0; i < 7; i++) {
