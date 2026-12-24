@@ -89,6 +89,8 @@ enum MexericaOfficialMcpTests {
         check(onComputer.map(Mcp.action) == [.computer, .computer, .manage], "it connects on the computer and is managed here")
         check(!Mcp.canStart(onComputer[0], acceptedBroad: true), "and never starts here")
         check(Mcp.status(onComputer[0]) == "Connect this account in Mexerica on your computer." && Mcp.errorText("official_mcp_desktop_only") == Mcp.status(onComputer[0]), "and says so")
+        check(Mcp.step("neon") != nil && Mcp.step("titanos") == nil, "only Neon says what to choose on its page")
+        check(Mcp.errorText("official_mcp_one_project") != Mcp.errorText(nil), "an access to every project has its own line")
         check(Mcp.parseList(JSONValue.parse(#"{"version":1,"providers":[{"id":"titanos","available":true,"broadOnly":false,"desktopOnly":true}]}"#))?.first?.desktopOnly == true, "the server's list tells it")
 
         // The proof and the pages.

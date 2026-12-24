@@ -132,6 +132,7 @@ class OfficialMcpTest {
         assertNull(model.start(OfficialMcpProvider("titanos", true, false, null), acceptBroad = false))
         assertEquals(OfficialMcpNotice.Failed(R.string.mexerica_official_mcp_error_broad), model.notice)
         assertEquals(R.string.mexerica_official_mcp_unavailable, OfficialMcpContract.errorText("official_mcp_unavailable"))
+        assertEquals(R.string.mexerica_official_mcp_error_neon, OfficialMcpContract.errorText("official_mcp_one_project"))
         assertEquals(R.string.mexerica_official_mcp_error_changed, OfficialMcpContract.errorText("official_mcp_provider_changed"))
     }
 

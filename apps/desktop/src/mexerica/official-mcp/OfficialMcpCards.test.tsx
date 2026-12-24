@@ -292,6 +292,30 @@ test('a click opens the page, never a sign-in, and Connect there signs in', asyn
   await view.unmount()
 })
 
+test('Neon says what to choose on its page, before Connect and with an account', async () => {
+  const step = "On Neon's page, choose “One project” and keep Branches selected."
+  const view = await render([provider({ id: 'neon', name: 'Neon', connections: [] })])
+
+  assert.ok(view.text().includes('The branches of one Neon project. Read only.'))
+  assert.ok(!view.text().includes(step))
+  await view.click(view.card('Add Neon'))
+  assert.ok(view.text().includes(step))
+  await view.unmount()
+
+  const other = await render([
+    provider({
+      id: 'neon',
+      name: 'Neon',
+      connection,
+      connections: [{ ...connection, id: '1', name: 'Neon' }],
+    }),
+  ])
+
+  await other.click(other.card('Open Neon'))
+  assert.ok(other.text().includes(step))
+  await other.unmount()
+})
+
 test('a broad-only provider asks for the acceptance first, and only then signs in', async () => {
   const view = await render([provider({ id: 'helium10', name: 'Helium 10', broadOnly: true })])
 

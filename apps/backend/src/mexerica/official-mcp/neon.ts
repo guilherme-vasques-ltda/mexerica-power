@@ -8,9 +8,11 @@ import { readUniqueMcpMessages } from '../connection-policy-mcp'
 import { readOrdinaryReply } from '../mcp-discovery/ordinary-reply'
 
 import { openGrant, revokeSealed } from './grants'
+import { defaultFetch } from './http'
 import { connectionContext, officialMcpConnections } from './store'
 import { accessTokenFor, markReconnect } from './tokens'
 
+import type { OAuthFetch } from './http'
 import type { OfficialMcpProvider } from './providers'
 import type { OfficialMcpConnection } from './store'
 import type { TokenDeps } from './tokens'
@@ -19,6 +21,7 @@ import type { McpProxyFetch } from '@/lib/mcp/proxy'
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26']
 const REQUEST_ID = 1
 const MAX_BRANCHES = 200
+const PROOF_TIMEOUT_MS = 15_000
 /** Neon tightens a signed-in connection to these on each request, and never loosens it. */
 const NARROWED = { readonly: 'true', category: 'branches', secrets: 'none' }
 /** Neon's refusal of a call without a project on a connection that reaches all of them. */
@@ -89,6 +92,62 @@ const said = (text: string, failed = false) => ({
   ...(failed ? { isError: true } : {}),
 })
 
+/** The one request Neon ever gets: narrowed, and naming no project. */
+function branchRequest(provider: OfficialMcpProvider, token: string) {
+  const address = new URL(provider.resource)
+
+  for (const [name, value] of Object.entries(NARROWED)) address.searchParams.set(name, value)
+
+  return {
+    url: address.href,
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      'mcp-protocol-version': VERSIONS[0]!,
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: REQUEST_ID,
+      method: 'tools/call',
+      params: { name: 'list_branches', arguments: { limit: MAX_BRANCHES } },
+    }),
+  }
+}
+
+const projectsOf = (rows: { project_id: string }[]) => new Set(rows.map((row) => row.project_id))
+
+/**
+ * Proves, before an account is kept, that a sign-in reaches one project only: Neon answers a call
+ * that names no project just for the one the person chose. The sign-in's own answer does not say
+ * which access they picked, so anything but that proof refuses it.
+ */
+export async function assertOneProject(
+  provider: OfficialMcpProvider,
+  token: string,
+  fetchImpl: OAuthFetch = defaultFetch,
+): Promise<void> {
+  const { url, headers, body } = branchRequest(provider, token)
+  const signal = AbortSignal.timeout(PROOF_TIMEOUT_MS)
+  let result: unknown
+
+  try {
+    const response = await fetchImpl(url, { method: 'POST', headers, body, signal })
+
+    result = await readOrdinaryReply(response, REQUEST_ID, signal)
+  } catch {
+    throw new AppError(503, 'official_mcp_busy', 'Neon did not answer; try again shortly')
+  }
+  const listed = listing.safeParse(result)
+
+  if (!listed.success || projectsOf(listed.data.structuredContent.data).size !== 1)
+    throw new AppError(
+      409,
+      'official_mcp_one_project',
+      'Choose One project and keep the Branches category on the Neon page',
+    )
+}
+
 /** Ends an access broader than one project: here first, then at Neon. */
 async function dropAccess({ provider, deps }: Input, row: OfficialMcpConnection | null) {
   const grant = row?.grant
@@ -110,28 +169,14 @@ async function dropAccess({ provider, deps }: Input, row: OfficialMcpConnection 
  */
 async function listBranches(input: Input) {
   const { provider, connection, send, signal, deps } = input
-  const address = new URL(provider.resource)
-
-  for (const [name, value] of Object.entries(NARROWED)) address.searchParams.set(name, value)
   const token = await accessTokenFor(connection._id, deps)
   // Read before the call, so a late answer never ends a sign-in made meanwhile.
   const row = await officialMcpConnections().findOne({ _id: connection._id, status: 'active' })
-  const response = await send(address.href, {
+  const { url, headers, body } = branchRequest(provider, token)
+  const response = await send(url, {
     method: 'POST',
-    headers: new Headers({
-      'content-type': 'application/json',
-      accept: 'application/json, text/event-stream',
-      'mcp-protocol-version': VERSIONS[0]!,
-      authorization: `Bearer ${token}`,
-    }),
-    body: new TextEncoder().encode(
-      JSON.stringify({
-        jsonrpc: '2.0',
-        id: REQUEST_ID,
-        method: 'tools/call',
-        params: { name: 'list_branches', arguments: { limit: MAX_BRANCHES } },
-      }),
-    ),
+    headers: new Headers(headers),
+    body: new TextEncoder().encode(body),
     signal,
   })
 
@@ -154,7 +199,7 @@ async function listBranches(input: Input) {
   if (!listed.success) return said(DOWN_NOTE, true)
   const found = listed.data.structuredContent.data
 
-  if (new Set(found.map((item) => item.project_id)).size > 1) return said(DOWN_NOTE, true)
+  if (projectsOf(found).size > 1) return said(DOWN_NOTE, true)
   const names = new Map(found.map((item) => [item.id, item.name]))
   const data = {
     project: found[0]?.project_id ?? null,

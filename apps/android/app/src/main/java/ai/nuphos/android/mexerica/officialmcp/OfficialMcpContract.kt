@@ -39,8 +39,8 @@ object OfficialMcpContract {
     const val RETURN_HOST = "official-mcp-callback"
     const val SLUG_PREFIX = "official-mcp:"
 
-    /** A provider this app draws: its name, its category's server id, its own line, its logo (and the one for a dark background, when it has two) and the host its sign-in opens. */
-    data class Known(val id: String, val name: String, val category: String, @StringRes val text: Int, val logo: String, val authorizeHost: String, val logoDark: String = logo)
+    /** A provider this app draws: its name, its category's server id, its own line, its logo (and the one for a dark background, when it has two), the host its sign-in opens and what to choose there, when it matters. */
+    data class Known(val id: String, val name: String, val category: String, @StringRes val text: Int, val logo: String, val authorizeHost: String, val logoDark: String = logo, @StringRes val step: Int? = null)
 
     val KNOWN = listOf(
         Known("titanos", "Titanos", "sales", R.string.mexerica_official_mcp_text_titanos, "titanos.png", "www.titanos.com.br"),
@@ -55,7 +55,7 @@ object OfficialMcpContract {
         Known("rankagents", "Rank Agents", "research", R.string.mexerica_official_mcp_text_rankagents, "rankagents.png", "rankagents.app"),
         Known("bling", "Bling", "sales", R.string.mexerica_official_mcp_text_bling, "bling.png", "mcp.bling.com.br"),
         Known("monid", "Monid", "research", R.string.mexerica_official_mcp_text_monid, "monid.png", "clerk.app.monid.ai"),
-        Known("neon", "Neon", "infrastructure", R.string.mexerica_official_mcp_text_neon, "neon-light.svg", "mcp.neon.tech", logoDark = "neon-dark.svg"),
+        Known("neon", "Neon", "infrastructure", R.string.mexerica_official_mcp_text_neon, "neon-light.svg", "mcp.neon.tech", logoDark = "neon-dark.svg", step = R.string.mexerica_official_mcp_step_neon),
     )
 
     fun known(id: String): Known? = KNOWN.firstOrNull { it.id == id }
@@ -126,6 +126,7 @@ object OfficialMcpContract {
     @StringRes
     fun errorText(code: String?): Int = when (code) {
         "official_mcp_broad_consent" -> R.string.mexerica_official_mcp_error_broad
+        "official_mcp_one_project" -> R.string.mexerica_official_mcp_error_neon
         "official_mcp_unavailable" -> R.string.mexerica_official_mcp_unavailable
         "official_mcp_desktop_only" -> R.string.mexerica_official_mcp_on_computer
         "official_mcp_provider_changed" -> R.string.mexerica_official_mcp_error_changed

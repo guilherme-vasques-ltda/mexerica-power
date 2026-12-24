@@ -14,6 +14,7 @@ import {
   sweepAbandoned,
 } from './grants'
 import { currentEntry, stillMember } from './membership'
+import { assertOneProject } from './neon'
 import {
   OfficialMcpOAuthError,
   authorizeUrl,
@@ -251,6 +252,16 @@ export async function completeSignIn(
       () => false,
     )
     throw notMember()
+  }
+  if (provider.id === 'neon') {
+    try {
+      await assertOneProject(provider, grant.accessToken, deps.fetch)
+    } catch (error) {
+      await revokeGrant(provider, { clientId: pending.clientId, grant }, deps.fetch).catch(
+        () => false,
+      )
+      throw error
+    }
   }
   const place = await placeSignIn({ ...input, provider }, pending.target)
 

@@ -35,9 +35,13 @@ export function officialMcpDescription(id: OfficialMcpId): string {
     case 'monid':
       return t('Tool catalog, prices and balance in Monid. Read only.')
     case 'neon':
-      return t("The branches of one Neon project. On Neon's page, choose “One project”. Read only.")
+      return t('The branches of one Neon project. Read only.')
   }
 }
+
+/** What to choose on the provider's own page, for one that needs it. */
+export const officialMcpStep = (id: OfficialMcpId): string | null =>
+  id === 'neon' ? t("On Neon's page, choose “One project” and keep Branches selected.") : null
 
 /** What the card says about the person's connection; null when there is none. */
 export function officialMcpSummary(
@@ -80,6 +84,10 @@ export function officialMcpErrorText(reason: OfficialMcpError): string {
       return t('This sign-in expired or was started elsewhere. Start it again.')
     case 'broad_consent':
       return t('Accept the broad permission before signing in.')
+    case 'one_project':
+      return t(
+        'Neon did not confirm access to one project only, so nothing was connected. Try again and choose “One project”.',
+      )
     case 'unavailable':
       return t('Not available on this server yet')
     case 'too_many':

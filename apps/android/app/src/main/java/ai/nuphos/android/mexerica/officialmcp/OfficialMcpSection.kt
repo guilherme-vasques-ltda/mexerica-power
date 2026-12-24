@@ -249,6 +249,10 @@ private fun OfficialMcpSheet(provider: OfficialMcpProvider, loader: ImageLoader?
                     modifier = Modifier.testTag("mexerica-official-mcp-status"))
             }
             val signIn = action == OfficialMcpAction.Connect || action == OfficialMcpAction.Reconnect
+            val step = provider.known.step
+            if (signIn && step != null) item {
+                Text(stringResource(step), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("mexerica-official-mcp-step"))
+            }
             if (signIn && provider.broadOnly) item {
                 Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().testTag("mexerica-official-mcp-broad")) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -62,7 +62,9 @@ function neon() {
     sent.push({
       url: new URL(url),
       bearer: new Headers(init.headers).get('authorization') ?? '',
-      message: JSON.parse(new TextDecoder().decode(init.body as never)) as Record<string, unknown>,
+      message: JSON.parse(
+        typeof init.body === 'string' ? init.body : new TextDecoder().decode(init.body as never),
+      ) as Record<string, unknown>,
     })
 
     return state.answer()
@@ -76,8 +78,11 @@ let member: { role: string } | null
 
 const deps = () => ({ fetch: fake.fetch })
 
-async function signIn() {
-  const started = await startSignIn({ teamId, userId, provider: provider.id, initiator }, deps())
+async function signIn(target?: { connection: string }) {
+  const started = await startSignIn(
+    { teamId, userId, provider: provider.id, initiator, ...(target && { target }) },
+    deps(),
+  )
   const back = await finishCallback(provider.id, fake.approve(started.authorizeUrl), deps())
 
   if (!('code' in back)) throw new Error(back.error)
@@ -96,6 +101,7 @@ async function connect() {
   const { view } = await signIn()
 
   await allow(view.id)
+  fake.sent.length = 0
 
   return view.id
 }
@@ -237,6 +243,65 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Neon on MongoDB', () => {
       fake.base.grantScope = 'read write'
       await expect(signIn()).rejects.toBeDefined()
       expect(await officialMcpConnections().countDocuments()).toBe(0)
+    })
+  })
+
+  describe('proof of one project at sign-in', () => {
+    test('the account is kept after Neon answers for one project, with nothing named', async () => {
+      const { view } = await signIn()
+
+      expect(view.status).toBe('active')
+      expect(fake.sent).toHaveLength(1)
+      expect(Object.fromEntries(fake.sent[0]!.url.searchParams)).toEqual({
+        readonly: 'true',
+        category: 'branches',
+        secrets: 'none',
+      })
+      expect(fake.sent[0]!.message.params).toEqual({
+        name: 'list_branches',
+        arguments: { limit: 200 },
+      })
+    })
+
+    const text = (value: string) =>
+      result({ isError: true, content: [{ type: 'text', text: value }] })
+
+    test.each([
+      ['every project', () => text(ALL_PROJECTS)],
+      ['no Branches', () => text('it does not include the "branches" tool category')],
+      ['words not known here', () => text('something else')],
+      ['two projects', () => branches([branch('a'), branch('b', { project_id: 'other' })])],
+      ['no branch at all', () => branches([])],
+      ['another shape', () => result({ content: [] })],
+    ])('%s: nothing is kept, and the access is revoked', async (_, answer) => {
+      fake.state.answer = answer
+      await expect(signIn()).rejects.toMatchObject({ code: 'official_mcp_one_project' })
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
+      expect(await officialMcpPending().countDocuments()).toBe(0)
+      expect(fake.base.revoked.length).toBeGreaterThan(0)
+    })
+
+    test('no answer keeps nothing either, and says to try again', async () => {
+      for (const answer of [
+        () => new Response('no', { status: 500 }),
+        () => Promise.reject(new Error('offline')),
+      ]) {
+        fake.state.answer = answer
+        await expect(signIn()).rejects.toMatchObject({ code: 'official_mcp_busy' })
+      }
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
+      expect(fake.base.revoked.length).toBeGreaterThan(0)
+    })
+
+    test('signing in again without the proof leaves the account as it was', async () => {
+      const id = await connect()
+      const before = await stored(id)
+
+      fake.state.answer = () => text(ALL_PROJECTS)
+      await expect(signIn({ connection: id })).rejects.toMatchObject({
+        code: 'official_mcp_one_project',
+      })
+      expect(await stored(id)).toEqual(before)
     })
   })
 
@@ -387,6 +452,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Neon on MongoDB', () => {
     test('a new account reaches no Bot; another Bot and another person never do', async () => {
       const { view } = await signIn()
 
+      fake.sent.length = 0
       expect((await send(view.id, calling({}))).status).toBe(403)
       await allow(view.id)
       expect((await send(view.id, calling({}))).status).toBe(200)

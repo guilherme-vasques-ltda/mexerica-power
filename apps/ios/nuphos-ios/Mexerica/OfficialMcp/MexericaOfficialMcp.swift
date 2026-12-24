@@ -148,7 +148,7 @@ enum MexericaOfficialMcp {
         case "rankagents": String(localized: "Reviews and rankings of AI tools. Read only.")
         case "bling": String(localized: "Products, stock, orders, invoices and bills in Bling. Read only.")
         case "monid": String(localized: "Tool catalog, prices and balance in Monid. Read only.")
-        case "neon": String(localized: "The branches of one Neon project. On Neon's page, choose “One project”. Read only.")
+        case "neon": String(localized: "The branches of one Neon project. Read only.")
         default: ""
         }
     }
@@ -174,10 +174,16 @@ enum MexericaOfficialMcp {
         String(localized: "Please turn on \(name) on our Mexerica server, so I can sign in with my account.")
     }
 
+    /// What to choose on the provider's own page, for one that needs it.
+    static func step(_ id: String) -> String? {
+        id == "neon" ? String(localized: "On Neon's page, choose “One project” and keep Branches selected.") : nil
+    }
+
     /// The line a failure shows, by the server's code; never the server's own words.
     static func errorText(_ code: String?) -> String {
         switch code {
         case "official_mcp_broad_consent": String(localized: "Accept the broad permission to continue.")
+        case "official_mcp_one_project": String(localized: "Neon did not confirm access to one project only, so nothing was connected. Try again and choose “One project”.")
         case "official_mcp_unavailable": String(localized: "Not available on this server yet")
         case "official_mcp_desktop_only": String(localized: "Connect this account in Mexerica on your computer.")
         case "official_mcp_provider_changed": String(localized: "The service changed its sign-in. Try again later.")

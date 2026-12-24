@@ -265,6 +265,7 @@ test('errors map to what the person is told', () => {
   assert.equal(officialMcpError('access_denied'), 'cancelled')
   assert.equal(officialMcpError('official_mcp_not_ready'), 'expired')
   assert.equal(officialMcpError('official_mcp_broad_consent'), 'broad_consent')
+  assert.equal(officialMcpError('official_mcp_one_project'), 'one_project')
   assert.equal(officialMcpError('official_mcp_unavailable'), 'unavailable')
   assert.equal(officialMcpError('official_mcp_provider_changed'), 'failed')
   assert.equal(officialMcpError(undefined), 'failed')
