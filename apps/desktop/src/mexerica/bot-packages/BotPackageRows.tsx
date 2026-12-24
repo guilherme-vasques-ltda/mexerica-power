@@ -5,22 +5,22 @@ import { mexeriquinhaArt } from '../mexeriquinhas'
 
 import { BotPackageDialog } from './BotPackageDialog'
 import { packageText } from './texts'
-import { useBotPackages } from './use-bot-packages'
 
 import type { BotPackageCard } from './contract'
 
 /** The complete Bots at the top of "Start from a template"; nothing where the server takes none. */
 export function BotPackageRows({
+  packages,
   teamId,
   onOpen,
 }: {
+  packages: BotPackageCard[]
   teamId: string
   onOpen: (sessionId: string) => void
 }) {
-  const packages = useBotPackages()
   const [picked, setPicked] = useState<BotPackageCard | null>(null)
 
-  if (packages.length === 0) return null
+  if (packages.length === 0 && !picked) return null
 
   return (
     <section className="space-y-2" aria-label={packageText.complete()}>

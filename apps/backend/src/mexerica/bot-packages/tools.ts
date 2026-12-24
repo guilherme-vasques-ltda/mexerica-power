@@ -2,11 +2,12 @@
 // AI, since only some of them load skills by themselves. It reads text and grants nothing.
 import { z } from 'zod'
 
+import { memoryAudience } from '@/lib/claude-code-preview/preview-tools/memory-audience'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { livePackageDeps, readPackage } from './context'
-import { missingNote, missingProviders } from './model'
+import { missingNote, missingProviders, NOTES_KEY } from './model'
 
 import type { PackageDeps } from './context'
 import type {
@@ -24,13 +25,20 @@ const input = z
 const READ = {
   name: 'read_bot_package',
   description:
-    'Read one of the skills or commands listed under "Your package" in your instructions. Pass its name; for a skill, pass file to read another of its files.',
+    'Read one of the skills or commands listed under "Your package" in your instructions, or your starting notes. Pass its name; for a skill, pass file to read another of its files.',
   inputSchema: toolInputJsonSchema(input),
 }
 
 const EMPTY: PreviewToolModule = { definitions: [], handlers: () => ({}) }
 
-async function read(ctx: PreviewToolContext, args: Record<string, unknown>, deps: PackageDeps) {
+type Audience = typeof memoryAudience
+
+async function read(
+  ctx: PreviewToolContext,
+  args: Record<string, unknown>,
+  deps: PackageDeps,
+  audience: Audience,
+) {
   const parsed = input.safeParse(args)
 
   if (!parsed.success) return toolError('package_name_required: pass a name from your package')
@@ -39,6 +47,11 @@ async function read(ctx: PreviewToolContext, args: Record<string, unknown>, deps
   if (!context) return toolError('package_not_found: this Bot has no package')
   const { installed, source } = context
   const key = parsed.data.name.replace(/^\//u, '').toLowerCase()
+
+  if (key === NOTES_KEY)
+    return (await audience(ctx)) === 'private'
+      ? toolResult({ notes: installed.memories.map((memory) => memory.text) })
+      : toolError('notes_private: starting notes are read only in a private chat with your owner')
   const command = installed.commands.find((item) => item.key === key)
   const skill = installed.skills.find((item) => item.key === key)
   // A name both have is the skill, unless it was asked for as a command.
@@ -71,14 +84,18 @@ async function read(ctx: PreviewToolContext, args: Record<string, unknown>, deps
 export async function botPackageToolModule(
   ctx: PreviewToolContext,
   deps: PackageDeps = livePackageDeps,
+  audience: Audience = memoryAudience,
 ): Promise<PreviewToolModule> {
-  const context = await readPackage(ctx.sessionId, ctx.teamId, deps)
+  const installed = (await readPackage(ctx.sessionId, ctx.teamId, deps))?.installed
 
-  if (!context || context.installed.skills.length + context.installed.commands.length === 0)
+  if (
+    !installed ||
+    ![installed.skills, installed.commands, installed.memories].some((l) => l.length)
+  )
     return EMPTY
 
   return {
     definitions: [READ],
-    handlers: (current) => ({ read_bot_package: (args) => read(current, args, deps) }),
+    handlers: (current) => ({ read_bot_package: (args) => read(current, args, deps, audience) }),
   }
 }

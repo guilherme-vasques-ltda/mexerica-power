@@ -87,6 +87,33 @@ export function BotPackageDialog({
       open
       title={packageText.title()}
       width={520}
+      focusFirstControl={false}
+      footer={
+        <ModalFooter
+          status={
+            error && (
+              <span role="alert" className="text-status-danger">
+                {error}
+              </span>
+            )
+          }
+        >
+          <Button size="sm" variant="ghost" disabled={busy} onClick={onClose}>
+            {packageText.cancel()}
+          </Button>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void download()}>
+            {packageText.download()}
+          </Button>
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={busy || runtime.blocked}
+            onClick={() => void add()}
+          >
+            {busy ? packageText.adding() : idle}
+          </Button>
+        </ModalFooter>
+      }
       onClose={() => {
         if (!busy) onClose()
       }}
@@ -101,13 +128,14 @@ export function BotPackageDialog({
             className="size-14 shrink-0 object-contain"
           />
           <div className="min-w-0 space-y-1">
-            <h3 className="text-[15px] font-semibold">{card.name}</h3>
+            <h3 className="text-lg font-semibold">{card.name}</h3>
             <p className="text-xs text-tertiary">{packageText.by(card.author, card.version)}</p>
             <p dir="auto" className="text-secondary">
               {card.summary}
             </p>
           </div>
         </div>
+        {runtime.card}
         {installed.length > 0 && (
           <section className="space-y-2" aria-label={packageText.have()}>
             <h4 className="font-medium">{packageText.have()}</h4>
@@ -175,31 +203,7 @@ export function BotPackageDialog({
             <Requirements teamId={teamId} rows={card.requirements} />
           </section>
         )}
-        {runtime.card}
-        {error && (
-          <p role="alert" className="text-status-danger">
-            {error}
-          </p>
-        )}
       </ModalBody>
-      <div className="sticky bottom-0 border-t border-line-control bg-surface-sheet">
-        <ModalFooter>
-          <Button size="sm" variant="ghost" disabled={busy} onClick={onClose}>
-            {packageText.cancel()}
-          </Button>
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void download()}>
-            {packageText.download()}
-          </Button>
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={busy || runtime.blocked}
-            onClick={() => void add()}
-          >
-            {busy ? packageText.adding() : idle}
-          </Button>
-        </ModalFooter>
-      </div>
     </Modal>
   )
 }

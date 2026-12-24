@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { filterBotTemplates } from '../../components/channels/botTemplateSearch.ts'
+
 import {
   isNewer,
+  mergeNotes,
   parseBotPackage,
   parseInstalledBots,
   parsePackagesOffer,
   providerName,
+  searchable,
   withPackageCommands,
 } from './contract.ts'
 
@@ -53,4 +57,55 @@ test('a package command replaces an agent command with its name, and changes not
 test('a service has a readable name', () => {
   assert.equal(providerName('googledrive'), 'Google Drive')
   assert.equal(providerName('notion'), 'Notion')
+})
+
+test('notes changed or deleted here stay so, and the others follow the server', () => {
+  const base = [
+    { id: 'a', text: 'A' },
+    { id: 'b', text: 'B' },
+    { id: 'c', text: 'C' },
+  ]
+  const mine = [
+    { id: 'a', text: 'My A', row: 'a' },
+    { id: 'b', text: 'B', row: 'b' },
+    { text: 'New', row: 'n' },
+  ]
+  const now = [
+    { id: 'a', text: 'Their A' },
+    { id: 'b', text: 'Their B' },
+    { id: 'c', text: 'Their C' },
+    { id: 'd', text: 'D' },
+  ]
+
+  assert.deepEqual(
+    mergeNotes(base, mine, now).map((note) => note.text),
+    ['My A', 'Their B', 'New', 'D'],
+  )
+  assert.deepEqual(
+    mergeNotes(base, mine, []).map((note) => note.text),
+    ['My A', 'New'],
+  )
+})
+
+test('the template search finds a complete Bot by its words and connections', () => {
+  const card = searchable({
+    id: 'r',
+    version: '1.0.0',
+    name: 'Reviewer',
+    author: 'Mexerica',
+    category: 'Writing',
+    role: '',
+    summary: 'Reviews texts',
+    highlights: [],
+    examples: [],
+    instructions: '',
+    skills: [],
+    commands: [],
+    memories: [],
+    routines: [],
+    requirements: [{ provider: 'googledrive', required: false, reason: '' }],
+  })
+
+  assert.equal(filterBotTemplates([card], 'google reviewer').length, 1)
+  assert.equal(filterBotTemplates([card], 'calendar').length, 0)
 })

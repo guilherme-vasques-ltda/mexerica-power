@@ -4,6 +4,7 @@ import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { useBotTopicOf } from '../bot-topics/topicOf'
 import { catalogStartRoute } from '../composio/contract'
 import {
   useCatalogCapabilities,
@@ -78,13 +79,14 @@ export const useInstalledBots = (teamId: string, packageId: string) =>
 
 const NONE: PackageItem[] = []
 
-/** The commands this Bot's package brought, for the `/` menu; asks only about Bots that have one. */
-export function usePackageCommands(teamId = '', bot = '') {
+/** The commands the package of this conversation's Bot brought, for the `/` menu, in its topics too; asks only about Bots that have one. */
+export function usePackageCommands(teamId = '', conversation = '') {
+  const own = useBotTopicOf(conversation || null) ?? conversation
   const offered = useBotPackages().length > 0
   const installed = useInstalled(teamId, offered && teamId !== '')
-  const own = installed.some((entry) => entry.botId === bot)
+  const has = installed.some((entry) => entry.botId === own)
 
-  return useBotPackage(teamId, bot, own).data?.commands ?? NONE
+  return useBotPackage(teamId, own, has).data?.commands ?? NONE
 }
 
 export const refreshPackages = (teamId: string) =>

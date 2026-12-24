@@ -83,6 +83,31 @@ export function parseBotPackage(value: unknown): BotPackage {
   }
 }
 
+type Note = { id: string; text: string }
+export type NoteRow = PackageNote & { row: string }
+
+/**
+ * The notes being edited, over what the server has now. `base` is what it had when they were edited:
+ * a line changed or deleted here stays so, and any other follows the server.
+ */
+export function mergeNotes(
+  base: readonly Note[],
+  mine: readonly NoteRow[],
+  now: readonly Note[],
+): NoteRow[] {
+  const before = new Map(base.map((note) => [note.id, note.text]))
+  const after = new Map(now.map((note) => [note.id, note.text]))
+  const kept = mine.flatMap((note) => {
+    if (note.id === undefined || note.text !== before.get(note.id)) return [note]
+    const text = after.get(note.id)
+
+    return text === undefined ? [] : [{ ...note, text }]
+  })
+  const added = now.filter((note) => !before.has(note.id))
+
+  return [...kept, ...added.map((note) => ({ ...note, row: note.id }))]
+}
+
 export function isNewer(version: string, than: string): boolean {
   const [next, old] = [version, than].map((value) => value.split('.').map(Number))
   const at = [0, 1, 2].find((index) => next?.[index] !== old?.[index])
@@ -116,3 +141,9 @@ const NAMES: Record<string, string> = {
 
 export const providerName = (provider: string) =>
   NAMES[provider] ?? provider.charAt(0).toUpperCase() + provider.slice(1)
+
+/** With the names the template search reads. */
+export const searchable = (card: BotPackageCard) => ({
+  ...card,
+  integrations: card.requirements.map((item) => ({ name: providerName(item.provider) })),
+})

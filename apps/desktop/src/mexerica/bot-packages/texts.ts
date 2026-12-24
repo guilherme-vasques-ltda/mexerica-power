@@ -57,5 +57,4 @@ export const packageText = {
   notesFailed: () => t('Could not save the notes'),
   notesChanged: () => t('The notes changed somewhere else. Check them and save again.'),
   readFailed: () => t('Could not load the Bot package'),
-  retry: () => t('Retry'),
 }

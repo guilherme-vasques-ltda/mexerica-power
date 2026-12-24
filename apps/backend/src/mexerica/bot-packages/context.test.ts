@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { packageBlock, withPackageCommand } from './context'
 import { installPackage } from './install'
 import { fakePackageDeps, OWNER, packageArchive } from './test-support'
+import { postedCommands } from './chat-commands'
 import { botPackageToolModule } from './tools'
 
+import type { MemoryAudience } from '@/lib/claude-code-preview/preview-tools/memory-audience'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
 const at = { sessionId: 'bot-a', teamId: 'team-a' }
@@ -21,9 +23,14 @@ beforeEach(async () => {
   deps = await install([])
 })
 
-const call = async (args: object, using = deps, sessionId = 'bot-a') => {
+const call = async (
+  args: object,
+  using = deps,
+  sessionId = 'bot-a',
+  audience: MemoryAudience = 'private',
+) => {
   const ctx = { sessionId, teamId: 'team-a', userId: 'ana' } as PreviewToolContext
-  const module = await botPackageToolModule(ctx, using)
+  const module = await botPackageToolModule(ctx, using, () => Promise.resolve(audience))
   const result = await module.handlers(ctx).read_bot_package?.(args as Record<string, unknown>)
 
   return JSON.stringify(result ?? null)
@@ -31,29 +38,29 @@ const call = async (args: object, using = deps, sessionId = 'bot-a') => {
 
 describe('what the Bot is told', () => {
   test('its skills, commands, listed connections and notes', async () => {
-    const block = await packageBlock({ ...at, guest: false }, deps)
+    const block = await packageBlock(at, deps)
 
     for (const text of [
       '- write-reply: Drafts a reply',
       '- /inbox: Sums up the inbox (needs gmail)',
       '- gmail (required)',
       '- notion (recommended)',
-      '- Keep replies short.',
+      'starting-notes',
     ])
       expect(block).toContain(text)
+    expect(block).not.toContain('Keep replies short.')
   })
 
-  test('a guest’s turn has no notes, and a Bot with no package nothing at all', async () => {
-    expect(await packageBlock({ ...at, guest: true }, deps)).not.toContain('Keep replies short.')
-    expect(await packageBlock({ ...at, sessionId: 'bot-b', guest: false }, deps)).toBe('')
-    expect(await packageBlock({ ...at, teamId: 'team-b', guest: false }, deps)).toBe('')
+  test('a Bot with no package is told nothing', async () => {
+    expect(await packageBlock({ ...at, sessionId: 'bot-b' }, deps)).toBe('')
+    expect(await packageBlock({ ...at, teamId: 'team-b' }, deps)).toBe('')
   })
 })
 
 test('a package that cannot be read does not stop the turn', async () => {
   const broken = { ...deps, source: () => Promise.reject(new Error('down')) }
 
-  expect(await packageBlock({ ...at, guest: false }, broken)).toBe('')
+  expect(await packageBlock(at, broken)).toBe('')
 })
 
 describe('a command', () => {
@@ -106,5 +113,41 @@ describe('read_bot_package', () => {
     expect(await call({ name: 'write-reply', file: '../read-inbox/SKILL.md' })).toContain(
       'package_file_not_found',
     )
+  })
+
+  test('the starting notes only in a private chat with the owner', async () => {
+    expect(await call({ name: 'starting-notes' })).toContain('Keep replies short.')
+    for (const audience of ['shared-user', 'team', null] as const) {
+      const answer = await call({ name: 'starting-notes' }, deps, 'bot-a', audience)
+
+      expect(answer).toContain('notes_private')
+      expect(answer).not.toContain('Keep replies short.')
+    }
+  })
+})
+
+describe('a command posted in a chat', () => {
+  const posts = [
+    { index: 4, text: '/reply where is my cake?' },
+    { index: 5, text: 'hello' },
+    { index: 6, text: '/compact' },
+    { index: 7, text: '/inbox' },
+  ]
+
+  test('goes with what it asks for, and nothing else does', async () => {
+    const found = await postedCommands(OWNER, posts, deps.store)
+
+    expect([...found.keys()]).toEqual([4, 7])
+    expect(found.get(4)).toContain('Use write-reply on the input.')
+    expect(found.get(4)).not.toContain('cake')
+    expect(found.get(7)).toContain('read_bot_package')
+    expect(found.get(7)).not.toContain('Use read-inbox.')
+  })
+
+  test('is nothing for another owner or on a failure', async () => {
+    expect(await postedCommands({ ...OWNER, ownerId: 'bia' }, posts, deps.store)).toEqual(new Map())
+    const broken = { read: () => Promise.reject(new Error('down')) }
+
+    expect(await postedCommands(OWNER, posts, broken)).toEqual(new Map())
   })
 })

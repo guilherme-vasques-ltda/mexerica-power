@@ -219,12 +219,8 @@ export async function previewSessionAccess(
     begin: options?.includeCustomMcp !== false,
     guest: userId !== conversationOwnerUserId,
   })
-  // Mexerica (MEP-1935): the skills, commands and notes of the package the Bot came from.
-  const ownPackage = await packageBlock({
-    sessionId: conversationId,
-    teamId,
-    guest: userId !== conversationOwnerUserId,
-  })
+  // Mexerica (MEP-1935): the skills and commands of the package the Bot came from.
+  const ownPackage = await packageBlock({ sessionId: conversationId, teamId })
   const packCatalog = [packs?.catalogBlock, ownPackage].filter(Boolean).join('\n\n')
   const selected = await listSelectedCredentials(
     {

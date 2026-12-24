@@ -38,15 +38,19 @@ for (const id of readdirSync(root))
     const own = (await deps.store.read(OWNER))!
     const [bot] = archive.manifest.bots
     const ctx = { ...at, userId: OWNER.ownerId } as PreviewToolContext
-    const tool = await botPackageToolModule(ctx, deps)
-    const block = await packageBlock({ ...at, guest: false }, deps)
+    const tool = await botPackageToolModule(ctx, deps, () => Promise.resolve('private'))
+    const block = await packageBlock(at, deps)
 
     await assertNoSecretInInstructions(
       [bot!.instructions, ...bot!.memories, ...Object.values(files)].join('\n'),
     )
     expect(shipsRoutinesOff(archive.manifest)).toBe(true)
     expect(own.memories).toHaveLength(bot!.memories.length)
-    for (const memory of own.memories) expect(block).toContain(memory.text.slice(0, 40))
+    const notes = JSON.stringify(
+      await tool.handlers(ctx).read_bot_package?.({ name: 'starting-notes' }),
+    )
+
+    for (const memory of own.memories) expect(notes).toContain(memory.text.slice(0, 40))
     for (const skill of own.skills) {
       const result = JSON.stringify(
         await tool.handlers(ctx).read_bot_package?.({ name: skill.key }),

@@ -78,13 +78,13 @@ export async function readPackage(
 
 /** The package block of the system prompt; empty for a Bot that came from no package, and when it could not be read: the turn goes on without it. */
 export async function packageBlock(
-  input: { sessionId: string; teamId: string; guest: boolean },
+  input: { sessionId: string; teamId: string },
   deps: PackageDeps = livePackageDeps,
 ): Promise<string> {
   try {
     const context = await readPackage(input.sessionId, input.teamId, deps)
 
-    return context ? renderPackage(context.installed, input.guest) : ''
+    return context ? renderPackage(context.installed) : ''
   } catch (error) {
     logError('mexerica.bot_packages.block_unread', error, { session_id: input.sessionId })
 

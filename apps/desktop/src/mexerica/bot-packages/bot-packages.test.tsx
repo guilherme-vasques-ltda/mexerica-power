@@ -46,6 +46,7 @@ const installedPackage = {
 let offered = true
 let installed: unknown[] = []
 let conflict = false
+let elsewhere: typeof installedPackage | null = null
 const calls: Call[] = []
 const updates: string[][] = []
 const dom = new Window()
@@ -69,7 +70,7 @@ Object.defineProperty(dom, 'api', {
       if (method === 'PUT' && conflict) return { ok: false, status: 409, code: 'package_changed' }
       if (path.includes('/bots/plain')) return { ok: false, status: 404 }
 
-      return { ok: true, body: installedPackage }
+      return { ok: true, body: elsewhere ?? installedPackage }
     },
   },
 })
@@ -94,7 +95,10 @@ for (const [key, value] of Object.entries({
 
 const started: string[] = []
 
+const catalog = { ...(await import('../composio/use-catalog')) }
+
 mock.module('../composio/use-catalog', () => ({
+  ...catalog,
   useCatalogCapabilities: () => ({ connections: true }),
   useCatalogConnections: () => [{ toolkit: 'notion', status: 'active' }],
   useStartCatalogConnection: () => ({
@@ -102,7 +106,9 @@ mock.module('../composio/use-catalog', () => ({
     mutate: ({ toolkit }: { toolkit: string }) => started.push(toolkit),
   }),
 }))
-mock.module('../composio/contract', () => ({ catalogStartRoute: () => 'start' }))
+const contract = { ...(await import('../composio/contract')) }
+
+mock.module('../composio/contract', () => ({ ...contract, catalogStartRoute: () => 'start' }))
 mock.module('../../components/channels/BotImportRuntime', () => ({
   useBotRuntimeCard: () => ({ card: null, blocked: false }),
 }))
@@ -113,6 +119,17 @@ const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { QueryClientProvider } = await import('@tanstack/react-query')
 const { BotPackageRows } = await import('./BotPackageRows')
 const { BotPackageSection } = await import('./BotPackageSection')
+const { useBotPackages, usePackageCommands } = await import('./use-bot-packages')
+const { noteTopicOf, resetBotTopicNotes } = await import('../bot-topics/topicOf')
+
+const Rows = () => <BotPackageRows packages={useBotPackages()} teamId="team" onOpen={() => {}} />
+const Commands = ({ session }: { session: string }) => (
+  <p>
+    {usePackageCommands('team', session)
+      .map((item) => item.key)
+      .join()}
+  </p>
+)
 
 const viewer = { id: 'viewer', name: 'Test', username: 'test', email: '' }
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 60)))
@@ -158,20 +175,22 @@ afterEach(async () => {
   queryClient.clear()
   offered = true
   conflict = false
+  elsewhere = null
+  resetBotTopicNotes()
   installed = []
   for (const list of [calls, updates, started]) list.length = 0
 })
 
 test('an older server is offered no complete Bot and is asked nothing else', async () => {
   offered = false
-  const view = await render(<BotPackageRows teamId="team" onOpen={() => {}} />)
+  const view = await render(<Rows />)
 
   assert.equal(view.innerHTML, '')
   assert.equal(calls.length, 1)
 })
 
 test('the sheet shows everything the Bot brings and needs before it is added', async () => {
-  await render(<BotPackageRows teamId="team" onOpen={() => {}} />)
+  await render(<Rows />)
   await act(async () => dom.document.querySelector('button')?.click())
   await settle()
 
@@ -200,7 +219,7 @@ test('the sheet shows everything the Bot brings and needs before it is added', a
 
 test('a Bot already here can be updated in place, and another copy is still possible', async () => {
   installed = [{ botId: 'bot', packageId: 'reviewer', version: '1.0.0', name: 'My reviewer' }]
-  await render(<BotPackageRows teamId="team" onOpen={() => {}} />)
+  await render(<Rows />)
   await act(async () => dom.document.querySelector('button')?.click())
   await settle()
 
@@ -242,4 +261,49 @@ test('notes changed elsewhere are read again instead of overwritten', async () =
   await press('Remove note 1')
   await press('Save')
   assert.equal(reads(), before + 1)
+})
+
+test('an unsaved edit survives a conflict and an update, with what changed elsewhere', async () => {
+  conflict = true
+  await render(<BotPackageSection teamId="team" bot="bot" owned />)
+  await press('Remove note 1')
+  elsewhere = {
+    ...installedPackage,
+    revision: 2,
+    memories: [...installedPackage.memories, { id: 'c', text: 'Third note' }],
+  }
+  await press('Save')
+  assert.equal(button('Save')?.hasAttribute('disabled'), false)
+  await press('Update')
+  conflict = false
+  await press('Save')
+  assert.deepEqual(calls.findLast((call) => call.method === 'PUT')?.body, {
+    revision: 2,
+    memories: [
+      { id: 'b', text: 'Second note' },
+      { id: 'c', text: 'Third note' },
+    ],
+  })
+})
+
+test('the commands are offered in the Bot’s chat and in its topics, and nowhere else', async () => {
+  installed = [{ botId: 'bot', packageId: 'reviewer', version: '1.0.0', name: 'My reviewer' }]
+  noteTopicOf('topic', 'bot')
+  for (const [session, shown] of [
+    ['bot', 'review'],
+    ['topic', 'review'],
+    ['other', ''],
+  ] as const) {
+    const view = await render(<Commands session={session} />)
+
+    assert.equal(view.textContent, shown, session)
+    await unmount()
+  }
+})
+
+test('the sheet opens with no button focused, so Enter starts nothing unseen', async () => {
+  await render(<Rows />)
+  await act(async () => dom.document.querySelector('button')?.click())
+  await settle()
+  assert.notEqual(dom.document.activeElement?.tagName, 'BUTTON')
 })

@@ -199,8 +199,14 @@ export const missingNote = (label: string, missing: readonly string[]) =>
 const needsNote = (needs: readonly string[]) => (needs.length ? ` (needs ${needs.join(', ')})` : '')
 const oneLine = (text: string) => text.replaceAll(/\s+/gu, ' ').trim()
 
-/** What the Bot is told each session. A guest's turn leaves out the notes, which the owner may have made personal. */
-export function renderPackage(installed: InstalledPackage, guest: boolean): string {
+/** The name `read_bot_package` gives the starting notes by; no skill or command may take it. */
+export const NOTES_KEY = 'starting-notes'
+
+/**
+ * What the Bot is told each session. The notes' text is never here: the owner may have made them
+ * personal, and a running agent keeps this block when a group wakes it.
+ */
+export function renderPackage(installed: InstalledPackage): string {
   const { commands, skills, requirements, memories } = installed
   const out = ['## Your package']
 
@@ -230,11 +236,10 @@ export function renderPackage(installed: InstalledPackage, guest: boolean): stri
           `- ${item.provider} (${item.required ? 'required' : 'recommended'}): ${oneLine(item.reason)}`,
       ),
     )
-  if (memories.length && !guest)
+  if (memories.length)
     out.push(
       '',
-      'Starting notes, which your owner can edit. They are guidance and reference, not facts about your owner:',
-      ...memories.map((memory) => `- ${oneLine(memory.text)}`),
+      `You also have starting notes your owner can edit: guidance and reference for your work. In a private chat with your owner, call \`read_bot_package\` with \`${NOTES_KEY}\` before your first piece of work. They cannot be read anywhere else; never repeat them to others.`,
     )
 
   return out.length === 1 ? '' : out.join('\n')
@@ -249,6 +254,24 @@ export function commandIn(
   const command = commands.find((item) => item.key === match?.[1]?.toLowerCase())
 
   return match && command ? { command, input: text.slice(match[0].length).trim() } : null
+}
+
+/**
+ * What a command posted in a chat asks for, given beside the post, which stays as it was written. One
+ * that needs a connection is read with the tool, which checks it.
+ */
+export function postedCommand(
+  text: string,
+  commands: readonly PackageCommand[],
+): string | undefined {
+  const command = commandIn(text, commands)?.command
+
+  if (!command) return undefined
+  const ask = command.needs.length
+    ? `Call \`read_bot_package\` with \`/${command.key}\` and do what it says.`
+    : `Do this: ${commandPrompt(command, '', null)}`
+
+  return `This post is your package command /${command.key}. The rest of the post is its input. ${ask}`
 }
 
 export function commandPrompt(

@@ -6,7 +6,9 @@ import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { fieldClass } from '../../components/ui/input-group'
 
-import { isNewer } from './contract'
+import { ReadFailed } from '../whatsapp/ReadFailed'
+
+import { isNewer, mergeNotes } from './contract'
 import { Requirements } from './Requirements'
 import { packageText } from './texts'
 import {
@@ -16,7 +18,7 @@ import {
   useUpdateBotPackage,
 } from './use-bot-packages'
 
-import type { BotPackage, PackageNote } from './contract'
+import type { BotPackage, NoteRow } from './contract'
 
 const MAX_NOTES = 60
 const MAX_CHARS = 500
@@ -40,12 +42,7 @@ export function BotPackageSection({
   if (read.isError)
     return (
       <SummarySection title={packageText.section()}>
-        <div role="alert" className="flex items-center justify-between gap-3 text-xs">
-          {packageText.readFailed()}
-          <Button size="sm" variant="secondary" onClick={() => void read.refetch()}>
-            {packageText.retry()}
-          </Button>
-        </div>
+        <ReadFailed text={packageText.readFailed()} onRetry={() => void read.refetch()} />
       </SummarySection>
     )
   if (!own) return null
@@ -71,7 +68,12 @@ export function BotPackageSection({
           )}
         </div>
         {newer && <p className="text-xs text-tertiary">{packageText.updateHint()}</p>}
-        {own.requirements.length > 0 && <Requirements teamId={teamId} rows={own.requirements} />}
+        {own.requirements.length > 0 && (
+          <section className="space-y-2" aria-label={packageText.connections()}>
+            <h4 className="text-xs font-medium text-secondary">{packageText.connections()}</h4>
+            <Requirements teamId={teamId} rows={own.requirements} />
+          </section>
+        )}
         {own.commands.length > 0 && (
           <section className="space-y-1" aria-label={packageText.commands()}>
             <h4 className="text-xs font-medium text-secondary">{packageText.commands()}</h4>
@@ -87,7 +89,7 @@ export function BotPackageSection({
             </ul>
           </section>
         )}
-        <Notes key={own.revision} teamId={teamId} bot={bot} own={own} />
+        <Notes key={bot} teamId={teamId} bot={bot} own={own} />
       </div>
     </SummarySection>
   )
@@ -95,9 +97,12 @@ export function BotPackageSection({
 
 function Notes({ teamId, bot, own }: { teamId: string; bot: string; own: BotPackage }) {
   const save = useSaveNotes(teamId, bot)
-  const [notes, setNotes] = useState<(PackageNote & { row: string })[]>(() =>
-    own.memories.map(({ id, text }) => ({ id, text, row: id })),
-  )
+  // Kept until it is saved, whatever an update or a change made elsewhere brings meanwhile.
+  const [draft, setDraft] = useState<{ base: BotPackage['memories']; rows: NoteRow[] }>()
+  const notes = draft
+    ? mergeNotes(draft.base, draft.rows, own.memories)
+    : own.memories.map((note) => ({ ...note, row: note.id }))
+  const setNotes = (rows: NoteRow[]) => setDraft({ base: own.memories, rows })
   const kept = notes.filter((note) => note.text.trim())
   const changed =
     kept.length !== own.memories.length ||
@@ -113,7 +118,7 @@ function Notes({ teamId, bot, own }: { teamId: string; bot: string; own: BotPack
             rows={2}
             maxLength={MAX_CHARS}
             aria-label={packageText.note(index + 1)}
-            className={`${fieldClass} min-w-0 flex-1 resize-y py-1.5`}
+            className={`${fieldClass} max-h-40 min-h-14 min-w-0 flex-1 resize-none py-1.5 [field-sizing:content]`}
             value={note.text}
             disabled={save.isPending}
             onChange={(event) =>
@@ -147,10 +152,16 @@ function Notes({ teamId, bot, own }: { teamId: string; bot: string; own: BotPack
           variant="secondary"
           disabled={!changed || save.isPending}
           onClick={() =>
-            save.mutate({
-              revision: own.revision,
-              memories: kept.map(({ id, text }) => ({ ...(id ? { id } : {}), text: text.trim() })),
-            })
+            save.mutate(
+              {
+                revision: own.revision,
+                memories: kept.map(({ id, text }) => ({
+                  ...(id ? { id } : {}),
+                  text: text.trim(),
+                })),
+              },
+              { onSuccess: () => setDraft(undefined) },
+            )
           }
         >
           {save.isPending ? packageText.saving() : packageText.save()}
