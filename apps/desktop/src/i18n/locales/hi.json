@@ -10249,6 +10249,7 @@
   "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "बॉट के कंप्यूटर पर ऐप बहुत पुराना है, इसलिए यह बॉट जवाब नहीं दे सकता। उस कंप्यूटर पर ऐप को अपडेट करें।",
   "The app saw this command finish without errors ({time}).": "ऐप ने देखा कि यह कमांड बिना गड़बड़ी के पूरी हुई ({time})।",
   "The app saw this file being saved ({time}).": "ऐप ने देखा कि यह फ़ाइल सेव हुई ({time})।",
+  "The applications in your Clerk workspace. Read only.": "आपके Clerk वर्कस्पेस के ऐप्लिकेशन। सिर्फ़ पढ़ने की अनुमति।",
   "The approval policy was not updated. Please try again.": "अनुमोदन नीति अद्यतन नहीं की गई थी. कृपया पुन: प्रयास करें।",
   "The approved version keeps working until an administrator approves this one.": "जब तक व्यवस्थापक इसे मंज़ूर नहीं करता, मंज़ूर संस्करण काम करता रहता है।",
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "अटैचमेंट कुल मिलाकर {size} से ज़्यादा हैं। एक हटाएँ या छोटा हिस्सा चुनें।",

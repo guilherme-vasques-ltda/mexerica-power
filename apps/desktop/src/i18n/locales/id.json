@@ -10249,6 +10249,7 @@
   "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "Aplikasi di komputer bot terlalu lama sehingga bot ini tidak bisa menjawab. Perbarui aplikasi di komputer itu.",
   "The app saw this command finish without errors ({time}).": "Aplikasi melihat perintah ini selesai tanpa kesalahan ({time}).",
   "The app saw this file being saved ({time}).": "Aplikasi melihat file ini disimpan ({time}).",
+  "The applications in your Clerk workspace. Read only.": "Aplikasi di ruang kerja Clerk Anda. Hanya baca.",
   "The approval policy was not updated. Please try again.": "Kebijakan persetujuan tidak diperbarui. Silakan coba lagi.",
   "The approved version keeps working until an administrator approves this one.": "Versi yang disetujui tetap berjalan sampai administrator menyetujui versi ini.",
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "Total lampiran lebih dari {size}. Hapus satu atau pilih potongan yang lebih pendek.",

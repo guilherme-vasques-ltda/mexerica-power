@@ -10249,6 +10249,7 @@
   "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "Програма на комп’ютері бота застара, тому цей бот не може відповісти. Оновіть програму на тому комп’ютері.",
   "The app saw this command finish without errors ({time}).": "Застосунок бачив, що ця команда завершилася без помилок ({time}).",
   "The app saw this file being saved ({time}).": "Застосунок бачив, що цей файл збережено ({time}).",
+  "The applications in your Clerk workspace. Read only.": "Застосунки у вашому робочому просторі Clerk. Лише читання.",
   "The approval policy was not updated. Please try again.": "Політику затвердження не оновлено. Спробуйте ще раз.",
   "The approved version keeps working until an administrator approves this one.": "Схвалена версія працює, доки адміністратор не схвалить цю.",
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "Вкладення разом перевищують {size}. Видаліть одне або виберіть коротший фрагмент.",
