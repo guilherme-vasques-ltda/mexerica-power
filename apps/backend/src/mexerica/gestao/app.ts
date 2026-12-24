@@ -7,7 +7,7 @@ import { Hono } from 'hono'
 
 import { logError } from '@/lib/observability'
 
-import { recordGestaoEntry } from './audit'
+import { recordGestaoEntry, wasRecorded } from './audit'
 import { authorizeGestao } from './authorize'
 import { readLimited } from './body'
 import { accountCodeFor } from './connector-report'
@@ -18,8 +18,8 @@ import {
   NonceMemory,
   verifyChannel,
 } from './channel'
-import { claimNonce as claimSharedNonce } from './nonces'
 import { finishGestaoPasskey, requestGestaoCode, verifyGestaoCode } from './login'
+import { claimNonce as claimSharedNonce } from './nonces'
 import { createOperations, termHmacFor } from './operations'
 import { endGestaoSession } from './sessions'
 import { createSignInSteps } from './sign-in'
@@ -261,40 +261,26 @@ export function createGestaoApp(deps: Deps) {
 
     if (limited) return refuse(c, 429, { ...base, ...who, reason: 'rate-limited' }, 'rate_limited')
     const correlationId = c.get('correlationId')
-    const allowed = async (extra: Pick<GestaoAuditEntry, 'target' | 'termHmac'> = {}) => {
-      try {
-        // Only what the read found: no empty fields in the record.
-        const found = {
-          ...(extra.target ? { target: extra.target } : {}),
-          ...(extra.termHmac ? { termHmac: extra.termHmac } : {}),
-        }
-
-        await record({ ...base, ...who, ...found, at, correlationId, outcome: 'allowed' })
-
-        return true
-      } catch (error) {
-        logError('gestao.audit.unavailable', error)
-
-        return false
+    const allowed = (extra: Pick<GestaoAuditEntry, 'target' | 'termHmac'> = {}) => {
+      // Only what the read found: no empty fields in the record.
+      const found = {
+        ...(extra.target ? { target: extra.target } : {}),
+        ...(extra.termHmac ? { termHmac: extra.termHmac } : {}),
       }
+
+      return wasRecorded(
+        record({ ...base, ...who, ...found, at, correlationId, outcome: 'allowed' }),
+      )
     }
     const unavailable = () => c.json({ error: { code: 'audit_unavailable' } }, 503)
-    const input = {
+    const input: Parameters<Operation['run']>[0] = {
       decision,
       token: channel.session ?? '',
       body: parsed,
       now: at,
       clientIp: channel.clientIp,
       origin: settings!.origin,
-      record: (entry: Required<Pick<GestaoAuditEntry, 'action' | 'target' | 'outcome'>>) =>
-        record({ ...who, ...entry, at, correlationId }).then(
-          () => true,
-          (error: unknown) => {
-            logError('gestao.audit.unavailable', error)
-
-            return false
-          },
-        ),
+      record: (entry) => wasRecorded(record({ ...who, ...entry, at, correlationId })),
     }
 
     // A change is recorded before it runs; a read runs first, so the record can say what it was
@@ -308,10 +294,10 @@ export function createGestaoApp(deps: Deps) {
       return c.json(result.body, 400)
     }
     if (result.status === 409 || result.status === 503) {
-      const { target } = result
+      const about = { ...base, ...who, ...(result.target ? { target: result.target } : {}) }
       const reason = (result.body as { error?: { code?: string } }).error?.code ?? 'refused'
 
-      await refuse(c, result.status, { ...base, ...who, ...(target ? { target } : {}), reason }, '')
+      await refuse(c, result.status, { ...about, reason }, '')
 
       return c.json(result.body, result.status)
     }

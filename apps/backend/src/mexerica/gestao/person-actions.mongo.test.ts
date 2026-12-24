@@ -16,7 +16,6 @@ import { gestaoOperators, grantOperator } from './operators'
 import { personActionOperations } from './person-actions'
 
 import type { Asker } from './confirmations'
-import type { Operation } from './operations'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const tag = randomBytes(5).toString('hex')
@@ -102,7 +101,7 @@ describe.skipIf(!mongoEnabled)('acting on an account', () => {
   })
 
   const ask = (body: Record<string, unknown>) => {
-    const operation = personActionOperations()['POST /v1/people/actions/ask'] as Operation
+    const operation = personActionOperations()['POST /v1/people/actions/ask']!
 
     return operation.run({
       body,

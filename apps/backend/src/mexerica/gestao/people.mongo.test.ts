@@ -190,7 +190,7 @@ describe.skipIf(!mongoEnabled)('people of the management area', () => {
     const event = await signInEvents().findOne({ userId: carla.toHexString(), source: 'recorded' })
 
     expect(event).toMatchObject({ app: 'android', system: 'android' })
-    expect(Object.keys(event!).sort()).toEqual([
+    expect(Object.keys(event!).sort((a, b) => a.localeCompare(b))).toEqual([
       '_id',
       'app',
       'at',
