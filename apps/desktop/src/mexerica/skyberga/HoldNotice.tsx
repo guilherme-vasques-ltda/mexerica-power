@@ -52,16 +52,27 @@ export function HoldNotice({ ending, answer }: Props) {
 
   useEffect(() => {
     let frame: number
+    let previous: { x: number; y: number; width: number; height: number } | null = null
     const painted = () => {
       const point = cancelAt(button.current)
+      const { innerWidth: width, innerHeight: height } = window
 
-      if (point) answer({ type: 'holdShown', id, check, ...point })
-      else frame = requestAnimationFrame(painted)
+      if (
+        point &&
+        previous?.x === point.x &&
+        previous.y === point.y &&
+        previous.width === width &&
+        previous.height === height
+      ) {
+        answer({ type: 'holdShown', id, check, ...point })
+
+        return
+      }
+      previous = point && { ...point, width, height }
+      frame = requestAnimationFrame(painted)
     }
 
-    frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(painted)
-    })
+    frame = requestAnimationFrame(painted)
 
     return () => cancelAnimationFrame(frame)
   }, [id, check, answer])

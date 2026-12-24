@@ -95,8 +95,9 @@ Live sends, so the menu bar item stays away.
 
 For a send or permanent deletion, `hold.ts` owns the time. `BarUpdate.ending` is separate from
 continuous scrolling (`hold`). The same notice id cancels the pending action from the moment it is
-shown; each display check is single use. The HUD must have rendered the controls and the input guard
-must find that window on top at Cancel. The three seconds start at the first such reply. A gap in
+shown; each display check is single use. The HUD must see the controls through a full frame with
+Cancel in the same place and the window the same size. The input guard must find that window on top
+at Cancel. The three seconds start at the first such reply. A gap in
 replies, a missing reply to a new check after the deadline, or a hidden or reloading bar cancels the
 action as `notice_unavailable`, not as a decision by the person. Pause interrupts the wait. Continue
 rechecks the window and starts a new wait. The fixed approval lock still applies independently.
