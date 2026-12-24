@@ -7094,7 +7094,7 @@
   "Only you see it. Open it to pick up where it stopped.": "এটি শুধু আপনি দেখেন। যেখানে থেমেছিল সেখান থেকে চালিয়ে যেতে খুলুন।",
   "Only you see these messages. They give no orders to the bot.": "শুধুমাত্র আপনি এই বার্তা দেখতে. তারা বটকে কোন আদেশ দেয় না।",
   "Only you see this Task and its messages. Nothing from it is copied to Linear.": "এই জব ও এর বার্তা শুধু আপনি দেখেন। এর কিছুই Linear-এ কপি হয় না।",
-  "Only you use them, in your Bots and tasks with Claude Code.": "শুধু আপনিই এগুলো ব্যবহার করেন, Claude Code চালিত আপনার Bots ও কাজে।",
+  "Only you use them, in your Bots and jobs with Claude Code.": "শুধু আপনিই এগুলো ব্যবহার করেন, Claude Code চালিত আপনার Bots ও কাজে।",
   "Only your answers are saved, with the date and the version of this text. No birth date is kept. You can revoke it at any time.": "শুধু আপনার উত্তর সংরক্ষণ করা হয়, এই লেখার তারিখ ও সংস্করণসহ। জন্মতারিখ রাখা হয় না। আপনি যেকোনো সময় এটি প্রত্যাহার করতে পারেন।",
   "Only your manual approvals count": "শুধুমাত্র আপনার ম্যানুয়াল অনুমোদন গণনা",
   "Only your own Bots can be deleted. Tasks and shared items can be unarchived.": "শুধু আপনার নিজের Bot মুছে ফেলা যায়। জব ও শেয়ার করা আইটেম আর্কাইভ থেকে বের করা যায়।",

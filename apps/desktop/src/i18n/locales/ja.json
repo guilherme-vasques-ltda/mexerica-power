@@ -7094,7 +7094,7 @@
   "Only you see it. Open it to pick up where it stopped.": "このジョブはあなただけが見られます。開いて続きから再開できます。",
   "Only you see these messages. They give no orders to the bot.": "これらのメッセージはあなただけが見られます。ボットへの指示にはなりません。",
   "Only you see this Task and its messages. Nothing from it is copied to Linear.": "このジョブとそのメッセージはあなただけが見られます。Linear には何もコピーされません。",
-  "Only you use them, in your Bots and tasks with Claude Code.": "あなただけが、Claude Code を使う自分の Bot とジョブで利用します。",
+  "Only you use them, in your Bots and jobs with Claude Code.": "あなただけが、Claude Code を使う自分の Bot とジョブで利用します。",
   "Only your answers are saved, with the date and the version of this text. No birth date is kept. You can revoke it at any time.": "保存されるのは回答と、この文面の日付とバージョンだけです。生年月日は保存しません。いつでも取り消せます。",
   "Only your manual approvals count": "手動での承認だけが対象です",
   "Only your own Bots can be deleted. Tasks and shared items can be unarchived.": "削除できるのは自分の Bot だけです。ジョブと共有項目はアーカイブを解除できます。",

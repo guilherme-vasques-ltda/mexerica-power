@@ -35,7 +35,7 @@ export function MarketplaceSkills({
     {
       scope: 'personal',
       label: t('Personal'),
-      about: t('Only you use them, in your Bots and tasks with Claude Code.'),
+      about: t('Only you use them, in your Bots and jobs with Claude Code.'),
     },
   ]
   const shown = scopes.find((option) => option.scope === scope)
