@@ -48,6 +48,9 @@ const NOT_SENT = new Set([
   'topic-send-refused',
 ])
 
+/** The task did not go, for a reason already in the person's words. */
+class TaskNotSent extends Error {}
+
 /**
  * Sends the task as the topic's first message, with no model of its own: the topic's stays.
  * `started` once the turn is past the server's model check, `unconfirmed` when it waits on
@@ -68,7 +71,7 @@ export function sendTopicTask(
       // `reset-partial`: the app is trying the same send again.
       if (id !== streamId || opensRun(received) || received.type === 'reset-partial') return
       stop()
-      if (NOT_SENT.has(received.type ?? '')) reject(new Error(sideSendFailure(received)))
+      if (NOT_SENT.has(received.type ?? '')) reject(new TaskNotSent(sideSendFailure(received)))
       else resolve(received.type === 'queued' ? 'unconfirmed' : 'started')
     })
 
@@ -169,7 +172,9 @@ export function useSidechat({
       sent = await sendTopicTask(teamId, made.sessionId, task)
     } catch (error) {
       // The topic is there, empty, in the strip: the task stays with the person, not the Bot.
-      toast.apiError(t('Could not send the task to the topic'), error)
+      toast.apiError(t('Could not send the task to the topic'), error, {
+        fallback: error instanceof TaskNotSent ? error.message : t('Your message was not sent'),
+      })
 
       return 'failed'
     } finally {

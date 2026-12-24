@@ -7,6 +7,8 @@ import { act, createElement } from 'react'
 import type { ModelChoice } from './sidechat'
 
 const toasts: string[] = []
+/** What the person reads under an error the server gave no code for; without it the app shows none. */
+const reasons: (string | undefined)[] = []
 const announced: string[] = []
 let models: ModelChoice[] = []
 let dialog: {
@@ -22,7 +24,10 @@ mock.module('../../components/sidebar/agentSessions', () => ({
 }))
 mock.module('../../components/ui/toast', () => ({
   toast: {
-    apiError: (title: string) => toasts.push(title),
+    apiError: (title: string, _error: unknown, opts?: { fallback?: string }) => {
+      toasts.push(title)
+      reasons.push(opts?.fallback)
+    },
     error: (title: string) => toasts.push(title),
   },
 }))
@@ -161,6 +166,7 @@ beforeEach(() => {
   queryClient.clear()
   calls.length = 0
   toasts.length = 0
+  reasons.length = 0
   announced.length = 0
   opened.length = 0
   restored.length = 0
@@ -278,8 +284,27 @@ test('a task that fails to start opens and announces nothing, and keeps the text
   assert.deepEqual(opened, [])
   assert.deepEqual(announced, [])
   assert.deepEqual(toasts, ['Could not send the job to the topic'])
+  assert.deepEqual(reasons, ['boom'])
   assert.equal(latest.busy, false)
   await act(() => root.unmount())
+})
+
+test('a send the app could not even make gives a plain reason, not the raw error', async () => {
+  const { agentStart } = window.api
+
+  window.api.agentStart = async () => {
+    throw new Error("Error invoking remote method 'agent:start'")
+  }
+  try {
+    const { root } = await mount()
+    const { result } = await send('/sidechat resuma a reunião fictícia')
+
+    assert.equal(await result, false, 'the composer keeps the text')
+    assert.deepEqual(reasons, ['Your message was not sent'])
+    await act(() => root.unmount())
+  } finally {
+    window.api.agentStart = agentStart
+  }
 })
 
 test('a person who moved on while it was pending is not pulled into the topic', async () => {
@@ -317,12 +342,20 @@ test('the side chat is announced only once the model has been checked', async ()
   await act(() => root.unmount())
 })
 
-for (const [name, event] of [
-  ['the model is refused', { type: 'topic-send-refused', reason: 'model' }],
-  ['Stop ends the check', { type: 'topic-send-refused', reason: 'stopped' }],
-  ['the Bot is busy', { type: 'runtime-not-ready' }],
-  ['the connection never says what happened', { type: 'chat-unconfirmed' }],
-  ['the stream ends without saying', { type: 'end' }],
+for (const [name, event, reason] of [
+  [
+    'the model is refused',
+    { type: 'topic-send-refused', reason: 'model' },
+    /^The model for this topic is not available$/,
+  ],
+  [
+    'Stop ends the check',
+    { type: 'topic-send-refused', reason: 'stopped' },
+    /^Your message was not sent$/,
+  ],
+  ['the Bot is busy', { type: 'runtime-not-ready' }, /ready yet$/],
+  ['the connection never says what happened', { type: 'chat-unconfirmed' }, /./],
+  ['the stream ends without saying', { type: 'end' }, /^Your message was not sent$/],
 ] as const)
   test(`when ${name}, the text stays and nothing is announced`, async () => {
     const { root } = await mount()
@@ -334,6 +367,7 @@ for (const [name, event] of [
     assert.deepEqual(opened, [])
     assert.deepEqual(announced, [])
     assert.deepEqual(toasts, ['Could not send the job to the topic'])
+    assert.match(reasons[0] ?? '', reason)
     assert.equal(listeners.size, 0)
     assert.equal(latest.busy, false)
     await act(() => root.unmount())

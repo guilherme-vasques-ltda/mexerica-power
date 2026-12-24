@@ -61,7 +61,8 @@ export async function setBotTopicModel(
           initialSessionConfig: { ...kept, model: pick.modelId },
         },
       },
-      { actorId: bot.userId, via: 'picker' },
+      // What a new chat starts on, not a change in it: the chip shows it, not a line in the chat.
+      { actorId: bot.userId, via: 'new_chat' },
     )
 
     if (!written.matchedCount) throw started()

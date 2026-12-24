@@ -1918,6 +1918,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
       })
       expect(await load(sibling)).toMatchObject({ botTopicModel: { modelId: 'model-b' } })
       expect(await load(botId)).not.toHaveProperty('botTopicModel')
+      // The change is on record, and the blank chat shows no line with the raw model ids.
+      expect((await load(topic)).settingsHistory?.at(-1)).toMatchObject({
+        actorId: userId,
+        model: { from: { value: 'model-b' }, to: { value: 'model-a' } },
+      })
+      const shown = await call(`/${topic}?teamId=${teamId}&runtimeState=omit`)
+
+      expect(shown.status).toBe(200)
+      expect(await shown.text()).not.toContain('settings_changed')
 
       // A send that read the topic before the change is refused, and nothing reaches a model.
       await expect(assertTopicPickCurrent(before)).rejects.toThrow('model changed')
