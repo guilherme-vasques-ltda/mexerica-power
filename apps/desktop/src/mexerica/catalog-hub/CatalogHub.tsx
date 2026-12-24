@@ -76,7 +76,7 @@ export function CatalogHub({
     ) : tab === DEVICE_APPS_PAGE ? (
       <div className="min-h-0 flex-1 overflow-y-auto">
         <main className="plugins-page">
-          <DeviceAppsPage teamId={teamId} />
+          <DeviceAppsPage teamId={teamId} page />
         </main>
       </div>
     ) : (
