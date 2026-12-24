@@ -257,35 +257,75 @@ test('a browser just opened, where each try takes seconds, is not given up after
   assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
 })
 
-test('only browser controls may settle after a refusal on the first field', async () => {
-  for (const pageChanged of [false, true]) {
-    const { all, mac } = await rig((mac) => {
-      const { controls } = mac.windows.Safari!
-      const page = controls.push({ role: 'AXWebArea', label: 'Page' }) - 1
+test('a field refused with the cursor already in it is typed on the next try, in the same place only', async () => {
+  type Controls = FakeMac['windows'][string]['controls']
+  const button = (inside: number) => ({ role: 'AXButton', label: 'AutoFill', inside })
+  /** `over`: the steps done when a step is refused. `shows`: what the window shows from then on. */
+  const run = async (over: number, shows: (controls: Controls) => void) => {
+    const mac = fakeMac()
+    const { controls } = mac.windows.Safari!
+    const value = (label: string) => controls.find((control) => control.label === label)?.value
 
-      controls.push({ role: 'AXTextField', label: 'City', inside: page })
-      const toolbar = controls.push({ role: 'AXToolbar' }) - 1
-      const indicator = {
-        role: 'AXStaticText',
-        label: 'Loading',
-        inside: pageChanged ? page : toolbar,
-      }
+    controls.splice(
+      0,
+      controls.length,
+      { role: 'AXWebArea', label: 'Test site' },
+      { role: 'AXStaticText', label: 'Test site', inside: 0 },
+      { role: 'AXTextField', label: 'Name', inside: 0 },
+      { role: 'AXTextField', label: 'Email', inside: 0 },
+      {
+        role: 'AXButton',
+        label: 'Send form',
+        inside: 0,
+        press() {
+          mac.sent.push('form:' + String(value('Name')) + ':' + String(value('Email')))
+          controls.push({ role: 'AXStaticText', label: 'Received' })
+        },
+      },
+    )
+    const { steps, controller } = await fakeSession(mac)
+    let refused = false
 
-      controls.push(indicator)
+    steps.subscribe(({ steps: done }) => {
+      if (refused || done.length !== over) return
+      refused = true
+      // As a browser does once the first field is written: its button stays in that field.
+      if (over === 2) controls.splice(3, 0, button(2))
       mac.unready = 1
-      mac.prepared = () => {
-        indicator.label = 'Ready'
-      }
     })
-    const report = await all(form)
-
-    if (pageChanged) {
-      assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
-      assert.deepEqual(mac.sent, [])
-    } else {
-      assert.equal(report?.status, 'done')
-      assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+    mac.prepared = () => {
+      if (mac.unready > 0) shows(controls)
     }
+    steps.start(controller.grant()!, 'turn', 'work', readWorkSteps(form)!)
+
+    return { report: await steps.wait('work', 20_000), mac }
+  }
+  const writes = (mac: FakeMac, label: string) =>
+    mac.acted.filter((what) => what === 'Safari:type_text:' + label).length
+
+  // The cursor went into the field before the refusal, and the browser drew its own button there.
+  for (const [over, shows] of [
+    [1, (controls) => controls.splice(3, 0, button(2))],
+    [2, (controls) => controls.splice(3, 2, controls[4]!, button(3))],
+  ] as [number, (controls: Controls) => void][]) {
+    const { report, mac } = await run(over, shows)
+
+    assert.equal(report?.status, 'done')
+    assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+    assert.deepEqual([writes(mac, 'Name'), writes(mac, 'Email')], [1, 1])
+  }
+  // A text of the window changed, or it is the button that sends: nothing is tried again.
+  for (const [over, shows] of [
+    [1, (controls) => void (controls[1]!.label = 'Another site')],
+    [1, (controls) => void controls.push({ role: 'AXStaticText', label: 'Loading' })],
+    [3, (controls) => void controls.splice(3, 0, button(2))],
+  ] as [number, (controls: Controls) => void][]) {
+    const { report, mac } = await run(over, shows)
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.equal(report?.steps.length, over + 1)
+    assert.deepEqual(mac.sent, [])
+    assert.equal(writes(mac, 'Name'), over === 1 ? 0 : 1)
   }
 })
 
