@@ -621,6 +621,22 @@ test('nested Gmail labels open branch by branch and are read by their own id', a
   )
 })
 
+test('the arrow keys open and close a branch', async () => {
+  await openGmail()
+  const press = async (key: string) => {
+    const parent = listed('Projects')!
+
+    await act(async () => {
+      parent.dispatchEvent(new dom.KeyboardEvent('keydown', { key, bubbles: true }) as never)
+    })
+  }
+
+  await press('ArrowRight')
+  assert.ok(listed('2026'))
+  await press('ArrowLeft')
+  assert.equal(listed('2026'), undefined)
+})
+
 test('the short list keeps the folder being read and leads back to it', async () => {
   await openGmail()
   await click(await button('Projects'))
