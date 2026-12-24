@@ -98,6 +98,10 @@ export type Item = {
   mexericaProjectId?: string
   /** A project's row, which folds its tasks. */
   project?: boolean
+  /** Drawn in place of the row, under its parent: a tree that loads itself (MEP-1940). */
+  node?: ReactNode
+  /** A row other than a chat that is drawn one level under its parent. */
+  indented?: boolean
   /** Per-viewer lifecycle; absent from an older server. */
   lifecycle?: ConversationLifecycle
 }

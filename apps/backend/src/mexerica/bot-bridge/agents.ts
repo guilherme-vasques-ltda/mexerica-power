@@ -32,6 +32,14 @@ export type AgentAccountDoc = Scope & {
   key: EncryptedSecret
   org?: string
   savedAt: Date
+  /** Capy sources this person shows under a team project in Tasks (MEP-1940). Ids only. */
+  links?: CapyLink[]
+}
+
+export type CapyLink = {
+  source: 'captain' | 'project'
+  sourceId: string
+  mexericaProject: string
 }
 
 /** What a chat with an `api` provider keeps: where to send and where reading stopped. */
@@ -125,7 +133,40 @@ export async function personalCapyAccount(scope: Scope, session: ClientSession) 
   return {
     open: () => sealer.open(saved.key),
     revision: hash(`${saved.key.iv}:${saved.key.authTag}:${saved.key.ciphertext}`),
+    links: saved.links ?? [],
+    save: (link: Omit<CapyLink, 'mexericaProject'> & { mexericaProject: string | null }) =>
+      saveCapyLink(saved, link),
   }
+}
+
+/** Replaces one source's link in a single write; null removes it. False when the key changed. */
+async function saveCapyLink(
+  saved: AgentAccountDoc,
+  {
+    source,
+    sourceId,
+    mexericaProject,
+  }: Omit<CapyLink, 'mexericaProject'> & { mexericaProject: string | null },
+) {
+  const others = {
+    $filter: {
+      input: { $ifNull: ['$links', []] },
+      cond: {
+        $not: [
+          { $and: [{ $eq: ['$$this.source', source] }, { $eq: ['$$this.sourceId', sourceId] }] },
+        ],
+      },
+    },
+  }
+  const links =
+    mexericaProject === null
+      ? others
+      : { $concatArrays: [others, [{ $literal: { source, sourceId, mexericaProject } }]] }
+  const result = await agentAccounts().updateOne({ _id: saved._id, 'key.iv': saved.key.iv }, [
+    { $set: { links } },
+  ])
+
+  return result.matchedCount === 1
 }
 
 export async function account(
