@@ -226,7 +226,7 @@ export function createConnectionPolicyRoutes(
     await next()
   })
 
-  app.route('/', createBotAccessRoutes(deps.role))
+  app.route('/', createBotAccessRoutes((user, team) => deps.role(user, team)))
 
   const view = async (teamId: string, botId: string, connection: ManagedConnection) => {
     const policy = await deps.store.read({ teamId, botId, connection: connection.connection })

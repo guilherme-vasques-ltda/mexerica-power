@@ -41,6 +41,7 @@ import { ownAccounts } from './browse-card'
 import { useCardView } from './use-card-view'
 import { useTeamConnections } from './use-team-connections'
 
+import type { BotAccessChoice } from './bot-access'
 import type { CardView, WithAccounts } from './browse-card'
 import type { CardOrigin } from './card-source'
 import type { PluginCategoryId } from './catalog-categories'
@@ -199,8 +200,12 @@ export function useCatalogGrid({
   const feed = catalogFeed({ source, services, ...tabs, order, picked })
 
   const accountsOf = (slug: string) => connections.filter(({ toolkit }) => toolkit === slug)
-  const connect = (slug: string, authState: CatalogAuthState) =>
-    start.mutate({ toolkit: slug, ...(authState === 'personal_key' ? { key: true as const } : {}) })
+  const connect = (slug: string, authState: CatalogAuthState, bots?: BotAccessChoice) =>
+    start.mutate({
+      toolkit: slug,
+      ...(authState === 'personal_key' ? { key: true as const } : {}),
+      ...(bots ? { bots } : {}),
+    })
   /** A click only opens the service's page; connecting is asked for there. */
   const open = (service: Pick<Service, 'slug' | 'name' | 'authState'>) =>
     setDetail({ slug: service.slug, name: service.name, key: service.authState === 'personal_key' })

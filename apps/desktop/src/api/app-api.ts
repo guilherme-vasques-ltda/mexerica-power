@@ -13,6 +13,7 @@ import type { DesignOp, DesignPage, ReviewRequest } from '../design/schema.ts'
 import type { ChatConnectAnswer } from '../mexerica/chat-connect/contract'
 import type { CatalogConnectionResult, CatalogProject } from '../mexerica/composio/contract'
 import type { ConnectionNameTarget, ConnectionRenameChange } from '../mexerica/connection-names'
+import type { BotAccessChoice } from '../mexerica/composio/bot-access'
 import type { ConnectionPolicyChange } from '../mexerica/connection-policy-contract'
 import type { GmailChange } from '../mexerica/gmail-contract'
 import type {
@@ -67,12 +68,23 @@ export const appApi = {
   atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string; all?: true }) =>
     window.api.atlasCatalogServices(query),
   atlasCatalogConnections: (teamId: string) => window.api.atlasCatalogConnections(teamId),
-  atlasStartCatalogConnection: (teamId: string, toolkit: string, again?: string) =>
-    window.api.atlasStartCatalogConnection(teamId, toolkit, again),
+  atlasStartCatalogConnection: (
+    teamId: string,
+    toolkit: string,
+    again?: string,
+    bots?: BotAccessChoice,
+  ) => window.api.atlasStartCatalogConnection(teamId, toolkit, again, bots),
+  mexericaBotAccess: (teamId: string, id: string) => window.api.mexericaBotAccess(teamId, id),
+  mexericaWriteBotAccess: (teamId: string, id: string, choice: BotAccessChoice, revision: number) =>
+    window.api.mexericaWriteBotAccess(teamId, id, choice, revision),
   atlasConnectCatalogInWindow: (teamId: string, toolkit: string) =>
     window.api.atlasConnectCatalogInWindow(teamId, toolkit),
-  atlasStartCatalogKeyConnection: (teamId: string, toolkit: string, again?: string) =>
-    window.api.atlasStartCatalogKeyConnection(teamId, toolkit, again),
+  atlasStartCatalogKeyConnection: (
+    teamId: string,
+    toolkit: string,
+    again?: string,
+    bots?: BotAccessChoice,
+  ) => window.api.atlasStartCatalogKeyConnection(teamId, toolkit, again, bots),
   atlasRequestCatalogSetup: (teamId: string, toolkit: string) =>
     window.api.atlasRequestCatalogSetup(teamId, toolkit),
   atlasChatConnectAnswer: (teamId: string, answer: ChatConnectAnswer) =>

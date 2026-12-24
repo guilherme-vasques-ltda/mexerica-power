@@ -9,6 +9,7 @@ import { boxAccountChannels } from './box-accounts'
 import { calendlyChannels } from './calendly'
 import { connectCatalogInWindow } from './catalog-in-window'
 import { chatSettingsChannels } from './chat-settings'
+import { botAccessChannels } from './bot-access'
 import { catalogProjectChannels, startCatalogConnection } from './composio-connections'
 import { teamConnectionChannels } from './composio-team'
 import { answerChatConnect } from './connection-policies'
@@ -22,6 +23,7 @@ import { ottoChannels } from './otto'
 
 import type { PrivateMedia } from '../../shared/mexerica/official-mcp'
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
+import type { BotAccessChoice } from '../../src/mexerica/composio/bot-access'
 import type { ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 import type { OfficialMcpSignInTarget } from './official-mcp'
 import type { IpcMainInvokeEvent } from 'electron'
@@ -95,7 +97,12 @@ export const chatConnectChannels = {
     teamId: string,
     toolkit: string,
     again?: string,
-  ) => startCatalogConnection(teamId, toolkit, again, 'key').then(openExternal),
+    bots?: BotAccessChoice,
+  ) =>
+    startCatalogConnection(teamId, toolkit, again, 'key', undefined, undefined, bots).then(
+      openExternal,
+    ),
+  ...botAccessChannels,
   'atlas:chatConnectAnswer': (_e: unknown, teamId: string, answer: ChatConnectAnswer) =>
     answerChatConnect(teamId, answer),
   'mexerica:probeConnector': (_e: unknown, args: ConnectorProbe) => {

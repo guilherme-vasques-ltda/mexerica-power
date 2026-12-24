@@ -13,6 +13,7 @@ import type {
   LinearTaskPreviewInput,
 } from '../../shared/mexerica/linear-task'
 import type { PrivateMedia } from '../../shared/mexerica/official-mcp'
+import type { BotAccessChoice } from '../../src/mexerica/composio/bot-access'
 import type { CatalogPageQuery, ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 
 export const catalogPreloadApi = {
@@ -25,16 +26,28 @@ export const catalogPreloadApi = {
   atlasCatalogCounts: (query: CatalogPageQuery) => ipcRenderer.invoke('atlas:catalogCounts', query),
   atlasCatalogConnections: (teamId: string) =>
     ipcRenderer.invoke('atlas:catalogConnections', teamId),
-  atlasStartCatalogConnection: (teamId: string, toolkit: string, again?: string) =>
-    ipcRenderer.invoke('atlas:startCatalogConnection', teamId, toolkit, again),
+  atlasStartCatalogConnection: (
+    teamId: string,
+    toolkit: string,
+    again?: string,
+    bots?: BotAccessChoice,
+  ) => ipcRenderer.invoke('atlas:startCatalogConnection', teamId, toolkit, again, bots),
+  mexericaBotAccess: (teamId: string, id: string) =>
+    ipcRenderer.invoke('mexerica:botAccess', teamId, id),
+  mexericaWriteBotAccess: (teamId: string, id: string, choice: BotAccessChoice, revision: number) =>
+    ipcRenderer.invoke('mexerica:writeBotAccess', teamId, id, choice, revision),
   atlasConnectCatalogInWindow: (
     teamId: string,
     toolkit: string,
     reconnect?: string,
     space?: 'team',
   ) => ipcRenderer.invoke('atlas:connectCatalogInWindow', teamId, toolkit, reconnect, space),
-  atlasStartCatalogKeyConnection: (teamId: string, toolkit: string, again?: string) =>
-    ipcRenderer.invoke('atlas:startCatalogKeyConnection', teamId, toolkit, again),
+  atlasStartCatalogKeyConnection: (
+    teamId: string,
+    toolkit: string,
+    again?: string,
+    bots?: BotAccessChoice,
+  ) => ipcRenderer.invoke('atlas:startCatalogKeyConnection', teamId, toolkit, again, bots),
   atlasRequestCatalogSetup: (teamId: string, toolkit: string) =>
     ipcRenderer.invoke('atlas:requestCatalogSetup', teamId, toolkit),
   mexericaTitanosMedia: (input: PrivateMedia) => ipcRenderer.invoke('mexerica:titanosMedia', input),

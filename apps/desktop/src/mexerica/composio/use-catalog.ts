@@ -14,6 +14,7 @@ import { warmingRetry } from './catalog-warming'
 import { catalogConnectError, setupRequestError } from './contract'
 import { withoutMovedCopies } from './moved-copies'
 
+import type { BotAccessChoice } from './bot-access'
 import type {
   CatalogConnectError,
   CatalogConnectionResult,
@@ -155,14 +156,17 @@ export function useStartCatalogConnection(teamId: string) {
         toolkit,
         reconnect,
         key,
+        bots,
       }: {
         toolkit: string
         reconnect?: string
         key?: true
+        /** Confirmed by the owner for a new account; saved only once it connects. */
+        bots?: BotAccessChoice
       }) =>
         key
-          ? api.atlasStartCatalogKeyConnection(teamId, toolkit, reconnect)
-          : api.atlasStartCatalogConnection(teamId, toolkit, reconnect),
+          ? api.atlasStartCatalogKeyConnection(teamId, toolkit, reconnect, bots)
+          : api.atlasStartCatalogConnection(teamId, toolkit, reconnect, bots),
       onError: (err) => {
         const reason = isNetworkError(err)
           ? 'server'
