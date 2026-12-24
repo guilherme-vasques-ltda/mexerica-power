@@ -26,6 +26,7 @@ import {
 } from './autonomous-session-observer'
 import { markBackgroundWorkLost } from './background-work'
 import { openConversationSession } from './open-conversation-session'
+import { sessionMeta } from './openab-acp-session'
 import { pendingTurnDefaults } from './own-session-config'
 import { promptFailure } from './prompt-failure'
 import { promptLead } from './prompt-lead'
@@ -198,8 +199,10 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
     activeTurn.client = client
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     nextContext.runtime.defaults = await pendingTurnDefaults(client, session, currentAttachment)
-    if (topicModel)
+    if (topicModel) {
       nextContext.runtime.defaults = { ...nextContext.runtime.defaults, model: topicModel.modelId }
+      nextContext.runtime.requiredModel = topicModel.modelId
+    }
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     // Even on the same transport a different actor needs fresh credentials and context.
     const rebind = session.client !== client || principalChanged
@@ -277,6 +280,13 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
         session.openabSessionId,
         { teamId: args.teamId, userId: args.conversationOwnerUserId ?? args.userId },
         topicModel,
+        {
+          restore: async () => ({
+            cwd: RUNTIME_CWD,
+            mcpServers: nextContext.mcpServers,
+            ...sessionMeta(nextContext.systemPrompt, nextContext.runtime),
+          }),
+        },
       )
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     if (args.beforePrompt && !(await args.beforePrompt()))

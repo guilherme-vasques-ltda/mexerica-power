@@ -1,6 +1,6 @@
 import { agentConversations } from '@/lib/agent/db/shared'
-import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalog'
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
+import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalog'
 import { runtimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
 import { parseSessionConfigOptions } from '@/lib/claude-code-preview/session-config-options'
 import { AppError } from '@/lib/errors'
@@ -14,12 +14,25 @@ import type { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-clien
 import type { SessionConfigSelection } from '@/lib/claude-code-preview/session-config-options'
 
 const SESSION_NOT_RUNNING = -32004
+const SESSION_BUSY = -32005
+
+/** The runtime could not put the session on `dev.openab/requiredModel`; nothing was sent to it. */
+export const REQUIRED_MODEL_REFUSED = -32011
 
 type ModelPick = NonNullable<AgentConversation['botTopicModel']>
 type Scope = { teamId: string; userId: string }
 
 export function topicModelUnavailable() {
   return new AppError(409, 'model_unavailable', 'The selected model is not available.')
+}
+
+/** A runtime that cannot say which model an agent will start on. */
+export function topicRuntimeOutdated() {
+  return new AppError(
+    409,
+    'topic_runtime_outdated',
+    'This agent needs an update before it can use the chosen model.',
+  )
 }
 
 export function assertTopicModelSelection(model?: ModelPick, selection?: SessionConfigSelection) {
@@ -59,39 +72,95 @@ export async function readTopicModel(scope: Scope & { sessionId: string }) {
   return conversation?.botTopicModel
 }
 
-/**
- * Before each prompt, the session is on the topic's model or nothing is sent. An agent that is not
- * running (never prompted, or reaped since) has nothing to ask: the prompt starts it with the model
- * as its setting, so the connection is asked instead whether it still offers it.
- */
-export async function confirmTopicPromptModel(
-  client: Pick<OpenAbAcpClient, 'getSessionConfigOptions' | 'setSessionConfigOption'>,
-  sessionId: string,
-  scope: Scope,
-  pick: ModelPick,
-) {
-  const { modelId } = pick
+/** A restore context whose session may only be started on `modelId`. */
+export function requiringModel(context: Record<string, unknown>, modelId: string) {
+  return {
+    ...context,
+    _meta: { ...(context._meta as object), 'dev.openab/requiredModel': modelId },
+  }
+}
 
+type TopicModelClient = Pick<
+  OpenAbAcpClient,
+  'getSessionConfigOptions' | 'setSessionConfigOption'
+> &
+  Partial<Pick<OpenAbAcpClient, 'supportsRequiredModel'>>
+
+/** True once the running agent confirms `modelId`; false when no agent is running to ask. */
+async function onRunningAgent(client: TopicModelClient, sessionId: string, modelId: string) {
   try {
     const current = parseSessionConfigOptions(
       (await client.getSessionConfigOptions(sessionId)).configOptions,
     ).find((option) => option.kind === 'model')
 
     if (current?.options.some(({ value }) => value === modelId)) {
-      if (current.currentValue === modelId) return
+      if (current.currentValue === modelId) return true
       const applied = parseSessionConfigOptions(
         (await client.setSessionConfigOption(sessionId, current.id, modelId)).configOptions,
       )
 
       if (applied.some((option) => option.kind === 'model' && option.currentValue === modelId))
-        return
+        return true
     }
   } catch (error) {
-    if (!(error instanceof OpenAbRpcError && error.code === SESSION_NOT_RUNNING))
+    const code = error instanceof OpenAbRpcError ? error.code : undefined
+
+    if (code === SESSION_NOT_RUNNING) return false
+    // A turn is running: the prompt carries the requirement, or is refused as busy.
+    if (code === SESSION_BUSY) return true
+    throw topicModelUnavailable()
+  }
+  throw topicModelUnavailable()
+}
+
+async function startAgent(
+  client: TopicModelClient,
+  sessionId: string,
+  restore: Record<string, unknown>,
+) {
+  try {
+    await client.getSessionConfigOptions(sessionId, restore, { prepare: true })
+  } catch (error) {
+    // Any other failure to start is the prompt's to report; it holds the agent to the model too.
+    if (error instanceof OpenAbRpcError && error.code === REQUIRED_MODEL_REFUSED)
       throw topicModelUnavailable()
-    await topicModelRuntime(scope, pick)
+  }
+}
+
+/**
+ * Before each prompt, the session is on the topic's model or nothing is sent.
+ *
+ * A runtime with `dev.openab/requiredModel` holds the prompt to the model itself, also on an agent
+ * it starts or recreates; `prepare` starts that agent now, so a send is refused before anything is
+ * stored. An older runtime can only vouch for an agent that is running: a saved session is restored
+ * to ask it, and a session that never ran is refused.
+ */
+export async function confirmTopicPromptModel(
+  client: TopicModelClient,
+  sessionId: string,
+  scope: Scope,
+  pick: ModelPick,
+  { restore, prepare }: { restore: () => Promise<Record<string, unknown>>; prepare?: boolean },
+) {
+  const { modelId } = pick
+
+  if (await onRunningAgent(client, sessionId, modelId)) return
+  // No agent to ask: the connection says whether the model can still be used.
+  const { provider } = await topicModelRuntime(scope, pick)
+
+  if (client.supportsRequiredModel) {
+    if (prepare) await startAgent(client, sessionId, await restore())
 
     return
   }
-  throw topicModelUnavailable()
+  // Mexerica Engine keeps the model on its own session.
+  if (provider === ENGINE) return
+  const restored = await restore()
+    .then((context) => client.getSessionConfigOptions(sessionId, context))
+    .then(
+      () => true,
+      () => false,
+    )
+
+  if (!restored || !(await onRunningAgent(client, sessionId, modelId))) throw topicRuntimeOutdated()
 }

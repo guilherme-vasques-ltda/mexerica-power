@@ -16,7 +16,11 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { agentDevices } from '@/lib/agent/devices/store'
 import { renderAttributedMessage } from '@/lib/agent/message-metadata'
 import { systemSender } from '@/lib/agent/message-system-sender'
-import { clearPendingUserMessages, enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
+import {
+  buildPendingUserMessage,
+  clearPendingUserMessages,
+  enqueuePendingUserMessage,
+} from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
@@ -41,8 +45,10 @@ import { ENGINE, engineReport } from '@/mexerica/engine/report'
 import { nativeChatGrant } from '@/mexerica/engine/topic-turn'
 import { agent } from '@/routes/agent'
 import { agentRuns, createAgentRun, registerAgentRun } from '@/routes/agent/run-registry'
+import { launchQueuedChatTurn } from '@/routes/agent/session-queue-turn'
 
 import { withdrawTopicDecisions } from './decisions'
+import { assertTopicModelReady } from './preflight'
 import { cancelBotTopicQuestion, sendBotTopicNote } from './relay'
 import { mayDeliverBotTopicRelay, readRelayQuestion } from './relay-authorization'
 import { topicAnswerId, topicRelayId } from './relay-types'
@@ -53,6 +59,7 @@ import { resolveBotTopicRoot } from './root'
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
+import type { QueuedChatTurn } from '@/lib/agent/pending-message-types'
 import type { ClaimOrEnqueueArgs, TriggerRunParams } from '@/lib/agent/turn-runner'
 import type { EngineTopicRelay } from '@/mexerica/engine/topic-host'
 
@@ -102,7 +109,9 @@ function call(path: string, init: { method?: string; body?: unknown; token?: str
   })
 }
 
+// `guarantees`: a runtime with `dev.openab/requiredModel`; without it, an older one.
 function modelRuntime(model: string) {
+  let guarantees = true
   const prompts: {
     model: unknown
     activeModel?: string
@@ -113,6 +122,14 @@ function modelRuntime(model: string) {
   const sessions = new Map<string, string>()
   // OpenAB answers about a session only while its agent runs: from its first prompt until reaped.
   const running = new Set<string>()
+  // A session is saved from its first prompt, and only a saved one can be restored.
+  const saved = new Set<string>()
+  const prepared: string[] = []
+  const closed: string[] = []
+  let refusing = false
+  let unstartable = false
+  const startsOn = (required: string | undefined) =>
+    !required || (!refusing && currentOptions.includes(required))
   let currentOptions = [model, 'fixture-default']
   const settings = (currentValue: string, models: string[] = currentOptions) => ({
     configOptions: [
@@ -139,9 +156,12 @@ function modelRuntime(model: string) {
             sessionId?: string
             value?: string
             prompt?: unknown
+            prepare?: boolean
+            restore?: { _meta?: { 'dev.openab/requiredModel'?: string } }
             _meta?: {
               'ai.nuphos/runtimeDefaults'?: { model?: string }
               'dev.openab/sessionMeta'?: {
+                'dev.openab/requiredModel'?: string
                 'ai.nuphos/runtimeDefaults'?: { model?: string }
                 'ai.mexerica/botTopicRelay'?: EngineTopicRelay
               }
@@ -155,13 +175,20 @@ function modelRuntime(model: string) {
           socket.send(JSON.stringify({ jsonrpc: '2.0', id, result }))
         }
         const sessionId = params?.sessionId ?? ''
+        const fail = (error: object) => {
+          socket.send(JSON.stringify({ jsonrpc: '2.0', id, error }))
+        }
 
         switch (method) {
           case 'initialize':
             return respond({
               protocolVersion: 1,
               agentCapabilities: {
-                _meta: { 'dev.openab/permissionRelay': true, 'dev.openab/sessionAuthority': 2 },
+                _meta: {
+                  'dev.openab/permissionRelay': true,
+                  'dev.openab/sessionAuthority': 2,
+                  ...(guarantees ? { 'dev.openab/requiredModel': true } : {}),
+                },
               },
             })
           case '_openab/agent/config_options':
@@ -179,22 +206,50 @@ function modelRuntime(model: string) {
           case '_openab/session/config_options':
             if (running.has(sessionId))
               return respond(settings(sessions.get(sessionId) ?? 'fixture-default'))
-            socket.send(
-              JSON.stringify({
-                jsonrpc: '2.0',
-                id,
-                error: { code: -32004, message: 'Session is not running' },
-              }),
-            )
+            if (params?.restore && guarantees && params.prepare) {
+              if (unstartable) return fail({ code: -32004, message: 'The session did not start' })
+              const required = params.restore._meta?.['dev.openab/requiredModel']
 
-            return
+              if (!startsOn(required)) return fail({ code: -32011, message: 'Model refused' })
+              running.add(sessionId)
+              sessions.set(sessionId, required ?? 'fixture-default')
+              prepared.push(sessionId)
+
+              return respond(settings(sessions.get(sessionId)!))
+            }
+            // A recreated agent comes back on its own model, whatever it ran on before.
+            if (params?.restore && saved.has(sessionId)) {
+              running.add(sessionId)
+              sessions.set(sessionId, 'fixture-default')
+
+              return respond(settings('fixture-default'))
+            }
+
+            return fail({ code: -32004, message: 'Session is not running' })
+          case 'session/close':
+            running.delete(sessionId)
+            closed.push(sessionId)
+
+            return respond({})
           case 'session/set_config_option':
             if (params?.value && currentOptions.includes(params.value))
               sessions.set(sessionId, params.value)
 
             return respond(settings(sessions.get(sessionId) ?? 'fixture-default'))
-          case 'session/prompt':
+          case 'session/prompt': {
+            const required = params?._meta?.['dev.openab/sessionMeta']?.['dev.openab/requiredModel']
+
+            if (guarantees && required) {
+              if (!startsOn(required))
+                return fail({
+                  code: -32603,
+                  message: 'Model refused',
+                  data: { code: -32011, message: 'Model refused' },
+                })
+              sessions.set(sessionId, required)
+            }
             running.add(sessionId)
+            saved.add(sessionId)
             prompts.push({
               model:
                 params?._meta?.['dev.openab/sessionMeta']?.['ai.nuphos/runtimeDefaults']?.model,
@@ -205,6 +260,7 @@ function modelRuntime(model: string) {
             })
 
             return respond({ stopReason: 'end_turn' })
+          }
           default:
             socket.send(
               JSON.stringify({
@@ -221,6 +277,23 @@ function modelRuntime(model: string) {
   return {
     endpoint: { url: `ws://127.0.0.1:${server.port}/acp`, authKey: 'fixture' },
     prompts,
+    prepared,
+    closed,
+    /** An older runtime, without `dev.openab/requiredModel`. */
+    outdate: () => {
+      guarantees = false
+    },
+    upgrade: () => {
+      guarantees = true
+    },
+    /** Preparing fails for a reason that says nothing about the model. */
+    breakPrepare: () => {
+      unstartable = true
+    },
+    /** The connection still lists the model, but no agent starts on it. */
+    refuseStart: (refuse: boolean) => {
+      refusing = refuse
+    },
     changeModel: (sessionId: string) => {
       sessions.set(sessionId, 'fixture-default')
     },
@@ -1470,6 +1543,194 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
       await Promise.all([aRuntime.stop(), bRuntime.stop()])
     }
   }, 20_000)
+
+  test('a chosen model is applied before a send is stored, or the send is refused', async () => {
+    const [aRuntime, bRuntime] = [modelRuntime('model-a'), modelRuntime('model-b')]
+    const saved = { ...config.claudeCodePreview }
+    const chat = config.claudeCodePreview
+    const rooms: string[] = []
+
+    Object.assign(chat, {
+      developmentRuntimeEndpoint: aRuntime.endpoint,
+      developmentControlKey: 'fixture',
+      codexDevelopmentRuntimeEndpoint: bRuntime.endpoint,
+      codexDevelopmentControlKey: 'fixture',
+    })
+    overrideExecution({
+      probeExecutionState: async () => ({ schemaVersion: 2, actions: { send: true } }),
+    })
+    const load = async (sessionId: string) => (await agentConversations().findOne({ sessionId }))!
+    const stored = (sessionId: string) => agentMessages().countDocuments({ sessionId })
+    const open = async (runtimeId: string, modelId: string) => {
+      const response = await call(`/${botId}/topics`, {
+        method: 'POST',
+        body: { teamId, model: { runtimeId, modelId } },
+      })
+      const { sessionId } = (await response.json()) as { sessionId: string }
+
+      rooms.push(sessionId)
+
+      return sessionId
+    }
+    const post = (sessionId: string, messageId: string) =>
+      app.request('/agent/chat', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${ownerToken}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          id: sessionId,
+          teamId,
+          messages: [{ id: messageId, role: 'user', parts: [{ type: 'text', text: messageId }] }],
+        }),
+      })
+    const sent = async (sessionId: string, messageId: string) => {
+      const response = await post(sessionId, messageId)
+      const body = await response.text()
+
+      expect({ status: response.status, body: response.ok ? '' : body }).toEqual({
+        status: 200,
+        body: '',
+      })
+    }
+    const refused = async (sessionId: string, messageId: string, code: string) => {
+      const before = await stored(sessionId)
+      const response = await post(sessionId, messageId)
+
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({ error: { code } })
+      expect(await stored(sessionId)).toBe(before)
+    }
+    const run = async (sessionId: string, text: string) => {
+      const conversation = await load(sessionId)
+      const runtime = await resolveConversationChatRuntime(teamId, conversation, { userId })
+
+      return await runClaudeCodePreviewPrompt({
+        userId,
+        teamId,
+        conversationId: sessionId,
+        message: text,
+        text,
+        locale: 'en',
+        endpoint: runtime.endpoint,
+        signal: new AbortController().signal,
+        onTextDelta: () => {},
+      })
+    }
+
+    try {
+      // First send: the model is on offer but the agent will not start on it.
+      const topic = await open('development-claude-code', 'model-a')
+
+      aRuntime.refuseStart(true)
+      await refused(topic, 'kept', 'model_unavailable')
+      expect(await load(topic)).not.toHaveProperty('claudeCodePreview')
+      expect(aRuntime.prompts).toHaveLength(0)
+      // Nothing ran, so the model is still open to change.
+      const changed = await call(`/${botId}/topics/${topic}`, {
+        method: 'PATCH',
+        body: { teamId, model: { runtimeId: 'development-claude-code', modelId: 'model-a' } },
+      })
+
+      expect(changed.status).toBe(200)
+
+      // The same send works once the agent starts on the model, on a session of its own.
+      aRuntime.refuseStart(false)
+      await sent(topic, 'kept')
+      expect(aRuntime.prompts).toHaveLength(1)
+      expect(aRuntime.prompts[0]).toMatchObject({ model: 'model-a', activeModel: 'model-a' })
+      const session = aRuntime.prompts[0]!.sessionId
+
+      expect(aRuntime.prepared).toHaveLength(1)
+      expect(aRuntime.prepared[0]).not.toBe(session)
+      // Both throwaway sessions, the refused one too, are closed.
+      expect(aRuntime.closed).toHaveLength(2)
+      expect(aRuntime.closed[1]).toBe(aRuntime.prepared[0]!)
+
+      // A recreated agent is checked again before the next send is stored.
+      aRuntime.reap(session)
+      aRuntime.refuseStart(true)
+      await refused(topic, 'second', 'model_unavailable')
+      // And one recreated between that check and the prompt gets nothing either.
+      await expect(run(topic, 'direct')).rejects.toMatchObject({ code: 'model_unavailable' })
+      expect(aRuntime.prompts).toHaveLength(1)
+      aRuntime.refuseStart(false)
+      await sent(topic, 'second')
+      expect(aRuntime.prompts[1]).toMatchObject({ activeModel: 'model-a', sessionId: session })
+      // The topic's own session is never closed.
+      expect(aRuntime.closed).toHaveLength(2)
+
+      // Behind another writer of the topic, a refused first message never enters the queue.
+      const held = await open('development-claude-code', 'model-a')
+      const release = await claimAgentRunForSession(userId, held)
+
+      aRuntime.refuseStart(true)
+      await refused(held, 'waits', 'model_unavailable')
+      expect(await listPendingUserMessages(userId, held)).toHaveLength(0)
+      release!()
+      aRuntime.refuseStart(false)
+
+      // A queued send is refused before it is stored too.
+      const queued = await open('development-claude-code', 'model-a')
+
+      aRuntime.refuseStart(true)
+      await expect(
+        launchQueuedChatTurn(
+          await load(queued),
+          {
+            ...buildPendingUserMessage({
+              renderedText: 'queued',
+              source: 'app',
+              actorUserId: userId,
+            }),
+            chat: {
+              streamId: 'queued-stream',
+              locale: 'en',
+              message: { id: 'queued', role: 'user', parts: [{ type: 'text', text: 'queued' }] },
+            } as QueuedChatTurn,
+          },
+          () => {},
+        ),
+      ).rejects.toMatchObject({ code: 'model_unavailable' })
+      expect(await stored(queued)).toBe(0)
+      aRuntime.refuseStart(false)
+
+      // An older runtime cannot say what a new agent starts on: the first send is refused.
+      const old = await open('development-codex', 'model-b')
+
+      bRuntime.outdate()
+      await refused(old, 'kept', 'topic_runtime_outdated')
+      expect(await load(old)).not.toHaveProperty('claudeCodePreview')
+      expect(bRuntime.prompts).toHaveLength(0)
+
+      // A session it already ran is restored, asked, and put back on the model.
+      const started = await open('development-claude-code', 'model-a')
+
+      await sent(started, 'one')
+      const ran = aRuntime.prompts.at(-1)!.sessionId
+
+      aRuntime.reap(ran)
+      aRuntime.outdate()
+      await sent(started, 'two')
+      expect(aRuntime.prompts.at(-1)).toMatchObject({ activeModel: 'model-a', sessionId: ran })
+
+      // A start that fails for another reason is the turn's to report, not a model refusal.
+      const stuck = await open('development-claude-code', 'model-a')
+
+      aRuntime.outdate()
+      await refused(stuck, 'never-ran', 'topic_runtime_outdated')
+      aRuntime.upgrade()
+      aRuntime.breakPrepare()
+      await sent(stuck, 'goes-on')
+      expect(aRuntime.prompts.at(-1)).toMatchObject({ activeModel: 'model-a' })
+
+      // A topic without a chosen model never asks.
+      expect(await load(botId)).not.toHaveProperty('botTopicModel')
+      await assertTopicModelReady(await load(botId))
+    } finally {
+      for (const sessionId of rooms) sessionsByConversation.delete(`${teamId}:${sessionId}`)
+      Object.assign(chat, saved)
+      await Promise.all([aRuntime.stop(), bRuntime.stop()])
+    }
+  }, 60_000)
 
   test('an untouched topic changes connection and model, only for itself, until it starts', async () => {
     const [aRuntime, bRuntime] = [modelRuntime('model-a'), modelRuntime('model-b')]

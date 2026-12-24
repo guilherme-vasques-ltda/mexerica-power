@@ -9,6 +9,7 @@ import { t } from '../../../i18n'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
 import { PlanStrip } from '../../../mexerica/bot-plan/PlanStrip'
 import { liveTurnPlan } from '../../../mexerica/bot-plan/read'
+import { useRefusedSend } from '../../../mexerica/bot-topics/refusedSend'
 import { QuoteBanner } from '../../../mexerica/chat-quote/QuoteBanner'
 import { useConversationQuote } from '../../../mexerica/chat-quote/useConversationQuote'
 import { ChatUiTeamContext } from '../../../mexerica/chat-ui/chatUiTeam'
@@ -142,6 +143,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   )
   // A send refused mid-way because its computer went offline, with the server's offer (MEP-796).
   const offered = useOfferedSend(activeTab, setTabs, sendInActive, prompt.actions?.insert)
+
+  useRefusedSend(activeTab?.sessionId, prompt.actions?.insert)
+
   const localDelivery = {
     isOffline: offline.isOffline,
     keeps: offline.keeps,

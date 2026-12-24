@@ -1292,15 +1292,27 @@ async fn main() -> anyhow::Result<()> {
                             continue;
                         }
                         if let Some((servers, meta)) = &request.restore {
-                            if config_pool
-                                .restore_for_config(&request.thread_key, servers, meta.as_ref())
-                                .await
-                                .is_err()
-                            {
-                                let _ = request.reply.send(Err((
-                                    -32004,
-                                    "Saved session could not be restored".into(),
-                                )));
+                            let started = if request.prepare {
+                                config_pool
+                                    .get_or_create(
+                                        &request.thread_key,
+                                        None,
+                                        servers,
+                                        meta.as_ref(),
+                                    )
+                                    .await
+                                    .map(|_| ())
+                                    .map_err(|e| e.config_refusal())
+                            } else {
+                                config_pool
+                                    .restore_for_config(&request.thread_key, servers, meta.as_ref())
+                                    .await
+                                    .map_err(|_| {
+                                        (-32004, "Saved session could not be restored".into())
+                                    })
+                            };
+                            if let Err(refused) = started {
+                                let _ = request.reply.send(Err(refused));
                                 continue;
                             }
                         }

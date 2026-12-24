@@ -16,6 +16,7 @@ import { startTraceSpan } from '@/lib/agent/tracing'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { assertTopicModelReady } from '@/mexerica/bot-topics/preflight'
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { offerComputerWait } from '@/mexerica/computer-wait/admission'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
@@ -245,6 +246,7 @@ export async function launchQueuedChatTurn(
 
     return
   }
+  await assertTopicModelReady(conversation)
   if (delivery !== 'starting') await recordStarting(sessionId, item)
   const input = await queuedComputerWaitInput(item, { ...conversation, teamId }, actorUserId)
   const chat = input ? { ...input, streamId: item.chat.streamId } : item.chat

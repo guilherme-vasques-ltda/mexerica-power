@@ -89,6 +89,7 @@ export function followSideSend(
 // Events that end a side send without the server holding its message.
 const SIDE_SEND_FAILED = new Set([
   'runtime-not-ready',
+  'topic-send-refused',
   'error',
   'aborted',
   'agent-setup-required',
@@ -100,6 +101,10 @@ export function sideSendFailure(ev: Record<string, unknown>): string {
   if (ev.type === 'error' && typeof ev.error === 'string') return normalizeAgentError(ev.error)
   if (ev.type === 'agent-setup-required' && typeof ev.message === 'string') return ev.message
   if (ev.type === 'runtime-not-ready') return t("The runtime isn't ready yet")
+  if (ev.type === 'topic-send-refused')
+    return ev.reason === 'update'
+      ? t('This bot needs an update before it can use the chosen model')
+      : t('The model for this topic is not available')
 
   return t('Your message was not sent')
 }
