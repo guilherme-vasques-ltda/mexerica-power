@@ -847,7 +847,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       expect((await listed(otherId))?.connections).toEqual([])
       expect((await asBot(boards('list'), `trello/${first.id}`)).status).toBe(403)
       await setAccountBot({ ...person, connection: first.id, botId: bot, allowed: true })
-      expect((await asBot(boards('list'), `trello/${first.id}`)).status).toBe(200)
+      const board = {
+        id: `ari:cloud:trello::board/workspace/${'a'.repeat(24)}/${'1'.repeat(24)}`,
+        name: 'Launch',
+      }
+
+      upstream.state.mcpAnswer = () =>
+        Response.json({
+          jsonrpc: '2.0',
+          id: 9,
+          result: {
+            structuredContent: {
+              boards: [{ ...board, lists: [{ name: 'private' }] }],
+              pageInfo: { hasNextPage: false },
+            },
+          },
+        })
+      const allowed = await asBot(boards('list'), `trello/${first.id}`)
+      const answer = await allowed.json()
+
+      expect(allowed.status).toBe(200)
+      expect(answer).toMatchObject({ id: 9, result: { structuredContent: { boards: [board] } } })
+      expect(JSON.stringify(answer)).not.toContain('private')
+      upstream.state.mcpAnswer = null
       expect((await asBot(boards('list'), `trello/${second.id}`)).status).toBe(403)
       for (const refused of [boards('get'), boards('create', 'trelloWriteBoard')])
         expect(await (await asBot(refused, `trello/${first.id}`)).json()).toMatchObject({

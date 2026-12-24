@@ -1,8 +1,10 @@
 import { readUniqueMcpMessages } from '../connection-policy-mcp'
 
 import { studioRead } from './titanos-studio'
+import { boardsRead } from './trello-boards'
 
 import type { OfficialMcpProvider } from './providers'
+import type { BoardsRead } from './trello-boards'
 
 const REQUESTS = new Set(['initialize', 'ping', 'tools/list'])
 const NOTIFICATIONS = new Set([
@@ -20,6 +22,7 @@ export type BodyCheck =
       allowed: true
       calls: number
       studio?: NonNullable<ReturnType<typeof studioRead>> & { id: unknown }
+      boards?: BoardsRead
     }
   | { allowed: false; id: unknown }
 
@@ -83,6 +86,11 @@ export function checkBody(
       if (studio) return { allowed: true, calls: 1, studio: { ...studio, id } }
     }
     if (method === 'tools/call' && readCall(provider, message.params)) {
+      if (provider.id === 'trello') {
+        const boards = parsed.batch ? null : boardsRead(id, message.params)
+
+        return boards ? { allowed: true, calls: 1, boards } : { allowed: false, id: null }
+      }
       calls += 1
       continue
     }

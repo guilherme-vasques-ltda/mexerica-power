@@ -43,6 +43,7 @@ export function fakeProvider(provider: OfficialMcpProvider) {
     refreshAnswer: null as Response | null,
     refreshGate: null as Promise<void> | null,
     mcpStatus: 200,
+    mcpAnswer: null as ((body: string, bearer: string) => Response) | null,
   }
   let serial = 0
 
@@ -103,7 +104,10 @@ export function fakeProvider(provider: OfficialMcpProvider) {
     }
     if (url === provider.resource) {
       state.bearers.push(new Headers(init.headers).get('authorization') ?? '')
-      state.mcpBodies.push(typeof body === 'string' ? body : new TextDecoder().decode(body))
+      const sent = typeof body === 'string' ? body : new TextDecoder().decode(body)
+
+      state.mcpBodies.push(sent)
+      if (state.mcpAnswer) return state.mcpAnswer(sent, state.bearers.at(-1) ?? '')
 
       return json({ jsonrpc: '2.0', id: 1, result: { ok: true } }, state.mcpStatus)
     }

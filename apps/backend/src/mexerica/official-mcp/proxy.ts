@@ -23,6 +23,7 @@ import { rankAgentsReply } from './rankagents'
 import { officialMcpConnections, ready } from './store'
 import { studioResponse } from './titanos-studio'
 import { accessTokenFor } from './tokens'
+import { boardsResponse } from './trello-boards'
 
 import type { GuardDeps } from '../bot-packs/call-guard'
 import type { TokenDeps } from './tokens'
@@ -287,6 +288,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         (await studioResponse(response, check.studio, check.studio.id)) ?? refused(check.studio.id)
       )
     }
+    if (check?.boards) return boardsResponse(response, check.boards)
     const out = new Headers()
 
     for (const name of RESPONSE_HEADERS) {
