@@ -81,7 +81,10 @@ function watch({ round, pieces }: { round: string; pieces: number }): Promise<Wi
         const element = node instanceof Element ? node : node.parentElement
 
         if (!element || element.closest('aside, [data-sidebar-row], [role="textbox"]')) continue
-        if (!seen.bubble && text.includes(` ${round}`)) painted((at) => (seen.bubble ||= at))
+        if (!seen.bubble && text.includes(` ${round}`))
+          painted((at) => {
+            seen.bubble ||= at
+          })
         const piece = Math.max(0, ...[...text.matchAll(mark)].map((match) => Number(match[1])))
 
         if (piece <= last) continue

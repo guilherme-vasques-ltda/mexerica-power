@@ -1,7 +1,6 @@
-// `E2E_STREAM:<wait>,<pieces>,<every>,<tools>`: a reply written piece by piece by the measuring run's
-// fictitious provider, for run-chat-latency.ts. The provider holds the clock and the text; this
-// passes each piece on as it arrives, as an agent's own CLI does. In a Bot's chat it posts the whole
-// reply with channel_post once written, as a Bot does.
+// `E2E_STREAM:<wait>,<pieces>,<every>,<tools>`: a reply the stand-in provider of run-chat-latency.ts
+// writes piece by piece, each passed on as it arrives, as an agent's own CLI does. In a Bot's chat
+// the whole reply is posted with channel_post once written, as a Bot does.
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -12,8 +11,10 @@ const TOOL_MS = 150
 export const streams = (text) =>
   [...text.matchAll(/E2E_STREAM:(\d+),(\d+),(\d+),(\d+) (R\d+)\b/g)].at(-1)
 
-export async function stream({ call, send, log, sessionId, text, channelId }) {
+export async function stream({ call, send, log, sessionId, text }) {
   const [, wait, pieces, every, tools, round] = streams(text)
+  // A Bot answers in the chat that woke it, the last named.
+  const channelId = [...text.matchAll(/\(channelId ([^)]+)\)/g)].at(-1)?.[1]
   const update = (fields) =>
     send({ method: 'session/update', params: { sessionId, update: fields } })
 

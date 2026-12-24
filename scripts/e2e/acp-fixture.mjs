@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- one agent, whose turns each scenario asks for by marker */
 // Deterministic model substitute, behind the real OpenAB executable and ACP transport.
 // No network tools, GitHub credentials, or real inference are used.
 import { randomUUID } from 'node:crypto'
@@ -111,10 +112,7 @@ async function prompt({ sessionId, prompt: parts, _meta }) {
     ...turnFacts(text),
     model: currentModel(sessionId),
   })
-  // A Bot answers in the chat that woke it, the last named: carried history names others first.
-  const channelId = [...text.matchAll(/\(channelId ([^)]+)\)/g)].at(-1)?.[1]
-
-  if (streams(text)) return stream({ call, send, log, sessionId, text, channelId })
+  if (streams(text)) return stream({ call, send, log, sessionId, text })
   // #3051, #3055: the first agent refuses this prompt, or an E2E_ASK_LATE answer, as out of usage.
   if (text.includes('E2E_ASK_LATE')) late.add(sessionId)
   const outOfUsage =
@@ -136,6 +134,9 @@ async function prompt({ sessionId, prompt: parts, _meta }) {
   // The turn that says a question's credentials are selected continues; it never asks again.
   if (!credentialsSelected(log, sessionId, text) && text.includes('E2E_ASK'))
     await ask(sessionId, text)
+  // A Bot answers in the chat that woke it, the last named: carried history names others first.
+  const channelId = [...text.matchAll(/\(channelId ([^)]+)\)/g)].at(-1)?.[1]
+
   if (channelId) {
     const ask = (toolCall) => permission(sessionId, marker, toolCall)
 

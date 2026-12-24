@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { conversationTurnInFlight } from '@/lib/agent/run-admission'
 import { logEvent } from '@/lib/observability'
 

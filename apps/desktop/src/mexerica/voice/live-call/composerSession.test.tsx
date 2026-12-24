@@ -3,7 +3,7 @@
 import { expect, test } from 'bun:test'
 import { Window } from 'happy-dom'
 
-import { composerSession } from './LiveCall'
+import { composerSession } from './composerSession'
 
 const { document } = new Window({ url: 'https://mexerica.local' })
 

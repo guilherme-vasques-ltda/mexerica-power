@@ -1,18 +1,12 @@
 // `bun run e2e:chat-latency`: how long a message takes from Enter to the agent on a connected
-// computer, to the provider, and back to the screen, one time per stage. A real Desktop, backend,
-// tunnel and OpenAB; the agent and the provider are stand-ins with a known wait and pace, so the
-// numbers say what this product adds and nothing about any real provider. Every process is on this
-// computer and shares its clock. Writes chat-latency.json and .md; asserts only that each reply
-// arrived whole and in order. Holds no real conversation, account or host.
-//
-// CHAT_LATENCY_ROUNDS (30), CHAT_LATENCY_RTT (0; round trip in ms put between the server and both
-// the app and the computer), CHAT_LATENCY_CASES (cold,warm,tools,bot,long), CHAT_LATENCY_REDIS (1),
-// CHAT_LATENCY_BUILT (0; 1 runs the app `vite build` left, as people have it, not the dev server's).
-import { readFileSync, writeFileSync } from 'node:fs'
+// computer, to the provider, and back to the screen, one time per stage. The agent and the provider
+// are stand-ins with a known wait and pace: the numbers say nothing about any real provider.
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { agentLog } from './agent-log.ts'
 import { startProvider } from './chat-latency-provider.ts'
+import { EVERY, PIECES, TOOLS, WAIT, writeReport } from './chat-latency-report.ts'
 import { idleFrames, watchTurn } from './chat-latency-window.ts'
 import { startDesktop } from './desktop.ts'
 import { startLatencyProxy } from './latency-proxy.ts'
@@ -28,45 +22,28 @@ import { signInScenarios } from './sign-in-scenarios.ts'
 import { startStack } from './stack.ts'
 import { newTask, openRow, pickAgent, send } from './ui.ts'
 
-import type { ProviderTimes } from './chat-latency-provider.ts'
-import type { WindowTimes } from './chat-latency-window.ts'
+import type { Round, Wire } from './chat-latency-report.ts'
 import type { Desktop } from './desktop.ts'
 import type { Stack } from './stack.ts'
 
 const ROUNDS = Number(process.env.CHAT_LATENCY_ROUNDS ?? 30)
+/** The round trip, in ms, put between the server and both the app and the computer. */
 const RTT = Number(process.env.CHAT_LATENCY_RTT ?? 0)
-const CASES = (process.env.CHAT_LATENCY_CASES ?? 'cold,warm,tools,bot,long').split(',')
+const CASES = new Set((process.env.CHAT_LATENCY_CASES ?? 'cold,warm,tools,bot,long').split(','))
+/** Runs the app `vite build` left, as people have it, instead of the dev server's. */
+const BUILT = process.env.CHAT_LATENCY_BUILT === '1'
 const COMPUTER = 'E2E measured computer'
 const BOT = 'Measured Bot'
-const [WAIT, PIECES, EVERY] = [300, 60, 20]
-const [TOOLS, TOOL_MS] = [3, 150]
 const LONG_WORDS = ' uma mensagem de tamanho comum numa conversa de trabalho'.repeat(8)
 const now = () => performance.timeOrigin + performance.now()
-
-type Wire = {
-  posted: number
-  /** The first byte of the answer: the server has the message. */
-  confirmed: number
-  phases: [string, number][]
-  text: string
-  pieces: [number, number][]
-  ended: number
-}
-type Round = {
-  name: string
-  wire: Wire
-  provider: ProviderTimes
-  window: WindowTimes
-  prompt: number
-}
 
 let wire: Wire | undefined
 
 /** Reads the answer to a chat request as the app receives it. */
 function tapChat(path: string, method: string) {
   // The send itself: a Bot's chat also follows its Bot's own turn over /agent/chat.
-  if (wire || method !== 'POST' || !/^\/agent\/chat\b|\/channel-messages\b/.test(path))
-    return undefined
+  if (wire || method !== 'POST' || !/(^\/agent\/chat|\/channel-messages)\b/.test(path))
+    return
   const heard: Wire = { posted: now(), confirmed: 0, phases: [], text: '', pieces: [], ended: 0 }
   let rest = ''
 
@@ -93,42 +70,6 @@ function tapChat(path: string, method: string) {
       if (last && Number(last) > (heard.pieces.at(-1)?.[0] ?? 0))
         heard.pieces.push([Number(last), at])
     }
-  }
-}
-
-const quantile = (values: number[], q: number) =>
-  [...values].sort((a, b) => a - b)[Math.max(0, Math.ceil(values.length * q) - 1)] ?? NaN
-/** When piece `n` had arrived: it may have come together with a later one. */
-const reached = (pieces: [number, number][], n: number) =>
-  pieces.find(([piece]) => piece >= n)?.[1] ?? NaN
-
-function stages(rounds: Round[], tools: number): Record<string, number[]> {
-  const each = (value: (round: Round) => number) => rounds.map(value)
-  const first = (round: Round) => reached(round.window.pieces, 1)
-  const injected = WAIT + tools * TOOL_MS
-
-  return {
-    'Enter to message on screen': each(({ window }) => window.bubble - window.submitted),
-    'Enter to request at the server': each((r) => r.wire.posted - r.window.submitted),
-    'Request to confirmation': each((r) => r.wire.confirmed - r.wire.posted),
-    'Request to agent': each((r) => r.prompt - r.wire.posted),
-    'Agent to provider (tools included)': each((r) => r.provider.asked - r.prompt),
-    'Provider to its first piece (set)': each((r) => r.provider.wrote[0]! - r.provider.asked),
-    'First piece to the app': each((r) => reached(r.wire.pieces, 1) - r.provider.wrote[0]!),
-    'App to first text on screen': each((r) => first(r) - reached(r.wire.pieces, 1)),
-    'First piece written to first text on screen': each((r) => first(r) - r.provider.wrote[0]!),
-    'Last piece written to whole text on screen': each(
-      (r) => reached(r.window.pieces, PIECES) - r.provider.wrote.at(-1)!,
-    ),
-    'TOTAL Enter to first text': each((r) => first(r) - r.window.submitted),
-    'ADDED (total less what was set)': each((r) => first(r) - r.window.submitted - injected),
-    'Any piece, provider to screen': rounds.flatMap((r) =>
-      r.provider.wrote.map((at, n) => reached(r.window.pieces, n + 1) - at),
-    ),
-    'Longest pause on screen': each((r) =>
-      Math.max(0, ...r.window.pieces.slice(1).map(([, at], n) => at - r.window.pieces[n]![1])),
-    ),
-    'Last piece to turn over on screen': each((r) => r.window.ended - r.provider.wrote.at(-1)!),
   }
 }
 
@@ -160,30 +101,6 @@ async function runtimeOf(stack: Stack, deviceId: string) {
 const results: Record<string, Round[]> = {}
 let frames: number[] = []
 
-/** What was measured, also when a later case failed. */
-function report() {
-  const ms = (value: number) => (Number.isFinite(value) ? value.toFixed(1) : 'none')
-  const lines = [
-    `A frame of this window, idle: p50 ${ms(quantile(frames, 0.5))} ms, p95 ${ms(quantile(frames, 0.95))} ms.`,
-    '',
-    ...Object.entries(results).flatMap(([name, rounds]) => [
-      `**${name}**: ${String(rounds.length)} rounds, round trip ${String(RTT)} ms, provider wait ${String(WAIT)} ms, ${String(PIECES)} pieces every ${String(EVERY)} ms${name === 'tools' ? `, ${String(TOOLS)} tools of ${String(TOOL_MS)} ms` : ''}`,
-      '',
-      '| Stage (ms) | p50 | p90 | p95 | max |',
-      '| --- | --: | --: | --: | --: |',
-      ...Object.entries(stages(rounds, name === 'tools' ? TOOLS : 0)).map(
-        ([stage, values]) =>
-          `| ${stage} | ${[0.5, 0.9, 0.95, 1].map((q) => ms(quantile(values, q))).join(' | ')} |`,
-      ),
-      '',
-    ]),
-  ]
-
-  writeFileSync(join(artifacts, 'chat-latency.json'), JSON.stringify({ RTT, frames, results }))
-  writeFileSync(join(artifacts, 'chat-latency.md'), lines.join('\n'))
-  console.log(readFileSync(join(artifacts, 'chat-latency.md'), 'utf8'))
-}
-
 let desktop: Desktop | undefined
 let failed = false
 
@@ -206,7 +123,7 @@ try {
   })
 
   await agentOnline(stack, stack.token, computer.deviceId)
-  desktop = await startDesktop(toApp.url, { built: process.env.CHAT_LATENCY_BUILT === '1' })
+  desktop = await startDesktop(toApp.url, { built: BUILT })
   desktop.page.setDefaultTimeout(60_000)
   const { page } = desktop
 
@@ -257,19 +174,19 @@ try {
   for (let n = 0; n < 3; n++) await turn(0)
   toApp.latency(RTT)
 
-  if (CASES.includes('cold'))
+  if (CASES.has('cold'))
     results.cold = await many(async () => {
       await open()
 
       return turn(0)
     })
-  if (CASES.includes('warm') || CASES.includes('tools')) {
+  if (CASES.has('warm') || CASES.has('tools')) {
     await open()
     await turn(0)
-    if (CASES.includes('warm')) results.warm = await many(() => turn(0))
-    if (CASES.includes('tools')) results.tools = await many(() => turn(TOOLS))
+    if (CASES.has('warm')) results.warm = await many(() => turn(0))
+    if (CASES.has('tools')) results.tools = await many(() => turn(TOOLS))
   }
-  if (CASES.includes('bot')) {
+  if (CASES.has('bot')) {
     const runtime = await runtimeOf(stack, computer.deviceId)
 
     await api(stack, '/agent/bots', {
@@ -284,7 +201,7 @@ try {
     await turn(0, '', true)
     results.bot = await many(() => turn(0, '', true))
   }
-  if (CASES.includes('long')) {
+  if (CASES.has('long')) {
     await open()
     await turn(0, 'Longa ')
     const session = await sessionFor(stack, 'Longa Reply')
@@ -303,7 +220,7 @@ try {
   console.error(error)
   console.error(`FAIL: logs and the last screenshot are in ${artifacts}`)
 } finally {
-  report()
+  writeReport(results, frames, RTT)
   await desktop?.close()
   await stopAll()
 }
