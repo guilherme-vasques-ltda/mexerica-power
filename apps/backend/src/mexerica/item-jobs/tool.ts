@@ -11,9 +11,10 @@ import { logError } from '@/lib/observability'
 import { MAX_ITEMS_PER_CHECK, MAX_JOBS_PER_RUN, itemId, itemSchema } from './item'
 import { activeItemRuns, givePlaceBack, takePlace } from './run'
 import { runsHere } from './runs-here'
-import { mayHaveStarted } from './started'
+import { jobBegan } from './started'
 import {
   claimItem,
+  leaveToPerson,
   markSeen,
   planItems,
   runCounts,
@@ -139,7 +140,7 @@ async function open(
     await markSeen(run, ctx, [item], 'already')
 
     return toolResult({
-      status: 'already_handled',
+      status: plan.gaveUp ? 'waiting_for_owner' : 'already_handled',
       item: item.key,
       ...(row?.jobId ? { previousThreadId: row.jobId } : {}),
       soFar: await counted(run),
@@ -196,14 +197,17 @@ async function open(
       logError('mexerica.item_jobs.archive_failed', error, { session_id: ctx.sessionId })
     })
   }
-  // An error does not say the job did nothing: one that may have begun keeps the item.
+  // An error does not say the job did nothing: only one that surely did not begin gives the item back.
   const settle = async (ok: boolean) => {
-    const kept =
-      ok || (await mayHaveStarted({ jobId: claimed.row.jobId!, userId: ctx.userId, made: false }))
+    const began = ok
+      ? 'yes'
+      : await jobBegan({ jobId: claimed.row.jobId!, userId: ctx.userId, made: false })
 
-    await (kept ? settleOpened(claimed.row) : undo())
+    if (began === 'yes') await settleOpened(claimed.row)
+    else if (began === 'unknown') await leaveToPerson(claimed.row)
+    else await undo()
 
-    return kept
+    return began === 'yes'
   }
   let answer: Answer
 

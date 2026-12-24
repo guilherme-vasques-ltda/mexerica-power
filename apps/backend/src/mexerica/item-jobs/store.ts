@@ -6,7 +6,7 @@ import { logError } from '@/lib/observability'
 import { sameTeam } from '@/mexerica/team-data/sign-in-erasure'
 
 import { KEEP_MS, OPENING_LEASE_MS, itemId, planItem } from './item'
-import { leftTrace, mayHaveStarted } from './started'
+import { jobBegan, leftTrace } from './started'
 
 import type { Item, ItemOutcome, ItemPlan, JobReport, TriggerItem } from './item'
 import type { ItemRun } from './run'
@@ -191,6 +191,14 @@ export async function settleOpened(
   )
 }
 
+/** Nobody can tell whether its job began: the item waits for the person, who can check the job. */
+export async function leaveToPerson({ _id, serial }: TriggerItem): Promise<void> {
+  await triggerItems().updateOne(
+    { _id, serial, state: 'opening' },
+    { $set: { state: 'failed', 'run.outcome': 'failed' }, $unset: { leaseUntil: '' } },
+  )
+}
+
 /** Nothing ran: the item is as it was, only marked as failed in this run. It uses no try. */
 export async function undoClaim({ row, before }: Claimed): Promise<void> {
   const { jobId: _jobId, leaseUntil: _leaseUntil, ...rest } = row
@@ -218,7 +226,7 @@ export async function noteItemJobFailed(
 ): Promise<void> {
   if (!messageIds.includes(`delegation-${jobId}`)) return
   try {
-    const traced = await leftTrace({ jobId, made: true }).catch((error: unknown) => {
+    const traced = await leftTrace(jobId).catch((error: unknown) => {
       logError('mexerica.item_jobs.trace_failed', error, { session_id: jobId })
 
       return true
@@ -254,15 +262,20 @@ async function withJobNow(row: TriggerItem, now: Date): Promise<TriggerItem> {
   const cutOff = state === 'opening' && !(row.leaseUntil && row.leaseUntil > now)
 
   if (!jobId || !(cutOff || (state === 'failed' && row.unstarted))) return row
-  if (!(await mayHaveStarted({ jobId, userId, made: !cutOff }))) return row
-  if (cutOff) {
-    await settleOpened(row)
+  const began = await jobBegan({ jobId, userId, made: !cutOff })
 
-    return { ...row, state: 'opened', handledAt: now }
+  if (began === 'no') return row
+  const { unstarted: _unstarted, ...known } = row
+
+  if (!cutOff) return known
+  if (began === 'unknown') {
+    await leaveToPerson(row)
+
+    return { ...known, state: 'failed' }
   }
-  const { unstarted: _unstarted, ...started } = row
+  await settleOpened(row)
 
-  return started
+  return { ...known, state: 'opened', handledAt: now }
 }
 
 /** Every item with its row and what to do about it. */

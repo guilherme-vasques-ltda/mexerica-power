@@ -21,6 +21,7 @@ import { prepareThread } from '@/lib/agent/thread-delegation'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { LOST_TURN } from '@/lib/agent/undelivered-send'
 import { closeDb, connectDb } from '@/lib/db'
+import { useRedis } from '@/lib/test/doubles/redis'
 import { errorHandler } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity/auth'
 import { cliTokens, mintCliToken } from '@/lib/identity/cli-tokens'
@@ -40,6 +41,13 @@ import type {
   PreviewToolContext,
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
+
+let redisDown = false
+
+useRedis({
+  redisEnabled: () => redisDown,
+  withRedis: () => Promise.reject(new Error('Redis does not answer')),
+})
 
 const id = () => new ObjectId().toHexString()
 const [teamId, owner, teammate] = [id(), id(), id()]
@@ -196,6 +204,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the limits of one job per item',
   beforeEach(async () => {
     answerWith = 'started'
     beforeAnswer = undefined
+    redisDown = false
     opened = 0
     await triggerItems().deleteMany({ teamId })
     await agentMessages().deleteMany({ userId: owner })
@@ -284,7 +293,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the limits of one job per item',
         const later = await run()
 
         expect(await later.check(one)).toMatchObject({ open: [], waitingForOwner: ['order:1'] })
-        expect(await later.open(one)).toMatchObject({ status: 'already_handled' })
+        expect(await later.open(one)).toMatchObject({ status: 'waiting_for_owner' })
       }
       expect(opened).toBe(1)
       await triggerItems().updateOne({ key: item.key }, { $set: { redo: true } })
@@ -319,7 +328,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the limits of one job per item',
 
       await undelivered(jobId!, 'did not run: the agent is offline')
       await store(jobId!)
-      expect(await (await run()).open(item)).toMatchObject({ status: 'already_handled' })
+      expect(await (await run()).open(item)).toMatchObject({ status: 'waiting_for_owner' })
       expect(opened).toBe(1)
     })
 
@@ -327,11 +336,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the limits of one job per item',
       for (const begin of [
         store,
         (jobId: string) => enqueuePendingUserMessage(owner, jobId, pending(jobId)),
-        (jobId: string) =>
-          agentConversations().updateOne(
-            { sessionId: jobId },
-            { $set: { claudeCodePreview: { sessionId: 'x' } as never } },
-          ),
       ]) {
         await triggerItems().deleteMany({ teamId })
         opened = 0
@@ -347,6 +351,72 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the limits of one job per item',
         await agentMessages().deleteMany({ sessionId: jobId })
         await agentConversations().deleteOne({ sessionId: jobId })
       }
+    })
+
+    /** Later runs open nothing, whatever the version, and the person can still ask. */
+    const waitsForOwner = async () => {
+      expect(await theItem()).toMatchObject({ state: 'failed' })
+      for (const one of [item, changed])
+        expect((await (await run()).check(one)).waitingForOwner).toEqual(['order:1'])
+      await triggerItems().updateOne({ key: item.key }, { $set: { redo: true } })
+      expect((await (await run()).check(item)).open).toHaveLength(1)
+    }
+
+    test('an opening cut off by a restart waits when nobody can tell whether the job began', async () => {
+      const doubts = [
+        () => {
+          redisDown = true
+        },
+        (jobId: string) =>
+          agentConversations().updateOne(
+            { sessionId: jobId },
+            { $set: { claudeCodePreview: { sessionId: 'x' } as never } },
+          ),
+      ]
+
+      for (const doubt of doubts) {
+        await triggerItems().deleteMany({ teamId })
+        opened = 0
+        await (await run()).open(item)
+        await cutOff()
+        await doubt((await theItem()).jobId!)
+        expect(await (await run()).open(item)).toMatchObject({ status: 'waiting_for_owner' })
+        redisDown = false
+        await waitsForOwner()
+        expect(opened).toBe(1)
+      }
+    })
+
+    test('so does an error on opening while the shared store does not answer', async () => {
+      answerWith = 'error'
+      beforeAnswer = () => {
+        redisDown = true
+      }
+      expect(await (await run()).open(item)).toMatchObject({ handled: 'failed' })
+      redisDown = false
+      await waitsForOwner()
+    })
+
+    test('a stored message settles it even while the shared store does not answer', async () => {
+      await (await run()).open(item)
+      const { jobId } = await theItem()
+
+      await cutOff()
+      await store(jobId!)
+      redisDown = true
+      expect(await (await run()).open(item)).toMatchObject({ status: 'already_handled' })
+      expect(await theItem()).toMatchObject({ state: 'opened', jobId })
+    })
+
+    test('a ready job that did not begin is resumed, never replaced by another', async () => {
+      await (await run()).open(item)
+      const { jobId } = await theItem()
+
+      await cutOff()
+      // No agent answers here, so the resumed job cannot start: it keeps its place for a later run.
+      await expect((await run()).open(changed)).rejects.toThrow()
+      expect(await theItem()).toMatchObject({ state: 'opening', jobId })
+      expect(opened).toBe(1)
     })
 
     test('an error on opening gives the item back only when the job did nothing', async () => {

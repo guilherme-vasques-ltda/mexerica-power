@@ -1,6 +1,6 @@
 // MEP-1783: whether an item's job may have begun. The server stores a job's first message before it
-// calls the agent, so a job with nothing stored, no session, no queue and no turn did nothing. Any
-// doubt counts as begun: what may have had an effect is never repeated without the person.
+// calls the agent, so a job with nothing stored, no session, no queue and no turn did nothing. In
+// doubt the item waits for the person: it is neither repeated nor taken as handled.
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import {
   hasPendingUserMessage,
@@ -13,8 +13,8 @@ import { redisEnabled } from '@/lib/redis'
 /** `made`: the job is known to have existed, so one that is gone was deleted and tells nothing. */
 type Job = { jobId: string; userId: string; made: boolean }
 
-/** Whether the job left a trace of having run: a stored message, or a session with its agent. */
-export async function leftTrace({ jobId, made }: Omit<Job, 'userId'>): Promise<boolean> {
+/** Whether the job left a trace of having run: a stored message, a session with its agent, or its deletion. */
+export async function leftTrace(jobId: string): Promise<boolean> {
   const [message, job] = await Promise.all([
     agentMessages().findOne({ sessionId: jobId }, { projection: { _id: 1 } }),
     agentConversations().findOne(
@@ -23,18 +23,30 @@ export async function leftTrace({ jobId, made }: Omit<Job, 'userId'>): Promise<b
     ),
   ])
 
-  return message !== null || (job ? job.claudeCodePreview !== undefined : made)
+  return message !== null || (job ? job.claudeCodePreview !== undefined : true)
 }
 
-/** Whether the job ran, runs or is about to. */
-export async function mayHaveStarted({ jobId, userId, made }: Job): Promise<boolean> {
+/**
+ * Whether the job ran, runs or is about to: `yes` only on a sign of it, `no` only when nothing could
+ * have run. What cannot be told is `unknown`, and waits for the person.
+ */
+export async function jobBegan({ jobId, userId, made }: Job): Promise<'yes' | 'no' | 'unknown'> {
+  if (localSessionHasWork(userId, jobId)) return 'yes'
   // Without the shared store, another server's queue and turns cannot be seen.
-  if (redisEnabled() && (await tryRedis((c) => c.ping())) === null) return true
-  if (localSessionHasWork(userId, jobId)) return true
-  if (await hasActiveAgentRunForSession(userId, jobId)) return true
-  if (await hasPendingUserMessages(userId, jobId)) return true
-  if (await hasPendingUserMessage(userId, jobId, `delegation-${jobId}`)) return true
+  const seesAll = !redisEnabled() || (await tryRedis((c) => c.ping())) !== null
 
-  // Last, since a queued message leaves the queue only to be stored.
-  return leftTrace({ jobId, made })
+  if (seesAll && (await hasActiveAgentRunForSession(userId, jobId))) return 'yes'
+  if (await hasPendingUserMessages(userId, jobId)) return 'yes'
+  if (await hasPendingUserMessage(userId, jobId, `delegation-${jobId}`)) return 'yes'
+  // After the queue, since a queued message leaves it only to be stored.
+  if (await agentMessages().findOne({ sessionId: jobId }, { projection: { _id: 1 } })) return 'yes'
+  const job = await agentConversations().findOne(
+    { sessionId: jobId },
+    { projection: { _id: 0, claudeCodePreview: 1 } },
+  )
+
+  // A job that was never made has no queue or turn to look for.
+  if (!job) return made ? 'unknown' : 'no'
+
+  return seesAll && job.claudeCodePreview === undefined ? 'no' : 'unknown'
 }
