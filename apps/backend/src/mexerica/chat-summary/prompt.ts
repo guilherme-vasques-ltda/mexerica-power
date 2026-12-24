@@ -38,9 +38,15 @@ export const CHAT_SUMMARY_SYSTEM = [
 // Escaped, so no words in the conversation can close the block.
 const data = (value: unknown) => JSON.stringify(value).replaceAll('<', String.raw`\u003c`)
 
+/** Room past the cut for a whole key. Hiding secrets costs too much to run over a message of any size. */
+const KEY_ROOM = 4000
+
 /** Secrets hidden before the cut, so one split by it never leaves in half. */
 const shown = (text: string) =>
-  Array.from(redactReportText(text)).slice(0, LINE_CHARS).join('').trim()
+  Array.from(redactReportText(text.slice(0, LINE_CHARS + KEY_ROOM)))
+    .slice(0, LINE_CHARS)
+    .join('')
+    .trim()
 
 /** The newest lines that fit, oldest first, as the AI reads them. */
 export function linesToSend(lines: readonly SummaryLine[]): SummaryLine[] {

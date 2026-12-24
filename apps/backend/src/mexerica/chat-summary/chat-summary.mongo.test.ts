@@ -106,6 +106,7 @@ describe.skipIf(!hasMongo)('summaries of real conversations in MongoDB', () => {
       member,
       canReply: (row: { userId: string }, viewer: string) => Promise.resolve(row.userId === viewer),
       runtime,
+      mayTry: () => Promise.resolve(true),
       reserve,
       answer: async (question: Parameters<ChatSummaryDeps['answer']>[0]) => {
         asked.push(question)
@@ -234,6 +235,20 @@ describe.skipIf(!hasMongo)('summaries of real conversations in MongoDB', () => {
     expect(await codeOf(ask(deps, shared))).toBe('chat_summary_limit')
     expect(asked).toHaveLength(0)
     expect(await codeOf(ask(setup('nonsense').deps, shared))).toBe('chat_summary_failed')
+  })
+
+  test('a person asking again and again is stopped before the conversation is read', async () => {
+    const id = await conversation()
+    const { deps, asked } = setup(one)
+    const messages = mock(chatSummaryDeps.messages)
+    const real = { ...deps, messages, mayTry: chatSummaryDeps.mayTry }
+    const codes = []
+
+    for (let at = 0; at < 13; at += 1) codes.push(await codeOf(ask(real, id)))
+    // Two windows at most: the clock may turn a minute in the middle.
+    expect(codes).toContain('chat_summary_busy')
+    expect(asked.length).toBeLessThanOrEqual(12)
+    expect(messages).toHaveBeenCalledTimes(asked.length * 2)
   })
 
   test('older messages left out are said so', async () => {

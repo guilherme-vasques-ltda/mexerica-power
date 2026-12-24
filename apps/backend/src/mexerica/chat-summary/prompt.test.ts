@@ -53,6 +53,18 @@ describe('what the AI reads', () => {
     const key = ['ghp', 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8'].join('_')
 
     expect(linesToSend([line(0, `Use ${key} no site`)])[0]?.text).not.toContain(key)
+    const cut = `${'a '.repeat(LINE_CHARS / 2 - 5)}${key}`
+
+    expect(linesToSend([line(0, cut)])[0]?.text).not.toContain(key.slice(0, 8))
+  })
+
+  test('messages of any size are read in no time', () => {
+    const huge = Array.from({ length: 20 }, (_, at) => line(at, 'eyJ-'.repeat(250_000)))
+    const from = performance.now()
+
+    linesToSend(huge)
+    // It took 27 s when whole messages were searched for secrets.
+    expect(performance.now() - from).toBeLessThan(3000)
   })
 })
 

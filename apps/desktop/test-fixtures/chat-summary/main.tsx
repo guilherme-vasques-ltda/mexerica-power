@@ -15,7 +15,7 @@ localStorage.clear()
 localStorage.setItem('nuphos.locale', params.get('locale') ?? 'pt-BR')
 localStorage.setItem('atlas.theme', theme)
 localStorage.setItem('nuphos.theme', theme)
-if (params.get('style') === 'classic') localStorage.setItem('mexerica.style', 'classic')
+if (params.get('style') === 'classic') document.documentElement.dataset.mexericaStyle = 'classic'
 document.documentElement.classList.toggle('light', theme === 'light')
 
 const source = (index: number) => ({ messageId: `m${String(index)}`, index })
@@ -61,7 +61,7 @@ const [{ QueryClientProvider }, { queryClient }, { ToastProvider }, { CurrentUse
     import('../../src/components/ui/ToastProvider'),
     import('../../src/hooks/useCurrentUser'),
     import('../../src/mexerica/chat-summary/ChatSummaryButton'),
-    import('../../src/index.css'),
+    import('../../src/index.css').then(() => import('../../src/mexerica/theme/classic.css')),
   ])
 
 createRoot(document.querySelector('#root')!).render(

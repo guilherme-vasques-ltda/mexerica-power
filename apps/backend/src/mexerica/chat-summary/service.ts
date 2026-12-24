@@ -24,6 +24,8 @@ import type { SummaryItem, SummaryLine } from './prompt'
 /** Within what the Desktop reads back to reach a message (its last 30, then 5 pages of 30). */
 export const SUMMARY_MESSAGES = 150
 export const SUMMARIES_PER_DAY = 100
+/** Every request counts, also one refused later: reading a conversation is work for the server. */
+const TRIES_PER_MINUTE = 6
 const DAY_MS = 24 * 60 * 60 * 1000
 /** Below the 100 s a proxy in front of the server waits for an answer. */
 const TIMEOUT_MS = 75_000
@@ -80,6 +82,8 @@ export const chatSummaryDeps = {
   ownBots,
   canReply: canReplyIn,
   runtime: resolveConversationChatRuntime,
+  mayTry: (userId: string) =>
+    reserveKeyCheck(`chat-summary-try:${userId}`, TRIES_PER_MINUTE, 60_000),
   reserve: (userId: string) => reserveKeyCheck(`chat-summary:${userId}`, SUMMARIES_PER_DAY, DAY_MS),
   answer: (question: Parameters<typeof ownAiAnswer>[0]) => ownAiAnswer(question, connect),
 }
@@ -150,6 +154,12 @@ export async function summarizeChat(
   const conversation = await readable(scope, deps.member)
 
   if (!conversation) throw notFound()
+  if (!(await deps.mayTry(scope.userId)))
+    throw new AppError(
+      429,
+      'chat_summary_busy',
+      'Too many summaries at once. Try again in a minute',
+    )
   const read = (await deps.messages(conversation)).map(lineOf)
   const sent = linesToSend(read)
 

@@ -71,17 +71,17 @@ function Entries({
                 <span dir="auto" className="selectable break-words">
                   {item.text}
                 </span>
-                <span className="flex flex-wrap gap-x-1">
+                <span className="-ms-2 flex flex-wrap gap-x-1">
                   {item.sources.map((source) => (
                     <Button
                       key={source.messageId}
                       variant="ghost"
                       size="xs"
-                      className="-ms-2 text-link"
+                      className="text-link"
                       onClick={() => onOpen(source)}
                     >
                       <ArrowUpRight aria-hidden className="size-3" />
-                      {t('Message {n}', { n: order.indexOf(source.messageId) + 1 })}
+                      {t('Source {id}', { id: order.indexOf(source.messageId) + 1 })}
                     </Button>
                   ))}
                 </span>
@@ -133,8 +133,9 @@ function SummaryPopover({ teamId, sessionId, kind }: Conversation) {
         }
       />
       <Popover.Portal>
-        <Popover.Positioner side="bottom" align="end" sideOffset={6} className="z-50">
+        <Popover.Positioner side="bottom" align="end" sideOffset={6} className="z-floating">
           <Popover.Popup
+            style={{ transformOrigin: 'var(--transform-origin)' }}
             className={(state) =>
               clsx(
                 't-dropdown flex max-h-[min(32rem,70vh)] w-[340px] max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-line-control/60 bg-surface-raised shadow-[shadow:var(--surface-shadow)] outline-none',
@@ -150,7 +151,7 @@ function SummaryPopover({ teamId, sessionId, kind }: Conversation) {
                 render={<IconButton size="sm" label={t('Close')} icon={<X aria-hidden />} />}
               />
             </div>
-            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-2 scrollbar-thin">
+            <div className="t-scroll-fade flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-2 scrollbar-thin">
               <div role="status" className="empty:hidden">
                 {pending && (
                   <p className="flex items-center gap-2 text-[13px] text-secondary">
@@ -165,21 +166,21 @@ function SummaryPopover({ teamId, sessionId, kind }: Conversation) {
                   <p className="text-[13px] leading-5 text-secondary">{problems()[problem]}</p>
                 )}
               </div>
-              {summary && (
-                <Entries summary={summary} onOpen={(source) => void openSource(source)} />
-              )}
               {summary?.partial && (
                 <p className="text-[12px] leading-4 text-secondary">
                   {t('Only the latest messages of this conversation were read.')}
                 </p>
               )}
               {summary && (
-                <p className="text-[12px] leading-4 text-secondary">
+                <Entries summary={summary} onOpen={(source) => void openSource(source)} />
+              )}
+            </div>
+            <div className="flex flex-col items-end gap-2 px-3 pb-3 pt-1">
+              {summary && (
+                <p className="w-full px-1 text-[12px] leading-4 text-secondary">
                   {t('Written by AI from the messages linked here. It is not saved.')}
                 </p>
               )}
-            </div>
-            <div className="flex justify-end px-3 pb-3">
               {!pending && (summary || (problem && !FINAL.has(problem))) && (
                 <Button variant="secondary" size="sm" onClick={ask}>
                   {summary ? t('Summarize again') : t('Try again')}
