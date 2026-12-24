@@ -1,5 +1,9 @@
 # Connectors, Mexerica Plugins, MCP, Coding Plugins & Webhooks
 
+## Where to find them on Desktop
+
+**Catalog**, at the bottom of the sidebar, holds three tabs: **Connectors** (accounts), **Plugins** (extensions) and **Marketplace** (ready-made Bots and skills to add; adding one never connects an account). Old `/connectors` and `/plugins` links open their own tab.
+
 ## Mexerica Native vs Mexerica Plugins vs MCP
 
 Open **Connectors** from the bottom of the sidebar. In Desktop it opens as its own page in the main area (like **Plugins**), with **Manage connections** at the top. A connector's details (including the official connectors, a Mexerica Plugins service and **Calendars**) and sub-pages (Manage connections, a service's personal account) open in place of the list with a "← Connectors › …" trail, and the app's Back button returns to the list. Old `/connectors` links open the page too; the **Add connector** picker and each connector's sign-in form still open as windows over the page. Badges identify the source:

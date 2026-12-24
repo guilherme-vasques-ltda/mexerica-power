@@ -6,6 +6,7 @@ import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 import { CAPY_CAPTAIN_PAGE } from '../../mexerica/bot-bridge/capy-page'
 import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page'
 import { MAIL_PAGE } from '../../mexerica/mail/page'
+import { MARKETPLACE_PAGE } from '../../mexerica/marketplace/page'
 import { PERSONAL_NOTES_PAGE } from '../../mexerica/personal-notes/contract'
 import { PERSONAL_PEOPLE_PAGE } from '../../mexerica/personal-people/contract'
 import { RESOURCE_MONITOR_PAGE } from '../../mexerica/resource-monitor/contract'
@@ -86,6 +87,7 @@ const UNFILTERABLE_PAGE_KEYS = new Set([
   // Connectors owns a catalog search below its title and copy.
   'team.integrations',
   'team.plugins',
+  MARKETPLACE_PAGE,
   'team.projects',
   // The Inbox's search sits in the sidebar, above the list it filters.
   'team.inbox',

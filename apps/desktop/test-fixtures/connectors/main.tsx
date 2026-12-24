@@ -216,8 +216,7 @@ export function Demo() {
           agentSessionId: null,
           onSelect: () => {},
         }}
-        plugins={{ active: false, onOpen: () => {} }}
-        connectors={{ open: true, onOpen: () => {} }}
+        catalog={{ active: true, onOpen: () => {} }}
         onOpenSettings={() => {}}
         onOpenUserSettings={() => {}}
         user={person as never}

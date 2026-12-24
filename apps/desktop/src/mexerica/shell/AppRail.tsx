@@ -1,13 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   Activity,
+  Blocks,
   CalendarDays,
   HardDrive,
   ListChecks,
   Mail,
   NotebookPen,
-  Plug,
-  Puzzle,
   Users,
 } from 'lucide-react'
 
@@ -62,15 +61,14 @@ export type AppRailProps = SettingsMenuProps &
     people?: { active: boolean; onOpen: () => void }
     notes?: { active: boolean; onOpen: () => void }
     mail?: { active: boolean; onOpen: () => void }
-    plugins?: { active: boolean; onOpen: () => void }
     resourceMonitor?: { active: boolean; onOpen: () => void }
-    /** The Connectors page: whether it is shown, and opening it. Left out with no team. */
-    connectors?: { open: boolean; onOpen: () => void }
+    /** Connectors, Plugins and Marketplace: whether one is shown, and opening Connectors. */
+    catalog?: { active: boolean; onOpen: () => void }
   }
 
 /**
  * The column of icons left of the list, under the top bar. It stays when the
- * list collapses. On top: the page tabs and Stats. At the foot: Connectors,
+ * list collapses. On top: the page tabs and Stats. At the foot: Catalog,
  * Settings, pending invitations and the profile, the
  * controls the list's footer and tab row used to hold.
  */
@@ -85,8 +83,7 @@ export function AppRail({
   notes,
   mail,
   drive,
-  connectors,
-  plugins,
+  catalog,
   resourceMonitor,
   user,
   onOpenUserSettings,
@@ -126,9 +123,8 @@ export function AppRail({
             people?.active ||
             notes?.active ||
             mail?.active ||
-            plugins?.active ||
             resourceMonitor?.active ||
-            connectors?.open ||
+            catalog?.active ||
             drive?.active ||
             stats?.active === BERGA_TOWER_PAGE
               ? false
@@ -195,21 +191,13 @@ export function AppRail({
           onClick={resourceMonitor.onOpen}
         />
       )}
-      {plugins && (
-        <RailButton
-          label={t('Plugins')}
-          icon={<Puzzle strokeWidth={1.8} aria-hidden />}
-          aria-pressed={plugins.active}
-          onClick={plugins.onOpen}
-        />
-      )}
-      {connectors && (
+      {catalog && (
         <RailButton
           data-tour-target="connectors"
-          label={t('Connectors')}
-          icon={<Plug strokeWidth={1.8} />}
-          aria-pressed={connectors.open}
-          onClick={connectors.onOpen}
+          label={t('Catalog')}
+          icon={<Blocks strokeWidth={1.8} aria-hidden />}
+          aria-pressed={catalog.active}
+          onClick={catalog.onOpen}
         />
       )}
       <SettingsMenu {...settings} onOpenUserSettings={onOpenUserSettings} />

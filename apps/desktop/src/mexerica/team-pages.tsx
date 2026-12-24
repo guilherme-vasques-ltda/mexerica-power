@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../i18n'
-import { isTeamIntegrationsActive } from '../lib/connectorScopeCrumb'
 
 import { AreaGate } from './areas/AreaOff'
 import { CAPY_CAPTAIN_PAGE } from './bot-bridge/capy-page'
@@ -15,7 +14,8 @@ import { peopleScope } from './personal-people/client'
 import { PERSONAL_PEOPLE_PAGE } from './personal-people/contract'
 import { PersonalPeoplePage } from './personal-people/PersonalPeoplePage'
 import { PERSONAL_TASKS_PAGE } from './personal-tasks/contract'
-import { PluginsPage } from './plugins/PluginsPage'
+import { CatalogHub } from './catalog-hub/CatalogHub'
+import { catalogTabOf } from './catalog-hub/tabs'
 import { isProjectListPage, projectPageOf } from './projects/project-page'
 import { ProjectManagement } from './projects/ProjectManagement'
 import { ProjectPage } from './projects/ProjectPage'
@@ -35,7 +35,7 @@ import { TasksHub } from './tasks-hub/TasksHub'
 import type { ScopeRenderContext } from '../app/scopeContent/context'
 import type { ReactNode } from 'react'
 
-/** Mexerica's own full pages of a team: Plugins, Connectors and the Projects area. */
+/** Mexerica's own full pages of a team: the Catalog and the Projects area among them. */
 export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | undefined {
   const { scope, active, currentUserId } = ctx
 
@@ -92,16 +92,21 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
         userId={currentUserId}
       />
     )
-  if (active === 'team.plugins')
+  const catalogTab = catalogTabOf(active)
+
+  if (catalogTab)
     return (
-      <PluginsPage
+      <CatalogHub
         key={`${scope.teamId}:${currentUserId}`}
         teamId={scope.teamId}
         userId={currentUserId}
-        onSelectPage={ctx.onSelectActive}
+        active={catalogTab}
+        connectors={<ConnectorsPage />}
+        onSelect={(key) => ctx.onSelectActive(key)}
+        onOpenConversation={ctx.onOpenConversation}
+        onManageSkills={() => ctx.onOpenSettingsSection('workspace.skills')}
       />
     )
-  if (isTeamIntegrationsActive(active)) return <ConnectorsPage key={scope.teamId} />
   const projectPage = active === 'team.projects' ? projectPageOf(ctx.filter) : null
 
   if (active === 'team.projects' && isProjectListPage(ctx.filter))
