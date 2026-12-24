@@ -131,6 +131,16 @@ function heldBack(emit: (text: string, metadata?: PreviewTextMetadata) => void) 
         before = wordContext(words + safe)
       }
     },
+    /** Sends a number held on its own, so it stays before the tool that follows it. */
+    releaseNumber() {
+      if (!/^\d+$/.test(held)) return
+      const number = held
+
+      held = ''
+      consume(number)
+      sent = number.slice(-1)
+      before = wordContext(before + number)
+    },
     flush() {
       const rest = held
 
@@ -190,6 +200,8 @@ export function redactStreamedUpdates(handler: (update: OpenAbSessionUpdate) => 
         thought.push(update.update.text)
       else {
         if (turnEnds(update)) flush()
+        text.releaseNumber()
+        thought.releaseNumber()
         handler(withoutKeyShapes(update))
       }
     },

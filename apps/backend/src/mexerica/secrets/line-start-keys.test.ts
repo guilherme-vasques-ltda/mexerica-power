@@ -229,8 +229,37 @@ describe('a key in streamed text', () => {
       teamId: 't1',
     })
 
-    for (const before of ['a%20', '12345', '12345:', '12345%3A'])
+    for (const before of [
+      'a%20',
+      '12345',
+      '12345:',
+      '12345%3A',
+      '12345:A',
+      'x',
+      'S',
+      'SG',
+      'Bearer%20',
+    ])
       expect(stream([before, token]).text).toBe(`${before}[redacted]`)
+  })
+
+  test('a number that ends the text before a tool stays before it', () => {
+    const seen: string[] = []
+    const live = redactStreamedUpdates((update) =>
+      seen.push(update.kind === 'text' ? update.text : 'tool'),
+    )
+
+    live.deliver({ kind: 'text', text: 'teste 12' })
+    live.deliver({
+      kind: 'agent',
+      update: { kind: 'tool', toolCallId: 'call-1', title: 'Bash', status: 'completed' },
+    } as OpenAbSessionUpdate)
+    live.deliver({ kind: 'text', text: '345:AA' })
+    live.deliver({ kind: 'text', text: `${'Ab1_cD2-eF'.repeat(4)} fim` })
+    live.flush()
+
+    expect(seen.slice(0, 3).join('|')).toBe('teste |12|tool')
+    expect(seen.join('')).not.toContain('Ab1_cD2-eF')
   })
 
   test('a key that ends in digits is not cut by what follows it', () => {

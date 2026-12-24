@@ -220,7 +220,8 @@ export function scopedPathAllowed(
   return !claims.lim || limitedTokenPathAllowed(path)
 }
 
-const SIGNED_TOKEN = new RegExp(String.raw`${KEY_EDGE}eyJ[\w-]*\.[\w-]+\.[\w-]+`, 'gu')
+// The signature is checked, so what comes right before does not matter.
+const SIGNED_TOKEN = /eyJ[\w-]{8,512}\.[\w-]+\.[\w-]+/gu
 const SKILLS_TOKEN = new RegExp(String.raw`${KEY_EDGE}nuphos-runtime-skills-v1\.[^\s"'\\]+`, 'gu')
 
 /** Replaces every token this backend signed in runtime output so tokens never reach transcripts. */
