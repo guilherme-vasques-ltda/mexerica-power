@@ -20,6 +20,8 @@ import { teams, users } from '@/lib/identity/shared'
 import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 
+import { markSuspectTurn } from '../outside-check/suspect-turn'
+
 import type { AgentConversation } from '@/lib/agent/db'
 import type { runClaudeCodePreviewPrompt } from '@/lib/claude-code-preview/agent-chat-runtime'
 import type { OpenAbPermissionOutcome } from '@/lib/claude-code-preview/openab-acp-session'
@@ -83,7 +85,12 @@ const RUNTIMES = {
 }
 
 /** The option the turn picked by itself; undefined when it left the call to the person. */
-async function answered(provider: keyof typeof RUNTIMES, tool: string, input: object = {}) {
+async function answered(
+  provider: keyof typeof RUNTIMES,
+  tool: string,
+  input: object = {},
+  before: (prompt: Prompt) => unknown = () => undefined,
+) {
   const id = randomUUID()
   const sent: OpenAbPermissionOutcome[] = []
 
@@ -100,6 +107,8 @@ async function answered(provider: keyof typeof RUNTIMES, tool: string, input: ob
   during = async (prompt) => {
     const { update, params } = RUNTIMES[provider](tool, input)
 
+    await before(prompt)
+    await Bun.sleep(50)
     prompt.onAgentUpdate?.(parseToolUpdate('call', update))
     const answer = answerPermissionRequest({
       params: { sessionId: RUNTIME, ...params },
@@ -117,6 +126,7 @@ async function answered(provider: keyof typeof RUNTIMES, tool: string, input: ob
     origin: 'user',
     humanTurn: true,
     signedIn: true,
+    actionUndo: true,
     messages: [
       {
         id,
@@ -135,60 +145,78 @@ async function answered(provider: keyof typeof RUNTIMES, tool: string, input: ob
   return outcome?.outcome === 'selected' ? outcome.optionId : undefined
 }
 
-describe.skipIf(!process.env.TEST_MONGODB_URI)(
-  'a whole turn that reads the person’s own data',
-  () => {
-    const savedDb = config.mongoDb
-    let channels: { mockRestore: () => void }
+describe.skipIf(!process.env.TEST_MONGODB_URI)('a whole turn over own data', () => {
+  const savedDb = config.mongoDb
+  let channels: { mockRestore: () => void }
 
-    beforeAll(async () => {
-      channels = spyOn(runStore, 'knownRunChannels').mockResolvedValue([])
-      if (config.mongoUri !== process.env.TEST_MONGODB_URI)
-        throw new Error('Use an isolated test database')
-      await closeDb()
-      Object.assign(config, { mongoDb: `nuphos_test_turn_reads_${team.toHexString()}` })
-      await connectDb()
-      const now = new Date()
+  beforeAll(async () => {
+    channels = spyOn(runStore, 'knownRunChannels').mockResolvedValue([])
+    if (config.mongoUri !== process.env.TEST_MONGODB_URI)
+      throw new Error('Use an isolated test database')
+    await closeDb()
+    Object.assign(config, { mongoDb: `nuphos_test_turn_reads_${team.toHexString()}` })
+    await connectDb()
+    const now = new Date()
 
-      await users().insertOne({
-        _id: owner,
-        email: `${owner.toHexString()}@exemplo.invalid`,
-        createdAt: now,
-      } as never)
-      await teams().insertOne({
-        _id: team,
-        name: 'Equipe fictícia',
-        ownerID: owner,
-        createdAt: now,
-        members: [{ userId: owner, role: 'MEMBER', joinedAt: now }],
-      } as never)
-      await agentConversations().insertOne({
-        sessionId,
-        ...scope,
-        title: 'Berga',
-        avatar: 'base',
-        generalAccess: 'none',
-        claudeCodePreview: { runtimeUrl: url, openabSessionId: RUNTIME },
-        createdAt: now,
-        lastActiveAt: now,
-      } as unknown as AgentConversation)
+    await users().insertOne({
+      _id: owner,
+      email: `${owner.toHexString()}@exemplo.invalid`,
+      createdAt: now,
+    } as never)
+    await teams().insertOne({
+      _id: team,
+      name: 'Equipe fictícia',
+      ownerID: owner,
+      createdAt: now,
+      members: [{ userId: owner, role: 'MEMBER', joinedAt: now }],
+    } as never)
+    await agentConversations().insertOne({
+      sessionId,
+      ...scope,
+      title: 'Berga',
+      avatar: 'base',
+      generalAccess: 'none',
+      claudeCodePreview: { runtimeUrl: url, openabSessionId: RUNTIME },
+      createdAt: now,
+      lastActiveAt: now,
+    } as unknown as AgentConversation)
+  })
+  afterAll(async () => {
+    channels.mockRestore()
+    await db().dropDatabase()
+    await closeDb()
+    Object.assign(config, { mongoDb: savedDb })
+  })
+
+  for (const [provider, once] of [
+    ['codex', 'allow_once'],
+    ['claude-code', 'allow-once'],
+  ] as const)
+    test(`${provider}: the Bots and the Tower are read with no card, and a write is never allowed on its own`, async () => {
+      expect(await answered(provider, 'berga_bots')).toBe(once)
+      expect(await answered(provider, 'berga_tower', { status: 'working' })).toBe(once)
+      expect(await answered(provider, 'berga_delegate', { steps: [] })).toBeUndefined()
+      expect(await answered(provider, 'berga_stop', { requestId: 'r' })).toBeUndefined()
     })
-    afterAll(async () => {
-      channels.mockRestore()
-      await db().dropDatabase()
-      await closeDb()
-      Object.assign(config, { mongoDb: savedDb })
-    })
 
-    for (const [provider, once] of [
-      ['codex', 'allow_once'],
-      ['claude-code', 'allow-once'],
-    ] as const)
-      test(`${provider}: the Bots and the Tower are read with no card, and a write is never allowed on its own`, async () => {
-        expect(await answered(provider, 'berga_bots')).toBe(once)
-        expect(await answered(provider, 'berga_tower', { status: 'working' })).toBe(once)
-        expect(await answered(provider, 'berga_delegate', { steps: [] })).toBeUndefined()
-        expect(await answered(provider, 'berga_stop', { requestId: 'r' })).toBeUndefined()
-      })
-  },
-)
+  test('after a page a memory asks, and after a suspicious result so does a new note', async () => {
+    const page = (prompt: Prompt) =>
+      prompt.onAgentUpdate?.(
+        parseToolUpdate('page', {
+          sessionUpdate: 'tool_call',
+          status: 'pending',
+          title: 'WebFetch',
+          _meta: { claudeCode: { toolName: 'WebFetch' } },
+        }),
+      )
+    const memory = ['save_memory', { scope: 'personal', text: 'Gosta de café' }] as const
+    const note = ['personal_note_create', { body: 'Ideia' }] as const
+    const suspicious = () => markSuspectTurn(sessionId)
+
+    expect(await answered('claude-code', ...memory)).toBe('allow-once')
+    expect(await answered('claude-code', ...memory, page)).toBeUndefined()
+    expect(await answered('claude-code', ...note, page)).toBe('allow-once')
+    expect(await answered('claude-code', ...note, suspicious)).toBeUndefined()
+    expect(await answered('claude-code', 'berga_bots', {}, suspicious)).toBe('allow-once')
+  })
+})

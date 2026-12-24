@@ -4,11 +4,12 @@ import { isDeepStrictEqual } from 'node:util'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { liveChannels } from '@/lib/agent/live-channels'
 
-import { bergaRenamesAlone, plainRename, RENAME_TOOL } from '../act-alone/rename'
+import { plainRename, RENAME_TOOL } from '../act-alone/rename'
 import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
 import { inputs as personalInputs } from '../personal-areas-tools/schema'
 
 import { readWaitId } from './autonomy-read-click'
+import { writeAsks, writeChecks } from './autonomy-write'
 import {
   cardFreeDirectorCall,
   DIRECTOR_LESSONS_TOOL,
@@ -233,7 +234,7 @@ function sameOwnerTurn(
   )
 }
 
-export function readPermissions(turn: ReadTurn, renamesAlone = bergaRenamesAlone) {
+export function readPermissions(turn: ReadTurn, checks = writeChecks) {
   const seen = new Set<string>()
 
   return async (args: Permission, pending: () => Promise<boolean>) => {
@@ -253,7 +254,7 @@ export function readPermissions(turn: ReadTurn, renamesAlone = bergaRenamesAlone
 
     if (!tool || !(await current(turn, request.sessionId)) || (await pending()) || signal?.aborted)
       return
-    if (tool === RENAME_TOOL && !(await renamesAlone(turn))) return
+    if (await writeAsks(turn, tool, request.toolCall.rawInput, checks)) return
 
     // Reading what the person already sees, or adding to their own lists, never waits for a card.
     return {
