@@ -31,9 +31,11 @@ async function inspectReceipt(text,kind,log) {
     })
     const displayed=data.observations??[]
     const elements=data.elements??[]
-    log('shapes',kind,JSON.stringify({elements:elements.length,displayed:displayed.map(summary).slice(0,20),truncated:data.observations_truncated}))
-    const message=displayed.find(row=>row.label===text)
-    const state=displayed.find(row=>row.label===status)
+    log('shapes',kind,JSON.stringify({elements:elements.length,root:elements[0]?.role,displayed:displayed.map(summary).slice(0,20),truncated:data.observations_truncated}))
+    const message=displayed.find(row=>row.role==='AXStaticText'&&row.label===text)
+    const state=displayed.find(row=>row.role==='AXGroup'&&row.label===status)
+    if(displayed.filter(row=>row.role==='AXStaticText'&&row.label===text).length!==1)throw Error('missing or duplicate static message')
+    if(data.observations_truncated||state?.parent_index!==message?.parent_index||message.depth<=state?.depth)throw Error('incomplete display proof')
     return {message,state,prefixed:[...elements,...displayed].some(row=>/^Sent:|^Enviad[oa]:/i.test(row.label))}
   }finally{await reader.close()}
 }
