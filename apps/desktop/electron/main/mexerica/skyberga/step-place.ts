@@ -119,8 +119,12 @@ export function createStepPlace({ steps, shown, written, here, look, appears, wa
     /** The only place where this step may land. */
     of: (index: number): Place | null =>
       place && (feeds(index) ? place : { ...place, content: null }),
-    /** Whether a send, or its text, was refused because its place is gone. */
-    gone: async (index: number) => feeds(index) && (await look())?.content !== place?.content,
+    /** Whether a send, or its text, was refused because its place is gone. An empty reading is no proof. */
+    async gone(index: number) {
+      const sight = feeds(index) ? await look() : null
+
+      return sight !== null && sight.content !== place?.content
+    },
     /** This step is over: where the next one belongs. */
     async settle(index: number) {
       const step = steps[index]!
