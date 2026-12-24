@@ -170,6 +170,13 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       if (found) return found
       throw new AppError(403, 'forbidden', 'This connection is not available in this conversation.')
     }
+    const enforceRead = async (botId: string | null) => {
+      if (!botId) return
+      await enforceConfiguredConnectionPolicy(
+        { teamId, botId, connection: `official-mcp:${provider.id}` },
+        { effects: ['read'], verified: true },
+      )
+    }
     const usable = await authorize()
     const body = method === 'POST' ? await readBody(c.req.raw) : undefined
 
@@ -181,12 +188,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
 
     if (check) {
       if (!check.allowed) return refused(check.id)
-      if (check.calls > 0 && usable.bot && !check.studio) {
-        await enforceConfiguredConnectionPolicy(
-          { teamId, botId: usable.bot, connection: `official-mcp:${provider.id}` },
-          { effects: ['read'], verified: true },
-        )
-      }
+      if (check.calls > 0 && !check.studio) await enforceRead(usable.bot)
     }
     // The Bot's packs are read last, after the address is resolved, so a drop or `off` made meanwhile wins.
     const send = catalogFetch(upstream, undefined, async () => {
@@ -194,6 +196,8 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
 
       // One call here may send several requests: each one needs the account still allowed.
       if (provider.id === 'rankagents') await authorize(account)
+      // Neon's access may have been renewed meanwhile: the Bot and its policy are checked again.
+      if (provider.id === 'neon') await enforceRead((await authorize(account)).bot)
       await assertConnectorAllowed(c.get('agent'), teamId, account, deps.packs)
     })
 

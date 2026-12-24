@@ -73,6 +73,8 @@ export type OfficialMcpConnection = {
   scopes: string[]
   grant?: OfficialMcpSecret
   accessExpiresAt?: Date | null
+  /** Neon: the one project proven at sign-in. Never changed; another one takes a new sign-in. */
+  project?: string
   /** Bots of this person allowed to use the connection, by the person, one by one. */
   botIds: string[]
   lease?: { id: string; until: Date }

@@ -13,7 +13,7 @@ export const OFFICIAL_MCP_TEAM_DATA: TeamDataEntry[] = [
   {
     collection: 'mexerica_official_mcp_connections',
     holds:
-      "Each person's own sign-in to an official MCP server in a team, with its encrypted grant and the Bots they allowed",
+      "Each person's own sign-in to an official MCP server in a team, with its encrypted grant, the Bots they allowed and, for Neon, the id of the one project it reaches",
     exported: false,
     why: 'A sign-in to another service is a credential',
     ...erase,

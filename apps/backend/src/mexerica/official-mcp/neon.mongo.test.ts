@@ -4,11 +4,12 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 
 import { eraseBotPacks } from '../bot-packs/store'
+import { mongoConnectionPolicyStore } from '../connection-policy-store'
 
 import { officialMcpProviders } from './availability'
 import { disconnectAccount, listForPerson, setAccountBot } from './connections'
@@ -16,7 +17,13 @@ import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { fakeProvider } from './provider.fixture'
 import { OFFICIAL_MCP_PROVIDERS } from './providers'
 import { createOfficialMcpProxyHandler } from './proxy'
-import { officialMcpClients, officialMcpConnections, officialMcpPending } from './store'
+import { openOfficial, sealOfficial } from './seal'
+import {
+  connectionContext,
+  officialMcpClients,
+  officialMcpConnections,
+  officialMcpPending,
+} from './store'
 
 import type { OAuthFetch } from './oauth'
 
@@ -179,6 +186,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Neon on MongoDB', () => {
       officialMcpClients().deleteMany({}),
       agentConversations().deleteMany({ teamId }),
       eraseBotPacks({ teamId }),
+      db().collection('mexerica_connection_policies').deleteMany({ teamId }),
       teams().deleteMany({ _id: new ObjectId(teamId) }),
     ])
 
@@ -257,6 +265,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Neon on MongoDB', () => {
       const { view } = await signIn()
 
       expect(view.status).toBe('active')
+      expect((await stored(view.id))?.project).toBe('quiet-sun-123456')
       expect(fake.sent).toHaveLength(1)
       expect(Object.fromEntries(fake.sent[0]!.url.searchParams)).toEqual({
         readonly: 'true',
@@ -394,11 +403,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Neon on MongoDB', () => {
       })
     })
 
-    test('an answer about more than one project, or in another shape, is not used', async () => {
+    test('an answer about no project, or in another shape, is not used', async () => {
       const id = await connect()
 
       for (const answer of [
-        () => branches([branch('main'), branch('dev', { project_id: 'other-project' })]),
+        () => branches([]),
         () => branches([{ id: 'br-main', name: 'leaky' }]),
         () => result({ content: [{ type: 'text', text: 'leaky' }] }),
         () => result({ isError: true, content: [{ type: 'text', text: 'leaky' }] }),
@@ -436,6 +445,103 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Neon on MongoDB', () => {
       expect(fake.base.revoked.length).toBeGreaterThan(0)
       expect((await send(id, calling({}))).status).toBe(403)
       expect(fake.sent).toHaveLength(1)
+    })
+
+    const elsewhere = { project_id: 'other-project' }
+    const expire = async (id: string) => {
+      const row = (await stored(id))!
+      const context = connectionContext(row)
+      const grant = JSON.parse(openOfficial(row.grant!, context)) as object
+
+      await officialMcpConnections().updateOne(
+        { _id: row._id },
+        { $set: { grant: sealOfficial(JSON.stringify({ ...grant, expiresAt: 1 }), context) } },
+      )
+    }
+    const expectDropped = async (id: string) => {
+      const { text } = await read(id)
+
+      expect(text).toContain('Nothing was read')
+      expect(text).not.toContain('leaky')
+      expect(text).not.toContain('other-project')
+      const row = await stored(id)
+
+      expect(row?.status).toBe('reconnect')
+      expect(row?.grant).toBeUndefined()
+      expect(fake.base.revoked.length).toBeGreaterThan(0)
+      expect((await send(id, calling({}))).status).toBe(403)
+    }
+
+    test.each([
+      ['only another project', [branch('leaky', elsewhere)]],
+      ['the project and another', [branch('main'), branch('leaky', elsewhere)]],
+    ])('an answer about %s is not used, and ends the access', async (_, rows) => {
+      const id = await connect()
+
+      fake.state.answer = () => branches(rows)
+      await expectDropped(id)
+      expect(fake.sent).toHaveLength(1)
+    })
+
+    test('a renewed access keeps the project proven at sign-in', async () => {
+      const id = await connect()
+      const before = await stored(id)
+
+      await expire(id)
+      expect(data((await read(id)).text)).toMatchObject({ project: 'quiet-sun-123456' })
+      const after = await stored(id)
+
+      expect(after?.generation).toBe(before!.generation + 1)
+      expect(after?.project).toBe('quiet-sun-123456')
+    })
+
+    test.each([
+      ['another project', () => branches([branch('leaky', elsewhere)])],
+      ['every project', everyProject],
+    ])('a renewed access that reaches %s is dropped', async (_, answer) => {
+      const id = await connect()
+
+      await expire(id)
+      fake.state.answer = answer
+      await expectDropped(id)
+      expect(fake.sent).toHaveLength(1)
+    })
+
+    test('an account without a proven project sends nothing and is dropped', async () => {
+      const id = await connect()
+
+      await officialMcpConnections().updateOne(
+        { _id: new ObjectId(id) },
+        { $unset: { project: '' } },
+      )
+      await expectDropped(id)
+      expect(fake.sent).toEqual([])
+    })
+
+    const rule = { teamId, botId: bot, connection: 'official-mcp:neon' }
+
+    test.each([
+      ['a Bot taken off the account', (id: string) => allow(id, false)],
+      [
+        "a Bot whose owner turned Neon's reading off",
+        () => mongoConnectionPolicyStore.save(rule, { mode: 'none', effects: [] }, 0, userId),
+      ],
+    ])('%s while the access is renewed sends nothing', async (_, turnOff) => {
+      const id = await connect()
+
+      await expire(id)
+      const inner = fake.fetch
+
+      fake.fetch = (async (url, init) => {
+        const response = await inner(url, init)
+
+        if (fake.base.refreshCalls > 0) await turnOff(id)
+
+        return response
+      }) as OAuthFetch
+      expect((await send(id, calling({}))).status).toBe(403)
+      expect((await stored(id))?.generation).toBe(2)
+      expect(fake.sent).toEqual([])
     })
 
     test('a late refusal does not end a newer sign-in', async () => {

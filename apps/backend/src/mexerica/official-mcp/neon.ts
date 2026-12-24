@@ -47,7 +47,7 @@ const DATA_NOTE =
 const SIGN_IN_NOTE =
   "The person's sign-in to Neon has ended. Tell them, in their language, to open Connectors, choose Neon and select Sign in again, then allow this Bot on the account again. Do not call Neon again in this turn."
 const ONE_PROJECT_NOTE =
-  "Nothing was read: this sign-in reached every Neon project of the person, and Mexerica only works with one, so it dropped that access. Tell them, in their language, to open Connectors, choose Neon and select Sign in again, pick One project on Neon's page and paste the project ID copied from the Neon Console, then allow this Bot on the account again. Do not call Neon again in this turn."
+  "Nothing was read for this answer: the sign-in to Neon does not stay on the one project the person chose, and Mexerica only works with that one, so it dropped that access. Tell them, in their language, to open Connectors, choose Neon and select Sign in again, pick One project on Neon's page and paste the project ID copied from the Neon Console, then allow this Bot on the account again. Do not call Neon again in this turn."
 const DOWN_NOTE =
   'Neon did not give an answer that can be used. Tell the person it can be tried again later; if it keeps happening, they can sign in to Neon again in Connectors and keep the Branches category selected.'
 
@@ -121,13 +121,14 @@ const projectsOf = (rows: { project_id: string }[]) => new Set(rows.map((row) =>
  * Proves, before an account is kept, that a sign-in reaches one project only: Neon answers a call
  * that names no project just for the one the person chose. The sign-in's own answer does not say
  * which access they picked, so anything but that proof gives the access back and refuses it.
+ * Returns the project, which every later answer has to match.
  */
 export async function assertOneProject(
   provider: OfficialMcpProvider,
   token: string,
   giveBack: () => Promise<unknown>,
   fetchImpl: OAuthFetch = defaultFetch,
-): Promise<void> {
+): Promise<string> {
   const { url, headers, body } = branchRequest(provider, token)
   const signal = AbortSignal.timeout(PROOF_TIMEOUT_MS)
   let result: unknown
@@ -142,7 +143,9 @@ export async function assertOneProject(
   }
   const listed = listing.safeParse(result)
 
-  if (listed.success && projectsOf(listed.data.structuredContent.data).size === 1) return
+  const [project, ...others] = listed.success ? projectsOf(listed.data.structuredContent.data) : []
+
+  if (project && others.length === 0) return project
   await giveBack()
   throw new AppError(
     409,
@@ -151,11 +154,11 @@ export async function assertOneProject(
   )
 }
 
-/** Ends an access broader than one project: here first, then at Neon. */
-async function dropAccess({ provider, deps }: Input, row: OfficialMcpConnection | null) {
-  const grant = row?.grant
+/** Ends an access that does not stay on the project proven at sign-in: here first, then at Neon. */
+async function dropAccess({ provider, deps }: Input, row: OfficialMcpConnection) {
+  const { grant } = row
 
-  if (!row || !grant) return
+  if (!grant) return
   await markReconnect(row, row.generation)
   await revokeSealed(
     provider,
@@ -167,14 +170,21 @@ async function dropAccess({ provider, deps }: Input, row: OfficialMcpConnection 
 
 /**
  * The branches, reduced to what is shown. No project is ever sent, so Neon fills in the one the
- * person chose and refuses a connection that reaches all of them; an answer that names more than
- * one project is not used.
+ * person chose and refuses a connection that reaches all of them. A renewed access is held to the
+ * same project: an answer naming any other one is not used, and ends the access.
  */
 async function listBranches(input: Input) {
   const { provider, connection, send, signal, deps } = input
   const token = await accessTokenFor(connection._id, deps)
   // Read before the call, so a late answer never ends a sign-in made meanwhile.
   const row = await officialMcpConnections().findOne({ _id: connection._id, status: 'active' })
+
+  if (!row) return said(SIGN_IN_NOTE)
+  if (!row.project) {
+    await dropAccess(input, row)
+
+    return said(ONE_PROJECT_NOTE)
+  }
   const { url, headers, body } = branchRequest(provider, token)
   const response = await send(url, {
     method: 'POST',
@@ -185,7 +195,7 @@ async function listBranches(input: Input) {
 
   if (response.status === 401) {
     await response.body?.cancel().catch(() => {})
-    if (row) await markReconnect(row, row.generation)
+    await markReconnect(row, row.generation)
 
     return said(SIGN_IN_NOTE)
   }
@@ -202,10 +212,15 @@ async function listBranches(input: Input) {
   if (!listed.success) return said(DOWN_NOTE, true)
   const found = listed.data.structuredContent.data
 
-  if (projectsOf(found).size > 1) return said(DOWN_NOTE, true)
+  if (found.length === 0) return said(DOWN_NOTE, true)
+  if (found.some((item) => item.project_id !== row.project)) {
+    await dropAccess(input, row)
+
+    return said(ONE_PROJECT_NOTE)
+  }
   const names = new Map(found.map((item) => [item.id, item.name]))
   const data = {
-    project: found[0]?.project_id ?? null,
+    project: row.project,
     branches: found.map((item) => ({
       name: item.name,
       parent: names.get(item.parent_id ?? '') ?? null,

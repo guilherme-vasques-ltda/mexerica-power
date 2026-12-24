@@ -253,8 +253,10 @@ export async function completeSignIn(
     await giveBack()
     throw notMember()
   }
-  if (provider.id === 'neon')
-    await assertOneProject(provider, grant.accessToken, giveBack, deps.fetch)
+  const project =
+    provider.id === 'neon'
+      ? await assertOneProject(provider, grant.accessToken, giveBack, deps.fetch)
+      : undefined
   const place = await placeSignIn({ ...input, provider }, pending.target)
 
   if (!place) {
@@ -276,6 +278,7 @@ export async function completeSignIn(
     scopes: grant.scopes,
     grant: sealOfficial(JSON.stringify(grant), connectionContext({ _id })),
     accessExpiresAt: grant.expiresAt === null ? null : new Date(grant.expiresAt),
+    ...(project !== undefined && { project }),
     botIds: [],
     createdAt: now,
     updatedAt: now,
