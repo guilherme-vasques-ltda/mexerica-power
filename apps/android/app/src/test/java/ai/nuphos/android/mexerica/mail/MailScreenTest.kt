@@ -22,6 +22,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import kotlinx.coroutines.CoroutineScope
@@ -252,7 +254,12 @@ class MailScreenTest {
     private fun labels(dark: Boolean) {
         val end = if (dark) "escuro" else "claro"
         fun inSheet(text: String) = compose.onNode(hasText(text) and hasAnyAncestor(isDialog()))
-        fun choosePlace() { compose.onNodeWithTag("mail-place").performClick(); waitFor("mail-places") }
+        fun choosePlace() {
+            compose.onNodeWithTag("mail-place").performClick()
+            waitFor("mail-places")
+            // The sheet starts half open; what sits under the fold shows once it is pulled up.
+            compose.onNodeWithTag("mail-places").performTouchInput { swipeUp() }
+        }
         server.provider = "gmail"
         server.folders = listOf("INBOX" to "inbox", "SENT" to "sent", "SPAM" to "junk", "TRASH" to "trash")
             .map { (name, role) -> """{"path":"$name","name":"$name","role":"$role","unread":0}""" }
@@ -274,7 +281,7 @@ class MailScreenTest {
         compose.onNodeWithTag("mail-compact").performClick()
         inSheet("Rascunhos").assertDoesNotExist()
         inSheet("Projetos").assertDoesNotExist()
-        inSheet("Recibos").performScrollTo().assertIsDisplayed()
+        inSheet("Projetos/2026/Recibos").performScrollTo().assertIsDisplayed()
         save("lista-curta-$end", dialog = true)
         compose.onNodeWithTag("mail-compact").performScrollTo().performClick()
         inSheet("Projetos").performScrollTo().assertIsDisplayed()
