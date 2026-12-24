@@ -45,6 +45,7 @@ export function windowSelector(
 }
 
 type WindowRead = Pick<ActionIntent, 'grant'> & { target: WindowAddress }
+type WindowLook = Metadata | null | Promise<Metadata | null>
 type DriverRead = (
   tool: 'get_window_state',
   args: Record<string, unknown>,
@@ -164,7 +165,7 @@ export function decodeDriverAx(
 
 async function readDriverWindow(
   read: DriverRead,
-  frontmost: () => Metadata | null,
+  frontmost: () => WindowLook,
   target: WindowAddress,
   session: string,
   signal: AbortSignal,
@@ -172,7 +173,7 @@ async function readDriverWindow(
   sampled: 'start' | 'end',
   expectedIdentity?: string,
 ): Promise<AxSnapshot | null> {
-  const surface = frontmost()
+  const surface = await frontmost()
 
   if (
     signal.aborted ||
@@ -196,7 +197,7 @@ async function readDriverWindow(
     },
     signal,
   )
-  const after = frontmost()
+  const after = await frontmost()
 
   return !signal.aborted &&
     after?.frontmost &&
@@ -218,19 +219,15 @@ async function readDriverWindow(
  */
 export function createDriverWindowObserver(
   read: DriverRead,
-  frontmost: (window: WindowRead) => Metadata | null,
+  frontmost: (window: WindowRead, signal: AbortSignal) => WindowLook,
   monotonicNow = () => performance.now(),
 ) {
-  return (intent: WindowRead, signal: AbortSignal) =>
-    readDriverWindow(
-      read,
-      () => frontmost(intent),
-      intent.target,
-      intent.grant.sessionId,
-      signal,
-      monotonicNow,
-      'end',
-    )
+  return (intent: WindowRead, signal: AbortSignal) => {
+    const look = () => frontmost(intent, signal)
+    const { target, grant } = intent
+
+    return readDriverWindow(read, look, target, grant.sessionId, signal, monotonicNow, 'end')
+  }
 }
 
 /** The controller admits the surface before this AX-only locator runs and again before pixels. */

@@ -582,7 +582,8 @@ test('one delayed ready message cannot leave every fresh mark expired', async ()
     f.completed(retry)
     const receipt = await next
 
-    assert.ok(receipt?.())
+    assert.ok(receipt)
+    assert.ok(receipt())
     f.advance(1000)
     assert.equal(receipt(), false)
   } finally {

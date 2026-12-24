@@ -11,7 +11,7 @@ import {
   windowSelector,
 } from './driver-window.ts'
 import { driverRecord } from './browser-attachment.ts'
-import { lookAtSurface, readSurface, watchSurface } from './surface-look.ts'
+import { lookAtSurface, probeSurface, readSurface, watchSurface } from './surface-look.ts'
 import type { Sample } from './surface-look.ts'
 import { createBrowserHost } from './browser-host.ts'
 import { prepareNativeExecution, verifyNativeAction } from './execution-adapter.ts'
@@ -34,6 +34,7 @@ export function desktopDriver(
 ) {
   let host: CuaHost | undefined
   const watch = watchSurface(executable)
+  const probe = probeSurface(executable)
 
   const surface = (target?: WindowAddress): Sample | null => readSurface(executable, target, true)
 
@@ -84,9 +85,7 @@ export function desktopDriver(
       ),
     )
   }
-  const metadata = (target: WindowAddress, background = false) => {
-    const live = surface(background ? target : undefined)
-
+  const describe = (target: WindowAddress, live: Sample | null) => {
     if (!live || live.windowId !== target.windowId || live.appPid !== target.appPid) return null
     const display = screen.getDisplayMatching(live.windowFrame)
 
@@ -98,8 +97,12 @@ export function desktopDriver(
       scale: display.scaleFactor,
     }
   }
-  const snapshot = createDriverWindowObserver(read, (intent) =>
-    metadata(intent.target, intent.grant.mode === 'background'),
+  const metadata = (target: WindowAddress, background = false) =>
+    describe(target, surface(background ? target : undefined))
+  const snapshot = createDriverWindowObserver(read, async (intent, signal) =>
+    intent.grant.mode === 'act'
+      ? describe(intent.target, await probe.read(signal))
+      : metadata(intent.target, intent.grant.mode === 'background'),
   )
   const locate = createDriverPointPinLocator(read, metadata, () => screen.getCursorScreenPoint())
   const prepare: Runner['prepare'] = async (intent, _call, signal, expiresAt, controlIdentity) => {
@@ -112,9 +115,17 @@ export function desktopDriver(
     )
       return null
     const { target } = intent
-    const sample = surface(intent.grant.mode === 'background' ? target : undefined)
+    const sample =
+      intent.grant.mode === 'act'
+        ? await probe.read(signal)
+        : surface(intent.grant.mode === 'background' ? target : undefined)
 
-    if (!sample || sample.appPid !== target.appPid || sample.windowId !== target.windowId)
+    if (
+      !sample ||
+      !current(intent.grant) ||
+      sample.appPid !== target.appPid ||
+      sample.windowId !== target.windowId
+    )
       return null
     const job = await prepareNativeExecution(
       executorPath,
@@ -214,6 +225,7 @@ export function desktopDriver(
 
   return {
     surface,
+    probe: probe.read,
     look: () => lookAtSurface(executable),
     glance: () => watch.read(),
     focus,
@@ -241,6 +253,7 @@ export function desktopDriver(
       const old = host
 
       host = undefined
+      probe.close()
       await Promise.allSettled([old?.close(), browser.interrupt()])
     },
   }

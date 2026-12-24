@@ -37,6 +37,7 @@ type Options = Omit<
   | 'blockingReason'
   | 'cleanupBlocked'
   | 'actionGate'
+  | 'reviewAction'
   | 'captureGate'
   | 'dispatch'
   | 'interrupt'
@@ -97,6 +98,7 @@ export function createSkybergaRuntime(options: Options) {
     currentGrant: () => controller.grant(),
     health: () => guard?.health() ?? { tapActive: false, secureInput: false, human: false },
     surface: options.surface,
+    probe: options.probe,
     mandatoryApps: options.mandatoryApps,
     userForbiddenApps: options.userForbiddenApps,
     browserAllowed: options.browserAllowed,
@@ -214,6 +216,12 @@ export function createSkybergaRuntime(options: Options) {
   /** Something other than the window in front keeps Live from seeing, so it never just waits. */
   const sightBlocked = (grant: SkybergaGrant) =>
     !connected() || inputCleanup.blocked || !options.enabled() || !options.grantAllowed(grant)
+  const reviewAction: NonNullable<SessionDependencies['reviewAction']> = async (intent, signal) => {
+    if (!isActionIntent(intent) || sightBlocked(intent.grant)) return denied
+    const admission = await gate.review(intent, signal)
+
+    return signal.aborted || sightBlocked(intent.grant) ? denied : admission
+  }
 
   const controller: SkybergaSessionController = new SkybergaSessionController({
     enabled: options.enabled,
@@ -223,6 +231,7 @@ export function createSkybergaRuntime(options: Options) {
 
       return guard ? guard.blockingReason() : 'tapLost'
     },
+    reviewAction: options.probe ? reviewAction : undefined,
     actionGate: (intent) => {
       if (!connected() || inputCleanup.blocked) return offline
 
@@ -537,14 +546,9 @@ export function createSkybergaRuntime(options: Options) {
     sightBlocked,
     checkKey,
     quickInput,
+    reviewAction,
     checkAction(intent: unknown) {
-      if (
-        !isActionIntent(intent) ||
-        !connected() ||
-        inputCleanup.blocked ||
-        !options.grantAllowed(intent.grant)
-      )
-        return denied
+      if (!isActionIntent(intent) || sightBlocked(intent.grant)) return denied
 
       return gate.action(intent)
     },

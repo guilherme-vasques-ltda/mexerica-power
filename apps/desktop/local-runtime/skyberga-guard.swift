@@ -696,6 +696,20 @@ private final class SurfaceWatch {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [self] in next() }
     }
 
+    func probe() {
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
+            while let line = readLine(), let id = Int(line), id > 0 {
+                DispatchQueue.main.sync {
+                    guard getppid() == self.owner else { exit(0) }
+                    self.send(id, surface(nil, self.pageApps))
+                }
+            }
+            exit(0)
+        }
+        RunLoop.main.add(Port(), forMode: .default)
+        RunLoop.main.run()
+    }
+
     func run() {
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
@@ -711,11 +725,16 @@ private final class SurfaceWatch {
 // "--pages <pattern>" at the end of either names the apps whose pages are reported too.
 var arguments = Array(CommandLine.arguments.dropFirst())
 var pageApps: String?
-if let mode = arguments.first, ["--surface", "--watch-surface"].contains(mode),
+if let mode = arguments.first, ["--surface", "--watch-surface", "--probe-surface"].contains(mode),
    let flag = arguments.firstIndex(of: "--pages") {
     guard flag + 2 == arguments.count else { exit(1) }
     pageApps = arguments[flag + 1]
     arguments.removeSubrange(flag...)
+}
+if arguments.first == "--probe-surface" {
+    guard arguments.count == 1, let pageApps else { exit(1) }
+    SurfaceWatch(pageApps: pageApps).probe()
+    exit(1)
 }
 if arguments.first == "--watch-surface" {
     guard arguments.count == 1, let pageApps else { exit(1) }
