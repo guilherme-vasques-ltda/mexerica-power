@@ -1032,6 +1032,7 @@
     "DELETE /lark/mappings/:chatId",
     "GET /lark/user-mappings",
     "PUT /mexerica-areas",
+    "PUT /mexerica-chrome/hold",
     "GET /mexerica-chrome/links",
     "POST /mexerica-chrome/links",
     "DELETE /mexerica-chrome/links/:linkId",
