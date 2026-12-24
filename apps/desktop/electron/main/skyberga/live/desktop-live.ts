@@ -164,7 +164,7 @@ export function registerDesktopLive(
 
       return sightPause({
         access: runtime.checkSight(grant),
-        focused: !!driver.surface()?.focused,
+        focused: () => !!driver.surface()?.focused,
         blocked: runtime.sightBlocked(grant),
         screenMissing: config.videoEnabled && screen.missing(),
       })
