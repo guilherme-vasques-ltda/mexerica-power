@@ -4,6 +4,7 @@ import { noteInputRequestFrame } from '../../../lib/inputRequestRefresh.ts'
 import { refreshOutbox } from '../../../mexerica/files/keep-send'
 import { rememberTerminalRuntimeStream } from '../../../lib/runtimeWakeup'
 import { noteResponsesCoverage } from '../../../mexerica/responses-attachments/handoff.ts'
+import { refusedSendTitle } from '../../../mexerica/bot-topics/refusedSend'
 
 import { applyStreamEvent } from './agentEventsApply'
 import { handleSseControlFrame } from './agentEventsSse'
@@ -101,10 +102,7 @@ export function sideSendFailure(ev: Record<string, unknown>): string {
   if (ev.type === 'error' && typeof ev.error === 'string') return normalizeAgentError(ev.error)
   if (ev.type === 'agent-setup-required' && typeof ev.message === 'string') return ev.message
   if (ev.type === 'runtime-not-ready') return t("The runtime isn't ready yet")
-  if (ev.type === 'topic-send-refused')
-    return ev.reason === 'update'
-      ? t('This bot needs an update before it can use the chosen model')
-      : t('The model for this topic is not available')
+  if (ev.type === 'topic-send-refused') return refusedSendTitle(ev.reason)
 
   return t('Your message was not sent')
 }

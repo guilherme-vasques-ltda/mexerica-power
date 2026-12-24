@@ -1,5 +1,6 @@
-// A send to a topic that could not be put on its chosen model was never stored (MEP-1539): it
-// leaves the transcript and goes back to that conversation's own message box.
+// A send to a topic that could not be put on its chosen model, or that was stopped while the model
+// was being checked, was never stored (MEP-1539): it leaves the transcript and goes back to that
+// conversation's own message box.
 import { useEffect } from 'react'
 
 import { toast } from '../../components/ui/toast'
@@ -13,6 +14,14 @@ type Refused = { text: string; filePaths: string[]; mentions?: AgentMessageMenti
 
 // Kept by conversation until its composer is on screen, so switching tabs does not lose it.
 const refused = new Map<string, Refused>()
+
+/** Why a send that was never stored did not go. */
+export function refusedSendTitle(reason: unknown): string {
+  if (reason === 'update') return t('This bot needs an update before it can use the chosen model')
+  if (reason === 'stopped') return t('Your message was not sent')
+
+  return t('The model for this topic is not available')
+}
 
 export function refusedTopicSend(
   tab: Tab,
@@ -31,9 +40,7 @@ export function refusedTopicSend(
   }
 
   toast.error(
-    ev.reason === 'update'
-      ? t('This bot needs an update before it can use the chosen model')
-      : t('The model for this topic is not available'),
+    refusedSendTitle(ev.reason),
     t('Your message was not sent and is back in the message box.'),
   )
   if (!draft) return idle

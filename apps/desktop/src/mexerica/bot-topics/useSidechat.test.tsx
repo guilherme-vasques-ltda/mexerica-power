@@ -294,3 +294,47 @@ test('a person who moved on while it was pending is not pulled into the topic', 
   assert.deepEqual(announced, [])
   await act(() => root.unmount())
 })
+
+const opening = [
+  { type: 'sse', data: { type: 'atlas-turn-start', messages: [] } },
+  { type: 'sse', data: { type: 'phase', phase: 'request-accepted' } },
+]
+
+test('the side chat is announced only once the model has been checked', async () => {
+  const { root } = await mount()
+  const { result } = await send('/sidechat resuma a reunião fictícia')
+
+  await settle()
+  for (const event of opening) await frame(event)
+  await settle()
+  assert.deepEqual(opened, [])
+  assert.deepEqual(announced, [])
+  assert.equal(latest.busy, true)
+  await frame({ type: 'sse', data: { type: 'phase', phase: 'saving-turn' } })
+  assert.equal(await result, true)
+  assert.deepEqual(opened, ['topic-new'])
+  assert.deepEqual(announced, ['Side chat started'])
+  await act(() => root.unmount())
+})
+
+for (const [name, event] of [
+  ['the model is refused', { type: 'topic-send-refused', reason: 'model' }],
+  ['Stop ends the check', { type: 'topic-send-refused', reason: 'stopped' }],
+  ['the Bot is busy', { type: 'runtime-not-ready' }],
+  ['the connection never says what happened', { type: 'chat-unconfirmed' }],
+  ['the stream ends without saying', { type: 'end' }],
+] as const)
+  test(`when ${name}, the text stays and nothing is announced`, async () => {
+    const { root } = await mount()
+    const { result } = await send('/sidechat resuma a reunião fictícia')
+
+    await settle()
+    for (const next of [...opening, event]) await frame(next)
+    assert.equal(await result, false, 'the composer keeps the text')
+    assert.deepEqual(opened, [])
+    assert.deepEqual(announced, [])
+    assert.deepEqual(toasts, ['Could not send the job to the topic'])
+    assert.equal(listeners.size, 0)
+    assert.equal(latest.busy, false)
+    await act(() => root.unmount())
+  })

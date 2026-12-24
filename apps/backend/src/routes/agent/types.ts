@@ -58,6 +58,8 @@ export type AgentChatBody = {
    */
   offlineComputerPolicy?: 'ask'
   clientCapabilities?: {
+    /** Mexerica (MEP-1539): the client reads, from the open stream, that a send was not stored. */
+    notStored?: boolean
     localTools?: boolean
     /** The client draws the secure input card for a secret the agent asks for, as the phone apps do. */
     secretCard?: boolean

@@ -109,6 +109,11 @@ function call(path: string, init: { method?: string; body?: unknown; token?: str
   })
 }
 
+/** For what the route does without being awaited. */
+const until = async (holds: () => boolean) => {
+  for (let tries = 0; !holds() && tries < 200; tries += 1) await Bun.sleep(10)
+}
+
 // `guarantees`: a runtime with `dev.openab/requiredModel`; without it, an older one.
 function modelRuntime(model: string) {
   let guarantees = true
@@ -131,6 +136,8 @@ function modelRuntime(model: string) {
   const startsOn = (required: string | undefined) =>
     !required || (!refusing && currentOptions.includes(required))
   let currentOptions = [model, 'fixture-default']
+  let gate: Promise<void> | undefined
+  let waiting = 0
   const settings = (currentValue: string, models: string[] = currentOptions) => ({
     configOptions: [
       {
@@ -207,15 +214,21 @@ function modelRuntime(model: string) {
             if (running.has(sessionId))
               return respond(settings(sessions.get(sessionId) ?? 'fixture-default'))
             if (params?.restore && guarantees && params.prepare) {
-              if (unstartable) return fail({ code: -32004, message: 'The session did not start' })
               const required = params.restore._meta?.['dev.openab/requiredModel']
+              const start = () => {
+                if (unstartable) return fail({ code: -32004, message: 'The session did not start' })
+                if (!startsOn(required)) return fail({ code: -32011, message: 'Model refused' })
+                running.add(sessionId)
+                sessions.set(sessionId, required ?? 'fixture-default')
+                prepared.push(sessionId)
 
-              if (!startsOn(required)) return fail({ code: -32011, message: 'Model refused' })
-              running.add(sessionId)
-              sessions.set(sessionId, required ?? 'fixture-default')
-              prepared.push(sessionId)
+                return respond(settings(sessions.get(sessionId)!))
+              }
 
-              return respond(settings(sessions.get(sessionId)!))
+              if (!gate) return start()
+              waiting += 1
+
+              return void gate.then(start)
             }
             // A recreated agent comes back on its own model, whatever it ran on before.
             if (params?.restore && saved.has(sessionId)) {
@@ -287,8 +300,21 @@ function modelRuntime(model: string) {
       guarantees = true
     },
     /** Preparing fails for a reason that says nothing about the model. */
-    breakPrepare: () => {
-      unstartable = true
+    breakPrepare: (broken = true) => {
+      unstartable = broken
+    },
+    /** How many starts have been held so far. */
+    waiting: () => waiting,
+    /** The agent takes until released to start. */
+    holdStart: () => {
+      const held = Promise.withResolvers<void>()
+
+      gate = held.promise
+
+      return () => {
+        gate = undefined
+        held.resolve()
+      }
     },
     /** The connection still lists the model, but no agent starts on it. */
     refuseStart: (refuse: boolean) => {
@@ -1572,7 +1598,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
 
       return sessionId
     }
-    const post = (sessionId: string, messageId: string) =>
+    // `live` is the desktop's own send, which reads a refusal from the stream.
+    const post = (sessionId: string, messageId: string, extra: object = {}, live = true) =>
       app.request('/agent/chat', {
         method: 'POST',
         headers: { authorization: `Bearer ${ownerToken}`, 'content-type': 'application/json' },
@@ -1580,23 +1607,37 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
           id: sessionId,
           teamId,
           messages: [{ id: messageId, role: 'user', parts: [{ type: 'text', text: messageId }] }],
+          clientCapabilities: live ? { notStored: true } : {},
+          ...extra,
         }),
       })
-    const sent = async (sessionId: string, messageId: string) => {
-      const response = await post(sessionId, messageId)
+    const frames = async (response: Response) => {
       const body = await response.text()
 
       expect({ status: response.status, body: response.ok ? '' : body }).toEqual({
         status: 200,
         body: '',
       })
+
+      return body
+        .split('\n')
+        .filter((line) => line.startsWith('data: '))
+        .map((line) => JSON.parse(line.slice(6)) as Record<string, unknown>)
     }
+    const notStored = (got: Record<string, unknown>[]) => got.filter((frame) => frame.notStored)
+    const sent = async (sessionId: string, messageId: string) => {
+      expect(notStored(await frames(await post(sessionId, messageId)))).toEqual([])
+    }
+    // Both kinds of client are told, and neither leaves anything behind.
     const refused = async (sessionId: string, messageId: string, code: string) => {
       const before = await stored(sessionId)
-      const response = await post(sessionId, messageId)
+      const old = await post(sessionId, messageId, {}, false)
 
-      expect(response.status).toBe(409)
-      expect(await response.json()).toMatchObject({ error: { code } })
+      expect(old.status).toBe(409)
+      expect(await old.json()).toMatchObject({ error: { code } })
+      expect(notStored(await frames(await post(sessionId, messageId)))).toMatchObject([
+        { type: 'error', errorCode: code },
+      ])
       expect(await stored(sessionId)).toBe(before)
     }
     const run = async (sessionId: string, text: string) => {
@@ -1641,9 +1682,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
 
       expect(aRuntime.prepared).toHaveLength(1)
       expect(aRuntime.prepared[0]).not.toBe(session)
-      // Both throwaway sessions, the refused one too, are closed.
-      expect(aRuntime.closed).toHaveLength(2)
-      expect(aRuntime.closed[1]).toBe(aRuntime.prepared[0]!)
+      // Every throwaway session, the refused ones too, is closed, and nothing waits for that.
+      await until(() => aRuntime.closed.length === 3)
+      expect(aRuntime.closed).toContain(aRuntime.prepared[0]!)
 
       // A recreated agent is checked again before the next send is stored.
       aRuntime.reap(session)
@@ -1656,17 +1697,37 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
       await sent(topic, 'second')
       expect(aRuntime.prompts[1]).toMatchObject({ activeModel: 'model-a', sessionId: session })
       // The topic's own session is never closed.
-      expect(aRuntime.closed).toHaveLength(2)
+      expect(aRuntime.closed).not.toContain(session)
 
       // Behind another writer of the topic, a refused first message never enters the queue.
       const held = await open('development-claude-code', 'model-a')
       const release = await claimAgentRunForSession(userId, held)
 
-      aRuntime.refuseStart(true)
-      await refused(held, 'waits', 'model_unavailable')
+      // Busy is all either is told: the app sends again, and the model is checked then.
+      for (const live of [true, false]) {
+        const busy = await post(held, 'waits', {}, live)
+
+        expect(busy.status).toBe(409)
+        expect(await busy.json()).toMatchObject({
+          error: { code: 'runtime_not_accepting_message' },
+        })
+      }
       expect(await listPendingUserMessages(userId, held)).toHaveLength(0)
+      expect(await stored(held)).toBe(0)
+      // Behind a message that already waits, it waits too, in its order.
+      await enqueuePendingUserMessage(
+        userId,
+        held,
+        buildPendingUserMessage({ renderedText: 'ahead', source: 'app', actorUserId: userId }),
+      )
+      const behind = await post(held, 'behind', {
+        clientCapabilities: { notStored: true, serverQueue: true },
+      })
+
+      expect(behind.status).toBe(202)
+      expect(await listPendingUserMessages(userId, held)).toHaveLength(2)
+      await clearPendingUserMessages(userId, held)
       release!()
-      aRuntime.refuseStart(false)
 
       // A queued send is refused before it is stored too.
       const queued = await open('development-claude-code', 'model-a')
@@ -1721,6 +1782,53 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
       aRuntime.breakPrepare()
       await sent(stuck, 'goes-on')
       expect(aRuntime.prompts.at(-1)).toMatchObject({ activeModel: 'model-a' })
+
+      // The response opens while the agent is still starting; Stop ends the wait.
+      aRuntime.breakPrepare(false)
+      const slow = await open('development-claude-code', 'model-a')
+      const ask = { streamId: 'slow-stream' }
+      let start = aRuntime.holdStart()
+      const opened = await post(slow, 'stopped', ask)
+      const stopped = frames(opened)
+
+      const cancel = `/${slow}/cancel-runtime?teamId=${teamId}`
+
+      await until(() => aRuntime.waiting() === 1)
+      expect((await call(cancel, { method: 'POST', body: {} })).status).toBe(200)
+      expect(notStored(await stopped)).toEqual([{ type: 'atlas-stream-done', notStored: true }])
+      expect((await stopped).some((frame) => frame.type === 'error')).toBe(false)
+      start()
+      expect(await stored(slow)).toBe(0)
+      expect(await load(slow)).not.toHaveProperty('claudeCodePreview')
+
+      // A reconnect while it is checked, or after, hears the same refusal and sends nothing.
+      aRuntime.refuseStart(true)
+      start = aRuntime.holdStart()
+      const again = { streamId: 'again-stream' }
+      const first = frames(await post(slow, 'again', again))
+      const resumed = frames(await post(slow, 'again', { ...again, resume: true, resumeFrom: 1 }))
+
+      await until(() => aRuntime.waiting() === 2)
+      start()
+      expect(notStored(await first)).toMatchObject([{ errorCode: 'model_unavailable' }])
+      expect(notStored(await resumed)).toMatchObject([{ errorCode: 'model_unavailable' }])
+      const late = await post(slow, 'again', { ...again, resume: true, resumeFrom: 1 })
+
+      expect(notStored(await frames(late))).toMatchObject([{ errorCode: 'model_unavailable' }])
+      expect(await stored(slow)).toBe(0)
+
+      // Accepted once the agent is up: stored and run once.
+      aRuntime.refuseStart(false)
+      start = aRuntime.holdStart()
+      const ran_ = aRuntime.prompts.length
+      const accepted = frames(await post(slow, 'taken', { streamId: 'taken-stream' }))
+
+      await until(() => aRuntime.waiting() === 3)
+      expect(await stored(slow)).toBe(0)
+      start()
+      expect(notStored(await accepted)).toEqual([])
+      expect(aRuntime.prompts).toHaveLength(ran_ + 1)
+      expect(await stored(slow)).toBeGreaterThan(0)
 
       // A topic without a chosen model never asks.
       expect(await load(botId)).not.toHaveProperty('botTopicModel')

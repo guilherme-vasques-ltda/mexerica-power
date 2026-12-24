@@ -9,6 +9,7 @@ import { logEvent } from '@/lib/observability'
 import { requestClient } from '@/lib/request-origin'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { fromSignedInApp, isAgentCaller, isBerga, withSessionProof } from '@/mexerica/berga/guard'
+import { heldTopic } from '@/mexerica/bot-topics/held-send'
 import { assertNotHeldChat } from './chat-held-message'
 import { sendOnce } from '@/mexerica/chat-receipts/send-once'
 import { normalizeClientChartTypes } from '@/mexerica/chat-ui/chart-capabilities'
@@ -304,6 +305,7 @@ agent.post('/chat', async (c) => {
       queued: queuedItem,
       direct: true,
       storedTurn,
+      ...heldTopic(body, conversationForResume),
       ...(composer &&
         conversationForResume && {
           onPersisted: () => closeCardsForAcceptedSend(conversationForResume, composer),

@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { conversationExecutionState } from '@/lib/claude-code-preview/session-execution-state'
-import { assertTopicModelReady } from '@/mexerica/bot-topics/preflight'
+import { refuseBeforeResponse } from '@/mexerica/bot-topics/held-send'
 import { assertTopicPickCurrent } from '@/mexerica/bot-topics/repick'
 
 import { awaitAdoptedPreviewRun, resolvePreviewWaitFromChat } from './chat-preview-resume'
@@ -40,7 +40,7 @@ export async function admitChatPost(
     : undefined
 
   if (directOnly) {
-    await assertTopicModelReady(conversationForResume)
+    await refuseBeforeResponse(body, conversationForResume)
     await admitRuntimeChat(runtimeSnapshot, {
       attached: conversationForResume?.claudeCodePreview ? conversationForResume : undefined,
       replying: false,
@@ -72,7 +72,7 @@ export async function admitChatPost(
       return attached ?? (await resumeFromRedisOrThrow(resumeParams))
     }
     // Mexerica (MEP-1539): before the queue and the claim, so a refused send is never stored.
-    await assertTopicModelReady(conversationForResume)
+    await refuseBeforeResponse(body, conversationForResume)
     const queue = await admitQueueableChat({ ...resumeParams, snapshot: runtimeSnapshot })
 
     if (queue?.mode === 'queued') return queuedChatReply(body, { status: 'queued', streamId })

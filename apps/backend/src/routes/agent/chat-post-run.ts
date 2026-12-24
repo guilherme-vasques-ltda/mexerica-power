@@ -7,6 +7,7 @@ import { recordRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
 import { noteLostTurn } from '@/lib/agent/undelivered-send'
 import { runtimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
 import { offeredSessionConfig } from '@/lib/claude-code-preview/session-config-catalog'
+import { topicSendMayGo } from '@/mexerica/bot-topics/held-send'
 import { queuedTurnEnded } from '@/mexerica/computer-wait/delivery'
 import { clearMemberLifecycleOnMessage } from '@/mexerica/conversation-lifecycle/store'
 import { placeNewTask } from '@/mexerica/projects/conversation'
@@ -32,6 +33,7 @@ import type { SlackMirrorPayload } from './chat-slack-bound'
 import type { AgentRunFrameSink } from './run-registry'
 import type { AgentChatBody, AgentRun, InternalChatCtx } from './types'
 import type { AgentCredentialAccess } from '@/lib/agent/db'
+import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { SpanLike } from '@/lib/agent/tracing'
 import type { ConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
@@ -94,6 +96,8 @@ export function launchAcceptedChatTurn(args: {
   /** A new conversation's turn, already stored by the route before the run was accepted. */
   storedTurn?: { isNew: boolean } | null
   onPersisted?: () => Promise<void>
+  /** Mexerica (MEP-1539): a topic with a chosen model, checked before this send is stored. */
+  topic?: AgentConversation
 }): void {
   const { run, chatCtx, chatSpan, body, teamId, messages, slack, chatRuntime } = args
   const sessionId = body.id
@@ -127,6 +131,13 @@ export function launchAcceptedChatTurn(args: {
     let pumpError: unknown
 
     try {
+      // The finally below still releases the claim.
+      if (args.topic && !(await topicSendMayGo(run, args.topic))) {
+        chatSpan.end()
+        finishAgentRun(run)
+
+        return
+      }
       appendAgentRunPhase(run, 'saving-turn')
       void restoreArchivedSession(sessionId, { source: 'turn', userId: chatCtx.userId })
       void clearMemberLifecycleOnMessage(sessionId, chatCtx.userId)

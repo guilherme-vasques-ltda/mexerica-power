@@ -35,7 +35,7 @@ export type AgentHttpProductEvent =
   | { type: 'agent-setup-required'; message: string; reason?: 'reauthentication' }
   | { type: 'conversation-busy'; message: string }
   /** Mexerica (MEP-1539): a topic send refused before it was stored; see chat-http-failure. */
-  | { type: 'topic-send-refused'; reason: 'model' | 'update'; message: string }
+  | { type: 'topic-send-refused'; reason: 'model' | 'update' | 'stopped'; message: string }
   | {
       type: 'runtime-not-ready'
       message: string
