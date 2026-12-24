@@ -183,7 +183,7 @@ test('the BYOK token is minted for two hours, enough to resume within a capped s
   assert.ok(Date.parse(String(body.expireTime)) - before >= 2 * 60 * 60_000 - 1000)
 })
 
-test('a tool result reaches the model with the reason it was refused, and the model is told to narrate', async () => {
+test('a tool result reaches the model with the reason it was refused, and the model is told to act before it talks', async () => {
   const { sockets, events, factory } = harness()
   const live = await connectGemini(
     config,
@@ -194,7 +194,8 @@ test('a tool result reaches the model with the reason it was refused, and the mo
   )
   const instruction = JSON.stringify(setupOf(sockets[0]!).systemInstruction)
 
-  assert.match(instruction, /what you are about to do/)
+  assert.match(instruction, /call the function first, without announcing it/)
+  assert.doesNotMatch(instruction, /what you are about to do/)
   assert.match(instruction, /ok: true/)
   assert.match(instruction, /actions_disabled/)
   sockets[0]!.receive({
