@@ -137,7 +137,10 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
     mails.length = 0
     provider = () => Response.json({ id: 'mail' })
     Object.assign(config.email, { resendApiKey: 're_simulated', from: 'no-reply@example.test' })
-    globalThis.fetch = (async (url: string, init: { body: string; headers: Record<string, string> }) => {
+    globalThis.fetch = (async (
+      url: string,
+      init: { body: string; headers: Record<string, string> },
+    ) => {
       if (url !== 'https://api.resend.com/emails') throw new Error('unexpected address')
       const body = JSON.parse(init.body) as Omit<Mail, 'key'>
 
