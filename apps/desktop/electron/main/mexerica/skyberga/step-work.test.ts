@@ -257,6 +257,36 @@ test('a browser just opened, where each try takes seconds, is not given up after
   assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
 })
 
+test('only browser controls may settle after a refusal on the first field', async () => {
+  for (const pageChanged of [false, true]) {
+    const { all, mac } = await rig((mac) => {
+      const { controls } = mac.windows.Safari!
+      const page = controls.push({ role: 'AXWebArea', label: 'Page' }) - 1
+      const toolbar = controls.push({ role: 'AXToolbar' }) - 1
+      const indicator = {
+        role: 'AXStaticText',
+        label: 'Loading',
+        inside: pageChanged ? page : toolbar,
+      }
+
+      controls.push(indicator)
+      mac.unready = 1
+      mac.prepared = () => {
+        indicator.label = 'Ready'
+      }
+    })
+    const report = await all(form)
+
+    if (pageChanged) {
+      assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+      assert.deepEqual(mac.sent, [])
+    } else {
+      assert.equal(report?.status, 'done')
+      assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+    }
+  }
+})
+
 test('a change after the save key that does not show a save is never told as saved', async () => {
   const changes: ((mac: FakeMac) => void)[] = [
     () => {},
@@ -706,6 +736,50 @@ test('a return after a text, with nobody named, does not even write the text', a
   assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
   assert.deepEqual(mac.sent, [])
   assert.equal(mac.windows.Messenger?.controls[0]?.value ?? '', '')
+})
+
+test('a menu and the delete after it cannot follow a new conversation in the same window', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.front = 'Messenger'
+    const { controls } = mac.windows.Messenger!
+
+    controls.push({ role: 'AXButton', label: 'More', press: () => mac.sent.push('menu') })
+    controls.push({ role: 'AXButton', label: 'Delete', press: () => mac.sent.push('delete') })
+  })
+
+  await all([])
+  mac.windows.Messenger!.title = 'Caio - Messenger'
+  const result = await all([click('More'), click('Delete', { ends: 'delete' })])
+
+  assert.equal(result?.steps[0]?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a pending message follows the app even when reopened under its bundle name', async () => {
+  const { all, mac } = await rig((mac) => decoy(mac, true))
+
+  assert.equal((await all(chat.slice(0, 2)))?.status, 'done')
+  const result = await all([
+    { action: 'open_app', app: 'Notes' },
+    { action: 'switch_app', app: 'test.messenger' },
+    { action: 'keys', keys: 'return' },
+  ])
+
+  assert.equal(result?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('an uncertain send does not free a later unmarked return', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.windows.Messenger!.controls[1]!.press = () => mac.sent.push('attempt')
+    mac.windows.Messenger!.key = () => mac.sent.push('again')
+  })
+
+  assert.equal((await all(chat))?.status, 'uncertain')
+  const result = await all([{ action: 'keys', keys: 'return' }])
+
+  assert.equal(result?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, ['attempt'])
 })
 
 test('typing after a pause never lands in the conversation the person moved to', async () => {

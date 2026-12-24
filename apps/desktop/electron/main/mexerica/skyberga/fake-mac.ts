@@ -197,6 +197,7 @@ export async function fakeSession(
       displayId: 'display',
       scale: 2,
       appName: window.app,
+      bundleId: window.bundle,
       windowTitle: window.title,
       nodes: window.controls.map(({ role, label, value, inside, row }, index) => ({
         index,

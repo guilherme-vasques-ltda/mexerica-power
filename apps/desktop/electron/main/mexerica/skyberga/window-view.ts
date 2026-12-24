@@ -23,8 +23,9 @@ export type WindowView = {
 /** One window as it was at one moment. `content` tells two conversations of one window apart. */
 export type Sight = {
   screen: WindowView
-  window: SurfaceIdentity
+  window: StepWindow
   content: string
+  pageContent: string | null
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
   around: string
   /** Who or what is open, as the window itself says. Compared here, never sent. */
@@ -33,6 +34,8 @@ export type Sight = {
   /** A page of a browser is open, not a program. */
   page: boolean
 }
+
+export type StepWindow = SurfaceIdentity & { bundleId?: string; windowTitle?: string }
 
 const FOLLOWS_TYPING = /Button$|^AXImage$|^AXMenuItem$/
 
@@ -68,6 +71,26 @@ const contentOf = ({ nodes, windowTitle }: Pick<AxSnapshot, 'nodes' | 'windowTit
 export const placeOf = (snapshot: AxSnapshot) =>
   [snapshot.pid, snapshot.window_id, snapshot.surfaceIdentity, contentOf(snapshot)].join(':')
 
+function pageContent(snapshot: AxSnapshot) {
+  if (!showsPage(snapshot) || !snapshot.nodes.some(({ role }) => role === 'AXWebArea')) return null
+  const chrome = new Set<number>()
+  const nodes = snapshot.nodes.filter(({ index, role, parent_index }) => {
+    if (
+      role === 'AXToolbar' ||
+      role === 'AXMenuBar' ||
+      (parent_index !== null && chrome.has(parent_index))
+    ) {
+      chrome.add(index)
+
+      return false
+    }
+
+    return true
+  })
+
+  return contentOf({ ...snapshot, nodes })
+}
+
 export function sightOf(snapshot: AxSnapshot): Sight {
   const typed = insideField(snapshot)
   const nodes = snapshot.nodes.filter(
@@ -81,12 +104,15 @@ export function sightOf(snapshot: AxSnapshot): Sight {
       appPid: snapshot.pid,
       windowId: snapshot.window_id,
       identity: snapshot.surfaceIdentity,
+      bundleId: snapshot.bundleId,
+      windowTitle: snapshot.windowTitle,
     },
     content: placeOf(snapshot),
+    pageContent: pageContent(snapshot),
     around: contentOf({ ...snapshot, nodes }),
     names: openNames(snapshot),
-    sentItems: nodes.flatMap(({ role, label, title, description }) => {
-      if (role !== 'AXStaticText') return []
+    sentItems: snapshot.nodes.flatMap(({ role, label, title, description, parent_index }) => {
+      if ((role !== 'AXStaticText' && role !== 'AXButton') || typed(parent_index)) return []
       const text = /^(?:sent|enviad[oa]): (.+)$/iu.exec(label || title || description || '')?.[1]
 
       return text ? [createHash('sha256').update(text).digest('hex')] : []

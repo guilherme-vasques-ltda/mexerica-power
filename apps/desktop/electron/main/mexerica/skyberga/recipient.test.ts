@@ -28,6 +28,7 @@ test('the title says who is open, whole and never by a part of a name', () => {
   for (const title of ['Ana Paula', 'Ana, Bia', 'Ana & Bia', 'Mariana - Messenger', 'Messenger'])
     assert.ok(!names(title).includes('ana'), title)
   assert.ok(!names('Bia - Messenger').includes('messenger'))
+  assert.ok(!names('Ana (escola) - Messenger').includes('ana'))
 })
 
 test('only the heading right above the message counts, not a list or what a message says', () => {
@@ -151,6 +152,21 @@ test('text waits to be sent through other clicks and calls, and a search does no
     nobody,
   )
   assert.deepEqual(at([type('Message'), enter], 1), nobody)
+  assert.deepEqual(at([type('Message #research'), enter], 1), nobody)
+  assert.deepEqual(at([type('Search', 'AXTextArea'), enter], 1), nobody)
+  assert.deepEqual(
+    at(
+      [
+        { action: 'open_url', url: 'https://lab.test' },
+        type('Message'),
+        open('Notes'),
+        open('Safari'),
+        enter,
+      ],
+      4,
+    ),
+    nobody,
+  )
   assert.deepEqual(at([type('Message'), click('Emoji'), enter], 2), nobody)
   assert.equal(at([type('Search'), enter], 1), null)
   assert.equal(at([type('', 'AXSearchField'), enter], 1), null)
@@ -184,9 +200,9 @@ test('a name typed in a search box is not an address, and a lone message is not 
       form: false,
     },
   )
-  assert.equal(
+  assert.deepEqual(
     first(type('Para:', 'Ana'), type('', 'Hi', 'AXTextArea'), send('message', 'Ana')),
-    null,
+    { name: 'ana', form: false },
   )
   assert.deepEqual(first(type('', 'Hi', 'AXTextArea'), send('form')), { name: null, form: false })
 })
