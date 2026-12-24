@@ -5,6 +5,7 @@ import { execFileSync, spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { extname } from 'node:path'
 import cp from 'node:child_process'
 import { syncBuiltinESMExports } from 'node:module'
 const D = '../apps/desktop/electron/main/'
@@ -45,7 +46,48 @@ const page = `<!doctype html><title>Test site</title><h1>Test site</h1><form id=
 <button type=submit>Send form</button></form><div id=r></div>
 <script>f.onsubmit=async(ev)=>{ev.preventDefault();const t=await(await fetch('/send',{method:'POST',body:n.value+'|'+e.value})).text();
 r.innerHTML='<p>Protocol</p><p>'+t+'</p>'}</script>`
+// The bar of the Desktop, drawn by its own code in a window of the proof. What it is told and what
+// its buttons ask for go through here, as they would through the app.
+const mime: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' }
+const bar = { layout: [] as any[], painted: 0, covered: 0, presses: 0, session: null as any, frame: null as { x: number; y: number } | null, proc: undefined as ReturnType<typeof spawn> | undefined, pages: new Set<(name: string, data: unknown) => void>() }
+function barStream(s: any) {
+  s.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' })
+  const send = (name: string, data: unknown) => s.write('event: ' + name + '\ndata: ' + JSON.stringify(data) + '\n\n')
+  bar.pages.add(send)
+  if (bar.session) send('session', bar.session)
+  const off = hold.subscribe((value: any) => {
+    if (!value && bar.painted) { console.log('   visible ms', Math.round(performance.now() - bar.painted)); bar.painted = 0 }
+    send('hold', value)
+  })
+  send('hold', hold.current())
+  s.on('close', () => { off(); bar.pages.delete(send) })
+}
+function barAsked(name: string, body: any) {
+  if (name === 'layout') { bar.layout = body.buttons; return }
+  if (name === 'shown') {
+    if (!bar.painted && hold.current()) { bar.painted = performance.now(); console.log('   bar drew the notice') }
+    hold.shown(body.endsAt)
+    return
+  }
+  console.log('   bar asked', name, body.message ?? '')
+  if (name === 'cancel') hold.cancel()
+  if (name === 'pause') work.pause()
+  if (name === 'resume') void work.resume()
+}
 createServer((q, s) => {
+  const path = new URL(q.url ?? '/', 'http://lab').pathname
+  if (path === '/bar/stream') return barStream(s)
+  if (path.startsWith('/bar/')) {
+    let body = ''
+    q.on('data', (d) => (body += d)).on('end', () => { barAsked(path.slice(5), body ? JSON.parse(body) : {}); s.end('{}') })
+    return
+  }
+  const asset = path.startsWith('/barra/') ? process.env.LAB_BAR_DIST + path.slice(6) : path.startsWith('/mexerica/mexeriquinhas/') ? process.env.LAB_BAR_ART + path.slice(23) : null
+  if (asset) {
+    if (asset.includes('..') || !existsSync(asset)) { s.writeHead(404).end(); return }
+    s.writeHead(200, { 'content-type': mime[extname(asset)] ?? 'application/octet-stream' }).end(readFileSync(asset))
+    return
+  }
   if (q.method === 'POST') {
     let body = ''
     q.on('data', (d) => (body += d)).on('end', () => {
@@ -141,6 +183,8 @@ if (DIAG) {
 }
 controller.subscribe((s: any, e: any, p: any) => {
   overlay.render(s, e, p)
+  bar.session = s
+  for (const send of bar.pages) send('session', s)
   if (s.pauseReason || s.error) console.log('   session', s.state, s.pauseReason ?? s.error)
 })
 runtime.ensureGuard()
@@ -221,31 +265,37 @@ live.sync(controller.grant())
 controller.subscribe(followSession(live))
 live.subscribe((s: any) => s.broadcast.active && handoff.flush())
 
-let cancelNext = false
-let visible: ReturnType<typeof spawn> | undefined
-let painted = 0
-hold.subscribe((value: any) => {
-  if (!value) {
-    visible?.kill()
-    visible = undefined
-    if (painted) console.log('   visible ms', Math.round(performance.now() - painted))
-    painted = 0
-    return
-  }
-  if (visible) return
-  const panel = spawn(process.env.LAB_ROOT + '/aviso', [value.what === 'form' ? 'Enviar formulário' : 'Enviar para Bia', cancelNext ? 'cancel' : 'wait'])
-  cancelNext = false
-  visible = panel
-  createInterface({ input: panel.stdout }).on('line', (line) => {
-    if (visible !== panel) return
-    if (line === 'shown') {
-      painted = performance.now()
-      hold.shown(value.endsAt)
-    }
-    if (line === 'cancel') hold.cancel()
+async function barUp(mode = 'shown') {
+  barDown()
+  bar.layout = []
+  bar.frame = null
+  const proc = spawn('/Applications/Barra.app/Contents/MacOS/Barra', ['http://127.0.0.1:8765/barra/contagem.html', mode])
+  bar.proc = proc
+  createInterface({ input: proc.stdout! }).on('line', (line) => {
+    const m = /^frame (-?\d+) (-?\d+)/.exec(line)
+    if (m) bar.frame = { x: Number(m[1]), y: Number(m[2]) }
   })
-  panel.on('exit', () => { if (visible === panel) hold.cancel() })
-})
+  const up = await until(() => bar.pages.size > 0 && (mode === 'hidden' || bar.layout.length > 0), 25000)
+  console.log('   bar', mode, up ? 'is up' : 'did not come up', 'pages', bar.pages.size, 'buttons', JSON.stringify(bar.layout.map((b: any) => b.name)))
+  return up
+}
+function barDown() {
+  bar.proc?.kill()
+  bar.proc = undefined
+}
+// A press on a button of the bar, made by another program the way an assistive tool makes it.
+async function press(name: string, only = false) {
+  await until(() => bar.layout.some((b: any) => b.name === name), 3000)
+  const b = bar.layout.find((b: any) => b.name === name)
+  const at = b && bar.frame ? [bar.frame.x + b.x + b.width / 2, bar.frame.y + b.y + b.height / 2].map((n) => String(Math.round(n))) : []
+  let out = ''
+  try { out = execFileSync(process.env.LAB_ROOT + '/clicar', [String(bar.proc?.pid), name, only ? 'find' : 'press', ...at], { encoding: 'utf8' }).trim() } catch (e) { out = 'failed ' + String((e as any).stdout ?? e).trim() }
+  console.log('   ' + (only ? 'looked for' : 'asked to press') + ' "' + name + '" from outside:', out, '· the page has it at', at.join(' ') || 'nowhere')
+  if (!only) bar.presses++
+  if (!out.includes('on top true')) bar.covered++
+  return out.startsWith(only ? 'found' : 'pressed')
+}
+const shot = (name: string) => { try { execFileSync('/usr/sbin/screencapture', ['-x', process.env.LAB_OUT + '/' + name + '.png']) } catch {} }
 const wire = (x: any) => JSON.parse(JSON.stringify(x))
 const ask = desktopRequest({runtime, steps, current: core.current, binding: () => ({...owner, teamId:'team'}), cloudConsent: () => true, browserAllowed: () => false} as any)
 const request = async (op: string, fields?: object) => wire(await ask(wire({op, ...fields, teamId:'team', owner})))
@@ -289,14 +339,15 @@ async function whole(kind: string) {
   if (!check(number && found === number, kind + ': the Bot got the whole number from the page')) return
   const before = steps.current().work
   const id = begin([...chat('Your number is ' + found), ...note('Number ' + found)], kind)
-  check(await until(() => steps.current()?.work !== before && (hold.current()?.what === 'message' && painted > 0 || steps.current()?.status === 'failed'), 60000), kind + ': the message was written')
+  check(await until(() => steps.current()?.work !== before && (hold.current()?.what === 'message' && bar.painted > 0 || steps.current()?.status === 'failed'), 60000), kind + ': the message was written')
+  await wait(300)
   const paused = performance.now()
-  work.pause()
-  check(work.paused(), kind + ': paused')
+  check(await press('Pausar') && await until(() => work.paused(), 3000), kind + ': paused by the button on the bar')
   execFileSync('/usr/bin/open', ['-a', 'Safari'])
   await wait(1500)
+  if (kind === 'typed') shot('pausado')
   check(file('/tmp/recados.txt') === '', kind + ': nothing was sent while paused')
-  check(await work.resume(), kind + ': continued')
+  check(await press('Continuar') && await until(() => !work.paused(), 5000), kind + ': continued by the button on the bar')
   console.log('   paused for ms', Math.round(performance.now() - paused))
   let r = await end(id, 'message, cut by the pause')
   check(file('/tmp/recados.txt') === '', kind + ': nothing was sent from the other window')
@@ -324,6 +375,8 @@ async function reset() {
   await wait(1500)
 }
 
+check(await barUp() && await press('Pausar', true), 'the bar is on the screen and its buttons can be reached from outside')
+shot('barra')
 if (DIAG) {
   const form = () => [{ action: 'open_url', url: 'http://127.0.0.1:8765/form' }, type('Name', 'Ana'), type('Email', 'ana at lab'), send('Send form', 'form', '127.0.0.1')]
   for (let i = 0; i < 7; i++) {
@@ -366,12 +419,30 @@ try {
   console.log('## recipient')
   await reset()
   rmSync('/tmp/recados.txt', { force: true })
-  cancelNext = true
-  const cancelled = await end(begin(chat('Cancel me'), 'cancel'), 'cancel')
-  cancelNext = false
-  check(cancelled.status === 'cancelled' && !file('/tmp/recados.txt'), 'Cancel on the visible panel stopped the send')
+  const asked = begin(chat('Cancel me'), 'cancel')
+  check(await until(() => hold.current() && bar.painted > 0, 40000), 'the bar shows the countdown of the message')
+  await wait(400)
+  const shownFor = Math.round(performance.now() - bar.painted)
+  const pressed = await press('Cancelar')
+  const cancelled = await end(asked, 'cancel')
+  check(pressed && cancelled.status === 'cancelled' && !file('/tmp/recados.txt'), 'Cancel pressed on the bar, ' + shownFor + ' ms into the countdown, stopped the send')
   await reset()
-  await end(begin(chat('Only Bia'), 'r-right'), 'the right conversation')
+  // With no bar, and with a bar that is there but never drawn, nothing may go out.
+  barDown()
+  await until(() => bar.pages.size === 0, 5000)
+  let from = performance.now()
+  const alone = await end(begin(chat('Nobody saw this'), 'no-bar'), 'no bar')
+  check(alone.status === 'cancelled' && !file('/tmp/recados.txt'), 'with no bar nothing is sent (ended ' + Math.round(performance.now() - from) + ' ms after it was asked)')
+  await reset()
+  await barUp('hidden')
+  from = performance.now()
+  const unseen = await end(begin(chat('Nobody saw this either'), 'hidden-bar'), 'bar never drawn')
+  check(unseen.status === 'cancelled' && !file('/tmp/recados.txt') && !bar.painted, 'a bar that is never drawn sends nothing (pages ' + bar.pages.size + ', the send step ended after ' + unseen.steps.at(-1)?.ms + ' ms)')
+  await reset()
+  check(await barUp() && await press('Pausar', true), 'the bar is back on the screen')
+  const right = begin(chat('Only Bia'), 'r-right')
+  if (await until(() => hold.current() && bar.painted > 0, 40000)) shot('contagem')
+  await end(right, 'the right conversation')
   nodes('after the send')
   check(file('/tmp/recados.txt') === 'Bia:Only Bia\n', 'the right conversation gets it once ' + JSON.stringify(file('/tmp/recados.txt')))
   await reset()
@@ -390,6 +461,7 @@ try {
     check(r.status !== 'done' || file('/tmp/recados.txt').startsWith('Bia'), when + ' ' + i + ': no false done')
     await reset()
   }
+  check(bar.covered === 0, 'each button was on top at its own place on the screen when it was looked for or pressed (' + bar.presses + ' presses, ' + bar.covered + ' times not on top)')
 } catch (e) { check(false, String((e as Error).stack)) }
 console.log(bad ? bad + ' checks failed' : 'ALL PASSED')
 await controller.shutdown(); runtime.dispose(); overlay.dispose(); process.exit(bad ? 1 : 0)
