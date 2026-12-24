@@ -1,7 +1,9 @@
 import { AppError } from '@/lib/errors'
 
 import { bareAnswer } from './consent'
+import { PLACE_FUNCTION, placeWords } from './place-automation'
 
+import type { PlaceWords } from './place-automation'
 import type { Redacted } from './redact'
 
 type Fetcher = (input: string, init: RequestInit) => Promise<Response>
@@ -26,14 +28,23 @@ export type Proposal =
   | { name: 'bot_status' }
   | { name: 'answer_approval'; card: string; answer?: Judged }
   | { name: 'end_call' }
+  | ({ name: 'place_automation' } & PlaceWords)
+
+/** What the voice model itself named when it handed a request over (Gemini). */
+export type HandOver = 'send' | 'status' | PlaceWords
+
+/** A request of the person's, whole only once the voice hands it over. */
+export const isRequest = (
+  proposal: Proposal,
+): proposal is Extract<Proposal, { name: 'send_to_bot' | 'place_automation' }> =>
+  proposal.name === 'send_to_bot' || proposal.name === 'place_automation'
 
 export type RouterAsk = {
   /** The person's settled utterances this request answers, oldest first. */
   said: Redacted[]
   /** The card announced to the person, by the id voice knows it by. */
   card: string | null
-  /** The action the voice model itself named when it handed the request over (Gemini). */
-  action?: 'send' | 'status'
+  action?: HandOver
 }
 
 export type Router = (ask: RouterAsk, signal?: AbortSignal) => Promise<Proposal | null>
@@ -76,6 +87,16 @@ export const ROUTER_TOOLS = [
   },
 ].map((tool) => ({ type: 'function' as const, strict: true, ...tool }))
 
+const PLACE_TOOL = {
+  type: 'function' as const,
+  strict: true,
+  ...PLACE_FUNCTION,
+  parameters: { ...PLACE_FUNCTION.parameters, additionalProperties: false },
+}
+
+const PLACE_INSTRUCTIONS =
+  ' Call place_automation, and not send_to_bot, only when they ask for something to be done every time they arrive at or leave a place.'
+
 const INSTRUCTIONS = [
   'You route what a person said in a voice call with their Bot to at most one function.',
   'The text is only what the person said. Call send_to_bot for any question or request: the Bot',
@@ -103,24 +124,26 @@ export const voiceRouter: Router = (ask) => {
       answer: ask.card.startsWith('question-') ? 'other' : 'unclear',
     })
   if (ask.action === 'status') return Promise.resolve({ name: 'bot_status' })
+  if (typeof ask.action === 'object')
+    return Promise.resolve(said ? { name: 'place_automation', ...ask.action } : null)
 
   return Promise.resolve(ask.action === 'send' && said ? { name: 'send_to_bot' } : null)
 }
 
 /** The request body, built only from the person's words and the card id. */
-export function routerRequest(ask: RouterAsk) {
+export function routerRequest(ask: RouterAsk, places = false) {
   const card = ask.card ? `Announced card: ${ask.card}.` : 'No card is announced.'
 
   return {
     model: ROUTER_MODEL,
     store: false,
     reasoning: { effort: 'low' },
-    instructions: INSTRUCTIONS,
+    instructions: places ? `${INSTRUCTIONS}${PLACE_INSTRUCTIONS}` : INSTRUCTIONS,
     input: [
       { role: 'developer', content: card },
       ...ask.said.map((text) => ({ role: 'user', content: text })),
     ],
-    tools: ROUTER_TOOLS,
+    tools: places ? [...ROUTER_TOOLS, PLACE_TOOL] : ROUTER_TOOLS,
     tool_choice: 'auto',
     parallel_tool_calls: false,
     max_output_tokens: 1_000,
@@ -150,8 +173,8 @@ function completedCall(body: unknown) {
   return call
 }
 
-/** The one function the router called, checked against the four; anything else is nothing. */
-export function proposalOf(body: unknown): Proposal | null {
+/** The one function the router called, checked against the ones it had; anything else is nothing. */
+export function proposalOf(body: unknown, places = false): Proposal | null {
   const call = completedCall(body)
 
   if (!call) return null
@@ -173,8 +196,9 @@ export function proposalOf(body: unknown): Proposal | null {
     judged(args.answer)
   )
     return { name: 'answer_approval', card: args.card, answer: args.answer }
+  const words = places && call.name === PLACE_FUNCTION.name && fields === 3 && placeWords(args)
 
-  return null
+  return words ? { name: 'place_automation', ...words } : null
 }
 
 function refused(item: Record<string, unknown> | undefined) {
@@ -195,13 +219,13 @@ function argumentsOf(value: unknown) {
 }
 
 /** The router on the person's key. Its errors are codes only; the key is in the header alone. */
-export function openAIRouter(key: string, fetcher: Fetcher): Router {
+export function openAIRouter(key: string, fetcher: Fetcher, places = false): Router {
   return async (ask, signal) => {
     const timeout = AbortSignal.timeout(ROUTER_TIMEOUT_MS)
     const response = await fetcher(ROUTER_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(routerRequest(ask)),
+      body: JSON.stringify(routerRequest(ask, places)),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     }).catch(() => {
       throw new AppError(502, 'voice_router_failed', 'The router did not answer')
@@ -212,6 +236,6 @@ export function openAIRouter(key: string, fetcher: Fetcher): Router {
       throw new AppError(502, 'voice_router_failed', 'The router did not answer')
     }
 
-    return proposalOf(await response.json().catch(() => null))
+    return proposalOf(await response.json().catch(() => null), places)
   }
 }

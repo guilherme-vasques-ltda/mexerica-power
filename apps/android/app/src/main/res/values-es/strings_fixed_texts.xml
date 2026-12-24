@@ -27,6 +27,9 @@
     <string name="fixed_open_agent">Abrir agente</string>
     <string name="fixed_schedule">Programación: %1$s (UTC)</string>
     <string name="fixed_webhook_when">Cuando llegue un aviso por el enlace</string>
+    <string name="fixed_place_arrive">Cuando llegas a un lugar</string>
+    <string name="fixed_place_leave">Cuando sales de un lugar</string>
+    <string name="fixed_place_run_body">Se ejecuta de verdad, con los permisos de esta automatización.</string>
     <string name="fixed_starting_computer">Iniciando el equipo…</string>
     <string name="fixed_you">Tú</string>
     <string name="fixed_for_ios">Mexerica para iOS</string>

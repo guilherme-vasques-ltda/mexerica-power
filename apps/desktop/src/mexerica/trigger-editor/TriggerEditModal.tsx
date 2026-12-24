@@ -326,7 +326,7 @@ function TriggerEditForm({
               />
             )}
             {gate.fields}
-            {trigger.triggerType === 'cron' && (
+            {(trigger.triggerType === 'cron' || trigger.triggerType === 'place') && (
               <AutomationPermissions teamId={teamId} triggerId={trigger.id} unsaved={changed} />
             )}
             <div className="space-y-1 border-t border-line-control pt-3 text-xs text-secondary">
