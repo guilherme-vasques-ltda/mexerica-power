@@ -396,7 +396,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Plugins • private history stay
 
   test('someone new in the team does not read an archived chat only its owner read', async () => {
     const t = await setup({ alone: true })
-    const open = { group: true, generalAccess: 'reply' as const }
+    const open = { group: true as const, generalAccess: 'reply' as const }
     const id = await t.chat(await t.bot(), open)
     const plain = await t.chat(await t.bot(false), open)
 
