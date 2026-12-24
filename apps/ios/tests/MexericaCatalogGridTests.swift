@@ -163,6 +163,10 @@ enum MexericaCatalogGridTests {
         let searched = [entry("zoom"), entry("hubspot", "HubSpot"), entry("googlemeet", "Google Meet")]
         check(Grid.cards(services: searched, rows: [], query: "google meet").map(\.slug) == ["googlemeet"], "every word must match")
         check(Grid.cards(services: searched, rows: [], query: " HUB ").map(\.slug) == ["hubspot"], "the search ignores case and spaces")
+        check(Grid.cards(services: [entry("confluence")], rows: [], query: "", replaced: ["confluence"]).isEmpty,
+              "an offered official Confluence takes the catalog card")
+        check(Grid.cards(services: [entry("confluence")], rows: [account("a", "confluence")], query: "", replaced: ["confluence"])
+              .map(\.slug) == ["confluence"], "a Confluence account keeps its card")
         check(Grid.matches("lin", "Fixture", nil, "Linear", "linear") && !Grid.matches("zoom", "Fixture", nil, "Linear", "linear")
               && Grid.matches("", "anything"), "a native row matches by its label, detail, title or key")
         let linear = Connector.named("linear")!, jira = Connector.named("jira")!

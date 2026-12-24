@@ -192,7 +192,8 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
     }
     val categories = CatalogGridContract.order(ConnectorCatalog.categoryOrder, enabled = true)
     val entries = remember(api) { CatalogEntries { slug -> api.servicesPage(slug, null).items.firstOrNull { it.slug == slug } } }
-    val listed = if (enabled) CatalogGridContract.cards(pages.items, model.connections.orEmpty(), "", categories, entries.logos) else emptyList()
+    val replaced = if (enabled) CatalogGridContract.replacedByOfficial(official.providers) else emptySet()
+    val listed = if (enabled) CatalogGridContract.cards(pages.items, model.connections.orEmpty(), "", categories, entries.logos, replaced) else emptyList()
     val all = if (enabled) listed + ai.nuphos.android.mexerica.officialmcp.OfficialMcpContract.cards(official.providers, "") else emptyList()
     LaunchedEffect(listed.mapTo(HashSet()) { it.slug }, pages.loading) {
         entries.seen(pages.items)
@@ -316,7 +317,7 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
     }
     return CatalogGridState(
         enabled = enabled,
-        replaced = if (enabled) CatalogGridContract.replacedByOfficial(official.providers) else emptySet(),
+        replaced = replaced,
         query = query,
         onQuery = { text -> CatalogScreenContract.acceptedQuery(query, text)?.let { query = it; pages.typing() } },
         cards = all.filter { CatalogGridContract.matches(query, it.name, it.slug) },

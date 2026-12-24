@@ -68,6 +68,13 @@ enum MexericaCatalogGrid {
 
     static func nativeKey(_ slug: String) -> String? { nativeKeys[slug] }
 
+    /// Catalog services an official connector of the same product replaces while the server offers it.
+    private static let overPlugins: Set<String> = ["confluence"]
+
+    static func replacedByOfficial(_ official: [MexericaOfficialMcp.Provider]) -> Set<String> {
+        Set(official.filter { $0.available && overPlugins.contains($0.id) }.map(\.id))
+    }
+
     /// Where a service sits; nil sends it to "More services".
     static func place(_ slug: String) -> Place? {
         placeOf[slug] ?? nativeKey(slug).flatMap(Connector.named).map { .native($0.category) }
@@ -109,7 +116,8 @@ enum MexericaCatalogGrid {
     /// The cards: the services the catalog lists that the native list has no card for and a plain sign-in
     /// connects, then any service the person has accounts on (a native or own-step one included, so they
     /// stay manageable), each listed once and sorted by name.
-    static func cards(services: [Catalog.Entry], rows: [Catalog.Row], query: String) -> [Card] {
+    static func cards(services: [Catalog.Entry], rows: [Catalog.Row], query: String,
+                      replaced: Set<String> = []) -> [Card] {
         var accounts: [String: [Catalog.Row]] = [:]
         for row in rows { accounts[row.connection.toolkit, default: []].append(row) }
         var logos: [String: URL] = [:]
@@ -125,7 +133,8 @@ enum MexericaCatalogGrid {
         }
         var shown = Set<String>()
         let listed = services
-            .filter { Catalog.isListed($0) && nativeKey($0.slug) == nil && Catalog.canConnect($0) && shown.insert($0.slug).inserted }
+            .filter { Catalog.isListed($0) && nativeKey($0.slug) == nil && !replaced.contains($0.slug)
+                && Catalog.canConnect($0) && shown.insert($0.slug).inserted }
             .map { card($0.slug, $0.name) }
         let connectedOnly = rows.compactMap { row -> Card? in
             guard shown.insert(row.connection.toolkit).inserted else { return nil }

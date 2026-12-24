@@ -35,3 +35,8 @@ test('an official connector takes over its Mexerica Plugins card only while it i
   assert.deepEqual([...replacedByOfficial(official('higgsfield', true))], [])
   assert.deepEqual([...replacedByOfficial([])], [])
 })
+
+test('Confluence gives way to its official card only while that is offered', () => {
+  assert.equal(nativeKeyOf('confluence'), 'confluence')
+  assert.equal(nativeKeyOf('confluence', new Set(['confluence'])), null)
+})

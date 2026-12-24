@@ -14,7 +14,7 @@ export const GOOGLE_SLUGS: Record<GoogleProvider, string> = {
   'google-drive': 'googledrive',
 }
 
-type NativeKey = AddIntegrationKey | GoogleProvider | OfficialMcpId | 'calendly'
+type NativeKey = AddIntegrationKey | GoogleProvider | OfficialMcpId | 'calendly' | 'confluence'
 
 /**
  * Catalog services whose native card is not on every server: the catalog one gives way only while
@@ -23,6 +23,7 @@ type NativeKey = AddIntegrationKey | GoogleProvider | OfficialMcpId | 'calendly'
 const WHEN_OFFERED: Record<string, NativeKey> = {
   better_stack: 'betterstack',
   calendly: 'calendly',
+  confluence: 'confluence',
   grafana: 'grafana',
   higgsfield: 'higgsfield',
   junglescout: 'junglescout',

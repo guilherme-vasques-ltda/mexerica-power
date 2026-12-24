@@ -34,6 +34,7 @@ const service = (slug: string, name: string, category: string) => ({
 const services = [
   service('calendly', 'Calendly', 'meetings'),
   service('canva', 'Canva', 'design'),
+  service('confluence', 'Confluence', 'document'),
   service('gmail', 'Gmail', 'messaging'),
   service('grafana', 'Grafana', 'observability'),
   service('higgsfield', 'Higgsfield', 'media'),
@@ -470,4 +471,25 @@ test('Calendly accounts through Mexerica Plugins are listed on its own page', as
 
   assert.ok(dom.document.body.textContent?.includes('Conta de teste'))
   await act(() => root.unmount())
+})
+
+test('Confluence stays through Mexerica Plugins until the official one is offered', async () => {
+  const confluence = (available: boolean) =>
+    ({
+      id: 'confluence',
+      name: 'Confluence',
+      available,
+      broadOnly: false,
+    }) as unknown as OfficialMcpProvider
+
+  for (const official of [[], [confluence(false)]]) {
+    const view = await render({ official })
+
+    assert.ok(view.marks('Confluence').includes('Mexerica Plugins'))
+    await view.unmount()
+  }
+  const view = await render({ official: [confluence(true)] })
+
+  assert.ok(!view.marks('Confluence').includes('Mexerica Plugins'))
+  await view.unmount()
 })

@@ -88,10 +88,10 @@ object CatalogGridContract {
 
     fun nativeKeyOf(slug: String): String? = NATIVE[slug]
 
-    /** Team connectors that sign in through Mexerica Plugins and that an official connector of the same product replaces. */
-    private val OVER_PLUGINS = setOf("trello")
+    /** Services reached through Mexerica Plugins that an official connector of the same product replaces. */
+    private val OVER_PLUGINS = setOf("trello", "confluence")
 
-    /** The native providers whose official connector the server offers now: only then does the older row leave the list. */
+    /** Those whose official connector the server offers now: only then does the older row or card leave the list. */
     fun replacedByOfficial(official: List<ai.nuphos.android.mexerica.officialmcp.OfficialMcpProvider>): Set<String> =
         official.filter { it.available && it.id in OVER_PLUGINS }.mapTo(HashSet()) { it.id }
 
@@ -116,7 +116,7 @@ object CatalogGridContract {
      * service the member has accounts on (a native or project one included, so they stay manageable), each listed once.
      */
     fun cards(services: List<CatalogEntry>, connections: List<CatalogConnection>, query: String, categories: Collection<String>,
-               known: Map<String, String?> = emptyMap()): List<CatalogCard> {
+               known: Map<String, String?> = emptyMap(), replaced: Set<String> = emptySet()): List<CatalogCard> {
         val accounts = connections.groupBy { it.toolkit }
         val logos = known + services.filter { it.logoUrl != null }.associate { it.slug to it.logoUrl }
         val filed = services.mapNotNull { entry -> serverCategoryOf(entry.category)?.let { entry.slug to it } }.toMap()
@@ -126,7 +126,7 @@ object CatalogGridContract {
             return CatalogCard(slug, native?.let { ConnectorCatalog.named(it)?.title } ?: name, logos[slug], category, native, accounts[slug].orEmpty())
         }
         val listed = services
-            .filter { !ChatConnectContract.isQueryCard(it.slug) && nativeKeyOf(it.slug) == null && CatalogScreenContract.canConnect(it) }
+            .filter { !ChatConnectContract.isQueryCard(it.slug) && nativeKeyOf(it.slug) == null && it.slug !in replaced && CatalogScreenContract.canConnect(it) }
             .distinctBy { it.slug }
             .map { card(it.slug, it.name) }
         val shown = listed.mapTo(HashSet()) { it.slug }

@@ -128,7 +128,8 @@ final class MexericaCatalogModel {
     /// The list's catalog cards for the current search.
     var cards: [MexericaCatalogGrid.Card] {
         guard let overview else { return [] }
-        return MexericaCatalogGrid.cards(services: services, rows: overview.rows, query: query)
+        return MexericaCatalogGrid.cards(services: services, rows: overview.rows, query: query,
+                                         replaced: MexericaCatalogGrid.replacedByOfficial(official.providers ?? []))
     }
 
     /// The first page of services for the current search; a server without the catalog drops it.

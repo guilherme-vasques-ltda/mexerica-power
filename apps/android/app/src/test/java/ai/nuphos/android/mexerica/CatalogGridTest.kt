@@ -227,5 +227,14 @@ class CatalogGridTest {
         assertEquals(emptySet<String>(), CatalogGridContract.replacedByOfficial(emptyList()))
         assertTrue(CatalogGridState.Off.lists("trello"))
     }
+
+    @Test fun anOfferedOfficialConfluenceTakesTheCatalogCardButNotTheAccounts() {
+        fun slugs(connections: List<CatalogConnection>, replaced: Set<String>) = CatalogGridContract.cards(
+            listOf(entry("confluence")), connections, "", categories, replaced = replaced).map { it.slug }
+
+        assertEquals(listOf("confluence"), slugs(emptyList(), emptySet()))
+        assertEquals(emptyList<String>(), slugs(emptyList(), setOf("confluence")))
+        assertEquals(listOf("confluence"), slugs(listOf(account("a", "confluence")), setOf("confluence")))
+    }
 }
 
