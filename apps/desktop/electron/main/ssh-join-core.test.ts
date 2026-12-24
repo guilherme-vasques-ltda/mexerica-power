@@ -180,6 +180,7 @@ test(
       const bin = join(home, 'bin')
 
       mkdirSync(bin)
+      writeFileSync(join(bin, 'systemctl'), '#!/bin/sh\nexit 1\n', { mode: 0o700 })
       writeFileSync(join(home, 'installer'), installer)
       writeFileSync(
         join(bin, 'curl'),
@@ -226,12 +227,23 @@ test(
       // Nothing the machine had set reaches either of them: only this join's server and folder do.
       assert.doesNotMatch(readFileSync(join(home, 'installer-env'), 'utf8'), /\/inherited\//)
       assert.deepEqual(readFileSync(join(home, 'agent-env'), 'utf8').trim().split('\n'), [
+        'MEXERICA_AGENT_HOME=' + join(home, '.local/share/mexerica/agent'),
         'MEXERICA_API_URL=https://api.example.test',
+        'MEXERICA_DOWNLOAD_URL=',
         'MEXERICA_JOIN_TOKEN=fixture',
         'NUPHOS_AGENT_HOME=' + join(home, '.local/share/mexerica/agent'),
         'NUPHOS_API_URL=https://api.example.test',
+        'NUPHOS_DOWNLOAD_URL=',
         'NUPHOS_JOIN_TOKEN=fixture',
       ])
+      // The service alone drops what the CLI does not set for it.
+      assert.equal(
+        readFileSync(
+          join(home, '.config/systemd/user/mexerica-agent.service.d/mexerica-join.conf'),
+          'utf8',
+        ),
+        '[Service]\nUnsetEnvironment=ATLAS_API_URL MEXERICA_CLI_TOKEN NUPHOS_CLI_TOKEN NUPHOS_SESSION_TOKEN NUPHOS_CLI_CONFIG NUPHOS_LOCAL_RUNTIME_DIR\n',
+      )
       assert.equal(sshJoinDevice(joined.stdout), 'device-1')
       assert.equal((joined.stdout + joined.stderr).includes('fixture'), false)
     } finally {

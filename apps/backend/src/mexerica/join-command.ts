@@ -61,10 +61,31 @@ export const joinOverrides = [
   'MEXERICA_DOWNLOAD_URL NUPHOS_DOWNLOAD_URL NUPHOS_LATEST_URL NUPHOS_VERSION NUPHOS_ARCHIVE',
 ].join(' ')
 
-export function privateJoinCommand(token: string, apiUrl: string | null): string {
-  const api = apiUrl ? `NUPHOS_API_URL=${shellValue(apiUrl)} ` : ''
+/**
+ * Keeps the agent's service on this join too: a service also gets what the system sets for every
+ * session. The CLI writes the names exported here, and the server's, to the service's own file,
+ * which wins. It writes none of the others, so a setting of this service alone drops them.
+ * Shell commands to run after `unset joinOverrides`.
+ */
+export const joinServiceEnv = [
+  'export MEXERICA_AGENT_HOME="$HOME/.local/share/mexerica/agent" NUPHOS_AGENT_HOME="$HOME/.local/share/mexerica/agent" MEXERICA_DOWNLOAD_URL= NUPHOS_DOWNLOAD_URL=',
+  'if command -v systemctl >/dev/null 2>&1; then case "${XDG_CONFIG_HOME:-}" in /*) units=$XDG_CONFIG_HOME;; *) units=$HOME/.config;; esac',
+  'units="$units/systemd/user/mexerica-agent.service.d"',
+  'mkdir -p "$units"',
+  `printf '[Service]\\nUnsetEnvironment=%s\\n' 'ATLAS_API_URL MEXERICA_CLI_TOKEN NUPHOS_CLI_TOKEN NUPHOS_SESSION_TOKEN NUPHOS_CLI_CONFIG NUPHOS_LOCAL_RUNTIME_DIR' > "$units/mexerica-join.conf"`,
+  'fi',
+].join('; ')
 
-  return `(${privateCliAvailable} && unset ${joinOverrides} && ${api}NUPHOS_JOIN_TOKEN=${shellValue(token)} ${privateCliPosix} agent)`
+/** The server and code of this join, under both names the CLI reads. */
+export function joinEnv(token: string, apiUrl: string | null): string {
+  const both = (name: string, value: string) =>
+    `MEXERICA_${name}=${shellValue(value)} NUPHOS_${name}=${shellValue(value)}`
+
+  return [...(apiUrl ? [both('API_URL', apiUrl)] : []), both('JOIN_TOKEN', token)].join(' ')
+}
+
+export function privateJoinCommand(token: string, apiUrl: string | null): string {
+  return `(${privateCliAvailable} && unset ${joinOverrides} && { ${joinServiceEnv}; } && ${joinEnv(token, apiUrl)} ${privateCliPosix} agent)`
 }
 
 export function publishedCliInstaller(value: string | undefined): string | undefined {
@@ -93,6 +114,7 @@ function installerCommand(
   installer: string | undefined,
   env: string,
   releaseKey: ReleaseKey,
+  prepare?: string,
 ): string | null {
   const url = publishedCliInstaller(installer)
 
@@ -105,6 +127,7 @@ function installerCommand(
     `status=$(curl -q -fsS --globoff --proto '=https' -o "$tmp/install.sh" -w '%{http_code}' -- ${shellValue(url)}) || { test "$status" != 403 || echo ${shellValue(addressRefused)} >&2; exit 1; }`,
     'test "$status" = 200',
     installerSignatureCheck('"$tmp/install.sh"', shellValue(url), releaseKey),
+    ...(prepare ? [prepare] : []),
     `${env} NUPHOS_INSTALL_DIR="$HOME/.local/share/mexerica/bin" sh "$tmp/install.sh")`,
   ].join('; ')
 }
@@ -115,9 +138,7 @@ export function installAndJoinCommand(
   installer: string | undefined,
   releaseKey = RELEASE_KEY,
 ): string | null {
-  const api = apiUrl ? `NUPHOS_API_URL=${shellValue(apiUrl)} ` : ''
-
-  return installerCommand(installer, `${api}NUPHOS_JOIN_TOKEN=${shellValue(token)}`, releaseKey)
+  return installerCommand(installer, joinEnv(token, apiUrl), releaseKey, joinServiceEnv)
 }
 
 /** Installs or updates the private CLI without joining, for SSH, which joins on its own after. */
