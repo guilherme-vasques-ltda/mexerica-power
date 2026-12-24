@@ -5,22 +5,38 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
+import { ACCOUNT_DEVICES_VERSION, PERSONAL_COMPUTERS_VERSION } from './contract'
+
 import type {
-  DeviceAppAccess,
+  AccountDevice,
   DeviceAppDecision,
   DeviceAppId,
+  DeviceAppsCapabilities,
   DeviceDestinationApp,
 } from './contract'
 
 const CAPABILITIES_MS = 5 * 60 * 1000
 const DEVICE_APPS_KEY = 'mexerica-device-apps'
 
+/** Other devices are never read again on their own nor shown from an earlier visit. */
+const ASKED_ONLY = {
+  staleTime: Infinity,
+  gcTime: 0,
+  retry: false,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+} as const
+
 const keys = {
   capabilities: (userId: string | undefined) =>
     ['user', userId, DEVICE_APPS_KEY, 'capabilities'] as const,
   thisMac: (userId: string | undefined) => ['user', userId, DEVICE_APPS_KEY, 'this-mac'] as const,
-  grants: (teamId: string, userId: string | undefined, botId: string) =>
-    ['team', teamId, DEVICE_APPS_KEY, 'grants', userId, botId] as const,
+  grants: (teamId: string, userId: string | undefined) =>
+    ['team', teamId, DEVICE_APPS_KEY, 'grants', userId] as const,
+  devices: (teamId: string, userId: string, withPhones: boolean) =>
+    ['team', teamId, DEVICE_APPS_KEY, 'devices', userId, withPhones] as const,
+  status: (teamId: string, userId: string, deviceId: string | undefined) =>
+    ['team', teamId, DEVICE_APPS_KEY, 'status', userId, deviceId] as const,
   destinations: (userId: string | undefined, app: DeviceDestinationApp) =>
     ['user', userId, DEVICE_APPS_KEY, 'destinations', app] as const,
 }
@@ -58,29 +74,61 @@ export function useThisMac(enabled: boolean) {
   )
 }
 
-export function useDeviceAppGrants(teamId: string, botId: string) {
+/** Every access the person saved, for all their Bots and devices. */
+export function useDeviceAppGrants(teamId: string, enabled: boolean) {
   const user = useCurrentUser()
 
   return useQuery(
     {
-      queryKey: keys.grants(teamId, user?.id, botId),
-      queryFn: () => window.api.mexericaDeviceAppsGrants(botId),
-      enabled: Boolean(user?.id && botId),
+      queryKey: keys.grants(teamId, user?.id),
+      queryFn: () => window.api.mexericaDeviceAppsGrants(),
+      retry: false,
+      enabled: enabled && Boolean(user?.id),
     },
     queryClient,
   )
 }
 
-export function useSetDeviceAppGrant(teamId: string, botId: string, deviceId: string) {
+/** Reads the saved access again from the server, instead of trusting what the screen asked for. */
+export function useRefreshGrants(teamId: string) {
   const user = useCurrentUser()
 
-  return useMutation(
+  return () => queryClient.invalidateQueries({ queryKey: keys.grants(teamId, user?.id) })
+}
+
+/**
+ * The person's other computers and phones, read when the screen opens and when they ask again;
+ * nothing is kept after the screen closes. An older server lists only the computers.
+ */
+export function useOwnDevices(teamId: string, capabilities: DeviceAppsCapabilities) {
+  const userId = useCurrentUser()?.id ?? ''
+  const withPhones = capabilities.accountDevices === ACCOUNT_DEVICES_VERSION
+  const listed = withPhones || capabilities.personalComputers === PERSONAL_COMPUTERS_VERSION
+
+  return useQuery(
     {
-      mutationFn: ({ app, access }: { app: DeviceAppId; access: DeviceAppAccess }) =>
-        window.api.mexericaDeviceAppsSetGrant({ botId, deviceId, app, access }),
-      onError: (err) => toast.apiError(t('Could not change this access'), err),
-      onSettled: () =>
-        queryClient.invalidateQueries({ queryKey: keys.grants(teamId, user?.id, botId) }),
+      queryKey: keys.devices(teamId, userId, withPhones),
+      queryFn: (): Promise<AccountDevice[]> =>
+        withPhones
+          ? window.api.mexericaDeviceAppsAccountDevices(teamId, userId)
+          : window.api.mexericaDeviceAppsPersonalComputers(teamId, userId),
+      enabled: listed && Boolean(userId),
+      ...ASKED_ONLY,
+    },
+    queryClient,
+  )
+}
+
+/** What macOS allows on another of the person's Macs, asked of that Mac when it is chosen. */
+export function useOtherMacStatus(teamId: string, deviceId: string | undefined, enabled: boolean) {
+  const userId = useCurrentUser()?.id ?? ''
+
+  return useQuery(
+    {
+      queryKey: keys.status(teamId, userId, deviceId),
+      queryFn: () => window.api.mexericaDeviceAppsStatus(teamId, userId, deviceId ?? ''),
+      enabled: enabled && Boolean(userId && deviceId),
+      ...ASKED_ONLY,
     },
     queryClient,
   )
