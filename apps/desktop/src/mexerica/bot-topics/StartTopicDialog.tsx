@@ -3,6 +3,7 @@
 // settle; nothing starts until the person picks.
 import { useId, useState } from 'react'
 
+import { splitProvider } from '../../components/agent/panel/modelSelectorParts'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
@@ -38,6 +39,7 @@ export function StartTopicDialog({
   nativeRuntimeId,
   task,
   ask,
+  refused = false,
   busy,
   onStart,
   onClose,
@@ -49,6 +51,8 @@ export function StartTopicDialog({
   /** The /sidechat task the topic starts with; absent for a blank one. */
   task?: string
   ask?: ModelAsk
+  /** The model a blank topic would have started on can no longer be used: one must be picked. */
+  refused?: boolean
   busy: boolean
   onStart: (options: NewBotTopic) => void
   onClose: () => void
@@ -58,17 +62,19 @@ export function StartTopicDialog({
   const places = useModelPlaces(teamId, nativeRuntimeId)
   const listed = useTopicModels(teamId, places, withModel && !ask)
   const choices = ask?.candidates ?? listed.data ?? []
-  // Asked because the model was unclear: nothing is picked for the person.
-  const [picked, setPicked] = useState(ask ? '' : BOT_MODEL)
+  // Asked because the model was unclear or refused: nothing is picked for the person.
+  const mustPick = Boolean(ask) || refused
+  const [picked, setPicked] = useState(mustPick ? '' : BOT_MODEL)
   const [instructions, setInstructions] = useState('')
   const instructionsId = useId()
   const chosen = choices.find((choice) => valueOf(choice) === picked)
   const ready = !busy && (!withModel || picked === BOT_MODEL || chosen !== undefined)
   const options = [
-    ...(ask ? [] : [{ value: BOT_MODEL, label: t("The Bot's own model") }]),
+    ...(mustPick ? [] : [{ value: BOT_MODEL, label: t("The Bot's own model") }]),
     ...choices.map((choice) => ({
       value: valueOf(choice),
-      label: `${choice.name} · ${choice.place}`,
+      // A blank topic names it as the chat's picker does, without the provider it is listed under.
+      label: `${task === undefined ? splitProvider(choice.name)[1] : choice.name} · ${choice.place}`,
     })),
   ]
 
@@ -78,8 +84,8 @@ export function StartTopicDialog({
       appearance="prompt"
       title={task === undefined ? t('Start blank') : t('Start a side chat')}
       description={
-        ask
-          ? askText(ask.reason)
+        mustPick
+          ? askText(ask?.reason ?? 'refused')
           : task === undefined
             ? t(
                 'Opens an empty conversation with the same Bot and its instructions, without copying other conversations.',

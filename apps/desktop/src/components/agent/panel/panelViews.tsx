@@ -112,7 +112,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
 
   useSkybergaCropHost(c)
 
-  const { runtimeControl } = useConversationRuntimeControl(c)
+  const { runtimeControl, topicRepick } = useConversationRuntimeControl(c)
   const signInHold = useSignInHold(activeTab)
   const readOnlyNotice = useViewOnlyNotice(c)
   const questions = c.openQuestions
@@ -242,6 +242,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
           settingsAt: activeTab.timelineEvents?.findLast(
             (event) => event.kind === 'settings_changed',
           )?.at,
+          setTopicModel: topicRepick?.setModel,
         }
       : undefined
   // Only the owner decides who has access, so only they are offered an invite
@@ -532,7 +533,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         modelSession={modelSession}
                         videoDestination={shown.botTopicOf ? 'topic' : 'turn'}
                         modelLocked={
-                          shown.botTopicOf
+                          shown.botTopicOf && !topicRepick
                             ? t('This topic keeps the model it was started with.')
                             : undefined
                         }
@@ -583,7 +584,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       modelSession={modelSession}
                       videoDestination={shown.botTopicOf ? 'topic' : 'turn'}
                       modelLocked={
-                        shown.botTopicOf
+                        shown.botTopicOf && !topicRepick
                           ? t('This topic keeps the model it was started with.')
                           : undefined
                       }

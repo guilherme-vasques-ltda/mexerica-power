@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { conversationExecutionState } from '@/lib/claude-code-preview/session-execution-state'
+import { assertTopicPickCurrent } from '@/mexerica/bot-topics/repick'
 
 import { awaitAdoptedPreviewRun, resolvePreviewWaitFromChat } from './chat-preview-resume'
 import { handleExistingRun, resumeFromRedisOrThrow } from './chat-resume'
@@ -45,6 +46,7 @@ export async function admitChatPost(
     })
     releaseAgentRunClaim = await claimAgentRunForSession(runOwnerUserId, id)
     if (!releaseAgentRunClaim) throw refusal('The agent cannot accept a message yet')
+    await keepTopicPick(conversationForResume, releaseAgentRunClaim)
 
     return { releaseAgentRunClaim, queuedItem }
   }
@@ -84,6 +86,18 @@ export async function admitChatPost(
       if (!releaseAgentRunClaim) throw refusal('The agent cannot accept a message yet')
     }
   }
+  await keepTopicPick(conversationForResume, releaseAgentRunClaim)
 
   return { releaseAgentRunClaim, queuedItem }
+}
+
+/** Mexerica (MEP-1539): a topic's model changed since this send read it lets the claim go. */
+async function keepTopicPick(
+  conversation: Parameters<typeof assertTopicPickCurrent>[0],
+  release: (() => void) | null,
+) {
+  await assertTopicPickCurrent(conversation).catch((error: unknown) => {
+    release?.()
+    throw error
+  })
 }

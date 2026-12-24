@@ -18,6 +18,7 @@ import { renderAttributedMessage } from '@/lib/agent/message-metadata'
 import { systemSender } from '@/lib/agent/message-system-sender'
 import { clearPendingUserMessages, enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
 import {
@@ -46,6 +47,7 @@ import { cancelBotTopicQuestion, sendBotTopicNote } from './relay'
 import { mayDeliverBotTopicRelay, readRelayQuestion } from './relay-authorization'
 import { topicAnswerId, topicRelayId } from './relay-types'
 import { runRestrictedTopicAnswer } from './restricted-answer'
+import { assertTopicPickCurrent } from './repick'
 import { resolveBotTopicRoot } from './root'
 
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
@@ -429,7 +431,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
       expect((await list()).status).toBe(404)
       await report(1)
       expect(await (await list()).json()).toMatchObject({
-        capabilities: ['model', 'instructions', 'native_model'],
+        capabilities: ['model', 'instructions', 'repick_model', 'native_model'],
         nativeRuntimeId: runtimeId,
       })
       expect((await call(`${path}?teamId=${teamId}`, { token: teammateToken })).status).toBe(404)
@@ -650,7 +652,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
     const open = () => call(topics, { method: 'POST', body: { teamId } })
 
     expect(await (await list()).json()).toEqual({
-      capabilities: ['model', 'instructions'],
+      capabilities: ['model', 'instructions', 'repick_model'],
       topics: [],
     })
     const first = await open()
@@ -666,7 +668,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
     expect(new Set([a.sessionId, b.sessionId, botId]).size).toBe(3)
     expect((await list()).headers.get('Cache-Control')).toBe('private, no-store')
     expect(await (await list()).json()).toEqual({
-      capabilities: ['model', 'instructions'],
+      capabilities: ['model', 'instructions', 'repick_model'],
       topics: [a, b],
     })
     const global = await call(`?teamId=${teamId}`)
@@ -1442,4 +1444,161 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
       await Promise.all([aRuntime.stop(), bRuntime.stop()])
     }
   }, 20_000)
+
+  test('an untouched topic changes connection and model, only for itself, until it starts', async () => {
+    const [aRuntime, bRuntime] = [modelRuntime('model-a'), modelRuntime('model-b')]
+    const saved = { ...config.claudeCodePreview }
+    const chat = config.claudeCodePreview
+    const rooms: string[] = []
+
+    Object.assign(chat, {
+      developmentRuntimeEndpoint: aRuntime.endpoint,
+      developmentControlKey: 'fixture',
+      codexDevelopmentRuntimeEndpoint: bRuntime.endpoint,
+      codexDevelopmentControlKey: 'fixture',
+    })
+    overrideExecution({
+      probeExecutionState: async () => ({ schemaVersion: 2, actions: { send: true } }),
+    })
+    const load = async (sessionId: string) => (await agentConversations().findOne({ sessionId }))!
+    const open = async (body: object = {}) => {
+      const response = await call(`/${botId}/topics`, {
+        method: 'POST',
+        body: { teamId, ...body },
+      })
+
+      expect(response.status).toBe(201)
+      const { sessionId } = (await response.json()) as { sessionId: string }
+
+      rooms.push(sessionId)
+
+      return sessionId
+    }
+    const change = (topic: string, runtimeId: string, modelId: string, token?: string) =>
+      call(`/${botId}/topics/${topic}`, {
+        method: 'PATCH',
+        body: { teamId, model: { runtimeId, modelId } },
+        token,
+      })
+
+    try {
+      const topic = await open({
+        model: { runtimeId: 'development-codex', modelId: 'model-b' },
+        instructions: 'Only for this topic',
+      })
+      const sibling = await open({ from: topic })
+      const before = await load(topic)
+
+      expect(await load(sibling)).toMatchObject({
+        runtimeId: 'development-codex',
+        botTopicModel: { runtimeId: 'development-codex', modelId: 'model-b' },
+      })
+      expect(await load(sibling)).not.toHaveProperty('botTopicInstructions')
+      expect(
+        (await call(`/${botId}/topics`, { method: 'POST', body: { teamId, from: botId } })).status,
+      ).toBe(404)
+      expect(
+        (await change(topic, 'development-claude-code', 'model-a', teammateToken)).status,
+      ).toBe(404)
+      expect((await change(botId, 'development-claude-code', 'model-a')).status).toBe(404)
+      const unknown = await change(topic, 'development-claude-code', 'model-b')
+
+      expect(unknown.status).toBe(409)
+      expect(await unknown.json()).toMatchObject({ error: { code: 'model_unavailable' } })
+      expect(await load(topic)).toEqual(before)
+
+      const moved = await change(topic, 'development-claude-code', 'model-a')
+
+      expect(moved.status).toBe(200)
+      expect(await moved.json()).toMatchObject({
+        runtimeId: 'development-claude-code',
+        agentRuntime: 'claude-code',
+      })
+      expect(await load(topic)).toMatchObject({
+        agentRuntime: 'claude-code',
+        runtimeId: 'development-claude-code',
+        botTopicModel: { runtimeId: 'development-claude-code', modelId: 'model-a' },
+        initialSessionConfig: { model: 'model-a' },
+        botTopicInstructions: 'Only for this topic',
+      })
+      expect(await load(sibling)).toMatchObject({ botTopicModel: { modelId: 'model-b' } })
+      expect(await load(botId)).not.toHaveProperty('botTopicModel')
+
+      // A send that read the topic before the change is refused, and nothing reaches a model.
+      await expect(assertTopicPickCurrent(before)).rejects.toThrow('model changed')
+      await assertTopicPickCurrent(await load(topic))
+
+      // While a send holds the session, the model stays.
+      const release = await claimAgentRunForSession(userId, topic)
+
+      expect(release).toBeTruthy()
+      const during = await change(topic, 'development-codex', 'model-b')
+
+      expect(during.status).toBe(409)
+      expect(await during.json()).toMatchObject({ error: { code: 'topic_started' } })
+      release?.()
+
+      const runtime = await resolveConversationChatRuntime(teamId, await load(topic), { userId })
+
+      await runClaudeCodePreviewPrompt({
+        userId,
+        teamId,
+        conversationId: topic,
+        message: 'first',
+        text: 'first',
+        locale: 'en',
+        endpoint: runtime.endpoint,
+        signal: new AbortController().signal,
+        onTextDelta: () => {},
+      })
+      expect(aRuntime.prompts).toHaveLength(1)
+      expect(aRuntime.prompts[0]).toMatchObject({ model: 'model-a' })
+      expect(bRuntime.prompts).toHaveLength(0)
+      const after = await change(topic, 'development-codex', 'model-b')
+
+      expect(after.status).toBe(409)
+      expect(await after.json()).toMatchObject({ error: { code: 'topic_started' } })
+
+      // A stored message alone, without a run, also keeps the model.
+      await agentMessages().insertOne({
+        sessionId: sibling,
+        userId,
+        role: 'user',
+        messageId: 'first-in-sibling',
+        index: 0,
+        parts: [{ type: 'text', text: 'first' }],
+        createdAt: date,
+        updatedAt: date,
+      })
+      expect((await change(sibling, 'development-claude-code', 'model-a')).status).toBe(409)
+      expect(await load(sibling)).toMatchObject({ runtimeId: 'development-codex' })
+
+      // A model retired before the first message refuses that send before anything is stored.
+      const gone = await open({ model: { runtimeId: 'development-codex', modelId: 'model-b' } })
+
+      await agentConversations().updateOne(
+        { sessionId: gone },
+        { $set: { 'botTopicModel.modelId': 'model-retired' } },
+      )
+      const sent = await app.request('/agent/chat', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${ownerToken}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          id: gone,
+          teamId,
+          messages: [{ id: 'never', role: 'user', parts: [{ type: 'text', text: 'never' }] }],
+        }),
+      })
+
+      expect(sent.status).toBe(409)
+      expect(await sent.json()).toMatchObject({ error: { code: 'model_unavailable' } })
+      expect(await agentMessages().countDocuments({ sessionId: gone })).toBe(0)
+      expect(await load(gone)).not.toHaveProperty('claudeCodePreview')
+      expect((await change(gone, 'development-claude-code', 'model-a')).status).toBe(200)
+    } finally {
+      for (const sessionId of rooms) sessionsByConversation.delete(`${teamId}:${sessionId}`)
+      Object.assign(chat, saved)
+      await Promise.all([aRuntime.stop(), bRuntime.stop()])
+    }
+  }, 30_000)
 })

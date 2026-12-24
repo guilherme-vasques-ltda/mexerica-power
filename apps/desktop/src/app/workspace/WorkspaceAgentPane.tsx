@@ -20,6 +20,7 @@ import { ActivityDetailMenu } from '../../mexerica/activity-detail/ActivityDetai
 import { BergaFace, bergaSummary, bergaTitle } from '../../mexerica/berga/summary'
 import { TowerSidePanel, TowerToggle } from '../../mexerica/berga/TowerSide'
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
+import { TopicHeadingBot } from '../../mexerica/bot-topics/TopicHeadingBot'
 import { useBotTopicOf } from '../../mexerica/bot-topics/topicOf'
 import { useBotTopicName } from '../../mexerica/bot-topics/topics'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
@@ -170,7 +171,8 @@ export function WorkspaceAgentPane({
             className="titlebar-drag flex min-w-0 flex-1 self-stretch items-center gap-2 overflow-hidden text-[13px] font-medium text-secondary"
           >
             {berga && <BergaFace />}
-            {selectedSessionId && !berga && (
+            {topicBot && <TopicHeadingBot teamId={teamId} bot={topicBot} />}
+            {selectedSessionId && !berga && !topicBot && (
               <AgentAvatar
                 agentId={selectedSessionId}
                 provider={currentHeading.runtime}
