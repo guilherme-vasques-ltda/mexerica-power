@@ -126,7 +126,10 @@ export function clearAmount(text: string, names: readonly string[]): string | nu
   return !name || names.includes(name) ? only.amount : null
 }
 
-/** A place that speaks of a total. `named`: with a name of the list, so its amount has to be clear. */
+/**
+ * A place that speaks of a total, with its amount: empty when it is not right beside the words, so
+ * that total is still to come. `named`: with a name of the list, and nothing else.
+ */
 export type TotalSeen = { text: string; named: boolean }
 
 /** Whether a line of a text names the total. */

@@ -347,6 +347,29 @@ function moneyInSight(protectedNames: string, totalLabels: string[], amount: str
 
       return at < 0 ? text : `${text.slice(0, at)}\n${text.slice(at + name.length)}`
     }
+    // What comes right after the label is its amount, whatever it says: dots or nothing are no amount.
+    const beside = () => {
+      if (/\p{Nd}/u.test(name)) return el
+      const words = [...el.childNodes]
+        .filter((node) => node.nodeType === 3 && node.nodeValue?.trim())
+        .at(-1)
+      const walker = document.createTreeWalker(el.getRootNode(), 5)
+
+      if (words) walker.currentNode = words
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.nodeType === 3 && /^[\s:]*$/.test(node.nodeValue ?? '')) continue
+        if (node.nodeName === 'BR') continue
+
+        return node
+      }
+
+      return null
+    }
+    const next = beside()
+    const value = next instanceof HTMLElement ? shown(next) : (next?.nodeValue ?? '')
+    const unknown = [{ text: '', named }]
+
+    if (!/\p{Nd}/u.test(value)) return unknown
     let box: HTMLElement = el
 
     // The nearest thing beside the label is its amount, or it has none: never the price of another line.
@@ -356,11 +379,11 @@ function moneyInSight(protectedNames: string, totalLabels: string[], amount: str
 
         return !part.contains(el) && !part.textContent?.trim() && width > 1 && height > 1
       })
-      const next: Element | null = box.nextElementSibling
+      const after: Element | null = box.nextElementSibling
       const up: HTMLElement | null =
-        box.matches('dt') && next?.matches('dd') ? (next as HTMLElement) : box.parentElement
+        box.matches('dt') && after?.matches('dd') ? (after as HTMLElement) : box.parentElement
 
-      if (drawn || !up) return named ? [{ text: '', named }] : []
+      if (drawn || !up) return unknown
       box = up
     }
     const text = besides(box)
@@ -376,7 +399,8 @@ function moneyInSight(protectedNames: string, totalLabels: string[], amount: str
       0,
     )
 
-    if (!named) return /\p{Nd}/u.test(text) ? [{ text, named }] : []
+    if (!box.contains(next)) return unknown
+    if (!named) return [{ text, named }]
 
     return [{ text: pieces > 1 || !parts.every(visible) ? '' : text, named }]
   })
@@ -595,10 +619,13 @@ export async function lookUnseen(
 }
 
 /** Whether a protected action is itself the payment, or a button of a payment site that may be. */
-export const isPayment = (action: BrowserAction, facts: ActionFacts): boolean =>
-  !TYPING_KINDS.has(action.kind) &&
-  facts.activates &&
-  (facts.cardForm || paysNow(facts.label, facts.link) || (paymentSite(facts.url) && !facts.link))
+export const isPayment = (action: BrowserAction, facts: ActionFacts): boolean => {
+  if (TYPING_KINDS.has(action.kind)) return false
+  if (paymentSite(facts.url) && !facts.link && (facts.activates || action.kind === 'press'))
+    return true
+
+  return facts.activates && (facts.cardForm || paysNow(facts.label, facts.link))
+}
 
 const POINTER_KINDS = new Set<BrowserAction['kind']>(['click', 'double_click', 'right_click'])
 const TYPING_KINDS = new Set<BrowserAction['kind']>(['fill', 'type', 'select'])

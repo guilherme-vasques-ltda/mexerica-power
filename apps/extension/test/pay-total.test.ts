@@ -52,6 +52,7 @@ describe('the amount of a payment', () => {
       'R$100,00',
     )
     expect(finalTotal('Pay now', [])).toBeNull()
+    expect(finalTotal('Pay now', [total('R$ 100,00'), other('')])).toBeNull()
   })
 })
 
@@ -77,4 +78,7 @@ test('a payment site keeps its links and fields out of what needs a total', () =
   expect(isPayment({ kind: 'fill' }, { ...facts, link: false })).toBe(false)
   expect(isPayment({ kind: 'click' }, { ...facts, link: false, label: 'Confirm' })).toBe(true)
   expect(isPayment({ kind: 'click' }, { ...facts, label: 'Pay now' })).toBe(true)
+  expect(
+    isPayment({ kind: 'press', key: 'Enter' }, { ...facts, link: false, activates: false }),
+  ).toBe(true)
 })

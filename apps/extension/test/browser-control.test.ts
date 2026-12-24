@@ -674,7 +674,7 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect(await inExtension<string[]>('return asked')).toHaveLength(0)
   }, 30_000)
 
-  test('only a total named as one, with a clear currency, can be paid', async () => {
+  describe('only a total named as one, with a clear currency, can be paid', () => {
     const cases: [bill: string, total: string | null][] = [
       ['<p>Total: R$ 30,00</p>', 'R$30,00'],
       ['<p>Shipping R$ 5,00</p><div><b>Order total</b><b>US$ 30.00</b></div>', 'US$30.00'],
@@ -695,6 +695,15 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
       ['<div>Total <i>from</i> <b>R$ 30,00</b></div>', null],
       ['<div>Total <b>R$ 30,00</b><br>+ shipping</div>', null],
       ['<p>Total: R$ 100,00</p><p>Total with shipping: R$ 115,00</p>', null],
+      ['<p>R$ 45,00</p><p><b>Total</b> <span>…</span></p>', null],
+      ['<p>R$ 45,00</p><p><b>Total</b> <span>...</span></p>', null],
+      ['<p>R$ 45,00</p><p><b>Total:</b> <span></span></p>', null],
+      ['<p>R$ 45,00</p><p>Total: …</p>', null],
+      ['<div><p>R$ 45,00</p><p>Total</p></div><p>R$ 30,00</p>', null],
+      ['<p>Total: R$ 100,00</p><p>Total with shipping: calculating</p>', null],
+      ['<p>Total: R$ 100,00</p><p><b>Total with shipping</b> <i></i></p>', null],
+      ['<p><b>Total</b>: <span>R$ 30,00</span></p>', 'R$30,00'],
+      ['<p><b>Total</b><br>R$ 30,00</p>', 'R$30,00'],
       ['<p>Item R$ 30,00</p>', null],
       ['<p>Subtotal: R$ 30,00</p>', null],
       ['<p>Total: 9000</p><p>Shipping R$ 5,00</p>', null],
@@ -706,19 +715,21 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     ]
 
     for (const [bill, total] of cases)
-      for (const send of [() => act('Pay now'), () => batch([['Pay now', {}]])]) {
-        await inExtension('asked.length = 0; answer = false')
-        await visit('/sent')
-        await visit(`/bill#${encodeURIComponent(bill)}`)
-        await send()
-        const asked = await inExtension<string[]>('return asked')
+      test(`${bill}: ${total ?? 'by hand'}`, async () => {
+        for (const send of [() => act('Pay now'), () => batch([['Pay now', {}]])]) {
+          await inExtension('asked.length = 0; answer = false')
+          await visit('/sent')
+          await visit(`/bill#${encodeURIComponent(bill)}`)
+          await send()
+          const asked = await inExtension<string[]>('return asked')
 
-        expect([bill, asked.length]).toEqual([bill, total ? 1 : 0])
-        if (total) expect(asked[0]).toContain(total)
-        expect((await look(back)).textExcerpt).not.toContain('Charged')
-      }
-    await inExtension('answer = true')
-  }, 120_000)
+          expect(asked).toHaveLength(total ? 1 : 0)
+          if (total) expect(asked[0]).toContain(total)
+          expect((await look(back)).textExcerpt).not.toContain('Charged')
+        }
+        await inExtension('answer = true')
+      }, 60_000)
+  })
 
   test('a total that trades places with another price asks again', async () => {
     await visit('/sent')
