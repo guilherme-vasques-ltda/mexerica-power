@@ -49,7 +49,7 @@ const DATA_NOTE =
 const LINK_NOTE =
   'This is not the full link of a Confluence Cloud page. Ask the person, in their language, to open the page in the browser and send the link from the address bar, which looks like https://<site>.atlassian.net/wiki/spaces/<space>/pages/<number>. Short links, search results, blog posts, whiteboards, databases and custom domains do not work here.'
 const ASK_NOTE =
-  'The person did not send this link in the message you are answering, so the page was not opened. Only a page whose link they type here, signed in to the Mexerica app, can be read. If it is needed, ask them, in their language, to send the link in a new message, even if they sent it before. In a chat with other people or Bots, or one also linked to Slack or another service, no link works: ask for it in a private chat with you that stays in the app.'
+  'The person did not send this link in the message you are answering, so the page was not opened. Only a page whose link they type here, signed in to the Mexerica app, can be read. If it is needed, ask them, in their language, to send the link in a new message, even if they sent it before. In a chat with other people or Bots, or in any conversation also linked to Slack, Discord or another service, no link works: ask for it in a conversation with you that stays only in the app.'
 const MOVED_NOTE =
   'Confluence did not confirm that the answer is the page of this link: it may have moved to another space or been replaced. Nothing was read. Ask the person, in their language, to open the page and send its current link.'
 const REFUSED_NOTE =

@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
+import { discordAgentThreads } from '@/lib/discord/store'
 import { errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 import { slackAgentThreads } from '@/lib/slack/agent-bot/collections'
@@ -223,6 +224,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
       agentMessages().deleteMany({ userId }),
       teams().deleteMany({ _id: new ObjectId(teamId) }),
       slackAgentThreads().deleteMany({ teamId: teamId as never }),
+      discordAgentThreads().deleteMany({ sessionId: conversation }),
     ])
   }
 
@@ -428,6 +430,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
     expect(await read(id)).toMatchObject({ isError: true })
     expect(fake.state.sent).toEqual([])
     await turn(true)
+    expect(await read(id)).toMatchObject({ isError: false })
+  })
+
+  test('a task linked to Discord or Slack, where its answers also go, opens nothing', async () => {
+    const { id } = await connect()
+
+    await say(LINK)
+    for (const threads of [discordAgentThreads, slackAgentThreads]) {
+      await threads().insertOne({ sessionId: conversation, teamId } as never)
+      expect(await read(id)).toMatchObject({ isError: true })
+      expect(fake.state.sent).toEqual([])
+      await threads().deleteOne({ sessionId: conversation })
+    }
     expect(await read(id)).toMatchObject({ isError: false })
   })
 

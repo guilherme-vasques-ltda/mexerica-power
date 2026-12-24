@@ -93,7 +93,12 @@ async function typedByOwner({ sessionId, owner }: Where): Promise<Filter<AgentMe
   const channels = await liveChannels(owner, run)
 
   if (!channels || channels.length > 1 || channels[0] !== channelId) return null
-  if (!channelId) return turn.ownerRequestId === messageId ? { sessionId, messageId } : null
+  if (!channelId) {
+    // A task linked to an app thread also answers there, where others may read it.
+    if (turn.ownerRequestId !== messageId || (await externalLinks([sessionId])).size) return null
+
+    return { sessionId, messageId }
+  }
   if ((await ownerBotChat(sessionId, owner)) !== channelId) return null
   if (!(await staysInside(channelId, sessionId, conversation?.teamId))) return null
   if (!(await signedInOwnerPost(owner, channelId, messageId))) return null
