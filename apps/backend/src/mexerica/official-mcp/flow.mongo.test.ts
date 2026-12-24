@@ -314,6 +314,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       expect(await finishCallback('helium10', fake.approve(started.authorizeUrl), deps())).toEqual({
         error: 'official_mcp_exchange_failed',
       })
+      expect(fake.state.revoked).toEqual(['rt-3', 'at-3'])
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
     })
 
     test('completion needs the same person, team, code and app instance', async () => {
@@ -572,6 +574,54 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       expect(fake.state.revoked).toEqual([])
       expect(await officialMcpConnections().findOne({ _id: row._id })).toBeNull()
     })
+
+    for (const [name, scope] of [
+      ['adds the paid permission', 'treg:catalog treg:call treg:read'],
+      ['names no permission', undefined],
+    ] as const) {
+      test(`Treg: a renewal that ${name} is revoked, and only that account signs in again`, async () => {
+        config.mexericaOfficialMcp.providers = ['treg']
+        const upstream = newProviders.get(treg.issuer)!
+        const first = await connect(treg)
+        const second = await connect(treg, userId, teamId, { kind: 'add' })
+        const [row, other] = await Promise.all(
+          [first, second].map(({ id }) =>
+            officialMcpConnections().findOne({ _id: new ObjectId(id) }),
+          ),
+        )
+
+        upstream.state.refreshAnswer = Response.json({
+          access_token: 'at-wide',
+          refresh_token: 'rt-wide',
+          token_type: 'Bearer',
+          expires_in: 3600,
+          ...(scope ? { scope } : {}),
+        })
+        for (let attempt = 0; attempt < 2; attempt += 1)
+          await expect(
+            accessTokenFor(row!._id, { fetch: fetchAll, ...later }),
+          ).rejects.toMatchObject({ status: 409, code: 'official_mcp_reconnect' })
+        expect(upstream.state.refreshCalls).toBe(1)
+        expect(upstream.state.revoked).toEqual(['rt-wide', 'at-wide'])
+        const after = await officialMcpConnections().findOne({ _id: row!._id })
+
+        expect(after).toMatchObject({ status: 'reconnect', scopes: ['treg:catalog', 'treg:read'] })
+        expect(after?.grant).toBeUndefined()
+        expect(await officialMcpConnections().findOne({ _id: other!._id })).toEqual(other!)
+
+        const shown = (await listForPerson({ teamId, userId })).find(({ id }) => id === 'treg')
+
+        expect(shown?.connections.map(({ status }) => status)).toEqual(['reconnect', 'active'])
+        upstream.state.refreshAnswer = null
+        const again = await connect(treg, userId, teamId, {
+          kind: 'replace',
+          connectionId: first.id,
+        })
+
+        expect(again).toMatchObject({ status: 'active', scopes: ['treg:catalog', 'treg:read'] })
+        expect(again.botIds).toEqual([])
+      })
+    }
 
     test('a renewal that ends after a disconnect restores nothing and is revoked', async () => {
       const row = await expired()

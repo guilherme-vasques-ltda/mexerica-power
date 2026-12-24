@@ -286,7 +286,7 @@ describe('refreshGrant', () => {
     expect((await refreshGrant(titanos, input, answer)).scopes).toEqual([scope])
     await expect(
       refreshGrant({ ...titanos, scopes: [scope] }, { clientId: 'c', grant }, answer),
-    ).rejects.toMatchObject({ kind: 'rejected' })
+    ).rejects.toMatchObject({ kind: 'overreach' })
   })
 
   test('invalid_grant makes the grant unusable', async () => {
@@ -362,13 +362,24 @@ describe('Treg grants', () => {
   ] as const) {
     test(`refuses ${name}, at sign-in and at renewal`, async () => {
       await expect(exchangeCode(treg, code, answer(scope))).rejects.toMatchObject({
-        kind: 'rejected',
+        kind: 'overreach',
       })
       await expect(
         refreshGrant(treg, { clientId: 'c', grant }, answer(scope)),
-      ).rejects.toMatchObject({ kind: 'rejected' })
+      ).rejects.toMatchObject({ kind: 'overreach' })
     })
   }
+
+  test('a refused grant is kept for revocation only, out of what a log would print', async () => {
+    const error = (await exchangeCode(treg, code, answer('treg:call')).catch(
+      (caught: unknown) => caught,
+    )) as OfficialMcpOAuthError
+
+    expect(error.refused).toMatchObject({ accessToken: 'at', refreshToken: 'rt' })
+    expect(Object.keys(error)).not.toContain('refused')
+    expect(JSON.stringify(error)).not.toContain('rt')
+    expect(error.message).toBe('Official MCP authorization failed (overreach)')
+  })
 })
 
 describe('revokeGrant', () => {

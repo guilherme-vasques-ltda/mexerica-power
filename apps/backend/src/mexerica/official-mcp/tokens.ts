@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 
 import { forgetClient } from './clients'
+import { revokeRefused } from './grants'
 import { OfficialMcpOAuthError, refreshGrant, revokeGrant } from './oauth'
 import { officialMcpProvider } from './providers'
 import { openOfficial, sealOfficial } from './seal'
@@ -61,7 +62,9 @@ export async function markReconnect(connection: OfficialMcpConnection, generatio
  * same generation and lease: a disconnect, a reconnection or a late answer can never restore
  * access. A renewal whose outcome is unknown is not repeated, since a rotating refresh token may
  * already be spent; the connection asks to sign in again instead. Only a provider that answers a
- * repeated token with the same pair is asked once more, and keeps its grant if that fails too.
+ * repeated token with the same pair is asked once more, and keeps its grant if that fails too. A
+ * renewal that comes back with other permissions is never used: it is revoked, and the connection
+ * asks to sign in again.
  */
 export async function accessTokenFor(
   connectionId: OfficialMcpConnection['_id'],
@@ -123,6 +126,7 @@ export async function accessTokenFor(
         error instanceof OfficialMcpOAuthError &&
         error.kind !== 'invalid_grant' &&
         error.kind !== 'invalid_client' &&
+        error.kind !== 'overreach' &&
         (error.kind !== 'ambiguous' || provider.refreshRepeatable)
       ) {
         // Asked to wait: the lease stays until then, so no one renews before it.
@@ -139,6 +143,7 @@ export async function accessTokenFor(
       if (error instanceof OfficialMcpOAuthError && error.kind === 'invalid_client')
         await forgetClient(provider, connection.clientId)
       await markReconnect(connection, connection.generation)
+      await revokeRefused(provider, connection.clientId, error, deps.fetch)
       throw reconnect()
     }
     const written = await officialMcpConnections().updateOne(

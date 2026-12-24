@@ -11,6 +11,7 @@ import {
   connectionView,
   discardPending,
   openGrant,
+  revokeRefused,
   sweepAbandoned,
 } from './grants'
 import { currentEntry, stillMember } from './membership'
@@ -182,6 +183,7 @@ export async function finishCallback(
   } catch (error) {
     if (error instanceof OfficialMcpOAuthError && error.kind === 'invalid_client')
       await forgetClient(provider, pending.clientId)
+    await revokeRefused(provider, pending.clientId, error, deps.fetch)
 
     return fail('official_mcp_exchange_failed')
   }
