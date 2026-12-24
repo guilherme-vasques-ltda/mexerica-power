@@ -8,7 +8,13 @@ import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
 import { useDb } from '@/lib/test/doubles/db'
 
 import { mcpQueryTools } from './connector-query-tools'
-import { queryRegistrationRevision, queryServerBoundary } from './mcp-query-profile'
+import { checkedOwnerCall } from './mcp-discovery/owner-call-state'
+import { registrationRevision, toolRevision } from './mcp-discovery/registration'
+import {
+  queryMcpDeclaration,
+  queryRegistrationRevision,
+  queryServerBoundary,
+} from './mcp-query-profile'
 import { outsideOutputBlocks } from './outside-content'
 
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
@@ -164,6 +170,9 @@ test('only the fixed public address, with no header, is this search', () => {
     'http://www.mintlify.com/docs/mcp',
     'https://www.mintlify.com:8443/docs/mcp',
     'https://person@www.mintlify.com/docs/mcp',
+    'https://mintlify.mintlify.app/docs/mcp',
+    'https://mintlify.mintlify.dev/docs/mcp',
+    'https://mintlify.mintlify.site/docs/mcp',
   ])
     expect(queryServerBoundary(server({ url })).kind).toBe('blocked')
   expect(
@@ -256,6 +265,36 @@ test('another Bot or team, a revoked grant and a removed server all stop at once
   state.stored = null
   expect((await post(search)).status).toBeGreaterThanOrEqual(403)
   expect(sent).toHaveLength(1)
+})
+
+test('found on demand, the search asks for the same grant and shows its text', async () => {
+  const row = server()
+  const { grant } = proxyFor(row)
+  const [declared] = queryMcpDeclaration('mintlify_search')
+
+  if (!declared) throw new Error('the search must be declared')
+  const check = () =>
+    checkedOwnerCall(
+      {
+        teamId: 'team-a',
+        sessionId: 'bot-a',
+        actorId: 'person',
+        turnId: 'turn',
+        executionId: 'execution',
+      },
+      {
+        ...declared,
+        tool: declared.name,
+        server: row.name,
+        serverId: row._id.toHexString(),
+        connectionRevision: registrationRevision(row),
+        toolVersion: toolRevision(declared),
+      } as never,
+    )
+
+  expect(await check()).toBeUndefined()
+  grant()
+  expect((await check())?.fields).toEqual(new Map([['query', 'string']]))
 })
 
 test('a redirect or an error from the provider is refused without its text', async () => {

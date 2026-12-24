@@ -10755,6 +10755,7 @@
   "This action was not allowed.": "この操作は許可されませんでした。",
   "This address does not look like {service}.": "このアドレスは {service} のものではないようです。",
   "This address is already connected another way. Remove that account first.": "このアドレスは別の方法で接続済みです。先にそのアカウントを削除してください。",
+  "This address was added with a header, so Bots cannot use it. Remove the header from the server.": "このアドレスはヘッダー付きで追加されたため、Bot は使えません。サーバーからヘッダーを削除してください。",
   "This app has no role assignments on the subscription. Grant it a role in the Azure portal (Access control → Add role assignment).": "このアプリにはサブスクリプションのロール割り当てがありません。Azure portal でロールを付与してください（アクセス制御 → ロールの割り当ての追加）。",
   "This approval was already answered or has expired.": "この承認にはすでに回答済みか、有効期限が切れています。",
   "This automation changed after the rehearsal started. Allow this step only once, or rehearse again.": "リハーサルの開始後に、この自動化が変更されました。この手順を今回だけ許可するか、もう一度リハーサルしてください。",

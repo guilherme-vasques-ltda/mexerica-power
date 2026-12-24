@@ -387,10 +387,11 @@ test('Mintlify shows for everyone where the server announces it, and opens its g
   caps = { catalog: true, connections: true, mcpQueryProfiles: ['mintlify_search'] }
   role = 'MEMBER'
   const view = await render()
-  const card = () => view.container.querySelector('[data-category="research"]')?.textContent ?? ''
+  const card = ({ container }: typeof view) =>
+    container.querySelector('[data-category="research"]')?.textContent ?? ''
 
-  assert.ok(card().includes('Mintlify'))
-  assert.ok(!card().includes('Connected'))
+  assert.ok(card(view).includes('Mintlify'))
+  assert.ok(!card(view).includes('Connected'))
   await view.click('Mintlify')
   const page = view.container.textContent ?? ''
 
@@ -402,11 +403,12 @@ test('Mintlify shows for everyone where the server announces it, and opens its g
   assert.equal(calls.filter(({ name }) => name === 'start').length, 0, 'no sign-in starts')
   await view.unmount()
 
-  const added = (principal: string): IntegrationPlatformRow => ({
+  const added = (principal: string, headers: string[] = []): IntegrationPlatformRow => ({
     key: 'mcp:1',
     provider: 'mcp',
     account: 'Docs',
     principal,
+    headers,
     status: 'MCP server',
     onAction: () => {},
   })
@@ -417,11 +419,24 @@ test('Mintlify shows for everyone where the server announces it, and opens its g
   ] as const) {
     rows = [added(address)]
     const again = await render()
-    const text = again.container.querySelector('[data-category="research"]')?.textContent ?? ''
 
-    assert.equal(text.includes('Connected'), connected, address)
+    assert.equal(card(again).includes('Connected'), connected, address)
     await again.unmount()
   }
+  rows = [added('https://www.mintlify.com/docs/mcp', ['Authorization'])]
+  const refused = await render()
+
+  assert.ok(!card(refused).includes('Connected'), 'a header keeps Bots out')
+  await refused.click('Mintlify')
+  assert.ok(refused.container.textContent?.includes('This address was added with a header'))
+  await refused.unmount()
+  rows = [added('https://www.mintlify.com/docs/mcp')]
+  const ready = await render()
+
+  await ready.click('Mintlify')
+  assert.equal(ready.container.querySelector('code'), null, 'nothing left to paste')
+  assert.ok(ready.container.textContent?.includes('grant read access in Bot details'))
+  await ready.unmount()
   rows = []
 })
 

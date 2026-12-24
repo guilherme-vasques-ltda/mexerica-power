@@ -10755,6 +10755,7 @@
   "This action was not allowed.": "Diese Aktion war nicht erlaubt.",
   "This address does not look like {service}.": "Diese Adresse sieht nicht wie {service} aus.",
   "This address is already connected another way. Remove that account first.": "Diese Adresse ist bereits auf andere Weise verbunden. Entferne zuerst das andere Konto.",
+  "This address was added with a header, so Bots cannot use it. Remove the header from the server.": "Diese Adresse wurde mit einem Header hinzugefügt, deshalb können Bots sie nicht nutzen. Entferne den Header vom Server.",
   "This app has no role assignments on the subscription. Grant it a role in the Azure portal (Access control → Add role assignment).": "Für diese App gibt es keine Rollenzuweisungen im Abonnement. Weise ihm im Azure-Portal eine Rolle zu (Zugriffskontrolle → Rollenzuweisung hinzufügen).",
   "This approval was already answered or has expired.": "Diese Freigabe wurde bereits beantwortet oder ist abgelaufen.",
   "This automation changed after the rehearsal started. Allow this step only once, or rehearse again.": "Diese Automatisierung wurde nach Beginn der Probe geändert. Erlaube diesen Schritt nur einmal oder starte die Probe erneut.",

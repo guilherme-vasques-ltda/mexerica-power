@@ -10755,6 +10755,7 @@
   "This action was not allowed.": "Цю дію не дозволено.",
   "This address does not look like {service}.": "Ця адреса не схожа на {service}.",
   "This address is already connected another way. Remove that account first.": "Цю адресу вже підключено іншим способом. Спочатку видаліть той обліковий запис.",
+  "This address was added with a header, so Bots cannot use it. Remove the header from the server.": "Цю адресу додано із заголовком, тому боти не можуть її використовувати. Видаліть заголовок із сервера.",
   "This app has no role assignments on the subscription. Grant it a role in the Azure portal (Access control → Add role assignment).": "Ця програма не має ролей у підписці. Надайте йому роль на порталі Azure (Керування доступом → Додати призначення ролі).",
   "This approval was already answered or has expired.": "На це затвердження вже відповіли або термін дії минув.",
   "This automation changed after the rehearsal started. Allow this step only once, or rehearse again.": "Ця автоматизація змінилася після початку репетиції. Дозвольте цей крок лише один раз або проведіть репетицію знову.",

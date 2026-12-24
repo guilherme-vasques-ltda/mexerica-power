@@ -10755,6 +10755,7 @@
   "This action was not allowed.": "Tindakan ini tidak diizinkan.",
   "This address does not look like {service}.": "Alamat ini tidak tampak seperti {service}.",
   "This address is already connected another way. Remove that account first.": "Alamat ini sudah terhubung dengan cara lain. Hapus akun itu terlebih dahulu.",
+  "This address was added with a header, so Bots cannot use it. Remove the header from the server.": "Alamat ini ditambahkan dengan header, jadi Bot tidak dapat menggunakannya. Hapus header dari server.",
   "This app has no role assignments on the subscription. Grant it a role in the Azure portal (Access control → Add role assignment).": "Aplikasi ini tidak memiliki penetapan peran pada langganan. Berikan peran di portal Azure (Kontrol akses → Tambahkan penetapan peran).",
   "This approval was already answered or has expired.": "Persetujuan ini sudah dijawab atau sudah kedaluwarsa.",
   "This automation changed after the rehearsal started. Allow this step only once, or rehearse again.": "Otomatisasi ini berubah setelah latihan dimulai. Izinkan langkah ini sekali saja, atau ulangi latihan.",

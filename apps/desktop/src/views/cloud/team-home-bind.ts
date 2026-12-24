@@ -85,6 +85,8 @@ export type IntegrationPlatformRow = {
     | 'mcp'
   account: string
   principal: string
+  /** Header names of a server added by address. */
+  headers?: readonly string[]
   status: string
   // Optional: rows for read-only providers with no per-connection detail view
   // (Vanta, Secureframe) omit this and open the provider's list instead.

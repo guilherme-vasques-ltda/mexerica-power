@@ -15,6 +15,16 @@ const endpoints = {
   mintlify_search: 'https://www.mintlify.com/docs/mcp',
 } satisfies Record<McpQueryProfile, string>
 
+/** Every public host that answers as one of these providers; only the exact endpoints above open. */
+const providerHosts = new Set([
+  'mcp.context7.com',
+  'mcp.firecrawl.dev',
+  'www.mintlify.com',
+  'mintlify.mintlify.app',
+  'mintlify.mintlify.dev',
+  'mintlify.mintlify.site',
+])
+
 export const isContext7Bearer = (header: string) => /^Bearer [A-Za-z0-9._~+/-]{8,}=*$/u.test(header)
 
 export function isQueryProviderUrl(url: string): boolean {
@@ -23,7 +33,7 @@ export function isQueryProviderUrl(url: string): boolean {
   while (labels?.at(-1) === '') labels.pop()
   const host = labels?.join('.')
 
-  return host === 'mcp.context7.com' || host === 'mcp.firecrawl.dev' || host === 'www.mintlify.com'
+  return host !== undefined && providerHosts.has(host)
 }
 
 export function queryRegistrationRevision(server: TeamMcpServer, nextUrl: string) {

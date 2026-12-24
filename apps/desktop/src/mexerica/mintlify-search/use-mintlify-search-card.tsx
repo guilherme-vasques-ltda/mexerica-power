@@ -17,17 +17,21 @@ const CATEGORY = 'research'
 /** The Mintlify card of the Connectors grid; hidden on a server that does not announce the search. */
 export function useMintlifySearchCard(
   caps: CatalogCapabilities | null | undefined,
-  rows: readonly Pick<IntegrationPlatformRow, 'provider' | 'principal'>[],
+  rows: readonly Pick<IntegrationPlatformRow, 'provider' | 'principal' | 'headers'>[],
   matches: (words: string) => boolean,
 ) {
   const [open, setOpen] = useState(false)
+  const servers = rows.filter(
+    ({ provider, principal }) => provider === 'mcp' && principal === MINTLIFY_SEARCH_ENDPOINT,
+  )
+  const added = servers.some(({ headers }) => !headers?.length)
   const offered = caps?.mcpQueryProfiles?.includes('mintlify_search') === true
   const shown = offered && matches(`Mintlify Search ${mintlifySearchDescription()}`)
 
   return {
-    added: rows.some(
-      ({ provider, principal }) => provider === 'mcp' && principal === MINTLIFY_SEARCH_ENDPOINT,
-    ),
+    added,
+    /** Added with a header, which the server refuses for this address. */
+    refused: !added && servers.length > 0,
     open: open && offered,
     setOpen,
     inCategory: (category: string) => shown && category === CATEGORY,
@@ -58,7 +62,7 @@ export function mintlifySearchCards(card: MintlifySearchCardState, category: str
           installed={[]}
           connectedSummary={card.added ? { text: t('Connected'), attention: false } : null}
           logo={<MintlifyLogo />}
-          actionLabel={t('Setup guide')}
+          actionLabel={card.added ? t('Manage') : t('Open')}
           onActivate={show}
           onAdd={show}
           onOpen={show}

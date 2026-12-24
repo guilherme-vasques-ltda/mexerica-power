@@ -10755,6 +10755,7 @@
   "This action was not allowed.": "การดำเนินการนี้ไม่ได้รับอนุญาต",
   "This address does not look like {service}.": "ที่อยู่นี้ดูไม่ใช่ของ {service}",
   "This address is already connected another way. Remove that account first.": "ที่อยู่นี้เชื่อมต่อด้วยวิธีอื่นอยู่แล้ว ลบบัญชีนั้นก่อน",
+  "This address was added with a header, so Bots cannot use it. Remove the header from the server.": "ที่อยู่นี้ถูกเพิ่มพร้อมส่วนหัว Bot จึงใช้ไม่ได้ ให้ลบส่วนหัวออกจากเซิร์ฟเวอร์",
   "This app has no role assignments on the subscription. Grant it a role in the Azure portal (Access control → Add role assignment).": "แอปนี้ไม่มีการกำหนดบทบาทในการสมัครสมาชิกนี้ ให้มอบบทบาทใน Azure portal (Access control → Add role assignment)",
   "This approval was already answered or has expired.": "การอนุมัตินี้ถูกตอบไปแล้วหรือหมดอายุแล้ว",
   "This automation changed after the rehearsal started. Allow this step only once, or rehearse again.": "ระบบอัตโนมัตินี้เปลี่ยนไปหลังจากเริ่มซ้อม อนุญาตขั้นตอนนี้เพียงครั้งเดียว หรือซ้อมใหม่",

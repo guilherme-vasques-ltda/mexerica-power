@@ -10755,6 +10755,7 @@
   "This action was not allowed.": "此操作未被允许。",
   "This address does not look like {service}.": "此地址看起来不是 {service} 的。",
   "This address is already connected another way. Remove that account first.": "该地址已通过其他方式连接。请先移除那个账号。",
+  "This address was added with a header, so Bots cannot use it. Remove the header from the server.": "此地址添加时带有标头，因此 Bot 无法使用。请从服务器中移除该标头。",
   "This app has no role assignments on the subscription. Grant it a role in the Azure portal (Access control → Add role assignment).": "此应用在该订阅上没有任何角色分配。请在 Azure 门户中为其分配角色（访问控制 → 添加角色分配）。",
   "This approval was already answered or has expired.": "此审批已被回复或已过期。",
   "This automation changed after the rehearsal started. Allow this step only once, or rehearse again.": "演练开始后，此自动化已更改。请仅允许此步骤一次，或重新演练。",

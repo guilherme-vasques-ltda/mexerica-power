@@ -10755,6 +10755,7 @@
   "This action was not allowed.": "এই কাজের অনুমতি ছিল না।",
   "This address does not look like {service}.": "এই ঠিকানাটি {service} এর মত দেখাচ্ছে না।",
   "This address is already connected another way. Remove that account first.": "এই ঠিকানাটি আগেই অন্যভাবে যুক্ত করা আছে। আগে সেই অ্যাকাউন্টটি সরান।",
+  "This address was added with a header, so Bots cannot use it. Remove the header from the server.": "এই ঠিকানাটি একটি হেডারসহ যোগ করা হয়েছে, তাই Bot এটি ব্যবহার করতে পারে না। সার্ভার থেকে হেডারটি সরান।",
   "This app has no role assignments on the subscription. Grant it a role in the Azure portal (Access control → Add role assignment).": "সাবস্ক্রিপশনে এই অ্যাপটির কোনো ভূমিকা নেই। এটিকে Azure পোর্টালে একটি ভূমিকা দিন (অ্যাক্সেস নিয়ন্ত্রণ → ভূমিকা অ্যাসাইনমেন্ট যোগ করুন)।",
   "This approval was already answered or has expired.": "এই অনুমোদনের উত্তর আগেই দেওয়া হয়েছে বা এর মেয়াদ শেষ হয়ে গেছে।",
   "This automation changed after the rehearsal started. Allow this step only once, or rehearse again.": "মহড়া শুরু হওয়ার পরে এই অটোমেশন বদলে গেছে। এই ধাপের অনুমতি শুধু একবার দিন, অথবা আবার মহড়া করুন।",
