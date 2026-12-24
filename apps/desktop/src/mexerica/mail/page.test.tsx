@@ -113,6 +113,10 @@ function answer(op: MailOp): unknown {
       server.active = true
 
       return state()
+    case 'deactivate':
+      server.active = false
+
+      return state()
     case 'accounts':
       return { accounts: server.accounts }
     case 'connect': {
@@ -256,6 +260,29 @@ async function type(input: HTMLInputElement, value: string) {
   })
 }
 const text = () => dom.document.body.textContent ?? ''
+
+test('turning E-mail on or off reads the plugin catalog again', async () => {
+  const { catalogKey } = await import('../plugins/catalog-key')
+  let reads = 0
+
+  await queryClient.query({
+    queryKey: catalogKey('team', 'ana'),
+    queryFn: async () => ++reads,
+    staleTime: 60_000,
+  })
+  server.active = false
+  await render()
+  await click(await button('Turn on Email'))
+  await until(() => reads === 2)
+
+  await click(await button('Turn off Email'))
+  await until(() => all('button').filter((item) => item.textContent === 'Turn off Email')[1])
+  await click(
+    all<HTMLButtonElement>('button').findLast((item) => item.textContent === 'Turn off Email')!,
+  )
+  await until(() => reads === 3)
+  assert.equal(server.active, false)
+})
 
 test('a server without E-mail shows nothing', async () => {
   server.present = false

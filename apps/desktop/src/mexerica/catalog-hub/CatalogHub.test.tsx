@@ -21,7 +21,10 @@ for (const [key, value] of Object.entries(browser))
 const page = (name: string) => () => createElement('input', { 'aria-label': name })
 const Connectors = page('connectors')
 
-mock.module('../plugins/PluginsPage', () => ({ PluginsPage: page('plugins') }))
+mock.module('../plugins/PluginsPage', () => ({
+  PluginsPage: ({ onSelectPage }: { onSelectPage: (page: string) => void }) =>
+    createElement('input', { 'aria-label': 'plugins', onClick: () => onSelectPage('team.mail') }),
+}))
 mock.module('../marketplace/MarketplacePage', () => ({ MarketplacePage: page('marketplace') }))
 
 const { CatalogHub } = await import('./CatalogHub')
@@ -30,6 +33,7 @@ const { createRoot } = await import('react-dom/client')
 async function render(first: CatalogTab, dir = 'ltr') {
   const container = dom.document.createElement('div')
   const selected: CatalogTab[] = []
+  const pages: string[] = []
 
   container.style.direction = dir
   dom.document.body.append(container)
@@ -47,6 +51,7 @@ async function render(first: CatalogTab, dir = 'ltr') {
         selected.push(tab)
         setActive(tab)
       },
+      onSelectPage: (key: string) => void pages.push(key),
       onOpenConversation: () => {},
       onManageSkills: () => {},
     })
@@ -57,6 +62,7 @@ async function render(first: CatalogTab, dir = 'ltr') {
   return {
     container,
     selected,
+    pages,
     tabs,
     press: (key: string) =>
       act(() => {
@@ -104,6 +110,15 @@ test('what was typed in a tab is still there after visiting another', async () =
   await act(() => (view.tabs()[0] as unknown as HTMLElement).click())
   assert.deepEqual(view.shown(), ['connectors'])
   assert.equal(view.container.querySelector('input')?.value, 'gmail')
+  await view.close()
+})
+
+test('a card in the Plugins tab can lead to a page outside the Catalog', async () => {
+  const view = await render('team.plugins')
+
+  await act(() => view.container.querySelector('input')!.click())
+  assert.deepEqual(view.pages, ['team.mail'])
+  assert.deepEqual(view.selected, [])
   await view.close()
 })
 

@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { catalogKey } from '../plugins/catalog-key'
 
 import { mailClient } from './client'
 import { mailErrorCode } from './errors'
@@ -12,6 +13,7 @@ import type { MailScope } from './client'
 import type {
   MailAccount,
   MailFolder,
+  MailState,
   MessageSummary,
 } from '../../../shared/mexerica/mail-contract'
 
@@ -179,4 +181,13 @@ export function useMailList(scope: MailScope, place: MailPlace, q: string) {
     },
     queryClient,
   )
+}
+
+/** Keeps the new state. The plugin catalog says whether E-mail is on, so it is read again. */
+export function keepMailState(scope: MailScope, state: MailState) {
+  queryClient.setQueryData(mailKeys.state(scope), state)
+  void queryClient.invalidateQueries({
+    queryKey: catalogKey(scope.teamId, scope.userId),
+    refetchType: 'all',
+  })
 }

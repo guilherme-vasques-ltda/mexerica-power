@@ -37,6 +37,7 @@ let catalog: CatalogQuery = {
 }
 const snapshot: Snapshot = { destinations: [], plans: [], providers: ['capy'] }
 const opened: string[] = []
+const selected: string[] = []
 
 mock.module('./../queries', () => ({
   usePluginCatalog: () => catalog,
@@ -56,7 +57,7 @@ mock.module('../../../app/workspace/openInApp', () => ({
   openInApp: (href: string) => void opened.push(href),
 }))
 
-let mailAccounts: { id: string; address: string }[] = []
+let mailAccounts: { id: string; address: string; status?: 'connected' | 'reconnect' }[] = []
 
 Object.assign(dom, {
   api: { mexericaMail: async () => ({ accounts: mailAccounts }) },
@@ -65,6 +66,11 @@ Object.assign(dom, {
 const { PluginsPage } = await import('../PluginsPage')
 const { forgetMailAsk, mailAccountsAsked } = await import('../../mail/page')
 const { queryClient } = await import('../../../lib/query/client')
+const { createWorkspaceTab } = await import('../../../app/workspaceTabFactory')
+const { createWorkspaceState, selectMainPageTab } =
+  await import('../../../app/workspace/store/workspaceState')
+const { createWorkspaceStore } = await import('../../../app/workspace/store/workspaceStore')
+const { useTabViewSetters } = await import('../../../app/workspace/useTabViewSetters')
 
 const plugin = (over: Partial<CatalogPlugin>): CatalogPlugin => ({
   id: 'mexerica.gmail',
@@ -89,7 +95,15 @@ async function render() {
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
 
-  await act(() => root.render(createElement(PluginsPage, { teamId: 'team', userId: 'ana' })))
+  await act(() =>
+    root.render(
+      createElement(PluginsPage, {
+        teamId: 'team',
+        userId: 'ana',
+        onSelectPage: (page) => void selected.push(page),
+      }),
+    ),
+  )
 
   return {
     container,
@@ -192,6 +206,8 @@ async function openDetails(container: Parameters<typeof buttons>[0]) {
   await act(async () => details.click())
 }
 
+const dialogText = () => dom.document.body.querySelector('[role="dialog"]')?.textContent ?? ''
+
 const action = (label: string) =>
   buttons(dom.document.body).find((item) => item.textContent === label)
 
@@ -204,16 +220,12 @@ test('E-mail turned on lists its accounts and leads to the page that already exi
     await openDetails(view.container)
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
     assert.match(dom.document.body.textContent ?? '', /ana@example\.com/)
-    opened.length = 0
+    selected.length = 0
     await act(() => action('Open Email')!.click())
     assert.equal(mailAccountsAsked(), false)
     await act(() => action('Set up')!.click())
     assert.equal(mailAccountsAsked(), true)
-    assert.equal(opened.length, 2)
-    assert.ok(
-      opened.every((href) => href.includes('/mail')),
-      opened.join(' '),
-    )
+    assert.deepEqual(selected, ['team.mail', 'team.mail'])
   } finally {
     forgetMailAsk()
     await view.close()
@@ -229,7 +241,12 @@ test('E-mail turned on with no account says so', async () => {
   try {
     await openDetails(view.container)
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
-    assert.match(dom.document.body.textContent ?? '', /No account connected yet\./)
+    const dialog = dialogText()
+
+    assert.match(dialog, /No account connected yet\./)
+    assert.doesNotMatch(dialog, /Ready to use|Bot/)
+    assert.equal(action('Open Email'), undefined)
+    assert.ok(action('Set up'))
   } finally {
     await view.close()
   }
@@ -249,6 +266,7 @@ test('E-mail turned off offers only to set it up, and unavailable offers nothing
       assert.equal(action('Open Email'), undefined)
       assert.equal(Boolean(action('Set up')), setUp)
       assert.equal(action('Open connectors'), undefined)
+      if (state === 'unavailable') assert.doesNotMatch(dialogText(), /Bot/)
     } finally {
       await view.close()
     }
@@ -294,5 +312,70 @@ test('an unavailable plugin reads as unavailable, an empty catalog says so, an e
     assert.equal(retried, 1)
   } finally {
     await view.close()
+  }
+})
+
+test('an account that has to be connected again does not read as ready', async () => {
+  catalog = ready(email('available'))
+  mailAccounts = [{ id: 'a', address: 'ana@example.com', status: 'reconnect' }]
+  queryClient.clear()
+  const view = await render()
+
+  try {
+    await openDetails(view.container)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    const dialog = dialogText()
+
+    assert.match(dialog, /ana@example\.com · Reconnect needed/)
+    assert.doesNotMatch(dialog, /Ready to use/)
+    assert.ok(action('Set up'))
+  } finally {
+    await view.close()
+  }
+})
+
+test('Back from the E-mail page the card opened returns to Plugins', async () => {
+  const TEAM = 'aaaaaaaaaaaaaaaaaaaaaaaa'
+  const store = createWorkspaceStore(createWorkspaceState(), { createTab: createWorkspaceTab })
+  const current = () => selectMainPageTab(store.getState())!
+  const show = (active: string) => store.actions.openMainPage(TEAM, (tab) => ({ ...tab, active }))
+
+  store.actions.retainTeams([TEAM], TEAM)
+  show('team.inbox')
+  show('team.plugins')
+
+  // The page changes through the same setter the workspace hands its pages.
+  function Page() {
+    const { onSelectActive } = useTabViewSetters(current().id, store.actions.updateTab)
+
+    return createElement(PluginsPage, {
+      teamId: TEAM,
+      userId: 'ana',
+      onSelectPage: onSelectActive,
+    })
+  }
+
+  catalog = ready(email('available'))
+  mailAccounts = [{ id: 'a', address: 'ana@example.com' }]
+  queryClient.clear()
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  try {
+    await act(() => root.render(createElement(Page)))
+    await openDetails(container as never)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    await act(() => action('Open Email')!.click())
+    assert.equal(current().active, 'team.mail')
+
+    store.actions.stepSurface(-1)
+
+    assert.equal(current().active, 'team.plugins')
+  } finally {
+    forgetMailAsk()
+    await act(() => root.unmount())
+    container.remove()
   }
 })

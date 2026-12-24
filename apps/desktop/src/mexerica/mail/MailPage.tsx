@@ -5,14 +5,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { EmptyState } from '../../components/EmptyState'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { queryClient } from '../../lib/query/client'
 
 import { mailClient } from './client'
 import { mailError } from './errors'
 import { Mailbox } from './Mailbox'
 import { forgetMailAsk, mailAccountsAsked } from './page'
 import { ListSkeleton } from './parts'
-import { mailKeys, useMailState } from './queries'
+import { keepMailState, useMailState } from './queries'
 import './mail.css'
 
 import type { MailScope } from './client'
@@ -52,7 +51,7 @@ function TurnOn({ scope }: { scope: MailScope }) {
   const turnOn = async () => {
     setBusy(true)
     try {
-      queryClient.setQueryData(mailKeys.state(scope), await mailClient(scope).activate())
+      keepMailState(scope, await mailClient(scope).activate())
     } catch (error) {
       mailError(t("Couldn't turn Email on"), error)
     } finally {

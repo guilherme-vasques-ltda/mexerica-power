@@ -6,7 +6,7 @@ import { Modal } from '../../../components/Modal'
 import { StatusDot } from '../../../components/ui/status-dot'
 import { t } from '../../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRoutes'
-import { MailAccountsFact, MailActions } from '../../mail/PluginActions'
+import { MailAccountsFact, MailActions, MailReady } from '../../mail/PluginActions'
 import { PluginGroup, PluginTile } from '../PluginTile'
 import { PluginLogo, ProviderMark } from '../ProviderMark'
 
@@ -50,11 +50,13 @@ export function PlatformDetail({
   teamId,
   userId,
   onOpenConnectors,
+  onSelectPage,
 }: {
   card: Card
   teamId: string
   userId: string
   onOpenConnectors: () => void
+  onSelectPage: (page: string) => void
 }) {
   return (
     <div className="platform-detail px-6 pt-2 pb-6">
@@ -63,7 +65,12 @@ export function PlatformDetail({
         <Status status={card.status} />
       </div>
       {card.description && <p>{card.description}</p>}
-      <p className="text-secondary">{statusReason(card.status)}</p>
+      {/* E-mail belongs to the person, so the lines about Bots do not fit it. */}
+      {card.flow === 'mail' && card.status !== 'unavailable' ? (
+        card.status === 'active' && <MailReady scope={{ teamId, userId }} />
+      ) : (
+        <p className="text-secondary">{statusReason(card.status)}</p>
+      )}
       <dl className="platform-facts">
         <dt>{t('Origin')}</dt>
         <dd>{originText(card.origin)}</dd>
@@ -74,7 +81,11 @@ export function PlatformDetail({
         )}
       </dl>
       {card.flow === 'mail' && card.status !== 'unavailable' && (
-        <MailActions teamId={teamId} active={card.status === 'active'} />
+        <MailActions
+          scope={{ teamId, userId }}
+          active={card.status === 'active'}
+          onSelectPage={onSelectPage}
+        />
       )}
       {card.flow === 'connectors' && (
         <button className="plugin-button primary self-start" onClick={onOpenConnectors}>
@@ -91,11 +102,13 @@ export function PlatformGroup({
   userId,
   tab,
   platform,
+  onSelectPage,
 }: {
   teamId: string
   userId: string
   tab: string
   platform: PlatformState
+  onSelectPage: (page: string) => void
 }) {
   const [open, setOpen] = useState<string | null>(null)
   const opener = useRef<HTMLElement | null>(null)
@@ -181,6 +194,7 @@ export function PlatformGroup({
             teamId={teamId}
             userId={userId}
             onOpenConnectors={connectors}
+            onSelectPage={onSelectPage}
           />
         )}
       </Modal>
