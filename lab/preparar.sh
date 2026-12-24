@@ -9,6 +9,7 @@ npx -y pnpm@10.34.9 install --frozen-lockfile --ignore-scripts > /tmp/pnpm.log 2
 if [ -n "$LAB_DIAG" ]; then python3 "$R/lab/diag.py" local-runtime/skyberga-executor.swift /tmp/executor-diag.swift && xcrun swiftc -O -target arm64-apple-macosx14.0 /tmp/executor-diag.swift -o $RT/skyberga-executor || { echo "diag executor failed"; exit 1; }; fi
 cd $R; xcrun swiftc lab/abrir.swift -o $RT/abrir
 xcrun swiftc lab/clicar.swift -o $RT/clicar || exit 1
+xcrun swiftc lab/janelas.swift -o $RT/janelas || exit 1
 # The bar, exactly as its own branch has it, and the page of the proof that draws it.
 BAR=e6f31e7ff4fefa55b0b1b7f593b4229b44508ff5
 git fetch -q --depth 1 origin $BAR && git worktree add -q --detach $HOME/barra FETCH_HEAD && [ "$(git -C $HOME/barra rev-parse HEAD)" = "$BAR" ] || { echo "bar branch missing"; exit 1; }
@@ -33,6 +34,9 @@ D=$(xcrun swift -e 'import AppKit; print(CGMainDisplayID(), Int(NSScreen.main?.b
 cat > /tmp/prova.env <<P
 export PATH="$PATH" HOME="$HOME" LAB_REPO="$R" LAB_OUT="$LAB_OUT" LAB_ROOT="$RT" LAB_DATA="$HOME/data" LAB_DISPLAY="${D% *}" LAB_SCALE="${D#* }" LAB_DIAG="$LAB_DIAG" LAB_BAR_DIST="$HOME/barra-dist" LAB_BAR_ART="$HOME/barra/brand/assets/mexeriquinhas"
 P
+# Pictures are taken from here, outside the app of the proof, when it asks for one.
+( set +x; while sleep 0.2; do for f in "$LAB_OUT"/pede-*; do [ -e "$f" ] || continue; n="${f##*/pede-}"; rm -f "$f"; screencapture -x "$LAB_OUT/$n.png"; done; done ) &
+FOTOS=$!
 cp lab/tudo.sh /tmp/tudo.sh; open /Applications/Prova.app
 for i in $(seq 1 130); do sleep 5; grep -q '^## fim' "$LAB_OUT/prova.log" 2>/dev/null && break; done
-screencapture -x "$LAB_OUT/fim.png"; cat "$LAB_OUT/prova.log"; grep -q '^saida 0' "$LAB_OUT/prova.log"
+kill $FOTOS; screencapture -x "$LAB_OUT/fim.png"; cat "$LAB_OUT/prova.log"; grep -q '^saida 0' "$LAB_OUT/prova.log"

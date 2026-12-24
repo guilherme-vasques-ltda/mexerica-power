@@ -22,10 +22,10 @@ const post = (path: string, body: object = {}) =>
 
 function Notice({ hold }: { hold: Hold }) {
   const row = useRef<HTMLDivElement>(null)
-  const [now, setNow] = useState(() => Date.now())
+  const [, tick] = useState(0)
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 100)
+    const timer = setInterval(() => tick((count) => count + 1), 100)
 
     return () => clearInterval(timer)
   }, [])
@@ -42,7 +42,7 @@ function Notice({ hold }: { hold: Hold }) {
 
     return () => cancelAnimationFrame(frame)
   }, [hold.endsAt])
-  const left = Math.max(0, Math.ceil((hold.endsAt - now) / 1000))
+  const left = Math.max(0, Math.ceil((hold.endsAt - Date.now()) / 1000))
   const what =
     hold.count > 1
       ? String(hold.count) + ' envios'

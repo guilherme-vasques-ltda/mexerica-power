@@ -1,7 +1,7 @@
 // Throwaway proof (MEP-1923): one request, typed and then said, through a real site in Safari, a real
 // chat window and a real note, with the app's own session, guard, driver, executor, steps and Live.
 // The Bot's model, the Live provider and the microphone are simulated. No paid service is called.
-import { execFileSync, spawn } from 'node:child_process'
+import { execFile, execFileSync, spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -129,6 +129,34 @@ const diffNodes = (a: any, b: any) => {
   }
   return [...count].filter(([, v]) => v).map(([k, v]) => (v > 0 ? '+' : '-') + (Math.abs(v) > 1 ? Math.abs(v) + 'x' : '') + ' ' + k)
 }
+// When the gate stops letting the window in front be read, what is on the screen says why.
+const gateSaid = { kind: 'allowed', at: 0 }
+const sync1 = cp.execFileSync
+function checkCapture(grant: any) {
+  const r = runtime.checkCapture(grant)
+  if (r.kind === gateSaid.kind) return r
+  console.log('   gate', r.kind, gateSaid.kind === 'allowed' ? '' : 'after ms ' + Math.round(performance.now() - gateSaid.at))
+  if (gateSaid.kind === 'allowed') {
+    gateSaid.at = performance.now()
+    const from = performance.now()
+    execFile(process.env.LAB_ROOT + '/skyberga-guard', ['--surface'], { timeout: 3000 }, (e, out) => console.log('      asked again: surface', e ? 'refused ' + String((e as any).code ?? e.message).slice(0, 30) : JSON.stringify(JSON.parse(out).appName), Math.round(performance.now() - from) + 'ms'))
+    execFile(process.env.LAB_ROOT + '/janelas', (_, out) => console.log(out.trimEnd()))
+    execFile('/bin/ps', ['-Aceo', 'pcpu,comm', '-r'], (_, out) => console.log('      busiest', out.split('\n').slice(1, 6).map((l) => l.trim()).join(' · ')))
+  }
+  gateSaid.kind = r.kind
+  return r
+}
+if (!process.env.LAB_DIAG) {
+  ;(cp as any).execFileSync = function (this: unknown, file: string, args?: string[], ...rest: unknown[]) {
+    const from = performance.now()
+    let threw = ''
+    try { return (sync1 as any).call(this, file, args, ...rest) } catch (e) { threw = ' threw ' + String((e as any).code ?? (e as any).status ?? e).slice(0, 30); throw e } finally {
+      const ms = Math.round(performance.now() - from)
+      if (String(file).includes('skyberga-') && (threw || ms > 250)) console.log('   helper', String(file).split('/').pop(), (args ?? []).filter((a) => String(a).startsWith('--')).join(''), ms + 'ms' + threw)
+    }
+  }
+  syncBuiltinESMExports()
+}
 const helpers: string[] = []
 const helpersSince = () => { const lines = helpers.splice(0); if (lines.length) console.log('          helpers ' + lines.join(' · ')) }
 if (DIAG) {
@@ -196,7 +224,7 @@ const direct = liveDirectFor(core)
 const steps = createStepWork({
   work, hold, sessions: controller,
   ...createStepHands({
-    allowAct: () => core.values().allowAct, appsAllowed: core.appsAllowed, checkCapture: runtime.checkCapture,
+    allowAct: () => core.values().allowAct, appsAllowed: core.appsAllowed, checkCapture,
     metadata: driver.metadata, direct,
     snapshot: async (read: any, signal: any) => {
       const from = performance.now()
@@ -295,7 +323,13 @@ async function press(name: string, only = false) {
   if (!out.includes('on top true')) bar.covered++
   return out.startsWith(only ? 'found' : 'pressed')
 }
-const shot = (name: string) => { try { execFileSync('/usr/sbin/screencapture', ['-x', process.env.LAB_OUT + '/' + name + '.png']) } catch {} }
+// A picture of the screen, taken outside this app by whoever started the proof.
+const shot = async (name: string) => {
+  const png = process.env.LAB_OUT + '/' + name + '.png'
+  rmSync(png, { force: true })
+  writeFileSync(process.env.LAB_OUT + '/pede-' + name, '')
+  await until(() => existsSync(png), 3000)
+}
 const wire = (x: any) => JSON.parse(JSON.stringify(x))
 const ask = desktopRequest({runtime, steps, current: core.current, binding: () => ({...owner, teamId:'team'}), cloudConsent: () => true, browserAllowed: () => false} as any)
 const request = async (op: string, fields?: object) => wire(await ask(wire({op, ...fields, teamId:'team', owner})))
@@ -345,7 +379,7 @@ async function whole(kind: string) {
   check(await press('Pausar') && await until(() => work.paused(), 3000), kind + ': paused by the button on the bar')
   execFileSync('/usr/bin/open', ['-a', 'Safari'])
   await wait(1500)
-  if (kind === 'typed') shot('pausado')
+  if (kind === 'typed') await shot('pausado')
   check(file('/tmp/recados.txt') === '', kind + ': nothing was sent while paused')
   check(await press('Continuar') && await until(() => !work.paused(), 5000), kind + ': continued by the button on the bar')
   console.log('   paused for ms', Math.round(performance.now() - paused))
@@ -376,7 +410,7 @@ async function reset() {
 }
 
 check(await barUp() && await press('Pausar', true), 'the bar is on the screen and its buttons can be reached from outside')
-shot('barra')
+await shot('barra')
 if (DIAG) {
   const form = () => [{ action: 'open_url', url: 'http://127.0.0.1:8765/form' }, type('Name', 'Ana'), type('Email', 'ana at lab'), send('Send form', 'form', '127.0.0.1')]
   for (let i = 0; i < 7; i++) {
@@ -441,7 +475,7 @@ try {
   await reset()
   check(await barUp() && await press('Pausar', true), 'the bar is back on the screen')
   const right = begin(chat('Only Bia'), 'r-right')
-  if (await until(() => hold.current() && bar.painted > 0, 40000)) shot('contagem')
+  if (await until(() => hold.current() && bar.painted > 0, 40000)) await shot('contagem')
   await end(right, 'the right conversation')
   nodes('after the send')
   check(file('/tmp/recados.txt') === 'Bia:Only Bia\n', 'the right conversation gets it once ' + JSON.stringify(file('/tmp/recados.txt')))
@@ -464,4 +498,5 @@ try {
   check(bar.covered === 0, 'each button was on top at its own place on the screen when it was looked for or pressed (' + bar.presses + ' presses, ' + bar.covered + ' times not on top)')
 } catch (e) { check(false, String((e as Error).stack)) }
 console.log(bad ? bad + ' checks failed' : 'ALL PASSED')
+barDown()
 await controller.shutdown(); runtime.dispose(); overlay.dispose(); process.exit(bad ? 1 : 0)
