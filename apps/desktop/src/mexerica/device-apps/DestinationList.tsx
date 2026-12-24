@@ -17,11 +17,9 @@ import type { DeviceDestinationApp } from './contract'
  */
 export function DestinationList({
   app,
-  bot,
   canWrite,
 }: {
   app: DeviceDestinationApp
-  bot: string
   canWrite: boolean
 }) {
   const [open, setOpen] = useState(false)
@@ -59,18 +57,8 @@ export function DestinationList({
       <Collapsible.Panel className="pl-5">
         <p className="mt-1 text-[12px] leading-snug text-tertiary">
           {canWrite
-            ? t(
-                'Shared setting, not only for {bot}. Only Bots set to View and create can write here.',
-                {
-                  bot,
-                },
-              )
-            : t(
-                'Checking one here does not give {bot} access. Choose View and create above first.',
-                {
-                  bot,
-                },
-              )}
+            ? t('One choice for all your Bots. Only Bots set to View and create can write here.')
+            : t('Checking one here gives no Bot access. Set a Bot to View and create first.')}
         </p>
         {shared && (
           <p className="mt-1.5 flex items-start gap-1.5 text-[12px] leading-snug text-secondary">
