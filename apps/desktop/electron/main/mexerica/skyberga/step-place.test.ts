@@ -4,6 +4,7 @@ import { test } from 'node:test'
 
 import { NO_DRAFTS } from './recipient.ts'
 import { createStepPlace } from './step-place.ts'
+import { refusalCheck } from './step-retry.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { Sight } from './window-view.ts'
@@ -53,6 +54,38 @@ test('the first field waits for two matching page readings in the same window', 
 
   await changed.settle(0)
   assert.equal(await changed.check(1, false), 'changed')
+})
+
+test('only a complete matching page with a different named field can rule out a loading wait', async () => {
+  const form = readWorkSteps([
+    { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
+    { action: 'click', role: 'AXButton', label: 'Send', ends: 'send', what: 'form' },
+  ])!
+  const { window, content } = page('form')
+  const place = { window, content }
+
+  for (const state of ['missing', 'present', 'partial', 'unnamed', 'changed', 'never seen']) {
+    const sight = page(state === 'changed' ? 'next' : 'form')
+    const label = state === 'unnamed' ? '' : state === 'present' ? 'Full Name' : 'City'
+
+    sight.screen.controls.push({ role: 'AXTextField', label })
+    sight.screen.more = state === 'partial'
+    const shown = state === 'never seen' ? null : place
+    const check = refusalCheck(form, 0, new AbortController().signal, shown)
+    let waited = false
+    const failure = await check('target_changed', {
+      place,
+      look: async () => sight,
+      appears: async () => {
+        waited = true
+
+        return true
+      },
+    })
+
+    assert.equal(waited, state !== 'missing', state)
+    assert.equal(failure, state === 'missing' ? 'not_found' : null, state)
+  }
 })
 
 test('a refused field is still in its place when only what is in the fields differs', async () => {
