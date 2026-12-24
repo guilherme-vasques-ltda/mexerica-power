@@ -65,12 +65,20 @@ private struct DraftCheck: Decodable {
     let identity: ControlIdentity
 
     func matches(_ app: AXUIElement, _ window: AXUIElement, _ request: Request) -> Bool {
-        guard request.action == "click", request.mode == "act",
+        guard request.action == "click" || request.action == "live_keys",
               bounds.valid, ["AXTextField", "AXTextArea", "AXComboBox"].contains(role),
               let name = attr(window, kAXTitleAttribute) as? String, fingerprint(name) == title,
-              let field = exactElementAtCenter(app, request, field: self),
-              !secure(field), let enclosing = element(attr(field, kAXWindowAttribute)),
+              let area = frame(window), area.contains(bounds.rect) else { return false }
+        let candidate = request.mode == "background"
+            ? exactBackgroundElement(app, area, request, field: self)
+            : exactElementAtCenter(app, request, field: self)
+        guard let field = candidate, !secure(field), let enclosing = element(attr(field, kAXWindowAttribute)),
               CFEqual(enclosing, window) else { return false }
+        if request.action == "live_keys" {
+            guard let key = request.keys?.split(separator: "+").last, key == "return" || key == "enter",
+                  let focused = element(attr(app, kAXFocusedUIElementAttribute)), CFEqual(field, focused)
+            else { return false }
+        }
         var pid: pid_t = 0
         guard AXUIElementGetPid(field, &pid) == .success, pid == request.pid,
               identity.matches(field), let value = attr(field, kAXValueAttribute) as? String,
@@ -456,6 +464,7 @@ private func performFrontWindow(_ request: Request) -> Evidence {
     if let focused = element(attr(app, kAXFocusedUIElementAttribute)), secure(focused) { return refused }
     guard allowedProcess(request), windowFrame(request) == window,
           NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid,
+          request.draft?.matches(app, focusedWindow, request) ?? true,
           DispatchTime.now().uptimeNanoseconds < deadline,
           frontWindowEvents(request, window) else { return refused }
     // Let posted events drain before main disarms the watchdog for this tag.
@@ -463,7 +472,8 @@ private func performFrontWindow(_ request: Request) -> Evidence {
     return Evidence(verified: false, via: "pid-events", observedSummary: "unconfirmed")
 }
 
-private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ request: Request) -> AXUIElement? {
+private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ request: Request,
+                                    field: DraftCheck? = nil) -> AXUIElement? {
     guard let candidates = attr(app, kAXWindowsAttribute) as? [AXUIElement] else { return nil }
     let matching = candidates.filter { candidate in
         frame(candidate).map { near($0, window) } ?? false
@@ -477,8 +487,8 @@ private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ requ
               deadline > DispatchTime.now().uptimeNanoseconds else { return nil }
         let item = queue[index]
         index += 1
-        if let position = frame(item), near(position, request.bounds.rect),
-           attr(item, kAXRoleAttribute) as? String == request.role {
+        if let position = frame(item), near(position, (field?.bounds ?? request.bounds).rect),
+           attr(item, kAXRoleAttribute) as? String == (field?.role ?? request.role) {
             if found != nil { return nil }
             found = item
         }

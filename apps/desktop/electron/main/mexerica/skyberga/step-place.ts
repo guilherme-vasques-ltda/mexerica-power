@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
-import { createHash } from 'node:crypto'
+import { appearedInSentItems } from './step-draft.ts'
 import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
@@ -22,7 +22,7 @@ type Deps = {
   shown: Place | null
   /** Text left by earlier calls, and not sent since. */
   drafts: Drafts
-  pending: Set<string>
+  pending: Map<string, Place>
   here: () => StepWindow | null
   returnTo?: (window: StepWindow) => Promise<boolean>
   look: () => Promise<Sight | null>
@@ -123,7 +123,6 @@ export function createStepPlace({
         front = here()
         if (!front || !sameSurface(front, place.window)) return 'changed'
       }
-      if (step.ends === 'send' && place?.draft === null) return 'changed'
       if (
         front &&
         place &&
@@ -196,13 +195,21 @@ export function createStepPlace({
       if (!sameSurface(sight.window, place.window)) return 'changed'
       if (place.content && sight.content !== place.content) return 'changed'
       if (!isOpen(sight)) return 'recipient'
+      const earlier = pending.get(app(sight.window))
+
       if (
         goesOut(step) &&
         step.ends !== 'delete' &&
-        pending.has(app(sight.window)) &&
+        earlier &&
         (!step.ends || (!recipient && !step.recipient))
       )
         return 'recipient'
+      if (step.ends === 'send' && earlier && !sight.page) {
+        if (!earlier.draft || !sameSurface(earlier.window, sight.window)) return 'changed'
+        if (earlier.content && earlier.content !== sight.content) return 'changed'
+        place.draft = earlier.draft
+      }
+      if (isDraft(step) && !sight.page) place.draft = sight.draft?.(step) ?? null
       sending =
         step.ends === 'send' && recipient?.name && !recipient.form
           ? { name: recipient.name, before: sight.sentItems }
@@ -215,30 +222,21 @@ export function createStepPlace({
     /** The only place where this step may land. */
     of: (index: number): Place | null =>
       place && (feeds(index) ? place : { ...place, content: null }),
-    written(step: WorkStep) {
-      if (place && isDraft(step)) pending.add(app(place.window))
+    written(step: WorkStep, confirmed: boolean) {
+      if (place && isDraft(step))
+        pending.set(app(place.window), {
+          ...place,
+          content: null,
+          draft: confirmed ? place.draft : null,
+        })
     },
     async sentItem(text: string) {
       if (!sending || !place || !text) return false
-      const expected = createHash('sha256').update(text).digest('hex')
-      const count = (items: string[]) => items.filter((value) => value === expected).length
-      const until = performance.now() + 600
+      const sent = await appearedInSentItems(text, place.window, sending, look, wait)
 
-      do {
-        const after = await look()
+      if (sent) pending.delete(app(place.window))
 
-        if (after) {
-          if (!sameSurface(after.window, place.window) || !after.names.includes(sending.name))
-            return false
-          if (count(after.sentItems) > count(sending.before)) {
-            pending.delete(app(place.window))
-
-            return true
-          }
-        }
-      } while (performance.now() < until && (await wait()))
-
-      return false
+      return sent
     },
     /**
      * Whether a send, or its text, was refused because its place is gone. An empty reading is no
@@ -261,7 +259,7 @@ export function createStepPlace({
       return false
     },
     /** This step is over: where the next one belongs. */
-    async settle(index: number) {
+    async settle(index: number, confirmed = true) {
       const step = steps[index]!
 
       unsettled = moves(step)
@@ -271,17 +269,22 @@ export function createStepPlace({
         place = window && { window, content: null }
       } else if (place) {
         place.content = null
-        if (!unsettled && feeds(index)) {
-          const sight = await read()
+        const linked = feeds(index)
+
+        if (!unsettled && confirmed && (linked || isDraft(step))) {
+          const sight = linked ? await read() : await look()
 
           // Moved while it was being written: nothing after it belongs to what is open now.
-          if (sight && sameSurface(sight.window, place.window) && sight.around === around) {
-            const recipient = recipientOf(steps, index, drafts)
-
+          if (
+            sight &&
+            sameSurface(sight.window, place.window) &&
+            (!linked || sight.around === around)
+          ) {
             place.content = sight.content
-            if (recipient?.name && !recipient.form && !sight.page && sight.draft) {
+            if (isDraft(step) && !sight.page) {
               place.window = sight.window
-              place.draft = sight.draft(step)
+              place.draft = sight.draft?.(step) ?? null
+              pending.set(app(place.window), { ...place })
             }
           }
         }

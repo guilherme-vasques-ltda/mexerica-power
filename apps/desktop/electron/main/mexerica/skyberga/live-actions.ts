@@ -25,7 +25,7 @@ import type { ResolvedQuickApp } from './quick-runner-types.ts'
 import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 export type LiveDirectStep =
-  | { action: 'keys'; keys: string }
+  | { action: 'keys'; keys: string; draft?: LiveKeysInput['draft'] }
   | { action: 'window_scroll'; direction: 'up' | 'down'; amount: number }
   | { action: 'open_app'; app: string }
   | { action: 'switch_app'; app: string }
@@ -258,10 +258,14 @@ export function createLiveDirect(deps: Deps) {
   ): Promise<LiveDirectResult> => {
     if (!ready(grant, signal)) return grant.mode === 'show' ? 'act_only' : 'live_paused'
     switch (step.action) {
-      case 'keys':
-        return isLiveShortcut(step.keys)
-          ? frontWindow(grant, { action: 'live_keys', keys: step.keys }, signal, there)
-          : 'invalid_request'
+      case 'keys': {
+        if (!isLiveShortcut(step.keys)) return 'invalid_request'
+        const input: LiveKeysInput = { action: 'live_keys', keys: step.keys }
+
+        if (step.draft) input.draft = step.draft
+
+        return frontWindow(grant, input, signal, there)
+      }
       case 'window_scroll':
         return frontWindow(grant, step, signal, there)
       case 'open_app':

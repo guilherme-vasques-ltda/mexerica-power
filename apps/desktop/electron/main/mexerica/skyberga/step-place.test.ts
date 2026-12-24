@@ -25,7 +25,7 @@ function opening(items: object[], readings: Sight[]) {
     steps,
     shown: null,
     drafts: NO_DRAFTS,
-    pending: new Set(),
+    pending: new Map(),
     here: () => page('loading').window,
     look: async () => readings.shift() ?? null,
     appears: async () => true,
