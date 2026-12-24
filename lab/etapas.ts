@@ -182,6 +182,7 @@ try {
   check(told.length >= 2 && told.some((t) => t.includes('"to":"Bia","result":"clicked, and the window changed after it"')), 'Live was told how the steps ended')
   console.log('## recipient')
   await reset()
+  rmSync('/tmp/recados.txt', { force: true })
   await end(begin(chat('Only Bia'), 'r-right'), 'the right conversation')
   nodes('after the send')
   check(file('/tmp/recados.txt') === 'Bia:Only Bia\n', 'the right conversation gets it once ' + JSON.stringify(file('/tmp/recados.txt')))

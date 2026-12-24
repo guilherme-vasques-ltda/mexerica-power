@@ -116,7 +116,8 @@ export async function prepareNativeExecution(
       sent = true
 
       return new Promise((resolve) => {
-        const timer = setTimeout(() => finish('unknown'), 1500)
+        const sentAt = performance.now()
+        const timer = setTimeout(() => { console.log('   dbg executor timed out'); finish('unknown') }, 1500)
         const aborted = () => finish('unknown')
 
         finish = (result) => {
@@ -127,6 +128,7 @@ export async function prepareNativeExecution(
         }
         signal.addEventListener('abort', aborted, { once: true })
         lines.once('line', (line) => {
+          console.log('   dbg executor', request.action, line, Math.round(performance.now() - sentAt), 'ms')
           try {
             const evidence: unknown = JSON.parse(line)
 
