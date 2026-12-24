@@ -15,7 +15,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import type { LiveDirectStep, StillThere } from './live-actions.ts'
 import type { CaptureAdmission, SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 import type { Place } from './step-place.ts'
-import type { DraftCheck, StepBinding } from './step-draft.ts'
+import type { DraftCheck, MessageProbe, StepBinding } from './step-draft.ts'
 import type { StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 import type { ToolOutcome } from '../../skyberga/live/live-transport.ts'
@@ -41,6 +41,7 @@ type Deps = {
   snapshot: (
     read: { grant: SkybergaGrant; target: WindowAddress },
     signal: AbortSignal,
+    probe?: MessageProbe,
   ) => Promise<AxSnapshot | null>
   direct: (
     step: LiveDirectStep,
@@ -248,13 +249,19 @@ export function createStepHands(deps: Deps) {
 
       return seen === true
     },
-    async look(grant: SkybergaGrant, signal: AbortSignal) {
-      const state = await read(grant, signal)
+    async look(grant: SkybergaGrant, signal: AbortSignal, textAt?: (place: Place) => string) {
+      const admitted = deps.checkCapture(grant)
+
+      if (admitted.kind !== 'allowed') return null
+      const target = admitted.surface
+      const expected = textAt?.({ window: target, content: null })
+      const probe = expected ? { expected } : undefined
+      const state = await deps.snapshot({ grant, target }, signal, probe)
 
       // Read across a pause, it may be of what the person opened meanwhile.
       if (!state || signal.aborted) return null
       const now = deps.checkCapture(grant)
-      const sight = sightOf(state)
+      const sight = sightOf(state, probe)
 
       return now.kind === 'allowed' && sameSurface(now.surface, sight.window) ? sight : null
     },

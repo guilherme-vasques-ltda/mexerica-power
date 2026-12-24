@@ -15,35 +15,11 @@ import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
 import type { Place } from './step-place.ts'
-import type { WindowView } from './window-view.ts'
-import type { WorkMark, WorkStep } from './work-step.ts'
-import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
+import type { StepReport, WorkReport } from './step-left.ts'
+import type { WorkStep } from './work-step.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
-/** `recipient_unknown`: the window did not say it was who the message is for. */
-type StepReason = ToolRefusal | 'recipient_unknown' | 'notice_unavailable'
-export type StepReport = {
-  index: number
-  status: 'done' | 'unconfirmed' | 'failed' | 'uncertain' | 'cancelled'
-  reason?: StepReason
-  /** The app showed that the document was saved. Nothing else here says so. */
-  saved?: true
-  sentItem?: true
-  /** How long it took, with any wait, pause or countdown in it. */
-  ms: number
-}
-export type WorkReport = {
-  work: string
-  status: 'running' | 'paused' | 'done' | 'failed' | 'uncertain' | 'cancelled' | 'stopped'
-  steps: StepReport[]
-  total: number
-  /** The steps that matter to the person, also the ones still to come. */
-  marks: ({ index: number } & WorkMark)[]
-  /** What nobody did, ready to be sent again. */
-  left: Record<string, unknown>[]
-  /** The window in front once it ended. */
-  screen: WindowView | null
-}
+export type { StepReport, WorkReport } from './step-left.ts'
 
 type Deps = ReturnType<typeof createStepHands> & {
   work: Pick<SkybergaWork, 'checkpoint' | 'signal' | 'paused'>
@@ -88,7 +64,13 @@ export function createStepWork(deps: Deps) {
     const cleared = new Set<EndingKind>()
     /** Typing nobody could confirm since the last app was opened. */
     let textInDoubt = false
-    const look = () => deps.look(current.grant, signal).catch(() => null)
+    const look = () => {
+      const sending = current.steps[current.report.steps.length]?.ends === 'send'
+
+      return deps
+        .look(current.grant, signal, sending ? attempted.textAt : undefined)
+        .catch(() => null)
+    }
     const appears = (step: WorkStep) => deps.appears(step, current.grant, signal)
     const previous = shown?.turnId === current.turnId ? shown.place : null
     const place = createStepPlace({
@@ -111,7 +93,11 @@ export function createStepWork(deps: Deps) {
     for (const [index, step] of current.steps.entries()) {
       if (signal.aborted) return 'stopped'
       const began = performance.now()
-      const report = (status: StepReport['status'], reason?: StepReason, sentItem = false) => {
+      const report = (
+        status: StepReport['status'],
+        reason?: StepReport['reason'],
+        sentItem = false,
+      ) => {
         current.report.steps.push(stepReport(step, index, began, status, reason, sentItem))
         tell(current)
       }
@@ -222,9 +208,13 @@ export function createStepWork(deps: Deps) {
             continue
           }
         }
-        if (outcome.ok || (step.keepsGoing && outcome.reason === 'unconfirmed')) {
-          const sentItem = step.ends === 'send' && (await place.sentItem(attempted.textAt(target)))
+        const sentItem =
+          sent &&
+          step.ends === 'send' &&
+          (outcome.ok || outcome.reason === 'unconfirmed') &&
+          (await place.sentItem(attempted.textAt(target)))
 
+        if (outcome.ok || sentItem || (step.keepsGoing && outcome.reason === 'unconfirmed')) {
           if (sentItem) drafts = afterStep(drafts, step)
           report('done', undefined, sentItem)
           if (opens(step)) textInDoubt = false

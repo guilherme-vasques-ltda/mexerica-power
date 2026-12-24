@@ -10,6 +10,7 @@ import { expectedDraft, messageItems } from './step-draft.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
+import type { MessageProbe } from './step-draft.ts'
 
 const MAX_CONTROLS = 150
 const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchField'])
@@ -104,7 +105,7 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
   return nodes.some(({ role }) => FIELDS.has(role)) ? contentOf({ ...snapshot, nodes }) : null
 }
 
-export function sightOf(snapshot: AxSnapshot): Sight {
+export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
   const typed = insideField(snapshot)
   const menu = new Set<number>()
   const safari = snapshot.site && snapshot.bundleId === 'com.apple.Safari'
@@ -138,7 +139,7 @@ export function sightOf(snapshot: AxSnapshot): Sight {
     around: contentOf({ ...snapshot, nodes }),
     names: openNames(snapshot),
     get sentItems() {
-      return messageItems(snapshot, typed)
+      return messageItems(snapshot, typed, probe)
     },
     page: showsPage(snapshot),
   }

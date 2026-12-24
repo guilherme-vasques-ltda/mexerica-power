@@ -330,9 +330,19 @@ test('a message and its own delivery icon in a new row confirm one send without 
       desktop.sent.push('message:' + body)
       controls[0]!.value = ''
       controls.push(
-        { role: 'AXRow' },
-        { role: 'AXStaticText', label: body, inside },
-        { role: 'AXImage', label: 'Delivered', inside },
+        { role: 'AXRow', frame: { x: 10, y: 70, width: 360, height: 40 } },
+        {
+          role: 'AXStaticText',
+          label: body,
+          inside,
+          frame: { x: 18, y: 80, width: 285, height: 20 },
+        },
+        {
+          role: 'AXImage',
+          label: 'Delivered',
+          inside,
+          frame: { x: 330, y: 80, width: 20, height: 20 },
+        },
       )
     }
   })
