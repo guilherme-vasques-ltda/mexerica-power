@@ -10302,6 +10302,7 @@
   "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "বটের কম্পিউটারে থাকা অ্যাপটি অনেক পুরনো, তাই এই বট উত্তর দিতে পারছে না। সেই কম্পিউটারে অ্যাপটি আপডেট করুন।",
   "The app saw this command finish without errors ({time}).": "অ্যাপ দেখেছে, এই কমান্ড কোনো ত্রুটি ছাড়াই শেষ হয়েছে ({time})।",
   "The app saw this file being saved ({time}).": "অ্যাপ দেখেছে, এই ফাইল সেভ হয়েছে ({time})।",
+  "The applications in your Clerk workspace. Read only.": "আপনার Clerk ওয়ার্কস্পেসের অ্যাপ্লিকেশন। শুধু পড়ার জন্য।",
   "The approval policy was not updated. Please try again.": "অনুমোদন নীতি আপডেট করা হয়নি. আবার চেষ্টা করুন.",
   "The approved version keeps working until an administrator approves this one.": "একজন অ্যাডমিন এটি অনুমোদন না করা পর্যন্ত অনুমোদিত সংস্করণ চালু থাকবে।",
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "সংযুক্তিগুলো মোট {size}-এর বেশি। একটি সরান বা ছোট অংশ বেছে নিন।",

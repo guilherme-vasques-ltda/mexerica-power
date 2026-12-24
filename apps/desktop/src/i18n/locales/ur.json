@@ -10302,6 +10302,7 @@
   "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "بوٹ کے کمپیوٹر پر موجود ایپ بہت پرانی ہے، اس لیے یہ بوٹ جواب نہیں دے سکتا۔ اس کمپیوٹر پر ایپ کو اپ ڈیٹ کریں۔",
   "The app saw this command finish without errors ({time}).": "ایپ نے دیکھا کہ یہ کمانڈ بغیر خرابی کے مکمل ہوئی ({time})۔",
   "The app saw this file being saved ({time}).": "ایپ نے دیکھا کہ یہ فائل محفوظ ہوئی ({time})۔",
+  "The applications in your Clerk workspace. Read only.": "آپ کے Clerk ورک اسپیس کی ایپلیکیشنز۔ صرف پڑھنے کے لیے۔",
   "The approval policy was not updated. Please try again.": "منظوری کی پالیسی کو اپ ڈیٹ نہیں کیا گیا تھا۔ براہ کرم دوبارہ کوشش کریں۔",
   "The approved version keeps working until an administrator approves this one.": "جب تک منتظم اسے منظور نہ کرے، منظور شدہ ورژن کام کرتا رہتا ہے۔",
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "منسلکات کا مجموعہ {size} سے زیادہ ہے۔ ایک ہٹائیں یا چھوٹا حصہ منتخب کریں۔",

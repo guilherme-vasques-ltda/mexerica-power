@@ -10302,6 +10302,7 @@
   "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "L’application sur l’ordinateur du bot est trop ancienne pour que ce bot réponde. Mettez à jour l’application sur cet ordinateur.",
   "The app saw this command finish without errors ({time}).": "L’app a vu cette commande se terminer sans erreur ({time}).",
   "The app saw this file being saved ({time}).": "L’app a vu ce fichier être enregistré ({time}).",
+  "The applications in your Clerk workspace. Read only.": "Les applications de votre espace de travail Clerk. Lecture seule.",
   "The approval policy was not updated. Please try again.": "La politique d’approbation n’a pas été mise à jour. Réessayez.",
   "The approved version keeps working until an administrator approves this one.": "La version approuvée continue de fonctionner jusqu’à ce qu’un administrateur approuve celle-ci.",
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "Les pièces jointes dépassent {size} au total. Retirez-en une ou choisissez un extrait plus court.",
