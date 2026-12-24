@@ -185,6 +185,89 @@ test('the countdown keeps Cancel, Pause and Stop out, with no false acknowledgem
   assert.deepEqual(r.commands, [])
 })
 
+test('a new countdown waits for Cancel to stay visible through a frame after a resize', async () => {
+  const ending = {
+    kind: 'send',
+    what: 'message',
+    to: 'Bia',
+    id: crypto.randomUUID(),
+    check: crypto.randomUUID(),
+    count: 1,
+    seconds: 3,
+    endsAt: Date.now() + 3000,
+  } as const
+  const original = {
+    frame: globalThis.requestAnimationFrame,
+    cancel: globalThis.cancelAnimationFrame,
+    hit: dom.document.elementFromPoint,
+    height: dom.innerHeight,
+  }
+  const callbacks = new Map<number, FrameRequestCallback>()
+  let id = 0
+  const frame = () => {
+    for (const [key, callback] of [...callbacks]) {
+      callbacks.delete(key)
+      callback(performance.now())
+    }
+  }
+
+  globalThis.requestAnimationFrame = (callback) => {
+    callbacks.set(++id, callback)
+
+    return id
+  }
+  globalThis.cancelAnimationFrame = (key) => callbacks.delete(key)
+  try {
+    const r = await mount(fixtures.idle!, { ending })
+    const parts = [
+      '[data-bar-title]',
+      '[data-bar-end]',
+      '[data-bar-action="pause"]',
+      '[data-bar-time]',
+      '[data-bar-destination]',
+      '[data-bar-cancel]',
+    ].map((selector) => r.container.querySelector(selector)!)
+    let top = 62
+    let covered = false
+
+    parts.forEach((part, index) => {
+      part.checkVisibility = () => true
+      part.getBoundingClientRect = () => new dom.DOMRect(index * 32, index < 3 ? 8 : top, 24, 24)
+    })
+    dom.document.elementFromPoint = (x) => (covered ? null : parts[Math.floor(x / 32)]!)
+    dom.innerHeight = 45
+    frame()
+    dom.innerHeight = 98
+    frame()
+    assert.deepEqual(r.proofs, [], 'the first unobstructed layout has not been painted yet')
+    dom.innerHeight = 102
+    frame()
+    assert.deepEqual(r.proofs, [], 'the window is still resizing')
+    top += 4
+    frame()
+    assert.deepEqual(r.proofs, [], 'the button is still moving')
+    covered = true
+    frame()
+    covered = false
+    frame()
+    assert.deepEqual(r.proofs, [], 'movement or a cover restarts the check')
+    frame()
+    assert.deepEqual(r.proofs, [
+      { type: 'holdShown', id: ending.id, check: ending.check, x: 172, y: 78 },
+    ])
+    await r.render({ ending: { ...ending, check: crypto.randomUUID(), seconds: 2 } })
+    frame()
+    await r.render({ ending: null })
+    frame()
+    assert.equal(r.proofs.length, 1)
+  } finally {
+    globalThis.requestAnimationFrame = original.frame
+    globalThis.cancelAnimationFrame = original.cancel
+    dom.document.elementFromPoint = original.hit
+    dom.innerHeight = original.height
+  }
+})
+
 test('a whole batch says how many and a paused session never presents it as going out', async () => {
   const ending = {
     kind: 'delete',
