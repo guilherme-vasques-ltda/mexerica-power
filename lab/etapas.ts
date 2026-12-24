@@ -12,6 +12,7 @@ const { createStepHands } = await import(D + 'mexerica/skyberga/step-hands.ts')
 const { createStepWork } = await import(D + 'mexerica/skyberga/step-work.ts')
 const { desktopRequest } = await import(D + 'mexerica/skyberga/session-link.ts')
 const { handleSkybergaSteps } = await import('../apps/backend/src/mexerica/skyberga/steps-tool.ts')
+const { sightOf } = await import(D + 'mexerica/skyberga/window-view.ts')
 const { createLiveToolBridge } = await import(D + 'skyberga/live/live-tool-bridge.ts')
 const { createLiveController } = await import(D + 'skyberga/live/live-controller.ts')
 const { createLiveHandoff } = await import(D + 'skyberga/live/live-handoff.ts')
@@ -75,6 +76,16 @@ const steps = createStepWork({
     snapshot: async (read: any, signal: any) => {
       const from = performance.now()
       const seen = await driver.snapshot(read, signal).catch((e: Error) => { console.log('   reading threw', e.message); return null })
+      if (seen && last && seen.appName === 'Safari' && last.appName === 'Safari' && !forms.length) {
+        const a = sightOf(last), b = sightOf(seen)
+        if (a.content !== b.content) {
+          const changes = seen.nodes.filter((node: any, idx: number) => {
+            const old = last.nodes[idx]
+            return !old || ['role', 'title', 'description', 'label'].some((k) => old[k] !== node[k])
+          }).map((node: any) => node.role)
+          console.log('   before send: changed roles', JSON.stringify([...new Set(changes)]), 'page unchanged', a.pageContent === b.pageContent, 'same identity', a.window.identity === b.window.identity)
+        }
+      }
       last = seen ?? last
       if (!seen) console.log('   empty reading, ms', Math.round(performance.now() - from), signal.aborted ? 'cut' : '')
       return seen
