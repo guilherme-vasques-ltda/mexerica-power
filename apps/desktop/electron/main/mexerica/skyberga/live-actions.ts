@@ -12,7 +12,7 @@ import { createQuickApps } from './quick-app.ts'
 import { validateInstantUrl } from './instant.ts'
 import { isLiveShortcut } from './live-keys.ts'
 import { sameSurface } from './safety-gate.ts'
-import { pauseFor, watchFor, windowTrace } from './step-evidence.ts'
+import { pauseFor, savesWith, showsSaved, watchFor, windowTrace } from './step-evidence.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
@@ -149,6 +149,8 @@ export function createLiveDirect(deps: Deps) {
 
       if (key.kind !== 'allowed') return refusal(key.kind)
     }
+    const sameWindow = (front: Surface) =>
+      front.appPid === now.appPid && front.windowId === now.windowId
     const outcome = await deps.sendWindow(grant, input, target, signal)
 
     if (outcome === 'refused') return 'target_changed'
@@ -157,6 +159,8 @@ export function createLiveDirect(deps: Deps) {
       const front = deps.surface()
 
       if (!front) return null
+      if (input.action === 'live_keys' && savesWith(input.keys))
+        return sameWindow(front) && showsSaved(now.windowTitle, front.windowTitle) ? true : null
       if (!sameSurface(surface, front) || front.windowTitle !== surface.windowTitle) return true
       const after = before && (await deps.trace(grant, target, signal).catch(() => null))
 

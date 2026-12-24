@@ -105,7 +105,7 @@ async function status(link: Device, expected?: SkybergaGrant) {
         consent: reply?.cloudConsent === true,
         contractVersion: typeof reply?.contractVersion === 'string' ? reply.contractVersion : '1.4',
         inkEnabled: reply?.inkEnabled === true,
-        steps: reply?.steps === true,
+        steps: reply?.steps === true && reply.recipients === true,
       }
     : null
 }

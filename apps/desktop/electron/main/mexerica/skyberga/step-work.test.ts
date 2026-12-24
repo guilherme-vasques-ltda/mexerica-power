@@ -3,11 +3,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { fakeMac, fakeSession } from './fake-mac.ts'
+import { stepsLeft } from './step-left.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { FakeMac } from './fake-mac.ts'
 import type { Hold } from './hold.ts'
-import type { WorkReport } from './step-work.ts'
+import type { StepReport, WorkReport } from './step-work.ts'
 
 const site = { action: 'open_url', url: 'https://lab.test/form' }
 const type = (label: string, text: string) => ({ action: 'type', role: 'AXTextField', label, text })
@@ -214,8 +215,57 @@ test('a document that marks its title while it is written can still be saved', a
   const save = [...note, { action: 'keys', keys: 'cmd+s' }]
 
   steps.start(controller.grant()!, 'turn', 'work', readWorkSteps(save)!)
-  assert.equal((await steps.wait('work', 9000))?.status, 'done')
+  const report = await steps.wait('work', 9000)
+
+  assert.equal(report?.status, 'done')
+  assert.deepEqual(
+    report.steps.map(({ saved }) => saved === true),
+    [false, false, true],
+  )
   assert.deepEqual(mac.sent, ['cmd+s:Done today'])
+})
+
+test('a change after the save key that does not show a save is never told as saved', async () => {
+  const changes: ((mac: FakeMac) => void)[] = [
+    () => {},
+    // A dialog asks for a name.
+    (mac) => mac.windows.Notes!.controls.push({ role: 'AXSheet', label: 'Save as' }),
+    (mac) => (mac.windows.Notes!.title = 'Notes - Edited - Edited'),
+    (mac) => (mac.windows.Notes!.title = 'Other'),
+    (mac) => (mac.front = 'Safari'),
+  ]
+
+  for (const change of changes) {
+    const { all, mac } = await rig((mac) => {
+      mac.windows.Notes!.title = 'Notes - Edited'
+      mac.windows.Notes!.key = change
+    })
+    const report = await all([...note, { action: 'keys', keys: 'cmd+s' }])
+    const last = report?.steps.at(-1)
+
+    assert.equal(last?.status, 'unconfirmed')
+    assert.equal(last.saved, undefined)
+    assert.equal(mac.acted.filter((what) => what.endsWith('cmd+s')).length, 1)
+  }
+})
+
+test('what is left comes from the record of the work, and is empty after a doubt or a no', () => {
+  const said = [...chat, ...note]
+  const steps = readWorkSteps(said)!
+  const step = (index: number, status: StepReport['status']) => ({ index, status, ms: 1 })
+  const wrote = [step(0, 'done'), step(1, 'done')]
+  const back = { action: 'switch_app', app: 'Messenger' }
+
+  assert.deepEqual(stepsLeft(steps, [...wrote, step(2, 'failed')], 'failed'), [
+    back,
+    ...said.slice(2),
+  ])
+  assert.deepEqual(stepsLeft(steps, wrote, 'stopped'), [back, ...said.slice(2)])
+  assert.deepEqual(stepsLeft(steps, [...wrote, step(2, 'done')], 'stopped'), said.slice(3))
+  for (const status of ['uncertain', 'cancelled'] as const)
+    assert.deepEqual(stepsLeft(steps, [...wrote, step(2, status)], status), [])
+  assert.deepEqual(stepsLeft(steps, [...wrote, step(2, 'uncertain')], 'stopped'), [])
+  assert.deepEqual(stepsLeft(steps, [], 'done'), [])
 })
 
 test('a pause keeps what is left, and Continue goes on from the same step', async () => {
@@ -565,7 +615,7 @@ const endings = {
   send: click('Deliver', toBia),
   delete: click('Delete', { ends: 'delete' }),
   return: { action: 'keys', keys: 'return', ...toBia },
-  'unmarked return': { action: 'keys', keys: 'return' },
+  'unmarked return': { action: 'keys', keys: 'return', to: 'Bia' },
 }
 
 for (const [name, ending] of Object.entries(endings))
@@ -606,6 +656,15 @@ for (const [name, ending] of Object.entries(endings))
 
         assert.ok(stopped.length > 0)
       })
+
+test('a return after a text, with nobody named, does not even write the text', async () => {
+  const { all, mac } = await rig((mac) => decoy(mac, true))
+  const report = await all([...chat.slice(0, 2), { action: 'keys', keys: 'return' }])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+  assert.equal(mac.windows.Messenger?.controls[0]?.value ?? '', '')
+})
 
 test('typing after a pause never lands in the conversation the person moved to', async () => {
   const { begin, steps, work, mac } = await rig((mac) => {

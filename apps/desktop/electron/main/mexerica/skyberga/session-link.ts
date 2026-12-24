@@ -94,7 +94,8 @@ export function desktopRequest(options: Options) {
         return {
           grant,
           cloudConsent: options.cloudConsent(),
-          ...(options.steps && { steps: true }),
+          // `recipients`: a message only goes to who the Bot named. The server asks for both.
+          ...(options.steps && { steps: true, recipients: true }),
           ...(options.ink && { contractVersion: '1.5', inkEnabled: options.ink.supported(grant) }),
         }
       case 'steps': {

@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto'
 
 import { redactAxLabel } from './decision-client.ts'
-import { openNames } from './recipient.ts'
+import { openNames, showsPage } from './recipient.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
@@ -29,6 +29,8 @@ export type Sight = {
   around: string
   /** Who or what is open, as the window itself says. Compared here, never sent. */
   names: string[]
+  /** A page of a browser is open, not a program. */
+  page: boolean
 }
 
 const FOLLOWS_TYPING = /Button$|^AXImage$|^AXMenuItem$/
@@ -82,6 +84,7 @@ export function sightOf(snapshot: AxSnapshot): Sight {
     content: placeOf(snapshot),
     around: contentOf({ ...snapshot, nodes }),
     names: openNames(snapshot),
+    page: showsPage(snapshot),
   }
 }
 

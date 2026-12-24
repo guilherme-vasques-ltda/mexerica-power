@@ -4,8 +4,11 @@
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
 
 import { careOf } from './careful-labels.ts'
+import { savesWith } from './step-evidence.ts'
+import { afterStep, hasDraft, NO_DRAFTS } from './recipient.ts'
 
 import type { EndingKind } from './hold.ts'
+import type { Drafts } from './recipient.ts'
 import type { LiveDirectStep } from './live-actions.ts'
 import type { LiveStep } from '../../skyberga/live/live-tools-schema.ts'
 
@@ -24,6 +27,8 @@ export type WorkStep = (
 ) & {
   /** It cannot be taken back, so the three seconds come first. */
   ends: EndingKind | null
+  /** The step as the Bot wrote it. */
+  said: Record<string, unknown>
   /** Who it goes to, as the Bot said it. Null when it did not say. */
   recipient: string | null
   /** The Bot itself said it sends, so it has to say to whom. */
@@ -52,18 +57,19 @@ function placeOf(direct: LiveDirectStep): string | null {
   return isPlace(app) ? app : null
 }
 
+/** The key that saves a document. */
+export const saves = ({ direct }: Pick<WorkStep, 'direct'>) =>
+  direct?.action === 'keys' && savesWith(direct.keys)
+
+const returns = (direct: LiveDirectStep | null) =>
+  direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys)
+
 /** The button's own name counts too, so a step the Bot forgot to mark still waits. */
 function endingOf(
-  { direct, step, selector }: NonNullable<ReturnType<typeof readCall>>,
+  { step, selector }: NonNullable<ReturnType<typeof readCall>>,
   said: unknown,
-  before: WorkStep | undefined,
 ): EndingKind | null {
   if (said === 'send' || said === 'delete') return said
-  // Where several lines fit, Return after the text sends it: a line break would be in the text.
-  if (direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys))
-    return before?.step?.action === 'type_text' && before.selector?.role === 'AXTextArea'
-      ? 'send'
-      : null
   if (step?.action !== 'click') return null
   const care = careOf(selector.redactedLabel.normalize('NFKC').toLowerCase())
 
@@ -73,11 +79,7 @@ function endingOf(
   return care.sends ? 'send' : null
 }
 
-function readStep(
-  value: unknown,
-  place: string | null,
-  before: WorkStep | undefined,
-): WorkStep | null {
+function readStep(value: unknown, place: string | null): WorkStep | null {
   if (!record(value)) return null
   const { ends: said, until_stopped: until, what, to, ...input } = value
   const call = readCall('act', input)
@@ -94,7 +96,7 @@ function readStep(
   const keepsGoing = until === true
 
   if (keepsGoing && direct?.action !== 'window_scroll') return null
-  const ends = endingOf(call, said, before)
+  const ends = endingOf(call, said)
   const recipient = to?.trim() ?? null
   const marked = said === 'send'
   const mark =
@@ -102,10 +104,11 @@ function readStep(
       ? { ends, what: (what as WorkKind | undefined) ?? 'other', to: recipient ?? place }
       : null
 
-  if (direct)
-    return { direct, selector: null, step: null, ends, recipient, marked, mark, keepsGoing }
+  const rest = { said: value, ends, recipient, marked, mark, keepsGoing }
 
-  return step ? { direct: null, selector, step, ends, recipient, marked, mark, keepsGoing } : null
+  if (direct) return { direct, selector: null, step: null, ...rest }
+
+  return step ? { direct: null, selector, step, ...rest } : null
 }
 
 /** Null when any step is malformed: nothing runs from a list only half understood. */
@@ -115,12 +118,27 @@ export function readWorkSteps(value: unknown): WorkStep[] | null {
   let place: string | null = null
 
   for (const item of value) {
-    const step = readStep(item, place, steps.at(-1))
+    const step = readStep(item, place)
 
     if (!step) return null
     if (step.direct) place = placeOf(step.direct) ?? place
     steps.push(step)
   }
 
-  return steps
+  return sendsOnReturn(steps, NO_DRAFTS)
+}
+
+/** Return after a text may send it, also a text from the call before. Only a search box does not. */
+export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts): WorkStep[] {
+  let now = drafts
+
+  return steps.map((said) => {
+    const sends = said.direct && !said.ends && returns(said.direct) && hasDraft(now)
+    const mark: WorkMark = { what: 'other', to: said.recipient, ...said.mark, ends: 'send' }
+    const step: WorkStep = sends ? { ...said, ends: 'send', mark } : said
+
+    now = afterStep(now, step)
+
+    return step
+  })
 }

@@ -48,6 +48,7 @@ async function rig(change: (mac: FakeMac) => void = () => {}, allowAct = true) {
     tell: (text) => live.tell(text),
     session: () => controller.grant()?.sessionId ?? null,
     settleMs: 20,
+    silenceMs: 60,
     waitMs: 200,
   })
   const bridge = createLiveToolBridge({
@@ -190,7 +191,7 @@ test('a request said aloud goes through a site, a message and a note once, with 
   const cut = await second.end()
 
   assert.equal(cut?.steps.at(-1)?.reason, 'target_changed')
-  const last = await r.run([{ action: 'switch_app', app: 'Messenger' }, message[2]!, ...note]).end()
+  const last = await r.run(cut!.left).end()
 
   assert.equal(last?.status, 'done', JSON.stringify(last))
   assert.deepEqual(r.mac.sent, ['form:Ana:ana at lab', 'message:Your number is ' + receipt])
@@ -199,7 +200,7 @@ test('a request said aloud goes through a site, a message and a note once, with 
   await until(() => r.told.length === 3)
   assert.match(r.told[1]!, /"message","to":"Bia","result":"not reached"|"result":"not done"/)
   assert.match(r.told[2]!, /"to":"Bia","result":"clicked, and the window changed after it"/)
-  assert.match(r.told[2]!, /"to":"Notes","result":"done"/)
+  assert.match(r.told[2]!, /"to":"Notes","result":"on the screen, not known to be saved"/)
   for (const line of r.told) assert.ok(!line.includes(receipt))
   const times = (name: string, report: WorkReport | null) =>
     t.diagnostic(name + ' ms: ' + report!.steps.map(({ ms }) => String(ms)).join(', '))
@@ -230,7 +231,7 @@ test('only words of the person reach the Bot, once, and not the ones Live alread
   r.answer('To whom?')
   r.say('To Bia')
   assert.deepEqual(await r.call('ask_bot'), { ok: true })
-  assert.deepEqual(r.requests, ['Now send the form\nTo Bia'])
+  assert.deepEqual(r.requests, ['To Bia'], 'an answer in between starts a new request')
   assert.deepEqual(await r.call('ask_bot'), { ok: false, reason: 'invalid_request' })
   assert.equal(r.requests.length, 1)
 })
@@ -256,4 +257,21 @@ test('with acting turned off nothing is handed over', async (t) => {
   r.say('Send the form')
   assert.deepEqual(await r.call('ask_bot'), { ok: false, reason: 'actions_disabled' })
   assert.deepEqual(r.requests, [])
+})
+
+test('what was said to somebody else before the request does not go with it', async (t) => {
+  const r = await rig()
+
+  t.after(() => r.live.dispose())
+  r.say('Lunch is at noon, Carla')
+  await new Promise((resolve) => setTimeout(resolve, 80))
+  r.say('Fill in the site')
+  r.say('and tell Bia')
+  assert.ok((await r.call('ask_bot')).ok)
+  assert.deepEqual(r.requests, ['Fill in the site\nand tell Bia'])
+  r.say('The other one')
+  r.answer('Which one?')
+  r.say('Send the form')
+  assert.ok((await r.call('ask_bot')).ok)
+  assert.deepEqual(r.requests.slice(1), ['Send the form'])
 })

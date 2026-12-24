@@ -13,8 +13,11 @@ const named = new RegExp(
   `(?:(?<!\\p{L})(?:${words})|${joinedWords})[\\p{L}\\p{M}]{0,8}(?:\\s+\\p{L}{1,10}){0,2}[\\s:：#№º°.-]*$`,
   'iu',
 )
-const secret =
-  /pass|pin\b|senha|secret|segredo|token|key|chave|cvv|cvc|card|cart|cpf|cnpj|phone|fone|otp|code|código|codigo/iu
+const secrets = [
+  'pass|pin\\b|senha|contrase|kennwort|parol|tarjet|kart|cvv|cvc|card|cart|cpf|cnpj|secret|segredo',
+  'tel[eé]f|telefon|телефон|celular|mobile|whats|phone|fone|token|key|chave|otp|code|código|codigo',
+]
+const secret = new RegExp(secrets.join('|'), 'iu')
 const number = /(?<![\p{L}\p{N}+])\p{Nd}[\p{Nd}./-]{5,22}\p{Nd}(?![\p{L}\p{N}])/gu
 
 function isCard(digits: string) {
@@ -53,8 +56,11 @@ export function redactKeepingReceipt(raw: string, before = ''): string {
     const start = text.slice(0, match.index)
     const said = start.trim() ? start : before.normalize('NFKC').slice(-200)
     const digits = found.replace(/\P{Nd}/gu, '')
+    // Alone under a word like Order, a number this long is as likely the phone of who ordered.
+    const maybePhone = !start.trim() && (digits.length === 10 || digits.length === 11)
 
     if (!named.test(said) || secret.test(said) || isCard(digits) || isCpf(digits)) continue
+    if (maybePhone) continue
     const rest = redactAxLabel(text.slice(match.index + found.length))
 
     return [redactAxLabel(start), found, rest].filter(Boolean).join(' ').slice(0, 160)

@@ -170,27 +170,25 @@ private struct State {
     }
 }
 
-/// The text field with the focus, other than the control used, and a digest of what is written in it.
-/// A Send button often changes nothing but this: the message leaves the field. The text stays here.
+/// The text field with the focus, other than the control used, with something written in it. A Send
+/// button often changes nothing but this: the message leaves the field. The text stays here.
 private struct Draft {
     let field: AXUIElement
-    let value: SHA256.Digest
 
     init?(_ app: AXUIElement, besides hit: AXUIElement) {
         guard let field = element(attr(app, kAXFocusedUIElementAttribute)), !CFEqual(field, hit),
-              let value = Draft.digest(field) else { return nil }
+              Draft.isEmpty(field) == false else { return nil }
         self.field = field
-        self.value = value
     }
 
-    /// Whether the field now has another text. A field that is gone or cannot be read says nothing.
-    var changed: Bool { Draft.digest(field).map { $0 != value } ?? false }
+    /// Only an empty field counts: the person may be typing in it. One that cannot be read says nothing.
+    var left: Bool { Draft.isEmpty(field) == true }
 
-    private static func digest(_ field: AXUIElement) -> SHA256.Digest? {
+    private static func isEmpty(_ field: AXUIElement) -> Bool? {
         guard !secure(field), let role = attr(field, kAXRoleAttribute) as? String,
               ["AXTextField", "AXTextArea", "AXComboBox"].contains(role),
               let text = attr(field, kAXValueAttribute) as? String else { return nil }
-        return SHA256.hash(data: Data(text.utf8))
+        return text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }
 
@@ -560,9 +558,9 @@ private func perform(_ request: Request) -> Evidence {
         guard text.utf16.count <= 4096, let parts = webKeys(text, role: role) else { return refused }
         via = "pid-events"
         for (index, part) in parts.enumerated() {
-            guard hasFocus(), permitsWrite(), postKeys(part, request: request) else {
-                return index == 0 ? refused : Evidence(verified: false, via: via, observedSummary: "unconfirmed")
-            }
+            let unsure = Evidence(verified: false, via: via, observedSummary: "unconfirmed")
+            guard hasFocus(), permitsWrite() else { return index == 0 ? refused : unsure }
+            guard postKeys(part, request: request) else { return unsure }
         }
         result = .success
     } else if request.action == "click", request.button == "left" {
@@ -599,7 +597,9 @@ private func perform(_ request: Request) -> Evidence {
             result = AXUIElementSetAttributeValue(hit, kAXValueAttribute as CFString, text as CFString)
         }
     }
-    if [.actionUnsupported, .attributeUnsupported, .notImplemented].contains(result) {
+    // An app can say it does not support what it was asked and do it anyway, so this route is only
+    // for a control that was not asked anything yet. A refusal always means nothing was tried.
+    if via == nil, result == .actionUnsupported {
         // The PID route targets coordinates, so check the live element at the same binding too.
         if request.action != "paste" {
             var current: AXUIElement?
@@ -624,7 +624,7 @@ private func perform(_ request: Request) -> Evidence {
         if let effect = prior.effect(next, text: isText), !isText || next.value == expected {
             return Evidence(verified: true, via: via, observedSummary: effect)
         }
-        if draft?.changed == true {
+        if draft?.left == true {
             return Evidence(verified: true, via: via, observedSummary: "state_changed")
         }
     }
