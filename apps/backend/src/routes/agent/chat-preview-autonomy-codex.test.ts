@@ -272,6 +272,6 @@ test('a shared chat, a newer turn, a group run or another person’s turn still 
   }
   expect(
     ownerReadTurn({ ...args, origin: 'trigger' }, [mount], state, createPreviewToolLog()),
-  ).toBe(undefined)
+  ).toBeUndefined()
   expect(ownerReadTurn(args, [mount], state)).toBeUndefined()
 })
