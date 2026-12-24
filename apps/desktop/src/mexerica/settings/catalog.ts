@@ -227,6 +227,7 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Download installer'),
   ],
   [HELP_SECTION]: [
+    t('Talk to the people who make Mexerica'),
     t('Keyboard shortcuts'),
     t("What's new"),
     t('Full changelog'),
