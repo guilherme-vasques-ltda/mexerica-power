@@ -3,7 +3,6 @@ import {
   Activity,
   Blocks,
   CalendarDays,
-  CircleAlert,
   HardDrive,
   ListChecks,
   Mail,
@@ -16,6 +15,7 @@ import { SidebarInvitations } from '../../components/sidebar/parts'
 import { SidebarPageTabs } from '../../components/sidebar/SidebarPageTabs'
 import { t } from '../../i18n'
 import { BERGA_TOWER_PAGE } from '../berga/page'
+import { MailFailedMark } from '../mail/MailFailedMark'
 
 import { RailButton } from './RailButton'
 import { ProfileNews } from './ProfileNews'
@@ -167,15 +167,7 @@ export function AppRail({
         <RailButton
           label={mail.failed ? t("Email didn't load.") : t('Email')}
           icon={<Mail strokeWidth={1.8} aria-hidden />}
-          badge={
-            mail.failed && (
-              <CircleAlert
-                aria-hidden
-                data-mail-failed=""
-                className="absolute end-0.5 top-0.5 !size-3 text-status-warning"
-              />
-            )
-          }
+          badge={mail.failed && <MailFailedMark />}
           aria-pressed={mail.active}
           onClick={mail.onOpen}
         />
