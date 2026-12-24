@@ -170,13 +170,12 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       if (found) return found
       throw new AppError(403, 'forbidden', 'This connection is not available in this conversation.')
     }
-    const enforceRead = async (botId: string | null) => {
-      if (!botId) return
-      await enforceConfiguredConnectionPolicy(
+    const enforceRead = async (botId: string | null) =>
+      botId !== null &&
+      enforceConfiguredConnectionPolicy(
         { teamId, botId, connection: `official-mcp:${provider.id}` },
         { effects: ['read'], verified: true },
       )
-    }
     const usable = await authorize()
     const body = method === 'POST' ? await readBody(c.req.raw) : undefined
 
@@ -194,9 +193,8 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     const send = catalogFetch(upstream, undefined, async () => {
       const account = usable.connection._id.toHexString()
 
-      // One call here may send several requests: each one needs the account still allowed.
+      // Several requests or a renewal may come first: the account, and Neon's policy, are read again.
       if (provider.id === 'rankagents') await authorize(account)
-      // Neon's access may have been renewed meanwhile: the Bot and its policy are checked again.
       if (provider.id === 'neon') await enforceRead((await authorize(account)).bot)
       await assertConnectorAllowed(c.get('agent'), teamId, account, deps.packs)
     })
@@ -216,10 +214,8 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       )
 
     if (provider.id === 'rankagents' || provider.id === 'neon') {
-      const reply = provider.id === 'neon' ? neonReply : rankAgentsReply
-
       return counted(() =>
-        reply({
+        (provider.id === 'neon' ? neonReply : rankAgentsReply)({
           provider,
           connection: usable.connection,
           body,
@@ -253,10 +249,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         !current.connection.scopes.includes(check.studio.scope)
       )
         return refused(null)
-      await enforceConfiguredConnectionPolicy(
-        { teamId, botId: current.bot, connection: 'official-mcp:titanos' },
-        { effects: ['read'], verified: true },
-      )
+      await enforceRead(current.bot)
       logEvent('info', 'titanos.studio.read', {
         teamId,
         botId: usable.bot,
