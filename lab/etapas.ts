@@ -103,6 +103,7 @@ const win = { isDestroyed: () => false, webContents: { getURL: () => 'app://./in
 const core: any = createDesktopSession({ closed: false, source: win, binding: { ...owner, teamId: 'team' }, measured: true } as any)
 const { controller, runtime, overlay, driver, work, hold } = core
 const DIAG = !!process.env.LAB_DIAG
+const TRACE = true
 const t0 = performance.now()
 const epoch0 = Date.now()
 const at = () => String(Math.round(performance.now() - t0)).padStart(7)
@@ -146,7 +147,7 @@ function checkCapture(grant: any) {
   gateSaid.kind = r.kind
   return r
 }
-if (!process.env.LAB_DIAG) {
+if (false) {
   ;(cp as any).execFileSync = function (this: unknown, file: string, args?: string[], ...rest: unknown[]) {
     const from = performance.now()
     let threw = ''
@@ -159,7 +160,7 @@ if (!process.env.LAB_DIAG) {
 }
 const helpers: string[] = []
 const helpersSince = () => { const lines = helpers.splice(0); if (lines.length) console.log('          helpers ' + lines.join(' · ')) }
-if (DIAG) {
+if (TRACE) {
   const name = (file: unknown) => String(file).split('/').pop()!.replace('skyberga-', '')
   const sync0 = cp.execFileSync
   const spawn0 = cp.spawn
@@ -229,7 +230,7 @@ const steps = createStepWork({
     snapshot: async (read: any, signal: any) => {
       const from = performance.now()
       const seen = await driver.snapshot(read, signal).catch((e: Error) => { console.log('   reading threw', e.message); return null })
-      if (DIAG && seen?.appName === 'Safari') {
+      if (TRACE && seen?.appName === 'Safari') {
         const b = sightOf(seen)
         const page = inPage(seen.nodes)
         console.log(at(), 'read ms', Math.round(performance.now() - from), 'nodes', seen.nodes.length, 'in page', page.filter(Boolean).length, 'content', b.content.slice(-6), 'page', b.pageContent?.slice(-6) ?? null, 'title', JSON.stringify(seen.windowTitle))
@@ -251,14 +252,13 @@ const steps = createStepWork({
     },
     submit: async (intent: any, turn: string, only: any) => {
       const target = { appPid: intent.target.appPid, windowId: intent.target.windowId }
-      if (DIAG) { helpers.length = 0; console.log(at(), ' submit', intent.action, intent.target.semantic.redactedLabel, 'place', String(only.place).slice(-6), 'focus', JSON.stringify(driver.focus(target))); helpers.length = 0 }
+      if (TRACE) { helpers.length = 0; console.log(at(), ' submit', intent.action, intent.target.semantic.redactedLabel, 'place', String(only.place).slice(-6), 'focus', JSON.stringify(driver.focus(target))); helpers.length = 0 }
       const r = await Promise.resolve().then(() => runtime.submit(intent, turn, only)).catch((e: Error) => { console.log('   submit threw', e.message); throw e })
-      if (DIAG) {
+      if (TRACE) {
         console.log(at(), ' result', r.status, r.error ?? '', r.verification, r.observedSummary ?? '', 'focus', JSON.stringify(driver.focus(target)))
         execLog()
         if (r.status !== 'completed') for (const ms of [250, 900]) setTimeout(() => console.log(at(), ' focus later', JSON.stringify(driver.focus(target))), ms)
       }
-      if (!DIAG) execLog(r.status !== 'completed')
       if (r.status !== 'completed') console.log(at(), '   action', intent.action, intent.target.semantic.redactedLabel, r.status, r.error, r.observedSummary ?? '', 'verification', r.verification, 'focus', JSON.stringify(driver.focus({ appPid: intent.target.appPid, windowId: intent.target.windowId })))
       return r
     },
