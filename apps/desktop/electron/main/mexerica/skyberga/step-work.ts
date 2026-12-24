@@ -140,6 +140,7 @@ export function createStepWork(deps: Deps) {
       }
       const checkRefusal = refusalCheck(current.steps, index, signal, previous)
       const scrollUntil = performance.now() + SCROLL_MAX_MS
+      let retrying = false
 
       for (;;) {
         const go = await deps.work.checkpoint(current.grant, signal)
@@ -147,7 +148,8 @@ export function createStepWork(deps: Deps) {
         if (!go) return 'stopped'
         if (go.lookAgain) cleared.clear()
         current.grant = go.grant
-        const still = lost ? 'changed' : await place.check(index, go.lookAgain && !step.keepsGoing)
+        const paused = go.lookAgain && !step.keepsGoing
+        const still = lost ? 'changed' : await place.check(index, paused, retrying)
 
         if (signal.aborted) return 'stopped'
         const target = place.of(index)
@@ -258,7 +260,10 @@ export function createStepWork(deps: Deps) {
           // Refused by the executor before it wrote anything: a slow computer, or a mark not drawn.
           const failure = await checkRefusal(reason, { place: target, look, appears })
 
-          if (!failure) continue
+          if (!failure) {
+            retrying = true
+            continue
+          }
           report('failed', failure)
 
           return 'failed'
