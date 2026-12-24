@@ -276,6 +276,13 @@ export function NewChatButton({
               }}
             />
           }
+          packages={{
+            teamId,
+            onOpen: (sessionId) => {
+              setPickerOpen(false)
+              onCreated(sessionId)
+            },
+          }}
           onClose={() => setPickerOpen(false)}
           onPick={(picked) => {
             setPickerOpen(false)

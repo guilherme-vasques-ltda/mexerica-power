@@ -4,6 +4,9 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
+import { installPackage } from '@/mexerica/bot-packages/install'
+import { botPackages, mongoPackageStore } from '@/mexerica/bot-packages/store'
+import { packageArchive } from '@/mexerica/bot-packages/test-support'
 
 import { channelNoticeSender, withChannelPosts } from './channel-wake'
 import { channelNotice } from './db/channel-notes'
@@ -19,7 +22,7 @@ const upload = { type: 'transfer-upload', groupId: 'screenshot', status: 'ready'
 
 let count = 0
 
-async function post(text: string, withFile = false) {
+async function post(text: string, withFile = false, from = sender) {
   await agentMessages().insertOne({
     sessionId: channelId,
     userId: owner,
@@ -27,7 +30,7 @@ async function post(text: string, withFile = false) {
     messageId: `m${String(count)}`,
     role: 'user',
     parts: [{ type: 'text', text }, ...(withFile ? [upload] : [])],
-    metadata: { version: 1, sender, source: 'nuphos', sentAt: new Date().toISOString() },
+    metadata: { version: 1, sender: from, source: 'nuphos', sentAt: new Date().toISOString() },
   } as never)
   count++
   await agentConversations().updateOne({ sessionId: channelId }, { $set: { messageCount: count } })
@@ -74,6 +77,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await agentMessages().deleteMany({ sessionId: channelId })
       await agentConversations().deleteMany({ sessionId: { $in: [channelId, bot] } })
       await closeDb()
+    })
+
+    test('a package command its owner posts carries what it asks for; another person’s does not', async () => {
+      const at = { botId: bot, teamId: 'team', ownerId: owner }
+
+      await installPackage(at, packageArchive(), {
+        store: mongoPackageStore,
+        now: () => new Date(),
+      })
+      await post('/reply hi', false, { ...sender, id: owner })
+      expect(await wake()).toContain('Use write-reply on the input.')
+      await post('/reply hi')
+      expect(await wake()).not.toContain('Use write-reply on the input.')
+      await botPackages().deleteMany({ _id: bot })
+      await agentMessages().deleteMany({ sessionId: channelId })
+      count = 0
+      await agentConversations().updateOne(
+        { sessionId: channelId },
+        { $set: { messageCount: 0, agentReadIndex: { [bot]: -1 } } },
+      )
     })
 
     test('every wake shows only what is new, and the Bot reaches the newest post', async () => {

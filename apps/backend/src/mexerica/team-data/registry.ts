@@ -21,6 +21,7 @@ import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
 import { BOT_DELETION_TEAM_DATA } from './bot-deletion-data'
 import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
+import { BOT_PACKAGES_TEAM_DATA } from './bot-packages-data'
 import { BOT_PACKS_TEAM_DATA } from './bot-packs-data'
 import { BOX_ACCOUNTS_TEAM_DATA } from './box-accounts-data'
 import { CALENDAR_TEAM_DATA } from './calendly-data'
@@ -99,6 +100,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...MAIL_TEAM_DATA,
   ...APPROVAL_DATA,
   ...BOT_DISPATCH_TEAM_DATA,
+  ...BOT_PACKAGES_TEAM_DATA,
   ...BOT_PACKS_TEAM_DATA,
   ...OFFICIAL_MCP_TEAM_DATA,
   ...OPENAI_ASYNC_TEAM_DATA,
