@@ -580,18 +580,30 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect) -> [String]? {
         var emptyAddress = false
         var queue = [window]
         var next = 0
+        let attributes = [kAXRoleAttribute, kAXIdentifierAttribute, kAXChildrenAttribute] as CFArray
         while next < queue.count {
             guard next < 600, Date() < deadline else { return nil }
             let item = queue[next]
             next += 1
-            if read(item, kAXRoleAttribute) as? String == "AXWebArea" {
+            var results: CFArray?
+            guard AXUIElementCopyMultipleAttributeValues(item, attributes, [], &results) == .success,
+                  let values = results as? [AnyObject], values.count == 3,
+                  let role = values[0] as? String else { return nil }
+            if role == "AXWebArea" {
                 guard let page = origin(read(item, kAXURLAttribute)) else { return nil }
                 found.append(page)
                 continue
             }
-            if read(item, kAXIdentifierAttribute) as? String == "WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD",
+            if values[1] as? String == "WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD",
                read(item, kAXValueAttribute) as? String == "" { emptyAddress = true }
-            queue.append(contentsOf: read(item, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+            if let children = values[2] as? [AXUIElement] {
+                queue.append(contentsOf: children)
+            } else if CFGetTypeID(values[2]) == AXValueGetTypeID() {
+                let value = unsafeBitCast(values[2], to: AXValue.self)
+                var error = AXError.success
+                guard AXValueGetValue(value, .axError, &error),
+                      error == .attributeUnsupported || error == .noValue else { return nil }
+            } else if !(values[2] is NSNull) { return nil }
         }
         // Safari's start page has no web area, and its address field is empty.
         return found.isEmpty && emptyAddress ? ["about:blank"] : found
@@ -664,7 +676,14 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
     ]
     if let pageApps, [bundle, name].contains(where: {
         $0.range(of: pageApps, options: [.regularExpression, .caseInsensitive]) != nil
-    }) { result["pages"] = browserPages(pid, CGRect(x: x, y: y, width: w, height: h)) }
+    }) {
+        let started = ProcessInfo.processInfo.systemUptime
+        if let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h)) {
+            result["pages"] = pages
+        } else if ProcessInfo.processInfo.systemUptime - started >= 0.25 {
+            result["pageTimedOut"] = true
+        }
+    }
     return result
 }
 

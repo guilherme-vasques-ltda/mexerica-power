@@ -24,6 +24,7 @@ function setup() {
     })
 
     stdin.on('data', (line) => requests.push(Number(String(line))))
+
     return child
   }
 

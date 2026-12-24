@@ -58,6 +58,7 @@ export type Surface = SurfaceIdentity & {
   windowTitle: string
   /** The pages a browser window shows, as the browser itself reports them. */
   pages?: unknown
+  pageTimedOut?: boolean
   category: 'ordinary' | 'credentials' | 'finance' | 'privacy' | 'unknown'
   focused: boolean
 }
@@ -258,6 +259,7 @@ export class SafetyGate {
       const surface = seen === undefined ? this.deps.surface(backgroundTarget) : seen
 
       if (!isSurfaceIdentity(surface)) return OFFLINE
+      if (surface.pageTimedOut === true && isBrowserApp(surface)) return OFFLINE
       if (
         (!backgroundTarget && !surface.focused) ||
         !canCapture({ ...this.restricted(surface), secureInput, tapActive })

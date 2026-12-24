@@ -458,6 +458,28 @@ test('a browser window is denied unless the supervised browser proves its page i
   }
 })
 
+test('a timed-out page still blocks reads, typing and opening, even with a previously good URL', async () => {
+  const sample = {
+    ...ordinary,
+    appName: 'Safari',
+    bundleId: 'com.apple.Safari',
+    pageTimedOut: true,
+  }
+  const r = fixture(async () => sample)
+
+  r.setSurface(sample)
+  r.setPage('https://example.test/')
+  assert.equal(r.gate.capture(grant).kind, 'comm_error')
+  assert.equal(r.gate.action(intent).kind, 'comm_error')
+  assert.equal((await r.gate.review(intent, new AbortController().signal)).kind, 'comm_error')
+  assert.equal(r.gate.open(grant).kind, 'comm_error')
+  r.setSurface({ pageTimedOut: false })
+  r.setPage(null)
+  assert.deepEqual(r.gate.action(intent), denied)
+  r.setPage('https://example.test/')
+  assert.equal(r.gate.action(intent).kind, 'allowed')
+})
+
 test('shell expansions cannot hide a bypass flag or a destructive command', () => {
   const f = fixture()
   const type = (text: string): ActionIntent => ({ ...intent, action: 'type_text', args: { text } })
