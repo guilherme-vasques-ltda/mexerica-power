@@ -350,6 +350,7 @@ export async function fakeSession(
 
   const work = createWork(controller)
   const hold = createHold(controller, work, holdMs)
+
   if (bar)
     hold.subscribe((value) => {
       if (value) hold.shown(value.endsAt)

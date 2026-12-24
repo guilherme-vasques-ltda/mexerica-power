@@ -667,13 +667,16 @@ for (const [name, ending] of Object.entries(endings))
             mac.actMs = 10
             mac.readMs = 3
           }, 80)
+          let ready = false
+          const off = steps.subscribe(() => {
+            ready ||= sameWindow
+              ? mac.windows.Messenger?.controls[0]?.value === 'Form sent'
+              : mac.front === 'Messenger'
+          })
           const { id } = begin([...chat.slice(0, 2), ending])
 
-          await until(() =>
-            sameWindow
-              ? mac.windows.Messenger?.controls[0]?.value === 'Form sent'
-              : mac.front === 'Messenger',
-          )
+          await until(() => ready)
+          off()
           await new Promise((resolve) => setTimeout(resolve, at * 10))
           if (paused) work.pause()
           mac.front = 'Other'
@@ -939,14 +942,16 @@ test('stopping while the click is still being prepared sends nothing', async () 
     const { begin, steps, hold, mac } = await rig((mac) => {
       mac.readMs = 30
     }, 20)
-    const ended = Promise.withResolvers<void>()
-    const off = hold.subscribe((value) => {
-      if (!value) ended.resolve()
+    const ended = new Promise<void>((resolve) => {
+      const off = hold.subscribe((value) => {
+        if (value) return
+        off()
+        resolve()
+      })
     })
     const { id } = begin(chat)
 
-    await ended.promise
-    off()
+    await ended
     await new Promise((resolve) => setTimeout(resolve, at * 2))
     const before = mac.sent.length
     // On a busy computer the work may be over by now: there is nothing left to stop.
