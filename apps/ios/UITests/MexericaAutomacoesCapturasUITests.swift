@@ -32,12 +32,10 @@ final class MexericaAutomacoesCapturasUITests: XCTestCase {
         let task = app.staticTexts["automation.task"].firstMatch
         XCTAssertTrue(task.waitForExistence(timeout: 10), "The automation did not open")
         shot("automacoes-detalhe")
-        app.swipeUp()
-        XCTAssertTrue(app.staticTexts["Não rodou: sem internet"].firstMatch.waitForExistence(timeout: 5), "An arrival without internet is not told")
-        shot("automacoes-detalhe-vezes")
 
-        app.swipeDown()
-        app.swipeDown()
+        // Just above the home indicator, where the answer under the button starts out of sight.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.52)))
         let run = app.buttons["automation.run"].firstMatch
         reach(run, in: app)
         run.tap()
@@ -46,8 +44,12 @@ final class MexericaAutomacoesCapturasUITests: XCTestCase {
         XCTAssertFalse(question.staticTexts.allElementsBoundByIndex.contains { $0.label.contains("próximo horário") }, "One by place has no next time")
         question.buttons["Rodar agora"].tap()
         let answer = app.staticTexts["automation.run.result"].firstMatch
-        XCTAssertTrue(answer.waitForExistence(timeout: 20) && answer.isHittable, "What came of Run now is out of sight")
+        XCTAssertTrue(answer.waitForExistence(timeout: 20) && answer.wait(for: \.isHittable, toEqual: true, timeout: 5), "What came of Run now is out of sight")
         shot("automacoes-rodar-agora")
+
+        app.swipeUp()
+        XCTAssertTrue(app.staticTexts["Não rodou: sem internet"].firstMatch.waitForExistence(timeout: 5), "An arrival without internet is not told")
+        shot("automacoes-detalhe-vezes")
     }
 
     func testANewOneByPlaceTellsTheServerNoPlace() throws {
