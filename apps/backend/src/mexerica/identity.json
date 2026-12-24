@@ -1,6 +1,6 @@
 {
-  "profileName": "Mexerica",
-  "diskSlug": "mexerica",
-  "publicScheme": "mexerica",
-  "credentialServicePrefix": "computer.mexerica"
+  "profileName": "Mexerica Teste",
+  "diskSlug": "mexerica-teste",
+  "publicScheme": "mexerica-teste",
+  "credentialServicePrefix": "computer.mexerica.teste"
 }

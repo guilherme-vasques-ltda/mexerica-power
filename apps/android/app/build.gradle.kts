@@ -67,6 +67,7 @@ android {
 
     buildTypes {
         debug {
+            applicationIdSuffix = ".teste"
             if (providers.gradleProperty("nuphosIsolatedPersistentShareFixture").orNull == "true") {
                 applicationIdSuffix = ".sharepersist1359"
                 manifestPlaceholders["contentInputFixtureAuthority"] = "ai.nuphos.sharepersist1359.test.contentinput"
