@@ -230,6 +230,7 @@
     "GET /agent/mexerica-bot-packs/capabilities",
     "GET /agent/mexerica-device-apps/account-devices",
     "POST /agent/mexerica-device-apps/cards/:cardId/decision",
+    "GET /agent/mexerica-device-apps/device-status",
     "GET /agent/mexerica-device-apps/grants",
     "PUT /agent/mexerica-device-apps/grants",
     "GET /agent/mexerica-device-apps/installations",

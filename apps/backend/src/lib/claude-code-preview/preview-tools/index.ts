@@ -27,6 +27,7 @@ import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
 import { teamUiCatalog } from '@/mexerica/chat-ui/previews-routes'
 import { renderUiTools } from '@/mexerica/chat-ui/render-ui-tool'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
+import { countNativeTools } from '@/mexerica/connector-usage/count'
 import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
 import { gatedBoxToolModule } from '@/mexerica/command-guard/box-gate'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
@@ -296,7 +297,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
   }
   const [sets, extras] = await Promise.all([
     previewAiSdkToolSets(ctx),
-    Promise.all(EXTRA_MODULES.map((factory) => factory(ctx))),
+    Promise.all(EXTRA_MODULES.map((factory) => factory(ctx))).then((all) => countNativeTools(all)),
   ])
   // Mexerica (MEP-1574): a reserved Bot, and what runs below it, is offered an allow-list only.
   const reserved = await inReservedBoundary(ctx.sessionId)
