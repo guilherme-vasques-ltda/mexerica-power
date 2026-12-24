@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
-import { createHash } from 'node:crypto'
-import type { StepReport, WorkReport } from './step-work.ts'
+import { textFingerprint } from './step-draft.ts'
 import { saves } from './work-step.ts'
+
+import type { Place } from './step-place.ts'
+import type { StepReport, WorkReport } from './step-work.ts'
 import type { WorkStep } from './work-step.ts'
 
 const appOf = ({ direct }: WorkStep) =>
@@ -12,51 +14,59 @@ type Block =
   | { status: 'cancelled'; reason?: 'notice_unavailable' }
   | { status: 'uncertain'; reason: 'already_handled' | 'unconfirmed' }
 
-export function effectRecord() {
+export function effectRecord(typed: Map<string, string>) {
   const attempts = new Map<string, Block>()
+  const windowKey = ({ window }: Place) => `${window.appPid}:${window.windowId}`
+  const textAt = (place: Place | null) => (place ? (typed.get(windowKey(place)) ?? '') : '')
+  const saveAt = (place: Place) => `save:${windowKey(place)}:${textAt(place)}`
   const terminal = (step: WorkStep) => step.ends || saves(step)
   const key = (step: WorkStep, text: string) =>
-    createHash('sha256')
-      .update(
-        JSON.stringify([
-          step.ends ?? 'save',
-          step.recipient?.normalize('NFKC').toLowerCase().replace(/^@/, ''),
-          text,
-        ]),
-      )
-      .digest('hex')
+    textFingerprint(
+      JSON.stringify([
+        step.ends ?? 'save',
+        step.recipient?.normalize('NFKC').toLowerCase().replace(/^@/, ''),
+        text,
+      ]),
+    )
 
   return {
-    add(step: WorkStep, text: string, cancelled?: 'cancelled' | 'notice_unavailable') {
+    textAt,
+    add(step: WorkStep, place: Place | null, cancelled?: 'cancelled' | 'notice_unavailable') {
+      if (!cancelled && place && step.step?.action === 'type_text')
+        typed.set(windowKey(place), textFingerprint(step.step.args.text))
       if (!terminal(step)) return
-      attempts.set(
-        key(step, text),
-        cancelled
-          ? {
-              status: 'cancelled',
-              ...(cancelled === 'notice_unavailable' && { reason: cancelled }),
-            }
-          : { status: 'uncertain', reason: 'already_handled' },
-      )
+      const block: Block = cancelled
+        ? {
+            status: 'cancelled',
+            ...(cancelled === 'notice_unavailable' && { reason: cancelled }),
+          }
+        : { status: 'uncertain', reason: 'already_handled' }
+
+      attempts.set(key(step, textAt(place)), block)
+      if (place && saves(step)) attempts.set(saveAt(place), block)
     },
     block(
       steps: readonly WorkStep[],
       index: number,
-      last: string,
+      place: Place | null,
       textInDoubt: boolean,
     ): Block | undefined {
       const current = steps[index]!
 
       if (textInDoubt && terminal(current)) return { status: 'uncertain', reason: 'unconfirmed' }
       if (!attempts.size) return
-      if (index > 0) return terminal(current) ? attempts.get(key(current, last)) : undefined
-      let text = last
+      const saved = place && saves(current) && attempts.get(saveAt(place))
+
+      if (saved) return saved
+      let text = textAt(place)
+
+      if (index > 0) return terminal(current) ? attempts.get(key(current, text)) : undefined
 
       for (const step of steps) {
         const prior = terminal(step) && attempts.get(key(step, text))
 
         if (prior) return prior
-        if (step.step?.action === 'type_text') text = step.step.args.text
+        if (step.step?.action === 'type_text') text = textFingerprint(step.step.args.text)
       }
     },
   }

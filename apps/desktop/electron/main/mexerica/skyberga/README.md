@@ -59,11 +59,15 @@ work ID. Wait on that ID; neither an empty list nor a new start recovers pending
 session cannot read the report. A delayed stop for a previous turn cannot cancel a newer request.
 The same request cannot repeat an attempted send, permanent deletion or save by submitting a new
 list. The check also applies to an item later in that list, before its text can be entered twice.
-A cancelled action stays cancelled for the request. Only a new request can ask for it again.
+Typing in a different window does not change which draft or saved file the check concerns. A save
+in the same window is remembered even if the next list only sends the key. A cancelled action stays
+cancelled for the request. Only a new request can ask for it again.
 
 `open_url` waits for the browser to report the requested web origin; a new foreground window
 alone is not enough. A form needs one known ordinary origin. A refusal before a field was written
 can be retried after Safari refreshes its system menu, not when page text, origin or window changes.
+If the Bot names a field that isn't on the unchanged form it just saw, a fresh complete reading can
+return `not_found` without a loading wait. It never substitutes a different field.
 Each dispatch still matches the whole fresh reading. A missing view after a completed step is read
 again, without running the step again.
 
@@ -95,8 +99,9 @@ Live sends, so the menu bar item stays away.
 
 For a send or permanent deletion, `hold.ts` owns the time. `BarUpdate.ending` is separate from
 continuous scrolling (`hold`). The same notice id cancels the pending action from the moment it is
-shown; each display check is single use. The HUD must have rendered the controls and the input guard
-must find that window on top at Cancel. The three seconds start at the first such reply. A gap in
+shown; each display check is single use. The HUD must see the controls through a full frame with
+Cancel in the same place and the window the same size. The input guard must find that window on top
+at Cancel. The three seconds start at the first such reply. A gap in
 replies, a missing reply to a new check after the deadline, or a hidden or reloading bar cancels the
 action as `notice_unavailable`, not as a decision by the person. Pause interrupts the wait. Continue
 rechecks the window and starts a new wait. The fixed approval lock still applies independently.

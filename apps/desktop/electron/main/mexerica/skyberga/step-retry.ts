@@ -24,7 +24,7 @@ export function openedOrigin(steps: readonly WorkStep[], index: number) {
   return open?.action === 'open_url' ? new URL(open.url).origin : null
 }
 
-export async function fieldRefusal(
+async function fieldRefusal(
   reason: ToolRefusal,
   step: WorkStep,
   place: Place | null,
@@ -45,25 +45,55 @@ export async function fieldRefusal(
   const names = sight.screen.controls.filter((control) => control.role === role)
   const plain = (text: string) => text.normalize('NFKC').toLowerCase().trim()
 
-  return names.length && names.every(({ label }) => !plain(label).includes(plain(redactedLabel)))
+  return names.some(({ label }) => plain(label)) &&
+    names.every(({ label }) => !plain(label).includes(plain(redactedLabel)))
     ? 'not_found'
     : reason
 }
 
-export function retryRefusal(steps: readonly WorkStep[], index: number, signal: AbortSignal) {
-  const cold = steps[index]?.step?.action === 'type_text' && openedOrigin(steps, index) !== null
+type Check = {
+  place: Place | null
+  look: () => Promise<Sight | null>
+  appears: (step: WorkStep) => Promise<boolean>
+}
+
+export function refusalCheck(
+  steps: readonly WorkStep[],
+  index: number,
+  signal: AbortSignal,
+  shown: Place | null,
+) {
+  const step = steps[index]!
+  const cold = step.step?.action === 'type_text' && openedOrigin(steps, index) !== null
   let until = 0
   let tries = 1
 
-  return async (reason: ToolRefusal, appears: () => Promise<boolean>) => {
+  return async (reason: ToolRefusal, { place, look, appears }: Check) => {
+    if (!MAY_BE_LATE.has(reason) || (step.ends && reason === 'person_busy')) return reason
+    const failure = () => fieldRefusal(reason, step, place, look)
+
+    if (
+      index === 0 &&
+      shown?.content &&
+      shown.content === place?.content &&
+      reason === 'target_changed' &&
+      (await failure()) === 'not_found'
+    )
+      return 'not_found'
     // On a page still coming up each try is refused fast, so there only the time counts.
-    if (!MAY_BE_LATE.has(reason) || (!cold && tries >= 5)) return false
+    if (!cold && tries >= 5) return failure()
     until ||= performance.now() + (cold ? 25_000 : 6000)
     tries++
     await pauseFor(250, signal)
 
-    return (
-      !signal.aborted && performance.now() < until && (await appears()) && performance.now() < until
+    if (
+      !signal.aborted &&
+      performance.now() < until &&
+      (await appears(step)) &&
+      performance.now() < until
     )
+      return null
+
+    return failure()
   }
 }

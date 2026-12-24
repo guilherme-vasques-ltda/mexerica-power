@@ -5,7 +5,7 @@
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
 import { createStepPlace, opens } from './step-place.ts'
-import { fieldRefusal, retryRefusal } from './step-retry.ts'
+import { refusalCheck } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { saves, sendsOnReturn } from './work-step.ts'
@@ -87,8 +87,8 @@ const SCROLL_MAX_MS = 10 * 60_000
 export function createStepWork(deps: Deps) {
   let job: Job | null = null
   const listeners = new Set<(report: WorkReport) => void>()
-  let typed = ''
-  let effects = effectRecord()
+  const typed = new Map<string, string>()
+  let effects = effectRecord(typed)
   let session = ''
   const started = new Set<string>()
   let drafts = NO_DRAFTS
@@ -104,16 +104,18 @@ export function createStepWork(deps: Deps) {
     /** Typing nobody could confirm since the last app was opened. */
     let textInDoubt = false
     const look = () => deps.look(current.grant, signal).catch(() => null)
+    const appears = (step: WorkStep) => deps.appears(step, current.grant, signal)
+    const previous = shown?.turnId === current.turnId ? shown.place : null
     const place = createStepPlace({
       steps: current.steps,
-      shown: shown?.turnId === current.turnId ? shown.place : null,
+      shown: previous,
       drafts,
       pending,
       here: () => deps.here(current.grant),
       returnTo: (window) =>
         deps.returnTo?.(window, current.grant, signal) ?? Promise.resolve(false),
       look,
-      appears: (step) => deps.appears(step, current.grant, signal),
+      appears,
       async wait() {
         await pauseFor(RECIPIENT_POLL_MS, signal)
 
@@ -130,20 +132,13 @@ export function createStepWork(deps: Deps) {
         tell(current)
       }
 
-      const prior = attempted.block(current.steps, index, typed, textInDoubt)
-
-      if (prior) {
-        report(prior.status === 'cancelled' ? 'cancelled' : 'failed', prior.reason)
-
-        return prior.status
-      }
       const lost = place.lost(index)
       const changed = (): Ending => {
         report('failed', 'target_changed')
 
         return 'failed'
       }
-      const retry = retryRefusal(current.steps, index, signal)
+      const checkRefusal = refusalCheck(current.steps, index, signal, previous)
       const scrollUntil = performance.now() + SCROLL_MAX_MS
 
       for (;;) {
@@ -152,10 +147,17 @@ export function createStepWork(deps: Deps) {
         if (!go) return 'stopped'
         if (go.lookAgain) cleared.clear()
         current.grant = go.grant
-        if (lost) return changed()
-        const still = await place.check(index, go.lookAgain && !step.keepsGoing)
+        const still = lost ? 'changed' : await place.check(index, go.lookAgain && !step.keepsGoing)
 
         if (signal.aborted) return 'stopped'
+        const target = place.of(index)
+        const prior = attempted.block(current.steps, index, target, textInDoubt)
+
+        if (prior) {
+          report(prior.status === 'cancelled' ? 'cancelled' : 'failed', prior.reason)
+
+          return prior.status
+        }
         if (still === 'changed') return changed()
         if (still === 'recipient') {
           report('failed', 'recipient_unknown')
@@ -176,7 +178,7 @@ export function createStepWork(deps: Deps) {
           const kind = step.ends
           const held = await deps.hold.wait(
             current.grant,
-            endingOf(current.steps, index, kind, place.of(index)?.window.site),
+            endingOf(current.steps, index, kind, target?.window.site),
             signal,
           )
 
@@ -184,7 +186,7 @@ export function createStepWork(deps: Deps) {
           // Continue counts again, but only after the place is looked at again.
           if (held === 'interrupted') continue
           if (held === 'cancelled' || held === 'notice_unavailable') {
-            attempted.add(step, typed, held)
+            attempted.add(step, target, held)
             report('cancelled', held === 'notice_unavailable' ? held : undefined)
 
             return 'cancelled'
@@ -198,10 +200,10 @@ export function createStepWork(deps: Deps) {
           current.grant,
           current.turnId,
           signal,
-          place.of(index),
+          target,
         )
 
-        if (sent) attempted.add(step, typed)
+        if (sent) attempted.add(step, target)
         if (sent && !step.ends) {
           place.written(step, outcome.ok)
           drafts = afterStep(drafts, step)
@@ -220,12 +222,11 @@ export function createStepWork(deps: Deps) {
           }
         }
         if (outcome.ok || (step.keepsGoing && outcome.reason === 'unconfirmed')) {
-          const sentItem = step.ends === 'send' && (await place.sentItem(typed))
+          const sentItem = step.ends === 'send' && (await place.sentItem(attempted.textAt(target)))
 
           if (sentItem) drafts = afterStep(drafts, step)
           report('done', undefined, sentItem)
           if (opens(step)) textInDoubt = false
-          if (step.step?.action === 'type_text') typed = step.step.args.text
           await place.settle(index)
           break
         }
@@ -255,19 +256,14 @@ export function createStepWork(deps: Deps) {
           current.grant = after.grant
           if (reason === 'target_changed' && (await place.gone(index))) return changed()
           // Refused by the executor before it wrote anything: a slow computer, or a mark not drawn.
-          if (
-            !(step.ends && reason === 'person_busy') &&
-            (await retry(reason, () => deps.appears(step, current.grant, signal)))
-          )
-            continue
-          report('failed', await fieldRefusal(reason, step, place.of(index), look))
+          const failure = await checkRefusal(reason, { place: target, look, appears })
+
+          if (!failure) continue
+          report('failed', failure)
 
           return 'failed'
         }
-        if (step.step?.action === 'type_text') {
-          typed = step.step.args.text
-          textInDoubt = true
-        }
+        if (step.step?.action === 'type_text') textInDoubt = true
         if (reason === 'unconfirmed' && !step.ends && !opens(step) && !saves(step)) {
           report('unconfirmed')
           await place.settle(index, false)
@@ -359,10 +355,10 @@ export function createStepWork(deps: Deps) {
       if (session !== grant.sessionId) {
         session = grant.sessionId
         started.clear()
-        typed = ''
+        typed.clear()
         drafts = NO_DRAFTS
         pending.clear()
-        effects = effectRecord()
+        effects = effectRecord(typed)
       }
       const previous = job
       const steps = sendsOnReturn(asSaid, drafts)
@@ -370,7 +366,7 @@ export function createStepWork(deps: Deps) {
       started.add(id)
       previous?.abort.abort()
       // Only the person can ask for the same send again.
-      if (previous && previous.turnId !== turnId) effects = effectRecord()
+      if (previous && previous.turnId !== turnId) effects = effectRecord(typed)
       const abort = new AbortController()
 
       // A stop can get here before the steps it was meant for.

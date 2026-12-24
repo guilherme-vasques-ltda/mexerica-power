@@ -6,7 +6,7 @@ import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames, showsPage } from './recipient.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
-import { expectedDraft } from './step-draft.ts'
+import { expectedDraft, textFingerprint } from './step-draft.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
@@ -141,7 +141,7 @@ export function sightOf(snapshot: AxSnapshot): Sight {
       if ((role !== 'AXStaticText' && role !== 'AXButton') || typed(parent_index)) return []
       const text = /^(?:sent|enviad[oa]): (.+)$/iu.exec(label || title || description || '')?.[1]
 
-      return text ? [createHash('sha256').update(text).digest('hex')] : []
+      return text ? [textFingerprint(text)] : []
     }),
     page: showsPage(snapshot),
   }
