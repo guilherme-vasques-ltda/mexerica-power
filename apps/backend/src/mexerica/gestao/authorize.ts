@@ -20,7 +20,7 @@ export type GestaoDecision =
 export type AuthorizeDeps = {
   findSession?: typeof findGestaoSession
   findOperator?: typeof findActiveOperator
-  touchSession?: typeof touchGestaoSession
+  touchSession?: (id: string, now: Date) => Promise<unknown>
 }
 
 export async function authorizeGestao(

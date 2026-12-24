@@ -71,7 +71,10 @@ async function due(now: Date) {
   const requests = await deletionRequests()
     .find({
       dueAt: { $lte: now },
-      requestedAt: { $lte: new Date(now.getTime() - TEAM_RETENTION_MS) },
+      $or: [
+        { requestedAt: { $lte: new Date(now.getTime() - TEAM_RETENTION_MS) } },
+        { immediate: true },
+      ],
       status: { $ne: 'completed' },
     })
     .toArray()

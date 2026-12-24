@@ -9,18 +9,22 @@ import { gestaoMe } from './contract'
 import { cachedGestaoOverview } from './overview'
 import { accessOf } from './access'
 import { readGestaoAudit } from './audit-read'
+import { peopleOperations } from './people-operations'
+import { personActionOperations } from './person-actions'
 import { accountProfile, isRecordId, teamProfile } from './profiles'
 import { usageOf } from './usage'
 
-import type { GestaoAuditTarget } from './audit'
+import type { GestaoAuditEntry, GestaoAuditTarget } from './audit'
 import type { GestaoDecision } from './authorize'
 import type { GestaoCapability } from './contract'
+import type { PeopleReads } from './people-operations'
+import type { PersonActionDeps } from './person-actions'
 import type { endGestaoSession } from './sessions'
 
 type Allowed = Extract<GestaoDecision, { ok: true }>
 
 export type OperationResult = {
-  status?: 200 | 400
+  status?: 200 | 400 | 409 | 503
   body: unknown
   /** What the access record keeps about it, besides who and what. */
   target?: GestaoAuditTarget
@@ -39,6 +43,13 @@ export type Operation = {
     token: string
     body: Record<string, unknown>
     now: Date
+    clientIp?: string
+    /** The panel's own address, which a passkey answer must be signed for. */
+    origin: string
+    /** One more line on the access record, for a change; false when it could not be written. */
+    record: (
+      entry: Required<Pick<GestaoAuditEntry, 'action' | 'target' | 'outcome'>>,
+    ) => Promise<boolean>
   }) => Promise<OperationResult>
 }
 
@@ -83,6 +94,8 @@ export function createOperations(deps: {
   usage?: typeof usageOf
   access?: typeof accessOf
   audit?: typeof readGestaoAudit
+  people?: PeopleReads
+  personActions?: PersonActionDeps
 }): Record<string, Operation> {
   const overview = deps.overview ?? cachedGestaoOverview
   const list = deps.list ?? listGestaoAccounts
@@ -95,6 +108,8 @@ export function createOperations(deps: {
   const connectors = deps.connectors ?? connectorReport
 
   return {
+    ...peopleOperations(deps.termHmac, deps.people),
+    ...personActionOperations(deps.personActions),
     'GET /v1/me': {
       action: 'me.read',
       capability: 'self.read',

@@ -38,7 +38,13 @@ export type GestaoAccountFilter = { createdFrom?: Date; createdTo?: Date }
 const PAGE_MAX = 100
 const PAGE_DEFAULT = 50
 
-type AccountDoc = {
+/** How a person's or a team's own words leave the server: masked, unless the caller may see them. */
+export type Shown = { email: (value?: string) => string; name: (value?: string) => string }
+
+export const MASKED: Shown = { email: maskEmail, name: maskName }
+export const IN_FULL: Shown = { email: (value = '') => value, name: (value = '') => value }
+
+export type AccountDoc = {
   _id: ObjectId
   email?: string
   name?: string
@@ -49,7 +55,7 @@ type AccountDoc = {
   oidcID?: string
 }
 
-const PROJECTION = {
+export const ACCOUNT_PROJECTION = {
   email: 1,
   name: 1,
   createdAt: 1,
@@ -88,7 +94,11 @@ export function decodeCursor(cursor: string | undefined): { at: Date; id: Object
   throw new RangeError('invalid cursor')
 }
 
-async function rows(docs: AccountDoc[], now: Date): Promise<GestaoAccountRow[]> {
+export async function accountRows(
+  docs: AccountDoc[],
+  now: Date,
+  shown = MASKED,
+): Promise<GestaoAccountRow[]> {
   const ids = docs.map((doc) => doc._id)
   const hex = ids.map((id) => id.toHexString())
 
@@ -134,8 +144,8 @@ async function rows(docs: AccountDoc[], now: Date): Promise<GestaoAccountRow[]> 
 
     return {
       id,
-      email: maskEmail(doc.email),
-      name: maskName(doc.name),
+      email: shown.email(doc.email),
+      name: shown.name(doc.name),
       createdAt: doc.createdAt.toISOString(),
       signInMethods: signInMethods(doc),
       teamCount: teamCount.get(id) ?? 0,
@@ -177,7 +187,7 @@ export async function listGestaoAccounts(
         { $match: page },
         { $sort: { createdAt: -1, _id: -1 } },
         { $limit: limit + 1 },
-        { $project: PROJECTION },
+        { $project: ACCOUNT_PROJECTION },
       ])
       .toArray(),
     users().countDocuments(base),
@@ -186,7 +196,7 @@ export async function listGestaoAccounts(
   const last = shown.at(-1)
 
   return {
-    accounts: await rows(shown, now),
+    accounts: await accountRows(shown, now),
     total,
     nextCursor: docs.length > limit && last ? encodeCursor(last) : null,
   }
@@ -196,6 +206,7 @@ export async function listGestaoAccounts(
 export async function findGestaoAccount(
   by: { email: string } | { id: string },
   now = new Date(),
+  shown = MASKED,
 ): Promise<GestaoAccountRow | null> {
   let match: Record<string, unknown>
 
@@ -212,9 +223,9 @@ export async function findGestaoAccount(
     .aggregate<AccountDoc>([
       { $match: { ...match, deletedAt: { $exists: false } } },
       { $limit: 1 },
-      { $project: PROJECTION },
+      { $project: ACCOUNT_PROJECTION },
     ])
     .toArray()
 
-  return (await rows(docs, now))[0] ?? null
+  return (await accountRows(docs, now, shown))[0] ?? null
 }

@@ -170,4 +170,5 @@ export const deletionRequests = () =>
     dueAt: Date
     status: string
     email: string
+    immediate?: true
   }>('account_deletion_requests')

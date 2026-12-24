@@ -81,6 +81,7 @@ import { setupMcpElicitationIndexes } from '@/mexerica/mcp-extras/elicitation-st
 import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
 import { setupMessageSearchIndexes } from '@/mexerica/search/store'
 import { setupSessionRecentsIndexes } from '@/mexerica/session-recents/store'
+import { setupSignInEvents } from '@/mexerica/sign-in-events/store'
 import { reportUniqueIndexes, whileStarting } from '@/mexerica/unique-indexes'
 import { setupVaultFileIndexes } from '@/mexerica/vault-entries/files'
 import { setupVaultEntryIndexes } from '@/mexerica/vault-entries/store'
@@ -159,6 +160,7 @@ export async function setupIndexes(): Promise<void> {
     ['mcp-oauth', setupMcpOAuthIndexes],
     ['cli-tokens', setupCliTokenIndexes],
     ['user-sessions', setupUserSessionIndexes],
+    ['mexerica-sign-in-events', () => setupSignInEvents()],
     ['mfa-challenges', setupMfaChallengeIndexes],
     ['device-login', setupDeviceLoginIndexes],
     ['runtime-login', setupRuntimeLoginIndexes],

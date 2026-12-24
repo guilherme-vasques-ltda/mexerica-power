@@ -135,6 +135,21 @@ export async function requestGestaoCode(
   }
 }
 
+const challengeFor = (passkeys: StoredPasskey[]) =>
+  generateAuthenticationOptions({
+    rpID: config.webauthn.rpId,
+    allowCredentials: passkeys.map((p) => ({ id: p.id, transports: p.transports as never })),
+    userVerification: 'required',
+  })
+
+/** A passkey challenge for a live operator already signed in; null when there is no passkey. */
+export async function operatorChallenge(userId: string, now = new Date()) {
+  const found = await operatorAccount({ id: userId }, now)
+  const passkeys = found?.account.mfa?.passkeys ?? []
+
+  return passkeys.length ? challengeFor(passkeys) : null
+}
+
 /** The code was right for a live operator with a passkey: a pending login and its passkey challenge. */
 export async function verifyGestaoCode(
   email: string,
@@ -151,11 +166,7 @@ export async function verifyGestaoCode(
 
   if (!found || !passkeys.length) return null
   await ensureIndexes()
-  const options = await generateAuthenticationOptions({
-    rpID: config.webauthn.rpId,
-    allowCredentials: passkeys.map((p) => ({ id: p.id, transports: p.transports as never })),
-    userVerification: 'required',
-  })
+  const options = await challengeFor(passkeys)
   const login = randomBytes(32).toString('base64url')
 
   await gestaoLogins().insertOne({
@@ -191,15 +202,29 @@ export async function finishGestaoPasskey(
   )
 
   if (!pending) return null
-  const found = await operatorAccount({ id: pending.userId }, now)
-  const answer = response as AuthenticationResponseJSON | null
+  const { userId, challenge } = pending
+
+  if (!(await verifyOperatorPasskey({ userId, challenge, response, origin }, now, verify)))
+    return null
+
+  return startGestaoSession(userId, now, now)
+}
+
+/** Whether a live operator's own passkey signed this challenge for this address, just now. */
+export async function verifyOperatorPasskey(
+  given: { userId: string; challenge: string; response: unknown; origin: string },
+  now: Date,
+  verify: Verify = verifyAuthenticationResponse,
+): Promise<boolean> {
+  const found = await operatorAccount({ id: given.userId }, now)
+  const answer = given.response as AuthenticationResponseJSON | null
   const passkey = found?.account.mfa?.passkeys?.find((p) => p.id === answer?.id)
 
-  if (!found || !passkey || !answer || typeof answer !== 'object') return null
+  if (!found || !passkey || !answer || typeof answer !== 'object') return false
   const verified = await verify({
     response: answer,
-    expectedChallenge: pending.challenge,
-    expectedOrigin: [origin],
+    expectedChallenge: given.challenge,
+    expectedOrigin: [given.origin],
     expectedRPID: config.webauthn.rpId,
     credential: {
       id: passkey.id,
@@ -210,10 +235,10 @@ export async function finishGestaoPasskey(
     requireUserVerification: true,
   }).catch(() => null)
 
-  if (!verified?.verified || !verified.authenticationInfo.userVerified) return null
+  if (!verified?.verified || !verified.authenticationInfo.userVerified) return false
   const next = verified.authenticationInfo.newCounter
 
-  if ((passkey.counter > 0 || next > 0) && next <= passkey.counter) return null
+  if ((passkey.counter > 0 || next > 0) && next <= passkey.counter) return false
   // Only the counter this answer was checked against may move: a parallel answer loses.
   const moved = await users().updateOne(
     {
@@ -223,7 +248,5 @@ export async function finishGestaoPasskey(
     { $set: { 'mfa.passkeys.$.counter': next } },
   )
 
-  if (moved.modifiedCount !== 1 && next !== passkey.counter) return null
-
-  return startGestaoSession(pending.userId, now, now)
+  return moved.modifiedCount === 1 || next === passkey.counter
 }
