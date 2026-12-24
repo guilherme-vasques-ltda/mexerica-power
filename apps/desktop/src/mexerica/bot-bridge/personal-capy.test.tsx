@@ -531,7 +531,7 @@ test('each Captain opens as its own formatted conversation, without loading what
       assert.equal(main().querySelectorAll('ul li').length, 2)
       assert.equal(main().querySelector('img[src*="images.example.com"]'), null)
       assert.match(main().textContent, /Click to load image from images\.example\.com/)
-      // A diagram draws outside images on its own, so here it stays a code block.
+      // Diagrams stay as code blocks in this conversation.
       await wait()
       await wait()
       assert.equal(Boolean(main().querySelector('[data-streamdown^="mermaid"]')), false)

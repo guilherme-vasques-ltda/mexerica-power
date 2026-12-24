@@ -283,7 +283,7 @@ type Props = {
   className?: string
   streaming?: boolean
   disableRawHtml?: boolean
-  /** Leave ```mermaid fences as code: a diagram fetches outside images while it draws. */
+  /** Show ```mermaid fences as code instead of drawing them. */
   disableDiagrams?: boolean
   /** Render ```nuphos-visualize fences live. Only for an agent's own replies. */
   visualize?: boolean
