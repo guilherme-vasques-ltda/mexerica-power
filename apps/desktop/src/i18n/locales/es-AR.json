@@ -2620,6 +2620,7 @@
   "Could not load runtime status. Retrying…": "No se pudo cargar el estado de la IA. Reintentando…",
   "Could not load runtimes": "No se pudieron cargar las IA",
   "Could not load schedule settings.": "No se pudo cargar la configuración de programación.",
+  "Could not load skills.": "No se pudieron cargar las skills.",
   "Could not load stalled tasks.": "No se pudieron cargar los trabajos detenidos.",
   "Could not load teams": "No se pudieron cargar los equipos",
   "Could not load teams.": "No se pudieron cargar los equipos.",

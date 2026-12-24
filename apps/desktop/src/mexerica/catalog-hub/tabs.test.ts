@@ -10,7 +10,7 @@ import { createWorkspaceTab } from '../../app/workspaceTabFactory.ts'
 import { navigationFromAppPath } from '../../lib/appRoutes.ts'
 import { isFullWidthTeamPage, isTeamManagementKey } from '../../lib/teamOverviewNav.ts'
 
-import { catalogTabOf } from './tabs.ts'
+import { CATALOG_TABS, catalogTabOf } from './tabs.ts'
 
 const TEAM = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 
@@ -26,9 +26,9 @@ test('old and new addresses each open their own Catalog tab', () => {
   assert.equal(catalogTabOf('team.accounts'), 'team.integrations')
 })
 
-test('Marketplace opens as a full main page, like Plugins', () => {
+test('every Catalog tab opens as a full main page, so the tabs stay in place', () => {
   assert.ok(isTeamManagementKey('team.marketplace'))
-  assert.ok(isFullWidthTeamPage('team.marketplace'))
+  for (const tab of [...CATALOG_TABS, 'team.accounts']) assert.ok(isFullWidthTeamPage(tab), tab)
 })
 
 test('Back walks the Catalog tabs and returns to the connector that was open', () => {

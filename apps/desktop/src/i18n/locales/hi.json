@@ -2620,6 +2620,7 @@
   "Could not load runtime status. Retrying…": "AI स्थिति लोड नहीं हो सकी. पुनः प्रयास किया जा रहा है...",
   "Could not load runtimes": "एआई लोड नहीं हो सका",
   "Could not load schedule settings.": "शेड्यूल सेटिंग लोड नहीं की जा सकीं.",
+  "Could not load skills.": "skills लोड नहीं हो सके।",
   "Could not load stalled tasks.": "रुके हुए कामों को लोड नहीं किया जा सका.",
   "Could not load teams": "टीमें लोड नहीं की जा सकीं",
   "Could not load teams.": "टीमें लोड नहीं की जा सकीं.",

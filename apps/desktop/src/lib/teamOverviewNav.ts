@@ -111,6 +111,8 @@ export function isFullWidthTeamPage(active: string): boolean {
     active === 'team.home' ||
     active === 'team.schedule' ||
     active === PERSONAL_TASKS_PAGE ||
+    active === 'team.integrations' ||
+    active === 'team.accounts' ||
     active === 'team.plugins' ||
     active === MARKETPLACE_PAGE ||
     active === 'team.projects' ||

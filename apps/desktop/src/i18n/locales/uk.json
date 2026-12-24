@@ -2620,6 +2620,7 @@
   "Could not load runtime status. Retrying…": "Не вдалося завантажити статус інструмента AI. Повторна спроба…",
   "Could not load runtimes": "Не вдалося завантажити інструменти ШІ",
   "Could not load schedule settings.": "Не вдалося завантажити налаштування розкладу.",
+  "Could not load skills.": "Не вдалося завантажити skills.",
   "Could not load stalled tasks.": "Не вдалося завантажити призупинені доручення.",
   "Could not load teams": "Не вдалося завантажити команди",
   "Could not load teams.": "Не вдалося завантажити команди.",

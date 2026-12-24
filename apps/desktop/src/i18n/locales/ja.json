@@ -2620,6 +2620,7 @@
   "Could not load runtime status. Retrying…": "エンジンの状態を読み込めませんでした。再試行しています…",
   "Could not load runtimes": "エンジンを読み込めませんでした",
   "Could not load schedule settings.": "スケジュール設定を読み込めませんでした。",
+  "Could not load skills.": "skills を読み込めませんでした。",
   "Could not load stalled tasks.": "停止中のジョブを読み込めませんでした。",
   "Could not load teams": "チームを読み込めませんでした",
   "Could not load teams.": "チームを読み込めませんでした。",

@@ -10,6 +10,7 @@ import { PluginTile } from '../plugins/PluginTile'
 import { packsCapabilityQuery } from '../skill-packs/capability'
 import { SkillPacks } from '../skill-packs/SkillPacks'
 import { discoverCapabilityQuery } from '../skills-discover/capability'
+import { askSkillList } from '../skill-scope'
 import { SkillsDiscover } from '../skills-discover/SkillsDiscover'
 
 import type { SkillScope } from '../../api'
@@ -27,6 +28,7 @@ export function MarketplaceSkills({
   const [scope, setScope] = useState<SkillScope>('personal')
   const discover = useQuery(discoverCapabilityQuery(teamId))
   const packs = useQuery(packsCapabilityQuery(teamId))
+  const failed = discover.isError || packs.isError
   const role = useQuery(teamMembersQuery(teamId)).data?.find((member) => member.id === userId)?.role
   const disabled = scope === 'team' && !canEditSkills(role)
   const offered = Boolean(discover.data) || packs.data === true
@@ -48,7 +50,14 @@ export function MarketplaceSkills({
         <h2 id="marketplace-skills" className="text-lg font-semibold">
           {t('Skills')}
         </h2>
-        <Button variant="secondary" size="sm" onClick={onManage}>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            askSkillList(scope)
+            onManage()
+          }}
+        >
           {t('Manage skills')}
         </Button>
       </div>
@@ -56,6 +65,19 @@ export function MarketplaceSkills({
         <p role="status" className="text-secondary">
           {t('Loading…')}
         </p>
+      ) : failed && !offered ? (
+        <div className="space-y-3">
+          <p role="alert">{t('Could not load skills.')}</p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              void discover.refetch()
+              void packs.refetch()
+            }}
+          >
+            {t('Retry')}
+          </Button>
+        </div>
       ) : offered ? (
         <>
           <div className="space-y-2">

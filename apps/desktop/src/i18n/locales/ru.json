@@ -2620,6 +2620,7 @@
   "Could not load runtime status. Retrying…": "Не удалось загрузить статус инструмента AI. Повторная попытка…",
   "Could not load runtimes": "Не удалось загрузить инструменты искусственного интеллекта.",
   "Could not load schedule settings.": "Не удалось загрузить настройки расписания.",
+  "Could not load skills.": "Не удалось загрузить skills.",
   "Could not load stalled tasks.": "Не удалось загрузить зависшие работы.",
   "Could not load teams": "Не удалось загрузить команды",
   "Could not load teams.": "Не удалось загрузить команды.",

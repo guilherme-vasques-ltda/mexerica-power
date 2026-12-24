@@ -2620,6 +2620,7 @@
   "Could not load runtime status. Retrying…": "Der KI-Status konnte nicht geladen werden. Erneuter Versuch…",
   "Could not load runtimes": "KIs konnten nicht geladen werden",
   "Could not load schedule settings.": "Die Zeitplaneinstellungen konnten nicht geladen werden.",
+  "Could not load skills.": "Skills konnten nicht geladen werden.",
   "Could not load stalled tasks.": "Angehaltene Aufträge konnten nicht geladen werden.",
   "Could not load teams": "Teams konnten nicht geladen werden",
   "Could not load teams.": "Teams konnten nicht geladen werden.",

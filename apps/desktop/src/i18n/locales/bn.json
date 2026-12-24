@@ -2620,6 +2620,7 @@
   "Could not load runtime status. Retrying…": "AI স্ট্যাটাস লোড করা যায়নি। আবার চেষ্টা করা হচ্ছে...",
   "Could not load runtimes": "AI লোড করা যায়নি",
   "Could not load schedule settings.": "সময়সূচী সেটিংস লোড করা যায়নি।",
+  "Could not load skills.": "skills লোড করা যায়নি।",
   "Could not load stalled tasks.": "স্থবির জবগুলি লোড করা যায়নি৷",
   "Could not load teams": "দলগুলি লোড করা যায়নি",
   "Could not load teams.": "দল লোড করা যায়নি।",

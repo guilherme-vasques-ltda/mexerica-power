@@ -2620,6 +2620,7 @@
   "Could not load runtime status. Retrying…": "Nie można wczytać stanu narzędzia AI. Ponawiam próbę…",
   "Could not load runtimes": "Nie można załadować narzędzi AI",
   "Could not load schedule settings.": "Nie udało się wczytać ustawień harmonogramu.",
+  "Could not load skills.": "Nie można załadować skills.",
   "Could not load stalled tasks.": "Nie można wczytać zablokowanych zleceń.",
   "Could not load teams": "Nie udało się wczytać zespołów",
   "Could not load teams.": "Nie udało się wczytać zespołów.",

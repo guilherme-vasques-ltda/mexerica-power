@@ -2620,6 +2620,7 @@
   "Could not load runtime status. Retrying…": "ไม่สามารถโหลดสถานะเอนจิน กำลังลองใหม่…",
   "Could not load runtimes": "ไม่สามารถโหลดเอนจินได้",
   "Could not load schedule settings.": "ไม่สามารถโหลดการตั้งค่ากำหนดการได้",
+  "Could not load skills.": "โหลด skills ไม่ได้",
   "Could not load stalled tasks.": "ไม่สามารถโหลดภารกิจที่หยุดค้างได้",
   "Could not load teams": "ไม่สามารถโหลดทีม",
   "Could not load teams.": "ไม่สามารถโหลดทีม",

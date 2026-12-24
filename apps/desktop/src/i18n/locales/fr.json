@@ -2620,6 +2620,7 @@
   "Could not load runtime status. Retrying…": "Impossible de charger l’état du moteur. Nouvelle tentative…",
   "Could not load runtimes": "Impossible de charger les moteurs",
   "Could not load schedule settings.": "Impossible de charger les réglages de planification.",
+  "Could not load skills.": "Impossible de charger les skills.",
   "Could not load stalled tasks.": "Impossible de charger les travaux en pause.",
   "Could not load teams": "Impossible de charger les équipes",
   "Could not load teams.": "Impossible de charger les équipes.",

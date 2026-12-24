@@ -2620,6 +2620,7 @@
   "Could not load runtime status. Retrying…": "无法加载引擎状态，正在重试…",
   "Could not load runtimes": "无法加载引擎",
   "Could not load schedule settings.": "无法加载定时设置。",
+  "Could not load skills.": "无法加载 skills。",
   "Could not load stalled tasks.": "无法加载停滞的工作。",
   "Could not load teams": "无法加载团队",
   "Could not load teams.": "无法加载团队。",

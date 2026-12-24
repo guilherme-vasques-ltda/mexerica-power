@@ -57,7 +57,9 @@ const known: Record<string, unknown> = {
     Promise.resolve({ destinations: [], plans: [], providers: ['capy'], services: ['capy'] }),
   mexericaPluginCatalog: () => Promise.resolve(null),
   mexericaSkillsDiscoverCapabilities: () =>
-    Promise.resolve(params.get('skills') === 'off' ? null : ['popular', 'design']),
+    params.get('skills') === 'error'
+      ? Promise.reject(new Error('offline'))
+      : Promise.resolve(params.get('skills') === 'off' ? null : ['popular', 'design']),
   mexericaSkillsDiscoverSearch: () =>
     Promise.resolve([
       {
@@ -70,7 +72,10 @@ const known: Record<string, unknown> = {
         stars: 40,
       },
     ]),
-  mexericaSkillPackCapabilities: () => Promise.resolve(params.get('skills') !== 'off'),
+  mexericaSkillPackCapabilities: () =>
+    params.get('skills') === 'error'
+      ? Promise.reject(new Error('offline'))
+      : Promise.resolve(params.get('skills') !== 'off'),
 }
 const fallback = (name: string) => () => Promise.resolve(/(?:list|List|s)$/u.test(name) ? [] : null)
 

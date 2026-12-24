@@ -35,6 +35,7 @@ const card = (id: string, name: string, category: string) => ({
 let templates: () => Promise<unknown>
 let discover: string[] | null
 let packs: boolean
+let offline = false
 let role: string
 
 mock.module('../../components/channels/botTemplates', () => ({
@@ -62,14 +63,17 @@ mock.module('../../lib/query/team', () => ({
 }))
 Object.assign(dom, {
   api: {
-    mexericaSkillsDiscoverCapabilities: () => Promise.resolve(discover),
+    mexericaSkillsDiscoverCapabilities: () =>
+      offline ? Promise.reject(new Error('offline')) : Promise.resolve(discover),
     mexericaSkillsDiscoverSearch: () => Promise.resolve([]),
-    mexericaSkillPackCapabilities: () => Promise.resolve(packs),
+    mexericaSkillPackCapabilities: () =>
+      offline ? Promise.reject(new Error('offline')) : Promise.resolve(packs),
     mexericaSkillPacks: () => Promise.resolve([]),
   },
 })
 
 const { MarketplacePage } = await import('./MarketplacePage')
+const { skillScopeFor } = await import('../skill-scope')
 const { createRoot } = await import('react-dom/client')
 
 async function render() {
@@ -166,6 +170,9 @@ test('the skill catalogs open the dialogs the Skills page uses', async () => {
   await view.click('Done')
   await view.click('Manage skills')
   assert.deepEqual(view.opened, ['skills'])
+  assert.equal(skillScopeFor(''), 'personal')
+  await view.settle()
+  assert.equal(skillScopeFor(''), 'team')
   await view.close()
 })
 
@@ -191,5 +198,18 @@ test('a server with no skill catalog says so, and nothing about groups of Bots i
   assert.match(view.text(), /This server does not offer skills to discover yet/)
   assert.equal(view.button('Open'), undefined)
   assert.doesNotMatch(view.text(), /group/i)
+  await view.close()
+})
+
+test('a lost connection is not told as a server without skills, and can be tried again', async () => {
+  reset()
+  offline = true
+  const view = await render()
+
+  assert.match(view.text(), /Could not load skills\./)
+  assert.doesNotMatch(view.text(), /does not offer skills/)
+  offline = false
+  await view.click('Retry')
+  assert.match(view.text(), /Discover skills/)
   await view.close()
 })
