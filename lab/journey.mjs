@@ -21,6 +21,7 @@ export async function journeys({open,compose,select,notify,button,ready,hud,shot
   const server=createServer((req,res)=>{
     res.setHeader('Cache-Control','no-store')
     if(req.url==='/form' && req.method==='GET'){
+      log('site opened')
       res.setHeader('Content-Type','text/html; charset=utf-8')
       return res.end(page)
     }

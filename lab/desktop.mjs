@@ -11,6 +11,10 @@ import {registerAppScheme,registerAppProtocolHandler} from 'desk:electron/main/a
 import {startSkyberga} from 'desk:electron/main/mexerica/skyberga/bootstrap.ts'
 import {withSkyberga} from 'desk:electron/main/mexerica/skyberga/entry.ts'
 import {setActiveLocale} from 'desk:electron/main/i18n.ts'
+import {macScreenApp, computerGate} from 'desk:electron/main/local-runtime/mac-screen-app.ts'
+import {screenHost} from 'desk:electron/main/local-runtime/mac-screen.ts'
+import {readDesktopMacPermissions} from 'desk:electron/main/mac-permissions.ts'
+import {browsersAllowedHere} from 'desk:electron/mexerica/cua-policy.ts'
 import {skybergaModules} from 'server:mexerica/skyberga/wiring.ts'
 
 const root = dirname(fileURLToPath(import.meta.url))
@@ -221,7 +225,13 @@ try {
   setActiveLocale(lang)
   for (const partition of [session.defaultSession,session.fromPartition('skyberga-hud')])
     partition.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(_d,reply)=>reply({cancel:true}))
-  ipcMain.handle('app:macPermissions',()=>({screen:true,accessibility:true}))
+  const permissions=()=>readDesktopMacPermissions(screenHost(process.env.LAB_ROOT))
+  ipcMain.handle('app:macPermissions',permissions)
+  log('system grants',JSON.stringify(await permissions()))
+  const data=join(app.getPath('userData'),'local-runtime')
+  log('access before first boot',browsersAllowedHere(),computerGate(data)('screen'),computerGate(data)('apps'))
+  macScreenApp(data,()=>process.env.LAB_ROOT,()=>{})
+  log('saved access',browsersAllowedHere(),computerGate(data)('screen'),computerGate(data)('apps'))
   sky=startSkyberga()
   if(!sky) throw Error('feature not started')
   chat=inspect(new BrowserWindow({width:850,height:510,show:true,webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,preload:join(root,'preload.cjs'),additionalArguments:['--mexerica-skyberga=app']}}),'chat')

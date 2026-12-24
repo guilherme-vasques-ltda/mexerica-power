@@ -12,6 +12,7 @@ for helper in guard capture executor overlay; do
   (xcrun swiftc $args -O -target arm64-apple-macosx14.0 local-runtime/skyberga-$helper.swift -o "$RT/skyberga-$helper" >/tmp/compile-$helper.log 2>&1 && echo "$helper built") &
 done
 xcrun swiftc -O -target arm64-apple-macosx12.0 local-runtime/computer-use-permission.swift -o $RT/cua-permission 2>/dev/null
+xcrun swiftc -O -target arm64-apple-macosx14.0 local-runtime/mac-screen-host.swift -o "$RT/mac-screen-host" >/tmp/compile-screen.log 2>&1 || { grep 'error:' /tmp/compile-screen.log | head -12; exit 1; }
 curl -fsSL -o /tmp/cua.tgz https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.76.7/cua-driver-rs-0.76.7-darwin-universal.tar.gz && mkdir -p /tmp/cua && tar -xf /tmp/cua.tgz -C /tmp/cua && lipo /tmp/cua/*/cua-driver -thin arm64 -output $RT/cua-driver && codesign --force --sign - $RT/cua-driver
 npx -y pnpm@10.34.9 install --frozen-lockfile --ignore-scripts >/tmp/install.log 2>&1 || { grep -E 'ERR_PNPM' /tmp/install.log | cut -d' ' -f1; exit 1; }
 wait
