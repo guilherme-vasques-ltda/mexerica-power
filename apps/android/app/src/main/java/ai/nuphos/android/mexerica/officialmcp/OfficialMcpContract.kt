@@ -54,6 +54,7 @@ object OfficialMcpContract {
         Known("dinzo", "Dinzo", "finance", R.string.mexerica_official_mcp_text_dinzo, "dinzo.png", "api.dinzo.com.br"),
         Known("rankagents", "Rank Agents", "research", R.string.mexerica_official_mcp_text_rankagents, "rankagents.png", "rankagents.app"),
         Known("bling", "Bling", "sales", R.string.mexerica_official_mcp_text_bling, "bling.png", "mcp.bling.com.br"),
+        Known("treg", "Treg", "research", R.string.mexerica_official_mcp_text_treg, "treg.png", "treg.to"),
     )
 
     fun known(id: String): Known? = KNOWN.firstOrNull { it.id == id }

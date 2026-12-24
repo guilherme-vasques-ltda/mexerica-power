@@ -10,6 +10,7 @@ import keepa from './keepa.png?url'
 import otto from './otto.png?url'
 import rankagents from './rankagents.png?url'
 import titanos from './titanos.png?url'
+import treg from './treg.png?url'
 import visor from './visor.png?url'
 
 import type { OfficialMcpId } from '../../../../shared/mexerica/official-mcp'
@@ -27,6 +28,7 @@ const LOGOS: Record<OfficialMcpId, string> = {
   keepa,
   rankagents,
   bling,
+  treg,
 }
 
 /** Black marks on white: drawn light on the dark theme. */

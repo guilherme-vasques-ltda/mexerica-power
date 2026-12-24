@@ -18,7 +18,7 @@ import type { OfficialMcpProvider } from './providers'
 
 const titanos = OFFICIAL_MCP_PROVIDERS.titanos
 const helium = OFFICIAL_MCP_PROVIDERS.helium10
-const { conty, himetrica, dinzo } = OFFICIAL_MCP_PROVIDERS
+const { conty, himetrica, dinzo, treg } = OFFICIAL_MCP_PROVIDERS
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 
@@ -58,9 +58,9 @@ describe('provider catalog', () => {
         ...(provider.revoke ? [provider.revoke] : []),
       ])
         expect(new URL(url).protocol).toBe('https:')
-      expect(provider.scopes.some((scope) => /:(write|invoke|execute|run)$/u.test(scope))).toBe(
-        false,
-      )
+      expect(
+        provider.scopes.some((scope) => /:(write|invoke|execute|run|call)$/u.test(scope)),
+      ).toBe(false)
     }
   })
 
@@ -96,6 +96,12 @@ describe('verifyProvider', () => {
         resource: 'https://api.dinzo.com.br/mcp',
         authorize: 'https://api.dinzo.com.br/oauth/authorize',
         revoke: null,
+      },
+      {
+        provider: treg,
+        resource: 'https://treg.to/mcp/',
+        authorize: 'https://treg.to/oauth/authorize',
+        revoke: 'https://treg.to/oauth/revoke',
       },
     ]
 
@@ -411,6 +417,17 @@ describe('checkBody', () => {
         })
       }
     }
+  })
+
+  test('Treg looks up the catalog and balance, and nothing that spends reaches it', () => {
+    expect(treg.scopes).toEqual(['treg:catalog', 'treg:read'])
+    for (const name of treg.readTools)
+      expect(checkBody(treg, body(call(name)))).toEqual({ allowed: true, calls: 1 })
+    for (const name of ['call', 'call_media', 'hub_create', 'hub_update', 'task_status', 'review'])
+      expect(checkBody(treg, body(call(name, { readOnlyHint: true })))).toEqual({
+        allowed: false,
+        id: 1,
+      })
   })
 
   test("Titanos' dispatcher runs only a read tool", () => {

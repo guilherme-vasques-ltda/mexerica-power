@@ -43,7 +43,7 @@ import type { McpProxyFetch } from '@/lib/mcp/proxy'
 
 const helium = OFFICIAL_MCP_PROVIDERS.helium10
 const titanos = OFFICIAL_MCP_PROVIDERS.titanos
-const { conty, himetrica, dinzo } = OFFICIAL_MCP_PROVIDERS
+const { conty, himetrica, dinzo, treg } = OFFICIAL_MCP_PROVIDERS
 const teamId = new ObjectId().toHexString()
 const userId = new ObjectId().toHexString()
 const otherId = new ObjectId().toHexString()
@@ -161,7 +161,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     fake = fakeProvider(helium)
     titanosFake = fakeProvider(titanos)
     newProviders = new Map(
-      [conty, himetrica, dinzo].map((provider) => [provider.issuer, fakeProvider(provider)]),
+      [conty, himetrica, dinzo, treg].map((provider) => [provider.issuer, fakeProvider(provider)]),
     )
   })
 
@@ -211,6 +211,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       ])
       config.mexericaOfficialMcp = { ...named, providers: [], encryptionKey: undefined }
       expect(officialMcpProviders()).toEqual([])
+    })
+
+    test('Treg is offered only when the server names it', () => {
+      config.mexericaOfficialMcp.providers = []
+      expect(officialMcpProviders()).not.toContain('treg')
+      config.mexericaOfficialMcp.providers = ['treg']
+      expect(officialMcpProviders()).toEqual(['treg'])
     })
 
     test('a provider nobody can turn on is left out of the list', async () => {
@@ -753,6 +760,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       [conty, 'campaigns:read', 'listar_campanhas', 'criar_campanha'],
       [himetrica, 'mcp', 'get_analytics', 'create_funnel'],
       [dinzo, 'dinzo:read', 'saldo_previsto', 'criar_meta'],
+      [treg, 'treg:catalog treg:read', 'catalog_search', 'call'],
     ] as const) {
       test(`${provider.name}: browser consent, isolated Bot reads, and disconnect`, async () => {
         await seed()
@@ -769,7 +777,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         const first = await connect(provider)
         const second = await connect(provider, userId, teamId, { kind: 'add' })
 
-        expect(first).toMatchObject({ provider: provider.id, scopes: [scope], botIds: [] })
+        expect(first).toMatchObject({ provider: provider.id, scopes: scope.split(' '), botIds: [] })
         expect(second.id).not.toBe(first.id)
         expect(
           (await listForPerson({ teamId, userId: otherId })).find(({ id }) => id === provider.id)
