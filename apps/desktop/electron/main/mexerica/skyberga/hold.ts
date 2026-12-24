@@ -72,20 +72,22 @@ export function createHold(
     grant: SkybergaGrant,
     what: HoldFor,
     signal: AbortSignal,
-  ): Promise<Go | 'cancelled' | null> {
-    for (;;) {
-      const go = await work.checkpoint(grant, signal)
+  ): Promise<Go | 'cancelled' | 'interrupted' | null> {
+    const go = await work.checkpoint(grant, signal)
 
-      if (!go) return null
-      const how = await countdown(what, signal)
+    if (!go) return null
+    // After a pause, whoever asked looks at the place again before anything is shown.
+    if (go.lookAgain) return 'interrupted'
+    const how = await countdown(what, signal)
 
-      if (how === 'elapsed') return go
-      if (how === 'cancelled') return how
-    }
+    return how === 'elapsed' ? go : how
   }
 
   return {
-    /** One at a time on this computer. Null when the session or `signal` ended. */
+    /**
+     * One at a time on this computer. Null when the session or `signal` ended, and `interrupted`
+     * when a pause cut it: it is asked again once the place was seen to be the same.
+     */
     wait(grant: SkybergaGrant, what: HoldFor, signal: AbortSignal) {
       const next = last.then(() => count(grant, what, signal))
 

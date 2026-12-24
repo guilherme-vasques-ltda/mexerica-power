@@ -194,6 +194,8 @@ export function createStepWork(deps: Deps) {
           )
 
           if (!held) return 'stopped'
+          // Continue counts again, but only after the place is looked at again.
+          if (held === 'interrupted') continue
           if (held === 'cancelled') {
             report('cancelled')
 
