@@ -47,6 +47,7 @@ async function render(first: CatalogTab, dir = 'ltr') {
         selected.push(tab)
         setActive(tab)
       },
+      onSelectPage: () => {},
       onOpenConversation: () => {},
       onManageSkills: () => {},
     })

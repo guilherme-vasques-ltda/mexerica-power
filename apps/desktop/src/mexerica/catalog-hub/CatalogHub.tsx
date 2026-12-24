@@ -31,6 +31,7 @@ export function CatalogHub({
   active,
   connectors,
   onSelect,
+  onSelectPage,
   onOpenConversation,
   onManageSkills,
 }: {
@@ -39,8 +40,9 @@ export function CatalogHub({
   active: CatalogTab
   /** The Connectors page, which acts on the workspace around it. */
   connectors: ReactNode
-  /** Opens another tab, or a page a plugin leads to. */
-  onSelect: (page: string) => void
+  onSelect: (tab: CatalogTab) => void
+  /** Opens the page a plugin leads to. */
+  onSelectPage: (page: string) => void
   onOpenConversation: (sessionId: string) => void
   onManageSkills: () => void
 }) {
@@ -69,7 +71,7 @@ export function CatalogHub({
     tab === 'team.integrations' ? (
       connectors
     ) : tab === 'team.plugins' ? (
-      <PluginsPage teamId={teamId} userId={userId} onSelectPage={onSelect} />
+      <PluginsPage teamId={teamId} userId={userId} onSelectPage={onSelectPage} />
     ) : (
       <MarketplacePage
         teamId={teamId}

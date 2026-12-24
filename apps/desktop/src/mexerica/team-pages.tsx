@@ -103,6 +103,7 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
         active={catalogTab}
         connectors={<ConnectorsPage />}
         onSelect={(key) => ctx.onSelectActive(key)}
+        onSelectPage={ctx.onSelectActive}
         onOpenConversation={ctx.onOpenConversation}
         onManageSkills={() => ctx.onOpenSettingsSection('workspace.skills')}
       />
