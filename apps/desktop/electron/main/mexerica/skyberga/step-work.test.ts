@@ -230,9 +230,15 @@ test('a change after the save key that does not show a save is never told as sav
     () => {},
     // A dialog asks for a name.
     (mac) => mac.windows.Notes!.controls.push({ role: 'AXSheet', label: 'Save as' }),
-    (mac) => (mac.windows.Notes!.title = 'Notes - Edited - Edited'),
-    (mac) => (mac.windows.Notes!.title = 'Other'),
-    (mac) => (mac.front = 'Safari'),
+    (mac) => {
+      mac.windows.Notes!.title = 'Notes - Edited - Edited'
+    },
+    (mac) => {
+      mac.windows.Notes!.title = 'Other'
+    },
+    (mac) => {
+      mac.front = 'Safari'
+    },
   ]
 
   for (const change of changes) {
