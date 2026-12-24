@@ -15,8 +15,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import type { LiveDirectStep, StillThere } from './live-actions.ts'
 import type { CaptureAdmission, SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 import type { Place } from './step-place.ts'
-import type { StepResult } from './step-work.ts'
-import type { StepBinding } from './step-draft.ts'
+import type { DraftCheck, StepBinding } from './step-draft.ts'
 import type { StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 import type { ToolOutcome } from '../../skyberga/live/live-transport.ts'
@@ -26,10 +25,17 @@ import type {
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
+type StepResult = { outcome: ToolOutcome; sent: boolean }
 type Deps = {
   allowAct: () => boolean
   appsAllowed: () => boolean
   checkCapture: (grant: SkybergaGrant) => CaptureAdmission
+  checkDraft: (
+    target: StepWindow,
+    draft: DraftCheck,
+    keys: string | undefined,
+    signal: AbortSignal,
+  ) => Promise<boolean>
   knownWindow?: (target: WindowAddress) => StepWindow | null
   metadata: (target: WindowAddress) => Parameters<typeof windowSelector>[0] | null
   snapshot: (
@@ -111,6 +117,25 @@ export function createStepHands(deps: Deps) {
   }
 
   return {
+    async matchesDraft(step: WorkStep, grant: SkybergaGrant, signal: AbortSignal, place: Place) {
+      const live = deps.signalFor(grant)
+
+      if (!live || !place.draft || !deps.allowAct() || !deps.appsAllowed()) return false
+      const either = AbortSignal.any([live, signal])
+      const here = () => {
+        const now = deps.checkCapture(grant)
+
+        return !either.aborted && now.kind === 'allowed' && sameSurface(now.surface, place.window)
+      }
+
+      if (!here()) return false
+      const keys = step.direct?.action === 'keys' ? step.direct.keys : undefined
+      const matches = await deps
+        .checkDraft(place.window, place.draft, keys, either)
+        .catch(() => false)
+
+      return matches && here()
+    },
     async returnTo(target: StepWindow, grant: SkybergaGrant, signal: AbortSignal) {
       if (
         grant.mode !== 'act' ||

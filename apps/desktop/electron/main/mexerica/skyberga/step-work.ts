@@ -13,15 +13,13 @@ import { saves, sendsOnReturn } from './work-step.ts'
 import type { EndingKind, SkybergaHold } from './hold.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
-import type { SurfaceIdentity } from './safety-gate.ts'
+import type { createStepHands } from './step-hands.ts'
 import type { Place } from './step-place.ts'
-import type { Sight, StepWindow, WindowView } from './window-view.ts'
+import type { WindowView } from './window-view.ts'
 import type { WorkMark, WorkStep } from './work-step.ts'
-import type { ToolOutcome, ToolRefusal } from '../../skyberga/live/live-transport.ts'
+import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
-/** `sent`: the action left for the window, whatever could be seen of it afterwards. */
-export type StepResult = { outcome: ToolOutcome; sent: boolean }
 /** `recipient_unknown`: the window did not say it was who the message is for. */
 type StepReason = ToolRefusal | 'recipient_unknown' | 'notice_unavailable'
 export type StepReport = {
@@ -47,25 +45,12 @@ export type WorkReport = {
   screen: WindowView | null
 }
 
-type Deps = {
+type Deps = ReturnType<typeof createStepHands> & {
   work: Pick<SkybergaWork, 'checkpoint' | 'signal' | 'paused'>
   activity?: (line: ReturnType<typeof activityOf> | null, continuous: boolean) => void
   /** Tells when the session pauses or goes on. */
   sessions: Pick<SkybergaSessionController, 'subscribe'>
   hold: Pick<SkybergaHold, 'wait'>
-  run: (
-    step: WorkStep,
-    grant: SkybergaGrant,
-    turnId: string,
-    signal: AbortSignal,
-    place: Place | null,
-  ) => Promise<StepResult>
-  /** The window in front, or null while there is none that may be worked on. */
-  here: (grant: SkybergaGrant) => SurfaceIdentity | null
-  returnTo?: (window: StepWindow, grant: SkybergaGrant, signal: AbortSignal) => Promise<boolean>
-  /** Waits for the control a step names to show up. False when it never did. */
-  appears: (step: WorkStep, grant: SkybergaGrant, signal: AbortSignal) => Promise<boolean>
-  look: (grant: SkybergaGrant, signal: AbortSignal) => Promise<Sight | null>
 }
 
 type Job = {
@@ -112,8 +97,7 @@ export function createStepWork(deps: Deps) {
       drafts,
       pending,
       here: () => deps.here(current.grant),
-      returnTo: (window) =>
-        deps.returnTo?.(window, current.grant, signal) ?? Promise.resolve(false),
+      returnTo: (window) => deps.returnTo(window, current.grant, signal),
       look,
       appears,
       async wait() {
@@ -178,6 +162,21 @@ export function createStepWork(deps: Deps) {
         }
         if (step.ends && !cleared.has(step.ends)) {
           const kind = step.ends
+
+          if (
+            kind === 'send' &&
+            current.grant.mode === 'act' &&
+            target?.draft &&
+            (paused || current.steps[index - 1]?.step?.action !== 'type_text') &&
+            !(await deps.matchesDraft(step, current.grant, signal, target))
+          ) {
+            const after = await deps.work.checkpoint(current.grant, signal)
+
+            if (!after) return 'stopped'
+            if (after.lookAgain) continue
+
+            return changed()
+          }
           const held = await deps.hold.wait(
             current.grant,
             endingOf(current.steps, index, kind, target?.window.site),

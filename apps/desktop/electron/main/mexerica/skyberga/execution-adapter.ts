@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
 import {
@@ -28,6 +28,28 @@ type Request = {
   direction?: string
   amount?: number
   keys?: string
+}
+
+export async function checkNativeDraft(
+  executable: string,
+  target: Pick<Request, 'pid' | 'startTime' | 'windowId'>,
+  draft: DraftCheck,
+  keys: string | undefined,
+  signal: AbortSignal,
+) {
+  if (signal.aborted) return false
+
+  return new Promise<boolean>((resolve) => {
+    const child = execFile(
+      executable,
+      ['--check-draft'],
+      { encoding: 'utf8', timeout: 750, maxBuffer: 32, signal },
+      (error, out) => resolve(!error && !signal.aborted && out === 'match\n'),
+    )
+
+    child.stdin?.on('error', () => resolve(false))
+    child.stdin?.end(JSON.stringify({ ...target, draft, keys }) + '\n')
+  })
 }
 
 export function verifyNativeAction(

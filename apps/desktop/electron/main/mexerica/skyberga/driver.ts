@@ -4,7 +4,9 @@ import { screen } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
 import type { ServerConfig } from '../../local-runtime/cua-host.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
-import type { WindowAddress } from './safety-gate.ts'
+import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
+import { sameSurface } from './surface-policy.ts'
+import type { DraftCheck } from './step-draft.ts'
 import {
   createDriverWindowObserver,
   createDriverPointPinLocator,
@@ -14,7 +16,11 @@ import { driverRecord } from './browser-attachment.ts'
 import { lookAtSurface, probeSurface, readSurface, watchSurface } from './surface-look.ts'
 import type { Sample } from './surface-look.ts'
 import { createBrowserHost } from './browser-host.ts'
-import { prepareNativeExecution, verifyNativeAction } from './execution-adapter.ts'
+import {
+  checkNativeDraft,
+  prepareNativeExecution,
+  verifyNativeAction,
+} from './execution-adapter.ts'
 import type { DriverResult } from './session-controller.ts'
 import type { PointWindow } from './point-reply.ts'
 import { readFocus } from './confirm-policy.ts'
@@ -240,6 +246,27 @@ export function desktopDriver(
     glance: () => watch.read(),
     focus,
     written,
+    checkDraft: async (
+      target: SurfaceIdentity,
+      draft: DraftCheck,
+      keys: string | undefined,
+      signal: AbortSignal,
+    ) => {
+      const active = grant()
+
+      if (!active || active.mode !== 'act' || !current(active) || signal.aborted) return false
+      const sample = await probe.read(signal)
+
+      if (!sample || !sameSurface(sample, target) || !current(active)) return false
+
+      return checkNativeDraft(
+        executorPath,
+        { pid: sample.appPid, startTime: sample.startTime, windowId: sample.windowId },
+        draft,
+        keys,
+        signal,
+      )
+    },
     snapshot,
     locate,
     metadata,

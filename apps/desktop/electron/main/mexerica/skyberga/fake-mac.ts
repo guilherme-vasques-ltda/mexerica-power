@@ -74,6 +74,7 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
 }
 
 const frame = { x: 0, y: 0, width: 800, height: 600 }
+const display = { frontmost: true, displayId: 'display', scale: 2, windowFrame: frame }
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export function fakeMac(): FakeMac {
@@ -199,11 +200,8 @@ export async function fakeSession(
       observedAt: performance.now(),
       pid: window.pid,
       window_id: window.id,
-      frontmost: true,
+      ...display,
       surfaceIdentity: 'window-' + String(window.id) + ':' + window.title,
-      windowFrame: frame,
-      displayId: 'display',
-      scale: 2,
       appName: window.app,
       bundleId: window.bundle,
       windowTitle: window.title,
@@ -244,27 +242,33 @@ export async function fakeSession(
       const window = readings.get(reading!)
       const control = window?.controls[Number(at)]
 
-      if (!window || !control || (draft && mac.checkDraft?.(draft) === false)) return null
+      if (!window || !control) return null
       const typed = intent.action === 'type_text'
       let silent = false
 
       return {
         child: {} as ChildProcessWithoutNullStreams,
-        write: () =>
-          act(window.app + ':' + intent.action + ':' + (control.label ?? ''), () => {
+        write: async () => {
+          if (draft && mac.checkDraft?.(draft) === false) return 'not_dispatched'
+
+          return act(window.app + ':' + intent.action + ':' + (control.label ?? ''), () => {
             if (typed) control.value = intent.args.text
             else control.press?.(mac)
             silent = mac.silent > 0
             if (silent) mac.silent--
-          }),
-        verify: async () => ({
-          verification: typed && !silent ? 'verified' : 'unknown',
-          evidence: {
-            verified: typed && !silent,
-            via: typed ? 'ax-value' : 'ax-press',
-            observedSummary: typed && !silent ? 'value_changed' : 'no_change',
-          },
-        }),
+          })
+        },
+        verify: async (result) =>
+          result === 'not_dispatched'
+            ? result
+            : {
+                verification: typed && !silent ? 'verified' : 'unknown',
+                evidence: {
+                  verified: typed && !silent,
+                  via: typed ? 'ax-value' : 'ax-press',
+                  observedSummary: typed && !silent ? 'value_changed' : 'no_change',
+                },
+              },
         discard() {},
       }
     },
@@ -362,22 +366,14 @@ export async function fakeSession(
     })
   const hands = createStepHands({
     knownWindow: mac.knownWindow,
+    checkDraft: async (_, draft) => mac.checkDraft?.(draft) !== false,
     allowAct: () => true,
     appsAllowed: () => true,
     checkCapture,
     metadata: () => {
       const front = surface()
 
-      return (
-        front && {
-          ...front,
-          surfaceIdentity: front.identity,
-          frontmost: true,
-          displayId: 'display',
-          scale: 2,
-          windowFrame: frame,
-        }
-      )
+      return front && { ...front, ...display, surfaceIdentity: front.identity }
     },
     snapshot,
     direct: async (step, grant, signal, there) => {
