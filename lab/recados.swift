@@ -39,6 +39,7 @@ final class Tela: NSObject {
     abrir("Bia")
     janela.makeKeyAndOrderFront(nil)
     app.activate(ignoringOtherApps: true)
+    try! "\(ProcessInfo.processInfo.processIdentifier):\(janela.windowNumber)".write(toFile: "/tmp/fixture-window.txt", atomically: true, encoding: .utf8)
   }
   func abrir(_ nome: String) {
     quem = nome

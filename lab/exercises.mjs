@@ -4,12 +4,39 @@ import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { promisify } from 'node:util'
+import { McpClient, extract } from 'desk:local-runtime/mexerica/engine-bench/mcp-client.mjs'
 
 const command=promisify(execFile)
 const stamp=()=>Math.round(performance.now())
 const file=path=>fs.readFile(path,'utf8').catch(()=>'')
 const receive='/tmp/recados.txt'
 const marker='/tmp/current-chat.txt'
+
+async function inspectReceipt(text,kind,log) {
+  const [pid,window_id]=(await file('/tmp/fixture-window.txt')).split(':').map(Number)
+  if(!Number.isSafeInteger(pid)||pid<=1||!Number.isSafeInteger(window_id)||window_id<1)throw Error('missing fixture window')
+  const reader=new McpClient(join(process.env.LAB_ROOT,'cua-driver'),{
+    args:['mcp','--direct','--embedded'],
+    env:{HOME:process.env.HOME,PATH:process.env.PATH,CUA_DRIVER_EMBEDDED:'1'}
+  })
+  try{
+    await reader.initialize()
+    const {data}=extract(await reader.callTool('get_window_state',{pid,window_id,tree_format:'elements',include_screenshot:false,include_accessibility_tree:true,session:'read-only-fixture'}))
+    if(data?.pid!==pid||data?.window_id!==window_id)throw Error('wrong fixture window')
+    const status=kind==='incoming'?'Received':'Delivered'
+    const summary=({label,role,depth,parent_index,frame})=>({
+      role:/^AX[A-Za-z]{1,24}$/.test(role)?role:'other',
+      label:label===text?'body':label===status?'status':label?'other':'empty',
+      depth,parent_index,frame:frame&&[frame.x,frame.y,frame.w,frame.h]
+    })
+    const displayed=data.observations??[]
+    const elements=data.elements??[]
+    log('shapes',kind,JSON.stringify({elements:elements.length,displayed:displayed.map(summary).slice(0,20),truncated:data.observations_truncated}))
+    const message=displayed.find(row=>row.label===text)
+    const state=displayed.find(row=>row.label===status)
+    return {message,state,prefixed:[...elements,...displayed].some(row=>/^Sent:|^Enviad[oa]:/i.test(row.label))}
+  }finally{await reader.close()}
+}
 
 export async function exercises({open,select,button,ready,hud,shot,until,log,draws,signals,js,lang,drop}) {
   const counts=[]
@@ -203,12 +230,14 @@ export async function exercises({open,select,button,ready,hud,shot,until,log,dra
     if(kind==='silent')check(current.status==='uncertain'&&!current.steps?.at(-1)?.sentItem,'no proof')
     if(kind==='incoming')check(current.status==='done'&&!current.steps?.at(-1)?.sentItem,'incoming echo is not a receipt')
     if(complete&&kind!=='silent')check(current.status==='done'&&current.steps?.at(-1)?.sentItem,'verified sent item')
-    const controls=current.screen?.controls??[]
-    const message=controls.find(c=>c.label===text)
-    const state=controls.find(c=>c.label===(kind==='incoming'?'Received':'Delivered'))
+    let message,state
     if((complete&&kind!=='silent')||kind==='incoming'){
+      const observed=await inspectReceipt(text,kind,log)
+      message=observed.message
+      state=observed.state
       check(message?.role==='AXStaticText'&&state,'separate text and status')
-      check(!controls.some(c=>/^Sent:|^Enviad[oa]:/i.test(c.label)),'no prefixed receipt')
+      check(!observed.prefixed,'no prefixed receipt')
+      check(!current.screen?.controls.some(c=>c.label===text),'display-only text is not a control')
     }
     if(kind.includes('stop')||['cancel','late','implicit','hidden','hung','covered','reload'].includes(kind))await wait(3550)
     const body=await file(receive)
