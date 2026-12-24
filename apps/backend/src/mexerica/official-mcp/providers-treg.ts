@@ -22,13 +22,7 @@ export const tregProviders = {
     scopes: ['treg:catalog', 'treg:read'],
     broadOnly: false,
     // github.com/superdesigndev/treg, docs/context/architecture/mcp-oauth.md: lookups only.
-    readTools: new Set([
-      'catalog_search',
-      'catalog_get',
-      'balance',
-      'my_tools',
-      'resources_list',
-      'call_result',
-    ]),
+    // call_result stays out: it reads the calls of the whole team.
+    readTools: new Set(['catalog_search', 'catalog_get', 'balance', 'my_tools', 'resources_list']),
   },
 } satisfies Record<string, OfficialMcpProvider>

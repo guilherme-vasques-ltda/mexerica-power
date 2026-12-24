@@ -423,7 +423,15 @@ describe('checkBody', () => {
     expect(treg.scopes).toEqual(['treg:catalog', 'treg:read'])
     for (const name of treg.readTools)
       expect(checkBody(treg, body(call(name)))).toEqual({ allowed: true, calls: 1 })
-    for (const name of ['call', 'call_media', 'hub_create', 'hub_update', 'task_status', 'review'])
+    for (const name of [
+      'call',
+      'call_media',
+      'hub_create',
+      'hub_update',
+      'task_status',
+      'review',
+      'call_result',
+    ])
       expect(checkBody(treg, body(call(name, { readOnlyHint: true })))).toEqual({
         allowed: false,
         id: 1,

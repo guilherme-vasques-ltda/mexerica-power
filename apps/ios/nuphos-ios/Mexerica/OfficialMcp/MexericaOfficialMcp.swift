@@ -146,7 +146,7 @@ enum MexericaOfficialMcp {
         case "dinzo": String(localized: "Spending and balances. Needs the Premium or Ultra plan. Read only.")
         case "rankagents": String(localized: "Reviews and rankings of AI tools. Read only.")
         case "bling": String(localized: "Products, stock, orders, invoices and bills in Bling. Read only.")
-        case "treg": String(localized: "Tool catalog, prices and balance in Treg. Nothing is run or charged.")
+        case "treg": String(localized: "Tool catalog, prices and balance in Treg. Read only.")
         default: ""
         }
     }

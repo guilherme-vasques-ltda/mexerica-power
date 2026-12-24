@@ -11206,7 +11206,7 @@
   "Too small for the new computer": "Insuficiente para la computadora nueva",
   "Took {time}": "Tardó {time}",
   "Tool": "Herramienta",
-  "Tool catalog, prices and balance in Treg. Nothing is run or charged.": "Catálogo de herramientas, precios y saldo en Treg. No se ejecuta ni se cobra nada.",
+  "Tool catalog, prices and balance in Treg. Read only.": "Catálogo de herramientas, precios y saldo en Treg. Solo lectura.",
   "Tool credits": "Créditos de herramientas",
   "Tool error": "Error de herramienta",
   "Tools": "Herramientas",

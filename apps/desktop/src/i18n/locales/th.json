@@ -11206,7 +11206,7 @@
   "Too small for the new computer": "เล็กเกินไปสำหรับคอมพิวเตอร์ใหม่",
   "Took {time}": "ใช้เวลา {time}",
   "Tool": "เครื่องมือ",
-  "Tool catalog, prices and balance in Treg. Nothing is run or charged.": "แคตตาล็อกเครื่องมือ ราคา และยอดคงเหลือใน Treg ไม่มีการเรียกใช้หรือเรียกเก็บเงิน",
+  "Tool catalog, prices and balance in Treg. Read only.": "แคตตาล็อกเครื่องมือ ราคา และยอดคงเหลือใน Treg อ่านอย่างเดียว",
   "Tool credits": "เครดิตเครื่องมือ",
   "Tool error": "ข้อผิดพลาดของเครื่องมือ",
   "Tools": "เครื่องมือ",
