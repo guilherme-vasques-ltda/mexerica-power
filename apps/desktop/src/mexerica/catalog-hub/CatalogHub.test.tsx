@@ -19,6 +19,7 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const page = (name: string) => () => createElement('input', { 'aria-label': name })
+const Connectors = page('connectors')
 
 mock.module('../plugins/PluginsPage', () => ({ PluginsPage: page('plugins') }))
 mock.module('../marketplace/MarketplacePage', () => ({ MarketplacePage: page('marketplace') }))
@@ -41,7 +42,7 @@ async function render(first: CatalogTab, dir = 'ltr') {
       teamId: 't',
       userId: 'u',
       active,
-      connectors: createElement(page('connectors')),
+      connectors: createElement(Connectors),
       onSelect: (tab: CatalogTab) => {
         selected.push(tab)
         setActive(tab)
