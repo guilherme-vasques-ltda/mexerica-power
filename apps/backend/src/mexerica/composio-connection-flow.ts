@@ -49,6 +49,7 @@ import { closeRemovedCatalogPolicies } from './composio-removed-policies'
 
 import type { Catalog, PendingConnection, Request } from './composio-connections'
 import type { PersonalKeyConfigs } from './composio-personal-key'
+import type { BotAccessChoice } from './connection-bot-access'
 
 export function createComposioConnectionStore(
   deps: {
@@ -87,6 +88,7 @@ export function createComposioConnectionStore(
     personalKey?: true
     projectCandidate?: true
     space?: 'team'
+    botAccess?: BotAccessChoice
   }) {
     const callbackUrl = composioConnectionCallbackUrl()
 
@@ -147,6 +149,7 @@ export function createComposioConnectionStore(
       ...reconnectTarget,
       // An earlier build never mints a code for it, so only a team completion adopts it.
       ...(args.space ? { space: args.space, codeHash: '' } : {}),
+      ...(args.botAccess && !args.reconnect ? { botAccess: args.botAccess } : {}),
       openedAt,
       expiresAt,
     }

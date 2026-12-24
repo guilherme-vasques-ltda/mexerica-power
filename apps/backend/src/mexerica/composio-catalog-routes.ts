@@ -96,7 +96,7 @@ export function createComposioCatalogRoutes(
             ...(flags.mexericaComposioCatalogIndex
               ? { composioCatalogIndex: 1, composioCatalogPages: 1, composioCatalogPreview: 1 }
               : {}),
-            ...(connections ? { composioConnections: true } : {}),
+            ...(connections ? { composioConnections: true, composioBotAccess: 1 } : {}),
             ...(connections && flags.mexericaComposioCustomToolkits
               ? { composioCustomToolkits: 1 }
               : {}),
