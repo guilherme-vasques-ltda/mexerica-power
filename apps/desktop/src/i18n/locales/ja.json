@@ -10232,6 +10232,7 @@
   "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "ボットのコンピューターのアプリが古すぎるため、このボットは返信できません。そのコンピューターでアプリを更新してください。",
   "The app saw this command finish without errors ({time}).": "このコマンドがエラーなく終了したのをアプリが確認しました（{time}）。",
   "The app saw this file being saved ({time}).": "このファイルが保存されたのをアプリが確認しました（{time}）。",
+  "The applications in your Clerk workspace. Read only.": "Clerkのワークスペースにあるアプリケーション。読み取り専用。",
   "The approval policy was not updated. Please try again.": "承認ポリシーは更新されませんでした。もう一度お試しください。",
   "The approved version keeps working until an administrator approves this one.": "管理者がこのバージョンを承認するまで、承認済みのバージョンが動作し続けます。",
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "添付ファイルの合計が {size} を超えています。1 件削除するか、短い区間を選んでください。",

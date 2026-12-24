@@ -10232,6 +10232,7 @@
   "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "机器人电脑上的应用版本过旧，因此这个机器人无法回复。请在那台电脑上更新应用。",
   "The app saw this command finish without errors ({time}).": "应用看到此命令顺利结束，没有报错（{time}）。",
   "The app saw this file being saved ({time}).": "应用看到此文件已保存（{time}）。",
+  "The applications in your Clerk workspace. Read only.": "您的 Clerk 工作区中的应用。只读。",
   "The approval policy was not updated. Please try again.": "审批策略未更新，请重试。",
   "The approved version keeps working until an administrator approves this one.": "在管理员批准此版本之前，已批准的版本会继续生效。",
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "附件总大小超过 {size}。请移除一个或选择更短的片段。",

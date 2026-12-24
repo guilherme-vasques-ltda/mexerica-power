@@ -10232,6 +10232,7 @@
   "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "Pe app oĩva bot komputadórape itujaiterei ko bot ombohovái hag̃ua. Embopyahu pe app upe komputadórape.",
   "The app saw this command finish without errors ({time}).": "App ohecha ko comando opa hague jejavy’ỹre ({time}).",
   "The app saw this file being saved ({time}).": "App ohecha ko archivo oñeñongatu hague ({time}).",
+  "The applications in your Clerk workspace. Read only.": "Umi aplicación oĩva nde Clerk rembiapo rendápe. Moñe’ẽrãnte.",
   "The approval policy was not updated. Please try again.": "Pe política de aprobación noñembopyahúi. Eñeha’ã jey.",
   "The approved version keeps working until an administrator approves this one.": "Versión oñemoneĩva omba’apo gueteri administrador omoneĩ peve kóva.",
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "Mba'e mbojuaju ohasa {size}-gui. Embogue peteĩ térã eiporavo pehẽngue mbykyvéva.",

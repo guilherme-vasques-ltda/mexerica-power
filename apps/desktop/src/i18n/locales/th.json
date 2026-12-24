@@ -10232,6 +10232,7 @@
   "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "แอปบนคอมพิวเตอร์ของบอทเก่าเกินไป บอทนี้จึงตอบไม่ได้ โปรดอัปเดตแอปบนคอมพิวเตอร์เครื่องนั้น",
   "The app saw this command finish without errors ({time}).": "แอปเห็นว่าคำสั่งนี้เสร็จโดยไม่มีข้อผิดพลาด ({time})",
   "The app saw this file being saved ({time}).": "แอปเห็นว่าไฟล์นี้ถูกบันทึก ({time})",
+  "The applications in your Clerk workspace. Read only.": "แอปพลิเคชันในเวิร์กสเปซ Clerk ของคุณ อ่านอย่างเดียว",
   "The approval policy was not updated. Please try again.": "ไม่ได้อัปเดตนโยบายการอนุมัติ โปรดลองอีกครั้ง",
   "The approved version keeps working until an administrator approves this one.": "เวอร์ชันที่อนุมัติแล้วยังใช้งานได้จนกว่าผู้ดูแลจะอนุมัติเวอร์ชันนี้",
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "ไฟล์แนบรวมกันเกิน {size} โปรดนำออก 1 ไฟล์หรือเลือกช่วงที่สั้นลง",
