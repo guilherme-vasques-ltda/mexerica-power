@@ -59,14 +59,6 @@ const sources = {
   },
   async load(id) {
     if (substitutes.has(id)) return substitutes.get(id)
-    if(mac&&id.endsWith('/skyberga/step-place.ts')){
-      const original=await readFile(id,'utf8')
-      return original.replaceAll("return 'changed'",(_m,pos)=>`return (globalThis.stage('change',${original.slice(0,pos).split('\n').length}), 'changed')`)
-        .replace('if (!sight || sight.content === place?.content) return false',`globalThis.stage('after refusal',Boolean(sight),sight?.content===place?.content,sight?.around===around,!!(place&&sight&&sameSurface(sight.window,place.window)))
-      if (!sight || sight.content === place?.content) return false`)
-    }
-    if(mac&&id.endsWith('/skyberga/step-hands.ts'))return (await readFile(id,'utf8')).replace('const sight = sightOf(state)','const sight = sightOf(state); globalThis.view(state,sight)')
-    if(mac&&id.endsWith('/skyberga/step-work.ts'))return (await readFile(id,'utf8')).replace('if (sent) attempted.add(step, target)',`globalThis.stage('outcome',index,outcome.ok?'done':outcome.reason,sent,Math.round(performance.now()-began)); if (sent) attempted.add(step, target)`)
     if (!mac && id.endsWith('/skyberga/entry.ts')) return (await readFile(id,'utf8')).replace('platform = process.platform',`platform = 'darwin'`)
     if (!mac && id.endsWith('/skyberga/bootstrap.ts')) return (await readFile(id,'utf8')).replace('createAppleSpeechAsrEngine({ executable:',`createAppleSpeechAsrEngine({ platform:'darwin', executable:`)
   },

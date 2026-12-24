@@ -31,31 +31,6 @@ app.commandLine.appendSwitch('disable-component-update')
 registerAppScheme()
 app.on('window-all-closed',()=>{})
 const log = (...parts) => console.log('app',Math.round(performance.now()),...parts)
-globalThis.stage=log
-let last
-globalThis.view=(state,sight)=>{
-  const tree=new Map()
-  const groups=new Map()
-  for(const n of state.nodes){
-    const parent=tree.get(n.parent_index)
-    const part=['AXWebArea','AXMenuBar','AXToolbar'].includes(n.role)?n.role:(parent??'outside')
-    tree.set(n.index,part)
-    const kind=part+' '+(/^AX[A-Za-z]+$/.test(n.role)?n.role:'unknown')
-    if(!groups.has(kind))groups.set(kind,[])
-    groups.get(kind).push(JSON.stringify([n.label,n.title,n.description]))
-  }
-  const same=(key)=>last?.sight[key]===sight[key]
-  const deltas=[]
-  if(last)for(const key of new Set([...last.groups.keys(),...groups.keys()])){
-    const a=last.groups.get(key)??[], b=groups.get(key)??[]
-    if(a.length!==b.length||a.some((v,i)=>v!==b[i]))deltas.push([key,a.length,b.length])
-  }
-  log('page sample',JSON.stringify({
-    size:state.nodes.length,site:!!sight.window.site,page:!!sight.pageContent,app:state.appName==='Safari',fields:sight.screen.controls.filter(c=>c.role==='AXTextField'&&['Name','Email'].includes(c.label)).length,
-    same:same('content'),form:same('pageContent'),around:same('around'),title:last?.sight.window.windowTitle===sight.window.windowTitle,window:last?.sight.window.identity===sight.window.identity,changes:deltas.slice(0,14)
-  }))
-  last={sight,groups}
-}
 const register = ipcMain.handle.bind(ipcMain)
 let proofStart=0
 let lastReply=0
@@ -175,7 +150,7 @@ async function open() {
   await delay(500)
   log('ready',await snapshot(hud))
   if(!await js(hud,'!!window.mexericaSkyberga && !window.api')) throw Error('isolation')
-  if(!process.env.LAB_TRIAL)await shot(hud,'ready-'+lang+'-'+theme)
+  await shot(hud,'ready-'+lang+'-'+theme)
 }
 async function compose(mode='typed') {
   const index=sent.length

@@ -121,22 +121,6 @@ export async function journeys({open,compose,select,notify,button,ready,hud,shot
     return test.every(Boolean)
   }
   try {
-    if(process.env.LAB_TRIAL){
-      await open()
-      const tool=(await select()).find(t=>t.name==='skyberga_steps')
-      const steps=[
-        {action:'open_url',url:'http://localhost:8765/form'},
-        {action:'type',role:'AXTextField',label:'Name',text:'Ana'},
-        {action:'type',role:'AXTextField',label:'Email',text:'ana at lab'},
-        {action:'click',role:'AXButton',label:'Send form',what:'form',ends:'send'}
-      ]
-      let result=await tool.run({steps})
-      if(result.status==='running')result=await tool.run({work:result.work})
-      const receipt=!!forms[0]&&result.screen?.controls.some(c=>c.label===forms[0].number)
-      const outcome={status:result.status,detail:result.steps.map(s=>[s.status,s.reason??'',s.ms]),forms:forms.length,receipt}
-      log('form sample',process.env.LAB_TRIAL,JSON.stringify(outcome))
-      return result.status==='done'&&forms.length===1&&forms[0].body==='Ana|ana at lab'&&receipt
-    }
     let passed=true
     for(const kind of ['typed','speech','speech-pt','typed-pt']) {
       log('begin',kind)
