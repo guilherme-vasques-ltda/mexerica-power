@@ -129,7 +129,6 @@ export function Demo() {
       <AppRail
         tabs={{ page: 0, onPage: () => {}, counts: [2, 0, 0], panels: false }}
         catalog={{ active: true, onOpen: () => setActive('team.integrations') }}
-        onOpenSettings={() => {}}
         onOpenUserSettings={() => {}}
         user={person as never}
         onLogout={() => {}}

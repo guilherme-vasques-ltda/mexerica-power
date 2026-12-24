@@ -1,10 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { CloudLogo } from '../../components/CloudLogo'
 import { t } from '../../i18n'
-import { googleSource } from '../../mexerica/composio/card-source'
+import { personalSource } from '../../mexerica/composio/card-source'
 import { CATALOG_GRID } from '../../mexerica/composio/catalog-card'
 import { CatalogConnections } from '../../mexerica/composio/CatalogConnections'
-import { isGoogle, MICROSOFT_PROVIDERS } from '../../types/personal-credentials'
 import { credentialsFor } from '../settings/personalAccounts'
 import { nameOf } from '../settings/personalCredentials'
 
@@ -13,16 +12,6 @@ import { usePersonalCredentials } from './use-personal-credentials'
 
 import type { AddIntegrationKey } from '../addIntegrationCatalog'
 import type { PersonalConnector } from '../settings/personalCredentials'
-
-/** Microsoft accounts connect only through Mexerica Plugins; GitHub and Linear never do. */
-function sourceOf(
-  provider: PersonalConnector['provider'],
-  googleClient: ReturnType<typeof usePersonalCredentials>['googleClient'],
-) {
-  if (isGoogle(provider)) return googleSource(googleClient)
-
-  return (MICROSOFT_PROVIDERS as readonly string[]).includes(provider) ? 'plugins' : 'native'
-}
 
 /**
  * The member's own accounts, listed beside the team's connectors so Connectors is the one place
@@ -70,12 +59,13 @@ export function PersonalConnectors({
                 item={{
                   key: provider as AddIntegrationKey,
                   name,
-                  description: accounts.length ? t('Unavailable') : summary,
+                  description: summary,
                   haystack: '',
                 }}
+                note={accounts.length ? t('Unavailable') : undefined}
                 installed={[]}
                 logo={<CloudLogo provider={provider} size={20} />}
-                source={sourceOf(provider, googleClient)}
+                source={personalSource(provider, googleClient)}
                 connectedSummary={
                   active.length > 0
                     ? {

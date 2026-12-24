@@ -5,7 +5,10 @@ import { useContext, useEffect, useMemo, useState } from 'react'
 import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { cardSource, fromOrigin, personalSource } from '../../mexerica/composio/card-source'
 import { ConnectorsPageFrame } from '../../mexerica/connectors/host'
+import { NativeConnectorPage } from '../../mexerica/connectors/NativeConnectorPage'
+import { OriginFilter } from '../../mexerica/connectors/OriginFilter'
 import { useGridCatalog } from '../../mexerica/use-connector-catalog'
 import { McpCardLogo, useMcpIcons, withCustomMcpCards } from '../../mexerica/custom-mcp-grid'
 import * as Plugins from '../../mexerica/composio/catalog-grid'
@@ -15,52 +18,17 @@ import { PERSONAL_CATEGORY, credentialsFor } from '../settings/personalAccounts'
 import { matchingPersonalConnectors, nameOf } from '../settings/personalCredentials'
 
 import { CatalogConnector } from './CatalogConnector'
+import { summarizeConnection } from './connection-summary'
 import { ConnectorGroups } from './connector-groups'
 import { connectionOwnership } from './connector-ownership'
 import { ConnectorSearch } from './connector-search'
 import { searchTerms, withVisibleConnectors } from './connector-suggestions'
-import { githubConnectedSummary, visibleGithubInstallations } from './github-installation-display'
 import { PersonalConnectors } from './personal-connectors'
 import { InstalledList } from './team-home-installed'
 
 import type { IntegrationPlatformRow } from './team-home-bind'
 import type { PersonalCredentialProvider, GithubInstallation } from '../../types'
-import type { AddIntegrationKey, CatalogItem } from '../addIntegrationCatalog'
-
-function summarizeConnection(
-  item: CatalogItem,
-  installed: IntegrationPlatformRow[],
-  githubInstallations: GithubInstallation[],
-): { text: string; attention: boolean } | null {
-  if (installed.length === 0) return null
-  const needing = installed.filter((row) => row.attention)
-
-  if (needing.length > 0) {
-    const text =
-      installed.length === 1
-        ? `${installed[0].account} · ${String(needing[0].attention)}`
-        : t('{n} of {total} connections need attention', {
-            n: needing.length,
-            total: installed.length,
-          })
-
-    return { text, attention: true }
-  }
-  if (item.key === 'github') {
-    const github = visibleGithubInstallations(
-      githubInstallations,
-      installed.map((row) => row.key),
-    )
-
-    if (github.length > 0) return { text: githubConnectedSummary(github), attention: false }
-  }
-
-  return {
-    text:
-      installed.length === 1 ? installed[0].account : t('{n} connections', { n: installed.length }),
-    attention: false,
-  }
-}
+import type { AddIntegrationKey } from '../addIntegrationCatalog'
 
 export function IntegrationCatalog({
   teamId,
@@ -90,7 +58,7 @@ export function IntegrationCatalog({
   const catalog = useGridCatalog(installedKeys, teamId)
   const terms = useMemo(() => searchTerms(filter), [filter])
   const personal = useMemo(() => matchingPersonalConnectors(terms), [terms])
-  const plugins = Plugins.useCatalogGrid({ teamId, filter, catalog, rows, onAdd, onOpen })
+  const plugins = Plugins.useCatalogGrid({ teamId, filter, catalog, rows })
   const allCategories = plugins.categories(withVisibleConnectors(catalog, terms, personal))
   const [personalProvider, setPersonalProvider] = useState<PersonalCredentialProvider | null>(null)
   const credentialsQuery = useQuery({
@@ -142,22 +110,40 @@ export function IntegrationCatalog({
 
   const search = (
     <ConnectorSearch
-      catalog={catalog}
+      catalog={catalog.map((category) => ({
+        ...category,
+        items: category.items.filter(({ key }) => fromOrigin(cardSource(key, []), plugins.origin)),
+      }))}
       filter={filter}
       onFilterChange={onFilterChange}
       installed={installedKeys}
-      personal={personal.filter((item) => item.provider in PERSONAL_CATEGORY)}
+      personal={personal.filter(
+        ({ provider }) =>
+          provider in PERSONAL_CATEGORY &&
+          fromOrigin(personalSource(provider, plugins.googleClient), plugins.origin),
+      )}
       {...plugins.searchProps(openPersonalCredentials)}
       onPick={(item) => {
-        const installed = rows.filter((row) => row.provider === item.key)
+        const own = item.key === 'github' || item.key === 'linear' ? item.key : null
 
-        if (item.key === 'github' || item.key === 'linear') openPersonalCredentials(item.key)
-        else if (installed.length > 0) onOpen(installed)
-        else onAdd(item.key)
+        plugins.activate(item, own, openPersonalCredentials)()
       }}
     />
   )
 
+  if (plugins.native) {
+    const { native } = plugins
+
+    return (
+      <NativeConnectorPage
+        item={native}
+        rows={rows.filter((row) => row.provider === native.key)}
+        sharing={sharing}
+        onAdd={() => onAdd(native.key)}
+        onOpen={onOpen}
+      />
+    )
+  }
   if (Plugins.connectorPage(plugins)) return <Plugins.ConnectorDetailPage grid={plugins} />
   if (personalProvider)
     return (
@@ -184,7 +170,12 @@ export function IntegrationCatalog({
                 {catalogTab === 'browse' ? t('Connectors') : t('Manage connections')}
               </h1>
             )}
-            {catalogTab === 'browse' && <div className="w-80 max-w-full">{search}</div>}
+            {catalogTab === 'browse' && (
+              <div className="flex w-[22rem] max-w-full items-center gap-1">
+                <OriginFilter value={plugins.origin} onChange={plugins.setOrigin} />
+                <div className="min-w-0 flex-1">{search}</div>
+              </div>
+            )}
           </div>
           <p className="mb-5 mt-1.5 text-[13.5px] text-secondary empty:hidden">
             {!framed && t('Connect Nuphos to your code, data, cloud, and everyday tools.')}
@@ -262,6 +253,7 @@ export function IntegrationCatalog({
                   return {
                     key: item.card?.key ?? item.key,
                     name: item.name,
+                    source: cardSource(item.key, installed),
                     connected: connectedSummary !== null,
                     shared:
                       installed.some((row) => sharing?.[row.key]?.shared === true) ||
@@ -274,7 +266,11 @@ export function IntegrationCatalog({
                         installed={installed}
                         connectedSummary={connectedSummary}
                         sharingSummary={connectionOwnership(installed, sharing, own ? 1 : 0)}
-                        onActivate={plugins.activate(item, personalProvider, setPersonalProvider)}
+                        onActivate={
+                          item.card
+                            ? undefined
+                            : plugins.activate(item, personalProvider, setPersonalProvider)
+                        }
                         onAdd={onAdd}
                         onOpen={onOpen}
                       />
