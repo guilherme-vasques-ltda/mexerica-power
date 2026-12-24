@@ -48,14 +48,17 @@ nonisolated enum LiveCallModel {
     }
 
     /// `POST /mexerica-voice/relay/calls`: the chat, the provider and the picks; the key stays on the server.
+    /// `car` says the call is on the car's screen, where an approval takes a tap; a server before it reads nothing of it.
     /// `useBotSettings` asks the server to call with the Bot's saved live area; without it the call is as before.
     static func callBody(sessionId: String, provider: String, model: String?, voice: String?, language: String,
-                         silenceSeconds: Int?, useBotSettings: Bool = false) -> [String: Any] {
+                         silenceSeconds: Int?, useBotSettings: Bool = false, cards: Bool = false, car: Bool = false) -> [String: Any] {
         var body: [String: Any] = ["sessionId": sessionId, "provider": provider, "language": language]
         if useBotSettings { body["useBotSettings"] = true }
         if let model { body["model"] = model }
         if let voice { body["voice"] = voice }
         if let silenceSeconds { body["silenceSeconds"] = silenceSeconds }
+        if cards { body["cards"] = true }
+        if car { body["car"] = true }
         return body
     }
 
@@ -75,6 +78,13 @@ nonisolated enum LiveCallModel {
               (call["protocol"] as? NSNumber)?.intValue == VoiceRelayOffer.protocolVersion,
               call["audio"] as? String == VoiceRelayOffer.audio else { return nil }
         return id
+    }
+
+    /// Whether the server reads what already waited in this call and takes a button's yes or no: an
+    /// older one, or a call that does not reach the Bot, says nothing of it.
+    static func showsCards(_ data: Data) -> Bool {
+        let call = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["call"] as? [String: Any]
+        return (call?["cards"] as? NSNumber)?.intValue == 1
     }
 
     /// The refusals that ask the person to read and accept Google's terms before a Gemini call.
@@ -233,10 +243,10 @@ nonisolated struct LiveCallRefusal: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch code {
-        case "voice_key_missing": String(localized: "Add a working key for this voice in Account > Voice.")
+        case "voice_key_missing": String(localized: "Add a working key for this voice in Settings > Voice.")
         case "voice_key_invalid": String(localized: "The provider did not accept this key.")
-        case "voice_model_unavailable": String(localized: "This call model is no longer available. Pick another one in Account > Voice.")
-        case "voice_voice_unavailable": String(localized: "This voice is no longer available. Pick another one in Account > Voice.")
+        case "voice_model_unavailable": String(localized: "This call model is no longer available. Pick another one in Settings > Voice.")
+        case "voice_voice_unavailable": String(localized: "This voice is no longer available. Pick another one in Settings > Voice.")
         case "voice_calls_limited": String(localized: "You started many calls in a short time. Try again later.")
         case "voice_provider_limited": String(localized: "The provider is limiting requests. Wait a few minutes and try again.")
         case "voice_no_realtime_model": String(localized: "Your provider account has no model for live calls.")

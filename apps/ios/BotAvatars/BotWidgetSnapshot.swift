@@ -37,14 +37,23 @@ struct BotWidgetSnapshot: Codable, Equatable {
     /// The selected team's Bots, as its Bots page lists them.
     var bots: [Bot]
 
-    /// Home Screen Bot, Home Screen Bots, and the Lock Screen status, which shows counts only.
-    static let kinds = ["computer.mexerica.widget.bot", "computer.mexerica.widget.bots", "computer.mexerica.widget.status"]
+    /// Home Screen Bot, Home Screen Bots, the Lock Screen status, which shows counts only, and the
+    /// car's, which shows a face, a name and a count but never a post.
+    static let kinds = ["computer.mexerica.widget.bot", "computer.mexerica.widget.bots", "computer.mexerica.widget.status",
+                        "computer.mexerica.widget.car"]
 
     /// Small, Automatic: the Bot that has waited on the viewer longest, else the newest
     /// unread reply. Nil is All caught up; a turn alone waits on nobody.
     var automaticBot: Bot? {
         if let waiting = bots.filter({ $0.state == .waiting }).min(by: { $0.lastActiveAt < $1.lastActiveAt }) { return waiting }
         return bots.filter { $0.state == .unread }.max { $0.lastActiveAt < $1.lastActiveAt }
+    }
+
+    /// The car: the Bot that has waited on the viewer longest, else the one that began to work last.
+    /// An unread post is not worth a look at the wheel.
+    var carBot: Bot? {
+        bots.filter { $0.state == .waiting }.min { $0.lastActiveAt < $1.lastActiveAt }
+            ?? bots.filter { $0.state == .running }.max { $0.lastActiveAt < $1.lastActiveAt }
     }
 
     /// Medium, Automatic: by state, then newest first.

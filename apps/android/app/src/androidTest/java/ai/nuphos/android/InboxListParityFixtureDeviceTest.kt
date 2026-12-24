@@ -9,6 +9,7 @@ import ai.nuphos.android.model.InputRequest
 import ai.nuphos.android.session.ChannelSession
 import ai.nuphos.android.session.OpenQuestions
 import ai.nuphos.android.ui.LocalAgentStore
+import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.inbox.InboxNoTeam
 import ai.nuphos.android.ui.inbox.InboxPage
 import ai.nuphos.android.ui.theme.NuphosTheme
@@ -85,9 +86,10 @@ class InboxListParityFixtureDeviceTest {
         val inbox = OpenQuestions(Source(questions))
         runBlocking { inbox.refresh() }
         val store = ai.nuphos.android.session.AgentStore("synthetic-no-credentials", inst.targetContext)
+        val auth = (inst.targetContext.applicationContext as NuphosApplication).authSession
         compose.setContent {
             NuphosTheme(darkTheme = dark) {
-                CompositionLocalProvider(LocalAgentStore provides store) {
+                CompositionLocalProvider(LocalAgentStore provides store, LocalAuthSession provides auth) {
                     InboxPage(inbox, rememberNavController(), allowed = { true })
                 }
             }
@@ -148,20 +150,17 @@ class InboxListParityFixtureDeviceTest {
         assertEquals(FontWeight.SemiBold, header.style().fontWeight)
         assertEquals(body, header.style().color)
 
-        // The row: one 15sp line; a Bot's question names its Task in the muted colour; a 16 chevron.
+        // The row: the question in the body style, what it is about under it, and the question mark at its end.
         val line = compose.onAllNodesWithTag("inbox-question-text", useUnmergedTree = true)
-        val first = line[1]
-        assertEquals(15.sp, first.style().fontSize)
-        val text = first.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single()
-        assertEquals("Which region should the docs site deploy to? · Docs deploy", text.text)
-        assertEquals(muted, text.spanStyles.last().item.color)
-        val task = line[0].fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single()
-        assertEquals("A Task's own question has no suffix", "Rotate the staging certificate tonight?", task.text)
-        assertTrue("One line", first.bounds().height < px(24.dp))
-        val chevrons = all("inbox-chevron")
-        assertEquals(3, chevrons.size)
-        assertEquals(px(16.dp), chevrons[0].width, 1f)
-        assertEquals("The chevron ends 14 inside the card", px(30.dp), page.right - chevrons[0].right, 1f)
+        val texts = (0..2).map { line[it].fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text }
+        assertEquals("Rotate the staging certificate tonight?", texts[0])
+        assertEquals("Which region should the docs site deploy to?", texts[1])
+        val about = compose.onAllNodesWithTag("inbox-question-about", useUnmergedTree = true)
+        assertEquals(muted, about[1].style().color)
+        assertTrue(about[1].fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text.startsWith("Docs deploy"))
+        val marks = all("inbox-mark")
+        assertEquals(3, marks.size)
+        assertEquals("The mark ends 14 inside the card", px(30.dp), page.right - marks[0].right, 1f)
 
         // The card is `Theme.surface` on the canvas, with round outer corners and square inner ones.
         val firstRow = compose.onAllNodesWithTag("inbox-question")[1].captureToImage().toPixelMap()

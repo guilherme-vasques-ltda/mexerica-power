@@ -25,7 +25,7 @@
     <string name="mexerica_projects_branch">Branch</string>
     <string name="mexerica_projects_remove_repo">Tirar %1$s</string>
     <string name="mexerica_projects_loading_repos">Carregando repositórios…</string>
-    <string name="mexerica_projects_no_more_repos">Não há mais repositórios. Conecte o GitHub em Configurações para ver outros.</string>
+    <string name="mexerica_projects_no_more_repos">Não há mais repositórios. Conecte o GitHub em Ajustes para ver outros.</string>
     <string name="mexerica_projects_add_repo">Vincular um repositório do GitHub</string>
     <string name="mexerica_projects_who">Quem vê</string>
     <string name="mexerica_projects_shared_bots">Bots com quem outras pessoas conversam só entram em projetos que a equipe toda vê.</string>

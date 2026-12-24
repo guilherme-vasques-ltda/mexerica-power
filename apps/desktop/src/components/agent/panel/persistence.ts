@@ -3,6 +3,7 @@ import { readTurnPart } from '../../../mexerica/chat/checkpoints/turnPart.ts'
 import { readCloudSetupHandoff } from '../../../mexerica/cloud-setup-handoff.ts'
 import { outsideSignalsField } from '../../../mexerica/outside-signals/signals.ts'
 import { readStickerPart } from '../../../mexerica/reactions/sticker.ts'
+import { readProofPart } from '../../../mexerica/run-proof/proof.ts'
 
 import { isAgentMemoryIngestEventItem } from './memoryIngestEvent'
 import { memoryMatchesFrom, normalizeMemoryProvenanceLabels } from './memoryProvenanceLabels'
@@ -47,6 +48,7 @@ export function normalizePersistedPart(part: unknown): Part | null {
   }
   if (value.type === 'data-sticker') return readStickerPart(value)
   if (value.type === 'data-mexerica-turn') return readTurnPart(value)
+  if (value.type === 'data-mexerica-proof') return readProofPart(value)
   if (value.type === 'local-file' && typeof value.path === 'string') {
     return { type: 'local-file', path: value.path }
   }

@@ -7,6 +7,7 @@ import { AppError } from '@/lib/errors'
 import { authenticateToken, getNuphosUserForCredential } from '@/lib/identity'
 import { authenticateCliToken, isCliToken } from '@/lib/identity/cli-tokens'
 import { bergaRouteGuard, isAgentCaller } from '@/mexerica/berga/guard'
+import { reservedRouteGuard } from './reserved-guard'
 import { isBotTopicSession } from '@/mexerica/bot-topics/root'
 import { requireAuth } from '@/middleware/auth'
 
@@ -114,3 +115,6 @@ agent.use('/conversations/:sessionId/*', async (c, next) => {
     throw new AppError(404, 'not_found', 'Conversation not found')
   await next()
 })
+// Mexerica (MEP-1574): an agent's token reaches nothing inside a reserved Bot's boundary.
+agent.use('/conversations/:sessionId/*', reservedRouteGuard)
+agent.use('/conversations/:sessionId', reservedRouteGuard)

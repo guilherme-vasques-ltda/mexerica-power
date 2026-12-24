@@ -139,7 +139,10 @@ export class RelayCall {
       this.pongN = message.n
       this.lastPong = this.now()
     } else if (message.type === 'hangup') this.end('hangup')
-    else if (message.type === 'pace') this.pace.ask(message.value, this.upstream, this.now())
+    else if (message.type === 'answer') {
+      if (this.options.answer) this.options.answer(message.card, message.allow)
+      else this.end('protocol')
+    } else if (message.type === 'pace') this.pace.ask(message.value, this.upstream, this.now())
     else {
       this.audio.played(message.seq)
       this.options.watch?.played(message.seq)

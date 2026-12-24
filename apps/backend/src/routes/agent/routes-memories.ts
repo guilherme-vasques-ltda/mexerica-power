@@ -12,6 +12,7 @@ import {
 import { listMemoriesWire, restoreMemoryWire } from '@/lib/agent/memory-slots/records-wire'
 import { AppError } from '@/lib/errors'
 
+import { refuseAgentIntoReserved } from './reserved-guard'
 import { agent } from './router'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
 
@@ -106,6 +107,8 @@ agent.get('/memories/ingest/:sessionId', async (c) => {
   const userId = c.get('userId')
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
   const sessionId = c.req.param('sessionId')
+
+  await refuseAgentIntoReserved(c, sessionId)
   const eventId = c.req.query('eventId') ?? undefined
   const turnKey = c.req.query('turnKey') ?? undefined
   // Persisted transcripts retain three generations of chip ids: turn-key

@@ -64,9 +64,14 @@ import Foundation
 }
 
 extension MexericaBergaStore {
+    /// Turns to the team at once, so nothing of the one before can still be answered.
+    func follow(token: String, teamId: String?) {
+        use(teamId.map { MexericaBergaAPI(token: token, teamId: $0) }, scope: "\(teamId ?? "")\u{0}\(token)")
+    }
+
     /// Reads Berga for the team every 30 seconds, as Desktop's tower, while the Bots list is on screen.
     func poll(token: String, teamId: String?) async {
-        use(teamId.map { MexericaBergaAPI(token: token, teamId: $0) }, scope: "\(teamId ?? "")\u{0}\(token)")
+        follow(token: token, teamId: teamId)
         while !Task.isCancelled {
             await refresh()
             try? await Task.sleep(for: .seconds(30))

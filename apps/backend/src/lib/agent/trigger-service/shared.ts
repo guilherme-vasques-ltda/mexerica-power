@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
+import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 import { eventOnlyMessageField } from '@/mexerica/trigger-event-values'
 import { newsOnlyFields } from '@/mexerica/news-only/view'
@@ -101,6 +102,7 @@ export async function assertBindableSession(
   if (
     !teamId ||
     !target ||
+    isHiddenSession(target.sessionId) ||
     target.archivedAt ||
     target.teamId !== teamId ||
     target.userId !== ownerUserId

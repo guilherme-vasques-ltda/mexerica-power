@@ -25,6 +25,7 @@ import { desktopVoiceVault } from './desktop-voice-vault.ts'
 import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
 import { createLivePoint } from './live-point.ts'
+import { followSession } from './live-session.ts'
 import { createLiveProvider, sameLiveAccount } from './live-provider.ts'
 import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
 import { sameScope } from './live-snapshot.ts'
@@ -116,13 +117,13 @@ export function registerDesktopLive(
       const access = allowed(grant)
       const metadata = access && driver.metadata(access)
 
-      if (!metadata || !current) return null
+      if (!current) return null
 
       return {
         grant: current,
         allowAct: core.values().allowAct,
         appsOff: isExecutionMode(current.mode) && !appsAllowed(),
-        target: windowSelector(metadata, 'live-selector'),
+        target: metadata && windowSelector(metadata, 'live-selector'),
       }
     },
     async submit(intent, turnId) {
@@ -231,18 +232,7 @@ export function registerDesktopLive(
     phase = snapshot.broadcast.state
     screen.wait(snapshot.broadcast.pausedReason === 'screen_permission')
   })
-  const offSession = controller.subscribe((snapshot) => {
-    if (snapshot.state === 'paused_human')
-      live.suspend(
-        snapshot.pauseReason === 'secureInput'
-          ? 'secure_input'
-          : snapshot.pauseReason === 'disconnected'
-            ? 'provider_disconnected'
-            : 'user_interrupted',
-      )
-    else if (snapshot.state === 'stopped') live.suspend('consent_revoked')
-    live.sync(snapshot.state === 'stopped' ? null : snapshot)
-  })
+  const offSession = controller.subscribe(followSession(live))
 
   liveInput.event = (event) => {
     if (!isGuardEvent(event) || !sameScope(event, live.snapshot())) return

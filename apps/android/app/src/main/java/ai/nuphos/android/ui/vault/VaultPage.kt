@@ -7,12 +7,18 @@ import ai.nuphos.android.data.VaultApi
 import ai.nuphos.android.data.VaultDevice
 import ai.nuphos.android.data.VaultItemSummary
 import ai.nuphos.android.data.VaultKey
+import ai.nuphos.android.mexerica.home.SearchText
+import ai.nuphos.android.mexerica.settings.SearchLine
+import ai.nuphos.android.mexerica.vaultapproval.VaultApprovalApi
+import ai.nuphos.android.mexerica.vaultapproval.VaultApprover
 import ai.nuphos.android.mexerica.vaultentries.EntryApi
 import ai.nuphos.android.mexerica.vaultentries.EntryClient
 import ai.nuphos.android.mexerica.vaultentries.VaultEntriesSection
 import ai.nuphos.android.mexerica.vaultentries.vaultEntriesToday
-import ai.nuphos.android.mexerica.vaultapproval.VaultApprovalApi
-import ai.nuphos.android.mexerica.vaultapproval.VaultApprover
+import ai.nuphos.android.mexerica.vaultpassword.RestartForgetsKeptVaultKey
+import ai.nuphos.android.mexerica.vaultpassword.VaultPasswordSection
+import ai.nuphos.android.mexerica.vaultpassword.phoneKeptVaultKey
+import ai.nuphos.android.mexerica.vaultpassword.phoneVaultPassword
 import ai.nuphos.android.mexerica.vaultrestart.PhoneRestartKeys
 import ai.nuphos.android.mexerica.vaultrestart.VaultRestartApi
 import ai.nuphos.android.mexerica.vaultrestart.VaultRestartEntry
@@ -25,10 +31,6 @@ import ai.nuphos.android.mexerica.vaulttrust.ConfirmVaultDevice
 import ai.nuphos.android.mexerica.vaulttrust.PrefsTrustStore
 import ai.nuphos.android.mexerica.vaulttrust.VaultRoutes
 import ai.nuphos.android.mexerica.vaulttrust.VaultTrust
-import ai.nuphos.android.mexerica.vaultpassword.RestartForgetsKeptVaultKey
-import ai.nuphos.android.mexerica.vaultpassword.VaultPasswordSection
-import ai.nuphos.android.mexerica.vaultpassword.phoneKeptVaultKey
-import ai.nuphos.android.mexerica.vaultpassword.phoneVaultPassword
 import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.profile.PushedPage
 import ai.nuphos.android.vault.VaultCrypto
@@ -56,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -396,8 +399,9 @@ private fun VaultContent(
     restartEntry: @Composable (mine: VaultDevice?) -> Unit = {},
     password: @Composable (mine: VaultDevice, fallback: @Composable () -> Unit) -> Unit = { _, fallback -> fallback() },
 ) {
+    var itemQuery by remember { mutableStateOf("") }
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.vault_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -416,6 +420,32 @@ private fun VaultContent(
                     )
                     Button(onClick = onSetUp, enabled = secure && !busy) { Text(stringResource(R.string.vault_set_up)) }
                 }
+                when {
+                    mine?.enrolled == true -> {
+                        entries(snapshot.devices.map { it.id })
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.vault_items), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                            TextButton(onClick = onAdd, enabled = !busy) { Text(stringResource(R.string.vault_add)) }
+                        }
+                        if (snapshot.items.isEmpty()) {
+                            Text(stringResource(R.string.vault_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            val searched = snapshot.items.size > VAULT_SEARCH_FROM
+                            if (searched) SearchLine(itemQuery, { itemQuery = it }, stringResource(R.string.mexerica_look_search_items), Modifier.testTag("vault-items-search"))
+                            val shownItems = if (searched && itemQuery.isNotBlank()) snapshot.items.filter { SearchText.matches(itemQuery, it.name) } else snapshot.items
+                            if (shownItems.isEmpty()) Text(stringResource(R.string.mexerica_home_nothing), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            else Card { shownItems.forEachIndexed { index, item ->
+                                if (index > 0) HorizontalDivider()
+                                ItemRow(item, snapshot.devices, openable = me?.deviceId in item.deviceIds, value = valueOf(item.name),
+                                    shown = revealed == item.name, enabled = !busy,
+                                    onShow = { onShow(item.name) }, onCopy = { onCopy(item.name) }, onEdit = { onEdit(item.name) }, onDelete = { onDelete(item.name) })
+                            } }
+                        }
+                        // What people come for first; what keeps the Vault safe comes after.
+                        password(mine) {}
+                    }
+                    mine != null -> password(mine) { Text(stringResource(R.string.vault_waiting_note), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
                 if (snapshot.devices.isNotEmpty()) {
                     Text(stringResource(R.string.vault_devices), style = MaterialTheme.typography.titleSmall)
                     Card {
@@ -427,27 +457,6 @@ private fun VaultContent(
                         }
                     }
                 }
-                when {
-                    mine?.enrolled == true -> {
-                        entries(snapshot.devices.map { it.id })
-                        password(mine) {}
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.vault_items), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                            TextButton(onClick = onAdd, enabled = !busy) { Text(stringResource(R.string.vault_add)) }
-                        }
-                        if (snapshot.items.isEmpty()) {
-                            Text(stringResource(R.string.vault_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        } else Card {
-                            snapshot.items.forEachIndexed { index, item ->
-                                if (index > 0) HorizontalDivider()
-                                ItemRow(item, snapshot.devices, openable = me?.deviceId in item.deviceIds, value = valueOf(item.name),
-                                    shown = revealed == item.name, enabled = !busy,
-                                    onShow = { onShow(item.name) }, onCopy = { onCopy(item.name) }, onEdit = { onEdit(item.name) }, onDelete = { onDelete(item.name) })
-                            }
-                        }
-                    }
-                    mine != null -> password(mine) { Text(stringResource(R.string.vault_waiting_note), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
                 if (mine?.enrolled != true) restartEntry(mine)
             }
         }
@@ -456,9 +465,12 @@ private fun VaultContent(
     }
 }
 
+/** Fewer items than this are read at a glance. */
+private const val VAULT_SEARCH_FROM = 5
+
 @Composable
 private fun Card(content: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxWidth(), content = content)
     }
 }

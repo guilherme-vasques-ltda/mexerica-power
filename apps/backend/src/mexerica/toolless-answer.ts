@@ -1,4 +1,5 @@
 // Text in, checked answer out, from a model that has no tools and cannot act.
+import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import { AppError } from '@/lib/errors'
 
@@ -157,7 +158,7 @@ async function runAcpAnswer<T>(
     if (state.overflowed) throw new Error('Tool-less answer exceeded size limit')
     if (stopReason !== undefined && stopReason !== 'end_turn')
       throw new Error(`Tool-less answer stopped abnormally: ${stopReason}`)
-    const parsed = ask.parse(state.output)
+    const parsed = ask.parse(redactSignedTokens(state.output))
 
     if (!parsed) throw new Error('The model returned invalid JSON')
 

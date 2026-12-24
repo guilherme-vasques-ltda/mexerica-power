@@ -7,6 +7,7 @@ import { redactSecrets } from '@/lib/secrets/scan'
 
 import { agentMemories, LIVE_RECORD_FILTER, teamMemories } from './store'
 import { inMemoryPool } from './store/pool'
+import { notHidden } from './store/reads'
 
 import type { MemoryScope } from './records-api-types'
 import type { ClientSession } from 'mongodb'
@@ -109,13 +110,13 @@ export async function deleteMemoryItem(
   return inMemoryPool({ scope: 'personal', userId, teamId }, async (session) => {
     // Tombstone, not delete (ADR-0005/0006): audit + restore + non-resurrection.
     const disabled = await agentMemories().updateOne(
-      {
+      notHidden({
         _id,
         scope: 'personal',
         ownerUserId: userId,
         teamId,
         ...LIVE_RECORD_FILTER,
-      },
+      }),
       {
         $inc: { revision: 1 },
         $set: {
@@ -226,7 +227,7 @@ export async function restoreMemoryItem(
   return inMemoryPool({ scope: 'personal', userId, teamId }, async (session) => {
     // Same supersede guard as the team branch above.
     const res = await agentMemories().updateOne(
-      {
+      notHidden({
         _id,
         scope: 'personal',
         ownerUserId: userId,
@@ -234,7 +235,7 @@ export async function restoreMemoryItem(
         disabledAt: { $exists: true },
         supersededBy: { $exists: false },
         forgottenAt: { $exists: false },
-      },
+      }),
       {
         $inc: { revision: 1 },
         $unset: {

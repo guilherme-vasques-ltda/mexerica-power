@@ -89,7 +89,7 @@ const defaultDeliverDeps: DeliverDeps = {
     getConversationWithMessages(sessionId, scope.userId, scope.teamId, { tail: TURN_HISTORY_TAIL }),
   recheckAutoAllowed: recheckAutoDeliveryAllowed,
   runTurn: (params) => turnRunner.runAgentForTrigger(params),
-  signToken: (userId) => signNuphosToken(userId, 8 * 60 * 60),
+  signToken: (userId, sessionId) => signNuphosToken(userId, 8 * 60 * 60, sessionId),
 }
 
 async function acquireSessionRun(

@@ -169,7 +169,7 @@ struct ConversationView: View {
             #if os(iOS)
             // The transcript's controller also docks the composer, so it is
             // there while the chat loads too.
-            transcript
+            transcript.mexericaLiveCallStrip(session)
             #else
             if showsTranscript { transcript } else { placeholder }
             #endif
@@ -662,6 +662,8 @@ struct ConversationView: View {
                 AgentThreadBadge(reference: reference, teamId: session.teamId, agents: referencedAgents, onLink: open(link:))
             } else if let card = MexericaDeviceAppCard.card(part) {
                 MexericaDeviceAppCard(part: part, card: card, bot: session.title, token: store.token)
+            } else if let acted = ActedItem(part) {
+                ActedLine(item: acted, token: store.token) { Task { await store.reload(afterChange: true) } }
             } else if let block = UIBlock(tool: part) {
                 UIBlockView(block: block, onLink: open(link:))
             } else if let card = ToolCard(part) {

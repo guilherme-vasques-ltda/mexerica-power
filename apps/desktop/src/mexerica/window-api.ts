@@ -78,6 +78,7 @@ import type {
   DeviceAppsCapabilities,
   DeviceDestinationApp,
   DeviceDestinations,
+  DeviceStatus,
   LocalDeviceApps,
   PersonalComputer,
 } from './device-apps/contract'
@@ -102,6 +103,7 @@ import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory
 import type { ProjectResponse } from './projects/contract'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
+import type { OIncognitoPreview, Provisioned, ReservedArchived } from './reserved-bots/client'
 import type { SealedWindowApi } from './sealed-window-api'
 import type { SessionRecentsWindowApi } from './search/session-recents-window-api'
 import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
@@ -458,7 +460,8 @@ type MexericaBridge = AiBridge & {
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>
   mexericaDeviceAppsPersonalComputers(teamId: string, userId: string): Promise<PersonalComputer[]>
   mexericaDeviceAppsAccountDevices(teamId: string, userId: string): Promise<AccountDevice[]>
-  mexericaDeviceAppsGrants(botId: string): Promise<DeviceAppGrant[]>
+  mexericaDeviceAppsStatus(teamId: string, userId: string, deviceId: string): Promise<DeviceStatus>
+  mexericaDeviceAppsGrants(botId?: string): Promise<DeviceAppGrant[]>
   mexericaDeviceAppsSetGrant(input: {
     botId: string
     deviceId: string
@@ -493,6 +496,19 @@ type MexericaBridge = AiBridge & {
   /** Null on a 404: the card is not shown. */
   mexericaBotTools(botId: string): Promise<BotTools | null>
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
+  /** False on an older server: nothing about reserved Bots shows. */
+  mexericaReservedOffer(): Promise<boolean>
+  /** Null on a 404: the switch is not shown. */
+  mexericaReservedRead(teamId: string, botId: string): Promise<boolean | null>
+  /** `release` needs the owner's explicit confirmation, asked before this call. */
+  mexericaReservedSet(
+    teamId: string,
+    botId: string,
+    release: boolean,
+  ): Promise<{ reserved: boolean }>
+  mexericaReservedArchived(teamId: string): Promise<ReservedArchived[]>
+  mexericaOincognitoPreview(teamId: string, locale: string): Promise<OIncognitoPreview>
+  mexericaOincognitoCreate(teamId: string, locale: string): Promise<Provisioned>
   mexericaPlanStatusRules(teamId: string, botId: string): Promise<StatusRule[]>
   mexericaRevokePlanStatus(teamId: string, botId: string, id: string): Promise<boolean>
   mexericaReadFoundFile(teamId: string, file: FoundFile): Promise<Uint8Array<ArrayBuffer> | null>

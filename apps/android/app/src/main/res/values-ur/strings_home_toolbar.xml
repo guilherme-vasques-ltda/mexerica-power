@@ -2,7 +2,6 @@
 <resources>
     <string name="home_toolbar_runtimes">کمپیوٹر اور AI</string>
     <string name="home_toolbar_switch_team">ٹیم کو تبدیل کریں</string>
-    <string name="home_toolbar_choose_team">ٹیم چنیں</string>
     <string name="home_toolbar_create">بنائیں</string>
     <string name="home_toolbar_new_bot">نیا Bot</string>
     <string name="home_toolbar_new_task">نیا ٹاسک</string>

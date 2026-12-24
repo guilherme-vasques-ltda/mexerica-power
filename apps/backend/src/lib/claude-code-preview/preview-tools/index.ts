@@ -27,6 +27,7 @@ import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
 import { teamUiCatalog } from '@/mexerica/chat-ui/previews-routes'
 import { renderUiTools } from '@/mexerica/chat-ui/render-ui-tool'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
+import { countNativeTools } from '@/mexerica/connector-usage/count'
 import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
 import { gatedBoxToolModule } from '@/mexerica/command-guard/box-gate'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
@@ -39,6 +40,7 @@ import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { itemJobToolModule } from '@/mexerica/item-jobs/tool'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { linearToolModuleFor } from '@/mexerica/linear/tools'
+import { inReservedBoundary, reservedToolModules } from '@/mexerica/reserved-bots/tools'
 import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { newsOnlyToolModule } from '@/mexerica/news-only/tool'
@@ -295,13 +297,19 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
   }
   const [sets, extras] = await Promise.all([
     previewAiSdkToolSets(ctx),
-    Promise.all(EXTRA_MODULES.map((factory) => factory(ctx))),
+    Promise.all(EXTRA_MODULES.map((factory) => factory(ctx))).then((all) => countNativeTools(all)),
   ])
+  // Mexerica (MEP-1574): a reserved Bot, and what runs below it, is offered an allow-list only.
+  const reserved = await inReservedBoundary(ctx.sessionId)
+  const guarded = (modules: PreviewToolModule[], turn: PreviewToolContext) =>
+    reserved
+      ? reservedToolModules(guardProjectReads(modules, turn))
+      : guardProjectReads(modules, turn)
 
   return toolModulesForRuntime(
     brandModules(
       // Mexerica: a turn that read a project through Mexerica Plugins keeps it private.
-      guardProjectReads(
+      guarded(
         markOutsideTools(
           [
             // Mexerica: the Berga keeps to the person's own memories, with full access too (MEP-983).

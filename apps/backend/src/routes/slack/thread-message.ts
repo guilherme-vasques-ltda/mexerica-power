@@ -173,7 +173,7 @@ export async function handleThreadMessage(envelope: SlackEventEnvelope): Promise
   ) {
     return
   }
-  const turnNuphosToken = signNuphosToken(senderMapping.nuphosUserId, 60 * 60 * 8)
+  const turnNuphosToken = signNuphosToken(senderMapping.nuphosUserId, 60 * 60 * 8, thread.sessionId)
   const channelName = await fetchSlackChannelName(runtime.botToken, slackWorkspaceId, event.channel)
   const threadAttachments = await ingestSlackAttachments({
     runtime,

@@ -24,7 +24,9 @@ struct AgentPage: View {
     @State private var showArchived = false
     @State private var showPrivateRoom = false
     @State private var privateRoomEnabled = false
-    @State private var berga = MexericaBergaStore()
+    @State private var ownBerga = MexericaBergaStore()
+    /// The Bots page shares it with the Inbox, which lists its proposals.
+    private var berga: MexericaBergaStore { page == .chats ? home?.berga ?? ownBerga : ownBerga }
     @State private var renamedTitle = ""
     @State private var refreshing = false
     @State private var pulling = false
@@ -261,7 +263,7 @@ struct AgentPage: View {
     private var content: some View {
         switch store.phase {
         // Bots always lists, so its "+" can make the first one.
-        case .loaded where page == .chats ? store.channelsLoaded && store.selectedTeam != nil && !(store.runtimesLoaded && store.runtimes.isEmpty) : !store.listedConversations.isEmpty:
+        case .loaded where page == .chats ? store.channelsLoaded && store.selectedTeam != nil && !(store.runtimesLoaded && store.runtimes.isEmpty) : !store.work.isEmpty:
             list
         default:
             // A scroll view even for the non-list states: with plain
@@ -317,7 +319,7 @@ struct AgentPage: View {
             ProgressView("Loading chats…")
                 .tint(Theme.muted)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .loaded where store.listedConversations.isEmpty:
+        case .loaded where store.work.isEmpty:
             PageEmptyState(image: "home-tab-tasks",
                            title: store.search.isEmpty ? "No tasks yet" : "No matches",
                            message: store.search.isEmpty
@@ -343,110 +345,91 @@ struct AgentPage: View {
     /// One row: a Task with the threads it opened under it, or on Bots a chat or a Bot.
     @ViewBuilder
     private func agentRow(_ item: NestedConversation) -> some View {
-        if item.conversation.isProject {
-            // A folder, not a conversation: the whole row folds what it holds.
-            Button { store.toggleFolded(item.id) } label: {
-                Label { Text(item.conversation.title) } icon: { LucideIcon(item.id == ConversationNesting.noProject ? "circle-dashed" : "folder") }
-                    .font(Theme.Text.label.weight(.medium))
-                    .foregroundStyle(Theme.muted)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .padding(.leading, ListRowMetrics.gutter + CGFloat(item.depth) * ThreadTree.indent)
-                    .padding(.vertical, 8)
-                    .background(alignment: .leading) {
-                        ThreadTree(trail: item.trail, expanded: item.hasChildren && !store.isFolded(item.id))
+        let conversation = item.conversation
+        // A Bot's chat acts for the Bot, as on Desktop; a group chat has no actions here.
+        let acted = conversation.isChannel ? store.bot(of: conversation) : conversation
+        let row = Group {
+            if conversation.isChannel {
+                NavigationLink(value: conversation.sessionId) { ChannelRow(channel: conversation) }
+                    // The row draws its chevron on the title's line, after the time.
+                    .navigationLinkIndicatorVisibility(.hidden)
+            } else if conversation.isBot {
+                // A Bot with no 1:1 chat yet: the list stays while it is made.
+                // A Button, not a link: picking a link would show the chat before it exists, and
+                // hide the list that reports a failure (#1738). It ends with the links' chevron (#3614).
+                Button { Task { await openBotChat(conversation.sessionId) } } label: {
+                    ChannelRow(channel: conversation, busy: store.creatingBot)
+                }
+                .buttonStyle(.plain)
+                .disabled(store.creatingBot)
+            } else {
+                NavigationLink(value: conversation.sessionId) {
+                    ConversationRow(conversation: conversation, hidden: item.hidden, depth: item.depth) {
+                        // Under a project, the line already says which.
+                        if item.depth == 0 { MexericaProjectTag(projectId: conversation.mexericaProjectId) }
+                        threads(item)
                     }
-                    .contentShape(Rectangle())
+                        .background(alignment: .leading) {
+                            ThreadTree(trail: item.trail, expanded: item.hasChildren && !store.isFolded(item.id))
+                        }
+                }
+                .navigationLinkIndicatorVisibility(.hidden)
             }
-            .buttonStyle(.plain)
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 16))
-            .listRowSeparator(.hidden)
-        } else {
-                let conversation = item.conversation
-                // A Bot's chat acts for the Bot, as on Desktop; a group chat has no actions here.
-                let acted = conversation.isChannel ? store.bot(of: conversation) : conversation
-                let row = Group {
-                    if conversation.isChannel {
-                        NavigationLink(value: conversation.sessionId) { ChannelRow(channel: conversation) }
-                            // The row draws its chevron on the title's line, after the time.
-                            .navigationLinkIndicatorVisibility(.hidden)
-                    } else if conversation.isBot {
-                        // A Bot with no 1:1 chat yet: the list stays while it is made.
-                        // A Button, not a link: picking a link would show the chat before it exists, and
-                        // hide the list that reports a failure (#1738). It ends with the links' chevron (#3614).
-                        Button { Task { await openBotChat(conversation.sessionId) } } label: {
-                            ChannelRow(channel: conversation, busy: store.creatingBot)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(store.creatingBot)
-                    } else {
-                        NavigationLink(value: conversation.sessionId) {
-                            ConversationRow(conversation: conversation, hidden: item.hidden, depth: item.depth) {
-                                MexericaProjectTag(projectId: conversation.mexericaProjectId)
-                                threads(item)
-                            }
-                                .background(alignment: .leading) {
-                                    ThreadTree(trail: item.trail, expanded: item.hasChildren && !store.isFolded(item.id))
-                                }
-                        }
-                        .navigationLinkIndicatorVisibility(.hidden)
-                    }
-                }
-                // A custom row background hides the system selection
-                // highlight, so the open chat's row draws its own.
-                .listRowBackground(Group {
-                    if openChat?.id == conversation.sessionId {
-                        if insetSelection {
-                            RoundedRectangle(cornerRadius: 12)
-                                .fill(Theme.muted.opacity(0.12))
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 2)
-                        } else {
-                            Theme.muted.opacity(0.12)
-                        }
-                    } else {
-                        Color.clear
-                    }
-                })
-                // The state gutter starts at the screen's edge; the row's own metrics place the rest.
-                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 16))
-                .listSectionSeparator(.hidden, edges: .top)
-                // A separator would cut through the lines of an open tree.
-                .listRowSeparator(.hidden)
-                if page == .chats {
-                    row.conversationSwipeActions(
-                        row: ConversationSwipeRowCapabilities(
-                            canPin: conversation.isChannel || conversation.isBot,
-                            canArchive: acted?.canArchive ?? false,
-                            isBot: acted?.isBot ?? false
-                        ),
-                        pin: { pinAction(conversation, swipe: true) },
-                        archive: { confirm in
-                            guard let acted else { return }
-                            if confirm { archivingBot = acted }
-                            else { Task { await store.archive(sessionId: acted.sessionId, teamId: acted.teamId) } }
-                        }
-                    )
-                    .contextMenu {
-                        pinAction(conversation)
-                        if item.depth == 0 { BotSectionsMoveMenu(sessionId: conversation.sessionId, title: store.title(of: conversation)) }
-                        if item.depth == 0, let acted, acted.isBot { MexericaBotProjectMenu(bot: acted, title: store.title(of: conversation)) }
-                        if let acted { rowActions(acted, tinted: false) }
-                    } preview: {
-                        BotConversationPreview(conversation: conversation, title: store.title(of: conversation))
-                    }
+        }
+        // A custom row background hides the system selection
+        // highlight, so the open chat's row draws its own.
+        .listRowBackground(Group {
+            if openChat?.id == conversation.sessionId {
+                if insetSelection {
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(Theme.muted.opacity(0.12))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 2)
                 } else {
-                    row.swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        if let acted, acted.canArchive {
-                            Button {
-                                if acted.isBot { archivingBot = acted }
-                                else { Task { await store.archive(sessionId: acted.sessionId, teamId: acted.teamId) } }
-                            } label: { Label("Archive", image: "lucide-archive") }
-                            .tint(Theme.swipeAction)
-                        }
-                    }
-                    .contextMenu { if let acted { rowActions(acted, tinted: false) } }
+                    Theme.muted.opacity(0.12)
                 }
+            } else {
+                Color.clear
+            }
+        })
+        // The state gutter starts at the screen's edge; the row's own metrics place the rest.
+        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 16))
+        .listSectionSeparator(.hidden, edges: .top)
+        // A separator would cut through the lines of an open tree.
+        .listRowSeparator(.hidden)
+        if page == .chats {
+            row.conversationSwipeActions(
+                row: ConversationSwipeRowCapabilities(
+                    canPin: conversation.isChannel || conversation.isBot,
+                    canArchive: acted?.canArchive ?? false,
+                    isBot: acted?.isBot ?? false
+                ),
+                pin: { pinAction(conversation, swipe: true) },
+                archive: { confirm in
+                    guard let acted else { return }
+                    if confirm { archivingBot = acted }
+                    else { Task { await store.archive(sessionId: acted.sessionId, teamId: acted.teamId) } }
+                }
+            )
+            .contextMenu {
+                pinAction(conversation)
+                if item.depth == 0 { BotSectionsMoveMenu(sessionId: conversation.sessionId, title: store.title(of: conversation)) }
+                if item.depth == 0, let acted, acted.isBot { MexericaBotProjectMenu(bot: acted, title: store.title(of: conversation)) }
+                if let acted { rowActions(acted, tinted: false) }
+            } preview: {
+                BotConversationPreview(conversation: conversation, title: store.title(of: conversation))
+            }
+        } else {
+            row.swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                if let acted, acted.canArchive {
+                    Button {
+                        if acted.isBot { archivingBot = acted }
+                        else { Task { await store.archive(sessionId: acted.sessionId, teamId: acted.teamId) } }
+                    } label: { Label("Archive", image: "lucide-archive") }
+                    .tint(Theme.swipeAction)
+                }
+            }
+            .contextMenu { if let acted { rowActions(acted, tinted: false) } }
         }
     }
 
@@ -592,6 +575,14 @@ struct AgentPage: View {
                 }
                 .listRowInsets(EdgeInsets())
             }
+            if page == .chats, store.search.isEmpty, !unreadOnly, !store.nestedBots.isEmpty {
+                Section {
+                    BotsHeader(canSection: home?.showsSections == true)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+            }
             if page == .chats {
                 if privateRoomEnabled, !unreadOnly {
                     Section {
@@ -607,18 +598,12 @@ struct AgentPage: View {
                     agentRow(item)
                 }
             } else {
+                if unreadOnly || !store.search.isEmpty {
+                    Section { ForEach(unreadOnly ? unreadRows : ConversationNesting.nest(store.listedConversations)) { item in agentRow(item) } }
+                } else {
+                    WorkList { item in agentRow(item) }
+                }
                 Section {
-                    ForEach(unreadOnly ? unreadRows : store.nestedConversations) { item in
-                        // Tasks that need the viewer sit above this line, as on Desktop.
-                        if item.divider {
-                            Theme.separator
-                                .frame(height: 1)
-                                .listRowInsets(EdgeInsets(top: 8, leading: ListRowMetrics.gutter, bottom: 8, trailing: 16))
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
-                        }
-                        agentRow(item)
-                    }
                     if !unreadOnly, !store.archived.isEmpty || store.archivedFailed {
                         Button { showArchived = true } label: {
                             Label { Text("Archived") } icon: { LucideIcon("archive") }
@@ -638,6 +623,8 @@ struct AgentPage: View {
         .listStyle(.plain)
         // Rows set their own height; the line between Tasks is one point.
         .environment(\.defaultMinListRowHeight, 1)
+        .environment(\.defaultMinListHeaderHeight, 1)
+        .listSectionSpacing(.compact)
         .listRowSeparator(.hidden)
         .scrollContentBackground(.hidden)
         // Bots always lists, so its "+" can make the first one: an empty one says so, as the Inbox does.
@@ -698,9 +685,10 @@ struct AgentPage: View {
 
 /// A row under Bots: a chat, or a Bot with no chat yet, by its face. A Bot's
 /// chat is named after the Bot. A chat shows its newest post (`lastMessage`),
-/// on up to two lines, and when it last moved. The row shows the chat's typing
-/// dots exactly while the chat shows them (#3522). A question from the Bot stays
-/// in the Inbox (#4508), and a Bot at work adds nothing else here.
+/// on one line, and when it last moved, with the Bot's function beside its name. The
+/// row shows the chat's typing dots exactly while the chat shows them (#3522), dots while
+/// the Bot works elsewhere, and a check once there is something new to see. A question
+/// from the Bot stays in the Inbox (#4508).
 struct ChannelRow: View {
     let channel: AgentConversation
     var busy = false
@@ -711,10 +699,9 @@ struct ChannelRow: View {
         let team = channel.teamId ?? store.selectedTeam?.id ?? ""
         let title = store.title(of: channel)
         let typing = channel.botTyping(in: store.observations, team: team)
-        ListRow(title: title, time: channel.lastActiveAt, busy: busy) {
-            if store.unread.contains(team: team, session: channel.sessionId) {
-                ListRowMetrics.dot().accessibilityLabel("Unread posts")
-            }
+        let activity = store.activity(of: channel)
+        ListRow(title: title, tag: BotRole.title(of: store.bot(of: channel)), time: channel.lastActiveAt, busy: busy) {
+            EmptyView()
         } avatar: {
             // Every Bot sits on a disc, its tint or white; a group's faces keep their cluster.
             let group = (channel.faces?.count ?? 0) >= 2
@@ -733,22 +720,30 @@ struct ChannelRow: View {
                 }
             }
         } detail: {
-            // Two lines held even for a short post, so every row keeps one pitch.
             Text(channel.previewLine ?? "")
                 .foregroundStyle(Theme.preview)
-                .lineSpacing(2)
-                .lineLimit(2, reservesSpace: true)
+                .lineLimit(1, reservesSpace: true)
                 .opacity(typing ? 0 : 1)
                 .overlay(alignment: .topLeading) {
                     if typing {
                         // As iMessage does: the dots stand in for the newest post until the reply lands.
-                        TypingDots(size: 5)
+                        TypingDots(size: 5, color: Theme.link)
                             .frame(height: 20)
                             .accessibilityLabel("\(title) is thinking")
                     }
                 }
         } accessory: {
-            MexericaProjectTag(projectId: store.bot(of: channel)?.mexericaProjectId)
+            HStack(spacing: 8) {
+                MexericaProjectTag(projectId: store.bot(of: channel)?.mexericaProjectId)
+                switch activity {
+                case .working:
+                    if !typing { TypingDots(size: 5, color: Theme.link).accessibilityLabel("Running") }
+                case .ready:
+                    MexericaIcon("check", size: 18).foregroundStyle(Theme.success).accessibilityLabel("Unread posts")
+                case .quiet:
+                    EmptyView()
+                }
+            }
         }
     }
 }

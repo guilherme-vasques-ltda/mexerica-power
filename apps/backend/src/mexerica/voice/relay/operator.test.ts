@@ -8,7 +8,8 @@ import { voiceRouter } from './router'
 import { ECHO_MARGIN_MS } from './turns'
 import { SAID, UPDATE_PREFIX } from './words'
 
-import type { Ask } from './ask'
+import type { Ask, Said } from './ask'
+import type { CarCall } from './car'
 import type { ChatBridge } from './chat'
 import type { Judged, Proposal, Router, RouterAsk } from './router'
 import type { Clock } from './clock'
@@ -57,6 +58,7 @@ function harness(
     proposal?: Proposal | null
     wordTimes?: false
     router?: Router
+    car?: CarCall
   } = {},
 ) {
   const { clock, advance } = manualClock()
@@ -74,12 +76,14 @@ function harness(
     proposal: options.proposal === undefined ? null : options.proposal,
   }
   const answers: string[][] = []
+  const given: Said[] = []
   const sent: string[] = []
   const replyReads: string[] = []
   const turns: ((runId: string | null) => void)[] = []
   const asks: RouterAsk[] = []
   const told: { text: string; how: string; delegation: string | null; id: string }[] = []
   const appCards: { id: string; canAllowByVoice: boolean }[] = []
+  const states: string[] = []
   const ended: string[] = []
   const inner: ChatBridge = {
     working: () => Promise.resolve(state.working),
@@ -89,6 +93,7 @@ function harness(
 
       if (!card) return Promise.resolve('changed')
       state.cards = state.cards.filter((item) => item !== card)
+      given.push(said)
       answers.push([card.id, said.verdict, ...(said.verdict === 'other' ? [said.words] : [])])
 
       return Promise.resolve('taken')
@@ -131,8 +136,10 @@ function harness(
     owner: { userId: 'person', sessionId: 'conv-1' },
     language: options.language ?? 'pt-BR',
     card: (card) => appCards.push(card),
+    cardState: (id, state) => states.push(`${id} ${state}`),
     end: (reason) => ended.push(reason),
     ...(options.wordTimes === false ? { wordTimes: false as const } : {}),
+    car: options.car,
     clock,
   })
   let seq = 0
@@ -176,6 +183,7 @@ function harness(
     operator,
     state,
     answers,
+    given,
     sent,
     replyReads,
     /** The turn the last message started is over, after the run with this reply id, or none. */
@@ -186,6 +194,7 @@ function harness(
     asks,
     told,
     appCards,
+    states,
     ended,
     advance,
     announce,
@@ -716,6 +725,215 @@ describe('what the Bot asks is asked and answered aloud', () => {
       { said: ['lista os arquivos'], card: null },
     ])
     expect(h.sent).toEqual(['lista os arquivos'])
+  })
+})
+
+describe('the buttons of an app that shows what waits', () => {
+  test('a yes counts only once the card was read whole, and the app is told each step', async () => {
+    const h = harness()
+
+    await h.advance(2_000)
+    h.operator.tapped('card-1', true)
+    await h.advance(0)
+    expect(h.answers).toEqual([])
+    expect(h.states).toEqual([])
+    await h.announce()
+    await h.advance(2_000)
+    expect(h.states).toEqual(['card-1 read'])
+    h.operator.tapped('card-1', true)
+    h.operator.tapped('card-1', false)
+    await h.advance(0)
+    expect(h.answers).toEqual([['wait-1', 'yes']])
+    expect(h.states).toEqual(['card-1 read', 'card-1 allowed'])
+    expect(h.told.at(-1)?.text).toBe(SAID.allowed)
+  })
+
+  test('a no counts before the end of the reading', async () => {
+    const h = harness()
+
+    await h.advance(2_000)
+    h.operator.tapped('card-1', false)
+    await h.advance(0)
+    expect(h.answers).toEqual([['wait-1', 'no']])
+    expect(h.states).toEqual(['card-1 denied'])
+  })
+
+  test('a button for another card, or for a question, answers nothing', async () => {
+    const h = harness({ cards: [{ ...READ, kind: 'open' }] })
+
+    await h.announce()
+    await h.advance(2_000)
+    for (const id of ['card-1', 'card-2', 'question-1']) h.operator.tapped(id, true)
+    await h.advance(0)
+    expect(h.answers).toEqual([])
+  })
+
+  test('what was answered somewhere else is gone, and what asks something new is read again', async () => {
+    const h = harness()
+
+    await h.announce()
+    await h.advance(2_000)
+    h.state.cards = [{ ...READ, key: 'another', title: 'delete it' }]
+    h.operator.tapped('card-1', true)
+    await h.advance(2_000)
+    expect(h.answers).toEqual([])
+    expect(h.states).toEqual(['card-1 read', 'card-1 gone'])
+    expect(h.appCards.map(({ id }) => id)).toEqual(['card-1', 'card-2'])
+  })
+
+  test('a spoken answer tells the app too, and what only the screen takes is told apart', async () => {
+    const h = harness({ proposal: allow('yes') })
+
+    await h.announce()
+    await h.say('sim')
+    expect(h.states).toEqual(['card-1 read', 'card-1 allowed'])
+    h.state.cards = [{ ...READ, id: 'wait-2', key: 'k2', kind: 'screen' }]
+    await h.advance(2_000)
+    expect(h.states.at(-1)).toBe('screen-1 screen')
+  })
+})
+
+describe('a call from the car', () => {
+  const CARS: CarCall[] = ['buttons', 'list']
+  const YES = ['sim', 'pode', 'aprova', 'yes', 'sim, pode mandar']
+  const APPROVAL: Ask = {
+    id: 'q-1',
+    key: 'q-1',
+    kind: 'open',
+    title: 'Posso publicar?',
+    choices: ['Publicar', 'Esperar'],
+    approval: true,
+  }
+
+  test.each(CARS)('%s: nothing said allows it, whatever the router makes of it', async (car) => {
+    const proposals: Proposal[] = [allow('yes'), allow('other'), allow('unclear')]
+
+    for (const proposal of proposals)
+      for (const yes of YES) {
+        const h = harness({ car, proposal })
+
+        await h.announce()
+        expect(h.appCards).toEqual([{ id: 'card-1', canAllowByVoice: false }])
+        expect(h.told[0]?.text).toContain('tapping Approve')
+        expect(h.told[0]?.text).not.toContain('Then ask yes or no')
+        await h.say(yes)
+        await h.say(yes)
+        expect(h.answers).toEqual([])
+        expect(h.sent).toEqual([])
+        expect(h.told.at(-1)?.text).toContain('did not allow it')
+        expect(h.told.at(-1)?.text).toContain('tapping Approve')
+      }
+  })
+
+  test.each(CARS)('%s: a Gemini call allows nothing aloud either', async (car) => {
+    const h = harness({ car, wordTimes: false, router: voiceRouter })
+
+    await h.announce()
+    for (const yes of YES) await h.say(yes, false)
+    expect(h.answers).toEqual([])
+  })
+
+  test.each(CARS)('%s: a spoken no refuses it, also before the end of the reading', async (car) => {
+    const read = harness({ car, proposal: allow('no') })
+
+    await read.announce()
+    await read.say('não, deixa')
+    expect(read.answers).toEqual([['wait-1', 'no']])
+    const early = harness({ car })
+
+    await early.advance(2_000)
+    await early.say('não')
+    expect(early.answers).toEqual([['wait-1', 'no']])
+  })
+
+  test('after a spoken yes, Approve on the screen still allows it, once', async () => {
+    const h = harness({ car: 'buttons', proposal: allow('yes') })
+
+    await h.announce()
+    await h.say('sim')
+    expect(h.states).toEqual(['card-1 read'])
+    h.operator.tapped('card-1', true)
+    h.operator.tapped('card-1', true)
+    await h.advance(0)
+    expect(h.answers).toEqual([['wait-1', 'yes']])
+    expect(h.states).toEqual(['card-1 read', 'card-1 allowed'])
+  })
+
+  test('a no still being understood wins over a yes tapped meanwhile', async () => {
+    const h = harness({ car: 'buttons', router: () => Bun.sleep(20).then(() => allow('no')) })
+
+    await h.announce()
+    await h.say('não, deixa isso')
+    h.operator.tapped('card-1', true)
+    await h.advance(0)
+    expect(h.answers).toEqual([])
+    await Bun.sleep(40)
+    await h.advance(200)
+    expect(h.answers).toEqual([['wait-1', 'no']])
+    expect(h.states).toEqual(['card-1 read', 'card-1 denied'])
+  })
+
+  test('a yes tapped while something else is being said counts once that is understood', async () => {
+    const h = harness({ car: 'buttons', router: () => Bun.sleep(20).then(() => allow('unclear')) })
+
+    await h.announce()
+    await h.say('deixa eu ver')
+    h.operator.tapped('card-1', true)
+    await h.advance(200)
+    expect(h.answers).toEqual([])
+    await Bun.sleep(40)
+    await h.advance(200)
+    expect(h.answers).toEqual([['wait-1', 'yes']])
+  })
+
+  test('an approval asked as a question is left for the app, and may be refused aloud', async () => {
+    for (const proposal of [allow('other', 'question-1'), { name: 'send_to_bot' } as const]) {
+      const h = harness({ car: 'buttons', cards: [APPROVAL], proposal })
+
+      await h.announce('Posso publicar? Publicar ou Esperar?')
+      h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+      await h.say('publicar, pode ir')
+      expect(h.answers).toEqual([])
+      expect(h.sent).toEqual([])
+      expect(h.told.at(-1)?.text).toContain('in the app, in this conversation')
+      await h.say('não')
+      expect(h.answers).toEqual([['q-1', 'no']])
+    }
+  })
+
+  test.each(CARS)('%s: a no refuses all of it, and the Bot gets a plain no', async (car) => {
+    const longer = 'não tem problema, pode publicar'
+    const said = async (inCar?: CarCall) => {
+      const h = harness({ car: inCar, cards: [APPROVAL], proposal: allow('no', 'question-1') })
+
+      await h.announce('Posso publicar? Publicar ou Esperar?')
+      await h.say(longer)
+
+      return h.given
+    }
+
+    expect(await said(car)).toEqual([{ verdict: 'no', words: 'não', refused: true }])
+    expect(await said()).toEqual([{ verdict: 'no', words: longer }])
+  })
+
+  test('an ordinary question is answered aloud, and another request still goes to the Bot', async () => {
+    const { approval: _approval, ...ordinary } = APPROVAL
+    const h = harness({
+      car: 'buttons',
+      cards: [ordinary],
+      proposal: allow('other', 'question-1'),
+    })
+
+    await h.announce('Posso publicar? Publicar ou Esperar?')
+    await h.say('publicar')
+    expect(h.answers).toEqual([['q-1', 'other', 'publicar']])
+    const busy = harness({ car: 'buttons', proposal: { name: 'send_to_bot' } })
+
+    await busy.announce()
+    busy.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, busy.seq())
+    await busy.say('pede uma lista ao Financeiro')
+    expect(busy.sent).toEqual(['pede uma lista ao Financeiro'])
+    expect(busy.answers).toEqual([])
   })
 })
 

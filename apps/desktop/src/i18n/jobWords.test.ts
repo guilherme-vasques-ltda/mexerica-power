@@ -177,10 +177,12 @@ const PERSONAL: Record<string, string[]> = {
     'Asana is connected. Please list up to three of my open tasks.',
     'Projects & tasks',
     'Tasks and projects.',
+    'bot.role.prontopera',
   ],
   android: [
     'mexerica_catalog_grid_line_tasks',
     'mexerica_catalog_grid_title_tasks',
+    'mexerica_role_prontopera',
     'onboarding_tools_projects',
     'onboarding_try_prompt_asana',
   ],

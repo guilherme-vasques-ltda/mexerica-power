@@ -66,6 +66,55 @@ final class InboxUITests: XCTestCase {
         XCTAssertNil(body["answeredIn"], "An answer in the chat says it was given in the Inbox")
     }
 
+    /// Mexerica (MEP-1899): "I don't understand" keeps its place while it is away, so a second tap on the
+    /// same point answers nothing, in a Bot's chat and in the Inbox.
+    func testASecondTapOnExplainAnswersNothingInAChat() throws {
+        try openBotChat(listing: [InboxUITests.row("bot-release", "Release Lead", explainable("bot-release"))])
+        try tapExplainTwice("explain-chat")
+    }
+
+    func testASecondTapOnExplainAnswersNothingInTheInbox() throws {
+        try listQuestions([InboxUITests.row("agent-ops", "Release ops", explainable("agent-ops"))])
+        app = launch(page: "inbox")
+        XCTAssertTrue(listed("Roll out 1.4 to production?").waitForExistence(timeout: 15), "The Inbox did not load")
+        openQuestion("Roll out 1.4 to production?")
+        try tapExplainTwice("explain-inbox")
+    }
+
+    private func explainable(_ session: String) -> [String: Any] {
+        responses["POST /agent/conversations/\(session)/decisions/q-deploy/explain"] = ["status": 200, "body": ["ok": true], "delayMs": 20_000]
+        var ask = (deploy["inputRequests"] as? [[String: Any]])?.first ?? [:]
+        ask["explain"] = ["status": "available"]
+        return ask
+    }
+
+    /// Three rounds: the second tap after the card has redrawn, twice, then both as fast as a double tap.
+    /// The fixture still offers the button when the card reads itself again, so each round finds it back.
+    private func tapExplainTwice(_ name: String) throws {
+        func requests(_ end: String) -> Int {
+            ((try? String(contentsOf: sent, encoding: .utf8)) ?? "").split(separator: "\n")
+                .filter { $0.replacingOccurrences(of: "\\/", with: "/").contains("/q-deploy/\(end)\"") }.count
+        }
+        let button = app.buttons["question.explain"]
+        for round in 1...3 {
+            XCTAssertTrue(button.waitForExistence(timeout: 15), "Round \(round): the card has no button")
+            sleep(1) // past the card's animation
+            let frame = button.frame
+            let point = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.minX + 24, dy: frame.maxY - 1))
+            if round < 3 {
+                point.tap()
+                point.tap()
+            } else {
+                point.doubleTap()
+            }
+            sleep(1)
+            shot("\(name)-\(round)")
+            XCTAssertGreaterThanOrEqual(requests("explain"), round, "Round \(round): the first tap asked for nothing")
+            XCTAssertEqual(requests("answer"), 0, "Round \(round): the second tap answered")
+            XCTAssertTrue(app.buttons["Ship it"].exists, "Round \(round): the second tap closed the question")
+        }
+    }
+
     /// #5969: a named chat the backend asks a Bot's questions in shows them, as its push says.
     func testANamedBotChatShowsTheBotsQuestion() throws {
         let ask = (deploy["inputRequests"] as? [[String: Any]])?.first ?? [:]

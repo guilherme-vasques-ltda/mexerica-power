@@ -1,3 +1,5 @@
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
+
 import { liveTriggerShapeFilter } from '../trigger-db'
 
 /**
@@ -14,6 +16,7 @@ export function triggerListFilter(
       userId: scope.userId,
       teamId: { $exists: false },
       ...liveTriggerShapeFilter,
+      ...withoutHiddenSessions('targetSessionId'),
       ...(targetSessionId ? { targetSessionId } : {}),
     }
   }
@@ -22,6 +25,7 @@ export function triggerListFilter(
     teamId: scope.teamId,
     ...(targetSessionId ? {} : { userId: scope.userId }),
     ...liveTriggerShapeFilter,
+    ...withoutHiddenSessions('targetSessionId'),
     ...(targetSessionId ? { targetSessionId } : {}),
   }
 }

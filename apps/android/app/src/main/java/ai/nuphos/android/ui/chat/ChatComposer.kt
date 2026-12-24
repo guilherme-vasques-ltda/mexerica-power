@@ -980,7 +980,7 @@ fun ChatComposer(
                 )
                 if (!expanded && !voice.active) {
                     if (effectiveDraftingEnabled && !voice.active) liveCall?.invoke()
-                    VoiceMic(taskComposer = taskComposer, enabled = effectiveDraftingEnabled && !picking && !voice.active, onClick = ::startVoice)
+                    VoiceMic(taskComposer = taskComposer, enabled = effectiveDraftingEnabled && !picking && !voice.active && !ai.nuphos.android.mexerica.voice.LiveCallRequest.active, onClick = ::startVoice)
                     TrailingButton(taskComposer = taskComposer, isStreaming = isStreaming || (stopsRuntimeTurn && onStop != null), hasPayload = hasPayload && canSubmit && !picking && !voice.active,
                         onStop = onStop, onSend = ::send, action = sendAction)
                 }
@@ -1060,7 +1060,7 @@ fun ChatComposer(
                 Spacer(Modifier.weight(1f))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (effectiveDraftingEnabled && !voice.active) liveCall?.invoke()
-                    VoiceMic(taskComposer = taskComposer, enabled = effectiveDraftingEnabled && !picking && !voice.active, onClick = ::startVoice)
+                    VoiceMic(taskComposer = taskComposer, enabled = effectiveDraftingEnabled && !picking && !voice.active && !ai.nuphos.android.mexerica.voice.LiveCallRequest.active, onClick = ::startVoice)
                     val stoppable = onStop != null && (isStreaming || stopsRuntimeTurn)
                     Row(horizontalArrangement = Arrangement.spacedBy(if (taskComposer) 6.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
                         // With a draft, Stop steps left so the corner keeps sending, as on iOS (6pt apart).

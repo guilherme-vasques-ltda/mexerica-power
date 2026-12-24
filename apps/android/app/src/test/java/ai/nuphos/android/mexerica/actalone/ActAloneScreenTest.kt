@@ -124,7 +124,7 @@ class ActAloneScreenTest {
         PushedPage("Conta", {}, root = true) {
             ProfileContent(
                 canWithdraw = true, consentBusy = false, consentError = null, onDevices = {}, onTwoFactor = {}, onPrivacy = {},
-                onWithdraw = {}, onDeletion = {}, voiceSettings = {}, alone = model, onAloneChanges = onChanges,
+                onWithdraw = {}, onDeletion = {}, voiceSettings = {}, page = ai.nuphos.android.mexerica.settings.SettingsPage.Conversation, alone = model, onAloneChanges = onChanges,
             )
         }
     }
