@@ -47,7 +47,13 @@ final class MexericaLojaCapturasUITests: XCTestCase {
     }
 
     func test05Jobs() throws {
-        try launch(["-page", "agent", "-nuphos.agent.foldedThreads", "{}"])
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        try launch(["-page", pad ? "agent" : "chats", "-nuphos.agent.foldedThreads", "{}"])
+        if !pad {
+            XCTAssertTrue(text("Pedidos").waitForExistence(timeout: 25), "The Bots did not show")
+            RunLoop.current.run(until: Date().addingTimeInterval(4))
+            app.buttons["Trabalhos"].firstMatch.tap()
+        }
         let job = text("Relatório de vendas")
         XCTAssertTrue(job.waitForExistence(timeout: 25), "The jobs did not show")
         if UIDevice.current.userInterfaceIdiom == .pad { job.tap() }
