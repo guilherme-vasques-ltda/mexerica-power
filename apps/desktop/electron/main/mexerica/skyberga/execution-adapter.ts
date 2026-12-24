@@ -132,8 +132,10 @@ export async function prepareNativeExecution(
           try {
             const evidence: unknown = JSON.parse(line)
 
-            if (line.length > 256 || !isActionEvidence(evidence) || !('via' in evidence))
-              return finish('unknown')
+            if (line.length > 256 || !isActionEvidence(evidence)) return finish('unknown')
+            // The executor names how it acted. Without that it refused before writing anything.
+            if (!('via' in evidence))
+              return finish(evidence.verified === false ? 'not_dispatched' : 'unknown')
             const { verified, observedSummary, via } = evidence
 
             if (

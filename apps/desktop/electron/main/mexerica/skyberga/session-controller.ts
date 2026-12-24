@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1845] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 1855] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -1677,6 +1677,12 @@ export class SkybergaSessionController {
     if (signal.aborted || job.done) return
     if (!job.dispatched)
       return this.failJob(job, rejection ?? (fresh() ? 'driver_error' : 'target_changed'))
+    if (answer === 'not_dispatched') {
+      // The executor looked again, did not find the control as it was and wrote nothing.
+      const result = this.actionFailure(job.intent, 'target_changed', false)
+
+      return this.endUncertain(job, result, 'target_changed')
+    }
     let verification = typeof answer === 'string' ? answer : answer.verification
     let evidence = typeof answer === 'object' && !observing ? answer.evidence : {}
 

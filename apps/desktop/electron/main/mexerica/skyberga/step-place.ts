@@ -35,6 +35,10 @@ const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
 const goesOut = ({ ends, direct }: WorkStep) =>
   ends !== null || (direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys))
 
+/** The same window, whatever its title says now. */
+const sameWindow = (a: SurfaceIdentity, b: SurfaceIdentity) =>
+  a.appPid === b.appPid && a.windowId === b.windowId
+
 export function createStepPlace({ steps, shown, written, here, look, appears, wait }: Deps) {
   let place = shown && { ...shown }
   /** Nothing says yet what this window shows, or the last step may still be changing it. */
@@ -82,6 +86,9 @@ export function createStepPlace({ steps, shown, written, here, look, appears, wa
       if (paused && !place?.content) return 'changed'
       const front = here()
 
+      // Typing in a document can mark its own title. A step that sends or types nothing may go on.
+      if (front && place && moves(step) && !goesOut(step) && sameWindow(front, place.window))
+        place.window = front
       if (front && place && !sameSurface(front, place.window)) {
         if (!unsettled || goesOut(step) || front.appPid !== place.window.appPid) return 'changed'
         place = null
@@ -98,6 +105,9 @@ export function createStepPlace({ steps, shown, written, here, look, appears, wa
       if (!sight) return 'unreadable'
       // Right after an app or a page opens there may be no window yet when this step starts.
       place ??= { window: sight.window, content: null }
+      // The title may only come once the page or the conversation asked for is open.
+      if (!place.content && unsettled && sameWindow(sight.window, place.window))
+        place.window = sight.window
       if (!sameSurface(sight.window, place.window)) return 'changed'
       if (place.content && sight.content !== place.content) return 'changed'
       if (!isOpen(sight)) return 'recipient'

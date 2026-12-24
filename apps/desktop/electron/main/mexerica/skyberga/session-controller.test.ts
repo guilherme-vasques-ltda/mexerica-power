@@ -1113,6 +1113,36 @@ test('B4 the HUD error retains validated negative AX evidence after approval', a
   assert.equal(error.generation, r.controller.grant()?.generation)
 })
 
+test('an executor that refused after the write was allowed sent nothing, and the next step runs', async () => {
+  let refuse = true
+  let settled = 0
+  const r = rig({
+    settle: async () => ++settled > 0,
+    dispatch: async (_observation, _signal, write) =>
+      write() && !refuse ? 'verified' : 'not_dispatched',
+  })
+  const run = async (id: string) => {
+    const pending = r.controller.run(r.intent(id))
+
+    await flush()
+    await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
+
+    return pending
+  }
+
+  await r.start()
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  const result = await run('refused')
+
+  assert.equal(result.status, 'failed')
+  assert.equal(result.verification, 'not_dispatched')
+  assert.equal(result.uncertainExecution, false)
+  assert.equal(settled, 1)
+  refuse = false
+  assert.equal((await run('again')).status, 'completed')
+})
+
 for (const source of ['gemini', 'openai'] as const) {
   test(
     source + ' publishes offline with a malformed decision failure and preserves it on refresh',

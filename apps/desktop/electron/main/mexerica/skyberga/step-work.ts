@@ -158,7 +158,11 @@ export function createStepWork(deps: Deps) {
           return 'failed'
         }
         if (still === 'unreadable') {
-          if (deps.work.paused()) continue
+          const after = await deps.work.checkpoint(current.grant, signal)
+
+          if (!after) return 'stopped'
+          // A pause during the reading, even one already over, is not a missing window.
+          if (after.grant.generation !== current.grant.generation) continue
           report('failed', 'screen_unavailable')
 
           return 'failed'
