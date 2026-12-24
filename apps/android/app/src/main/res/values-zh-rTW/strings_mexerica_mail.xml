@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">過去 7 天</string>
     <string name="mexerica_mail_filters">搜尋篩選條件</string>
     <string name="mexerica_mail_folder_archive">封存</string>
+    <string name="mexerica_mail_folder_collapse">收合 %1$s</string>
+    <string name="mexerica_mail_folder_expand">展開 %1$s</string>
     <string name="mexerica_mail_folder_sent">寄件備份</string>
     <string name="mexerica_mail_folder_trash">垃圾桶</string>
     <string name="mexerica_mail_folders">郵件資料夾</string>
+    <string name="mexerica_mail_folders_all">顯示所有資料夾</string>
+    <string name="mexerica_mail_folders_fewer">顯示較少資料夾</string>
     <string name="mexerica_mail_forward">轉寄</string>
     <string name="mexerica_mail_forwarded">轉寄的郵件</string>
     <string name="mexerica_mail_from">寄件者</string>

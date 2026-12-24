@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">Last 7 days</string>
     <string name="mexerica_mail_filters">Search filters</string>
     <string name="mexerica_mail_folder_archive">Archive</string>
+    <string name="mexerica_mail_folder_collapse">Collapse %1$s</string>
+    <string name="mexerica_mail_folder_expand">Expand %1$s</string>
     <string name="mexerica_mail_folder_sent">Sent</string>
     <string name="mexerica_mail_folder_trash">Trash</string>
     <string name="mexerica_mail_folders">Email folders</string>
+    <string name="mexerica_mail_folders_all">Show all folders</string>
+    <string name="mexerica_mail_folders_fewer">Show fewer folders</string>
     <string name="mexerica_mail_forward">Forward</string>
     <string name="mexerica_mail_forwarded">Forwarded message</string>
     <string name="mexerica_mail_from">From</string>

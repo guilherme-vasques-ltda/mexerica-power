@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">पिछले 7 दिन</string>
     <string name="mexerica_mail_filters">खोज फ़िल्टर</string>
     <string name="mexerica_mail_folder_archive">संग्रह</string>
+    <string name="mexerica_mail_folder_collapse">%1$s समेटें</string>
+    <string name="mexerica_mail_folder_expand">%1$s फैलाएँ</string>
     <string name="mexerica_mail_folder_sent">भेजे गए</string>
     <string name="mexerica_mail_folder_trash">ट्रैश</string>
     <string name="mexerica_mail_folders">ईमेल फ़ोल्डर</string>
+    <string name="mexerica_mail_folders_all">सभी फ़ोल्डर दिखाएँ</string>
+    <string name="mexerica_mail_folders_fewer">कम फ़ोल्डर दिखाएँ</string>
     <string name="mexerica_mail_forward">आगे भेजें</string>
     <string name="mexerica_mail_forwarded">आगे भेजा गया संदेश</string>
     <string name="mexerica_mail_from">भेजने वाला</string>

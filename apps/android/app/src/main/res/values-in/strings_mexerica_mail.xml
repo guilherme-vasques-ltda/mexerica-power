@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">7 hari terakhir</string>
     <string name="mexerica_mail_filters">Filter pencarian</string>
     <string name="mexerica_mail_folder_archive">Arsip</string>
+    <string name="mexerica_mail_folder_collapse">Ciutkan %1$s</string>
+    <string name="mexerica_mail_folder_expand">Luaskan %1$s</string>
     <string name="mexerica_mail_folder_sent">Terkirim</string>
     <string name="mexerica_mail_folder_trash">Sampah</string>
     <string name="mexerica_mail_folders">Folder email</string>
+    <string name="mexerica_mail_folders_all">Tampilkan semua folder</string>
+    <string name="mexerica_mail_folders_fewer">Tampilkan lebih sedikit folder</string>
     <string name="mexerica_mail_forward">Teruskan</string>
     <string name="mexerica_mail_forwarded">Pesan yang diteruskan</string>
     <string name="mexerica_mail_from">Dari</string>

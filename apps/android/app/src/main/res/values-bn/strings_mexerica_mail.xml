@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">গত ৭ দিন</string>
     <string name="mexerica_mail_filters">অনুসন্ধান ফিল্টার</string>
     <string name="mexerica_mail_folder_archive">আর্কাইভ</string>
+    <string name="mexerica_mail_folder_collapse">%1$s সংকুচিত করুন</string>
+    <string name="mexerica_mail_folder_expand">%1$s প্রসারিত করুন</string>
     <string name="mexerica_mail_folder_sent">প্রেরিত</string>
     <string name="mexerica_mail_folder_trash">ট্র্যাশ</string>
     <string name="mexerica_mail_folders">ইমেল ফোল্ডার</string>
+    <string name="mexerica_mail_folders_all">সব ফোল্ডার দেখান</string>
+    <string name="mexerica_mail_folders_fewer">কম ফোল্ডার দেখান</string>
     <string name="mexerica_mail_forward">ফরওয়ার্ড করুন</string>
     <string name="mexerica_mail_forwarded">ফরওয়ার্ড করা বার্তা</string>
     <string name="mexerica_mail_from">প্রেরক</string>
