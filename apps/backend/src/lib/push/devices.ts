@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db } from '@/lib/db'
+import { anyAccountBlocked } from '@/mexerica/account-standing'
 
 import type { ApnsEnvironment } from './apns'
 import type { Collection } from 'mongodb'
@@ -80,7 +81,10 @@ export const pushDeviceStore: PushDeviceStore = {
   async unregister(userId, token) {
     await pushDevices().deleteOne({ userId, token })
   },
+  // A blocked account's phones stay registered and hear nothing until the block is lifted.
   async listForUser(userId) {
+    if (await anyAccountBlocked([userId])) return []
+
     return pushDevices().find({ userId }).toArray()
   },
   async removeToken(token) {
