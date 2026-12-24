@@ -175,7 +175,7 @@ async function open() {
   await delay(500)
   log('ready',await snapshot(hud))
   if(!await js(hud,'!!window.mexericaSkyberga && !window.api')) throw Error('isolation')
-  await shot(hud,'ready-'+lang+'-'+theme)
+  if(!process.env.LAB_TRIAL)await shot(hud,'ready-'+lang+'-'+theme)
 }
 async function compose(mode='typed') {
   const index=sent.length

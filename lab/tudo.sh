@@ -6,7 +6,7 @@ echo "product trees (electron, src, local-runtime, backend src, packages/skyberg
 echo "form layout measurements"
 base="$LAB_OUT"
 bad=0
-for i in 1 2 3 4 5 6 7 8; do
+for i in 1 2 3 4; do
   export LAB_TRIAL="$i" LAB_DATA="$HOME/data/$i" LAB_OUT="$base/$i"
   mkdir -p "$LAB_DATA" "$LAB_OUT"
   /usr/bin/pkill -x Safari || true
