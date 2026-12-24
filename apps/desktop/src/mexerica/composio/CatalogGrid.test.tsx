@@ -394,7 +394,10 @@ test('Mintlify shows for everyone where the server announces it, and opens its g
   await view.click('Mintlify')
   const page = view.container.textContent ?? ''
 
-  assert.ok(page.includes('https://www.mintlify.com/docs/mcp'))
+  assert.equal(
+    view.container.querySelector('code')?.textContent,
+    'https://www.mintlify.com/docs/mcp',
+  )
   assert.ok(page.includes('The search text goes to Mintlify.'))
   assert.equal(calls.filter(({ name }) => name === 'start').length, 0, 'no sign-in starts')
   await view.unmount()
