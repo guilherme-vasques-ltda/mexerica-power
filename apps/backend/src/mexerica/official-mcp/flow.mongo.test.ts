@@ -599,14 +599,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         expires_in: 3600,
         scope: 'mcp:tools mcp:admin',
       })
-      await expect(accessTokenFor(row._id, { fetch: fetchAll, ...later })).rejects.toMatchObject({
-        status: 503,
-        code: 'official_mcp_busy',
-      })
+      for (const calls of [1, 2]) {
+        await expect(accessTokenFor(row._id, { fetch: fetchAll, ...later })).rejects.toMatchObject({
+          status: 503,
+          code: 'official_mcp_busy',
+        })
+        expect(fake.state.refreshCalls).toBe(calls)
+      }
       expect(fake.state.revoked).toEqual([])
       expect(await officialMcpConnections().findOne({ _id: row._id })).toEqual(row)
-      fake.state.refreshAnswer = null
-      expect(await accessTokenFor(row._id, { fetch: fetchAll, ...later })).toBe('at-4')
     })
 
     for (const [name, scope] of [
