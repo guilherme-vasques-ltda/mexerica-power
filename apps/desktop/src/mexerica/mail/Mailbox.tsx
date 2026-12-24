@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Mail } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -19,7 +19,6 @@ import { messageKey } from './model'
 import { ListSkeleton } from './parts'
 import {
   isGmail,
-  isUnlinked,
   mailKeys,
   useMailAccounts,
   useMailDrafts,
@@ -27,6 +26,8 @@ import {
   useMailState,
 } from './queries'
 import { Reader } from './Reader'
+import { RefusedAccount } from './RefusedAccount'
+import { forgetRefusals, refusalOf, useRefusals } from './refusals'
 import { useMailActions } from './use-mail-actions'
 
 import type { MailScope } from './client'
@@ -43,6 +44,8 @@ export function Mailbox({ scope }: { scope: MailScope }) {
   const [openedAt] = useState(Date.now)
   // Nothing kept from Gmail shows until the server, asked since this opening, says it is linked.
   const unchecked = accounts.data?.some(isGmail) && accounts.dataUpdatedAt < openedAt
+
+  useEffect(() => () => forgetRefusals(scope), [scope])
 
   if (accounts.isPending || (unchecked && !accounts.isError)) return <ListSkeleton />
   if (!accounts.data || unchecked)
@@ -127,11 +130,12 @@ function Reading({
   const place = placeFor(chosen, accounts)
   const accountId = place.kind === 'folder' ? place.accountId : undefined
   const account = accounts.find((item) => item.id === accountId)
-  const unlinked = account ? isUnlinked(account) : false
-  const readable = accounts.filter((item) => !isUnlinked(item))
-  // A message of an account since unlinked or removed closes by itself.
+  const refused = useRefusals(scope)
+  const refusal = account && refusalOf(account, refused)
+  const readable = accounts.filter((item) => !refusalOf(item, refused))
+  // A message of an account since unlinked, refused or removed closes by itself.
   const shown = open && readable.some((item) => item.id === open.accountId) ? open : null
-  const folders = useMailFolders(scope, unlinked ? undefined : account)
+  const folders = useMailFolders(scope, refusal ? undefined : account)
   const inbox = folders.data?.find((folder) => folder.role === 'inbox')?.path ?? 'INBOX'
   const folder = place.kind === 'folder' ? (place.folder ?? inbox) : undefined
   const role = folders.data?.find((item) => item.path === folder)?.role
@@ -205,10 +209,8 @@ function Reading({
             openId={writing?.draft?.id}
             onOpen={(id) => void openDraft(id)}
           />
-        ) : unlinked ? (
-          <p className="p-4 text-secondary" role="status">
-            {describeMailError('mail_gmail_reconnect')}
-          </p>
+        ) : account && refusal ? (
+          <RefusedAccount scope={scope} account={account} code={refusal} />
         ) : (
           <MessageList
             key={JSON.stringify(place)}
@@ -227,6 +229,18 @@ function Reading({
             searchFilters={offered.includes('search')}
             openKey={shown ? messageKey(shown) : null}
             busy={actions.busy}
+            notices={
+              place.kind === 'all' &&
+              accounts.map((item) => {
+                const code = refusalOf(item, refused)
+
+                return (
+                  code && (
+                    <RefusedAccount key={item.id} scope={scope} account={item} code={code} named />
+                  )
+                )
+              })
+            }
             onOpen={(message) => {
               setWriting(null)
               setOpen({ accountId: message.accountId, id: message.id, images: false })

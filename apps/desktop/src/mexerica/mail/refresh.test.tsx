@@ -53,6 +53,8 @@ let calls: { team: string; op: MailOp }[]
 /** Holds the answer about the accounts, as a slow server does. */
 let slowAccounts: Promise<void> | null
 let offline: boolean
+/** How the next reads of an account end: a refusal's code, or `''` for a failure without one. */
+let failing: Record<string, string>
 
 function answer(team: string, op: MailOp): unknown {
   calls.push({ team, op })
@@ -62,6 +64,10 @@ function answer(team: string, op: MailOp): unknown {
     if (owner) spent[owner.provider] = (spent[owner.provider] ?? 0) + count
   }
 
+  const failure = 'accountId' in op ? failing[op.accountId] : undefined
+
+  if (failure !== undefined)
+    throw failure ? buildAtlasError('No', failure) : new Error('fetch failed')
   switch (op.kind) {
     case 'state':
       return { mail: { version: 1, providers: ['imap', 'gmail'], features: [] }, active: true }
@@ -112,6 +118,7 @@ Object.assign(dom, {
 })
 
 const { createRoot } = await import('react-dom/client')
+const { buildAtlasError } = await import('../../../electron/atlas/error')
 const { queryClient } = await import('../../lib/query/client')
 const { MailPage } = await import('./MailPage')
 
@@ -127,6 +134,7 @@ beforeEach(() => {
   calls = []
   slowAccounts = null
   offline = false
+  failing = {}
 })
 afterEach(async () => {
   for (const close of mounted.splice(0)) await close()
@@ -368,4 +376,121 @@ test('an IMAP account keeps refreshing on its own and on coming back', async () 
 
   await refocus()
   assert.equal(paid('imap'), FIRST_PAGE)
+})
+
+const OFF = 'Gmail is turned off for you in this team.'
+const REFUSED = 'Gmail no longer accepts this connection.'
+const PASSING = 'Gmail did not answer. Try again in a moment.'
+
+/** Nothing of account `a` is on screen or in memory. */
+function assertNothingKept() {
+  for (const part of ['Subject a', 'Body']) {
+    assert.equal(text().includes(part), false, `${part} is on screen`)
+    assert.equal(kept().includes(part), false, `${part} is in memory`)
+  }
+}
+
+test('Gmail switched off with its connection kept is cleared and said, at no cost', async () => {
+  const close = await open()
+
+  await openFirstMessage()
+  paid()
+  accounts = [{ ...account('a'), off: true }]
+
+  await refocus()
+
+  assertNothingKept()
+  assert.ok(text().includes(OFF), text())
+  await close()
+  await open()
+  assertNothingKept()
+  assert.ok(text().includes(OFF), text())
+  assert.equal(paid(), 0)
+
+  accounts = [account('a')]
+  await click('Try again')
+  assert.ok(text().includes('Subject a'))
+  assert.equal(paid(), FIRST_PAGE)
+})
+
+test('a refused access clears what was read and does not ask again on its own', async () => {
+  await open()
+  await openFirstMessage()
+  paid()
+  failing = { a: 'mail_gmail_reconnect' }
+
+  await click('Refresh')
+
+  assertNothingKept()
+  assert.ok(text().includes(REFUSED), text())
+  calls = []
+  await pass(10 * 60_000)
+  await refocus()
+  // Nothing that reaches Gmail: no request names the account.
+  assert.ok(
+    calls.every((call) => !('accountId' in call.op)),
+    JSON.stringify(calls),
+  )
+
+  failing = {}
+  await click('Try again')
+  assert.ok(text().includes('Subject a'))
+  assert.ok(text().includes('Body'))
+  // The list, and the message that was open.
+  assert.equal(paid(), FIRST_PAGE + 1)
+})
+
+test('opening again after a refusal asks once, and shows nothing read before it', async () => {
+  const close = await open()
+
+  failing = { a: 'mail_gmail_reconnect' }
+  await click('Refresh')
+  await close()
+  calls = []
+  await open()
+
+  assertNothingKept()
+  assert.ok(text().includes(REFUSED), text())
+  assert.equal(calls.filter((call) => call.op.kind === 'folders').length, 1)
+})
+
+test('a passing failure of Refresh keeps the list, says so and offers to try again', async () => {
+  for (const failure of ['mail_gmail_unreachable', '']) {
+    queryClient.clear()
+    const close = await open()
+
+    failing = { a: failure }
+    await click('Refresh')
+    // A failure without a code is tried once more before it is said.
+    await pass(3000)
+
+    assert.ok(text().includes('Subject a 0'), text())
+    assert.ok(text().includes(failure ? PASSING : 'Something went wrong. Try again.'), text())
+    assert.equal(text().includes(REFUSED), false)
+
+    failing = {}
+    await click('Try again')
+    assert.equal(text().includes('Try again'), false, text())
+    assert.ok(text().includes('Subject a 0'))
+    await close()
+  }
+})
+
+test('in the merged view a passing failure keeps that account, a refusal takes it away', async () => {
+  accounts = [account('a'), account('b')]
+  await open()
+  failing = { a: 'mail_gmail_unreachable' }
+
+  await click('Refresh')
+
+  assert.ok(text().includes('Subject a 0'), text())
+  assert.ok(text().includes('Subject b 0'))
+  assert.ok(text().includes("Couldn't load: a@example.com"), text())
+
+  failing = { a: 'mail_gmail_off' }
+  await click('Refresh')
+
+  assertNothingKept()
+  assert.ok(text().includes('Subject b 0'), text())
+  assert.ok(text().includes(`a@example.com: ${OFF}`), text())
 })

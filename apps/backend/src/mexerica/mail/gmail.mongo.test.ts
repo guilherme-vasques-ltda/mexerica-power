@@ -351,6 +351,24 @@ test('a connection that is gone leaves the draft as it was', async () => {
   expect(gmail.state.sent).toEqual([])
 })
 
+test('switched off with the connection kept, the account list says so without asking Gmail', async () => {
+  const connection = await personalCredentials().findOne({ userId: scope.userId })
+  let off = ''
+  const overlaid = createMailService(
+    async () => {
+      throw new Error('Gmail opens no mail server')
+    },
+    gmail.post,
+    async ({ accountId: asked }) => asked === off,
+  )
+
+  expect((await overlaid.accounts(scope))[0]).not.toHaveProperty('off')
+  off = connection!._id.toHexString()
+  expect((await overlaid.accounts(scope))[0]).toMatchObject({ status: 'connected', off: true })
+  expect(await codeOf(overlaid.folders(scope, accountId))).toBe('mail_gmail_off')
+  expect(gmail.state.asked).toEqual([])
+})
+
 test('a forwarded message takes every file along, in one conversation of its own', async () => {
   gmail.state.messages.push(gmailMessage('a1', 'Plan'))
   const { draft, leftOut } = await create({ forward: 'a1' })

@@ -27,6 +27,7 @@ import { MessageFrame } from './MessageFrame'
 import { personName } from './model'
 import { AccountDot, ListSkeleton } from './parts'
 import { isGmail, useMailMessage } from './queries'
+import { noteRefusal } from './refusals'
 
 import type { Answers } from './answers'
 import type { MailScope } from './client'
@@ -57,6 +58,7 @@ function Attachments({ scope, message }: { scope: MailScope; message: Message })
       if (await mailClient(scope).download(message.accountId, message.id, attachment))
         toast.success(t('File saved'))
     } catch (error) {
+      noteRefusal(scope, message.accountId, error)
       mailError(t("Couldn't download the file"), error)
     } finally {
       setBusy(null)
