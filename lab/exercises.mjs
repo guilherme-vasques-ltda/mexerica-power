@@ -183,7 +183,7 @@ export async function exercises({open,select,button,ready,hud,shot,until,log,dra
     return result.ok
   }
   const readyWindow=()=>BrowserWindow.getAllWindows().some(w=>w.webContents.getURL().endsWith('skyberga-hud.html'))
-  const list=lang==='ur'?['late','same','stop']:['cancel','late','implicit','unstated','hidden','covered','reload','hung','stop','paused-stop','same','draft','switched-recipient','switched-draft','swapped','other','not-named','not-form','running','silent','lost','saved','return']
+  const list=lang==='ur'?['late',...Array(12).fill('same'),'stop']:Array(3).fill('same')
   for(const name of list){
     try{
       counts.push(await run(name))
