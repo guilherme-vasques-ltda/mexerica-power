@@ -246,29 +246,19 @@ export async function completeSignIn(
     throw new AppError(404, 'official_mcp_not_ready', 'No approved sign-in is waiting')
   }
   const grant = openGrant(pending.grant, pendingContext(stateHash, 'grant'))
+  const giveBack = () =>
+    revokeGrant(provider, { clientId: pending.clientId, grant }, deps.fetch).catch(() => false)
 
   if (!(await stillMember(pending))) {
-    await revokeGrant(provider, { clientId: pending.clientId, grant }, deps.fetch).catch(
-      () => false,
-    )
+    await giveBack()
     throw notMember()
   }
-  if (provider.id === 'neon') {
-    try {
-      await assertOneProject(provider, grant.accessToken, deps.fetch)
-    } catch (error) {
-      await revokeGrant(provider, { clientId: pending.clientId, grant }, deps.fetch).catch(
-        () => false,
-      )
-      throw error
-    }
-  }
+  if (provider.id === 'neon')
+    await assertOneProject(provider, grant.accessToken, giveBack, deps.fetch)
   const place = await placeSignIn({ ...input, provider }, pending.target)
 
   if (!place) {
-    await revokeGrant(provider, { clientId: pending.clientId, grant }, deps.fetch).catch(
-      () => false,
-    )
+    await giveBack()
     throw tooMany()
   }
   if (place.replaced) await closeConnection({ _id: place.replaced._id }, deps.fetch)
@@ -294,9 +284,7 @@ export async function completeSignIn(
   try {
     await officialMcpConnections().insertOne(connection)
   } catch {
-    await revokeGrant(provider, { clientId: pending.clientId, grant }, deps.fetch).catch(
-      () => false,
-    )
+    await giveBack()
     throw new AppError(409, 'official_mcp_conflict', 'Another sign-in finished first; try again')
   }
   // A departure that ran while this was written did not see it: close it here.

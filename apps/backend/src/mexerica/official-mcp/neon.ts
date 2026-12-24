@@ -120,11 +120,12 @@ const projectsOf = (rows: { project_id: string }[]) => new Set(rows.map((row) =>
 /**
  * Proves, before an account is kept, that a sign-in reaches one project only: Neon answers a call
  * that names no project just for the one the person chose. The sign-in's own answer does not say
- * which access they picked, so anything but that proof refuses it.
+ * which access they picked, so anything but that proof gives the access back and refuses it.
  */
 export async function assertOneProject(
   provider: OfficialMcpProvider,
   token: string,
+  giveBack: () => Promise<unknown>,
   fetchImpl: OAuthFetch = defaultFetch,
 ): Promise<void> {
   const { url, headers, body } = branchRequest(provider, token)
@@ -136,16 +137,18 @@ export async function assertOneProject(
 
     result = await readOrdinaryReply(response, REQUEST_ID, signal)
   } catch {
+    await giveBack()
     throw new AppError(503, 'official_mcp_busy', 'Neon did not answer; try again shortly')
   }
   const listed = listing.safeParse(result)
 
-  if (!listed.success || projectsOf(listed.data.structuredContent.data).size !== 1)
-    throw new AppError(
-      409,
-      'official_mcp_one_project',
-      'Choose One project and keep the Branches category on the Neon page',
-    )
+  if (listed.success && projectsOf(listed.data.structuredContent.data).size === 1) return
+  await giveBack()
+  throw new AppError(
+    409,
+    'official_mcp_one_project',
+    'Choose One project and keep the Branches category on the Neon page',
+  )
 }
 
 /** Ends an access broader than one project: here first, then at Neon. */
