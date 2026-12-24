@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
 
 import { actionLog } from '../composio-action-log'
 import { composioConnections } from '../composio-connections'
@@ -13,6 +13,7 @@ import {
   recordConnectorUse,
   setupConnectorUsageIndexes,
 } from '../connector-usage/store'
+import { CONNECTOR_USAGE_TEAM_DATA } from '../team-data/connector-usage-data'
 
 import { accountCodeFor, connectorReport } from './connector-report'
 
@@ -192,5 +193,20 @@ describe.skipIf(!mongoEnabled)('the connector report', () => {
     expect(rows[0]).toMatchObject({ calls: 5, expiresAt: new Date('2099-06-19T00:00:00.000Z') })
     await eraseAccountConnectorUsage(ANA.toUpperCase())
     expect(await connectorUsage().distinct('userId')).toEqual([BIA])
+  })
+
+  test('a call that ends after its account was erased leaves no row behind', async () => {
+    const receipts = db().collection<{ _id: string; erasedAt?: Date }>('mexerica_data_erasures')
+
+    await receipts.insertOne({ _id: `account:${ANA}`, erasedAt: NOW })
+    await receipts.insertOne({ _id: `account:${BIA}` })
+    await native(ANA, 'linear', 0)
+    await native(BIA, 'linear', 0)
+    try {
+      await CONNECTOR_USAGE_TEAM_DATA[0]?.sweep?.(NOW)
+      expect(await connectorUsage().distinct('userId')).toEqual([BIA])
+    } finally {
+      await receipts.deleteMany({ _id: { $in: [`account:${ANA}`, `account:${BIA}`] } })
+    }
   })
 })
