@@ -310,6 +310,7 @@
   "GET /agent/memories/scorecard": "user",
   "GET /agent/mexerica-device-apps/account-devices": "user",
   "GET /agent/mexerica-device-apps/capabilities": "user",
+  "GET /agent/mexerica-device-apps/device-status": "user",
   "GET /agent/mexerica-device-apps/grants": "user",
   "GET /agent/mexerica-device-apps/installations": "user",
   "GET /agent/mexerica-device-apps/installations/:installationId/next": "user",
