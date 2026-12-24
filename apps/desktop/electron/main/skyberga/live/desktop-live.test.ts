@@ -181,6 +181,7 @@ function setup(t: { after: (done: () => void) => void }) {
     () => undefined,
     () => undefined,
     null as never,
+    () => assert.fail('a window check does not send a request'),
   )
   live.sync(scope)
   t.after(() => live.dispose())
