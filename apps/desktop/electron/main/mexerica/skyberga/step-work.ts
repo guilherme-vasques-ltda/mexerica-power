@@ -117,6 +117,7 @@ export function createStepWork(deps: Deps) {
 
     shown = null
     for (const [index, step] of current.steps.entries()) {
+      if (signal.aborted) return 'stopped'
       const began = performance.now()
       const report = (status: StepReport['status'], reason?: StepReason, sentItem = false) => {
         const ms = Math.round(performance.now() - began)
