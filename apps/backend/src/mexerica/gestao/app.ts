@@ -9,15 +9,9 @@ import { logError } from '@/lib/observability'
 
 import { recordGestaoEntry, wasRecorded } from './audit'
 import { authorizeGestao } from './authorize'
-import { readLimited } from './body'
+import { readSignedObject } from './body'
 import { accountCodeFor } from './connector-report'
-import {
-  bodyMatches,
-  CHANNEL_HEADERS,
-  EMPTY_BODY_HASH,
-  NonceMemory,
-  verifyChannel,
-} from './channel'
+import { CHANNEL_HEADERS, EMPTY_BODY_HASH, NonceMemory, verifyChannel } from './channel'
 import { finishGestaoPasskey, requestGestaoCode, verifyGestaoCode } from './login'
 import { claimNonce as claimSharedNonce } from './nonces'
 import { createOperations, termHmacFor } from './operations'
@@ -180,24 +174,10 @@ export function createGestaoApp(deps: Deps) {
     let parsed: Record<string, unknown> = {}
 
     if (c.req.method !== 'GET') {
-      const type = c.req.header('Content-Type') ?? ''
-      const length = Number(c.req.header('Content-Length') ?? '0')
+      const body = await readSignedObject(c.req.raw, MAX_BODY, channel.bodyHash)
 
-      if (!type.startsWith('application/json') || !Number.isFinite(length) || length > MAX_BODY)
-        return c.json({ error: { code: 'bad_request' } }, 400)
-      const body = await readLimited(c.req.raw, MAX_BODY)
-
-      if (!body || !bodyMatches(body, channel.bodyHash))
-        return c.json({ error: { code: 'bad_request' } }, 400)
-      try {
-        const value: unknown = JSON.parse(new TextDecoder().decode(body))
-
-        if (!value || typeof value !== 'object' || Array.isArray(value))
-          throw new TypeError('not an object')
-        parsed = value as Record<string, unknown>
-      } catch {
-        return c.json({ error: { code: 'bad_request' } }, 400)
-      }
+      if (!body) return c.json({ error: { code: 'bad_request' } }, 400)
+      parsed = body
     }
     const at = now()
 
