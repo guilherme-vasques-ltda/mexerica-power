@@ -9,7 +9,6 @@ import {promisify} from 'node:util'
 import {exercises} from './exercises.mjs'
 import {registerAppScheme,registerAppProtocolHandler} from 'desk:electron/main/app-protocol.ts'
 import {startSkyberga} from 'desk:electron/main/mexerica/skyberga/bootstrap.ts'
-import {InputGuard} from 'desk:electron/main/mexerica/skyberga/input-guard.ts'
 import {withSkyberga} from 'desk:electron/main/mexerica/skyberga/entry.ts'
 import {setActiveLocale} from 'desk:electron/main/i18n.ts'
 import {macScreenApp, computerGate} from 'desk:electron/main/local-runtime/mac-screen-app.ts'
@@ -41,41 +40,10 @@ const draws=[]
 let stopped=0
 let dropReply=false
 const signals=[]
-let bounds
-let lastProbe
-let frameId
-let test=0
-const {setHud,hudAt,blockingReason}=InputGuard.prototype
-InputGuard.prototype.setHud=function(scope){
-  bounds=scope?.bounds
-  log('layout', test, bounds?.width, bounds?.height)
-  return setHud.call(this,scope)
-}
-InputGuard.prototype.hudAt=function(x,y){
-  const probe={test,x:Math.round(x),y:Math.round(y),height:bounds?.height,at:Math.round(performance.now())}
-  lastProbe=probe
-  const check=hudAt.call(this,x,y)
-  void check.then(ok=>{
-    probe.ok=ok
-    if(!ok||draws.at(-1)?.frames===1) log('frame observation',JSON.stringify(probe))
-  })
-  return check
-}
-InputGuard.prototype.blockingReason=function(){
-  const result=blockingReason.call(this)
-  if (result) log('state at check',test,result)
-  return result
-}
 ipcMain.handle = (name,fn)=>register(name,(event,...args)=>{
   const action=args[0]?.type
   if(action==='stop') stopped=Math.round(performance.now())
   if(action==='holdShown'){
-    if(frameId!==args[0].id){
-      test++
-      frameId=args[0].id
-      lastProbe=null
-      log('first view',test,hud.getContentBounds().height,Math.round(args[0].y),hud.isVisible(),hud.webContents.isLoadingMainFrame())
-    }
     const now=performance.now()
     const ms=Math.round(now-(lastReply||now))
     if(!proofStart)proofStart=now
@@ -98,10 +66,6 @@ ipcMain.handle = (name,fn)=>register(name,(event,...args)=>{
   }
   const received=Math.round(performance.now())
   const value=fn(event,...args)
-  if(action==='holdShown'&&draws.at(-1)?.frames===1){
-    const serial=test
-    void Promise.resolve(value).then(()=>log('handled first view',serial,JSON.stringify(lastProbe),hud?.isDestroyed()?0:hud.getContentBounds().height)).catch(()=>{})
-  }
   if (['holdHidden','holdCancel','pause','resume','stop'].includes(action)) {
     const signal={action,received}
     signals.push(signal)
@@ -178,7 +142,6 @@ function inspect(win,name) {
   wc.on('did-finish-load',()=>log(name,'loaded'))
   wc.on('did-fail-load',(_e,code)=>log(name,'page failed',code))
   win.on('closed',()=>log(name,'closed'))
-  if(name==='hud')for(const event of ['unresponsive','hide','minimize'])win.on(event,()=>log('window',test,event))
   return win
 }
 const js=(win,code)=>win.webContents.executeJavaScript(code,true)
