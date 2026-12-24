@@ -272,7 +272,12 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
     const fileTouchLead = await fileTouch?.lead()
 
     if (topicModel)
-      await confirmTopicPromptModel(client, session.openabSessionId, topicModel.modelId)
+      await confirmTopicPromptModel(
+        client,
+        session.openabSessionId,
+        { teamId: args.teamId, userId: args.conversationOwnerUserId ?? args.userId },
+        topicModel,
+      )
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     if (args.beforePrompt && !(await args.beforePrompt()))
       return { stopReason: 'cancelled', unsent: true }

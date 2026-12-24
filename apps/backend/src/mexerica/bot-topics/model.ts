@@ -1,5 +1,6 @@
 import { agentConversations } from '@/lib/agent/db/shared'
 import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalog'
+import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { runtimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
 import { parseSessionConfigOptions } from '@/lib/claude-code-preview/session-config-options'
 import { AppError } from '@/lib/errors'
@@ -11,6 +12,8 @@ import { isTopicProvider } from './root'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import type { SessionConfigSelection } from '@/lib/claude-code-preview/session-config-options'
+
+const SESSION_NOT_RUNNING = -32004
 
 type ModelPick = NonNullable<AgentConversation['botTopicModel']>
 type Scope = { teamId: string; userId: string }
@@ -56,11 +59,19 @@ export async function readTopicModel(scope: Scope & { sessionId: string }) {
   return conversation?.botTopicModel
 }
 
+/**
+ * Before each prompt, the session is on the topic's model or nothing is sent. An agent that is not
+ * running (never prompted, or reaped since) has nothing to ask: the prompt starts it with the model
+ * as its setting, so the connection is asked instead whether it still offers it.
+ */
 export async function confirmTopicPromptModel(
   client: Pick<OpenAbAcpClient, 'getSessionConfigOptions' | 'setSessionConfigOption'>,
   sessionId: string,
-  modelId: string,
+  scope: Scope,
+  pick: ModelPick,
 ) {
+  const { modelId } = pick
+
   try {
     const current = parseSessionConfigOptions(
       (await client.getSessionConfigOptions(sessionId)).configOptions,
@@ -75,8 +86,12 @@ export async function confirmTopicPromptModel(
       if (applied.some((option) => option.kind === 'model' && option.currentValue === modelId))
         return
     }
-  } catch {
-    throw topicModelUnavailable()
+  } catch (error) {
+    if (!(error instanceof OpenAbRpcError && error.code === SESSION_NOT_RUNNING))
+      throw topicModelUnavailable()
+    await topicModelRuntime(scope, pick)
+
+    return
   }
   throw topicModelUnavailable()
 }

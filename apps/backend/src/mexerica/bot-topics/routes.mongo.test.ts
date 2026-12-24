@@ -111,6 +111,8 @@ function modelRuntime(model: string) {
     sessionId: string
   }[] = []
   const sessions = new Map<string, string>()
+  // OpenAB answers about a session only while its agent runs: from its first prompt until reaped.
+  const running = new Set<string>()
   let currentOptions = [model, 'fixture-default']
   const settings = (currentValue: string, models: string[] = currentOptions) => ({
     configOptions: [
@@ -163,7 +165,7 @@ function modelRuntime(model: string) {
               },
             })
           case '_openab/agent/config_options':
-            return respond(settings(model, [model, 'fixture-default']))
+            return respond(settings(model))
           case 'session/new': {
             const created = crypto.randomUUID()
             const requested = params?._meta?.['ai.nuphos/runtimeDefaults']?.model
@@ -175,13 +177,24 @@ function modelRuntime(model: string) {
           case 'session/resume':
             return respond({})
           case '_openab/session/config_options':
-            return respond(settings(sessions.get(sessionId) ?? 'fixture-default'))
+            if (running.has(sessionId))
+              return respond(settings(sessions.get(sessionId) ?? 'fixture-default'))
+            socket.send(
+              JSON.stringify({
+                jsonrpc: '2.0',
+                id,
+                error: { code: -32004, message: 'Session is not running' },
+              }),
+            )
+
+            return
           case 'session/set_config_option':
             if (params?.value && currentOptions.includes(params.value))
               sessions.set(sessionId, params.value)
 
             return respond(settings(sessions.get(sessionId) ?? 'fixture-default'))
           case 'session/prompt':
+            running.add(sessionId)
             prompts.push({
               model:
                 params?._meta?.['dev.openab/sessionMeta']?.['ai.nuphos/runtimeDefaults']?.model,
@@ -210,6 +223,9 @@ function modelRuntime(model: string) {
     prompts,
     changeModel: (sessionId: string) => {
       sessions.set(sessionId, 'fixture-default')
+    },
+    reap: (sessionId: string) => {
+      running.delete(sessionId)
     },
     dropModel: () => {
       currentOptions = ['fixture-default']
@@ -1436,6 +1452,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
         code: 'model_unavailable',
       })
       expect(aRuntime.prompts).toHaveLength(3)
+      expect(bRuntime.prompts).toHaveLength(3)
+
+      // A reaped agent has nothing to ask: the connection says whether the model can still be used.
+      aRuntime.reap(aSession)
+      await send(await load(a), 'after the agent was reaped')
+      expect(aRuntime.prompts[3]).toMatchObject({ sessionId: aSession, model: 'model-a' })
+      bRuntime.reap(bSession)
+      await expect(send(await load(b), 'Must not run either')).rejects.toMatchObject({
+        code: 'model_unavailable',
+      })
       expect(bRuntime.prompts).toHaveLength(3)
     } finally {
       for (const sessionId of rooms) sessionsByConversation.delete(`${teamId}:${sessionId}`)
