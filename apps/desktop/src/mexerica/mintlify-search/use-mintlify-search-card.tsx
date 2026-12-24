@@ -60,7 +60,7 @@ export function mintlifySearchCards(card: MintlifySearchCardState, category: str
           installed={[]}
           connectedSummary={card.added ? { text: t('Connected'), attention: false } : null}
           logo={<MintlifyLogo />}
-          actionLabel={card.added ? t('Manage') : t('Open')}
+          source={null}
           onActivate={show}
           onAdd={show}
           onOpen={show}
