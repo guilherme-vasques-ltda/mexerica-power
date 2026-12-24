@@ -246,6 +246,21 @@ test('a command said after "é..." happens, and any other sentence stays as it w
   f.voice.dispose()
 })
 
+test('"onde está…" is tried on this Mac first, and other questions go straight to the conversation', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.say({ type: 'final', text: 'Skyberga onde está Salvar' })
+  await settle()
+  f.say({ type: 'final', text: 'Skyberga como eu salvo isto' })
+  await settle()
+  assert.deepEqual(f.ran, ['onde está Salvar'])
+  assert.deepEqual(f.sent, ['onde está Salvar', 'como eu salvo isto'])
+  f.voice.dispose()
+})
+
 test('letting go too early throws the take away, even while macOS is asking', async () => {
   const f = rig({ granted: false })
 

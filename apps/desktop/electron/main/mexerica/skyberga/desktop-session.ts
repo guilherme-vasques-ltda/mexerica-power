@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 330] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard } from 'electron'
 import { keychainFor } from '../../../auth/token-store.ts'
@@ -34,6 +34,7 @@ import { createCropDelivery } from './crop-delivery.ts'
 import { createSingleCapture } from './point-capture.ts'
 import { sameGrant, sameSurface } from './safety-gate.ts'
 import { createBotInk } from './bot-ink.ts'
+import { createOcrAdapter } from './ocr-adapter.ts'
 import { cloudRequest, matches } from './session-link.ts'
 import { createWork } from './work.ts'
 import { skybergaProviderKeychain } from './settings-ipc.ts'
@@ -138,8 +139,7 @@ export function createDesktopSession(state: PanelState) {
 
   const available = (b: Binding) =>
     cloudAvailability({ connected, request: () => cloudRequest(b, true), offer: setLiveOffer })
-  const capture: ReturnType<typeof createCaptureAdapter> = createCaptureAdapter({
-    executable: join(root, 'skyberga-capture'),
+  const reading = {
     surface: () => driver.surface(),
     protectedApps: () => values().userApps.map(({ bundleId }) => bundleId),
     excludedWindows: () => {
@@ -147,6 +147,15 @@ export function createDesktopSession(state: PanelState) {
 
       return hud ? [...exclusions, hud] : exclusions
     },
+  }
+  const capture: ReturnType<typeof createCaptureAdapter> = createCaptureAdapter({
+    executable: join(root, 'skyberga-capture'),
+    ...reading,
+  })
+  const ocr: ReturnType<typeof createOcrAdapter> = createOcrAdapter({
+    executable: join(root, 'skyberga-ocr'),
+    timeoutMs: 1000,
+    ...reading,
   })
   const executor = join(root, 'skyberga-executor')
   const driver = desktopDriver(guardPath, driverConfig, current, () => live, executor)
@@ -298,6 +307,7 @@ export function createDesktopSession(state: PanelState) {
     dir,
     root,
     capture,
+    ocr,
     liveInput,
     screenAllowed: () => access('screen'),
     appsAllowed: () => access('apps'),

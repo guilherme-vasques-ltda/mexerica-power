@@ -3,6 +3,7 @@
 import { createQuickApps } from './quick-app.ts'
 import { isQuickShortcut, quickScrollInput } from './quick-input.ts'
 import { asksAgain, repeats } from './again.ts'
+import { pointAtText } from './point-text.ts'
 import { createQuickRunner } from './quick-runner.ts'
 import { sameSurface } from './safety-gate.ts'
 import { effectiveQuickSettings } from './settings-wire.ts'
@@ -206,8 +207,14 @@ export function createQuickHostHooks(
 
     if (again && (!last || last.sessionId !== session())) return { handled: false }
     const text = again ? last!.text : said
+
+    if (await pointAtText(core, text)) {
+      last = null
+
+      return { handled: true, ok: true, intent: 'point' }
+    }
     const result = await runner.run(text)
-    const done = result.handled && result.ok && repeats(result.intent)
+    const done = result.handled && result.ok && result.intent !== 'point' && repeats(result.intent)
     const sessionId = done ? session() : undefined
 
     last = sessionId ? { sessionId, text } : null
