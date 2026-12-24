@@ -29,6 +29,8 @@ export function todoistErrorText(reason: TodoistError): string {
       return t('A sync is running. Try again in a moment.')
     case 'choose_other':
       return t('This project or list is no longer there. Choose another one.')
+    case 'shared':
+      return t('This project is shared with other people. Choose one that is only yours.')
     case 'full':
       return t('My tasks has no room for all of this. Choose a smaller project.')
     case 'unavailable':
@@ -45,6 +47,10 @@ export function todoistProblemText(problem: TodoistProblem): string {
       return t('Todoist ended the access. Sign in again to continue.')
     case 'project_missing':
       return t('The Todoist project was deleted or archived. My tasks kept everything.')
+    case 'project_shared':
+      return t(
+        'The Todoist project is now shared with other people, so the sync stopped. My tasks kept everything.',
+      )
     case 'list_missing':
       return t('The list in My tasks was deleted. Todoist kept everything.')
     case 'tasks_off':
@@ -65,7 +71,7 @@ export function todoistFieldName(field: TodoistField): string {
     case 'priority':
       return t('Priority')
     case 'due':
-      return t('Due date')
+      return t('Deadline')
   }
 }
 

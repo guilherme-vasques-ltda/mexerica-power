@@ -2,7 +2,8 @@ import { useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
-import { locale, t } from '../../i18n'
+import { t } from '../../i18n'
+import { clockLabel, useClockPresentation } from '../clock-format/preference'
 
 import { todoistProblemText } from './copy'
 import { HeldTasks } from './HeldTasks'
@@ -17,11 +18,10 @@ function statusText(link: TodoistLink) {
   if (link.state === 'paused') return t('Paused')
   if (link.running) return t('Syncing…')
   if (!link.syncedAt) return t('Starting…')
-  const time = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(
-    new Date(link.syncedAt),
-  )
 
-  return t('Last sync: {time}', { time })
+  return t('Last sync: {time}', {
+    time: clockLabel(link.syncedAt, { dateStyle: 'short', timeStyle: 'short' }),
+  })
 }
 
 /** The sync that is on: where it stands, what waits for the person, and stopping it. */
@@ -37,6 +37,8 @@ function SyncOn({
   const sync = useTodoistSync(teamId)
   const [stopping, setStopping] = useState(false)
   const paused = link.state === 'paused'
+
+  useClockPresentation()
   const busy = [sync.pause, sync.now, sync.resolve, sync.stop].some((each) => each.isPending)
 
   return (
@@ -56,6 +58,7 @@ function SyncOn({
               type="button"
               size="sm"
               variant="secondary"
+              focusableWhenDisabled
               disabled={busy || link.running}
               onClick={() => sync.now.mutate(undefined)}
             >
@@ -66,6 +69,7 @@ function SyncOn({
             type="button"
             size="sm"
             variant="secondary"
+            focusableWhenDisabled
             disabled={busy}
             onClick={() => sync.pause.mutate(!paused)}
           >
@@ -75,6 +79,7 @@ function SyncOn({
             type="button"
             size="sm"
             variant="secondary"
+            focusableWhenDisabled
             disabled={busy}
             onClick={() => setStopping(true)}
           >
@@ -128,7 +133,19 @@ export function TodoistSync({ teamId, state }: { teamId: string; state: TodoistS
   const disconnect = useDisconnectTodoist(teamId)
   const [leaving, setLeaving] = useState(false)
   const reconnect = account?.status === 'reconnect'
-  const needsSignIn = account === null || reconnect
+  const signIn = (
+    <Button
+      type="button"
+      size="sm"
+      // One primary action on the page: the Bots' account asks first when both need it.
+      variant={reconnect && state.bots?.status === 'active' ? 'primary' : 'secondary'}
+      focusableWhenDisabled
+      disabled={start.isPending}
+      onClick={() => start.mutate('sync')}
+    >
+      {reconnect ? t('Sign in again') : t('Connect for sync')}
+    </Button>
+  )
 
   return (
     <section className="space-y-3 border-t border-line-control/55 pt-4">
@@ -151,6 +168,7 @@ export function TodoistSync({ teamId, state }: { teamId: string; state: TodoistS
           <span className="min-w-[10rem] flex-1 truncate text-[12.5px] text-secondary">
             {account.email}
           </span>
+          {available && reconnect && signIn}
           <Button
             type="button"
             size="sm"
@@ -169,18 +187,8 @@ export function TodoistSync({ teamId, state }: { teamId: string; state: TodoistS
         </p>
       )}
       {link && <SyncOn teamId={teamId} link={link} lists={lists} />}
-      {available && needsSignIn && (
-        <Button
-          type="button"
-          size="sm"
-          variant={reconnect ? 'primary' : 'secondary'}
-          disabled={start.isPending}
-          onClick={() => start.mutate('sync')}
-        >
-          {reconnect ? t('Sign in again') : t('Connect for sync')}
-        </Button>
-      )}
-      {available && !needsSignIn && !link && <SyncSetup teamId={teamId} state={state} />}
+      {available && !account && signIn}
+      {available && account && !reconnect && !link && <SyncSetup teamId={teamId} state={state} />}
       <ConfirmDialog
         open={leaving}
         title={t('Disconnect the sync account?')}

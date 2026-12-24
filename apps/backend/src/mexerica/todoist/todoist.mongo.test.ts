@@ -32,6 +32,7 @@ import { createTodoistRoutes } from './routes'
 import { todoistClients, todoistConnections, todoistPending } from './store'
 import { TODOIST_TOOL_NAMES, todoistToolModule } from './tools'
 
+import type { TurnPlace } from './place'
 import type { FakeAccount, FakeTodoist } from './todoist.fixture'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { CardOutcome } from '../computer-access/access-card'
@@ -40,6 +41,7 @@ let todoist: FakeTodoist
 let ana: FakeAccount
 let asked: string[]
 let onCard: () => Promise<CardOutcome>
+let place: TurnPlace
 const deps = () => ({ fetch: todoist.fetch })
 
 const person = {
@@ -48,6 +50,7 @@ const person = {
   sessionId: BOT,
   turnOrigin: 'user',
   turnHuman: true,
+  bergaRole: 'member',
 } as unknown as PreviewToolContext
 
 const toolbox = () =>
@@ -56,6 +59,7 @@ const toolbox = () =>
     source: (sessionId) =>
       Promise.resolve({ sessionId, userId: sessionId === BOT ? userId : otherId, teamId }),
     membership: () => Promise.resolve(0),
+    place: () => Promise.resolve(place),
     card: (_ctx, title) => {
       asked.push(title)
 
@@ -96,6 +100,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist on MongoDB', () => {
     todoist = await reset()
     ana = todoist.addAccount('ana')
     asked = []
+    place = 'chat'
     onCard = () => Promise.resolve('approved')
   })
 
@@ -280,6 +285,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist on MongoDB', () => {
       expect(await use('todoist_projects', {}, shared)).toStartWith('Todoist is used only')
     })
 
+    test('where others may ask or read, nothing is answered or done', async () => {
+      const task = todoist.addTask(ana, { content: 'Rascunho' })
+
+      await allowed([...ALL])
+      place = null
+      for (const [name, args] of [
+        ['todoist_projects', {}],
+        ['todoist_task', { taskId: task.id }],
+        ['todoist_create_task', { title: 'x', projectId: 'ana-casa' }],
+        ['todoist_delete_task', { taskId: task.id }],
+      ] as const)
+        expect(await use(name, args)).toStartWith('Todoist is used only')
+      expect(todoist.sent()).toEqual([])
+      expect(asked).toEqual([])
+    })
+
     test('projects the person did not choose stay out of reach, reading or writing', async () => {
       const mine = todoist.addTask(ana, { content: 'Casa' })
       const secret = todoist.addTask(ana, { content: 'Segredo', project_id: 'ana-work' })
@@ -288,8 +309,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist on MongoDB', () => {
       expect((await use('todoist_projects')).projects.map((each: any) => each.name)).toEqual([
         'Casa',
       ])
-      expect((await use('todoist_tasks')).tasks.map((each: any) => each.title)).toEqual(['Casa'])
-      expect((await use('todoist_tasks', { filter: 'Segredo' })).tasks).toEqual([])
+      const chosen = await use('todoist_tasks', { projectId: 'ana-casa' })
+
+      expect(chosen.tasks.map((each: any) => each.title)).toEqual(['Casa'])
+      // Not even an empty page: how it is cut would tell what the other projects hold.
+      for (const query of [{}, { filter: 'Segredo' }])
+        expect(await use('todoist_tasks', query)).toStartWith('todoist_project_needed')
       for (const [name, args] of [
         ['todoist_tasks', { projectId: 'ana-work' }],
         ['todoist_sections', { projectId: 'ana-work' }],
@@ -372,14 +397,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist on MongoDB', () => {
       const task = todoist.addTask(ana, { content: 'Rascunho' })
 
       await allowed([...ALL])
-      for (const ctx of [
-        { ...person, turnOrigin: 'trigger' },
-        { ...person, turnHuman: false },
-      ]) {
-        expect(
-          await use('todoist_delete_task', { taskId: task.id }, ctx as PreviewToolContext),
-        ).toStartWith('todoist_person_needed')
-      }
+      place = 'schedule'
+      expect(await use('todoist_delete_task', { taskId: task.id })).toStartWith(
+        'todoist_person_needed',
+      )
+      expect(await use('todoist_task', { taskId: task.id })).toMatchObject({
+        task: { title: 'Rascunho' },
+      })
       expect(asked).toEqual([])
       expect(ana.tasks.has(task.id)).toBe(true)
     })

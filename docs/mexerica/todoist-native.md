@@ -37,7 +37,9 @@ Uma conexão nova começa sem Bot liberado e sem projeto escolhido.
 | Editar    | Mudar campos, mover, concluir e reabrir                            |
 | Excluir   | Excluir a tarefa e as subtarefas dela                              |
 
-- **Exclusão:** pede confirmação em um cartão na conversa, mesmo com acesso total. Só funciona em conversa iniciada por uma pessoa, nunca em automação.
+- **Onde funciona:** na conversa privada da pessoa com o Bot, em um Trabalho em que ela escreve e nos agendamentos dela. Em canal, grupo, Slack, webhook ou pedido de outro agente, o Bot recusa: ali outra pessoa poderia pedir ou ler a resposta.
+- **Exclusão:** pede confirmação em um cartão na conversa, mesmo com acesso total. O cartão mostra o nome inteiro da tarefa e avisa que as subtarefas vão junto. Só funciona quando a pessoa está na conversa, nunca em agendamento.
+- **Projetos escolhidos:** sem a opção de todos os projetos, o Bot consulta um projeto por vez, inclusive com filtro. Assim nem a paginação revela o que há nos outros.
 - **Concluir uma tarefa também conclui as subtarefas dela.** É assim que o Todoist funciona.
 - Concluir uma tarefa que se repete a leva para a próxima data.
 - Só dá para reabrir o que foi concluído nos últimos 90 dias.
@@ -49,7 +51,8 @@ A pessoa escolhe um projeto e uma lista e vê a prévia. Nada é escrito antes d
 
 - Roda a cada 2 minutos, mais ou menos, ou em **Sincronizar agora**.
 - Leva criação, edição, conclusão e reabertura nos dois sentidos.
-- Compara título, notas, prioridade e data de entrega.
+- Compara título, notas, prioridade e prazo.
+- **Só aceita projeto que não é compartilhado.** Em um projeto compartilhado, outra pessoa escreveria nas tarefas em que os Bots confiam e leria o que é copiado. Se o projeto for compartilhado depois, a sincronização para, avisa e mantém todas as tarefas.
 - Na primeira vez, tarefas com o mesmo título nos dois lados viram um par.
 
 ### Conflitos

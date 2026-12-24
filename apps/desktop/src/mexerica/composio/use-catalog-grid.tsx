@@ -13,6 +13,7 @@ import { useAgendasCard } from '../agendas/use-agendas-card'
 import { useOfficialMcpCards } from '../official-mcp/use-official-mcp-cards'
 import { useBoxAccountsCard } from '../box-accounts/use-box-accounts-card'
 import { useOttoCard } from '../otto/use-otto-card'
+import { TodoistMark } from '../todoist/TodoistLogo'
 import { useTodoistCard } from '../todoist/use-todoist-card'
 
 import { catalogCardState } from './catalog-card'
@@ -250,6 +251,27 @@ export function useCatalogGrid({
 
     return true
   }
+  const todoistLines = tabs.linesOf('todoist')
+  const todoistPlugin = {
+    summary: enabled ? catalogCardState(todoistLines).summary : null,
+    shared: todoistLines.some(({ shared }) => shared === true),
+  }
+  const ownSuggestions: ExtraSuggestion[] =
+    terms.length > 0 && todoist.shown
+      ? [
+          {
+            key: 'mexerica-todoist',
+            name: 'Todoist',
+            logo: <TodoistMark size={16} />,
+            subtitle: t('Mexerica Native'),
+            status:
+              todoist.state?.bots || todoist.state?.sync.account || todoistPlugin.summary
+                ? t('Connected')
+                : t('Connect'),
+            pick: () => todoist.setOpen(true),
+          },
+        ]
+      : []
   const suggestions = (terms.length > 0 ? services.slice(0, SUGGESTION_LIMIT) : []).map(
     (service): ExtraSuggestion => ({
       key: `plugins-${service.slug}`,
@@ -290,8 +312,9 @@ export function useCatalogGrid({
     /** The Todoist card: the person's own account for their Bots, and the sync with My tasks. */
     todoist,
     /** Todoist connected through Mexerica Plugins keeps working; its page opens from ours. */
+    todoistPlugin,
     openTodoistPlugin:
-      accountsOf('todoist').length > 0
+      todoistLines.length > 0
         ? () => setDetail({ slug: 'todoist', name: 'Todoist', key: false })
         : undefined,
     /** The computer accounts card: the team's provider accounts and their limits (MEP-1413). */
@@ -336,7 +359,7 @@ export function useCatalogGrid({
     popular,
     /** The search box's extra props: catalog suggestions, and Google accounts routed here. */
     searchProps: (fallback: (provider: PersonalCredentialProvider) => void) => ({
-      extra: suggestions,
+      extra: [...ownSuggestions, ...suggestions],
       searching,
       onPickPersonal: (provider: PersonalCredentialProvider) => {
         if (!pickPersonal(provider)) fallback(provider)

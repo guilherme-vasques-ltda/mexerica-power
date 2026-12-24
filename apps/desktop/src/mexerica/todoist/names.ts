@@ -1,4 +1,5 @@
 import { locale, t } from '../../i18n'
+import { clockLabel } from '../clock-format/preference'
 import { priorities, priorityName } from '../personal-tasks/inputs'
 
 import type {
@@ -27,10 +28,7 @@ export function versionText({ field }: Pick<TodoistConflict, 'field'>, value: st
 
   if (Number.isNaN(at.getTime())) return value
 
-  return new Intl.DateTimeFormat(
-    locale,
-    dayOnly
-      ? { dateStyle: 'medium', timeZone: 'UTC' }
-      : { dateStyle: 'medium', timeStyle: 'short' },
-  ).format(at)
+  return dayOnly
+    ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(at)
+    : clockLabel(at, { dateStyle: 'medium', timeStyle: 'short' })
 }

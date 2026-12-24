@@ -14,6 +14,7 @@ import {
 } from './api'
 import { canDelete, canWrite, connected } from './connections'
 import { TodoistError } from './http'
+import { missing, outside, projectNeeded, refused } from './refusals'
 import { fieldArgs, taskView } from './task-view'
 import { withToken } from './tokens'
 
@@ -33,23 +34,6 @@ export const allows = (row: TodoistConnection, botId: string, effect: Connection
 
 const reaches = (row: TodoistConnection, projectId: string) =>
   row.allProjects || row.projectIds.includes(projectId)
-
-const refused = () =>
-  new AppError(
-    403,
-    'todoist_not_allowed',
-    'This Bot is not allowed to do this in Todoist. The person allows it on the Todoist page in Connectors.',
-  )
-
-const outside = () =>
-  new AppError(
-    403,
-    'todoist_project_not_allowed',
-    'That is not in a Todoist project the person chose for their Bots. They choose projects on the Todoist page in Connectors.',
-  )
-
-const missing = () =>
-  new AppError(404, 'todoist_item_not_found', 'No open task with this id was found in Todoist')
 
 /** Runs work as this Bot, once its permission and the authorization itself allow the effect. */
 async function asBot<T>(
@@ -105,9 +89,10 @@ export const sectionsFor = (caller: BotCaller, projectId: string, deps: TodoistD
 export const tasksFor = (caller: BotCaller, query: TaskQuery, deps: TodoistDeps) =>
   asBot(caller, 'read', deps, async (api, row) => {
     if (query.projectId && !reaches(row, query.projectId)) throw outside()
+    if (!query.projectId && !row.allProjects) throw projectNeeded()
     const page = await taskPage(api, query)
 
-    // A filter or a section may reach the whole account: only the chosen projects come back.
+    // Todoist narrows by project; checked again here, so nothing else ever comes back.
     return {
       tasks: page.tasks.filter((task) => reaches(row, task.project_id)).map(taskView),
       nextCursor: page.cursor,

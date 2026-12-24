@@ -20,7 +20,9 @@ import type {
 
 export const todoistKey = (teamId: string) => [...queryKeys.team(teamId), 'todoist'] as const
 
-const refresh = (teamId: string) => queryClient.invalidateQueries({ queryKey: todoistKey(teamId) })
+/** The projects are read apart, and only while an account is connected. */
+const refresh = (teamId: string, exact = true) =>
+  queryClient.invalidateQueries({ queryKey: todoistKey(teamId), exact })
 
 /** How soon to look again: often while a sync runs, now and then while one is on; 0 is never. */
 function pollEvery(state: TodoistState | null | undefined): number {
@@ -161,7 +163,7 @@ export function useTodoistReturn(teamId: string) {
   useEffect(
     () =>
       window.api.onTodoistDeepLink?.((result: TodoistReturn) => {
-        if (result.teamId) void refresh(result.teamId)
+        if (result.teamId) void refresh(result.teamId, false)
         if (result.teamId !== undefined && result.teamId !== teamId) return
         if ('purpose' in result) toast.success(t('{name} connected', { name: 'Todoist' }))
         else {

@@ -55,11 +55,6 @@ function Preview({ preview }: { preview: TodoistPreview }) {
           })}
         </p>
       )}
-      {preview.project.shared && (
-        <p className="text-warning">
-          {t('This project is shared: other people will see the tasks copied to it.')}
-        </p>
-      )}
       <HeldTasks held={preview.held} />
       {!preview.fits && <p className="text-warning">{todoistErrorText('full')}</p>}
     </div>
@@ -138,6 +133,7 @@ export function SyncSetup({ teamId, state }: { teamId: string; state: TodoistSta
           <Button
             type="button"
             size="sm"
+            focusableWhenDisabled
             disabled={busy || !preview.fits}
             onClick={() =>
               sync.start.mutate(
@@ -153,11 +149,12 @@ export function SyncSetup({ teamId, state }: { teamId: string; state: TodoistSta
         <Button
           type="button"
           size="sm"
-          variant={preview ? 'secondary' : 'primary'}
+          variant="secondary"
+          focusableWhenDisabled={projectId !== ''}
           disabled={busy || projectId === ''}
           onClick={() => sync.preview.mutate({ projectId, listId })}
         >
-          {sync.preview.isPending ? t('Loading…') : t('See what changes')}
+          {sync.preview.isPending ? t('Comparing…') : t('See what changes')}
         </Button>
       </div>
     </div>

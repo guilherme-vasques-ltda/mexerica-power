@@ -65,6 +65,17 @@ test('Computer accounts opens as a page and goes back to the list', () => {
   assert.deepEqual(closed, ['box-accounts'])
 })
 
+test('Todoist through Mexerica Plugins goes back to the list, or up to its own page', () => {
+  closed.length = 0
+  const page = connectorPage(grid({ todoist: true, detail: { slug: 'todoist', name: 'Todoist' } }))
+
+  assert.equal(page?.parent?.title, 'Todoist')
+  page?.parent?.back()
+  assert.deepEqual(closed, ['plugins'])
+  page?.back()
+  assert.deepEqual(closed, ['plugins', 'plugins', 'todoist'])
+})
+
 test('Todoist opens as a page and goes back to the list', () => {
   closed.length = 0
   const page = connectorPage(grid({ todoist: true }))

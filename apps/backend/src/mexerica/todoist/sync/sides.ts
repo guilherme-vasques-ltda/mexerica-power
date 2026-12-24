@@ -43,6 +43,8 @@ async function readProject(api: Api, scope: Scope, now: number) {
   if (!project || project.is_archived || project.is_deleted || project.is_frozen) {
     throw new Halted('project_missing')
   }
+  // Others could write into the person's own tasks, which their Bots trust, and read what is copied.
+  if (project.is_shared) throw new Halted('project_shared')
   const tasks = await projectTasks(api, scope.projectId)
   const missing = missingRemotes(scope.pairs, tasks)
   const absent = new Map<string, Absent>()

@@ -1,5 +1,8 @@
+import { useEffect, useRef } from 'react'
+
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { useClockPresentation } from '../clock-format/preference'
 
 import { todoistFieldName } from './copy'
 import { versionText } from './names'
@@ -7,6 +10,8 @@ import { versionText } from './names'
 import type { TodoistConflict, TodoistResolve, TodoistSide } from '../../../shared/mexerica/todoist'
 
 const sideName = (side: TodoistSide) => (side === 'mexerica' ? t('My tasks') : 'Todoist')
+
+const keyOf = ({ pairId, field }: TodoistConflict) => `${pairId}-${field}`
 
 /** The same field changed on both sides: both versions, and the person keeps one. */
 export function SyncConflicts({
@@ -18,18 +23,33 @@ export function SyncConflicts({
   busy: boolean
   onKeep: (answer: TodoistResolve) => void
 }) {
+  const heading = useRef<HTMLParagraphElement>(null)
+  const answered = useRef<string | null>(null)
+
+  useClockPresentation()
+  // The answered conflict leaves with the focused button: the next one is where to go on.
+  useEffect(() => {
+    if (!answered.current || conflicts.some((each) => keyOf(each) === answered.current)) return
+    answered.current = null
+    heading.current?.focus()
+  }, [conflicts])
+
   if (conflicts.length === 0) return null
 
   return (
     <div className="space-y-2">
-      <p className="text-[12.5px] font-medium text-warning">
+      <p
+        ref={heading}
+        tabIndex={-1}
+        className="text-[12.5px] font-medium text-warning outline-none"
+      >
         {t('Changed on both sides. Choose which version stays.')}
       </p>
       <ul className="space-y-2">
         {conflicts.map((conflict) => (
           <li
-            key={`${conflict.pairId}-${conflict.field}`}
-            className="space-y-2 rounded-lg border border-line-control/60 px-3 py-2"
+            key={keyOf(conflict)}
+            className="space-y-2 rounded-xl border border-line-control/60 px-4 py-3"
           >
             <p className="break-words text-[12.5px] text-main">
               {conflict.title} · {todoistFieldName(conflict.field)}
@@ -45,16 +65,18 @@ export function SyncConflicts({
                     type="button"
                     size="xs"
                     variant="secondary"
+                    focusableWhenDisabled
                     disabled={busy}
                     aria-label={t('Keep the version from {name}', { name: sideName(side) })}
-                    onClick={() =>
+                    onClick={() => {
+                      answered.current = keyOf(conflict)
                       onKeep({
                         pairId: conflict.pairId,
                         field: conflict.field,
                         token: conflict.token,
                         keep: side,
                       })
-                    }
+                    }}
                   >
                     {t('Keep this one')}
                   </Button>

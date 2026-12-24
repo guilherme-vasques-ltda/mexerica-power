@@ -100,7 +100,7 @@ test('projects and the preview are read as sent', () => {
   )
   assert.equal(parseTodoistProjects({}), null)
   const preview = {
-    project: { id: 'p1', name: 'Casa', shared: true },
+    project: { id: 'p1', name: 'Casa' },
     listId: 'inbox',
     toMexerica: { count: 1, titles: ['A'] },
     toTodoist: { count: 0, titles: [] },

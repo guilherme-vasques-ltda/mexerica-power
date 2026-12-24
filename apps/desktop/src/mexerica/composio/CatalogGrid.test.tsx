@@ -933,6 +933,22 @@ test('with our own Todoist on the server, its card replaces the one from Mexeric
   )
   assert.ok(!view.container.textContent?.includes('Tasks and projects.'))
   await view.unmount()
+
+  // An account connected only through Mexerica Plugins counts on our card, which the search offers.
+  connections.push({ ...connection('t1', 'Ana'), toolkit: 'todoist', serviceName: 'Todoist' })
+  const plugin = await render()
+  const card = plugin.container.querySelector('[data-category="project-management"]')
+
+  assert.ok(card?.textContent?.includes('Connected'), card?.textContent ?? 'no card')
+  await plugin.changeFilter('todoist')
+  await waitForSearch()
+  const suggested = [...plugin.container.querySelectorAll('[data-suggestion]')]
+
+  assert.equal(suggested.filter((each) => each.textContent === 'Todoist').length, 1)
+  assert.equal(suggested[0]?.getAttribute('data-suggestion'), 'mexerica-todoist')
+  await plugin.changeFilter('')
+  await plugin.unmount()
+  connections.pop()
   delete known.mexericaTodoistList
   const older = await render()
 

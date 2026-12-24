@@ -199,7 +199,7 @@ const PERSONAL: Record<string, string[]> = {
     'The sync stops. No task is deleted in Todoist or in My tasks.',
     'The task changed or is no longer available. Review its current state.',
     'This list has tasks. Move them to Inbox before deleting the list.',
-    'This project is shared: other people will see the tasks copied to it.',
+    'The Todoist project is now shared with other people, so the sync stopped. My tasks kept everything.',
     'You chose read-only access in Todoist, so Bots cannot change tasks. Sign in again and choose full access.',
     'You have reached the personal tasks pilot limit.',
     'Your Bots look after your Todoist tasks. You can also keep a project equal to My tasks.',

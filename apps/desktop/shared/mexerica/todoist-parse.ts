@@ -205,7 +205,7 @@ export function parseTodoistPreview(value: unknown): TodoistPreview | null {
   }
 
   return {
-    project: { ...project, shared: record(row.project)?.shared === true },
+    project,
     listId: row.listId,
     toMexerica,
     toTodoist,

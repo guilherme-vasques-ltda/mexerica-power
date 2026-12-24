@@ -148,6 +148,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist and My tasks in sync', (
         enabled: () => true,
         source: (sessionId) => Promise.resolve({ sessionId, userId, teamId }),
         membership: () => Promise.resolve(0),
+        place: () => Promise.resolve('chat'),
         card: () => Promise.resolve('approved'),
         todoist: deps(),
       }).handlers({ userId, teamId, sessionId: 'todoist-bot-1' } as never).todoist_projects!
@@ -360,6 +361,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist and My tasks in sync', (
       expect(await round()).toMatchObject({ linked: 0, ended: { mexerica_moved: 1 } })
       expect(await items()).toHaveLength(1)
       expect(ana.tasks.size).toBe(1)
+    })
+
+    test('a project shared with others is refused, and shared later it stops, erasing nothing', async () => {
+      const project = ana.projects.find(({ id }) => id === PROJECT)!
+
+      project.is_shared = true
+      await expect(
+        previewSync(owner(), { projectId: PROJECT, listId: LIST }, deps()),
+      ).rejects.toMatchObject({ code: 'todoist_project_shared' })
+      project.is_shared = false
+      await pair()
+      project.is_shared = true
+      todoist.addTask(ana, { content: 'De outra pessoa' })
+      await add('Só minha')
+      const sent = todoist.sent().length
+
+      expect(await round()).toMatchObject({ problem: 'project_shared', linked: 1 })
+      expect(await local('De outra pessoa')).toBeUndefined()
+      expect(todoist.sent()).toHaveLength(sent)
+      expect(await local('Comprar café')).toBeDefined()
+      project.is_shared = false
+      expect(await round()).toMatchObject({ problem: null, linked: 3 })
     })
 
     test('a project or list that is gone stops the sync instead of ending every pair', async () => {

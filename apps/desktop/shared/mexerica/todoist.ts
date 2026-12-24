@@ -63,6 +63,7 @@ export type TodoistConflict = {
 export const TODOIST_PROBLEMS = [
   'reconnect',
   'project_missing',
+  'project_shared',
   'list_missing',
   'tasks_off',
   'full',
@@ -105,7 +106,7 @@ export type TodoistResolve = Pick<TodoistConflict, 'pairId' | 'field' | 'token'>
 
 export type TodoistCopies = { count: number; titles: string[] }
 export type TodoistPreview = {
-  project: { id: string; name: string; shared: boolean }
+  project: { id: string; name: string }
   listId: string
   toMexerica: TodoistCopies
   toTodoist: TodoistCopies
@@ -150,6 +151,7 @@ const ERRORS = {
   todoist_sync_not_found: 'changed',
   todoist_sync_running: 'running',
   todoist_project_missing: 'choose_other',
+  todoist_project_shared: 'shared',
   todoist_list_missing: 'choose_other',
   todoist_too_many: 'full',
   todoist_unavailable: 'unavailable',

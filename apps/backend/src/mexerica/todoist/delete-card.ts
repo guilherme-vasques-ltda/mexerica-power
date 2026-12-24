@@ -6,13 +6,14 @@ import { askChatCardOutcome, defaultAccessCardDeps } from '../computer-access/ac
 import { COMMAND_CARD_WAIT_MS } from '../computer-access/command-approval'
 import { savedLanguage } from '../push-copy'
 
+import type { TurnPlace } from './place'
 import type { CardOutcome } from '../computer-access/access-card'
 import type { SupportedLanguage } from '../error-copy'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
 const QUESTION: Record<SupportedLanguage, string> = {
   en: 'Delete the task “{task}” from Todoist for good, with its subtasks',
-  'pt-BR': 'Apagar de vez a tarefa “{task}” do Todoist, com as subtarefas',
+  'pt-BR': 'Excluir de vez a tarefa “{task}” do Todoist, com as subtarefas',
   'pt-PT': 'Eliminar definitivamente a tarefa “{task}” do Todoist, com as subtarefas',
   es: 'Eliminar para siempre la tarea “{task}” de Todoist, con sus subtareas',
   'es-AR': 'Eliminar para siempre la tarea “{task}” de Todoist, con sus subtareas',
@@ -54,7 +55,7 @@ export const askDeleteCard: DeleteCard = async (ctx, title) => {
   ).catch(() => 'rejected' as const)
 }
 
-/** Refuses outside a person's own turn; then resolves only after a yes on the card. */
+/** Resolves only after a yes on the card. */
 export async function confirmDelete(ctx: PreviewToolContext, title: string, card: DeleteCard) {
   const outcome = await card(ctx, title)
 
@@ -68,8 +69,9 @@ export async function confirmDelete(ctx: PreviewToolContext, title: string, card
   )
 }
 
-export function requirePerson(ctx: PreviewToolContext) {
-  if (ctx.turnOrigin === 'user' && ctx.turnHuman === true) return
+/** Refuses a turn nobody is there to answer. */
+export function requirePerson(place: TurnPlace) {
+  if (place === 'chat') return
   throw new AppError(
     403,
     'todoist_person_needed',

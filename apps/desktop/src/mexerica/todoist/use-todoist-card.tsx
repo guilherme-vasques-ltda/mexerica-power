@@ -30,13 +30,16 @@ export function useTodoistCard(teamId: string, matches: (words: string) => boole
     offered,
     open: open && offered,
     setOpen,
+    shown,
     inCategory: (category: string) => (shown && category === CATEGORY ? [state] : []),
   }
 }
 
 export type TodoistCardState = ReturnType<typeof useTodoistCard>
 
-function summary({ bots, sync }: TodoistState) {
+type Summary = { text: string; attention: boolean } | null
+
+function summary({ bots, sync }: TodoistState): Summary {
   if (!bots && !sync.account) return null
   if (sync.link?.conflicts.length) return { text: t('Choose which version stays'), attention: true }
   const reconnect = [bots, sync.account].some((account) => account?.status === 'reconnect')
@@ -46,15 +49,20 @@ function summary({ bots, sync }: TodoistState) {
     : { text: t('Connected'), attention: false }
 }
 
-export function todoistCards(card: TodoistCardState, category: string): BrowseCard[] {
+/** The card, which also stands for the accounts connected through Mexerica Plugins. */
+export function todoistCards(
+  card: TodoistCardState,
+  category: string,
+  plugin: { summary: Summary; shared: boolean },
+): BrowseCard[] {
   return card.inCategory(category).map((state) => {
-    const connected = summary(state)
+    const connected = summary(state) ?? plugin.summary
 
     return {
       key: 'mexerica-todoist',
       name: 'Todoist',
       connected: connected !== null,
-      shared: false,
+      shared: plugin.shared,
       node: (
         <CatalogConnector
           key="mexerica-todoist"

@@ -23,9 +23,12 @@ export function TodoistProjects({ teamId, account }: { teamId: string; account: 
         <span>{all}</span>
         <Switch
           checked={allProjects}
-          disabled={!active || save.isPending}
+          disabled={!active}
           label={all}
-          onChange={(on) => save.mutate({ allProjects: on, projectIds })}
+          // Kept enabled while it saves, so the keyboard stays on it.
+          onChange={(on) => {
+            if (!save.isPending) save.mutate({ allProjects: on, projectIds })
+          }}
         />
       </div>
       {!allProjects && projectIds.length === 0 && (

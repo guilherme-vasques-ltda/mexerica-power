@@ -103,7 +103,7 @@ const syncing = (extra: Partial<TodoistState['sync']>): TodoistState =>
   state({ sync: { available: true, account: account(), lists: [], link: null, ...extra } })
 
 const preview: TodoistPreview = {
-  project: { id: 'p1', name: 'Casa', shared: true },
+  project: { id: 'p1', name: 'Casa' },
   listId: 'inbox',
   toMexerica: { count: 2, titles: ['Regar plantas'] },
   toTodoist: { count: 1, titles: ['Pagar luz'] },
@@ -199,6 +199,9 @@ async function render(shown: TodoistState) {
         (each) => each.textContent?.trim() === label,
       ),
     click,
+    show: (next: TodoistState) =>
+      act(() => root.render(createElement(TodoistPage, { teamId: 'team', state: next }))),
+    focused: () => dom.document.activeElement,
     unmount: () => act(() => root.unmount()),
   }
 }
@@ -269,7 +272,6 @@ test('the sync turns on only after the person saw what would be copied', async (
     'and 1 more',
     'Copied to Todoist: 1',
     'Same title on both sides, kept as one: 1',
-    'other people will see the tasks copied to it',
     'Treinar · Repeating task',
     'also completes its subtasks in Todoist',
   ])
@@ -309,6 +311,31 @@ test('a conflict shows both versions and keeps the one the person picks', async 
   assert.deepEqual(called('resolve'), [
     ['team', { pairId: 'pair', field: 'priority', token: 'k', keep: 'todoist' }],
   ])
+  await view.unmount()
+})
+
+test('after an answer, the keyboard goes on to the conflicts that are left', async () => {
+  const conflict = (pairId: string) => ({
+    pairId,
+    title: pairId,
+    field: 'title' as const,
+    mexerica: 'a',
+    todoist: 'b',
+    token: pairId,
+  })
+  const both = [conflict('um'), conflict('dois')]
+  const view = await render(syncing({ link: link({ conflicts: both }) }))
+
+  await view.click(view.find('[aria-label="Keep the version from Todoist"]'))
+  await view.show(syncing({ link: link({ conflicts: both.slice(1) }) }))
+  assert.match(view.focused()?.textContent ?? '', /both sides/iu)
+  await view.unmount()
+})
+
+test('a project shared later stops the sync and says My tasks kept everything', async () => {
+  const view = await render(syncing({ link: link({ problem: 'project_shared' }) }))
+
+  assert.ok(view.text().includes('is now shared with other people, so the sync stopped'))
   await view.unmount()
 })
 

@@ -47,7 +47,13 @@ export type SyncPair = {
 export type SyncHeld = { side: SyncSide; title: string; reason: HeldReason }
 
 export type SyncProblem =
-  'reconnect' | 'project_missing' | 'list_missing' | 'tasks_off' | 'full' | 'failed'
+  | 'reconnect'
+  | 'project_missing'
+  | 'project_shared'
+  | 'list_missing'
+  | 'tasks_off'
+  | 'full'
+  | 'failed'
 
 /** One Todoist project kept equal to one list of My tasks, for one person in one team. */
 export type SyncLink = {

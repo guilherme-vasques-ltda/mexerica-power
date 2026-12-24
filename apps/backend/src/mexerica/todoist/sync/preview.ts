@@ -20,7 +20,7 @@ const MAX_ITEMS = 500
 export type SyncChoice = { projectId: string; listId: string }
 
 export type SyncPreview = {
-  project: { id: string; name: string; shared: boolean }
+  project: { id: string; name: string }
   listId: string
   toMexerica: { count: number; titles: string[] }
   toTodoist: { count: number; titles: string[] }
@@ -56,6 +56,7 @@ function sidesToken(choice: SyncChoice, sides: Sides) {
 
 const HALTED: Partial<Record<SyncProblem, string>> = {
   project_missing: 'todoist_project_missing',
+  project_shared: 'todoist_project_shared',
   list_missing: 'todoist_list_missing',
   tasks_off: 'todoist_tasks_off',
 }
@@ -97,11 +98,7 @@ export async function previewSync(
   const joined = plan.pairs.filter((pair) => pair.state === 'linked')
 
   return {
-    project: {
-      id: sides.project.id,
-      name: sides.project.name,
-      shared: sides.project.is_shared === true,
-    },
+    project: { id: sides.project.id, name: sides.project.name },
     listId: choice.listId,
     toMexerica,
     toTodoist: sample(creates(plan.remote)),

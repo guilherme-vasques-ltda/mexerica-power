@@ -23,6 +23,17 @@ export function connectorPage(grid: CatalogGridState): ConnectorPage | null {
   if (official) {
     return { key: `official-${official.id}`, title: official.name, back: grid.official.closeDetail }
   }
+  if (grid.detail && grid.todoist.open) {
+    return {
+      key: `plugins-${grid.detail.slug}`,
+      title: t('Mexerica Plugins'),
+      back: () => {
+        grid.closeDetail()
+        grid.todoist.setOpen(false)
+      },
+      parent: { title: 'Todoist', back: grid.closeDetail },
+    }
+  }
   if (grid.detail) {
     return { key: `plugins-${grid.detail.slug}`, title: grid.detail.name, back: grid.closeDetail }
   }

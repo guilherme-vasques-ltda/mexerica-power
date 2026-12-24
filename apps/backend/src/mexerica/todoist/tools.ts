@@ -12,6 +12,7 @@ import { currentEntry } from '../official-mcp/membership'
 
 import { todoistAvailable } from './availability'
 import { askDeleteCard, confirmDelete, requirePerson } from './delete-card'
+import { turnPlace } from './place'
 import {
   fields,
   fieldShape,
@@ -38,6 +39,7 @@ import {
 } from './tasks'
 
 import type { DeleteCard } from './delete-card'
+import type { TurnPlace } from './place'
 import type { BotCaller } from './tasks'
 import type { TodoistDeps } from './tokens'
 import type {
@@ -63,6 +65,8 @@ export type TodoistToolDeps = {
     archivedAt?: unknown
   } | null>
   membership: (teamId: string, userId: string) => Promise<number | null>
+  /** Where this turn is answered; null where Todoist may not be used. */
+  place: (ctx: PreviewToolContext) => Promise<TurnPlace>
   card: DeleteCard
   todoist: TodoistDeps
 }
@@ -71,11 +75,17 @@ const defaults = (): TodoistToolDeps => ({
   enabled: todoistAvailable,
   source: credentialSourceOf,
   membership: currentEntry,
+  place: turnPlace,
   card: askDeleteCard,
   todoist: {},
 })
 
-type Call = { caller: BotCaller; ctx: PreviewToolContext; deps: TodoistToolDeps }
+type Call = {
+  caller: BotCaller
+  place: TurnPlace
+  ctx: PreviewToolContext
+  deps: TodoistToolDeps
+}
 
 function define<S extends z.ZodType>(spec: {
   name: string
@@ -109,7 +119,7 @@ const TOOLS = [
   define({
     name: 'todoist_tasks',
     description:
-      'Open Todoist tasks, 50 at a time, from one project, section or label, or by a filter in Todoist’s language (e.g. "today | overdue"). Only the chosen projects come back, so a page may be short or empty while nextCursor still brings more.',
+      'Open Todoist tasks, 50 at a time, from one project, section or label, or by a filter in Todoist’s language (e.g. "today | overdue"). Give projectId unless the person allowed every project.',
     inputSchema: object({
       projectId,
       sectionId: place.sectionId,
@@ -194,8 +204,8 @@ const TOOLS = [
       'Deletes a Todoist task and its subtasks for good (needs Delete). There is no undo: the person is asked in the conversation first, and it never runs in an automation. To finish a task, complete it instead.',
     inputSchema: object({ taskId }, ['taskId']),
     args: oneTask,
-    run: async ({ caller, ctx, deps }, args) => {
-      requirePerson(ctx)
+    run: async ({ caller, place: turn, ctx, deps }, args) => {
+      requirePerson(turn)
 
       return deleteFor(
         caller,
@@ -210,16 +220,17 @@ const TOOLS = [
 export const TODOIST_TOOL_NAMES = TOOLS.map(({ definition }) => definition.name)
 
 const NOT_HERE =
-  'Todoist is used only by the person’s own Bots in the person’s own conversations and automations. Nothing was read or changed. Tell the person, in their language.'
+  'Todoist is used only by the person’s own Bots, in the person’s private chat with them and in the person’s schedules, never from a channel, a group or another agent. Nothing was read or changed. Tell the person, in their language.'
 
 /**
  * Who calls: the person who owns the conversation runs this turn, is still in the team, and the
- * conversation's credentials are one of their Bots, whose permissions are then checked.
+ * conversation's credentials are one of their Bots, whose permissions are then checked. Where the
+ * turn is answered is checked apart.
  */
 async function callerOf(ctx: PreviewToolContext, deps: TodoistToolDeps): Promise<BotCaller | null> {
   const userId = ctx.conversationOwnerUserId ?? ctx.userId
 
-  if (ctx.bergaRole || ctx.userId !== userId) return null
+  if (ctx.userId !== userId) return null
   const membership = await deps.membership(ctx.teamId, userId)
   const source = membership === null ? null : await deps.source(ctx.sessionId)
 
@@ -255,10 +266,11 @@ export function todoistToolModule(deps: TodoistToolDeps = defaults()): PreviewTo
           name,
           async (raw: Record<string, unknown>): Promise<ToolResult> => {
             const caller = await callerOf(ctx, deps)
+            const turn = caller && (await deps.place(ctx))
 
-            if (!caller) return toolError(NOT_HERE)
+            if (!caller || !turn) return toolError(NOT_HERE)
             try {
-              const data = await run({ caller, ctx, deps }, raw)
+              const data = await run({ caller, place: turn, ctx, deps }, raw)
 
               logEvent('info', 'mexerica.todoist.tool', { tool: name, outcome: 'ok' })
 

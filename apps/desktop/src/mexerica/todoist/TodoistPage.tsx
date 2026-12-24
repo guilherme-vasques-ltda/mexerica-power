@@ -112,7 +112,11 @@ export function TodoistPage({
       accounts={available ? (state.bots ? [view(state.bots)] : []) : null}
       bots={bots}
       {...(!state.bots && {
-        add: { disabled: start.isPending, onClick: () => start.mutate('bots') },
+        add: {
+          disabled: start.isPending,
+          secondary: state.sync.account !== null,
+          onClick: () => start.mutate('bots'),
+        },
       })}
       empty={t('No account connected yet.')}
       footnote={t('It starts with no Bot allowed and no project chosen.')}

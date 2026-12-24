@@ -57,7 +57,7 @@ export function ConnectorBrowse({
       ...(id === 'more' ? [] : officialMcpCards(grid.official, id)),
       ...(id === 'more' ? [] : agendasCards(grid.agendas, id)),
       ...(id === 'more' ? [] : ottoCards(grid.otto, id)),
-      ...(id === 'more' ? [] : todoistCards(grid.todoist, id)),
+      ...(id === 'more' ? [] : todoistCards(grid.todoist, id, grid.todoistPlugin)),
       ...(id === 'more' ? [] : boxAccountsCards(grid.boxAccounts, id)),
     ].filter((card) => inView(card, view))
   const count = (id: CategoryPick, view: CardView) => own(id, view).length + grid.countIn(id, view)
