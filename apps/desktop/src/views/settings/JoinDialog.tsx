@@ -2,8 +2,6 @@
 import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 
-import { installAndJoinCommand } from '../../../../backend/src/mexerica/join-command'
-
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
@@ -11,7 +9,7 @@ import { t } from '../../i18n'
 import { SSH_TARGET } from '../../lib/sshTarget'
 
 import { LiveDot } from './BoxParts'
-import { joinCommand } from './joinCommand'
+import { installAndJoinCommand, joinCommand } from './joinCommand'
 import { SshHostField } from './SshHostField'
 import { useSshJoin } from './useSshJoin'
 

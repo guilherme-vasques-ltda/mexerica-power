@@ -4,7 +4,6 @@ import { isAbsolute, join } from 'node:path'
 import { installCliCommand } from '../../../backend/src/mexerica/join-command.ts'
 import { SSH_TARGET } from '../../src/lib/sshTarget.ts'
 
-import type { ReleaseKey } from '../../../backend/src/mexerica/join-command.ts'
 import type { SshHost, SshJoinProblem } from '../../src/api/device-types.ts'
 
 const MAX_INCLUDE_DEPTH = 16
@@ -157,7 +156,7 @@ export function sshJoinScript(
     apiUrl: string | null
     cliInstallUrl?: string
   },
-  releaseKey?: ReleaseKey,
+  releaseKey?: Parameters<typeof installCliCommand>[1],
 ): string {
   const install = installCliCommand(cliInstallUrl, releaseKey)
   // Always named: the installed CLI's own default may be another deployment.
