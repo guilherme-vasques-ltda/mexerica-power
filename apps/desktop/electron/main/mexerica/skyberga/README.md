@@ -55,7 +55,9 @@ not send that step again. Work that outlives a pause uses `work.signal(sessionId
 ends only with the session. Live follows the same pause through `live-session.ts`.
 
 When a reply to `steps` or `steps-wait` is lost, the tool returns `unreachable` with the original
-work ID. Wait on that ID; neither an empty list nor a new start recovers pending work. A different
+work ID. Only a lookup of that ID can recover a result. The handler can wait within the original
+call, but the server's turn policy may deny a subsequent call after a screen read, including a
+lookup. In that case the result stays unknown; do not restart the work. A different
 session cannot read the report. A delayed stop for a previous turn cannot cancel a newer request.
 The same request cannot repeat an attempted send, permanent deletion or save by submitting a new
 list. The check also applies to an item later in that list, before its text can be entered twice.
