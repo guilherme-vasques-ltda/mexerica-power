@@ -294,6 +294,18 @@ struct MexericaMailTests {
         session.edit { $0.subject = "Second" }
         expect(await code { try await session.save() } == "mail_draft_changed" && session.fields.subject == "From Desktop" && !session.dirty, "the newer version is shown")
 
+        for refusal in ["mail_access_send", "mail_sign_in_again", "mail_gmail_reconnect", "mail_gmail_off"] {
+            fake = FakeDrafts()
+            session = MailDraftSession(api: fake, accountId: "a1")
+            session.edit { $0.to = "bia@example.com" }
+            let ready = try await confirmed(session)
+            fake.onSend = { throw MailFailure(code: refusal, status: 403) }
+            expect(await code { _ = try await session.send(ready) } == refusal && !session.unconfirmed && session.draft?.editable == true, "\(refusal) was not sent")
+            fake.onSend = { MailSendResult(state: "sent") }
+            let again = try await confirmed(session)
+            expect(try await session.send(again) == .sent(rejected: [], savedToSent: true), "\(refusal) can be sent later")
+        }
+
         fake = FakeDrafts()
         session = MailDraftSession(api: fake, accountId: "a1")
         session.edit { $0.to = "bia@example.com" }

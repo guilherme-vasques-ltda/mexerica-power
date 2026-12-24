@@ -31,6 +31,7 @@ import { forgetRefusals, refusalOf, useRefusals } from './refusals'
 import { RefusedAccount } from './RefusedAccount'
 import { useCompactFolders } from './use-compact-folders'
 import { useMailActions } from './use-mail-actions'
+import { useSignInReturn } from './use-sign-in-return'
 
 import type { MailAccount, MessageAction } from '../../../shared/mexerica/mail-contract'
 import type { MailScope } from './client'
@@ -44,6 +45,9 @@ export function Mailbox({ scope, onAccounts }: { scope: MailScope; onAccounts?: 
   const [screen, setScreen] = useState<'mail' | 'accounts' | 'connect'>(
     onAccounts ? 'accounts' : 'mail',
   )
+  const onConnected = useCallback(() => setScreen('mail'), [])
+
+  useSignInReturn(scope, onConnected)
 
   const [openedAt] = useState(Date.now)
   // Nothing kept from Gmail shows until the server, asked since this opening, says it is linked.
@@ -77,7 +81,7 @@ export function Mailbox({ scope, onAccounts }: { scope: MailScope; onAccounts?: 
           </header>
           <ConnectAccountForm
             scope={scope}
-            onConnected={() => setScreen('mail')}
+            onConnected={onConnected}
             onCancel={first ? undefined : () => setScreen('accounts')}
           />
           {first && <TurnOffEmail scope={scope} />}

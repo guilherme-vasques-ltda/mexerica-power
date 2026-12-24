@@ -124,6 +124,7 @@ function answer(team: string, op: MailOp): unknown {
 
 Object.assign(dom, {
   api: {
+    onMailSignIn: () => () => {},
     mexericaMail: async (_user: string, team: string, op: MailOp) => {
       if (op.kind === 'accounts') await slowAccounts
       if (op.kind === 'createDraft' || op.kind === 'updateDraft') await slowDrafts
@@ -429,6 +430,15 @@ test('Gmail switched off with its connection kept is cleared and said, at no cos
   await click('Try again')
   assert.ok(text().includes('Subject a'))
   assert.equal(paid(), FIRST_PAGE)
+})
+
+test('a Google sign-in that ended says so, and not to use Connectors', async () => {
+  accounts = [{ ...account('a'), direct: ['read'], status: 'reconnect' }]
+  await open()
+
+  assertNothingKept()
+  assert.ok(text().includes('Google no longer accepts this sign-in. Sign in again.'), text())
+  assert.equal(paid(), 0)
 })
 
 test('a refused access clears what was read and does not ask again on its own', async () => {

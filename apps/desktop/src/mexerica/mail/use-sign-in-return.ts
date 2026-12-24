@@ -1,0 +1,34 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useEffect } from 'react'
+
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
+import { queryClient } from '../../lib/query/client'
+
+import { describeMailError } from './errors'
+import { mailKeys } from './queries'
+import { askAgain } from './refusals'
+
+import type { MailScope } from './client'
+
+/** The browser came back: the main process already finished the sign-in. */
+export function useSignInReturn(scope: MailScope, onConnected: () => void) {
+  useEffect(
+    () =>
+      window.api.onMailSignIn((result) => {
+        const { userId = scope.userId, teamId = scope.teamId } = result
+
+        void queryClient.invalidateQueries({ queryKey: mailKeys.all({ userId, teamId }) })
+        if (userId !== scope.userId || teamId !== scope.teamId) return
+        if ('error' in result) {
+          toast.error(t("Couldn't connect the account"), describeMailError(result.error))
+
+          return
+        }
+        askAgain(scope, result.account.id)
+        toast.success(t('{email} connected', { email: result.account.address }))
+        onConnected()
+      }),
+    [scope, onConnected],
+  )
+}
