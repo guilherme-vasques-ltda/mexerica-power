@@ -12,6 +12,7 @@ import type { TeamMcpServer } from '@/lib/mcp/team-servers'
 const endpoints = {
   context7: 'https://mcp.context7.com/mcp',
   firecrawl: 'https://mcp.firecrawl.dev/v2/mcp',
+  mintlify_search: 'https://www.mintlify.com/docs/mcp',
 } satisfies Record<McpQueryProfile, string>
 
 export const isContext7Bearer = (header: string) => /^Bearer [A-Za-z0-9._~+/-]{8,}=*$/u.test(header)
@@ -22,7 +23,7 @@ export function isQueryProviderUrl(url: string): boolean {
   while (labels?.at(-1) === '') labels.pop()
   const host = labels?.join('.')
 
-  return host === 'mcp.context7.com' || host === 'mcp.firecrawl.dev'
+  return host === 'mcp.context7.com' || host === 'mcp.firecrawl.dev' || host === 'www.mintlify.com'
 }
 
 export function queryRegistrationRevision(server: TeamMcpServer, nextUrl: string) {
@@ -42,17 +43,20 @@ export function registeredQueryProfile(server: TeamMcpServer) {
       return 'context7'
   }
   if (server.url === endpoints.firecrawl && server.headers.length === 0) return 'firecrawl'
+  if (server.url === endpoints.mintlify_search && server.headers.length === 0)
+    return 'mintlify_search'
 
   return undefined
 }
 
 export function queryProfileEnabled(profile: McpQueryProfile) {
-  return (
-    !config.byos.outbound.allowPrivateHosts &&
-    (profile === 'context7'
-      ? config.byos.mexericaMcpContext7Query
-      : config.byos.mexericaMcpFirecrawlQuery)
-  )
+  const enabled = {
+    context7: config.byos.mexericaMcpContext7Query,
+    firecrawl: config.byos.mexericaMcpFirecrawlQuery,
+    mintlify_search: config.byos.mexericaMcpMintlifySearch,
+  } satisfies Record<McpQueryProfile, boolean>
+
+  return !config.byos.outbound.allowPrivateHosts && enabled[profile]
 }
 
 export function queryServerBoundary(server: TeamMcpServer) {
@@ -95,6 +99,8 @@ const descriptions = {
   'query-docs': 'Read documentation from a Context7 library',
   firecrawl_search: 'Search the public web without scraping result pages',
   firecrawl_scrape: 'Read one public HTTPS page as Markdown',
+  search_mintlify:
+    'Search the public Mintlify documentation. The query is sent to Mintlify: never include private data',
 } as const
 
 export function queryMcpDeclaration(profile: McpQueryProfile) {

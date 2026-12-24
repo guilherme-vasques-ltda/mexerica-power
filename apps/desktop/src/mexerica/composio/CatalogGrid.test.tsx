@@ -5,6 +5,7 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import type { IntegrationPlatformRow } from '../../views/cloud/team-home-bind'
 import type { CatalogCapabilities, CatalogConnection, CatalogPage } from './contract'
 
 const calls: { name: string; args: unknown[] }[] = []
@@ -12,6 +13,7 @@ let role: string | undefined = 'MEMBER'
 let caps: CatalogCapabilities = { catalog: true, connections: true }
 let showSetup: boolean | undefined
 let filter = ''
+let rows: IntegrationPlatformRow[] = []
 
 const page: CatalogPage = {
   items: [
@@ -117,7 +119,7 @@ function Grid() {
     teamId: 'team',
     filter,
     catalog: AVAILABLE_CATALOG,
-    rows: [],
+    rows,
     onAdd: (key) => native.push(key),
     onOpen: () => {},
     showSetup,
@@ -378,6 +380,54 @@ test('with the setup key off, a read-only connector the server turned on still s
   assert.ok(!text.includes('Need setup by an administrator'))
   assert.ok(!text.includes('Context7'))
   assert.ok(!text.includes('Setup guide'))
+  await view.unmount()
+})
+
+test('Mintlify shows for everyone where the server announces it, and opens its guide', async () => {
+  caps = { catalog: true, connections: true, mcpQueryProfiles: ['mintlify_search'] }
+  role = 'MEMBER'
+  const view = await render()
+  const card = () => view.container.querySelector('[data-category="research"]')?.textContent ?? ''
+
+  assert.ok(card().includes('Mintlify'))
+  assert.ok(!card().includes('Connected'))
+  await view.click('Mintlify')
+  const page = view.container.textContent ?? ''
+
+  assert.ok(page.includes('https://www.mintlify.com/docs/mcp'))
+  assert.ok(page.includes('The search text goes to Mintlify.'))
+  assert.equal(calls.filter(({ name }) => name === 'start').length, 0, 'no sign-in starts')
+  await view.unmount()
+
+  const added = (principal: string): IntegrationPlatformRow => ({
+    key: 'mcp:1',
+    provider: 'mcp',
+    account: 'Docs',
+    principal,
+    status: 'MCP server',
+    onAction: () => {},
+  })
+
+  for (const [address, connected] of [
+    ['https://www.mintlify.com/docs/mcp', true],
+    ['https://docs.example.org/mcp', false],
+  ] as const) {
+    rows = [added(address)]
+    const again = await render()
+    const text = again.container.querySelector('[data-category="research"]')?.textContent ?? ''
+
+    assert.equal(text.includes('Connected'), connected, address)
+    await again.unmount()
+  }
+  rows = []
+})
+
+test('Mintlify stays hidden on a server that does not announce it', async () => {
+  caps = { catalog: true, connections: true, mcpQueryProfiles: ['context7'] }
+  role = 'ADMINISTRATOR'
+  const view = await render()
+
+  assert.ok(!(view.container.textContent ?? '').includes('Mintlify'))
   await view.unmount()
 })
 

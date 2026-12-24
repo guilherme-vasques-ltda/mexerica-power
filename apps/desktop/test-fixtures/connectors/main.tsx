@@ -126,6 +126,7 @@ const customRows: IntegrationPlatformRow[] = !params.has('mcp')
       ['rankagents', 'https://rankagents.app/mcp'],
       ['estoque', 'https://mcp.estoque-exemplo.com.br/mcp'],
       ['interno', 'https://mcp.pomar.test/mcp'],
+      ...(params.has('mintlify') ? [['mintlify', 'https://www.mintlify.com/docs/mcp']] : []),
     ].map(([account = '', principal = '']) => ({
       key: `mcp:${account}`,
       provider: 'mcp',
@@ -142,6 +143,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
       connections: true,
       index: true,
       pages: true,
+      ...(params.has('mintlify') ? { mcpQueryProfiles: ['mintlify_search'] } : {}),
       ...(params.get('server') === 'old' ? {} : { preview: true }),
     }),
   atlasCatalogPage: (query: Query) => sent(page(query)),
