@@ -240,11 +240,11 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
     'Live comes back on its own once you allow it.':
       'Live geht von selbst weiter, sobald du es erlaubst.',
     'The microphone and the screen come back together with Skyberga. End Live to keep them off.':
-      'Mikrofon und Bildschirm sind zusammen mit Skyberga wieder an. Beende Live, damit sie aus bleiben.',
+      'Mikrofon und Bildschirm gehen zusammen mit Skyberga wieder an. Beende Live, damit sie aus bleiben.',
     'The microphone comes back together with Skyberga. End Live to keep it off.':
-      'Das Mikrofon ist zusammen mit Skyberga wieder an. Beende Live, damit es aus bleibt.',
+      'Das Mikrofon geht zusammen mit Skyberga wieder an. Beende Live, damit es aus bleibt.',
     'The screen comes back together with Skyberga. End Live to keep it off.':
-      'Der Bildschirm ist zusammen mit Skyberga wieder an. Beende Live, damit er aus bleibt.',
+      'Der Bildschirm geht zusammen mit Skyberga wieder an. Beende Live, damit er aus bleibt.',
     'Open Screen Recording': 'Bildschirmaufnahme öffnen',
   },
   pl: {
