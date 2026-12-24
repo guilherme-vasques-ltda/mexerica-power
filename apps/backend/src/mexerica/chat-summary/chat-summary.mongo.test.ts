@@ -1,0 +1,287 @@
+import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { closeDb, connectDb, db } from '@/lib/db'
+import { AppError, errorHandler } from '@/lib/errors'
+import { createUserSession } from '@/lib/identity/sessions'
+import { users } from '@/lib/identity/shared'
+import { ENGINE } from '@/mexerica/engine/report'
+import { requireAuth } from '@/middleware/auth'
+
+import { createChatSummaryRoutes } from './routes'
+import { chatSummaryDeps, readableSources, summarizeChat } from './service'
+
+import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
+import type { ChatSummaryDeps } from './service'
+
+const hasMongo = Boolean(
+  process.env.TEST_MONGODB_URI && process.env.TEST_MONGODB_URI === config.mongoUri,
+)
+const [ana, bia] = [new ObjectId(), new ObjectId()]
+const [me, other] = [ana.toHexString(), bia.toHexString()]
+const teamId = new ObjectId().toHexString()
+const signal = new AbortController().signal
+
+describe.skipIf(!hasMongo)('summaries of real conversations in MongoDB', () => {
+  const savedDb = config.mongoDb
+  const testDb = `nuphos_test_chat_summary_${new ObjectId().toHexString()}`
+
+  beforeAll(async () => {
+    await closeDb()
+    Object.assign(config, { mongoDb: testDb })
+    await connectDb()
+    const now = new Date()
+
+    await users().insertMany(
+      [ana, bia].map((_id) => ({
+        _id,
+        email: `${_id.toHexString()}@example.test`,
+        name: 'Sample person',
+        username: _id.toHexString(),
+        language: 'en',
+        avatarURL: '',
+        createdAt: now,
+        updatedAt: now,
+      })),
+    )
+  })
+
+  afterAll(async () => {
+    if (db().databaseName === testDb) await db().dropDatabase()
+    await closeDb()
+    Object.assign(config, { mongoDb: savedDb })
+  })
+
+  async function conversation(patch: Partial<AgentConversation> = {}, texts = ['Pedido', 'Feito']) {
+    const sessionId = crypto.randomUUID()
+    const now = new Date()
+    const row = {
+      sessionId,
+      userId: me,
+      teamId,
+      title: 'Sample',
+      agentRuntime: 'claude-code',
+      runtimeId: 'runtime',
+      generalAccess: 'none',
+      createdAt: now,
+      updatedAt: now,
+      ...patch,
+    } as unknown as AgentConversation
+
+    await agentConversations().insertOne(row)
+    if (texts.length > 0)
+      await agentMessages().insertMany(
+        texts.map(
+          (text, index) =>
+            ({
+              sessionId,
+              userId: row.userId,
+              messageId: `${sessionId}-${String(index)}`,
+              index,
+              role: index % 2 ? 'assistant' : 'user',
+              parts: [{ type: 'text', text }],
+              createdAt: now,
+              updatedAt: now,
+            }) as unknown as AgentMessage,
+        ),
+      )
+
+    return sessionId
+  }
+
+  const member = (_userId: string, team: string) => Promise.resolve(team === teamId)
+
+  function setup(reply: unknown, during: () => Promise<unknown> = async () => {}) {
+    const asked: Parameters<ChatSummaryDeps['answer']>[0][] = []
+    const runtime = mock((_team: unknown, source: AgentConversation | null) =>
+      Promise.resolve({ runtime: source?.agentRuntime, endpoint: {} }),
+    )
+    const reserve = mock(() => Promise.resolve(true))
+    const deps = {
+      ...chatSummaryDeps,
+      member,
+      canReply: (row: { userId: string }, viewer: string) => Promise.resolve(row.userId === viewer),
+      runtime,
+      reserve,
+      answer: async (question: Parameters<ChatSummaryDeps['answer']>[0]) => {
+        asked.push(question)
+        await during()
+
+        return JSON.stringify(reply)
+      },
+    } as unknown as ChatSummaryDeps
+
+    return { deps, asked, runtime, reserve }
+  }
+  const ask = (deps: ChatSummaryDeps, sessionId: string, userId = me, team = teamId) =>
+    summarizeChat({ userId, teamId: team, sessionId }, 'pt-BR', signal, deps)
+  const codeOf = async (work: Promise<unknown>) => {
+    try {
+      await work
+    } catch (error) {
+      return error instanceof AppError ? error.code : error
+    }
+
+    return 'answered'
+  }
+  const one = { asked: [{ text: 'Fez um pedido.', from: ['m1'] }] }
+
+  test('reads only this conversation, with its own AI and model, and stores nothing', async () => {
+    const id = await conversation({
+      initialSessionConfig: { model: 'chosen' },
+    } as Partial<AgentConversation>)
+    const topic = await conversation({ botTopicOf: 'bot' }, ['Segredo da outra aba'])
+    const { deps, asked } = setup(one)
+    const before = await agentMessages().countDocuments()
+
+    expect(await ask(deps, id)).toEqual({
+      items: [
+        { kind: 'asked', text: 'Fez um pedido.', sources: [{ messageId: `${id}-0`, index: 0 }] },
+      ],
+      partial: false,
+    })
+    expect(asked[0]).toMatchObject({
+      provider: 'claude-code',
+      model: 'chosen',
+      scope: { teamId, sessionId: id },
+    })
+    expect(asked[0]?.text).not.toContain('outra aba')
+    await ask(deps, topic)
+    expect(asked[1]?.text).toContain('outra aba')
+    expect(asked[1]?.text).not.toContain('Pedido')
+    expect(await agentMessages().countDocuments()).toBe(before)
+  })
+
+  test('a message taken back while the AI wrote takes its entry with it', async () => {
+    const id = await conversation({}, ['Pedido', 'Feito', 'Outro pedido'])
+    const { deps } = setup(
+      { ...one, happened: [{ text: 'Pediu outra coisa.', from: ['m1', 'm3'] }] },
+      () => agentMessages().deleteOne({ messageId: `${id}-2` }),
+    )
+
+    expect((await ask(deps, id)).items.map(({ text }) => text)).toEqual(['Fez um pedido.'])
+    const alone = setup(one, () => agentMessages().deleteOne({ messageId: `${id}-0` }))
+
+    expect(await codeOf(ask(alone.deps, id))).toBe('chat_summary_failed')
+  })
+
+  test('someone who cannot read it, or stops being able to meanwhile, gets nothing', async () => {
+    const id = await conversation()
+    const { deps, asked } = setup(one)
+
+    expect(await codeOf(ask(deps, id, other))).toBe('not_found')
+    expect(await codeOf(ask(deps, id, me, 'another-team'))).toBe('not_found')
+    expect(asked).toHaveLength(0)
+    const lost = setup(one, () =>
+      agentConversations().updateOne({ sessionId: id }, { $set: { userId: other } }),
+    )
+
+    expect(await codeOf(ask(lost.deps, id))).toBe('not_found')
+  })
+
+  test('in a group, only a Bot of the person’s own that is a full member of it answers', async () => {
+    const mine = await conversation({ avatar: 'a', agentRuntime: ENGINE }, [])
+    const theirs = await conversation({ avatar: 'b', userId: other }, [])
+    const outside = await conversation({ avatar: 'c' }, [])
+    const group = (patch: Partial<AgentConversation>) =>
+      conversation({ kind: 'channel', group: true, userId: other, participantIds: [me], ...patch })
+    const { deps, asked } = setup(one)
+
+    await ask(deps, await group({ agentSessionIds: [theirs, mine] }))
+    expect(asked[0]?.scope?.sessionId).toBe(mine)
+    expect(asked[0]?.provider).toBe(ENGINE)
+    expect(await codeOf(ask(deps, await group({ agentSessionIds: [theirs] })))).toBe(
+      'chat_summary_no_ai',
+    )
+    const guest = await group({ agentSessionIds: [mine], guestAgentIds: [mine] })
+
+    expect(await codeOf(ask(deps, guest))).toBe('chat_summary_no_ai')
+    expect(asked).toHaveLength(1)
+    expect(outside).toBeString()
+  })
+
+  test('says why there is no summary, and never asks another AI', async () => {
+    const { deps, asked, runtime, reserve } = setup(one)
+
+    expect(await codeOf(ask(deps, await conversation({}, [])))).toBe('chat_summary_empty')
+    expect(await codeOf(ask(deps, await conversation({ agentRuntime: 'codex' })))).toBe(
+      'chat_summary_unsupported',
+    )
+    const shared = await conversation({ participantIds: [other] })
+
+    expect(await codeOf(ask(deps, shared, other))).toBe('chat_summary_no_ai')
+    runtime.mockRejectedValueOnce(new AppError(409, 'runtime_offline', 'offline'))
+    expect(await codeOf(ask(deps, shared))).toBe('chat_summary_ai_unavailable')
+    reserve.mockResolvedValueOnce(false)
+    expect(await codeOf(ask(deps, shared))).toBe('chat_summary_limit')
+    expect(asked).toHaveLength(0)
+    expect(await codeOf(ask(setup('nonsense').deps, shared))).toBe('chat_summary_failed')
+  })
+
+  test('older messages left out are said so', async () => {
+    const id = await conversation(
+      {},
+      Array.from({ length: 160 }, (_, at) => `Texto ${String(at)}`),
+    )
+    const { deps, asked } = setup(one)
+    const summary = await ask(deps, id)
+
+    expect(summary.partial).toBe(true)
+    expect(summary.items[0]?.sources[0]).toEqual({ messageId: `${id}-10`, index: 10 })
+    expect(asked[0]?.text).not.toContain('Texto 9"')
+  })
+
+  test('sources are the messages of this conversation the person can read now', async () => {
+    const [id, another] = [await conversation(), await conversation()]
+    const ids = [`${id}-0`, `${another}-0`, 'made-up']
+
+    expect(await readableSources({ userId: me, teamId, sessionId: id }, ids, member)).toEqual([
+      `${id}-0`,
+    ])
+    expect(
+      await codeOf(readableSources({ userId: other, teamId, sessionId: id }, ids, member)),
+    ).toBe('not_found')
+    // The live check also asks for the person's place in the team, which they do not have.
+    expect(await codeOf(readableSources({ userId: me, teamId, sessionId: id }, ids))).toBe(
+      'not_found',
+    )
+  })
+
+  test('only a signed-in person asks, with nothing but what is expected', async () => {
+    const summarize = mock(() => Promise.resolve({ items: [], partial: false }))
+    const sources = mock(() => Promise.resolve(['a']))
+    const app = new Hono()
+
+    app.onError(errorHandler)
+    app.route('/s', createChatSummaryRoutes(requireAuth, { summarize, sources }))
+    const token = await createUserSession(me)
+    const post = async (path: string, body: unknown) => {
+      const response = await app.request(path, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+
+      return { status: response.status, json: (await response.json()) as unknown }
+    }
+    const base = { teamId, sessionId: 'chat' }
+
+    expect((await app.request('/s')).status).toBe(401)
+    for (const body of [{}, base, { ...base, locale: 'pt-BR', userId: other }])
+      expect((await post('/s', body)).status).toBe(400)
+    expect((await post('/s/sources', { ...base, messageIds: [] })).status).toBe(400)
+    expect(summarize).not.toHaveBeenCalled()
+    expect(await post('/s', { ...base, locale: 'pt-BR' })).toEqual({
+      status: 200,
+      json: { version: 1, sessionId: 'chat', items: [], partial: false },
+    })
+    expect(await post('/s/sources', { ...base, messageIds: ['a', 'b'] })).toEqual({
+      status: 200,
+      json: { version: 1, sessionId: 'chat', messageIds: ['a'] },
+    })
+    expect(sources).toHaveBeenCalledWith({ userId: me, teamId, sessionId: 'chat' }, ['a', 'b'])
+  })
+})

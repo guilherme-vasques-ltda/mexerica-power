@@ -22,6 +22,7 @@ import { TowerSidePanel, TowerToggle } from '../../mexerica/berga/TowerSide'
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
 import { useBotTopicOf } from '../../mexerica/bot-topics/topicOf'
 import { useBotTopicName } from '../../mexerica/bot-topics/topics'
+import { ChatSummaryButton } from '../../mexerica/chat-summary/ChatSummaryButton'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
 import { ProjectCommandsDock } from '../../mexerica/project-workspaces/commands-dock.ts'
 
@@ -217,6 +218,9 @@ export function WorkspaceAgentPane({
               compact={compact}
               onOpenComputers={() => openSettingsSection('workspace.computers')}
             />
+          )}
+          {savedSessionId && (
+            <ChatSummaryButton teamId={teamId} sessionId={savedSessionId} kind="agent" />
           )}
           {selectedSessionId && <ActivityDetailMenu />}
           {savedSessionId && !berga && !topicBot && (

@@ -1,0 +1,201 @@
+// "Summarize conversation" (MEP-1965): asked for by the person, about the conversation on screen. Each
+// entry opens the messages it came from. Nothing is written in the conversation or kept.
+import { Popover } from '@base-ui/react/popover'
+import clsx from 'clsx'
+import { ArrowUpRight, LoaderCircle, ScrollText, X } from 'lucide-react'
+import { useState } from 'react'
+
+import { Button } from '../../components/ui/button'
+import { IconButton } from '../../components/ui/icon-button'
+import { toast } from '../../components/ui/toast'
+import { useSuspendTitlebarDrag } from '../../hooks/useSuspendTitlebarDrag'
+import { t } from '../../i18n'
+import { dispatchMessageSearchReveal } from '../search/useSearchMessageReveal'
+
+import { useChatSummary, useChatSummaryAvailable } from './useChatSummary'
+
+import type {
+  ChatSummary,
+  ChatSummaryKind,
+  ChatSummarySource,
+} from '../../../shared/mexerica/chat-summary'
+import type { SummaryProblem } from './useChatSummary'
+
+type Conversation = { teamId: string; sessionId: string; kind: 'channel' | 'agent' }
+
+const KINDS: ChatSummaryKind[] = ['asked', 'happened', 'pending']
+
+const headings = (): Record<ChatSummaryKind, string> => ({
+  asked: t('What was asked'),
+  happened: t('What happened'),
+  pending: t('Still open'),
+})
+
+const problems = (): Record<SummaryProblem, string> => ({
+  empty: t('There is nothing to summarize yet.'),
+  unsupported: t('The AI of this conversation cannot write summaries.'),
+  no_ai: t('To summarize, an AI you can use must take part in this conversation.'),
+  ai_unavailable: t(
+    'The AI of this conversation is not available now. Check that its computer is on and signed in.',
+  ),
+  limit: t('You reached today’s limit of summaries. Try again tomorrow.'),
+  closed: t('You can no longer open this conversation.'),
+  gone: t('The messages behind this summary are no longer in the conversation.'),
+  failed: t('Could not summarize this conversation. Try again.'),
+})
+
+/** Asking again right away does not help with these. */
+const FINAL: ReadonlySet<SummaryProblem> = new Set(['unsupported', 'no_ai', 'limit', 'closed'])
+
+function Entries({
+  summary,
+  onOpen,
+}: {
+  summary: ChatSummary
+  onOpen: (source: ChatSummarySource) => void
+}) {
+  const order = [
+    ...new Set(summary.items.flatMap(({ sources }) => sources.map(({ messageId }) => messageId))),
+  ]
+
+  return KINDS.map((kind) => {
+    const items = summary.items.filter((item) => item.kind === kind)
+
+    return (
+      items.length > 0 && (
+        <section key={kind} className="flex flex-col gap-1">
+          <h3 className="text-[12px] font-medium text-secondary">{headings()[kind]}</h3>
+          <ul className="flex flex-col gap-2">
+            {items.map((item) => (
+              <li key={item.text} className="text-[13px] leading-5 text-main">
+                <span dir="auto" className="selectable break-words">
+                  {item.text}
+                </span>
+                <span className="flex flex-wrap gap-x-1">
+                  {item.sources.map((source) => (
+                    <Button
+                      key={source.messageId}
+                      variant="ghost"
+                      size="xs"
+                      className="-ms-2 text-link"
+                      onClick={() => onOpen(source)}
+                    >
+                      <ArrowUpRight aria-hidden className="size-3" />
+                      {t('Message {n}', { n: order.indexOf(source.messageId) + 1 })}
+                    </Button>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    )
+  })
+}
+
+function SummaryPopover({ teamId, sessionId, kind }: Conversation) {
+  const [open, setOpen] = useState(false)
+  const { summary, problem, pending, ask, check } = useChatSummary(teamId, sessionId)
+
+  useSuspendTitlebarDrag(open)
+
+  const change = (next: boolean) => {
+    setOpen(next)
+    if (!next || pending) return
+    if (summary) void check()
+    else ask()
+  }
+  const openSource = async (source: ChatSummarySource) => {
+    if (!(await check(source))) {
+      toast.error(t('This message is no longer in the conversation.'))
+
+      return
+    }
+    dispatchMessageSearchReveal({
+      sessionId,
+      messageId: source.messageId,
+      messageIndex: source.index,
+      conversationKind: kind,
+    })
+  }
+
+  return (
+    <Popover.Root open={open} onOpenChange={change}>
+      <Popover.Trigger
+        render={
+          <IconButton
+            label={t('Summarize conversation')}
+            data-chat-summary-button=""
+            icon={<ScrollText strokeWidth={1.8} aria-hidden />}
+            className="titlebar-no-drag ml-0.5 text-secondary hover:text-main aria-expanded:bg-state-selected aria-expanded:text-main"
+          />
+        }
+      />
+      <Popover.Portal>
+        <Popover.Positioner side="bottom" align="end" sideOffset={6} className="z-50">
+          <Popover.Popup
+            className={(state) =>
+              clsx(
+                't-dropdown flex max-h-[min(32rem,70vh)] w-[340px] max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-line-control/60 bg-surface-raised shadow-[shadow:var(--surface-shadow)] outline-none',
+                state.open && 'is-open',
+              )
+            }
+          >
+            <div className="flex items-center gap-2 pb-1 pe-2 ps-4 pt-2">
+              <Popover.Title className="min-w-0 flex-1 truncate text-[13px] font-medium text-main">
+                {t('Summarize conversation')}
+              </Popover.Title>
+              <Popover.Close
+                render={<IconButton size="sm" label={t('Close')} icon={<X aria-hidden />} />}
+              />
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-2 scrollbar-thin">
+              <div role="status" className="empty:hidden">
+                {pending && (
+                  <p className="flex items-center gap-2 text-[13px] text-secondary">
+                    <LoaderCircle
+                      aria-hidden
+                      className="size-3.5 animate-spin motion-reduce:animate-none"
+                    />
+                    {t('Summarizing this conversation…')}
+                  </p>
+                )}
+                {problem && (
+                  <p className="text-[13px] leading-5 text-secondary">{problems()[problem]}</p>
+                )}
+              </div>
+              {summary && (
+                <Entries summary={summary} onOpen={(source) => void openSource(source)} />
+              )}
+              {summary?.partial && (
+                <p className="text-[12px] leading-4 text-secondary">
+                  {t('Only the latest messages of this conversation were read.')}
+                </p>
+              )}
+              {summary && (
+                <p className="text-[12px] leading-4 text-secondary">
+                  {t('Written by AI from the messages linked here. It is not saved.')}
+                </p>
+              )}
+            </div>
+            <div className="flex justify-end px-3 pb-3">
+              {!pending && (summary || (problem && !FINAL.has(problem))) && (
+                <Button variant="secondary" size="sm" onClick={ask}>
+                  {summary ? t('Summarize again') : t('Try again')}
+                </Button>
+              )}
+            </div>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  )
+}
+
+/** The header button. Each conversation has its own, so one's summary never shows over another. */
+export function ChatSummaryButton(conversation: Conversation) {
+  return useChatSummaryAvailable() ? (
+    <SummaryPopover key={`${conversation.teamId}:${conversation.sessionId}`} {...conversation} />
+  ) : null
+}
