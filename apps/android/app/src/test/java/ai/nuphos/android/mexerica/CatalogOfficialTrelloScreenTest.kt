@@ -5,12 +5,12 @@ import ai.nuphos.android.data.Http
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.data.TokenStore
 import ai.nuphos.android.mexerica.officialmcp.OfficialMcpContract
-import ai.nuphos.android.model.ConnectorPending
 import ai.nuphos.android.model.NuphosUser
 import ai.nuphos.android.model.Team
 import ai.nuphos.android.session.AgentStore
 import ai.nuphos.android.session.AiAccess
 import ai.nuphos.android.session.AuthSession
+import ai.nuphos.android.session.ConnectorPending
 import ai.nuphos.android.session.ConnectorPendingStorage
 import ai.nuphos.android.session.ConnectorsStore
 import ai.nuphos.android.ui.LocalAgentStore
