@@ -130,7 +130,7 @@ const end = async (id: string, name: string) => {
 const type = (label: string, text: string) => ({ action: 'type', role: 'AXTextField', label, text })
 const send = (label: string, what: string, to: string) => ({ action: 'click', role: 'AXButton', label, ends: 'send', what, to })
 const chat = (text: string) => [{ action: 'open_app', app: 'Recados' }, { action: 'click', role: 'AXButton', label: 'Bia' }, type('Message', text), send('Deliver', 'message', 'Bia')]
-const note = (text: string) => [{ action: 'switch_app', app: 'TextEdit' }, { action: 'type', role: 'AXTextArea', text }, { action: 'keys', keys: 'cmd+s' }]
+const note = (text: string) => [{ action: 'switch_app', app: 'TextEdit' }, { action: 'type', role: 'AXTextArea', text }, { action: 'keys', keys: 'cmd+s', what: 'note', to: 'nota.txt' }]
 
 async function whole(kind: string) {
   console.log('## ' + kind)
@@ -155,9 +155,16 @@ async function whole(kind: string) {
   let r = await end(id, 'message, cut by the pause')
   check(file('/tmp/recados.txt') === '', kind + ': nothing was sent from the other window')
   if (r.status !== 'done') {
-    id = begin([{ action: 'switch_app', app: 'Recados' }], kind); await end(id, 'back')
-    r = await end(begin([send('Deliver', 'message', 'Bia'), ...note('Number ' + found)], kind), 'message and note')
+    // Nothing is written here for after the pause: the work's own record says what is left.
+    const { left } = steps.current()!
+    console.log('   left', JSON.stringify(left.map((s: any) => [s.action, s.app ?? s.label ?? s.keys ?? ''])))
+    check(left.length > 0, kind + ': the record says what is left')
+    r = await end(begin(left, kind), 'message and note, from the record')
   }
+  const onDisk = file('/tmp/nota.txt') === 'Number ' + number
+  const save = r.steps.at(-1)!
+  console.log('   save step', JSON.stringify(save), 'on the disk at that moment', onDisk, 'title', JSON.stringify(last?.windowTitle))
+  check(save.saved ? onDisk : save.status === 'unconfirmed', kind + ': saved is only said with a sign of it')
   await until(() => file('/tmp/nota.txt') !== '', 2000)
   check(r.status === 'done', kind + ': every step ended well')
   check(file('/tmp/recados.txt') === 'Bia:Your number is ' + number + '\n', kind + ': Bia got it once: ' + JSON.stringify(file('/tmp/recados.txt')))
@@ -181,6 +188,8 @@ try {
   await whole('said')
   check(streams === 2 && live.snapshot()?.broadcast.active, 'Live went off with the pause and came back')
   check(told.length >= 2 && told.some((t) => t.includes('"to":"Bia","result":"clicked, and the window changed after it"')), 'Live was told how the steps ended')
+  console.log('   told', told.at(-1)?.slice(60, 420))
+  check(!told.some((t) => /"to":"nota.txt","result":"(done|clicked|on the screen)/.test(t)), 'Live never says the note was saved by a change alone')
   console.log('## recipient')
   await reset()
   rmSync('/tmp/recados.txt', { force: true })
