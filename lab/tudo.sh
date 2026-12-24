@@ -7,7 +7,7 @@ echo "control trees: $(git -C "$HOME/control" rev-parse HEAD:apps/desktop/electr
 base="$LAB_OUT"
 bad=0
 for i in 1 2 3 4 5; do
-  if ((i%2==1)); then order='control product'; else order='product control'; fi
+  if (((i+LAB_ORDER)%2==1)); then order='control product'; else order='product control'; fi
   for candidate in $order; do
     if [ "$candidate" = control ]; then
       export LAB_ROOT="$HOME/control-rt"

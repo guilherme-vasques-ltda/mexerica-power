@@ -150,7 +150,7 @@ async function open() {
   await delay(500)
   log('ready',await snapshot(hud))
   if(!await js(hud,'!!window.mexericaSkyberga && !window.api')) throw Error('isolation')
-  await shot(hud,'ready-'+lang+'-'+theme)
+  await shot(hud,'ready-'+lang+'-'+theme).catch(e=>log('optional capture unavailable',trim(e.message)))
 }
 async function compose(mode='typed') {
   const index=sent.length

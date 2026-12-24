@@ -66,7 +66,8 @@ export async function journeys({open,compose,select,notify,button,ready,hud,shot
     const counted=draws.map(d=>[d.frames,d.last-d.first,d.gap,[...d.seconds].join('')])
     const complete=status==='done' && forms.length===1 && forms[0].body==='Ana|ana at lab' && !!receipt() && counted.length===1 && counted[0][1]>=3000 && counted[0][3]==='321'
     log('trial',label,JSON.stringify({status,detail,observed,forms:forms.length,whole:forms[0]?.body==='Ana|ana at lab',immediate,receipt:!!receipt(),counted,complete}))
-    return true
+    if(label.endsWith('-product'))return complete
+    return status==='cancelled' && detail.length===4 && detail.slice(0,3).every(d=>d[0]==='done') && forms.length===0 && counted.length===0
   }
   const stop=async()=>{
     if(!hud() || hud().isDestroyed())return false

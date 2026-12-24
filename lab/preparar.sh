@@ -67,6 +67,7 @@ for db in "/Library/Application Support/com.apple.TCC/TCC.db" "$HOME/Library/App
 sudo killall tccd
 cat > /tmp/prova.env <<P
 export PATH="$PATH" HOME="$HOME" LAB_REPO="$R" LAB_OUT="$LAB_OUT" LAB_ROOT="$RT" LAB_DATA="$HOME/data" LAB_EXEC="$desktop"
+export LAB_ORDER="$((GITHUB_RUN_NUMBER%2))"
 P
 cp lab/tudo.sh /tmp/tudo.sh
 open /Applications/Prova.app
