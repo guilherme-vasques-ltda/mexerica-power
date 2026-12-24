@@ -316,6 +316,7 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
     }
     return CatalogGridState(
         enabled = enabled,
+        replaced = if (enabled) CatalogGridContract.replacedByOfficial(official.providers) else emptySet(),
         query = query,
         onQuery = { text -> CatalogScreenContract.acceptedQuery(query, text)?.let { query = it; pages.typing() } },
         cards = all.filter { CatalogGridContract.matches(query, it.name, it.slug) },

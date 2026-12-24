@@ -79,7 +79,11 @@ class CatalogGridState internal constructor(
     internal val open: (CatalogCard) -> Unit,
     internal val notices: @Composable () -> Unit,
     internal val team: @Composable () -> Unit,
+    private val replaced: Set<String> = emptySet(),
 ) {
+    /** False for a native connector an official one replaces; its accounts stay on the connected page. */
+    fun lists(provider: String): Boolean = provider !in replaced
+
     /** A native connector stays listed when every word of the search names it. */
     fun matches(row: ConnectorBinding): Boolean =
         !enabled || CatalogGridContract.matches(query, row.label, row.detail, ConnectorCatalog.named(row.provider)?.title, row.provider)

@@ -60,6 +60,18 @@ const ALWAYS: Record<string, AddIntegrationKey | GoogleProvider> = {
  */
 const NATIVE: Record<string, NativeKey> = { ...ALWAYS, ...WHEN_OFFERED }
 
+/**
+ * Native cards whose sign-in runs through Mexerica Plugins and that an official connector of the
+ * same product replaces. A pair goes here only when both reach the same service.
+ */
+const OVER_PLUGINS: ReadonlySet<string> = new Set(['trello'])
+
+/** The native cards whose official connector the server offers now. */
+export const replacedByOfficial = (official: readonly { id: string; available: boolean }[]) =>
+  new Set<string>(
+    official.filter(({ id, available }) => available && OVER_PLUGINS.has(id)).map(({ id }) => id),
+  )
+
 /** The native logo a catalog service takes; null to keep the catalog's own. */
 export const nativeLogoOf = (slug: string) => (Object.hasOwn(ALWAYS, slug) ? ALWAYS[slug] : null)
 

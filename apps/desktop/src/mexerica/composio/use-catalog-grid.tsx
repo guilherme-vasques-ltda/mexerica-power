@@ -19,7 +19,13 @@ import { catalogCardState } from './catalog-card'
 import { catalogFeed, remoteQuery } from './catalog-feed'
 import { categoryFilter } from './catalog-pick'
 import { categoryOf, categoryOrder } from './catalog-categories'
-import { googleSlugOf, nativeKeyOf, nativeSlugs, nativesNotOffered } from './catalog-dedupe'
+import {
+  googleSlugOf,
+  nativeKeyOf,
+  nativeSlugs,
+  nativesNotOffered,
+  replacedByOfficial,
+} from './catalog-dedupe'
 import { catalogServiceText, queryCardDetail } from './catalog-text'
 import { ConnectionLogo } from './ConnectionLogo'
 import { catalogStartRoute, isQueryCatalogCard, queryCatalogCards } from './contract'
@@ -113,10 +119,12 @@ export function useCatalogGrid({
       .map(({ id }) => id),
     ...(agendas.state && calendly ? ['calendly'] : []),
   ])
-  const notReady = new Set([
-    ...hiddenNatives(useNativeNotReady(), new Set(rows.map((row) => row.provider))),
-    ...nativesNotOffered(offered),
-  ])
+  const unready = hiddenNatives(useNativeNotReady(), new Set(rows.map((row) => row.provider)))
+  // An official connector stands for its service even where the older native card cannot connect.
+  const replaced = replacedByOfficial(official.providers)
+  const notReady = new Set(
+    [...unready, ...nativesNotOffered(offered)].filter((key) => !replaced.has(key)),
+  )
   const order = categoryOrder(catalog)
   const source = useCatalogSource({
     teamId,

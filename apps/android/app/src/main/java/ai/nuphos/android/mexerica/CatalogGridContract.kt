@@ -88,6 +88,13 @@ object CatalogGridContract {
 
     fun nativeKeyOf(slug: String): String? = NATIVE[slug]
 
+    /** Team connectors that sign in through Mexerica Plugins and that an official connector of the same product replaces. */
+    private val OVER_PLUGINS = setOf("trello")
+
+    /** The native providers whose official connector the server offers now: only then does the older row leave the list. */
+    fun replacedByOfficial(official: List<ai.nuphos.android.mexerica.officialmcp.OfficialMcpProvider>): Set<String> =
+        official.filter { it.available && it.id in OVER_PLUGINS }.mapTo(HashSet()) { it.id }
+
     /** Where a service sits; null sends it to "More services". */
     fun categoryOf(slug: String): String? = CATEGORY_OF[slug] ?: NATIVE[slug]?.let { ConnectorCatalog.named(it)?.category }
 

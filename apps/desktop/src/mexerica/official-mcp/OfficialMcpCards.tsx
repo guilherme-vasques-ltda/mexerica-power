@@ -35,6 +35,7 @@ export function OfficialMcpCard({
         haystack: '',
       }}
       installed={[]}
+      source="native"
       wrap
       connectedSummary={summary}
       logo={<OfficialMcpLogo id={provider.id} />}

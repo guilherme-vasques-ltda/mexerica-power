@@ -216,4 +216,16 @@ class CatalogGridTest {
         assertFalse(CatalogGridState.Off.has("Messaging"))
         assertEquals(ConnectorCatalog.categoryOrder, CatalogGridState.Off.order(ConnectorCatalog.categoryOrder))
     }
+
+    @Test fun anOfferedOfficialTrelloTakesTheMexericaPluginsRowOutOfTheList() {
+        fun official(id: String, available: Boolean) = CatalogGridContract.replacedByOfficial(
+            listOf(ai.nuphos.android.mexerica.officialmcp.OfficialMcpProvider(id, available, broadOnly = false, connection = null)))
+
+        assertEquals(setOf("trello"), official("trello", true))
+        assertEquals(emptySet<String>(), official("trello", false))
+        assertEquals(emptySet<String>(), official("higgsfield", true))
+        assertEquals(emptySet<String>(), CatalogGridContract.replacedByOfficial(emptyList()))
+        assertTrue(CatalogGridState.Off.lists("trello"))
+    }
 }
+

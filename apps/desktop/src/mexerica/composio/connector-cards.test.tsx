@@ -34,6 +34,7 @@ const services = [
   service('grafana', 'Grafana', 'observability'),
   service('higgsfield', 'Higgsfield', 'media'),
   service('hubspot', 'HubSpot', 'sales'),
+  service('trello', 'Trello', 'project-management'),
   service('whatsapp', 'WhatsApp', 'messaging'),
 ]
 const account = (toolkit: string, serviceName: string): CatalogConnection => ({
@@ -123,6 +124,7 @@ setUpDom()
 
 const { IntegrationCatalog } = await import('../../views/cloud/team-home-table')
 const { queryClient } = await import('../../lib/query/client')
+const { noteNativeNotReady, resetNativeReadiness } = await import('../native-readiness')
 
 const settle = () =>
   act(async () => {
@@ -311,4 +313,53 @@ test('a team account shared through Mexerica Plugins keeps the native card under
   await view.click([...view.dom.document.querySelectorAll('[role="tab"]')][2])
   assert.deepEqual(view.marks('Higgsfield'), ['Mexerica Native'])
   await view.unmount()
+})
+
+// Trello's official connector is one this app may not draw yet: the rule is on what the server sends.
+const trello = (available: boolean) =>
+  ({
+    id: 'trello',
+    name: 'Trello',
+    available,
+    broadOnly: false,
+  }) as unknown as OfficialMcpProvider
+const trelloBinding = {
+  key: 'trello:1',
+  provider: 'trello',
+  integrationId: '1',
+  label: 'Quadro de teste',
+} as unknown as IntegrationPlatformRow
+
+test('an offered official Trello takes the Mexerica Plugins card out of the grid', async () => {
+  const view = await render({ official: [trello(true)], rows: [trelloBinding] })
+
+  assert.ok(!view.marks('Trello').includes('Mexerica Plugins'))
+
+  // The older connection stays within reach, without bringing the card back.
+  const button = (found: (text: string) => boolean) =>
+    [...view.dom.document.querySelectorAll('button')].find((each) => found(each.textContent ?? ''))
+
+  await view.click(button((text) => text.startsWith('Shared')))
+  await view.click(button((text) => text === 'Manage connections'))
+  await view.click(button((text) => text.startsWith('Trello')))
+  assert.ok(calls.includes('open'))
+  await view.unmount()
+})
+
+test('an official Trello keeps the catalog one away where the older card cannot connect', async () => {
+  noteNativeNotReady('trello_not_configured')
+  const view = await render({ official: [trello(true)] })
+
+  assert.ok(!view.marks('Trello').includes('Mexerica Plugins'))
+  await view.unmount()
+  resetNativeReadiness()
+})
+
+test('without the official one on offer, Trello stays through Mexerica Plugins', async () => {
+  for (const official of [[], [trello(false)]]) {
+    const view = await render({ official })
+
+    assert.ok(view.marks('Trello').includes('Mexerica Plugins'))
+    await view.unmount()
+  }
 })
