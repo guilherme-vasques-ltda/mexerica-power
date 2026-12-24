@@ -10,6 +10,7 @@ import { credentialsFor } from '../../views/settings/personalAccounts'
 import { nameOf } from '../../views/settings/personalCredentials'
 import { hiddenNatives, useNativeNotReady } from '../native-readiness'
 import { useAgendasCard } from '../agendas/use-agendas-card'
+import { useCalendly } from '../calendly/use-calendly'
 import { useOfficialMcpCards } from '../official-mcp/use-official-mcp-cards'
 import { useBoxAccountsCard } from '../box-accounts/use-box-accounts-card'
 import { useOttoCard } from '../otto/use-otto-card'
@@ -18,7 +19,7 @@ import { catalogCardState } from './catalog-card'
 import { catalogFeed, remoteQuery } from './catalog-feed'
 import { categoryFilter } from './catalog-pick'
 import { categoryOf, categoryOrder } from './catalog-categories'
-import { googleSlugOf, nativeKeyOf } from './catalog-dedupe'
+import { googleSlugOf, nativeKeyOf, nativeSlugs, nativesNotOffered } from './catalog-dedupe'
 import { catalogServiceText, queryCardDetail } from './catalog-text'
 import { ConnectionLogo } from './ConnectionLogo'
 import { catalogStartRoute, isQueryCatalogCard, queryCatalogCards } from './contract'
@@ -30,10 +31,11 @@ import {
   useCatalogConnections,
   useStartCatalogConnection,
 } from './use-catalog'
+import { ownAccounts } from './browse-card'
 import { useCardView } from './use-card-view'
 import { useTeamConnections } from './use-team-connections'
 
-import type { CardView } from './browse-card'
+import type { CardView, WithAccounts } from './browse-card'
 import type { PluginCategoryId } from './catalog-categories'
 import type { CategoryPick } from './catalog-pick'
 import type { QueryCardId } from './catalog-text'
@@ -97,7 +99,24 @@ export function useCatalogGrid({
   )
   const [view, setView] = useState<CardView>('all')
   const [picked, setPicked] = useState<CategoryPick | null>(null)
-  const notReady = hiddenNatives(useNativeNotReady(), new Set(rows.map((row) => row.provider)))
+  const matches = (words: string) => terms.every((term) => words.toLowerCase().includes(term))
+  const otto = useOttoCard(teamId, matches)
+  const boxAccounts = useBoxAccountsCard(teamId, matches)
+  const official = useOfficialMcpCards(teamId, matches, otto.offered ? ['otto'] : [])
+  const agendas = useAgendasCard(teamId, matches)
+  const calendly = useCalendly(teamId).data
+  const nativeKeys = new Set(catalog.flatMap(({ items }) => items.map(({ key }) => key as string)))
+  const offered = new Set([
+    ...nativeKeys,
+    ...official.providers
+      .filter(({ available, connection }) => available || connection !== undefined)
+      .map(({ id }) => id),
+    ...(agendas.state && calendly ? ['calendly'] : []),
+  ])
+  const notReady = new Set([
+    ...hiddenNatives(useNativeNotReady(), new Set(rows.map((row) => row.provider))),
+    ...nativesNotOffered(offered),
+  ])
   const order = categoryOrder(catalog)
   const source = useCatalogSource({
     teamId,
@@ -110,13 +129,7 @@ export function useCatalogGrid({
   const start = useStartCatalogConnection(teamId)
   const { credentials } = usePersonalCredentials(teamId)
   const [detail, setDetail] = useState<Detail | null>(null)
-  const nativeKeys = new Set(catalog.flatMap(({ items }) => items.map(({ key }) => key as string)))
   const logoOf = (slug: string) => all.find((service) => service.slug === slug)?.logoUrl
-  const matches = (words: string) => terms.every((term) => words.toLowerCase().includes(term))
-  const otto = useOttoCard(teamId, matches)
-  const boxAccounts = useBoxAccountsCard(teamId, matches)
-  const official = useOfficialMcpCards(teamId, matches, otto.offered ? ['otto'] : [])
-  const agendas = useAgendasCard(teamId, matches)
   const loaded = all.filter(
     ({ slug, name }) =>
       !isQueryCatalogCard(slug) &&
@@ -186,14 +199,29 @@ export function useCatalogGrid({
   const accountsOf = (slug: string) => connections.filter(({ toolkit }) => toolkit === slug)
   const connect = (slug: string, authState: CatalogAuthState) =>
     start.mutate({ toolkit: slug, ...(authState === 'personal_key' ? { key: true as const } : {}) })
+  /** A click only opens the service's page; connecting is asked for there. */
   const open = (service: Pick<Service, 'slug' | 'name' | 'authState'>) =>
-    accountsOf(service.slug).length > 0
-      ? setDetail({
-          slug: service.slug,
-          name: service.name,
-          key: service.authState === 'personal_key',
-        })
-      : connect(service.slug, service.authState)
+    setDetail({ slug: service.slug, name: service.name, key: service.authState === 'personal_key' })
+  /** The catalog slug holding the accounts of a native card's service: its own or an alias. */
+  const serviceOf = (key: string) =>
+    [key, ...nativeSlugs().filter((slug) => nativeKeyOf(slug) === key)].find(
+      (slug) => tabs.flags(slug).connected,
+    ) ?? key
+  /** A native card's detail with its Mexerica Plugins accounts and the way into the native one. */
+  const openBoth = (slug: string, name: string, native: () => void) =>
+    setDetail({ slug, name, key: accountsOf(slug).some(({ key }) => key === true), native })
+  /**
+   * A card outside the native list (official, Calendars), which also carries its service's catalog
+   * accounts when it stands for the catalog card.
+   */
+  const withAccounts: WithAccounts = (slug, name, own, native) =>
+    nativeKeyOf(slug, notReady)
+      ? {
+          summary: summary(slug, own),
+          shared: tabs.flags(slug).shared,
+          open: accountsOf(slug).length > 0 ? () => openBoth(slug, name, native) : native,
+        }
+      : ownAccounts(slug, name, own, native)
   const readOnly = (key: string) =>
     startable.find(({ id }) => id === key) ?? (accountsOf(key).length > 0 ? { id: key } : null)
 
@@ -210,14 +238,14 @@ export function useCatalogGrid({
     const installed = rows.filter((row) => row.provider === item.key)
     const native = own ?? (() => (installed.length > 0 ? onOpen(installed) : onAdd(item.key)))
 
-    return readOnly(item.key)
-      ? () => setDetail({ slug: item.key, name: item.name, key: false, native })
-      : own
+    const slug = serviceOf(item.key)
+
+    return readOnly(slug) ? () => openBoth(slug, item.name, native) : own
   }
 
   /** A native card's state, counting the accounts connected through Mexerica Plugins too. */
   const summary = (key: string, base: { text: string; attention: boolean } | null) =>
-    base ?? (enabled ? catalogCardState(tabs.linesOf(key)).summary : null)
+    base ?? (enabled ? catalogCardState(tabs.linesOf(serviceOf(key))).summary : null)
   /** A Google service connects through Mexerica Plugins unless only the direct path can. */
   const googleRoute = (provider: PersonalCredentialProvider) => {
     const slug = googleSlugOf(provider)
@@ -241,8 +269,7 @@ export function useCatalogGrid({
     const route = googleRoute(provider)
 
     if (!route || credentials === null || route.direct.length > 0) return false
-    if (route.plugin.length > 0) setDetail({ slug: route.slug, name: nameOf(provider), key: false })
-    else if (route.service) connect(route.slug, route.service.authState)
+    setDetail({ slug: route.slug, name: nameOf(provider), key: false })
 
     return true
   }
@@ -296,6 +323,9 @@ export function useCatalogGrid({
     open,
     activate,
     summary,
+    withAccounts,
+    /** Whether the team shares an account of a native card's service through Mexerica Plugins. */
+    nativeShared: (key: string) => tabs.flags(serviceOf(key)).shared,
     googleRoute,
     hasRows: services.length > 0 || pending.length > 0 || adminCards.length > 0,
     pickPersonal,

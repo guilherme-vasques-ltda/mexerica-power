@@ -265,7 +265,7 @@ export function IntegrationCatalog({
                     connected: connectedSummary !== null,
                     shared:
                       installed.some((row) => sharing?.[row.key]?.shared === true) ||
-                      plugins.flags(item.key).shared,
+                      plugins.nativeShared(item.key),
                     node: (
                       <CatalogConnector
                         key={item.card?.key ?? item.key}

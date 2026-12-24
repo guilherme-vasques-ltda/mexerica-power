@@ -24,7 +24,7 @@ type Row =
 /** The narrowest a card gets: four fit the modal's usual width, more on a wider one. */
 const CARD_MIN = 150
 const GAP = 8
-const CARD_HEIGHT = 74
+const CARD_HEIGHT = 79
 const TITLE_HEIGHT = 40
 /** Below this many rows every row is drawn; above it, only the ones in view. */
 const VIRTUAL_FROM = 40

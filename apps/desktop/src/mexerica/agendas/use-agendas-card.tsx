@@ -3,11 +3,12 @@ import { useState } from 'react'
 
 import { t } from '../../i18n'
 import { CatalogConnector } from '../../views/cloud/CatalogConnector'
+import { ownAccounts } from '../composio/browse-card'
 
 import { useAgendas, useGoogleCalendarReturn } from './use-agendas'
 
 import type { AddIntegrationKey } from '../../views/addIntegrationCatalog'
-import type { BrowseCard } from '../composio/browse-card'
+import type { BrowseCard, WithAccounts } from '../composio/browse-card'
 
 /** Where the Calendars card sits in the Connectors grid. */
 const CATEGORY = 'meetings'
@@ -55,15 +56,28 @@ function summary(state: NonNullable<AgendasCardState['state']>) {
 }
 
 /** The card in one category, with what the tabs and the sort read. */
-export function agendasCards(card: AgendasCardState, category: string): BrowseCard[] {
+export function agendasCards(
+  card: AgendasCardState,
+  category: string,
+  withAccounts: WithAccounts = ownAccounts,
+): BrowseCard[] {
   return card.inCategory(category).map((state) => {
-    const connected = summary(state)
+    const own = summary(state)
+    const openOwn = () => card.setOpen(true)
+    /* Its own calendars open here; with none, a Calendly account through the catalog shows. */
+    const {
+      summary: connected,
+      shared,
+      open,
+    } = own
+      ? { summary: own, shared: false, open: openOwn }
+      : withAccounts('calendly', 'Calendly', null, openOwn)
 
     return {
       key: 'mexerica-agendas',
       name: t('Calendars'),
       connected: connected !== null,
-      shared: false,
+      shared,
       node: (
         <CatalogConnector
           key="mexerica-agendas"
@@ -76,10 +90,9 @@ export function agendasCards(card: AgendasCardState, category: string): BrowseCa
           installed={[]}
           connectedSummary={connected}
           logo={<CalendarDays aria-hidden className="h-5 w-5 text-main" strokeWidth={1.8} />}
-          actionLabel={connected ? t('Manage') : t('Open')}
-          onActivate={() => card.setOpen(true)}
-          onAdd={() => card.setOpen(true)}
-          onOpen={() => card.setOpen(true)}
+          onActivate={open}
+          onAdd={open}
+          onOpen={open}
         />
       ),
     }

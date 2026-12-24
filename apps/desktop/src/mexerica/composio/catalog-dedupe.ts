@@ -2,6 +2,7 @@ import type {
   GOOGLE_PROVIDERS,
   PersonalCredentialProvider,
 } from '../../types/personal-credentials.ts'
+import type { OfficialMcpId } from '../../../shared/mexerica/official-mcp.ts'
 import type { AddIntegrationKey } from '../../views/addIntegrationCatalog'
 
 type GoogleProvider = (typeof GOOGLE_PROVIDERS)[number]
@@ -13,11 +14,24 @@ export const GOOGLE_SLUGS: Record<GoogleProvider, string> = {
   'google-drive': 'googledrive',
 }
 
+type NativeKey = AddIntegrationKey | GoogleProvider | OfficialMcpId | 'calendly'
+
 /**
- * Catalog services the Connectors grid already has a card for. Each one is listed once, as the
- * native card; the catalog section covers the rest.
+ * Catalog services whose native card is not on every server: the catalog one gives way only while
+ * that card is offered.
  */
-const NATIVE: Record<string, AddIntegrationKey | GoogleProvider> = {
+const WHEN_OFFERED: Record<string, NativeKey> = {
+  better_stack: 'betterstack',
+  calendly: 'calendly',
+  grafana: 'grafana',
+  higgsfield: 'higgsfield',
+  junglescout: 'junglescout',
+  linode: 'linode',
+  tailscale: 'tailscale',
+}
+
+/** Catalog services with a native card of their own, which also lends them its logo. */
+const ALWAYS: Record<string, AddIntegrationKey | GoogleProvider> = {
   asana: 'asana',
   cloudflare: 'cloudflare',
   discord: 'discord',
@@ -39,17 +53,31 @@ const NATIVE: Record<string, AddIntegrationKey | GoogleProvider> = {
   googledrive: 'google-drive',
 }
 
+/**
+ * Catalog services the Connectors grid already has a card for. Each one is listed once, as the
+ * native card; the catalog section covers the rest. A pair goes here only when both reach the same
+ * product, never for a similar name.
+ */
+const NATIVE: Record<string, NativeKey> = { ...ALWAYS, ...WHEN_OFFERED }
+
+/** The native logo a catalog service takes; null to keep the catalog's own. */
+export const nativeLogoOf = (slug: string) => (Object.hasOwn(ALWAYS, slug) ? ALWAYS[slug] : null)
+
 /** The native card of a catalog service; null when it has none, or the card is hidden (`notReady`). */
 export function nativeKeyOf(
   slug: string,
   notReady: ReadonlySet<string> = new Set(),
-): AddIntegrationKey | GoogleProvider | null {
+): NativeKey | null {
   return Object.hasOwn(NATIVE, slug) && !notReady.has(NATIVE[slug]) ? NATIVE[slug] : null
 }
 
 /** Every catalog slug a native card stands for, but the hidden ones (`notReady`). */
 export const nativeSlugs = (notReady: ReadonlySet<string> = new Set()) =>
   Object.keys(NATIVE).filter((slug) => nativeKeyOf(slug, notReady))
+
+/** The natives of `WHEN_OFFERED` with no card right now, to leave their catalog card in place. */
+export const nativesNotOffered = (offered: ReadonlySet<string>) =>
+  Object.values(WHEN_OFFERED).filter((key) => !offered.has(key))
 
 export function googleSlugOf(provider: PersonalCredentialProvider): string | null {
   return Object.hasOwn(GOOGLE_SLUGS, provider) ? GOOGLE_SLUGS[provider as GoogleProvider] : null

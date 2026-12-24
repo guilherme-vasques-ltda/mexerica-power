@@ -11,6 +11,21 @@ export type BrowseCard = {
   node: ReactNode
 }
 
+/** What a card outside the native list shows of its service's Mexerica Plugins accounts. */
+export type WithAccounts = (
+  slug: string,
+  name: string,
+  own: { text: string; attention: boolean } | null,
+  native: () => void,
+) => { summary: { text: string; attention: boolean } | null; shared: boolean; open: () => void }
+
+/** A card with no catalog counterpart: only what is its own. */
+export const ownAccounts: WithAccounts = (_slug, _name, own, native) => ({
+  summary: own,
+  shared: false,
+  open: native,
+})
+
 export type CardSort = 'default' | 'name' | 'connected'
 
 /** The tabs over the grid: every card, the connected ones, or the ones shared with the team. */

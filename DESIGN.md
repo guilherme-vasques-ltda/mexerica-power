@@ -297,11 +297,14 @@ Página de Conectores do Desktop (`mexerica/connectors/ConnectorsPage.tsx`, grad
 - A busca fica presa no topo enquanto a lista rola; a lista de categorias fica presa logo abaixo dela.
 - Ao abrir (aba Todos, sem busca e sem categoria) a janela mostra a fileira **Populares** e as 8 primeiras de cada categoria, com "Ver todos (n)" no título da categoria. A categoria escolhida, a busca e as outras abas listam tudo, uma página por vez ao rolar, desenhando só as linhas visíveis.
 - Cada caminho aparece uma vez: adicionar é o próprio catálogo; "Gerenciar conexões" é a ação do topo da página; o servidor MCP próprio é o link "Não achou? Adicione um servidor MCP próprio" no fim da lista.
-- O cartão não leva selo de origem. A linha abaixo do nome é a nossa frase traduzida; sem ela, a linha fica vazia (nunca a frase da categoria repetida nem o texto do catálogo em inglês fora do inglês).
+- O cartão inteiro é o único controle: clicar (ou Enter/Espaço no foco) abre a página do conector ou o formulário de adicionar, e nunca inicia um login. Não há botão dentro dele, nem ao passar o mouse.
+- Todo cartão leva o selo de origem (`SourceTag`) sob o nome, sempre visível: diz para onde o login vai, não de quem é o cartão (`mexerica/composio/card-source.ts`). Trello, Figma, Canva, Supabase e Vercel têm cartão próprio e levam "Mexerica Plugins"; Gmail, Agenda e Drive só levam "Mexerica Native" quando a equipe tem cliente OAuth próprio. Servidor adicionado pela própria pessoa não leva selo.
+- Um serviço com conector Native equivalente aparece uma vez, no cartão Native, que também mostra e abre as contas ligadas pelos Mexerica Plugins. O par vem do mapa em `catalog-dedupe.ts`, nunca da semelhança de nome; se o cartão Native não está disponível, o do catálogo fica.
+- A linha abaixo do nome é a nossa frase traduzida; sem ela, a linha fica vazia (nunca a frase da categoria repetida nem o texto do catálogo em inglês fora do inglês).
 - O logo carrega sob demanda sobre um quadrado neutro (`state.hover`); sem logo, ou se ele falhar, a inicial aparece no mesmo quadrado neutro, sem cor própria.
 - **Logo que some no tema:** quando todas as cores de um logo do catálogo somem no cartão (contraste abaixo de 1,6:1), ele ganha um fundo com raio 3 e folga de 1 px: branco no tema escuro, preto no tema claro. A regra é uma só, no servidor (`composio-logo-tone.ts`), que marca o endereço do logo com o tema em que ele some (`tone=dark` ou `tone=light`); Desktop, iOS e Android só obedecem à marca. Nunca lista de nomes no app. No outro tema e nos outros logos nada muda.
 
-Exceção à escala (pedido do dono, 18/12/2026): o selo de origem "Mexerica Native" e "Mexerica Plugins" (`SourceTag`), que hoje só aparece na lista de conexões dos Bots, onde as duas origens se misturam, usa 8 px com peso normal, e não o Micro de 11 px/500, para não competir com o nome do serviço.
+Exceção à escala (pedido do dono, 18/12/2026): o selo de origem "Mexerica Native" e "Mexerica Plugins" (`SourceTag`), nos cartões de Conectores e na lista de conexões dos Bots, usa 8 px com peso normal, e não o Micro de 11 px/500, para não competir com o nome do serviço.
 
 ### 5.5 Chat
 
