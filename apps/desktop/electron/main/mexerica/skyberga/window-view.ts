@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto'
 
 import { redactAxLabel } from './decision-client.ts'
+import { ordinaryOrigin } from './browser-page.ts'
 import { openNames, showsPage } from './recipient.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 
@@ -35,7 +36,19 @@ export type Sight = {
   page: boolean
 }
 
-export type StepWindow = SurfaceIdentity & { bundleId?: string; windowTitle?: string }
+export type StepWindow = SurfaceIdentity &
+  Pick<AxSnapshot, 'bundleId' | 'site'> & {
+    windowTitle?: string
+  }
+
+export const stillThere = (
+  snapshot: AxSnapshot,
+  front: { windowId: number; windowTitle?: string; pages?: unknown } | null | undefined,
+) =>
+  typeof snapshot.windowTitle === 'string' &&
+  front?.windowId === snapshot.window_id &&
+  front.windowTitle === snapshot.windowTitle &&
+  (!snapshot.site || snapshot.site === ordinaryOrigin(front.pages))
 
 const FOLLOWS_TYPING = /Button$|^AXImage$|^AXMenuItem$/
 
@@ -57,11 +70,16 @@ function insideField({ nodes }: AxSnapshot) {
 }
 
 /** Every text of the window, digits too: another order number is another conversation. */
-const contentOf = ({ nodes, windowTitle }: Pick<AxSnapshot, 'nodes' | 'windowTitle'>) =>
+const contentOf = ({
+  nodes,
+  windowTitle,
+  site,
+}: Pick<AxSnapshot, 'nodes' | 'windowTitle' | 'site'>) =>
   createHash('sha256')
     .update(
       JSON.stringify([
         windowTitle,
+        site,
         nodes.map(({ role, label, title, description }) => [role, label, title, description]),
       ]),
     )
@@ -86,10 +104,21 @@ function pageContent(snapshot: AxSnapshot) {
 
 export function sightOf(snapshot: AxSnapshot): Sight {
   const typed = insideField(snapshot)
-  const nodes = snapshot.nodes.filter(
-    ({ role, parent_index }) =>
-      !FIELDS.has(role) && !FOLLOWS_TYPING.test(role) && !typed(parent_index),
-  )
+  const menu = new Set<number>()
+  const safari = snapshot.site && snapshot.bundleId === 'com.apple.Safari'
+  const nodes = snapshot.nodes.filter(({ role, index, parent_index }) => {
+    if (
+      safari &&
+      ((role === 'AXMenuBar' && parent_index === null) ||
+        (parent_index !== null && menu.has(parent_index)))
+    ) {
+      menu.add(index)
+
+      return false
+    }
+
+    return !FIELDS.has(role) && !FOLLOWS_TYPING.test(role) && !typed(parent_index)
+  })
 
   return {
     screen: windowView(snapshot),
@@ -99,6 +128,7 @@ export function sightOf(snapshot: AxSnapshot): Sight {
       identity: snapshot.surfaceIdentity,
       bundleId: snapshot.bundleId,
       windowTitle: snapshot.windowTitle,
+      site: snapshot.site,
     },
     content: placeOf(snapshot),
     pageContent: pageContent(snapshot),

@@ -4,11 +4,12 @@ import { randomUUID } from 'node:crypto'
 
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
-import { refused } from '../../skyberga/live/live-transport.ts'
+import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
 import { pauseFor, watchFor } from './step-evidence.ts'
 import { sameSurface } from './safety-gate.ts'
 import { placeOf, sightOf } from './window-view.ts'
+import { showsPage } from './recipient.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { LiveDirectStep, StillThere } from './live-actions.ts'
@@ -144,6 +145,21 @@ export function createStepHands(deps: Deps) {
         return state !== null && placeOf(state) === place.content
       })
 
+      if (step.direct.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
+        const wanted = new URL(step.direct.url).origin
+        const opened = await watchFor(
+          async () => {
+            const state = await read(grant, either).catch(() => null)
+
+            return state && showsPage(state) && state.site === wanted ? true : null
+          },
+          either,
+          APPEAR,
+        )
+
+        return { outcome: opened ? toolDone : refused('unconfirmed'), sent: true }
+      }
+
       return {
         outcome,
         sent: outcome.ok || outcome.reason === 'unconfirmed' || outcome.reason === 'failed',
@@ -177,7 +193,11 @@ export function createStepHands(deps: Deps) {
       const state = await read(grant, signal)
 
       // Read across a pause, it may be of what the person opened meanwhile.
-      return state && deps.checkCapture(grant).kind === 'allowed' ? sightOf(state) : null
+      if (!state || signal.aborted) return null
+      const now = deps.checkCapture(grant)
+      const sight = sightOf(state)
+
+      return now.kind === 'allowed' && sameSurface(now.surface, sight.window) ? sight : null
     },
   }
 }

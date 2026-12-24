@@ -2,6 +2,7 @@
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
 import { createHash } from 'node:crypto'
 import type { StepReport, WorkReport } from './step-work.ts'
+import { saves } from './work-step.ts'
 import type { WorkStep } from './work-step.ts'
 
 const appOf = ({ direct }: WorkStep) =>
@@ -28,12 +29,40 @@ export function sendRecord() {
       let text = last
 
       for (const step of steps) {
-        if (step.ends) return step.ends === 'send' && attempts.has(key(step, text))
+        if (step.ends && attempts.has(key(step, text))) return true
         if (step.step?.action === 'type_text') text = step.step.args.text
       }
 
       return false
     },
+  }
+}
+
+export const startingReport = (work: string, steps: readonly WorkStep[]): WorkReport => ({
+  work,
+  status: 'running',
+  steps: [],
+  total: steps.length,
+  marks: steps.flatMap(({ mark }, index) => (mark ? [{ index, ...mark }] : [])),
+  left: [],
+  screen: null,
+})
+
+export function stepReport(
+  step: WorkStep,
+  index: number,
+  began: number,
+  status: StepReport['status'],
+  reason?: StepReport['reason'],
+  sentItem = false,
+): StepReport {
+  return {
+    index,
+    status,
+    ...(reason && { reason }),
+    ...(status === 'done' && saves(step) && { saved: true }),
+    ...(sentItem && { sentItem }),
+    ms: Math.round(performance.now() - began),
   }
 }
 
@@ -48,7 +77,13 @@ export function stepsLeft(
 ): Record<string, unknown>[] {
   const last = over.at(-1)
 
-  if ((status !== 'failed' && status !== 'stopped') || last?.status === 'uncertain') return []
+  if (
+    (status !== 'failed' && status !== 'stopped') ||
+    last?.status === 'uncertain' ||
+    last?.reason === 'approval_expired' ||
+    last?.reason === 'locked'
+  )
+    return []
   const next = last?.status === 'failed' ? last.index : over.length
   const left = steps.slice(next).map(({ said }) => said)
   const before = steps.slice(0, next)

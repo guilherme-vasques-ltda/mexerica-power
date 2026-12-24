@@ -9,7 +9,7 @@ import { readWorkSteps } from './work-step.ts'
 import type { Sight } from './window-view.ts'
 
 const page = (content: string, identity = 'first', around = content): Sight => ({
-  window: { appPid: 10, windowId: 2, identity },
+  window: { appPid: 10, windowId: 2, identity, site: 'https://lab.test' },
   page: true,
   pageContent: content,
   content,
@@ -92,4 +92,23 @@ test('delete after opening cannot follow a different title during the first read
 
   await place.settle(0)
   assert.equal(await place.check(1, false), 'changed')
+})
+
+test('a lookalike or unproven origin cannot take the fields of the page asked for', async () => {
+  const form = [
+    { action: 'open_url', url: 'https://lab.test/form' },
+    { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
+    { action: 'type', role: 'AXTextField', label: 'City', text: 'Recife' },
+    { action: 'click', role: 'AXButton', label: 'Send', ends: 'send', what: 'form' },
+  ]
+
+  for (const site of ['https://other.test', 'http://lab.test', 'https://lab.test:8443', null]) {
+    const sight = page('identical')
+
+    sight.window.site = site
+    const place = opening(form, [sight, sight])
+
+    await place.settle(0)
+    assert.notEqual(await place.check(1, false), 'here')
+  }
 })

@@ -24,10 +24,10 @@ export const stepsToolDefinition = {
     'sentItem: true means a new sent item with that text appeared in the named conversation, not that the other person read it. ' +
     'Say something was saved only when its step has saved: true, and put what and to on the step ' +
     'that saves. unconfirmed: it was done and nothing showed it; say so, and do not repeat it. ' +
-    'status running or paused: call again with only work, the id you got. ' +
-    'left has the steps nobody did: once screen is right, go on from left as it is, never from ' +
-    'the start. ' +
-    'failed: nothing left for that step; read screen and try another way. ' +
+    'running, paused or unreachable: call again with only work, the id you got. Never start a ' +
+    'second list or an empty read while waiting. If you cannot recover the report, say what is unknown and stop. ' +
+    'left lists steps not performed. On failure check screen and correct only the failed step ' +
+    'before continuing with what remains. Do not repeat a completed step. ' +
     'uncertain: it may have happened; read the screen but do not repeat it. ' +
     'cancelled: do not try again. With notice_unavailable the bar could not keep Cancel visible, ' +
     'so the step did not run. Do not say the person cancelled it. ' +
@@ -38,7 +38,8 @@ export const stepsToolDefinition = {
     'you named nobody: nothing was written or sent. Open the right conversation, or use the name ' +
     'exactly as the window shows it. If it still does not say, leave the text written without ' +
     'sending and ask the person to check who it is for and send it. ' +
-    'stopped: the person stopped it or wrote something new; read that before doing what is left. ' +
+    'stopped: the person stopped it or wrote something new; do not resume on your own. ' +
+    'approval_expired: do not retry. Ask the person for a new request. ' +
     "locked is a password, Vault or payment place: that part is the person's, so tell them.",
   inputSchema: {
     type: 'object',
@@ -147,13 +148,15 @@ export async function handleSkybergaSteps(params: Params) {
   if (
     Object.keys(rest).length > 0 ||
     (device !== undefined && typeof device !== 'string') ||
-    (work !== undefined && (typeof work !== 'string' || 'steps' in raw)) ||
+    (work !== undefined &&
+      (typeof work !== 'string' || !/^[a-zA-Z0-9._:-]{1,128}$/.test(work) || 'steps' in raw)) ||
     !Array.isArray(steps) ||
     steps.length > MAX_STEPS
   )
     return toolError('invalid_command')
   const asked = now()
   const deadline = asked + ANSWER_MS
+  let id = work as string | undefined
 
   try {
     const link = await resolveLink(ctx, device)
@@ -162,8 +165,6 @@ export async function handleSkybergaSteps(params: Params) {
     if (!link.steps)
       return toolError('This computer needs a newer Mexerica to do several steps at once.')
     await mark(ctx, turnId)
-    let id = work as string | undefined
-
     if (id === undefined) {
       id = randomUUID()
       const started = await link.request('steps', {
@@ -184,8 +185,13 @@ export async function handleSkybergaSteps(params: Params) {
     }
   } catch {
     // The steps may be running: starting them again could send something twice.
-    return toolError(
-      'comm_error: the steps may have run. Read the window with steps empty before going on.',
-    )
+    if (!id) return toolError('comm_error: this call did not start any steps.')
+
+    return {
+      ...toolError(
+        `comm_error: the steps may have run. Ask only with {"work":"${id}"}. Never restart them.`,
+      ),
+      structuredContent: { status: 'unreachable', work: id },
+    }
   }
 }

@@ -181,6 +181,22 @@ test('a lost answer is looked into by reading the window, and nothing goes twice
   expect(mac.sent).toEqual(['form:Ana:ana at lab'])
 }, 30_000)
 
+test('a lost start returns its id to wait on instead of starting or reading over live work', async () => {
+  const { call, mac } = await rig(undefined, { lose: true, holdMs: 600 })
+  const lost = await call({ steps: form })
+
+  expect(lost.error).toBe(true)
+  expect(lost.answer.status).toBe('unreachable')
+  expect(lost.answer.work).toMatch(/^[\da-f-]{36}$/)
+  expect((await call({ steps: [] })).error).toBe(true)
+  const back = await call({ work: lost.answer.work })
+
+  expect(back.error).toBe(false)
+  expect(back.answer.status).toBe('done')
+  expect(numberIn(back.answer)).toBe(NUMBER)
+  expect(mac.sent).toEqual(['form:Ana:ana at lab'])
+}, 30_000)
+
 test('a send nobody could confirm is told as uncertain, and refused when asked again', async () => {
   const { call, mac } = await rig((mac) => {
     mac.windows.Messenger!.controls[1]!.press = (now) => {

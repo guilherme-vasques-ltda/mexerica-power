@@ -2,11 +2,12 @@
 /* eslint max-lines: ["error", 420] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
-import { pauseFor } from './step-evidence.ts'
+import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
-import { createStepPlace, opens, retryRefusal } from './step-place.ts'
+import { createStepPlace, opens } from './step-place.ts'
+import { retryRefusal } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
-import { sendRecord, stepsLeft } from './step-left.ts'
+import { sendRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { saves, sendsOnReturn } from './work-step.ts'
 
 import type { EndingKind, SkybergaHold } from './hold.ts'
@@ -68,6 +69,7 @@ type Deps = {
 
 type Job = {
   id: string
+  asked: number
   turnId: string
   grant: SkybergaGrant
   steps: readonly WorkStep[]
@@ -88,6 +90,7 @@ export function createStepWork(deps: Deps) {
   let typed = ''
   let attempted = sendRecord()
   let session = ''
+  const started = new Set<string>()
   let drafts = NO_DRAFTS
   const pending = new Set<string>()
   /** What the Bot was last shown: its next steps are meant for that window. */
@@ -120,17 +123,7 @@ export function createStepWork(deps: Deps) {
       if (signal.aborted) return 'stopped'
       const began = performance.now()
       const report = (status: StepReport['status'], reason?: StepReason, sentItem = false) => {
-        const ms = Math.round(performance.now() - began)
-        const saved = status === 'done' && saves(step)
-
-        current.report.steps.push({
-          index,
-          status,
-          ...(reason && { reason }),
-          ...(saved && { saved }),
-          ...(sentItem && { sentItem }),
-          ms,
-        })
+        current.report.steps.push(stepReport(step, index, began, status, reason, sentItem))
         tell(current)
       }
 
@@ -291,7 +284,11 @@ export function createStepWork(deps: Deps) {
     // Esc during the countdown also pauses: the answer does not wait for Continue.
     const go = deps.work.paused() ? null : await deps.work.checkpoint(current.grant, signal)
 
-    const sight = go && (await deps.look(go.grant, signal).catch(() => null))
+    const sight =
+      go &&
+      (await watchFor(() => deps.look(go.grant, signal).catch(() => null), signal, {
+        watchMs: !ending && current.steps.length ? STEP_WATCH_MS : 0,
+      }))
 
     if (sight) {
       const { screen, window, content } = sight
@@ -346,13 +343,19 @@ export function createStepWork(deps: Deps) {
       asSaid: readonly WorkStep[],
       asked = Infinity,
     ) {
-      if (job?.id === id) return reported(job)
+      if (job?.id === id)
+        return job.grant.sessionId === grant.sessionId && job.turnId === turnId
+          ? reported(job)
+          : null
+      if (session === grant.sessionId && (started.has(id) || (job && asked < job.asked)))
+        return null
       if (job?.report.status === 'running' && job.turnId === turnId) return null
       const ended = deps.work.signal(grant.sessionId)
 
       if (!ended) return null
       if (session !== grant.sessionId) {
         session = grant.sessionId
+        started.clear()
         typed = ''
         drafts = NO_DRAFTS
         pending.clear()
@@ -361,6 +364,7 @@ export function createStepWork(deps: Deps) {
       const previous = job
       const steps = sendsOnReturn(asSaid, drafts)
 
+      started.add(id)
       previous?.abort.abort()
       // Only the person can ask for the same send again.
       if (previous && previous.turnId !== turnId) attempted = sendRecord()
@@ -370,19 +374,12 @@ export function createStepWork(deps: Deps) {
       if (asked <= dropped.at || dropped.turns.has(turnId)) abort.abort()
       const next: Job = {
         id,
+        asked,
         turnId,
         grant,
         steps,
         abort,
-        report: {
-          work: id,
-          status: 'running',
-          steps: [],
-          total: steps.length,
-          marks: steps.flatMap(({ mark }, index) => (mark ? [{ index, ...mark }] : [])),
-          left: [],
-          screen: null,
-        },
+        report: startingReport(id, steps),
         finished: Promise.resolve(),
       }
 
@@ -396,15 +393,16 @@ export function createStepWork(deps: Deps) {
     },
     /** The person stopped the Bot or wrote something new: what is left is not wanted as it was. */
     drop({ at, turnId }: { at?: number; turnId?: string } = {}) {
-      dropped.at = Math.max(dropped.at, at ?? -1)
       if (turnId !== undefined) dropped.turns = new Set([...dropped.turns, turnId].slice(-20))
-      job?.abort.abort()
+      else dropped.at = Math.max(dropped.at, at ?? -1)
+      if (job && (turnId ? turnId === job.turnId : at === undefined || job.asked <= at))
+        job.abort.abort()
     },
     /** The report once the work ends, or how far it got when `ms` is up. */
-    async wait(id: string, ms: number): Promise<WorkReport | null> {
+    async wait(id: string, ms: number, sessionId?: string): Promise<WorkReport | null> {
       const current = job
 
-      if (current?.id !== id) return null
+      if (current?.id !== id || (sessionId && current.grant.sessionId !== sessionId)) return null
       const timer = new AbortController()
 
       await Promise.race([current.finished, pauseFor(ms, timer.signal)])
