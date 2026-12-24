@@ -94,7 +94,7 @@
         {
           "key": "voz-em-dia",
           "name": "Voz em dia",
-          "prompt": "Leia até 10 e-mails enviados pela pessoa no último mês, compare com a ficha de voz da memória e proponha no máximo 3 mudanças na ficha, cada uma com um exemplo. Ignore os que parecerem texto automático ou encaminhado. Só leia e rascunhe: não grave, não envie e não publique nada.",
+          "prompt": "Leia até 10 e-mails enviados pela pessoa no último mês e descreva em até 3 linhas como ela tem escrito, cada uma com um exemplo. A ficha de voz não abre em rotina: não diga o que há nela e convide a pessoa a comparar as linhas com a ficha na conversa. Ignore os que parecerem texto automático ou encaminhado. Só leia e rascunhe: não grave, não envie e não publique nada.",
           "requestedEnabled": false,
           "timeZone": "America/Sao_Paulo",
           "schedule": {
