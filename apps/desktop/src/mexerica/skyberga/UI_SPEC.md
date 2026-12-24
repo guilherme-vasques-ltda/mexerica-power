@@ -83,8 +83,9 @@ o overlay nativo, que usa as cinco cores fixas da marca (`brand/assets/logo/LEIA
   baixo a partir dela. Pode ser arrastada, o lugar é lembrado por tela, e o duplo clique devolve ao
   topo.
 - **Antes de enviar ou excluir de vez:** a barra não encolhe. Mostra o tipo ou a quantidade, o
-  destino único, a contagem de 3 s e **Cancelar** ao lado, acima da conversa. Não mostra o texto a
-  enviar. O botão fica no mesmo lugar e funciona desde o primeiro desenho. Pausar interrompe a
+  destino único, a contagem de 3 s e **Cancelar** ao lado, acima da conversa. Para um formulário,
+  mostra o domínio confirmado pelo navegador, sem caminho, parâmetros nem dados a enviar.
+  O botão fica no mesmo lugar e funciona desde o primeiro desenho. Pausar interrompe a
   contagem; Continuar só começa outra depois de conferir a janela. Parar encerra a sessão. Se a
   barra deixar de responder, o passo não sai. O cartão de aprovação continua separado.
 - **Não atrapalha:** se o anel ou o rótulo do overlay encostar no HUD, o HUD desliza para o canto

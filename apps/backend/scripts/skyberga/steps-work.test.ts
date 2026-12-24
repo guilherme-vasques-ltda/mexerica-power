@@ -132,7 +132,12 @@ const numberIn = ({ screen }: Answer) =>
   screen?.controls.map(({ label }) => /\d{12}/.exec(label)?.[0]).find(Boolean) ?? ''
 
 test('the tool distinguishes a wrong field from a changed site so the Bot can correct its name', async () => {
-  const { call, mac } = await rig()
+  const { call, mac, hold } = await rig()
+  const notices: Hold[] = []
+
+  hold.subscribe((notice) => {
+    if (notice) notices.push(notice)
+  })
 
   expect((await call({ steps: [form[0]] })).answer.status).toBe('done')
   const first = (await call({ steps: [type('Nome completo', 'Ana'), ...form.slice(2)] })).answer
@@ -150,6 +155,7 @@ test('the tool distinguishes a wrong field from a changed site so the Bot can co
     .answer
 
   expect(numberIn(retry)).toBe(NUMBER)
+  expect(notices[0]).toMatchObject({ kind: 'send', what: 'form', to: 'lab.test' })
   expect(mac.sent).toEqual(['form:Ana:ana at lab'])
 }, 30_000)
 

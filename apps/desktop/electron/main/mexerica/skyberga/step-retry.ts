@@ -33,7 +33,7 @@ export async function fieldRefusal(
   if (
     reason !== 'target_changed' ||
     step.step?.action !== 'type_text' ||
-    !step.selector.redactedLabel ||
+    !step.selector?.redactedLabel ||
     !place?.window.site ||
     !place.content
   )

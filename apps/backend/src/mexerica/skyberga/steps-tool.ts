@@ -23,7 +23,8 @@ export const stepsToolDefinition = {
     'done means the window changed after the step, not that a message arrived or a file was saved. ' +
     'sentItem: true means a new sent item with that text appeared in the named conversation, not that the other person read it. ' +
     'Say something was saved only when its step has saved: true, and put what and to on the step ' +
-    'that saves. unconfirmed: it was done and nothing showed it; say so, and do not repeat it. ' +
+    'that saves. unconfirmed: the action went out but no effect was seen. Do not repeat it. ' +
+    'If a later sentItem or saved confirms the goal, continue with the next independent task. ' +
     'running, paused or unreachable: call again with only work, the id you got. Never start a ' +
     'second list or an empty read while waiting. If you cannot recover the report, say what is unknown and stop. ' +
     'left lists steps not performed. On failure check screen and correct only the failed step ' +
