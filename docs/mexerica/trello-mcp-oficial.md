@@ -17,6 +17,8 @@ O README oficial fala em uma área por conexão; a página de suporte já permit
 
 Escrita, busca, membros, Inbox, Planner, listas, cartões e a abertura de um quadro são recusados no servidor. Ferramenta ou ação desconhecida também.
 
+A recusa vale para o pedido, não para o conteúdo da resposta: segundo a skill oficial (§7), a listagem de quadros pode trazer uma prévia de campos aninhados, como nomes de listas.
+
 ## Convivência com a conexão atual
 
 A conexão do Trello pelos Mexerica Plugins não muda e nenhuma conta migra. O servidor só oferece esta quando `trello` está em `MEXERICA_OFFICIAL_MCP_PROVIDERS`; até lá ela não vai para a lista, e nenhum app mostra um segundo cartão. App antigo ignora o serviço; app novo com servidor antigo não o recebe.
@@ -27,6 +29,7 @@ A conexão do Trello pelos Mexerica Plugins não muda e nenhuma conta migra. O s
 2. As duas permissões bastam para listar quadros. A Atlassian não documenta qual permissão cada ação exige.
 3. A resposta do login não traz permissão além da pedida; se trouxer, o login é recusado.
 4. A lista traz só quadros das áreas marcadas.
+5. Quais prévias vêm na resposta. Se vier mais do que nomes de listas, a resposta precisa ser reduzida aos campos do quadro antes da ativação.
 
 ## Manutenção
 
