@@ -49,6 +49,8 @@ export type PanelState = {
   source: BrowserWindow | null
   binding: Binding | null
   hud?: ReturnType<typeof createSkybergaHudWindow>
+  /** Tells the page that the bar moved: it draws around the camera only at the top. */
+  barMoved?: () => void
   measured: boolean
 }
 export const appUrl = () =>

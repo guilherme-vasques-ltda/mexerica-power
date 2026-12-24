@@ -106,12 +106,14 @@ export function createLiveController(options: LiveOptions) {
   }
 
   function suspend(reason: LivePauseReason) {
-    if (!config || pause === reason) return
-    if (pause && reason !== 'consent_revoked' && pause !== 'mic_muted') return
+    if (!config || pause === reason) return false
+    if (pause && reason !== 'consent_revoked' && pause !== 'mic_muted') return false
     pause = reason
     held = false
     close()
     publish()
+
+    return true
   }
 
   function sync(next: Scope | null) {
@@ -358,9 +360,13 @@ export function createLiveController(options: LiveOptions) {
     sync,
     recheck: () => stream && config && check(stream, config),
     resume,
-    /** The session's pause is what holds Live now. A saved Voice connection asks for a click. */
-    hold() {
+    /**
+     * The session's pause is what holds Live now, unless Live had stopped for a reason of its own
+     * and only took the session with it. A saved Voice connection asks for a click.
+     */
+    hold(took: boolean) {
       if (!pause || !config || isVoiceConnectionConfig(config) || held) return
+      if (!took && pause !== 'user_interrupted') return
       held = true
       publish()
     },

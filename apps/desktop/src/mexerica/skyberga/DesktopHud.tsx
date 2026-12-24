@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { ThemeProvider } from '../../hooks/ThemeProvider'
 
+import { NO_ACTIVITY } from './bar-view.ts'
 import { desktopBridge } from './desktop-bridge.ts'
 import { sky } from './copy.ts'
+import { HudErrorBoundary } from './HudErrorBoundary'
 import { SkybergaHudApp } from './SkybergaHudApp'
 
+import type { BarMove } from '../../../../../packages/skyberga/src/bar.ts'
 import type { SkyKey } from './copy.ts'
 import type { DesktopBridge } from './desktop-bridge.ts'
 import type { SkybergaDictation, UseSkybergaDictation } from './dictation.ts'
@@ -66,6 +69,19 @@ export function DesktopHud() {
   const [inkVisible, setInkVisible] = useState(false)
   const [quickNotice, setQuickNotice] = useState<string>()
   const [waiting, setWaiting] = useState(false)
+  const [update, setUpdate] = useState(NO_ACTIVITY)
+
+  useEffect(() => {
+    const off = bridge?.host.onBar?.(setUpdate)
+
+    void bridge?.host.bar?.().then((now) => now && setUpdate(now))
+
+    return off
+  }, [bridge])
+  const bar = useMemo(
+    () => ({ update, onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }) }),
+    [bridge, update],
+  )
 
   useEffect(() => {
     let live = true
@@ -95,32 +111,35 @@ export function DesktopHud() {
   const { api, host, resizeContent } = bridge
 
   return (
-    <ThemeProvider isolated>
-      <SkybergaHudApp
-        cornerStatus
-        inkCount={inkVisible ? 1 : 0}
-        onClearInk={() => host.request({ type: 'clearInk' })}
-        api={api}
-        conversationId={conversationId}
-        theme="inherit"
-        useDictation={usePanelDictation}
-        onContentSize={resizeContent}
-        localNotice={
-          quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)
-        }
-        onSend={(text) => {
-          setQuickNotice(undefined)
-          if (!host.sendText) return host.request({ type: 'send', text })
+    <HudErrorBoundary onFail={() => host.request({ type: 'close' })}>
+      <ThemeProvider isolated>
+        <SkybergaHudApp
+          cornerStatus
+          bar={bar}
+          inkCount={inkVisible ? 1 : 0}
+          onClearInk={() => host.request({ type: 'clearInk' })}
+          api={api}
+          conversationId={conversationId}
+          theme="inherit"
+          useDictation={usePanelDictation}
+          onContentSize={resizeContent}
+          localNotice={
+            quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)
+          }
+          onSend={(text) => {
+            setQuickNotice(undefined)
+            if (!host.sendText) return host.request({ type: 'send', text })
 
-          void host.sendText(text).then((result) => {
-            if (result) setQuickNotice(noticeText(result))
-          })
-        }}
-        onClose={() => host.request({ type: 'close' })}
-        onReleaseFocus={() => host.request({ type: 'releaseFocus' })}
-        onOpenLiveSettings={() => host.request({ type: 'settings', part: 'live' })}
-        onOpenSettings={(part) => host.request({ type: 'settings', part })}
-      />
-    </ThemeProvider>
+            void host.sendText(text).then((result) => {
+              if (result) setQuickNotice(noticeText(result))
+            })
+          }}
+          onClose={() => host.request({ type: 'close' })}
+          onReleaseFocus={() => host.request({ type: 'releaseFocus' })}
+          onOpenLiveSettings={() => host.request({ type: 'settings', part: 'live' })}
+          onOpenSettings={(part) => host.request({ type: 'settings', part })}
+        />
+      </ThemeProvider>
+    </HudErrorBoundary>
   )
 }

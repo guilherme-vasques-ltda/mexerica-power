@@ -79,6 +79,8 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   const stub = (id: string, namedExports: Record<string, unknown>) =>
     mock.module(id, { namedExports })
 
+  const screens = new EventEmitter()
+
   stub('electron', {
     protocol,
     net: {},
@@ -86,7 +88,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     ipcMain,
     dialog: {},
     clipboard: {},
-    screen: {},
+    screen: screens,
     powerMonitor: { on: () => {}, off: () => {} },
     systemPreferences: { getMediaAccessStatus: () => 'granted' },
     globalShortcut: {
@@ -582,6 +584,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     await app.dispose()
   }
   assert.equal(handlers.size + protocols.size, 0)
+  assert.deepEqual(screens.eventNames(), [])
   assert.equal(entry.skybergaLocked(), false)
   assert.equal(ended, 12)
   assert.equal(shortcut, false)
