@@ -10,7 +10,7 @@ import type { AsrEngine, AsrEvent, AsrStartOptions } from './voice/asr.ts'
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
 
-function rig(over: { granted?: boolean; allow?: boolean } = {}) {
+function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } = {}) {
   const listeners = new Set<(event: AsrEvent) => void>()
   const starts: AsrStartOptions[] = []
   const shown: PanelVoiceUpdate[] = []
@@ -63,7 +63,11 @@ function rig(over: { granted?: boolean; allow?: boolean } = {}) {
   }
   const voice = createPanelVoice({
     asr,
-    settings: () => ({ quick: state.quick, listenWhilePointing: state.listen }),
+    settings: () => {
+      if (over.signedOut) throw new Error('Not signed in')
+
+      return { quick: state.quick, listenWhilePointing: state.listen }
+    },
     session: () => state.session,
     liveOn: () => state.live,
     microphone: {
@@ -93,6 +97,14 @@ function rig(over: { granted?: boolean; allow?: boolean } = {}) {
 
   return { voice, state, say, starts, shown, sent, ran, controls }
 }
+
+test('the app starts, and the screen locks, with nobody signed in', () => {
+  const f = rig({ signedOut: true })
+
+  f.state.session = null
+  assert.doesNotThrow(() => f.voice.refresh())
+  f.voice.dispose()
+})
 
 test('letting go of the button sends what was said, and the box stays as it was', async () => {
   const f = rig()

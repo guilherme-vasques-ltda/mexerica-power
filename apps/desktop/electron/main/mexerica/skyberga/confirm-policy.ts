@@ -9,8 +9,10 @@ import {
   PAYMENT_FIELDS,
   PAYMENT_NAMES,
 } from './payment-surfaces.ts'
+import { pressLocks } from './press-lock.ts'
 import { matchesProtectedApp, normalize } from './surface-policy.ts'
 
+import type { Pressed } from './press-lock.ts'
 import type { ApprovalLock } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 export type ConfirmReason = ApprovalLock
@@ -114,15 +116,22 @@ export function readFocus(output: string): AxFacts | null {
 export const axLock = ({ role, label, title, description }: AxFacts, place: AxPlace) =>
   confirmReason({ ...place, role, label: [label, title, description] })
 
-/** Pressing the text or the picture inside a button presses the button, so its lock counts too. */
-export const pressLock = (node: AxFacts, ancestors: readonly AxFacts[], place: AxPlace) =>
-  [node, ...ancestors.filter(({ role }) => role === 'AXButton' || role === 'AXLink')]
-    .map((facts) => axLock(facts, place))
-    .find((lock) => lock !== null) ?? null
+/** `clickLock` is for a click only: it lands on another button, drawn at the center of this one. */
+type AxLocks = { lock: ConfirmReason | null; clickLock: ConfirmReason | null }
+
+/** The locks of one window: a control's own, or the one of the button a press on it reaches. */
+export function axLocks(nodes: readonly (AxFacts & Pressed)[], place: AxPlace) {
+  const locks = pressLocks(nodes, (node) => axLock(node, place))
+
+  return (node: AxFacts & Pressed, parents: readonly (AxFacts & Pressed)[]): AxLocks => ({
+    lock: axLock(node, place) ?? locks.around(parents),
+    clickLock: locks.under(node),
+  })
+}
 
 /** Why this target needs the person's yes, or null when Skyberga may just act. */
 export function confirmReason(facts: ConfirmFacts): ConfirmReason | null {
-  const names = [facts.label ?? ''].flat().filter((name) => name !== undefined)
+  const names = [facts.label ?? ''].flat().filter((name) => typeof name === 'string')
   const name = names.join(' ')
   const label = words(name)
   const place = words(`${facts.appName ?? ''} ${facts.windowTitle ?? ''}`)

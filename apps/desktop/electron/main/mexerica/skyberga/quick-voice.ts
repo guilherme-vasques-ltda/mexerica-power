@@ -70,7 +70,6 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
   let micOwner: MicOwner = 'none'
   let active = false
   const wake = createWakeWordGate({
-    wakeWord: deps.flags().wakeWord,
     now: deps.now,
     onMissed: () => deps.onMissed?.(),
   })
