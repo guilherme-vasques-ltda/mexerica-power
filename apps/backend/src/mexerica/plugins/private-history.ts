@@ -84,6 +84,33 @@ async function onlyOwnerReads(current: AgentConversation) {
   )
 }
 
+/**
+ * Before someone joins a team: people read an archived chat too, so one only its owner reads, with
+ * a marked Bot in it, closes to the team. One other people already read stays as it is.
+ */
+export async function closeArchivedChats(teamId: string) {
+  const chats = await agentConversations()
+    .find({
+      teamId,
+      kind: 'channel',
+      archivedAt: { $exists: true },
+      generalAccess: { $ne: 'none' },
+      'agentSessionIds.0': { $exists: true },
+    })
+    .toArray()
+  const marked = await markedBots(chats.flatMap((chat) => chat.agentSessionIds ?? []))
+
+  for (const chat of chats)
+    for (const id of chat.agentSessionIds ?? [])
+      if (marked.has(id) && (await leavesHistory(chat, id))) {
+        await agentConversations().updateOne(
+          { sessionId: chat.sessionId },
+          { $set: { generalAccess: 'none' }, $inc: { notebookPublicEpoch: 1 } },
+        )
+        break
+      }
+}
+
 /** A Bot is its owner's alone; a marked one made a Task stays so, whoever could read it before. */
 export async function taskReadGrants(sessionId: string) {
   return (await guarding()) && (await markedBots([sessionId])).size

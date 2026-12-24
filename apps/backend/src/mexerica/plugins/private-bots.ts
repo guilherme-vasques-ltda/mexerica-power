@@ -9,7 +9,7 @@ import { isEmailConfigured, sendEmail } from '@/lib/email'
 import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 
-import { keepsHistory, privateHistory } from './private-history'
+import { closeArchivedChats, keepsHistory, privateHistory } from './private-history'
 import { guarding, markedBots, otherMembers } from './private-marks'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -208,7 +208,7 @@ async function firstNoticeToday(teamId: string) {
 /** Before a new member joins: refuse while a team-wide room holds a marked Bot, and tell the owner. */
 export async function guardTeamJoin(teamId: string) {
   if (!(await guarding())) return
-  if (!(await teamWideMarkedRooms(teamId)).length) return
+  if (!(await teamWideMarkedRooms(teamId)).length) return await closeArchivedChats(teamId)
   const team = ObjectId.isValid(teamId)
     ? await teams().findOne({ _id: new ObjectId(teamId) }, { projection: { ownerID: 1 } })
     : null

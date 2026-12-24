@@ -394,6 +394,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Plugins • private history stay
     await expect(t.invite(shared, t.third)).rejects.toMatchObject({ code: 'plugin_private_bot' })
   })
 
+  test('someone new in the team does not read an archived chat only its owner read', async () => {
+    const t = await setup({ alone: true })
+    const open = { group: true, generalAccess: 'reply' as const }
+    const id = await t.chat(await t.bot(), open)
+    const plain = await t.chat(await t.bot(false), open)
+
+    for (const chat of [id, plain]) await setConversationArchived(chat, true, actor)
+    expect(await addUserToTeam(t.teamId, t.other)).toBe(true)
+    expect(await t.reads(id)).toBe(false)
+    expect(await t.reads(id, t.owner)).toBe(true)
+    expect(await t.reads(plain)).toBe(true)
+
+    // Already read by the team before its Bot was marked: nobody loses it.
+    const botId = await t.bot(false)
+    const shared = await t.chat(botId, open)
+
+    await t.mark(botId)
+    await setConversationArchived(shared, true, actor)
+    expect(await addUserToTeam(t.teamId, t.third)).toBe(true)
+    expect(await t.reads(shared)).toBe(true)
+  })
+
   test('a Task a marked Bot creates starts with its owner alone', async () => {
     const t = await setup()
     const readers = { participantIds: [t.other], generalAccess: 'view' as const }
