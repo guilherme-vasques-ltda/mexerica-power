@@ -33,7 +33,7 @@ export function officialMcpDescription(id: OfficialMcpId): string {
     case 'bling':
       return t('Products, stock, orders, invoices and bills in Bling. Read only.')
     case 'monid':
-      return t('Tool catalog, prices and balance in Monid. Nothing is run or charged.')
+      return t('Tool catalog, prices and balance in Monid. Read only.')
   }
 }
 

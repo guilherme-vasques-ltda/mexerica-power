@@ -21,17 +21,13 @@ export const monidProviders = {
     issInResponse: true,
     scopes: ['openid', 'offline_access', 'user:org:read'],
     broadOnly: true,
-    // github.com/monid-ai/plugins, "MCP tools": the free lookups only.
+    // github.com/monid-ai/plugins, "MCP tools": the free lookups only. Runs and resources stay out: they
+    // carry earlier answers and links that control a live browser.
     readTools: new Set([
       'monid_discover',
       'monid_inspect',
-      'monid_get_run',
-      'monid_list_runs',
       'monid_balance',
       'monid_list_workspaces',
-      'monid_list_resources',
-      'monid_get_resource',
-      'monid_list_resource_events',
     ]),
   },
 } satisfies Record<string, OfficialMcpProvider>

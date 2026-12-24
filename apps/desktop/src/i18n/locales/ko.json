@@ -11206,7 +11206,7 @@
   "Too small for the new computer": "새 컴퓨터에 비해 너무 작음",
   "Took {time}": "걸린 시간 {time}",
   "Tool": "도구",
-  "Tool catalog, prices and balance in Monid. Nothing is run or charged.": "Monid의 도구 카탈로그, 가격 및 잔액. 실행하거나 요금을 청구하지 않습니다.",
+  "Tool catalog, prices and balance in Monid. Read only.": "Monid의 도구 카탈로그, 가격 및 잔액. 읽기 전용.",
   "Tool credits": "도구 크레딧",
   "Tool error": "도구 오류",
   "Tools": "도구",

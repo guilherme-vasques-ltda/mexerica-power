@@ -283746,126 +283746,126 @@
         }
       }
     },
-    "Tool catalog, prices and balance in Monid. Nothing is run or charged." : {
+    "Tool catalog, prices and balance in Monid. Read only." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Monid-এর টুল ক্যাটালগ, দাম ও ব্যালেন্স। কিছু চালানো বা চার্জ করা হয় না।"
+            "value" : "Monid-এর টুল ক্যাটালগ, দাম ও ব্যালেন্স। শুধু পড়ার জন্য।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tool-Katalog, Preise und Guthaben in Monid. Nichts wird ausgeführt oder berechnet."
+            "value" : "Tool-Katalog, Preise und Guthaben in Monid. Nur Lesen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Catálogo de herramientas, precios y saldo en Monid. No se ejecuta ni se cobra nada."
+            "value" : "Catálogo de herramientas, precios y saldo en Monid. Solo lectura."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Catálogo de herramientas, precios y saldo en Monid. No se ejecuta ni se cobra nada."
+            "value" : "Catálogo de herramientas, precios y saldo en Monid. Solo lectura."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Catalogue d’outils, prix et solde dans Monid. Rien n’est exécuté ni facturé."
+            "value" : "Catalogue d’outils, prix et solde dans Monid. Lecture seule."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Monid rembiporu ryru, hepykue ha viru rembyre. Ndojejapói ha noñekobrái mba’eve."
+            "value" : "Monid rembiporu ryru, hepykue ha viru rembyre. Moñe’ẽrãnte."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Monid में टूल कैटलॉग, कीमतें और बैलेंस। कुछ भी चलाया या चार्ज नहीं किया जाता।"
+            "value" : "Monid में टूल कैटलॉग, कीमतें और बैलेंस। सिर्फ़ पढ़ने की अनुमति।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Katalog alat, harga, dan saldo di Monid. Tidak ada yang dijalankan atau ditagih."
+            "value" : "Katalog alat, harga, dan saldo di Monid. Hanya baca."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Catalogo di strumenti, prezzi e saldo in Monid. Nulla viene eseguito o addebitato."
+            "value" : "Catalogo di strumenti, prezzi e saldo in Monid. Sola lettura."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Monidのツールカタログ、価格、残高。実行や課金は行いません。"
+            "value" : "Monidのツールカタログ、価格、残高。読み取り専用。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Monid의 도구 카탈로그, 가격 및 잔액. 실행하거나 요금을 청구하지 않습니다."
+            "value" : "Monid의 도구 카탈로그, 가격 및 잔액. 읽기 전용."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Katalog narzędzi, ceny i saldo w Monid. Nic nie jest uruchamiane ani naliczane."
+            "value" : "Katalog narzędzi, ceny i saldo w Monid. Tylko odczyt."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Catálogo de ferramentas, preços e saldo no Monid. Nada é executado nem cobrado."
+            "value" : "Catálogo de ferramentas, preços e saldo no Monid. Só leitura."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Catálogo de ferramentas, preços e saldo no Monid. Nada é executado nem cobrado."
+            "value" : "Catálogo de ferramentas, preços e saldo no Monid. Só leitura."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Каталог инструментов, цены и баланс в Monid. Ничего не запускается и не списывается."
+            "value" : "Каталог инструментов, цены и баланс в Monid. Только чтение."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แคตตาล็อกเครื่องมือ ราคา และยอดคงเหลือใน Monid ไม่มีการเรียกใช้หรือเรียกเก็บเงิน"
+            "value" : "แคตตาล็อกเครื่องมือ ราคา และยอดคงเหลือใน Monid อ่านอย่างเดียว"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Каталог інструментів, ціни та баланс у Monid. Нічого не запускається і не списується."
+            "value" : "Каталог інструментів, ціни та баланс у Monid. Лише читання."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Monid میں ٹولز کا کیٹلاگ، قیمتیں اور بیلنس۔ نہ کچھ چلایا جاتا ہے نہ کوئی رقم لی جاتی ہے۔"
+            "value" : "Monid میں ٹولز کا کیٹلاگ، قیمتیں اور بیلنس۔ صرف پڑھنے کے لیے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Monid 中的工具目录、价格和余额。不会运行或收费。"
+            "value" : "Monid 中的工具目录、价格和余额。只读。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Monid 中的工具目錄、價格和餘額。不會執行或收費。"
+            "value" : "Monid 中的工具目錄、價格和餘額。唯讀。"
           }
         }
       }

@@ -11206,7 +11206,7 @@
   "Too small for the new computer": "নতুন কম্পিউটারের জন্য খুবই ছোট",
   "Took {time}": "{time} নিয়েছে",
   "Tool": "টুল",
-  "Tool catalog, prices and balance in Monid. Nothing is run or charged.": "Monid-এর টুল ক্যাটালগ, দাম ও ব্যালেন্স। কিছু চালানো বা চার্জ করা হয় না।",
+  "Tool catalog, prices and balance in Monid. Read only.": "Monid-এর টুল ক্যাটালগ, দাম ও ব্যালেন্স। শুধু পড়ার জন্য।",
   "Tool credits": "টুল ক্রেডিট",
   "Tool error": "টুলের ত্রুটি",
   "Tools": "টুলস",

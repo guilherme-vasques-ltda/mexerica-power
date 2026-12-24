@@ -430,6 +430,11 @@ describe('checkBody', () => {
       'monid_release_resource',
       'monid_dispute',
       'monid_stop_run',
+      'monid_get_run',
+      'monid_list_runs',
+      'monid_list_resources',
+      'monid_get_resource',
+      'monid_list_resource_events',
     ])
       expect(checkBody(monid, body(call(name, { readOnlyHint: true })))).toEqual({
         allowed: false,
