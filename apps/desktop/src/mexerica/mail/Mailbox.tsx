@@ -26,16 +26,16 @@ import {
   useMailState,
 } from './queries'
 import { Reader } from './Reader'
-import { RefusedAccount } from './RefusedAccount'
 import { forgetRefusals, refusalOf, useRefusals } from './refusals'
+import { RefusedAccount } from './RefusedAccount'
 import { useMailActions } from './use-mail-actions'
 
-import type { MailScope } from './client'
 import type { MailAccount, MessageAction } from '../../../shared/mexerica/mail-contract'
+import type { MailScope } from './client'
 import type { Place } from './MailNav'
 import type { OpenMessage } from './Reader'
-import type { ActionBatch } from './use-mail-actions'
 import type { ComposerStart } from './use-draft'
+import type { ActionBatch } from './use-mail-actions'
 
 export function Mailbox({ scope }: { scope: MailScope }) {
   const accounts = useMailAccounts(scope)
@@ -132,6 +132,10 @@ function Reading({
   const account = accounts.find((item) => item.id === accountId)
   const refused = useRefusals(scope)
   const refusal = account && refusalOf(account, refused)
+
+  // A refused account has no folder to stand in, and staying in one would close what is being written.
+  if (refusal && place.kind === 'folder' && place.folder !== null)
+    setChosen({ kind: 'folder', accountId: place.accountId, folder: null })
   const readable = accounts.filter((item) => !refusalOf(item, refused))
   // A message of an account since unlinked, refused or removed closes by itself.
   const shown = open && readable.some((item) => item.id === open.accountId) ? open : null
@@ -257,6 +261,11 @@ function Reading({
             key={writing.key}
             scope={scope}
             accounts={accounts}
+            refusalFor={(id) => {
+              const from = accounts.find((item) => item.id === id)
+
+              return from && refusalOf(from, refused)
+            }}
             start={writing}
             onClose={() => setWriting(null)}
             onFlush={onFlush}

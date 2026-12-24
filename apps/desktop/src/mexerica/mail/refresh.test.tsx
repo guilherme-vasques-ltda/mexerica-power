@@ -52,6 +52,8 @@ let spent: Record<string, number>
 let calls: { team: string; op: MailOp }[]
 /** Holds the answer about the accounts, as a slow server does. */
 let slowAccounts: Promise<void> | null
+/** Holds the saving of a draft, so a request is on its way while something else happens. */
+let slowDrafts: Promise<void> | null
 let offline: boolean
 /** How the next reads of an account end: a refusal's code, or `''` for a failure without one. */
 let failing: Record<string, string>
@@ -101,6 +103,20 @@ function answer(team: string, op: MailOp): unknown {
       }
     case 'drafts':
       return { drafts: [] }
+    case 'createDraft':
+    case 'updateDraft':
+      return {
+        draft: {
+          ...op.body,
+          id: 'draft-1',
+          isReply: false,
+          attachments: [],
+          state: 'draft',
+          revision: calls.length,
+          digest: 'digest',
+          updatedAt: new Date(0).toISOString(),
+        },
+      }
     default:
       return undefined
   }
@@ -110,6 +126,7 @@ Object.assign(dom, {
   api: {
     mexericaMail: async (_user: string, team: string, op: MailOp) => {
       if (op.kind === 'accounts') await slowAccounts
+      if (op.kind === 'createDraft' || op.kind === 'updateDraft') await slowDrafts
       if (op.kind === 'accounts' && offline) throw new Error('offline')
 
       return answer(team, op)
@@ -133,6 +150,7 @@ beforeEach(() => {
   spent = {}
   calls = []
   slowAccounts = null
+  slowDrafts = null
   offline = false
   failing = {}
 })
@@ -493,4 +511,106 @@ test('in the merged view a passing failure keeps that account, a refusal takes i
   assertNothingKept()
   assert.ok(text().includes('Subject b 0'), text())
   assert.ok(text().includes(`a@example.com: ${OFF}`), text())
+})
+
+const field = (name: string) =>
+  dom.document.body.querySelector(`[name="${name}"], textarea[aria-label="${name}"]`) as unknown as
+    HTMLInputElement | HTMLTextAreaElement | null
+
+async function write(name: string, value: string) {
+  const element = field(name)!
+  const prototype = element.tagName === 'TEXTAREA' ? dom.HTMLTextAreaElement : dom.HTMLInputElement
+
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(prototype.prototype, 'value')!.set!.call(element, value)
+    element.dispatchEvent(new dom.Event('input', { bubbles: true }) as never)
+  })
+}
+
+const sendButton = () =>
+  [
+    ...(dom.document.body.querySelectorAll('button') as unknown as Iterable<HTMLButtonElement>),
+  ].find((item) => item.textContent === 'Send')!
+
+for (const [name, lose, why] of [
+  ['unlinked', () => unlink('a'), REFUSED],
+  [
+    'switched off',
+    () => {
+      accounts = [{ ...account('a'), off: true }]
+    },
+    OFF,
+  ],
+  [
+    'refused',
+    () => {
+      failing = { a: 'mail_gmail_reconnect' }
+    },
+    REFUSED,
+  ],
+] as const)
+  test(`an email being written stays open when its account is ${name}, and is not sent`, async () => {
+    await open()
+    await click('Inbox')
+    await click('New email')
+    await write('to', 'bo@example.com')
+    let release!: () => void
+
+    slowDrafts = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await write('Message', 'Half a thought')
+    // Long enough for the save to leave; it has not answered yet.
+    await pass(3000)
+    await write('Message', 'Half a thought, then more')
+    assert.equal(sendButton().disabled, false)
+    lose()
+    if (name === 'refused') await click('Refresh')
+    else await refocus()
+
+    assert.ok(field('Message'), `the editor closed: ${text()}`)
+    assert.equal(field('Message')!.value, 'Half a thought, then more')
+    assert.ok(text().includes(why), text())
+    assert.equal(sendButton().disabled, true)
+    assert.equal(text().includes('Subject a'), false)
+    assert.ok(text().includes('a@example.com'))
+    release()
+    await pass(5000)
+
+    assert.equal(field('Message')!.value, 'Half a thought, then more')
+    const saved = calls.flatMap(({ op }) =>
+      op.kind === 'createDraft' || op.kind === 'updateDraft' ? [op.body] : [],
+    )
+
+    assert.equal(saved.at(-1)?.text, 'Half a thought, then more')
+    assert.ok(saved.every((body) => body.accountId === 'a'))
+    assert.equal(
+      calls.some(({ op }) => op.kind === 'send'),
+      false,
+    )
+  })
+
+test('with another account connected, the one lost is not swapped for it', async () => {
+  accounts = [account('a'), account('b')]
+  await open()
+  await click('a@example.com')
+  await click('Inbox')
+  await click('New email')
+  await write('to', 'bo@example.com')
+  await write('Message', 'From a')
+  await pass(3000)
+
+  unlink('a')
+  await refocus()
+
+  assert.equal(field('Message')!.value, 'From a')
+  assert.equal(sendButton().disabled, true)
+  await write('Message', 'Still from a')
+  await pass(3000)
+  const saved = calls.flatMap(({ op }) =>
+    op.kind === 'createDraft' || op.kind === 'updateDraft' ? [op.body] : [],
+  )
+
+  assert.equal(saved.at(-1)?.text, 'Still from a')
+  assert.ok(saved.every((body) => body.accountId === 'a'))
 })
