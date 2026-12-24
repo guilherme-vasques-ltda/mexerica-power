@@ -31,14 +31,14 @@ const labels = ({ label, title, description }: Item) => [
   ...new Set([label, title, description].filter((value): value is string => !!value)),
 ]
 
-function contains(outer: Item['frame'], inner: Item['frame']) {
+function contains(outer: Item['frame'], inner: Item['frame'], margin = 0) {
   return (
     !!outer &&
     !!inner &&
-    outer.x <= inner.x &&
-    outer.y <= inner.y &&
-    outer.x + outer.width >= inner.x + inner.width &&
-    outer.y + outer.height >= inner.y + inner.height
+    outer.x - margin <= inner.x &&
+    outer.y - margin <= inner.y &&
+    outer.x + outer.width + margin >= inner.x + inner.width &&
+    outer.y + outer.height + margin >= inner.y + inner.height
   )
 }
 
@@ -113,7 +113,17 @@ export function readDisplayMessage(
       textFingerprint(body.label) !== probe.expected
     )
       continue
-    const row = rows[i - 1]
+    const wrapper = rows[i - 1]
+    const repeatsText =
+      wrapper?.role === 'AXUnknown' &&
+      !wrapper.web &&
+      wrapper.label === body.label &&
+      wrapper.parent === body.parent &&
+      wrapper.depth + 1 === body.depth &&
+      contains(wrapper.frame, body.frame) &&
+      contains(body.frame, wrapper.frame)
+    const at = i - (repeatsText ? 2 : 1)
+    const row = rows[at]
     const next = rows[i + 1]
 
     matches.push(
@@ -122,12 +132,12 @@ export function readDisplayMessage(
         !body.web &&
         MESSAGE_ROW.has(row.role) &&
         COMPLETE.test(row.label) &&
-        body.depth === row.depth + 1 &&
+        body.depth === row.depth + (repeatsText ? 2 : 1) &&
         (!next || next.depth <= row.depth) &&
         body.parent === row.parent &&
-        outsideEditor(i - 1, row.depth, row.parent) &&
+        outsideEditor(at, row.depth, row.parent) &&
         contains(snapshot.windowFrame, row.frame) &&
-        contains(row.frame, body.frame),
+        contains(row.frame, body.frame, 1),
     )
   }
   probe.matches = matches

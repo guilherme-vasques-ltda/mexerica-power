@@ -171,7 +171,10 @@ async function passive(observations: object[], extra = {}) {
   assert.ok(!JSON.stringify(sight.screen).includes(text))
   assert.ok(!JSON.stringify(probe).includes(text))
   assert.ok(!JSON.stringify(probe).includes('private'))
-  assert.deepEqual(state.nodes, [])
+  assert.deepEqual(
+    state.nodes.map((node) => node.role),
+    'elements' in extra ? ['AXWindow'] : [],
+  )
   assert.deepEqual(sight.screen.controls, [])
 
   return sight
@@ -209,4 +212,57 @@ test('read-only Mac text proves a send only inside its own new outgoing group, w
     [group, body, group, body],
   ])
     assert.equal(await matches(await passive(rows)), false)
+})
+
+test('a Mac may repeat a static label on an identical wrapper one level above it', async () => {
+  const base = {
+    elements: [{ role: 'AXWindow', depth: 0, element_index: 0 }],
+    total_element_count: 1,
+  }
+  const group = {
+    role: 'AXGroup',
+    label: 'Delivered',
+    depth: 1,
+    parent_index: 0,
+    frame: { x: 260, y: 327, w: 390, h: 36 },
+  }
+  const wrapper = {
+    role: 'AXUnknown',
+    label: text,
+    depth: 2,
+    parent_index: 0,
+    frame: { x: 261, y: 336, w: 378, h: 28 },
+  }
+  const body = { ...wrapper, role: 'AXStaticText', depth: 3 }
+  const separate = {
+    role: 'AXStaticText',
+    depth: 1,
+    label: 'Delivered',
+    parent_index: 0,
+    frame: { x: 261, y: 369, w: 378, h: 22 },
+  }
+  const before = await passive([], base)
+  const proves = async (rows: object[]) => {
+    const after = await passive([...rows, separate], base)
+
+    return appearedInSentItems(
+      hash,
+      before.window,
+      { name: 'bia', before: before.sentItems },
+      async () => after,
+      async () => false,
+    )
+  }
+
+  assert.equal(await proves([group, wrapper, body]), true)
+  assert.equal(await proves([{ ...group, label: 'Received' }, wrapper, body]), false)
+  assert.equal(await proves([group, wrapper]), false)
+  assert.equal(await proves([group, { ...wrapper, label: 'Different' }, body]), false)
+  assert.equal(await proves([group, { ...wrapper, role: 'AXTextField' }, body]), false)
+  assert.equal(
+    await proves([group, { ...wrapper, frame: { ...wrapper.frame, x: 300 } }, body]),
+    false,
+  )
+  assert.equal(await proves([{ ...group, frame: { ...group.frame, h: 35 } }, wrapper, body]), false)
+  assert.equal(await proves([group, { ...wrapper, parent_index: 1 }, body]), false)
 })
