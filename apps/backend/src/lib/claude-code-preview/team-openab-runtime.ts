@@ -262,6 +262,13 @@ export function createTeamRuntimeRegistry<Client extends TeamPreviewClient>(
     return connecting
   }
 
+  /** The connection already up, if any: never opens one, nor waits for one still opening. */
+  const live = (teamId: string, endpoint: TeamRuntimeEndpoint): Promise<Client> | undefined => {
+    const key = teamRuntimeKey(teamId, endpoint)
+
+    return connectedAt.has(key) ? runtimes.get(key) : undefined
+  }
+
   /** Connection observability for the runtime-status endpoint. */
   const connectionInfo = (
     teamId: string,
@@ -296,5 +303,5 @@ export function createTeamRuntimeRegistry<Client extends TeamPreviewClient>(
   const runtimeJobsOf = (teamId: string, endpoint: TeamRuntimeEndpoint): readonly string[] =>
     jobsByKey.get(teamRuntimeKey(teamId, endpoint)) ?? []
 
-  return { acquire, connectionInfo, runtimeJobs: runtimeJobsOf }
+  return { acquire, live, connectionInfo, runtimeJobs: runtimeJobsOf }
 }

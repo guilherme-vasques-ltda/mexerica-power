@@ -7,6 +7,7 @@ import { recordSteerSender, takeSteerSender } from '@/lib/agent/steer-senders'
 import { AppError } from '@/lib/errors'
 import { deliverFencedSteer } from '@/mexerica/connector-provenance-steer'
 import { ownSteer } from '@/mexerica/own-request/own-request'
+import { sharedSessionState } from '@/mexerica/shared-control/session-state'
 import { withZipContents } from '@/mexerica/zip/attached-zips'
 
 import { resolveConversationChatRuntime } from './conversation-chat-route'
@@ -96,17 +97,20 @@ export async function probeExecutionState(
 
     if (!endpoint || (attachment && !sameRuntimeUrl(endpoint.url, attachment.runtimeUrl)))
       return { state: 'disconnected' }
-    client = await OpenAbAcpClient.connect({
-      ...endpoint,
-      connectTimeoutMs: timeoutMs,
-      callTimeoutMs: timeoutMs,
-    })
-    await client.initialize()
-    const state = parseSessionExecutionState(
-      await client.getSessionExecutionState(
-        attachment?.openabSessionId ?? 'sess_00000000-0000-0000-0000-000000000000',
-      ),
-    )
+    const nativeSessionId =
+      attachment?.openabSessionId ?? 'sess_00000000-0000-0000-0000-000000000000'
+    let snapshot = await sharedSessionState(conversation.teamId, endpoint, nativeSessionId)
+
+    if (!snapshot) {
+      client = await OpenAbAcpClient.connect({
+        ...endpoint,
+        connectTimeoutMs: timeoutMs,
+        callTimeoutMs: timeoutMs,
+      })
+      await client.initialize()
+      snapshot = await client.getSessionExecutionState(nativeSessionId)
+    }
+    const state = parseSessionExecutionState(snapshot)
 
     if (attachment)
       rememberRuntimeState(
