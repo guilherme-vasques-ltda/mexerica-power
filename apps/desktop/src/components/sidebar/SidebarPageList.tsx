@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react'
 import { useRef } from 'react'
 
 import { t } from '../../i18n'
+import { CAPY_CAPTAIN_PAGE } from '../../mexerica/bot-bridge/capy-page'
 import { PersonalCapy } from '../../mexerica/bot-bridge/PersonalCapy'
 import { LifecycleFilterSwitch } from '../../mexerica/conversation-lifecycle/LifecycleFilterSwitch'
 import { botSubtasksOf } from '../../mexerica/home/bot-subtasks'
@@ -166,7 +167,12 @@ export function SidebarPageList({
             onSelect={listProps.onSelect}
             teamId={listProps.scope.teamId}
           >
-            <PersonalCapy teamId={listProps.scope.teamId} active={activePage} />
+            <PersonalCapy
+              teamId={listProps.scope.teamId}
+              active={activePage}
+              current={listProps.active === CAPY_CAPTAIN_PAGE}
+              onOpen={() => listProps.onSelect(CAPY_CAPTAIN_PAGE)}
+            />
             {content(
               lifecycle?.enabled && lifecycle.filter !== 'active'
                 ? t('No conversations to show.')

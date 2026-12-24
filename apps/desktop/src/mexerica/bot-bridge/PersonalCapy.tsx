@@ -1,43 +1,43 @@
+import clsx from 'clsx'
 import { useState, useSyncExternalStore } from 'react'
 
-import { readCapabilities } from '../../../shared/mexerica/bot-bridge-capabilities'
 import { parseAtlasError } from '../../api/errors'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { useSharedTaskScope } from '../shared-tasks/useSharedTasks'
 
 import { useCapy } from './personal-capy-queries'
 import {
-  capyConnectionState,
-  subscribeCapyConnection,
-  selectedCaptains,
+  openCaptain,
+  openedCaptain,
   selectCaptain,
+  subscribeCapyConnection,
 } from './personal-capy-session'
 import { CapyConnection } from './PersonalCapyConnection'
 import { CapyCrew } from './PersonalCapyCrew'
-import { CapyHistory } from './PersonalCapyDetails'
 import { CaptainPicker } from './PersonalCapyPicker'
-import { CapyMark, QueryState } from './PersonalCapyStates'
+import { CapyAvatar, CapyMark, QueryState } from './PersonalCapyStates'
+import { useChosenCaptains, usePersonalCapyScope } from './usePersonalCapy'
 
 import type { Catalog, Scope } from './personal-capy-queries'
 
-type Props = { teamId: string; active?: boolean; tasks?: boolean; onClose?: () => void }
+type Props = {
+  teamId: string
+  active?: boolean
+  tasks?: boolean
+  onClose?: () => void
+  /** Whether the main page is showing a Captain's conversation. */
+  current?: boolean
+  /** Shows the main page of the Captain just chosen. */
+  onOpen?: () => void
+}
 
-export function PersonalCapy({ teamId, active = true, tasks, onClose }: Props) {
-  const taskScope = useSharedTaskScope(teamId)
+export function PersonalCapy({ teamId, active = true, tasks, onClose, current, onOpen }: Props) {
+  const { scope, capability, supported, changing } = usePersonalCapyScope(teamId, active)
   const [manager, setManager] = useState<string>()
-  const identity = `${teamId}:${taskScope?.userId}:${taskScope?.epoch}`
-  const change = useSyncExternalStore(
-    subscribeCapyConnection,
-    capyConnectionState,
-    capyConnectionState,
-  )
-  const scope = taskScope && { ...taskScope, connectionVersion: change.version }
-  const capability = useCapy<unknown>(scope, { kind: 'capabilities' }, active && !change.pending)
-  const supported = capability.isSuccess && readCapabilities(capability.data).personalCapy === 3
+  const identity = `${teamId}:${scope?.userId}:${scope?.epoch}`
 
-  if (!scope || !active || change.pending || (capability.isSuccess && !supported)) return null
+  if (!scope || !active || changing || (capability.isSuccess && !supported)) return null
   if (capability.isError && !onClose) return null
   if (capability.isError)
     return (
@@ -58,6 +58,8 @@ export function PersonalCapy({ teamId, active = true, tasks, onClose }: Props) {
       active={supported}
       tasks={tasks}
       onClose={onClose}
+      current={current}
+      onOpen={onOpen}
       manage={manager === identity}
       setManage={(open) => setManager(open ? identity : undefined)}
     />
@@ -69,6 +71,8 @@ function CapySidebar({
   active,
   tasks,
   onClose,
+  current,
+  onOpen,
   manage,
   setManage,
 }: Omit<Props, 'teamId'> & { scope: Scope; manage: boolean; setManage: (open: boolean) => void }) {
@@ -84,12 +88,14 @@ function CapySidebar({
   return (
     <section data-ph-mask="" className="shrink-0 space-y-1 px-2 py-2">
       {!onClose && showHeader && (
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="flex min-w-0 items-center gap-2 text-[12px] font-medium text-secondary">
+        <div className="flex items-center justify-between gap-1">
+          <h3 className="flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-secondary">
             <CapyMark />
-            {t('Capy Captains')}
+            <span className="truncate" title={t('Capy Captains')}>
+              {t('Capy Captains')}
+            </span>
           </h3>
-          <Button size="xs" variant="ghost" onClick={() => setManage(true)}>
+          <Button size="xs" variant="ghost" className="shrink-0" onClick={() => setManage(true)}>
             {t('Manage')}
           </Button>
         </div>
@@ -105,6 +111,8 @@ function CapySidebar({
           scope={scope}
           tasks={tasks}
           dialogOnly={Boolean(onClose)}
+          current={current}
+          onOpen={onOpen}
           data={data}
           manage={managing}
           close={close}
@@ -127,6 +135,8 @@ function ConnectedCapy({
   scope,
   tasks,
   dialogOnly,
+  current,
+  onOpen,
   data,
   manage,
   close,
@@ -134,24 +144,14 @@ function ConnectedCapy({
   scope: Scope
   tasks?: boolean
   dialogOnly: boolean
+  current?: boolean
+  onOpen?: () => void
   data: Extract<Catalog, { connected: true }>
   manage: boolean
   close: () => void
 }) {
-  const session = `${scope.teamId}:${scope.userId}:${scope.epoch}:${data.revision}`
-  const ids = useSyncExternalStore(subscribeCapyConnection, () => selectedCaptains(session))
-  const [opened, setOpened] = useState<string>()
-  const pins = useCapy<Catalog>(
-    scope,
-    {
-      kind: 'capy-captains',
-      pinned: [...ids],
-      revision: data.revision,
-    },
-    ids.length > 0,
-  )
-  const visible = pins.isSuccess && pins.data.connected ? pins.data.chosen : []
-  const current = visible.find((item) => item.id === opened)
+  const { session, ids, pins, visible } = useChosenCaptains(scope, data.revision)
+  const opened = useSyncExternalStore(subscribeCapyConnection, () => openedCaptain(session))
 
   if (tasks)
     return visible.length ? (
@@ -168,37 +168,37 @@ function ConnectedCapy({
 
   return (
     <>
-      {!dialogOnly &&
-        visible.map((captain) => (
-          <Button
-            key={captain.id}
-            data-capy-item=""
-            size="sm"
-            variant="ghost"
-            className="w-full justify-start"
-            onClick={() => setOpened(captain.id)}
-          >
-            <span dir="auto" className="truncate">
-              {captain.name || 'Capy'}
-            </span>
-            <span className="ms-auto text-[11px] text-tertiary">{t('Personal')}</span>
-          </Button>
-        ))}
-      {opened && (
-        <Modal open title={t('Capy Captains')} width={640} onClose={() => setOpened(undefined)}>
-          {current ? (
-            <CapyHistory
-              key={`${data.revision}:${current.id}:${current.projectId}`}
-              scope={scope}
-              captain={current}
-              revision={data.revision}
-            />
-          ) : (
-            <div className="space-y-3 px-5 pb-5 text-[13px] text-secondary">
-              <p role="status">{t('No access')}</p>
-            </div>
-          )}
-        </Modal>
+      {!dialogOnly && (
+        <ul className="space-y-0.5">
+          {visible.map((captain) => {
+            const selected = Boolean(current) && captain.id === opened
+
+            return (
+              <li key={captain.id} data-capy-item="">
+                <button
+                  type="button"
+                  aria-current={selected ? 'page' : undefined}
+                  title={captain.name || 'Capy'}
+                  className={clsx(
+                    'flex h-9 w-full items-center gap-2 rounded-lg px-1.5 text-start text-[13px] text-main',
+                    selected
+                      ? 'bg-[var(--sidebar-overlay-active)] font-medium'
+                      : 'hover:bg-[var(--sidebar-overlay-hover)]',
+                  )}
+                  onClick={() => {
+                    openCaptain(session, captain.id)
+                    onOpen?.()
+                  }}
+                >
+                  <CapyAvatar face={captain.face} />
+                  <span dir="auto" className="min-w-0 flex-1 truncate">
+                    {captain.name || 'Capy'}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
       )}
       {manage && (
         <Modal open title={t('Capy Captains')} width={540} onClose={close}>

@@ -3,6 +3,8 @@ import { t } from '../i18n'
 import { isTeamIntegrationsActive } from '../lib/connectorScopeCrumb'
 
 import { AreaGate } from './areas/AreaOff'
+import { CAPY_CAPTAIN_PAGE } from './bot-bridge/capy-page'
+import { CapyCaptainPage } from './bot-bridge/CapyCaptainPage'
 import { ConnectorsPage } from './connectors/ConnectorsPage'
 import { MAIL_PAGE } from './mail/page'
 import { MailPage } from './mail/MailPage'
@@ -38,6 +40,8 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
   const { scope, active, currentUserId } = ctx
 
   if (scope.kind !== 'team') return undefined
+  if (active === CAPY_CAPTAIN_PAGE)
+    return <CapyCaptainPage key={`${scope.teamId}:${currentUserId}`} teamId={scope.teamId} />
   if (active === RESOURCE_MONITOR_PAGE)
     return (
       <ResourceMonitorPage

@@ -9,8 +9,23 @@ import type { UseQueryResult } from '@tanstack/react-query'
 
 export function CapyMark() {
   return (
-    <span className="inline-flex shrink-0 [&_.plugin-provider-mark]:size-6 [&_.plugin-provider-mark]:rounded-md">
+    <span className="inline-flex shrink-0 [&_.plugin-provider-mark]:size-6 [&_.plugin-provider-mark]:basis-6 [&_.plugin-provider-mark]:rounded-md">
       <ProviderMark provider="capy" decorative />
+    </span>
+  )
+}
+
+/** The Captain's emoji face; the Capy mark when it has none that can be drawn. */
+export function CapyAvatar({ face }: { face?: { emoji: string; background?: string } }) {
+  if (!face) return <CapyMark />
+
+  return (
+    <span
+      aria-hidden
+      className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-surface-muted text-[14px] leading-none"
+      style={face.background ? { backgroundColor: face.background } : undefined}
+    >
+      {face.emoji}
     </span>
   )
 }
