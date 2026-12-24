@@ -11,6 +11,7 @@ struct MexericaCatalogGridSections<NativeRow: View>: View {
 
     var body: some View {
         let cards = model.cards
+        let older = model.older(bound: inventory?.bindings ?? [:])
         Section {
             HStack(spacing: 8) {
                 LucideIcon("search")
@@ -39,7 +40,7 @@ struct MexericaCatalogGridSections<NativeRow: View>: View {
                         case .catalog(let card): MexericaCatalogCardRow(model: model, card: card)
                         case .official(let provider):
                             MexericaOfficialMcpRow(model: model.official, provider: provider,
-                                                   older: model.older[provider.id], openOlder: { model.opened = $0 })
+                                                   older: older[provider.id], openOlder: { model.opened = $0 })
                         }
                     }
                 }
@@ -256,6 +257,13 @@ struct MexericaCatalogServiceSheet: View {
                         }
                         .listRowBackground(Theme.surface)
                     }
+                    if !card.bound.isEmpty, let connector = Connector.named(card.slug) {
+                        Section {
+                            ForEach(card.bound) { BindingRow(connector: connector, binding: $0) }
+                        }
+                        .listRowBackground(Theme.surface)
+                    }
+                    if !card.accounts.isEmpty || model.standIn(card.slug) == nil {
                     Section {
                         let shares = model.overview.map { MexericaTeam.screens($0.capabilities).shares } ?? false
                         ForEach(card.accounts) { row in
@@ -290,6 +298,7 @@ struct MexericaCatalogServiceSheet: View {
                         Text("Each connection starts with no Bot allowed. Allow it per Bot in Bot details.")
                     }
                     .listRowBackground(Theme.surface)
+                    }
                 }
             }
             .scrollContentBackground(.hidden)

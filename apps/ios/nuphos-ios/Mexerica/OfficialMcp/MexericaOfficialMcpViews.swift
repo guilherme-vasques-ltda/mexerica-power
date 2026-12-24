@@ -15,14 +15,14 @@ struct MexericaNativeTag: View {
 struct MexericaOfficialMcpRow: View {
     let model: MexericaOfficialMcpModel
     let provider: MexericaOfficialMcp.Provider
-    /// The accounts of the Mexerica Plugins card this one stands for: its tap leads to them first.
+    /// The accounts of the Mexerica Plugins card or team row this one stands for: its tap leads to them first.
     var older: MexericaCatalogGrid.Card? = nil
     var openOlder: (MexericaCatalogGrid.Card) -> Void = { _ in }
 
     var body: some View {
         let action = MexericaOfficialMcp.action(provider)
         let state = older.map { MexericaCatalogGrid.state($0.accounts) }
-        let summary = action == .connect ? state.flatMap(MexericaCatalogGrid.summary) : nil
+        let summary = action == .connect ? older.flatMap(MexericaCatalogGrid.olderSummary) : nil
         HStack(spacing: 12) {
             officialMcpLogo(provider.known, size: 20)
             VStack(alignment: .leading, spacing: 2) {

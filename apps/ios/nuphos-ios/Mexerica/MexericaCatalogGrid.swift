@@ -69,17 +69,32 @@ enum MexericaCatalogGrid {
     static func nativeKey(_ slug: String) -> String? { nativeKeys[slug] }
 
     /// Catalog services an official connector of the same product replaces while the server offers it.
-    private static let overPlugins: Set<String> = ["confluence"]
+    private static let overPlugins: Set<String> = ["trello", "confluence"]
 
     static func replacedByOfficial(_ official: [MexericaOfficialMcp.Provider]) -> Set<String> {
         Set(official.filter { $0.available && overPlugins.contains($0.id) }.map(\.id))
     }
 
-    /// The catalog cards that gave their place to an official connector, by service: its card now leads to
-    /// their accounts.
-    static func older(rows: [Catalog.Row], replaced: Set<String>) -> [String: Card] {
+    /// What gave its place to an official connector, by service: the person's catalog accounts and the team's
+    /// bindings, which its card now leads to.
+    static func older(rows: [Catalog.Row], replaced: Set<String>, bound: [String: [ConnectorBinding]] = [:]) -> [String: Card] {
         let theirs = cards(services: [], rows: rows.filter { replaced.contains($0.connection.toolkit) }, query: "")
-        return Dictionary(uniqueKeysWithValues: theirs.map { ($0.slug, $0) })
+        var older = Dictionary(uniqueKeysWithValues: theirs.map { ($0.slug, $0) })
+        for slug in replaced {
+            guard let team = bound[slug], !team.isEmpty else { continue }
+            var card = older[slug] ?? Card(slug: slug, name: Connector.named(slug)?.title ?? slug, logoURL: nil,
+                                           place: place(slug) ?? .more, nativeKey: nativeKey(slug), accounts: [])
+            card.bound = team
+            older[slug] = card
+        }
+        return older
+    }
+
+    /// The line of an official card for what it took over; a single team binding reads as its own name.
+    static func olderSummary(_ card: Card) -> String? {
+        if card.accounts.isEmpty, card.bound.count == 1 { return card.bound[0].label }
+        let own = state(card.accounts)
+        return summary(CardState(accounts: own.accounts + card.bound.count, needing: own.needing, label: own.label))
     }
 
     /// Where a service sits; nil sends it to "More services".
@@ -116,6 +131,8 @@ enum MexericaCatalogGrid {
         /// The native connector the service is, when it is one: its logo and name are the native card's.
         let nativeKey: String?
         let accounts: [Catalog.Row]
+        /// The team's bindings of the service, on the card an official connector took over.
+        var bound: [ConnectorBinding] = []
 
         var id: String { slug }
     }
@@ -156,7 +173,7 @@ enum MexericaCatalogGrid {
     static func current(_ opened: Card, in cards: [Card], rows: [Catalog.Row]) -> Card {
         cards.first { $0.slug == opened.slug }
             ?? Card(slug: opened.slug, name: opened.name, logoURL: opened.logoURL, place: opened.place, nativeKey: opened.nativeKey,
-                    accounts: rows.filter { $0.connection.toolkit == opened.slug })
+                    accounts: rows.filter { $0.connection.toolkit == opened.slug }, bound: opened.bound)
     }
 
     /// What a card says about its accounts, as Desktop's `catalogCardState`.
@@ -232,12 +249,19 @@ enum MexericaCatalogGrid {
     /// (a native connector's bindings stay in their order), the ones the server still has to turn on last.
     static func items(_ place: Place, native: [(Connector, [ConnectorBinding])], cards: [Card], query: String,
                       official: [MexericaOfficialMcp.Provider] = []) -> [Item] {
-        let bound = native.flatMap { connector, bindings in
+        // A team row whose service an offered official connector replaces is reached from that card.
+        let replaced = replacedByOfficial(official)
+        let bound = native.filter { !replaced.contains($0.0.key) }.flatMap { connector, bindings in
             bindings.filter { matches(query, $0.label, $0.detail, connector.title, connector.key) }.map { Item.native(connector, $0) }
         }
+        let taken = native.filter { replaced.contains($0.0.key) }.flatMap { $0.1 }
         let placed = cards.filter { $0.place == place }.map(Item.catalog)
         let signIns = official
-            .filter { self.place(serverCategory: $0.known.category) == place && matches(query, $0.known.name, $0.id) }
+            .filter { provider in
+                let theirs = taken.filter { $0.connectorKey == provider.id }.map { "\($0.label) \($0.detail ?? "")" }
+                return self.place(serverCategory: provider.known.category) == place
+                    && matches(query, provider.known.name, provider.id, theirs.joined(separator: " "))
+            }
             .map(Item.official)
         let sorted = (bound + placed + signIns).enumerated()
             .sorted { $0.element.sortName == $1.element.sortName ? $0.offset < $1.offset : $0.element.sortName < $1.element.sortName }

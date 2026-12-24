@@ -91,9 +91,6 @@ object CatalogGridContract {
     /** Services reached through Mexerica Plugins that an official connector of the same product replaces. */
     private val OVER_PLUGINS = setOf("trello", "confluence")
 
-    /** Those of [OVER_PLUGINS] whose Plugins side is a catalog card: it goes with its accounts, which the official card leads to. */
-    private val CARD_PAIRS = setOf("confluence")
-
     /** Those whose official connector the server offers now: only then does the older row or card leave the list. */
     fun replacedByOfficial(official: List<ai.nuphos.android.mexerica.officialmcp.OfficialMcpProvider>): Set<String> =
         official.filter { it.available && it.id in OVER_PLUGINS }.mapTo(HashSet()) { it.id }
@@ -133,7 +130,7 @@ object CatalogGridContract {
             .distinctBy { it.slug }
             .map { card(it.slug, it.name) }
         val shown = listed.mapTo(HashSet()) { it.slug }
-        val connectedOnly = accounts.filterKeys { it !in shown && !(it in replaced && it in CARD_PAIRS) }.entries.groupBy { nativeKeyOf(it.key) ?: it.key }.map { (key, group) ->
+        val connectedOnly = accounts.filterKeys { it !in shown && it !in replaced }.entries.groupBy { nativeKeyOf(it.key) ?: it.key }.map { (key, group) ->
             val main = group.firstOrNull { it.key == key } ?: group.first()
             card(main.key, main.value.first().serviceName).copy(accounts = group.flatMap { it.value })
         }
@@ -143,7 +140,7 @@ object CatalogGridContract {
     /** The catalog cards that gave their place to an official connector, with the accounts its card now leads to. */
     fun older(connections: List<CatalogConnection>, replaced: Set<String>, categories: Collection<String>,
               known: Map<String, String?> = emptyMap()): List<CatalogCard> =
-        cards(emptyList(), connections.filter { it.toolkit in replaced && it.toolkit in CARD_PAIRS }, "", categories, known)
+        cards(emptyList(), connections.filter { it.toolkit in replaced }, "", categories, known)
 
     /** The official cards, each holding the accounts of the catalog card it stands for. */
     fun withOlder(official: List<CatalogCard>, older: List<CatalogCard>): List<CatalogCard> =

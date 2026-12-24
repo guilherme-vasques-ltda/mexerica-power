@@ -137,9 +137,9 @@ final class MexericaCatalogModel {
     /// The services an offered official connector takes over.
     var replaced: Set<String> { MexericaCatalogGrid.replacedByOfficial(official.providers ?? []) }
 
-    /// Their accounts, reached from the official connector's card.
-    var older: [String: MexericaCatalogGrid.Card] {
-        MexericaCatalogGrid.older(rows: overview?.rows ?? [], replaced: replaced)
+    /// Their accounts and the team's bindings, reached from the official connector's card.
+    func older(bound: [String: [ConnectorBinding]]) -> [String: MexericaCatalogGrid.Card] {
+        MexericaCatalogGrid.older(rows: overview?.rows ?? [], replaced: replaced, bound: bound)
     }
 
     /// The official connector that took over `slug`, if any.
