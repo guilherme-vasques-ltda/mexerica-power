@@ -115,8 +115,13 @@ export function desktopRequest(options: Options) {
         return options.steps.start(grant, body.turnId, body.work, steps, body.asked)
       }
       // The grant changes at each pause, so the work itself is what is asked for.
-      case 'steps-wait':
-        return isTurnId(body.work) ? (options.steps?.wait(body.work, STEPS_WAIT_MS) ?? null) : null
+      case 'steps-wait': {
+        if (!options.steps || !isTurnId(body.work)) return null
+        const report = await options.steps.wait(body.work, STEPS_WAIT_MS, grant.sessionId)
+        const next = runtime.controller.grant()
+
+        return next && next.sessionId === grant.sessionId && options.current(next) ? report : null
+      }
       case 'steps-stop':
         options.steps?.drop({
           ...(isMoment(body.at) && { at: body.at }),

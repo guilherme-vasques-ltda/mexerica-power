@@ -50,9 +50,13 @@ Use one `createSkybergaRuntime` per desktop, after its authenticated backend adv
 `core.work` is the only pause for quick commands, Live and work in several steps. Call
 `checkpoint(grant, signal)` before each step and act with the grant it returns: pausing and
 continuing change the generation, so the earlier grant is refused. With `lookAgain`, read the
-screen again before acting. A step cut by a pause may have gone out (`uncertainExecution`); never
-send it again without looking. Work that outlives a pause uses `work.signal(sessionId)`, which
+screen again before acting. A step cut by a pause may have gone out (`uncertainExecution`); do
+not send that step again. Work that outlives a pause uses `work.signal(sessionId)`, which
 ends only with the session. Live follows the same pause through `live-session.ts`.
+
+When a reply to `steps` or `steps-wait` is lost, the tool returns `unreachable` with the original
+work ID. Wait on that ID; neither an empty list nor a new start recovers pending work. A different
+session cannot read the report. A delayed stop for a previous turn cannot cancel a newer request.
 
 An executor outside the session, such as a batch in Chrome, registers with
 `core.work.onHalt({ stop, go, end })`. Only Continue calls `go`; pointing during a pause keeps it

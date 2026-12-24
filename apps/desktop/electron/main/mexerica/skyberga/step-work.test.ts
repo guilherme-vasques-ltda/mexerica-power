@@ -624,6 +624,37 @@ test('a new request takes the place of the one in progress, and a repeated one r
   assert.equal(mac.acted.length, acted)
 })
 
+test('a delayed packet or stop for an old request cannot replace the new one', async () => {
+  const { controller, steps, mac, hold } = await rig(undefined, 400)
+  const grant = controller.grant()!
+  const start = (turn: string, id: string, asked: number) =>
+    steps.start(grant, turn, id, readWorkSteps(chat)!, asked)
+
+  start('old', 'first', 5)
+  assert.equal((await steps.wait('first', 5000))?.status, 'done')
+  start('new', 'second', 15)
+  await until(() => hold.current() !== null)
+  assert.equal(start('old', 'first', 5), null)
+  assert.equal(start('old', 'late', 6), null)
+  assert.equal(start('old', 'second', 15), null)
+  steps.drop({ at: 10 })
+  steps.drop({ at: 20, turnId: 'old' })
+  assert.equal((await steps.wait('second', 5000))?.status, 'done')
+  assert.equal(mac.sent.length, 2)
+  assert.equal(start('old', 'first', 30), null)
+})
+
+test('a finished or active work id cannot be read from another session', async () => {
+  const { controller, steps, begin } = await rig()
+  const { id } = begin(chat)
+  const grant = controller.grant()!
+
+  assert.equal(await steps.wait(id, 0, 'another'), null)
+  assert.equal((await steps.wait(id, 5000, grant.sessionId))?.status, 'done')
+  assert.equal(await steps.wait(id, 0, 'another'), null)
+  assert.equal(steps.start({ ...grant, sessionId: 'another' }, 'turn', id, []), null)
+})
+
 test('a list with one malformed step runs nothing, and a button that sends is known by its name', () => {
   assert.equal(readWorkSteps([site, { action: 'click', role: 'AXButton' }]), null)
   assert.equal(readWorkSteps([{ ...site, until_stopped: true }]), null)

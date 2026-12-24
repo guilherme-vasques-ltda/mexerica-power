@@ -70,6 +70,12 @@ test('a lost answer never starts the steps again', async () => {
   expect(reply.isError).toBe(true)
   expect(JSON.stringify(reply)).toContain('may have run')
   expect(calls.filter(({ op }) => op === 'steps')).toHaveLength(1)
+  expect(reply.structuredContent).toEqual({ status: 'unreachable', work: calls[1]!.fields!.work })
+  expect(JSON.stringify(reply.content)).toContain(calls[1]!.fields!.work as string)
+  const lostAgain = await run({ work: calls[1]!.fields!.work })
+
+  expect(lostAgain.structuredContent).toEqual(reply.structuredContent)
+  expect(calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait', 'mark', 'steps-wait'])
 })
 
 test('an older desktop, a scheduled turn and a malformed call run nothing', async () => {
@@ -89,6 +95,8 @@ test('an older desktop, a scheduled turn and a malformed call run nothing', asyn
   for (const bad of [
     { steps, grant },
     { steps, work: 'w1' },
+    { work: 'not a work id' },
+    { work: '' },
     { steps: 'all' },
     { steps: Array(21) },
   ])
