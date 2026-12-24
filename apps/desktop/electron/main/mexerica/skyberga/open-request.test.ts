@@ -101,6 +101,7 @@ function desktop(front: Surface | null = null) {
     page: () => null,
     trace: async () => assert.fail('opening reads no window'),
     sendWindow: async () => assert.fail('opening sends nothing to a window'),
+    waited: async () => false,
     apps,
     openExternal,
   })
