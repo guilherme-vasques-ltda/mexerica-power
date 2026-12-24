@@ -10,6 +10,7 @@ import { restoreArchivedConversation, setConversationArchived } from '@/lib/agen
 import { addChannelAgent, leaveChats, removeChannelAgent } from '@/lib/agent/db/bot-membership'
 import { inviteConversationParticipants, setGeneralAccess } from '@/lib/agent/db/participants'
 import { agentConversations } from '@/lib/agent/db/shared'
+import { prepareThread } from '@/lib/agent/thread-delegation'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
@@ -356,6 +357,93 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Plugins • private history stay
         sessionIds: [botId],
       } as never)
       await expect(t.invite(id)).rejects.toMatchObject(refusal)
+    }
+  })
+
+  test('an archived chat with a marked Bot takes nobody new, and can close', async () => {
+    const t = await setup()
+    const id = await t.chat(await t.bot(), { group: true })
+    const plain = await t.chat(await t.bot(false), { group: true })
+
+    for (const chat of [id, plain]) await setConversationArchived(chat, true, actor)
+    await expect(t.invite(id)).rejects.toMatchObject({ code: 'plugin_private_bot' })
+    await expect(setGeneralAccess(id, 'view')).rejects.toMatchObject({ code: 'plugin_private_bot' })
+    await expect(addChannelAgent(id, await t.bot(false), t.other)).rejects.toMatchObject({
+      code: 'plugin_private_bot',
+    })
+    await setGeneralAccess(id, 'none')
+    expect(await t.reads(id)).toBe(false)
+    expect(await t.reads(id, t.owner)).toBe(true)
+    await t.invite(plain)
+    await setGeneralAccess(plain, 'view')
+    expect(await t.reads(plain)).toBe(true)
+
+    // Shared before its Bot was marked: it keeps its people and can still close.
+    const botId = await t.bot(false)
+    const shared = await t.chat(botId, {
+      group: true,
+      participantIds: [t.other],
+      generalAccess: 'view',
+    })
+
+    await t.mark(botId)
+    await setConversationArchived(shared, true, actor)
+    await t.invite(shared)
+    await setGeneralAccess(shared, 'none')
+    expect(await t.reads(shared)).toBe(true)
+    await expect(t.invite(shared, t.third)).rejects.toMatchObject({ code: 'plugin_private_bot' })
+  })
+
+  test('a Task a marked Bot creates starts with its owner alone', async () => {
+    const t = await setup()
+    const readers = { participantIds: [t.other], generalAccess: 'view' as const }
+    const runtime = { agentRuntime: 'claude-code' as const }
+    const helper = async (id: string) => {
+      const source = (await t.row(id)) as AgentConversation
+      const from = { userId: t.owner, teamId: t.teamId, sessionId: id, locale: 'en' }
+
+      return (await prepareThread(from, source, 'work', 'Work', {})).threadId
+    }
+    const own = await helper(await t.bot(true, { ...readers, ...runtime }))
+
+    expect(await t.reads(own)).toBe(false)
+    expect(await t.reads(own, t.third)).toBe(false)
+    expect(await t.reads(own, t.owner)).toBe(true)
+    // As before: from a Bot that is not marked, and from a shared Task.
+    for (const source of [
+      await t.bot(false, { ...readers, ...runtime }),
+      await t.add({ ...readers, ...runtime }),
+    ])
+      expect(await t.reads(await helper(source))).toBe(true)
+  })
+
+  test('a group still listing a marked Bot that is one no more takes nobody new', async () => {
+    const t = await setup()
+
+    for (const gone of [
+      (id: string) => setConversationAvatar(id, null, t.owner),
+      (id: string) => agentConversations().deleteOne({ sessionId: id }),
+    ]) {
+      const botId = await t.bot()
+      const id = await t.chat(botId, { group: true })
+      const plainBot = await t.bot(false)
+      const plain = await t.chat(plainBot, { group: true })
+      const sharedBot = await t.bot(false)
+      const shared = await t.chat(sharedBot, { group: true, participantIds: [t.other] })
+
+      await t.mark(sharedBot)
+      for (const each of [botId, plainBot, sharedBot]) await gone(each)
+      await expect(t.invite(id)).rejects.toMatchObject(refusal)
+      await expect(setGeneralAccess(id, 'reply')).rejects.toMatchObject(refusal)
+      await expect(addChannelAgent(id, await t.bot(false), t.other)).rejects.toMatchObject(refusal)
+      await setGeneralAccess(id, 'none')
+      expect(await t.reads(id)).toBe(false)
+      expect(await t.reads(id, t.owner)).toBe(true)
+      // The same as once the Bot has left: a chat without a mark, or already shared, may grow.
+      for (const open of [plain, shared]) {
+        await t.invite(open, t.third)
+        expect(await t.reads(open, t.third)).toBe(true)
+      }
     }
   })
 
