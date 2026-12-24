@@ -258,10 +258,10 @@ const bridge = new ExtensionServerBridge(linkId, {
 })
 
 function handleBgMessage(msg: BgToPanelMessage): void {
-  if (msg.type === 'call-result') {
+  if (msg.type === 'call-result' || msg.type === 'wait-settled') {
     browserApprovals = browserApprovals.filter((a) => a.callId !== msg.callId)
     pendingHandoffs = pendingHandoffs.filter((h) => h.callId !== msg.callId)
-    void bridge.reply(msg.callId, msg.result)
+    if (msg.type === 'call-result') void bridge.reply(msg.callId, msg.result)
     refreshChatArea()
 
     return

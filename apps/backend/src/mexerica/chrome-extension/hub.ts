@@ -220,7 +220,7 @@ export async function dispatchExtensionCall(args: {
   const callId = randomUUID()
   const timeoutMs =
     args.timeoutMs ??
-    (args.op === 'handoff' || link.driverMode === 'ask'
+    (args.op === 'handoff' || args.op === 'act_batch' || link.driverMode === 'ask'
       ? INTERACTIVE_CALL_TIMEOUT_MS
       : DEFAULT_CALL_TIMEOUT_MS)
 

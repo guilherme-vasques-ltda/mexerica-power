@@ -19,6 +19,9 @@ export type ToolBadge = {
   errorText?: string
 }
 
+/** The card in front and since when: a double click on the one before must not approve this one. */
+let cardInFront = { callId: '', since: 0 }
+
 export type ApprovalCardData = {
   callId: string
   kind: 'browser' | 'server'
@@ -333,6 +336,8 @@ export function renderMessagesList(args: {
   const frontApproval = args.approvals[0]
 
   if (frontApproval) {
+    if (cardInFront.callId !== frontApproval.callId)
+      cardInFront = { callId: frontApproval.callId, since: performance.now() }
     const box = document.createElement('div')
 
     box.className = 'action-card'
@@ -365,7 +370,9 @@ export function renderMessagesList(args: {
     yes.className = 'mx-btn mx-btn-primary mx-btn-sm'
     yes.textContent = t('approve')
     yes.disabled = Boolean(frontApproval.busy)
-    yes.addEventListener('click', () => args.onApprove?.(frontApproval, true))
+    yes.addEventListener('click', () => {
+      if (performance.now() - cardInFront.since >= 500) args.onApprove?.(frontApproval, true)
+    })
     btns.append(no, yes)
     box.append(h, d, btns)
     container.appendChild(box)
