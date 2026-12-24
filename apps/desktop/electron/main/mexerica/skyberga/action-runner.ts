@@ -113,6 +113,7 @@ type Options = {
     signal: AbortSignal,
     geometryExpiresAt: number,
     controlIdentity: ControlIdentity | undefined,
+    draft?: Observation['draft'],
   ) => Promise<Prepared | null>
   /** DOM refs stay inside the supervised executor and are resolved at dispatch. */
   prepareBrowserAction?: (
@@ -329,6 +330,7 @@ export function createActionRunner(options: Options) {
           signal,
           geometryExpiresAt,
           ax?.controlIdentity,
+          observed.draft,
         )
       }
       const verifiedIntent =

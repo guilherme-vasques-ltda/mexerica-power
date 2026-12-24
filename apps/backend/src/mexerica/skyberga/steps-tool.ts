@@ -28,6 +28,7 @@ export const stepsToolDefinition = {
     'second list or an empty read while waiting. If you cannot recover the report, say what is unknown and stop. ' +
     'left lists steps not performed. On failure check screen and correct only the failed step ' +
     'before continuing with what remains. Do not repeat a completed step. ' +
+    'not_found for a field: nothing was typed there. Use the matching name and role from screen. ' +
     'uncertain: it may have happened; read the screen but do not repeat it. ' +
     'cancelled: do not try again. With notice_unavailable the bar could not keep Cancel visible, ' +
     'so the step did not run. Do not say the person cancelled it. ' +

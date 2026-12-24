@@ -11,6 +11,7 @@ import type { Bounds, SessionMode } from '../../../../../../packages/skyberga/sr
 import type { DriverResult } from './session-controller.ts'
 import { isFreshGeometry } from './geometry.ts'
 import type { ControlIdentity } from './control-identity.ts'
+import type { DraftCheck } from './step-draft.ts'
 
 type Request = {
   pid: number
@@ -20,6 +21,7 @@ type Request = {
   action: 'click' | 'type_text' | 'scroll' | 'paste' | 'keys' | 'live_keys' | 'window_scroll'
   role: string
   controlIdentity?: ControlIdentity
+  draft?: DraftCheck
   bounds: Bounds
   button?: string
   text?: string

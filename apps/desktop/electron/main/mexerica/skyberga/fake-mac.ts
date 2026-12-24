@@ -16,6 +16,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { SessionDependencies } from './session-controller.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { DraftCheck } from './step-draft.ts'
 
 export type FakeControl = {
   role: string
@@ -41,7 +42,8 @@ export type FakeWindow = {
   /** What a key, or `scroll`, does here. */
   key?: (mac: FakeMac, key: string) => void
 }
-export type FakeMac = {
+export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'> & {
+  checkDraft?: (draft: DraftCheck) => boolean
   windows: Record<string, FakeWindow>
   /** The app in front, or null for the empty desk. */
   front: string | null
@@ -236,13 +238,13 @@ export async function fakeSession(
     snapshot,
     highlight: async () => () => true,
     describeSensitiveAction: () => 'Type in the window',
-    prepare: async (intent, call) => {
+    prepare: async (intent, call, _signal, _expires, _control, draft) => {
       // One window can show another conversation: the click lands on what the last reading saw.
       const [reading, at] = String(call.args.element_token).split(':')
       const window = readings.get(reading!)
       const control = window?.controls[Number(at)]
 
-      if (!window || !control) return null
+      if (!window || !control || (draft && mac.checkDraft?.(draft) === false)) return null
       const typed = intent.action === 'type_text'
       let silent = false
 
@@ -310,6 +312,8 @@ export async function fakeSession(
       mac.front =
         Object.entries(mac.windows).find(([, window]) => window.bundle === bundle)?.[0] ?? mac.front
     })
+  const resolved = (win?: FakeWindow) =>
+    win ? { name: win.app, bundleId: win.bundle, sensitive: false, ownApp: false } : null
   const direct = createLiveDirect({
     platform: 'darwin',
     current: (grant) => controller.signalFor(grant) !== null,
@@ -335,22 +339,12 @@ export async function fakeSession(
       return 'sent'
     },
     apps: {
-      resolve: async (name) => {
-        const window = Object.values(mac.windows).find(
-          ({ app }) => app.toLowerCase() === name.toLowerCase(),
-        )
-
-        return window
-          ? { name: window.app, bundleId: window.bundle, sensitive: false, ownApp: false }
-          : null
-      },
-      resolveBundle: (bundle) => {
-        const window = Object.values(mac.windows).find((one) => one.bundle === bundle)
-
-        return window
-          ? { name: window.app, bundleId: bundle, sensitive: false, ownApp: false }
-          : null
-      },
+      resolve: async (name) =>
+        resolved(
+          Object.values(mac.windows).find(({ app }) => app.toLowerCase() === name.toLowerCase()),
+        ),
+      resolveBundle: (bundle) =>
+        resolved(Object.values(mac.windows).find((one) => one.bundle === bundle)),
       running: async () => true,
       open: ({ bundleId }) => open(bundleId),
     },
@@ -365,6 +359,7 @@ export async function fakeSession(
       if (value) hold.shown(value.id, value.check)
     })
   const hands = createStepHands({
+    knownWindow: mac.knownWindow,
     allowAct: () => true,
     appsAllowed: () => true,
     checkCapture,

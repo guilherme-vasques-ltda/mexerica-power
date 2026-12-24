@@ -6,6 +6,10 @@ import CryptoKit
 import Darwin
 import Foundation
 
+private func fingerprint(_ text: String) -> String {
+    SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+}
+
 private struct ControlIdentity: Decodable {
     let identifier, title, description, label: String?
 
@@ -15,8 +19,7 @@ private struct ControlIdentity: Decodable {
         // A text view, as in TextEdit, answers with a plain failure when it has no description.
         if [.noValue, .attributeUnsupported, .failure].contains(status) { return (true, nil) }
         guard status == .success, let text = value as? String else { return (false, nil) }
-        return (true, text.isEmpty ? nil : SHA256.hash(data: Data(text.utf8))
-            .map { String(format: "%02x", $0) }.joined())
+        return (true, text.isEmpty ? nil : fingerprint(text))
     }
 
     func matches(_ item: AXUIElement) -> Bool {
@@ -42,6 +45,7 @@ private struct Request: Decodable {
     let mode, action, role, deadlineNs: String
     let bounds: Bounds
     let controlIdentity: ControlIdentity?
+    let draft: DraftCheck?
     let eventTag: Int64
     let button, text, direction, keys: String?
     let amount: Double?
@@ -52,6 +56,26 @@ private struct Bounds: Decodable {
     var rect: CGRect { CGRect(x: x, y: y, width: width, height: height) }
     var valid: Bool {
         [x, y, width, height].allSatisfy(\.isFinite) && width > 0 && height > 0
+    }
+}
+
+private struct DraftCheck: Decodable {
+    let title, text, role: String
+    let bounds: Bounds
+    let identity: ControlIdentity
+
+    func matches(_ app: AXUIElement, _ window: AXUIElement, _ request: Request) -> Bool {
+        guard request.action == "click", request.mode == "act",
+              bounds.valid, ["AXTextField", "AXTextArea", "AXComboBox"].contains(role),
+              let name = attr(window, kAXTitleAttribute) as? String, fingerprint(name) == title,
+              let field = exactElementAtCenter(app, request, field: self),
+              !secure(field), let enclosing = element(attr(field, kAXWindowAttribute)),
+              CFEqual(enclosing, window) else { return false }
+        var pid: pid_t = 0
+        guard AXUIElementGetPid(field, &pid) == .success, pid == request.pid,
+              identity.matches(field), let value = attr(field, kAXValueAttribute) as? String,
+              fingerprint(value) == text else { return false }
+        return true
     }
 }
 
@@ -468,8 +492,9 @@ private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ requ
 /// The requested control at its own center. What is drawn there may be a part of it, as the words of
 /// a button in a page, so its parents count. Chrome answers the first question from its last look at
 /// the page and only then looks again, so a different answer is asked a few more times.
-private func exactElementAtCenter(_ app: AXUIElement, _ request: Request) -> AXUIElement? {
-    let center = request.bounds.rect
+private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil) -> AXUIElement? {
+    let center = (field?.bounds ?? request.bounds).rect
+    let role = field?.role ?? request.role
     for attempt in 0..<5 {
         if attempt > 0 { Thread.sleep(forTimeInterval: 0.015) }
         guard let deadline = UInt64(request.deadlineNs), DispatchTime.now().uptimeNanoseconds < deadline
@@ -478,7 +503,7 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request) -> AXU
         _ = AXUIElementCopyElementAtPosition(app, Float(center.midX), Float(center.midY), &current)
         for _ in 0..<8 {
             guard let item = current else { break }
-            if attr(item, kAXRoleAttribute) as? String == request.role,
+            if attr(item, kAXRoleAttribute) as? String == role,
                let place = frame(item), near(place, center) { return item }
             current = element(attr(item, kAXParentAttribute))
         }
@@ -530,6 +555,7 @@ private func perform(_ request: Request) -> Evidence {
 
     func permitsWrite() -> Bool {
         return allowedProcess(request) && windowFrame(request) == window && !secure(hit) &&
+            (request.draft?.matches(app, enclosing, request) ?? true) &&
             controlMatches() && DispatchTime.now().uptimeNanoseconds < deadline
     }
 

@@ -16,6 +16,8 @@ import type { LiveDirectStep, StillThere } from './live-actions.ts'
 import type { CaptureAdmission, SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 import type { Place } from './step-place.ts'
 import type { StepResult } from './step-work.ts'
+import type { StepBinding } from './step-draft.ts'
+import type { StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 import type { ToolOutcome } from '../../skyberga/live/live-transport.ts'
 import type {
@@ -28,6 +30,7 @@ type Deps = {
   allowAct: () => boolean
   appsAllowed: () => boolean
   checkCapture: (grant: SkybergaGrant) => CaptureAdmission
+  knownWindow?: (target: WindowAddress) => StepWindow | null
   metadata: (target: WindowAddress) => Parameters<typeof windowSelector>[0] | null
   snapshot: (
     read: { grant: SkybergaGrant; target: WindowAddress },
@@ -42,7 +45,7 @@ type Deps = {
   submit: (
     intent: ActionIntent,
     turnId: string,
-    only: { signal: AbortSignal; place?: string },
+    only: StepBinding & { signal: AbortSignal },
   ) => Promise<ActionResult>
   finishTurn: (grant: SkybergaGrant, turnId: string) => void
   /** Aborts when this grant is paused, replaced or ended. */
@@ -98,6 +101,9 @@ export function createStepHands(deps: Deps) {
       const result = await deps.submit(intent, turnId, {
         signal,
         ...(place?.content && { place: place.content }),
+        ...(place?.draft &&
+          grant.mode === 'act' &&
+          step.action === 'click' && { draft: place.draft }),
       })
 
       return { outcome: actionOutcome(result), sent: result.verification !== 'not_dispatched' }
@@ -107,6 +113,32 @@ export function createStepHands(deps: Deps) {
   }
 
   return {
+    async returnTo(target: StepWindow, grant: SkybergaGrant, signal: AbortSignal) {
+      if (
+        grant.mode !== 'act' ||
+        !target.bundleId ||
+        !deps.allowAct() ||
+        !deps.appsAllowed() ||
+        signal.aborted ||
+        deps.checkCapture(grant).kind !== 'allowed'
+      )
+        return false
+      const live = deps.signalFor(grant)
+
+      if (!live || live.aborted) return false
+      const known = deps.knownWindow?.(target)
+
+      if (!known || known.bundleId !== target.bundleId || !sameSurface(known, target)) return false
+      const either = AbortSignal.any([signal, live])
+      const outcome = await deps.direct(
+        { action: 'switch_app', app: target.bundleId },
+        grant,
+        either,
+        async () => false,
+      )
+
+      return !either.aborted && outcome.ok
+    },
     /** The window in front, when it may be worked on. */
     here(grant: SkybergaGrant): SurfaceIdentity | null {
       const admitted = deps.checkCapture(grant)
