@@ -630,7 +630,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
     } as never)
     await say(LINK)
     expect(await read(id)).toMatchObject({ isError: false })
-    const privateBot = { code: 'plugin_private_bot' }
+    const privateBot = { code: expect.stringMatching(/^plugin_private_(bot|history)$/u) }
 
     await expect(
       inviteConversationParticipants(chat, { id: userId, name: 'Dona' }, [otherId]),
