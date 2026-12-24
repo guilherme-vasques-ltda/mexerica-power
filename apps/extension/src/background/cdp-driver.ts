@@ -4,18 +4,20 @@ import {
   endGuardScript,
   guardScript,
   readFactsScript,
-  readTextScript,
+  readMoneyScript,
   verdictScript,
 } from './action-guard'
 import {
   PROTECTED_FIELD,
   actionLock,
   amountsIn,
-  changedAmounts,
-  framesText,
-  isTyping,
+  framesMoney,
+  isPayment,
+  mayPayUnseen,
   needsFacts,
+  sameMoney,
 } from './action-lock'
+import { finalTotal } from './pay-total'
 import { onDownloadEvent, reportDownloads, startedDownloads } from './downloads'
 import { keyEvents } from './keyboard'
 import { DATA_RESOURCE_TYPES, NetworkDevtoolsTracker } from './network-devtools'
@@ -23,7 +25,7 @@ import { WRITES_FIELD, describeChanges, pageStateScript, proofOf } from './page-
 import { isWebUrl } from '../shared/protocol'
 
 import type { GuardVerdict } from './action-guard'
-import type { ActionFacts, FoundLock } from './action-lock'
+import type { ActionFacts, FoundLock, Money } from './action-lock'
 import type { PageChanges, PageDialog, PageState, StepProof, Watched } from './page-changes'
 import type { ActionTarget, BrowserAction } from '../shared/protocol'
 
@@ -50,8 +52,8 @@ const watchedTabs = new Set<number>()
 type ActingState = { answer: PageDialog['answer']; dialogs: PageDialog[]; opening: Set<string> }
 
 const acting = new Map<number, ActingState>()
-/** Tabs a lock read for the step about to go out, with the amounts in their frames when it pays. */
-const checkedTabs = new Map<number, string[] | null>()
+/** Tabs a lock read for the step about to go out, and what the guard cannot watch there. */
+const checkedTabs = new Map<number, { frames?: Money; opaque?: boolean }>()
 const isolatedWorlds = new Map<number, { key: string; contextId: number }>()
 let cdpEventHooked = false
 
@@ -356,18 +358,39 @@ export async function lockForAction(
   await ensureWatched(tabId)
   const facts = await evalInIsolated<ActionFacts>(tabId, readFactsScript(action))
 
-  checkedTabs.set(tabId, null)
+  checkedTabs.set(tabId, {})
   const kind = actionLock(action, facts)
 
   if (!kind) return null
-  if (kind !== 'payment') return { kind, amounts: [], unverified: kind === 'unseen' }
-  const frames = await framesText(tabId).catch(() => null)
-  const text = await evalInIsolated<string>(tabId, readTextScript)
-  const amounts = amountsIn(`${text}\n${frames ?? ''}\n${facts.label}`)
+  if (kind === 'unseen') {
+    checkedTabs.set(tabId, { opaque: true })
 
-  if (frames !== null) checkedTabs.set(tabId, amountsIn(frames))
+    return { kind, amounts: [], unverified: await mayPayThere(tabId, action) }
+  }
+  if (kind !== 'payment') return { kind, amounts: [] }
+  const frames = await framesMoney(tabId).catch(() => null)
+  const page = await evalInIsolated<Money>(tabId, readMoneyScript)
+  const amounts = amountsIn(`${page.text}\n${frames?.text ?? ''}\n${facts.label}`)
+  const total = frames && finalTotal(facts.label, [...page.totals, ...frames.totals])
 
-  return { kind, amounts, unverified: !isTyping(action) && (frames === null || !amounts.length) }
+  if (frames) checkedTabs.set(tabId, { frames })
+
+  return {
+    kind,
+    amounts,
+    ...(total ? { total } : {}),
+    unverified: isPayment(action, facts) && !total,
+  }
+}
+
+async function mayPayThere(tabId: number, { target }: BrowserAction): Promise<boolean> {
+  if (!target) return mayPayUnseen(tabId, null)
+  if ('x' in target) return mayPayUnseen(tabId, { x: Number(target.x), y: Number(target.y) })
+  const at = await locateRef(tabId, target.ref)
+
+  return !at.ok || at.x === undefined || at.y === undefined
+    ? true
+    : mayPayUnseen(tabId, { x: at.x, y: at.y })
 }
 
 /**
@@ -496,17 +519,16 @@ const CHANGED_DURING =
 const verdictOf = (tabId: number) =>
   evalInIsolated<GuardVerdict | null>(tabId, verdictScript).catch(() => null)
 
-/** Arms the guard. False when the frames, which it cannot watch, no longer show the same amounts. */
+/** Arms the guard. False when the frames, which it cannot watch, are no longer as they were read. */
 async function guardStep(tabId: number, action: BrowserAction): Promise<boolean> {
   const seen = checkedTabs.get(tabId)
 
-  await evalInIsolated(tabId, guardScript(action, seen !== undefined))
-  if (!seen) return true
+  await evalInIsolated(tabId, guardScript(action, seen !== undefined, seen?.opaque === true))
+  if (seen?.opaque) return !(await mayPayThere(tabId, action))
+  if (!seen?.frames) return true
+  const now = await framesMoney(tabId).catch(() => null)
 
-  return framesText(tabId).then(
-    (now) => !changedAmounts(seen, amountsIn(now)),
-    () => false,
-  )
+  return now !== null && sameMoney(seen.frames, now)
 }
 
 /** Presses and releases the mouse only on what was checked. False when the page never felt it. */

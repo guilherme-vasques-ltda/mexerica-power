@@ -3,6 +3,8 @@ import {
   PAYMENT_FIELDS,
 } from '../../../desktop/electron/main/mexerica/skyberga/payment-surfaces'
 
+import { TOTAL_LABELS, namesTotal } from './pay-total'
+
 import type { BrowserAction } from '../shared/protocol'
 
 const PROTECTED_NAMES = String.raw`(pass(word|wd)?|senha|contrase|clave|secret|token|otp|2fa|cvv|cvc|card|pin\b)`
@@ -13,6 +15,8 @@ export type ActionLock = 'password' | 'vault' | 'payment' | 'unseen'
 export type FoundLock = {
   kind: ActionLock
   amounts: string[]
+  /** What a payment will charge. */
+  total?: string
   /** What it would do, or for how much, cannot be told: no yes covers it and the person does it. */
   unverified?: boolean
 }
@@ -275,75 +279,255 @@ export function changedAmounts(seen: readonly string[], now: readonly string[]):
   return gone.length || come.length ? `${list(gone)} → ${list(come)}` : ''
 }
 
+/** What a page shows about money: all its text, and each place that says the total. */
+export type Money = { text: string; totals: string[] }
+
 /**
  * Everything a person reads in a page: components and what fields hold included, protected fields not.
  * It runs inside the page, so it cannot use anything from outside itself.
  */
-function textInSight(protectedNames: string): string {
-  if (innerWidth < 2 || innerHeight < 2) return ''
+function moneyInSight(protectedNames: string, totalLabels: string[], amount: string): Money {
+  if (innerWidth < 2 || innerHeight < 2) return { text: '', totals: [] }
   const isProtected = (el: HTMLInputElement) =>
     ['hidden', 'password'].includes(el.type) ||
     /current-password|new-password|one-time-code|cc-/i.test(el.autocomplete) ||
     new RegExp(protectedNames, 'i').test(
       [el.name, el.id, el.getAttribute('aria-label'), el.placeholder].join(' '),
     )
-  const read = (root: ParentNode): string[] =>
-    [...root.querySelectorAll<HTMLElement>('*')].flatMap((el) => {
-      if (el.hasAttribute('data-mexerica-overlay')) return []
-      if (el.matches('input,textarea')) {
-        const field = el as HTMLInputElement
+  const inside = (root: ParentNode): HTMLElement[] =>
+    [...root.querySelectorAll<HTMLElement>('*')]
+      .filter((el) => !el.hasAttribute('data-mexerica-overlay'))
+      .flatMap((el) => [el, ...(el.shadowRoot ? inside(el.shadowRoot) : [])])
+  const fields = (els: HTMLElement[]) =>
+    (els.filter((el) => el.matches('input,textarea')) as HTMLInputElement[])
+      .filter((el) => el.getClientRects().length > 0 && !isProtected(el))
+      .map((el) => el.value)
+  const shown = (el: HTMLElement) =>
+    [el.innerText ?? '', ...fields([...el.querySelectorAll<HTMLElement>('*')])].join('\n')
+  const all = inside(document)
+  const totals = all.flatMap((el) => {
+    const own = [...el.childNodes]
+      .map((node) => (node.nodeType === 3 ? node.nodeValue : ''))
+      .join(' ')
+    const label = own
+      .normalize('NFKC')
+      .replace(new RegExp(amount, 'gu'), ' ')
+      .replace(/[\p{Nd}\p{P}\p{S}\s]+/gu, ' ')
+      .trim()
+      .toLowerCase()
 
-        return field.getClientRects().length > 0 && !isProtected(field) ? [field.value] : []
-      }
-      if (!el.shadowRoot) return []
-      const children = [...el.shadowRoot.children] as HTMLElement[]
+    if (!totalLabels.includes(label)) return []
+    if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return []
+    let box: HTMLElement | null = el
 
-      return [...children.map((child) => child.innerText ?? ''), ...read(el.shadowRoot)]
-    })
+    while (box && !/\p{Nd}/u.test(shown(box))) {
+      const next: Element | null = box.nextElementSibling
 
-  return [document.body?.innerText ?? '', ...read(document)].join('\n')
-}
+      if (box.matches('dt') && next?.matches('dd')) box = next as HTMLElement
+      else box = box.parentElement
+    }
 
-export const TEXT_IN_SIGHT = `(${textInSight.toString()})(${JSON.stringify(PROTECTED_NAMES)})`
+    if (!box) return []
+    // Side by side on the screen, the label and the amount may have nothing between them in the text.
+    const text = shown(box)
+    const name = own.trim().toLowerCase()
+    const at = /\p{Nd}/u.test(name) ? -1 : text.toLowerCase().indexOf(name)
 
-const FRAMES_WAIT_MS = 2000
-
-/** The text of the frames of a tab, of other sites too. It fails when they cannot be read in time. */
-export async function framesText(tabId: number): Promise<string> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const late = new Promise<never>((_, fail) => {
-    timer = setTimeout(
-      () => fail(new Error('The frames of this page could not be read.')),
-      FRAMES_WAIT_MS,
-    )
+    return [at < 0 ? text : `${text.slice(0, at)}\n${text.slice(at + name.length)}`]
   })
-  const read = chrome.scripting.executeScript({
-    target: { tabId, allFrames: true },
-    injectImmediately: true,
-    func: textInSight,
-    args: [PROTECTED_NAMES],
-  })
+  const roots = all.flatMap((el) =>
+    el.shadowRoot ? ([...el.shadowRoot.children] as HTMLElement[]) : [],
+  )
 
-  try {
-    const frames = await Promise.race([read, late])
-
-    return frames
-      .filter(({ frameId }) => frameId !== 0)
-      .map(({ result }) => {
-        if (typeof result !== 'string') throw new Error('A frame of this page could not be read.')
-
-        return result
-      })
-      .join('\n')
-  } finally {
-    clearTimeout(timer)
+  return {
+    text: [
+      document.body?.innerText ?? '',
+      ...roots.map((el) => el.innerText ?? ''),
+      ...fields(all),
+    ].join('\n'),
+    totals,
   }
 }
 
+const MONEY_ARGS: Parameters<typeof moneyInSight> = [PROTECTED_NAMES, TOTAL_LABELS, AMOUNT.source]
+
+export const MONEY_IN_SIGHT = `(${moneyInSight.toString()})(...${JSON.stringify(MONEY_ARGS)})`
+
+const READ_WAIT_MS = 2000
+
+/** Fails when the page does not answer in time. */
+async function inTime<T>(read: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<never>((_, fail) => {
+    timer = setTimeout(() => fail(new Error('This page could not be read.')), READ_WAIT_MS)
+  })
+
+  return Promise.race([read, late]).finally(() => clearTimeout(timer))
+}
+
+/** The money in the frames of a tab, of other sites too. It fails when one cannot be read. */
+export async function framesMoney(tabId: number): Promise<Money> {
+  const read = await inTime(
+    chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      injectImmediately: true,
+      func: moneyInSight,
+      args: MONEY_ARGS,
+    }),
+  )
+  const frames = read
+    .filter(({ frameId }) => frameId !== 0)
+    .map(({ result }) => {
+      if (typeof result?.text !== 'string')
+        throw new Error('A frame of this page could not be read.')
+
+      return result
+    })
+
+  return {
+    text: frames.map(({ text }) => text).join('\n'),
+    totals: frames.flatMap(({ totals }) => totals),
+  }
+}
+
+export const sameMoney = (seen: Money, now: Money): boolean =>
+  !changedAmounts(amountsIn(seen.text), amountsIn(now.text)) &&
+  JSON.stringify(seen.totals) === JSON.stringify(now.totals)
+
+type Point = { x: number; y: number } | null
+type Reached = {
+  /** The frame it is in, still to be looked into, by its place among the frames of the page. */
+  frame?: { index: number; point: Point }
+  label: string
+  link: boolean
+  cardForm: boolean
+  text: string
+}
+
+/** Runs inside the page, with what only the extension may open: closed components and other sites. */
+function reachedAt(point: Point): Reached {
+  let hit = point ? document.elementFromPoint(point.x, point.y) : document.activeElement
+  let inside = ''
+
+  while (hit) {
+    if (hit.matches('iframe,frame,object,embed')) {
+      const box = hit.getBoundingClientRect()
+      const within = point && {
+        x: point.x - box.left - hit.clientLeft,
+        y: point.y - box.top - hit.clientTop,
+      }
+      const { contentWindow } = hit as HTMLIFrameElement
+      let index = 0
+
+      while (index < window.length && window[index] !== contentWindow) index++
+      const frame = { index, point: within }
+
+      return { frame, label: '', link: false, cardForm: false, text: '' }
+    }
+    const root = chrome.dom.openOrClosedShadowRoot(hit as HTMLElement)
+
+    if (!root) break
+    inside = ([...root.children] as HTMLElement[])
+      .filter((el) => !el.matches('style,script'))
+      .map((el) => el.innerText ?? '')
+      .join(' ')
+    const inner = point ? root.elementFromPoint(point.x, point.y) : root.activeElement
+
+    if (!inner || inner === hit) break
+    hit = inner
+  }
+  const control =
+    hit?.closest<HTMLElement>(
+      'a[href],button,input,select,summary,[role="button"],[role="link"]',
+    ) ?? (hit as HTMLElement | null)
+  const form = control?.closest('form')
+  const label = [
+    control?.getAttribute('aria-label'),
+    control?.getAttribute('title'),
+    control?.matches('input[type=submit],input[type=button]')
+      ? (control as HTMLInputElement).value
+      : control?.innerText,
+    inside,
+  ]
+
+  return {
+    label: label.filter(Boolean).join(' ').trim().slice(0, 300),
+    link: control?.matches('a[href]:not([role="button"])') ?? false,
+    cardForm: Boolean(
+      form?.querySelector('[autocomplete^="cc-"],[name*="card" i],[name*="cvv" i],[name*="cvc" i]'),
+    ),
+    text: document.body?.innerText ?? '',
+  }
+}
+
+/** Runs inside a frame: its place among the frames of its parent, and so on up to the page. */
+function framePath(): string {
+  const path: number[] = []
+
+  for (let at: Window = window; at !== at.parent; at = at.parent) {
+    let index = 0
+
+    // Read one by one: a page of another site lets nothing else of its frames be read.
+    while (index < at.parent.length && at.parent[index] !== at) index++
+    path.unshift(index)
+  }
+
+  return path.join('/')
+}
+
+/** What an action reaches in a part of the page the guard cannot read. Null when nobody can tell. */
+async function reached(tabId: number, point: Point): Promise<Reached | null> {
+  const paths = await inTime(
+    chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      injectImmediately: true,
+      func: framePath,
+    }),
+  )
+  const path: number[] = []
+  let at = point
+
+  for (;;) {
+    const frame = paths.find(({ result }) => result === path.join('/'))
+
+    if (!frame) return null
+    const [read] = await inTime(
+      chrome.scripting.executeScript({
+        target: { tabId, frameIds: [frame.frameId] },
+        injectImmediately: true,
+        func: reachedAt,
+        args: [at],
+      }),
+    )
+    const result = read?.result
+
+    if (!result?.frame) return result ?? null
+    path.push(result.frame.index)
+    at = result.frame.point
+  }
+}
+
+/** Whether an action in an unread part of the page may pay. Not knowing counts as yes. */
+export async function mayPayUnseen(tabId: number, point: Point): Promise<boolean> {
+  const found = await reached(tabId, point).catch(() => null)
+
+  if (!found || found.cardForm) return true
+  if (found.label) {
+    return amountsIn(found.label).length > 0 || paysNow(found.label, found.link)
+  }
+
+  // It has no words of its own, such as an icon: only on a page that is not about paying.
+  return paysNow(found.text, false) || namesTotal(found.text)
+}
+
+/** Whether a protected action is itself the payment, or a button of a payment site that may be. */
+export const isPayment = (action: BrowserAction, facts: ActionFacts): boolean =>
+  !TYPING_KINDS.has(action.kind) &&
+  facts.activates &&
+  (facts.cardForm || paysNow(facts.label, facts.link) || (paymentSite(facts.url) && !facts.link))
+
 const POINTER_KINDS = new Set<BrowserAction['kind']>(['click', 'double_click', 'right_click'])
 const TYPING_KINDS = new Set<BrowserAction['kind']>(['fill', 'type', 'select'])
-
-export const isTyping = ({ kind }: BrowserAction): boolean => TYPING_KINDS.has(kind)
 
 export function needsFacts(action: BrowserAction): boolean {
   const activatesByKey =

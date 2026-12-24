@@ -50,7 +50,7 @@ const PAGES: Record<string, string> = {
   '/component': `<title>Component</title><pay-box role="button" aria-label="" style="display:block;width:300px;height:100px"></pay-box>
     <script>document.querySelector("pay-box").attachShadow({mode:"open"}).innerHTML="<span>Pay now R$ 5,00</span>"</script>`,
   '/shown': '<title>Shown</title><input name="senha" placeholder="Digite" value="saved-secret">',
-  '/coupon': `<title>Coupon</title><p>R$ 5,00</p><form onsubmit="document.title='paid';return false">
+  '/coupon': `<title>Coupon</title><p>Total R$ 5,00</p><form onsubmit="document.title='paid';return false">
     <input name="coupon" placeholder="Coupon"><button>Pay now</button></form>`,
   '/order': `<title>Order</title><form action="/sent">
     <select name="size" aria-label="Size"><option value="s">Small</option><option value="m">Medium</option></select>
@@ -62,7 +62,7 @@ const PAGES: Record<string, string> = {
     <button type="button">Nothing</button><button>Send</button></form>`,
   '/cards':
     '<title>Cards</title><select name="card" aria-label="Saved"><option>Visa saved-secret</option></select>',
-  '/turns': `<title>Turns</title><p id="paid"></p><p>R$ 5,00</p><div style="position:relative;width:200px;height:40px">
+  '/turns': `<title>Turns</title><p id="paid"></p><p>Total R$ 100,00</p><div style="position:relative;width:200px;height:40px">
     <button style="width:200px;height:40px" onclick="turn(this)">Continue</button><div id="cover" hidden style="position:absolute;inset:0;background:#fff">Loading</div></div>
     <button onmouseenter="this.textContent='Pay now'" onclick="paid.textContent='Charged'">Hover</button>
     <script>function turn(button){if(button.textContent!=='Continue'){paid.textContent='Charged';return}
@@ -78,22 +78,29 @@ const PAGES: Record<string, string> = {
   '/late-price': `<title>Late price</title><p id="paid"></p><p>Total: <span id="total">R$ 10,00</span></p>
     <script>addEventListener(location.hash.slice(1),()=>{total.textContent='R$ 9.000,00'},{capture:true,once:true})</script>
     <button onclick="paid.textContent='Charged '+total.textContent">Pay now</button>`,
-  '/late-word': `<title>Late word</title><p id="paid"></p><p>R$ 5,00</p>
+  '/late-word': `<title>Late word</title><p id="paid"></p><p>Total R$ 5,00</p>
     <script>addEventListener(location.hash.slice(1),()=>{document.querySelector('button').textContent='Pay now'},{capture:true,once:true})</script>
     <button onclick="paid.textContent='Charged'">Continue</button>`,
   '/framed-price': `<title>Framed price</title><p id="paid"></p><iframe id="amount"></iframe>
     <script>amount.src=location.href.replace('127.0.0.1','localhost').replace('/framed-price','/amount')
       onmessage=()=>amount.contentWindow.postMessage('R$ 9.000,00','*')</script>
     <button onclick="paid.textContent='Charged'">Pay now</button>`,
-  '/amount': `<p id="total">R$ 10,00</p><script>onmessage=({data})=>{total.textContent=data}</script>`,
+  '/amount': `<p>Total: <span id="total">R$ 10,00</span></p><script>onmessage=({data})=>{total.textContent=data}</script>`,
   '/framed-over': `<title>Framed over</title><p id="paid"></p><div style="position:relative;width:200px;height:40px">
     <button style="width:200px;height:40px" onmouseenter="setTimeout(()=>over.style.visibility='visible',Number(location.hash.slice(1)))">Continue</button>
     <iframe id="over" style="visibility:hidden;position:absolute;inset:0;width:200px;height:40px;border:0"></iframe></div>
     <script>over.src=location.origin.replace('127.0.0.1','localhost')+'/pay-inside';onmessage=()=>{paid.textContent='Charged'}</script>`,
   '/pay-inside': `<body style="margin:0"><button style="width:200px;height:40px" onclick="parent.postMessage('paid','*')">Pay now</button>`,
+  '/bill': `<title>Bill</title><p id="paid"></p><div id="bill"></div><button onclick="paid.textContent='Charged'">Pay now</button>
+    <script>bill.innerHTML=decodeURIComponent(location.hash.slice(1))</script>`,
+  '/chat': `<title>Chat</title><p id="paid"></p><p>Total R$ 5,00</p><iframe id="box" style="${FRAME_STYLE}"></iframe>
+    <script>box.src=location.origin.replace('127.0.0.1','localhost')+'/chat-inside';onmessage=()=>{paid.textContent='Opened'}</script>`,
+  '/chat-inside': `<body style="margin:0"><button style="width:300px;height:100px" onclick="parent.postMessage('open','*')">Open chat</button>`,
+  '/blank': `<title>Blank</title><p id="paid"></p><p>Item R$ 5,00</p><div style="${FRAME_STYLE}" onclick="paid.textContent='Opened'"></div>`,
+  '/blank-total': `<title>Blank</title><p id="paid"></p><p>Total R$ 5,00</p><div style="${FRAME_STYLE}" onclick="paid.textContent='Charged'"></div>`,
   '/no-price': `<title>No price</title><p id="paid"></p><form onsubmit="paid.textContent='Charged';return false">
     <input name="note" placeholder="Note"><button>Pay now</button></form>`,
-  '/slow-press': `<title>Slow press</title><p id="paid"></p><p>R$ 5,00</p>
+  '/slow-press': `<title>Slow press</title><p id="paid"></p><p>Total R$ 5,00</p>
     <script>addEventListener(location.hash.slice(1),()=>{const until=Date.now()+5200;while(Date.now()<until);},{capture:true,once:true})</script>
     <button onclick="paid.textContent='Charged'">Pay now</button>`,
   '/jumps': `<title>Jumps</title><p>R$ 5,00</p><button onkeydown="location.href='/focused'" onmousedown="location.href='/focused'">Go on</button>`,
@@ -661,6 +668,85 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect(await inExtension<string[]>('return asked')).toHaveLength(0)
   }, 30_000)
 
+  test('only a total named as one, with a clear currency, can be paid', async () => {
+    const cases: [bill: string, total: string | null][] = [
+      ['<p>Total: R$ 30,00</p>', 'R$30,00'],
+      ['<p>Shipping R$ 5,00</p><div><b>Order total</b><b>US$ 30.00</b></div>', 'US$30.00'],
+      ['<dl><dt>Item</dt><dd>€ 9</dd><dt>Total</dt><dd>€ 12</dd></dl>', '€12'],
+      [
+        '<table><tr><td>Item</td><td>R$ 2,00</td></tr><tr><td>Total</td><td>R$ 7,00</td></tr></table>',
+        'R$7,00',
+      ],
+      ['<p>Item R$ 30,00</p>', null],
+      ['<p>Subtotal: R$ 30,00</p>', null],
+      ['<p>Total: 9000</p><p>Shipping R$ 5,00</p>', null],
+      ['<p>Total: $ 30.00</p>', null],
+      ['<p>Total: 12x R$ 30,00</p>', null],
+      ['<p>Total: R$ 30,00</p><p>Total due: R$ 45,00</p>', null],
+      ['<p style="opacity:0">Total: R$ 30,00</p><p>Item R$ 45,00</p>', null],
+      ['<div>Total<p>R$ 30,00</p><p>R$ 45,00</p></div>', null],
+    ]
+
+    for (const [bill, total] of cases)
+      for (const send of [() => act('Pay now'), () => batch([['Pay now', {}]])]) {
+        await inExtension('asked.length = 0; answer = false')
+        await visit('/sent')
+        await visit(`/bill#${encodeURIComponent(bill)}`)
+        await send()
+        const asked = await inExtension<string[]>('return asked')
+
+        expect([bill, asked.length]).toEqual([bill, total ? 1 : 0])
+        if (total) expect(asked[0]).toContain(total)
+        expect((await look(back)).textExcerpt).not.toContain('Charged')
+      }
+    await inExtension('answer = true')
+  }, 120_000)
+
+  test('a total that trades places with another price asks again', async () => {
+    await visit('/sent')
+    await visit(
+      `/bill#${encodeURIComponent('<p>Total: <i>R$ 10,00</i></p><p>Other: <i>R$ 70,00</i></p>')}`,
+    )
+    await inExtension('asked.length = askedIds.length = 0; answer = null')
+    const running = act('Pay now')
+    const reply = async (index: number, yes: boolean) => {
+      while ((await inExtension<string[]>('return askedIds')).length <= index) await Bun.sleep(50)
+      await inExtension(
+        `port.postMessage({ type: 'approval-reply', callId: askedIds[${index}], approved: ${yes} })`,
+      )
+    }
+
+    while ((await inExtension<string[]>('return askedIds')).length < 1) await Bun.sleep(50)
+    await inExtension(`await chrome.scripting.executeScript({ target: { tabId: ${back} }, func: () => {
+      const [a, b] = document.querySelectorAll('i'); [a.textContent, b.textContent] = [b.textContent, a.textContent] } })`)
+    await reply(0, true)
+    await reply(1, false)
+    expect(await running).toMatchObject({ code: 'declined' })
+    expect((await inExtension<string[]>('return asked'))[1]).toContain('R$10,00 → R$70,00')
+    expect((await look(back)).textExcerpt).not.toContain('Charged')
+    await inExtension('answer = true')
+  }, 30_000)
+
+  test('what is not a payment still works in a part of the page that cannot be read', async () => {
+    for (const path of ['/chat', '/blank'])
+      for (const yes of [false, true]) {
+        await visit('/sent')
+        await visit(path)
+        await Bun.sleep(300)
+        await inExtension(`asked.length = 0; answer = ${yes}`)
+        const result = await call('act', {
+          tabId: back,
+          action: { kind: 'click', target: { x: 100, y: 50 } },
+        })
+
+        expect(result.ok).toBe(yes)
+        expect(await inExtension<string[]>('return asked')).toHaveLength(1)
+        await Bun.sleep(100)
+        expect((await look(back)).textExcerpt.includes('Opened')).toBe(yes)
+      }
+    await inExtension('answer = true')
+  }, 30_000)
+
   test('a check that takes too long is not a yes', async () => {
     await inExtension('asked.length = 0; answer = true')
     for (const moment of ['pointerdown', 'mouseup']) {
@@ -1063,6 +1149,7 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
       ['/sandboxed', 'sensitive_field'],
       ['/shadow', 'declined'],
       ['/closed', 'sensitive_field'],
+      ['/blank-total', 'sensitive_field'],
     ] as const) {
       await visit(path)
       expect(

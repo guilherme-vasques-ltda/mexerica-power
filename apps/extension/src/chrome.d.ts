@@ -69,6 +69,7 @@ declare global {
   }
 
   const chrome: {
+    dom: { openOrClosedShadowRoot(element: HTMLElement): ShadowRoot | null }
     runtime: {
       id: string
       lastError?: { message?: string }

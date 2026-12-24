@@ -717,7 +717,7 @@ async function showWorking(entry: PanelEntry, tabId: number, label?: string): Pr
 const USES_FIELDS = new Set<BrowserAction['kind']>(['click', 'double_click', 'press'])
 
 const BY_HAND =
-  'Not sent: this page does not let the payment or its amount be verified, and a yes from the person does not cover that. Do not try it again. Tell the person to finish this step by hand on the page, with op "handoff".'
+  'Not sent: the final amount of this payment, or what this part of the page does, cannot be verified, and a yes from the person does not cover that. Do not guess it and do not try again. Tell the person to finish this step by hand on the page, with op "handoff".'
 
 type StepResult = { refused: ExtensionCallResult } | { changes?: PageChanges; proof?: StepProof }
 
@@ -743,8 +743,11 @@ async function performStep(
   const checkStop = () => {
     if (running?.stopped) throw new Error('Stopped by the person.')
   }
-  /** Each lock the person said yes to, with the amounts in sight then. */
-  const approved = new Map<FoundLock['kind'], string[]>()
+  /** Each lock the person said yes to, as it was then. */
+  const approved = new Map<FoundLock['kind'], FoundLock>()
+  const newMoney = (seen: FoundLock, now: FoundLock) =>
+    changedAmounts(seen.amounts, now.amounts) ||
+    (seen.total === now.total ? '' : `${seen.total ?? '—'} → ${now.total ?? '—'}`)
   let asked = false
   const ask = async (lock: FoundLock | null): Promise<StepResult | null> => {
     checkStop()
@@ -752,10 +755,10 @@ async function performStep(
       return { refused: { ok: false, code: 'sensitive_field', error: BY_HAND } }
     }
     const seen = lock && approved.get(lock.kind)
-    const all = [...new Set(lock?.amounts)]
-    const amounts = all.slice(0, 6).join(', ') + (all.length > 6 ? '…' : '')
-    const money = seen && lock ? changedAmounts(seen, lock.amounts) : amounts
-    const changed = money ? ` · ${money}` : ''
+    const money = [lock?.total, seen && newMoney(seen, lock)]
+      .filter(Boolean)
+      .map((text) => ` · ${text}`)
+      .join('')
     const step = label || `${action.kind}${action.url ? ` → ${action.url}` : ''}`
     // Each question is its own card, so a double click on one never answers the next.
     const callId = batch || asked ? crypto.randomUUID() : call.callId
@@ -768,7 +771,7 @@ async function performStep(
       tabId,
       kind: 'approval',
       title: t('approvalTitle'),
-      detail: lock ? `${t(LOCK_TEXT[lock.kind])} ${step}${changed}` : step,
+      detail: lock ? `${t(LOCK_TEXT[lock.kind])} ${step}${money}` : step,
       ...(batch ? { maxMs: Math.max(0, batch.endsAt - Date.now()) } : {}),
     })
 
@@ -779,7 +782,7 @@ async function performStep(
     }
     // Answering took the banner away with the card, and the batch goes on.
     if (batch) await showWorking(entry, tabId, call.params.label)
-    if (lock) approved.set(lock.kind, lock.amounts)
+    if (lock) approved.set(lock.kind, lock)
 
     return null
   }
@@ -798,7 +801,7 @@ async function performStep(
 
         const seen = found && approved.get(found.kind)
 
-        return seen && !found.unverified && !changedAmounts(seen, found.amounts) ? null : found
+        return seen && !found.unverified && !newMoney(seen, found) ? null : found
       },
       settle: call.params.settle,
       ...(batch ? { progress: batch.progress } : {}),

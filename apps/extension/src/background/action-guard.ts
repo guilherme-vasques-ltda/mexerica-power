@@ -1,4 +1,4 @@
-import { AMOUNT, TEXT_IN_SIGHT, actionFactsScript, targetScript } from './action-lock'
+import { AMOUNT, MONEY_IN_SIGHT, actionFactsScript, targetScript } from './action-lock'
 
 import type { BrowserAction } from '../shared/protocol'
 
@@ -19,19 +19,20 @@ export const readFactsScript = (action: BrowserAction): string => `(() => {
   return facts;
 })()`
 
-/** Reads the text in sight and has the guard watch its amounts too. */
-export const readTextScript = `(() => {
-  const text = ${TEXT_IN_SIGHT};
-  if (globalThis.__mexericaRead) globalThis.__mexericaRead.text = text;
-  return text;
+/** Reads the money in sight and has the guard watch it too. */
+export const readMoneyScript = `(() => {
+  const money = ${MONEY_IN_SIGHT};
+  if (globalThis.__mexericaRead) globalThis.__mexericaRead.money = money;
+  return money;
 })()`
 
 /**
  * The page can change between the last check and the input. This looks again inside the input's own
  * event, before the page's button gets it, and drops the event when it is not what was checked.
- * Unless `checked`, no lock read the page before, and it is compared with how it is now.
+ * Unless `checked`, no lock read the page before, and it is compared with how it is now. `opaque`: the
+ * person said yes to a frame it cannot see into, where nothing pays.
  */
-export function guardScript(action: BrowserAction, checked: boolean): string {
+export function guardScript(action: BrowserAction, checked: boolean, opaque: boolean): string {
   const typing = ['fill', 'type'].includes(action.kind)
   const types =
     action.kind === 'press'
@@ -42,13 +43,13 @@ export function guardScript(action: BrowserAction, checked: boolean): string {
     globalThis.__mexericaGuard?.end();
     ${checked ? '' : readFactsScript(action)};
     const read = globalThis.__mexericaRead;
-    const amounts = (text) => JSON.stringify((text.match(new RegExp(${JSON.stringify(AMOUNT.source)}, 'gu')) ?? []).sort());
+    const money = ({ text, totals }) => JSON.stringify([totals, (text.match(new RegExp(${JSON.stringify(AMOUNT.source)}, 'gu')) ?? []).sort()]);
     const reaches = (hit) => hit === read.el || (hit instanceof Element && read.el instanceof Element && (read.el.contains(hit) || hit.contains(read.el) || hit.closest('label')?.control === read.el));
     const same = (event) =>
       Boolean(read) && (event.view !== window || reaches(event.target)) &&
       (${String(typing)} || (JSON.stringify(${actionFactsScript(action)}) === read.facts &&
-        (read.text === undefined || amounts(${TEXT_IN_SIGHT}) === amounts(read.text))));
-    const guard = { seen: false, blocked: false, over: false, until: Date.now() + ${GUARD_MS} };
+        (!read.money || money(${MONEY_IN_SIGHT}) === money(read.money))));
+    const guard = { opaque: ${String(opaque)} && Boolean(read?.el?.matches?.('iframe,frame,object,embed')), seen: false, blocked: false, over: false, until: Date.now() + ${GUARD_MS} };
     const check = (event) => {
       if (!event.isTrusted || guard.over) return;
       guard.seen = true;
@@ -80,7 +81,7 @@ export const verdictScript = `(() => {
   const guard = globalThis.__mexericaGuard;
   if (!guard) return null;
   if (guard.blocked || (!guard.over && Date.now() > guard.until)) return 'blocked';
-  return guard.seen ? 'clear' : 'unseen';
+  return guard.seen || guard.opaque ? 'clear' : 'unseen';
 })()`
 
 export const endGuardScript =
