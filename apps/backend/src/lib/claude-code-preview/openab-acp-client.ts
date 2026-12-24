@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
-import { redactSignedTokens } from './mcp-token'
 import { connectOpenAbAcpSocket } from './openab-acp-connect.ts'
 import { OpenAbConnectionLostError, cancelSession, settlePendingCall } from './openab-acp-errors.ts'
 import { OpenAbAcpLifecycle, attachmentPrompt } from './openab-acp-lifecycle.ts'
@@ -19,6 +18,7 @@ import { acpInitializeParams } from '@/mexerica/acp-initialize'
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
+import { parseRuntimeFrame } from '@/mexerica/secrets/runtime-frame'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { holdsTurn, promptWatchdog } from '@/mexerica/turn-guards/acp-hooks'
 
@@ -362,7 +362,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
 
     try {
       // The runtime relays agent and terminal output; keep backend tokens out of it.
-      frame = JSON.parse(redactSignedTokens(event.data))
+      frame = parseRuntimeFrame(event.data)
     } catch {
       return
     }
