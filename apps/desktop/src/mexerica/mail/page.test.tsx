@@ -11,6 +11,7 @@ import { buildAtlasError } from '../../../electron/atlas/error'
 import type {
   Draft,
   MailAccount,
+  MailFolder,
   MailOp,
   Message,
   MessageSummary,
@@ -79,6 +80,7 @@ type Server = {
   /** What the server offers; `gmail` lists the addresses not in E-mail yet. */
   gmail?: string[]
   features?: string[]
+  folders?: MailFolder[]
   /** Accounts that refuse every search. */
   noSearch?: string[]
 }
@@ -138,7 +140,9 @@ function answer(op: MailOp): unknown {
       return { account: added }
     }
     case 'folders':
-      return { folders: [{ path: 'INBOX', name: 'INBOX', role: 'inbox', unread: 0 }] }
+      return {
+        folders: server.folders ?? [{ path: 'INBOX', name: 'INBOX', role: 'inbox', unread: 0 }],
+      }
     case 'messages':
       if (op.q && server.noSearch?.includes(op.accountId))
         throw buildAtlasError('No', 'mail_search_unsupported')
@@ -197,6 +201,7 @@ afterEach(async () => {
 })
 beforeEach(() => {
   queryClient.clear()
+  dom.localStorage.removeItem('mexerica.mail.compact-folders')
   ops = []
   server = { present: true, active: true, accounts: [], messages: {}, drafts: [] }
 })
@@ -601,6 +606,93 @@ test('a draft that is being sent is locked', async () => {
   server.drafts = []
   await click(await button('Refresh'))
   await until(() => !text().includes('Discard draft'))
+})
+
+const label = (path: string, name: string, role: MailFolder['role'] = 'other'): MailFolder => ({
+  path,
+  name,
+  role,
+  unread: 0,
+})
+
+async function openGmail() {
+  server.accounts = [{ ...account('g', 'ana@example.com'), provider: 'gmail' }]
+  server.messages.g = []
+  server.folders = [
+    label('INBOX', 'Inbox', 'inbox'),
+    label('SENT', 'Sent', 'sent'),
+    label('SPAM', 'Spam', 'junk'),
+    label('TRASH', 'Trash', 'trash'),
+    label('Label_1', 'Projects/2026/Receipts'),
+  ]
+  await render()
+  await button('Projects')
+}
+
+const listed = (name: string) =>
+  all<HTMLButtonElement>('nav button').find((item) => item.textContent === name)
+
+test('nested Gmail labels open branch by branch and are read by their own id', async () => {
+  await openGmail()
+  assert.equal(listed('2026'), undefined)
+
+  await click(await button('Projects'))
+  await click(await button('2026'))
+  await click(await button('Receipts'))
+
+  assert.equal(listed('Receipts')?.getAttribute('aria-current'), 'page')
+  assert.ok(ops.some((op) => op.kind === 'messages' && op.folder === 'Label_1'))
+  assert.equal(
+    ops.some((op) => op.kind === 'act'),
+    false,
+  )
+})
+
+test('the arrow keys open and close a branch', async () => {
+  await openGmail()
+  const press = async (key: string) => {
+    const parent = listed('Projects')!
+
+    await act(async () => {
+      parent.dispatchEvent(new dom.KeyboardEvent('keydown', { key, bubbles: true }) as never)
+    })
+  }
+
+  await press('ArrowRight')
+  assert.ok(listed('2026'))
+  await press('ArrowLeft')
+  assert.equal(listed('2026'), undefined)
+})
+
+test('the short list keeps the folder being read and leads back to it', async () => {
+  await openGmail()
+  await click(await button('Projects'))
+  await click(await button('2026'))
+  await click(await button('Receipts'))
+  const reads = () => ops.filter((op) => op.kind === 'messages').length
+  const before = reads()
+
+  await click(await button('Show fewer folders'))
+  for (const name of ['Inbox', 'Sent', 'Spam']) assert.ok(listed(name), name)
+  for (const name of ['Drafts', 'Trash', 'Projects']) assert.equal(listed(name), undefined, name)
+  assert.equal(listed('Projects/2026/Receipts')?.getAttribute('aria-current'), 'page')
+  assert.ok(listed('New email') && listed('Accounts') && listed('ana@example.com'))
+  assert.equal(reads(), before)
+
+  await click(listed('Projects/2026/Receipts')!)
+  assert.equal(listed('Receipts')?.getAttribute('aria-current'), 'page')
+  assert.equal(reads(), before)
+})
+
+test('the choice of the short list is remembered', async () => {
+  await openGmail()
+  await click(await button('Show fewer folders'))
+  for (const close of mounted.splice(0)) await close()
+
+  await render()
+  const toggle = await button('Show all folders')
+
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false')
 })
 
 test('each new refusal has its own words', async () => {

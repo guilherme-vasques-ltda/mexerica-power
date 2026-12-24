@@ -17,6 +17,7 @@ import { MailNav, MailPlaceSelect } from './MailNav'
 import { MessageList } from './MessageList'
 import { messageKey } from './model'
 import { ListSkeleton } from './parts'
+import { placeFor } from './place-for'
 import {
   isGmail,
   mailKeys,
@@ -28,6 +29,7 @@ import {
 import { Reader } from './Reader'
 import { forgetRefusals, refusalOf, useRefusals } from './refusals'
 import { RefusedAccount } from './RefusedAccount'
+import { useCompactFolders } from './use-compact-folders'
 import { useMailActions } from './use-mail-actions'
 
 import type { MailAccount, MessageAction } from '../../../shared/mexerica/mail-contract'
@@ -96,18 +98,6 @@ export function Mailbox({ scope, onAccounts }: { scope: MailScope; onAccounts?: 
   return <Reading scope={scope} accounts={accounts.data} onManage={() => setScreen('accounts')} />
 }
 
-/** Where the page is: the chosen place while it exists, else the merged inbox or the only one. */
-function placeFor(chosen: Place | null, accounts: MailAccount[]): Place {
-  const several = accounts.length > 1
-
-  if (chosen?.kind === 'drafts') return chosen
-  if (chosen?.kind === 'all' && several) return chosen
-  if (chosen?.kind === 'folder' && accounts.some((account) => account.id === chosen.accountId))
-    return chosen
-
-  return several ? { kind: 'all' } : { kind: 'folder', accountId: accounts[0].id, folder: null }
-}
-
 type Writing = ComposerStart & { key: string }
 
 function Reading({
@@ -130,6 +120,7 @@ function Reading({
   const drafts = useMailDrafts(scope)
   const state = useMailState(scope)
   const place = placeFor(chosen, accounts)
+  const [compact, toggleCompact] = useCompactFolders()
   const accountId = place.kind === 'folder' ? place.accountId : undefined
   const account = accounts.find((item) => item.id === accountId)
   const refused = useRefusals(scope)
@@ -194,6 +185,8 @@ function Reading({
         folders={folders.data ?? []}
         draftCount={drafts.data?.length ?? 0}
         writing={Boolean(writing)}
+        compact={compact}
+        onToggleCompact={toggleCompact}
         onPlace={go}
         onWrite={write}
         onManage={onManage}
@@ -205,6 +198,8 @@ function Reading({
           accounts={accounts}
           place={place}
           folders={folders.data ?? []}
+          compact={compact}
+          onToggleCompact={toggleCompact}
           onPlace={go}
           onWrite={write}
           onManage={onManage}
