@@ -5,7 +5,7 @@ import { appearedInSentItems } from './step-draft.ts'
 import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
-import { openedOrigin } from './step-retry.ts'
+import { openedOrigin, refreshedForm, safariForm, settledPage } from './step-retry.ts'
 
 import type { SurfaceIdentity } from './safety-gate.ts'
 import type { Sight, StepWindow } from './window-view.ts'
@@ -62,6 +62,7 @@ export function createStepPlace({
   let unsettled = place === null
   /** What typing leaves as it is, since the first text of a send still to come. */
   let around: string | null = null
+  let firstForm: string | null = null
   let sending: { name: string; before: string[] } | null = null
   const app = (window: StepWindow) => window.bundleId || String(window.appPid)
 
@@ -94,6 +95,7 @@ export function createStepPlace({
     async check(
       index: number,
       paused: boolean,
+      retrying = false,
     ): Promise<'here' | 'changed' | 'unreadable' | 'recipient'> {
       const step = steps[index]!
 
@@ -161,19 +163,11 @@ export function createStepPlace({
         steps[index - 1]?.direct?.action === 'open_url' &&
         step.step?.action === 'type_text'
       ) {
-        const first = sight
-        let previous = first.content
-        let stable = false
-        const settled = await read((seen) => {
-          stable = seen.content === previous
-          previous = seen.content
+        const settled = await settledPage(sight, read)
 
-          return stable
-        })
-
-        if (!settled || !stable) return 'unreadable'
-        if (!sameSurface(first.window, settled.window) || !settled.pageContent) return 'changed'
+        if (typeof settled === 'string') return settled
         sight = settled
+        firstForm = step.ends ? null : safariForm(sight)
       }
 
       if (!sight) return 'unreadable'
@@ -193,7 +187,11 @@ export function createStepPlace({
       )
         place.window = sight.window
       if (!sameSurface(sight.window, place.window)) return 'changed'
-      if (place.content && sight.content !== place.content) return 'changed'
+      if (place.content && sight.content !== place.content) {
+        if (paused || !retrying) return 'changed'
+        sight = await refreshedForm(firstForm, sight, look)
+        if (!sight) return 'changed'
+      }
       if (!isOpen(sight)) return 'recipient'
       const earlier = pending.get(app(sight.window))
 
@@ -250,6 +248,7 @@ export function createStepPlace({
       if (
         !place ||
         moves(steps[index]!) ||
+        (firstForm && safariForm(sight) !== firstForm) ||
         sight.around !== around ||
         !sameSurface(sight.window, place.window)
       )
@@ -260,6 +259,7 @@ export function createStepPlace({
     },
     /** This step is over: where the next one belongs. */
     async settle(index: number, confirmed = true) {
+      firstForm = null
       const step = steps[index]!
 
       unsettled = moves(step)

@@ -195,6 +195,81 @@ test('a system menu settling after a refused first field does not change the Saf
   assert.equal(mac.acted.filter((what) => what === 'Safari:type_text:Name').length, 1)
 })
 
+test('a late Safari menu update while waiting for a refused field is not a different form', async () => {
+  for (const change of ['menu', 'button', 'field', 'heading', 'sheet', 'site', 'window']) {
+    const { all, mac, steps } = await rig()
+    const safari = mac.windows.Safari!
+    const [name, email, submit] = safari.controls
+
+    safari.controls.unshift({ role: 'AXWebArea', label: 'Test site' })
+    for (const control of safari.controls.slice(1)) control.inside = 0
+    submit!.press = () => {
+      mac.sent.push(`form:${name!.value}:${email!.value}`)
+      safari.controls.push({ role: 'AXStaticText', label: 'Received', inside: 0 })
+    }
+    let opened = false
+    let refreshed = false
+
+    steps.subscribe(({ steps: done }) => {
+      if (opened || done.length !== 1) return
+      opened = true
+      mac.unready = 2
+    })
+    mac.appearing = () => {
+      if (mac.unready === 1 && !refreshed) {
+        refreshed = true
+        safari.controls.push(
+          { role: 'AXMenuBar' },
+          { role: 'AXMenuBarItem', label: 'View', inside: 4 },
+        )
+        if (change === 'button') submit!.label = 'Send to someone else'
+        if (change === 'field') email!.label = 'Employee number'
+        if (change === 'heading')
+          safari.controls.push({ role: 'AXHeading', label: 'Other', inside: 0 })
+        if (change === 'sheet') safari.controls.push({ role: 'AXSheet', label: 'New window' })
+        if (change === 'site') safari.site = 'https://other.test'
+        if (change === 'window') safari.id++
+      }
+
+      return 0
+    }
+    const result = await all(form)
+
+    assert.ok(refreshed)
+    assert.equal(result?.status, change === 'menu' ? 'done' : 'failed', change)
+    assert.deepEqual(mac.sent, change === 'menu' ? ['form:Ana:ana at lab'] : [], change)
+    assert.equal(
+      mac.acted.filter((what) => what === 'Safari:type_text:Name').length,
+      change === 'menu' ? 1 : 0,
+      change,
+    )
+  }
+})
+
+test('a different form button at the first refusal stops typing before the next try', async () => {
+  const { all, mac, steps } = await rig()
+  const { controls } = mac.windows.Safari!
+  const submit = controls[2]!
+
+  controls.unshift({ role: 'AXWebArea', label: 'Test site' })
+  for (const control of controls.slice(1)) control.inside = 0
+  let started = false
+
+  steps.subscribe(({ steps: done }) => {
+    if (started || done.length !== 1) return
+    started = true
+    mac.unready = 1
+  })
+  mac.prepared = () => {
+    if (mac.unready) submit.label = 'Send to someone else'
+  }
+  const result = await all(form)
+
+  assert.equal(result?.steps[1]?.reason, 'target_changed')
+  assert.deepEqual(mac.acted, ['open:com.apple.Safari'])
+  assert.deepEqual(mac.sent, [])
+})
+
 test('a window that cannot be read for a moment is read again, and nothing is sent blind', async () => {
   for (const at of [0, 1]) {
     const mac = fakeMac()

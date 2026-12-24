@@ -91,14 +91,14 @@ const contentOf = ({
 export const placeOf = (snapshot: AxSnapshot) =>
   [snapshot.pid, snapshot.window_id, snapshot.surfaceIdentity, contentOf(snapshot)].join(':')
 
-function pageContent(snapshot: AxSnapshot) {
+function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField>) {
   if (!showsPage(snapshot) || !snapshot.nodes.some(({ role }) => role === 'AXWebArea')) return null
   const area = new Set<number>()
   const nodes = snapshot.nodes.filter(({ index, role, parent_index }) => {
     if (role !== 'AXWebArea' && (parent_index === null || !area.has(parent_index))) return false
     area.add(index)
 
-    return true
+    return !FOLLOWS_TYPING.test(role) || !inside(parent_index)
   })
 
   return nodes.some(({ role }) => FIELDS.has(role)) ? contentOf({ ...snapshot, nodes }) : null
@@ -134,7 +134,7 @@ export function sightOf(snapshot: AxSnapshot): Sight {
     },
     content: placeOf(snapshot),
     draft: (action) => expectedDraft(snapshot, action),
-    pageContent: pageContent(snapshot),
+    pageContent: pageContent(snapshot, typed),
     around: contentOf({ ...snapshot, nodes }),
     names: openNames(snapshot),
     sentItems: snapshot.nodes.flatMap(({ role, label, title, description, parent_index }) => {
