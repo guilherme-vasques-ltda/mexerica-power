@@ -529,133 +529,133 @@
       }
     },
     "NSLocationWhenInUseUsageDescription" : {
-      "comment" : "Location permission prompt",
+      "comment" : "Permission prompt for device apps (Mexerica)",
       "extractionState" : "manual",
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "আপনি কোনো Bot-এর অনুরোধ অনুমোদন করলে Mexerica একবার আপনার আনুমানিক অবস্থান পড়ে। জায়গা সংরক্ষণের জন্য আপনি চাইলে তখনও আপনার অবস্থান পড়ে।"
+            "value" : "আপনি কোনো Bot-এর অনুরোধ অনুমোদন করলে Mexerica একবার আপনার আনুমানিক অবস্থান পড়ে। এটি কখনো আপনাকে ট্র্যাক করে না।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn du eine Anfrage eines Bots bestätigst, liest Mexerica einmalig deinen ungefähren Standort. Es liest auch, wo du bist, wenn du das zum Speichern eines Ortes möchtest."
+            "value" : "Wenn du eine Anfrage eines Bots bestätigst, liest Mexerica einmalig deinen ungefähren Standort. Du wirst nie verfolgt."
           }
         },
         "en" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "When you approve a bot’s request, Mexerica reads your approximate location once. It also reads where you are when you ask for it to save a place."
+            "state" : "new",
+            "value" : "When you approve a bot’s request, Mexerica reads your approximate location once. It never tracks you."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando apruebas la solicitud de un bot, Mexerica lee tu ubicación aproximada una vez. También lee dónde estás cuando se lo pides para guardar un lugar."
+            "value" : "Cuando apruebas la solicitud de un bot, Mexerica lee tu ubicación aproximada una vez. Nunca te rastrea."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando aprobás el pedido de un Bot, Mexerica lee tu ubicación aproximada una vez. También lee dónde estás cuando se lo pedís para guardar un lugar."
+            "value" : "Cuando aprobás el pedido de un Bot, Mexerica lee tu ubicación aproximada una vez. Nunca te rastrea."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quand vous approuvez la demande d’un bot, Mexerica lit votre position approximative une fois. Il lit aussi où vous êtes quand vous le demandez pour enregistrer un lieu."
+            "value" : "Quand vous approuvez la demande d’un bot, Mexerica lit votre position approximative une fois. Il ne vous suit jamais."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remoneĩvo peteĩ Bot jerure, Mexerica omoñe’ẽ peteĩ jey moõpa reime rupi. Omoñe’ẽ avei moõpa reime rejerure jave reñongatu hag̃ua tenda."
+            "value" : "Remoneĩvo peteĩ Bot jerure, Mexerica omoñe’ẽ peteĩ jey moõpa reime rupi. Araka’eve ndereka’ãi."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "जब आप किसी Bot के अनुरोध को मंज़ूरी देते हैं, तो Mexerica एक बार आपका अनुमानित स्थान पढ़ता है। जगह सहेजने के लिए आपके कहने पर भी यह आपका स्थान पढ़ता है।"
+            "value" : "जब आप किसी Bot के अनुरोध को मंज़ूरी देते हैं, तो Mexerica एक बार आपका अनुमानित स्थान पढ़ता है। यह आपको कभी ट्रैक नहीं करता।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saat Anda menyetujui permintaan bot, Mexerica membaca perkiraan lokasi Anda sekali. Mexerica juga membaca lokasi Anda saat Anda memintanya untuk menyimpan tempat."
+            "value" : "Saat Anda menyetujui permintaan bot, Mexerica membaca perkiraan lokasi Anda sekali. Mexerica tidak pernah melacak Anda."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando approvi la richiesta di un Bot, Mexerica legge una volta la tua posizione approssimativa. Legge anche dove sei quando lo chiedi per salvare un luogo."
+            "value" : "Quando approvi la richiesta di un Bot, Mexerica legge una volta la tua posizione approssimativa. Non ti traccia mai."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ボットの依頼を承認すると、Mexerica はおおよその現在地を一度だけ読み取ります。場所を保存するために現在地を使うときも読み取ります。"
+            "value" : "ボットの依頼を承認すると、Mexerica はおおよその現在地を一度だけ読み取ります。追跡することはありません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "봇의 요청을 승인하면 Mexerica가 대략적인 위치를 한 번 읽습니다. 장소를 저장하려고 현재 위치를 요청할 때도 읽습니다."
+            "value" : "봇의 요청을 승인하면 Mexerica가 대략적인 위치를 한 번 읽습니다. 위치를 추적하지 않습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gdy zatwierdzisz prośbę Bota, Mexerica raz odczyta Twoją przybliżoną lokalizację. Odczyta też, gdzie jesteś, gdy o to poprosisz, by zapisać miejsce."
+            "value" : "Gdy zatwierdzisz prośbę Bota, Mexerica raz odczyta Twoją przybliżoną lokalizację. Nigdy Cię nie śledzi."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando você aprova o pedido de um bot, o Mexerica lê sua localização aproximada uma vez. Ele também lê onde você está quando você pede isso para salvar um lugar."
+            "value" : "Quando você aprova o pedido de um bot, o Mexerica lê sua localização aproximada uma vez. Ele nunca rastreia você."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando aprovas o pedido de um Bot, o Mexerica lê a tua localização aproximada uma vez. Também lê onde estás quando o pedes para guardar um lugar."
+            "value" : "Quando aprovas o pedido de um Bot, o Mexerica lê a tua localização aproximada uma vez. Nunca te rastreia."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Когда ты одобряешь запрос Bot, Mexerica один раз считывает твоё примерное местоположение. Приложение также считывает, где ты, когда ты просишь об этом, чтобы сохранить место."
+            "value" : "Когда ты одобряешь запрос Bot, Mexerica один раз считывает твоё примерное местоположение. Приложение никогда не отслеживает тебя."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เมื่อคุณอนุมัติคำขอของบอท Mexerica จะอ่านตำแหน่งโดยประมาณของคุณหนึ่งครั้ง และอ่านว่าคุณอยู่ที่ไหนเมื่อคุณขอเพื่อบันทึกสถานที่"
+            "value" : "เมื่อคุณอนุมัติคำขอของบอท Mexerica จะอ่านตำแหน่งโดยประมาณของคุณหนึ่งครั้ง และจะไม่ติดตามคุณ"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коли ти схвалюєш запит Bot, Mexerica один раз зчитує твоє приблизне місцеперебування. Застосунок також зчитує, де ти, коли ти просиш про це, щоб зберегти місце."
+            "value" : "Коли ти схвалюєш запит Bot, Mexerica один раз зчитує твоє приблизне місцеперебування. Застосунок ніколи не відстежує тебе."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "جب آپ کسی Bot کی درخواست منظور کرتے ہیں تو Mexerica ایک بار آپ کی اندازاً لوکیشن پڑھتا ہے۔ جگہ محفوظ کرنے کے لیے آپ کے کہنے پر بھی یہ آپ کی لوکیشن پڑھتا ہے۔"
+            "value" : "جب آپ کسی Bot کی درخواست منظور کرتے ہیں تو Mexerica ایک بار آپ کی اندازاً لوکیشن پڑھتا ہے۔ یہ آپ کو کبھی ٹریک نہیں کرتا۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当你批准机器人的请求时，Mexerica 会读取一次你的大致位置。你要求用当前位置保存地点时，它也会读取。"
+            "value" : "当你批准机器人的请求时，Mexerica 会读取一次你的大致位置。它从不追踪你。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "當你核准機器人的請求時，Mexerica 會讀取一次你的大概位置。你要求用目前位置儲存地點時，它也會讀取。"
+            "value" : "當你核准機器人的請求時，Mexerica 會讀取一次你的大概位置。它從不追蹤你。"
           }
         }
       }
@@ -667,127 +667,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica শুধুমাত্র তখনই মাইক্রোফোন ব্যবহার করে যখন আপনি মুখে বলে বার্তা লেখেন বা কোনো Bot-এর সাথে কলে থাকেন। অ্যাকাউন্ট > ভয়েস-এ আপনার পছন্দ অনুযায়ী, রেকর্ডিংটি এই iPhone-এ বা আপনার বেছে নেওয়া ভয়েস সেবাদাতা দ্বারা টেক্সটে রূপান্তরিত হয়।"
+            "value" : "Mexerica শুধুমাত্র তখনই মাইক্রোফোন ব্যবহার করে যখন আপনি মুখে বলে বার্তা লেখেন বা কোনো Bot-এর সাথে কলে থাকেন। সেটিংস > ভয়েস-এ আপনার পছন্দ অনুযায়ী, রেকর্ডিংটি এই iPhone-এ বা আপনার বেছে নেওয়া ভয়েস সেবাদাতা দ্বারা টেক্সটে রূপান্তরিত হয়।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica nutzt das Mikrofon nur, während du eine Nachricht diktierst oder mit einem Bot telefonierst. Je nach Einstellung unter Konto > Stimme wird die Aufnahme auf diesem iPhone oder beim gewählten Sprachanbieter in Text umgewandelt."
+            "value" : "Mexerica nutzt das Mikrofon nur, während du eine Nachricht diktierst oder mit einem Bot telefonierst. Je nach Einstellung unter Einstellungen > Stimme wird die Aufnahme auf diesem iPhone oder beim gewählten Sprachanbieter in Text umgewandelt."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Mexerica uses the microphone only while you dictate a message or are on a call with a bot. Depending on your choice in Account > Voice, the recording is transcribed on this iPhone or by the voice provider you picked."
+            "value" : "Mexerica uses the microphone only while you dictate a message or are on a call with a bot. Depending on your choice in Settings > Voice, the recording is transcribed on this iPhone or by the voice provider you picked."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica usa el micrófono solo mientras dictas un mensaje o estás en una llamada con un bot. Según tu elección en Cuenta > Voz, la grabación se transcribe en este iPhone o con el proveedor de voz que elegiste."
+            "value" : "Mexerica usa el micrófono solo mientras dictas un mensaje o estás en una llamada con un bot. Según tu elección en Ajustes > Voz, la grabación se transcribe en este iPhone o con el proveedor de voz que elegiste."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica usa el micrófono solo mientras dictás un mensaje o estás en una llamada con un Bot. Según lo que elijas en Cuenta > Voz, la grabación se transcribe en este iPhone o con el proveedor de voz que elegiste."
+            "value" : "Mexerica usa el micrófono solo mientras dictás un mensaje o estás en una llamada con un Bot. Según lo que elijas en Configuración > Voz, la grabación se transcribe en este iPhone o con el proveedor de voz que elegiste."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica utilise le micro uniquement lorsque vous dictez un message ou êtes en appel avec un Bot. Selon votre choix dans Compte > Voix, l’enregistrement est transcrit sur cet iPhone ou par le service vocal choisi."
+            "value" : "Mexerica utilise le micro uniquement lorsque vous dictez un message ou êtes en appel avec un Bot. Selon votre choix dans Réglages > Voix, l’enregistrement est transcrit sur cet iPhone ou par le service vocal choisi."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica oipuru micrófono neñe’ẽme rehaívo peteĩ marandu térã reñe’ẽvo Bot ndive añoite. Remboguapýva rupive Conta > Ñe’ẽ-pe, pe ñe’ẽ oñeha’ã ko iPhone-pe térã pe servicio de voz reiporavo va’ekuépe."
+            "value" : "Mexerica oipuru micrófono neñe’ẽme rehaívo peteĩ marandu térã reñe’ẽvo Bot ndive añoite. Remboguapýva rupive Ñemboheko > Ñe’ẽ-pe, pe ñe’ẽ oñeha’ã ko iPhone-pe térã pe servicio de voz reiporavo va’ekuépe."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica केवल तब माइक्रोफ़ोन का उपयोग करता है जब आप कोई संदेश बोलकर लिखते हैं या किसी Bot के साथ कॉल पर होते हैं। खाता > आवाज़ में आपकी पसंद के आधार पर, रिकॉर्डिंग इस iPhone पर या आपके चुने हुए वॉइस प्रदाता द्वारा टेक्स्ट में बदली जाती है।"
+            "value" : "Mexerica केवल तब माइक्रोफ़ोन का उपयोग करता है जब आप कोई संदेश बोलकर लिखते हैं या किसी Bot के साथ कॉल पर होते हैं। सेटिंग्स > आवाज़ में आपकी पसंद के आधार पर, रिकॉर्डिंग इस iPhone पर या आपके चुने हुए वॉइस प्रदाता द्वारा टेक्स्ट में बदली जाती है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica hanya menggunakan mikrofon saat Anda mendiktekan pesan atau sedang menelepon Bot. Sesuai pilihan Anda di Akun > Suara, rekaman diubah menjadi teks di iPhone ini atau oleh penyedia suara yang Anda pilih."
+            "value" : "Mexerica hanya menggunakan mikrofon saat Anda mendiktekan pesan atau sedang menelepon Bot. Sesuai pilihan Anda di Pengaturan > Suara, rekaman diubah menjadi teks di iPhone ini atau oleh penyedia suara yang Anda pilih."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica usa il microfono solo mentre detti un messaggio o sei in chiamata con un Bot. In base alla tua scelta in Account > Voce, la registrazione viene trascritta su questo iPhone o dal servizio vocale scelto."
+            "value" : "Mexerica usa il microfono solo mentre detti un messaggio o sei in chiamata con un Bot. In base alla tua scelta in Impostazioni > Voce, la registrazione viene trascritta su questo iPhone o dal servizio vocale scelto."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexericaは、メッセージを音声入力しているときやBotと通話しているときだけマイクを使います。「アカウント > 音声」の設定に応じて、録音はこのiPhone上または選択した音声プロバイダーで文字起こしされます。"
+            "value" : "Mexericaは、メッセージを音声入力しているときやBotと通話しているときだけマイクを使います。「設定 > 音声」の設定に応じて、録音はこのiPhone上または選択した音声プロバイダーで文字起こしされます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica는 메시지를 받아쓰기하거나 Bot과 통화할 때만 마이크를 사용합니다. 계정 > 음성에서 선택한 설정에 따라 녹음은 이 iPhone에서 또는 선택한 음성 제공업체에서 텍스트로 변환됩니다."
+            "value" : "Mexerica는 메시지를 받아쓰기하거나 Bot과 통화할 때만 마이크를 사용합니다. 설정 > 음성에서 선택한 설정에 따라 녹음은 이 iPhone에서 또는 선택한 음성 제공업체에서 텍스트로 변환됩니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica używa mikrofonu tylko wtedy, gdy dyktujesz wiadomość lub rozmawiasz z Botem. Zgodnie z wyborem w Konto > Głos nagranie jest zamieniane na tekst na tym iPhonie lub przez wybraną usługę głosową."
+            "value" : "Mexerica używa mikrofonu tylko wtedy, gdy dyktujesz wiadomość lub rozmawiasz z Botem. Zgodnie z wyborem w Ustawienia > Głos nagranie jest zamieniane na tekst na tym iPhonie lub przez wybraną usługę głosową."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica usa o microfone só enquanto você dita uma mensagem ou está numa chamada com um bot. Conforme sua escolha em Conta > Voz, a gravação é transcrita neste iPhone ou pelo provedor de voz que você escolheu."
+            "value" : "O Mexerica usa o microfone só enquanto você dita uma mensagem ou está numa chamada com um bot. Conforme sua escolha em Ajustes > Voz, a gravação é transcrita neste iPhone ou pelo provedor de voz que você escolheu."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica usa o microfone apenas enquanto ditas uma mensagem ou estás numa chamada com um Bot. Conforme a tua escolha em Conta > Voz, a gravação é transcrita neste iPhone ou pelo fornecedor de voz que escolheste."
+            "value" : "O Mexerica usa o microfone apenas enquanto ditas uma mensagem ou estás numa chamada com um Bot. Conforme a tua escolha em Definições > Voz, a gravação é transcrita neste iPhone ou pelo fornecedor de voz que escolheste."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica использует микрофон только пока ты диктуешь сообщение или разговариваешь с Bot. В зависимости от выбора в Аккаунт > Голос запись расшифровывается на этом iPhone или выбранным голосовым сервисом."
+            "value" : "Mexerica использует микрофон только пока ты диктуешь сообщение или разговариваешь с Bot. В зависимости от выбора в Настройки > Голос запись расшифровывается на этом iPhone или выбранным голосовым сервисом."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica ใช้ไมโครโฟนเฉพาะตอนที่คุณพูดเพื่อพิมพ์ข้อความหรือกำลังโทรคุยกับ Bot เท่านั้น การบันทึกจะถูกแปลงเป็นข้อความบน iPhone เครื่องนี้หรือโดยผู้ให้บริการเสียงที่คุณเลือกตามที่ตั้งไว้ใน บัญชี > เสียง"
+            "value" : "Mexerica ใช้ไมโครโฟนเฉพาะตอนที่คุณพูดเพื่อพิมพ์ข้อความหรือกำลังโทรคุยกับ Bot เท่านั้น การบันทึกจะถูกแปลงเป็นข้อความบน iPhone เครื่องนี้หรือโดยผู้ให้บริการเสียงที่คุณเลือกตามที่ตั้งไว้ใน การตั้งค่า > เสียง"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica використовує мікрофон лише поки ти диктуєш повідомлення або розмовляєш із Bot. Залежно від вибору в Акаунт > Голос запис розшифровується на цьому iPhone або вибраним голосовим сервісом."
+            "value" : "Mexerica використовує мікрофон лише поки ти диктуєш повідомлення або розмовляєш із Bot. Залежно від вибору в Налаштування > Голос запис розшифровується на цьому iPhone або вибраним голосовим сервісом."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica صرف اس وقت مائیکروفون استعمال کرتا ہے جب آپ پیغام بول کر لکھتے ہیں یا کسی Bot کے ساتھ کال پر ہوتے ہیں۔ اکاؤنٹ > آواز میں آپ کے انتخاب کے مطابق، ریکارڈنگ اسی iPhone پر یا آپ کے چنے ہوئے وائس سروس فراہم کنندہ کے ذریعے تحریر میں بدلی جاتی ہے۔"
+            "value" : "Mexerica صرف اس وقت مائیکروفون استعمال کرتا ہے جب آپ پیغام بول کر لکھتے ہیں یا کسی Bot کے ساتھ کال پر ہوتے ہیں۔ ترتیبات > آواز میں آپ کے انتخاب کے مطابق، ریکارڈنگ اسی iPhone پر یا آپ کے چنے ہوئے وائس سروس فراہم کنندہ کے ذریعے تحریر میں بدلی جاتی ہے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica 只会在你口述消息时录下你的声音，并发送给 OpenAI 转写成文字。"
+            "value" : "Mexerica 只会在你口述消息或与 Bot 通话时使用麦克风。根据你在“设置 > 语音”中的选择，录音会在这部 iPhone 上或由你选择的语音服务商转写成文字。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica 只會在你口述訊息時錄下你的聲音，並傳送給 OpenAI 轉寫成文字。"
+            "value" : "Mexerica 只會在你口述訊息或與 Bot 通話時使用麥克風。根據你在「設定 > 語音」中的選擇，錄音會在這支 iPhone 上或由你選擇的語音服務商轉寫成文字。"
           }
         }
       }
@@ -1063,259 +1063,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "অ্যাকাউন্ট > ভয়েস-এ এটি বেছে নিলে Mexerica এই iPhone-এই আপনার কথাকে টেক্সটে রূপান্তর করে। রেকর্ডিং কখনো iPhone-এর বাইরে যায় না।"
+            "value" : "সেটিংস > ভয়েস-এ এটি বেছে নিলে Mexerica এই iPhone-এই আপনার কথাকে টেক্সটে রূপান্তর করে। রেকর্ডিং কখনো iPhone-এর বাইরে যায় না।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica wandelt dein Diktat auf diesem iPhone in Text um, wenn du das unter Konto > Stimme auswählst. Die Aufnahme verlässt das iPhone nie."
+            "value" : "Mexerica wandelt dein Diktat auf diesem iPhone in Text um, wenn du das unter Einstellungen > Stimme auswählst. Die Aufnahme verlässt das iPhone nie."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Mexerica turns your dictation into text on this iPhone when you choose it in Account > Voice. The recording never leaves the iPhone."
+            "value" : "Mexerica turns your dictation into text on this iPhone when you choose it in Settings > Voice. The recording never leaves the iPhone."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica convierte tu dictado en texto en este iPhone cuando lo eliges en Cuenta > Voz. La grabación nunca sale del iPhone."
+            "value" : "Mexerica convierte tu dictado en texto en este iPhone cuando lo eliges en Ajustes > Voz. La grabación nunca sale del iPhone."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica transforma tu dictado en texto en este iPhone cuando elegís esa opción en Cuenta > Voz. La grabación nunca sale del iPhone."
+            "value" : "Mexerica transforma tu dictado en texto en este iPhone cuando elegís esa opción en Configuración > Voz. La grabación nunca sale del iPhone."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica transforme votre dictée en texte sur cet iPhone lorsque vous choisissez cette option dans Compte > Voix. L’enregistrement ne quitte jamais l’iPhone."
+            "value" : "Mexerica transforme votre dictée en texte sur cet iPhone lorsque vous choisissez cette option dans Réglages > Voix. L’enregistrement ne quitte jamais l’iPhone."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reiporavóvo Conta > Ñe’ẽ-pe, Mexerica ombohasa ne ñe’ẽ kuatiápe ko iPhone-pe. Pe ñe’ẽ ñongatu araka’eve ndosẽi ko iPhone-gui."
+            "value" : "Reiporavóvo Ñemboheko > Ñe’ẽ-pe, Mexerica ombohasa ne ñe’ẽ kuatiápe ko iPhone-pe. Pe ñe’ẽ ñongatu araka’eve ndosẽi ko iPhone-gui."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "जब आप खाता > आवाज़ में इसे चुनते हैं, तो Mexerica आपके बोले हुए शब्दों को इसी iPhone पर टेक्स्ट में बदलता है। रिकॉर्डिंग कभी iPhone से बाहर नहीं जाती।"
+            "value" : "जब आप सेटिंग्स > आवाज़ में इसे चुनते हैं, तो Mexerica आपके बोले हुए शब्दों को इसी iPhone पर टेक्स्ट में बदलता है। रिकॉर्डिंग कभी iPhone से बाहर नहीं जाती।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica mengubah dikte Anda menjadi teks di iPhone ini saat Anda memilihnya di Akun > Suara. Rekaman tidak pernah keluar dari iPhone."
+            "value" : "Mexerica mengubah dikte Anda menjadi teks di iPhone ini saat Anda memilihnya di Pengaturan > Suara. Rekaman tidak pernah keluar dari iPhone."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica trasforma la tua dettatura in testo su questo iPhone quando lo scegli in Account > Voce. La registrazione non lascia mai l’iPhone."
+            "value" : "Mexerica trasforma la tua dettatura in testo su questo iPhone quando lo scegli in Impostazioni > Voce. La registrazione non lascia mai l’iPhone."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「アカウント > 音声」でこの設定を選ぶと、MexericaはこのiPhone上で音声入力を文字に変換します。録音がiPhoneの外に出ることはありません。"
+            "value" : "「設定 > 音声」でこの設定を選ぶと、MexericaはこのiPhone上で音声入力を文字に変換します。録音がiPhoneの外に出ることはありません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "계정 > 음성에서 이 옵션을 선택하면 Mexerica가 이 iPhone에서 받아쓰기를 텍스트로 바꿉니다. 녹음은 iPhone 밖으로 나가지 않습니다."
+            "value" : "설정 > 음성에서 이 옵션을 선택하면 Mexerica가 이 iPhone에서 받아쓰기를 텍스트로 바꿉니다. 녹음은 iPhone 밖으로 나가지 않습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica zamienia Twoje dyktowanie na tekst na tym iPhonie, gdy wybierzesz tę opcję w Konto > Głos. Nagranie nigdy nie opuszcza iPhone’a."
+            "value" : "Mexerica zamienia Twoje dyktowanie na tekst na tym iPhonie, gdy wybierzesz tę opcję w Ustawienia > Głos. Nagranie nigdy nie opuszcza iPhone’a."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica transforma seu ditado em texto neste iPhone quando você escolhe essa opção em Conta > Voz. A gravação nunca sai do iPhone."
+            "value" : "O Mexerica transforma seu ditado em texto neste iPhone quando você escolhe essa opção em Ajustes > Voz. A gravação nunca sai do iPhone."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica transforma o teu ditado em texto neste iPhone quando escolhes essa opção em Conta > Voz. A gravação nunca sai do iPhone."
+            "value" : "O Mexerica transforma o teu ditado em texto neste iPhone quando escolhes essa opção em Definições > Voz. A gravação nunca sai do iPhone."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica превращает твою диктовку в текст на этом iPhone, если ты выбрал это в Аккаунт > Голос. Запись никогда не покидает iPhone."
+            "value" : "Mexerica превращает твою диктовку в текст на этом iPhone, если ты выбрал это в Настройки > Голос. Запись никогда не покидает iPhone."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica แปลงคำพูดของคุณเป็นข้อความบน iPhone เครื่องนี้เมื่อคุณเลือกตัวเลือกนี้ใน บัญชี > เสียง การบันทึกจะไม่ออกจาก iPhone"
+            "value" : "Mexerica แปลงคำพูดของคุณเป็นข้อความบน iPhone เครื่องนี้เมื่อคุณเลือกตัวเลือกนี้ใน การตั้งค่า > เสียง การบันทึกจะไม่ออกจาก iPhone"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica перетворює твоє диктування на текст на цьому iPhone, якщо ти вибрав це в Акаунт > Голос. Запис ніколи не залишає iPhone."
+            "value" : "Mexerica перетворює твоє диктування на текст на цьому iPhone, якщо ти вибрав це в Налаштування > Голос. Запис ніколи не залишає iPhone."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "جب آپ اکاؤنٹ > آواز میں اسے چنتے ہیں تو Mexerica آپ کے بولے ہوئے الفاظ کو اسی iPhone پر تحریر میں بدلتا ہے۔ ریکارڈنگ کبھی iPhone سے باہر نہیں جاتی۔"
+            "value" : "جب آپ ترتیبات > آواز میں اسے چنتے ہیں تو Mexerica آپ کے بولے ہوئے الفاظ کو اسی iPhone پر تحریر میں بدلتا ہے۔ ریکارڈنگ کبھی iPhone سے باہر نہیں جاتی۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在“账号 > 语音”中选择后，Mexerica 会在这部 iPhone 上把你的听写转成文字。录音不会离开 iPhone。"
+            "value" : "在“设置 > 语音”中选择后，Mexerica 会在这部 iPhone 上把你的听写转成文字。录音不会离开 iPhone。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在「帳號 > 語音」中選擇後，Mexerica 會在這支 iPhone 上把你的聽寫轉成文字。錄音不會離開 iPhone。"
-          }
-        }
-      }
-    },
-    "NSLocationAlwaysAndWhenInUseUsageDescription" : {
-      "comment" : "Location permission prompt",
-      "extractionState" : "manual",
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "অ্যাপ বন্ধ থাকলেও আপনি সংরক্ষিত জায়গায় পৌঁছালে বা সেখান থেকে বের হলে Mexerica টের পায়। এটি আপনার ডিভাইসেই থাকে।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mexerica bemerkt, wenn du an gespeicherten Orten ankommst oder sie verlässt, auch bei geschlossener App. Das bleibt auf deinem Gerät."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mexerica notices when you arrive at or leave the places you save, even with the app closed. This stays on your device."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mexerica nota cuándo llegas a los lugares que guardas o sales de ellos, incluso con la app cerrada. Esto se queda en tu dispositivo."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mexerica nota cuándo llegás a los lugares que guardás o salís de ellos, incluso con la app cerrada. Esto se queda en tu dispositivo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mexerica remarque quand vous arrivez aux lieux que vous enregistrez ou les quittez, même quand l’app est fermée. Cela reste sur votre appareil."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mexerica ohechakuaa reg̃uahẽ térã resẽ jave umi tenda reñongatuvagui, app oñembotýramo jepe. Kóva opyta ne mba’e’okápe."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐप बंद होने पर भी Mexerica आपकी सहेजी जगहों पर पहुँचने या वहाँ से निकलने पर ध्यान देता है। यह जानकारी आपके डिवाइस पर ही रहती है।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mexerica mencatat saat Anda tiba di atau pergi dari tempat yang Anda simpan, bahkan saat app ditutup. Ini tetap di perangkat Anda."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mexerica nota quando arrivi nei luoghi che salvi o li lasci, anche con l’app chiusa. Resta sul tuo dispositivo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存した場所に到着したときや出発したときに、アプリを閉じていても Mexerica が気づきます。記録はデバイスに残ります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "앱이 닫혀 있어도 저장한 장소에 도착하거나 떠날 때 Mexerica가 알아차립니다. 이 정보는 기기에만 남습니다."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mexerica zauważa, gdy docierasz do zapisanych miejsc lub je opuszczasz, nawet przy zamkniętej aplikacji. To zostaje na Twoim urządzeniu."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Mexerica percebe quando você chega aos lugares que salva ou sai deles, mesmo com o app fechado. Isso fica no seu aparelho."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Mexerica repara quando chegas aos lugares que guardas ou sais deles, mesmo com a app fechada. Isto fica no teu dispositivo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mexerica замечает, когда ты приходишь в сохранённые места или уходишь из них, даже если приложение закрыто. Это остаётся на твоём устройстве."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mexerica รับรู้เมื่อคุณมาถึงหรือออกจากสถานที่ที่บันทึกไว้ แม้ปิดแอปอยู่ ข้อมูลนี้อยู่ในอุปกรณ์ของคุณเท่านั้น"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mexerica помічає, коли ти приходиш у збережені місця або йдеш з них, навіть якщо застосунок закрито. Це залишається на твоєму пристрої."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ایپ بند ہونے پر بھی Mexerica آپ کی محفوظ کردہ جگہوں پر پہنچنے یا وہاں سے نکلنے کو نوٹ کرتا ہے۔ یہ آپ کی ڈیوائس پر ہی رہتا ہے۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即使 App 已关闭，Mexerica 也会在你到达或离开已保存的地点时察觉。此信息只留在你的设备上。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即使 App 已關閉，Mexerica 也會在你抵達或離開已儲存的地點時察覺。此資訊只留在你的裝置上。"
+            "value" : "在「設定 > 語音」中選擇後，Mexerica 會在這支 iPhone 上把你的聽寫轉成文字。錄音不會離開 iPhone。"
           }
         }
       }

@@ -94,12 +94,25 @@ for (const tool of LIVE_TOOLS) {
         ),
         { ok: false, reason: 'invalid_request' },
       )
+      // A long connection keeps working, and a recent call sent again still runs once.
+      for (let i = 0; i < 300; i++)
+        assert.deepEqual(
+          await bridge(snapshot, grant, { ...call, id: 'long-' + String(i) }, signal),
+          {
+            ok: true,
+          },
+        )
+      assert.deepEqual(await bridge(snapshot, grant, { ...call, id: 'long-200' }, signal), {
+        ok: false,
+        reason: 'already_handled',
+      })
+      assert.equal(calls, 301)
       generation++
       assert.deepEqual(await bridge(snapshot, grant, { ...call, id: 'stale' }, signal), {
         ok: false,
         reason: 'screen_unavailable',
       })
-      assert.equal(calls, 1)
+      assert.equal(calls, 301)
     },
   )
 }
@@ -444,6 +457,7 @@ test('Live keys, window scroll, apps and web addresses go to main, never to a co
     { framesSent: 0, lastBargeInMs: 0 },
   )
   let mode: SkybergaGrant['mode'] = 'act'
+  let empty = false
   let submits = 0
   const steps: unknown[] = []
   const lines: LiveStepLine[] = []
@@ -452,17 +466,24 @@ test('Live keys, window scroll, apps and web addresses go to main, never to a co
     context: () => ({
       grant: { ...grant, mode },
       allowAct: true,
-      target: {
-        appPid: 10,
-        windowId: 20,
-        appName: 'Test',
-        redactedWindowTitle: null,
-        snapshotId: 'main',
-        bounds,
-        scale: 1,
-        displayId: 'screen',
-        semantic: { role: 'AXWindow', redactedLabel: '', hierarchy: [], relativeBounds: bounds },
-      },
+      target: empty
+        ? null
+        : {
+            appPid: 10,
+            windowId: 20,
+            appName: 'Test',
+            redactedWindowTitle: null,
+            snapshotId: 'main',
+            bounds,
+            scale: 1,
+            displayId: 'screen',
+            semantic: {
+              role: 'AXWindow',
+              redactedLabel: '',
+              hierarchy: [],
+              relativeBounds: bounds,
+            },
+          },
     }),
     submit: async () => {
       submits++
@@ -544,12 +565,26 @@ test('Live keys, window scroll, apps and web addresses go to main, never to a co
     ),
     { ok: false, reason: 'invalid_request' },
   )
+  empty = true
+  for (const input of valid)
+    assert.deepEqual(
+      await call(input),
+      input.action === 'keys' || input.action === 'window_scroll'
+        ? { ok: false, reason: 'screen_unavailable' }
+        : { ok: true },
+      JSON.stringify(input),
+    )
+  assert.deepEqual(await call({ role: 'AXButton', label: 'Save' }), {
+    ok: false,
+    reason: 'screen_unavailable',
+  })
+  empty = false
   mode = 'show'
   assert.deepEqual(await call({ action: 'keys', keys: 'return' }), {
     ok: false,
     reason: 'show_mode',
   })
-  assert.equal(steps.length, valid.length)
+  assert.equal(steps.length, valid.length + 3)
   assert.equal(submits, 0)
 })
 

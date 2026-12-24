@@ -8,9 +8,9 @@ import { runtimeIsExecuting } from '../../../lib/runtimeExecution'
 import { fileCount } from '../../files/labels'
 
 import { blockText } from './skipCopy'
-import { turnsOfReply } from './turnMatch'
 import { openUndoPage } from './undoPage'
-import { filesOf, turnsVersion, useTurns } from './useCheckpoints'
+import { filesOf } from './useCheckpoints'
+import { useReplyTurns } from './useReplyTurns'
 
 import type { Message, Tab } from '../../../components/agent/panel/model'
 
@@ -35,8 +35,7 @@ export function ChangesCard({
   /** Opens what each file changed; left out until the app can show it. */
   onViewChanges?: (checkpointIds: string[]) => void
 }) {
-  const all = useTurns(tab.readOnly ? undefined : tab.sessionId, turnsVersion(tab))
-  const turns = turnsOfReply(tab.messages, message.id, all)
+  const turns = useReplyTurns(tab, message.id)
 
   if (turns.length === 0) return null
   const sum = (pick: (turn: (typeof turns)[number]) => number) =>

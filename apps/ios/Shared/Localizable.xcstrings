@@ -36175,6 +36175,12 @@
             "value" : "Emotionale Unterstützung"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emotional support"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36299,6 +36305,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kalender"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar"
           }
         },
         "es" : {
@@ -36427,6 +36439,12 @@
             "value" : "Verkaufsgespräche"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sales calls"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36548,6 +36566,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amazon"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Amazon"
@@ -36679,6 +36703,12 @@
             "value" : "Leiter Anzeigen"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Head of ads"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36803,6 +36833,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatisierung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automation"
           }
         },
         "es" : {
@@ -36931,6 +36967,12 @@
             "value" : "Freiberufler"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freelancer"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37052,6 +37094,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eBay"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "eBay"
@@ -37183,6 +37231,12 @@
             "value" : "Trainingspartner"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workout partner"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37304,6 +37358,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orchestrator"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Orchestrator"
@@ -37435,6 +37495,12 @@
             "value" : "Verbindlichkeiten"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accounts payable"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37561,6 +37627,12 @@
             "value" : "Brasilianischer Aktienmarkt (B3)"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brazilian stock market (B3)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37682,6 +37754,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branding"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Branding"
@@ -37813,6 +37891,12 @@
             "value" : "Praktikant"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intern"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37937,6 +38021,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qualitätssicherung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QA"
           }
         },
         "es" : {
@@ -38065,6 +38155,12 @@
             "value" : "Personalvermittler"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recruiter"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38189,6 +38285,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "DevOps und Infrastruktur"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DevOps & infrastructure"
           }
         },
         "es" : {
@@ -38317,6 +38419,12 @@
             "value" : "Projektmanager"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project manager"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38441,6 +38549,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leichtere Woche"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighter week"
           }
         },
         "es" : {
@@ -38569,6 +38683,12 @@
             "value" : "Logistik & Versand"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logistics & shipping"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38695,6 +38815,12 @@
             "value" : "Bewertungen und Ruf"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reviews & reputation"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38816,6 +38942,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurant"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restaurant"
@@ -38947,6 +39079,12 @@
             "value" : "Behörden und Papierkram"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Government & paperwork"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39071,6 +39209,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Karrierecoach"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Career coach"
           }
         },
         "es" : {
@@ -39199,6 +39343,12 @@
             "value" : "Kreditkarten"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Credit cards"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39325,6 +39475,12 @@
             "value" : "Immobilien"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Real estate"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39446,6 +39602,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CIO"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "CIO"
@@ -39577,6 +39739,12 @@
             "value" : "Schwierige Finanzierung"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tough finance"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39701,6 +39869,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Produktfotograf"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Product photographer"
           }
         },
         "es" : {
@@ -39829,6 +40003,12 @@
             "value" : "Entwickler"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Developer"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39955,6 +40135,12 @@
             "value" : "Persönliche Finanzen"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personal finance"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40076,6 +40262,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "COO"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "COO"
@@ -40207,6 +40399,12 @@
             "value" : "Partner"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiliate"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40331,6 +40529,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Buchhaltung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accounting"
           }
         },
         "es" : {
@@ -40459,6 +40663,12 @@
             "value" : "Video- und Clip-Editor"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video & clips editor"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40583,6 +40793,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Investieren und Krypto"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Investing & crypto"
           }
         },
         "es" : {
@@ -40711,6 +40927,12 @@
             "value" : "Daten- und BI-Analyst"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data & BI analyst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40832,6 +41054,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discord"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Discord"
@@ -40963,6 +41191,12 @@
             "value" : "Medizinische Klinik"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medical clinic"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41087,6 +41321,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dateningenieur"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data engineer"
           }
         },
         "es" : {
@@ -41215,6 +41455,12 @@
             "value" : "Konkurrenzanalyse"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Competitor analysis"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41339,6 +41585,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lagerverwalter"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inventory manager"
           }
         },
         "es" : {
@@ -41467,6 +41719,12 @@
             "value" : "Preise"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pricing"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41588,6 +41846,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Influencer"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Influencer"
@@ -41719,6 +41983,12 @@
             "value" : "Einkauf & Lieferanten"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchasing & suppliers"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41843,6 +42113,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leiter E-Commerce"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Head of e-commerce"
           }
         },
         "es" : {
@@ -41971,6 +42247,12 @@
             "value" : "Marktforschung"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Market research"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42092,6 +42374,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Figma"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Figma"
@@ -42223,6 +42511,12 @@
             "value" : "Newsletter"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Newsletter"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42347,6 +42641,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klatschradar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gossip radar"
           }
         },
         "es" : {
@@ -42475,6 +42775,12 @@
             "value" : "Forscher"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Researcher"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42599,6 +42905,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Visionär"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visionary"
           }
         },
         "es" : {
@@ -42727,6 +43039,12 @@
             "value" : "Heimorganisator"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home organizer"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42851,6 +43169,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Personalwesen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HR"
           }
         },
         "es" : {
@@ -42979,6 +43303,12 @@
             "value" : "Kundenbetreuung"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Customer support"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43105,6 +43435,12 @@
             "value" : "Google-Anzeigen"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Ads"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43226,6 +43562,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LinkedIn"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "LinkedIn"
@@ -43357,6 +43699,12 @@
             "value" : "Marketing"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marketing"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43483,6 +43831,12 @@
             "value" : "Sicherheitsanalyst"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Security analyst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43604,6 +43958,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CMO"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "CMO"
@@ -43735,6 +44095,12 @@
             "value" : "Humanisierer kopieren"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy humanizer"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43861,6 +44227,12 @@
             "value" : "Bildgenerator"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image generator"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43982,6 +44354,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instagram"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Instagram"
@@ -44113,6 +44491,12 @@
             "value" : "Anwalt für Vertragsrecht"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contracts lawyer"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44237,6 +44621,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "IT-Unterstützung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IT support"
           }
         },
         "es" : {
@@ -44365,6 +44755,12 @@
             "value" : "Markteinführung (GTM)"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go-to-market (GTM)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44489,6 +44885,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Familienorganisator"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Family organizer"
           }
         },
         "es" : {
@@ -44617,6 +45019,12 @@
             "value" : "Steuern"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taxes"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44741,6 +45149,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recht & Datenschutz (LGPD)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legal & data privacy (LGPD)"
           }
         },
         "es" : {
@@ -44869,6 +45283,12 @@
             "value" : "Importe"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imports"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44995,6 +45415,12 @@
             "value" : "Öffentliche Ausschreibungen"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public tenders"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -45116,6 +45542,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hacker"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hacker"
@@ -45247,6 +45679,12 @@
             "value" : "Übersetzer"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translator"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -45371,6 +45809,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mixer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blender"
           }
         },
         "es" : {
@@ -45499,6 +45943,12 @@
             "value" : "Buchhalter"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bookkeeper"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -45625,6 +46075,12 @@
             "value" : "Wirtschaftsprüfer"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auditor"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -45746,6 +46202,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wall Street"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wall Street"
@@ -45877,6 +46339,12 @@
             "value" : "Reiseplaner"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travel planner"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46003,6 +46471,12 @@
             "value" : "Moonshot-Denker"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonshot thinker"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46124,6 +46598,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mercado Livre"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mercado Livre"
@@ -46255,6 +46735,12 @@
             "value" : "Lehrer und Nachhilfelehrer"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teacher & tutor"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46381,6 +46867,12 @@
             "value" : "Meta-Anzeigen"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meta Ads"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46502,6 +46994,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canva"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Canva"
@@ -46633,6 +47131,12 @@
             "value" : "Steuerkonformität"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tax compliance"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46759,6 +47263,12 @@
             "value" : "Texter"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copywriter"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46880,6 +47390,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podcaster"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Podcaster"
@@ -47011,6 +47527,12 @@
             "value" : "Besprechungen"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meetings"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -47132,6 +47654,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Designer"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Designer"
@@ -47263,6 +47791,12 @@
             "value" : "Schriftsteller"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writer"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -47387,6 +47921,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pitch & Fundraising"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pitch & fundraising"
           }
         },
         "es" : {
@@ -47515,6 +48055,12 @@
             "value" : "Forderungen aus Lieferungen und Leistungen"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accounts receivable"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -47639,6 +48185,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tabellenkalkulationen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spreadsheets"
           }
         },
         "es" : {
@@ -47767,6 +48319,12 @@
             "value" : "Leiter Social Media"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Head of social media"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -47888,6 +48446,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CEO"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "CEO"
@@ -48019,6 +48583,12 @@
             "value" : "Agentur"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agency"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48143,6 +48713,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Generalassistent"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General assistant"
           }
         },
         "es" : {
@@ -48271,6 +48847,12 @@
             "value" : "Aufgabenorganisator (GTD)"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task organizer (GTD)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48395,6 +48977,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vertriebsentwicklung (SDR)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sales development (SDR)"
           }
         },
         "es" : {
@@ -48523,6 +49111,12 @@
             "value" : "Prüfungen & Lernen"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exams & study"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48647,6 +49241,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Veranstaltungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Events"
           }
         },
         "es" : {
@@ -48775,6 +49375,12 @@
             "value" : "Notizenmacher"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note-taker"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48901,6 +49507,12 @@
             "value" : "SEO und AEO"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SEO & AEO"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -49022,6 +49634,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photoshop"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Photoshop"
@@ -49153,6 +49771,12 @@
             "value" : "Drehbuchautor"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scriptwriter"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -49277,6 +49901,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unternehmensberater"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Business consultant"
           }
         },
         "es" : {
@@ -49405,6 +50035,12 @@
             "value" : "Essen & Speiseplan"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meals & menus"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -49526,6 +50162,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shopee"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shopee"
@@ -49657,6 +50299,12 @@
             "value" : "Kein Code und Websites"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No-code & websites"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -49778,6 +50426,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telegram"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Telegram"
@@ -49909,6 +50563,12 @@
             "value" : "Finanzvorstand"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CFO"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50030,6 +50690,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TikTok"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "TikTok"
@@ -50161,6 +50827,12 @@
             "value" : "Anwaltskanzlei"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Law firm"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50285,6 +50957,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trading-Bot"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trading bot"
           }
         },
         "es" : {
@@ -50413,6 +51091,12 @@
             "value" : "Kundendienst und Rücksendungen"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After-sales & returns"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50534,6 +51218,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YouTube"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "YouTube"
@@ -50665,6 +51355,12 @@
             "value" : "Vertrieb"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sales"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50789,6 +51485,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Community-Moderator"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Community moderator"
           }
         },
         "es" : {
@@ -50917,6 +51619,12 @@
             "value" : "X (Twitter)"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X (Twitter)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51038,6 +51746,12 @@
           }
         },
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "WhatsApp"
@@ -52419,6 +53133,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Angeheftet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned"
           }
         },
         "es" : {
@@ -81737,6 +82457,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eingang"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inbox"
           }
         },
         "es" : {
@@ -144622,7 +145348,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Снижение"
+            "value" : "Отклонить"
           }
         },
         "th" : {
@@ -210648,127 +211374,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "শুধু সেই তথ্য শেয়ার করুন যা শেয়ার করার অনুমতি আপনার আছে। আপনি অস্বীকার করেও আপনার অ্যাকাউন্ট পরিচালনা করতে বা সেটি মুছে ফেলার অনুরোধ করতে পারেন। আপনি যেকোনো সময় হিসাব → গোপনীয়তা থেকে অনুমতি প্রত্যাহার করতে পারেন। অনুমতি প্রত্যাহার করলে এই অ্যাপ থেকে AI-এর নতুন ব্যবহার বন্ধ হয়; এতে আগে সম্পন্ন হওয়া স্থানান্তর ফিরিয়ে আনা হয় না এবং ইতিমধ্যে চলমান কাজ থামে না, অন্য ডিভাইসে বা নির্ধারিত এজেন্টের মাধ্যমে শুরু হওয়া কাজসহ।"
+            "value" : "শুধু সেই তথ্য শেয়ার করুন যা শেয়ার করার অনুমতি আপনার আছে। আপনি অস্বীকার করেও আপনার অ্যাকাউন্ট পরিচালনা করতে বা সেটি মুছে ফেলার অনুরোধ করতে পারেন। আপনি যেকোনো সময় সেটিংস → গোপনীয়তা থেকে অনুমতি প্রত্যাহার করতে পারেন। অনুমতি প্রত্যাহার করলে এই অ্যাপ থেকে AI-এর নতুন ব্যবহার বন্ধ হয়; এতে আগে সম্পন্ন হওয়া স্থানান্তর ফিরিয়ে আনা হয় না এবং ইতিমধ্যে চলমান কাজ থামে না, অন্য ডিভাইসে বা নির্ধারিত এজেন্টের মাধ্যমে শুরু হওয়া কাজসহ।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gib nur Informationen weiter, zu deren Weitergabe du berechtigt bist. Du kannst ablehnen und dein Konto trotzdem verwalten oder seine Löschung beantragen. Du kannst die Erlaubnis jederzeit unter Konto → Privatsphäre widerrufen. Der Widerruf stoppt neue KI-Nutzung aus dieser App; er macht abgeschlossene Übertragungen nicht rückgängig und hält bereits laufende Arbeit nicht an, auch nicht solche, die auf anderen Geräten oder von geplanten Agenten gestartet wurde."
+            "value" : "Gib nur Informationen weiter, zu deren Weitergabe du berechtigt bist. Du kannst ablehnen und dein Konto trotzdem verwalten oder seine Löschung beantragen. Du kannst die Erlaubnis jederzeit unter Einstellungen → Privatsphäre widerrufen. Der Widerruf stoppt neue KI-Nutzung aus dieser App; er macht abgeschlossene Übertragungen nicht rückgängig und hält bereits laufende Arbeit nicht an, auch nicht solche, die auf anderen Geräten oder von geplanten Agenten gestartet wurde."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only share information you are authorized to share. You can decline and still manage your account or request its deletion. You can withdraw permission at any time in Account → Privacy. Withdrawal stops new AI use from this app; it does not undo completed transfers or stop work already running, including work started on other devices or by scheduled agents."
+            "value" : "Only share information you are authorized to share. You can decline and still manage your account or request its deletion. You can withdraw permission at any time in Settings → Privacy. Withdrawal stops new AI use from this app; it does not undo completed transfers or stop work already running, including work started on other devices or by scheduled agents."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comparte solo información que tengas autorización para compartir. Puedes rechazar y seguir gestionando tu cuenta o solicitar su eliminación. Puedes retirar el permiso cuando quieras en Cuenta → Privacidad. Retirarlo detiene los nuevos usos de IA desde esta app; no deshace las transferencias ya hechas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
+            "value" : "Comparte solo información que tengas autorización para compartir. Puedes rechazar y seguir gestionando tu cuenta o solicitar su eliminación. Puedes retirar el permiso cuando quieras en Ajustes → Privacidad. Retirarlo detiene los nuevos usos de IA desde esta app; no deshace las transferencias ya hechas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compartí solo información que tengas autorización para compartir. Podés rechazarlo y seguir gestionando tu cuenta o solicitar su eliminación. Podés retirar el permiso cuando quieras en Cuenta → Privacidad. Retirarlo detiene el nuevo uso de IA desde esta app; no deshace las transferencias completadas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
+            "value" : "Compartí solo información que tengas autorización para compartir. Podés rechazarlo y seguir gestionando tu cuenta o solicitar su eliminación. Podés retirar el permiso cuando quieras en Configuración → Privacidad. Retirarlo detiene el nuevo uso de IA desde esta app; no deshace las transferencias completadas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ne partagez que les informations que vous êtes autorisé à partager. Vous pouvez refuser et continuer à gérer votre compte ou demander sa suppression. Vous pouvez retirer votre autorisation à tout moment dans Compte → Confidentialité. Le retrait met fin à toute nouvelle utilisation de l’IA depuis cette app ; il n’annule pas les transferts déjà effectués et n’arrête pas le travail en cours, y compris celui lancé sur d’autres appareils ou par des agents planifiés."
+            "value" : "Ne partagez que les informations que vous êtes autorisé à partager. Vous pouvez refuser et continuer à gérer votre compte ou demander sa suppression. Vous pouvez retirer votre autorisation à tout moment dans Réglages → Confidentialité. Le retrait met fin à toute nouvelle utilisation de l’IA depuis cette app ; il n’annule pas les transferts déjà effectués et n’arrête pas le travail en cours, y compris celui lancé sur d’autres appareils ou par des agents planifiés."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Emoherakuã umi marandu ikatúva añoite emoherakuã. Ikatu nde ndereipotái ha upéicharamo jepe esambyhy nde cuenta térã ejerure oñembogue hag̃ua. Ikatu reguenohẽ permiso oimeraẽ árape Cuenta rehegua → Privacidad rehegua-pe. Permiso jeguenohẽ ojoko AI jepuru pyahu ko app-gui; ndoipe’ái umi marandu oñemondo vaekue ha ndojokói tembiapo oikóma, avei umi oñepyrũva ambue dispositivo-pe térã agente oñembohorário vaekue rupive."
+            "value" : "Emoherakuã umi marandu ikatúva añoite emoherakuã. Ikatu nde ndereipotái ha upéicharamo jepe esambyhy nde cuenta térã ejerure oñembogue hag̃ua. Ikatu reguenohẽ permiso oimeraẽ árape Ñemboheko → Privacidad rehegua-pe. Permiso jeguenohẽ ojoko AI jepuru pyahu ko app-gui; ndoipe’ái umi marandu oñemondo vaekue ha ndojokói tembiapo oikóma, avei umi oñepyrũva ambue dispositivo-pe térã agente oñembohorário vaekue rupive."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "केवल वही जानकारी साझा करें जिसे साझा करने की आपको अनुमति है। आप मना कर सकते हैं और फिर भी अपना खाता संभाल सकते हैं या उसे हटाने का अनुरोध कर सकते हैं। आप कभी भी खाता → गोपनीयता में अनुमति वापस ले सकते हैं। अनुमति वापस लेने से इस ऐप से AI का नया उपयोग बंद हो जाता है; इससे पूरे हो चुके ट्रांसफ़र वापस नहीं होते और पहले से चल रहा काम नहीं रुकता, जिसमें दूसरे डिवाइस पर या शेड्यूल किए गए एजेंटों द्वारा शुरू किया गया काम भी शामिल है।"
+            "value" : "केवल वही जानकारी साझा करें जिसे साझा करने की आपको अनुमति है। आप मना कर सकते हैं और फिर भी अपना खाता संभाल सकते हैं या उसे हटाने का अनुरोध कर सकते हैं। आप कभी भी सेटिंग्स → गोपनीयता में अनुमति वापस ले सकते हैं। अनुमति वापस लेने से इस ऐप से AI का नया उपयोग बंद हो जाता है; इससे पूरे हो चुके ट्रांसफ़र वापस नहीं होते और पहले से चल रहा काम नहीं रुकता, जिसमें दूसरे डिवाइस पर या शेड्यूल किए गए एजेंटों द्वारा शुरू किया गया काम भी शामिल है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bagikan hanya informasi yang boleh Anda bagikan. Anda dapat menolak dan tetap mengelola akun atau meminta penghapusannya. Anda dapat menarik izin kapan saja di Akun → Privasi. Penarikan menghentikan penggunaan AI baru dari aplikasi ini; tidak membatalkan pengiriman yang sudah selesai atau menghentikan pekerjaan yang sedang berjalan, termasuk yang dimulai di perangkat lain atau oleh agen terjadwal."
+            "value" : "Bagikan hanya informasi yang boleh Anda bagikan. Anda dapat menolak dan tetap mengelola akun atau meminta penghapusannya. Anda dapat menarik izin kapan saja di Pengaturan → Privasi. Penarikan menghentikan penggunaan AI baru dari aplikasi ini; tidak membatalkan pengiriman yang sudah selesai atau menghentikan pekerjaan yang sedang berjalan, termasuk yang dimulai di perangkat lain atau oleh agen terjadwal."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Condividi solo le informazioni che sei autorizzato a condividere. Puoi rifiutare e continuare a gestire il tuo account o chiederne l’eliminazione. Puoi revocare l'autorizzazione in qualsiasi momento in Account → Privacy. La revoca blocca i nuovi usi dell’IA da questa app; non annulla i trasferimenti già completati né ferma il lavoro già in corso, compreso quello avviato su altri dispositivi o da agenti programmati."
+            "value" : "Condividi solo le informazioni che sei autorizzato a condividere. Puoi rifiutare e continuare a gestire il tuo account o chiederne l’eliminazione. Puoi revocare l'autorizzazione in qualsiasi momento in Impostazioni → Privacy. La revoca blocca i nuovi usi dell’IA da questa app; non annulla i trasferimenti già completati né ferma il lavoro già in corso, compreso quello avviato su altri dispositivi o da agenti programmati."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共有する権限のある情報だけを共有してください。同意しなくても、アカウントの管理や削除の申請はできます。同意はいつでも「アカウント → プライバシー」で取り消せます。取り消すとこのアプリからの新しい AI の利用は止まりますが、完了した送信は元に戻らず、他のデバイスやスケジュールされたエージェントが始めたものを含め、すでに実行中の作業も止まりません。"
+            "value" : "共有する権限のある情報だけを共有してください。同意しなくても、アカウントの管理や削除の申請はできます。同意はいつでも「設定 → プライバシー」で取り消せます。取り消すとこのアプリからの新しい AI の利用は止まりますが、完了した送信は元に戻らず、他のデバイスやスケジュールされたエージェントが始めたものを含め、すでに実行中の作業も止まりません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "공유할 권한이 있는 정보만 공유하세요. 동의하지 않아도 계정을 관리하거나 삭제를 요청할 수 있습니다. 동의는 언제든지 계정 → 개인정보 보호에서 철회할 수 있습니다. 철회하면 이 앱에서 새로운 AI 사용이 중단되지만, 완료된 전송은 되돌려지지 않으며 다른 기기나 예약된 에이전트가 시작한 작업을 포함해 이미 실행 중인 작업도 멈추지 않습니다."
+            "value" : "공유할 권한이 있는 정보만 공유하세요. 동의하지 않아도 계정을 관리하거나 삭제를 요청할 수 있습니다. 동의는 언제든지 설정 → 개인정보 보호에서 철회할 수 있습니다. 철회하면 이 앱에서 새로운 AI 사용이 중단되지만, 완료된 전송은 되돌려지지 않으며 다른 기기나 예약된 에이전트가 시작한 작업을 포함해 이미 실행 중인 작업도 멈추지 않습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Udostępniaj tylko te informacje, do których udostępniania jesteś upoważniony. Możesz odmówić i nadal zarządzać swoim kontem lub poprosić o jego usunięcie. Możesz w każdej chwili wycofać zgodę w Konto → Prywatność. Wycofanie zatrzymuje nowe korzystanie z AI w tej aplikacji; nie cofa wykonanych transferów ani nie przerywa prac już uruchomionych, w tym prac rozpoczętych na innych urządzeniach lub przez zaplanowanych agentów."
+            "value" : "Udostępniaj tylko te informacje, do których udostępniania jesteś upoważniony. Możesz odmówić i nadal zarządzać swoim kontem lub poprosić o jego usunięcie. Możesz w każdej chwili wycofać zgodę w Ustawienia → Prywatność. Wycofanie zatrzymuje nowe korzystanie z AI w tej aplikacji; nie cofa wykonanych transferów ani nie przerywa prac już uruchomionych, w tym prac rozpoczętych na innych urządzeniach lub przez zaplanowanych agentów."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compartilhe só informações que você tem autorização para compartilhar. Você pode recusar e ainda assim gerenciar sua conta ou pedir a exclusão dela. Você pode retirar a permissão quando quiser em Conta → Privacidade. A retirada impede novos usos de IA por este app; ela não desfaz transferências já concluídas nem interrompe trabalhos em andamento, inclusive os iniciados em outros dispositivos ou por agentes agendados."
+            "value" : "Compartilhe só informações que você tem autorização para compartilhar. Você pode recusar e ainda assim gerenciar sua conta ou pedir a exclusão dela. Você pode retirar a permissão quando quiser em Ajustes → Privacidade. A retirada impede novos usos de IA por este app; ela não desfaz transferências já concluídas nem interrompe trabalhos em andamento, inclusive os iniciados em outros dispositivos ou por agentes agendados."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partilhe apenas informação que esteja autorizado a partilhar. Pode recusar e continuar a gerir a sua conta ou pedir a eliminação da mesma. Pode retirar a permissão a qualquer momento em Conta → Privacidade. Retirar a permissão impede novas utilizações de IA a partir desta app; não anula transferências já concluídas nem interrompe trabalho em curso, incluindo o iniciado noutros dispositivos ou por agentes agendados."
+            "value" : "Partilhe apenas informação que esteja autorizado a partilhar. Pode recusar e continuar a gerir a sua conta ou pedir a eliminação da mesma. Pode retirar a permissão a qualquer momento em Definições → Privacidade. Retirar a permissão impede novas utilizações de IA a partir desta app; não anula transferências já concluídas nem interrompe trabalho em curso, incluindo o iniciado noutros dispositivos ou por agentes agendados."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Делитесь только той информацией, которой вы вправе делиться. Вы можете отказаться и при этом управлять своим аккаунтом или запросить его удаление. Вы можете в любой момент отозвать разрешение в разделе «Аккаунт» → «Конфиденциальность». Отзыв разрешения прекращает новое использование ИИ из этого приложения; он не отменяет завершённые передачи и не останавливает уже запущенную работу, включая работу, начатую на других устройствах или запланированными агентами."
+            "value" : "Делитесь только той информацией, которой вы вправе делиться. Вы можете отказаться и при этом управлять своим аккаунтом или запросить его удаление. Вы можете в любой момент отозвать разрешение в разделе «Настройки» → «Конфиденциальность». Отзыв разрешения прекращает новое использование ИИ из этого приложения; он не отменяет завершённые передачи и не останавливает уже запущенную работу, включая работу, начатую на других устройствах или запланированными агентами."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แชร์เฉพาะข้อมูลที่คุณได้รับอนุญาตให้แชร์ คุณปฏิเสธได้และยังจัดการบัญชีหรือขอลบบัญชีได้ คุณถอนความยินยอมได้ทุกเมื่อที่ บัญชี → ความเป็นส่วนตัว การถอนจะหยุดการใช้ AI ใหม่จากแอปนี้ แต่ไม่ย้อนการส่งข้อมูลที่เสร็จแล้ว และไม่หยุดงานที่กำลังทำอยู่ รวมถึงงานที่เริ่มจากอุปกรณ์อื่นหรือเอเจนต์ที่ตั้งเวลาไว้"
+            "value" : "แชร์เฉพาะข้อมูลที่คุณได้รับอนุญาตให้แชร์ คุณปฏิเสธได้และยังจัดการบัญชีหรือขอลบบัญชีได้ คุณถอนความยินยอมได้ทุกเมื่อที่ การตั้งค่า → ความเป็นส่วนตัว การถอนจะหยุดการใช้ AI ใหม่จากแอปนี้ แต่ไม่ย้อนการส่งข้อมูลที่เสร็จแล้ว และไม่หยุดงานที่กำลังทำอยู่ รวมถึงงานที่เริ่มจากอุปกรณ์อื่นหรือเอเจนต์ที่ตั้งเวลาไว้"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Діліться лише тією інформацією, якою ви маєте право ділитися. Ви можете відмовитися й надалі керувати своїм обліковим записом або попросити його видалити. Ви можете будь-коли скасувати дозвіл у розділі «Обліковий запис» → «Конфіденційність». Скасування дозволу зупиняє нове використання ШІ з цього застосунку; воно не скасовує завершені передачі й не зупиняє роботу, що вже виконується, зокрема розпочату на інших пристроях або запланованими агентами."
+            "value" : "Діліться лише тією інформацією, якою ви маєте право ділитися. Ви можете відмовитися й надалі керувати своїм обліковим записом або попросити його видалити. Ви можете будь-коли скасувати дозвіл у розділі «Налаштування» → «Конфіденційність». Скасування дозволу зупиняє нове використання ШІ з цього застосунку; воно не скасовує завершені передачі й не зупиняє роботу, що вже виконується, зокрема розпочату на інших пристроях або запланованими агентами."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "صرف وہی معلومات شیئر کریں جنہیں شیئر کرنے کی آپ کو اجازت ہے۔ آپ انکار کر کے بھی اپنا اکاؤنٹ سنبھال سکتے ہیں یا اسے حذف کرنے کی درخواست کر سکتے ہیں۔ آپ کسی بھی وقت اکاؤنٹ → رازداری میں اجازت واپس لے سکتے ہیں۔ اجازت واپس لینے سے اس ایپ سے AI کا نیا استعمال رک جاتا ہے؛ اس سے مکمل ہو چکی منتقلیاں واپس نہیں ہوتیں اور پہلے سے جاری کام نہیں رکتا، بشمول دوسرے آلات پر یا شیڈول کیے گئے ایجنٹس کے ذریعے شروع کیا گیا کام۔"
+            "value" : "صرف وہی معلومات شیئر کریں جنہیں شیئر کرنے کی آپ کو اجازت ہے۔ آپ انکار کر کے بھی اپنا اکاؤنٹ سنبھال سکتے ہیں یا اسے حذف کرنے کی درخواست کر سکتے ہیں۔ آپ کسی بھی وقت ترتیبات → رازداری میں اجازت واپس لے سکتے ہیں۔ اجازت واپس لینے سے اس ایپ سے AI کا نیا استعمال رک جاتا ہے؛ اس سے مکمل ہو چکی منتقلیاں واپس نہیں ہوتیں اور پہلے سے جاری کام نہیں رکتا، بشمول دوسرے آلات پر یا شیڈول کیے گئے ایجنٹس کے ذریعے شروع کیا گیا کام۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请只分享你有权分享的信息。即使拒绝，你仍然可以管理账号或申请删除账号。你可以随时在“账号 → 隐私”中撤回同意。撤回后，此 App 将停止新的 AI 使用；已完成的传输不会被撤销，正在运行的工作也不会停止，包括在其他设备上或由定时 Bot 启动的工作。"
+            "value" : "请只分享你有权分享的信息。即使拒绝，你仍然可以管理账号或申请删除账号。你可以随时在“设置 → 隐私”中撤回同意。撤回后，此 App 将停止新的 AI 使用；已完成的传输不会被撤销，正在运行的工作也不会停止，包括在其他设备上或由定时 Bot 启动的工作。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請只分享你有權分享的資訊。即使拒絕，你仍然可以管理帳號或申請刪除帳號。你可以隨時在「帳號 → 隱私權」撤回同意。撤回後，這個 App 將停止新的 AI 使用；已完成的傳輸不會被撤銷，已在執行的工作也不會停止，包括在其他裝置上或由排程 Bot 啟動的工作。"
+            "value" : "請只分享你有權分享的資訊。即使拒絕，你仍然可以管理帳號或申請刪除帳號。你可以隨時在「設定 → 隱私權」撤回同意。撤回後，這個 App 將停止新的 AI 使用；已完成的傳輸不會被撤銷，已在執行的工作也不會停止，包括在其他裝置上或由排程 Bot 啟動的工作。"
           }
         }
       }

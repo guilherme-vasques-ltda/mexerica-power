@@ -48,23 +48,21 @@
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Mexerica turns your dictation into text on this iPhone when you choose it in Account &gt; Voice. The recording never leaves the iPhone.</string>
+	<string>Mexerica turns your dictation into text on this iPhone when you choose it in Settings &gt; Voice. The recording never leaves the iPhone.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Mexerica asks for Face ID or your passcode before it opens a Vault item.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Mexerica opens the camera only when you tap Take photo, to send that photo in the conversation.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Mexerica records your voice only while you dictate a message, then sends it to OpenAI to transcribe.</string>
+	<string>Mexerica uses the microphone only while you dictate a message or are on a call with a bot. Depending on your choice in Settings &gt; Voice, the recording is transcribed on this iPhone or by the voice provider you picked.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Mexerica lets the bots you allow read your calendar and add or change events, while the app is open.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Mexerica lets the bots you allow read your reminders and add or change them, while the app is open.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Mexerica lets the bots you allow look up a contact you ask about. Your contacts are never changed.</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Mexerica notices when you arrive at or leave the places you save, even with the app closed. This stays on your device.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>When you approve a bot’s request, Mexerica reads your approximate location once. It also reads where you are when you ask for it to save a place.</string>
+	<string>When you approve a bot’s request, Mexerica reads your approximate location once. It never tracks you.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Mexerica saves the images and videos you choose to share from an agent to your photo library.</string>
 	<key>UILaunchScreen</key>

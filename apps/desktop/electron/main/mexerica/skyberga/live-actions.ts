@@ -47,6 +47,8 @@ type Deps = {
   platform: NodeJS.Platform
   current: (grant: SkybergaGrant) => boolean
   checkCapture: (grant: SkybergaGrant) => CaptureAdmission
+  /** Opening an app or a site, which needs no window in front. */
+  checkOpen: (grant: SkybergaGrant) => CuaGateResult
   /** The typed-text rules for one key: terminals and the line already typed in this window. */
   checkKey: (grant: SkybergaGrant, keys: string, target: PointWindow) => CuaGateResult
   surface: () => Surface | null
@@ -63,7 +65,7 @@ type Deps = {
     signal: AbortSignal,
   ) => Promise<QuickInputOutcome>
   apps: {
-    resolve: (name: string) => Promise<ResolvedQuickApp | null>
+    resolve: (name: string) => Promise<ResolvedQuickApp | 'ambiguous' | null>
     resolveBundle: (bundleId: string) => ResolvedQuickApp | null
     running: (app: ResolvedQuickApp) => Promise<boolean>
     open: (app: ResolvedQuickApp) => Promise<void>
@@ -165,7 +167,7 @@ export function createLiveDirect(deps: Deps) {
     signal: AbortSignal,
   ): Promise<LiveDirectResult> {
     if (deps.platform !== 'darwin') return 'failed'
-    const admitted = deps.checkCapture(grant)
+    const admitted = deps.checkOpen(grant)
 
     if (admitted.kind !== 'allowed') return refusal(admitted.kind)
     const wanted = name.trim()
@@ -173,11 +175,11 @@ export function createLiveDirect(deps: Deps) {
       ? deps.apps.resolveBundle(wanted)
       : await deps.apps.resolve(wanted)
 
-    if (!resolved) return 'not_found'
+    if (!resolved || resolved === 'ambiguous') return 'not_found'
     if (resolved.sensitive || resolved.ownApp) return 'protected_app'
     if (confirmReason({ appName: resolved.name, bundleId: resolved.bundleId })) return 'locked'
     if (mustRun && !(await deps.apps.running(resolved))) return 'not_found'
-    if (!ready(grant, signal) || deps.checkCapture(grant).kind !== 'allowed') return 'live_paused'
+    if (!ready(grant, signal) || deps.checkOpen(grant).kind !== 'allowed') return 'live_paused'
     try {
       await deps.apps.open(resolved)
       const front = await watchFor(
@@ -196,7 +198,7 @@ export function createLiveDirect(deps: Deps) {
     const checked = validateInstantUrl(raw)
 
     if (!checked.ok) return 'invalid_request'
-    const admitted = deps.checkCapture(grant)
+    const admitted = deps.checkOpen(grant)
 
     if (admitted.kind !== 'allowed') return refusal(admitted.kind)
     if (confirmReason({ url: checked.url })) return 'locked'
@@ -266,6 +268,7 @@ export function liveDirectFor(core: NonNullable<ReturnType<typeof createDesktopS
     platform: process.platform,
     current: core.current,
     checkCapture: core.runtime.checkCapture,
+    checkOpen: core.runtime.checkOpen,
     checkKey: core.runtime.checkKey,
     surface: () => driver.surface(),
     focus: (surface) => driver.focus(surface),

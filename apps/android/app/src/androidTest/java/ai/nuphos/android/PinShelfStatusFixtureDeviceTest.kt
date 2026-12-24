@@ -32,8 +32,8 @@ class PinShelfStatusFixtureDeviceTest {
         compose.onNodeWithTag("pin-working:running", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("pin-ready:unread", useUnmergedTree = true).assertExists()
         for (mark in listOf("working", "ready")) compose.onNodeWithTag("pin-$mark:waiting", useUnmergedTree = true).assertDoesNotExist()
-        compose.onNodeWithTag("pinned-bot:running").assertContentDescriptionEquals("Atlas, Working")
+        compose.onNodeWithTag("pinned-bot:running").assertContentDescriptionEquals("Atlas, Working now")
         compose.onNodeWithTag("pinned-bot:waiting").assertContentDescriptionEquals("Scribe")
-        compose.onNodeWithTag("pinned-bot:unread").assertContentDescriptionEquals("Vermeer, Ready")
+        compose.onNodeWithTag("pinned-bot:unread").assertContentDescriptionEquals("Vermeer, Ready to see")
     }
 }

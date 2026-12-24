@@ -82,7 +82,7 @@ for (const name of Object.keys(EXPECTED) as Name[]) {
   })
 }
 
-test('only acting moves the state line, and it tells how to take over', () => {
+test('only acting moves the state line, and it tells how to pause and end it', () => {
   for (const name of Object.keys(EXPECTED) as Name[]) {
     const view = hudView(fixtures[name], { language: 'en' })
 

@@ -13,6 +13,8 @@ import { useDb } from '@/lib/test/doubles/db'
 
 import type { Db } from 'mongodb'
 
+process.env.LINODE_BYOK_ENCRYPTION_KEY ??= 'a'.repeat(64)
+
 const uri = process.env.TEST_MONGODB_URI
 const useFixtureDb = useDb({})
 const BASE = 'https://mexerica.test'
@@ -97,7 +99,8 @@ describe.skipIf(!uri)('signing in with a provider to answer another app', () => 
       )) as typeof fetch
   }
 
-  test.each(['google', 'apple'] as const)('%s brings the person back signed in', async (name) => {
+  /** An app asks for access; the answer is the address of its consent page. */
+  async function askedByApp() {
     const registered = await app.request(`${BASE}/mexerica/oauth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -114,7 +117,12 @@ describe.skipIf(!uri)('signing in with a provider to answer another app', () => 
         resource: `${BASE}/mexerica/mcp`,
       })}`,
     )
-    const consent = asked.headers.get('Location')!
+
+    return asked.headers.get('Location')!
+  }
+
+  test.each(['google', 'apple'] as const)('%s brings the person back signed in', async (name) => {
+    const consent = await askedByApp()
     const page = await (await app.request(new URL(consent, BASE).href)).text()
     const link = new RegExp(`href="([^"]*/auth/social/${name}/start[^"]*)"`, 'u').exec(page)![1]!
     const start = await app.request(new URL(link.replaceAll('&amp;', '&'), BASE).href)
@@ -144,4 +152,118 @@ describe.skipIf(!uri)('signing in with a provider to answer another app', () => 
     expect(signedIn.status).toBe(200)
     expect(await signedIn.text()).toContain(`${name}.person@gmail.com`)
   })
+
+  const MANAGE = `${BASE}/mexerica/oauth/manage`
+  const sessionOf = (response: Response) =>
+    response.headers.getSetCookie().find((item) => item.startsWith('__Host-nuphos-social='))
+
+  /** From one of our pages to the provider and back, as the browser does it. */
+  async function throughProvider(name: Provider, answer: Record<string, string>, from = MANAGE) {
+    const page = await (await app.request(from)).text()
+    const link = new RegExp(`href="([^"]*/auth/social/${name}/start[^"]*)"`, 'u').exec(page)![1]!
+    const start = await app.request(new URL(link.replaceAll('&amp;', '&'), BASE).href)
+    const there = new URL(start.headers.get('Location')!)
+    const state = there.searchParams.get('state')!
+
+    signedInThere(name, there.searchParams.get('nonce')!, `${name}.person@gmail.com`)
+    const headers = { Cookie: `__Host-nuphos-oauth=${state}`, 'Accept-Language': 'en' }
+    const body = new URLSearchParams({ state, ...answer })
+    const callback = `${BASE}/auth/social/${name}/callback`
+
+    return name === 'apple'
+      ? app.request(callback, { method: 'POST', headers, body })
+      : app.request(`${callback}?${body}`, { headers })
+  }
+
+  const secondFactor = (fields: Record<string, string>, site = 'same-origin') =>
+    app.request(`${BASE}/auth/social/second-factor`, {
+      method: 'POST',
+      headers: { 'Sec-Fetch-Site': site, 'Accept-Language': 'en' },
+      body: new URLSearchParams(fields),
+    })
+
+  test.each(['google', 'apple'] as const)(
+    '%s asks an account with two factors for the second one, then goes back to the page',
+    async (name) => {
+      const { startTotpSetup, confirmTotpSetup } = await import('@/lib/identity/mfa')
+      const { base32Decode, totpCode } = await import('@/lib/identity/mfa-codes')
+
+      await throughProvider(name, { code: 'provider-code' })
+      const account = await database
+        .collection('users')
+        .findOne({ [`${name}ID`]: `${name}-subject` })
+      const userId = account!._id.toHexString()
+      const { secret } = await startTotpSetup(userId)
+      const { recoveryCodes } = await confirmTotpSetup(
+        userId,
+        totpCode(base32Decode(secret), Math.floor(Date.now() / 30_000)),
+      )
+      const sessions = () => database.collection('user_sessions').countDocuments({ userId })
+      const before = await sessions()
+      const asked = await throughProvider(name, { code: 'provider-code' })
+      const page = await asked.text()
+      const mfa_token = /name="mfa_token" value="([^"]+)"/u.exec(page)![1]!
+      const next = /name="next" value="([^"]*)"/u.exec(page)![1]!
+
+      expect(asked.status).toBe(401)
+      expect(sessionOf(asked)).toBeUndefined()
+      expect(page).toContain('action="/auth/social/second-factor"')
+      expect(next).toBe('/mexerica/oauth/manage')
+
+      const mfa_code = recoveryCodes[0]!
+      const refused = [
+        await secondFactor({ mfa_token, next, mfa_code: 'wrong-code' }),
+        await secondFactor({ mfa_token, next }),
+        await secondFactor({ mfa_token: 'made-up', next, mfa_code }),
+        await secondFactor({ mfa_token, next, mfa_code }, 'cross-site'),
+        await secondFactor({ mfa_token, next, mfa_code }, 'same-site'),
+      ]
+
+      expect(refused.map(({ status }) => status)).toEqual([400, 400, 400, 403, 403])
+      expect(refused.map(sessionOf)).toEqual(refused.map(() => undefined))
+      expect(await sessions()).toBe(before)
+
+      const accepted = await secondFactor({ mfa_token, next, mfa_code })
+
+      expect(accepted.status).toBe(302)
+      expect(accepted.headers.get('Location')).toBe('/mexerica/oauth/manage')
+      const list = await app.request(MANAGE, {
+        headers: { Cookie: sessionOf(accepted)!.split(';')[0]! },
+      })
+
+      expect(await list.text()).toContain(`${name}.person@gmail.com`)
+      const replay = await secondFactor({ mfa_token, next, mfa_code: recoveryCodes[1]! })
+
+      expect(replay.status).toBe(400)
+      expect(sessionOf(replay)).toBeUndefined()
+
+      const consent = await askedByApp()
+      const asking = await throughProvider(
+        name,
+        { code: 'provider-code' },
+        new URL(consent, BASE).href,
+      )
+      const forApp = await asking.text()
+      const wrong = await secondFactor({
+        mfa_token: /name="mfa_token" value="([^"]+)"/u.exec(forApp)![1]!,
+        mfa_code: 'wrong-code',
+        next: consent,
+      })
+
+      for (const shown of [forApp, await wrong.text()]) {
+        expect(shown).toContain('App de Teste')
+        expect(shown).toContain('app.example')
+      }
+
+      const again = await (await throughProvider(name, { code: 'provider-code' })).text()
+      const elsewhere = await secondFactor({
+        mfa_token: /name="mfa_token" value="([^"]+)"/u.exec(again)![1]!,
+        mfa_code: recoveryCodes[2]!,
+        next: 'https://evil.example/',
+      })
+
+      expect(elsewhere.status).toBe(200)
+      expect(elsewhere.headers.get('Location')).toBeNull()
+    },
+  )
 })

@@ -343,7 +343,8 @@ single source of repository rules for people and agents alike.
   it lists what is missing, `--export <file>` writes the missing texts with the
   English, and `--apply <file>` writes the filled file back, refusing empty,
   untranslated or placeholder-changed entries. `scripts/i18n-check.test.mjs`
-  fails while any language lacks a text. The Chrome extension, the CLI and the
+  fails while any language lacks a text, and while an iOS key that is only a name
+  (`home.bar.inbox`) lacks its English. The Chrome extension, the CLI and the
   server maps are typed per language, so the typecheck catches a missing one.
 - Words, glossary, the forbidden internal terms and right-to-left rules live in
   `DESIGN.md` §7.3 and §7.4. `pt-BR` follows its own reviewed wording (for

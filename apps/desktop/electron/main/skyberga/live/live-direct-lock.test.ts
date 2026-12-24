@@ -76,6 +76,7 @@ function live(
       current: () => true,
       checkKey: () => ({ kind: 'allowed' }),
       checkCapture: () => ({ kind: 'allowed', surface }),
+      checkOpen: () => ({ kind: 'allowed' }),
       surface: () => surface,
       focus: () => (options.focus === undefined ? field : options.focus),
       page: () => options.page ?? null,
@@ -139,6 +140,13 @@ test('a focused card field locks keys', async () => {
   await assertLocked({ focus: { role: 'AXTextField', label: 'Card number' } }, writes)
   await assertLocked({ focus: { role: 'AXTextField', title: 'Número do cartão' } }, writes)
   await assertLocked({ focus: { role: 'AXTextField', description: 'CVV' } }, writes)
+})
+
+test('a focused button that finishes a purchase locks keys, on any site', async () => {
+  await assertLocked({ surface: chrome, focus: { role: 'AXButton', label: 'Finalizar compra' } }, [
+    enter,
+    { action: 'keys', keys: 'space' },
+  ])
 })
 
 test('the Vault or a verification code locks keys, by window or by field', async () => {

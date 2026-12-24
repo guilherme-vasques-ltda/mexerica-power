@@ -204,7 +204,7 @@ fun InboxPage(inbox: OpenQuestions?, nav: NavHostController, allowed: () -> Bool
                                 onQuick = { if (allowed() && quickTaps.take(SystemClock.uptimeMillis())) inbox.answer(question, it, scope, inInbox = true) }) { selectedId = question.id }
                         }
                     }
-                    if (home != null) bergaProposals(home.berga, scope)
+                    if (home != null) bergaProposals(home.berga, scope) { quickTaps.take(SystemClock.uptimeMillis()) }
                     if (home != null) vaultDevices(home.vaultPending) { home.vaultOpen = true }
                     if (inbox.snoozed.isNotEmpty()) item(key = "snoozed") {
                         Snoozed(inbox.snoozed.asReversed(), inbox.failures,
@@ -257,7 +257,7 @@ private fun Summary(waiting: Int) {
 }
 
 /**
- * One answer per tap: once a question is answered in the list, the next one's answers take the same place, so the
+ * One answer per tap: once a question is answered in the list, the next one or a proposal takes the same place, so the
  * second tap of a double tap would answer it unread. Taps this soon after an answer do nothing.
  */
 internal class QuickTaps(private val pauseMs: Long = 700) {
@@ -341,7 +341,7 @@ private fun SectionTitle(text: String) {
 }
 
 /** What Berga proposes, a handoff or a new Bot, answered here. A new Bot asks a confirmation first. */
-private fun LazyListScope.bergaProposals(berga: BergaState, scope: CoroutineScope) {
+private fun LazyListScope.bergaProposals(berga: BergaState, scope: CoroutineScope, tapped: () -> Boolean) {
     val list = berga.waiting.proposals
     if (list.isEmpty()) return
     item(key = "berga") { SectionTitle(stringResource(R.string.mexerica_look_from_berga)) }
@@ -355,10 +355,10 @@ private fun LazyListScope.bergaProposals(berga: BergaState, scope: CoroutineScop
                 if (proposal.role.isNotBlank()) Text(proposal.role, style = IosText.subheadline, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val free = berga.answering == null
-                    QuietButton(stringResource(R.string.mexerica_not_now), Modifier.weight(1f).testTag("inbox-decline"), free) { scope.launch { berga.answer(proposal, false) } }
+                    QuietButton(stringResource(R.string.mexerica_not_now), Modifier.weight(1f).testTag("inbox-decline"), free) { if (tapped()) scope.launch { berga.answer(proposal, false) } }
                     QuietButton(stringResource(if (proposal.handoff) R.string.mexerica_berga_approve_handoff else R.string.mexerica_berga_create_bot),
                         Modifier.weight(1f).testTag("inbox-approve"), free) {
-                        if (proposal.handoff) scope.launch { berga.answer(proposal, true) } else berga.confirming = proposal
+                        if (!tapped()) Unit else if (proposal.handoff) scope.launch { berga.answer(proposal, true) } else berga.confirming = proposal
                     }
                 }
             }

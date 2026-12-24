@@ -130,13 +130,14 @@ class BotPinsFixtureDeviceTest {
 
     private fun instDensity() = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
 
-    @Test fun pinnedRowLeavesTheListAndUnpinBringsItBackInActivityOrder() {
+    @Test fun pinnedRowStaysInTheListInActivityOrder() {
         fun row(id: String) = compose.onNodeWithTag("chat-row:$id")
         fun listed(id: String) = compose.onAllNodesWithTag("chat-row:$id").fetchSemanticsNodes().isNotEmpty()
         fun assertOrder() = assertTrue(row("newer").fetchSemanticsNode().positionInRoot.y < row("older").fetchSemanticsNode().positionInRoot.y)
-        // As on iOS and Desktop (#2703 item 12): a pinned chat sits in the shelf, not twice.
-        assertFalse("A pinned chat must leave the Bots list", listed("older"))
+        // As on iOS: a pinned chat sits in the shelf and keeps its place in the list.
+        assertTrue("A pinned chat stays in the Bots list", listed("older"))
         assertTrue(listed("newer"))
+        assertOrder()
         shot("01-shelf")
         compose.onNodeWithTag("pinned-bot:older").performTouchInput { longClick() }
         compose.onNodeWithTag("bot-conversation-preview").assertExists()
@@ -146,17 +147,17 @@ class BotPinsFixtureDeviceTest {
         compose.onNodeWithTag("pin-action:older").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("pinned-bots-shelf").fetchSemanticsNodes().isEmpty() }
         compose.waitUntil(5_000) { !store.savingPins }
-        // Unpinning brings the chat back to the list, in its activity place.
-        compose.waitUntil(5_000) { listed("older") }
+        // Unpinning only empties the shelf.
+        assertTrue(listed("older"))
         assertOrder()
         row("newer").performTouchInput { longClick() }
         assertPreviewInset()
         shot("03-pin-menu")
         compose.onNodeWithTag("pin-action:newer").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("pinned-bot:newer").fetchSemanticsNodes().isNotEmpty() }
-        // Pinning another chat takes that one out of the list.
-        compose.waitUntil(5_000) { !listed("newer") }
+        assertTrue(listed("newer"))
         assertTrue(listed("older"))
+        assertOrder()
         shot("04-pinned-newer")
         compose.waitUntil(5_000) { writes.size == 2 }
         assertEquals(listOf("PUT /teams/${team.id}/favorites", "PUT /teams/${team.id}/favorites"), writes.toList())

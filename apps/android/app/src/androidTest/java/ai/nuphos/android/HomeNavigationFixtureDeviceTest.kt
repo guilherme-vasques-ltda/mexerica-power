@@ -126,6 +126,11 @@ class HomeNavigationFixtureDeviceTest {
                     return@addInterceptor Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
                         .code(result?.first ?: 500).message("fixture").body((result?.second ?: "{}").toResponseBody(Http.jsonMedia)).build()
                 }
+                // What only a Mexerica server has: this one answers as a server without it.
+                if (request.method == "GET" && (path.endsWith("/capabilities") || path.startsWith("/mexerica-mail/") ||
+                        path in setOf("/mexerica-silence", "/auth/social/login", "/teams/${a.id}/official-mcp")))
+                    return@addInterceptor Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(404).message("fixture")
+                        .body("{}".toResponseBody(Http.jsonMedia)).build()
                 val runtimeCatalog = request.method == "GET" && path in setOf("/teams/${a.id}/agent-runtimes", "/teams/${b.id}/agent-runtimes")
                 val runtimeQuotas = request.method == "GET" && path in setOf("/teams/${a.id}/agent-runtimes/quota", "/teams/${b.id}/agent-runtimes/quota")
                 val devices = request.method == "GET" && path == "/agent/devices" && request.url.queryParameter("teamId") in setOf(a.id,b.id)
@@ -316,10 +321,23 @@ class HomeNavigationFixtureDeviceTest {
         compose.waitForIdle()
     }
     private fun select(route: String) {
-        if (route in listOf("chats", "agent", "inbox")) compose.onNodeWithTag("home-tab-$route").performClick()
-        else if (route == "runtimes") compose.onNodeWithTag("home-runtimes").performClick()
+        if (route in listOf("chats", "agent", "inbox", "areas")) compose.onNodeWithTag("home-tab-$route").performClick()
+        else if (route == "runtimes") {
+            // From the drawer, so the tab underneath stays the one the test chose.
+            compose.onNodeWithTag("home-drawer-open").performClick()
+            compose.waitUntil(8_000) { compose.onAllNodesWithTag("mexerica-atalhos-drawer").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(hasText(app.getString(R.string.mexerica_drawer_computers)) and hasAnyAncestor(hasTestTag("mexerica-atalhos-drawer"))).performClick()
+            compose.waitUntil(8_000) { compose.onAllNodesWithTag("home-runtimes-close").fetchSemanticsNodes().isNotEmpty() }
+        }
         else error("Unknown home destination $route")
         compose.waitForIdle()
+    }
+    /** Areas, then Settings, then [page] of it when given. */
+    private fun openSettings(page: String? = null) {
+        select("areas")
+        compose.onNodeWithTag("account-settings").performScrollTo().performClick()
+        compose.waitUntil(8_000) { compose.onAllNodesWithTag("account-sheet-title").fetchSemanticsNodes().isNotEmpty() }
+        page?.let { compose.onNodeWithTag(it).performScrollTo().performClick() }
     }
     private fun assertFixedListSelectors() = assertTrue(requests.filter { it.url.encodedPath == "/agent/conversations" }.all {
         // The Archived list reads the same path: only archived rows, so it has nothing to exclude.
@@ -349,7 +367,10 @@ class HomeNavigationFixtureDeviceTest {
                 val layouts = mutableListOf<TextLayoutResult>()
                 inbox.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
                 val layout = layouts.single()
-                assertFalse(layout.hasVisualOverflow)
+                // A centred line is measured again in the whole tile, so `hasVisualOverflow` is true even when the word fits.
+                assertFalse(layout.didOverflowHeight)
+                for (line in 0 until layout.lineCount)
+                    assertTrue(layout.getLineRight(line) - layout.getLineLeft(line) <= layout.size.width + 1f)
                 assertFalse(layout.isLineEllipsized(layout.lineCount - 1))
                 shot("atalhos")
             }
@@ -610,13 +631,13 @@ class HomeNavigationFixtureDeviceTest {
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("home-tab-inbox").assertIsSelected()
         compose.waitUntil(8_000) { compose.onAllNodesWithTag("inbox-badge", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("inbox-badge", useUnmergedTree = true).assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(
-            androidx.compose.ui.semantics.SemanticsProperties.ContentDescription,
-            listOf(app.getString(ai.nuphos.android.R.string.shell_inbox_badge, 1)),
-        ))
+        // The tab reads its name and its count together.
+        compose.onNodeWithTag("home-tab-inbox").assertContentDescriptionEquals(
+            "${app.getString(R.string.shell_page_inbox)}, ${app.getString(R.string.shell_inbox_badge, 1)}")
         shot("bottom-tabs-inbox")
-        compose.onNodeWithTag("home-runtimes").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Account").assertIsDisplayed()
+        select("areas")
+        compose.onNodeWithTag("home-runtimes").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("account-settings").performScrollTo().assertIsDisplayed()
         shot("bottom-tabs-utilities")
         select("agent")
         waitText("Synthetic active conversation")
@@ -628,8 +649,9 @@ class HomeNavigationFixtureDeviceTest {
     @Test fun computerNotificationsDefaultOffAndPersistPerComputer() {
         computerNotificationsFixture = true
         render()
-        compose.onNodeWithContentDescription(app.getString(ai.nuphos.android.R.string.home_toolbar_account)).performClick()
-        compose.onNodeWithText(app.getString(ai.nuphos.android.R.string.account_computer_alerts)).performScrollTo().performClick()
+        openSettings("settings-notifications")
+        // The list behind the page names it too, under Notifications.
+        compose.onNode(hasText(app.getString(R.string.account_computer_alerts)) and !hasTestTag("settings-notifications")).performScrollTo().performClick()
         waitText("Fixture Mac")
         val mac = compose.onNodeWithTag("computer-notifications.fixture-mac")
         val other = compose.onNodeWithTag("computer-notifications.fixture-other")
@@ -650,8 +672,7 @@ class HomeNavigationFixtureDeviceTest {
         render()
         val previous = app.botAvatarsEnabled
         try {
-            compose.onNodeWithContentDescription(app.getString(R.string.home_toolbar_account)).performClick()
-            compose.onNodeWithText(app.getString(R.string.account_connectors)).performScrollTo().performClick()
+            openSettings("settings-connectors")
             compose.onNodeWithTag("account-connectors-title").assertIsDisplayed()
             compose.onNodeWithTag("connector-catalog-list").assertIsDisplayed()
             compose.onNodeWithTag("connectors-connected-entry").assertIsDisplayed()
@@ -678,11 +699,13 @@ class HomeNavigationFixtureDeviceTest {
             shot("account-connector-catalog")
             compose.onNodeWithTag("account-page-back").performClick()
             compose.waitUntil(5_000) { compose.onAllNodesWithTag("account-connectors-title").fetchSemanticsNodes().isEmpty() }
+            compose.onNodeWithTag("settings-appearance").performScrollTo().performClick()
             compose.onNodeWithTag("account-bot-avatars").performScrollTo().performClick()
             compose.runOnIdle { assertEquals(!previous, app.botAvatarsEnabled) }
             compose.onNodeWithText(app.getString(R.string.account_bot_avatars_help)).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(app.getString(R.string.profile_group_app_icon)).performScrollTo()
             shot("account-appearance")
+            compose.onNodeWithTag("account-page-back").performClick()
             compose.onNodeWithTag("account-version").performScrollTo().assertIsDisplayed()
             shot("account-version")
             noWrites()
@@ -915,23 +938,24 @@ class HomeNavigationFixtureDeviceTest {
     @Test fun homeHasNoTitleRowSearchOrFilter() {
         render(); select("agent"); waitText("Synthetic active conversation")
         compose.onNodeWithTag("home-search").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Search").assertDoesNotExist()
+        // Search is a tab, not a field above the list.
+        compose.onNodeWithContentDescription("Search").assert(hasTestTag("home-tab-search"))
         compose.onNodeWithTag("home-filter").assertDoesNotExist()
         compose.onNodeWithContentDescription("Filter jobs").assertDoesNotExist()
         shot("agents-toolbar")
         assertFixedListSelectors(); noWrites()
     }
 
-    @Test fun withoutATeamNoTabIsNamedAboveTheList() {
+    @Test fun withoutATeamEachTabIsNamedOnceAboveTheList() {
         render(teams = emptyList())
         waitText(app.getString(ai.nuphos.android.R.string.shell_no_team_title))
-        // As iOS's home (HomeView.swift `.navigationTitle("")`): the tab's name is only on its tab.
-        for ((route, label) in listOf("chats" to "Bots", "agent" to "Jobs", "inbox" to "Inbox")) {
+        // As iOS's home (HomeView.swift `pageTitle`): the top bar names the page, once.
+        for ((route, title) in listOf("chats" to R.string.mexerica_home_my_agents, "agent" to R.string.page_agent, "inbox" to R.string.shell_page_inbox)) {
             select(route)
             compose.onNodeWithTag("home-tab-$route").assertIsSelected()
             // As iOS's AgentPage and InboxPage: each no-team page is the shared `SetupEmptyState`.
             compose.onNodeWithTag(if (route == "inbox") "inbox.no-team" else "home.no-team").assertIsDisplayed()
-            compose.onAllNodesWithText(label).assertCountEquals(1)
+            compose.onAllNodes(hasText(app.getString(title)) and !hasTestTag("home-tab-$route")).assertCountEquals(1)
             shot("no-team-$route")
         }
         noWrites()
@@ -1015,7 +1039,7 @@ class HomeNavigationFixtureDeviceTest {
         val close = compose.onNodeWithTag("home-runtimes-close").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val add = compose.onNodeWithTag("home-runtimes-add").assertIsDisplayed().assertContentDescriptionEquals("Add computer")
             .fetchSemanticsNode().boundsInRoot
-        val title = compose.onNodeWithText("Computers & runtimes").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val title = compose.onNodeWithText(app.getString(R.string.home_toolbar_runtimes)).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue(close.right <= title.left && title.right <= add.left)
         // The sheet is its own full-width window, so centre against the screen rather than one root.
         assertEquals(app.resources.displayMetrics.widthPixels / 2f, title.center.x, 2f)
@@ -1058,8 +1082,9 @@ class HomeNavigationFixtureDeviceTest {
     @Test fun compactRtlLargeFontAllEntriesRemainReachable() {
         render(compact = true)
         for (route in listOf("chats", "agent", "inbox")) compose.onNodeWithTag("home-tab-$route").assertIsDisplayed()
-        compose.onNodeWithTag("home-runtimes").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Account").assertIsDisplayed()
+        select("areas")
+        compose.onNodeWithTag("home-runtimes").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("account-settings").performScrollTo().assertIsDisplayed()
         shot("rtl-large-toolbar"); compose.onNodeWithTag("home-filter").assertDoesNotExist()
         noWrites()
     }
@@ -1116,8 +1141,8 @@ class HomeNavigationFixtureDeviceTest {
 
     @Test fun signingInAgainToTurnOnTwoFactorComesBackToIt() {
         render()
-        compose.onNodeWithContentDescription("Account").performClick()
-        compose.onNodeWithText("Two-factor authentication").performScrollTo().performClick()
+        openSettings("settings-security")
+        compose.onNodeWithText(app.getString(R.string.mexerica_auth_title)).performScrollTo().performClick()
         waitText("Turn on")
         compose.onNodeWithText("Turn on").performClick()
         waitText("Sign in again to turn on two-factor authentication.")
@@ -1160,26 +1185,27 @@ class HomeNavigationFixtureDeviceTest {
 
     @Test fun homeReachesComputersAndRuntimes() {
         render()
-        reach("Home has no way into Computers & runtimes") { compose.onAllNodesWithTag("home-runtimes") }
-        compose.onNodeWithTag("home-runtimes").assertHasClickAction().performClick()
+        select("areas")
+        reach("Areas has no way into Computers & runtimes") { compose.onAllNodesWithTag("home-runtimes") }
+        compose.onNodeWithTag("home-runtimes").performScrollTo().assertHasClickAction().performClick()
         reach("Computers & runtimes did not open") { compose.onAllNodesWithTag("home-runtimes-close") }
         noWrites()
     }
 
     @Test fun homeReachesTheAccount() {
         render()
-        reach("Home has no way into the Account") { compose.onAllNodesWithContentDescription("Account") }
-        compose.onNodeWithContentDescription("Account").assertHasClickAction().performClick()
-        reach("The Account did not open") { compose.onAllNodesWithTag("account-sheet-title") }
+        select("areas")
+        reach("Areas has no way into Settings") { compose.onAllNodesWithTag("account-settings") }
+        compose.onNodeWithTag("account-settings").performScrollTo().assertHasClickAction().performClick()
+        reach("Settings did not open") { compose.onAllNodesWithTag("account-sheet-title") }
         noWrites()
     }
 
     @Test fun homeReachesConnectors() {
         render()
-        reach("Home has no way into the Account") { compose.onAllNodesWithContentDescription("Account") }
-        compose.onNodeWithContentDescription("Account").performClick()
-        reach("The Account has no Connectors") { compose.onAllNodesWithText("Connectors") }
-        compose.onNodeWithText("Connectors").performScrollTo().performClick()
+        openSettings()
+        reach("Settings has no Connectors") { compose.onAllNodesWithTag("settings-connectors") }
+        compose.onNodeWithTag("settings-connectors").performScrollTo().performClick()
         reach("Connectors did not open") {
             compose.onAllNodesWithTag("connector-catalog-list")
         }
