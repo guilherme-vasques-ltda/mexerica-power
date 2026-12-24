@@ -44,23 +44,27 @@ export function usePluginComponents(): ComponentStatus[] {
 export const useComponentInstalled = (id: ComponentId) =>
   usePluginComponents().some((status) => status.id === id && Boolean(status.installed))
 
-export const problemText: Record<ComponentProblem, () => string> = {
+export const problemText: Record<ComponentProblem, (program?: string) => string> = {
   download: () => t('Could not download it. Check the connection and try again.'),
   unsigned: () => t('The download is not signed by Mexerica, so nothing was installed.'),
   checksum: () => t('A downloaded file did not match, so nothing was installed.'),
   older: () => t('The download site offered an older version, so nothing changed.'),
   unsupported: () => t('This program does not run on this computer, so nothing changed.'),
-  foreign: () => t('Another wacli file is already in this folder, so it was left as it is.'),
+  foreign: (program = '') =>
+    t('Another file is already at {path}. It was left as it is. Move it and install again.', {
+      path: program,
+    }),
   other: () => t('Something went wrong. Nothing was changed.'),
 }
 
 /** Runs one action and says in a toast when it did not work; the state arrives pushed. */
 export async function runComponentAction(id: ComponentId, action: ComponentAction) {
   const next = await window.api.mexericaComponentAction(id, action)
-  const problem = next.find((status) => status.id === id)?.problem
+  const changed = next.find((status) => status.id === id)
 
   update(next)
-  if (problem) toast.error(t('The plugin was not changed'), problemText[problem]())
+  if (changed?.problem)
+    toast.error(t('The plugin was not changed'), problemText[changed.problem](changed.program))
 }
 
 export const setPluginComponents = update

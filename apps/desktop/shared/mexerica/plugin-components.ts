@@ -13,7 +13,7 @@ export type ComponentStatus = {
   id: ComponentId
   /** The version installed on this computer, if any. */
   installed?: string
-  /** Where a tool the person runs by hand is, once installed. */
+  /** Where a tool the person runs by hand is: once installed, or where another file is in its way. */
   program?: string
   /** The version kept to go back to. */
   previous?: string

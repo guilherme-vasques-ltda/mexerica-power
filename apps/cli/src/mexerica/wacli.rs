@@ -19,14 +19,14 @@ const MAX_ARCHIVE_BYTES: usize = 64 * 1024 * 1024;
 
 pub const INSTALLED: &str = "wacli {version} is installed at {path}";
 pub const HOW_TO_USE: &str = "To link your phone, run this in a terminal: {command}";
-pub const NOT_GRANTED: &str = "Installing it gives no Bot access to it, and it is separate from your Bot’s WhatsApp.";
+pub const NOT_GRANTED: &str = "Mexerica does not connect it to any Bot. Once you link your phone, though, a Bot that runs on this computer can read your messages and send in your name.";
 pub const UPDATE_AVAILABLE: &str = "Version {version} is available. To update, run: mexerica wacli install";
 pub const NOT_INSTALLED: &str = "wacli is not installed. To install it, run: mexerica wacli install";
 pub const REMOVED: &str = "wacli was removed. Its session and messages stay.";
 pub const DOWNLOAD_FAILED: &str = "Could not download wacli. Nothing was changed.";
 pub const CHECKSUM_FAILED: &str = "The download did not match its checksum. Nothing was changed.";
 pub const UNSUPPORTED: &str = "wacli does not run on this computer. Nothing was changed.";
-pub const FOREIGN: &str = "Another file is already at {path}. It was left as it is.";
+pub const FOREIGN: &str = "Another file is already at {path}. It was left as it is. Move it and install again.";
 pub const NEWER: &str = "A newer wacli is already installed. Nothing was changed.";
 
 #[derive(Subcommand, Clone, Copy)]
@@ -252,8 +252,8 @@ fn lines(found: &Found, path: &str) -> Vec<String> {
     if numbers(version) < numbers(VERSION) {
         lines.push(lang::tr(UPDATE_AVAILABLE, &[("version", VERSION)]));
     }
-    lines.push(lang::tr(HOW_TO_USE, &[("command", &format!("\"{path}\" auth"))]));
     lines.push(lang::tr(NOT_GRANTED, &[]));
+    lines.push(lang::tr(HOW_TO_USE, &[("command", &format!("\"{path}\" auth"))]));
     lines
 }
 

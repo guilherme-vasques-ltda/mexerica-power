@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { componentName, hasUpdate } from '../../../shared/mexerica/plugin-components'
 import { t } from '../../i18n'
+import { CopyButton } from '../bot-bridge/steps'
 
 import { PluginTile } from './PluginTile'
 import { PluginLogo } from './ProviderMark'
@@ -27,7 +28,7 @@ const ABOUT: Record<ComponentId, () => string> = {
     ),
   wacli: () =>
     t(
-      'Downloads the official wacli program to this computer. You link your phone and run it yourself. Installing it gives no Bot access to it, and it is separate from your Bot’s WhatsApp. It is not an official WhatsApp product.',
+      'Downloads the official wacli program to this computer. You link your phone and run it yourself. It is separate from your Bot’s WhatsApp and is not an official WhatsApp product.',
     ),
 }
 
@@ -46,6 +47,35 @@ function Logo({ id, size }: { id: ComponentId; size?: 'lg' }) {
     <span className="plugin-logo" data-kind="tool" data-size={size ?? 'md'} aria-hidden="true">
       <Terminal size={size ? 28 : 20} />
     </span>
+  )
+}
+
+/** How the person links their phone, typed in a terminal; PowerShell needs `&` before a quoted path. */
+const linkCommand = (program: string) => `${program.endsWith('.exe') ? '& ' : ''}"${program}" auth`
+
+/** Says what a linked phone opens to the Bots here and, once installed, how to link it. */
+function LinkPhone({ status }: { status: ComponentStatus }) {
+  const command = status.installed && status.program ? linkCommand(status.program) : undefined
+
+  return (
+    <div className="flex flex-col gap-2 text-sm">
+      <p>
+        {t(
+          'Mexerica does not connect it to any Bot. Once you link your phone, though, a Bot that runs on this computer can read your messages and send in your name.',
+        )}
+      </p>
+      {command && (
+        <>
+          <p>{t('To link your phone, run this in a terminal:')}</p>
+          <div className="flex items-center gap-3 rounded-lg border border-line-control px-3 py-2">
+            <code dir="ltr" className="min-w-0 flex-1 font-mono text-xs break-all select-all">
+              {command}
+            </code>
+            <CopyButton value={command} label={t('Copy')} />
+          </div>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -154,15 +184,10 @@ export function ComponentDetail({
         </div>
       </div>
       <p className="text-sm">{ABOUT[status.id]()}</p>
-      {status.program && (
-        <div className="flex flex-col gap-1 text-sm">
-          <p>{t('To link your phone, run this in a terminal:')}</p>
-          <code dir="ltr" className="text-xs break-all select-all">
-            {`${status.program.endsWith('.exe') ? '& ' : ''}"${status.program}" auth`}
-          </code>
-        </div>
+      {status.id === 'wacli' && <LinkPhone status={status} />}
+      {status.problem && (
+        <p className="plugin-notice">{problemText[status.problem](status.program)}</p>
       )}
-      {status.problem && <p className="plugin-notice">{problemText[status.problem]()}</p>}
       {status.installed && status.previous && (
         <p className="text-xs text-secondary">
           {t('The version before ({version}) is kept on this computer to go back to.', {

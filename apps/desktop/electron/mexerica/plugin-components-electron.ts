@@ -88,7 +88,7 @@ function statusOf(id: ComponentId): ComponentStatus {
   return {
     id,
     ...(state.installed ? { installed: state.installed.version } : {}),
-    ...(state.installed && program ? { program } : {}),
+    ...((state.installed || entry.problem === 'foreign') && program ? { program } : {}),
     ...(state.previous ? { previous: state.previous.version } : {}),
     ...(entry.latest ? { latest: entry.latest.version } : {}),
     ...(entry.busy ? { busy: entry.busy } : {}),
