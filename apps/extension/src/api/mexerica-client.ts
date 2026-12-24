@@ -600,6 +600,17 @@ export class MexericaClient {
     }
   }
 
+  /** `/compact` (MEP-1981); the server writes blanks ahead of the JSON while the AI works. */
+  compactConversation(
+    sessionId: string,
+    teamId: string,
+  ): Promise<{ results: { sessionId: string; title?: string; result: string }[] }> {
+    return this.requestJson(
+      `/agent/conversations/${encodeURIComponent(sessionId)}/compact?teamId=${encodeURIComponent(teamId)}`,
+      { method: 'POST' },
+    )
+  }
+
   /**
    * Sends a turn (or resumes an active stream). Never puts arbitrary external URLs
    * in `X-Atlas-Url`; only sends `X-Atlas-Url` when the page matches this server origin.

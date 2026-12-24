@@ -199,4 +199,18 @@ export const PT_PT: Record<MessageKey, string> = {
   aboutLinkArtLicense: 'Licença da arte',
   aboutLinkDesktopDownload: 'Aplicação para Mac, Windows e Linux',
   aboutLinkIosBeta: 'Beta para iPhone e iPad',
+  compactRunning: 'A compactar a conversa…',
+  compactDone: 'Conversa compactada. As suas mensagens não mudaram.',
+  compactRenewed:
+    'Esta IA não consegue compactar, por isso iniciou uma sessão nova com as mensagens recentes. Os detalhes mais antigos saíram da memória dela.',
+  compactNothing: 'Ainda não há nada para compactar.',
+  compactBusy: 'A IA está ocupada ou à sua espera. Tente novamente quando terminar.',
+  compactOffline: 'A IA está offline. Tente novamente quando voltar.',
+  compactUnconfirmed: 'A IA não confirmou a compactação.',
+  compactFailed: 'Não foi possível compactar a conversa. Tente novamente.',
+  compactNoAi: 'Nenhuma IA responde neste chat.',
+  compactNotOwner: 'Só o proprietário pode compactar esta conversa.',
+  compactOldServer: 'Atualize o servidor para compactar conversas.',
+  compactAlone: 'Envie /compact sozinho, sem texto nem ficheiros.',
+  compactConnection: 'Verifique sua ligação e tente de novo.',
 }

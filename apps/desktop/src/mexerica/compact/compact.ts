@@ -11,7 +11,10 @@ export type CompactScope = { teamId?: string; sessionId?: string; newChat?: bool
 
 /** `alone` is the command; `mixed` starts with it but carries more, which would be lost. */
 export function compactCommand(text: string, files = 0): 'alone' | 'mixed' | null {
-  if (!/^\/compact(?:\s|$)/i.test(text.trim())) return null
+  // An image in the draft is `[Image #N]` in its text, even glued to the command.
+  const said = text.replace(/\[Image #\d+\]/g, ' ').trim()
+
+  if (!/^\/compact(?:\s|$)/i.test(said)) return null
 
   return text.trim().toLowerCase() === '/compact' && files === 0 ? 'alone' : 'mixed'
 }

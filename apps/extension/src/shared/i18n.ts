@@ -220,6 +220,20 @@ const PT_BR = {
   aboutLinkArtLicense: 'Licença da arte',
   aboutLinkDesktopDownload: 'App para Mac, Windows e Linux',
   aboutLinkIosBeta: 'Beta para iPhone e iPad',
+  compactRunning: 'Compactando a conversa…',
+  compactDone: 'Conversa compactada. Suas mensagens não mudaram.',
+  compactRenewed:
+    'Esta IA não consegue compactar, então começou uma sessão nova com as mensagens recentes. Os detalhes mais antigos saíram da memória dela.',
+  compactNothing: 'Ainda não há nada para compactar.',
+  compactBusy: 'A IA está ocupada ou esperando você. Tente de novo quando ela terminar.',
+  compactOffline: 'A IA está offline. Tente de novo quando ela voltar.',
+  compactUnconfirmed: 'A IA não confirmou a compactação.',
+  compactFailed: 'Não foi possível compactar a conversa. Tente de novo.',
+  compactNoAi: 'Nenhuma IA responde neste chat.',
+  compactNotOwner: 'Só o dono pode compactar esta conversa.',
+  compactOldServer: 'Atualize o servidor para compactar conversas.',
+  compactAlone: 'Envie /compact sozinho, sem texto nem arquivos.',
+  compactConnection: 'Verifique sua conexão e tente de novo.',
 } as const
 
 const EN: Record<keyof typeof PT_BR, string> = {
@@ -420,6 +434,20 @@ const EN: Record<keyof typeof PT_BR, string> = {
   aboutLinkArtLicense: 'Art license',
   aboutLinkDesktopDownload: 'Desktop app for Mac, Windows and Linux',
   aboutLinkIosBeta: 'iPhone and iPad beta',
+  compactRunning: 'Compacting the conversation…',
+  compactDone: 'Conversation compacted. Your messages are unchanged.',
+  compactRenewed:
+    'This AI cannot compact, so it started a new session with the recent messages. Older details left its memory.',
+  compactNothing: 'There is nothing to compact yet.',
+  compactBusy: 'The AI is busy or waiting for you. Try again when it finishes.',
+  compactOffline: 'The AI is offline. Try again when it is back.',
+  compactUnconfirmed: 'The AI did not confirm the compaction.',
+  compactFailed: 'Could not compact the conversation. Try again.',
+  compactNoAi: 'No AI answers in this chat.',
+  compactNotOwner: 'Only the owner can compact this conversation.',
+  compactOldServer: 'Update the server to compact conversations.',
+  compactAlone: 'Send /compact alone, without text or files.',
+  compactConnection: 'Check your connection and try again.',
 }
 
 export type MessageKey = keyof typeof PT_BR

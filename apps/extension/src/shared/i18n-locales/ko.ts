@@ -196,4 +196,18 @@ export const KO: Record<MessageKey, string> = {
   aboutLinkArtLicense: '아트 라이선스',
   aboutLinkDesktopDownload: 'Mac, Windows, Linux용 앱',
   aboutLinkIosBeta: 'iPhone 및 iPad 베타',
+  compactRunning: '대화를 압축하는 중…',
+  compactDone: '대화를 압축했습니다. 메시지는 그대로입니다.',
+  compactRenewed:
+    '이 AI는 압축할 수 없어 최근 메시지로 새 세션을 시작했습니다. 오래된 세부 내용은 AI의 기억에서 빠졌습니다.',
+  compactNothing: '아직 압축할 내용이 없습니다.',
+  compactBusy: 'AI가 작업 중이거나 답을 기다리고 있습니다. 끝나면 다시 시도하세요.',
+  compactOffline: 'AI가 오프라인입니다. 돌아오면 다시 시도하세요.',
+  compactUnconfirmed: 'AI가 압축을 확인하지 않았습니다.',
+  compactFailed: '대화를 압축하지 못했습니다. 다시 시도하세요.',
+  compactNoAi: '이 채팅에는 응답하는 AI가 없습니다.',
+  compactNotOwner: '소유자만 이 대화를 압축할 수 있습니다.',
+  compactOldServer: '대화를 압축하려면 서버를 업데이트하세요.',
+  compactAlone: '텍스트나 파일 없이 /compact만 보내세요.',
+  compactConnection: '연결을 확인한 후 다시 시도하세요.',
 }

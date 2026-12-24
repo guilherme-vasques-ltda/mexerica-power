@@ -200,4 +200,18 @@ export const RU: Record<MessageKey, string> = {
   aboutLinkArtLicense: 'Лицензия на графику',
   aboutLinkDesktopDownload: 'Приложение для Mac, Windows и Linux',
   aboutLinkIosBeta: 'Бета для iPhone и iPad',
+  compactRunning: 'Беседа сжимается…',
+  compactDone: 'Беседа сжата. Ваши сообщения не изменились.',
+  compactRenewed:
+    'Этот ИИ не умеет сжимать беседу, поэтому он начал новую сессию с последними сообщениями. Более старые детали исчезли из его памяти.',
+  compactNothing: 'Сжимать пока нечего.',
+  compactBusy: 'ИИ занят или ждёт вас. Повторите, когда он закончит.',
+  compactOffline: 'ИИ не в сети. Повторите, когда он вернётся.',
+  compactUnconfirmed: 'ИИ не подтвердил сжатие.',
+  compactFailed: 'Не удалось сжать беседу. Повторите попытку.',
+  compactNoAi: 'В этом чате не отвечает ни один ИИ.',
+  compactNotOwner: 'Сжать эту беседу может только владелец.',
+  compactOldServer: 'Обновите сервер, чтобы сжимать беседы.',
+  compactAlone: 'Отправьте /compact отдельно, без текста и файлов.',
+  compactConnection: 'Проверьте подключение и повторите попытку.',
 }

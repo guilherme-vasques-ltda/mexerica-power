@@ -198,4 +198,18 @@ export const JA: Record<MessageKey, string> = {
   aboutLinkArtLicense: 'アートのライセンス',
   aboutLinkDesktopDownload: 'Mac・Windows・Linux 用アプリ',
   aboutLinkIosBeta: 'iPhone・iPad 版ベータ',
+  compactRunning: '会話を圧縮しています…',
+  compactDone: '会話を圧縮しました。メッセージは変わっていません。',
+  compactRenewed:
+    'このAIは圧縮できないため、最近のメッセージで新しいセッションを始めました。古い詳細はAIの記憶から外れています。',
+  compactNothing: 'まだ圧縮するものはありません。',
+  compactBusy: 'AIは作業中か、あなたの返答を待っています。終わってからもう一度お試しください。',
+  compactOffline: 'AIはオフラインです。復帰したらもう一度お試しください。',
+  compactUnconfirmed: 'AIは圧縮を確認しませんでした。',
+  compactFailed: '会話を圧縮できませんでした。もう一度お試しください。',
+  compactNoAi: 'このチャットで応答するAIはありません。',
+  compactNotOwner: 'この会話を圧縮できるのは所有者だけです。',
+  compactOldServer: '会話を圧縮するにはサーバーを更新してください。',
+  compactAlone: '/compact は文章やファイルを付けずに単独で送信してください。',
+  compactConnection: '接続を確認して、もう一度お試しください。',
 }

@@ -194,4 +194,18 @@ export const ZH_TW: Record<MessageKey, string> = {
   aboutLinkArtLicense: '美術素材授權',
   aboutLinkDesktopDownload: '適用於 Mac、Windows 和 Linux 的 App',
   aboutLinkIosBeta: 'iPhone 和 iPad 測試版',
+  compactRunning: '正在壓縮對話…',
+  compactDone: '對話已壓縮。你的訊息沒有變更。',
+  compactRenewed:
+    '此 AI 無法壓縮，因此以最近的訊息開始了新的工作階段。較早的細節已不在它的記憶中。',
+  compactNothing: '目前沒有可壓縮的內容。',
+  compactBusy: 'AI 正在忙或在等你。請在它完成後再試一次。',
+  compactOffline: 'AI 已離線。請在它恢復後再試一次。',
+  compactUnconfirmed: 'AI 未確認壓縮。',
+  compactFailed: '無法壓縮對話。請再試一次。',
+  compactNoAi: '此聊天中沒有 AI 回覆。',
+  compactNotOwner: '只有擁有者可以壓縮此對話。',
+  compactOldServer: '請更新伺服器以壓縮對話。',
+  compactAlone: '請單獨傳送 /compact，不要附上文字或檔案。',
+  compactConnection: '請檢查連線後再試一次。',
 }

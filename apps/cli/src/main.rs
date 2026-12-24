@@ -144,6 +144,11 @@ enum Command {
         #[arg(long)]
         session: String,
     },
+    /// Compact the AI's memory of a job or chat; its messages stay as they are.
+    Compact {
+        #[arg(long)]
+        session: String,
+    },
     /// Run this computer's Claude Code and Codex as local runtimes, as the desktop app does.
     /// On Linux with systemd it installs and starts the user service `nuphos-agent`, which
     /// starts again after a reboot; elsewhere it runs in the foreground.
@@ -547,6 +552,7 @@ async fn run(args: Args) -> Result<i32> {
             cli::model(&mut ctx, value, effort, session).await.map(|_| 0)
         }
         Some(Command::Stop { session }) => cli::stop(&ctx, &session).await.map(|_| 0),
+        Some(Command::Compact { session }) => mexerica::compact::command(&ctx, Some(&session)).await,
         Some(Command::Files { command }) => {
             use mexerica::files::Op;
             let (bot, op) = match command {

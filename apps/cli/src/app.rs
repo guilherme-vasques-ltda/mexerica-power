@@ -63,8 +63,9 @@ const PROVIDERS: &[(&str, &str)] = &[
 /// How long a sign-in may take, from starting the agent to the browser.
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 const SPINNER: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
-const COMMANDS: [(&str, &str); 9] = [
+const COMMANDS: [(&str, &str); 10] = [
     ("/model", "choose the model and reasoning effort"),
+    ("/compact", "free the AI's memory; your messages stay as they are"),
     ("/full-access", "approve the agent's actions automatically, or ask first"),
     ("/team", "switch to another team"),
     ("/agents", "choose, add or sign in the runtimes this team runs on"),
@@ -1046,6 +1047,10 @@ impl App {
             self.notice = Some(crate::mexerica::lang::tr(crate::mexerica::lang::WAIT_FOR_REPLY, &[]));
             return;
         }
+        if crate::mexerica::compact::typed(&text) == Some(crate::mexerica::compact::Typed::Mixed) {
+            self.notice = Some(crate::mexerica::lang::tr(crate::mexerica::compact::ALONE, &[]));
+            return;
+        }
         if text.starts_with('/') {
             let name = text.split_whitespace().next().unwrap_or_default();
             let command = COMMANDS.iter().map(|(n, _)| *n).find(|n| n.starts_with(name));
@@ -1053,6 +1058,7 @@ impl App {
             self.notice = None;
             match command {
                 Some("/model") => self.open_model_picker(),
+                Some("/compact") => self.compact(),
                 Some("/full-access") => self.toggle_full_access(),
                 Some("/agents") => self.open_agents(),
                 Some("/team") => self.open_team_picker(),
@@ -1867,6 +1873,19 @@ impl App {
 
     /// Archives this conversation and starts a new one; the request finishes
     /// in the background and only reports back if it fails.
+    fn compact(&mut self) {
+        use crate::mexerica::{compact, lang};
+        if self.is_new {
+            return self.notice = Some(lang::tr(compact::NOTHING, &[]));
+        }
+        let (api, team, id) = (self.api.clone(), self.team_id(), self.session_id.clone());
+        self.notice = Some(lang::tr(compact::RUNNING, &[]));
+        self.background(false, async move {
+            let notice = compact::notice(&api, &team, &id).await;
+            Box::new(move |app: &mut App| app.notice = Some(notice)) as Apply
+        });
+    }
+
     fn archive(&mut self) {
         if self.is_new {
             return self.notice = Some("Nothing to archive yet.".into());
@@ -2150,6 +2169,21 @@ mod tests {
         assert!(!app.quit, "/logout closed the TUI although the sign-out was not saved");
         let notice = app.notice.unwrap_or_default();
         assert!(notice.starts_with("Could not sign out: could not save the local sign-out"), "{notice}");
+    }
+
+    #[tokio::test]
+    async fn compact_is_never_a_message_and_keeps_what_was_typed_with_it() {
+        let mut app = App::new(Api::new("http://127.0.0.1:9".into(), String::new()), Prefs::default());
+        app.team = json!({ "id": "t1" });
+        app.input = "/compact keep the plan".into();
+        app.submit().await;
+        assert_eq!(app.input, "/compact keep the plan");
+        assert!(app.notice.take().is_some());
+
+        app.input = "/compact".into();
+        app.submit().await;
+        assert!(app.input.is_empty() && app.messages.is_empty() && app.stream.is_none());
+        assert!(app.notice.is_some());
     }
 
     #[test]

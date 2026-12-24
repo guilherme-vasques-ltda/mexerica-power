@@ -200,4 +200,18 @@ export const UK: Record<MessageKey, string> = {
   aboutLinkArtLicense: 'Ліцензія на графіку',
   aboutLinkDesktopDownload: 'Застосунок для Mac, Windows і Linux',
   aboutLinkIosBeta: 'Бета для iPhone та iPad',
+  compactRunning: 'Розмова стискається…',
+  compactDone: 'Розмову стиснуто. Ваші повідомлення не змінилися.',
+  compactRenewed:
+    "Цей ШІ не вміє стискати розмову, тому почав новий сеанс з останніми повідомленнями. Старіші подробиці зникли з його пам'яті.",
+  compactNothing: 'Поки що немає чого стискати.',
+  compactBusy: 'ШІ зайнятий або чекає на вас. Спробуйте ще раз, коли він закінчить.',
+  compactOffline: 'ШІ не в мережі. Спробуйте ще раз, коли він повернеться.',
+  compactUnconfirmed: 'ШІ не підтвердив стиснення.',
+  compactFailed: 'Не вдалося стиснути розмову. Спробуйте ще раз.',
+  compactNoAi: 'У цьому чаті не відповідає жоден ШІ.',
+  compactNotOwner: 'Стиснути цю розмову може лише власник.',
+  compactOldServer: 'Оновіть сервер, щоб стискати розмови.',
+  compactAlone: 'Надішліть /compact окремо, без тексту й файлів.',
+  compactConnection: 'Перевірте підключення та повторіть спробу.',
 }
