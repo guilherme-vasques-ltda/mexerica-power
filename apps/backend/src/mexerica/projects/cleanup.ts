@@ -2,6 +2,7 @@
 // folder states of each computer (MEP-1314).
 import { keepAreaOfViewers, removeProjectArea } from './area'
 import { releaseProjectBot, renameProjectBot } from './bot'
+import { mongoProjectDeletions } from './deletion'
 import { keepFoldersOfViewers, removeProjectFolders } from './folders'
 import { removeProjectNotes } from './notes'
 
@@ -25,4 +26,5 @@ export const projectDataDeps = {
   removeNotes: removeProjectData,
   renameBot: renameProjectBot,
   releaseBot: releaseProjectBot,
+  deletions: mongoProjectDeletions,
 } satisfies Partial<ProjectDeps>

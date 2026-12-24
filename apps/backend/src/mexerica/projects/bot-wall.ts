@@ -6,7 +6,13 @@ import { agentConversations } from '@/lib/agent/db/shared'
 
 import { isProjectBot, projectBotAbove } from './bot-marker'
 
-const MARKS = { sessionId: 1, projectBotOf: 1, projectBotId: 1, mexericaProjectId: 1 } as const
+const MARKS = {
+  sessionId: 1,
+  teamId: 1,
+  projectBotOf: 1,
+  projectBotId: 1,
+  mexericaProjectId: 1,
+} as const
 
 const marksOf = (sessionId: string) =>
   agentConversations().findOne({ sessionId }, { projection: MARKS })
@@ -23,11 +29,37 @@ export async function insideProjectWall(observer: string, target: string): Promi
   return Boolean(to?.mexericaProjectId) && to?.mexericaProjectId === from?.mexericaProjectId
 }
 
-/** The one project whose conversations this agent lists; undefined when it is no project's Bot. */
-export async function projectListedFor(observer: string): Promise<string | undefined> {
+/**
+ * What this agent's own lists are narrowed to: its project, itself alone once it left the project,
+ * and nothing more when it is no project's Bot.
+ */
+export async function projectListing(observer: string): Promise<Record<string, string>> {
   const from = observer ? await marksOf(observer) : null
 
-  return projectBotAbove(from) ? from?.mexericaProjectId : undefined
+  if (!projectBotAbove(from)) return {}
+
+  return from?.mexericaProjectId
+    ? { mexericaProjectId: from.mexericaProjectId }
+    : { sessionId: observer }
+}
+
+/**
+ * Every conversation a project's Bot, or work it opened, may reach: its project's, and itself. Null
+ * for any other agent. What each of them may be read by is still checked where it is read.
+ */
+export async function projectLine(observer: string): Promise<Set<string> | null> {
+  const from = observer ? await marksOf(observer) : null
+
+  if (!from || !projectBotAbove(from)) return null
+  const { teamId, mexericaProjectId } = from
+  const inside =
+    teamId && mexericaProjectId
+      ? await agentConversations()
+          .find({ teamId, mexericaProjectId }, { projection: { sessionId: 1 } })
+          .toArray()
+      : []
+
+  return new Set([observer, ...inside.map((one) => one.sessionId)])
 }
 
 /** The projects' Bots of these teams an agent may not reach. */

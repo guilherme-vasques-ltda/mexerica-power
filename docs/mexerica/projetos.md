@@ -41,9 +41,11 @@ No Desktop, cada projeto privado (**Só eu**) tem **um Bot só dele**. Quem crio
 - **Só em projeto privado:** projeto visto pela equipe ou por pessoas escolhidas abre na página de grupos, como antes, também para quem criou. Se um projeto privado passa a ser visto por outros, o Bot e a conversa ficam guardados, só da pessoa, e voltam quando o projeto volta a ser privado.
 - **Repositórios:** o Bot e os Trabalhos que ele abre alcançam pelo Mexerica só os repositórios do projeto que estão ligados para Bots. Sem nenhum, a tela avisa que não há código para trabalhar.
 - **O que ele não recebe:** conexões, memórias e áreas pessoais de quem criou o projeto, e as notas do projeto. As memórias da equipe valem para ele como para os outros Bots.
+- **O que ele enxerga:** as conversas do próprio projeto. Pesquisa, listas e histórico mostram a ele, e aos Trabalhos que ele abre, só o que é desse projeto.
+- **Sem outros Bots:** ele abre Trabalhos, que ficam no projeto, mas não cria outro Bot. Quem cria Bots é a pessoa.
 - **Fica no projeto:** ele não aparece na lista geral de Bots e não pode ser movido, compartilhado, arquivado nem virar tarefa enquanto o projeto existe. Avisos automáticos do GitHub e do Linear e a BERGA não passam trabalho para ele.
 - **Nome:** é o do projeto e acompanha a mudança de nome, a menos que a pessoa tenha dado outro.
-- **Projeto apagado:** o Bot vira um Bot comum arquivado. A conversa fica com a pessoa, que pode ler, restaurar ou apagar.
+- **Projeto apagado:** o Bot vira um Bot comum arquivado. A conversa fica com a pessoa, que pode ler, restaurar ou apagar. Se a exclusão for interrompida, o servidor termina o que faltou, sem apagar conversas.
 - **Sem IA na equipe:** a tela diz o que falta e leva às configurações.
 
 ### Trabalhos

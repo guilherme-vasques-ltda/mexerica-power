@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { isBergaSession } from '@/mexerica/berga/marker'
 import { isBotTopicSession } from '@/mexerica/bot-topics/root'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
-import { reservedRootOf, isReserved } from '@/mexerica/reserved-bots/boundary'
+import { isReserved, projectBotOfSession, reservedRootOf } from '@/mexerica/reserved-bots/boundary'
 import { reservedStub } from '@/mexerica/reserved-bots/stub'
 import { updateSelfUnderCard } from '@/mexerica/chat-settings/self-edit'
 import { ownersWordMissing } from '@/mexerica/owners-word'
@@ -276,6 +276,12 @@ export function createSessionTools(
       execute: async ({ name, avatar, instructions, public: visible = false }) => {
         if (await isBotTopicSession(conversationId))
           return { error: 'A private topic cannot create a Bot.' }
+        // Mexerica (MEP-1974): it would be born outside the project, without the project's limits.
+        if (await projectBotOfSession(conversationId))
+          return {
+            error:
+              'A project’s Bot, and the work it opened, cannot create another Bot. Use create_thread: that work stays in the project.',
+          }
         const refused = visible && (await ownersWordMissing({ sessionId: conversationId, teamId }))
 
         if (refused) return { error: refused }

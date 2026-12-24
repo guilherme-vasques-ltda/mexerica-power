@@ -2,10 +2,13 @@
 import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
+import { logError } from '@/lib/observability'
 
 import { canCreateProject, canEditProject, canSeeProject } from './access'
+import { finishDeletion } from './deletion'
 import { folderFor, homeFolder, keptRepos } from './schema'
 
+import type { ProjectDeletions } from './deletion'
 import type { CreateProject, ProjectDoc, UpdateProject } from './schema'
 import type { ProjectStore } from './store'
 import type { NuphosTeamRole } from '@/lib/identity/types'
@@ -25,6 +28,8 @@ export type ProjectDeps = {
   renameBot?: (project: ProjectDoc, before: string) => Promise<void>
   /** A deleted project lets its Bot go, archived (MEP-1974). */
   releaseBot?: (teamId: string, projectId: string, userId: string) => Promise<void>
+  /** What was asked to go and is not all gone yet (MEP-1974). */
+  deletions?: ProjectDeletions
 }
 
 export function serializeProject(doc: ProjectDoc, actor: ProjectActor) {
@@ -145,11 +150,24 @@ export async function updateProject(
 }
 
 export async function deleteProject(deps: ProjectDeps, actor: ProjectActor, id: string) {
+  const { teamId, userId } = actor
+  const halfway = await deps.deletions?.find(teamId, id)
+
+  // Whoever deleted it asks again after a failure: the project is gone, the rest may not be.
+  if (halfway?.userId === userId && !(await deps.store.get(teamId, id)))
+    return finishDeletion(deps, halfway)
   const current = await readProject(deps, actor, id)
 
   if (!canEditProject(current, actor.userId, actor.role))
     throw new AppError(403, 'forbidden', 'Only its maker or an administrator deletes a project')
-  await deps.store.remove(actor.teamId, id)
-  await deps.releaseBot?.(actor.teamId, id, actor.userId)
-  await deps.removeNotes?.(actor.teamId, id)
+  const deletion = { _id: id, teamId, userId, at: deps.now() }
+
+  await deps.deletions?.begin(deletion)
+  try {
+    await finishDeletion(deps, deletion)
+  } catch (error) {
+    // Written down and already gone from the person's list, it is finished by the sweep.
+    if (!deps.deletions || (await deps.store.get(teamId, id))) throw error
+    logError('mexerica.projects.deletion_failed', error, { team_id: teamId })
+  }
 }

@@ -11,6 +11,7 @@ import { MEXERICA_PROJECTS_CAPABILITIES } from './capabilities'
 import { createProjectRoutes } from './routes'
 import { folderFor, isBranchName } from './schema'
 
+import type { ProjectDeletion, ProjectDeletions } from './deletion'
 import type { ProjectDoc } from './schema'
 import type { serializeProject } from './service'
 import type { ProjectStore } from './store'
@@ -62,6 +63,21 @@ function memoryStore(): ProjectStore & { docs: ProjectDoc[] } {
   }
 }
 
+function memoryDeletions(): ProjectDeletions {
+  const kept = new Map<string, ProjectDeletion>()
+
+  return {
+    begin: async (deletion) => {
+      kept.set(deletion._id, deletion)
+    },
+    find: async (_teamId, id) => kept.get(id) ?? null,
+    botReleased: async () => {},
+    end: async (id) => {
+      kept.delete(id)
+    },
+  }
+}
+
 function harness(
   notes = false,
   management = false,
@@ -102,6 +118,7 @@ function harness(
       removeNotes: async () => {},
       renameBot: async () => {},
       releaseBot: async () => {},
+      deletions: memoryDeletions(),
       move: async (move) => {
         moves.push(move)
       },

@@ -3,7 +3,7 @@ import { MongoServerError, ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
-import { hiddenSessionIds } from '@/lib/identity/token-team-scope'
+import { hidesSessions, pointsAtHiddenSession } from '@/lib/identity/token-team-scope'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { userTeamSidebarFavorites } from '@/models'
@@ -51,9 +51,7 @@ type Favorite = UserTeamSidebarFavorites['entries'][number]
 
 /** Whether an entry names a conversation kept from this caller: its label is that conversation's title. */
 function keptFromCaller(entry: Favorite) {
-  const target = entry.key ?? entry.href ?? ''
-
-  return hiddenSessionIds().some((id) => target.includes(id))
+  return pointsAtHiddenSession(entry.key ?? entry.href ?? '')
 }
 
 function serializeFavorites(doc: UserTeamSidebarFavorites | null) {
@@ -99,7 +97,7 @@ sidebarFavoritesRoutes.put('/', zv('json', replaceSchema), async (c) => {
     }
   } else {
     // What this caller was not shown it cannot have meant to remove.
-    const kept = hiddenSessionIds().length
+    const kept = hidesSessions()
       ? ((await collection.findOne({ teamId, userId, revision: expectedRevision }))?.entries ?? [])
       : []
 

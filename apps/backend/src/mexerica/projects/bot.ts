@@ -192,11 +192,11 @@ export async function releaseProjectBot(
   userId: string,
 ): Promise<void> {
   const sessionId = projectBotSessionId(teamId, projectId)
-  const released = await agentConversations().updateOne(
+
+  await agentConversations().updateOne(
     { sessionId, teamId, projectBotOf: projectId },
     { $unset: { projectBotOf: '' }, $set: { projectBotId: sessionId } },
   )
-
-  if (released.modifiedCount > 0)
-    await setConversationArchived(sessionId, true, { source: 'user', userId })
+  // Asked again even when it was already let go: the first time may have stopped right here.
+  await setConversationArchived(sessionId, true, { source: 'user', userId })
 }

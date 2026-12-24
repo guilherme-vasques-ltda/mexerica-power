@@ -19,6 +19,8 @@ export const noReservedBots = {
   sameBoundary: async () => true,
   insideProjectWall: async () => true,
   hiddenProjectBots: async () => [],
+  projectBotOfSession: async () => null,
+  projectLine: async () => null,
   reservedBoundaries: async () => new Map(),
   reservedViewFor: async () => ({ hide: [], roots: [] }),
 }

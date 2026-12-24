@@ -7,8 +7,8 @@
 import { AppError } from '@/lib/errors'
 import { runWithHiddenSessions } from '@/lib/identity/token-team-scope'
 
-import { hiddenProjectBots, reservedViewFor, teamsOf } from './boundary'
-import { namesAny } from './targets'
+import { hiddenProjectBots, projectLine, reservedViewFor, teamsOf } from './boundary'
+import { namesAny, namesOutside } from './targets'
 
 import type { Context } from 'hono'
 
@@ -27,15 +27,18 @@ export async function asAgent(
 ): Promise<void> {
   c.set('reservedObserver', observer)
   const teamIds = teamId ? [teamId] : await teamsOf(userId)
-  const [{ hide, roots }, projectBots] = await Promise.all([
+  const [{ hide, roots }, projectBots, project] = await Promise.all([
     reservedViewFor(teamIds, observer),
     // Mexerica (MEP-1974): nor the own Bot of a project it does not work for.
     hiddenProjectBots(teamIds, observer),
+    // And a project's Bot, with the work it opened, meets nothing outside its project.
+    projectLine(observer),
   ])
   const hidden = new Set([...hide, ...roots, ...projectBots])
 
-  if (hidden.size === 0) return next()
-  if (await namesAny(hidden, c.req)) throw new AppError(404, 'not_found', 'Conversation not found')
+  if (hidden.size === 0 && !project) return next()
+  if ((await namesAny(hidden, c.req)) || (project && (await namesOutside(project, c.req))))
+    throw new AppError(404, 'not_found', 'Conversation not found')
 
-  return runWithHiddenSessions(hidden, next)
+  return runWithHiddenSessions(hidden, next, project ?? undefined)
 }

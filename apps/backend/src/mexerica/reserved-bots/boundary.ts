@@ -11,12 +11,17 @@ import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 import { teams } from '@/lib/identity/shared'
-import { hiddenProjectBots, insideProjectWall } from '@/mexerica/projects/bot-wall'
+import {
+  hiddenProjectBots,
+  insideProjectWall,
+  projectBotOfSession,
+  projectLine,
+} from '@/mexerica/projects/bot-wall'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
 /** The line around a project's own Bot (MEP-1974), asked here with the rest of the boundary. */
-export { hiddenProjectBots, insideProjectWall }
+export { hiddenProjectBots, insideProjectWall, projectBotOfSession, projectLine }
 
 const MAX_DEPTH = 24
 

@@ -4,7 +4,7 @@ import { NOT_BERGA } from '@/mexerica/berga/marker'
 
 import { lifecycleFilterQuery } from '@/mexerica/conversation-lifecycle/params'
 import { NOT_PROJECT_BOT } from '@/mexerica/projects/bot-marker'
-import { projectListedFor } from '@/mexerica/projects/bot-wall'
+import { projectListing } from '@/mexerica/projects/bot-wall'
 import { reservedViewFor } from '@/mexerica/reserved-bots/boundary'
 
 import { readableByFilter } from './access'
@@ -116,9 +116,7 @@ export async function getConversations(
     if (hidden.length) (query.$and as unknown[]).push({ sessionId: { $nin: hidden } })
   }
   // Mexerica (MEP-1974): a project's Bot, and what it opened, lists its own project only.
-  const project = options.reservedFrom ? await projectListedFor(options.reservedFrom) : undefined
-
-  if (project) query.mexericaProjectId = project
+  if (options.reservedFrom) Object.assign(query, await projectListing(options.reservedFrom))
   if (scope === 'mine') query.userId = viewerUserId
   if (scope === 'shared') {
     query.participantIds = viewerUserId
