@@ -34,19 +34,37 @@ test('a version that is missing on either side never redoes an item', () => {
   expect(planItem(row({ version: undefined }), 'v1', undefined, now)).toEqual({ do: 'skip' })
 })
 
-test('a failed job is tried again up to the limit, and the person can always ask', () => {
-  expect(planItem(row({ state: 'failed' }), 'v1', undefined, now)).toEqual({
+test('a job that never started is tried again up to the limit, and the person can always ask', () => {
+  const unstarted = { state: 'failed', unstarted: true } as const
+
+  expect(planItem(row(unstarted), 'v1', undefined, now)).toEqual({
     do: 'open',
     as: 'redone',
     tries: 1,
   })
-  expect(planItem(row(), 'v1', 'failed', now)).toMatchObject({ do: 'open', as: 'redone' })
   expect(planItem(row({ state: 'failed' }), 'v1', 'done', now)).toEqual({ do: 'skip' })
-  const spent = row({ state: 'failed', tries: MAX_TRIES })
+  const spent = row({ ...unstarted, tries: MAX_TRIES })
 
   expect(planItem(spent, 'v1', undefined, now)).toEqual({ do: 'skip', gaveUp: true })
   expect(planItem(spent, 'v2', undefined, now)).toMatchObject({ do: 'open', tries: 0 })
   expect(planItem({ ...spent, redo: true }, 'v1', undefined, now)).toMatchObject({
+    do: 'open',
+    tries: 0,
+  })
+})
+
+test('a job that failed after it may have begun waits for the person, whatever the version', () => {
+  const waits = { do: 'skip', gaveUp: true } as const
+
+  for (const version of ['v1', 'v2', undefined]) {
+    expect(planItem(row({ state: 'failed' }), version, undefined, now)).toEqual(waits)
+    expect(planItem(row(), version, 'failed', now)).toEqual(waits)
+    // The job says it ran, so it did.
+    expect(planItem(row({ state: 'failed', unstarted: true }), version, 'failed', now)).toEqual(
+      waits,
+    )
+  }
+  expect(planItem(row({ state: 'failed', redo: true }), 'v1', undefined, now)).toMatchObject({
     do: 'open',
     tries: 0,
   })
@@ -62,6 +80,7 @@ test('an opening is left alone while it is held, and finished after', () => {
 
   expect(planItem(held, 'v1', undefined, now)).toEqual({ do: 'skip' })
   expect(planItem({ ...held, leaseUntil: now }, 'v1', undefined, now)).toEqual({ do: 'resume' })
+  expect(planItem({ ...held, leaseUntil: now }, 'v2', undefined, now)).toEqual({ do: 'resume' })
 })
 
 test('the same key in two automations is two items, and an empty key is refused', () => {

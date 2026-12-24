@@ -6,6 +6,7 @@ import { logError } from '@/lib/observability'
 import { sameTeam } from '@/mexerica/team-data/sign-in-erasure'
 
 import { KEEP_MS, OPENING_LEASE_MS, itemId, planItem } from './item'
+import { leftTrace, mayHaveStarted } from './started'
 
 import type { Item, ItemOutcome, ItemPlan, JobReport, TriggerItem } from './item'
 import type { ItemRun } from './run'
@@ -175,11 +176,18 @@ export async function claimItem(
   return modifiedCount ? { row, before, requestId } : null
 }
 
-/** Its job is running: the item is handled. */
-export async function settleOpened({ _id, serial }: TriggerItem, now = new Date()): Promise<void> {
+/** Its job is running, for this version: the item is handled. */
+export async function settleOpened(
+  { _id, serial }: TriggerItem,
+  version?: string,
+  now = new Date(),
+): Promise<void> {
   await triggerItems().updateOne(
     { _id, serial, state: 'opening' },
-    { $set: { state: 'opened', handledAt: now }, $unset: { leaseUntil: '' } },
+    {
+      $set: { state: 'opened', handledAt: now, ...(version === undefined ? {} : { version }) },
+      $unset: { leaseUntil: '' },
+    },
   )
 }
 
@@ -200,16 +208,28 @@ export async function undoClaim({ row, before }: Claimed): Promise<void> {
   )
 }
 
-/** A job's first message never ran to the end: the item is not handled, and a later run tries again. */
+/**
+ * A job's first message never ran to the end. A later run tries again by itself only when the job
+ * left no trace; one that stopped partway, or that cannot be told, waits for the person.
+ */
 export async function noteItemJobFailed(
   jobId: string,
   messageIds: readonly string[],
 ): Promise<void> {
   if (!messageIds.includes(`delegation-${jobId}`)) return
   try {
+    const traced = await leftTrace({ jobId, made: true }).catch((error: unknown) => {
+      logError('mexerica.item_jobs.trace_failed', error, { session_id: jobId })
+
+      return true
+    })
+
     await triggerItems().updateOne(
       { jobId, state: { $in: ['opening', 'opened'] } },
-      { $set: { state: 'failed' }, $unset: { leaseUntil: '' } },
+      {
+        $set: { state: 'failed', ...(traced ? {} : { unstarted: true as const }) },
+        $unset: { leaseUntil: '' },
+      },
     )
   } catch (error) {
     logError('mexerica.item_jobs.note_failed', error, { session_id: jobId })
@@ -228,11 +248,29 @@ export async function eraseTriggerItemsOfAccount(userId: string): Promise<void> 
   await triggerItems().deleteMany({ userId })
 }
 
+/** The row as its job shows it now: one that began meanwhile is neither resumed nor repeated. */
+async function withJobNow(row: TriggerItem, now: Date): Promise<TriggerItem> {
+  const { jobId, userId, state } = row
+  const cutOff = state === 'opening' && !(row.leaseUntil && row.leaseUntil > now)
+
+  if (!jobId || !(cutOff || (state === 'failed' && row.unstarted))) return row
+  if (!(await mayHaveStarted({ jobId, userId, made: !cutOff }))) return row
+  if (cutOff) {
+    await settleOpened(row)
+
+    return { ...row, state: 'opened', handledAt: now }
+  }
+  const { unstarted: _unstarted, ...started } = row
+
+  return started
+}
+
 /** Every item with its row and what to do about it. */
 export async function planItems(triggerId: string, items: readonly Item[], now = new Date()) {
-  const rows = await triggerItems()
+  const found = await triggerItems()
     .find({ _id: { $in: items.map(({ key }) => itemId(triggerId, key)) } })
     .toArray()
+  const rows = await Promise.all(found.map((row) => withJobNow(row, now)))
   const byKey = new Map(rows.map((row) => [row.key, row]))
   const reports = await jobReports(rows)
 

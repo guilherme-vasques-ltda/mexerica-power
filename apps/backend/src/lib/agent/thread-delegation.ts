@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import { isBergaStep } from '@/mexerica/berga/step-key'
 import { assertRoomBelow } from '@/mexerica/reserved-bots/boundary'
+import { stopPointsForJob } from '@/mexerica/stop-points/job'
 
 import { getSessionBypass, initializeSessionBypass } from './auto-mode/store'
 import { normalizeConversationTriggerRun } from './conversation-trigger-run'
@@ -67,6 +68,8 @@ export async function prepareThread(
     parentSessionId: actor.sessionId,
     delegation,
     originChannelIds,
+    // Mexerica (MEP-1783): written with the job itself, so it never starts without them.
+    jobStopPoints: stopPointsForJob(source),
     parentGrants: privateStep ? { generalAccess: 'none' } : source,
     workspace: source.workspace,
     ...(trigger ? { trigger } : {}),

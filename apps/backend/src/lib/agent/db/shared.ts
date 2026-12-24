@@ -183,6 +183,8 @@ export type AgentConversation = ConversationTaskState & {
   mexericaRewoundAt?: Date
   /** Mexerica (MEP-1787): the last position a rewind took a message from; none after it is used again. */
   mexericaIndexFloor?: number
+  /** Mexerica (MEP-1783): the owner's stop points of the run that opened this job, for all its turns. */
+  jobStopPoints?: string[]
   parentSessionId?: string // The managing conversation: create_thread's opener or set_thread_parent's choice.
   botTopicOf?: string
   botTopicInstructions?: string

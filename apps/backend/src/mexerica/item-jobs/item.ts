@@ -6,7 +6,7 @@ import { z } from 'zod'
 
 /** Jobs one run may open; the items left over wait for the next run. */
 export const MAX_JOBS_PER_RUN = 20
-/** Jobs that failed for the same version before the item waits for the person. */
+/** Jobs that never started, for the same version, before the item waits for the person. */
 export const MAX_TRIES = 3
 export const MAX_ITEMS_PER_CHECK = 200
 /** How long an opening may take before another call finishes it. */
@@ -54,6 +54,8 @@ export type TriggerItem = {
   state: 'waiting' | 'opening' | 'opened' | 'failed'
   /** The latest job opened for it. */
   jobId?: string
+  /** Its failed job is known to have done nothing, so a run may open another by itself. */
+  unstarted?: true
   /** Numbers its jobs, so each has an id of its own and a retried opening keeps the same. */
   serial: number
   /** Jobs opened for this version. */
@@ -73,7 +75,7 @@ export type ItemPlan =
   | { do: 'open'; as: 'new' | 'redone'; tries: number }
   /** A server stopped between keeping the item and starting its job. */
   | { do: 'resume' }
-  /** `gaveUp`: its jobs kept failing, so only the person asks for another. */
+  /** `gaveUp`: its job failed and may have done part of the work, or none could start: the person decides. */
   | { do: 'skip'; gaveUp?: true }
 
 /** One row per automation and item, whatever two runs do at once. */
@@ -96,16 +98,17 @@ export function planItem(
   const changed = version !== undefined && row.version !== undefined && version !== row.version
 
   if (row.state === 'opening') {
-    if (row.leaseUntil && row.leaseUntil > now) return { do: 'skip' }
-
-    return changed ? { do: 'open', as: 'redone', tries: 0 } : { do: 'resume' }
+    return row.leaseUntil && row.leaseUntil > now ? { do: 'skip' } : { do: 'resume' }
   }
   if (!row.jobId) return { do: 'open', as: 'new', tries: 0 }
-  if (row.redo || changed) return { do: 'open', as: 'redone', tries: 0 }
-  if (jobFailed(row, report))
-    return row.tries < MAX_TRIES
-      ? { do: 'open', as: 'redone', tries: row.tries }
-      : { do: 'skip', gaveUp: true }
+  if (row.redo) return { do: 'open', as: 'redone', tries: 0 }
+  if (jobFailed(row, report)) {
+    // A new version does not free it either: the job that stopped partway may have made the change.
+    if (!row.unstarted || report) return { do: 'skip', gaveUp: true }
+    const tries = changed ? 0 : row.tries
 
-  return { do: 'skip' }
+    return tries < MAX_TRIES ? { do: 'open', as: 'redone', tries } : { do: 'skip', gaveUp: true }
+  }
+
+  return changed ? { do: 'open', as: 'redone', tries: 0 } : { do: 'skip' }
 }

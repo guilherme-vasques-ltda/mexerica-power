@@ -11,6 +11,7 @@ import { logError } from '@/lib/observability'
 import { MAX_ITEMS_PER_CHECK, MAX_JOBS_PER_RUN, itemId, itemSchema } from './item'
 import { activeItemRuns, givePlaceBack, takePlace } from './run'
 import { runsHere } from './runs-here'
+import { mayHaveStarted } from './started'
 import {
   claimItem,
   markSeen,
@@ -88,7 +89,7 @@ async function check({ run }: Running, ctx: PreviewToolContext, sent: Item[]) {
       ...(row?.handledAt && row.jobId ? { previousThreadId: row.jobId } : {}),
     })),
     alreadyHandled: planned.length - pending.length,
-    failedTooOften: planned.flatMap(({ item, plan }) =>
+    waitingForOwner: planned.flatMap(({ item, plan }) =>
       plan.do === 'skip' && plan.gaveUp ? [item.key] : [],
     ),
     leftForNextRun: pending.slice(room).length,
@@ -148,7 +149,7 @@ async function open(
     const resumed = await resume(ctx, row.jobId, args.prompt)
 
     if (resumed) {
-      await settleOpened(row)
+      await settleOpened(row, item.version)
 
       return toolResult({
         status: resumed.status,
@@ -195,20 +196,28 @@ async function open(
       logError('mexerica.item_jobs.archive_failed', error, { session_id: ctx.sessionId })
     })
   }
+  // An error does not say the job did nothing: one that may have begun keeps the item.
+  const settle = async (ok: boolean) => {
+    const kept =
+      ok || (await mayHaveStarted({ jobId: claimed.row.jobId!, userId: ctx.userId, made: false }))
+
+    await (kept ? settleOpened(claimed.row) : undo())
+
+    return kept
+  }
   let answer: Answer
 
   try {
     answer = await create({ ...args, requestId: claimed.requestId })
   } catch (error) {
-    await undo()
+    await settle(false)
     throw error
   }
-  if (failed(answer)) await undo()
-  else await settleOpened(claimed.row)
+  const kept = await settle(!failed(answer))
 
   return withItem(answer, {
     item: item.key,
-    handled: failed(answer) ? 'failed' : plan.as,
+    handled: kept ? plan.as : 'failed',
     soFar: await counted(run),
   })
 }

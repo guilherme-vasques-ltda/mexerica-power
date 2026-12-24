@@ -184,7 +184,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
     return c.json({ ok: true, deleted: true })
   })
 
-  registerTriggerItemJobRoutes(agentTriggersRoutes)
+  registerTriggerItemJobRoutes(agentTriggersRoutes, { triggerActor, jsonObjectBody })
 
   // A new webhook secret, shown once here; the old one is refused from the next delivery on.
   agentTriggersRoutes.post('/:triggerId/rotate-secret', async (c) => {

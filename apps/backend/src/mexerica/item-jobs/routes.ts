@@ -1,31 +1,40 @@
 // MEP-1783: the items of an automation, for its owner: what the latest run did, the list, and
 // "Handle again". Mounted with the other routes of one Trigger.
 import { agentConversations } from '@/lib/agent/db/shared'
+import { assertTriggerAccess } from '@/lib/agent/trigger-access'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { parseTriggerId } from '@/lib/agent/trigger-service/shared'
 import { AppError } from '@/lib/errors'
+import { isHiddenSession, withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { isAgentCaller } from '@/mexerica/trigger-guard'
-import { jsonObjectBody, triggerActor } from '@/routes/agent-triggers/shared'
 
 import { jobFailed } from './item'
 import { runCounts, triggerItems } from './store'
 
-import type { TriggerActorContext } from '@/lib/agent/trigger-access'
+import type { TriggerAccessLevel, TriggerActorContext } from '@/lib/agent/trigger-access'
 import type { AuthVariables } from '@/lib/identity/request-variables'
-import type { Hono } from 'hono'
+import type { Context, Hono } from 'hono'
 
 const LISTED = 100
 
-/** The items name the owner's private work: nobody else sees them, not even who reads the automation. */
-async function ownTrigger(triggerId: string, actor: TriggerActorContext): Promise<string> {
+/**
+ * What the automation itself asks of its reader, and more: the items name the owner's private work,
+ * so nobody else sees them, not even who reads the automation.
+ */
+export async function ownTrigger(
+  triggerId: string,
+  actor: TriggerActorContext,
+  level: TriggerAccessLevel,
+): Promise<string> {
   const trigger = await agentTriggers().findOne({ _id: parseTriggerId(triggerId) })
 
   if (
     !trigger ||
     trigger.userId !== actor.userId ||
-    (actor.teamId !== undefined && trigger.teamId !== actor.teamId)
+    (trigger.targetSessionId && isHiddenSession(trigger.targetSessionId))
   )
     throw new AppError(404, 'not_found', 'Trigger not found')
+  await assertTriggerAccess(trigger, actor, level)
 
   return trigger._id.toHexString()
 }
@@ -38,7 +47,10 @@ export async function listItems(triggerId: string) {
     .toArray()
   const jobs = await agentConversations()
     .find(
-      { sessionId: { $in: rows.flatMap(({ jobId }) => jobId ?? []) } },
+      {
+        sessionId: { $in: rows.flatMap(({ jobId }) => jobId ?? []) },
+        ...withoutHiddenSessions(),
+      },
       { projection: { sessionId: 1, title: 1, taskReport: 1 } },
     )
     .toArray()
@@ -85,11 +97,22 @@ export async function askAgain(triggerId: string, itemId: string, again: boolean
     throw new AppError(409, 'item_not_handled', 'This item is not one that was already handled')
 }
 
-export function registerTriggerItemJobRoutes(routes: Hono<{ Variables: AuthVariables }>) {
+type Env = { Variables: AuthVariables }
+
+/** How the routes of one Trigger tell who is asking and read a body. */
+type Shared = {
+  triggerActor: (c: Context<Env>, teamCandidate: unknown) => Promise<TriggerActorContext>
+  jsonObjectBody: (c: Context<Env>) => Promise<Record<string, unknown>>
+}
+
+export function registerTriggerItemJobRoutes(
+  routes: Hono<Env>,
+  { triggerActor, jsonObjectBody }: Shared,
+) {
   routes.get('/:triggerId/items', async (c) => {
     const actor = await triggerActor(c, c.req.query('teamId'))
 
-    return c.json(await listItems(await ownTrigger(c.req.param('triggerId'), actor)))
+    return c.json(await listItems(await ownTrigger(c.req.param('triggerId'), actor, 'read')))
   })
 
   routes.patch('/:triggerId/items/:itemId', async (c) => {
@@ -104,7 +127,7 @@ export function registerTriggerItemJobRoutes(routes: Hono<{ Variables: AuthVaria
       )
     if (typeof body.again !== 'boolean')
       throw new AppError(400, 'invalid_request', 'again must be true or false')
-    const triggerId = await ownTrigger(c.req.param('triggerId'), actor)
+    const triggerId = await ownTrigger(c.req.param('triggerId'), actor, 'manage')
 
     await askAgain(triggerId, c.req.param('itemId'), body.again)
 

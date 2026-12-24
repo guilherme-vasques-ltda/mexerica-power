@@ -8,6 +8,7 @@ import { ObjectId } from 'mongodb'
 import { clearConversationPreviewTurn } from '@/lib/agent/db/conversations-runtime'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { systemSender } from '@/lib/agent/message-metadata'
+import { delegationThreadId } from '@/lib/agent/thread-delegation'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { closeDb, connectDb } from '@/lib/db'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
@@ -45,10 +46,27 @@ const jobs: PreviewToolModule = {
     create_thread: async (args) => {
       if (refuse) return toolError(refuse)
       opened.push(args as Record<string, unknown>)
+      const { requestId } = args as { requestId?: string }
+      const threadId = requestId
+        ? delegationThreadId({ userId, teamId, sessionId, locale: 'pt-BR' }, requestId)
+        : randomUUID()
 
-      return toolResult({ status: 'started', threadId: randomUUID() })
+      await agentConversations().insertOne({ ...conversation, sessionId: threadId })
+
+      return toolResult({ status: 'started', threadId })
     },
   }),
+}
+
+const conversation = {
+  sessionId,
+  teamId,
+  userId,
+  title: 'Loja',
+  firstMessage: '',
+  messageCount: 0,
+  createdAt: new Date(),
+  lastActiveAt: new Date(),
 }
 
 const ctx = (turnKey: string) =>
@@ -103,16 +121,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one job per item', () => {
   beforeAll(async () => {
     await connectDb()
     await setupTriggerItemIndexes()
-    await agentConversations().insertOne({
-      sessionId,
-      teamId,
-      userId,
-      title: 'Loja',
-      firstMessage: '',
-      messageCount: 0,
-      createdAt: new Date(),
-      lastActiveAt: new Date(),
-    })
+    await agentConversations().insertOne({ ...conversation })
     for (const id of [_id, other])
       await agentTriggers().insertOne({
         _id: id,
@@ -231,7 +240,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one job per item', () => {
     expect((await (await run()).open(orders(1)[0])).last).toMatchObject({ handled: 'new' })
   })
 
-  test('a job whose first message failed is tried again, up to three jobs', async () => {
+  test('a job that never started is tried again, up to three jobs', async () => {
     for (let i = 0; i < 5; i++) {
       await (await run()).open(orders(1)[0])
       const { jobId } = (await triggerItems().findOne({ triggerId }))!
@@ -241,7 +250,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one job per item', () => {
       await noteItemJobFailed(jobId!, [`delegation-${jobId!}`])
     }
     expect(opened).toHaveLength(3)
-    expect((await (await run()).check(orders(1))).last.failedTooOften).toEqual(['order:0'])
+    expect((await (await run()).check(orders(1))).last.waitingForOwner).toEqual(['order:0'])
   })
 
   test('a server that stopped before the job existed does not lose the item', async () => {
