@@ -615,6 +615,32 @@ test('a pause keeps what is left, and Continue goes on from the same step', asyn
   assert.equal(mac.windows.Notes?.controls[0]?.value, 'Done today')
 })
 
+test('a missing bar cancels the step with its own reason and no chance to replay it', async () => {
+  const { all, hold, mac } = await rig(undefined, 5, false)
+  const first = await all(chat)
+
+  assert.equal(first?.status, 'cancelled')
+  assert.equal(first.steps.at(-1)?.status, 'cancelled')
+  assert.equal(first.steps.at(-1)?.reason, 'notice_unavailable')
+  assert.deepEqual(first.left, [])
+  const before = [...mac.acted]
+  let shown = 0
+
+  hold.subscribe((notice) => {
+    if (!notice) return
+    shown++
+    hold.shown(notice.id, notice.check)
+  })
+  const again = await all(chat)
+
+  assert.equal(again?.status, 'cancelled')
+  assert.equal(again.steps.at(-1)?.reason, 'notice_unavailable')
+  assert.deepEqual(again.left, [])
+  assert.deepEqual(mac.acted, before)
+  assert.deepEqual(mac.sent, [])
+  assert.equal(shown, 0)
+})
+
 test('several sends share one countdown that says how many, and cancelling sends none', async () => {
   const { begin, steps, hold, mac } = await rig(undefined, 150, false)
   const seen: (Hold | null)[] = []

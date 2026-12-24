@@ -101,6 +101,23 @@ test('no bar, no paint, a hung bar and a missing final answer are not user cance
   assert.equal(await hung, 'notice_unavailable')
 })
 
+test('a pause between the window check and the queued countdown asks for a new look first', async () => {
+  const hold = createHold(
+    { subscribe: () => () => {} },
+    { checkpoint: async () => ({ grant: { ...grant, generation: 2 }, lookAgain: true }) },
+  )
+  const seen: Hold[] = []
+
+  hold.subscribe((value) => {
+    if (!value) return
+    seen.push(value)
+    hold.cancel(value.id)
+  })
+
+  assert.equal(await hold.wait(grant, send, new AbortController().signal), 'interrupted')
+  assert.deepEqual(seen, [])
+})
+
 test('only Cancel for this notice wins, even when the displayed second has changed', async () => {
   const r = rig(300)
   const off = r.subscribe(() => {})
