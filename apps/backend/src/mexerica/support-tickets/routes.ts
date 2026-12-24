@@ -6,7 +6,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { config } from '@/config'
-import { supportTicketsAvailable } from '@/config/mexerica-support-tickets'
+import { supportChatAvailable, supportTicketsAvailable } from '@/config/mexerica-support-tickets'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
@@ -30,9 +30,14 @@ import type { AuthVariables } from '@/lib/identity/request-variables'
  */
 export const SUPPORT_TICKETS_VERSION = 4
 
+/** The support chat this server answers; an app shows the chat only from version 1 up. */
+export const SUPPORT_CHAT_VERSION = 1
+
 export type SupportRouteDeps = {
   store: SupportReportStore
   available: () => boolean
+  /** Whether people can also write to the team here (support-chat). */
+  chatAvailable: () => boolean
   createIssue: CreateIssue
   now: () => Date
 }
@@ -40,6 +45,7 @@ export type SupportRouteDeps = {
 const liveDeps: SupportRouteDeps = {
   store: mongoSupportReportStore,
   available: () => supportTicketsAvailable(config.mexericaSupportTickets),
+  chatAvailable: () => supportChatAvailable(config.mexericaSupportTickets, config.mexericaGestao),
   createIssue: (report) => linearIssueCreator(config.mexericaSupportTickets.linear)(report),
   now: () => new Date(),
 }
@@ -85,7 +91,10 @@ export function createSupportTicketRoutes(overrides: Partial<SupportRouteDeps> =
   })
 
   app.get('/mexerica-support/capabilities', (c) =>
-    c.json(deps.available() ? { supportTickets: SUPPORT_TICKETS_VERSION } : {}),
+    c.json({
+      ...(deps.available() ? { supportTickets: SUPPORT_TICKETS_VERSION } : {}),
+      ...(deps.chatAvailable() ? { supportChat: SUPPORT_CHAT_VERSION } : {}),
+    }),
   )
 
   app.get('/mexerica-support/reports/:id', requireSignedInPerson, async (c) => {

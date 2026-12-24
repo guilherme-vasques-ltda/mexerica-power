@@ -25,6 +25,7 @@ import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link'
 import { ProjectManagement } from '../projects/ProjectManagement'
 import { SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 import { DesktopSettings } from '../skyberga/DesktopSettings'
+import { SupportRow } from '../support-chat/SupportRow'
 
 import { AppearanceWithParts } from './AppearanceParts'
 import {
@@ -108,7 +109,7 @@ function UpdatesWithEngines({ onSelect }: SectionContext) {
   )
 }
 
-function HelpSection({ onOpenShortcutsHelp }: SectionContext) {
+function HelpSection({ onOpenShortcutsHelp, userId }: SectionContext) {
   const help = useHelpMenu(onOpenShortcutsHelp)
   const { changelog, update } = help
   const { markSeen, unread } = changelog
@@ -135,6 +136,7 @@ function HelpSection({ onOpenShortcutsHelp }: SectionContext) {
             </Button>
           </div>
         )}
+        <SupportRow userId={userId} className={ROW} />
         {onOpenShortcutsHelp && (
           <div className={ROW}>
             <span className="flex items-center gap-2 text-[13px] text-main">

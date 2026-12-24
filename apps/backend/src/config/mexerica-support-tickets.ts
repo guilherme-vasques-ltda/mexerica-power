@@ -18,6 +18,19 @@ export function mexericaSupportTicketsConfig() {
   }
 }
 
+/**
+ * Whether people can write to the team in the support chat: on the official server, and only with
+ * the management area open, where the team reads and answers.
+ */
+export const supportChatAvailable = (
+  settings: Pick<MexericaSupportTicketsSettings, 'enabled' | 'publicUrl'>,
+  gestao: { enabled: boolean; listenHost?: string; entry: unknown },
+) =>
+  settings.enabled &&
+  isOfficialServer(settings.publicUrl) &&
+  gestao.enabled &&
+  Boolean(gestao.listenHost && gestao.entry)
+
 export type MexericaSupportTicketsSettings = ReturnType<typeof mexericaSupportTicketsConfig>
 
 /** Whether this server answers at the official Mexerica address. */

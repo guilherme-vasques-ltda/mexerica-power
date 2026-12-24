@@ -47,7 +47,7 @@ type Deps = {
   /** Doubles for what the operations read. */
   data?: Pick<
     Parameters<typeof createOperations>[0],
-    'overview' | 'list' | 'find' | 'account' | 'team'
+    'overview' | 'list' | 'find' | 'account' | 'team' | 'tickets'
   >
 }
 
@@ -255,7 +255,8 @@ export function createGestaoApp(deps: Deps) {
 
     // A change is recorded before it runs; a read runs first, so the record can say what it was
     // about, and nothing it found leaves before the record is written.
-    if (operation.recordFirst && !(await allowed())) return unavailable()
+    if (operation.recordFirst && !(await allowed({ target: await operation.targetOf?.(parsed) })))
+      return unavailable()
     const result = await operation.run(input)
 
     if (result.status === 400) {

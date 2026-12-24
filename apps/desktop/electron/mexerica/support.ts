@@ -11,6 +11,8 @@ import {
 import { callJson } from '../agent/http.ts'
 import { CLIENT_VERSION_VALUE } from '../client-version.ts'
 
+import { supportChatChannels } from './support-chat.ts'
+
 import type {
   SupportCapabilities,
   SupportEdits,
@@ -89,6 +91,7 @@ export function sendImages(images: unknown): string[] {
 
 /** The support card's IPC channels, spread into the app's (agent-channels.ts). */
 export const supportChannels = {
+  ...supportChatChannels,
   'mexerica:supportCapabilities': () => readSupportCapabilities(),
   'mexerica:supportFacts': () => supportFacts(),
   'mexerica:supportReport': async (_e: unknown, id: string) =>
