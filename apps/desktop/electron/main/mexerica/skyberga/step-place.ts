@@ -180,8 +180,7 @@ export function createStepPlace({
         })
 
         if (!settled || !stable) return 'unreadable'
-        if (!sameSurface(first.window, settled.window) || first.pageContent !== settled.pageContent)
-          return 'changed'
+        if (!sameSurface(first.window, settled.window) || !settled.pageContent) return 'changed'
         sight = settled
       }
 
