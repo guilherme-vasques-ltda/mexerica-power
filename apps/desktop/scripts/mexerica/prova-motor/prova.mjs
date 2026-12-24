@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import path from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { parseArgs } from 'node:util'
 
 import { baixarMotor, Motor, soNavegador, trava } from './motor.mjs'
@@ -25,6 +26,11 @@ const { values: opcoes } = parseArgs({
   },
 })
 const pasta = path.resolve(opcoes.saida)
+if (process.platform === 'darwin' && process.env.GITHUB_ACTIONS === 'true' &&
+    process.env.RUNNER_ENVIRONMENT === 'github-hosted' && process.env.GITHUB_REF_NAME?.startsWith('capy/mep-1923-ensaio')) {
+  if (spawnSync('git', ['sparse-checkout', 'disable'], { stdio: 'inherit' }).status !== 0) process.exit(1)
+  process.exit(spawnSync('/bin/bash', ['lab/preparar.sh', pasta], { stdio: 'inherit' }).status ?? 1)
+}
 
 mkdirSync(pasta, { recursive: true })
 const registro = path.join(pasta, 'chamadas.log')
