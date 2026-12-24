@@ -557,6 +557,39 @@ test('C.2 configureDecision does not renew or repaint expired geometry', async (
   }
 })
 
+test('one delayed ready message cannot leave every fresh mark expired', async () => {
+  const f = fixture()
+  const signal = new AbortController().signal
+
+  try {
+    f.ready(1200)
+    const first = preparing(target)
+
+    f.overlay.render(first, f.deadline())
+    const waiting = f.overlay.preclick(intent, signal, f.deadline())
+    const missed = f.sent.at(-1)!
+
+    assert.ok(Number(missed.deadlineMs) < f.now() + f.uptimeOffsetMs)
+    f.completed(missed, { completed: false, uptimeMs: f.now() + f.uptimeOffsetMs })
+    assert.equal(await waiting, null)
+    f.advance(1500)
+    f.overlay.render({ ...first, revision: first.revision + 1 }, f.deadline())
+    const next = f.overlay.preclick(intent, signal, f.deadline())
+    const retry = f.sent.at(-1)!
+
+    assert.notEqual(retry.id, missed.id)
+    assert.equal(retry.deadlineMs, f.deadline() + f.uptimeOffsetMs)
+    f.completed(retry)
+    const receipt = await next
+
+    assert.ok(receipt?.())
+    f.advance(1000)
+    assert.equal(receipt(), false)
+  } finally {
+    f.close()
+  }
+})
+
 test('native annotations keep absolute deadlines across replay and an offset helper clock', () => {
   const f = fixture()
 
