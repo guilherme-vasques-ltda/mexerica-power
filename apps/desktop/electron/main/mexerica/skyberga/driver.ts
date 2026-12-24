@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { screen } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
 import type { ServerConfig } from '../../local-runtime/cua-host.ts'
@@ -34,7 +34,6 @@ export function readSurface(
   const window = target ? [String(target.appPid), String(target.windowId)] : []
   const pages = withPages ? ['--pages', BROWSER_APPS.map(({ source }) => source).join('|')] : []
 
-  const from = performance.now()
   try {
     const value = JSON.parse(
       execFileSync(executable, ['--surface', ...window, ...pages], {
@@ -56,10 +55,8 @@ export function readSurface(
     )
       return null
 
-    ;((globalThis as any).surfaceMs ??= []).push(performance.now() - from)
     return { ...value, category: 'ordinary' }
-  } catch (e) {
-    ;((globalThis as any).surfaceNo ??= []).push([Math.round(performance.now() - from), (e as any).code ?? (e as any).status])
+  } catch {
     return null
   }
 }
@@ -90,6 +87,17 @@ export function desktopDriver(
       return null
     }
   }
+  /** A mark of the file open in this front window, that changes when it is written. */
+  const written = (target: WindowAddress, signal: AbortSignal) =>
+    new Promise<string | null>((resolve) => {
+      execFile(
+        executorPath,
+        ['--written', String(target.appPid), String(target.windowId)],
+        { encoding: 'utf8', timeout: 500, maxBuffer: 256, signal },
+        (error, out) =>
+          resolve(!error && /^[\da-f]{64}:[\da-f]{64}$/.test(out.trim()) ? out.trim() : null),
+      )
+    })
   const read: Parameters<typeof createDriverWindowObserver>[0] = async (tool, args, signal) => {
     const live = grant()
 
@@ -141,10 +149,8 @@ export function desktopDriver(
     const { target } = intent
     const sample = surface(intent.grant.mode === 'background' ? target : undefined)
 
-    if (!sample || sample.appPid !== target.appPid || sample.windowId !== target.windowId) {
-      console.log('   dbg prepare: other window', JSON.stringify(sample && [sample.appPid, sample.windowId]), JSON.stringify([target.appPid, target.windowId]))
+    if (!sample || sample.appPid !== target.appPid || sample.windowId !== target.windowId)
       return null
-    }
     const job = await prepareNativeExecution(
       executorPath,
       {
@@ -244,6 +250,7 @@ export function desktopDriver(
   return {
     surface,
     focus,
+    written,
     snapshot,
     locate,
     metadata,

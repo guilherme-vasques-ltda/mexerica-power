@@ -1,13 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
+import { createHash } from 'node:crypto'
 import { recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
+import { pauseFor } from './step-evidence.ts'
 
 import type { SurfaceIdentity } from './safety-gate.ts'
 import type { Sight } from './window-view.ts'
 import type { Drafts } from './recipient.ts'
 import type { WorkStep } from './work-step.ts'
+import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
 
 /** The window the steps are in. `content` is what it has to show still, when that matters. */
 export type Place = { window: SurfaceIdentity; content: string | null }
@@ -27,6 +30,31 @@ type Deps = {
 
 /** A conversation just asked for, or a window still being drawn, may take this long to be read. */
 const OPENS_MS = 3000
+const MAY_BE_LATE: ReadonlySet<ToolRefusal> = new Set([
+  'target_changed',
+  'not_found',
+  'screen_unavailable',
+  'person_busy',
+  'live_paused',
+  'failed',
+])
+
+export function retryRefusal(steps: readonly WorkStep[], index: number, signal: AbortSignal) {
+  const cold =
+    steps[index]?.step?.action === 'type_text' && steps[index - 1]?.direct?.action === 'open_url'
+  const until = performance.now() + (cold ? 25_000 : 6000)
+  let tries = 1
+
+  return async (reason: ToolRefusal, appears: () => Promise<boolean>) => {
+    if (!MAY_BE_LATE.has(reason) || tries >= 5) return false
+    tries++
+    await pauseFor(250, signal)
+
+    return (
+      !signal.aborted && performance.now() < until && (await appears()) && performance.now() < until
+    )
+  }
+}
 
 export const opens = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
@@ -46,6 +74,7 @@ export function createStepPlace({ steps, shown, drafts, here, look, appears, wai
   let unsettled = place === null
   /** What typing leaves as it is, since the first text of a send still to come. */
   let around: string | null = null
+  let sending: { name: string; before: string[] } | null = null
 
   /** Whether this step sends, or types what is about to be sent. */
   const feeds = (index: number) => {
@@ -114,6 +143,10 @@ export function createStepPlace({ steps, shown, drafts, here, look, appears, wai
       if (!sameSurface(sight.window, place.window)) return 'changed'
       if (place.content && sight.content !== place.content) return 'changed'
       if (!isOpen(sight)) return 'recipient'
+      sending =
+        step.ends === 'send' && recipient?.name && !recipient.form
+          ? { name: recipient.name, before: sight.sentItems }
+          : null
       place.content = sight.content
       around ??= sight.around
 
@@ -122,6 +155,17 @@ export function createStepPlace({ steps, shown, drafts, here, look, appears, wai
     /** The only place where this step may land. */
     of: (index: number): Place | null =>
       place && (feeds(index) ? place : { ...place, content: null }),
+    async sentItem(text: string) {
+      if (!sending || !place || !text) return false
+      const after = await look()
+
+      if (!after || !sameSurface(after.window, place.window) || !after.names.includes(sending.name))
+        return false
+      const expected = createHash('sha256').update(text).digest('hex')
+      const count = (items: string[]) => items.filter((value) => value === expected).length
+
+      return count(after.sentItems) > count(sending.before)
+    },
     /** Whether a send, or its text, was refused because its place is gone. An empty reading is no proof. */
     async gone(index: number) {
       const sight = feeds(index) ? await look() : null

@@ -57,6 +57,7 @@ function resultOf(step: StepReport | undefined, ends: boolean) {
   if (!step) return 'not reached'
   if (step.status !== 'done') return RESULTS[step.status]
   if (step.saved) return 'saved, as the app shows'
+  if (step.sentItem) return 'a new sent item with the same text appeared in this conversation'
 
   return ends ? 'clicked, and the window changed after it' : 'on the screen, not known to be saved'
 }

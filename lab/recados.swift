@@ -31,9 +31,10 @@ final class Tela: NSObject {
     let linha = quem + ":" + campo.stringValue + "\n"
     let antes = (try? String(contentsOfFile: registro, encoding: .utf8)) ?? ""
     try! (antes + linha).write(toFile: registro, atomically: true, encoding: .utf8)
+    let r = NSTextField(labelWithString: "Sent: " + campo.stringValue)
+    r.setAccessibilityLabel(r.stringValue)
     campo.stringValue = ""
-    let r = NSTextField(labelWithString: "Delivered")
-    r.frame = NSRect(x: 160, y: y, width: 200, height: 20)
+    r.frame = NSRect(x: 160, y: y, width: 390, height: 20)
     y -= 24
     janela.contentView!.addSubview(r)
   }

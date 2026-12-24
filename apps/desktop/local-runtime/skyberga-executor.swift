@@ -632,6 +632,36 @@ private func perform(_ request: Request) -> Evidence {
     return Evidence(verified: false, via: via, observedSummary: result == .success ? "no_change" : "unconfirmed")
 }
 
+/// A mark of the file open in the window with the focus, that changes when the file is written. Only
+/// its dates and size are looked at, never what it says, and its place never leaves here.
+private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID) -> String? {
+    guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+          let rows = CGWindowListCopyWindowInfo(.optionIncludingWindow, windowId) as? [[String: Any]],
+          let row = rows.first, row[kCGWindowOwnerPID as String] as? Int32 == pid,
+          let info = row[kCGWindowBounds as String] as? [String: Any],
+          let bounds = CGRect(dictionaryRepresentation: info as CFDictionary) else { return nil }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.15)
+    guard let window = element(attr(app, kAXFocusedWindowAttribute)),
+          let place = frame(window), near(place, bounds),
+          let document = attr(window, kAXDocumentAttribute),
+          let url = (document as? URL) ?? (document as? String).flatMap({ URL(string: $0) }), url.isFileURL,
+          (url.host ?? "").isEmpty, (try? url.resourceValues(forKeys: [.volumeIsLocalKey]))?.volumeIsLocal == true,
+          let file = try? FileManager.default.attributesOfItem(atPath: url.path),
+          file[.type] as? FileAttributeType == .typeRegular,
+          let date = file[.modificationDate] as? Date else { return nil }
+    func digest(_ value: String) -> String {
+        SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+    let mark = "\(date.timeIntervalSince1970)|\(file[.size] ?? 0)|\(file[.systemFileNumber] ?? 0)"
+    return digest(url.path) + ":" + digest(mark)
+}
+
+if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "--written",
+   let pid = pid_t(CommandLine.arguments[2]), let window = CGWindowID(CommandLine.arguments[3]) {
+    if let mark = writtenMark(pid, window) { print(mark) }
+    exit(0)
+}
 if CommandLine.arguments.dropFirst() == ["--self-test"] {
     _ = KeyboardLayout.key(for: "v")
     let state: [String: Any] = ["mode": "background", "action": "paste", "pid": 2,

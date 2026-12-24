@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 310] -- Every lock of a key or a scroll is read here, in order. */
+/* eslint max-lines: ["error", 330] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -59,6 +59,8 @@ type Deps = {
   page: (surface: Surface) => { url: string | null } | null
   /** A fingerprint of what the window shows now, or null when it cannot be read. */
   trace: (grant: SkybergaGrant, target: PointWindow, signal: AbortSignal) => Promise<string | null>
+  /** Changes when the file open in this window is written. Null when there is none to look at. */
+  written: (surface: Surface, signal: AbortSignal) => Promise<string | null>
   sendWindow: (
     grant: SkybergaGrant,
     input: QuickInput | LiveKeysInput,
@@ -133,6 +135,9 @@ export function createLiveDirect(deps: Deps) {
       pauseFor(TRACE_MS, signal).then(() => null),
     ])
 
+    const saving = input.action === 'live_keys' && savesWith(input.keys)
+    const onDisk = saving ? await deps.written(surface, signal) : null
+
     if (there && !(await there(surface))) return 'target_changed'
     // The page and the focus may change during that reading, so every lock is read after it.
     if (!ready(grant, signal)) return 'live_paused'
@@ -159,8 +164,13 @@ export function createLiveDirect(deps: Deps) {
       const front = deps.surface()
 
       if (!front) return null
-      if (input.action === 'live_keys' && savesWith(input.keys))
-        return sameWindow(front) && showsSaved(now.windowTitle, front.windowTitle) ? true : null
+      if (saving) {
+        if (!sameWindow(front)) return null
+        if (!onDisk) return showsSaved(now.windowTitle, front.windowTitle) ? true : null
+        const file = await deps.written(front, signal)
+
+        return file && file.split(':')[0] === onDisk.split(':')[0] && file !== onDisk ? true : null
+      }
       if (!sameSurface(surface, front) || front.windowTitle !== surface.windowTitle) return true
       const after = before && (await deps.trace(grant, target, signal).catch(() => null))
 
@@ -297,6 +307,7 @@ export function liveDirectFor(core: NonNullable<ReturnType<typeof createDesktopS
 
       return state && windowTrace(state)
     },
+    written: (surface, signal) => driver.written(surface, signal),
     sendWindow: core.runtime.quickInput,
     apps: createQuickApps({
       protectedApps: () => core.values().userApps.map(({ bundleId }) => bundleId),

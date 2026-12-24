@@ -45,11 +45,11 @@ const until = async (ready: () => boolean) => {
   }
 }
 
-async function rig(change: (mac: FakeMac) => void = () => {}, holdMs = 5) {
+async function rig(change: (mac: FakeMac) => void = () => {}, holdMs = 5, bar = true) {
   const mac = fakeMac()
 
   change(mac)
-  const session = await fakeSession(mac, { holdMs })
+  const session = await fakeSession(mac, { holdMs, bar })
   let count = 0
   const begin = (steps: object[], turn = 'turn') => {
     const id = 'work-' + String(++count)
@@ -151,7 +151,7 @@ test('a window that cannot be read for a moment is read again, and nothing is se
 })
 
 test('an app with no window yet, or an action refused before it was written, is tried again', async () => {
-  const run = async (what: 'empty' | 'unready', times: number, over: number) => {
+  const run = async (what: 'empty' | 'unready' | 'unmarked', times: number, over: number) => {
     const mac = fakeMac()
     const { steps, controller } = await fakeSession(mac)
     let changed = false
@@ -171,6 +171,7 @@ test('an app with no window yet, or an action refused before it was written, is 
     ['unready', 1, 1],
     ['unready', 1, 2],
     ['unready', 4, 1],
+    ['unmarked', 2, 2],
   ] as const) {
     const { report, mac } = await run(what, times, over)
 
@@ -225,6 +226,37 @@ test('a document that marks its title while it is written can still be saved', a
   assert.deepEqual(mac.sent, ['cmd+s:Done today'])
 })
 
+test('a file written after the save key is saved, also when the title says nothing', async () => {
+  const { all, mac } = await rig((mac) => {
+    const notes = mac.windows.Notes!
+
+    notes.file = 1
+    notes.key = () => {
+      notes.file = 2
+    }
+  })
+  const report = await all([...note, { action: 'keys', keys: 'cmd+s' }])
+
+  assert.equal(report?.steps.at(-1)?.saved, true)
+  mac.windows.Notes!.key = () => {}
+  const again = await all([{ action: 'keys', keys: 'cmd+s' }])
+
+  assert.equal(again?.steps.at(-1)?.saved, undefined)
+})
+
+test('a browser just opened, where each try takes seconds, is not given up after two', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.unready = 3
+    let slow = 3
+
+    mac.appearing = () => (slow-- > 0 ? 2500 : 0)
+  })
+  const report = await all(form)
+
+  assert.equal(report?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+})
+
 test('a change after the save key that does not show a save is never told as saved', async () => {
   const changes: ((mac: FakeMac) => void)[] = [
     () => {},
@@ -249,7 +281,8 @@ test('a change after the save key that does not show a save is never told as sav
     const report = await all([...note, { action: 'keys', keys: 'cmd+s' }])
     const last = report?.steps.at(-1)
 
-    assert.equal(last?.status, 'unconfirmed')
+    assert.equal(last?.status, 'uncertain')
+    assert.equal(report?.status, 'uncertain')
     assert.equal(last.saved, undefined)
     assert.equal(mac.acted.filter((what) => what.endsWith('cmd+s')).length, 1)
   }
@@ -297,7 +330,7 @@ test('a pause keeps what is left, and Continue goes on from the same step', asyn
 })
 
 test('several sends share one countdown that says how many, and cancelling sends none', async () => {
-  const { begin, steps, hold, mac } = await rig(undefined, 150)
+  const { begin, steps, hold, mac } = await rig(undefined, 150, false)
   const seen: (Hold | null)[] = []
 
   hold.subscribe((value) => {
@@ -906,10 +939,14 @@ test('stopping while the click is still being prepared sends nothing', async () 
     const { begin, steps, hold, mac } = await rig((mac) => {
       mac.readMs = 30
     }, 20)
+    const ended = Promise.withResolvers<void>()
+    const off = hold.subscribe((value) => {
+      if (!value) ended.resolve()
+    })
     const { id } = begin(chat)
 
-    await until(() => hold.current() !== null)
-    await until(() => hold.current() === null)
+    await ended.promise
+    off()
     await new Promise((resolve) => setTimeout(resolve, at * 2))
     const before = mac.sent.length
     // On a busy computer the work may be over by now: there is nothing left to stop.

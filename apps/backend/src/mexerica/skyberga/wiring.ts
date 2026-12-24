@@ -94,6 +94,7 @@ async function status(link: Device, expected?: SkybergaGrant) {
     contractVersion?: unknown
     inkEnabled?: unknown
     steps?: unknown
+    recipients?: unknown
   } | null
   const grant = reply?.grant
 

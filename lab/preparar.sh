@@ -7,6 +7,7 @@ xcrun swiftc -O -target arm64-apple-macosx12.0 local-runtime/computer-use-permis
 curl -fsSL -o /tmp/cua.tgz https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.76.7/cua-driver-rs-0.76.7-darwin-universal.tar.gz && mkdir -p /tmp/cua && tar -xf /tmp/cua.tgz -C /tmp/cua && lipo /tmp/cua/*/cua-driver -thin arm64 -output $RT/cua-driver && codesign --force --sign - $RT/cua-driver
 npx -y pnpm@10.34.9 install --frozen-lockfile --ignore-scripts > /tmp/pnpm.log 2>&1; echo "pnpm rc $?"; wait
 cd $R; xcrun swiftc lab/abrir.swift -o $RT/abrir
+xcrun swiftc lab/aviso.swift -o $RT/aviso || exit 1
 pacote() { # name, bundle id, source, hidden
  local A="/Applications/$1.app/Contents"; sudo mkdir -p "$A/MacOS"; sudo chown -R $USER "/Applications/$1.app"; xcrun swiftc "$3" -o "$A/MacOS/$1"
  echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>$2</string><key>CFBundleExecutable</key><string>$1</string><key>CFBundleName</key><string>$1</string><key>CFBundlePackageType</key><string>APPL</string><key>LSUIElement</key><$4/></dict></plist>" > "$A/Info.plist"

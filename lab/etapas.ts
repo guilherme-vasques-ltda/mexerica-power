@@ -1,7 +1,8 @@
 // Throwaway proof (MEP-1923): one request, typed and then said, through a real site in Safari, a real
 // chat window and a real note, with the app's own session, guard, driver, executor, steps and Live.
 // The Bot's model, the Live provider and the microphone are simulated. No paid service is called.
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
+import { createInterface } from 'node:readline'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 const D = '../apps/desktop/electron/main/'
@@ -9,7 +10,8 @@ const { createDesktopSession } = await import(D + 'mexerica/skyberga/desktop-ses
 const { liveDirectFor } = await import(D + 'mexerica/skyberga/live-actions.ts')
 const { createStepHands } = await import(D + 'mexerica/skyberga/step-hands.ts')
 const { createStepWork } = await import(D + 'mexerica/skyberga/step-work.ts')
-const { readWorkSteps } = await import(D + 'mexerica/skyberga/work-step.ts')
+const { desktopRequest } = await import(D + 'mexerica/skyberga/session-link.ts')
+const { handleSkybergaSteps } = await import('../apps/backend/src/mexerica/skyberga/steps-tool.ts')
 const { createLiveToolBridge } = await import(D + 'skyberga/live/live-tool-bridge.ts')
 const { createLiveController } = await import(D + 'skyberga/live/live-controller.ts')
 const { createLiveHandoff } = await import(D + 'skyberga/live/live-handoff.ts')
@@ -113,18 +115,55 @@ live.sync(controller.grant())
 controller.subscribe(followSession(live))
 live.subscribe((s: any) => s.broadcast.active && handoff.flush())
 
-let count = 0
-const begin = (list: object[], turn: string) => {
-  const id = 'work-' + ++count
-  const parsed = readWorkSteps(list)
-  if (!parsed || !steps.start(controller.grant()!, turn, id, parsed)) throw new Error('not started ' + JSON.stringify(list))
-  return id
+let cancelNext = false
+let visible: ReturnType<typeof spawn> | undefined
+let painted = 0
+hold.subscribe((value: any) => {
+  if (!value) {
+    visible?.kill()
+    visible = undefined
+    if (painted) console.log('   visible ms', Math.round(performance.now() - painted))
+    painted = 0
+    return
+  }
+  if (visible) return
+  const panel = spawn(process.env.LAB_ROOT + '/aviso', [value.what === 'form' ? 'Enviar formulário' : 'Enviar para Bia', cancelNext ? 'cancel' : 'wait'])
+  cancelNext = false
+  visible = panel
+  createInterface({ input: panel.stdout }).on('line', (line) => {
+    if (visible !== panel) return
+    if (line === 'shown') {
+      painted = performance.now()
+      hold.shown(value.endsAt)
+    }
+    if (line === 'cancel') hold.cancel()
+  })
+  panel.on('exit', () => { if (visible === panel) hold.cancel() })
+})
+const wire = (x: any) => JSON.parse(JSON.stringify(x))
+const ask = desktopRequest({runtime, steps, current: core.current, binding: () => ({...owner, teamId:'team'}), cloudConsent: () => true, browserAllowed: () => false} as any)
+const request = async (op: string, fields?: object) => wire(await ask(wire({op, ...fields, teamId:'team', owner})))
+const begin = async (list: object[], turn: string) => {
+  let raw: any = { steps: list }
+  for (;;) {
+    const result = await handleSkybergaSteps({
+      raw, ctx: { ...owner, sessionId: 'chat', teamId:'team', turnKey: turn, turnOrigin: 'user' } as any,
+      enabled: () => true, mark: async () => {},
+      resolveLink: async () => {
+        const status = await request('status')
+        return { grant: status.grant, steps: status.steps && status.recipients, request }
+      },
+    })
+    if (result.isError) throw new Error('tool refused: ' + result.content[0]?.text)
+    const r = result.structuredContent as any
+    if (r.status !== 'running' && r.status !== 'paused') return r
+    if (r.status === 'paused') await until(() => !work.paused())
+    raw = { work: r.work }
+  }
 }
-const end = async (id: string, name: string) => {
-  const r = (await steps.wait(id, 90000))!
+const end = async (id: Promise<any>, name: string) => {
+  const r = await id
   console.log('   ' + name, r.status, r.steps.map((s: any) => s.status + (s.reason ? '(' + s.reason + ')' : '') + ' ' + s.ms).join(', '))
-  { const g = globalThis as any, ms = (g.surfaceMs ?? []).splice(0).sort((a: number, b: number) => a - b), no = (g.surfaceNo ?? []).splice(0); console.log('   surface reads', ms.length, 'median', Math.round(ms[ms.length >> 1] ?? 0), 'max', Math.round(ms.at(-1) ?? 0), 'empty', no.length, JSON.stringify(no.slice(0, 6))) }
-  if (r.status !== 'done') console.log('   screen', JSON.stringify(r.screen)?.slice(0, 700))
   return r
 }
 const type = (label: string, text: string) => ({ action: 'type', role: 'AXTextField', label, text })
@@ -138,12 +177,13 @@ async function whole(kind: string) {
   rmSync('/tmp/recados.txt', { force: true }); writeFileSync('/tmp/nota.txt', ''); execFileSync('/usr/bin/open', ['-a', 'TextEdit', '/tmp/nota.txt']); await wait(3000); forms.length = 0
   const site = await end(begin([{ action: 'open_url', url: 'http://127.0.0.1:8765/form' }, type('Name', 'Ana'), type('Email', 'ana at lab'), send('Send form', 'form', '127.0.0.1')], kind), 'site')
   let seen = site.screen
-  for (let i = 0; i < 10 && !seen?.controls.some((c: any) => c.label.includes(number)); i++) { await wait(300); seen = (await end(begin([], kind), 'look')).screen }
+  for (let i = 0; i < 10 && !seen?.controls.some((c: any) => /^\d{12}$/.test(c.label)); i++) { await wait(300); seen = (await end(begin([], kind), 'look')).screen }
   check(forms.length === 1 && forms[0] === 'Ana|ana at lab', kind + ': the form arrived once, whole ' + JSON.stringify(forms))
   const found = seen?.controls.map((c: any) => c.label).find((l: string) => /^\d{12}$/.test(l)) ?? ''
   if (!check(number && found === number, kind + ': the Bot got the whole number from the page')) return
-  let id = begin([...chat('Your number is ' + found), ...note('Number ' + found)], kind)
-  check(await until(() => (steps.current()?.steps.length ?? 0) >= 3 || steps.current()?.status === 'failed', 60000), kind + ': the message was written')
+  const before = steps.current().work
+  const id = begin([...chat('Your number is ' + found), ...note('Number ' + found)], kind)
+  check(await until(() => steps.current()?.work !== before && (hold.current()?.what === 'message' && painted > 0 || steps.current()?.status === 'failed'), 60000), kind + ': the message was written')
   const paused = performance.now()
   work.pause()
   check(work.paused(), kind + ': paused')
@@ -156,7 +196,7 @@ async function whole(kind: string) {
   check(file('/tmp/recados.txt') === '', kind + ': nothing was sent from the other window')
   if (r.status !== 'done') {
     // Nothing is written here for after the pause: the work's own record says what is left.
-    const { left } = steps.current()!
+    const { left } = r
     console.log('   left', JSON.stringify(left.map((s: any) => [s.action, s.app ?? s.label ?? s.keys ?? ''])))
     check(left.length > 0, kind + ': the record says what is left')
     r = await end(begin(left, kind), 'message and note, from the record')
@@ -164,7 +204,9 @@ async function whole(kind: string) {
   const onDisk = file('/tmp/nota.txt') === 'Number ' + number
   const save = r.steps.at(-1)!
   console.log('   save step', JSON.stringify(save), 'on the disk at that moment', onDisk, 'title', JSON.stringify(last?.windowTitle))
-  check(save.saved ? onDisk : save.status === 'unconfirmed', kind + ': saved is only said with a sign of it')
+  check(r.steps.some((s: any) => s.sentItem === true), kind + ': product saw a new matching sent item')
+  check(save.saved ? onDisk : save.status === 'uncertain', kind + ': saved is only said with a sign of it')
+  check(save.saved, kind + ': the app itself saw the note saved')
   await until(() => file('/tmp/nota.txt') !== '', 2000)
   check(r.status === 'done', kind + ': every step ended well')
   check(file('/tmp/recados.txt') === 'Bia:Your number is ' + number + '\n', kind + ': Bia got it once: ' + JSON.stringify(file('/tmp/recados.txt')))
@@ -187,12 +229,16 @@ try {
   check((await provider.tool({ id: 'call-1', tool: 'ask_bot', input: {} })).ok && requests.length === 1 && requests[0] === request, 'the words said went to the Bot once')
   await whole('said')
   check(streams === 2 && live.snapshot()?.broadcast.active, 'Live went off with the pause and came back')
-  check(told.length >= 2 && told.some((t) => t.includes('"to":"Bia","result":"clicked, and the window changed after it"')), 'Live was told how the steps ended')
+  check(told.length >= 2 && told.some((t) => t.includes('a new sent item with the same text')), 'Live was told how the steps ended')
   console.log('   told', told.at(-1)?.slice(60, 420))
   check(!told.some((t) => /"to":"nota.txt","result":"(done|clicked|on the screen)/.test(t)), 'Live never says the note was saved by a change alone')
   console.log('## recipient')
   await reset()
   rmSync('/tmp/recados.txt', { force: true })
+  cancelNext = true
+  const cancelled = await end(begin(chat('Cancel me'), 'cancel'), 'cancel')
+  check(cancelled.status === 'cancelled' && !file('/tmp/recados.txt'), 'Cancel on the visible panel stopped the send')
+  await reset()
   await end(begin(chat('Only Bia'), 'r-right'), 'the right conversation')
   nodes('after the send')
   check(file('/tmp/recados.txt') === 'Bia:Only Bia\n', 'the right conversation gets it once ' + JSON.stringify(file('/tmp/recados.txt')))
@@ -200,8 +246,9 @@ try {
   for (const when of ['before writing', 'while counting']) for (let i = 0; i < 5; i++) {
     rmSync('/tmp/recados.txt', { force: true })
     execFileSync('/usr/bin/open', ['-a', 'Recados']); await wait(1200); openChat('Bia'); await wait(200)
+    const before = steps.current().work
     const id = begin(chat('For Bia ' + i), 'r-' + when.replace(' ', '-') + i)
-    await until(() => when === 'while counting' ? hold.current() : (steps.current()?.steps.length ?? 0) >= 2, 30000)
+    await until(() => steps.current()?.work !== before && (when === 'while counting' ? hold.current() : (steps.current()?.steps.length ?? 0) >= 2), 30000)
     await wait(i * 60)
     const reached = steps.current()?.steps.length ?? 0
     openChat('Caio')

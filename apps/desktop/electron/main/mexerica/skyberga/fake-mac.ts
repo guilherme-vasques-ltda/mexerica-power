@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 370] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 410] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -35,6 +35,8 @@ export type FakeWindow = {
   bundle: string
   title: string
   controls: FakeControl[]
+  /** How many times the file open here was written, when there is one. */
+  file?: number
   /** What a key, or `scroll`, does here. */
   key?: (mac: FakeMac, key: string) => void
 }
@@ -56,8 +58,12 @@ export type FakeMac = {
   blind: number
   /** The next times there is no window in front, as while an app is coming up. */
   empty: number
-  /** The next actions the executor refuses before writing anything. */
+  /** The next actions the executor refuses, once allowed to write and before writing anything. */
   unready: number
+  /** The next actions given up before they are allowed to write, as when no mark can be drawn. */
+  unmarked: number
+  /** How long the next try takes to look for its control. */
+  appearing?: () => number
   /** Called when an action is ready and about to be sent. */
   prepared?: (action: string) => void
 }
@@ -118,13 +124,18 @@ export function fakeMac(): FakeMac {
     blind: 0,
     empty: 0,
     unready: 0,
+    unmarked: 0,
   }
 }
 
 /** `holdMs`: how long the countdown before a send lasts here. */
 export async function fakeSession(
   mac: FakeMac,
-  { holdMs = 5, ...overrides }: Partial<SessionDependencies> & { holdMs?: number } = {},
+  {
+    holdMs = 5,
+    bar = true,
+    ...overrides
+  }: Partial<SessionDependencies> & { holdMs?: number; bar?: boolean } = {},
 ) {
   const owner = { deviceId: 'mac', userId: 'person', conversationId: 'chat' }
   let reads = 0
@@ -264,8 +275,14 @@ export async function fakeSession(
       const prepared = await runner.prepareDispatch(observed, signal)
 
       mac.prepared?.(observed.intent.action)
+      if (mac.unmarked > 0) {
+        mac.unmarked--
+
+        return 'not_dispatched'
+      }
       if (mac.unready > 0) {
         mac.unready--
+        beforeWrite(prepared?.canWrite)
 
         return 'not_dispatched'
       }
@@ -295,6 +312,11 @@ export async function fakeSession(
     focus: () => ({ role: 'AXTextArea' }),
     page: () => null,
     trace: async () => JSON.stringify(mac.front && mac.windows[mac.front]),
+    written: async ({ windowId }) => {
+      const file = Object.values(mac.windows).find(({ id }) => id === windowId)?.file
+
+      return file === undefined ? null : 'note:' + String(file)
+    },
     sendWindow: async (_grant, input) => {
       const window = mac.front === null ? null : mac.windows[mac.front]
       const what = input.action === 'window_scroll' ? 'scroll' : input.keys
@@ -328,6 +350,10 @@ export async function fakeSession(
 
   const work = createWork(controller)
   const hold = createHold(controller, work, holdMs)
+  if (bar)
+    hold.subscribe((value) => {
+      if (value) hold.shown(value.endsAt)
+    })
   const hands = createStepHands({
     allowAct: () => true,
     appsAllowed: () => true,
@@ -356,7 +382,17 @@ export async function fakeSession(
     finishTurn: () => {},
     signalFor: (grant) => controller.signalFor(grant),
   })
-  const steps = createStepWork({ work, hold, sessions: controller, ...hands })
+  const steps = createStepWork({
+    work,
+    hold,
+    sessions: controller,
+    ...hands,
+    async appears(step, grant, signal) {
+      if (mac.unready > 0 && mac.appearing) await pause(mac.appearing())
+
+      return hands.appears(step, grant, signal)
+    },
+  })
 
   return { owner, controller, surface, snapshot, direct, checkCapture, work, hold, steps }
 }

@@ -1,10 +1,41 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
+import { createHash } from 'node:crypto'
 import type { StepReport, WorkReport } from './step-work.ts'
 import type { WorkStep } from './work-step.ts'
 
 const appOf = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' ? direct.app : null
+
+export function sendRecord() {
+  const attempts = new Set<string>()
+  const key = (step: WorkStep, text: string) =>
+    createHash('sha256')
+      .update(
+        JSON.stringify([
+          step.ends,
+          step.recipient?.normalize('NFKC').toLowerCase().replace(/^@/, ''),
+          text,
+        ]),
+      )
+      .digest('hex')
+
+  return {
+    add: (step: WorkStep, text: string) => attempts.add(key(step, text)),
+    has: (step: WorkStep, text: string) => attempts.has(key(step, text)),
+    repeats(steps: readonly WorkStep[], last: string) {
+      if (!attempts.size) return false
+      let text = last
+
+      for (const step of steps) {
+        if (step.ends) return step.ends === 'send' && attempts.has(key(step, text))
+        if (step.step?.action === 'type_text') text = step.step.args.text
+      }
+
+      return false
+    },
+  }
+}
 
 /**
  * The steps nobody did, as the Bot wrote them, with the way back to their app first. Empty when

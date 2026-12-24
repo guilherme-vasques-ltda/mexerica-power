@@ -26,6 +26,7 @@ export default {app,screen,clipboard,shell,systemPreferences,BrowserWindow,ipcMa
 const js = (s) => 'data:text/javascript,' + encodeURIComponent(s)
 registerHooks({
   resolve(spec, ctx, next) {
+    if (spec === '@/lib/mcp/protocol') return {url: new URL('../apps/backend/src/lib/mcp/protocol-rpc.ts', import.meta.url).href, shortCircuit: true}
     if (spec === 'electron') return { url: js(electron.replace("import {execFile} from 'node:child_process'", "const {execFile}=process.getBuiltinModule('node:child_process')")), shortCircuit: true }
     let r
     try { r = next(spec, ctx) } catch (e) {

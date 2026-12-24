@@ -48,7 +48,7 @@ export function showsSaved(before: string, after: string): boolean {
 
   return (
     was.startsWith(name) &&
-    /^(?:\s*[*•●]|\s+[-–—]\s+[\p{L}\p{M} ]{1,30})$/u.test(was.slice(name.length))
+    /^(?:\s*[*•●]|\s+[-–—]\s+(?:edited|editado|modificado))$/iu.test(was.slice(name.length))
   )
 }
 

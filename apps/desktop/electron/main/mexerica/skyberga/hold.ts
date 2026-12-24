@@ -18,6 +18,7 @@ export function createHold(
   sessions: Sessions,
   work: Pick<SkybergaWork, 'checkpoint'>,
   holdMs = HOLD_MS,
+  showMs = 5000,
 ) {
   const listeners = new Set<(hold: Hold | null) => void>()
   let shown: Hold | null = null
@@ -56,13 +57,13 @@ export function createHold(
 
       signal.addEventListener('abort', interrupt, { once: true })
       cancelShown = () => end('cancelled')
-      // With a bar to show it, the time only runs once the person can see it.
-      if (listeners.size === 0) start()
-      else
-        startShown = () => {
-          start()
-          show({ ...what, endsAt: Date.now() + holdMs })
-        }
+      if (signal.aborted || listeners.size === 0) return end('cancelled')
+      timer = setTimeout(() => end('cancelled'), showMs)
+      startShown = () => {
+        clearTimeout(timer)
+        start()
+        show({ ...what, endsAt: Date.now() + holdMs })
+      }
       show({ ...what, endsAt: Date.now() + holdMs })
     })
   }
@@ -98,6 +99,7 @@ export function createHold(
 
       return () => {
         listeners.delete(listener)
+        if (!listeners.size) cancelShown?.()
       }
     },
     /** The bar has it on the screen: the three seconds start now. */
