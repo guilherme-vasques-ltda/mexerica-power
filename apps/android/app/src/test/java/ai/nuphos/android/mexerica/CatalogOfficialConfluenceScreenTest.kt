@@ -121,7 +121,7 @@ class CatalogOfficialConfluenceScreenTest {
 
     @Test fun oneNativeCardLeadsToTheOlderAccountAndToTheOfficialConnector() {
         show()
-        await("mexerica-catalog-card-state-mcp-confluence")
+        await("mexerica-catalog-card-state-official-mcp:confluence")
         compose.onAllNodesWithTag("mexerica-catalog-card-confluence").assertCountEquals(0)
         compose.onAllNodesWithTag("mexerica-official-mcp-card-confluence").assertCountEquals(1)
         capture("mexerica-official-mcp-card-confluence", "card")
