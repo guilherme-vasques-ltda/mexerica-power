@@ -142,12 +142,13 @@ function sending(steps: readonly WorkStep[], index: number) {
 
 /** In a message being composed, the steps themselves write who it is for. */
 function writesRecipient(steps: readonly WorkStep[], end: number, name: string) {
-  const [user, domain, extra] = name.split('@')
+  const parts = name.split('@')
+  const [user, domain] = parts
 
   if (
     !user ||
     !domain ||
-    extra !== undefined ||
+    parts.length !== 2 ||
     /\s/u.test(name) ||
     !domain.includes('.') ||
     domain.startsWith('.') ||

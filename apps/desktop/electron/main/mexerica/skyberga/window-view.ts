@@ -73,22 +73,15 @@ export const placeOf = (snapshot: AxSnapshot) =>
 
 function pageContent(snapshot: AxSnapshot) {
   if (!showsPage(snapshot) || !snapshot.nodes.some(({ role }) => role === 'AXWebArea')) return null
-  const chrome = new Set<number>()
+  const area = new Set<number>()
   const nodes = snapshot.nodes.filter(({ index, role, parent_index }) => {
-    if (
-      role === 'AXToolbar' ||
-      role === 'AXMenuBar' ||
-      (parent_index !== null && chrome.has(parent_index))
-    ) {
-      chrome.add(index)
-
-      return false
-    }
+    if (role !== 'AXWebArea' && (parent_index === null || !area.has(parent_index))) return false
+    area.add(index)
 
     return true
   })
 
-  return contentOf({ ...snapshot, nodes })
+  return nodes.some(({ role }) => FIELDS.has(role)) ? contentOf({ ...snapshot, nodes }) : null
 }
 
 export function sightOf(snapshot: AxSnapshot): Sight {

@@ -262,6 +262,8 @@ test('only browser controls may settle after a refusal on the first field', asyn
     const { all, mac } = await rig((mac) => {
       const { controls } = mac.windows.Safari!
       const page = controls.push({ role: 'AXWebArea', label: 'Page' }) - 1
+
+      controls.push({ role: 'AXTextField', label: 'City', inside: page })
       const toolbar = controls.push({ role: 'AXToolbar' }) - 1
       const indicator = {
         role: 'AXStaticText',
