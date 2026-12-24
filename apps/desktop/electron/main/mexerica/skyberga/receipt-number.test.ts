@@ -34,6 +34,8 @@ test('cards, documents, phones, codes and secrets stay covered, also beside thos
     ['Contraseña del pedido 482134907715'],
     ['Pedido con tarjeta 482134907715'],
     ['11900000000', 'Pedido'],
+    ['Pedido tel. 11900000000'],
+    ['5511900000000', 'Pedido'],
     ['1190000-0000', 'Order'],
   ] as const) {
     const digits = /\d[\d.-]+/.exec(text)![0]

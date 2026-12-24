@@ -2,18 +2,18 @@
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { createHash } from 'node:crypto'
-import { recipientOf } from './recipient.ts'
+import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
-import { pauseFor } from './step-evidence.ts'
+import { pauseFor, showsSaved } from './step-evidence.ts'
 
 import type { SurfaceIdentity } from './safety-gate.ts'
-import type { Sight } from './window-view.ts'
+import type { Sight, StepWindow } from './window-view.ts'
 import type { Drafts } from './recipient.ts'
 import type { WorkStep } from './work-step.ts'
 import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
 
 /** The window the steps are in. `content` is what it has to show still, when that matters. */
-export type Place = { window: SurfaceIdentity; content: string | null }
+export type Place = { window: StepWindow; content: string | null }
 
 type Deps = {
   steps: readonly WorkStep[]
@@ -21,7 +21,8 @@ type Deps = {
   shown: Place | null
   /** Text left by earlier calls, and not sent since. */
   drafts: Drafts
-  here: () => SurfaceIdentity | null
+  pending: Set<string>
+  here: () => StepWindow | null
   look: () => Promise<Sight | null>
   appears: (step: WorkStep) => Promise<boolean>
   /** False once there is no point in waiting. */
@@ -42,11 +43,12 @@ const MAY_BE_LATE: ReadonlySet<ToolRefusal> = new Set([
 export function retryRefusal(steps: readonly WorkStep[], index: number, signal: AbortSignal) {
   const cold =
     steps[index]?.step?.action === 'type_text' && steps[index - 1]?.direct?.action === 'open_url'
-  const until = performance.now() + (cold ? 25_000 : 6000)
+  let until = 0
   let tries = 1
 
   return async (reason: ToolRefusal, appears: () => Promise<boolean>) => {
     if (!MAY_BE_LATE.has(reason) || tries >= 5) return false
+    until ||= performance.now() + (cold ? 25_000 : 6000)
     tries++
     await pauseFor(250, signal)
 
@@ -68,13 +70,24 @@ const goesOut = ({ ends, direct }: WorkStep) =>
 const sameWindow = (a: SurfaceIdentity, b: SurfaceIdentity) =>
   a.appPid === b.appPid && a.windowId === b.windowId
 
-export function createStepPlace({ steps, shown, drafts, here, look, appears, wait }: Deps) {
+export function createStepPlace({
+  steps,
+  shown,
+  drafts,
+  pending,
+  here,
+  look,
+  appears,
+  wait,
+}: Deps) {
   let place = shown && { ...shown }
   /** Nothing says yet what this window shows, or the last step may still be changing it. */
   let unsettled = place === null
   /** What typing leaves as it is, since the first text of a send still to come. */
   let around: string | null = null
   let sending: { name: string; before: string[] } | null = null
+  let firstPage: string | null = null
+  const app = (window: StepWindow) => window.bundleId || String(window.appPid)
 
   /** Whether this step sends, or types what is about to be sent. */
   const feeds = (index: number) => {
@@ -115,19 +128,33 @@ export function createStepPlace({ steps, shown, drafts, here, look, appears, wai
       }
       if (paused && !place?.content) return 'changed'
       const front = here()
+      const recipient = recipientOf(steps, index, drafts)
+      const opening = opens(steps[index - 1] ?? step)
 
-      // Typing in a document can mark its own title. A step that sends or types nothing may go on.
-      if (front && place && moves(step) && !goesOut(step) && sameWindow(front, place.window))
+      if (
+        front &&
+        place &&
+        !paused &&
+        step.direct?.action === 'keys' &&
+        step.direct.keys === 'cmd+s' &&
+        sameWindow(front, place.window) &&
+        showsSaved(front.windowTitle ?? '', place.window.windowTitle ?? '')
+      )
         place.window = front
       if (front && place && !sameSurface(front, place.window)) {
-        if (!unsettled || goesOut(step) || front.appPid !== place.window.appPid) return 'changed'
-        place = null
+        if (
+          paused ||
+          !unsettled ||
+          (!opening && !recipient?.name) ||
+          !sameWindow(front, place.window)
+        )
+          return 'changed'
+        if (opening && !place.content) place.window = front
       }
       if (front) place ??= { window: front, content: null }
       if (!paused && !feeds(index)) return 'here'
       // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
-      const recipient = recipientOf(steps, index, drafts)
       const isOpen = (sight: Sight) =>
         !recipient ||
         (recipient.form && sight.page) ||
@@ -138,11 +165,30 @@ export function createStepPlace({ steps, shown, drafts, here, look, appears, wai
       // Right after an app or a page opens there may be no window yet when this step starts.
       place ??= { window: sight.window, content: null }
       // The title may only come once the page or the conversation asked for is open.
-      if (!place.content && unsettled && sameWindow(sight.window, place.window))
+      if (
+        !place.content &&
+        unsettled &&
+        sameWindow(sight.window, place.window) &&
+        (opening || (recipient?.name && isOpen(sight)))
+      )
         place.window = sight.window
       if (!sameSurface(sight.window, place.window)) return 'changed'
       if (place.content && sight.content !== place.content) return 'changed'
       if (!isOpen(sight)) return 'recipient'
+      if (
+        goesOut(step) &&
+        step.ends !== 'delete' &&
+        pending.has(app(sight.window)) &&
+        (!step.ends || (!recipient && !step.recipient))
+      )
+        return 'recipient'
+      firstPage =
+        !paused &&
+        recipient?.form &&
+        step.step?.action === 'type_text' &&
+        steps[index - 1]?.direct?.action === 'open_url'
+          ? sight.pageContent
+          : null
       sending =
         step.ends === 'send' && recipient?.name && !recipient.form
           ? { name: recipient.name, before: sight.sentItems }
@@ -155,6 +201,9 @@ export function createStepPlace({ steps, shown, drafts, here, look, appears, wai
     /** The only place where this step may land. */
     of: (index: number): Place | null =>
       place && (feeds(index) ? place : { ...place, content: null }),
+    written(step: WorkStep) {
+      if (place && isDraft(step)) pending.add(app(place.window))
+    },
     async sentItem(text: string) {
       if (!sending || !place || !text) return false
       const expected = createHash('sha256').update(text).digest('hex')
@@ -167,7 +216,11 @@ export function createStepPlace({ steps, shown, drafts, here, look, appears, wai
         if (after) {
           if (!sameSurface(after.window, place.window) || !after.names.includes(sending.name))
             return false
-          if (count(after.sentItems) > count(sending.before)) return true
+          if (count(after.sentItems) > count(sending.before)) {
+            pending.delete(app(place.window))
+
+            return true
+          }
         }
       } while (performance.now() < until && (await wait()))
 
@@ -177,6 +230,18 @@ export function createStepPlace({ steps, shown, drafts, here, look, appears, wai
     async gone(index: number) {
       const sight = feeds(index) ? await look() : null
 
+      if (
+        sight &&
+        place &&
+        firstPage &&
+        firstPage === sight.pageContent &&
+        sameSurface(place.window, sight.window)
+      ) {
+        place.content = sight.content
+        around = sight.around
+
+        return false
+      }
       return sight !== null && sight.content !== place?.content
     },
     /** This step is over: where the next one belongs. */

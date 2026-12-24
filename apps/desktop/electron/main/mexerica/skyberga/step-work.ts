@@ -89,8 +89,8 @@ export function createStepWork(deps: Deps) {
   let typed = ''
   let attempted = sendRecord()
   let session = ''
-  /** Text typed and not sent since, so the next button there may send it. */
   let drafts = NO_DRAFTS
+  const pending = new Set<string>()
   /** What the Bot was last shown: its next steps are meant for that window. */
   let shown: { turnId: string; place: Place } | null = null
   /** The last time the person stopped the Bot or wrote to it, and the turns stopped for good. */
@@ -105,6 +105,7 @@ export function createStepWork(deps: Deps) {
       steps: current.steps,
       shown: shown?.turnId === current.turnId ? shown.place : null,
       drafts,
+      pending,
       here: () => deps.here(current.grant),
       look,
       appears: (step) => deps.appears(step, current.grant, signal),
@@ -121,7 +122,6 @@ export function createStepWork(deps: Deps) {
       const began = performance.now()
       const report = (status: StepReport['status'], reason?: StepReason, sentItem = false) => {
         const ms = Math.round(performance.now() - began)
-
         const saved = status === 'done' && saves(step)
 
         current.report.steps.push({
@@ -212,13 +212,13 @@ export function createStepWork(deps: Deps) {
         )
 
         if (sent && step.ends) attempted.add(step, typed)
-        if (sent) drafts = afterStep(drafts, step)
-
-        if (signal.aborted) {
-          if (sent) report('uncertain')
-
-          return 'stopped'
+        if (sent && !step.ends) {
+          place.written(step)
+          drafts = afterStep(drafts, step)
         }
+
+        if (signal.aborted && sent) report('uncertain')
+        if (signal.aborted) return 'stopped'
         if (step.keepsGoing && performance.now() < scrollUntil) {
           const after = await deps.work.checkpoint(current.grant, signal)
 
@@ -232,6 +232,7 @@ export function createStepWork(deps: Deps) {
         if (outcome.ok || (step.keepsGoing && outcome.reason === 'unconfirmed')) {
           const sentItem = step.ends === 'send' && (await place.sentItem(typed))
 
+          if (sentItem) drafts = afterStep(drafts, step)
           report('done', undefined, sentItem)
           if (opens(step)) textInDoubt = false
           if (step.step?.action === 'type_text') typed = step.step.args.text
@@ -264,7 +265,11 @@ export function createStepWork(deps: Deps) {
           current.grant = after.grant
           if (reason === 'target_changed' && (await place.gone(index))) return changed()
           // Refused by the executor before it wrote anything: a slow computer, or a mark not drawn.
-          if (await retry(reason, () => deps.appears(step, current.grant, signal))) continue
+          if (
+            !(step.ends && reason === 'person_busy') &&
+            (await retry(reason, () => deps.appears(step, current.grant, signal)))
+          )
+            continue
           report('failed', reason)
 
           return 'failed'
@@ -350,6 +355,7 @@ export function createStepWork(deps: Deps) {
         session = grant.sessionId
         typed = ''
         drafts = NO_DRAFTS
+        pending.clear()
         attempted = sendRecord()
       }
       const previous = job

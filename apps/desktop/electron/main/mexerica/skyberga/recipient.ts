@@ -26,11 +26,11 @@ const ADDRESS = anyOf(
   'recipient|destinat|empfänger|odbiorc|получател|одержувач|alıcı|penerima|người nhận|ผู้รับ',
 )
 const SEARCH = anyOf(
-  'search|busca|pesquis|procur|recherch|such|cerca|zoek|szuk|поиск|пошук|\\bara\\b|検索|搜索|搜尋|검색',
+  '\\bsearch\\b|busca|pesquis|procur|recherch|such|cerca|zoek|szuk|поиск|пошук|\\bara\\b|検索|搜索|搜尋|검색',
   'ค้นหา|\\bcari\\b|tìm|खोज|খুঁজ|অনুসন্ধান|تلاش|بحث|\\burl\\b',
 )
 // A comma or "&" joins people of a group, so it never splits a name from another.
-const BETWEEN = / [-–—·•/] |[()[\]|]|: /u
+const BETWEEN = / [-–—·•/] |[|]|: /u
 
 const plain = (text: string) =>
   text
@@ -50,7 +50,10 @@ export const showsPage = ({ appName, bundleId }: Pick<AxSnapshot, 'appName' | 'b
 /** What the title says is open, or nothing when it only names the program or the site. */
 function titleNames(snapshot: AxSnapshot): string[] {
   const app = plain(snapshot.appName)
-  const title = snapshot.windowTitle.replace(/\s+/gu, ' ')
+  const title = snapshot.windowTitle
+    .replace(/\s+/gu, ' ')
+    .replace(/^\(\d+\+?\)\s*/u, '')
+    .replace(/ \(DM\)(?= [-–—]|$)/iu, '')
   // A count of unread messages names nobody.
   const parts = title
     .split(BETWEEN)
@@ -97,10 +100,10 @@ export function openNames(snapshot: AxSnapshot): string[] {
 }
 
 /** Text written here may be about to be sent. What is typed in a search box is not. */
-const isDraft = ({ step, selector }: WorkStep) =>
+export const isDraft = ({ step, selector }: WorkStep) =>
   step?.action === 'type_text' &&
   selector?.role !== 'AXSearchField' &&
-  !SEARCH.test(selector?.redactedLabel ?? '')
+  (selector?.role === 'AXTextArea' || !SEARCH.test(selector?.redactedLabel ?? ''))
 
 /** Where the steps are, and the places left with text that was not sent. */
 export type Drafts = { at: string | null; waiting: ReadonlySet<string | null> }
@@ -116,7 +119,7 @@ export function afterStep({ at, waiting }: Drafts, step: WorkStep): Drafts {
   const { direct } = step
 
   if (direct?.action === 'open_app' || direct?.action === 'switch_app')
-    return { at: plain(direct.app), waiting }
+    return { at: isBrowser(direct.app) ? PAGE : plain(direct.app), waiting }
   if (direct?.action === 'open_url')
     return { at: PAGE, waiting: new Set([...waiting].filter((place) => place !== PAGE)) }
   if (isDraft(step)) return { at, waiting: new Set([...waiting, at]) }
@@ -146,6 +149,7 @@ function writesRecipient(steps: readonly WorkStep[], end: number, name: string) 
     if (
       selector?.role !== 'AXTextArea' &&
       ADDRESS.test(selector?.redactedLabel ?? '') &&
+      /^[^@\s]+@[^@\s]+\.[^@\s]+$/u.test(name) &&
       plain(step.args.text) === name
     )
       return true

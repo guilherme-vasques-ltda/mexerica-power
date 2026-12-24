@@ -57,7 +57,12 @@ export function redactKeepingReceipt(raw: string, before = ''): string {
     const said = start.trim() ? start : before.normalize('NFKC').slice(-200)
     const digits = found.replace(/\P{Nd}/gu, '')
     // Alone under a word like Order, a number this long is as likely the phone of who ordered.
-    const maybePhone = !start.trim() && (digits.length === 10 || digits.length === 11)
+    const maybePhone =
+      /\btel\b/iu.test(said) ||
+      (!start.trim() &&
+        digits.length >= 10 &&
+        digits.length <= 15 &&
+        (digits.length <= 11 || !/^(?:protocol[o]?|protokoll?)\s*[:#]?$/iu.test(said.trim())))
 
     if (!named.test(said) || secret.test(said) || isCard(digits) || isCpf(digits)) continue
     if (maybePhone) continue
