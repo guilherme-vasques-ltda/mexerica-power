@@ -90,10 +90,12 @@ final class MexericaLojaCapturasUITests: XCTestCase {
         for (old, new) in ["Bling Pedidos": "Pedidos", "Titatinos": "Agenda", "Suporte Clientes": "Atendimento"] {
             source = source.replacingOccurrences(of: old, with: new)
         }
+        for (old, new) in ["02-vermeer": "feirinha", "05-rembrandt": "agendrica", "03-monet": "feirante", "04-cezanne": "lancafruta",
+                           "06-degas": "tesourango", "01-davinci": "gentileza"] {
+            source = source.replacingOccurrences(of: "\"\(old)\"", with: "\"\(new)\"")
+        }
         source = try today(source)
         var all = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(source.utf8)) as? [String: Any])
-        let roles = ["bling": "feirinha", "titatinos": "agendrica", "estoque": "feirante", "redatora": "lancafruta",
-                     "financeiro": "tesourango", "suporte": "gentileza"]
         let jobs: [String: (project: String?, parent: String?)] = ["t1": ("loja", "financeiro"), "t2": ("loja", nil), "t3": ("loja", nil), "t4": ("blog", nil), "t5": ("blog", nil)]
         func edit(_ key: String, _ change: (inout [String: Any]) -> Void) throws {
             var response = try XCTUnwrap(all[key] as? [String: Any])
@@ -114,7 +116,6 @@ final class MexericaLojaCapturasUITests: XCTestCase {
             }
             if id == "estoque" { state["channelIds"] = ["chat-estoque"] }
             row["runtimeState"] = state
-            if let role = roles[id] { row["avatar"] = role }
             if let job = jobs[id] {
                 row["mexericaProjectId"] = job.project
                 row["parentSessionId"] = job.parent
@@ -122,14 +123,6 @@ final class MexericaLojaCapturasUITests: XCTestCase {
         }
         try edit("GET /agent/conversations?kind=channel") { row in
             if row["sessionId"] as? String == "chat-suporte" { row["readSeq"] = 9 }
-            row["faces"] = (row["faces"] as? [[String: Any]])?.map { face in
-                var face = face
-                if let id = face["id"] as? String, let role = roles[id], var agent = face["agent"] as? [String: Any] {
-                    agent["avatar"] = role
-                    face["agent"] = agent
-                }
-                return face
-            }
         }
         let path = "/teams/\(Self.team)"
         all["GET \(path)/favorites"] = ["status": 200, "body": ["revision": 1, "entries": [
