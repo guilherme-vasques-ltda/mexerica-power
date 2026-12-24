@@ -10,6 +10,7 @@ import { logError } from '@/lib/observability'
 import { recordGestaoEntry } from './audit'
 import { authorizeGestao } from './authorize'
 import { readLimited } from './body'
+import { accountCodeFor } from './connector-report'
 import { bodyMatches, EMPTY_BODY_HASH, NonceMemory, verifyChannel } from './channel'
 import { finishGestaoPasskey, requestGestaoCode, verifyGestaoCode } from './login'
 import { createOperations, termHmacFor } from './operations'
@@ -47,7 +48,7 @@ type Deps = {
   /** Doubles for what the operations read. */
   data?: Pick<
     Parameters<typeof createOperations>[0],
-    'overview' | 'list' | 'find' | 'account' | 'team' | 'tickets'
+    'overview' | 'list' | 'find' | 'account' | 'team' | 'connectors' | 'tickets'
   >
 }
 
@@ -86,6 +87,12 @@ export function createGestaoApp(deps: Deps) {
       const key = entry?.termKey ?? entry?.channelKeys[0]
 
       return key ? termHmacFor(key)(term) : ''
+    },
+    // Only the key kept apart: a code from the channel key would change when that key rotates.
+    accountCode: () => {
+      const key = deps.settings()?.termKey
+
+      return key ? accountCodeFor(key) : null
     },
     ...deps.data,
   })

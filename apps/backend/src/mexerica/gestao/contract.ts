@@ -13,6 +13,7 @@ export const GESTAO_CAPABILITIES = [
   'usage.read',
   'sessions.read',
   'audit.read',
+  'connectors.read',
   'tickets.read',
   'tickets.write',
 ] as const
@@ -25,7 +26,8 @@ export type GestaoRole = (typeof GESTAO_ROLES)[number]
 
 const ROLE_CAPABILITIES: Record<GestaoRole, readonly GestaoCapability[]> = {
   owner: GESTAO_CAPABILITIES,
-  // Masked lookups only: no access record of other operators, and nothing a person wrote.
+  // Masked lookups only: no access record of other operators, no connector report, and nothing a
+  // person wrote.
   viewer: [
     'self.read',
     'overview.read',
