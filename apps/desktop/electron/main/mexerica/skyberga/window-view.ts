@@ -6,7 +6,7 @@ import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames, showsPage } from './recipient.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
-import { expectedDraft, textFingerprint } from './step-draft.ts'
+import { expectedDraft, messageItems } from './step-draft.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
@@ -32,7 +32,7 @@ export type Sight = {
   around: string
   /** Who or what is open, as the window itself says. Compared here, never sent. */
   names: string[]
-  sentItems: string[]
+  sentItems: ReturnType<typeof messageItems>
   draft?: (action: Parameters<typeof expectedDraft>[1]) => ReturnType<typeof expectedDraft>
   /** A page of a browser is open, not a program. */
   page: boolean
@@ -137,12 +137,9 @@ export function sightOf(snapshot: AxSnapshot): Sight {
     pageContent: pageContent(snapshot, typed),
     around: contentOf({ ...snapshot, nodes }),
     names: openNames(snapshot),
-    sentItems: snapshot.nodes.flatMap(({ role, label, title, description, parent_index }) => {
-      if ((role !== 'AXStaticText' && role !== 'AXButton') || typed(parent_index)) return []
-      const text = /^(?:sent|enviad[oa]): (.+)$/iu.exec(label || title || description || '')?.[1]
-
-      return text ? [textFingerprint(text)] : []
-    }),
+    get sentItems() {
+      return messageItems(snapshot, typed)
+    },
     page: showsPage(snapshot),
   }
 }

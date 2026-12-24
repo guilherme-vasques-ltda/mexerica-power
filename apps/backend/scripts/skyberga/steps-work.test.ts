@@ -319,6 +319,33 @@ test('a repeated message in a new call after a pause cannot send twice', async (
   expect(mac.sent).toEqual(['message:Hi'])
 }, 30_000)
 
+test('a message and its own delivery icon in a new row confirm one send without a text prefix', async () => {
+  const { call, mac } = await rig((desktop) => {
+    const { controls } = desktop.windows.Messenger!
+
+    controls[1]!.press = () => {
+      const body = controls[0]!.value!
+      const inside = controls.length
+
+      desktop.sent.push('message:' + body)
+      controls[0]!.value = ''
+      controls.push(
+        { role: 'AXRow' },
+        { role: 'AXStaticText', label: body, inside },
+        { role: 'AXImage', label: 'Delivered', inside },
+      )
+    }
+  })
+  const steps = chat('A number: 4821')
+  const first = (await call({ steps })).answer
+
+  expect(first.steps.at(-1)).toMatchObject({ status: 'done', sentItem: true })
+  const again = (await call({ steps })).answer
+
+  expect(again.steps.at(-1)?.reason).toBe('already_handled')
+  expect(mac.sent).toEqual(['message:A number: 4821'])
+}, 30_000)
+
 test('an old sent item is not proof of a new one, even when the window changed', async () => {
   const { call } = await rig((mac) => {
     const conversation = mac.windows.Messenger!

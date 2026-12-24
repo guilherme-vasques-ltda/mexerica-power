@@ -11,7 +11,7 @@ import type { SurfaceIdentity } from './safety-gate.ts'
 import type { Sight, StepWindow } from './window-view.ts'
 import type { Drafts } from './recipient.ts'
 import type { WorkStep } from './work-step.ts'
-import type { DraftCheck } from './step-draft.ts'
+import type { DraftCheck, Sending } from './step-draft.ts'
 
 /** The window the steps are in. `content` is what it has to show still, when that matters. */
 export type Place = { window: StepWindow; content: string | null; draft?: DraftCheck | null }
@@ -63,7 +63,7 @@ export function createStepPlace({
   /** What typing leaves as it is, since the first text of a send still to come. */
   let around: string | null = null
   let firstForm: string | null = null
-  let sending: { name: string; before: string[] } | null = null
+  let sending: Sending | null = null
   const app = (window: StepWindow) => window.bundleId || String(window.appPid)
 
   /** Whether this step sends, or types what is about to be sent. */

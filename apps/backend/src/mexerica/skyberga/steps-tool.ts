@@ -21,7 +21,8 @@ export const stepsToolDefinition = {
     'Mark a step that sends or deletes for good with ends; the person has three seconds to ' +
     'cancel it. If the person asked only to write something, leave it written and do not send it. ' +
     'done means the window changed after the step, not that a message arrived or a file was saved. ' +
-    'sentItem: true means a new sent item with that text appeared in the named conversation, not that the other person read it. ' +
+    'sentItem: true means the named conversation showed a new copy of the exact message marked as sent. ' +
+    'It does not prove delivery or reading. Without it, do not claim the message was sent or send it again. ' +
     'Say something was saved only when its step has saved: true, and put what and to on the step ' +
     'that saves. unconfirmed: the action went out but no effect was seen. Do not repeat it. ' +
     'If a later sentItem or saved confirms the goal, continue with the next independent task. ' +
@@ -43,6 +44,7 @@ export const stepsToolDefinition = {
     'exactly as the window shows it. If it still does not say, leave the text written without ' +
     'sending and ask the person to check who it is for and send it. ' +
     'stopped: the person stopped it or wrote something new; do not resume on your own. ' +
+    'If access ends with policy_denied while waiting for a result, stop. You cannot tell what ran; do not retry. ' +
     'approval_expired: do not retry. Ask the person for a new request. ' +
     "locked is a password, Vault or payment place: that part is the person's, so tell them.",
   inputSchema: {
