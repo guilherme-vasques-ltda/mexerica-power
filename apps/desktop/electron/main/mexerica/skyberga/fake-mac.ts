@@ -60,6 +60,8 @@ export type FakeMac = {
   empty: number
   /** The next actions the executor refuses, once allowed to write and before writing anything. */
   unready: number
+  /** The next times the gate cannot tell what the window shows, and refuses the action. */
+  unknown: number
   /** The next actions given up before they are allowed to write, as when no mark can be drawn. */
   unmarked: number
   /** How long the next try takes to look for its control. */
@@ -124,6 +126,7 @@ export function fakeMac(): FakeMac {
     blind: 0,
     empty: 0,
     unready: 0,
+    unknown: 0,
     unmarked: 0,
   }
 }
@@ -266,7 +269,7 @@ export async function fakeSession(
     blockingReason: () => null,
     captureGate: () => checkCapture(),
     actionGate: (intent) =>
-      surface()?.windowId === intent.target.windowId
+      mac.unknown-- <= 0 && surface()?.windowId === intent.target.windowId
         ? { kind: 'allowed' }
         : { kind: 'policy_denied', status: 403 },
     resolve: (intent, signal) => runner.resolve(intent, signal),

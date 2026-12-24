@@ -257,6 +257,68 @@ test('a browser just opened, where each try takes seconds, is not given up after
   assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
 })
 
+test('the fields of a page just opened are tried for as long as the browser takes to come up', async () => {
+  /** `over`: the steps done when the refusals start. */
+  const run = async (list: object[], over: number, what: 'unready' | 'unknown', times: number) => {
+    const mac = fakeMac()
+    const { steps, controller } = await fakeSession(mac)
+    let began = false
+
+    steps.subscribe(({ steps: done }) => {
+      if (began || done.length !== over) return
+      began = true
+      mac[what] = times
+    })
+    steps.start(controller.grant()!, 'turn', 'work', readWorkSteps(list)!)
+
+    return { report: await steps.wait('work', 40_000), mac }
+  }
+
+  // Each refusal comes fast: more of them than any other step is given.
+  for (const over of [1, 2]) {
+    const { report, mac } = await run(form, over, 'unready', 9)
+
+    assert.equal(report?.status, 'done', JSON.stringify([over, report]))
+    assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+    assert.equal(mac.acted.filter((line) => line.includes(':type_text:')).length, 2)
+  }
+  // The button that sends, and a field anywhere else, keep the few tries they had.
+  for (const [list, over] of [
+    [form, 3],
+    [chat, 1],
+  ] as const) {
+    const { report, mac } = await run(list, over, 'unready', 9)
+
+    assert.equal(report?.status, 'failed', JSON.stringify([over, report]))
+    assert.equal(report.steps.length, over + 1)
+    assert.deepEqual(mac.sent, [])
+  }
+  // What the gate refuses is not tried again, on a page just opened either.
+  for (const [list, over] of [
+    [form, 1],
+    [form, 2],
+    [form, 3],
+    [chat, 1],
+  ] as const) {
+    const { report, mac } = await run(list, over, 'unknown', 1)
+
+    assert.equal(report?.status, 'failed', JSON.stringify([over, report]))
+    assert.equal(report.steps.at(-1)?.reason, 'protected_app')
+    assert.equal(report.steps.length, over + 1)
+    assert.equal(mac.acted.filter((line) => line.includes(':type_text:')).length, over - 1)
+    assert.deepEqual(mac.sent, [])
+  }
+  // A page that never lets the field be written ends with nothing written and the field still to do.
+  const { report, mac } = await run(form, 1, 'unready', Infinity)
+
+  assert.equal(report?.status, 'failed')
+  assert.deepEqual(
+    mac.acted.filter((line) => line.includes(':type_text:')),
+    [],
+  )
+  assert.deepEqual(stepsLeft(readWorkSteps(form)!, report.steps, report.status), form.slice(1))
+})
+
 test('a field refused with the cursor already in it is typed on the next try, in the same place only', async () => {
   type Controls = FakeMac['windows'][string]['controls']
   const button = (inside: number) => ({ role: 'AXButton', label: 'AutoFill', inside })
