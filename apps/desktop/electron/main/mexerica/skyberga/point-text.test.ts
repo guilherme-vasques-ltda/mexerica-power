@@ -16,6 +16,7 @@ function rig() {
     gate: 'allowed',
     windowId: 3,
     reads: 0,
+    onRead: () => {},
     quick: { enabled: true, instant: true, ink: true },
     labels: [{ text: 'Salvar', windowId: 3, rect: { x: 300, y: 200, width: 60, height: 20 } }] as
       OcrLabel[] | null,
@@ -30,6 +31,7 @@ function rig() {
     driver: { metadata: () => ({ windowFrame: { x: 100, y: 50, width: 800, height: 600 } }) },
     ocr: async () => {
       state.reads++
+      state.onRead()
 
       return state.labels
         ? { ok: true, observationId: 'o', labels: state.labels }
@@ -69,6 +71,20 @@ test('points at the words inside the window, in Show me too, long enough to read
   assert.equal(first?.[1]?.label, 'Salvar')
   assert.equal(second?.[0]?.op, 'ellipse')
   assert.equal(drawn[0]?.holdMs, POINT_MS)
+})
+
+test('losing the permission during the reading stops the next one and the drawing', async () => {
+  for (const labels of [[], rig().state.labels]) {
+    const { core, state, drawn } = rig()
+
+    state.labels = labels
+    state.onRead = () => {
+      state.gate = 'protected'
+    }
+    assert.equal(await pointAtText(core, 'onde está Salvar?'), false)
+    assert.equal(state.reads, 1)
+    assert.equal(drawn.length, 0)
+  }
 })
 
 test('reads nothing without permission and draws nothing it did not find', async () => {

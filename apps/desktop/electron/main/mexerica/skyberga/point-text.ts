@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { pointOps } from '../../skyberga/live/live-point.ts'
+import { sameSurface } from './safety-gate.ts'
 import { effectiveQuickSettings } from './settings-wire.ts'
 import { findWhere, parseWhere } from './where.ts'
 
@@ -33,16 +34,23 @@ export async function pointAtText(core: Core, text: string): Promise<boolean> {
   const signal = core.controller.signalFor(grant)
 
   if (admitted.kind !== 'allowed' || !signal) return false
+  // The permission or the window may go away while the Mac is reading.
+  const still = () => {
+    if (!allowed()) return false
+    const now = core.runtime.checkCapture(grant)
+
+    return now.kind === 'allowed' && sameSurface(admitted.surface, now.surface)
+  }
   const look = async (accurate: boolean) => {
-    const read = await core.ocr(admitted.surface, signal, allowed, accurate)
+    const read = await core.ocr(admitted.surface, signal, still, accurate)
 
     return read.ok ? findWhere(read.labels, asked) : null
   }
   // "Mostra…" may be about anything else, so it does not wait for the slower reading.
-  const found = (await look(false)) ?? (asked.whole ? null : await look(true))
+  const found = (await look(false)) ?? (asked.whole || !still() ? null : await look(true))
   const frame = found && core.driver.metadata(admitted.surface)?.windowFrame
 
-  if (!found || !frame || !allowed()) return false
+  if (!found || !frame || !still()) return false
   const turnId = randomUUID()
   const ticket = await core.ink.issue(grant, turnId)
 
