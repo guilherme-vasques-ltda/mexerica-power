@@ -1,10 +1,17 @@
-import { readAgentCommands } from '../../components/agent/panel/slashUsage'
 import { SummarySection } from '../../components/agent/summary/SummarySection'
 import { t } from '../../i18n'
 
+import { useBotCommands } from './useBotCommands'
+
 /** The commands the Bot's AI last listed on this computer. They belong to that AI, so they only show. */
-export function BotCommandsSection({ runtimeId }: { runtimeId: string | undefined }) {
-  const commands = readAgentCommands(runtimeId)
+export function BotCommandsSection({
+  bot,
+  runtimeId,
+}: {
+  bot: string
+  runtimeId: string | undefined
+}) {
+  const commands = useBotCommands(bot, runtimeId)
 
   return (
     <SummarySection title={t('Commands')}>

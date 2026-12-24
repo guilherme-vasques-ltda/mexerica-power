@@ -18,6 +18,7 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { saveBotIdentity } from '../../lib/saveBotIdentity'
 import { usePublicBots } from '../guest-bot/usePublicBots'
+import { centerKey } from '../memory-center/queries'
 import { derivedMexeriquinha, isMexeriquinha, mexeriquinhaArt } from '../mexeriquinhas'
 
 import type { BotAvatarBackground } from '../../lib/botAvatarBackgrounds'
@@ -116,6 +117,9 @@ export function useBotDraft(teamId: string, bot: string, title: string, savedIns
       if (isPublic !== undefined && isPublic !== savedPublic) {
         await api.agentSetBotPublic(bot, teamId, isPublic)
         await queryClient.invalidateQueries({ queryKey: queryKeys.teamDirectory(teamId) })
+        // A public Bot has no notebook, so Memory asks again what there is.
+        if (viewerId)
+          await queryClient.invalidateQueries({ queryKey: centerKey({ teamId, userId: viewerId }) })
         saved('isPublic')
       }
       setEdits({})

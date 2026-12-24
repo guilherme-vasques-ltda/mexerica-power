@@ -3,7 +3,7 @@
 ## Bots vs Jobs
 
 - **Bot:** a persistent teammate with its own name, Mexeriquinha face, standing instructions, memory, private 1:1 chat, optional triggers, and connections. Best for ongoing roles (support, sales, scheduling, finance, content).
-- **Change your own Bot (Desktop):** the pencil in the Bot's details, the Bot's name at the top of its chat, and **Settings → Bot settings** all open the same page for that Bot. Only its owner can change it.
+- **Change your own Bot (Desktop):** the pencil in the Bot's details, **Edit Bot** in its sidebar menu, and **Settings → Bot settings** all open the same page for that Bot. Only its owner can change it.
   - **General:** name, character, background, **Public**, where it runs, and whether it is reserved.
   - **Connections:** what it may access, WhatsApp, and its connections and skills.
   - **Instructions:** the Bot's own instructions and its notebook, under **Memory**. Your memories and the team's are not kept per Bot: **Open Memories** goes to them.

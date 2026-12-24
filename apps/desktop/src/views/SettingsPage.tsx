@@ -78,6 +78,7 @@ export function SettingsPage({
   const [landing, setLanding] = useState(() =>
     resolveSection(initialSection ?? TEAM_SETTINGS_DEFAULT_SECTION),
   )
+  const [visit, setVisit] = useState(0)
   const section = landing.section
   const scroller = useRef<HTMLDivElement>(null)
   const scope = JSON.stringify([user.id, currentVoiceToTextAccount(user.id), team?.id])
@@ -87,6 +88,7 @@ export function SettingsPage({
   if (voiceOrigin && !origin) setVoiceOrigin(undefined)
   const setSection = (key: string) => {
     setVoiceOrigin(undefined)
+    setVisit((last) => last + 1)
     setLanding(resolveSection(key))
   }
   const openBotsFromVoice = () => {
@@ -211,6 +213,7 @@ export function SettingsPage({
                     section={section}
                     anchor={landing.anchor}
                     botEditor={landing.botEditor}
+                    visit={visit}
                     onClose={onClose}
                     teamId={team?.id}
                     userId={user.id}

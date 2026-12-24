@@ -45,6 +45,8 @@ export type SectionContext = {
   anchor?: string
   /** The Bot editor asked for, when Settings opened on one. */
   botEditor?: BotEditorRoute
+  /** Changes each time a page is picked, so picking Bot settings again returns to its list. */
+  visit?: number
   onClose?: () => void
   teamId: string | undefined
   userId: string
@@ -219,7 +221,7 @@ export function MexericaSettingsSection({
   if (teamId && section === BOTS_SECTION)
     return (
       <BotsSettings
-        key={context.botEditor?.bot ?? 'list'}
+        key={context.visit}
         teamId={teamId}
         opened={context.botEditor}
         onLeave={context.onClose}

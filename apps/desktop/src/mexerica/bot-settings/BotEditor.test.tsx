@@ -7,6 +7,9 @@ import { act } from 'react'
 
 const calls: unknown[][] = []
 let failInstructions = false
+const directory = [
+  { id: 'me', name: 'Ana', bots: [{ sessionId: 'bot-1', title: 'Pip', public: false }] },
+]
 
 mock.module('../../api', () => ({
   api: {
@@ -24,6 +27,9 @@ mock.module('../../api', () => ({
 
       return { instructions: args[1] }
     },
+    agentSetBotPublic: async (...args: unknown[]) => {
+      calls.push(['public', ...args])
+    },
     agentListTriggers: async () => [],
   },
 }))
@@ -31,7 +37,9 @@ mock.module('../../components/ui/toast', () => ({
   toast: { apiError: () => {}, error: () => {} },
 }))
 mock.module('../../components/agent/BotAvatarImage', () => ({ BotAvatarImage: () => null }))
-mock.module('../../components/agent/useTeamDirectory', () => ({ useTeamDirectory: () => [] }))
+mock.module('../../components/agent/useTeamDirectory', () => ({
+  useTeamDirectory: () => directory,
+}))
 // React reads the DOM it runs in once, on import: its change events need the window first.
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -53,7 +61,7 @@ const targets = [
 const reads: { op: string; sessionId?: string }[] = []
 
 Reflect.set(dom, 'api', {
-  mexericaPublicBotsAvailable: async () => false,
+  mexericaPublicBotsAvailable: async () => true,
   mexericaInstructionReviewOffered: async () => false,
   memoryCenter: async (_team: string, cmd: { op: string; sessionId?: string }) => {
     reads.push(cmd)
@@ -66,6 +74,7 @@ const { createRoot } = await import('react-dom/client')
 const { rememberAgentCommands } = await import('../../components/agent/panel/slashUsage')
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { receiveAgentAvatars, agentAvatarBackground } = await import('../../lib/agentAvatarChoices')
+const { publishRuntimeStates } = await import('../../lib/agentRuntimeStates')
 const { queryClient } = await import('../../lib/query/client')
 const { leaveSettings } = await import('../settings-link/leaveGuard')
 const { BotEditor } = await import('./BotEditor')
@@ -259,6 +268,57 @@ test("each tab shows its own settings, and only this Bot's notebook is read", as
     reads.filter(({ op }) => op === 'entries').map(({ sessionId }) => sessionId),
     ['bot-1'],
   )
+  await editor.unmount()
+})
+
+test('Enter in the name saves it', async () => {
+  const editor = await render()
+
+  await editor.type(editor.name(), 'Pipoca')
+  const submit = editor.name().form?.querySelector<HTMLButtonElement>('button[type="submit"]')
+
+  assert.ok(submit, 'without one, a browser ignores Enter in a form with two text fields')
+  await act(async () => submit.click())
+  await settle()
+  assert.deepEqual(calls, [['rename', 'bot-1', 'Pipoca', 'team-1']])
+  await editor.unmount()
+})
+
+test('Commands show what the AI of this Bot lists now, without a visit to its session', async () => {
+  const editor = await render({ initialTab: 'automations', runtimeId: 'never-listed' })
+
+  assert.match(editor.container.textContent, /No commands yet/)
+  await act(async () =>
+    publishRuntimeStates([
+      [
+        'bot-1',
+        { state: 'idle', commands: [{ name: 'deploy', description: 'Ships it' }] } as never,
+      ],
+    ]),
+  )
+  assert.match(editor.container.textContent, /\/deploy/)
+  assert.doesNotMatch(editor.container.textContent, /No commands yet/)
+  await editor.unmount()
+})
+
+test('Memory asks again what there is after Public changes', async () => {
+  const editor = await render({ initialTab: 'instructions' })
+  const asked = () => reads.filter(({ op }) => op === 'targets').length
+  const before = asked()
+  const own = targets.pop()
+
+  assert.ok(before > 0 && own)
+  await editor.tab('General')
+  const box = editor.container.querySelector('input[type="checkbox"]')
+
+  assert.ok(box)
+  await act(async () => (box as unknown as HTMLElement).click())
+  await editor.press('Save')
+  assert.deepEqual(calls, [['public', 'bot-1', 'team-1', true]])
+  assert.ok(asked() > before)
+  await editor.tab('Instructions')
+  assert.match(editor.container.textContent, /This Bot has no notebook you can open here/)
+  targets.push(own)
   await editor.unmount()
 })
 

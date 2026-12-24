@@ -42,6 +42,8 @@ function DraftForm({ draft, children }: { draft: BotDraft; children: ReactNode }
     >
       <fieldset disabled={draft.saving} className="m-0 min-w-0 space-y-5 border-0 p-0">
         {children}
+        {/* With two text fields, the browser sends the form on Enter only when it has this. */}
+        <button type="submit" hidden />
       </fieldset>
     </form>
   )
@@ -115,7 +117,7 @@ export function BotEditor({
       <>
         <BotTriggers teamId={teamId} sessionId={bot} name={title} />
         <SectionFold value="open">
-          <BotCommandsSection runtimeId={runtimeId} />
+          <BotCommandsSection bot={bot} runtimeId={runtimeId} />
         </SectionFold>
       </>
     ),

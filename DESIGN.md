@@ -639,12 +639,12 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 
 ### 5.32 Editor do Bot (Desktop)
 
-`mexerica/bot-settings/BotEditor.tsx`: um só lugar para mudar um Bot, dentro de Ajustes. O lápis do cartão do Bot, o título da conversa e Ajustes → Ajustes dos Bots abrem a mesma página do mesmo Bot. Não crie outra janela de edição: para levar a ela, use `openBotEditor(bot, aba)` (`bots.list#<aba>/<id>`).
+`mexerica/bot-settings/BotEditor.tsx`: um só lugar para mudar um Bot, dentro de Ajustes. O lápis do cartão do Bot, **Editar Bot** no menu da barra lateral, o título da sessão do Bot e Ajustes → Ajustes dos Bots abrem a mesma página do mesmo Bot. Não crie outra janela de edição: para levar a ela, use `openBotEditor(bot, aba)` (`bots.list#<aba>/<id>`).
 
 - Cinco abas curtas, nesta ordem: **Geral**, **Conexões**, **Instruções**, **Automações** e **Ferramentas**. A aba ativa tem o fio `action.primary`; sem espaço, as abas quebram de linha e nunca somem.
 - Os campos de **Geral**, as instruções e a lista de automações ficam soltos no topo da aba. Cada assunto depois deles é uma seção com título que abre e fecha (`SectionFold`), raio 12 e borda `line.control`. As principais começam abertas. Dentro da seção, itens são linhas com fio, nunca outro cartão (`Notebook inset`). `SummarySection` e `SettingsCard` viram essa seção sozinhas dentro de `SectionFold`; fora dele (painel do chat, Voz) continuam como são. Aba sem nenhuma seção diz "Nada aqui ainda".
 - **Salvar** e **Cancelar** valem para nome, rosto, fundo, **Público** e instruções, numa barra no pé que só aparece quando há mudança, com "Alterações não salvas". O resto vale na hora. Sair com mudança (Voltar, Esc, outra página de Ajustes) abre o `AppAlertDialog` **Descartar** / **Continuar editando**, por `leaveSettings`.
-- **Voltar** leva ao chat de onde a pessoa veio ou à lista.
+- **Voltar** leva ao chat de onde a pessoa veio ou à lista. **Ajustes dos Bots** no menu lateral sempre leva à lista.
 - **Memória** mostra só o caderno que o servidor entrega ao dono e diz que as memórias pessoais e da equipe não são separadas por Bot, com o atalho **Abrir Memórias**. **Comandos** é só leitura.
 - Quem não é dono vê o cartão do Bot, "Só quem é dono pode editar este Bot." e o que já podia ler; nunca instruções, caderno ou campos.
 
