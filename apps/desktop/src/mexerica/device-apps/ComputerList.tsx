@@ -19,10 +19,13 @@ function connection(online: boolean | undefined) {
 export function ComputerList({
   computers,
   value,
+  loading,
   onChange,
 }: {
   computers: readonly Computer[]
   value: string
+  /** Whether the other computers are still to come. */
+  loading: boolean
   onChange: (key: string) => void
 }) {
   return (
@@ -40,10 +43,10 @@ export function ComputerList({
             key={computer.key}
             value={computer.key}
             className={clsx(
-              'flex min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-line-focus',
+              'flex min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-line-focus',
               computer.key === value
                 ? 'border-action-primary bg-state-selected'
-                : 'border-line-control bg-surface-sunken hover:bg-surface-hover',
+                : 'border-line-control hover:bg-state-hover',
             )}
           >
             <Laptop aria-hidden="true" className="h-4 w-4 shrink-0 text-secondary" />
@@ -61,6 +64,11 @@ export function ComputerList({
           </Radio.Root>
         )
       })}
+      {loading && (
+        <div role="status" className="min-h-14 animate-pulse rounded-lg bg-surface-muted">
+          <span className="sr-only">{t('Loading…')}</span>
+        </div>
+      )}
     </RadioGroup>
   )
 }
@@ -75,7 +83,7 @@ function connects(apps: AccountDevice['apps']) {
 export function PhoneList({ phones }: { phones: readonly AccountDevice[] }) {
   return (
     <section className="space-y-2">
-      <h3 className="font-medium text-main">{t('Phones')}</h3>
+      <h2 className="text-[14px] font-semibold text-main">{t('Phones')}</h2>
       <p className="text-[12.5px] leading-snug">
         {t('To choose the access on a phone, open Mexerica on it.')}
       </p>

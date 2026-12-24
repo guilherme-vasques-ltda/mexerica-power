@@ -19,12 +19,12 @@ export function DeviceAppsShortcut({ onOpen }: { onOpen: () => void }) {
         onOpen()
         requestSettingsSection(DEVICE_APPS_SECTION)
       }}
-      className="flex w-full items-center gap-3 rounded-lg border border-line-control bg-surface-sunken p-3 text-left transition-colors hover:bg-surface-hover"
+      className="flex w-full items-center gap-3 rounded-lg border border-line-control p-3 text-start transition-colors hover:bg-state-hover"
     >
       <Smartphone aria-hidden="true" className="h-5 w-5 shrink-0 text-secondary" />
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] font-medium text-main">{t('Device apps')}</span>
-        <span className="block text-[11.5px] leading-snug text-tertiary">
+        <span className="block text-[12px] leading-snug text-tertiary">
           {t(
             'Choose which of your Bots can use the apps on each of your computers. It works only in your private chat with the Bot.',
           )}

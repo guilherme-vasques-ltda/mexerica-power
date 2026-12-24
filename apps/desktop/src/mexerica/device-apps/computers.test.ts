@@ -33,17 +33,23 @@ test('a name the person gave stays; a network name or address becomes the kind o
 
   for (const label of ['Mac do escritório', 'Studio', 'Casa 2.0'])
     assert.deepEqual(deviceName({ ...mac, label }), { name: label, generic: false })
+  for (const [label, name] of [
+    ['Mac-Casa', 'Mac Casa'],
+    ['estudio_2', 'estudio 2'],
+    ['Desktop-Casa', 'Desktop Casa'],
+  ] as const)
+    assert.deepEqual(deviceName({ ...mac, label }), { name, generic: false })
   for (const label of [
     'anas-macbook-pro.local',
     '192.0.2.10',
     '2001:db8::1',
     'DESKTOP-EXAMPLE',
-    'my_host',
+    'ip-192-0-2-10',
     ' ',
   ])
     assert.deepEqual(deviceName({ ...mac, label }), { name: 'MacBook Pro', generic: true })
-  assert.equal(deviceName({ deviceId: 'a', platform: 'macos', label: 'x-y' }).name, 'Mac')
-  assert.equal(deviceName({ deviceId: 'a', label: 'x-y' }).name, 'Computer')
+  assert.equal(deviceName({ deviceId: 'a', platform: 'macos', label: 'x.local' }).name, 'Mac')
+  assert.equal(deviceName({ deviceId: 'a', label: 'x.local' }).name, 'Computer')
 })
 
 test('repeated names are numbered the same way whatever order the server lists them', () => {

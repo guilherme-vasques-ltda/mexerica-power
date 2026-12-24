@@ -1,3 +1,5 @@
+import { friendlyComputerName } from '../computers/computer-name.ts'
+
 import type { AccountDevice } from './contract.ts'
 
 /** The computer the person is using, whose device id Desktop only knows on a supported Mac. */
@@ -26,15 +28,22 @@ const SYSTEMS: Record<string, string> = {
 
 export const isPhone = ({ platform }: AccountDevice) => platform === 'ios' || platform === 'android'
 
-/** A network name or address: no space, and a dot, dash, underscore or colon inside. */
-const isTechnicalName = (label: string) => !/\s/u.test(label) && /[.\-_:]/u.test(label)
+/** The names Windows and the clouds make up for a machine. */
+const MADE_UP = /^(?:(?:DESKTOP|LAPTOP|WIN)-[A-Z0-9]{7,}|ip(?:-\d+){4})$/u
 
-/** The name the person gave, or what kind of machine it is when it only has a technical one. */
+/** An address or network name, which has a dot or colon and no space, or a made-up one. */
+const isTechnicalName = (label: string) =>
+  MADE_UP.test(label) || (!/\s/u.test(label) && /[.:]/u.test(label))
+
+/** The name the person gave, as the Computers screen writes it, or what kind of machine it is when it only has a technical one. */
 export function deviceName({ label, model, platform }: AccountDevice) {
   const given = label?.trim() ?? ''
   const generic = !given || isTechnicalName(given)
 
-  return { generic, name: generic ? (model ?? SYSTEMS[platform ?? ''] ?? 'Computer') : given }
+  return {
+    generic,
+    name: generic ? (model ?? SYSTEMS[platform ?? ''] ?? 'Computer') : friendlyComputerName(given),
+  }
 }
 
 /** The person's other computers, with a number after a name that repeats, always the same one. */
