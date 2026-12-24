@@ -416,6 +416,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Plugins • private history stay
     expect(await t.reads(shared)).toBe(true)
   })
 
+  test('the 1:1 chat archived when the Bot becomes a Task stays with its owner', async () => {
+    const t = await setup()
+    const botId = await t.bot()
+    const id = await t.chat(botId)
+    const plainBot = await t.bot(false)
+    const plain = await t.chat(plainBot)
+
+    await t.toTask(botId)
+    await t.toTask(plainBot)
+    expect(await t.row(id)).toMatchObject({
+      agentSessionIds: [botId],
+      archivedAt: expect.any(Date),
+    })
+    // Archived, and again once its owner brings it back.
+    for (const restore of [false, true]) {
+      if (restore) expect(await restoreArchivedConversation(id, actor)).toBe(true)
+      await expect(t.invite(id)).rejects.toMatchObject(refusal)
+      await expect(setGeneralAccess(id, 'view')).rejects.toMatchObject(refusal)
+      await expect(t.slack(id)).rejects.toMatchObject(refusal)
+      await expect(addChannelAgent(id, await t.bot(false), t.other)).rejects.toMatchObject(refusal)
+      expect(await t.reads(id)).toBe(false)
+      expect(await t.reads(id, t.owner)).toBe(true)
+    }
+    await t.invite(plain)
+    expect(await t.reads(plain)).toBe(true)
+
+    // Open to a team of one: it closes before someone else joins.
+    const alone = await setup({ alone: true })
+    const lone = await alone.bot()
+    const open = await alone.chat(lone, { generalAccess: 'reply' })
+
+    await alone.toTask(lone)
+    expect(await addUserToTeam(alone.teamId, alone.other)).toBe(true)
+    expect(await alone.reads(open)).toBe(false)
+    expect(await alone.reads(open, alone.owner)).toBe(true)
+  })
+
   test('a Task a marked Bot creates starts with its owner alone', async () => {
     const t = await setup()
     const readers = { participantIds: [t.other], generalAccess: 'view' as const }
