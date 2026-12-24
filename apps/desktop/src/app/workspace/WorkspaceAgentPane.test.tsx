@@ -46,6 +46,7 @@ mock.module('../../components/agent/panel/ConversationTitleEditor', () => ({
   RenameConversationDialog: none,
 }))
 mock.module('../../mexerica/bot-topics/BotTopicStrip', () => ({ BotTopicStrip: none }))
+mock.module('../../mexerica/chat-summary/ChatSummaryButton', () => ({ ChatSummaryButton: none }))
 mock.module('../../components/agent/summary/ChatSummaryPanel', () => ({ ChatSummaryPanel: none }))
 mock.module('../../components/agent/summary/ChatSummaryToggle', () => ({ ChatSummaryToggle: none }))
 mock.module('../../components/agent/summary/useSessionInputRequests', () => ({
