@@ -4,13 +4,17 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { addChannelAgent } from '@/lib/agent/db/bot-membership'
+import { inviteConversationParticipants, setGeneralAccess } from '@/lib/agent/db/participants'
 import { closeDb, connectDb } from '@/lib/db'
 import { discordAgentThreads } from '@/lib/discord/store'
 import { errorHandler } from '@/lib/errors'
-import { teams } from '@/lib/identity/shared'
+import { teams, users } from '@/lib/identity/shared'
 import { slackAgentThreads } from '@/lib/slack/agent-bot/collections'
 import { persistPreviewTurnContext } from '@/routes/agent/chat-preview-prepare'
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
+
+import { markedBots, pluginMarkedBots } from '../plugins/private-bots'
 
 import { disconnectAccount, listForPerson, setAccountBot } from './connections'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
@@ -29,6 +33,7 @@ const otherId = new ObjectId().toHexString()
 const conversation = new ObjectId().toHexString()
 const bot = new ObjectId().toHexString()
 const chat = new ObjectId().toHexString()
+const group = new ObjectId().toHexString()
 const initiator = 'i'.repeat(43)
 const settings = config.mexericaOfficialMcp
 const publicUrl = config.agent.publicBackendUrl
@@ -59,7 +64,7 @@ function atlassian() {
   const state = {
     sent: [] as Sent[],
     page: pageAnswer() as unknown,
-    calls: [] as (() => Response)[],
+    calls: [] as (() => Response | Promise<Response>)[],
     status: 200,
   }
   const event = (id: number | undefined, value: unknown, headers = {}) =>
@@ -105,7 +110,7 @@ const deps = () => ({ fetch: fake.fetch })
 const person = { teamId, userId, provider: provider.id }
 const calls = () => fake.state.sent.filter(({ method }) => method === 'tools/call')
 
-async function connect(target?: { kind: 'add' }) {
+async function signIn(target?: { kind: 'add' }) {
   const started = await startSignIn({ ...person, initiator, ...(target ? { target } : {}) }, deps())
   const back = await finishCallback(provider.id, fake.approve(started.authorizeUrl), deps())
 
@@ -114,7 +119,16 @@ async function connect(target?: { kind: 'add' }) {
   return completeSignIn({ ...person, state: back.state, code: back.code, initiator }, deps())
 }
 
-function send(connection: string, body: unknown, sessionId = conversation, user = userId) {
+/** Connects an account and lets the Bot use it. */
+async function connect() {
+  const account = await signIn()
+
+  await setAccountBot({ ...person, connection: account.id, botId: bot, allowed: true })
+
+  return account
+}
+
+function send(connection: string, body: unknown, sessionId = bot, user = userId) {
   const app = new Hono<{ Variables: { agent: never; teamId: string } }>()
 
   app.onError(errorHandler)
@@ -142,7 +156,7 @@ function send(connection: string, body: unknown, sessionId = conversation, user 
 const rpc = (method: string, params?: object) => ({ jsonrpc: '2.0', id: 7, method, params })
 const open = (args: object) => rpc('tools/call', { name: 'getConfluenceContent', arguments: args })
 
-async function read(connection: string, link = LINK, sessionId = conversation) {
+async function read(connection: string, link = LINK, sessionId = bot) {
   const response = await send(connection, open({ content_url: link }), sessionId)
   const reply = (await response.json()) as {
     result: { content: { text: string }[]; isError?: boolean }
@@ -156,7 +170,7 @@ async function read(connection: string, link = LINK, sessionId = conversation) {
 /** The turn that answers a message, as the server records it. */
 async function answering(
   messageId: string,
-  { sessionId = conversation, channelId = '', live = messageId } = {},
+  { sessionId = bot, channelId = chat, live = messageId } = {},
 ) {
   await agentConversations().updateOne(
     { sessionId },
@@ -176,16 +190,17 @@ async function answering(
   agentRuns.set(run.key, run)
 }
 
-/** Writes a message and, in a task, starts the turn that answers it. */
-async function say(text: string, change: object = {}, sessionId = conversation) {
+/** Writes a message, typed in the signed-in app unless told otherwise, and starts its answer. */
+async function say(text: string, change: object = {}, sessionId = chat, signedIn = true) {
   serial += 1
   const messageId = `m${String(serial)}`
 
-  if (sessionId !== chat) await answering(messageId, { sessionId })
+  await answering(messageId, sessionId === conversation ? { sessionId, channelId: '' } : {})
   await agentMessages().insertOne({
     sessionId,
     userId,
     messageId,
+    ...(signedIn ? { signedInPostId: messageId } : {}),
     index: serial,
     role: 'user',
     parts: [{ type: 'text', text }],
@@ -224,7 +239,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
       agentMessages().deleteMany({ userId }),
       teams().deleteMany({ _id: new ObjectId(teamId) }),
       slackAgentThreads().deleteMany({ teamId: teamId as never }),
-      discordAgentThreads().deleteMany({ sessionId: conversation }),
+      discordAgentThreads().deleteMany({ sessionId: { $in: [chat, bot] } }),
+      pluginMarkedBots().deleteMany({ _id: bot }),
+      users().deleteMany({ _id: { $in: [userId, otherId].map((id) => new ObjectId(id)) } }),
     ])
   }
 
@@ -251,6 +268,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
       createdAt: new Date(),
       updatedAt: new Date(),
     } as never)
+    await users().insertMany(
+      [userId, otherId].map((id) => ({
+        _id: new ObjectId(id),
+        name: 'Pessoa',
+        email: `${id}@example.test`,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })) as never,
+    )
     await agentConversations().insertMany([
       {
         sessionId: conversation,
@@ -381,7 +407,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
 
     await say(LINK)
     await agentConversations().updateOne(
-      { sessionId: conversation },
+      { sessionId: bot },
       { $unset: { claudeCodePreviewContext: '' } },
     )
     expect(await read(id)).toMatchObject({ isError: true })
@@ -398,9 +424,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
     expect(await read(id)).toMatchObject({ isError: false })
   })
 
-  test('a turn started outside the signed-in app, as nuphos_ask does, leaves no proof of the link', async () => {
+  test('a task opens nothing, not even for a link typed in the signed-in app', async () => {
     const { id } = await connect()
-    const messageId = await say(LINK)
+    const messageId = await say(LINK, {}, conversation)
     const turn = (signedIn: boolean) =>
       persistPreviewTurnContext(
         {
@@ -434,128 +460,138 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
       { $unset: { claudeCodePreviewContext: '' } },
     )
     await turn(false)
-    expect(await read(id)).toMatchObject({ isError: true })
+    expect(await read(id, LINK, conversation)).toMatchObject({ isError: true })
     expect(fake.state.sent).toEqual([])
     await turn(true)
-    expect(await read(id)).toMatchObject({ isError: false })
+    expect(await read(id, LINK, conversation)).toMatchObject({ isError: true })
+    expect(fake.state.sent).toEqual([])
   })
 
-  test('a task linked to Discord or Slack, where its answers also go, opens nothing', async () => {
+  test('in the 1:1 chat with the Bot, a signed-in post opens its page, now or in the next question', async () => {
+    const { id } = await connect()
+    const outside = await say(LINK, {}, chat, false)
+
+    expect(await read(id)).toMatchObject({ isError: true })
+    const other = await say('Resuma a página')
+
+    expect(await read(id)).toMatchObject({ isError: true })
+    await say(LINK)
+    expect(await read(id)).toMatchObject({ isError: false })
+    await say('E os prazos?')
+    expect(await read(id)).toMatchObject({ isError: false })
+    await answering(outside)
+    expect(await read(id)).toMatchObject({ isError: true })
+    await answering(other, { channelId: conversation })
+    expect(await read(id)).toMatchObject({ isError: true })
+  })
+
+  test('nothing opens while anyone else reads the chat or the Bot, or once did in the chat', async () => {
     const { id } = await connect()
 
     await say(LINK)
-    for (const threads of [discordAgentThreads, slackAgentThreads]) {
-      await threads().insertOne({ sessionId: conversation, teamId } as never)
+    const refused = async () => {
       expect(await read(id)).toMatchObject({ isError: true })
       expect(fake.state.sent).toEqual([])
-      await threads().deleteOne({ sessionId: conversation })
+      expect((await markedBots([bot])).size).toBe(0)
     }
-    expect(await read(id)).toMatchObject({ isError: false })
-  })
 
-  test('a task that came from Discord opens nothing, linked or not', async () => {
-    const { id } = await connect()
-    const cameFrom = (source: string) =>
-      agentConversations().updateOne(
-        { sessionId: conversation },
-        { $set: { 'metadata.source': source } },
-      )
-
-    await cameFrom('discord.agent')
-    await discordAgentThreads().insertOne({ sessionId: conversation, teamId } as never)
-    await say(LINK)
-    expect(await read(id)).toMatchObject({ isError: true })
-    await discordAgentThreads().deleteOne({ sessionId: conversation })
-    expect(await read(id)).toMatchObject({ isError: true })
-    expect(fake.state.sent).toEqual([])
-    await cameFrom('app')
-    expect(await read(id)).toMatchObject({ isError: false })
-  })
-
-  test('a task others can read, or that was not made by the person in the app, opens nothing', async () => {
-    const { id } = await connect()
-    const change = (update: object) =>
-      agentConversations().updateOne({ sessionId: conversation }, update as never)
-
-    await say(LINK)
     for (const fields of [
-      { generalAccess: 'view' },
-      { generalAccess: 'reply' },
-      { participantIds: [otherId] },
-      { originChannelIds: [chat] },
-      { public: true },
-      ...['cli', 'agent.trigger', 'agent.thread', 'slack.agent'].map((source) => ({
-        metadata: { source },
-      })),
-    ]) {
-      await change({ $set: fields })
-      expect(await read(id)).toMatchObject({ isError: true })
-      await change({
-        $unset: { participantIds: '', originChannelIds: '', public: '' },
-        $set: { generalAccess: 'none', metadata: { source: 'app' } },
-      })
-    }
-    await change({ $unset: { generalAccess: '' } })
-    expect(await read(id)).toMatchObject({ isError: true })
-    expect(fake.state.sent).toEqual([])
-    await change({ $set: { generalAccess: 'none' } })
-    expect(await read(id)).toMatchObject({ isError: false })
-  })
-
-  test('in the private chat with the Bot, a signed-in post opens its page', async () => {
-    const { id } = await connect()
-
-    await setAccountBot({ ...person, connection: id, botId: bot, allowed: true })
-    const signed = async (text: string) => {
-      const messageId = await say(text, {}, chat)
-
-      await agentMessages().updateOne(
-        { sessionId: chat, messageId },
-        { $set: { signedInPostId: messageId } },
-      )
-
-      return messageId
-    }
-    const wake = (messageId: string, channelId = chat) =>
-      answering(messageId, { sessionId: bot, channelId })
-    const outside = await say(LINK, {}, chat)
-
-    await wake(outside)
-    expect(await read(id, LINK, bot)).toMatchObject({ isError: true })
-    const other = await signed('Resuma a página')
-
-    await wake(other)
-    expect(await read(id, LINK, bot)).toMatchObject({ isError: true })
-    await wake(await signed(LINK))
-    expect(await read(id, LINK, bot)).toMatchObject({ isError: false })
-    await wake(await signed('E os prazos?'))
-    expect(await read(id, LINK, bot)).toMatchObject({ isError: false })
-    // Whoever is outside the app would read the answer there.
-    for (const outsider of [
       { externalBotPrivateRoom: true },
       { externalBotDirectLink: 'link' },
       { webhookId: 'hook' },
       { guestAgentIds: [bot] },
+      { participantIds: [otherId] },
+      { group: true },
+      { memberReadSeq: { [otherId]: 1 } },
+      { timelineEvents: [{ kind: 'participant_removed', at: new Date(), targetId: otherId }] },
     ]) {
-      const undo = Object.fromEntries(Object.keys(outsider).map((key) => [key, '']))
-      const sent = fake.state.sent.length
+      const undo = Object.fromEntries(Object.keys(fields).map((key) => [key, '']))
 
-      await agentConversations().updateOne({ sessionId: chat }, { $set: outsider as never })
-      expect(await read(id, LINK, bot)).toMatchObject({ isError: true })
-      expect(fake.state.sent).toHaveLength(sent)
+      await agentConversations().updateOne({ sessionId: chat }, { $set: fields as never })
+      await refused()
       await agentConversations().updateOne({ sessionId: chat }, { $unset: undo as never })
-      expect(await read(id, LINK, bot)).toMatchObject({ isError: false })
     }
-    for (const sessionId of [chat, bot]) {
-      await slackAgentThreads().insertOne({ sessionId, teamId, origin: 'user_pickup' } as never)
-      expect(await read(id, LINK, bot)).toMatchObject({ isError: true })
-      await slackAgentThreads().deleteOne({ sessionId })
+    for (const generalAccess of ['view', 'reply'] as const) {
+      await agentConversations().updateOne({ sessionId: chat }, { $set: { generalAccess } })
+      await refused()
     }
-    expect(await read(id, LINK, bot)).toMatchObject({ isError: false })
-    await wake(outside)
-    expect(await read(id, LINK, bot)).toMatchObject({ isError: true })
-    await wake(other, conversation)
-    expect(await read(id, LINK, bot)).toMatchObject({ isError: true })
+    await agentConversations().updateOne({ sessionId: chat }, { $set: { generalAccess: 'none' } })
+    for (const threads of [slackAgentThreads, discordAgentThreads])
+      for (const sessionId of [chat, bot]) {
+        await threads().insertOne({ sessionId, teamId, origin: 'user_pickup' } as never)
+        await refused()
+        await threads().deleteOne({ sessionId })
+      }
+    await agentConversations().insertOne({
+      sessionId: group,
+      userId,
+      teamId,
+      kind: 'channel',
+      group: true,
+      agentSessionIds: [bot],
+      participantIds: [otherId],
+      generalAccess: 'none',
+      createdAt: new Date(),
+    } as never)
+    await refused()
+    await agentConversations().deleteOne({ sessionId: group })
+    expect(await read(id)).toMatchObject({ isError: false })
+  })
+
+  test('someone let in while Atlassian answers keeps the page from being handed over', async () => {
+    const { id } = await connect()
+
+    await say(LINK)
+    for (const fields of [{ participantIds: [otherId] }, { generalAccess: 'view' }]) {
+      const before = calls().length
+
+      // Written straight to the database, as if it had passed the server's guard just before.
+      fake.state.calls.push(async () => {
+        await agentConversations().updateOne({ sessionId: chat }, { $set: fields as never })
+
+        return fake.event(2, fake.text(JSON.stringify(fake.state.page)))
+      })
+      const { text, isError } = await read(id)
+
+      expect(calls()).toHaveLength(before + 1)
+      expect(isError).toBe(true)
+      expect(text).not.toContain('Plano')
+      await agentConversations().updateOne(
+        { sessionId: chat },
+        { $set: { generalAccess: 'none' }, $unset: { participantIds: '' } },
+      )
+    }
+    expect(await read(id)).toMatchObject({ isError: false })
+  })
+
+  test('from the reading on, the server lets nobody else into what the Bot says', async () => {
+    const { id } = await connect()
+
+    await agentConversations().insertOne({
+      sessionId: group,
+      userId,
+      teamId,
+      kind: 'channel',
+      group: true,
+      agentSessionIds: [],
+      participantIds: [otherId],
+      generalAccess: 'none',
+      createdAt: new Date(),
+    } as never)
+    await say(LINK)
+    expect(await read(id)).toMatchObject({ isError: false })
+    const privateBot = { code: 'plugin_private_bot' }
+
+    await expect(
+      inviteConversationParticipants(chat, { id: userId, name: 'Dona' }, [otherId]),
+    ).rejects.toMatchObject(privateBot)
+    await expect(setGeneralAccess(chat, 'view')).rejects.toMatchObject(privateBot)
+    await expect(addChannelAgent(group, bot, userId)).rejects.toMatchObject(privateBot)
+    expect(await agentConversations().findOne({ sessionId: chat })).toMatchObject({
+      generalAccess: 'none',
+      agentSessionIds: [bot],
+    })
+    expect(await read(id)).toMatchObject({ isError: false })
   })
 
   test('extra arguments, other tools and batches never reach Atlassian', async () => {
@@ -658,11 +694,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
   })
 
   test('each account opens only for its owner and allowed Bots, and stops on disconnect', async () => {
-    const first = await connect()
-    const second = await connect({ kind: 'add' })
+    const first = await signIn()
+    const second = await signIn({ kind: 'add' })
     const ask = open({ content_url: LINK })
 
-    await say(LINK, {}, bot)
+    await say(LINK)
     expect((await send(first.id, ask, bot)).status).toBe(403)
     await setAccountBot({ ...person, connection: first.id, botId: bot, allowed: true })
     expect(await read(first.id, LINK, bot)).toMatchObject({ isError: false })
@@ -679,7 +715,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
     })
     expect(fake.oauth.revoked).toHaveLength(2)
     expect((await send(first.id, ask)).status).toBe(403)
-    await say(LINK)
+    await setAccountBot({ ...person, connection: second.id, botId: bot, allowed: true })
     expect(await read(second.id)).toMatchObject({ isError: false })
   })
 })

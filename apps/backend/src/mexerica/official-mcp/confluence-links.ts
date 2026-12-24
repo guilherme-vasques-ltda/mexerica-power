@@ -1,14 +1,13 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { isBot } from '@/lib/agent/db/access'
 import { agentMessages } from '@/lib/agent/db/shared'
-import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { liveChannels } from '@/lib/agent/live-channels'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { activeRunForSession } from '@/lib/agent/run-admission'
 import { signedInOwnerPost } from '@/mexerica/engine/topic-turn'
-import { externalLinks, internal, privateAppTask } from '@/mexerica/internal-audience'
+import { oneToOneChat } from '@/mexerica/one-to-one-chat'
+import { botAudience } from '@/mexerica/plugins/audience'
 
-import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
+import type { AgentMessage } from '@/lib/agent/db/shared'
 import type { Filter } from 'mongodb'
 
 /** One Confluence Cloud page, as its full address names it. */
@@ -59,71 +58,52 @@ function writtenBy(row: AgentMessage, owner: string) {
 }
 
 /**
- * Whether the answer in this conversation reaches only its owner: a private task made in the app, or
- * their own Bot. Where it was made never changes, so undoing an app thread's link opens nothing.
+ * Whether this is the owner's 1:1 chat with the Bot, always was, and nobody else reads what the Bot
+ * says in any chat: it keeps one session for all of them.
  */
-async function onlyForOwner(conversation: AgentConversation, owner: string) {
-  const { sessionId, teamId } = conversation
-
-  if (!teamId) return false
-  const links = await externalLinks([sessionId])
-
-  return isBot(conversation)
-    ? internal(conversation, teamId, links)
-    : privateAppTask(conversation, { userId: owner, teamId, sessionId }, links)
-}
-
-/** Whether what is said in this chat reaches only its owner: no outside Bot, app thread or webhook. */
-async function staysInside(chat: string, bot: string, teamId: string | undefined) {
-  const [room, links] = await Promise.all([
+async function onlyForOwner(chat: string, bot: string, owner: string, teamId: string | undefined) {
+  if (!teamId || (await oneToOneChat(bot, owner)) !== chat) return false
+  const [room, audience] = await Promise.all([
     getConversationBySessionId(chat),
-    externalLinks([chat, bot]),
+    botAudience({ teamId, userId: owner }, bot),
   ])
 
   return (
+    audience === 'owner' &&
     room !== null &&
-    teamId !== undefined &&
-    links.size === 0 &&
-    internal(room, teamId, links) &&
     !room.externalBotPrivateRoom &&
-    !room.externalBotDirectLink
+    !room.externalBotDirectLink &&
+    !room.timelineEvents?.some(({ kind }) => kind.startsWith('participant_'))
   )
 }
 
 /**
  * The owner's messages this turn may take a link from, proved by the server rather than by how they
- * are labelled: an outside client signed in as the owner writes with the same label. In a task, the
- * message typed in the signed-in app that the live turn answers; in the private chat with the Bot,
- * any such post, while the turn answers one of them.
+ * are labelled: an outside client signed in as the owner writes with the same label. Any post typed
+ * in the signed-in app in the 1:1 chat with the Bot, while the turn answers one of them. A task can
+ * be shared at any time, what was read included, so it opens nothing.
  */
 async function typedByOwner({ sessionId, owner }: Where): Promise<Filter<AgentMessage> | null> {
   const [conversation, run] = await Promise.all([
     getConversationBySessionId(sessionId),
     activeRunForSession(owner, sessionId),
   ])
-  const turn = conversation?.claudeCodePreviewContext
-  const source = turn?.notebookSource
+  const source = conversation?.claudeCodePreviewContext?.notebookSource
 
   if (!source || run?.actorUserId !== owner || run.streamId !== source.streamId) return null
   const { channelId, messageId } = source
   const channels = await liveChannels(owner, run)
 
-  if (!channels || channels.length > 1 || channels[0] !== channelId) return null
-  if (!channelId) {
-    if (!conversation || turn.ownerRequestId !== messageId) return null
-
-    return (await onlyForOwner(conversation, owner)) ? { sessionId, messageId } : null
-  }
-  if ((await ownerBotChat(sessionId, owner)) !== channelId) return null
-  if (!(await staysInside(channelId, sessionId, conversation?.teamId))) return null
+  if (!channelId || channels?.length !== 1 || channels[0] !== channelId) return null
+  if (!(await onlyForOwner(channelId, sessionId, owner, conversation?.teamId))) return null
   if (!(await signedInOwnerPost(owner, channelId, messageId))) return null
 
   return { sessionId: channelId, $expr: { $eq: ['$signedInPostId', '$messageId'] } }
 }
 
 /**
- * Whether the owner sent this page's link to the Bot. An address that only a Bot, a file, another
- * page or an outside client brought up opens nothing.
+ * Whether the owner sent this page's link to the Bot, in a chat only they read. An address that only
+ * a Bot, a file, another page or an outside client brought up opens nothing.
  */
 export async function pageSentByOwner(page: ConfluencePage, where: Where): Promise<boolean> {
   const typed = await typedByOwner(where)

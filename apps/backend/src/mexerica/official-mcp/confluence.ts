@@ -6,6 +6,7 @@ import { mcpMessageFromHttp, readMcpHttpStream } from '@/lib/mcp/http-response'
 import { OutboundBlockedError } from '@/lib/net/safe-outbound'
 
 import { readUniqueMcpMessages } from '../connection-policy-mcp'
+import { markBots } from '../plugins/private-bots'
 
 import { confluencePage, pageSentByOwner, samePage } from './confluence-links'
 import { retryAfterMs } from './http'
@@ -28,7 +29,7 @@ const TOOLS = [
   {
     name: TOOL,
     description:
-      'Read one Confluence page the person indicated. Works only with the full page link the person typed in the app, in the message you are answering or earlier in their private chat with you (https://<site>.atlassian.net/wiki/spaces/<space>/pages/<id>/...). It cannot search, list spaces or pages, open links found inside a page, read comments or attachments, or change anything.',
+      'Read one Confluence page the person indicated. Works only with the full page link the person typed in the app, in their 1-on-1 chat with you (https://<site>.atlassian.net/wiki/spaces/<space>/pages/<id>/...). It cannot search, list spaces or pages, open links found inside a page, read comments or attachments, or change anything.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -49,7 +50,7 @@ const DATA_NOTE =
 const LINK_NOTE =
   'This is not the full link of a Confluence Cloud page. Ask the person, in their language, to open the page in the browser and send the link from the address bar, which looks like https://<site>.atlassian.net/wiki/spaces/<space>/pages/<number>. Short links, search results, blog posts, whiteboards, databases and custom domains do not work here.'
 const ASK_NOTE =
-  'The person did not send this link in the message you are answering, so the page was not opened. Only a page whose link they type here, signed in to the Mexerica app, can be read. If it is needed, ask them, in their language, to send the link in a new message, even if they sent it before. In a chat with other people or Bots, in a conversation opened to the team, or in any conversation linked to Slack, Discord or another service or started outside the app, no link works, even after unlinking: ask for it in a separate, private conversation started in the app.'
+  'The page was not opened. It opens only in the 1-on-1 chat between the person and you, when they typed its link there, signed in to the Mexerica app, and when nobody else reads any chat you are in. If they did not send the link there, ask them, in their language, to send it in a new message in that chat. In a task, a group chat, a chat linked to Slack, Discord or an outside Bot, or when you are also in a chat with other people, no link works: the person can use another Bot, one that is only with them.'
 const MOVED_NOTE =
   'Confluence did not confirm that the answer is the page of this link: it may have moved to another space or been replaced. Nothing was read. Ask the person, in their language, to open the page and send its current link.'
 const REFUSED_NOTE =
@@ -231,7 +232,15 @@ async function answer(input: Input, address: string) {
   if (!page) return say(LINK_NOTE, true)
   if (!(await pageSentByOwner(page, input))) return say(ASK_NOTE, true)
   try {
-    return say(fenceUntrusted('confluence-page', await readPage(input, page), DATA_NOTE))
+    // From here on the server keeps other people out of the Bot's chats, as after a plugin's data.
+    await markBots({ teamId: input.connection.teamId, userId: input.owner }, [input.sessionId])
+    if (!(await pageSentByOwner(page, input))) return say(ASK_NOTE, true)
+    const content = await readPage(input, page)
+
+    // Whoever came in while Atlassian answered would read it too.
+    if (!(await pageSentByOwner(page, input))) return say(ASK_NOTE, true)
+
+    return say(fenceUntrusted('confluence-page', content, DATA_NOTE))
   } catch (error) {
     if (error instanceof Notice) return say(error.text, true)
     if (error instanceof AppError && error.code === 'official_mcp_reconnect')
