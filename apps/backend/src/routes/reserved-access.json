@@ -802,6 +802,7 @@
     "GET /agent/conversations/:sessionId/tool-approvals/:toolCallId",
     "GET /agent/conversations/:sessionId/topics",
     "POST /agent/conversations/:sessionId/topics",
+    "PATCH /agent/conversations/:sessionId/topics/:topicId",
     "PUT /agent/conversations/:sessionId/transcript",
     "DELETE /agent/conversations/:sessionId/watch",
     "PUT /agent/conversations/:sessionId/watch",

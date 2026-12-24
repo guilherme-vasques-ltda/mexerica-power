@@ -52,7 +52,7 @@ const ordinary: Surface = {
 }
 const denied = { kind: 'policy_denied', status: 403 }
 
-function fixture() {
+function fixture(probe?: (signal: AbortSignal) => Promise<Surface | null>) {
   let surface = ordinary
   let allowedBrowser = false
   let current = grant
@@ -62,6 +62,7 @@ function fixture() {
   let deniedApps: string[] = []
   let page: string | null = null
   const gate = new SafetyGate({
+    probe,
     browserPage: () => page,
     enabled: () => true,
     currentGrant: () => current,
@@ -106,6 +107,37 @@ function fixture() {
     },
   }
 }
+
+test('a fresh look rechecks the grant, guard and destination when the answer arrives', async () => {
+  for (const change of ['none', 'grant', 'human', 'tap', 'deny', 'abort'] as const) {
+    const abort = new AbortController()
+    const r = fixture(async () => ordinary)
+    const result = r.gate.review(intent, abort.signal)
+
+    if (change === 'grant') r.setGrant({ ...grant, generation: 2 })
+    if (change === 'human') r.setHealth({ human: true })
+    if (change === 'tap') r.setHealth({ tapActive: false })
+    if (change === 'deny') r.denyApp(ordinary.bundleId)
+    if (change === 'abort') abort.abort()
+    assert.equal((await result).kind === 'allowed', change === 'none', change)
+  }
+})
+
+test('a different, protected or missing window cannot fall back to the previous look', async () => {
+  for (const sample of [
+    null,
+    { ...ordinary, windowId: ordinary.windowId + 1 },
+    { ...ordinary, appPid: ordinary.appPid + 1 },
+    { ...ordinary, focused: false },
+    { ...ordinary, bundleId: 'com.1password.1password', appName: '1Password' },
+    { ...ordinary, bundleId: 'com.apple.Safari', appName: 'Safari' },
+  ]) {
+    const r = fixture(async () => sample)
+
+    assert.equal(r.gate.action(intent).kind, 'allowed')
+    assert.notEqual((await r.gate.review(intent, new AbortController().signal)).kind, 'allowed')
+  }
+})
 
 test('typed overflow is refused before dispatch; recovery never sends the pending line', () => {
   const f = fixture()
@@ -424,6 +456,28 @@ test('a browser window is denied unless the supervised browser proves its page i
   } finally {
     registerOwnOrigins(() => [])
   }
+})
+
+test('a timed-out page still blocks reads, typing and opening, even with a previously good URL', async () => {
+  const sample = {
+    ...ordinary,
+    appName: 'Safari',
+    bundleId: 'com.apple.Safari',
+    pageTimedOut: true,
+  }
+  const r = fixture(async () => sample)
+
+  r.setSurface(sample)
+  r.setPage('https://example.test/')
+  assert.equal(r.gate.capture(grant).kind, 'comm_error')
+  assert.equal(r.gate.action(intent).kind, 'comm_error')
+  assert.equal((await r.gate.review(intent, new AbortController().signal)).kind, 'comm_error')
+  assert.equal(r.gate.open(grant).kind, 'comm_error')
+  r.setSurface({ pageTimedOut: false })
+  r.setPage(null)
+  assert.deepEqual(r.gate.action(intent), denied)
+  r.setPage('https://example.test/')
+  assert.equal(r.gate.action(intent).kind, 'allowed')
 })
 
 test('shell expansions cannot hide a bypass flag or a destructive command', () => {
