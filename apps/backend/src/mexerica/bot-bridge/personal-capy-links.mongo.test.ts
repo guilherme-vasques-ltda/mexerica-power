@@ -29,9 +29,14 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     const bia = new ObjectId()
     const team = new ObjectId()
     const teamId = team.toHexString()
+    // Ana's second team, which Bia is not in.
+    const second = new ObjectId()
+    const secondId = second.toHexString()
+    const elsewhere = '33333333-3333-4333-8333-333333333333'
     const now = new Date()
     const realFetch = globalThis.fetch
     const scope = (user: ObjectId) => ({ teamId, userId: user.toHexString() })
+    const inSecond = (user: ObjectId) => ({ teamId: secondId, userId: user.toHexString() })
     const shared = '11111111-1111-4111-8111-111111111111'
     const closed = '22222222-2222-4222-8222-222222222222'
     const captain = {
@@ -100,12 +105,12 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       const app = new Hono().route(
         '/mexerica-bot-bridge',
         createBotBridge({
-          allowed: [scope(ana), scope(bia)],
+          allowed: [scope(ana), scope(bia), inSecond(ana), inSecond(bia)],
           takeSlot: async () => 'allowed',
         }),
       )
-      const send = async (user: ObjectId, body: object) => {
-        const response = await app.request(`/mexerica-bot-bridge/owner/${teamId}`, {
+      const send = async (user: ObjectId, body: object, at = teamId) => {
+        const response = await app.request(`/mexerica-bot-bridge/owner/${at}`, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${await createUserSession(user.toHexString())}`,
@@ -135,6 +140,39 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         { id: captain.id, mexericaProject: shared },
       ])
       expect(await tree(bia)).toMatchObject({ links: [], captains: [] })
+
+      // The same person keeps each team apart: links, destinations and membership.
+      await teams().insertOne({
+        _id: second,
+        name: 'Second fixture',
+        avatarUrl: '',
+        ownerID: ana,
+        contactEmails: [],
+        createdAt: now,
+        updatedAt: now,
+        members: [{ userId: ana, joinedAt: now, role: 'ADMINISTRATOR' as const }],
+      })
+      await projects().insertOne({ ...project(elsewhere, 'team', ana), teamId: secondId })
+      await connectAgent(inSecond(ana), 'capy', `capy_${'x'.repeat(43)}`)
+      const there = async (user: ObjectId, body: object) => send(user, body, secondId)
+      const treeThere = async () => (await there(ana, { kind: 'capy-tree' })).body
+      const linkThere = async (target: string | null) =>
+        there(ana, {
+          kind: 'capy-link',
+          revision: (await treeThere()).revision,
+          source: 'captain',
+          sourceId: captain.id,
+          mexericaProject: target,
+        })
+
+      expect(await treeThere()).toMatchObject({ links: [], captains: [] })
+      expect((await linkThere(shared)).status).toBe(404)
+      expect((await linkThere(elsewhere)).status).toBe(200)
+      expect((await treeThere()).captains).toMatchObject([{ mexericaProject: elsewhere }])
+      expect(JSON.stringify(await tree(ana))).not.toContain(elsewhere)
+      expect((await there(bia, { kind: 'capy-tree' })).status).toBe(404)
+      expect((await linkThere(null)).status).toBe(200)
+      expect((await tree(ana)).captains).toMatchObject([{ mexericaProject: shared }])
 
       expect((await link(bia, closed)).status).toBe(200)
       expect((await tree(bia)).captains).toMatchObject([{ mexericaProject: closed }])
@@ -180,12 +218,12 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await agentAccounts().findOne(scope(bia))).toBeNull()
     } finally {
       globalThis.fetch = realFetch
-      await agentAccounts().deleteMany({ teamId })
-      await projects().deleteMany({ teamId })
+      await agentAccounts().deleteMany({ teamId: { $in: [teamId, secondId] } })
+      await projects().deleteMany({ teamId: { $in: [teamId, secondId] } })
       await userSessions().deleteMany({
         userId: { $in: [ana.toHexString(), bia.toHexString()] },
       })
-      await teams().deleteOne({ _id: team })
+      await teams().deleteMany({ _id: { $in: [team, second] } })
       await users().deleteMany({ _id: { $in: [ana, bia] } })
       await closeDb()
     }
