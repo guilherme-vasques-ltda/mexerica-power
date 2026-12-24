@@ -18,12 +18,14 @@ export type DeviceAppOffer = {
 export const DEVICE_APPS_VERSION = 1
 export const PERSONAL_COMPUTERS_VERSION = 1
 export const ACCOUNT_DEVICES_VERSION = 1
+export const DEVICE_STATUS_VERSION = 1
 
 /** What the server announces. An old server, one with them off or another version: none. */
 export type DeviceAppsCapabilities = {
   apps: DeviceAppOffer[]
   personalComputers?: typeof PERSONAL_COMPUTERS_VERSION
   accountDevices?: typeof ACCOUNT_DEVICES_VERSION
+  deviceStatus?: typeof DEVICE_STATUS_VERSION
 }
 
 export const NO_DEVICE_APPS: DeviceAppsCapabilities = { apps: [] }
@@ -75,6 +77,7 @@ export function parseDeviceAppsCapabilities(value: unknown): DeviceAppsCapabilit
     ...(body.accountDevices === ACCOUNT_DEVICES_VERSION && {
       accountDevices: ACCOUNT_DEVICES_VERSION,
     }),
+    ...(body.deviceStatus === DEVICE_STATUS_VERSION && { deviceStatus: DEVICE_STATUS_VERSION }),
   }
 }
 
@@ -84,6 +87,8 @@ export type PersonalComputer = { deviceId: string; label: string; online?: boole
 export type AccountDevice = Omit<PersonalComputer, 'label'> & {
   label?: string
   platform?: string
+  /** What the system calls the machine, such as "MacBook Pro". */
+  model?: string
   apps?: DeviceAppId[]
 }
 
@@ -145,6 +150,7 @@ export function parseAccountDevices(value: unknown): AccountDevice[] {
       deviceId: row.deviceId,
       platform: row.platform,
       ...(typeof row.label === 'string' && { label: row.label }),
+      ...(typeof row.model === 'string' && row.model && { model: row.model }),
       ...(typeof row.online === 'boolean' && { online: row.online }),
       ...(apps && !unknownOnly && { apps }),
     }
@@ -207,6 +213,33 @@ export type DeviceAppSystemStatus = (typeof DEVICE_APP_SYSTEM_STATUSES)[number]
 
 export const isSystemStatus = (value: unknown): value is DeviceAppSystemStatus =>
   known(DEVICE_APP_SYSTEM_STATUSES, value)
+
+/**
+ * What one of the person's other Macs said just now. Only `unsupported` means it has no app to
+ * offer: `offline` and `unknown` are not an answer about its apps.
+ */
+export type DeviceStatus =
+  | { state: 'ready'; apps: Partial<Record<DeviceAppId, DeviceAppSystemStatus>> }
+  | { state: 'offline' | 'unsupported' | 'unknown' }
+
+/** Anything this app does not understand is `unknown`, never a permission. */
+export function parseDeviceStatus(value: unknown): DeviceStatus {
+  const body = record(value)
+
+  if (body?.state === 'offline' || body?.state === 'unsupported') return { state: body.state }
+  const said = body?.state === 'ready' ? record(body.apps) : null
+
+  if (!said) return { state: 'unknown' }
+  const apps: Partial<Record<DeviceAppId, DeviceAppSystemStatus>> = {}
+
+  for (const app of DEVICE_APP_IDS) {
+    const status = said[app]
+
+    if (isSystemStatus(status)) apps[app] = status
+  }
+
+  return { state: 'ready', apps }
+}
 
 /** This Mac as Desktop's main process sees it: its device id and what macOS allows. */
 export type ThisMac = {
