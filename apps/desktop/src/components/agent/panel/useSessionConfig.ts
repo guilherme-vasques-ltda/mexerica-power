@@ -16,6 +16,19 @@ export type ModelSession = {
   runtimeId?: string
   /** When the transcript last showed a settings change, by anyone. */
   settingsAt?: string
+  /** Mexerica (MEP-1539): a topic that has not started changes its model on the topic itself. */
+  setTopicModel?: (modelId: string) => Promise<void>
+}
+
+function latest<T>() {
+  let value: T | undefined
+
+  return {
+    get: () => value,
+    put: (next: T) => {
+      value = next
+    },
+  }
 }
 
 /** `holdsPick`: this instance picks, so a pick it holds during a reply outlives a quit (#5623).
@@ -30,19 +43,34 @@ export function useSessionConfig(
   const teamId = session?.teamId
   const runtimeId = session?.runtimeId
   const settingsAt = session?.settingsAt
+  // Mexerica (MEP-1539): read at write time, so a new one never rebuilds the sync.
+  const [topicWrite] = useState(() => latest<ModelSession['setTopicModel']>())
+
+  useEffect(() => {
+    topicWrite.put(session?.setTopicModel)
+  }, [topicWrite, session?.setTopicModel])
   const sync = useMemo(
     () =>
       new SessionConfigSync(
         {
           read: () => api.agentGetSessionConfig(sessionId!, teamId!),
-          write: (selection) =>
-            api.agentSetSessionConfig(sessionId!, teamId!, selection).then((data) => {
+          write: (selection) => {
+            const setTopicModel = selection.configId === 'model' ? topicWrite.get() : undefined
+
+            return (
+              setTopicModel
+                ? setTopicModel(selection.value).then(() =>
+                    api.agentGetSessionConfig(sessionId!, teamId!),
+                  )
+                : api.agentSetSessionConfig(sessionId!, teamId!, selection)
+            ).then((data) => {
               announceSettingsChanged(sessionId!)
               // The change's line in the transcript (#3699) shows now, not on the next poll.
               announceTimelineChange(sessionId!)
 
               return data
-            }),
+            })
+          },
         },
         holdsPick && sessionId && teamId
           ? `nuphos.heldModelPick.${teamId}.${sessionId}`
