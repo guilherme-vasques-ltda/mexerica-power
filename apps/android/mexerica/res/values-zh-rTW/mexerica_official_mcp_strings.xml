@@ -33,6 +33,7 @@
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot 會立即失去存取權。若也要撤銷 Dinzo 端的授權，請在 Dinzo 的設定中解除與 Mexerica 的連結。</string>
     <string name="mexerica_official_mcp_text_rankagents">AI 工具評測和排名。唯讀。</string>
     <string name="mexerica_official_mcp_text_bling">Bling 中的商品、庫存、訂單、發票和帳單。唯讀。</string>
+    <string name="mexerica_official_mcp_text_monid">Monid 中的工具目錄、價格和餘額。不會執行或收費。</string>
     <string name="mexerica_official_mcp_off">尚未開啟</string>
     <string name="mexerica_official_mcp_ask">管理此伺服器的人還需要開啟 %1$s。複製請求並傳給對方。之後，你可以在這裡用自己的帳號登入。</string>
     <string name="mexerica_official_mcp_request">請在我們的 Mexerica 伺服器上開啟 %1$s，這樣我就能用自己的帳號登入。</string>
