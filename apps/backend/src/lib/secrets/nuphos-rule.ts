@@ -215,12 +215,23 @@ function entropyRanges(text: string, found: Range[]): Range[] {
 
 export type NuphosFinding = { kind: string; range: Range }
 
+// In a URL the escape before a token ends in a letter or digit (`%3D`), which hides where the token
+// starts. Read once more with each escape blanked out: the length, and so every range, stays the same.
+const PERCENT_ESCAPE = /%[0-9a-f]{2}/gi
+
 /**
  * Everything the rule reports, in one linear pass. The backend calls this
  * directly on whole inputs: secretlint drops duplicate messages by comparing
  * every pair, which a dense input would make quadratic.
  */
 export function findNuphosSecrets(text: string, options: NuphosRuleOptions): NuphosFinding[] {
+  const findings = scan(text, options)
+  const spaced = text.replaceAll(PERCENT_ESCAPE, '   ')
+
+  return spaced === text ? findings : [...findings, ...scan(spaced, options)]
+}
+
+function scan(text: string, options: NuphosRuleOptions): NuphosFinding[] {
   const shapes = [
     ...TOKEN_SHAPES,
     ...(options.pemHeaders ? [PEM_HEADER] : []),
