@@ -37,13 +37,17 @@ const scopesChanged = () => {
 }
 const MARK = 'data-mexerica-live-call'
 
-/** The conversation of the composer holding `editor`: the nearest one marked around it. */
-function composerSession(editor: HTMLElement | null): string | null {
-  let el = editor?.parentElement ?? null
+/**
+ * The conversation of the composer holding `editor`: the nearest one marked around it. Runs on every
+ * render of the composer, so it reads only the children on the way up: a selector would go through
+ * the whole conversation.
+ */
+export function composerSession(editor: HTMLElement | null): string | null {
+  for (let el = editor?.parentElement; el; el = el.parentElement)
+    for (const child of el.children)
+      if (child.hasAttribute(MARK)) return child.getAttribute(MARK) || null
 
-  while (el && !el.querySelector(`:scope > [${MARK}]`)) el = el.parentElement
-
-  return el?.querySelector(`:scope > [${MARK}]`)?.getAttribute(MARK) || null
+  return null
 }
 
 function useComposerSession(editor: RefObject<HTMLElement | null>): string | null {
