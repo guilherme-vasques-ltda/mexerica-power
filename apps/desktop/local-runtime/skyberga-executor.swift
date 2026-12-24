@@ -170,6 +170,30 @@ private struct State {
     }
 }
 
+/// The text field with the focus, other than the control used, and a digest of what is written in it.
+/// A Send button often changes nothing but this: the message leaves the field. The text stays here.
+private struct Draft {
+    let field: AXUIElement
+    let value: SHA256.Digest
+
+    init?(_ app: AXUIElement, besides hit: AXUIElement) {
+        guard let field = element(attr(app, kAXFocusedUIElementAttribute)), !CFEqual(field, hit),
+              let value = Draft.digest(field) else { return nil }
+        self.field = field
+        self.value = value
+    }
+
+    /// Whether the field now has another text. A field that is gone or cannot be read says nothing.
+    var changed: Bool { Draft.digest(field).map { $0 != value } ?? false }
+
+    private static func digest(_ field: AXUIElement) -> SHA256.Digest? {
+        guard !secure(field), let role = attr(field, kAXRoleAttribute) as? String,
+              ["AXTextField", "AXTextArea", "AXComboBox"].contains(role),
+              let text = attr(field, kAXValueAttribute) as? String else { return nil }
+        return SHA256.hash(data: Data(text.utf8))
+    }
+}
+
 private func expectedText(_ item: AXUIElement, _ before: State, _ insertion: String?) -> SHA256.Digest? {
     guard let insertion, !insertion.isEmpty,
           let original = attr(item, kAXValueAttribute) as? String else { return nil }
@@ -527,6 +551,7 @@ private func perform(_ request: Request) -> Evidence {
         guard hasFocus() else { return refused }
     }
     let prior = State(hit, request)
+    let draft = request.action == "click" ? Draft(app, besides: hit) : nil
     let expected = isText ? expectedText(hit, prior, request.text) : nil
     if isText && (expected == nil || expected == prior.value) { return refused }
     var via: String?
@@ -591,7 +616,7 @@ private func perform(_ request: Request) -> Evidence {
         return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
     }
     if request.action == "paste" { via = "paste-protected" }
-    for _ in 0..<(webText ? 12 : 4) {
+    for _ in 0..<(webText ? 20 : draft == nil ? 4 : 8) {
         Thread.sleep(forTimeInterval: 0.04)
         guard allowedProcess(request), !secure(hit) else {
             return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
@@ -599,6 +624,9 @@ private func perform(_ request: Request) -> Evidence {
         let next = State(hit, request)
         if let effect = prior.effect(next, text: isText), !isText || next.value == expected {
             return Evidence(verified: true, via: via, observedSummary: effect)
+        }
+        if draft?.changed == true {
+            return Evidence(verified: true, via: via, observedSummary: "state_changed")
         }
     }
     return Evidence(verified: false, via: via, observedSummary: "no_change")
