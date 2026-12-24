@@ -922,6 +922,34 @@ test('Live sight admits the window in front without admitting any action on it',
   }
 })
 
+test('Live sight judges the window it is given, without looking again', async () => {
+  let looks = 0
+  const f = runtimeFixture({
+    sightSurface: () => {
+      looks++
+
+      return surface
+    },
+  })
+
+  try {
+    assert.ok((await f.start()).ok)
+    await tick()
+    const grant = f.runtime.controller.grant()!
+
+    looks = 0
+    assert.equal(f.runtime.checkSight(grant, surface).kind, 'allowed')
+    assert.equal(
+      f.runtime.checkSight(grant, { ...surface, category: 'finance' }).kind,
+      'policy_denied',
+    )
+    assert.equal(f.runtime.checkSight(grant, null).kind, 'comm_error')
+    assert.equal(looks, 0)
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
 test('without its own sight surface, Live sees exactly what acting may see', async () => {
   const f = runtimeFixture({ surface: () => null })
 

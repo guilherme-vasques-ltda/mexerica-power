@@ -19,7 +19,7 @@ import type { InputGuard, InputGuardOptions } from './input-guard.ts'
 import type { PointWindow } from './point-reply.ts'
 import type { LiveKeysInput } from './live-keys.ts'
 import type { QuickInput, QuickInputOutcome } from './quick-input.ts'
-import type { SafetyDependencies, LegacyRequest } from './safety-gate.ts'
+import type { SafetyDependencies, LegacyRequest, Surface } from './safety-gate.ts'
 import type { DriverResult, Observation, SessionDependencies } from './session-controller.ts'
 import type { ChildProcess } from 'node:child_process'
 
@@ -201,11 +201,14 @@ export function createSkybergaRuntime(options: Options) {
       : denied
   }
 
-  /** Whether Live may look at the window in front. Never admits an action. */
-  function checkSight(grant: SkybergaGrant) {
+  /**
+   * Whether Live may look at the window in front. Never admits an action. `seen` is that window
+   * when the caller already has it, so that asking does not hold the process.
+   */
+  function checkSight(grant: SkybergaGrant, seen?: Surface | null) {
     if (!connected() || inputCleanup.blocked) return offline
 
-    return options.grantAllowed(grant) ? sightGate.capture(grant) : denied
+    return options.grantAllowed(grant) ? sightGate.capture(grant, seen) : denied
   }
 
   /** Something other than the window in front keeps Live from seeing, so it never just waits. */

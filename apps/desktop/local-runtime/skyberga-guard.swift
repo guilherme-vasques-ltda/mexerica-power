@@ -577,20 +577,8 @@ func keyWindow(_ windows: [[String: Any]]) -> [String: Any]? {
 }
 
 // Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
-// "--pages <pattern>" at the end also reports the pages of an app whose bundle or name matches it.
-var arguments = Array(CommandLine.arguments.dropFirst())
-var pageApps: String?
-if arguments.first == "--surface", let flag = arguments.firstIndex(of: "--pages") {
-    guard flag + 2 == arguments.count else { exit(1) }
-    pageApps = arguments[flag + 1]
-    arguments.removeSubrange(flag...)
-}
-if arguments.first == "--surface" {
-    let target: (Int32, Int)?
-    if arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0 {
-        target = (pid, id)
-    } else if arguments.count == 1 { target = nil }
-    else { exit(1) }
+// `pageApps` also reports the pages of an app whose bundle or name matches it.
+func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
     guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
               kCGNullWindowID) as? [[String: Any]],
           let window = (target == nil && pageApps != nil ? keyWindow(windows) : nil) ?? windows.first(where: { row in
@@ -607,7 +595,7 @@ if arguments.first == "--surface" {
           let title = window[kCGWindowName as String] as? String,
           let bounds = window[kCGWindowBounds as String] as? [String: Double],
           let x = bounds["X"], let y = bounds["Y"], let w = bounds["Width"], let h = bounds["Height"],
-          w > 0, h > 0 else { exit(1) }
+          w > 0, h > 0 else { return nil }
     var result: [String: Any] = [
         "appPid": pid, "windowId": id, "appName": name, "bundleId": bundle,
         "windowTitle": title, "identity": "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id):\(title)",
@@ -618,6 +606,69 @@ if arguments.first == "--surface" {
     if let pageApps, [bundle, name].contains(where: {
         $0.range(of: pageApps, options: [.regularExpression, .caseInsensitive]) != nil
     }) { result["pages"] = browserPages(pid, CGRect(x: x, y: y, width: w, height: h)) }
+    return result
+}
+
+// Reports the front window over and over, one line each, for Live to read without waiting. It is a
+// process of its own: reading a page can take a while, and the guard also receives the keys.
+// "at" is when the look began, so an answer never seems newer than it is. Another app coming to the
+// front is told at once, with "at" zero, before the new window is read.
+private final class SurfaceWatch {
+    let owner = getppid()
+    let pageApps: String
+
+    init(pageApps: String) { self.pageApps = pageApps }
+
+    func send(_ at: Int, _ surface: [String: Any]?) {
+        guard var line = try? JSONSerialization.data(withJSONObject: ["at": at, "surface": surface.map { $0 as Any } ?? NSNull()])
+        else { return }
+        line.append(0x0a)
+        FileHandle.standardOutput.write(line)
+    }
+
+    func look() {
+        guard getppid() == owner else { exit(0) }
+        let at = Int(Date().timeIntervalSince1970 * 1000)
+        send(at, surface(nil, pageApps))
+    }
+
+    func next() {
+        look()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [self] in next() }
+    }
+
+    func run() {
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [self] _ in
+            send(0, nil)
+            look()
+        }
+        next()
+        RunLoop.main.run()
+    }
+}
+
+// "--pages <pattern>" at the end of either names the apps whose pages are reported too.
+var arguments = Array(CommandLine.arguments.dropFirst())
+var pageApps: String?
+if let mode = arguments.first, ["--surface", "--watch-surface"].contains(mode),
+   let flag = arguments.firstIndex(of: "--pages") {
+    guard flag + 2 == arguments.count else { exit(1) }
+    pageApps = arguments[flag + 1]
+    arguments.removeSubrange(flag...)
+}
+if arguments.first == "--watch-surface" {
+    guard arguments.count == 1, let pageApps else { exit(1) }
+    SurfaceWatch(pageApps: pageApps).run()
+}
+if arguments.first == "--surface" {
+    let target: (Int32, Int)?
+    if arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0 {
+        target = (pid, id)
+    } else if arguments.count == 1 { target = nil }
+    else { exit(1) }
+    guard let result = surface(target, pageApps) else { exit(1) }
     FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: result))
     exit(0)
 }
