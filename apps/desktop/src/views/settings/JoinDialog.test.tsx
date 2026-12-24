@@ -19,23 +19,32 @@ for (const [key, value] of Object.entries({
   Node: dom.Node,
   Event: dom.Event,
   navigator: dom.navigator,
+  MutationObserver: dom.MutationObserver,
+  requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
+  cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
   IS_REACT_ACT_ENVIRONMENT: true,
 }))
   Object.defineProperty(globalThis, key, { configurable: true, value })
 
 const connect = mock(async () => {})
+let phase: 'idle' | 'online' = 'idle'
 
 mock.module('../../components/ui/toast', () => ({ toast: { success: mock() } }))
 mock.module('../../components/Modal', () => ({
-  Modal: (props: { title: string; children: ReactNode }) =>
-    createElement('div', { role: 'dialog', 'aria-label': props.title }, props.children),
+  Modal: (props: { title: string; children: ReactNode; footer: ReactNode }) =>
+    createElement(
+      'div',
+      { role: 'dialog', 'aria-label': props.title },
+      props.children,
+      props.footer,
+    ),
 }))
 mock.module('./SshHostField', () => ({
   SshHostField: (props: { onChange: (value: string) => void }) =>
     createElement('button', { type: 'button', onClick: () => props.onChange('me@box') }, 'host'),
 }))
 mock.module('./useSshJoin', () => ({
-  useSshJoin: () => ({ phase: 'idle', output: '', computer: null, connect }),
+  useSshJoin: () => ({ phase, output: '', computer: null, connect }),
 }))
 
 const { createRoot } = await import('react-dom/client')
@@ -106,3 +115,18 @@ for (const url of [undefined, 'https://installer.example/install.sh'])
       assert.equal(connect.mock.calls.length, 1)
     })
   })
+
+test('once the computer is online only Done is left to press', async () => {
+  phase = 'online'
+  try {
+    await open(OFFICIAL, (container) => {
+      const labels = [...container.querySelectorAll('button')].map((b) => b.textContent)
+
+      assert.equal(container.querySelector('pre'), null)
+      assert.ok(labels.includes('Done'))
+      assert.ok(!labels.includes('Copy') && !labels.includes('Close'))
+    })
+  } finally {
+    phase = 'idle'
+  }
+})

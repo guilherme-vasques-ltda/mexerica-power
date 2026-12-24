@@ -4,9 +4,11 @@ import { useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
+import { Checkbox } from '../../components/ui/checkbox'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { SSH_TARGET } from '../../lib/sshTarget'
+import { ModalBody, ModalFooter } from '../../mexerica/dialog/ModalLayout'
 
 import { LiveDot } from './BoxParts'
 import { installAndJoinCommand, joinCommand } from './joinCommand'
@@ -32,6 +34,7 @@ export function JoinDialog({ join, onClose }: { join: BoxJoin; onClose: () => vo
     if (ready && !busy && SSH_TARGET.test(target)) void ssh.connect(target)
   }
   const command = installer ?? (cliProvisioned ? joinCommand(join) : null)
+  const online = ssh.phase === 'online'
 
   return (
     <Modal
@@ -40,10 +43,38 @@ export function JoinDialog({ join, onClose }: { join: BoxJoin; onClose: () => vo
       title={t('Your own computer')}
       description={t('Desktop connects to it with your own SSH, or you run one command on it.')}
       width={560}
+      footer={
+        <ModalFooter>
+          {online ? (
+            <Button size="sm" onClick={onClose}>
+              {t('Done')}
+            </Button>
+          ) : (
+            <>
+              <Button size="sm" variant="ghost" onClick={onClose}>
+                {t('Close')}
+              </Button>
+              {command && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() =>
+                    void navigator.clipboard
+                      .writeText(command)
+                      .then(() => toast.success(t('Copied')))
+                  }
+                >
+                  {t('Copy')}
+                </Button>
+              )}
+            </>
+          )}
+        </ModalFooter>
+      }
     >
-      <div className="space-y-5 p-5">
+      <ModalBody className="space-y-5">
         <section className="space-y-2">
-          <p className="text-[12px] text-secondary">
+          <p className="text-secondary">
             {installer
               ? t(
                   'Connecting installs the Mexerica CLI there and adds the computer to your account.',
@@ -53,12 +84,11 @@ export function JoinDialog({ join, onClose }: { join: BoxJoin; onClose: () => vo
                 )}
           </p>
           {!installer && (
-            <label className="flex items-center gap-2 text-[12px] text-secondary">
-              <input
-                type="checkbox"
+            <label className="flex items-center gap-2 text-secondary">
+              <Checkbox
                 checked={cliProvisioned}
                 disabled={busy}
-                onChange={(event) => setCliProvisioned(event.target.checked)}
+                onCheckedChange={setCliProvisioned}
               />
               {t('The Mexerica CLI is already provisioned on this computer.')}
             </label>
@@ -67,19 +97,20 @@ export function JoinDialog({ join, onClose }: { join: BoxJoin; onClose: () => vo
             <SshHostField value={host} onChange={setHost} onSubmit={connect} disabled={busy} />
             <Button
               className="h-9"
+              variant={online ? 'secondary' : 'primary'}
               disabled={!ready || busy || !SSH_TARGET.test(target)}
               onClick={connect}
             >
               {busy ? t('Connecting…') : t('Connect')}
             </Button>
           </div>
-          <p className="text-[11.5px] leading-4 text-tertiary">
+          <p className="text-[12px] leading-4 text-tertiary">
             {t(
               'Uses your SSH config, keys and ssh-agent on this computer. Nuphos never sees them.',
             )}
           </p>
           {ssh.output && (
-            <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-line-control bg-main p-3 font-mono text-[11.5px] text-secondary">
+            <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-line-control bg-main p-3 font-mono text-[12px] text-secondary">
               {ssh.output}
             </pre>
           )}
@@ -96,42 +127,27 @@ export function JoinDialog({ join, onClose }: { join: BoxJoin; onClose: () => vo
             </p>
           )}
         </section>
-        <section className="space-y-2 border-t border-line-control pt-4">
-          {!cliProvisioned && (
-            <p className="text-[12px] text-secondary">
-              {installer
-                ? t('The command installs the Mexerica CLI in its private directory.')
-                : t('Installation by command is not yet available.')}
-            </p>
-          )}
-          {command && (
-            <>
-              <p className="text-[12px] text-secondary">
-                {t('Or run this on the machine. The token works once and expires in an hour.')}
-              </p>
-              <pre className="whitespace-pre-wrap break-all rounded-lg border border-line-control bg-main p-3 font-mono text-[12px] text-main">
-                {command}
-              </pre>
-            </>
-          )}
-          <div className="flex justify-end gap-2">
-            {command && (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() =>
-                  void navigator.clipboard.writeText(command).then(() => toast.success(t('Copied')))
-                }
-              >
-                {t('Copy')}
-              </Button>
+        {!online && (
+          <section className="space-y-2 border-t border-line-control pt-4">
+            {command ? (
+              <>
+                <p className="text-secondary">
+                  {installer
+                    ? t(
+                        'Or run this on the computer. It installs the Mexerica CLI, works once and expires in an hour.',
+                      )
+                    : t('Or run this on the computer. The code works once and expires in an hour.')}
+                </p>
+                <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-line-control bg-main p-3 font-mono text-[12px] text-main">
+                  {command}
+                </pre>
+              </>
+            ) : (
+              <p className="text-secondary">{t('Installation by command is not yet available.')}</p>
             )}
-            <Button size="sm" onClick={onClose}>
-              {t('Done')}
-            </Button>
-          </div>
-        </section>
-      </div>
+          </section>
+        )}
+      </ModalBody>
     </Modal>
   )
 }
