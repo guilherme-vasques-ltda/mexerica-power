@@ -16,6 +16,7 @@ import { teams, users } from '@/lib/identity/shared'
 import { addUserToTeam } from '@/lib/identity/teams'
 import { bindSlackAgentThread } from '@/lib/slack/agent-bot/thread-binding'
 import { eraseRows } from '@/mexerica/bot-deletion/rows'
+import { channelRoutes } from '@/routes/agent/routes-channels'
 import { conversationParticipantsRoutes } from '@/routes/agent/routes-conversation-participants'
 
 import { markBots, pluginMarkedBots } from './private-bots'
@@ -271,6 +272,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Plugins • private history stay
     expect(await addUserToTeam(t.teamId, t.other)).toBe(true)
     expect(await t.reads(id)).toBe(false)
     expect(await t.reads(task)).toBe(false)
+  })
+
+  test('removing a Bot from a chat it is not in changes nothing there', async () => {
+    const t = await setup()
+    const botId = await t.bot()
+    const id = await t.add({ kind: 'channel', group: true, userId: t.other })
+    const app = new Hono()
+
+    app.onError(errorHandler)
+    app.use(async (c, next) => {
+      c.set('userId' as never, t.owner as never)
+      await next()
+    })
+    app.route('/', channelRoutes)
+    const left = await app.request(`/conversations/${id}/agents/${botId}?teamId=${t.teamId}`, {
+      method: 'DELETE',
+    })
+
+    expect(left.status).toBe(204)
+    expect(await pluginMarkedBots().countDocuments({ _id: id })).toBe(0)
+    await inviteConversationParticipants(id, { id: t.other, name: 'Other' }, [t.third])
+    expect(await t.reads(id, t.third)).toBe(true)
+    await setGeneralAccess(id, 'reply')
   })
 
   test('nothing changes for a Bot that is not marked', async () => {

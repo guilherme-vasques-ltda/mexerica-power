@@ -26,7 +26,8 @@ export async function keepChatPrivate(channelId: string, botId: string) {
   if (!(await guarding()) || !(await markedBots([botId])).size) return
   const current = await agentConversations().findOne({ sessionId: channelId })
 
-  if (!current?.teamId || !(await onlyOwnerReads(current))) return
+  if (!current?.teamId || !current.agentSessionIds?.includes(botId)) return
+  if (!(await onlyOwnerReads(current))) return
   await markBots({ teamId: current.teamId, userId: current.userId }, [channelId])
   if (generalAccessOf(current) !== 'none')
     await agentConversations().updateOne(
