@@ -331,6 +331,8 @@ export async function fakeSession(
       return file === undefined ? null : 'note:' + String(file)
     },
     sendWindow: async (_grant, input) => {
+      if (input.action === 'live_keys' && input.draft && mac.checkDraft?.(input.draft) === false)
+        return 'refused'
       const window = mac.front === null ? null : mac.windows[mac.front]
       const what = input.action === 'window_scroll' ? 'scroll' : input.keys
 

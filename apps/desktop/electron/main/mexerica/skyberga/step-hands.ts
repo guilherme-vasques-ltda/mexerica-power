@@ -67,7 +67,7 @@ export function createStepHands(deps: Deps) {
   }
 
   async function control(
-    { selector, step }: Extract<WorkStep, { direct: null }>,
+    { selector, step, ends }: Extract<WorkStep, { direct: null }>,
     grant: SkybergaGrant,
     turnId: string,
     signal: AbortSignal,
@@ -101,9 +101,7 @@ export function createStepHands(deps: Deps) {
       const result = await deps.submit(intent, turnId, {
         signal,
         ...(place?.content && { place: place.content }),
-        ...(place?.draft &&
-          grant.mode === 'act' &&
-          step.action === 'click' && { draft: place.draft }),
+        ...(place?.draft && ends === 'send' && { draft: place.draft }),
       })
 
       return { outcome: actionOutcome(result), sent: result.verification !== 'not_dispatched' }
@@ -168,7 +166,11 @@ export function createStepHands(deps: Deps) {
 
       if (!live) return { outcome: refused('live_paused'), sent: false }
       const either = AbortSignal.any([signal, live])
-      const outcome = await deps.direct(step.direct, grant, either, async (surface) => {
+      const action =
+        step.direct.action === 'keys' && step.ends === 'send' && place?.draft
+          ? { ...step.direct, draft: place.draft }
+          : step.direct
+      const outcome = await deps.direct(action, grant, either, async (surface) => {
         if (!place) return true
         if (!sameSurface(surface, place.window)) return false
         if (!place.content) return true

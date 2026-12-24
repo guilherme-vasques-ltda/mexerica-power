@@ -210,14 +210,27 @@ test('a lost answer is looked into by reading the window, and nothing goes twice
 }, 30_000)
 
 test('a lost start returns its id to wait on instead of starting or reading over live work', async () => {
-  const { call, mac } = await rig(undefined, { lose: true, holdMs: 600 })
+  const { call, mac, hold } = await rig(undefined, { lose: true, bar: false })
+  let released = false
+
+  hold.subscribe((notice) => {
+    if (released && notice) hold.shown(notice.id, notice.check)
+  })
   const lost = await call({ steps: form })
 
   expect(lost.error).toBe(true)
   expect(lost.answer.status).toBe('unreachable')
   expect(lost.answer.work).toMatch(/^[\da-f-]{36}$/)
+  await until(() => hold.current() !== null)
+  const notice = hold.current()!
+
+  expect(mac.sent).toEqual([])
   expect((await call({ steps: [] })).error).toBe(true)
-  const back = await call({ work: lost.answer.work })
+  const waiting = call({ work: lost.answer.work })
+
+  released = true
+  hold.shown(notice.id, notice.check)
+  const back = await waiting
 
   expect(back.error).toBe(false)
   expect(back.answer.status).toBe('done')
