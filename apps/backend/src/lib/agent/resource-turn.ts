@@ -2,6 +2,7 @@
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
+import { anyAccountBlocked } from '@/mexerica/account-standing'
 import { noteBergaResourceEvent } from '@/mexerica/berga/brief-signals'
 import {
   claimResourceBatchEvents,
@@ -49,7 +50,7 @@ export async function executeResourceBatch(
   }
   const initial = events[0]
 
-  if (!initial) return false
+  if (!initial || (await anyAccountBlocked([initial.conversation.userId]))) return false
   const admitted = await claimResourceBatchEvents(initial.conversation, events)
   const first = admitted[0]
 

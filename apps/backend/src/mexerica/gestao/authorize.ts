@@ -21,6 +21,7 @@ export type AuthorizeDeps = {
   findSession?: typeof findGestaoSession
   findOperator?: typeof findActiveOperator
   touchSession?: (id: string, now: Date) => Promise<unknown>
+  clientIp?: string
 }
 
 export async function authorizeGestao(
@@ -28,7 +29,7 @@ export async function authorizeGestao(
   now: Date,
   deps: AuthorizeDeps = {},
 ): Promise<GestaoDecision> {
-  const session = await (deps.findSession ?? findGestaoSession)(sessionToken, now)
+  const session = await (deps.findSession ?? findGestaoSession)(sessionToken, now, deps.clientIp)
 
   if (!session) return { ok: false, status: 401, reason: 'no-session' }
   const operator = await (deps.findOperator ?? findActiveOperator)(session.userId, now)

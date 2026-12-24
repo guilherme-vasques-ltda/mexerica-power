@@ -5,7 +5,7 @@ import { createMfaChallenge } from '@/lib/identity/mfa-challenge'
 import { createUserSession } from '@/lib/identity/sessions'
 import { isNewSignIn, sendNewSignInAlert } from '@/lib/identity/sign-in-alert'
 import { signInSource } from '@/lib/request-origin'
-import { assertNotBlocked } from '@/mexerica/account-block'
+import { assertNotBlocked } from '@/mexerica/account-standing'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { recordSignInCountry } from '@/mexerica/sign-in-country'
 

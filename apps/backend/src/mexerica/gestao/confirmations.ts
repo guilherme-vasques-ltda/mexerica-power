@@ -7,6 +7,7 @@ import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 
+import { addressHash } from './address'
 import { operatorChallenge, verifyOperatorPasskey } from './login'
 
 import type { verifyAuthenticationResponse } from '@/lib/identity/webauthn'
@@ -35,8 +36,6 @@ const TICKET = /^[A-Za-z0-9_-]{43}$/
 export const confirmations = () => db().collection<Confirmation>('mexerica_gestao_confirmations')
 
 const hash = (text: string) => createHash('sha256').update(text).digest('hex')
-/** Salted by the session, so the row does not say which address it was. */
-const addressOf = (asker: Asker) => hash(`${asker.sessionId}:${asker.clientIp ?? ''}`)
 
 let indexes: Promise<unknown> | undefined
 
@@ -71,7 +70,7 @@ export async function askConfirmation(
     targetId,
     operatorUserId: asker.userId,
     sessionId: asker.sessionId,
-    addressHash: addressOf(asker),
+    addressHash: addressHash(ticket, asker.clientIp),
     challenge: options.challenge,
     expiresAt: new Date(now.getTime() + CONFIRMATION_TTL_MS),
   })
@@ -94,7 +93,7 @@ export async function takeConfirmation(
       ticketHash: hash(ticket),
       operatorUserId: asker.userId,
       sessionId: asker.sessionId,
-      addressHash: addressOf(asker),
+      addressHash: addressHash(ticket, asker.clientIp),
       usedAt: { $exists: false },
       expiresAt: { $gt: now },
     },

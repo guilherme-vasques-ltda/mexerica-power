@@ -5,6 +5,7 @@ import { turnRunner } from '@/lib/agent/turn-runner'
 import { getTeamMembership, signNuphosToken } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { SlackAgentRunSink } from '@/lib/slack/stream-sink'
+import { anyAccountBlocked } from '@/mexerica/account-standing'
 import { buildMessagesForLarkTurn } from '@/routes/lark/transcript'
 
 import { whatsappAgents } from './store'
@@ -42,6 +43,8 @@ export async function handleWhatsAppMessage(args: {
 
       return
     }
+    // Blocked, it stays silent; its connection waits for the block to be lifted.
+    if (await anyAccountBlocked([agent.userId])) return
     const metadata = await createMessageMetadata(agent.userId, 'whatsapp')
     const turn = await runner.admitChannelTurn({
       userId: agent.userId,

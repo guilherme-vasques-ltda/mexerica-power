@@ -171,4 +171,6 @@ export const deletionRequests = () =>
     status: string
     email: string
     immediate?: true
+    /** What the account could still use elsewhere has not all been ended yet (removed-use.ts). */
+    cleanupPending?: true
   }>('account_deletion_requests')

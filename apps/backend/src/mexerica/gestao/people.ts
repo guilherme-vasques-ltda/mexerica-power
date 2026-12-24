@@ -25,8 +25,11 @@ export type GestaoPerson = GestaoAccountRow & {
   blockedAt: string | null
 }
 
+/** The list says no more than it shows; the rest is in each person's record. */
+export type GestaoPersonRow = Omit<GestaoPerson, 'signInMethods' | 'teamCount' | 'lastUseAt'>
+
 export type GestaoPeoplePage = {
-  people: GestaoPerson[]
+  people: GestaoPersonRow[]
   /** Accounts the search matches. */
   total: number
   /** People online on the whole server, whatever the search. */
@@ -117,7 +120,7 @@ export async function listPeople(
   ])
 
   return {
-    people: rows.map((row) => ({
+    people: rows.map(({ signInMethods: _methods, teamCount: _teams, lastUseAt: _use, ...row }) => ({
       ...row,
       lastSignInAt: signIns.get(row.id)?.toISOString() ?? null,
       online: signals.get(row.id) ?? [],

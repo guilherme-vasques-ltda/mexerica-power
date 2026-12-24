@@ -48,6 +48,7 @@ export function peopleOperations(
     'POST /v1/people/list': {
       action: 'people.list',
       capability: 'people.read',
+      limit: 'browse',
       run: async ({ body, now }) => {
         const page = pageOf(body)
         const query = body.query ?? ''

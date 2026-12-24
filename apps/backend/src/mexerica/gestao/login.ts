@@ -194,6 +194,7 @@ export async function finishGestaoPasskey(
   origin: string,
   now = new Date(),
   verify: Verify = verifyAuthenticationResponse,
+  clientIp?: string,
 ): Promise<{ token: string; expiresAt: Date } | null> {
   if (typeof loginToken !== 'string' || !TOKEN.test(loginToken)) return null
   const pending = await gestaoLogins().findOneAndUpdate(
@@ -207,7 +208,7 @@ export async function finishGestaoPasskey(
   if (!(await verifyOperatorPasskey({ userId, challenge, response, origin }, now, verify)))
     return null
 
-  return startGestaoSession(userId, now, now)
+  return startGestaoSession(userId, now, now, clientIp)
 }
 
 /** Whether a live operator's own passkey signed this challenge for this address, just now. */

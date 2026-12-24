@@ -8,6 +8,7 @@ import { logError } from '@/lib/observability'
 
 import { blockAccount } from '../account-block'
 import { deletionRequests, ownsSharedTeam } from '../team-data/origin/account-teams'
+import { endRemovedUse } from '../team-data/origin/removed-use'
 import { originErasurePass } from '../team-data/origin/run'
 import { jobId, jobs } from '../team-data/origin/store'
 
@@ -21,6 +22,8 @@ export type RemovalState = {
   dueAt: string
   waitingFor: 'team_transfer' | 'provider' | 'own_teams' | 'uncovered_data' | 'retry' | null
   erasedAt: string | null
+  /** Ordered here, so it starts at once; otherwise the person asked, and may sign in until `dueAt`. */
+  byOperator: boolean
 }
 
 const WAITING = {
@@ -50,6 +53,7 @@ export async function removalState(userId: string): Promise<RemovalState | null>
           : 'retry'
         : null,
     erasedAt: job?.state === 'done' ? (job.receipt?.at.toISOString() ?? null) : null,
+    byOperator: request.immediate === true,
   }
 }
 
@@ -95,6 +99,7 @@ export async function removeAccount(
   userId: string,
   now = new Date(),
   erase: () => Promise<void> = originErasurePass,
+  endUse = endAccountUse,
 ): Promise<'started' | 'owns_shared_team' | 'not_found'> {
   const account = await users().findOne(
     { _id: new ObjectId(userId), deletedAt: { $exists: false } },
@@ -115,14 +120,15 @@ export async function removeAccount(
           dueAt: { $min: ['$dueAt', now] },
           status: { $ifNull: ['$status', 'requested'] },
           immediate: true,
+          cleanupPending: true,
           updatedAt: now,
         },
       },
     ],
     { upsert: true },
   )
-  await endAccountUse(userId)
-  // The hourly sweep takes it up again wherever this stops.
+  await endRemovedUse(userId, endUse)
+  // The hourly sweep takes it up again wherever this stops, the cleanup above included.
   void erase().catch((error: unknown) => {
     logError('gestao.removal.erasure_failed', error)
   })

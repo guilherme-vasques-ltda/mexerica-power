@@ -7,7 +7,9 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { authenticateToken, signInWithVerifiedEmail } from '@/lib/identity/auth'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
 
-import { assertNotBlocked, blockAccount, unblockAccount } from '../account-block'
+import { blockAccount, unblockAccount } from '../account-block'
+import { assertNotBlocked } from '../account-standing'
+import { finishRemovedUse } from '../team-data/origin/removed-use'
 import { eraseOriginData } from '../team-data/origin/run'
 
 import { removalState, removeAccount } from './account-removal'
@@ -202,6 +204,63 @@ describe.skipIf(!mongoEnabled)('acting on an account', () => {
     expect(first).toMatchObject({ state: 'requested', erasedAt: null })
     expect(await removeAccount(id, new Date(Date.now() + 5000), nothing)).toBe('started')
     expect((await removalState(id))?.requestedAt).toBe(first!.requestedAt)
+  })
+
+  test('a cleanup that failed halfway is tried again until it ends', async () => {
+    const id = ana.toHexString()
+    const tried: string[] = []
+    const failing = (userId: string) => {
+      tried.push(userId)
+
+      return Promise.reject(new Error('provider away'))
+    }
+
+    expect(await removeAccount(id, new Date(), nothing, failing)).toBe('started')
+    expect(await requests().findOne({ _id: id })).toMatchObject({ cleanupPending: true })
+    await finishRemovedUse(failing)
+    expect(tried.filter((user) => user === id)).toHaveLength(2)
+    expect(await requests().findOne({ _id: id })).toMatchObject({ cleanupPending: true })
+    await finishRemovedUse(nothing)
+    expect(await requests().findOne({ _id: id })).not.toHaveProperty('cleanupPending')
+    await finishRemovedUse(failing)
+    expect(tried.filter((user) => user === id)).toHaveLength(2)
+  })
+
+  test('someone who asked for their own deletion can still be blocked and unblocked', async () => {
+    const id = ana.toHexString()
+    const change = async (action: 'block' | 'unblock') => {
+      const result = await personActionOperations({
+        take: () => Promise.resolve({ action, targetId: id }),
+      })['POST /v1/people/actions/confirm']!.run({
+        body: {},
+        now: new Date(),
+        token: '',
+        origin: ORIGIN,
+        decision: {
+          ok: true,
+          capabilities: ['people.act'],
+          operator: { id: 'op', userId: asker.userId, role: 'owner' },
+          session: { id: asker.sessionId, userId: asker.userId, passkeyAt: new Date() },
+        },
+        record: () => Promise.resolve(true),
+      })
+
+      return result.body
+    }
+    const now = new Date()
+
+    await requests().insertOne({
+      _id: id,
+      email: email('ana'),
+      requestedAt: now,
+      dueAt: new Date(now.getTime() + 30 * 86_400_000),
+      status: 'requested',
+      updatedAt: now,
+    })
+    expect(await change('block')).toMatchObject({ done: 'block', removal: { byOperator: false } })
+    expect(await change('unblock')).toMatchObject({ done: 'unblock' })
+    await removeAccount(id, now, nothing, nothing)
+    expect(await change('unblock')).toEqual({ error: { code: 'deletion_requested' } })
   })
 
   test('the owner of a team with other people is not deleted, and the team stays', async () => {

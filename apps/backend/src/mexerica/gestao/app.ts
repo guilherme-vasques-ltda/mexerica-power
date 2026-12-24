@@ -45,19 +45,14 @@ type Deps = {
   perMinute?: number
   /** Searches per operator per 10 minutes. */
   searchesPer10Minutes?: number
+  /** Searches and pages of the list of people per operator per 10 minutes. */
+  browsesPer10Minutes?: number
   /** Reads by id (records, usage, access) per operator per 10 minutes. */
   readsPer10Minutes?: number
   /** Doubles for what the operations read. */
   data?: Pick<
     Parameters<typeof createOperations>[0],
-    | 'overview'
-    | 'list'
-    | 'find'
-    | 'account'
-    | 'team'
-    | 'connectors'
-    | 'people'
-    | 'personActions'
+    'overview' | 'list' | 'find' | 'account' | 'team' | 'connectors' | 'people' | 'personActions'
   >
 }
 
@@ -78,6 +73,10 @@ export function createGestaoApp(deps: Deps) {
   const now = deps.now ?? (() => new Date())
   const general = new WindowLimit(deps.perMinute ?? 120, 60_000)
   const searches = new WindowLimit(deps.searchesPer10Minutes ?? 30, 10 * 60_000)
+  // The list of people says who everyone is: browsing it has a limit of its own, apart from the
+  // page refreshing by itself.
+  const browses = new WindowLimit(deps.browsesPer10Minutes ?? 60, 10 * 60_000)
+  const refreshes = new WindowLimit(60, 10 * 60_000)
   const reads = new WindowLimit(deps.readsPer10Minutes ?? 120, 10 * 60_000)
   /** Requests turned away at the channel: counted here, never written to the database. */
   const unsigned = { count: 0 }
@@ -217,11 +216,11 @@ export function createGestaoApp(deps: Deps) {
     if (!operation) return c.json({ error: { code: 'not_found' } }, 404)
     const base = { action: operation.action }
     // The page refreshing by itself is not the operator at work: it must not hold off the idle end.
-    const decision = await authorize(
-      channel.session,
-      at,
-      parsed.auto === true ? { touchSession: () => Promise.resolve() } : {},
-    )
+    const auto = parsed.auto === true && parsed.cursor === undefined
+    const decision = await authorize(channel.session, at, {
+      clientIp: channel.clientIp,
+      ...(auto ? { touchSession: () => Promise.resolve() } : {}),
+    })
 
     if (!decision.ok)
       return refuse(
@@ -237,6 +236,8 @@ export function createGestaoApp(deps: Deps) {
     const limited =
       general.hit(decision.operator.id, at.getTime()) ||
       (operation.limit === 'search' && searches.hit(decision.operator.id, at.getTime())) ||
+      (operation.limit === 'browse' &&
+        (auto ? refreshes : browses).hit(decision.operator.id, at.getTime())) ||
       (operation.limit === 'read' && reads.hit(decision.operator.id, at.getTime()))
 
     if (limited) return refuse(c, 429, { ...base, ...who, reason: 'rate-limited' }, 'rate_limited')
@@ -285,7 +286,10 @@ export function createGestaoApp(deps: Deps) {
       !operation.recordFirst &&
       !(await allowed({ target: result.target, termHmac: result.termHmac }))
     )
-      return unavailable()
+      // A change that ran is never answered as if nothing had: its own line was written before it.
+      return result.changed
+        ? c.json({ ...(result.body as object), recordIncomplete: true })
+        : unavailable()
 
     return c.json(result.body)
   })

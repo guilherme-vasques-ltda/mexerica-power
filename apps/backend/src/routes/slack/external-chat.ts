@@ -16,6 +16,7 @@ import {
 import { slackApiGet } from '@/lib/slack/api'
 import { slackPostId } from '@/lib/slack/external-chat-post'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
+import { anyAccountBlocked } from '@/mexerica/account-standing'
 import { downloadSlackFiles, slackFilesNote } from '@/routes/slack/attachments'
 import { resolveSlackMentionNames } from '@/routes/slack/render'
 import { SUBTYPES_WITH_ATTACHMENTS } from '@/routes/slack/shared'
@@ -186,7 +187,7 @@ export async function resolveSlackSender(args: {
   const member = findMember(members, link, user, args)
   const sentAt = new Date().toISOString()
 
-  if (member)
+  if (member && !(await anyAccountBlocked([member.id])))
     return {
       version: 1,
       sender: { type: 'user', id: member.id, displayName: member.name || member.email },

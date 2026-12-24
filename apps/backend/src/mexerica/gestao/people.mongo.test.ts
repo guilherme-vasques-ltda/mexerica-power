@@ -139,7 +139,10 @@ describe.skipIf(!mongoEnabled)('people of the management area', () => {
 
     expect(all.people.map((p) => p.name.split(' ')[0])).toEqual(['Ana', 'Bruno', 'Carla'])
     expect(all.total).toBe(3)
-    expect(all.people[2]).toMatchObject({ teamCount: 0, lastSignInAt: null, blockedAt: null })
+    expect(all.people[2]).toMatchObject({ lastSignInAt: null, blockedAt: null })
+    // The list says no more than it shows.
+    for (const field of ['teamCount', 'signInMethods', 'lastUseAt'])
+      expect(all.people[0]).not.toHaveProperty(field)
     const online = await listPeople({ query: tag, online: true, limit: 10 }, NOW)
 
     expect(online.people.map((p) => p.id)).toEqual([ana.toHexString()])

@@ -36,15 +36,17 @@ async function apply(action: PersonAction, targetId: string, now: Date): Promise
 
     if (result !== 'started') return refused(409, result)
   } else {
-    // A deletion under way keeps the account shut.
-    if (action === 'unblock' && (await removalState(targetId)))
+    const removal = action === 'unblock' ? await removalState(targetId) : null
+
+    // A deletion under way keeps the account shut; one the person asked for and may still wait out does not.
+    if (removal && (removal.byOperator || removal.state !== 'requested'))
       return refused(409, 'deletion_requested')
     const done = await (action === 'block' ? blockAccount : unblockAccount)(targetId, now)
 
     if (!done) return refused(409, 'not_found')
   }
 
-  return { body: { done: action, removal: await removalState(targetId) } }
+  return { body: { done: action, removal: await removalState(targetId) }, changed: true }
 }
 
 export type PersonActionDeps = {

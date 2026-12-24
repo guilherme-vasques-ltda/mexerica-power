@@ -29,13 +29,15 @@ export type OperationResult = {
   /** What the access record keeps about it, besides who and what. */
   target?: GestaoAuditTarget
   termHmac?: string
+  /** Something was changed, whatever happens to the answer from here on. */
+  changed?: true
 }
 
 export type Operation = {
   action: string
   capability: GestaoCapability
-  /** A limit of its own per operator, on top of the general one: searches, or reads by id. */
-  limit?: 'search' | 'read'
+  /** A limit of its own per operator, on top of the general one: searches, people, or reads by id. */
+  limit?: 'search' | 'browse' | 'read'
   /** Written to the access record before it runs, because it changes something. */
   recordFirst?: true
   run: (input: {
