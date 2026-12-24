@@ -232,7 +232,7 @@ export function PluginsPage({ teamId, userId }: { teamId: string; userId: string
             ))}
           </PluginGroup>
         )}
-        <PlatformGroup teamId={teamId} tab={tab} platform={platform} />
+        <PlatformGroup teamId={teamId} userId={userId} tab={tab} platform={platform} />
         {tab === 'installed' && snapshot && snapshot.plans.length > 0 && (
           <section className="space-y-4" aria-label={t('Recent tasks')}>
             <h2 className="plugin-group-title">{t('Recent tasks')}</h2>

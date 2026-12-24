@@ -28,9 +28,11 @@ import type { OpenMessage } from './Reader'
 import type { ActionBatch } from './use-mail-actions'
 import type { ComposerStart } from './use-draft'
 
-export function Mailbox({ scope }: { scope: MailScope }) {
+export function Mailbox({ scope, onAccounts }: { scope: MailScope; onAccounts?: boolean }) {
   const accounts = useMailAccounts(scope)
-  const [screen, setScreen] = useState<'mail' | 'accounts' | 'connect'>('mail')
+  const [screen, setScreen] = useState<'mail' | 'accounts' | 'connect'>(
+    onAccounts ? 'accounts' : 'mail',
+  )
 
   if (accounts.isPending) return <ListSkeleton />
   if (!accounts.data)

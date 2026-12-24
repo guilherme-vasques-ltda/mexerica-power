@@ -6,6 +6,7 @@ import { Modal } from '../../../components/Modal'
 import { StatusDot } from '../../../components/ui/status-dot'
 import { t } from '../../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRoutes'
+import { MailAccountsFact, MailActions } from '../../mail/PluginActions'
 import { PluginGroup, PluginTile } from '../PluginTile'
 import { PluginLogo, ProviderMark } from '../ProviderMark'
 
@@ -28,7 +29,7 @@ function Logo({ logo }: { logo: Card['logo'] }) {
   const Icon = logo.kind === 'mail' ? Mail : Puzzle
 
   return (
-    <span className="plugin-logo" aria-hidden="true">
+    <span className="plugin-logo platform-logo" aria-hidden="true">
       <Icon size={20} />
     </span>
   )
@@ -46,13 +47,17 @@ function Status({ status }: { status: CardStatus }) {
 /** Read-only detail: no switch here, because the server has no route to change it yet. */
 export function PlatformDetail({
   card,
+  teamId,
+  userId,
   onOpenConnectors,
 }: {
   card: Card
+  teamId: string
+  userId: string
   onOpenConnectors: () => void
 }) {
   return (
-    <div className="platform-detail">
+    <div className="platform-detail px-6 pt-2 pb-6">
       <div className="flex items-center gap-3">
         <Logo logo={card.logo} />
         <Status status={card.status} />
@@ -64,7 +69,13 @@ export function PlatformDetail({
         <dd>{originText(card.origin)}</dd>
         <dt>{t('Version')}</dt>
         <dd>{card.version}</dd>
+        {card.flow === 'mail' && card.status === 'active' && (
+          <MailAccountsFact scope={{ teamId, userId }} />
+        )}
       </dl>
+      {card.flow === 'mail' && card.status !== 'unavailable' && (
+        <MailActions teamId={teamId} active={card.status === 'active'} />
+      )}
       {card.flow === 'connectors' && (
         <button className="plugin-button primary self-start" onClick={onOpenConnectors}>
           {t('Open connectors')}
@@ -77,10 +88,12 @@ export function PlatformDetail({
 /** Mexerica Plugins: what the server announces, one card per plugin the page has no tile for. */
 export function PlatformGroup({
   teamId,
+  userId,
   tab,
   platform,
 }: {
   teamId: string
+  userId: string
   tab: string
   platform: PlatformState
 }) {
@@ -162,7 +175,14 @@ export function PlatformGroup({
         title={card?.name ?? ''}
         width={520}
       >
-        {card && <PlatformDetail card={card} onOpenConnectors={connectors} />}
+        {card && (
+          <PlatformDetail
+            card={card}
+            teamId={teamId}
+            userId={userId}
+            onOpenConnectors={connectors}
+          />
+        )}
       </Modal>
     </>
   )
