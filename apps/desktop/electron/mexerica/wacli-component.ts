@@ -71,7 +71,7 @@ export const wacliBuild = (
   arch = process.arch,
 ): WacliBuild | undefined => WACLI_BUILDS[`${platform}-${arch}`]
 
-export const wacliRoot = (home = homedir()) => path.join(home, '.mexerica', 'wacli')
+export const wacliRoot = (home = homedir()) => path.join(home, '.mexerica-teste', 'wacli')
 
 export type WacliDeps = ComponentDeps & {
   platform?: NodeJS.Platform

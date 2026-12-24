@@ -50,7 +50,7 @@ export const WHATSAPP_BRIDGE_SPEC: ComponentSpec = {
 }
 
 export const whatsappBridgeRoot = (home = homedir()) =>
-  path.join(home, '.mexerica', 'whatsapp-bridge')
+  path.join(home, '.mexerica-teste', 'whatsapp-bridge')
 
 /** The folder that holds every installed version of the bridge and the state naming one. */
 export const whatsappComponentDir = (root = path.join(whatsappBridgeRoot(), 'component')) => root

@@ -6,7 +6,7 @@ import { appNameFromPath, normalizeAppName } from './cua-sensitive-apps.ts'
 import type { AppIdentity } from './cua-sensitive-apps.ts'
 
 const desktopBundleId = 'computer.mexerica.desktop'
-const productName = 'Mexerica'
+const productNames = ['Mexerica', 'Mexerica Teste']
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
 
 /** Browsers, whose window shows a page this computer cannot always name. */
@@ -43,9 +43,12 @@ function isOwnPid(pid: number | undefined): boolean {
 function isOwnName(value: string | undefined): boolean {
   if (!value) return false
   const name = normalizeAppName(value)
-  const product = normalizeAppName(productName)
 
-  return name === product || name.startsWith(`${product} helper`)
+  return productNames.some((own) => {
+    const product = normalizeAppName(own)
+
+    return name === product || name.startsWith(`${product} helper`)
+  })
 }
 
 /** Mexerica's desktop app or one of its processes, told by process, bundle or executable. */

@@ -4,7 +4,7 @@
 // (src/mexerica/product-urls.ts), whatever backend the app talks to.
 
 /** Whether the app checks for, downloads and installs newer versions of itself. */
-export const UPDATES_ENABLED = true as boolean
+export const UPDATES_ENABLED = false as boolean
 
 /** Whether the app reads the "What's new" feed. */
 export const CHANGELOG_ENABLED = true as boolean

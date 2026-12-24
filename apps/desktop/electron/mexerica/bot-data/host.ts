@@ -42,7 +42,7 @@ const TOOL_RIGHTS: Right[] = ['read', 'save', 'correct', 'preview']
 const OWNER_RIGHTS: Right[] = ['read', 'preview', 'recover', 'remove']
 
 export function botDataRoot(home = homedir()) {
-  const base = join(home, '.mexerica')
+  const base = join(home, '.mexerica-teste')
 
   mkdirSync(base, { recursive: true, mode: 0o700 })
   const root = join(realpathSync(base), 'bot-data')

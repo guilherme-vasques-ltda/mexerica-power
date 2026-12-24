@@ -12,7 +12,6 @@ import {
   readMachineKey,
   stableDeviceId,
 } from './device-identity-core.ts'
-import { isDev } from './env'
 
 import type { DeviceIdentity } from './device-identity-core.ts'
 
@@ -53,8 +52,8 @@ export function readDeviceIdentity(): DeviceIdentity {
   }
   const deviceId = desktopDeviceId(
     saved?.deviceId ?? null,
-    !saved || isDev ? stableId() : null,
-    isDev,
+    stableId(),
+    true,
     randomUUID,
   )
 

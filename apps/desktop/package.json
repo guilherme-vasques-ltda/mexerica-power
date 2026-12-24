@@ -112,9 +112,9 @@
   },
   "build": {
     "extends": "../../brand/desktop-builder.mjs",
-    "appId": "computer.mexerica.desktop",
-    "productName": "Mexerica",
-    "artifactName": "${productName}-${version}-${arch}.${ext}",
+    "appId": "computer.mexerica.desktop.teste",
+    "productName": "Mexerica Teste",
+    "artifactName": "Mexerica-Teste-${version}-${arch}.${ext}",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -194,7 +194,7 @@
     },
     "publish": {
       "provider": "generic",
-      "url": "https://download.mexerica.app/desktop/stable"
+      "url": "https://atualizacao-desligada.invalid"
     },
     "extraResources": [
       {

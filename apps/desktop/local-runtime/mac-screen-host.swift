@@ -107,7 +107,7 @@ func leave() -> Never {
 // Nuphos went before the watch above began.
 if kill(parent, 0) != 0 { exit(0) }
 
-let permissionHolder = ProcessInfo.processInfo.environment[parentKey] == nil ? "Mexerica" : "mac-screen-host"
+let permissionHolder = ProcessInfo.processInfo.environment[parentKey] == nil ? "Mexerica Teste" : "mac-screen-host"
 if !CGPreflightScreenCaptureAccess() {
     _ = CGRequestScreenCaptureAccess()
     if !CGPreflightScreenCaptureAccess() {

@@ -16,7 +16,7 @@ const BROKEN = /A JavaScript error occurred in the main process|App threw an err
 
 /** The executable inside a macOS bundle, or the path as given. */
 export function executable(target) {
-  return target.endsWith('.app') ? join(target, 'Contents/MacOS/Mexerica') : target
+  return target.endsWith('.app') ? join(target, 'Contents/MacOS/Mexerica Teste') : target
 }
 
 /** Ends the app and the helper processes it started, which keep writing to `home`. */

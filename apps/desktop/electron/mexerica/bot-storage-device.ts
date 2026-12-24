@@ -20,7 +20,7 @@ const MAX_MESSAGE = 300 * 1024
 // Windows has no such flag; there the lstat before opening is what keeps links out.
 const NO_FOLLOW = (constants as { O_NOFOLLOW?: number }).O_NOFOLLOW ?? 0
 
-export const botStorageRoot = (home = homedir()) => path.join(home, '.mexerica', 'storage')
+export const botStorageRoot = (home = homedir()) => path.join(home, '.mexerica-teste', 'storage')
 
 /** Announces the stream, so the server only ever places files on a computer that has it. */
 export const withBotStorage =
