@@ -1371,7 +1371,6 @@ export class SkybergaSessionController {
     const result = this.slot.respond(input)
 
     if (result === 'denied') this.pause('approvalDeclined')
-    else if (result === 'approval_expired') this.pause('approvalExpired')
     else if (result === 'reobserve') {
       this.summary.approved++
       this.publish('observing', 'resolving')
@@ -1535,7 +1534,10 @@ export class SkybergaSessionController {
 
     this.approvalTimer = this.setTimer(
       () => {
-        if (this.approval?.challenge.ticketId === challenge.ticketId) this.pause('approvalExpired')
+        if (this.approval?.challenge.ticketId !== challenge.ticketId) return
+        if (this.state?.state === 'awaiting_approval') this.approval.wake('approval_expired')
+        // Approved, and its executor is still getting ready: only a pause cuts that.
+        else this.pause('approvalExpired')
       },
       Math.max(0, challenge.expiresAt - this.now()),
     )
@@ -1548,7 +1550,11 @@ export class SkybergaSessionController {
       },
       initial.geometryExpiresAt,
     )
-    if ((await answer) !== 'reobserve' || job.done || signal.aborted) return
+    const decision = await answer
+
+    if (job.done || signal.aborted) return
+    if (decision === 'approval_expired') return this.failJob(job, decision)
+    if (decision !== 'reobserve') return
     const reobserveGate = this.admit(initial.intent)
 
     if (reobserveGate.kind !== 'allowed') return this.failJob(job, gateError(reobserveGate))
@@ -1767,10 +1773,12 @@ export class SkybergaSessionController {
 
     const result = this.actionFailure(job.intent, reported, false)
 
+    // Nobody answered: only this step ends, with nothing sent. Other work goes on.
     if (error === 'approval_expired') {
-      this.complete(job, result)
-      this.pause('approvalExpired')
-    } else this.endFailed(job, result, error)
+      this.slot.revoke()
+      this.clearApproval()
+    }
+    this.endFailed(job, result, error)
   }
 
   private resultFields(intent: ActionIntent) {
