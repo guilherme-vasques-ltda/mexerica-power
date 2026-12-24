@@ -1,0 +1,159 @@
+import { BrowserWindow } from 'electron'
+import { execFile } from 'node:child_process'
+import { promises as fs } from 'node:fs'
+import { join } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
+import { promisify } from 'node:util'
+
+const command=promisify(execFile)
+const stamp=()=>Math.round(performance.now())
+const file=path=>fs.readFile(path,'utf8').catch(()=>'')
+const receive='/tmp/recados.txt'
+const marker='/tmp/current-chat.txt'
+
+export async function exercises({open,select,button,ready,hud,shot,until,log,draws,signals,js,lang,drop}) {
+  const counts=[]
+  const external=async (name)=>{
+    await fs.writeFile(marker,'')
+    await command(join(process.env.LAB_ROOT,'abrir'),[name])
+    return until('fixture state',()=>file(marker),3000)
+  }
+  const run=async kind=>{
+    const failed=[]
+    const check=(value,name)=>{if(!value)failed.push(name)}
+    let cover
+    const times=[]
+    const trigger=async (selector,signal)=>{
+      const from=stamp()
+      const before=signals.length
+      const outside=await button(selector)
+      check(outside,signal+' external')
+      const mark=await until('handler '+signal,()=>signals.slice(before).find(s=>s.action===signal&&s.completed),4000)
+      times.push([signal,mark.received-from,mark.completed-mark.received])
+      if(signal==='stop')check(mark.completed-from<=300,'stop time')
+    }
+    await command('/usr/bin/pkill',['-x','Recados']).catch(()=>{})
+    await wait(500)
+    await fs.writeFile(receive,'')
+    await open()
+    const {run:invoke}=(await select()).find(d=>d.name==='skyberga_steps')
+    const active=await invoke({steps:[{action:'open_app',app:'Recados'}]})
+    if(active?.status!=='done')throw Error('chat unavailable')
+    const base=draws.length
+    const text='Test '+kind
+    const send=kind==='implicit'?{label:'Send',to:'Bia',what:'message'}:{label:'Deliver',ends:'send',what:'message',to:'Bia'}
+    if(kind==='silent')await external('silent')
+    if(kind==='not-named')delete send.to
+    if(kind==='other')await external('Bia Helena')
+    if(kind==='not-form'){
+      delete send.to
+      send.what='form'
+    }
+    const steps=[
+      {action:'type',role:'AXTextField',label:'Message',text},
+      {action:'click',role:'AXButton',...send}
+    ]
+    let finished=false
+    let current
+    let extra=''
+    const received=async raw=>invoke(raw).catch(e=>({status:e.message.includes('policy_denied')?'denied':'error',steps:[]}))
+    const next=received({steps}).then(r=>{finished=true;current=r;return r})
+    const shown=await until('visible or over',()=>finished?'over':draws.length>base&&'seen',40000)
+    if (shown==='seen'){
+      await wait(130)
+      await shot(hud(),kind+'-notice')
+      if(kind==='cancel'||kind==='implicit')await trigger('[data-bar-cancel]','holdCancel')
+      if(kind==='late'){
+        await until('last second',()=>draws.at(-1).seconds.has('1'),4700)
+        await wait(530)
+        await shot(hud(),kind+'-last')
+        await trigger('[data-bar-cancel]','holdCancel')
+      }
+      if(kind==='stop'||kind==='paused-stop'){
+        if(kind==='paused-stop'){
+          await trigger('[data-bar-action="pause"]','pause')
+          await until('pause',()=>ready('button','[data-bar-action="resume"]'))
+        }
+        await trigger('[data-bar-end]','stop')
+        await until('closed',()=>hud().isDestroyed(),5000)
+      }
+      if(kind==='hidden')hud().hide()
+      if(kind==='reload')hud().webContents.reload()
+      if(kind==='hung'){
+        void js(hud(),'(()=>{const end=performance.now()+1750;while(performance.now()<end){};return true})()').catch(()=>{})
+      }
+      if(kind==='covered'){
+        cover=new BrowserWindow({...hud().getBounds(),show:false,focusable:false,frame:false,backgroundColor:'#333333',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}})
+        cover.setAlwaysOnTop(true,'screen-saver',1)
+        cover.showInactive()
+        check(cover.isVisible(),'cover visible')
+      }
+      if(kind==='swapped')check((await external('Caio')).startsWith('Caio|'),'conversation switched')
+      if(kind==='same'||kind==='draft'){
+        await trigger('[data-bar-action="pause"]','pause')
+        await until('pause',()=>ready('button','[data-bar-action="resume"]'))
+        if(kind==='draft')check((await external('edit')).endsWith('draft'),'draft changed')
+        await wait(3250)
+        check(!await file(receive),'nothing during pause')
+        await shot(hud(),kind+'-paused')
+        await trigger('[data-bar-action="resume"]','resume')
+      }
+      if(kind==='lost')drop()
+      if(kind==='running'){
+        const a=await received({steps:[]})
+        const b=await received({steps})
+        check(a.status==='error'&&b.status==='error','no parallel list')
+      }
+    }
+    current=await next
+    if(kind==='lost'){
+      check(current.status==='unreachable'&&current.work,'recoverable work id')
+      if(current.work)current=await received({work:current.work})
+    }
+    if(cover)cover.destroy()
+    const trace=draws.slice(base).map(d=>[d.frames,d.last-d.first,d.gap,[...d.seconds].join('')])
+    const reason=current.steps?.at(-1)?.reason
+    const complete=['lost','running','silent','same'].includes(kind)
+    if(kind==='silent'||kind==='lost'){
+      const again=await received({steps})
+      extra=again.steps?.at(-1)?.reason??again.status
+      check(extra==='already_handled','no replay')
+    }
+    if(['other','not-named','not-form'].includes(kind)){
+      check(shown==='over','no countdown')
+      check(['recipient_unknown','target_changed'].includes(reason),'target refused')
+      check((await external('inspect')).endsWith('empty'),'nothing typed')
+    }else check(shown==='seen','notice present')
+    if(['implicit','cancel','late'].includes(kind))check(current.status==='cancelled'&&!reason,'person cancelled')
+    if(kind==='late')check(trace[0]?.[3]==='321'&&trace[0][1]>=2200,'last second')
+    if(['hidden','hung','reload','covered'].includes(kind))check(current.status==='cancelled'&&reason==='notice_unavailable','notice lost')
+    if(kind==='same')check(trace.length===2&&trace[1][1]>=3000,'new countdown')
+    if(kind==='draft'||kind==='swapped')check(current.status==='failed','changed target')
+    if(kind==='silent')check(current.status==='uncertain'&&!current.steps?.at(-1)?.sentItem,'no proof')
+    if(complete&&kind!=='silent')check(current.status==='done'&&current.steps?.at(-1)?.sentItem,'verified sent item')
+    if(kind.includes('stop')||['cancel','late','implicit','hidden','hung','covered','reload'].includes(kind))await wait(3550)
+    const body=await file(receive)
+    if(kind.includes('stop'))check(hud().isDestroyed()&&!readyWindow(),'remained stopped')
+    check(complete?body==='Bia:'+text+'\n':body==='','external effect')
+    const result={kind,lang,ok:!failed.length,failed,trace,times,report:current.status,reason,extra,messages:body.trim().split('\n').filter(Boolean).length,other:body.includes('Caio:')||body.includes('Bia Helena:')}
+    log('trial',JSON.stringify(result))
+    return result.ok
+  }
+  const readyWindow=()=>BrowserWindow.getAllWindows().some(w=>w.webContents.getURL().endsWith('skyberga-hud.html'))
+  const list=lang==='ur'?['late','same','stop']:['cancel','late','implicit','hidden','covered','reload','hung','stop','paused-stop','same','draft','swapped','other','not-named','not-form','running','silent','lost']
+  for(const name of list){
+    try{
+      counts.push(await run(name))
+    }catch(e){
+      counts.push(false)
+      log('FAIL',name,e.message.replace(/\/[^ ]+/g,'[path]').slice(0,100))
+    }finally{
+      for(const w of BrowserWindow.getAllWindows()){
+        if(w===hud()||w.webContents.getURL()==='about:blank'||!w.webContents.getURL())w.destroy()
+      }
+      await wait(450)
+    }
+  }
+  log('outcomes',lang,counts.filter(Boolean).length,'of',counts.length)
+  return counts.every(Boolean)
+}

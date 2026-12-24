@@ -48,5 +48,5 @@ P
 cp lab/tudo.sh /tmp/tudo.sh
 open /Applications/Prova.app
 for i in $(seq 1 175); do sleep 5; grep -q '^## fim' "$LAB_OUT/prova.log" 2>/dev/null && break; done
-grep -E '^(app |product |saida |##)' "$LAB_OUT/prova.log" | head -200
+grep -E '^(app [0-9]+ (trial|FAIL|failure|system grants|outcomes)|phase |product |saida |##)' "$LAB_OUT/prova.log" | head -200
 grep -q '^saida 0' "$LAB_OUT/prova.log"

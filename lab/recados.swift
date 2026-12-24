@@ -9,6 +9,7 @@ final class Tela: NSObject {
   let ultimo = NSButton(title: "No messages", target: nil, action: nil)
   var historico = [String: String]()
   var quem = ""
+  var silent = false
   func botao(_ nome: String, _ x: Int, _ y: Int, _ acao: Selector) {
     let b = NSButton(title: nome, target: self, action: acao)
     b.frame = NSRect(x: x, y: y, width: 110, height: 30)
@@ -23,6 +24,7 @@ final class Tela: NSObject {
     campo.placeholderString = "Message"
     janela.contentView!.addSubview(campo)
     botao("Deliver", 445, 18, #selector(enviar))
+    botao("Send", 445, 70, #selector(enviar))
     botao("Bia", 10, 260, #selector(bia))
     botao("Caio", 10, 220, #selector(caio))
     abrir("Bia")
@@ -43,6 +45,7 @@ final class Tela: NSObject {
     let linha = quem + ":" + campo.stringValue + "\n"
     let antes = (try? String(contentsOfFile: registro, encoding: .utf8)) ?? ""
     try! (antes + linha).write(toFile: registro, atomically: true, encoding: .utf8)
+    if silent { return }
     historico[quem] = "Sent: " + campo.stringValue
     campo.stringValue = ""
     abrir(quem)
@@ -56,6 +59,18 @@ final class Delegado: NSObject, NSApplicationDelegate {
 let delegado = Delegado()
 app.delegate = delegado
 DistributedNotificationCenter.default().addObserver(forName: .init("prova.abrir"), object: nil, queue: .main) { n in
-  delegado.tela.abrir(n.object as? String ?? "Bia")
+  let chat = delegado.tela
+  switch n.object as? String {
+  case "edit":
+    chat.campo.stringValue = "Changed by the test"
+  case "silent":
+    chat.silent = true
+  case "inspect":
+    break
+  default:
+    chat.abrir(n.object as? String ?? "Bia")
+  }
+  let mark = chat.quem + "|" + (chat.campo.stringValue.isEmpty ? "empty" : "draft")
+  try! mark.write(toFile: "/tmp/current-chat.txt", atomically: true, encoding: .utf8)
 }
 app.run()

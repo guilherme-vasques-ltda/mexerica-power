@@ -6,7 +6,7 @@ import {setTimeout as delay} from 'node:timers/promises'
 import {randomUUID} from 'node:crypto'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
-import {journeys} from './journey.mjs'
+import {exercises} from './exercises.mjs'
 import {registerAppScheme,registerAppProtocolHandler} from 'desk:electron/main/app-protocol.ts'
 import {startSkyberga} from 'desk:electron/main/mexerica/skyberga/bootstrap.ts'
 import {withSkyberga} from 'desk:electron/main/mexerica/skyberga/entry.ts'
@@ -38,6 +38,8 @@ let checks=0
 const audit=[]
 const draws=[]
 let stopped=0
+let dropReply=false
+const signals=[]
 ipcMain.handle = (name,fn)=>register(name,(event,...args)=>{
   const action=args[0]?.type
   if(action==='stop') stopped=Math.round(performance.now())
@@ -62,8 +64,15 @@ ipcMain.handle = (name,fn)=>register(name,(event,...args)=>{
       }).catch(()=>{})
     }
   }
-  if (action==='holdHidden'||action==='holdCancel'||action==='pause'||action==='resume'||action==='stop')log('from UI',action)
-  return fn(event,...args)
+  const received=Math.round(performance.now())
+  const value=fn(event,...args)
+  if (['holdHidden','holdCancel','pause','resume','stop'].includes(action)) {
+    const signal={action,received}
+    signals.push(signal)
+    void Promise.resolve(value).then(()=>{signal.completed=Math.round(performance.now())}).catch(()=>{})
+    log('from UI',action)
+  }
+  return value
 })
 const trim = (v) => String(v).replace(/(https?|file):[\S]+/g,'[url]').replace(/\/(?:Users|home)\/[^/]+/g,'[home]').slice(0,215)
 process.on('uncaughtException',e=>{log('exception',trim(e.message));app.exit(1)})
@@ -76,7 +85,13 @@ globalThis.sendToTestDesktop = async (device,packet,{timeoutMs}) => {
   let timer
   try {
     const expires = new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('link timed out')),timeoutMs)})
-    return wire(await Promise.race([handle(wire(packet)),expires]))
+    const reply=wire(await Promise.race([handle(wire(packet)),expires]))
+    if (dropReply && packet.op==='steps-wait' && reply.skyberga?.status==='done') {
+      dropReply=false
+      log('lost a terminal response')
+      throw Error('one reply lost')
+    }
+    return reply
   } finally {clearTimeout(timer)}
 }
 async function registered(turnKey) {
@@ -88,6 +103,7 @@ async function registered(turnKey) {
     const result=await run(wire(raw))
     const data=result.structuredContent
     log('tool',raw.steps?.length??'wait',result.isError?'error':data?.status, data?.steps?.map(s=>[s.status,s.reason,s.ms].join(':')).join(',')??'')
+    if (result.isError && data?.status==='unreachable')return wire(data)
     if (result.isError) throw Error('tool refused '+trim(result.content[0]?.text))
     if (mac) {
       const seen=data?.screen?.controls.filter(c=>['AXTextField','AXTextArea'].includes(c.role) || /^(protocol|bia|deliver|send form|\d{12})$/i.test(c.label)).map(c=>c.role+':'+(/^(name|email|message|protocol|bia|deliver|send form|\d{12})$/i.test(c.label)?c.label:c.label?'other':'empty'))
@@ -237,7 +253,7 @@ try {
   chat=inspect(new BrowserWindow({width:850,height:510,show:true,webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,preload:join(root,'preload.cjs'),additionalArguments:['--mexerica-skyberga=app']}}),'chat')
   await chat.loadURL('app://./index.html')
   log('main ready',mac?'mac':'smoke')
-  const ok=mac?await journeys({open,compose,select:()=>registered(randomUUID()),notify:message=>js(chat,`document.querySelector('output').textContent=${JSON.stringify(message)}`),button,ready,hud:()=>hud,shot,until,log,draws,stopped:()=>stopped}):await smoke()??true
+  const ok=await exercises({open,select:()=>registered(randomUUID()),button,ready,hud:()=>hud,shot,until,log,draws,signals,js,lang,drop:()=>{dropReply=true}})
   await sky.dispose()
   app.exit(ok?0:2)
 } catch(e) {
