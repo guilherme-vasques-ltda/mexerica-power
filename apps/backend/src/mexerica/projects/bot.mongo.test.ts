@@ -452,6 +452,18 @@ describe.skipIf(!mongoEnabled)('a project opens on its own Bot (MEP-1974)', () =
     expect(JSON.stringify(await availableTo(ana, team, ordinary))).not.toContain('restrictedTo')
   })
 
+  test('a team memory it saves reaches the team’s other Bots', async () => {
+    const { sessionId } = await open(await newProject({ name: 'Memória da equipe' }))
+    const ordinary = await plain({ avatar: '05-rembrandt' })
+    const shared = { scope: 'team' as const, text: 'x', title: 'x' }
+
+    expect(
+      await reservedMemoryGate({ userId: ana, conversationId: sessionId, input: shared }),
+    ).toEqual({})
+    expect(await hiddenProjectBots([team], ordinary)).toContain(sessionId)
+    expect(JSON.stringify(await availableTo(ana, team, ordinary))).not.toContain(sessionId)
+  })
+
   test('its side work is the project’s, so it opens no loose topic', async () => {
     const { sessionId } = await open(await newProject({ name: 'Sem assunto solto' }))
 

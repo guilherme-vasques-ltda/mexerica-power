@@ -7,9 +7,7 @@
 import { AppError } from '@/lib/errors'
 import { runWithHiddenSessions } from '@/lib/identity/token-team-scope'
 
-import { hiddenProjectBots } from '@/mexerica/projects/bot-wall'
-
-import { reservedViewFor, teamsOf } from './boundary'
+import { hiddenProjectBots, reservedViewFor, teamsOf } from './boundary'
 import { namesAny } from './targets'
 
 import type { Context } from 'hono'
