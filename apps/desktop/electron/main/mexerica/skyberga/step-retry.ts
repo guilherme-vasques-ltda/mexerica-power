@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { pauseFor } from './step-evidence.ts'
+import { sameSurface } from './surface-policy.ts'
 import type { Place } from './step-place.ts'
 import type { Sight } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
@@ -22,6 +23,47 @@ export function openedOrigin(steps: readonly WorkStep[], index: number) {
   const open = steps[before]?.direct
 
   return open?.action === 'open_url' ? new URL(open.url).origin : null
+}
+
+export async function settledPage(
+  first: Sight,
+  read: (ready: (sight: Sight) => boolean) => Promise<Sight | null>,
+): Promise<Sight | 'unreadable' | 'changed'> {
+  let previous = first.content
+  let stable = false
+  const settled = await read((seen) => {
+    stable = seen.content === previous
+    previous = seen.content
+
+    return stable
+  })
+
+  if (!settled || !stable) return 'unreadable'
+  if (!sameSurface(first.window, settled.window) || !settled.pageContent) return 'changed'
+
+  return settled
+}
+
+export function safariForm({ window, pageContent, around, screen }: Sight) {
+  return window.bundleId === 'com.apple.Safari' && window.site && pageContent && !screen.more
+    ? `${pageContent}:${around}`
+    : null
+}
+
+export async function refreshedForm(
+  expected: string | null,
+  sight: Sight,
+  look: () => Promise<Sight | null>,
+) {
+  if (!expected || safariForm(sight) !== expected) return null
+  const next = await look()
+
+  return next?.content === sight.content &&
+    sameSurface(next.window, sight.window) &&
+    next.window.site === sight.window.site &&
+    safariForm(next) === expected
+    ? next
+    : null
 }
 
 async function fieldRefusal(

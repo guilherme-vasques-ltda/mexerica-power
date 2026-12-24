@@ -56,6 +56,38 @@ test('the first field waits for two matching page readings in the same window', 
   assert.equal(await changed.check(1, false), 'changed')
 })
 
+test('a changed Safari frame needs two new matching reads after a refusal, never on Continue', async () => {
+  const form = [
+    { action: 'open_url', url: 'https://lab.test/form' },
+    { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
+    { action: 'type', role: 'AXTextField', label: 'City', text: 'Recife' },
+    { action: 'click', role: 'AXButton', label: 'Send', ends: 'send', what: 'form' },
+  ]
+  const reading = (content: string) => {
+    const sight = page(content, 'first', 'unchanged')
+
+    sight.window.bundleId = 'com.apple.Safari'
+    sight.pageContent = 'same form'
+
+    return sight
+  }
+
+  for (const trial of ['no refusal', 'paused', 'partial', 'other window', 'moving', 'stable']) {
+    const last = reading(trial === 'moving' ? 'new menu' : 'menu')
+
+    if (trial === 'partial') last.screen.more = true
+    if (trial === 'other window') last.window.windowId++
+    const place = opening(form, [reading('a'), reading('a'), reading('menu'), last])
+
+    await place.settle(0)
+    assert.equal(await place.check(1, false), 'here')
+    const outcome = await place.check(1, trial === 'paused', trial !== 'no refusal')
+
+    assert.equal(outcome, trial === 'stable' ? 'here' : 'changed', trial)
+    assert.equal(place.of(1)?.content, trial === 'stable' ? 'menu' : 'a')
+  }
+})
+
 test('only a complete matching page with a different named field can rule out a loading wait', async () => {
   const form = readWorkSteps([
     { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
