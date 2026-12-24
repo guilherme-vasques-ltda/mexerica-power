@@ -13,7 +13,6 @@ import {
 import { logEvent } from '@/lib/observability'
 import { isTokenProvenance } from '@/mexerica/connector-provenance-format'
 import { validEngineTopicClaims } from '@/mexerica/engine/topic-host'
-import { KEY_EDGE } from '@/mexerica/secrets/escaped-text'
 import { redactSkillsTokens } from '@/mexerica/secrets/skills-token'
 
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
@@ -221,7 +220,8 @@ export function scopedPathAllowed(
   return !claims.lim || limitedTokenPathAllowed(path)
 }
 
-const SIGNED_TOKEN = new RegExp(String.raw`${KEY_EDGE}eyJ[\w-]*\.[\w-]+\.[\w-]+`, 'gu')
+// The signature is checked, so what comes right before does not matter.
+const SIGNED_TOKEN = /eyJ[\w-]{8,512}\.[\w-]+\.[\w-]+/gu
 
 /** Replaces every token this backend signed in runtime output so tokens never reach transcripts. */
 export function redactSignedTokens(text: string, growing = false): string {
