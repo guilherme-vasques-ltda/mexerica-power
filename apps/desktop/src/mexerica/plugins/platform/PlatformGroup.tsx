@@ -6,6 +6,7 @@ import { Modal } from '../../../components/Modal'
 import { StatusDot } from '../../../components/ui/status-dot'
 import { t } from '../../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRoutes'
+import { MailAccountsFact, MailActions, MailReady } from '../../mail/PluginActions'
 import { PluginGroup, PluginTile } from '../PluginTile'
 import { PluginLogo, ProviderMark } from '../ProviderMark'
 
@@ -28,7 +29,7 @@ function Logo({ logo }: { logo: Card['logo'] }) {
   const Icon = logo.kind === 'mail' ? Mail : Puzzle
 
   return (
-    <span className="plugin-logo" aria-hidden="true">
+    <span className="plugin-logo platform-logo" aria-hidden="true">
       <Icon size={20} />
     </span>
   )
@@ -46,25 +47,46 @@ function Status({ status }: { status: CardStatus }) {
 /** Read-only detail: no switch here, because the server has no route to change it yet. */
 export function PlatformDetail({
   card,
+  teamId,
+  userId,
   onOpenConnectors,
+  onSelectPage,
 }: {
   card: Card
+  teamId: string
+  userId: string
   onOpenConnectors: () => void
+  onSelectPage: (page: string) => void
 }) {
   return (
-    <div className="platform-detail">
+    <div className="platform-detail px-6 pt-2 pb-6">
       <div className="flex items-center gap-3">
         <Logo logo={card.logo} />
         <Status status={card.status} />
       </div>
       {card.description && <p>{card.description}</p>}
-      <p className="text-secondary">{statusReason(card.status)}</p>
+      {/* E-mail belongs to the person, so the lines about Bots do not fit it. */}
+      {card.flow === 'mail' && card.status !== 'unavailable' ? (
+        card.status === 'active' && <MailReady scope={{ teamId, userId }} />
+      ) : (
+        <p className="text-secondary">{statusReason(card.status)}</p>
+      )}
       <dl className="platform-facts">
         <dt>{t('Origin')}</dt>
         <dd>{originText(card.origin)}</dd>
         <dt>{t('Version')}</dt>
         <dd>{card.version}</dd>
+        {card.flow === 'mail' && card.status === 'active' && (
+          <MailAccountsFact scope={{ teamId, userId }} />
+        )}
       </dl>
+      {card.flow === 'mail' && card.status !== 'unavailable' && (
+        <MailActions
+          scope={{ teamId, userId }}
+          active={card.status === 'active'}
+          onSelectPage={onSelectPage}
+        />
+      )}
       {card.flow === 'connectors' && (
         <button className="plugin-button primary self-start" onClick={onOpenConnectors}>
           {t('Open connectors')}
@@ -77,12 +99,16 @@ export function PlatformDetail({
 /** Mexerica Plugins: what the server announces, one card per plugin the page has no tile for. */
 export function PlatformGroup({
   teamId,
+  userId,
   tab,
   platform,
+  onSelectPage,
 }: {
   teamId: string
+  userId: string
   tab: string
   platform: PlatformState
+  onSelectPage: (page: string) => void
 }) {
   const [open, setOpen] = useState<string | null>(null)
   const opener = useRef<HTMLElement | null>(null)
@@ -162,7 +188,15 @@ export function PlatformGroup({
         title={card?.name ?? ''}
         width={520}
       >
-        {card && <PlatformDetail card={card} onOpenConnectors={connectors} />}
+        {card && (
+          <PlatformDetail
+            card={card}
+            teamId={teamId}
+            userId={userId}
+            onOpenConnectors={connectors}
+            onSelectPage={onSelectPage}
+          />
+        )}
       </Modal>
     </>
   )
