@@ -86,8 +86,12 @@ draft stops the send. None of the fingerprints go to the Bot.
 `sentItem` is a local observation, not a delivery receipt. The same window and named conversation
 must show one more copy of the exact text outside the editor, marked as sent. The app may label the
 item explicitly or mark the text, its group or its own status icon as sent or delivered (English
-or Portuguese). An old item gaining a status, an incoming echo, a cleared field or a status elsewhere
-is not enough. Without that evidence do not claim success or retry the send.
+or Portuguese). On a native send the window reader can also compare the expected text against
+display-only labels in a complete reading. It requires a single text inside its own outgoing group,
+by depth and bounds, outside editable controls. It does not use the value field, add targets or put
+those labels in the Bot's screen. This evidence can confirm Return even when no control changed.
+An old item gaining a status, an incoming echo, a cleared field or a status elsewhere is not enough.
+Without that evidence do not claim success or retry the send.
 
 An executor outside the session, such as a batch in Chrome, registers with
 `core.work.onHalt({ stop, go, end })`. Only Continue calls `go`; pointing during a pause keeps it

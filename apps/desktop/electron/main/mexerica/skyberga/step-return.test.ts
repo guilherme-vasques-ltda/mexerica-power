@@ -187,6 +187,55 @@ test('a Bot cannot supply its own proof for a button or a key', () => {
   assert.equal(readWorkSteps([{ action: 'keys', keys: 'return', to: 'Bia', draft }]), null)
 })
 
+for (const incoming of [true, false]) {
+  test(`Return with no changed control ${incoming ? 'stops on an incoming echo' : 'continues on a new marked display item'}`, async () => {
+    const mac = fakeMac()
+    let observed = false
+    let presses = 0
+
+    mac.displayed = () =>
+      observed
+        ? [
+            {
+              role: 'AXGroup',
+              depth: 1,
+              label: incoming ? 'Received' : 'Delivered',
+              frame: { x: 10, y: 100, w: 440, h: 50 },
+            },
+            {
+              role: 'AXStaticText',
+              depth: 2,
+              label: text,
+              frame: { x: 20, y: 108, w: 340, h: 30 },
+            },
+          ]
+        : []
+    mac.windows.Messenger!.key = (_, key) => {
+      assert.equal(key, 'return')
+      presses++
+      observed = true
+    }
+    const { controller, steps } = await fakeSession(mac)
+    const send = [
+      ...message.slice(0, 2),
+      { action: 'keys', keys: 'return', what: 'message', to: 'Bia' },
+    ]
+    const run = (id: string, list: object[]) => {
+      steps.start(controller.grant()!, 'request', id, readWorkSteps(list)!)
+
+      return steps.wait(id, 12_000)
+    }
+    const first = await run('go', [...send, ...message.slice(3)])
+
+    assert.equal(first?.status, incoming ? 'uncertain' : 'done')
+    assert.equal(first.steps[2]?.sentItem, incoming ? undefined : true)
+    assert.deepEqual(first.left, [])
+    assert.equal(mac.windows.Notes!.controls[0]!.value, incoming ? undefined : text)
+    assert.equal((await run('again', send))?.steps.at(-1)?.reason, 'already_handled')
+    assert.equal(presses, 1)
+  })
+}
+
 for (const key of [true, false]) {
   for (const edited of [true, false]) {
     test(`a later ${key ? 'Return' : 'click'} checks a ${edited ? 'changed' : 'matching'} draft`, async () => {

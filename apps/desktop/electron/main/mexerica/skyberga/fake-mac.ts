@@ -6,6 +6,7 @@ import { createAxResolver } from './ax-resolver.ts'
 import { createLiveDirect } from './live-actions.ts'
 import { createHold } from './hold.ts'
 import { SkybergaSessionController } from './session-controller.ts'
+import { readDisplayMessage } from './step-draft.ts'
 import { createStepHands } from './step-hands.ts'
 import { createStepWork } from './step-work.ts'
 import { createWork } from './work.ts'
@@ -25,6 +26,7 @@ export type FakeControl = {
   value?: string
   /** The control that holds it, by position in the window. */
   inside?: number
+  frame?: AxSnapshot['windowFrame']
   /** The row it is drawn on, when it is not its own position. */
   row?: number
   press?: (mac: FakeMac) => void
@@ -43,6 +45,7 @@ export type FakeWindow = {
   key?: (mac: FakeMac, key: string) => void
 }
 export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'> & {
+  displayed?: () => object[]
   checkDraft?: (draft: DraftCheck) => boolean
   windows: Record<string, FakeWindow>
   /** The app in front, or null for the empty desk. */
@@ -206,7 +209,7 @@ export async function fakeSession(
       bundleId: window.bundle,
       windowTitle: window.title,
       site: window.site,
-      nodes: window.controls.map(({ role, label, value, inside, row }, index) => ({
+      nodes: window.controls.map(({ role, label, value, inside, row, frame }, index) => ({
         index,
         parent_index: inside ?? null,
         depth: inside === undefined ? 0 : 1,
@@ -214,7 +217,7 @@ export async function fakeSession(
         // As the driver does: a field with no name of its own gets what was typed in it.
         label: label ?? value,
         ...(role.startsWith('AXText') && { title: label }),
-        frame: { x: 10, y: 10 + (row ?? index) * 30, width: 200, height: 20 },
+        frame: frame ?? { x: 10, y: 10 + (row ?? index) * 30, width: 200, height: 20 },
         element_token: id + ':' + String(index),
       })),
     }
@@ -316,8 +319,11 @@ export async function fakeSession(
       mac.front =
         Object.entries(mac.windows).find(([, window]) => window.bundle === bundle)?.[0] ?? mac.front
     })
-  const resolved = (win?: FakeWindow) =>
-    win ? { name: win.app, bundleId: win.bundle, sensitive: false, ownApp: false } : null
+  const resolved = (matches: (win: FakeWindow) => boolean) => {
+    const win = Object.values(mac.windows).find(matches)
+
+    return win ? { name: win.app, bundleId: win.bundle, sensitive: false, ownApp: false } : null
+  }
   const direct = createLiveDirect({
     platform: 'darwin',
     current: (grant) => controller.signalFor(grant) !== null,
@@ -345,12 +351,8 @@ export async function fakeSession(
       return 'sent'
     },
     apps: {
-      resolve: async (name) =>
-        resolved(
-          Object.values(mac.windows).find(({ app }) => app.toLowerCase() === name.toLowerCase()),
-        ),
-      resolveBundle: (bundle) =>
-        resolved(Object.values(mac.windows).find((one) => one.bundle === bundle)),
+      resolve: async (name) => resolved(({ app }) => app.toLowerCase() === name.toLowerCase()),
+      resolveBundle: (bundle) => resolved((one) => one.bundle === bundle),
       running: async () => true,
       open: ({ bundleId }) => open(bundleId),
     },
@@ -375,7 +377,14 @@ export async function fakeSession(
 
       return front && { ...front, ...display, surfaceIdentity: front.identity }
     },
-    snapshot,
+    snapshot: async (_, __, probe) => {
+      const state = await snapshot()
+
+      if (state && probe && mac.displayed)
+        readDisplayMessage(state, { observations: mac.displayed() }, probe)
+
+      return state
+    },
     direct: async (step, grant, signal, there) => {
       const result = await direct(step, grant, signal, there)
 

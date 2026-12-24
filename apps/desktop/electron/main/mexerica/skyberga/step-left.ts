@@ -4,8 +4,27 @@ import { textFingerprint } from './step-draft.ts'
 import { saves } from './work-step.ts'
 
 import type { Place } from './step-place.ts'
-import type { StepReport, WorkReport } from './step-work.ts'
-import type { WorkStep } from './work-step.ts'
+import type { WindowView } from './window-view.ts'
+import type { WorkMark, WorkStep } from './work-step.ts'
+import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
+
+export type StepReport = {
+  index: number
+  status: 'done' | 'unconfirmed' | 'failed' | 'uncertain' | 'cancelled'
+  reason?: ToolRefusal | 'recipient_unknown' | 'notice_unavailable'
+  saved?: true
+  sentItem?: true
+  ms: number
+}
+export type WorkReport = {
+  work: string
+  status: 'running' | 'paused' | 'done' | 'failed' | 'uncertain' | 'cancelled' | 'stopped'
+  steps: StepReport[]
+  total: number
+  marks: ({ index: number } & WorkMark)[]
+  left: Record<string, unknown>[]
+  screen: WindowView | null
+}
 
 const appOf = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' ? direct.app : null
