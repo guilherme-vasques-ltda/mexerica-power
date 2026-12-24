@@ -230,9 +230,9 @@ export function createStepPlace({
           draft: confirmed ? place.draft : null,
         })
     },
-    async sentItem(text: string) {
-      if (!sending || !place || !text) return false
-      const sent = await appearedInSentItems(text, place.window, sending, look, wait)
+    async sentItem(expected: string) {
+      if (!sending || !place || !expected) return false
+      const sent = await appearedInSentItems(expected, place.window, sending, look, wait)
 
       if (sent) pending.delete(app(place.window))
 

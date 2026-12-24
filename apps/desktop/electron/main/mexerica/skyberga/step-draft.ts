@@ -18,16 +18,16 @@ export type DraftCheck = {
 export type StepBinding = { place?: string; draft?: DraftCheck }
 
 const plain = (text?: string) => text?.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim()
-const hash = (text: string) => createHash('sha256').update(text).digest('hex')
+
+export const textFingerprint = (text: string) => createHash('sha256').update(text).digest('hex')
 
 export async function appearedInSentItems(
-  text: string,
+  expected: string,
   window: StepWindow,
   sending: { name: string; before: string[] },
   look: () => Promise<Sight | null>,
   wait: () => Promise<boolean>,
 ) {
-  const expected = hash(text)
   const count = (items: string[]) => items.filter((value) => value === expected).length
   const until = performance.now() + 600
 
@@ -65,8 +65,8 @@ export function expectedDraft(snapshot: AxSnapshot, action: WorkStep): DraftChec
   if (!Object.values(identity).some(Boolean)) return null
 
   return {
-    title: hash(snapshot.windowTitle),
-    text: hash(action.step.args.text),
+    title: textFingerprint(snapshot.windowTitle),
+    text: textFingerprint(action.step.args.text),
     role,
     bounds: field.frame,
     identity,

@@ -66,6 +66,46 @@ test('the same request cannot restart a cancelled send with a new work id', asyn
   assert.deepEqual(mac.sent, ['message:Ticket'])
 })
 
+for (const cancelled of [true, false]) {
+  test(`writing in another app cannot revive a ${cancelled ? 'cancelled' : 'doubtful'} delivery`, async () => {
+    const { run, mac, hold } = await rig((desktop) => {
+      desktop.windows.Messenger!.controls[1]!.press = () => desktop.sent.push('attempt')
+    })
+    const off = hold.subscribe((notice) => {
+      if (notice && cancelled) hold.cancel(notice.id)
+    })
+    const first = await run(send)
+
+    off()
+    assert.equal(first?.status, cancelled ? 'cancelled' : 'uncertain')
+    assert.equal((await run(note.slice(0, 2)))?.status, 'done')
+    const repeated = await run([{ action: 'switch_app', app: 'Messenger' }, send[2]!])
+
+    assert.deepEqual(mac.sent, cancelled ? [] : ['attempt'])
+    assert.equal(repeated?.status, first.status)
+    if (!cancelled) assert.equal(repeated.steps.at(-1)?.reason, 'already_handled')
+  })
+}
+
+test('the sent item must match the message, not the last text written in another app', async () => {
+  const { run, mac } = await rig((desktop) => {
+    const chat = desktop.windows.Messenger!
+    const sendNow = chat.controls[1]!.press!
+
+    chat.controls[1]!.press = (now) => {
+      sendNow(now)
+      chat.controls.push({ role: 'AXStaticText', label: 'Sent: Ticket' })
+    }
+  })
+
+  assert.equal((await run(send.slice(0, 2)))?.status, 'done')
+  assert.equal((await run(note.slice(0, 2)))?.status, 'done')
+  const result = await run([{ action: 'switch_app', app: 'Messenger' }, send[2]!])
+
+  assert.equal(result?.steps.at(-1)?.sentItem, true)
+  assert.deepEqual(mac.sent, ['message:Ticket'])
+})
+
 for (const written of [true, false]) {
   test(`a ${written ? 'confirmed' : 'doubtful'} save cannot be replayed in a later list`, async () => {
     let saves = 0
@@ -91,6 +131,10 @@ for (const written of [true, false]) {
     assert.deepEqual(replay.left, [])
     assert.equal(saves, 1)
     assert.deepEqual(mac.acted, before)
+    const byKey = await run([{ action: 'keys', keys: 'cmd+s' }])
+
+    assert.equal(byKey?.steps.at(-1)?.reason, 'already_handled')
+    assert.equal(saves, 1)
   })
 }
 

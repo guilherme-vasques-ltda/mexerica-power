@@ -134,6 +134,27 @@ test('opening a site alone waits for the requested page, not just a front window
   assert.deepEqual(mac.acted, ['open:com.apple.Safari'])
 })
 
+test('a missing name on the same returned form goes back to the Bot without a loading wait', async () => {
+  const { all, mac } = await rig()
+  const opened = await all([site])
+
+  assert.ok(opened)
+  assert.ok(opened.screen?.controls.some(({ label }) => label === 'Name'))
+  let waits = 0
+
+  mac.unready = 2
+  mac.appearing = () => ++waits
+  const result = await all([type('Full name', 'Ana'), ...form.slice(2)])
+
+  assert.equal(result?.steps[0]?.reason, 'not_found')
+  assert.deepEqual(result.screen, opened.screen)
+  assert.deepEqual(mac.acted, ['open:com.apple.Safari'])
+  assert.equal(waits, 0)
+  assert.equal((await all(form.slice(1)))?.status, 'done')
+  assert.ok(waits > 0)
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+})
+
 test('a transient missing receipt view is read again without submitting the form twice', async () => {
   const { all, mac, steps } = await rig()
 
