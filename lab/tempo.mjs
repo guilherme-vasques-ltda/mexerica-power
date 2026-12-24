@@ -2,6 +2,35 @@ import processTools from 'node:child_process'
 import { syncBuiltinESMExports } from 'node:module'
 import { createInterface } from 'node:readline'
 const launch = processTools.spawn
+const immediate = processTools.execFileSync
+const samples = new Map()
+const see = (via, ms, value) => {
+  const result = value === 'timeout' ? value : !value ? 'no-window' : value.appName !== 'Safari' ? 'other' : value.pages === undefined ? 'no-address' : value.pages?.length === 1 && value.pages[0].includes(':8765') ? 'site' : 'different'
+  const key = via + '-' + result
+  const times = samples.get(key) ?? []
+  times.push(Math.round(ms))
+  samples.set(key, times)
+  if (result === 'no-address' || result === 'different') console.log('page', via, result, Math.round(ms))
+}
+globalThis.timing = () => {
+  for (const [k, t] of samples) {
+    t.sort((a,b) => a - b)
+    console.log('timing', k, t.length, t[Math.floor(t.length/2)], t.at(-1))
+  }
+  samples.clear()
+}
+processTools.execFileSync = function (file, args, ...rest) {
+  if (!String(file).endsWith('skyberga-guard') || args[0] !== '--surface' || !args.includes('--pages')) return immediate.call(this, file, args, ...rest)
+  const start = performance.now()
+  try {
+    const value = immediate.call(this, file, args, ...rest)
+    see('once',performance.now()-start,JSON.parse(value))
+    return value
+  } catch (e) {
+    see('once',performance.now()-start,e.code === 'ETIMEDOUT' ? 'timeout' : null)
+    throw e
+  }
+}
 const nativeTime = () => Number(process.hrtime.bigint()) / 1e6
 let best = Infinity
 let lag = 0
@@ -25,8 +54,10 @@ processTools.spawn = function (file, args, options) {
     return child
   }
   if (name !== 'skyberga-overlay' && name !== 'skyberga-guard') return child
+  const pending = new Map()
   const write = child.stdin.write
   child.stdin.write = function (data, ...rest) {
+    if (args[0] === '--probe-surface') pending.set(Number(data),performance.now())
     try {
       const v = JSON.parse(String(data))
       if (v.op === 'preclick') {
@@ -43,6 +74,10 @@ processTools.spawn = function (file, args, options) {
   createInterface({input:child.stdout}).on('line', l => {
     try {
       const v = JSON.parse(l)
+      if (pending.has(v.at)) {
+        see('probe',performance.now()-pending.get(v.at),v.surface)
+        pending.delete(v.at)
+      }
       if (v.uptimeMs != null && v.windows) {
         lag = Math.round(nativeTime() - v.uptimeMs)
         console.log('clock ready', lag, v.windows.length)

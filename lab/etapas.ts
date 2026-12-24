@@ -367,6 +367,12 @@ async function whole(kind: string) {
   rmSync('/tmp/recados.txt', { force: true }); writeFileSync('/tmp/nota.txt', ''); execFileSync('/usr/bin/open', ['-a', 'TextEdit', '/tmp/nota.txt']); await wait(3000); forms.length = 0
   const site = await end(begin([{ action: 'open_url', url: 'http://127.0.0.1:8765/form' }, type('Name', 'Ana'), type('Email', 'ana at lab'), send('Send form', 'form', '127.0.0.1')], kind), 'site')
   let seen = site.screen
+  if (kind.startsWith('cold')) {
+    const numberSeen = !!number && seen?.controls.some((c: any) => c.label === number)
+    console.log('cold result', kind, site.status, site.steps?.[1]?.status, forms.length, numberSeen, Math.round(performance.now() - from))
+    check(site.status === 'done' && forms.length === 1 && forms[0] === 'Ana|ana at lab' && numberSeen, kind + ': form arrived once and the number was seen')
+    return
+  }
   for (let i = 0; i < 10 && !seen?.controls.some((c: any) => /^\d{12}$/.test(c.label)); i++) { await wait(300); seen = (await end(begin([], kind), 'look')).screen }
   check(forms.length === 1 && forms[0] === 'Ana|ana at lab', kind + ': the form arrived once, whole ' + JSON.stringify(forms))
   const found = seen?.controls.map((c: any) => c.label).find((l: string) => /^\d{12}$/.test(l)) ?? ''
@@ -437,6 +443,16 @@ if (DIAG) {
   await controller.shutdown(); runtime.dispose(); overlay.dispose(); process.exit(0)
 }
 try {
+  if (typeof (globalThis as any).timing === 'function') {
+    for (let i = 1; i <= 5; i++) {
+      await whole('cold-' + i)
+      ;(globalThis as any).timing()
+      await reset()
+    }
+    console.log(bad ? bad + ' checks failed' : 'ALL PASSED')
+    barDown()
+    await controller.shutdown(); runtime.dispose(); overlay.dispose(); process.exit(bad ? 1 : 0)
+  }
   await whole('typed')
   await reset()
   const scope = () => { const g = controller.grant()!; return { sessionId: g.sessionId, generation: g.generation } }
