@@ -1,0 +1,106 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { fakeMac, fakeSession } from './fake-mac.ts'
+import { readWorkSteps } from './work-step.ts'
+import type { FakeMac } from './fake-mac.ts'
+
+const send = [
+  { action: 'open_app', app: 'Messenger' },
+  { action: 'type', role: 'AXTextField', label: 'Message', text: 'Ticket' },
+  { action: 'click', role: 'AXButton', label: 'Deliver', what: 'message', to: 'Bia' },
+]
+const note = [
+  { action: 'open_app', app: 'Notes' },
+  { action: 'type', role: 'AXTextArea', text: 'A note' },
+  { action: 'keys', keys: 'cmd+s', what: 'note', to: 'Journal' },
+]
+
+async function rig(change?: (mac: FakeMac) => void) {
+  const mac = fakeMac()
+
+  change?.(mac)
+  const { steps, controller, hold } = await fakeSession(mac)
+  let id = 0
+  const run = (actions: object[], turn = 'turn') => {
+    const work = 'id-' + String(++id)
+
+    steps.start(controller.grant()!, turn, work, readWorkSteps(actions)!)
+
+    return steps.wait(work, 12_000)
+  }
+
+  return { run, mac, hold }
+}
+
+test('a delivery waits for Cancel even when the Bot omitted the send marker', async () => {
+  const { run, mac, hold } = await rig()
+  const labels = ['Deliver', 'Deliver now', 'Delivery details', 'Delivered']
+  const kind = (label: string) =>
+    readWorkSteps([{ action: 'click', role: 'AXButton', label }])?.[0]?.ends
+
+  assert.deepEqual(labels.map(kind), ['send', 'send', null, null])
+  hold.subscribe((notice) => {
+    if (notice) hold.cancel(notice.id)
+  })
+  assert.equal((await run(send))?.status, 'cancelled')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('the same request cannot restart a cancelled send with a new work id', async () => {
+  const { run, mac, hold } = await rig()
+  const explicit = [...send.slice(0, 2), { ...send[2], ends: 'send' }]
+  const off = hold.subscribe((notice) => {
+    if (notice) hold.cancel(notice.id)
+  })
+
+  assert.equal((await run(explicit))?.status, 'cancelled')
+  off()
+  const before = [...mac.acted]
+
+  assert.equal((await run([]))?.status, 'done')
+  assert.equal((await run(explicit))?.status, 'cancelled')
+  assert.deepEqual(mac.acted, before)
+  assert.deepEqual(mac.sent, [])
+  assert.equal((await run(explicit, 'asked-again'))?.status, 'done')
+  assert.deepEqual(mac.sent, ['message:Ticket'])
+})
+
+for (const written of [true, false]) {
+  test(`a ${written ? 'confirmed' : 'doubtful'} save cannot be replayed in a later list`, async () => {
+    let saves = 0
+    const { run, mac } = await rig((desktop) => {
+      const window = desktop.windows.Notes!
+
+      window.file = 0
+      window.key = () => {
+        saves++
+        if (written) window.file!++
+      }
+    })
+    const first = await run(note)
+
+    assert.equal(first?.status, written ? 'done' : 'uncertain')
+    assert.equal(first?.steps.at(-1)?.saved, written ? true : undefined)
+    const before = [...mac.acted]
+
+    assert.equal((await run([]))?.status, 'done')
+    const replay = await run([...send.slice(0, 1), ...note])
+
+    assert.equal(replay?.steps[0]?.reason, 'already_handled')
+    assert.deepEqual(replay.left, [])
+    assert.equal(saves, 1)
+    assert.deepEqual(mac.acted, before)
+  })
+}
+
+test('a longer contact name suggested for an exact recipient cannot receive the draft', async () => {
+  const { run, mac } = await rig((desktop) => {
+    desktop.windows.Messenger!.title = 'Bia Helena - Messenger'
+  })
+  const result = await run([...send.slice(0, 2), { ...send[2], ends: 'send' }])
+
+  assert.equal(result?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+  assert.equal(mac.windows.Messenger!.controls[0]?.value, undefined)
+})
