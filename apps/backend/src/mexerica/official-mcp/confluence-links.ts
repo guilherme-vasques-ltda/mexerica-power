@@ -1,13 +1,14 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
+import { isBot } from '@/lib/agent/db/access'
 import { agentMessages } from '@/lib/agent/db/shared'
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { liveChannels } from '@/lib/agent/live-channels'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { activeRunForSession } from '@/lib/agent/run-admission'
 import { signedInOwnerPost } from '@/mexerica/engine/topic-turn'
-import { externalLinks, internal } from '@/mexerica/internal-audience'
+import { externalLinks, internal, privateAppTask } from '@/mexerica/internal-audience'
 
-import type { AgentMessage } from '@/lib/agent/db/shared'
+import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 import type { Filter } from 'mongodb'
 
 /** One Confluence Cloud page, as its full address names it. */
@@ -57,6 +58,21 @@ function writtenBy(row: AgentMessage, owner: string) {
   )
 }
 
+/**
+ * Whether the answer in this conversation reaches only its owner: a private task made in the app, or
+ * their own Bot. Where it was made never changes, so undoing an app thread's link opens nothing.
+ */
+async function onlyForOwner(conversation: AgentConversation, owner: string) {
+  const { sessionId, teamId } = conversation
+
+  if (!teamId) return false
+  const links = await externalLinks([sessionId])
+
+  return isBot(conversation)
+    ? internal(conversation, teamId, links)
+    : privateAppTask(conversation, { userId: owner, teamId, sessionId }, links)
+}
+
 /** Whether what is said in this chat reaches only its owner: no outside Bot, app thread or webhook. */
 async function staysInside(chat: string, bot: string, teamId: string | undefined) {
   const [room, links] = await Promise.all([
@@ -94,10 +110,9 @@ async function typedByOwner({ sessionId, owner }: Where): Promise<Filter<AgentMe
 
   if (!channels || channels.length > 1 || channels[0] !== channelId) return null
   if (!channelId) {
-    // A task linked to an app thread also answers there, where others may read it.
-    if (turn.ownerRequestId !== messageId || (await externalLinks([sessionId])).size) return null
+    if (!conversation || turn.ownerRequestId !== messageId) return null
 
-    return { sessionId, messageId }
+    return (await onlyForOwner(conversation, owner)) ? { sessionId, messageId } : null
   }
   if ((await ownerBotChat(sessionId, owner)) !== channelId) return null
   if (!(await staysInside(channelId, sessionId, conversation?.teamId))) return null

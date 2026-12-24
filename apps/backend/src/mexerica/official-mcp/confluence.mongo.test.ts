@@ -252,7 +252,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
       updatedAt: new Date(),
     } as never)
     await agentConversations().insertMany([
-      { sessionId: conversation, userId, teamId, createdAt: new Date() },
+      {
+        sessionId: conversation,
+        userId,
+        teamId,
+        generalAccess: 'none',
+        metadata: { source: 'app' },
+        createdAt: new Date(),
+      },
       { sessionId: bot, userId, teamId, avatar: 'bot', createdAt: new Date() },
       {
         sessionId: chat,
@@ -443,6 +450,55 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
       expect(fake.state.sent).toEqual([])
       await threads().deleteOne({ sessionId: conversation })
     }
+    expect(await read(id)).toMatchObject({ isError: false })
+  })
+
+  test('a task that came from Discord opens nothing, linked or not', async () => {
+    const { id } = await connect()
+    const cameFrom = (source: string) =>
+      agentConversations().updateOne(
+        { sessionId: conversation },
+        { $set: { 'metadata.source': source } },
+      )
+
+    await cameFrom('discord.agent')
+    await discordAgentThreads().insertOne({ sessionId: conversation, teamId } as never)
+    await say(LINK)
+    expect(await read(id)).toMatchObject({ isError: true })
+    await discordAgentThreads().deleteOne({ sessionId: conversation })
+    expect(await read(id)).toMatchObject({ isError: true })
+    expect(fake.state.sent).toEqual([])
+    await cameFrom('app')
+    expect(await read(id)).toMatchObject({ isError: false })
+  })
+
+  test('a task others can read, or that was not made by the person in the app, opens nothing', async () => {
+    const { id } = await connect()
+    const change = (update: object) =>
+      agentConversations().updateOne({ sessionId: conversation }, update as never)
+
+    await say(LINK)
+    for (const fields of [
+      { generalAccess: 'view' },
+      { generalAccess: 'reply' },
+      { participantIds: [otherId] },
+      { originChannelIds: [chat] },
+      { public: true },
+      ...['cli', 'agent.trigger', 'agent.thread', 'slack.agent'].map((source) => ({
+        metadata: { source },
+      })),
+    ]) {
+      await change({ $set: fields })
+      expect(await read(id)).toMatchObject({ isError: true })
+      await change({
+        $unset: { participantIds: '', originChannelIds: '', public: '' },
+        $set: { generalAccess: 'none', metadata: { source: 'app' } },
+      })
+    }
+    await change({ $unset: { generalAccess: '' } })
+    expect(await read(id)).toMatchObject({ isError: true })
+    expect(fake.state.sent).toEqual([])
+    await change({ $set: { generalAccess: 'none' } })
     expect(await read(id)).toMatchObject({ isError: false })
   })
 
