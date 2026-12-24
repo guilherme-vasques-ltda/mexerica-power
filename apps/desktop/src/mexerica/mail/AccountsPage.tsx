@@ -16,7 +16,7 @@ import { ACCOUNT_COLORS, MAIL_LIMITS } from '../../../shared/mexerica/mail-contr
 import { mailError } from './errors'
 import { OpenConnectors } from './GmailFields'
 import { AccountDot } from './parts'
-import { mailKeys } from './queries'
+import { keepMailState, mailKeys } from './queries'
 
 import type { MailScope } from './client'
 import type {
@@ -172,7 +172,7 @@ export function TurnOffEmail({ scope }: { scope: MailScope }) {
   const turnOff = async () => {
     setAsking(false)
     try {
-      queryClient.setQueryData(mailKeys.state(scope), await mailClient(scope).deactivate())
+      keepMailState(scope, await mailClient(scope).deactivate())
       queryClient.removeQueries({ queryKey: mailKeys.lists(scope) })
     } catch (error) {
       mailError(t("Couldn't turn Email off"), error)

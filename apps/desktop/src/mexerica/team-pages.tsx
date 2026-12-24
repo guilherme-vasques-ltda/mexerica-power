@@ -94,6 +94,7 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
         key={`${scope.teamId}:${currentUserId}`}
         teamId={scope.teamId}
         userId={currentUserId}
+        onSelectPage={ctx.onSelectActive}
       />
     )
   if (isTeamIntegrationsActive(active)) return <ConnectorsPage key={scope.teamId} />

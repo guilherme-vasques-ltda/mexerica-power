@@ -1,6 +1,6 @@
 /**
  * The platform catalog: `?catalog=list|suspended|empty|error|slow`; absent means a server without it.
- * E-mail is in `list` and `suspended`: `?mail=off|error` changes its state, `?mail=none` its accounts.
+ * E-mail is in `list` and `suspended`: `?mail=off|error` changes its state, `?mail=none|reconnect` its accounts.
  */
 export function catalogApi(mode: string | null) {
   const base = { version: '1.0.0', origin: 'builtin' as const, kind: ['connector'] }
@@ -47,5 +47,15 @@ export const mailAccountsApi = () => async () => ({
   accounts:
     new URLSearchParams(location.search).get('mail') === 'none'
       ? []
-      : [{ id: 'ana', provider: 'imap', address: 'ana@example.com', status: 'connected' }],
+      : [
+          {
+            id: 'ana',
+            provider: 'imap',
+            address: 'ana@example.com',
+            status:
+              new URLSearchParams(location.search).get('mail') === 'reconnect'
+                ? 'reconnect'
+                : 'connected',
+          },
+        ],
 })
