@@ -62,7 +62,7 @@ export function redactKeepingReceipt(raw: string, before = ''): string {
       (!start.trim() &&
         digits.length >= 10 &&
         digits.length <= 15 &&
-        (digits.length <= 11 || !/^(?:protocol[o]?|protokoll?)\s*[:#]?$/iu.test(said.trim())))
+        (digits.length <= 11 || !/^(?:protocolo?|protokoll?)\s*[:#]?$/iu.test(said.trim())))
 
     if (!named.test(said) || secret.test(said) || isCard(digits) || isCpf(digits)) continue
     if (maybePhone) continue

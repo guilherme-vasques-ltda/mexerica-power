@@ -30,7 +30,7 @@ const SEARCH = anyOf(
   'ค้นหา|\\bcari\\b|tìm|खोज|খুঁজ|অনুসন্ধান|تلاش|بحث|\\burl\\b',
 )
 // A comma or "&" joins people of a group, so it never splits a name from another.
-const BETWEEN = / [-–—·•/] |[|]|: /u
+const BETWEEN = / [-–—·•/] |\||: /u
 
 const plain = (text: string) =>
   text
@@ -142,6 +142,18 @@ function sending(steps: readonly WorkStep[], index: number) {
 
 /** In a message being composed, the steps themselves write who it is for. */
 function writesRecipient(steps: readonly WorkStep[], end: number, name: string) {
+  const [user, domain, extra] = name.split('@')
+
+  if (
+    !user ||
+    !domain ||
+    extra !== undefined ||
+    /\s/u.test(name) ||
+    !domain.includes('.') ||
+    domain.startsWith('.') ||
+    domain.endsWith('.')
+  )
+    return false
   for (let at = end - 1; at >= 0; at--) {
     const { step, selector } = steps[at]!
 
@@ -149,7 +161,6 @@ function writesRecipient(steps: readonly WorkStep[], end: number, name: string) 
     if (
       selector?.role !== 'AXTextArea' &&
       ADDRESS.test(selector?.redactedLabel ?? '') &&
-      /^[^@\s]+@[^@\s]+\.[^@\s]+$/u.test(name) &&
       plain(step.args.text) === name
     )
       return true
