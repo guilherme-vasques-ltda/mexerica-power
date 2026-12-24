@@ -14,9 +14,11 @@ import { mongoConnectionPolicyStore } from '../connection-policy-store'
 import { officialMcpProviders } from './availability'
 import { disconnectAccount, listForPerson, setAccountBot } from './connections'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
+import { sweepAbandoned } from './grants'
 import { fakeProvider } from './provider.fixture'
 import { OFFICIAL_MCP_PROVIDERS } from './providers'
 import { createOfficialMcpProxyHandler } from './proxy'
+import { createOfficialMcpRoutes } from './routes'
 import { openOfficial, sealOfficial } from './seal'
 import {
   connectionContext,
@@ -85,8 +87,8 @@ let member: { role: string } | null
 
 const deps = () => ({ fetch: fake.fetch })
 
-async function signIn(connectionId?: string) {
-  const started = await startSignIn(
+const start = (connectionId?: string) =>
+  startSignIn(
     {
       teamId,
       userId,
@@ -96,6 +98,9 @@ async function signIn(connectionId?: string) {
     },
     deps(),
   )
+
+async function signIn(connectionId?: string) {
+  const started = await start(connectionId)
   const back = await finishCallback(provider.id, fake.approve(started.authorizeUrl), deps())
 
   if (!('code' in back)) throw new Error(back.error)
@@ -253,10 +258,75 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Neon on MongoDB', () => {
       expect(view).toMatchObject({ status: 'active', scopes: ['read'], botIds: [] })
     })
 
-    test('an answer that also grants writing connects nothing', async () => {
+    test('an answer that also grants writing connects nothing and is revoked at Neon', async () => {
       fake.base.grantScope = 'read write'
       await expect(signIn()).rejects.toBeDefined()
       expect(await officialMcpConnections().countDocuments()).toBe(0)
+      expect(await officialMcpPending().countDocuments()).toBe(0)
+      expect(fake.base.revoked).toEqual(['rt-3', 'at-3'])
+      expect(fake.sent).toEqual([])
+    })
+
+    test('a sign-in nobody finishes in the app is revoked at Neon', async () => {
+      const { authorizeUrl } = await start()
+
+      expect(await finishCallback('neon', fake.approve(authorizeUrl), deps())).toHaveProperty(
+        'code',
+      )
+      await officialMcpPending().updateMany({}, { $set: { expiresAt: new Date(0) } })
+      expect(await sweepAbandoned(deps())).toBe(1)
+      expect(fake.base.revoked).toEqual(['rt-3', 'at-3'])
+      expect(await officialMcpPending().countDocuments()).toBe(0)
+    })
+  })
+
+  describe('the return from Neon to our callback', () => {
+    const open = async (query: Record<string, string>, path = 'neon') => {
+      const response = await createOfficialMcpRoutes(deps()).callback.request(
+        `/callback/${path}?${new URLSearchParams(query).toString()}`,
+      )
+      const page = await response.text()
+      const link = JSON.parse(/location\.href = (".*?")<\/script>/u.exec(page)![1]!) as string
+
+      return { response, page, sent: Object.fromEntries(new URL(link).searchParams) }
+    }
+
+    test('hands the app a code of ours, never the one or the tokens from Neon', async () => {
+      const back = fake.approve((await start()).authorizeUrl)
+      const { response, page, sent } = await open(back)
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('cache-control')).toBe('no-store')
+      expect(response.headers.get('referrer-policy')).toBe('no-referrer')
+      expect(sent).toEqual({ provider: 'neon', state: back.state, code: expect.any(String) })
+      for (const secret of [back.code, 'at-3', 'rt-3']) expect(page).not.toContain(secret)
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
+      expect((await open(back)).sent).toEqual({ error: 'official_mcp_not_found' })
+    })
+
+    test.each([
+      ['no issuer', { iss: '' }, 'official_mcp_issuer_mismatch'],
+      ['another issuer', { iss: 'https://evil.example' }, 'official_mcp_issuer_mismatch'],
+      ['a refusal by the person', { error: 'access_denied' }, 'access_denied'],
+      ['a code Neon did not issue', { code: 'made-up' }, 'official_mcp_exchange_failed'],
+    ])('%s ends the sign-in and stores nothing', async (_, change, error) => {
+      const back = fake.approve((await start()).authorizeUrl)
+
+      expect((await open({ ...back, ...change })).sent).toEqual({ error })
+      expect((await open(back)).sent).toEqual({ error: 'official_mcp_not_found' })
+      expect(await officialMcpPending().countDocuments()).toBe(0)
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
+    })
+
+    test("an unknown state or another provider's address leaves the sign-in as it was", async () => {
+      const back = fake.approve((await start()).authorizeUrl)
+
+      for (const [query, path] of [
+        [{ ...back, state: 'x'.repeat(43) }, 'neon'],
+        [back, 'titanos'],
+      ] as const)
+        expect((await open(query, path)).sent).toEqual({ error: 'official_mcp_not_found' })
+      expect((await open(back)).sent).toHaveProperty('code')
     })
   })
 
@@ -507,6 +577,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Neon on MongoDB', () => {
       expect(fake.sent).toHaveLength(1)
     })
 
+    test('a renewal that also grants writing reads nothing and is revoked at Neon', async () => {
+      const id = await connect()
+
+      await expire(id)
+      fake.base.refreshAnswer = Response.json({
+        access_token: 'at-wide',
+        refresh_token: 'rt-wide',
+        token_type: 'Bearer',
+        expires_in: 3600,
+        scope: 'read write',
+      })
+      expect(data((await read(id)).text)).toBeNull()
+      expect(fake.base.revoked).toEqual(['rt-wide', 'at-wide'])
+      fake.base.refreshAnswer = null
+      expect((await read(id)).text).toContain('Sign in again')
+      expect((await stored(id))?.status).toBe('reconnect')
+      expect(fake.sent).toEqual([])
+    })
+
     test('an account without a proven project sends nothing and is dropped', async () => {
       const id = await connect()
 
@@ -606,10 +695,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Neon on MongoDB', () => {
 
       config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, providers: ['titanos'] }
       expect((await send(id, calling({}))).status).toBe(404)
-      await disconnectAccount({ teamId, userId, provider: 'neon', connection: id }, deps())
+      expect(
+        await disconnectAccount({ teamId, userId, provider: 'neon', connection: id }, deps()),
+      ).toMatchObject({ revoked: true })
       expect(await stored(id)).toBeNull()
-      expect(fake.base.revoked.length).toBeGreaterThan(0)
+      expect(fake.base.revoked).toEqual(['rt-3', 'at-3'])
       expect(fake.sent).toEqual([])
+    })
+
+    test('a revocation Neon does not confirm still ends the account here, and says so', async () => {
+      const id = await connect()
+      const inner = fake.fetch
+
+      fake.fetch = (async (url, init) =>
+        url === provider.revoke
+          ? Response.json({}, { status: 500 })
+          : inner(url, init)) as OAuthFetch
+      expect(
+        await disconnectAccount({ teamId, userId, provider: 'neon', connection: id }, deps()),
+      ).toMatchObject({ revoked: false })
+      expect(await stored(id)).toBeNull()
     })
   })
 })

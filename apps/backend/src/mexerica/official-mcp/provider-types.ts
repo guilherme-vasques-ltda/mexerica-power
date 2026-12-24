@@ -53,6 +53,8 @@ export type OfficialMcpProvider = {
    * so a renewal whose answer was lost is asked once more and the grant is kept.
    */
   refreshRepeatable?: true
+  /** A token answer refused here, such as one that also grants writing, is revoked at the provider. */
+  revokeRefused?: true
   /**
    * The provider returns the browser only to the person's own computer (RFC 8252), so the Desktop
    * app receives that return on 127.0.0.1 and hands it on to our callback. Each sign-in has its

@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 
 import { OfficialMcpOAuthError, defaultFetch, send } from './http'
+import { accepted, revokeGrant } from './revoke'
 
 import type { OAuthFetch } from './http'
 import type { OfficialMcpProvider } from './providers'
@@ -223,7 +224,7 @@ export async function exchangeCode(
     fetchImpl,
   )
 
-  return grantOf(body, provider.scopes)
+  return accepted(provider, input.clientId, body, fetchImpl, () => grantOf(body, provider.scopes))
 }
 
 export async function refreshGrant(
@@ -244,42 +245,10 @@ export async function refreshGrant(
     fetchImpl,
   )
 
-  return grantOf(body, input.grant.scopes, input.grant, now)
+  return accepted(provider, input.clientId, body, fetchImpl, () =>
+    grantOf(body, input.grant.scopes, input.grant, now),
+  )
 }
 
-/** RFC 7009, best effort: a failure leaves the local deletion standing. */
-export async function revokeGrant(
-  provider: OfficialMcpProvider,
-  input: { clientId: string; grant: OfficialMcpGrant },
-  fetchImpl: OAuthFetch = defaultFetch,
-): Promise<boolean> {
-  const endpoint = provider.revoke
-
-  if (!endpoint) return false
-  const tokens: [string, string][] = input.grant.refreshToken
-    ? [
-        [input.grant.refreshToken, 'refresh_token'],
-        [input.grant.accessToken, 'access_token'],
-      ]
-    : [[input.grant.accessToken, 'access_token']]
-  let revoked = true
-
-  for (const [token, hint] of tokens) {
-    try {
-      const { status } = await send(fetchImpl, endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: form({ token, token_type_hint: hint, client_id: input.clientId }),
-      })
-
-      if (status !== 200) revoked = false
-    } catch {
-      revoked = false
-    }
-  }
-
-  return revoked
-}
-
-export { OfficialMcpOAuthError }
+export { OfficialMcpOAuthError, revokeGrant }
 export type { OAuthFetch }

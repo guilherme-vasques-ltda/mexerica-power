@@ -17,6 +17,7 @@ export const neonProviders = {
     register: `${ORIGIN}/api/register`,
     revoke: `${ORIGIN}/api/revoke`,
     issInResponse: true,
+    revokeRefused: true,
     scopes: ['read'],
     broadOnly: false,
     readTools: new Set(['list_branches']),
