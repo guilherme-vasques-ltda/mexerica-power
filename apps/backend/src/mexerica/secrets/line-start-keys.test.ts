@@ -26,6 +26,7 @@ const KEYS: Record<string, string> = {
   openrouter: ['sk-', 'or-v1-', '0123456789abcdef'.repeat(4)].join(''),
   google: ['AIza', 'SyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q'].join(''),
   bearer: ['Bearer ', 'abcDEF123456ghiJKL789012mno'].join(''),
+  projectHex: ['sk-', 'proj-', '0123456789abcdef'.repeat(3)].join(''),
   telegram: ['1234567890', ':AA', 'Ab1_cD2-eF3gH4iJ5kL6mN7oP8qR9sT0uV1w'].join(''),
   telegramUrl: ['bot1234567890', '%3AAA', 'Ab1_cD2-eF3gH4iJ5kL6mN7oP8qR9sT0uV1w'].join(''),
   sendgrid: ['SG', 'Ab1_cD2-eF3gH4iJ5kL6mN', 'aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1wX2yZ3aB4c'].join(
@@ -228,7 +229,29 @@ describe('a key in streamed text', () => {
       teamId: 't1',
     })
 
-    expect(stream(['a%20', token]).text).toBe('a%20[redacted]')
+    for (const before of ['a%20', '12345', '12345:', '12345%3A'])
+      expect(stream([before, token]).text).toBe(`${before}[redacted]`)
+  })
+
+  test('a key that ends in digits is not cut by what follows it', () => {
+    const endings: Record<string, string> = {
+      awsSecret: `aws_secret_access_key=${'Ab1/cD2+'.repeat(4)}aB345678`,
+      sendgrid: ['SG', 'Ab1_cD2-eF3gH4iJ5kL6mN', `${'aB1cD2eF3g'.repeat(4)}123`].join('.'),
+      instabox: ['ibk_', 'aB1cD2eF3g'.repeat(5), '12'].join(''),
+      google: ['AIza', `Sy${'A1b2C3d4E5'.repeat(3)}678`].join(''),
+      github: ['ghp_', 'aB1cD2eF3g'.repeat(3), '123456'].join(''),
+    }
+
+    for (const [kind, key] of Object.entries(endings))
+      for (const after of [':', '%', '%3A', '%3Ab', ':A b', '%20b', ': b', ':1:2']) {
+        const whole = `x ${key}${after}`
+        const masked = redactTokenShapesSync(whole)
+
+        expect([kind, masked]).not.toEqual([kind, whole])
+        expect(stream(Array.from(whole)).text).toBe(masked)
+        for (let cut = 1; cut < whole.length; cut++)
+          expect(stream([whole.slice(0, cut), whole.slice(cut)]).text).toBe(masked)
+      }
   })
 
   test('a key that ends the turn is masked', () => {

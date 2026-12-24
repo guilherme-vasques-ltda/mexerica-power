@@ -47,7 +47,7 @@ const MAX_HELD = 8_192
 
 /**
  * Where a key that may still be growing begins at the end of `raw`; raw.length when none. `next` is
- * the text already known to follow: a bare number before it cannot begin a key any more.
+ * the text already known to follow.
  */
 export function pendingKeyStart(raw: string, next = ''): number {
   const text = escapesAsSpace(raw)
@@ -69,10 +69,21 @@ export function pendingKeyStart(raw: string, next = ''): number {
     starts.push(text.length - word.length)
   const from = Math.max(0, run - NAME_REACH)
 
-  for (const pattern of [AWS_VALUE, BEARER_VALUE, TELEGRAM_VALUE]) {
+  for (const pattern of [AWS_VALUE, BEARER_VALUE]) {
     const value = pattern.exec(text.slice(from))
 
-    if (value && !(next && /^\d+$/.test(value[0]))) starts.push(from + value.index)
+    if (value) starts.push(from + value.index)
+  }
+  // The character that follows tells whether the number can still open a token.
+  const telegram = TELEGRAM_VALUE.exec(text.slice(from) + next.slice(0, 1))
+
+  if (telegram) {
+    const number = from + telegram.index
+    const end = number + (/^\d+/.exec(telegram[0])?.[0].length ?? 0)
+
+    starts.push(number)
+    // The number may be the end of a key, which must not be cut in two.
+    if (end < text.length) starts.push(pendingKeyStart(text.slice(0, end)))
   }
 
   return Math.min(...starts.filter((start) => text.length - start <= MAX_HELD))
