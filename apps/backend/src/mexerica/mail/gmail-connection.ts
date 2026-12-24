@@ -98,7 +98,16 @@ export function createGmailConnection(
   }
 
   /** A token Google no longer takes is renewed once. A send is never asked twice, whatever the answer. */
-  async function straight(row: Row, signal: AbortSignal, what: GmailRequest, timeoutMs: number) {
+  async function straight(
+    row: Row,
+    signal: AbortSignal,
+    what: GmailRequest,
+    operation: GmailOperation,
+    timeoutMs: number,
+  ) {
+    // Switched off for the team or the person. A switch on one connection of Connectors is not about this one.
+    if (await gmailSuspended({ teamId: row.teamId, userId: row.ownerUserId }, operation))
+      throw mailErrors.gmailOff()
     const access = accessFor(what)
     const token = await tokenFor(row, access, deps)
     const answer = await askGmail(token, what, timeoutMs, signal, deps.fetch)
@@ -119,7 +128,7 @@ export function createGmailConnection(
     operation: GmailOperation = 'read',
     timeoutMs = NETWORK_TIMEOUT_MS,
   ): Promise<GmailAnswer> {
-    if (row.direct) return straight(row, signal, what, timeoutMs)
+    if (row.direct) return straight(row, signal, what, operation, timeoutMs)
     const { method, path, query, body } = what
     const scope = { teamId: row.teamId, userId: row.ownerUserId }
     const connection = (await connections(scope)).find(({ address }) => address === row.address)

@@ -93,6 +93,7 @@ export function findDeepLinkInArgv(argv: readonly string[]): string | null {
     if (catalogConnection.isCatalogConnectionUrl(arg)) return arg
     if (officialMcp.isOfficialMcpUrl(arg)) return arg
     if (googleCalendar.isGoogleCalendarUrl(arg)) return arg
+    if (mailSignIn.isMailSignInUrl(arg)) return arg
     if (calendarAgent.isGoogleCalendarAgentUrl(arg)) return arg
     if (todoist.isTodoistUrl(arg)) return arg
   }

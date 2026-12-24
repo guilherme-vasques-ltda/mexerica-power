@@ -8,6 +8,7 @@ import { AppError } from '@/lib/errors'
 
 import { revokeGrant } from '../../google-calendar/google-oauth'
 import { forgetGoogleRevocations } from '../../google-direct-revocations'
+import { gmailSuspended } from '../../gmail-suspension'
 import { currentEntry } from '../../official-mcp/membership'
 import {
   accountView,
@@ -106,6 +107,8 @@ export async function startSignIn(
   if (!client || !gmailSignInOffered()) throw mailErrors.gmailOff()
   await indexes()
   const membership = await entryOf(scope)
+
+  if (await gmailSuspended(scope)) throw mailErrors.gmailOff()
   const account = body.accountId ? await getAccount(scope, body.accountId) : undefined
 
   if (account && account.provider !== body.provider) throw mailErrors.exists()
@@ -200,6 +203,7 @@ export async function completeSignIn(
 
   if (!pending?.returned) throw mailErrors.signInExpired()
   if ((await entryOf(scope)) !== pending.membership) throw mailErrors.signInExpired()
+  if (await gmailSuspended(scope)) throw mailErrors.gmailOff()
   const open = (secret: EncryptedSecret) => openFor<string>(scope, pending._id, secret)
   const tokens = await gmailExchange(
     client,
