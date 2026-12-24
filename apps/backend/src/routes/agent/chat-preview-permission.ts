@@ -29,25 +29,34 @@ function directOwnerMessage(args: PreviewChatTurnArgs) {
 
 type ToolLog = ReturnType<typeof createPreviewToolLog>
 
-/** The calls to Mexerica's own tools still waiting on a result, besides the one asked about. */
+/**
+ * The calls to Mexerica's own tools still waiting on a result, besides the one asked about.
+ * Undefined when that one is not open itself.
+ */
 function otherOpenCalls(log: ToolLog) {
-  return (toolCallId: string) =>
-    openToolCalls(log).flatMap((id) => {
+  return (toolCallId: string) => {
+    const open = openToolCalls(log)
+
+    if (!open.includes(toolCallId)) return
+
+    return open.flatMap((id) => {
       const call = id === toolCallId ? undefined : log.states.get(id)
 
       return call?.mcpToolName ? [call] : []
     })
+  }
 }
 
 export function ownerReadTurn(
   args: PreviewChatTurnArgs,
   servers: AcpHttpMcpServer[],
   state: PreviewRunState,
+  /** The execution id this turn saved as `activeTurnKey`, never the HTTP request's own id. */
+  turnKey: string,
   log?: ToolLog,
 ) {
   const { teamId, sessionId, userId, run } = args
   const last = args.messages.at(-1)
-  const turnKey = run.trace?.requestId
   const codex = args.endpoint.provider === 'codex' && log !== undefined
 
   if (
@@ -126,10 +135,11 @@ export function turnPermissions(
   args: PreviewChatTurnArgs,
   state: PreviewRunState,
   servers: AcpHttpMcpServer[],
+  turnKey: string,
   toolLog: ToolLog,
   callbacks: Pick<Bridge, 'handleTool' | 'onDecision' | 'automation'>,
 ): OpenAbPermissionHandler {
-  const turn = ownerReadTurn(args, servers, state, toolLog)
+  const turn = ownerReadTurn(args, servers, state, turnKey, toolLog)
   const { teamId, sessionId, userId } = args
   const ownerReads = turn && readPermissions(turn)
   const planReads =

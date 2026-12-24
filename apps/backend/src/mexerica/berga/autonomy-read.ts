@@ -29,8 +29,11 @@ type ReadTurn = {
   execution: string
   messageId: string
   privateRun: () => Promise<boolean>
-  /** Codex only: the other Mexerica calls of this turn still waiting on a result. */
-  otherOpenCalls?: (toolCallId: string) => KnownTool[]
+  /**
+   * Codex only: the other Mexerica calls of this turn still waiting on a result, or undefined when
+   * the call asked about is not waiting on one.
+   */
+  otherOpenCalls?: (toolCallId: string) => KnownTool[] | undefined
 }
 
 export type Permission = {
@@ -100,7 +103,7 @@ function codexTool(
 ) {
   if (!request.mcpApproval || !knownTool) return
 
-  return otherOpenCalls(request.toolCall.toolCallId).every(codexCall)
+  return otherOpenCalls(request.toolCall.toolCallId)?.every(codexCall)
     ? codexCall(knownTool)
     : undefined
 }

@@ -52,7 +52,7 @@ const run = {
   userId: 'owner',
   streamId: 'stream',
   channelIds: [] as string[],
-  trace: { route: '/agent/chat', requestId: 'turn' },
+  trace: { route: '/agent/chat', requestId: 'http-request' },
 }
 const state = { current: () => run } as unknown as PreviewRunState
 const args = {
@@ -81,7 +81,7 @@ beforeEach(() => {
 
 function fixture(renames?: () => Promise<boolean>) {
   const layers: unknown[] = []
-  const turn = ownerReadTurn(args, [mount], state)
+  const turn = ownerReadTurn(args, [mount], state, 'turn')
   const waits: PreviewWait[] = []
 
   if (!turn) throw new Error('Missing turn')
@@ -149,13 +149,15 @@ test('only an app turn with the internal mount can use the native Claude request
     { actorUserId: 'other' },
     { endpoint: { provider: 'codex' } },
   ]) {
-    expect(ownerReadTurn({ ...args, ...change } as typeof args, [mount], state)).toBeUndefined()
+    expect(
+      ownerReadTurn({ ...args, ...change } as typeof args, [mount], state, 'turn'),
+    ).toBeUndefined()
   }
-  expect(ownerReadTurn(args, [], state)).toBeUndefined()
-  expect(ownerReadTurn(args, [mount, mount], state)).toBeUndefined()
+  expect(ownerReadTurn(args, [], state, 'turn')).toBeUndefined()
+  expect(ownerReadTurn(args, [mount, mount], state, 'turn')).toBeUndefined()
   const foreign = { ...mount, url: mount.url.replace('test', 'other') }
 
-  expect(ownerReadTurn(args, [foreign], state)).toBeUndefined()
+  expect(ownerReadTurn(args, [foreign], state, 'turn')).toBeUndefined()
 })
 
 test('reading the Tower and the person’s own areas never shows a card, with or without a label', async () => {
