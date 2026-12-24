@@ -10,6 +10,7 @@ import { HERE } from './computers'
 import { isDestinationApp } from './contract'
 import { DestinationList } from './DestinationList'
 import { destinationApps } from './destinations'
+import { together } from './lookup'
 import { LookupStatus } from './LookupStatus'
 import { macBlock, otherMacBlock } from './model'
 import { useAskSystem, useOtherMacStatus, useRefreshGrants } from './state'
@@ -22,7 +23,7 @@ import type {
   DeviceStatus,
   LocalDeviceApps,
 } from './contract'
-import type { Lookup } from './LookupStatus'
+import type { Lookup } from './lookup'
 import type { PickerBot } from './picker'
 
 type Result<T> = Lookup & { data: T | undefined; isFetching: boolean }
@@ -33,10 +34,11 @@ function useComputerStatus(
   computer: Computer,
   thisMac: Result<LocalDeviceApps>,
   asksOthers: boolean,
+  listedAt: number,
 ): { status: DeviceStatus } | { lookup: Lookup } {
   const here = computer.key === HERE
   const ask = !here && !computer.noApps && asksOthers
-  const other = useOtherMacStatus(teamId, computer.deviceId, ask)
+  const other = useOtherMacStatus(teamId, computer.deviceId, listedAt, ask)
 
   if (here)
     return thisMac.data === undefined || thisMac.isError
@@ -83,6 +85,7 @@ export function ComputerApps({
   computer,
   thisMac,
   asksOthers,
+  listedAt,
   offers,
   botList,
   bots,
@@ -93,6 +96,8 @@ export function ComputerApps({
   thisMac: Result<LocalDeviceApps>
   /** Whether the server can ask another Mac what macOS allows there. */
   asksOthers: boolean
+  /** When the list of computers was last read. */
+  listedAt: number
   offers: readonly DeviceAppOffer[]
   botList: Lookup
   bots: readonly PickerBot[]
@@ -102,9 +107,10 @@ export function ComputerApps({
   const ask = useAskSystem()
   const refresh = useRefreshGrants(teamId)
   const here = computer.key === HERE
-  const answer = useComputerStatus(teamId, computer, thisMac, asksOthers)
+  const answer = useComputerStatus(teamId, computer, thisMac, asksOthers, listedAt)
   const saved = grants.isError ? undefined : grants.data
   const ready = !botList.isPending && !botList.isError && saved !== undefined
+  const waiting = together(botList, grants, ...('lookup' in answer ? [answer.lookup] : []))
   const { deviceId } = computer
   const rows =
     'status' in answer && ready
@@ -122,19 +128,20 @@ export function ComputerApps({
 
   return (
     <section className="space-y-2" data-testid="computer-apps">
-      <h3 className="font-medium text-main">
+      <h2 className="text-[14px] font-semibold text-main">
         {t('Apps on {computer}', { computer: computer.name })}
-      </h3>
-      {'lookup' in answer && (
-        <LookupStatus query={answer.lookup} error={t('Could not load this computer')} />
+      </h2>
+      <LookupStatus
+        query={waiting}
+        error={
+          'lookup' in answer && answer.lookup.isError
+            ? t('Could not load this computer')
+            : t('Could not load app access.')
+        }
+      />
+      {'status' in answer && ready && bots.length === 0 && (
+        <p>{t('Create a Bot first to choose its app access.')}</p>
       )}
-      {(botList.isPending || botList.isError) && (
-        <LookupStatus query={botList} error={t('Could not load people, groups and Bots.')} />
-      )}
-      {(grants.isPending || grants.isError) && (
-        <LookupStatus query={grants} error={t('Could not load app access.')} />
-      )}
-      {ready && bots.length === 0 && <p>{t('Create a Bot first to choose its app access.')}</p>}
       {'status' in answer && ready && (
         <StatusNote
           computer={computer}

@@ -295,7 +295,7 @@ test('an offline Mac shows its kind and not its address, and only lets access be
   await press('[role="radio"]', 'MacBook Air')
   await until(() => apps().includes('MacBook Air is offline.'))
   assert.doesNotMatch(html(), /travel-mac/)
-  assert.match(html(), /shows only its model\.Rename/)
+  assert.match(html(), /shows only its model\. Rename/)
   assert.doesNotMatch(apps(), /Contacts|Choose Bots/)
 
   await press('button', 'Remove access')
@@ -344,6 +344,64 @@ test('offline, no support, no answer, a failed read and macOS blocking are diffe
   await press('[role="radio"]', 'Office Mac')
   await until(() => apps().includes('Could not load this computer'))
   assert.doesNotMatch(html(), /fictitious failure/)
+})
+
+test('Refresh asks the chosen Mac again, so one that dropped stops taking new access', async () => {
+  stubs.devices = async () => [office]
+  await show()
+  await press('[role="radio"]', 'Office Mac')
+  await until(() => apps().includes('Choose Bots'))
+  stubs.devices = async () => [{ ...office, online: false }]
+  stubs.status = async () => ({ state: 'offline' })
+  await press('button', 'Refresh')
+  await until(() => apps().includes('Office Mac is offline.'))
+  assert.match(computers().join(' '), /Office MacOffline/)
+  assert.doesNotMatch(apps(), /Choose Bots/)
+
+  stubs.devices = async () => [office]
+  stubs.status = fixture().status
+  await press('button', 'Refresh')
+  await until(() => apps().includes('Choose Bots'))
+  assert.doesNotMatch(apps(), /offline/)
+
+  stubs.devices = async () => {
+    throw new Error('fictitious failure')
+  }
+  await press('button', 'Refresh')
+  await until(() => html().includes('Could not load devices.'))
+  assert.equal(all('[data-testid="computer-apps"]').length, 0, 'no other computer takes its place')
+  stubs.devices = async () => [office]
+  await press('button', 'Retry')
+  await until(() => apps().includes('Apps on Office Mac') && apps().includes('Choose Bots'))
+})
+
+test('while it loads, and when several readings fail, the apps say it once', async () => {
+  const slow = Promise.withResolvers<DeviceAppGrant[]>()
+  const failure = async () => {
+    throw new Error('fictitious failure')
+  }
+
+  stubs.grants = () => slow.promise
+  await show()
+  await until(() => computers().length === 1 && apps().includes('Loading…'))
+  assert.equal(apps().split('Loading…').length, 2)
+  await act(() => slow.resolve([]))
+  await until(() => apps().includes('Choose Bots'))
+
+  await act(() => root?.unmount())
+  root = undefined
+  queryClient.clear()
+  stubs.devices = async () => [office]
+  stubs.status = failure
+  stubs.grants = failure
+  await show()
+  await press('[role="radio"]', 'Office Mac')
+  await until(() => apps().includes('Could not load this computer'))
+  assert.equal(all('[data-testid="computer-apps"] button').length, 1)
+  assert.doesNotMatch(apps(), /Could not load app access|Loading/)
+  Object.assign(stubs, { ...fixture(), devices: stubs.devices })
+  await press('[data-testid="computer-apps"] button', 'Retry')
+  await until(() => apps().includes('Choose Bots'))
 })
 
 test('a failed grant read shows no app as without access', async () => {

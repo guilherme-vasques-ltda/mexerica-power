@@ -1,8 +1,10 @@
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
+import { INLINE_LINK } from '../../components/ui/inline-link'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
+import { SectionHeader } from '../../views/settings/shared'
 import { requestSettingsSection } from '../settings-link/openSettings'
 
 import { ComputerApps } from './ComputerApps'
@@ -28,20 +30,16 @@ export function DeviceAppsPage({ teamId }: { teamId: string }) {
 
   return (
     <section
-      aria-labelledby="mexerica-device-apps"
+      aria-label={t('Device apps')}
       data-testid="device-apps-page"
       className="space-y-5 text-[13px] text-secondary"
     >
-      <header>
-        <h2 id="mexerica-device-apps" className="text-[16px] font-semibold text-main">
-          {t('Device apps')}
-        </h2>
-        <p className="mt-1 text-[12.5px] leading-snug">
-          {t(
-            'Choose which of your Bots can use the apps on each of your computers. It works only in your private chat with the Bot.',
-          )}
-        </p>
-      </header>
+      <SectionHeader
+        title={t('Device apps')}
+        description={t(
+          'Choose which of your Bots can use the apps on each of your computers. It works only in your private chat with the Bot.',
+        )}
+      />
       {!capabilities.isSuccess ? (
         <LookupStatus query={capabilities} error={t('Could not load app access.')} />
       ) : capabilities.data.apps.length === 0 ? (
@@ -85,13 +83,16 @@ function Devices({
   const others = otherComputerChoices(listed)
   const computers = [here, ...others]
   const phones = listed.filter(isPhone)
-  const chosen = chosenComputer(computers, picked) ?? here
+  const isListed = computers.some(({ key }) => key === picked)
+  /** A failed reading hides the one picked, and another must not take its place unasked. */
+  const chosen =
+    devices.isError && picked && !isListed ? undefined : (chosenComputer(computers, picked) ?? here)
 
   return (
     <>
       <section className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-medium text-main">{t('Computers')}</h3>
+          <h2 className="text-[14px] font-semibold text-main">{t('Computers')}</h2>
           {devices.fetchStatus !== 'idle' || devices.isFetched ? (
             <Button
               type="button"
@@ -104,42 +105,42 @@ function Devices({
             </Button>
           ) : null}
         </div>
-        <ComputerList computers={computers} value={chosen.key} onChange={setPicked} />
-        {(devices.isFetching || devices.isError) && (
-          <LookupStatus
-            query={{
-              isError: devices.isError && !devices.isFetching,
-              isPending: devices.isFetching,
-              refetch: devices.refetch,
-            }}
-            error={t('Could not load devices.')}
-          />
+        <ComputerList
+          computers={computers}
+          value={chosen?.key ?? ''}
+          loading={devices.isFetching && !devices.isSuccess}
+          onChange={setPicked}
+        />
+        {devices.isError && !devices.isFetching && (
+          <LookupStatus query={devices} error={t('Could not load devices.')} />
         )}
         {others.some(({ generic }) => generic) && (
-          <p className="flex flex-wrap items-center gap-x-1 text-[12.5px] leading-snug">
-            {t('A computer without a name of its own shows only its model.')}
-            <Button
+          <p className="text-[12.5px] leading-snug">
+            {t('A computer without a name of its own shows only its model.')}{' '}
+            <button
               type="button"
-              size="xs"
-              variant="ghost"
+              className={`${INLINE_LINK} rounded outline-none focus-visible:ring-2 focus-visible:ring-line-focus`}
               onClick={() => requestSettingsSection('workspace.computers')}
             >
               {t('Rename')}
-            </Button>
+            </button>
           </p>
         )}
       </section>
-      <ComputerApps
-        key={chosen.key}
-        teamId={teamId}
-        computer={chosen}
-        thisMac={thisMac}
-        asksOthers={capabilities.deviceStatus !== undefined}
-        offers={macApps(capabilities)}
-        botList={botList}
-        bots={bots}
-        grants={grants}
-      />
+      {chosen && (
+        <ComputerApps
+          key={chosen.key}
+          teamId={teamId}
+          computer={chosen}
+          thisMac={thisMac}
+          asksOthers={capabilities.deviceStatus !== undefined}
+          listedAt={devices.dataUpdatedAt}
+          offers={macApps(capabilities)}
+          botList={botList}
+          bots={bots}
+          grants={grants}
+        />
+      )}
       {phones.length > 0 && <PhoneList phones={phones} />}
     </>
   )

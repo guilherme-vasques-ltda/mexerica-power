@@ -35,8 +35,8 @@ const keys = {
     ['team', teamId, DEVICE_APPS_KEY, 'grants', userId] as const,
   devices: (teamId: string, userId: string, withPhones: boolean) =>
     ['team', teamId, DEVICE_APPS_KEY, 'devices', userId, withPhones] as const,
-  status: (teamId: string, userId: string, deviceId: string | undefined) =>
-    ['team', teamId, DEVICE_APPS_KEY, 'status', userId, deviceId] as const,
+  status: (teamId: string, userId: string, deviceId: string | undefined, listedAt: number) =>
+    ['team', teamId, DEVICE_APPS_KEY, 'status', userId, deviceId, listedAt] as const,
   destinations: (userId: string | undefined, app: DeviceDestinationApp) =>
     ['user', userId, DEVICE_APPS_KEY, 'destinations', app] as const,
 }
@@ -119,13 +119,21 @@ export function useOwnDevices(teamId: string, capabilities: DeviceAppsCapabiliti
   )
 }
 
-/** What macOS allows on another of the person's Macs, asked of that Mac when it is chosen. */
-export function useOtherMacStatus(teamId: string, deviceId: string | undefined, enabled: boolean) {
+/**
+ * What macOS allows on another of the person's Macs, asked of that Mac when it is chosen and again
+ * each time the list is read (`listedAt`), so its apps never contradict the list.
+ */
+export function useOtherMacStatus(
+  teamId: string,
+  deviceId: string | undefined,
+  listedAt: number,
+  enabled: boolean,
+) {
   const userId = useCurrentUser()?.id ?? ''
 
   return useQuery(
     {
-      queryKey: keys.status(teamId, userId, deviceId),
+      queryKey: keys.status(teamId, userId, deviceId, listedAt),
       queryFn: () => window.api.mexericaDeviceAppsStatus(teamId, userId, deviceId ?? ''),
       enabled: enabled && Boolean(userId && deviceId),
       ...ASKED_ONLY,

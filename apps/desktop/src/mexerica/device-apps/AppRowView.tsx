@@ -1,4 +1,3 @@
-import clsx from 'clsx'
 import { CalendarDays, Contact, ListChecks, MapPin, StickyNote } from 'lucide-react'
 import { useId } from 'react'
 
@@ -43,23 +42,13 @@ export function AppRowView({
 
   return (
     <li className="flex items-start gap-3 py-3" data-testid={`device-app-${row.app}`}>
-      <span
-        aria-hidden="true"
-        className={clsx(
-          'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
-          row.holders.length > 0 && !row.block && !removeOnly
-            ? 'bg-state-selected text-action-primary'
-            : 'bg-surface-sheet text-tertiary',
-        )}
-      >
-        <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
-      </span>
+      <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-tertiary" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="min-w-0 flex-1 basis-48">
-            <h4 id={nameId} className="text-[14px] font-medium text-main">
+            <h3 id={nameId} className="text-[14px] font-medium text-main">
               {row.label}
-            </h4>
+            </h3>
             <p className="mt-0.5 break-words text-[12.5px] leading-snug text-secondary">
               {holdersText(row.holders)}
             </p>
