@@ -316,7 +316,12 @@ test('a field refused with the cursor already in it is typed on the next try, in
   }
   // A text of the window changed, or it is the button that sends: nothing is tried again.
   for (const [over, shows] of [
-    [1, (controls) => void (controls[1]!.label = 'Another site')],
+    [
+      1,
+      (controls) => {
+        controls[1]!.label = 'Another site'
+      },
+    ],
     [1, (controls) => void controls.push({ role: 'AXStaticText', label: 'Loading' })],
     [3, (controls) => void controls.splice(3, 0, button(2))],
   ] as [number, (controls: Controls) => void][]) {
@@ -968,6 +973,41 @@ test('the right conversation gets its message, also when it is slow to open or p
     assert.equal(report?.status, 'done', JSON.stringify([pauseAt, report]))
     assert.deepEqual(mac.sent, ['Ana:For Ana'])
     assert.equal(mac.windows.Bia?.controls[0]?.value, undefined)
+  }
+})
+
+test('after a pause the countdown only comes back where the send still belongs', async () => {
+  for (const moved of [true, false]) {
+    const { begin, steps, work, hold, mac } = await rig(() => {}, 400)
+    const { id } = begin(chat)
+
+    await until(() => hold.current() !== null)
+    work.pause()
+    await until(() => hold.current() === null)
+    // The person looks at something else meanwhile.
+    if (moved) mac.front = 'Safari'
+    const shown: Hold[] = []
+    const off = hold.subscribe((value) => {
+      if (value) shown.push(value)
+    })
+
+    assert.equal(await work.resume(), true)
+    const report = await steps.wait(id, 20_000)
+
+    off()
+    if (!moved) {
+      assert.equal(report?.status, 'done', JSON.stringify(report))
+      assert.ok(shown.length > 0, 'Continue counts again')
+      assert.deepEqual(mac.sent, ['message:Form sent'])
+      continue
+    }
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual(shown, [], 'nothing is shown as about to go from another window')
+    assert.deepEqual(mac.sent, [])
+    assert.deepEqual(stepsLeft(readWorkSteps(chat)!, report.steps, report.status), [
+      { action: 'switch_app', app: 'Messenger' },
+      chat[2],
+    ])
   }
 })
 
