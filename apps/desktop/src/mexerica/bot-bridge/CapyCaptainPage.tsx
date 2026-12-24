@@ -1,11 +1,13 @@
+import { MessagesSquare } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 
+import { EmptyState } from '../../components/EmptyState'
 import { t } from '../../i18n'
 
 import { useCapy } from './personal-capy-queries'
 import { openedCaptain, subscribeCapyConnection } from './personal-capy-session'
 import { CapyHistory } from './PersonalCapyDetails'
-import { QueryState } from './PersonalCapyStates'
+import { ConversationSkeleton, QueryState } from './PersonalCapyStates'
 import { useChosenCaptains, usePersonalCapyScope } from './usePersonalCapy'
 
 import type { Catalog, Scope } from './personal-capy-queries'
@@ -20,9 +22,11 @@ function Notice({ children }: { children: ReactNode }) {
 }
 
 const choose = () => (
-  <Notice>
-    <p role="status">{t('Choose a Captain in the sidebar.')}</p>
-  </Notice>
+  <EmptyState
+    icon={MessagesSquare}
+    title={t('Capy Captains')}
+    description={t('Choose a Captain in the sidebar.')}
+  />
 )
 const noAccess = () => (
   <Notice>
@@ -34,12 +38,7 @@ const noAccess = () => (
 export function CapyCaptainPage({ teamId }: { teamId: string }) {
   const { scope, capability, supported, changing } = usePersonalCapyScope(teamId, true)
 
-  if (!scope || changing || capability.isPending)
-    return (
-      <Notice>
-        <p role="status">{t('Loading…')}</p>
-      </Notice>
-    )
+  if (!scope || changing || capability.isPending) return <ConversationSkeleton />
   if (capability.isError)
     return (
       <Notice>
@@ -59,6 +58,7 @@ export function CapyCaptainPage({ teamId }: { teamId: string }) {
 function Connected({ scope }: { scope: Scope }) {
   const catalog = useCapy<Catalog>(scope, { kind: 'capy-captains' })
 
+  if (catalog.isPending) return <ConversationSkeleton />
   if (!catalog.isSuccess)
     return (
       <Notice>
@@ -86,6 +86,7 @@ function Chosen({ scope, revision }: { scope: Scope; revision: string }) {
       />
     )
   if (pins.isSuccess) return noAccess()
+  if (pins.isPending) return <ConversationSkeleton />
 
   return (
     <Notice>

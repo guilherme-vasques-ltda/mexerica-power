@@ -140,7 +140,10 @@ test('an uncertain send is retried manually, once, without an optimistic message
     await flush()
     assert.equal(attempts.length, 1)
     assert.equal(input.value, 'Check stock')
-    assert.match(container.textContent, /Try again/)
+    assert.equal(
+      form.querySelector('button[type="submit"]')?.getAttribute('aria-label'),
+      'Try again',
+    )
     assert.match(container.querySelector('[role="alert"]')?.textContent ?? '', /Could not confirm/)
     await act(async () => {
       submit()
@@ -467,7 +470,13 @@ test('each Captain opens as its own formatted conversation, without loading what
     '![chart](https://images.example.com/chart.png)',
     '',
     '<img src="https://images.example.com/raw.png">',
+    '',
+    '```mermaid',
+    'graph TD',
+    '  A["<img src=\'https://images.example.com/diagram.png\'>"] --> B',
+    '```',
   ].join('\n')
+  const typed = 'First line\nSecond line'
 
   await inShell(
     'team-format',
@@ -480,6 +489,7 @@ test('each Captain opens as its own formatted conversation, without loading what
       return {
         captain: current,
         items: [
+          { id: `${current.id}-mine`, source: 'user', text: typed },
           {
             id: `${current.id}-reply`,
             source: 'assistant',
@@ -491,7 +501,7 @@ test('each Captain opens as its own formatted conversation, without loading what
       }
     },
     [orchard.id, harbor.id],
-    async ({ container, click, button }) => {
+    async ({ container, wait, click, button }) => {
       const main = () => container.querySelector('main')!
       const type = async (text: string) => {
         const input = main().querySelector('textarea')!
@@ -521,6 +531,13 @@ test('each Captain opens as its own formatted conversation, without loading what
       assert.equal(main().querySelectorAll('ul li').length, 2)
       assert.equal(main().querySelector('img[src*="images.example.com"]'), null)
       assert.match(main().textContent, /Click to load image from images\.example\.com/)
+      // A diagram draws outside images on its own, so here it stays a code block.
+      await wait()
+      await wait()
+      assert.equal(Boolean(main().querySelector('[data-streamdown^="mermaid"]')), false)
+      assert.match(main().textContent, /graph TD/)
+      assert.match(main().querySelector('.user-message-bubble')!.innerHTML, /whitespace-pre-wrap/)
+      assert.equal(main().querySelector('h2')?.textContent, 'Orchard')
       await type('For the orchard')
       await click(button('Harbor'))
       assert.equal(button('Harbor')?.getAttribute('aria-current'), 'page')
@@ -615,6 +632,11 @@ test('the task list keeps the order, names each state and only offers to expand 
       assert.deepEqual(
         rows.map((row) => row.querySelector('[role="img"]')?.getAttribute('aria-label')),
         ['Working', 'Waiting', 'Failed'],
+      )
+      // Each state has its own shape, not only its own color.
+      assert.equal(
+        new Set(rows.map((row) => row.querySelector('[role="img"] svg')!.innerHTML)).size,
+        3,
       )
       assert.deepEqual(asked, [])
       assert.match(arrow('Second task')!.getAttribute('class')!, /opacity-0/)

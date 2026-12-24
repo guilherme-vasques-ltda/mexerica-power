@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore } from 'react'
 
 import { parseAtlasError } from '../../api/errors'
 import { Modal } from '../../components/Modal'
+import { SIDEBAR_GROUP_TITLE_CLASS } from '../../components/SidebarNavItem'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
@@ -16,7 +17,7 @@ import {
 import { CapyConnection } from './PersonalCapyConnection'
 import { CapyCrew } from './PersonalCapyCrew'
 import { CaptainPicker } from './PersonalCapyPicker'
-import { CapyAvatar, CapyMark, QueryState } from './PersonalCapyStates'
+import { CapyAvatar, QueryState } from './PersonalCapyStates'
 import { useChosenCaptains, usePersonalCapyScope } from './usePersonalCapy'
 
 import type { Catalog, Scope } from './personal-capy-queries'
@@ -89,11 +90,11 @@ function CapySidebar({
     <section data-ph-mask="" className="shrink-0 space-y-1 px-2 py-2">
       {!onClose && showHeader && (
         <div className="flex items-center justify-between gap-1">
-          <h3 className="flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-secondary">
-            <CapyMark />
-            <span className="truncate" title={t('Capy Captains')}>
-              {t('Capy Captains')}
-            </span>
+          <h3
+            className={clsx(SIDEBAR_GROUP_TITLE_CLASS, 'min-w-0 truncate')}
+            title={t('Capy Captains')}
+          >
+            {t('Capy Captains')}
           </h3>
           <Button size="xs" variant="ghost" className="shrink-0" onClick={() => setManage(true)}>
             {t('Manage')}
@@ -156,10 +157,7 @@ function ConnectedCapy({
   if (tasks)
     return visible.length ? (
       <div data-capy-item="" className="space-y-1">
-        <h3 className="flex items-center gap-2 text-[12px] font-medium text-secondary">
-          <CapyMark />
-          {t('Capy Captains')}
-        </h3>
+        <h3 className={SIDEBAR_GROUP_TITLE_CLASS}>{t('Capy Captains')}</h3>
         {visible.map((captain) => (
           <CapyCrew key={captain.id} scope={scope} captain={captain} revision={data.revision} />
         ))}
@@ -174,7 +172,7 @@ function ConnectedCapy({
             const selected = Boolean(current) && captain.id === opened
 
             return (
-              <li key={captain.id} data-capy-item="">
+              <li key={captain.id} data-capy-item="" data-sidebar-row="">
                 <button
                   type="button"
                   aria-current={selected ? 'page' : undefined}

@@ -1,8 +1,7 @@
 import clsx from 'clsx'
-import { Archive, Check, ChevronRight, Circle } from 'lucide-react'
+import { Archive, Check, ChevronRight, Circle, CircleAlert, Clock3, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-import { StatusDot } from '../../components/ui/status-dot'
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
 
@@ -10,35 +9,29 @@ import { statusText, useCapy, useCapyPages } from './personal-capy-queries'
 import { CapyAvatar, PageActions, QueryState } from './PersonalCapyStates'
 
 import type { CapyTarget } from '../../../shared/mexerica/personal-capy-contract'
-import type { StatusDotTone } from '../../components/ui/status-dot'
 import type { Captain, Front, Scope, Status } from './personal-capy-queries'
 import type { ReactNode } from 'react'
 
-const dotTones: Partial<Record<Status, StatusDotTone>> = {
-  working: 'running',
-  waiting: 'warning',
-  failed: 'danger',
+// One shape per state, the sidebar's where it has one, so color is never the only sign.
+const stateMarks: Partial<Record<Status, { Icon: typeof Circle; className: string }>> = {
+  working: { Icon: Loader2, className: 'size-3.5 animate-spin motion-reduce:animate-none' },
+  waiting: { Icon: Clock3, className: 'size-3.5' },
+  failed: { Icon: CircleAlert, className: 'size-3.5' },
+  done: { Icon: Check, className: 'size-3' },
+  archived: { Icon: Archive, className: 'size-3' },
 }
-const quietIcons: Partial<Record<Status, typeof Circle>> = {
-  idle: Circle,
-  done: Check,
-  archived: Archive,
-}
+const idleMark = { Icon: Circle, className: 'size-2' }
 
-/** The state at the end of a row: a colored dot when it asks for attention, else a quiet icon. */
 function StatusMark({ status }: { status: Status }) {
-  const tone = dotTones[status]
-  const Icon = quietIcons[status] ?? Circle
+  const { Icon, className } = stateMarks[status] ?? idleMark
 
   return (
-    <span className="flex size-4 shrink-0 items-center justify-center">
-      {tone ? (
-        <StatusDot tone={tone} label={statusText(status)} />
-      ) : (
-        <span role="img" aria-label={statusText(status)} className="flex text-tertiary">
-          <Icon className={status === 'idle' ? 'size-2' : 'size-3'} aria-hidden />
-        </span>
-      )}
+    <span
+      role="img"
+      aria-label={statusText(status)}
+      className="flex size-4 shrink-0 items-center justify-center text-tertiary"
+    >
+      <Icon className={className} aria-hidden />
     </span>
   )
 }

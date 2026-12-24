@@ -283,6 +283,8 @@ type Props = {
   className?: string
   streaming?: boolean
   disableRawHtml?: boolean
+  /** Leave ```mermaid fences as code: a diagram fetches outside images while it draws. */
+  disableDiagrams?: boolean
   /** Render ```nuphos-visualize fences live. Only for an agent's own replies. */
   visualize?: boolean
   teamId?: string
@@ -298,6 +300,7 @@ export const MessageResponse = memo(
     className,
     streaming = false,
     disableRawHtml = false,
+    disableDiagrams = false,
     visualize = false,
     teamId,
     onLinkClick,
@@ -307,7 +310,7 @@ export const MessageResponse = memo(
       () => createComponents(teamId, onLinkClick, renderLink),
       [teamId, onLinkClick, renderLink],
     )
-    const basePlugins = useMessagePlugins(children, visualize)
+    const basePlugins = useMessagePlugins(children, visualize, !disableDiagrams)
     const plugins = useMemo(() => withUiBlocks(basePlugins, visualize), [basePlugins, visualize])
     const mermaid = useMermaidOptions()
     const translations = useMemo(
@@ -354,6 +357,7 @@ export const MessageResponse = memo(
     prev.teamId === next.teamId &&
     prev.streaming === next.streaming &&
     prev.disableRawHtml === next.disableRawHtml &&
+    prev.disableDiagrams === next.disableDiagrams &&
     prev.visualize === next.visualize &&
     prev.onLinkClick === next.onLinkClick &&
     prev.renderLink === next.renderLink,
