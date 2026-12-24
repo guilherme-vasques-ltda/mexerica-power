@@ -276,6 +276,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       ...triggerTurnLimits(params.triggerTimeoutSeconds, HEADLESS_TURN_DEADLINE_MS),
       turnSource: source,
       compactionTarget: params.compactionTarget,
+      onManualCompaction: params.onManualCompaction,
       ...(params.trigger?.kind ? { triggerKind: params.trigger.kind } : {}),
       observeRepeatedFailures: observeRepeatedFailures(source, params),
       // Only bridges whose actor is the verified human sender act as that sender;
@@ -364,7 +365,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     chatSpan.end()
     if (!activeRun.done) {
       if (!activeRun.abortController.signal.aborted) {
-        if (failed) appendAgentRunError(activeRun, err)
+        if (failed && !params.onManualCompaction) appendAgentRunError(activeRun, err)
         appendAgentRunDone(activeRun)
       }
       finishAgentRun(activeRun)

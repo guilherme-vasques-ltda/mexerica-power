@@ -13519,5 +13519,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用"
+  "✓ used": "✓ 已使用",
+  "Compact conversation": "压缩对话",
+  "Frees the AI's memory without changing your messages": "释放 AI 的记忆空间，不改变你的消息",
+  "Compacting the conversation…": "正在压缩对话…",
+  "Conversation compacted. Your messages are unchanged.": "对话已压缩。你的消息没有变化。",
+  "This AI cannot compact, so it started a new session with the recent messages. Older details left its memory.": "此 AI 无法压缩，因此用最近的消息开始了新会话。较早的细节已不在它的记忆中。",
+  "There is nothing to compact yet.": "目前没有可压缩的内容。",
+  "The AI is busy or waiting for you. Try again when it finishes.": "AI 正忙或在等你。请在它完成后重试。",
+  "The AI is offline. Try again when it is back.": "AI 已离线。请在它恢复后重试。",
+  "Could not compact the conversation. Try again.": "无法压缩对话。请重试。",
+  "The AI did not confirm the compaction.": "AI 未确认压缩。",
+  "Only the owner can compact this conversation.": "只有所有者可以压缩此对话。",
+  "Update the server to compact conversations.": "请更新服务器以压缩对话。",
+  "Send /compact alone, without text or files.": "请单独发送 /compact，不要附带文字或文件。",
+  "In incognito every message starts fresh, so there is nothing to compact.": "在无痕模式中，每条消息都重新开始，因此没有可压缩的内容。",
+  "No AI answers in this chat.": "此聊天中没有 AI 回复。"
 }

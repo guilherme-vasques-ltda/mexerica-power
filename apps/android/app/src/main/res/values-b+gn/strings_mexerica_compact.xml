@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_compact_hint">Omopotĩ IA mandu\'a omoambue\'ỹre ne marandu</string>
+    <string name="mexerica_compact_running">Oñemombyky hína ñemongeta…</string>
+    <string name="mexerica_compact_done">Oñemombykýma ñemongeta. Ne marandu noñemoambuéi.</string>
+    <string name="mexerica_compact_renewed">Ko IA ndaikatúi omombyky, upévare oñepyrũ tembiapo pyahu umi marandu ipyahuvévape. Umi mba\'e itujavéva osẽ imandu\'agui.</string>
+    <string name="mexerica_compact_nothing">Ndaipóri gueteri mba\'e oñemombyky haguã.</string>
+    <string name="mexerica_compact_busy">IA omba\'apo hína térã nera\'arõ. Eha\'ã jey opa vove.</string>
+    <string name="mexerica_compact_offline">IA noñembojoajúi. Eha\'ã jey ojevy vove.</string>
+    <string name="mexerica_compact_failed">Ndaikatúi oñemombyky ñemongeta. Eha\'ã jey.</string>
+    <string name="mexerica_compact_unconfirmed">IA nomoañetéi oñemombyky hague.</string>
+    <string name="mexerica_compact_not_owner">Ijára añoite ikatu omombyky ko ñemongeta.</string>
+    <string name="mexerica_compact_old_server">Embohekopyahu mohendahavusu emombyky haguã ñemongeta.</string>
+    <string name="mexerica_compact_alone">Emondo /compact ha\'eño, jehai ha marandurenda\'ỹre.</string>
+    <string name="mexerica_compact_private">Ñemihápe opa marandu oñepyrũ jey, upévare ndaipóri mba\'e oñemombyky haguã.</string>
+    <string name="mexerica_compact_no_ai">Mavave IA nombohováii ko ñemongetápe.</string>
+    <string name="mexerica_compact_connection">Ehecháke ne joaju ha eñeha’ã jey.</string>
+</resources>

@@ -77,6 +77,7 @@ import { connectedAppsChannels } from './connected-apps'
 import { mcpCallAuditChannels } from './mcp-call-audit'
 import { publicBotsChannels } from './public-bots'
 import { markUnreadChannels } from './mark-unread'
+import { compactChannels } from './compact'
 import { rewindChannels } from './rewind'
 import { searchChannels } from './search'
 import { selectedVideoHistoryChannels } from './video-attachments/history'
@@ -131,6 +132,7 @@ export const mexericaAppChannels = {
   ...mcpCallAuditChannels,
   ...publicBotsChannels,
   ...connectedAppsChannels,
+  ...compactChannels,
   ...rewindChannels,
   ...markUnreadChannels,
   ...privateRoomChannels,

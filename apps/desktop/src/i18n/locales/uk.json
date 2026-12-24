@@ -13519,5 +13519,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ принаймні",
   "≥ {pct}% of Limit": "≥ {pct}% ліміту",
-  "✓ used": "✓ б/в"
+  "✓ used": "✓ б/в",
+  "Compact conversation": "Стиснути розмову",
+  "Frees the AI's memory without changing your messages": "Звільняє пам'ять ШІ, не змінюючи ваші повідомлення",
+  "Compacting the conversation…": "Розмова стискається…",
+  "Conversation compacted. Your messages are unchanged.": "Розмову стиснуто. Ваші повідомлення не змінилися.",
+  "This AI cannot compact, so it started a new session with the recent messages. Older details left its memory.": "Цей ШІ не вміє стискати розмову, тому почав новий сеанс з останніми повідомленнями. Старіші подробиці зникли з його пам'яті.",
+  "There is nothing to compact yet.": "Поки що немає чого стискати.",
+  "The AI is busy or waiting for you. Try again when it finishes.": "ШІ зайнятий або чекає на вас. Спробуйте ще раз, коли він закінчить.",
+  "The AI is offline. Try again when it is back.": "ШІ не в мережі. Спробуйте ще раз, коли він повернеться.",
+  "Could not compact the conversation. Try again.": "Не вдалося стиснути розмову. Спробуйте ще раз.",
+  "The AI did not confirm the compaction.": "ШІ не підтвердив стиснення.",
+  "Only the owner can compact this conversation.": "Стиснути цю розмову може лише власник.",
+  "Update the server to compact conversations.": "Оновіть сервер, щоб стискати розмови.",
+  "Send /compact alone, without text or files.": "Надішліть /compact окремо, без тексту й файлів.",
+  "In incognito every message starts fresh, so there is nothing to compact.": "В режимі інкогніто кожне повідомлення починається з нуля, тому стискати нічого.",
+  "No AI answers in this chat.": "У цьому чаті не відповідає жоден ШІ."
 }

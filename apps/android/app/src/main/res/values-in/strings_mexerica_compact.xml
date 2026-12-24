@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_compact_hint">Melegakan memori AI tanpa mengubah pesan Anda</string>
+    <string name="mexerica_compact_running">Meringkas percakapan…</string>
+    <string name="mexerica_compact_done">Percakapan diringkas. Pesan Anda tidak berubah.</string>
+    <string name="mexerica_compact_renewed">AI ini tidak bisa meringkas, jadi ia memulai sesi baru dengan pesan terbaru. Detail lama sudah keluar dari memorinya.</string>
+    <string name="mexerica_compact_nothing">Belum ada yang perlu diringkas.</string>
+    <string name="mexerica_compact_busy">AI sedang sibuk atau menunggu Anda. Coba lagi setelah selesai.</string>
+    <string name="mexerica_compact_offline">AI sedang offline. Coba lagi saat sudah kembali.</string>
+    <string name="mexerica_compact_failed">Percakapan tidak dapat diringkas. Coba lagi.</string>
+    <string name="mexerica_compact_unconfirmed">AI tidak mengonfirmasi peringkasan.</string>
+    <string name="mexerica_compact_not_owner">Hanya pemilik yang dapat meringkas percakapan ini.</string>
+    <string name="mexerica_compact_old_server">Perbarui server untuk meringkas percakapan.</string>
+    <string name="mexerica_compact_alone">Kirim /compact saja, tanpa teks atau file.</string>
+    <string name="mexerica_compact_private">Dalam mode penyamaran setiap pesan dimulai dari awal, jadi tidak ada yang perlu diringkas.</string>
+    <string name="mexerica_compact_no_ai">Tidak ada AI yang menjawab di chat ini.</string>
+    <string name="mexerica_compact_connection">Periksa koneksi Anda lalu coba lagi.</string>
+</resources>

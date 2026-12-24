@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_compact_hint">메시지를 바꾸지 않고 AI의 기억 공간을 비웁니다</string>
+    <string name="mexerica_compact_running">대화를 압축하는 중…</string>
+    <string name="mexerica_compact_done">대화를 압축했습니다. 메시지는 그대로입니다.</string>
+    <string name="mexerica_compact_renewed">이 AI는 압축할 수 없어 최근 메시지로 새 세션을 시작했습니다. 오래된 세부 내용은 AI의 기억에서 빠졌습니다.</string>
+    <string name="mexerica_compact_nothing">아직 압축할 내용이 없습니다.</string>
+    <string name="mexerica_compact_busy">AI가 작업 중이거나 답을 기다리고 있습니다. 끝나면 다시 시도하세요.</string>
+    <string name="mexerica_compact_offline">AI가 오프라인입니다. 돌아오면 다시 시도하세요.</string>
+    <string name="mexerica_compact_failed">대화를 압축하지 못했습니다. 다시 시도하세요.</string>
+    <string name="mexerica_compact_unconfirmed">AI가 압축을 확인하지 않았습니다.</string>
+    <string name="mexerica_compact_not_owner">소유자만 이 대화를 압축할 수 있습니다.</string>
+    <string name="mexerica_compact_old_server">대화를 압축하려면 서버를 업데이트하세요.</string>
+    <string name="mexerica_compact_alone">텍스트나 파일 없이 /compact만 보내세요.</string>
+    <string name="mexerica_compact_private">시크릿에서는 메시지마다 새로 시작하므로 압축할 내용이 없습니다.</string>
+    <string name="mexerica_compact_no_ai">이 채팅에는 응답하는 AI가 없습니다.</string>
+    <string name="mexerica_compact_connection">연결을 확인한 후 다시 시도하세요.</string>
+</resources>

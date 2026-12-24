@@ -444,7 +444,8 @@ Select some text inside one message (in a Job or Bot conversation, or in a team 
 
 - **Idle conversations:** the server can reduce memory used by finished replies that are already saved. The conversation stays open, its messages are unchanged, and you can keep chatting without waking it. Work in progress, approvals, and moving a conversation are left alone.
 - When idle, chats display **`{percent}% of the conversation space used`** when the AI reports it.
-- **Automatic pruning:** once conversation payload exceeds **96 KB**, old tool outputs are trimmed automatically while protecting the latest **2 steps** (minimum savings thresholds apply). Summarization compaction is automatic (there is no manual "Compact now" button in the composer).
+- **Automatic pruning:** once conversation payload exceeds **96 KB**, old tool outputs are trimmed automatically while protecting the latest **2 steps** (minimum savings thresholds apply). Summarization compaction is automatic; on Desktop, `/compact` asks for one now.
+- **`/compact` (Desktop):** typed or picked from the `/` menu in any chat with an AI, it compacts that AI's session. It is never sent as a message, and the messages in the chat stay as they are. In a direct chat with a Bot it compacts the Bot's own session, which its other chats share; in a group it compacts each Bot you own there. The app says it worked only when the AI confirms it. An AI with no compaction of its own starts a new session on the recent messages instead, and the app says so: older details leave its memory but stay in the chat. In incognito there is nothing to compact, because each message starts fresh. Only the owner can use it, and an older server says it needs an update.
 
 ## Maps in Chat
 

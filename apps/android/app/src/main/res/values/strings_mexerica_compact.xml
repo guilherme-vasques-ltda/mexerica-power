@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_compact_hint">Frees the AI\'s memory without changing your messages</string>
+    <string name="mexerica_compact_running">Compacting the conversation…</string>
+    <string name="mexerica_compact_done">Conversation compacted. Your messages are unchanged.</string>
+    <string name="mexerica_compact_renewed">This AI cannot compact, so it started a new session with the recent messages. Older details left its memory.</string>
+    <string name="mexerica_compact_nothing">There is nothing to compact yet.</string>
+    <string name="mexerica_compact_busy">The AI is busy or waiting for you. Try again when it finishes.</string>
+    <string name="mexerica_compact_offline">The AI is offline. Try again when it is back.</string>
+    <string name="mexerica_compact_failed">Could not compact the conversation. Try again.</string>
+    <string name="mexerica_compact_unconfirmed">The AI did not confirm the compaction.</string>
+    <string name="mexerica_compact_not_owner">Only the owner can compact this conversation.</string>
+    <string name="mexerica_compact_old_server">Update the server to compact conversations.</string>
+    <string name="mexerica_compact_alone">Send /compact alone, without text or files.</string>
+    <string name="mexerica_compact_private">In incognito every message starts fresh, so there is nothing to compact.</string>
+    <string name="mexerica_compact_no_ai">No AI answers in this chat.</string>
+    <string name="mexerica_compact_connection">Check your connection and try again.</string>
+</resources>

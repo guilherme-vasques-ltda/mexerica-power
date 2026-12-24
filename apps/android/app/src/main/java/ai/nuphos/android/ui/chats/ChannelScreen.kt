@@ -1469,7 +1469,9 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
     }
     ai.nuphos.android.ui.chat.ChatComposer(
         isStreaming = false,
-        onSend = { submission ->
+        slashCommands = ai.nuphos.android.mexerica.compact.Compact.offered(emptyList(), stringResource(R.string.mexerica_compact_hint)),
+        onSend = { message -> ai.nuphos.android.mexerica.compact.Compact.send(message, store.workScope, token, session.teamId, session.channelId,
+            ai.nuphos.android.mexerica.compact.Compact.toast(context)) { submission ->
             val user = auth.user
             // Captured now: a post whose upload outlives this account or consent is never sent. One that outlives the
             // selected workspace still goes to its own chat, as on iOS: the session names the workspace it posts to.
@@ -1486,7 +1488,7 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
             session.send(submission, user?.id, user?.name, user?.avatar, store.workScope, allowed,
                 posted = { bot?.let { ai.nuphos.android.session.BotShareShortcuts.push(context, it, session.teamId, session.channelId, store.workScope, inWorkspace) } },
                 waking = waking)
-        },
+        } },
         canSubmit = writable && auth.aiAllowed && store.selectedTeam?.id == session.teamId,
         // `@` offers the chat's own agents first, by name, then the viewer's other Bots and tasks, as their links (#6301).
         // Their presence changes with every read and the menu does not show it, so it does not re-read the list.

@@ -13519,5 +13519,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 以上",
   "≥ {pct}% of Limit": "制限の {pct}% 以上",
-  "✓ used": "✓ 使用済み"
+  "✓ used": "✓ 使用済み",
+  "Compact conversation": "会話を圧縮",
+  "Frees the AI's memory without changing your messages": "メッセージを変えずにAIの記憶を空けます",
+  "Compacting the conversation…": "会話を圧縮しています…",
+  "Conversation compacted. Your messages are unchanged.": "会話を圧縮しました。メッセージは変わっていません。",
+  "This AI cannot compact, so it started a new session with the recent messages. Older details left its memory.": "このAIは圧縮できないため、最近のメッセージで新しいセッションを始めました。古い詳細はAIの記憶から外れています。",
+  "There is nothing to compact yet.": "まだ圧縮するものはありません。",
+  "The AI is busy or waiting for you. Try again when it finishes.": "AIは作業中か、あなたの返答を待っています。終わってからもう一度お試しください。",
+  "The AI is offline. Try again when it is back.": "AIはオフラインです。復帰したらもう一度お試しください。",
+  "Could not compact the conversation. Try again.": "会話を圧縮できませんでした。もう一度お試しください。",
+  "The AI did not confirm the compaction.": "AIは圧縮を確認しませんでした。",
+  "Only the owner can compact this conversation.": "この会話を圧縮できるのは所有者だけです。",
+  "Update the server to compact conversations.": "会話を圧縮するにはサーバーを更新してください。",
+  "Send /compact alone, without text or files.": "/compact は文章やファイルを付けずに単独で送信してください。",
+  "In incognito every message starts fresh, so there is nothing to compact.": "シークレットではメッセージごとに新しく始まるため、圧縮するものはありません。",
+  "No AI answers in this chat.": "このチャットで応答するAIはありません。"
 }

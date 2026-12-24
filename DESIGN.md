@@ -647,6 +647,8 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 
 Em **IA dos Bots**, **Resumos automáticos da conversa** usa o `Switch` e o `Slider` da Base UI em um bloco de configuração da equipe. Exiba a escala localizada e o valor atual com números tabulares; deixe o limite indisponível com os resumos desligados e permita restaurar o padrão em um clique. O controle tem foco visível, funciona por teclado e não aparece se o servidor não oferecer a configuração.
 
+`/compact` é ação do app em todo chat com IA (menu `/` ou digitado), nunca mensagem: não cria balão e responde por aviso curto (`toast` no Desktop, `Toast` no Android). O sucesso só aparece quando o servidor confirma; IA que não compacta diz que começou uma sessão nova com as mensagens recentes; ocupada, offline, sem confirmação e servidor antigo têm frase própria. Num grupo, cada aviso começa com o nome do Bot. Com texto ou arquivo junto, peça para enviar `/compact` sozinho e mantenha o que foi escrito.
+
 Em uma conversa salva, `/auto-compact` abre esses mesmos controles da equipe sem enviar mensagem nem mudar `/compact`. Separe **Resumos em segundo plano**: os números são da conversa neste computador, não da equipe. Só mostre os campos **Preparar a partir de** e **Aplicar a partir de** quando o modelo compatível já informou um limite utilizável. Mostre o máximo e o estado em texto, informe que a chamada da OpenAI pode cobrar e peça confirmação antes de ativar. Desativar não apaga mensagens nem desliga a proteção própria do modelo.
 
 Toda tela nova prevê os estados abaixo antes do PR.

@@ -13519,5 +13519,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ minimal",
   "≥ {pct}% of Limit": "≥ {pct}% dari batas",
-  "✓ used": "✓ dipakai"
+  "✓ used": "✓ dipakai",
+  "Compact conversation": "Ringkas percakapan",
+  "Frees the AI's memory without changing your messages": "Melegakan memori AI tanpa mengubah pesan Anda",
+  "Compacting the conversation…": "Meringkas percakapan…",
+  "Conversation compacted. Your messages are unchanged.": "Percakapan diringkas. Pesan Anda tidak berubah.",
+  "This AI cannot compact, so it started a new session with the recent messages. Older details left its memory.": "AI ini tidak bisa meringkas, jadi ia memulai sesi baru dengan pesan terbaru. Detail lama sudah keluar dari memorinya.",
+  "There is nothing to compact yet.": "Belum ada yang perlu diringkas.",
+  "The AI is busy or waiting for you. Try again when it finishes.": "AI sedang sibuk atau menunggu Anda. Coba lagi setelah selesai.",
+  "The AI is offline. Try again when it is back.": "AI sedang offline. Coba lagi saat sudah kembali.",
+  "Could not compact the conversation. Try again.": "Percakapan tidak dapat diringkas. Coba lagi.",
+  "The AI did not confirm the compaction.": "AI tidak mengonfirmasi peringkasan.",
+  "Only the owner can compact this conversation.": "Hanya pemilik yang dapat meringkas percakapan ini.",
+  "Update the server to compact conversations.": "Perbarui server untuk meringkas percakapan.",
+  "Send /compact alone, without text or files.": "Kirim /compact saja, tanpa teks atau file.",
+  "In incognito every message starts fresh, so there is nothing to compact.": "Dalam mode penyamaran setiap pesan dimulai dari awal, jadi tidak ada yang perlu diringkas.",
+  "No AI answers in this chat.": "Tidak ada AI yang menjawab di chat ini."
 }

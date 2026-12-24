@@ -13519,5 +13519,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ অন্তত",
   "≥ {pct}% of Limit": "≥ {pct}% সীমা",
-  "✓ used": "✓ ব্যবহৃত"
+  "✓ used": "✓ ব্যবহৃত",
+  "Compact conversation": "কথোপকথন সংক্ষিপ্ত করুন",
+  "Frees the AI's memory without changing your messages": "আপনার বার্তা না বদলে AI-এর মেমরি খালি করে",
+  "Compacting the conversation…": "কথোপকথন সংক্ষিপ্ত হচ্ছে…",
+  "Conversation compacted. Your messages are unchanged.": "কথোপকথন সংক্ষিপ্ত হয়েছে। আপনার বার্তা বদলায়নি।",
+  "This AI cannot compact, so it started a new session with the recent messages. Older details left its memory.": "এই AI সংক্ষিপ্ত করতে পারে না, তাই সাম্প্রতিক বার্তা নিয়ে নতুন সেশন শুরু করেছে। পুরোনো বিবরণ এর মেমরি থেকে সরে গেছে।",
+  "There is nothing to compact yet.": "এখনও সংক্ষিপ্ত করার কিছু নেই।",
+  "The AI is busy or waiting for you. Try again when it finishes.": "AI ব্যস্ত বা আপনার অপেক্ষায় আছে। শেষ হলে আবার চেষ্টা করুন।",
+  "The AI is offline. Try again when it is back.": "AI অফলাইনে আছে। ফিরে এলে আবার চেষ্টা করুন।",
+  "Could not compact the conversation. Try again.": "কথোপকথন সংক্ষিপ্ত করা যায়নি। আবার চেষ্টা করুন।",
+  "The AI did not confirm the compaction.": "AI সংক্ষিপ্ত করার বিষয়টি নিশ্চিত করেনি।",
+  "Only the owner can compact this conversation.": "শুধু মালিক এই কথোপকথন সংক্ষিপ্ত করতে পারেন।",
+  "Update the server to compact conversations.": "কথোপকথন সংক্ষিপ্ত করতে সার্ভার আপডেট করুন।",
+  "Send /compact alone, without text or files.": "লেখা বা ফাইল ছাড়া শুধু /compact পাঠান।",
+  "In incognito every message starts fresh, so there is nothing to compact.": "ইনকগনিটোতে প্রতিটি বার্তা নতুন করে শুরু হয়, তাই সংক্ষিপ্ত করার কিছু নেই।",
+  "No AI answers in this chat.": "এই চ্যাটে কোনো AI উত্তর দেয় না।"
 }

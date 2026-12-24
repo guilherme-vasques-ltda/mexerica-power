@@ -13519,5 +13519,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ อย่างน้อย",
   "≥ {pct}% of Limit": "≥ {pct}% ของขีดจำกัด",
-  "✓ used": "✓ ใช้แล้ว"
+  "✓ used": "✓ ใช้แล้ว",
+  "Compact conversation": "ย่อการสนทนา",
+  "Frees the AI's memory without changing your messages": "เพิ่มที่ว่างในความจำของ AI โดยไม่เปลี่ยนข้อความของคุณ",
+  "Compacting the conversation…": "กำลังย่อการสนทนา…",
+  "Conversation compacted. Your messages are unchanged.": "ย่อการสนทนาแล้ว ข้อความของคุณไม่เปลี่ยนแปลง",
+  "This AI cannot compact, so it started a new session with the recent messages. Older details left its memory.": "AI นี้ย่อการสนทนาไม่ได้ จึงเริ่มเซสชันใหม่ด้วยข้อความล่าสุด รายละเอียดเก่าไม่อยู่ในความจำของ AI แล้ว",
+  "There is nothing to compact yet.": "ยังไม่มีอะไรให้ย่อ",
+  "The AI is busy or waiting for you. Try again when it finishes.": "AI กำลังทำงานหรือรอคุณอยู่ ลองอีกครั้งเมื่อเสร็จแล้ว",
+  "The AI is offline. Try again when it is back.": "AI ออฟไลน์อยู่ ลองอีกครั้งเมื่อกลับมา",
+  "Could not compact the conversation. Try again.": "ย่อการสนทนาไม่ได้ ลองอีกครั้ง",
+  "The AI did not confirm the compaction.": "AI ไม่ได้ยืนยันการย่อ",
+  "Only the owner can compact this conversation.": "เฉพาะเจ้าของเท่านั้นที่ย่อการสนทนานี้ได้",
+  "Update the server to compact conversations.": "อัปเดตเซิร์ฟเวอร์เพื่อย่อการสนทนา",
+  "Send /compact alone, without text or files.": "ส่ง /compact อย่างเดียว โดยไม่มีข้อความหรือไฟล์",
+  "In incognito every message starts fresh, so there is nothing to compact.": "ในโหมดไม่ระบุตัวตน ทุกข้อความเริ่มต้นใหม่ จึงไม่มีอะไรให้ย่อ",
+  "No AI answers in this chat.": "ไม่มี AI ตอบในแชทนี้"
 }

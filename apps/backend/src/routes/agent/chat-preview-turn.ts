@@ -49,6 +49,7 @@ import {
 } from '@/lib/claude-code-preview/openab-acp-errors'
 import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
 import { IDLE_COMPACTION_SOURCE, isCompactCommandText } from '@/mexerica/idle-compaction/policy'
+import { compactionStep } from '@/mexerica/manual-compaction/outcome'
 import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-registry'
 import { noNewsReason } from '@/mexerica/news-only/turn'
 import { observeRunProof } from '@/mexerica/run-proof/observe'
@@ -84,6 +85,7 @@ import { turnSnapshots } from './turn-snapshots'
 import type { PreviewChatTurnArgs, TurnEnd } from './chat-preview-run'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { PreviewDecision } from '@/lib/claude-code-preview/decision-waiter'
+import type { CompactionEvidence } from '@/mexerica/manual-compaction/outcome'
 import type { UIMessage } from 'ai'
 
 export type { PreviewChatTurnArgs } from './chat-preview-run'
@@ -157,6 +159,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       pausing.frame(frame)
     },
   })
+
+  // Mexerica (MEP-1981): the app says how it ended; what the agent writes meanwhile is no reply.
+  if (args.onManualCompaction) state.emit = () => {}
+  let compacting: CompactionEvidence['step']
 
   state.signal.addEventListener('abort', repeats.stopFailures, { once: true })
   const tracking = turnSnapshots(run, { sessionId, runtimeId: args.endpoint.runtimeId })
@@ -355,6 +361,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         state.emit({ type: 'text-delta', delta })
       },
       onAgentUpdate: (update) => {
+        compacting = compactionStep(update) ?? compacting
         if (update.kind === 'turn-quiet') {
           // A paused turn's stream already ended; its card owns the wait.
           if (!state.current().done) state.emit(turnQuietFrame(update))
@@ -555,6 +562,16 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     state.finish()
 
     return 'cancelled'
+  }
+  if (args.onManualCompaction) {
+    const usage = (await completed.completionSnapshot)?.contextUsage
+
+    await clearActiveTurn()
+    state.finish()
+    if (completed.stopReason === 'end_turn')
+      args.onManualCompaction({ text: acc.text, step: compacting, usage })
+
+    return
   }
   await todoAdoption?.flush()
   const cut = completed.stopReason === CUT_STOP_REASON && !compact

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_compact_hint">釋放 AI 的記憶空間，不改變你的訊息</string>
+    <string name="mexerica_compact_running">正在壓縮對話…</string>
+    <string name="mexerica_compact_done">對話已壓縮。你的訊息沒有變更。</string>
+    <string name="mexerica_compact_renewed">此 AI 無法壓縮，因此以最近的訊息開始了新的工作階段。較早的細節已不在它的記憶中。</string>
+    <string name="mexerica_compact_nothing">目前沒有可壓縮的內容。</string>
+    <string name="mexerica_compact_busy">AI 正在忙或在等你。請在它完成後再試一次。</string>
+    <string name="mexerica_compact_offline">AI 已離線。請在它恢復後再試一次。</string>
+    <string name="mexerica_compact_failed">無法壓縮對話。請再試一次。</string>
+    <string name="mexerica_compact_unconfirmed">AI 未確認壓縮。</string>
+    <string name="mexerica_compact_not_owner">只有擁有者可以壓縮此對話。</string>
+    <string name="mexerica_compact_old_server">請更新伺服器以壓縮對話。</string>
+    <string name="mexerica_compact_alone">請單獨傳送 /compact，不要附上文字或檔案。</string>
+    <string name="mexerica_compact_private">在無痕模式中，每則訊息都重新開始，因此沒有可壓縮的內容。</string>
+    <string name="mexerica_compact_no_ai">此聊天中沒有 AI 回覆。</string>
+    <string name="mexerica_compact_connection">請檢查連線後再試一次。</string>
+</resources>

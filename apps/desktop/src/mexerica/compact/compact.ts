@@ -1,0 +1,95 @@
+// MEP-1981: `/compact` is an action of the app in every chat, never a message. The server compacts
+// the AI session behind the chat; only what it confirms is shown as done.
+import { isNetworkError, parseAtlasError } from '../../api/errors'
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
+
+import type { CompactionResult } from '../../../shared/mexerica/compact'
+
+/** The chat a composer writes to; without a session it is a conversation still to start. */
+export type CompactScope = { teamId?: string; sessionId?: string; newChat?: boolean }
+
+/** `alone` is the command; `mixed` starts with it but carries more, which would be lost. */
+export function compactCommand(text: string, files = 0): 'alone' | 'mixed' | null {
+  if (!/^\/compact(?:\s|$)/i.test(text.trim())) return null
+
+  return text.trim().toLowerCase() === '/compact' && files === 0 ? 'alone' : 'mixed'
+}
+
+export const compactAloneNotice = () => toast.info(t('Send /compact alone, without text or files.'))
+
+function resultText(result: CompactionResult): string {
+  switch (result) {
+    case 'compacted':
+      return t('Conversation compacted. Your messages are unchanged.')
+    case 'renewed':
+      return t(
+        'This AI cannot compact, so it started a new session with the recent messages. Older details left its memory.',
+      )
+    case 'nothing':
+      return t('There is nothing to compact yet.')
+    case 'busy':
+      return t('The AI is busy or waiting for you. Try again when it finishes.')
+    case 'offline':
+      return t('The AI is offline. Try again when it is back.')
+    case 'unconfirmed':
+      return t('The AI did not confirm the compaction.')
+    case 'failed':
+    default:
+      return t('Could not compact the conversation. Try again.')
+  }
+}
+
+function errorText(error: unknown): string {
+  if (isNetworkError(error)) return t('Check your connection and try again.')
+  switch (parseAtlasError(error).code) {
+    case 'conversation_not_found':
+      return t('There is nothing to compact yet.')
+    case 'compaction_no_session':
+      return t('No AI answers in this chat.')
+    case 'compaction_not_owner':
+      return t('Only the owner can compact this conversation.')
+    // A server from before this route.
+    case 'route_not_found':
+      return t('Update the server to compact conversations.')
+    case undefined:
+    default:
+      return t('Could not compact the conversation. Try again.')
+  }
+}
+
+const showResult = (result: CompactionResult, name?: string) => {
+  const text = name ? `${name}: ${resultText(result)}` : resultText(result)
+
+  if (result === 'compacted') toast.success(text)
+  else if (result === 'renewed' || result === 'nothing') toast.info(text)
+  else toast.error(text)
+}
+
+const running = new Set<string>()
+
+export async function compactConversation({ teamId, sessionId, newChat }: CompactScope) {
+  if (newChat) {
+    toast.info(t('There is nothing to compact yet.'))
+
+    return
+  }
+  if (!teamId || !sessionId) {
+    toast.error(t('Only the owner can compact this conversation.'))
+
+    return
+  }
+  toast.info(t('Compacting the conversation…'))
+  if (running.has(sessionId)) return
+  running.add(sessionId)
+  try {
+    const { results } = await window.api.mexericaCompact(sessionId, teamId)
+
+    for (const { title, result } of results)
+      showResult(result, results.length > 1 ? title : undefined)
+  } catch (error) {
+    toast.error(errorText(error))
+  } finally {
+    running.delete(sessionId)
+  }
+}

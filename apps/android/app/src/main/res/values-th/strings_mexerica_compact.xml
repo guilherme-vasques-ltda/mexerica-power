@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_compact_hint">เพิ่มที่ว่างในความจำของ AI โดยไม่เปลี่ยนข้อความของคุณ</string>
+    <string name="mexerica_compact_running">กำลังย่อการสนทนา…</string>
+    <string name="mexerica_compact_done">ย่อการสนทนาแล้ว ข้อความของคุณไม่เปลี่ยนแปลง</string>
+    <string name="mexerica_compact_renewed">AI นี้ย่อการสนทนาไม่ได้ จึงเริ่มเซสชันใหม่ด้วยข้อความล่าสุด รายละเอียดเก่าไม่อยู่ในความจำของ AI แล้ว</string>
+    <string name="mexerica_compact_nothing">ยังไม่มีอะไรให้ย่อ</string>
+    <string name="mexerica_compact_busy">AI กำลังทำงานหรือรอคุณอยู่ ลองอีกครั้งเมื่อเสร็จแล้ว</string>
+    <string name="mexerica_compact_offline">AI ออฟไลน์อยู่ ลองอีกครั้งเมื่อกลับมา</string>
+    <string name="mexerica_compact_failed">ย่อการสนทนาไม่ได้ ลองอีกครั้ง</string>
+    <string name="mexerica_compact_unconfirmed">AI ไม่ได้ยืนยันการย่อ</string>
+    <string name="mexerica_compact_not_owner">เฉพาะเจ้าของเท่านั้นที่ย่อการสนทนานี้ได้</string>
+    <string name="mexerica_compact_old_server">อัปเดตเซิร์ฟเวอร์เพื่อย่อการสนทนา</string>
+    <string name="mexerica_compact_alone">ส่ง /compact อย่างเดียว โดยไม่มีข้อความหรือไฟล์</string>
+    <string name="mexerica_compact_private">ในโหมดไม่ระบุตัวตน ทุกข้อความเริ่มต้นใหม่ จึงไม่มีอะไรให้ย่อ</string>
+    <string name="mexerica_compact_no_ai">ไม่มี AI ตอบในแชทนี้</string>
+    <string name="mexerica_compact_connection">ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+</resources>

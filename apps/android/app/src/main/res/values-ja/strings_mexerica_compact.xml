@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_compact_hint">メッセージを変えずにAIの記憶を空けます</string>
+    <string name="mexerica_compact_running">会話を圧縮しています…</string>
+    <string name="mexerica_compact_done">会話を圧縮しました。メッセージは変わっていません。</string>
+    <string name="mexerica_compact_renewed">このAIは圧縮できないため、最近のメッセージで新しいセッションを始めました。古い詳細はAIの記憶から外れています。</string>
+    <string name="mexerica_compact_nothing">まだ圧縮するものはありません。</string>
+    <string name="mexerica_compact_busy">AIは作業中か、あなたの返答を待っています。終わってからもう一度お試しください。</string>
+    <string name="mexerica_compact_offline">AIはオフラインです。復帰したらもう一度お試しください。</string>
+    <string name="mexerica_compact_failed">会話を圧縮できませんでした。もう一度お試しください。</string>
+    <string name="mexerica_compact_unconfirmed">AIは圧縮を確認しませんでした。</string>
+    <string name="mexerica_compact_not_owner">この会話を圧縮できるのは所有者だけです。</string>
+    <string name="mexerica_compact_old_server">会話を圧縮するにはサーバーを更新してください。</string>
+    <string name="mexerica_compact_alone">/compact は文章やファイルを付けずに単独で送信してください。</string>
+    <string name="mexerica_compact_private">シークレットではメッセージごとに新しく始まるため、圧縮するものはありません。</string>
+    <string name="mexerica_compact_no_ai">このチャットで応答するAIはありません。</string>
+    <string name="mexerica_compact_connection">接続を確認して、もう一度お試しください。</string>
+</resources>

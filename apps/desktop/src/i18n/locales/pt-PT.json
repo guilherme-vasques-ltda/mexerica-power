@@ -13519,5 +13519,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ pelo menos",
   "≥ {pct}% of Limit": "≥ {pct}% do limite",
-  "✓ used": "✓ usada"
+  "✓ used": "✓ usada",
+  "Compact conversation": "Compactar conversa",
+  "Frees the AI's memory without changing your messages": "Liberta a memória da IA sem alterar as suas mensagens",
+  "Compacting the conversation…": "A compactar a conversa…",
+  "Conversation compacted. Your messages are unchanged.": "Conversa compactada. As suas mensagens não mudaram.",
+  "This AI cannot compact, so it started a new session with the recent messages. Older details left its memory.": "Esta IA não consegue compactar, por isso iniciou uma sessão nova com as mensagens recentes. Os detalhes mais antigos saíram da memória dela.",
+  "There is nothing to compact yet.": "Ainda não há nada para compactar.",
+  "The AI is busy or waiting for you. Try again when it finishes.": "A IA está ocupada ou à sua espera. Tente novamente quando terminar.",
+  "The AI is offline. Try again when it is back.": "A IA está offline. Tente novamente quando voltar.",
+  "Could not compact the conversation. Try again.": "Não foi possível compactar a conversa. Tente novamente.",
+  "The AI did not confirm the compaction.": "A IA não confirmou a compactação.",
+  "Only the owner can compact this conversation.": "Só o proprietário pode compactar esta conversa.",
+  "Update the server to compact conversations.": "Atualize o servidor para compactar conversas.",
+  "Send /compact alone, without text or files.": "Envie /compact sozinho, sem texto nem ficheiros.",
+  "In incognito every message starts fresh, so there is nothing to compact.": "No modo incógnito cada mensagem começa do zero, por isso não há nada para compactar.",
+  "No AI answers in this chat.": "Nenhuma IA responde neste chat."
 }

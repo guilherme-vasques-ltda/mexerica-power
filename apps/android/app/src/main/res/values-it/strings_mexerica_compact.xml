@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_compact_hint">Libera la memoria dell\'IA senza cambiare i tuoi messaggi</string>
+    <string name="mexerica_compact_running">Compattazione della conversazione…</string>
+    <string name="mexerica_compact_done">Conversazione compattata. I tuoi messaggi non sono cambiati.</string>
+    <string name="mexerica_compact_renewed">Questa IA non può compattare, quindi ha iniziato una nuova sessione con i messaggi recenti. I dettagli più vecchi sono usciti dalla sua memoria.</string>
+    <string name="mexerica_compact_nothing">Non c\'è ancora nulla da compattare.</string>
+    <string name="mexerica_compact_busy">L\'IA è occupata o ti sta aspettando. Riprova quando ha finito.</string>
+    <string name="mexerica_compact_offline">L\'IA è offline. Riprova quando torna.</string>
+    <string name="mexerica_compact_failed">Impossibile compattare la conversazione. Riprova.</string>
+    <string name="mexerica_compact_unconfirmed">L\'IA non ha confermato la compattazione.</string>
+    <string name="mexerica_compact_not_owner">Solo il proprietario può compattare questa conversazione.</string>
+    <string name="mexerica_compact_old_server">Aggiorna il server per compattare le conversazioni.</string>
+    <string name="mexerica_compact_alone">Invia /compact da solo, senza testo né file.</string>
+    <string name="mexerica_compact_private">In incognito ogni messaggio riparte da zero, quindi non c\'è nulla da compattare.</string>
+    <string name="mexerica_compact_no_ai">Nessuna IA risponde in questa chat.</string>
+    <string name="mexerica_compact_connection">Controlla la connessione e riprova.</string>
+</resources>

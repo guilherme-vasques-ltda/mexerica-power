@@ -13519,5 +13519,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 이상",
   "≥ {pct}% of Limit": "제한의 {pct}% 이상",
-  "✓ used": "✓ 사용됨"
+  "✓ used": "✓ 사용됨",
+  "Compact conversation": "대화 압축",
+  "Frees the AI's memory without changing your messages": "메시지를 바꾸지 않고 AI의 기억 공간을 비웁니다",
+  "Compacting the conversation…": "대화를 압축하는 중…",
+  "Conversation compacted. Your messages are unchanged.": "대화를 압축했습니다. 메시지는 그대로입니다.",
+  "This AI cannot compact, so it started a new session with the recent messages. Older details left its memory.": "이 AI는 압축할 수 없어 최근 메시지로 새 세션을 시작했습니다. 오래된 세부 내용은 AI의 기억에서 빠졌습니다.",
+  "There is nothing to compact yet.": "아직 압축할 내용이 없습니다.",
+  "The AI is busy or waiting for you. Try again when it finishes.": "AI가 작업 중이거나 답을 기다리고 있습니다. 끝나면 다시 시도하세요.",
+  "The AI is offline. Try again when it is back.": "AI가 오프라인입니다. 돌아오면 다시 시도하세요.",
+  "Could not compact the conversation. Try again.": "대화를 압축하지 못했습니다. 다시 시도하세요.",
+  "The AI did not confirm the compaction.": "AI가 압축을 확인하지 않았습니다.",
+  "Only the owner can compact this conversation.": "소유자만 이 대화를 압축할 수 있습니다.",
+  "Update the server to compact conversations.": "대화를 압축하려면 서버를 업데이트하세요.",
+  "Send /compact alone, without text or files.": "텍스트나 파일 없이 /compact만 보내세요.",
+  "In incognito every message starts fresh, so there is nothing to compact.": "시크릿에서는 메시지마다 새로 시작하므로 압축할 내용이 없습니다.",
+  "No AI answers in this chat.": "이 채팅에는 응답하는 AI가 없습니다."
 }

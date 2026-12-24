@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_compact_hint">Освобождает память ИИ, не меняя ваши сообщения</string>
+    <string name="mexerica_compact_running">Беседа сжимается…</string>
+    <string name="mexerica_compact_done">Беседа сжата. Ваши сообщения не изменились.</string>
+    <string name="mexerica_compact_renewed">Этот ИИ не умеет сжимать беседу, поэтому он начал новую сессию с последними сообщениями. Более старые детали исчезли из его памяти.</string>
+    <string name="mexerica_compact_nothing">Сжимать пока нечего.</string>
+    <string name="mexerica_compact_busy">ИИ занят или ждёт вас. Повторите, когда он закончит.</string>
+    <string name="mexerica_compact_offline">ИИ не в сети. Повторите, когда он вернётся.</string>
+    <string name="mexerica_compact_failed">Не удалось сжать беседу. Повторите попытку.</string>
+    <string name="mexerica_compact_unconfirmed">ИИ не подтвердил сжатие.</string>
+    <string name="mexerica_compact_not_owner">Сжать эту беседу может только владелец.</string>
+    <string name="mexerica_compact_old_server">Обновите сервер, чтобы сжимать беседы.</string>
+    <string name="mexerica_compact_alone">Отправьте /compact отдельно, без текста и файлов.</string>
+    <string name="mexerica_compact_private">В режиме инкогнито каждое сообщение начинается с нуля, поэтому сжимать нечего.</string>
+    <string name="mexerica_compact_no_ai">В этом чате не отвечает ни один ИИ.</string>
+    <string name="mexerica_compact_connection">Проверьте подключение и повторите попытку.</string>
+</resources>

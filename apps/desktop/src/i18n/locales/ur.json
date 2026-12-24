@@ -13519,5 +13519,20 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ کم از کم",
   "≥ {pct}% of Limit": "≥ حد کا {pct}%",
-  "✓ used": "استعمال"
+  "✓ used": "استعمال",
+  "Compact conversation": "گفتگو مختصر کریں",
+  "Frees the AI's memory without changing your messages": "آپ کے پیغامات بدلے بغیر AI کی یادداشت خالی کرتا ہے",
+  "Compacting the conversation…": "گفتگو مختصر ہو رہی ہے…",
+  "Conversation compacted. Your messages are unchanged.": "گفتگو مختصر ہو گئی۔ آپ کے پیغامات نہیں بدلے۔",
+  "This AI cannot compact, so it started a new session with the recent messages. Older details left its memory.": "یہ AI مختصر نہیں کر سکتا، اس لیے اس نے حالیہ پیغامات کے ساتھ نیا سیشن شروع کیا۔ پرانی تفصیلات اس کی یادداشت سے نکل گئیں۔",
+  "There is nothing to compact yet.": "ابھی مختصر کرنے کے لیے کچھ نہیں ہے۔",
+  "The AI is busy or waiting for you. Try again when it finishes.": "AI مصروف ہے یا آپ کا انتظار کر رہا ہے۔ اس کے ختم ہونے پر دوبارہ کوشش کریں۔",
+  "The AI is offline. Try again when it is back.": "AI آف لائن ہے۔ اس کی واپسی پر دوبارہ کوشش کریں۔",
+  "Could not compact the conversation. Try again.": "گفتگو مختصر نہیں ہو سکی۔ دوبارہ کوشش کریں۔",
+  "The AI did not confirm the compaction.": "AI نے مختصر کرنے کی تصدیق نہیں کی۔",
+  "Only the owner can compact this conversation.": "صرف مالک اس گفتگو کو مختصر کر سکتا ہے۔",
+  "Update the server to compact conversations.": "گفتگو مختصر کرنے کے لیے سرور اپ ڈیٹ کریں۔",
+  "Send /compact alone, without text or files.": "/compact اکیلا بھیجیں، متن یا فائلوں کے بغیر۔",
+  "In incognito every message starts fresh, so there is nothing to compact.": "پوشیدہ موڈ میں ہر پیغام نئے سرے سے شروع ہوتا ہے، اس لیے مختصر کرنے کے لیے کچھ نہیں۔",
+  "No AI answers in this chat.": "اس چیٹ میں کوئی AI جواب نہیں دیتا۔"
 }

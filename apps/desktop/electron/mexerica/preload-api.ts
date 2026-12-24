@@ -51,6 +51,7 @@ import { imagesPreloadApi } from './images-preload'
 import { publicBotsPreloadApi } from './public-bots-preload'
 import { researchPreloadApi } from './research-preload'
 import { markUnreadPreloadApi } from './mark-unread-preload'
+import { compactPreloadApi } from './compact-preload'
 import { rewindPreloadApi } from './rewind-preload'
 import { searchPreloadApi } from './search-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
@@ -380,6 +381,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...mcpCallAuditPreloadApi,
     ...publicBotsPreloadApi,
     ...connectedAppsPreloadApi,
+    ...compactPreloadApi,
     ...rewindPreloadApi,
     ...markUnreadPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
