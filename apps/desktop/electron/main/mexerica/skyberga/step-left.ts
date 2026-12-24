@@ -8,13 +8,18 @@ import type { WorkStep } from './work-step.ts'
 const appOf = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' ? direct.app : null
 
-export function sendRecord() {
-  const attempts = new Set<string>()
+type Block =
+  | { status: 'cancelled'; reason?: 'notice_unavailable' }
+  | { status: 'uncertain'; reason: 'already_handled' | 'unconfirmed' }
+
+export function effectRecord() {
+  const attempts = new Map<string, Block>()
+  const terminal = (step: WorkStep) => step.ends || saves(step)
   const key = (step: WorkStep, text: string) =>
     createHash('sha256')
       .update(
         JSON.stringify([
-          step.ends,
+          step.ends ?? 'save',
           step.recipient?.normalize('NFKC').toLowerCase().replace(/^@/, ''),
           text,
         ]),
@@ -22,18 +27,37 @@ export function sendRecord() {
       .digest('hex')
 
   return {
-    add: (step: WorkStep, text: string) => attempts.add(key(step, text)),
-    has: (step: WorkStep, text: string) => attempts.has(key(step, text)),
-    repeats(steps: readonly WorkStep[], last: string) {
-      if (!attempts.size) return false
+    add(step: WorkStep, text: string, cancelled?: 'cancelled' | 'notice_unavailable') {
+      if (!terminal(step)) return
+      attempts.set(
+        key(step, text),
+        cancelled
+          ? {
+              status: 'cancelled',
+              ...(cancelled === 'notice_unavailable' && { reason: cancelled }),
+            }
+          : { status: 'uncertain', reason: 'already_handled' },
+      )
+    },
+    block(
+      steps: readonly WorkStep[],
+      index: number,
+      last: string,
+      textInDoubt: boolean,
+    ): Block | undefined {
+      const current = steps[index]!
+
+      if (textInDoubt && terminal(current)) return { status: 'uncertain', reason: 'unconfirmed' }
+      if (!attempts.size) return
+      if (index > 0) return terminal(current) ? attempts.get(key(current, last)) : undefined
       let text = last
 
       for (const step of steps) {
-        if (step.ends && attempts.has(key(step, text))) return true
+        const prior = terminal(step) && attempts.get(key(step, text))
+
+        if (prior) return prior
         if (step.step?.action === 'type_text') text = step.step.args.text
       }
-
-      return false
     },
   }
 }

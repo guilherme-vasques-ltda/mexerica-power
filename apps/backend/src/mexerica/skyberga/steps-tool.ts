@@ -30,6 +30,8 @@ export const stepsToolDefinition = {
     'left lists steps not performed. On failure check screen and correct only the failed step ' +
     'before continuing with what remains. Do not repeat a completed step. ' +
     'not_found for a field: nothing was typed there. Use the matching name and role from screen. ' +
+    'already_handled: a send, permanent deletion or save was already attempted in this request. ' +
+    'Use the earlier evidence, never this refusal, to say what happened. Do not try it again. ' +
     'uncertain: it may have happened; read the screen but do not repeat it. ' +
     'cancelled: do not try again. With notice_unavailable the bar could not keep Cancel visible, ' +
     'so the step did not run. Do not say the person cancelled it. ' +
