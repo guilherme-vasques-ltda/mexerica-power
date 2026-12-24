@@ -404,6 +404,8 @@ Exceção à escala (pedido do dono, 18/12/2026): o selo de origem "Mexerica Nat
 
 Base UI Toast, montado uma vez em `main.tsx`. Erro vindo do servidor passa por `toast.apiError(título, erro)`; `toast.error` só para texto que você escreveu. Um toast tem título curto e, se ajudar, uma ação ("Abrir pasta").
 
+Favorito de artefato (Desktop): a estrela da aba e o menu da aba gravam o artefato junto com a conversa; o clique abre a conversa e o artefato ao lado, na versão mais nova. Aba sem conversa conhecida e prévia de arquivo não têm estrela. Quando não dá para abrir, um toast de erro diz o que fazer, sem citar título; no favorito antigo, sem conversa, ele traz **Remover dos Favoritos**.
+
 ### 5.9 Parar Bots na barra do topo
 
 `mexerica/computer-use/ComputerUseControl.tsx`, na barra do topo do Desktop, antes do indicador de diagnóstico. Não aparece quando nenhum Bot usa o computador.
