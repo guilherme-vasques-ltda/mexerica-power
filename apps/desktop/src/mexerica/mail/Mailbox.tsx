@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Mail } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -17,23 +17,38 @@ import { MailNav, MailPlaceSelect } from './MailNav'
 import { MessageList } from './MessageList'
 import { messageKey } from './model'
 import { ListSkeleton } from './parts'
-import { mailKeys, useMailAccounts, useMailDrafts, useMailFolders, useMailState } from './queries'
+import {
+  isGmail,
+  mailKeys,
+  useMailAccounts,
+  useMailDrafts,
+  useMailFolders,
+  useMailState,
+} from './queries'
 import { Reader } from './Reader'
+import { forgetRefusals, refusalOf, useRefusals } from './refusals'
+import { RefusedAccount } from './RefusedAccount'
 import { useMailActions } from './use-mail-actions'
 
-import type { MailScope } from './client'
 import type { MailAccount, MessageAction } from '../../../shared/mexerica/mail-contract'
+import type { MailScope } from './client'
 import type { Place } from './MailNav'
 import type { OpenMessage } from './Reader'
-import type { ActionBatch } from './use-mail-actions'
 import type { ComposerStart } from './use-draft'
+import type { ActionBatch } from './use-mail-actions'
 
 export function Mailbox({ scope }: { scope: MailScope }) {
   const accounts = useMailAccounts(scope)
   const [screen, setScreen] = useState<'mail' | 'accounts' | 'connect'>('mail')
 
-  if (accounts.isPending) return <ListSkeleton />
-  if (!accounts.data)
+  const [openedAt] = useState(Date.now)
+  // Nothing kept from Gmail shows until the server, asked since this opening, says it is linked.
+  const unchecked = accounts.data?.some(isGmail) && accounts.dataUpdatedAt < openedAt
+
+  useEffect(() => () => forgetRefusals(scope), [scope])
+
+  if (accounts.isPending || (unchecked && !accounts.isError)) return <ListSkeleton />
+  if (!accounts.data || unchecked)
     return (
       <div className="flex flex-col items-start gap-2 p-6" role="status">
         <p className="text-secondary">{describeMailError(mailErrorCode(accounts.error))}</p>
@@ -114,7 +129,17 @@ function Reading({
   const state = useMailState(scope)
   const place = placeFor(chosen, accounts)
   const accountId = place.kind === 'folder' ? place.accountId : undefined
-  const folders = useMailFolders(scope, accountId)
+  const account = accounts.find((item) => item.id === accountId)
+  const refused = useRefusals(scope)
+  const refusal = account && refusalOf(account, refused)
+
+  // A refused account has no folder to stand in, and staying in one would close what is being written.
+  if (refusal && place.kind === 'folder' && place.folder !== null)
+    setChosen({ kind: 'folder', accountId: place.accountId, folder: null })
+  const readable = accounts.filter((item) => !refusalOf(item, refused))
+  // A message of an account since unlinked, refused or removed closes by itself.
+  const shown = open && readable.some((item) => item.id === open.accountId) ? open : null
+  const folders = useMailFolders(scope, refusal ? undefined : account)
   const inbox = folders.data?.find((folder) => folder.role === 'inbox')?.path ?? 'INBOX'
   const folder = place.kind === 'folder' ? (place.folder ?? inbox) : undefined
   const role = folders.data?.find((item) => item.path === folder)?.role
@@ -157,7 +182,7 @@ function Reading({
   }
   const offered = state.data?.mail.features ?? []
   const answers = answersFor(accounts, offered.includes('forward'), compose)
-  const detail = Boolean(writing ?? open)
+  const detail = Boolean(writing ?? shown)
 
   return (
     <div className="@container/mail flex min-h-0 flex-1">
@@ -188,20 +213,38 @@ function Reading({
             openId={writing?.draft?.id}
             onOpen={(id) => void openDraft(id)}
           />
+        ) : account && refusal ? (
+          <RefusedAccount scope={scope} account={account} code={refusal} />
         ) : (
           <MessageList
             key={JSON.stringify(place)}
             scope={scope}
             place={
               place.kind === 'all'
-                ? { all: accounts }
-                : { accountId: place.accountId, folder: folder ?? inbox }
+                ? { all: readable }
+                : {
+                    accountId: place.accountId,
+                    folder: folder ?? inbox,
+                    gmail: isGmail(account),
+                  }
             }
             accounts={accounts}
             showRecipients={role === 'sent' || role === 'drafts'}
             searchFilters={offered.includes('search')}
-            openKey={open ? messageKey(open) : null}
+            openKey={shown ? messageKey(shown) : null}
             busy={actions.busy}
+            notices={
+              place.kind === 'all' &&
+              accounts.map((item) => {
+                const code = refusalOf(item, refused)
+
+                return (
+                  code && (
+                    <RefusedAccount key={item.id} scope={scope} account={item} code={code} named />
+                  )
+                )
+              })
+            }
             onOpen={(message) => {
               setWriting(null)
               setOpen({ accountId: message.accountId, id: message.id, images: false })
@@ -218,23 +261,28 @@ function Reading({
             key={writing.key}
             scope={scope}
             accounts={accounts}
+            refusalFor={(id) => {
+              const from = accounts.find((item) => item.id === id)
+
+              return from && refusalOf(from, refused)
+            }}
             start={writing}
             onClose={() => setWriting(null)}
             onFlush={onFlush}
           />
-        ) : open ? (
+        ) : shown ? (
           <Reader
-            key={messageKey(open)}
+            key={messageKey(shown)}
             scope={scope}
-            open={open}
+            open={shown}
             accounts={accounts}
             busy={actions.busy}
             onBack={() => setOpen(null)}
             answers={answers}
             onAct={(action) =>
-              void act([{ accountId: open.accountId, messageIds: [open.id] }], action)
+              void act([{ accountId: shown.accountId, messageIds: [shown.id] }], action)
             }
-            onShowImages={() => setOpen({ ...open, images: true })}
+            onShowImages={() => setOpen({ ...shown, images: true })}
           />
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
