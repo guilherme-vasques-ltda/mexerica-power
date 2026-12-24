@@ -122,7 +122,7 @@ export function Branch({
               expanded={open}
               onClick={() => onOpenChange(node, !open)}
               onKeyDown={onKeyDown}
-              icon={<span className="flex w-3 justify-center">{arrow}</span>}
+              icon={<span className="-ms-1 me-1 flex w-3 justify-center">{arrow}</span>}
               label={node.label}
             />
           )}
