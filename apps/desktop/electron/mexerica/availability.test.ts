@@ -5,6 +5,8 @@ import { mock, test } from 'node:test'
 // The switches as they ship. What a window shows is not what refuses these:
 // each test calls the main process directly, as an IPC message would.
 const requests: string[] = []
+let named: string | null = null
+let switched = false
 const spawned: string[][] = []
 const stdin: string[] = []
 const opened: string[] = []
@@ -15,14 +17,16 @@ mock.module('../atlas/client.ts', {
     call: async (_method: string, path: string) => {
       requests.push(path)
 
-      return { token: 'join-token', expiresAt: '2026-01-01T00:00:00Z', apiUrl: null }
+      return { token: 'join-token', expiresAt: '2026-01-01T00:00:00Z', apiUrl: named }
     },
   },
 })
 mock.module('../account-request.ts', {
   namedExports: {
     signedIn: async () => ({ api: 'https://signed-in.example.test' }),
-    stillCurrent: () => {},
+    stillCurrent: () => {
+      if (switched) throw new Error('account changed')
+    },
   },
 })
 mock.module('node:child_process', {
@@ -94,6 +98,27 @@ test('adding a computer by SSH hands the credential to ssh on stdin only', async
   assert.equal(stdin.length, 1)
   assert.match(stdin[0] ?? '', /NUPHOS_JOIN_TOKEN='join-token'/u)
   assert.match(stdin[0] ?? '', /NUPHOS_API_URL='https:\/\/signed-in\.example\.test'/u)
+})
+
+test('the code keeps the server its backend named', async () => {
+  named = 'https://api.example.test'
+  try {
+    assert.equal((await boxJoinToken()).apiUrl, named)
+  } finally {
+    named = null
+  }
+})
+
+test('a code that arrives after the account changed is dropped, and SSH never starts', async () => {
+  spawned.length = 0
+  switched = true
+  try {
+    await assert.rejects(boxJoinToken(), /account changed/u)
+    await assert.rejects(sshJoin({} as never, 'try-3', 'build-box'), /account changed/u)
+    assert.deepEqual(spawned, [])
+  } finally {
+    switched = false
+  }
 })
 
 test('adding a computer by SSH refuses a target that is not a host', async () => {

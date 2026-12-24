@@ -210,7 +210,11 @@ export function sshJoinDevice(stdout: string): string | null {
 
 /** Why an ssh run failed. Only exit 255 is ssh's own failure; anything else came from the script. */
 export function sshJoinProblem(code: number | null, stderr: string): SshJoinProblem {
-  if (code !== 255) return 'failed'
+  // The download site or the server refused the machine's address: curl's words, or the agent's.
+  if (code !== 255)
+    return /requested URL returned error: 403|Could not join \w+ \(HTTP 403\)/.test(stderr)
+      ? 'blocked'
+      : 'failed'
   if (/Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED/i.test(stderr))
     return 'host-key'
   if (/Permission denied|Too many authentication failures/i.test(stderr)) return 'auth'

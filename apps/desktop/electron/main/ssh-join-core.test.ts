@@ -308,6 +308,9 @@ test('failures are told apart by what ssh wrote', () => {
   assert.equal(sshJoinProblem(255, 'me@box: Permission denied (publickey).'), 'auth')
   assert.equal(sshJoinProblem(255, 'ssh: Could not resolve hostname box'), 'unreachable')
   assert.equal(sshJoinProblem(1, 'The Nuphos CLI did not install.'), 'failed')
+  assert.equal(sshJoinProblem(1, 'curl: (22) The requested URL returned error: 403\n'), 'blocked')
+  assert.equal(sshJoinProblem(1, 'Error: Could not join Mexerica (HTTP 403).'), 'blocked')
+  assert.equal(sshJoinProblem(1, 'curl: (22) The requested URL returned error: 404'), 'failed')
   assert.equal(sshJoinProblem(1, 'mkdir: /opt/x: Permission denied'), 'failed')
 })
 

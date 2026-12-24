@@ -85,6 +85,9 @@ export function publishedCliInstaller(value: string | undefined): string | undef
   return url.href
 }
 
+const addressRefused =
+  'Mexerica refused the address of this computer (error 403), which happens with some cloud providers. Nothing was installed. Connect a computer from another provider, or contact support.'
+
 /** Downloads the published installer, checks its signature and runs it with `env` set. */
 function installerCommand(
   installer: string | undefined,
@@ -99,7 +102,7 @@ function installerCommand(
     `(set -e; unset ${joinOverrides}`,
     // A private directory (mktemp -d is 0700) holds the script and every file its check reads.
     'tmp=$(mktemp -d); trap \'rm -rf "$tmp"\' EXIT',
-    `status=$(curl -q -fsS --globoff --proto '=https' -o "$tmp/install.sh" -w '%{http_code}' -- ${shellValue(url)})`,
+    `status=$(curl -q -fsS --globoff --proto '=https' -o "$tmp/install.sh" -w '%{http_code}' -- ${shellValue(url)}) || { test "$status" != 403 || echo ${shellValue(addressRefused)} >&2; exit 1; }`,
     'test "$status" = 200',
     installerSignatureCheck('"$tmp/install.sh"', shellValue(url), releaseKey),
     `${env} NUPHOS_INSTALL_DIR="$HOME/.local/share/mexerica/bin" sh "$tmp/install.sh")`,

@@ -168,7 +168,8 @@ On Desktop, choose a Bot to see its app access. **This computer** is where you c
   - **By SSH:** type `user@host` or pick a host from your SSH config, then **Connect**. Desktop uses this computer's own SSH, keys and ssh-agent; they never go to Mexerica. A server you never connected to is refused until you accept its key once in a terminal (`ssh user@host`).
   - **By command:** copy the command shown and run it on the server. It carries a one-time code: it works once and expires in an hour. Do not share it; open the window again for a new one.
 - **What the server needs:** Linux x64 or ARM64 with internet access. The CLI runs as a service of that user and comes back after a restart. The computer belongs to your account only; share it with a team from its card, or remove it there to disconnect it.
-- **When the window offers no install:** a self-hosted Mexerica server whose operator did not set the installer address connects only machines that already have the Mexerica CLI. Some cloud providers' addresses can also be blocked from downloading the installer; the window then says **The Mexerica CLI could not be installed.**
+- **When the window offers no install:** a self-hosted Mexerica server whose operator did not set the installer address connects only machines that already have the Mexerica CLI.
+- **When the server's address is blocked (error 403):** Mexerica refuses the addresses of some cloud providers. By SSH, the window says **is blocked from reaching Mexerica**; by command, the terminal says the address was refused. Trying again does not help: connect a machine from another provider, or contact support.
 - **From a phone:** iPhone and Android cannot start this connection. Connect the server from Mexerica Desktop; it then appears on the phone.
 - **Coming soon:** running the built-in AI on a VPS. Use another AI on the server, or install **Mexerica Desktop** on a second always-on computer.
 

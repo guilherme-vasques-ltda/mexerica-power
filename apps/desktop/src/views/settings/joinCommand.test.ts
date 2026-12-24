@@ -238,8 +238,16 @@ test(
           },
         })
 
+      const refused = run('403', '22')
+
+      assert.notEqual(refused.status, 0)
+      assert.match(refused.stderr, /refused the address of this computer \(error 403\)/)
+      assert.match(refused.stderr, /Nothing was installed/)
       assert.notEqual(run('302', '0').status, 0)
-      assert.notEqual(run('200', '18').status, 0)
+      const cut = run('200', '18')
+
+      assert.notEqual(cut.status, 0)
+      assert.doesNotMatch(cut.stderr, /403/)
       assert.equal(existsSync(installed), false)
       // An installer the release key did not sign for cli/install.sh never runs.
       writeFileSync(path.join(home, 'installer.sig'), release.sign('cli/latest', installer))
