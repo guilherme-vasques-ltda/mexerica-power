@@ -80,7 +80,7 @@ async function answerTo(response: Response, id: string | number) {
   const reader = response.body?.getReader() as ReadableStreamDefaultReader<Uint8Array> | undefined
 
   if (!reader) return null
-  const type = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
+  const type = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()
   const events = type === 'text/event-stream'
 
   if (!events && type !== 'application/json') {
