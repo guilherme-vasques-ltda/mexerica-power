@@ -612,8 +612,7 @@ private func perform(_ request: Request) -> Evidence {
         }
         guard !isText || prior.focused == true, permitsWrite(), pidEvents(request) else { return refused }
         via = "pid-events"
-    } else if result != .success {
-        return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
+        result = .success
     }
     if request.action == "paste" { via = "paste-protected" }
     for _ in 0..<(webText ? 20 : draft == nil ? 4 : 8) {
@@ -629,7 +628,8 @@ private func perform(_ request: Request) -> Evidence {
             return Evidence(verified: true, via: via, observedSummary: "state_changed")
         }
     }
-    return Evidence(verified: false, via: via, observedSummary: "no_change")
+    // An app can answer with an error and still do what was asked, so only the effect tells.
+    return Evidence(verified: false, via: via, observedSummary: result == .success ? "no_change" : "unconfirmed")
 }
 
 if CommandLine.arguments.dropFirst() == ["--self-test"] {

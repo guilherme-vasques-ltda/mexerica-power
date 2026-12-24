@@ -141,7 +141,7 @@ export async function fakeSession(
       ? {
           appPid: window.pid,
           windowId: window.id,
-          identity: 'window-' + String(window.id),
+          identity: 'window-' + String(window.id) + ':' + window.title,
           bundleId: window.bundle,
           appName: window.app,
           windowTitle: window.title,
@@ -181,7 +181,7 @@ export async function fakeSession(
       pid: window.pid,
       window_id: window.id,
       frontmost: true,
-      surfaceIdentity: 'window-' + String(window.id),
+      surfaceIdentity: 'window-' + String(window.id) + ':' + window.title,
       windowFrame: frame,
       displayId: 'display',
       scale: 2,

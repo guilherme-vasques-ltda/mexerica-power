@@ -269,7 +269,8 @@ export function createSkybergaRuntime(options: Options) {
           pending.eventTag,
         )
 
-        finished = result === 'verified' || typeof result === 'object'
+        finished =
+          result === 'verified' || result === 'not_dispatched' || typeof result === 'object'
         // The browser stays open between steps: left armed, no other executor could be armed.
         if (!sent || finished) {
           if (
