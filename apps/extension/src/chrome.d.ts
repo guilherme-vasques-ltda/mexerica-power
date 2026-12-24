@@ -179,6 +179,7 @@ declare global {
         args?: Args
         files?: string[]
         world?: 'ISOLATED' | 'MAIN'
+        injectImmediately?: boolean
       }): Promise<{ frameId: number; result: Result }[]>
       registerContentScripts(
         scripts: {

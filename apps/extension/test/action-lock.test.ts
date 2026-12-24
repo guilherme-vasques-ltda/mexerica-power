@@ -58,6 +58,8 @@ describe('amounts in sight', () => {
     ['Total 9.000,00', ['9.000,00']],
     ['$10 or 12 € or USD 5', ['$10', '12 €', 'USD 5']],
     ['₹ 1,00,000 — 250 zł', ['250 zł', '₹ 1,00,000']],
+    ['10 reais, 9000 reais, 5 dollars', ['10 reais', '9000 reais', '5 dollars']],
+    ['R$ 10,00 and R$ 10,00', ['R$ 10,00', 'R$ 10,00']],
     ['Order 4821 at 10:30, 2 items', []],
   ])('%s', (text, amounts) => {
     expect(amountsIn(text)).toEqual([...amounts].sort())
@@ -66,6 +68,7 @@ describe('amounts in sight', () => {
   test('says what changed, and nothing when nothing did', () => {
     expect(changedAmounts(['R$ 10,00'], ['R$ 10,00'])).toBe('')
     expect(changedAmounts(['R$ 10,00'], ['R$ 9.000,00'])).toBe('R$ 10,00 → R$ 9.000,00')
+    expect(changedAmounts(['$10', '$50'], ['$50', '$50'])).toBe('$10 → $50')
     expect(changedAmounts([], ['$5'])).toBe('— → $5')
   })
 })

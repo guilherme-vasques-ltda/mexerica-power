@@ -160,26 +160,32 @@ function paysNow(label: string, link: boolean): boolean {
   )
 }
 
+const PROTECTED_NAMES = String.raw`(pass(word|wd)?|senha|contrase|clave|secret|token|otp|2fa|cvv|cvc|card|pin\b)`
+
 /** Page code that tells whether an element is a password, code or card field. */
 export const PROTECTED_FIELD = `((el) => {
   if (!el?.getAttribute) return false;
   if ((el.getAttribute('type') || '').toLowerCase() === 'password') return true;
   if (/current-password|new-password|one-time-code|cc-/.test((el.getAttribute('autocomplete') || '').toLowerCase())) return true;
   const meta = [el.getAttribute('name'), el.id, el.getAttribute('aria-label'), el.getAttribute('placeholder')].filter(Boolean).join(' ');
-  return /(pass(word|wd)?|senha|contrase|clave|secret|token|otp|2fa|cvv|cvc|card|pin\\b)/i.test(meta);
+  return /${PROTECTED_NAMES}/i.test(meta);
 })`
+
+/** Page code for the element an action would reach. */
+export function targetScript({ target }: BrowserAction): string {
+  if (!target) return 'document.activeElement'
+
+  return 'ref' in target
+    ? `globalThis.__mexericaRefs?.get(${JSON.stringify(target.ref)})`
+    : `document.elementFromPoint(${Number(target.x)}, ${Number(target.y)})`
+}
 
 /** Describes what an action would reach, before anything is sent to the page. */
 export function actionFactsScript(action: BrowserAction): string {
   const target = action.target
-  const find = !target
-    ? 'document.activeElement'
-    : 'ref' in target
-      ? `globalThis.__mexericaRefs?.get(${JSON.stringify(target.ref)})`
-      : `document.elementFromPoint(${Number(target.x)}, ${Number(target.y)})`
 
   return `(() => {
-    let hit = ${find};
+    let hit = ${targetScript(action)};
     let nested = false;
     let unseen = false;
     let inside = '';
@@ -231,24 +237,98 @@ export function actionFactsScript(action: BrowserAction): string {
   })()`
 }
 
-const CURRENCY = String.raw`(?:R\$|US\$|[$€£¥₹₩₽₺₴฿₫₦৳]|zł|\b(?:BRL|USD|EUR|GBP|JPY|INR|PLN|UAH|RUB|IDR|MXN|ARS)\b)`
+const CURRENCY = String.raw`(?:R\$|US\$|[$€£¥₹₩₽₺₴฿₫₦৳]|zł|\b(?:BRL|USD|EUR|GBP|JPY|INR|PLN|UAH|RUB|IDR|MXN|ARS|Rp|reais|real|d[oó]lar(?:es)?|dollars?|euros?|pesos?|pounds?|libras?|rupees?|rupiah|złotych|рубл\p{L}*|гривень|гривн\p{L}*)(?!\p{L}))`
 const NUMBER = String.raw`\p{Nd}(?:[\p{Nd}.,'’\u00a0\u202f]*\p{Nd})?`
 /** A number next to a currency, or one with cents. */
-const AMOUNT = new RegExp(
+export const AMOUNT = new RegExp(
   `${CURRENCY}\\s?${NUMBER}|${NUMBER}\\s?${CURRENCY}|\\p{Nd}[\\p{Nd}.,]*[.,]\\p{Nd}{2}(?![\\p{Nd}.,])`,
   'gu',
 )
 
+/** As many times as each one is there, so a total that becomes a price already on the page shows. */
 export const amountsIn = (text: string): string[] =>
-  [...new Set(text.match(AMOUNT)?.map((amount) => amount.replace(/\s+/g, ' ')))].sort()
+  (text.match(AMOUNT) ?? []).map((amount) => amount.replace(/\s+/g, ' ')).sort()
+
+const without = (amounts: readonly string[], others: readonly string[]) => {
+  const left = [...others]
+
+  return amounts.filter((amount) => {
+    const at = left.indexOf(amount)
+
+    if (at >= 0) left.splice(at, 1)
+
+    return at < 0
+  })
+}
 
 /** What changed since the person saw it, in any language: "R$ 10,00 → R$ 90,00". Empty when nothing did. */
 export function changedAmounts(seen: readonly string[], now: readonly string[]): string {
-  const gone = seen.filter((amount) => !now.includes(amount))
-  const come = now.filter((amount) => !seen.includes(amount))
-  const list = (amounts: string[]) => amounts.slice(0, 3).join(', ') || '—'
+  const gone = without(seen, now)
+  const come = without(now, seen)
+  const list = (amounts: string[]) => [...new Set(amounts)].slice(0, 3).join(', ') || '—'
 
   return gone.length || come.length ? `${list(gone)} → ${list(come)}` : ''
+}
+
+/**
+ * Everything a person reads in a page: components and what fields hold included, protected fields not.
+ * It runs inside the page, so it cannot use anything from outside itself.
+ */
+function textInSight(protectedNames: string): string {
+  if (innerWidth < 2 || innerHeight < 2) return ''
+  const isProtected = (el: HTMLInputElement) =>
+    ['hidden', 'password'].includes(el.type) ||
+    /current-password|new-password|one-time-code|cc-/i.test(el.autocomplete) ||
+    new RegExp(protectedNames, 'i').test(
+      [el.name, el.id, el.getAttribute('aria-label'), el.placeholder].join(' '),
+    )
+  const read = (root: ParentNode): string[] =>
+    [...root.querySelectorAll<HTMLElement>('*')].flatMap((el) => {
+      if (el.hasAttribute('data-mexerica-overlay')) return []
+      if (el.matches('input,textarea')) {
+        const field = el as HTMLInputElement
+
+        return field.getClientRects().length > 0 && !isProtected(field) ? [field.value] : []
+      }
+      if (!el.shadowRoot) return []
+      const children = [...el.shadowRoot.children] as HTMLElement[]
+
+      return [...children.map((child) => child.innerText ?? ''), ...read(el.shadowRoot)]
+    })
+
+  return [document.body?.innerText ?? '', ...read(document)].join('\n')
+}
+
+export const TEXT_IN_SIGHT = `(${textInSight.toString()})(${JSON.stringify(PROTECTED_NAMES)})`
+
+const FRAMES_WAIT_MS = 2000
+
+/** The text of the frames of a tab, of other sites too. It fails when they cannot be read in time. */
+export async function framesText(tabId: number): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<never>((_, fail) => {
+    timer = setTimeout(
+      () => fail(new Error('The amounts on this page could not be read. Try again.')),
+      FRAMES_WAIT_MS,
+    )
+  })
+  const read = chrome.scripting.executeScript({
+    target: { tabId, allFrames: true },
+    injectImmediately: true,
+    func: textInSight,
+    args: [PROTECTED_NAMES],
+  })
+
+  try {
+    const frames = await Promise.race([read, late])
+
+    return frames
+      .filter(({ frameId }) => frameId !== 0)
+      .map(({ result }) => result ?? '')
+      .join('\n')
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 const POINTER_KINDS = new Set<BrowserAction['kind']>(['click', 'double_click', 'right_click'])
