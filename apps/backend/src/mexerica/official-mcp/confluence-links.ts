@@ -8,6 +8,7 @@ import { signedInOwnerPost } from '@/mexerica/engine/topic-turn'
 import { oneToOneChat } from '@/mexerica/one-to-one-chat'
 import { botAudience } from '@/mexerica/plugins/audience'
 
+import { noOtherBotReads } from './page-rooms'
 import { confluenceProviders } from './providers-confluence'
 
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
@@ -70,12 +71,14 @@ async function onlyForOwner(chat: string, bot: AgentConversation, owner: string)
   if (!teamId || generalAccessOf(bot) !== 'none') return false
   if (participantIds?.some((id) => id !== owner)) return false
   if ((await oneToOneChat(sessionId, owner)) !== chat) return false
-  const [room, audience] = await Promise.all([
+  const [room, audience, alone] = await Promise.all([
     getConversationBySessionId(chat),
     botAudience({ teamId, userId: owner }, sessionId),
+    noOtherBotReads(sessionId),
   ])
 
   return (
+    alone &&
     audience === 'owner' &&
     room !== null &&
     !room.externalBotPrivateRoom &&
@@ -90,7 +93,10 @@ async function onlyForOwner(chat: string, bot: AgentConversation, owner: string)
  * in the signed-in app in the 1:1 chat with the Bot, while the turn answers one of them. A task can
  * be shared at any time, what was read included, so it opens nothing.
  */
-async function typedByOwner({ sessionId, owner }: Where): Promise<Filter<AgentMessage> | null> {
+async function typedByOwner({
+  sessionId,
+  owner,
+}: Where): Promise<(Filter<AgentMessage> & { sessionId: string }) | null> {
   const [conversation, run] = await Promise.all([
     getConversationBySessionId(sessionId),
     activeRunForSession(owner, sessionId),
@@ -110,13 +116,13 @@ async function typedByOwner({ sessionId, owner }: Where): Promise<Filter<AgentMe
 }
 
 /**
- * Whether the owner sent this page's link to the Bot, in a chat only they read. An address that only
+ * The chat, read by nobody else, where the owner sent the Bot this page's link. An address that only
  * a Bot, a file, another page or an outside client brought up opens nothing.
  */
-export async function pageSentByOwner(page: ConfluencePage, where: Where): Promise<boolean> {
+export async function pageSentByOwner(page: ConfluencePage, where: Where): Promise<string | null> {
   const typed = await typedByOwner(where)
 
-  if (!typed) return false
+  if (!typed) return null
   const rows = await agentMessages()
     .find({
       ...typed,
@@ -130,7 +136,7 @@ export async function pageSentByOwner(page: ConfluencePage, where: Where): Promi
     .limit(MAX_MESSAGES)
     .toArray()
 
-  return rows.some(
+  const sent = rows.some(
     (row) =>
       writtenBy(row, where.owner) &&
       row.parts.some((part) => {
@@ -140,13 +146,15 @@ export async function pageSentByOwner(page: ConfluencePage, where: Where): Promi
           type === 'text' &&
           typeof text === 'string' &&
           (text.match(LINK) ?? []).some((link) => {
-            const sent = confluencePage(link.replace(/[.,;:!?*_]{1,3}$/u, ''))
+            const named = confluencePage(link.replace(/[.,;:!?*_]{1,3}$/u, ''))
 
-            return sent !== null && samePage(sent, page)
+            return named !== null && samePage(named, page)
           })
         )
       }),
   )
+
+  return sent ? typed.sessionId : null
 }
 
 /** Whether a saved account may read Confluence and nothing more, whenever it was connected. */

@@ -1,0 +1,122 @@
+// Where the text of a page a Bot read may be: the Bot, the chat it was read in, and what was copied
+// from either. No copy reaches more people, and no other Bot reads it, than the page's reading allowed.
+import { generalAccessOf, isBot } from '@/lib/agent/db/access'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { db } from '@/lib/db'
+
+import { externalLinks } from '../internal-audience'
+import { markBots, privateBot } from '../plugins/private-bots'
+
+import type { AgentConversation } from '@/lib/agent/db/shared'
+
+type Scope = { teamId: string; userId: string }
+
+/** The plugins' marks, where `page` tells the ones a page left. */
+const marks = () =>
+  db().collection<Scope & { _id: string; page?: true }>('mexerica_coding_marked_bots')
+
+export async function markPage(scope: Scope, sessionIds: string[]) {
+  await markBots(scope, sessionIds)
+  await marks().updateMany({ _id: { $in: sessionIds } }, { $set: { page: true } })
+}
+
+export async function holdPage(sessionIds: string[]): Promise<Set<string>> {
+  let marked: ReturnType<typeof marks>
+
+  try {
+    marked = marks()
+  } catch {
+    // No database here means no mark was ever written to it either.
+    return new Set()
+  }
+  const rows = await marked
+    .find({ _id: { $in: sessionIds }, page: true }, { projection: { _id: 1 } })
+    .toArray()
+
+  return new Set(rows.map((row) => row._id))
+}
+
+const onlyOwner = (row: AgentConversation, owner: string) =>
+  row.userId === owner &&
+  generalAccessOf(row) === 'none' &&
+  !row.participantIds?.some((id) => id !== owner) &&
+  !row.external &&
+  !row.webhookId &&
+  !row.guestAgentIds?.length &&
+  !row.public
+
+const roomsOf = (botId: string) => agentConversations().find({ agentSessionIds: botId }).toArray()
+
+/** Whether every other Bot that shares a chat with this one, archived or not, may read pages too. */
+export async function noOtherBotReads(botId: string): Promise<boolean> {
+  const others = (await roomsOf(botId))
+    .flatMap((room) => room.agentSessionIds ?? [])
+    .filter((id) => id !== botId)
+
+  return !others.length || (await holdPage(others)).size === new Set(others).size
+}
+
+/**
+ * Before a Bot enters a chat. Where the chat, or a Bot in it, holds a page, each Bot there must be
+ * its owner's alone in every chat it is in, and from then on is held to the same rule.
+ */
+export async function guardPageJoin(channelId: string, botId: string) {
+  const room = await agentConversations().findOne({ sessionId: channelId })
+  const members = room?.agentSessionIds ?? []
+
+  if (!room || members.includes(botId)) return
+  const bots = [...members, botId]
+  const held = await holdPage([channelId, ...bots])
+
+  if (!held.size) return
+  if (!room.teamId || !onlyOwner(room, room.userId)) throw privateBot()
+  for (const id of bots) {
+    if (held.has(id)) continue
+    const [bot, rooms] = await Promise.all([
+      agentConversations().findOne({ sessionId: id }),
+      roomsOf(id),
+    ])
+    const alone = rooms.every(
+      (other) =>
+        other.sessionId === channelId ||
+        (onlyOwner(other, room.userId) && other.agentSessionIds?.length === 1),
+    )
+    const links = await externalLinks([channelId, id, ...rooms.map((other) => other.sessionId)])
+
+    if (!bot || !isBot(bot) || !onlyOwner(bot, room.userId) || !alone || links.size)
+      throw privateBot()
+  }
+  await markPage({ teamId: room.teamId, userId: room.userId }, [channelId, ...bots])
+}
+
+/**
+ * Before messages are stored as a conversation's history: one copied from where a page was read
+ * keeps its rule, and does not enter a conversation other people already read.
+ */
+export async function keepCopyPrivate(
+  { sessionId, userId, teamId = '' }: { sessionId: string; userId: string; teamId?: string },
+  existing: AgentConversation | null,
+  messages: { id: string }[],
+) {
+  const rows = await marks()
+    .find({ userId, page: true, _id: { $ne: sessionId } }, { projection: { _id: 1 } })
+    .toArray()
+
+  if (!rows.length) return
+  const messageIds = messages.map(({ id }) => id)
+  const copied = await agentMessages().findOne(
+    { userId, sessionId: { $in: rows.map((row) => row._id) }, messageId: { $in: messageIds } },
+    { projection: { _id: 1 } },
+  )
+
+  if (!copied) return
+  if (existing && !onlyOwner(existing, userId)) throw privateBot()
+  await markPage({ teamId, userId }, [sessionId])
+}
+
+/** Whether a Bot may read or write to a conversation of someone it acts for, as far as pages go. */
+export async function mayReachPage(observer: string, target: string): Promise<boolean> {
+  const held = await holdPage([observer, target])
+
+  return !held.has(target) || held.has(observer)
+}

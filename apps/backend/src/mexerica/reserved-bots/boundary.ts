@@ -12,6 +12,8 @@ import { ObjectId } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { teams } from '@/lib/identity/shared'
 
+import { mayReachPage } from '../official-mcp/page-rooms'
+
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
 const MAX_DEPTH = 24
@@ -158,6 +160,7 @@ export async function assertRoomBelow(sessionId: string): Promise<void> {
  */
 export async function observerMayReach(observer: string | null, target: string): Promise<boolean> {
   if (observer === null || observer === target) return true
+  if (!(await mayReachPage(observer, target))) return false
   const root = await reservedRootOf(target)
 
   if (!root) return true
