@@ -30,6 +30,7 @@ describe('the server announces device apps only when on', () => {
           installations: 1,
           personalComputers: 1,
           accountDevices: 1,
+          deviceStatus: 1,
           apps: [...READY_DEVICE_APPS],
         },
       },
@@ -43,6 +44,7 @@ describe('the server announces device apps only when on', () => {
         installations: 1,
         personalComputers: 1,
         accountDevices: 1,
+        deviceStatus: 1,
         apps: [calendar],
       },
     })
