@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createHash } from 'node:crypto'
+import { EventEmitter, once } from 'node:events'
 import { isActionResult, isSessionSnapshot } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
   ActionIntent,
@@ -1180,6 +1181,82 @@ test('in a session the person opened, their own mouse and keys never pause the B
     assert.equal(r.controller.snapshot(owner)?.state, 'idle', reason)
   }
   assert.equal((await r.controller.run(r.intent('while-typing', 'show'))).status, 'completed')
+})
+
+test('a key of the person in the same window cuts that step alone, and one planned before they were done is not sent', async () => {
+  let mono = 1000
+  let writes = 0
+  const events = new EventEmitter()
+  const writing = once(events, 'writing')
+  const seen: string[] = []
+  const r = rig({
+    monotonicNow: () => mono,
+    observe: async (intent) => ({
+      intent: { ...intent, target: { ...intent.target, snapshotId: 'snap-' + seen.push('look') } },
+      elementToken: 'token-' + seen.length,
+      identity: 'same window',
+      geometryExpiresAt: mono + 1000,
+      redactedSummary: 'Click Add in Calculator',
+    }),
+    dispatch: async (_observation, _signal, beforeWrite) => {
+      if (!beforeWrite()) return 'not_dispatched'
+      if (++writes > 1) return 'verified'
+      const cut = once(events, 'cut')
+
+      events.emit('writing')
+      await cut
+
+      return 'unknown'
+    },
+    settle: async () => true,
+  })
+
+  await r.start()
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  const { generation } = r.scope()
+  const first = r.controller.run(r.intent('first'))
+
+  await flush()
+  await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
+  await writing
+  r.controller.handleGuardEvent(
+    { ...r.scope(), timestamp: 1, type: 'takeover', source: 'eventTap' },
+    'keyboard',
+  )
+  events.emit('cut')
+  const result = await first
+
+  assert.ok(result.status === 'failed')
+  assert.equal(result.error, 'busy_human')
+  assert.equal(result.uncertainExecution, true)
+  assert.equal(r.controller.snapshot(owner)?.state, 'idle')
+  assert.equal(r.scope().generation, generation)
+
+  const looks = seen.length
+  const second = r.controller.run(r.intent('second'))
+
+  await flush()
+  assert.equal(seen.length, looks)
+  assert.equal(writes, 1)
+  mono += 2000
+  const waited = await second
+
+  // The person may have moved to another conversation in this window: it has to look again.
+  assert.ok(waited.status === 'failed')
+  assert.equal(waited.error, 'busy_human')
+  assert.equal(waited.uncertainExecution, false)
+  assert.equal(seen.length, looks)
+  assert.equal(writes, 1)
+  assert.equal(r.controller.snapshot(owner)?.state, 'idle')
+
+  const third = r.controller.run(r.intent('third'))
+
+  await flush()
+  await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
+  assert.equal((await third).status, 'completed')
+  assert.ok(seen.length > looks)
+  assert.equal(writes, 2)
 })
 
 test('input another process synthesises, the pointing chord and Stop still pause or end it', async () => {

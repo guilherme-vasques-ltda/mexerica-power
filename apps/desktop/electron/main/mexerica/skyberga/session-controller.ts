@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1810] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 1830] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -62,6 +62,7 @@ import { withinPointWindow } from './point-capture.ts'
 import type { PointBounds, PointOverlayGeometry, PointPinCapture } from './point-capture.ts'
 import { pointReplyFailure } from './point-reply.ts'
 import type { PointReplyActions, PointWindow } from './point-reply.ts'
+import { createSharedInput } from './shared-input.ts'
 
 export type SessionOwner = Pick<SkybergaGrant, 'deviceId' | 'userId' | 'conversationId'>
 export type PauseReason = Extract<SessionSnapshot, { state: 'paused_human' }>['pauseReason']
@@ -84,6 +85,8 @@ type Job = {
   finish: (result: ActionResult) => void
   dispatched: boolean
   done: boolean
+  /** The person typed or clicked in the same window, so this step was cut. */
+  shared?: boolean
 }
 type Approval = {
   challenge: ApprovalChallenge
@@ -207,6 +210,7 @@ export class SkybergaSessionController {
   private readonly slot: ReturnType<typeof createApprovalSlot>
   private readonly now: () => number
   private readonly monotonicNow: () => number
+  readonly sharedInput: ReturnType<typeof createSharedInput>
   private overlayExpiresAt?: number
   private readonly setTimer: NonNullable<SessionDependencies['setTimer']>
   private readonly clearTimer: NonNullable<SessionDependencies['clearTimer']>
@@ -252,6 +256,7 @@ export class SkybergaSessionController {
     this.deps = deps
     this.now = deps.now ?? Date.now
     this.monotonicNow = deps.monotonicNow ?? (() => performance.now())
+    this.sharedInput = createSharedInput(this.monotonicNow)
     this.setTimer = deps.setTimer ?? setTimeout
     this.clearTimer = deps.clearTimer ?? clearTimeout
     this.slot = createApprovalSlot(this.now)
@@ -336,7 +341,10 @@ export class SkybergaSessionController {
     }
   }
 
-  /** The person opened this session from the app, so their own mouse and keys never pause it. */
+  /**
+   * The person opened this session from the app, so their own mouse and keys never pause it. In the
+   * window being written in, a key or a click cuts that step alone.
+   */
   personStarted(): boolean {
     return this.openedByPerson && this.grant() !== null
   }
@@ -347,8 +355,12 @@ export class SkybergaSessionController {
       event.type === 'takeover' &&
       (classification === 'mouse' || classification === 'keyboard') &&
       this.personStarted()
-    )
+    ) {
+      this.sharedInput.touch()
+      if (this.active) this.active.shared = true
+
       return
+    }
     const reason = event.type === 'takeover' ? (classification ?? 'takeover') : event.type
 
     this.pause(reason)
@@ -1459,6 +1471,13 @@ export class SkybergaSessionController {
     const read = request.action === 'show' || request.action === 'get_browser_state'
 
     this.publish('observing', 'resolving')
+    // This step was planned before the person was done, so it ends here and the next one looks again.
+    if (!read && this.sharedInput.active() && (await this.sharedInput.waited(signal))) {
+      if (job.done || signal.aborted) return
+      job.shared = true
+
+      return this.failJob(job, 'busy_human')
+    }
     if (signal.aborted) return
     const gate = this.admit(request)
 
@@ -1601,6 +1620,12 @@ export class SkybergaSessionController {
 
         return false
       }
+      if (!observing && this.sharedInput.active()) {
+        job.shared = true
+        rejection = 'busy_human'
+
+        return false
+      }
       if (ticketId) {
         const consumed = this.slot.consume(ticketId, observed.intent)
 
@@ -1712,7 +1737,9 @@ export class SkybergaSessionController {
     this.complete(job, result)
     // Steps already waiting were planned on the screen before this failure.
     for (const queued of this.queue.splice(0)) this.finishInterrupted(queued)
-    this.publish('error', 'none', { error, ...evidence })
+    // The person's own key or click is no fault: the session is ready for the next step.
+    if (job.shared) this.publish('idle', 'none')
+    else this.publish('error', 'none', { error, ...evidence })
   }
 
   /** The write left this process, so its executor must be gone before another step runs. */
@@ -1725,6 +1752,9 @@ export class SkybergaSessionController {
     const released = await (this.deps.settle?.().catch(() => false) ?? true)
 
     if (job.done) return
+    // The guard's event may come after the executor is gone, but always before `settle` answers.
+    if (released && job.shared)
+      return this.endFailed(job, this.actionFailure(job.intent, 'busy_human', true), 'busy_human')
     if (released) return this.endFailed(job, result, error, evidence)
     this.complete(job, result)
     this.cleanupFailed = true

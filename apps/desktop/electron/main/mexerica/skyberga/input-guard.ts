@@ -12,6 +12,8 @@ import type { GuardHealth } from './safety-gate.ts'
 import type { PauseReason, SkybergaSessionController } from './session-controller.ts'
 
 type Scope = Pick<GuardEvent, 'sessionId' | 'generation'>
+/** The window an executor writes in. The person's own key or click there cuts it. */
+export type InputTarget = { windowId: number; appPid: number }
 type MotionReason = 'mouse' | 'keyboard' | 'pointing'
 type Chord = readonly ('control' | 'shift' | 'command' | 'option')[]
 type Pipe = Pick<ChildProcessWithoutNullStreams, 'stdin' | 'stdout'> & {
@@ -119,6 +121,7 @@ export class InputGuard {
     child: Pick<ChildProcessWithoutNullStreams, 'pid' | 'exitCode' | 'signalCode'>,
     eventTag?: number,
     protectedPaste = false,
+    target?: InputTarget,
   ): Promise<boolean> {
     if (
       !sameScope(scope, this.scope) ||
@@ -136,6 +139,7 @@ export class InputGuard {
       pid: child.pid,
       eventTag,
       protectedPaste,
+      ...(target && { targetWindow: target.windowId, targetPid: target.appPid }),
     })
 
     return (
@@ -334,8 +338,9 @@ export async function dispatchWithInputGuard<T>(
   signal: AbortSignal,
   dispatch: () => Promise<T>,
   eventTag?: number,
+  target?: InputTarget,
 ): Promise<T | 'not_dispatched'> {
-  if (signal.aborted || !(await guard.arm(scope, child, eventTag)) || signal.aborted)
+  if (signal.aborted || !(await guard.arm(scope, child, eventTag, false, target)) || signal.aborted)
     return 'not_dispatched'
 
   return dispatch()
