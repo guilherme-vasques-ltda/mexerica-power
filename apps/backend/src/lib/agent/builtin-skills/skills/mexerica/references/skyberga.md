@@ -20,10 +20,11 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
 ## Asking for Several Things at Once
 Type one request in the panel that crosses apps and sites ("fill in the form, tell Ana it is done, write it in my note") and the Bot does all of it, one step after another, without asking at each step.
 - **It waits for a slow screen** and tries again once when nothing was sent. If a step still does not work, the Bot reads the window and looks for another way.
-- **Pause keeps your place.** Continue goes on from the step that was next. If something else is open by then, the Bot looks at the screen again before going on.
+- **Pause keeps your place.** Continue goes on from the step that was next. If something else is open by then, the Bot looks at the screen again and does only the steps that were left.
 - **It stays in the right window.** A step only happens in the window the steps were in. If you open another app or another conversation, also during the three seconds, nothing is sent or deleted there: the Bot looks again and decides.
 - **It checks who a message is for.** Before writing and sending, the window itself has to show the name of the person or group the Bot was asked to write to, in its title or in the heading above the message. If it shows someone else, or no name, nothing is sent: open the right conversation, or let the Bot leave the text written and send it yourself. The three seconds to cancel come on top of this.
 - **Three seconds before sending or deleting for good.** It goes on by itself unless you press `Esc` or pause. Several sends in one request share one wait. If you ask only to write something, it stays written and is not sent.
+- **It says saved only when the app shows it.** After saving, the window has to lose its “edited” mark. When an app shows nothing, the Bot tells you it could not confirm that the file was saved.
 - **It never sends twice on a doubt.** When it cannot confirm that something went out, it stops and tells you instead of sending again.
 - **Change your mind midway:** stop the Bot, or write to it while it works, and the steps still left are dropped right away. The Bot then reads what you wrote.
 - **Scroll until you say so:** "keep scrolling until I say stop" goes on until you pause it, or the page ends.

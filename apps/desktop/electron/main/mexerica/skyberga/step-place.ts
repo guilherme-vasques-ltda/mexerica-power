@@ -6,6 +6,7 @@ import { sameSurface } from './safety-gate.ts'
 
 import type { SurfaceIdentity } from './safety-gate.ts'
 import type { Sight } from './window-view.ts'
+import type { Drafts } from './recipient.ts'
 import type { WorkStep } from './work-step.ts'
 
 /** The window the steps are in. `content` is what it has to show still, when that matters. */
@@ -15,8 +16,8 @@ type Deps = {
   steps: readonly WorkStep[]
   /** The window the Bot was last shown, when these steps come from it. */
   shown: Place | null
-  /** Text left written by earlier steps, with nothing done after it. */
-  written: boolean
+  /** Text left by earlier calls, and not sent since. */
+  drafts: Drafts
   here: () => SurfaceIdentity | null
   look: () => Promise<Sight | null>
   appears: (step: WorkStep) => Promise<boolean>
@@ -39,7 +40,7 @@ const goesOut = ({ ends, direct }: WorkStep) =>
 const sameWindow = (a: SurfaceIdentity, b: SurfaceIdentity) =>
   a.appPid === b.appPid && a.windowId === b.windowId
 
-export function createStepPlace({ steps, shown, written, here, look, appears, wait }: Deps) {
+export function createStepPlace({ steps, shown, drafts, here, look, appears, wait }: Deps) {
   let place = shown && { ...shown }
   /** Nothing says yet what this window shows, or the last step may still be changing it. */
   let unsettled = place === null
@@ -97,9 +98,11 @@ export function createStepPlace({ steps, shown, written, here, look, appears, wa
       if (!paused && !feeds(index)) return 'here'
       // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
-      const recipient = recipientOf(steps, index, written && !steps.slice(0, index).some(moves))
+      const recipient = recipientOf(steps, index, drafts)
       const isOpen = (sight: Sight) =>
-        !recipient || (recipient.name !== null && sight.names.includes(recipient.name))
+        !recipient ||
+        (recipient.form && sight.page) ||
+        (recipient.name !== null && sight.names.includes(recipient.name))
       const sight = await read((seen) => !recipient?.name || !!place?.content || isOpen(seen))
 
       if (!sight) return 'unreadable'

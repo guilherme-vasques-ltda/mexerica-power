@@ -1,9 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 400] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 420] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { pauseFor } from './step-evidence.ts'
 import { createStepPlace, opens } from './step-place.ts'
+import { afterStep, NO_DRAFTS } from './recipient.ts'
+import { stepsLeft } from './step-left.ts'
+import { saves, sendsOnReturn } from './work-step.ts'
 
 import type { EndingKind, SkybergaHold } from './hold.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
@@ -23,6 +26,8 @@ export type StepReport = {
   index: number
   status: 'done' | 'unconfirmed' | 'failed' | 'uncertain' | 'cancelled'
   reason?: StepReason
+  /** The app showed that the document was saved. Nothing else here says so. */
+  saved?: true
   /** How long it took, with any wait, pause or countdown in it. */
   ms: number
 }
@@ -33,6 +38,8 @@ export type WorkReport = {
   total: number
   /** The steps that matter to the person, also the ones still to come. */
   marks: ({ index: number } & WorkMark)[]
+  /** What nobody did, ready to be sent again. */
+  left: Record<string, unknown>[]
   /** The window in front once it ended. */
   screen: WindowView | null
 }
@@ -92,8 +99,8 @@ export function createStepWork(deps: Deps) {
   let typed = ''
   let doubtful = new Set<string>()
   let session = ''
-  /** The last thing done was typing, so the next button may send it. */
-  let written = false
+  /** Text typed and not sent since, so the next button there may send it. */
+  let drafts = NO_DRAFTS
   /** What the Bot was last shown: its next steps are meant for that window. */
   let shown: { turnId: string; place: Place } | null = null
   /** The last time the person stopped the Bot or wrote to it, and the turns stopped for good. */
@@ -109,7 +116,7 @@ export function createStepWork(deps: Deps) {
     const place = createStepPlace({
       steps: current.steps,
       shown: shown?.turnId === current.turnId ? shown.place : null,
-      written,
+      drafts,
       here: () => deps.here(current.grant),
       look,
       appears: (step) => deps.appears(step, current.grant, signal),
@@ -126,7 +133,15 @@ export function createStepWork(deps: Deps) {
       const report = (status: StepReport['status'], reason?: StepReason) => {
         const ms = Math.round(performance.now() - began)
 
-        current.report.steps.push({ index, status, ...(reason && { reason }), ms })
+        const saved = status === 'done' && saves(step)
+
+        current.report.steps.push({
+          index,
+          status,
+          ...(reason && { reason }),
+          ...(saved && { saved }),
+          ms,
+        })
         tell(current)
       }
 
@@ -142,7 +157,6 @@ export function createStepWork(deps: Deps) {
         return 'failed'
       }
       let lateUntil = 0
-      const typing = step.step?.action === 'type_text'
       const scrollUntil = performance.now() + SCROLL_MAX_MS
 
       for (;;) {
@@ -204,7 +218,7 @@ export function createStepWork(deps: Deps) {
           place.of(index),
         )
 
-        if (sent) written = typing
+        if (sent) drafts = afterStep(drafts, step)
 
         if (signal.aborted) {
           if (sent) report('uncertain')
@@ -282,7 +296,10 @@ export function createStepWork(deps: Deps) {
       current.report.screen = screen
       shown = { turnId: current.turnId, place: { window, content } }
     }
-    current.report.status = ending ?? 'done'
+    const { report } = current
+
+    report.status = ending ?? 'done'
+    report.left = stepsLeft(current.steps, report.steps, report.status)
     tell(current)
   }
 
@@ -317,7 +334,7 @@ export function createStepWork(deps: Deps) {
       grant: SkybergaGrant,
       turnId: string,
       id: string,
-      steps: readonly WorkStep[],
+      asSaid: readonly WorkStep[],
       asked = Infinity,
     ) {
       if (job?.id === id) return reported(job)
@@ -328,10 +345,11 @@ export function createStepWork(deps: Deps) {
       if (session !== grant.sessionId) {
         session = grant.sessionId
         typed = ''
-        written = false
+        drafts = NO_DRAFTS
         doubtful = new Set()
       }
       const previous = job
+      const steps = sendsOnReturn(asSaid, drafts)
 
       previous?.abort.abort()
       // Only the person can ask for the same send again.
@@ -352,6 +370,7 @@ export function createStepWork(deps: Deps) {
           steps: [],
           total: steps.length,
           marks: steps.flatMap(({ mark }, index) => (mark ? [{ index, ...mark }] : [])),
+          left: [],
           screen: null,
         },
         finished: Promise.resolve(),

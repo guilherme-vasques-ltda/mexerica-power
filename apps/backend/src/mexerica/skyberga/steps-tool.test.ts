@@ -7,7 +7,9 @@ const grant = { ...owner, sessionId: 'session', generation: 1, mode: 'act' }
 const ctx = { userId: 'owner', teamId: 'team', sessionId: 'chat', turnKey: 'turn', locale: 'en' }
 const steps = [{ action: 'open_app', app: 'Notes' }]
 
-async function setup(options: { steps?: boolean; answers?: unknown[]; lost?: boolean } = {}) {
+async function setup(
+  options: { recipients?: boolean; steps?: boolean; answers?: unknown[]; lost?: boolean } = {},
+) {
   const calls: { op: string; fields?: Record<string, unknown> }[] = []
   const answers = [...(options.answers ?? [{ status: 'done', steps: [], screen: null }])]
   const module = await skybergaModules(
@@ -15,7 +17,8 @@ async function setup(options: { steps?: boolean; answers?: unknown[]; lost?: boo
     async () => ({
       owner,
       request: async (op, fields) => {
-        if (op === 'status') return { grant, steps: options.steps ?? true }
+        if (op === 'status')
+          return { grant, steps: options.steps ?? true, recipients: options.recipients ?? true }
         calls.push({ op, fields })
         if (op === 'steps') return { status: 'running', steps: [] }
         if (options.lost) throw new Error('lost')
@@ -74,6 +77,11 @@ test('an older desktop, a scheduled turn and a malformed call run nothing', asyn
 
   expect((await old.run({ steps })).isError).toBe(true)
   expect(old.calls).toEqual([])
+  // It has the steps and does not check who a message goes to.
+  const unchecked = await setup({ recipients: false })
+
+  expect((await unchecked.run({ steps })).isError).toBe(true)
+  expect(unchecked.calls).toEqual([])
   const { run, calls, module } = await setup()
   const scheduled = module.handlers({ ...ctx, turnOrigin: 'trigger' }).skyberga_steps!
 
