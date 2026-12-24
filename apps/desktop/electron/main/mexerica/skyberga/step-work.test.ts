@@ -149,7 +149,7 @@ test('a window that cannot be read for a moment is read again, and nothing is se
   assert.deepEqual(mac.sent, [])
 })
 
-test('an app with no window yet, or an action refused before it was written, is tried once more', async () => {
+test('an app with no window yet, or an action refused before it was written, is tried again', async () => {
   const run = async (what: 'empty' | 'unready', times: number, over: number) => {
     const mac = fakeMac()
     const { steps, controller } = await fakeSession(mac)
@@ -169,16 +169,33 @@ test('an app with no window yet, or an action refused before it was written, is 
     ['empty', 2, 1],
     ['unready', 1, 1],
     ['unready', 1, 2],
+    ['unready', 4, 1],
   ] as const) {
     const { report, mac } = await run(what, times, over)
 
     assert.equal(report?.status, 'done')
     assert.deepEqual(mac.sent, ['message:Form sent'])
   }
-  const { report, mac } = await run('unready', 9, 2)
+  const { report, mac } = await run('unready', Infinity, 2)
 
   assert.equal(report?.status, 'failed')
   assert.deepEqual(mac.sent, [])
+})
+
+test('a refusal with an empty reading right after it does not mean the place is gone', async () => {
+  const mac = fakeMac()
+  const { steps, controller } = await fakeSession(mac)
+  let refused = false
+
+  mac.unready = 1
+  mac.prepared = () => {
+    if (refused) return
+    refused = true
+    mac.blind = 1
+  }
+  steps.start(controller.grant()!, 'turn', 'work', readWorkSteps(chat)!)
+  assert.equal((await steps.wait('work', 20_000))?.status, 'done')
+  assert.deepEqual(mac.sent, ['message:Form sent'])
 })
 
 test('a document that marks its title while it is written can still be saved', async () => {

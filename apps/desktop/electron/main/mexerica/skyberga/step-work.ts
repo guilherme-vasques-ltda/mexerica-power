@@ -75,6 +75,9 @@ const MAY_BE_LATE: ReadonlySet<ToolRefusal> = new Set([
   'person_busy',
   'live_paused',
 ])
+/** A browser that just opened takes this long to accept what is typed. Each try checks it all again. */
+const LATE_MS = 6000
+const LATE_POLL_MS = 250
 const RECIPIENT_POLL_MS = 100
 const SCROLL_PAUSE_MS = 350
 const SCROLL_MAX_MS = 10 * 60_000
@@ -138,7 +141,7 @@ export function createStepWork(deps: Deps) {
 
         return 'failed'
       }
-      let late = false
+      let lateUntil = 0
       const typing = step.step?.action === 'type_text'
       const scrollUntil = performance.now() + SCROLL_MAX_MS
 
@@ -237,9 +240,11 @@ export function createStepWork(deps: Deps) {
           current.grant = after.grant
           if (reason === 'target_changed' && (await place.gone(index))) return changed()
           // Refused by the executor before it wrote anything: a slow computer, or a mark not drawn.
-          if (!late && (MAY_BE_LATE.has(reason) || (!sent && reason === 'failed'))) {
-            late = true
-            if (await deps.appears(step, current.grant, signal)) continue
+          if (!sent && (MAY_BE_LATE.has(reason) || reason === 'failed')) {
+            lateUntil ||= performance.now() + LATE_MS
+            await pauseFor(LATE_POLL_MS, signal)
+            if (performance.now() < lateUntil && (await deps.appears(step, current.grant, signal)))
+              continue
           }
           report('failed', reason)
 
