@@ -2,15 +2,18 @@
 // Desktop main-process hooks wiring HUD `clearInk` and Quick instant-command interception.
 import { createQuickApps } from './quick-app.ts'
 import { isQuickShortcut, quickScrollInput } from './quick-input.ts'
+import { asksAgain, repeats } from './again.ts'
 import { createQuickRunner } from './quick-runner.ts'
 import { sameSurface } from './safety-gate.ts'
 import { effectiveQuickSettings } from './settings-wire.ts'
+import { withoutFillers } from './voice/fillers.ts'
+import { setVolume } from './volume.ts'
 
 import type { CuaGateResult } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { createDesktopSession } from './desktop-session.ts'
 import type { LocalVoiceControlAction } from './voice/control.ts'
 import type { QuickInput } from './quick-input.ts'
-import type { QuickRunError } from './quick-runner-types.ts'
+import type { QuickRunError, QuickRunResult } from './quick-runner-types.ts'
 import type { Surface } from './safety-gate.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { Shell } from 'electron'
@@ -34,8 +37,10 @@ export function createQuickHostHooks(
     protectedApps: () => core.values().userApps.map(({ bundleId }) => bundleId),
   }),
   platform: NodeJS.Platform = process.platform,
+  volume: typeof setVolume = setVolume,
 ) {
   const quick = () => effectiveQuickSettings(core.values())
+  let last: { sessionId: string; text: string } | null = null
   let pendingUrl: AbortController | undefined
   const unsupported = { ok: false, error: 'quick_unsupported' } as const
 
@@ -78,6 +83,7 @@ export function createQuickHostHooks(
       kind === 'scroll' ||
       kind === 'tab' ||
       kind === 'zoom' ||
+      (kind === 'volume' && platform === 'darwin') ||
       kind === 'history' ||
       kind === 'find',
     flags: () => {
@@ -113,6 +119,7 @@ export function createQuickHostHooks(
     cancelPending: () => {
       pendingUrl?.abort()
     },
+    setVolume: (action) => volume(action),
     scroll: async ({ surface, grant, signal, ...scroll }) => {
       const input = quickScrollInput(scroll)
 
@@ -192,8 +199,24 @@ export function createQuickHostHooks(
     clickLabel: async () => ({ ok: false, error: 'quick_unsupported' }),
   })
 
+  async function onQuickText(asked: string): Promise<QuickRunResult> {
+    const said = withoutFillers(asked)
+    const again = asksAgain(said)
+    const session = () => core.controller.grant()?.sessionId
+
+    if (again && (!last || last.sessionId !== session())) return { handled: false }
+    const text = again ? last!.text : said
+    const result = await runner.run(text)
+    const done = result.handled && result.ok && repeats(result.intent)
+    const sessionId = done ? session() : undefined
+
+    last = sessionId ? { sessionId, text } : null
+
+    return result
+  }
+
   return {
-    onQuickText: (text: string) => runner.run(text),
+    onQuickText,
     /** Works even with instant commands off. False when there is nothing paused to continue. */
     async control(action: LocalVoiceControlAction): Promise<boolean> {
       if (action === 'clear') await core.ink.clear('user')

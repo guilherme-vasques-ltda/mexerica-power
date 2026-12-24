@@ -473,3 +473,55 @@ test('stop, continue and end do the same said and written, and "continue" alone 
   assert.deepEqual(await hooks.onQuickText('encerrar'), done)
   assert.deepEqual(calls, ['pause', 'resume', 'pause', 'resume', 'stop'])
 })
+
+test('volume needs no window in front, and "again" repeats only the command just before it', async () => {
+  const volume: string[] = []
+  let sessionId = 's1'
+  let mode = 'act'
+  let works = true
+  const grant = () => ({ sessionId, generation: 1, mode })
+  const hooks = createQuickHostHooks(
+    coreType({
+      values: () => ({
+        enabled: true,
+        quick: { enabled: true, instant: true, instantInShow: false },
+        userApps: [],
+      }),
+      active: grant,
+      controller: { grant, snapshot: () => ({ state: 'idle' }) },
+      driver: { surface: () => assert.fail('the volume reads no window') },
+      ink: { clear: async () => ({ cleared: 0 }) },
+    }),
+    undefined,
+    undefined,
+    'darwin',
+    async (action) => {
+      volume.push(action)
+
+      return works
+    },
+  )
+  const done = { handled: true, ok: true, intent: 'volume' }
+
+  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  assert.deepEqual(await hooks.onQuickText('aumenta o volume'), done)
+  assert.deepEqual(await hooks.onQuickText('De novo.'), done)
+  assert.deepEqual(await hooks.onQuickText('again'), done)
+  assert.deepEqual(volume, ['up', 'up', 'up'])
+  // Something else came in between, or it is another session.
+  await hooks.onQuickText('explica esta tela')
+  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  await hooks.onQuickText('turn it down')
+  sessionId = 's2'
+  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  works = false
+  const refused = await hooks.onQuickText('mute')
+
+  assert.equal(refused.handled && !refused.ok && refused.error, 'quick_unsupported')
+  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  mode = 'show'
+  const show = await hooks.onQuickText('mute')
+
+  assert.equal(show.handled && !show.ok && show.error, 'quick_not_allowed')
+  assert.deepEqual(volume, ['up', 'up', 'up', 'down', 'mute'])
+})

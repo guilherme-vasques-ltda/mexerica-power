@@ -2,7 +2,7 @@
 // Local runner for Skyberga Quick instant commands and macOS exact-label clicks.
 // Enforces mode/flag policy (Option B: light navigation in Show me when instantInShow is on),
 // SafetyGate checks, protected-app/HUD/lock boundaries, label approval at the fixed lock only and pixel revalidation.
-/* eslint max-lines: ['error', { max: 380 }] */
+/* eslint max-lines: ['error', { max: 390 }] */
 import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 import { frameChanged } from './capture-adapter.ts'
@@ -299,6 +299,13 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
 
         if (!opened.ok)
           return fail(intent.kind, grant.mode, start, opened.error ?? 'quick_unsupported')
+        emit(intent.kind, grant.mode, start, true)
+
+        return { handled: true, ok: true, intent: intent.kind }
+      }
+      if (intent.kind === 'volume') {
+        if (!(await deps.setVolume?.(intent.action)))
+          return fail(intent.kind, grant.mode, start, 'quick_unsupported')
         emit(intent.kind, grant.mode, start, true)
 
         return { handled: true, ok: true, intent: intent.kind }
