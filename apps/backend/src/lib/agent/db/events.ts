@@ -63,6 +63,11 @@ export async function setupAgentIndexes(): Promise<void> {
       { teamId: 1, reservedFromBots: 1 },
       { background: true, partialFilterExpression: { reservedFromBots: true } },
     )
+    // Mexerica (MEP-1974): the projects' own Bots, which every agent request leaves out.
+    await c.createIndex(
+      { teamId: 1, projectBotOf: 1 },
+      { background: true, partialFilterExpression: { projectBotOf: { $exists: true } } },
+    )
     await c.createIndex(
       { teamId: 1, reservedMemberId: 1 },
       { background: true, partialFilterExpression: { reservedMemberId: { $exists: true } } },

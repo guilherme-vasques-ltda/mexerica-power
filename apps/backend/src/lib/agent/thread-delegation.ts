@@ -2,6 +2,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import { isBergaStep } from '@/mexerica/berga/step-key'
+import { projectWorkOf } from '@/mexerica/projects/bot-marker'
 import { assertRoomBelow } from '@/mexerica/reserved-bots/boundary'
 
 import { getSessionBypass, initializeSessionBypass } from './auto-mode/store'
@@ -69,6 +70,7 @@ export async function prepareThread(
     originChannelIds,
     parentGrants: privateStep ? { generalAccess: 'none' } : source,
     workspace: source.workspace,
+    ...projectWorkOf(source),
     ...(trigger ? { trigger } : {}),
   })
 

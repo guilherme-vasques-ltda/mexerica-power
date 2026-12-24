@@ -29,7 +29,7 @@ export async function request(teamId: string, op: AnyProjectOperation): Promise<
   return response.value
 }
 
-function project(value: unknown): ServerProject {
+export function project(value: unknown): ServerProject {
   const parsed = parseProject(value)
 
   if (!parsed) throw new ProjectError('Unexpected project answer', 0)
@@ -56,6 +56,10 @@ export type ProjectCapabilities = {
   categories: boolean
   /** A project may point to a folder of the team's Drive (MEP-1608). */
   driveFolder: boolean
+  /** Each project opens on its own Bot (MEP-1974). */
+  bot: boolean
+  /** A project keeps rules, in force or as drafts (MEP-1974). */
+  rules: boolean
 }
 
 export async function projectCapabilities(teamId: string): Promise<ProjectCapabilities> {
@@ -70,6 +74,8 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       reposForBots?: unknown
       projectCategories?: unknown
       projectDriveFolder?: unknown
+      projectBot?: unknown
+      projectRules?: unknown
     } | null
 
     return {
@@ -82,6 +88,8 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       reposForBots: value?.reposForBots === 1,
       categories: value?.projectCategories === 1,
       driveFolder: value?.projectDriveFolder === 1,
+      bot: value?.projectBot === 1,
+      rules: value?.projectRules === 1,
     }
   } catch (error) {
     if (error instanceof ProjectError && error.status === 404)
@@ -95,6 +103,8 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
         reposForBots: false,
         categories: false,
         driveFolder: false,
+        bot: false,
+        rules: false,
       }
     throw error
   }

@@ -21,6 +21,10 @@ export type ProjectDeps = {
   keepAreaOfViewers?: (project: ProjectDoc) => Promise<void>
   /** Drops a deleted project's notebook (MEP-501). */
   removeNotes?: (teamId: string, projectId: string) => Promise<void>
+  /** A renamed project's Bot takes the new name (MEP-1974). */
+  renameBot?: (project: ProjectDoc, before: string) => Promise<void>
+  /** A deleted project lets its Bot go, archived (MEP-1974). */
+  releaseBot?: (teamId: string, projectId: string, userId: string) => Promise<void>
 }
 
 export function serializeProject(doc: ProjectDoc, actor: ProjectActor) {
@@ -32,6 +36,7 @@ export function serializeProject(doc: ProjectDoc, actor: ProjectActor) {
     ...(doc.driveFolder !== undefined ? { driveFolder: doc.driveFolder } : {}),
     repos: doc.repos.map((repo) => ({ ...repo, useWithBots: repo.useWithBots !== false })),
     instructions: doc.instructions,
+    rules: doc.rules ?? [],
     visibility: doc.visibility,
     memberIds: doc.visibility === 'members' ? doc.memberIds : [],
     createdBy: doc.createdBy,
@@ -134,6 +139,7 @@ export async function updateProject(
   if (!saved)
     throw new AppError(409, 'project_changed', 'The project changed elsewhere; refresh and retry')
   await deps.keepAreaOfViewers?.(saved)
+  await deps.renameBot?.(saved, current.name)
 
   return saved
 }
@@ -144,5 +150,6 @@ export async function deleteProject(deps: ProjectDeps, actor: ProjectActor, id: 
   if (!canEditProject(current, actor.userId, actor.role))
     throw new AppError(403, 'forbidden', 'Only its maker or an administrator deletes a project')
   await deps.store.remove(actor.teamId, id)
+  await deps.releaseBot?.(actor.teamId, id, actor.userId)
   await deps.removeNotes?.(actor.teamId, id)
 }

@@ -60,6 +60,7 @@ let manageOn = false
 mock.module('../projects/queries', () => ({
   useProjectsAreaEnabled: () => enabled,
   useProjectManagementEnabled: () => manageOn,
+  useProjectBotEnabled: () => false,
   useServerProjects: () => [{ id: P, name: 'Mexerica', folder: 'Mexerica/mexerica' }],
 }))
 let chatOffered = true
@@ -73,6 +74,7 @@ mock.module('../plugins/queries', () => ({
     },
   }),
 }))
+mock.module('./home/ProjectHome', () => ({ ProjectHome: () => null }))
 mock.module('./CaptainChat', () => ({
   CaptainChat: (props: { connectionId: string; draft: string }) =>
     createElement('aside', { 'data-chat': props.connectionId }, `chat:${props.draft}`),

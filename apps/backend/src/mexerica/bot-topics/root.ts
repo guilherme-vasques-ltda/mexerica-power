@@ -6,6 +6,7 @@ import { isBerga } from '@/mexerica/berga/marker'
 import { ENGINE } from '@/mexerica/engine/report'
 import { liveNativeTopicProfile, ownNativeProfile } from '@/mexerica/engine/topic-host'
 import { externalLinks, internal } from '@/mexerica/internal-audience'
+import { isProjectBot } from '@/mexerica/projects/bot-marker'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
@@ -52,6 +53,8 @@ export function isBotTopicRoot(
     !bot.guestAgentIds?.length &&
     !bot.participantIds?.some((id) => id !== userId) &&
     !isBerga(bot) &&
+    // Its side work is the project's Trabalhos, which keep the project (MEP-1974).
+    !isProjectBot(bot) &&
     (!bot.metadata?.source || bot.metadata.source === 'app')
   )
 }

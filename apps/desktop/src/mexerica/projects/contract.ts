@@ -4,10 +4,13 @@ import { isRepoName } from '../../../shared/mexerica/repo-name.ts'
 
 import { parseCategory } from './category-contract.ts'
 import { driveFolderChange, driveFolderOf } from './drive-folder-contract.ts'
+import { parseRules } from './home-contract.ts'
 import { isBranchName, repoEntries, repoEntry } from './repo-entry.ts'
 
 import type { RoutedElsewhere } from './area-contract.ts'
 import type { ProjectCategory } from './category-contract.ts'
+import type { ProjectRule } from './home-contract.ts'
+import type { ProjectHttpRequest } from './http-request.ts'
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
 export type ProjectRepo = { fullName: string; branch: string; useWithBots?: boolean }
@@ -21,6 +24,8 @@ export type ServerProject = {
   folder: string
   repos: ProjectRepo[]
   instructions: string
+  /** Rules in force and drafts (MEP-1974); absent from a server that keeps none. */
+  rules?: ProjectRule[]
   visibility: ProjectVisibility
   memberIds: string[]
   createdBy: string
@@ -66,12 +71,6 @@ export type ProjectResponse =
   | { ok: true; value: unknown }
   | { ok: false; status: number; message: string; code?: string; files?: string[] }
 
-export type ProjectHttpRequest = {
-  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
-  path: string
-  body?: unknown
-}
-
 export const PROJECT_LIMITS = { name: 80, repos: 20, instructions: 8_000, members: 100 } as const
 
 const SEGMENT = /^[\w.:-]{1,128}$/u
@@ -81,6 +80,7 @@ const MEMBER = /^[A-Za-z0-9_-]{1,64}$/u
 export const PROJECT_FOLDER = /^Mexerica\/[a-z0-9]+(?:-[a-z0-9]+)*$/u
 
 export { isBranchName, isRepoName }
+export type { ProjectHttpRequest }
 
 function checkedDraft(value: unknown, updating = false): ProjectDraft {
   const draft = value as Partial<ProjectDraft> | null
@@ -256,6 +256,7 @@ export function parseProject(value: unknown): ServerProject | null {
     folder: p.folder,
     repos: repoEntries(p.repos),
     instructions: typeof p.instructions === 'string' ? p.instructions : '',
+    ...(Array.isArray(p.rules) ? { rules: parseRules(p.rules) } : {}),
     visibility: p.visibility === 'private' || p.visibility === 'members' ? p.visibility : 'team',
     memberIds: Array.isArray(p.memberIds)
       ? p.memberIds.filter((id): id is string => typeof id === 'string')

@@ -46,7 +46,11 @@ export type ConversationShellInput = {
     public?: boolean
     /** Mexerica (MEP-1574): born reserved from other Bots. */
     reserved?: true
+    /** Mexerica (MEP-1974): the project this is the own Bot of. */
+    projectBotOf?: string
     change: ConversationTimelineEvent
   }
   workspace?: NonNullable<AgentConversation['workspace']>
+  /** Mexerica (MEP-1974): opened by a project's own Bot, it is born in that project. */
+  projectWork?: { projectId: string; botId: string }
 }

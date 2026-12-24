@@ -11,6 +11,7 @@ import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 import { teams } from '@/lib/identity/shared'
+import { insideProjectWall } from '@/mexerica/projects/bot-wall'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
@@ -158,6 +159,7 @@ export async function assertRoomBelow(sessionId: string): Promise<void> {
  */
 export async function observerMayReach(observer: string | null, target: string): Promise<boolean> {
   if (observer === null || observer === target) return true
+  if (!(await insideProjectWall(observer, target))) return false
   const root = await reservedRootOf(target)
 
   if (!root) return true
@@ -165,9 +167,13 @@ export async function observerMayReach(observer: string | null, target: string):
   return (await reservedRootOf(observer)) === root
 }
 
-/** Whether two sessions sit in the same boundary, or both in none: the bar for acting on another thread. */
+/**
+ * Whether two sessions sit in the same boundary, or both in none: the bar for `a` acting on `b`. The
+ * line around a project's own Bot is part of it, seen from `a`.
+ */
 export async function sameBoundary(a: string, b: string): Promise<boolean> {
   if (a === b) return true
+  if (!(await insideProjectWall(a, b))) return false
   const [first, second] = await Promise.all([reservedRootOf(a), reservedRootOf(b)])
 
   return first === second

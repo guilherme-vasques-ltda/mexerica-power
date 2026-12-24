@@ -1,0 +1,33 @@
+// The project's own Bot and its rules (MEP-1974), asked of the server through main.
+import { project, ProjectError, request } from './client.ts'
+import { parseProjectBot } from './home-contract.ts'
+
+import type { ServerProject } from './contract.ts'
+import type { ProjectBot, ProjectRule } from './home-contract.ts'
+
+/** The project's own Bot, made the first time and the same one ever after. */
+export async function openProjectBot(
+  teamId: string,
+  projectId: string,
+  locale: string,
+): Promise<ProjectBot> {
+  const bot = parseProjectBot(await request(teamId, { kind: 'openBot', projectId, locale }))
+
+  if (!bot) throw new ProjectError('Unexpected project Bot', 0)
+
+  return bot
+}
+
+export const saveProjectRules = async (
+  teamId: string,
+  saved: Pick<ServerProject, 'id' | 'revision'>,
+  rules: ProjectRule[],
+) =>
+  project(
+    await request(teamId, {
+      kind: 'saveRules',
+      projectId: saved.id,
+      expectedRevision: saved.revision,
+      rules,
+    }),
+  )

@@ -166,6 +166,11 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
         onFilterChange={ctx.onFilterChange}
         onOpenConversation={ctx.onOpenConversation}
         onOpenAgentChat={ctx.onOpenAgentChat}
+        chatHost={{
+          isTeamAdmin: ctx.isTeamAdmin,
+          onOpenNuphosLink: ctx.onOpenNuphosLink,
+          onOpenSettingsSection: ctx.onOpenSettingsSection,
+        }}
       />
     )
 

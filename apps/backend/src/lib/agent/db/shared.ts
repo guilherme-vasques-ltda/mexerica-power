@@ -218,6 +218,10 @@ export type AgentConversation = ConversationTaskState & {
   workspace?: { kind: 'folder'; path: string; runtimeId: string }
   /** The Mexerica project a task opened in, or a Bot was moved into (MEP-500). */
   mexericaProjectId?: string
+  /** Mexerica (MEP-1974): the project this Bot is the own one of. Set on insert, by the server alone. */
+  projectBotOf?: string
+  /** Mexerica (MEP-1974): the project's Bot that opened this work, at any depth. Set on insert. */
+  projectBotId?: string
   /** Mexerica (MEP-1353): files carried from the previous computer, relative to the workspace. */
   mexericaMovedFiles?: { folder: string; at: Date }
   mexericaTaskPlan?: TaskPlan

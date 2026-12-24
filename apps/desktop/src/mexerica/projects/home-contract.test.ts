@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { parseProject } from './contract.ts'
+import { homeRequest, isHomeOperation, parseProjectBot, parseRules } from './home-contract.ts'
+
+const P = '11111111-1111-1111-1111-111111111111'
+const R = '22222222-2222-2222-2222-222222222222'
+
+test('opening the Bot and saving rules name only the project’s own routes', () => {
+  assert.deepEqual(homeRequest('team', { kind: 'openBot', projectId: P, locale: 'pt-BR' }), {
+    method: 'POST',
+    path: `/teams/team/mexerica-projects/${P}/bot`,
+    body: { locale: 'pt-BR' },
+  })
+  assert.deepEqual(
+    homeRequest('team', {
+      kind: 'saveRules',
+      projectId: P,
+      expectedRevision: 3,
+      rules: [{ id: R, text: '  Run the tests. ', active: false }],
+    }),
+    {
+      method: 'PATCH',
+      path: `/teams/team/mexerica-projects/${P}`,
+      body: { expectedRevision: 3, rules: [{ id: R, text: 'Run the tests.', active: false }] },
+    },
+  )
+  assert.equal(isHomeOperation({ kind: 'openBot' }), true)
+  assert.equal(isHomeOperation({ kind: 'update' }), false)
+})
+
+test('a value that is not what it says never becomes a request', () => {
+  const rules = (list: unknown[]) => () =>
+    homeRequest('team', {
+      kind: 'saveRules',
+      projectId: P,
+      expectedRevision: 1,
+      rules: list as never,
+    })
+
+  assert.throws(() => homeRequest('team', { kind: 'openBot', projectId: '../bots' }))
+  assert.throws(() => homeRequest('a/b', { kind: 'openBot', projectId: P }))
+  assert.throws(() => homeRequest('team', { kind: 'openBot', projectId: P, locale: 'x/../y' }))
+  assert.throws(rules([{ id: R, text: ' ', active: true }]))
+  assert.throws(rules([{ id: R, text: 'x'.repeat(401), active: true }]))
+  assert.throws(rules([{ id: R, text: 'x' }]))
+  assert.throws(rules(Array.from({ length: 31 }, () => ({ id: R, text: 'x', active: true }))))
+})
+
+test('what the server sends is read, and an older one keeps no rules', () => {
+  assert.deepEqual(
+    parseProjectBot({ sessionId: 'bot-1', name: 'Aurora', avatar: '05', extra: 1 }),
+    {
+      sessionId: 'bot-1',
+      name: 'Aurora',
+      avatar: '05',
+    },
+  )
+  assert.equal(parseProjectBot({ name: 'Aurora' }), null)
+  assert.deepEqual(parseRules([{ id: R, text: 'Ok', active: true }, { id: R }, null]), [
+    { id: R, text: 'Ok', active: true },
+  ])
+  const old = { id: P, name: 'Aurora', folder: 'Mexerica/aurora', repos: [], revision: 1 }
+
+  assert.equal('rules' in parseProject(old)!, false)
+  assert.deepEqual(parseProject({ ...old, rules: [] })?.rules, [])
+})

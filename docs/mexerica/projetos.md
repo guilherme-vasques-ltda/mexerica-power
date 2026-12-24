@@ -33,6 +33,46 @@ Quem pode editar o projeto escolhe uma pasta já existente do Drive da equipe, t
 - O atalho não acompanha a pasta. Se outra pasta passar a usar o mesmo caminho, ele abre essa outra.
 - Pastas pessoais, de grupos e de Bots não podem ser escolhidas. Os Bots do projeto não recebem a pasta.
 
+## Bot do projeto
+
+No Desktop, cada projeto tem **um Bot só dele**. Quem criou o projeto abre **Projetos**, escolhe o projeto e cai direto no chat desse Bot. O topo mostra o nome do Bot e o do projeto.
+
+- **Um por projeto:** o Bot nasce na primeira vez que o projeto é aberto e é sempre o mesmo depois. Abrir de novo, em outra janela ou em outro computador, não cria outro. Um projeto que já existia ganha o Bot sem mudar o cadastro nem os repositórios ligados.
+- **Só com quem criou o projeto:** mesmo em projeto da equipe, ninguém mais lê nem usa esse Bot. As outras pessoas continuam vendo a página de grupos.
+- **Repositórios:** o Bot e os Trabalhos que ele abre alcançam pelo Mexerica só os repositórios do projeto que estão ligados para Bots. Sem nenhum, a tela avisa que não há código para trabalhar.
+- **O que ele não recebe:** conexões, memórias e áreas pessoais de quem criou o projeto, e as notas do projeto. As memórias da equipe valem para ele como para os outros Bots.
+- **Fica no projeto:** ele não aparece na lista geral de Bots e não pode ser movido, compartilhado, arquivado nem virar tarefa enquanto o projeto existe. Avisos automáticos do GitHub e do Linear e a BERGA não passam trabalho para ele.
+- **Nome:** é o do projeto e acompanha a mudança de nome, a menos que a pessoa tenha dado outro.
+- **Projeto apagado:** o Bot vira um Bot comum arquivado. A conversa fica com a pessoa, que pode ler, restaurar ou apagar.
+- **Sem IA na equipe:** a tela diz o que falta e leva às configurações.
+
+### Trabalhos
+
+Ao lado do chat, **Trabalhos** lista o que está em andamento no projeto, com pesquisa e filtro. Escolher um abre o chat dele no lugar do chat do Bot, e **Voltar** retorna à lista como estava.
+
+| Grupo              | Quando                                                                    |
+| ------------------ | ------------------------------------------------------------------------- |
+| **Esperando você** | Falta uma resposta, um login ou uma aprovação sua                         |
+| **Fazendo**        | Está rodando agora                                                        |
+| **Em revisão**     | O Bot terminou a parte dele. Fica aqui até a pessoa marcar como concluído |
+| **Parado**         | Foi interrompido, falhou ou foi adiado                                    |
+| **Pronto**         | A pessoa marcou como concluído. Começa fechado                            |
+
+**Grupos**, no pé da lista, abre a página de grupos.
+
+### Contexto
+
+- **Visão geral:** repositórios, instruções, regras e as últimas notas.
+- **Wiki:** as notas e os entregáveis do projeto. O Bot do projeto não lê as notas sozinho.
+- **Regras:** até 30, com até 400 caracteres cada. Cada regra abre sozinha. As **em uso** vão para todas as conversas do projeto. Os **rascunhos** ficam separados e não chegam a Bot nenhum. Uma regra nunca dá um acesso que a conversa não tinha.
+
+Em janela estreita, aparece uma tela por vez, e **Voltar** sobe um passo.
+
+### O que ainda não tem
+
+- iPhone e Android continuam com a tela de projetos de antes.
+- A lista não mostra trabalho enviado sem confirmação nem trabalho na fila, porque o app ainda não recebe esses sinais.
+
 ## Trabalhar no projeto
 
 - **Nova tarefa:**
@@ -58,6 +98,7 @@ O servidor anuncia os projetos em `GET /teams/:teamId/mexerica-projects/capabili
 
 - Um app novo ligado a um servidor antigo recebe 404 e esconde tudo.
 - A pasta no Drive é anunciada com `projectDriveFolder: 1`. Sem isso, o app esconde o campo e não o envia. Um app antigo que salva o projeto mantém a pasta escolhida.
+- O Bot do projeto é anunciado com `projectBot: 1` e as regras com `projectRules: 1`. Sem isso, o projeto abre na página de grupos e nenhum Bot é pedido. Um app antigo que salva o projeto mantém as regras.
 - Um app antigo ligado a um servidor novo continua como antes. As tarefas que ele abre ficam sem projeto.
 
 ## Privacidade e dados

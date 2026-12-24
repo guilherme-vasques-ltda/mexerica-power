@@ -7,6 +7,8 @@
 import { AppError } from '@/lib/errors'
 import { runWithHiddenSessions } from '@/lib/identity/token-team-scope'
 
+import { hiddenProjectBots } from '@/mexerica/projects/bot-wall'
+
 import { reservedViewFor, teamsOf } from './boundary'
 import { namesAny } from './targets'
 
@@ -26,8 +28,13 @@ export async function asAgent(
   next: () => Promise<void>,
 ): Promise<void> {
   c.set('reservedObserver', observer)
-  const { hide, roots } = await reservedViewFor(teamId ? [teamId] : await teamsOf(userId), observer)
-  const hidden = new Set([...hide, ...roots])
+  const teamIds = teamId ? [teamId] : await teamsOf(userId)
+  const [{ hide, roots }, projectBots] = await Promise.all([
+    reservedViewFor(teamIds, observer),
+    // Mexerica (MEP-1974): nor the own Bot of a project it does not work for.
+    hiddenProjectBots(teamIds, observer),
+  ])
+  const hidden = new Set([...hide, ...roots, ...projectBots])
 
   if (hidden.size === 0) return next()
   if (await namesAny(hidden, c.req)) throw new AppError(404, 'not_found', 'Conversation not found')

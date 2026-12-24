@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { locale } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
@@ -11,6 +12,7 @@ import {
   listProjects,
   projectCapabilities,
 } from './client'
+import { openProjectBot } from './home-client'
 
 import type { ProjectCapabilities } from './client'
 import type { ServerProject } from './contract'
@@ -133,6 +135,25 @@ export function refreshProjects(teamId: string, userId: string) {
 export function useProjectsAreaEnabled(teamId: string | undefined): boolean {
   return useCapability(teamId, 'area')
 }
+
+/** Whether each project opens on its own Bot here (MEP-1974); an older server says no. */
+export function useProjectBotEnabled(teamId: string | undefined): boolean {
+  return useCapability(teamId, 'bot')
+}
+
+/** Whether this server keeps a project's rules (MEP-1974); an older one says no. */
+export function useProjectRulesEnabled(teamId: string | undefined): boolean {
+  return useCapability(teamId, 'rules')
+}
+
+/** The project's own Bot. Asking again answers the same one, so it is read once and kept. */
+export const projectBotQuery = (teamId: string, userId: string, projectId: string) =>
+  queryOptions({
+    queryKey: [...projectKeys.all(teamId, userId), 'bot', projectId] as const,
+    queryFn: () => openProjectBot(teamId, projectId, locale),
+    staleTime: Infinity,
+    retry: false,
+  })
 
 /** Whether this server has the page that manages projects (MEP-1293); an older one says no. */
 export function useProjectManagementEnabled(teamId: string | undefined): boolean {

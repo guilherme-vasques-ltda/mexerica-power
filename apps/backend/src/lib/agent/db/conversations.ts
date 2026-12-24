@@ -71,6 +71,9 @@ export async function upsertConversationShell(
           ...(data.bot.background ? { avatarBackground: data.bot.background } : {}),
           ...(data.bot.public ? { public: true } : {}),
           ...(data.bot.reserved ? { reservedFromBots: true as const } : {}),
+          ...(data.bot.projectBotOf
+            ? { projectBotOf: data.bot.projectBotOf, mexericaProjectId: data.bot.projectBotOf }
+            : {}),
           titleManuallySet: true,
           timelineEvents: [data.bot.change],
         }
@@ -78,6 +81,12 @@ export async function upsertConversationShell(
     ...(data.instructions ? { instructions: data.instructions } : {}),
     ...(data.botOnboarding ? { botOnboarding: data.botOnboarding } : {}),
     ...(data.workspace ? { workspace: data.workspace } : {}),
+    ...(data.projectWork
+      ? {
+          mexericaProjectId: data.projectWork.projectId,
+          projectBotId: data.projectWork.botId,
+        }
+      : {}),
     ...(data.source === 'webhook' ? { webhookDispatched: true as const } : {}),
     metadata: {
       locale: data.locale,

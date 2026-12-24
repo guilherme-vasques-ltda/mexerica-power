@@ -4,6 +4,7 @@
 import type { DeliverablesOperation } from '../projects-area/deliverables/contract.ts'
 import type { WorkflowsOperation } from '../projects-area/workflows/contract.ts'
 import type { ProjectHttpRequest } from './contract.ts'
+import type { HomeOperation } from './home-contract.ts'
 import type { PrivateOperation } from './private-contract.ts'
 
 export type AreaGroup = { id: string; name: string; order: number }
@@ -17,9 +18,10 @@ export type AreaOperation =
   | { kind: 'deleteGroup'; projectId: string; groupId: string }
   | { kind: 'placeTask'; projectId: string; ref: string; groupId: string | null }
 
-/** Operations main routes outside `projectRequest`: sealed notes, the area, deliverables, workflows. */
+/** Operations main routes outside `projectRequest`: sealed notes, the area, the project's Bot and
+ *  rules, deliverables, workflows. */
 export type RoutedElsewhere =
-  PrivateOperation | AreaOperation | DeliverablesOperation | WorkflowsOperation
+  PrivateOperation | AreaOperation | HomeOperation | DeliverablesOperation | WorkflowsOperation
 
 export const GROUP_NAME_MAX = 80
 

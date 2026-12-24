@@ -100,6 +100,8 @@ function harness(
       workflows: () => workflows,
       drive: () => drive,
       removeNotes: async () => {},
+      renameBot: async () => {},
+      releaseBot: async () => {},
       move: async (move) => {
         moves.push(move)
       },
@@ -493,6 +495,7 @@ describe('contract', () => {
         'name',
         'repos',
         'revision',
+        'rules',
         'updatedAt',
         'visibility',
       ].sort((a, b) => a.localeCompare(b)),

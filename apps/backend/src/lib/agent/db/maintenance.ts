@@ -2,6 +2,7 @@
 import { pruneAvatars } from '@/lib/identity/avatar-upload'
 import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { NOT_BERGA, refuseBerga } from '@/mexerica/berga/marker'
+import { refuseProjectBot } from '@/mexerica/projects/bot-marker'
 import { ENGINE } from '@/mexerica/engine/report'
 import { boundaryLeft } from '@/mexerica/reserved-bots/boundary'
 import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
@@ -76,6 +77,7 @@ export async function setConversationAvatar(
   background?: BotAvatarBackground,
   expectedAvatar?: string,
 ): Promise<boolean> {
+  if (avatar === null) await refuseProjectBot('convert', sessionId)
   const $push = botChanged({ actorId, via: 'avatar_route' }, avatar)
   const result = await agentConversations().updateOne(
     {
@@ -189,7 +191,10 @@ export async function setConversationParent(
 ): Promise<'ok' | 'not_found' | 'invalid_parent'> {
   const filter = withTeamScope({ sessionId, userId, botTopicOf: { $exists: false } }, teamId)
 
-  if (parentSessionId !== null) await refuseBerga('reparent', sessionId, parentSessionId)
+  if (parentSessionId !== null) {
+    await refuseBerga('reparent', sessionId, parentSessionId)
+    await refuseProjectBot('reparent', sessionId, parentSessionId)
+  }
   // Written only over the parent it was checked against; one moved meanwhile is checked again.
   for (let attempt = 0; attempt < 3; attempt++) {
     const conversation = await agentConversations().findOne(filter, {
