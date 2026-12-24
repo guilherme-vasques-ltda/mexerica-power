@@ -5,11 +5,9 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { liveChannels } from '@/lib/agent/live-channels'
 import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
 
-import { bergaRenamesAlone, RENAME_TOOL } from '../act-alone/rename'
-import { taskEditsAlone } from '../act-alone/task-edit'
-
 import { readWaitId } from './autonomy-read-click'
 import { ownerTool, readArguments } from './autonomy-tools'
+import { writeAsks, writeChecks } from './autonomy-write'
 
 import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
 import type { KnownTool, UnattendedRun } from '@/lib/claude-code-preview/unattended-permission'
@@ -41,7 +39,6 @@ export type Permission = {
 
 /** Reading, adding to and editing the person's own My tasks; nothing here deletes (MEP-1983). */
 const TASK_TOOLS = ['personal_tasks_list', 'personal_task_create', 'personal_task_update'] as const
-const EDIT_TOOL = 'personal_task_update'
 
 /** What skips the card on Codex: reads of what the person already sees, and their own tasks (MEP-1982). */
 const CODEX_ALONE: ReadonlySet<string> = new Set([
@@ -65,18 +62,18 @@ function codexCall(call: KnownTool) {
 /**
  * codex-acp names a call in its own update and then asks by id alone, matching the id to the last
  * call started on that server. With another call open the id may be the wrong one, so every open
- * call must skip the card too, or the person is asked. An edit skips it only in some turns, so
- * another one still open counts as asking.
+ * call must skip the card too, or the person is asked: the one asked about comes first.
  */
-function codexTool(
+function codexTools(
   { request, knownTool }: Permission,
   otherOpenCalls: NonNullable<ReadTurn['otherOpenCalls']>,
 ) {
-  if (!request.mcpApproval || !knownTool) return
+  const others = otherOpenCalls(request.toolCall.toolCallId)
 
-  const others = otherOpenCalls(request.toolCall.toolCallId)?.map(codexCall)
+  if (!request.mcpApproval || !knownTool || !others) return []
+  const found = [knownTool, ...others].map(codexCall)
 
-  return others?.every((tool) => tool && tool !== EDIT_TOOL) ? codexCall(knownTool) : undefined
+  return found.every((tool) => tool !== undefined) ? found : []
 }
 
 const DISPATCHER = `mcp__nuphos-tools__${DISPATCH_TOOL}`
@@ -184,11 +181,7 @@ function sameOwnerTurn(
   )
 }
 
-export function readPermissions(
-  turn: ReadTurn,
-  renamesAlone = bergaRenamesAlone,
-  editsAlone = taskEditsAlone,
-) {
+export function readPermissions(turn: ReadTurn, checks = writeChecks) {
   const seen = new Set<string>()
 
   return async (args: Permission, pending: () => Promise<boolean>) => {
@@ -204,14 +197,19 @@ export function readPermissions(
       !unambiguousOnce(request, turn.otherOpenCalls ? 'allow_once' : undefined)
     )
       return
-    const tool = turn.otherOpenCalls
-      ? codexTool(args, turn.otherOpenCalls)
-      : (readTool(args) ?? dispatchedTask(args))
+    const tools = turn.otherOpenCalls
+      ? codexTools(args, turn.otherOpenCalls)
+      : [readTool(args) ?? dispatchedTask(args)]
 
-    if (!tool || !(await current(turn, request.sessionId)) || (await pending()) || signal?.aborted)
+    if (
+      !tools[0] ||
+      !(await current(turn, request.sessionId)) ||
+      (await pending()) ||
+      signal?.aborted
+    )
       return
-    if (tool === RENAME_TOOL && !(await renamesAlone(turn))) return
-    if (tool === EDIT_TOOL && !(await editsAlone(turn))) return
+    for (const tool of tools)
+      if (tool && (await writeAsks(turn, tool, request.toolCall.rawInput, checks))) return
 
     // Reading what the person already sees, or adding to their own lists, never waits for a card.
     return {

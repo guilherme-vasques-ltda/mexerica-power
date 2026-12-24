@@ -79,13 +79,19 @@ beforeEach(() => {
   })
 })
 
-function fixture(renames?: () => Promise<boolean>, edits = true) {
+const checked = (clean = true, suspect = false, renames = false) => ({
+  clean: () => Promise.resolve(clean),
+  suspect: () => Promise.resolve(suspect),
+  renames: () => Promise.resolve(renames),
+})
+
+function fixture(checks = checked()) {
   const layers: unknown[] = []
   const turn = ownerReadTurn(args, [mount], state, 'turn')
   const waits: PreviewWait[] = []
 
   if (!turn) throw new Error('Missing turn')
-  const reads = readPermissions(turn, renames, () => Promise.resolve(edits))
+  const reads = readPermissions(turn, checks)
 
   async function ask(fields: Record<string, unknown> = {}, mode = '', options = [always, once]) {
     const sent: OpenAbPermissionOutcome[] = []
@@ -249,7 +255,7 @@ test('My tasks reached through the dispatcher skip the card; anything else in it
   const id = '0b7c3f8e-2d4a-4f6b-9c1e-5a7d9e3b2c10'
   const through = (rawInput: unknown) => tool('nuphos_tool', rawInput)
   const decided = async (fields: Record<string, unknown>, edits = true) => {
-    const f = fixture(undefined, edits)
+    const f = fixture(checked(edits))
 
     await f.ask(fields)
 
@@ -289,7 +295,7 @@ test('My tasks reached through the dispatcher skip the card; anything else in it
 
 test('Berga renames a conversation without a card only where it can be undone', async () => {
   const renamed = async (input: unknown, may: boolean) => {
-    const f = fixture(() => Promise.resolve(may))
+    const f = fixture(checked(true, false, may))
 
     await f.ask(tool('rename_conversation', input))
 
@@ -300,6 +306,50 @@ test('Berga renames a conversation without a card only where it can be undone', 
   expect(await renamed({ title: 'Vendas' }, false)).toBe(false)
   for (const input of [{ title: '' }, { title: 'x', only_if_unnamed: true }, { title: 'x', to: 1 }])
     expect(await renamed(input, true)).toBe(false)
+})
+
+test('a turn that read from outside asks before what guides later turns; a suspicious one, before any write', async () => {
+  const free = async (fields: Record<string, unknown>, clean: boolean, suspect: boolean) => {
+    const f = fixture(checked(clean, suspect))
+
+    await f.ask(fields)
+
+    return f.layers.includes('berga_autonomy')
+  }
+  const lesson = {
+    scope: 'general',
+    words: 'Prefiro tópicos curtos',
+    meaning: 'Escrever em tópicos',
+  }
+  const later = [
+    tool('save_memory', { scope: 'personal', text: 'Gosta de café' }),
+    tool('berga_director_settings', { changes: { role: 'Coordenar o time' } }),
+    tool('berga_director_lessons', { action: 'teach', lesson }),
+  ]
+  const writes = [
+    tool('personal_task_create', { title: 'Comprar pão' }),
+    tool('personal_person_create', { name: 'Ana' }),
+    tool('personal_note_create', { body: 'Ideia' }),
+  ]
+  const reads = [
+    tool('berga_bots', {}),
+    tool('personal_tasks_list', {}),
+    tool('berga_director_settings', {}),
+    tool('berga_director_lessons', { action: 'list' }),
+  ]
+
+  for (const fields of later)
+    expect([
+      await free(fields, true, false),
+      await free(fields, false, false),
+      await free(fields, false, true),
+    ]).toEqual([true, false, false])
+  for (const fields of writes)
+    expect([await free(fields, false, false), await free(fields, false, true)]).toEqual([
+      true,
+      false,
+    ])
+  for (const fields of reads) expect(await free(fields, false, true)).toBe(true)
 })
 
 test('a chat that is no longer private, or a newer turn, asks again', async () => {

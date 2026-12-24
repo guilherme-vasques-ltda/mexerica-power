@@ -92,12 +92,16 @@ const mcp = (tool: string, input: unknown = {}, server = 'nuphos-tools'): Payloa
   rawInput: { server, tool, arguments: input },
 })
 
-function codex({ edits = true, key = 'turn' } = {}) {
+function codex({ edits = true, suspect = false, key = 'turn' } = {}) {
   const log = createPreviewToolLog()
   const turn = ownerReadTurn(args, [mount], state, key, log)
 
   if (!turn) throw new Error('Missing turn')
-  const reads = readPermissions(turn, undefined, () => Promise.resolve(edits))
+  const reads = readPermissions(turn, {
+    clean: () => Promise.resolve(edits),
+    suspect: () => Promise.resolve(suspect),
+    renames: () => Promise.resolve(false),
+  })
 
   function started(id: string, payload: Payload) {
     const update = parseToolUpdate(id, payload)
@@ -298,6 +302,18 @@ test('My tasks: an edit asks in a turn that read something from outside, and so 
   expect((await outside.asks('edit')).card).toBe(true)
   outside.started('list', mcp('personal_tasks_list'))
   expect((await outside.asks('list')).card).toBe(true)
+
+  const suspicious = codex({ suspect: true })
+
+  suspicious.started('create', mcp('personal_task_create', { title: 'x' }))
+  expect((await suspicious.asks('create')).card).toBe(true)
+  suspicious.started('read', mcp('berga_bots'))
+  expect((await suspicious.asks('read')).card).toBe(true)
+
+  const reads = codex({ suspect: true })
+
+  reads.started('read', mcp('personal_tasks_list'))
+  expect((await reads.asks('read')).card).toBe(false)
 })
 
 test('a shared chat, a newer turn, a group run or another person’s turn still asks', async () => {

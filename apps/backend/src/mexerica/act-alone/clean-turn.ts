@@ -1,5 +1,5 @@
-// When an edit in My tasks the person asked for needs no card (MEP-1983). It replaces what they saved,
-// so a turn that read a page, a file or anything else written by others still asks.
+// Whether a turn has only the person's own words behind it (MEP-1982). What it would replace or keep
+// for later turns asks when it read a page, a file or anything else written by others.
 import { inSuspectTurn } from '../outside-check/suspect-turn'
 
 import { outsideInTurn } from './outside'
@@ -13,8 +13,8 @@ const contextOf: typeof resolvePreviewToolContext = async (args) =>
     await import('@/lib/claude-code-preview/preview-tool-context-resolve')
   ).resolvePreviewToolContext(args)
 
-/** What a turn read is only on record for an app that can undo; from any other, the edit asks. */
-export async function taskEditsAlone(
+/** What a turn read is only on record for an app that can undo; from any other, nothing is clean. */
+export async function cleanTurn(
   turn: Turn,
   deps = { context: contextOf, suspect: inSuspectTurn, outside: outsideInTurn },
 ): Promise<boolean> {
