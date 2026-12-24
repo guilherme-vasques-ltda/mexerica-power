@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { systemSender } from '@/lib/agent/message-metadata'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler } from '@/lib/errors'
 import { createUserSession } from '@/lib/identity/sessions'
@@ -153,6 +154,20 @@ describe.skipIf(!hasMongo)('summaries of real conversations in MongoDB', () => {
     expect(asked[1]?.text).toContain('outra aba')
     expect(asked[1]?.text).not.toContain('Pedido')
     expect(await agentMessages().countDocuments()).toBe(before)
+  })
+
+  test('what the server itself wrote, such as a call or a Trigger event, is not read', async () => {
+    const id = await conversation({}, ['Pedido', 'Fala da reunião'])
+
+    await agentMessages().updateOne(
+      { messageId: `${id}-1` },
+      { $set: { metadata: { ...systemSender('meeting:bot-1', 'Meeting') } } },
+    )
+    const { deps, asked } = setup(one)
+
+    await ask(deps, id)
+    expect(asked[0]?.text).toContain('Pedido')
+    expect(asked[0]?.text).not.toContain('Fala da reunião')
   })
 
   test('a message taken back while the AI wrote takes its entry with it', async () => {

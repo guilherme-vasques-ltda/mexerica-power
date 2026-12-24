@@ -121,7 +121,9 @@ function lineOf(message: AgentMessage): SummaryLine {
     from: (type ? type === 'user' : message.role === 'user') ? 'person' : 'assistant',
     ...(name ? { name } : {}),
     text:
-      type === 'system' ? '' : storedMessageBody(postText(message.parts).trim(), message.metadata),
+      type === 'system'
+        ? ''
+        : storedMessageBody(postText(message.parts), message.metadata, { trim: true }),
   }
 }
 
