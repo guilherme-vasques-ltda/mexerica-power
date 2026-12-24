@@ -45,7 +45,11 @@ test('personal key capability is additive, omits config IDs and stays absent by 
 
   try {
     config.agent.publicBackendUrl = 'https://api.example.test'
-    expect(await read()).toEqual({ composioCatalog: true, composioConnections: true })
+    expect(await read()).toEqual({
+      composioCatalog: true,
+      composioConnections: true,
+      composioBotAccess: 1,
+    })
     expect(
       await read(
         createComposioCatalogRoutes({
@@ -56,6 +60,7 @@ test('personal key capability is additive, omits config IDs and stays absent by 
     ).toEqual({
       composioCatalog: true,
       composioConnections: true,
+      composioBotAccess: 1,
       composioHostedPersonalKey: ['posthog'],
     })
     expect(

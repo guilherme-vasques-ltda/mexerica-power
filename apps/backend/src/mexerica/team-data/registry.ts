@@ -14,6 +14,7 @@ import {
   deleteTeamComposioConnections,
 } from '../composio-connection-flow'
 import { composioConnections } from '../composio-connections'
+import { allBotsOf } from '../connection-policy-store'
 import { eraseGoogleRevocations } from '../google-direct-revocations'
 import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style/store'
 
@@ -254,6 +255,9 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
         : [],
     eraseTeam: (teamId) =>
       collection('mexerica_connection_policies').deleteMany({ teamId: sameTeam(teamId) }),
+    // A Bot's rules go with the Bot; the person's choice for all their Bots carries their id.
+    eraseAccount: (userId) =>
+      collection('mexerica_connection_policies').deleteMany({ botId: allBotsOf(userId) }),
   },
   {
     collection: 'mexerica_gmail_account_owners',

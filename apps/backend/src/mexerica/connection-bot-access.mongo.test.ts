@@ -18,6 +18,7 @@ import {
   inheritConnectionPolicies,
   mongoConnectionPolicyStore as policies,
 } from './connection-policy-store'
+import { MEXERICA_TEAM_DATA } from './team-data/registry'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 
@@ -318,6 +319,23 @@ describe.skipIf(!mongoEnabled)('which Bots use a Mexerica Plugins account, with 
     expect((await call(ana, `/c/${id}`, undefined, 'DELETE')).status).toBe(204)
     expect((await policies.read(pair(allBotsOf(ana), id)))?.mode).toBe('none')
     expect(await runs('bot-1', id, 'read')).toBe(false)
+  })
+
+  test("deleting a person's account erases their choice for all Bots, and no one else's", async () => {
+    const mine = await connected(ALL)
+    const theirs = await connected(ALL, bia)
+    const entry = MEXERICA_TEAM_DATA.find(
+      ({ collection }) => collection === 'mexerica_connection_policies',
+    )
+    const rows = (userId: string) =>
+      db()
+        .collection('mexerica_connection_policies')
+        .countDocuments({ botId: allBotsOf(userId) })
+
+    expect([await rows(ana), await rows(bia)]).toEqual([1, 1])
+    await entry?.eraseAccount?.(ana)
+    expect([await rows(ana), await rows(bia)]).toEqual([0, 1])
+    expect([await runs('bot-1', mine), await runs('bot-bia', theirs)]).toEqual([false, true])
   })
 
   test('it opens no older kind of connection, and nothing that could not be verified', async () => {

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 
-import { test } from 'bun:test'
+import { test } from 'node:test'
 
-import { botAccessChoice, parseBotAccess } from './bot-access'
-import { parseCatalogCapabilities } from './contract'
+import { botAccessChoice, parseBotAccess } from './bot-access.ts'
+import { parseCatalogCapabilities } from './contract.ts'
 
 test('only a server that announces the choice of Bots gets it', () => {
   const server = { composioCatalog: true, composioConnections: true }
