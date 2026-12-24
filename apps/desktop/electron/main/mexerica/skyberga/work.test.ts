@@ -239,3 +239,78 @@ test('a step that gave up while paused does not run after Continue', async () =>
   gaveUp.abort()
   assert.equal(await waiting, null)
 })
+
+test('the bar hears the step and what is needed, also across a pause', async () => {
+  const r = await rig()
+  const seen: unknown[] = []
+
+  r.work.onActivity(() => seen.push(r.work.activity()))
+  r.work.step('Scrolling', { hold: true })
+  r.work.step('Scrolling', { hold: true })
+  r.work.pause()
+  assert.deepEqual(r.work.activity(), { step: 'Scrolling', needs: null, hold: true })
+  assert.equal(await r.work.resume(), true)
+  r.work.needs('Type the password')
+  r.work.stop()
+  assert.deepEqual(r.work.activity(), { step: null, needs: null, hold: false })
+  assert.equal(seen.length, 3)
+})
+
+test('with the real session, an outside executor goes on only by Continue', async () => {
+  const paths: [string, (r: Awaited<ReturnType<typeof rig>>) => unknown, string[]][] = [
+    ['continue', (r) => r.work.resume(), ['stop', 'go']],
+    ['stop', (r) => r.work.stop(), ['stop', 'end']],
+    ['point', (r) => r.controller.beginPointing(), ['stop']],
+    [
+      'point and release',
+      (r) => {
+        r.controller.beginPointing()
+        r.controller.endPointing()
+      },
+      ['stop'],
+    ],
+    ['connection lost', (r) => r.controller.revokeOnDisconnect(), ['stop']],
+    ['close', (r) => r.work.dispose(), ['stop', 'end']],
+    ['left alone', (r) => r.controller.shutdown(), ['stop', 'end']],
+  ]
+
+  for (const [name, leave, expected] of paths) {
+    const r = await rig()
+    const calls: string[] = []
+
+    r.work.onHalt({
+      stop: async () => void calls.push('stop'),
+      go: () => void calls.push('go'),
+      end: () => void calls.push('end'),
+    })
+    r.work.pause()
+    await tick()
+    assert.equal(r.work.halt(), 'stopped')
+    await leave(r)
+    await tick()
+    assert.deepEqual(calls, expected, name)
+  }
+})
+
+test('with the real session, every end without a pause ends the outside work too', async () => {
+  const ends: [string, (r: Awaited<ReturnType<typeof rig>>) => unknown][] = [
+    ['stop', (r) => r.work.stop()],
+    ['left alone', (r) => r.controller.shutdown()],
+    ['close', (r) => r.work.dispose()],
+  ]
+
+  for (const [name, leave] of ends) {
+    const r = await rig()
+    const calls: string[] = []
+
+    assert.equal((await r.click()).status, 'completed')
+    r.work.onHalt({
+      stop: async () => void calls.push('stop'),
+      go: () => void calls.push('go'),
+      end: () => void calls.push('end'),
+    })
+    await leave(r)
+    await tick()
+    assert.deepEqual(calls, ['end'], name)
+  }
+})
