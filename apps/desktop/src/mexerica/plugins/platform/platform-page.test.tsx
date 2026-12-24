@@ -56,7 +56,15 @@ mock.module('../../../app/workspace/openInApp', () => ({
   openInApp: (href: string) => void opened.push(href),
 }))
 
+let mailAccounts: { id: string; address: string }[] = []
+
+Object.assign(dom, {
+  api: { mexericaMail: async () => ({ accounts: mailAccounts }) },
+})
+
 const { PluginsPage } = await import('../PluginsPage')
+const { forgetMailAsk, mailAccountsAsked } = await import('../../mail/page')
+const { queryClient } = await import('../../../lib/query/client')
 
 const plugin = (over: Partial<CatalogPlugin>): CatalogPlugin => ({
   id: 'mexerica.gmail',
@@ -172,6 +180,78 @@ test('detail is read only, names the state, and opens the old setup instead of a
     assert.match(opened[0]!, /integrations|connectors/)
   } finally {
     await view.close()
+  }
+})
+
+const email = (state: CatalogPlugin['state']) =>
+  plugin({ id: 'mexerica.mail', name: 'E-mail', description: '', kind: ['page'], state })
+
+async function openDetails(container: Parameters<typeof buttons>[0]) {
+  const details = buttons(container).find((item) => item.textContent === 'Details')!
+
+  await act(async () => details.click())
+}
+
+const action = (label: string) =>
+  buttons(dom.document.body).find((item) => item.textContent === label)
+
+test('E-mail turned on lists its accounts and leads to the page that already exists', async () => {
+  catalog = ready(email('available'))
+  mailAccounts = [{ id: 'a', address: 'ana@example.com' }]
+  const view = await render()
+
+  try {
+    await openDetails(view.container)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    assert.match(dom.document.body.textContent ?? '', /ana@example\.com/)
+    opened.length = 0
+    await act(() => action('Open Email')!.click())
+    assert.equal(mailAccountsAsked(), false)
+    await act(() => action('Set up')!.click())
+    assert.equal(mailAccountsAsked(), true)
+    assert.equal(opened.length, 2)
+    assert.ok(
+      opened.every((href) => href.includes('/mail')),
+      opened.join(' '),
+    )
+  } finally {
+    forgetMailAsk()
+    await view.close()
+  }
+})
+
+test('E-mail turned on with no account says so', async () => {
+  catalog = ready(email('available'))
+  mailAccounts = []
+  queryClient.clear()
+  const view = await render()
+
+  try {
+    await openDetails(view.container)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    assert.match(dom.document.body.textContent ?? '', /No account connected yet\./)
+  } finally {
+    await view.close()
+  }
+})
+
+test('E-mail turned off offers only to set it up, and unavailable offers nothing', async () => {
+  for (const [state, setUp] of [
+    ['unavailable', true],
+    ['error', false],
+  ] as const) {
+    catalog = ready(email(state))
+    const view = await render()
+
+    try {
+      await act(() => tab(view.container, 'Available').click())
+      await openDetails(view.container)
+      assert.equal(action('Open Email'), undefined)
+      assert.equal(Boolean(action('Set up')), setUp)
+      assert.equal(action('Open connectors'), undefined)
+    } finally {
+      await view.close()
+    }
   }
 })
 
