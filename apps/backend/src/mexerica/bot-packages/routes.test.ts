@@ -39,8 +39,9 @@ describe('bot package routes contract', () => {
     expect(view.memories.every((memory) => !memory.edited)).toBe(true)
   })
 
-  test('an agent cannot update a package or rewrite its notes', () => {
+  test('an agent cannot update a package, nor read or rewrite its notes', () => {
     for (const [method, path] of [
+      ['GET', '/agent/mexerica-bot-packages/bots/b'],
       ['POST', '/agent/mexerica-bot-packages/bots/b/update'],
       ['PUT', '/agent/mexerica-bot-packages/bots/b/memories'],
     ] as const)

@@ -10,9 +10,6 @@ type Manifest = {
   chats: unknown[]
 }
 
-/** `read_bot_package` gives the starting notes by this name (model.ts). */
-const RESERVED = 'starting-notes'
-
 const repeated = (keys: string[]) => new Set(keys).size !== keys.length
 
 /** What a complete package (MEP-1935) may not hold, beyond the shape every import has. */
@@ -29,10 +26,6 @@ export function packageProblems({ requirements = [], bots, chats }: Manifest): s
     [bot.memories.length > 30, 'Too many starting memories'],
     [bot.skills.some((skill) => !skill.version), 'Package skills require a version'],
     [repeated(commands.map((command) => command.key)), 'Duplicate command key'],
-    [
-      [...bot.skills, ...commands].some((item) => item.key === RESERVED),
-      'A skill or command uses a reserved name',
-    ],
     [repeated(providers), 'Duplicate requirement'],
     [
       needs.some((provider) => !providers.includes(provider)),

@@ -6,7 +6,6 @@ import { fakePackageDeps, OWNER, packageArchive } from './test-support'
 import { postedCommands } from './chat-commands'
 import { botPackageToolModule } from './tools'
 
-import type { MemoryAudience } from '@/lib/claude-code-preview/preview-tools/memory-audience'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
 const at = { sessionId: 'bot-a', teamId: 'team-a' }
@@ -23,21 +22,16 @@ beforeEach(async () => {
   deps = await install([])
 })
 
-const call = async (
-  args: object,
-  using = deps,
-  sessionId = 'bot-a',
-  audience: MemoryAudience = 'private',
-) => {
+const call = async (args: object, using = deps, sessionId = 'bot-a') => {
   const ctx = { sessionId, teamId: 'team-a', userId: 'ana' } as PreviewToolContext
-  const module = await botPackageToolModule(ctx, using, () => Promise.resolve(audience))
+  const module = await botPackageToolModule(ctx, using)
   const result = await module.handlers(ctx).read_bot_package?.(args as Record<string, unknown>)
 
   return JSON.stringify(result ?? null)
 }
 
 describe('what the Bot is told', () => {
-  test('its skills, commands, listed connections and notes', async () => {
+  test('its skills, commands and listed connections', async () => {
     const block = await packageBlock(at, deps)
 
     for (const text of [
@@ -45,10 +39,8 @@ describe('what the Bot is told', () => {
       '- /inbox: Sums up the inbox (needs gmail)',
       '- gmail (required)',
       '- notion (recommended)',
-      'starting-notes',
     ])
       expect(block).toContain(text)
-    expect(block).not.toContain('Keep replies short.')
   })
 
   test('a Bot with no package is told nothing', async () => {
@@ -115,14 +107,20 @@ describe('read_bot_package', () => {
     )
   })
 
-  test('the starting notes only in a private chat with the owner', async () => {
-    expect(await call({ name: 'starting-notes' })).toContain('Keep replies short.')
-    for (const audience of ['shared-user', 'team', null] as const) {
-      const answer = await call({ name: 'starting-notes' }, deps, 'bot-a', audience)
+  test('the starting notes are in nothing the Bot is given, in any chat', async () => {
+    const ctx = { ...at, userId: 'ana' } as PreviewToolContext
+    const { definitions } = await botPackageToolModule(ctx, deps)
+    const given = [
+      await packageBlock(at, deps),
+      JSON.stringify(definitions),
+      ...(await Promise.all(
+        ['starting-notes', 'memories', 'write-reply', '/reply'].map((name) => call({ name })),
+      )),
+    ].join('\n')
 
-      expect(answer).toContain('notes_private')
-      expect(answer).not.toContain('Keep replies short.')
-    }
+    for (const { text } of (await deps.store.read(OWNER))!.memories)
+      expect(given).not.toContain(text)
+    expect(given).not.toMatch(/starting notes/iu)
   })
 })
 

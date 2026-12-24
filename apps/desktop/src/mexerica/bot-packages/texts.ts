@@ -11,7 +11,8 @@ export const packageText = {
   skills: () => t('Skills'),
   commands: () => t('Commands'),
   notes: () => t('Starting notes'),
-  notesHint: () => t('Guidance the Bot starts with. You can change it or delete it.'),
+  notesHint: () =>
+    t('Notes for you. The Bot does not read them. What it must follow goes in its instructions.'),
   routines: () => t('Routines'),
   routinesOff: () => t('They arrive turned off. You choose which ones to turn on.'),
   instructions: () => t('Instructions'),

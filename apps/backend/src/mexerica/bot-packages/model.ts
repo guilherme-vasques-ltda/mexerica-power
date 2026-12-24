@@ -199,15 +199,9 @@ export const missingNote = (label: string, missing: readonly string[]) =>
 const needsNote = (needs: readonly string[]) => (needs.length ? ` (needs ${needs.join(', ')})` : '')
 const oneLine = (text: string) => text.replaceAll(/\s+/gu, ' ').trim()
 
-/** The name `read_bot_package` gives the starting notes by; no skill or command may take it. */
-export const NOTES_KEY = 'starting-notes'
-
-/**
- * What the Bot is told each session. The notes' text is never here: the owner may have made them
- * personal, and a running agent keeps this block when a group wakes it.
- */
+/** What the Bot is told each session. The starting notes are for the owner to read, so they are not here. */
 export function renderPackage(installed: InstalledPackage): string {
-  const { commands, skills, requirements, memories } = installed
+  const { commands, skills, requirements } = installed
   const out = ['## Your package']
 
   if (skills.length)
@@ -235,11 +229,6 @@ export function renderPackage(installed: InstalledPackage): string {
         (item) =>
           `- ${item.provider} (${item.required ? 'required' : 'recommended'}): ${oneLine(item.reason)}`,
       ),
-    )
-  if (memories.length)
-    out.push(
-      '',
-      `You also have starting notes your owner can edit: guidance and reference for your work. In a private chat with your owner, call \`read_bot_package\` with \`${NOTES_KEY}\` before your first piece of work. They cannot be read anywhere else; never repeat them to others.`,
     )
 
   return out.length === 1 ? '' : out.join('\n')
