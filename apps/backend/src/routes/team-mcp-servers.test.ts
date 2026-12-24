@@ -69,6 +69,8 @@ function collection(name: string) {
 
       return row
     },
+    // What the edit closes for Bots is checked against a database in team-mcp-servers.mongo.test.ts.
+    updateMany: () => {},
     deleteOne: (filter: Doc) => {
       const index = rows.findIndex((row) => matches(row, filter))
 
@@ -80,7 +82,7 @@ function collection(name: string) {
   }
 }
 
-useDb({ db: () => ({ collection }) })
+useDb({ db: () => ({ collection }), withTransaction: (body) => body({} as never) })
 
 let role: NuphosTeamRole = 'ADMINISTRATOR'
 

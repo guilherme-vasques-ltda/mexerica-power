@@ -96,6 +96,9 @@ export function queryServerBoundary(server: TeamMcpServer) {
   return { kind: 'query', profile, connection: mcpQueryConnection(server, profile) } as const
 }
 
+export const leavesMintlify = (server: TeamMcpServer, nextUrl: string) =>
+  isMintlifyUrl(server.url) && !isMintlifyUrl(nextUrl)
+
 /** What a server at Mintlify's address still needs before a Bot can search; undefined for any other. */
 export function mintlifySearchState(server: TeamMcpServer) {
   if (!isMintlifyUrl(server.url)) return undefined
