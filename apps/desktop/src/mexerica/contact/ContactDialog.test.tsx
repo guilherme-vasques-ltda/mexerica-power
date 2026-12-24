@@ -70,7 +70,11 @@ async function show() {
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
 
-  await act(() => root.render(createElement(ContactDialog, { onClose: () => (closed += 1) })))
+  const onClose = () => {
+    closed += 1
+  }
+
+  await act(() => root.render(createElement(ContactDialog, { onClose })))
   await settle()
   const body = dom.document.body
   const button = (name: string) => {
