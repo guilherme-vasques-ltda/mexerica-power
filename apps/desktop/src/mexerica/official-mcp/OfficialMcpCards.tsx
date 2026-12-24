@@ -7,7 +7,7 @@ import { t } from '../../i18n'
 import { CatalogConnector } from '../../views/cloud/CatalogConnector'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
-import { officialMcpDescription, officialMcpSummary } from './copy'
+import { officialMcpDescription } from './copy'
 import { OfficialMcpLogo } from './logos/OfficialMcpLogo'
 
 import type { OfficialMcpProvider } from '../../../shared/mexerica/official-mcp'
@@ -17,13 +17,13 @@ import type { OfficialMcpCardsState } from './use-official-mcp-cards'
 /** One official connector as a card of the grid, marked as built into Mexerica. */
 export function OfficialMcpCard({
   provider,
+  summary,
   onActivate,
 }: {
   provider: OfficialMcpProvider
+  summary: { text: string; attention: boolean } | null
   onActivate: () => void
 }) {
-  const summary = officialMcpSummary(provider)
-
   return (
     <CatalogConnector
       item={{
@@ -35,18 +35,10 @@ export function OfficialMcpCard({
         haystack: '',
       }}
       installed={[]}
+      source="native"
       wrap
       connectedSummary={summary}
       logo={<OfficialMcpLogo id={provider.id} />}
-      actionLabel={
-        !provider.available
-          ? t('Details')
-          : provider.connection?.status === 'reconnect'
-            ? t('Sign in again')
-            : provider.connection
-              ? t('Manage')
-              : t('Connect')
-      }
       onActivate={onActivate}
       onAdd={onActivate}
       onOpen={onActivate}

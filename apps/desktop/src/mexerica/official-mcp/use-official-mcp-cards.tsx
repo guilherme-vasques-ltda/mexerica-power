@@ -2,7 +2,9 @@ import { useState } from 'react'
 
 import { officialMcpCategory } from '../../../shared/mexerica/official-mcp'
 
-import { officialMcpDescription } from './copy'
+import { ownAccounts } from '../composio/browse-card'
+
+import { officialMcpDescription, officialMcpSummary } from './copy'
 import { OfficialMcpCard } from './OfficialMcpCards'
 import {
   useDisconnectOfficialMcp,
@@ -12,7 +14,7 @@ import {
 } from './use-official-mcp'
 
 import type { OfficialMcpId, OfficialMcpProvider } from '../../../shared/mexerica/official-mcp'
-import type { BrowseCard } from '../composio/browse-card'
+import type { BrowseCard, WithAccounts } from '../composio/browse-card'
 import type { OfficialMcpSignInTarget } from './window-api'
 
 /**
@@ -77,19 +79,30 @@ export function useOfficialMcpCards(
 export type OfficialMcpCardsState = ReturnType<typeof useOfficialMcpCards>
 
 /** The cards of one category, with what the tabs and the sort read. */
-export function officialMcpCards(state: OfficialMcpCardsState, category: string): BrowseCard[] {
-  return state.inCategory(category).map((provider) => ({
-    key: `official-${provider.id}`,
-    name: provider.name,
-    connected: provider.connection !== undefined,
-    shared: false,
-    waiting: !provider.available && provider.connection === undefined,
-    node: (
-      <OfficialMcpCard
-        key={`official-${provider.id}`}
-        provider={provider}
-        onActivate={() => state.activate(provider)}
-      />
-    ),
-  }))
+export function officialMcpCards(
+  state: OfficialMcpCardsState,
+  category: string,
+  withAccounts: WithAccounts = ownAccounts,
+): BrowseCard[] {
+  return state.inCategory(category).map((provider) => {
+    const card = withAccounts(provider.id, provider.name, officialMcpSummary(provider), () =>
+      state.activate(provider),
+    )
+
+    return {
+      key: `official-${provider.id}`,
+      name: provider.name,
+      connected: card.summary !== null,
+      shared: card.shared,
+      waiting: !provider.available && provider.connection === undefined,
+      node: (
+        <OfficialMcpCard
+          key={`official-${provider.id}`}
+          provider={provider}
+          summary={card.summary}
+          onActivate={card.open}
+        />
+      ),
+    }
+  })
 }

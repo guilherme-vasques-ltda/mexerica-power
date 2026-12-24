@@ -61,7 +61,6 @@ export function boxAccountsCards(card: BoxAccountsCardState, category: string): 
           installed={[]}
           connectedSummary={connected}
           logo={<Cloud aria-hidden className="h-5 w-5 text-secondary" strokeWidth={1.75} />}
-          actionLabel={connected ? t('Manage') : t('Open')}
           onActivate={() => card.setOpen(true)}
           onAdd={() => card.setOpen(true)}
           onOpen={() => card.setOpen(true)}

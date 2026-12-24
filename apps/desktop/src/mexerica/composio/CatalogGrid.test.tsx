@@ -269,6 +269,8 @@ test('Connect on a service with no account starts its sign-in through Mexerica P
   const view = await render()
 
   await view.click('HubSpot')
+  assert.equal(calls.filter(({ name }) => name === 'start').length, 0, 'the card only opens')
+  await view.click('Connect')
   assert.deepEqual(
     calls.filter(({ name }) => name === 'start').map(({ args }) => args.slice(0, 2)),
     [['team', 'hubspot']],
@@ -519,7 +521,11 @@ test('with the whole catalog kept by the server, it is read once and filtered by
 
   assert.ok(social().includes('Social 0') && social().includes('Social 7'), 'every one, at once')
   assert.ok(!(view.container.textContent ?? '').includes('Show'), 'no "Show more" anywhere')
-  assert.ok(!social().includes('Mexerica Plugins'), 'no source badge on every card')
+  assert.equal(
+    view.container.querySelectorAll('[data-category="social"] [data-source="plugins"]').length,
+    8,
+    'every card says where it comes from',
+  )
   assert.ok(
     view.container.querySelector('[data-category="ai"]')?.textContent?.includes('Perplexity AI'),
   )
@@ -766,6 +772,7 @@ test("the project's own plugins come first, in a section of their own", async ()
   assert.ok(own.includes('Your plugins') && own.includes('Pomar Tools'))
   assert.ok(!own.includes('A plugin of your own.'), 'the card does not repeat its section')
   await view.click('Pomar Tools')
+  await view.click('Connect')
   assert.deepEqual(
     calls.filter(({ name }) => name === 'start').map(({ args }) => args.slice(0, 2)),
     [['team', 'custom_pomar']],
