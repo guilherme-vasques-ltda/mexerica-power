@@ -54,6 +54,11 @@ screen again before acting. A step cut by a pause may have gone out (`uncertainE
 send it again without looking. Work that outlives a pause uses `work.signal(sessionId)`, which
 ends only with the session. Live follows the same pause through `live-session.ts`.
 
+An executor outside the session, such as a batch in Chrome, registers with
+`core.work.onHalt({ stop, go, end })`. Only Continue calls `go`; pointing during a pause keeps it
+stopped. Stop, 30 minutes unused and closing the app call `end`, paused or not: end the work of this
+session and never take it up again. What already went out is not undone, so never say it was.
+
 Say what is happening with `work.step(text, { hold })` and what the person has to do with
 `work.needs(text)`; `null` clears either. Both arrive translated, with no password and nothing the
 person typed. `hold` marks an action that goes on until told to stop. `work.pause(by)` says where the
