@@ -175,6 +175,8 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   stub('./mexerica/skyberga/driver.ts', {
     desktopDriver: () => ({
       surface: () => surface,
+      glance: () => surface,
+      look: async () => surface,
       metadata: () => ({
         ...surface,
         windowFrame: { x: 0, y: 0, width: 400, height: 200 },

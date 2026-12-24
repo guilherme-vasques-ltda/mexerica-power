@@ -3,17 +3,16 @@ import { execFile, execFileSync } from 'node:child_process'
 import { screen } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
 import type { ServerConfig } from '../../local-runtime/cua-host.ts'
-import { BROWSER_APPS } from '../../../mexerica/own-desktop.ts'
-import { isBounds } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
-import { isSurfaceIdentity } from './safety-gate.ts'
-import type { Surface, WindowAddress } from './safety-gate.ts'
+import type { WindowAddress } from './safety-gate.ts'
 import {
   createDriverWindowObserver,
   createDriverPointPinLocator,
   windowSelector,
 } from './driver-window.ts'
 import { driverRecord } from './browser-attachment.ts'
+import { lookAtSurface, readSurface, watchSurface } from './surface-look.ts'
+import type { Sample } from './surface-look.ts'
 import { createBrowserHost } from './browser-host.ts'
 import { prepareNativeExecution, verifyNativeAction } from './execution-adapter.ts'
 import type { DriverResult } from './session-controller.ts'
@@ -25,41 +24,6 @@ import type { QuickInput } from './quick-input.ts'
 import type { createActionRunner } from './action-runner.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
-type Sample = Surface & { windowFrame: Electron.Rectangle; startTime: string }
-export function readSurface(
-  executable: string,
-  target?: WindowAddress,
-  withPages = false,
-): Sample | null {
-  const window = target ? [String(target.appPid), String(target.windowId)] : []
-  const pages = withPages ? ['--pages', BROWSER_APPS.map(({ source }) => source).join('|')] : []
-
-  try {
-    const value = JSON.parse(
-      execFileSync(executable, ['--surface', ...window, ...pages], {
-        encoding: 'utf8',
-        timeout: withPages ? 500 : 250,
-        maxBuffer: 16384,
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }),
-    ) as Sample
-
-    if (
-      !isSurfaceIdentity(value) ||
-      !isBounds(value.windowFrame) ||
-      !value.appName ||
-      !value.bundleId ||
-      typeof value.focused !== 'boolean' ||
-      typeof value.windowTitle !== 'string' ||
-      typeof value.startTime !== 'string'
-    )
-      return null
-
-    return { ...value, category: 'ordinary' }
-  } catch {
-    return null
-  }
-}
 
 export function desktopDriver(
   executable: string,
@@ -69,6 +33,7 @@ export function desktopDriver(
   executorPath: string,
 ) {
   let host: CuaHost | undefined
+  const watch = watchSurface(executable)
 
   const surface = (target?: WindowAddress): Sample | null => readSurface(executable, target, true)
 
@@ -249,6 +214,8 @@ export function desktopDriver(
 
   return {
     surface,
+    look: () => lookAtSurface(executable),
+    glance: () => watch.read(),
     focus,
     written,
     snapshot,

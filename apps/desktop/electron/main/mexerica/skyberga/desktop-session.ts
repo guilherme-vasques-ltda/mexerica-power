@@ -29,7 +29,7 @@ import { createOverlayHost } from './overlay-host.ts'
 import { preferences } from './preferences.ts'
 import { createSkybergaRuntime } from './runtime.ts'
 import { hasExecutionGrant, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
-import { createCaptureAdapter } from './capture-adapter.ts'
+import { createCaptureAdapter, createLiveCapture } from './capture-adapter.ts'
 import { createCropDelivery } from './crop-delivery.ts'
 import { createSingleCapture } from './point-capture.ts'
 import { sameGrant, sameSurface } from './safety-gate.ts'
@@ -141,15 +141,18 @@ export function createDesktopSession(state: PanelState) {
 
   const available = (b: Binding) =>
     cloudAvailability({ connected, request: () => cloudRequest(b, true), offer: setLiveOffer })
-  const capture: ReturnType<typeof createCaptureAdapter> = createCaptureAdapter({
+  const captureOptions = {
     executable: join(root, 'skyberga-capture'),
-    surface: () => driver.surface(),
     protectedApps: () => values().userApps.map(({ bundleId }) => bundleId),
     excludedWindows: () => {
       const hud = state.hud?.captureExclusion()
 
       return hud ? [...exclusions, hud] : exclusions
     },
+  }
+  const capture: ReturnType<typeof createCaptureAdapter> = createCaptureAdapter({
+    ...captureOptions,
+    surface: () => driver.surface(),
   })
   const executor = join(root, 'skyberga-executor')
   const driver = desktopDriver(guardPath, driverConfig, current, () => live, executor)
@@ -196,12 +199,14 @@ export function createDesktopSession(state: PanelState) {
   })
   const { sink: liveInput, attach } = createLiveInput()
   // Seeing needs only the screen switch; acting in Act or Background also needs the apps one.
-  const sightSurface = (target?: Parameters<typeof driver.surface>[0]) => {
-    const sample = access('screen') ? driver.surface(target) : null
+  const seen = (look: () => ReturnType<typeof driver.surface>) => {
+    const sample = access('screen') ? look() : null
     const excluded = [...exclusions, state.hud?.captureExclusion()]
 
     return sample && !excluded.includes(sample.windowId) ? sample : null
   }
+  const sightSurface = (target?: Parameters<typeof driver.surface>[0]) =>
+    seen(() => driver.surface(target))
   const runtime: ReturnType<typeof createSkybergaRuntime> = createSkybergaRuntime({
     enabled: () =>
       !captureHeld() && skybergaEnabled() && !state.closed && (!state.binding || values().enabled),
@@ -302,7 +307,8 @@ export function createDesktopSession(state: PanelState) {
     stop: () => void controller.shutdown(),
     dir,
     root,
-    capture,
+    liveCapture: createLiveCapture({ ...captureOptions, look: driver.look }),
+    visible: (sample: ReturnType<typeof driver.surface>) => seen(() => sample),
     liveInput,
     screenAllowed: () => access('screen'),
     appsAllowed: () => access('apps'),

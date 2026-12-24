@@ -51,7 +51,7 @@ export function registerDesktopLive(
   enabled = true,
   barShown?: () => boolean,
 ) {
-  const { runtime, driver, controller, capture, screenAllowed, appsAllowed, liveInput } = core
+  const { runtime, driver, controller, liveCapture, screenAllowed, appsAllowed, liveInput } = core
 
   if (!enabled)
     return {
@@ -194,8 +194,8 @@ export function registerDesktopLive(
       if (!health?.tapActive) return 'window_lost'
 
       return sightPause({
-        access: runtime.checkSight(grant),
-        focused: !!driver.surface()?.focused,
+        access: runtime.checkSight(grant, core.visible(driver.glance())),
+        focused: () => !!driver.glance()?.focused,
         blocked: runtime.sightBlocked(grant),
         screenMissing: config.videoEnabled && screen.missing(),
       })
@@ -207,17 +207,18 @@ export function registerDesktopLive(
       nativeLiveAudio(join(core.root, 'skyberga-live-audio')),
     ),
     async capture(grant, signal) {
-      const target = allowed(grant)
-      const metadata = target && driver.metadata(target)
+      const sees = (sample: typeof seen) =>
+        runtime.checkSight(grant, core.visible(sample)).kind === 'allowed'
+      const seen = await driver.look()
 
       // Between windows, or with no window Live may see in front, the picture just waits.
-      if (!target || !metadata) {
+      if (!seen || !sees(seen)) {
         // macOS hides every window from an app without Screen Recording: that counts as a failure.
-        if (!target && !signal.aborted && !driver.surface()) screen.frameFailed()
+        if (!seen && !signal.aborted) screen.frameFailed()
 
         return null
       }
-      const data = await capture(target, metadata.windowFrame, signal, () => !!allowed(grant))
+      const data = await liveCapture(seen, signal, sees)
 
       if (!data) {
         if (!signal.aborted) screen.frameFailed()
