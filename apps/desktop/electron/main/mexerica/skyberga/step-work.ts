@@ -3,6 +3,7 @@
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { pauseFor } from './step-evidence.ts'
+import { activityOf, endingOf } from './step-activity.ts'
 import { createStepPlace, opens, retryRefusal } from './step-place.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { sendRecord, stepsLeft } from './step-left.ts'
@@ -21,7 +22,7 @@ import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3
 /** `sent`: the action left for the window, whatever could be seen of it afterwards. */
 export type StepResult = { outcome: ToolOutcome; sent: boolean }
 /** `recipient_unknown`: the window did not say it was who the message is for. */
-type StepReason = ToolRefusal | 'recipient_unknown'
+type StepReason = ToolRefusal | 'recipient_unknown' | 'notice_unavailable'
 export type StepReport = {
   index: number
   status: 'done' | 'unconfirmed' | 'failed' | 'uncertain' | 'cancelled'
@@ -47,6 +48,7 @@ export type WorkReport = {
 
 type Deps = {
   work: Pick<SkybergaWork, 'checkpoint' | 'signal' | 'paused'>
+  activity?: (line: ReturnType<typeof activityOf> | null, continuous: boolean) => void
   /** Tells when the session pauses or goes on. */
   sessions: Pick<SkybergaSessionController, 'subscribe'>
   hold: Pick<SkybergaHold, 'wait'>
@@ -78,9 +80,6 @@ type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 const RECIPIENT_POLL_MS = 100
 const SCROLL_PAUSE_MS = 350
 const SCROLL_MAX_MS = 10 * 60_000
-
-const same = <T>(values: readonly T[]): T | null =>
-  values.every((value) => value === values[0]) ? (values[0] ?? null) : null
 
 export function createStepWork(deps: Deps) {
   let job: Job | null = null
@@ -156,6 +155,7 @@ export function createStepWork(deps: Deps) {
         const go = await deps.work.checkpoint(current.grant, signal)
 
         if (!go) return 'stopped'
+        if (go.lookAgain) cleared.clear()
         current.grant = go.grant
         if (lost) return changed()
         const still = await place.check(index, go.lookAgain && !step.keepsGoing)
@@ -179,25 +179,17 @@ export function createStepWork(deps: Deps) {
         }
         if (step.ends && !cleared.has(step.ends)) {
           const kind = step.ends
-          const marks = current.steps
-            .slice(index)
-            .flatMap(({ mark }) => (mark?.ends === kind ? [mark] : []))
           const held = await deps.hold.wait(
             current.grant,
-            {
-              kind,
-              count: marks.length,
-              what: same(marks.map(({ what }) => what)) ?? 'other',
-              to: same(marks.map(({ to }) => to)),
-            },
+            endingOf(current.steps, index, kind),
             signal,
           )
 
           if (!held) return 'stopped'
           // Continue counts again, but only after the place is looked at again.
           if (held === 'interrupted') continue
-          if (held === 'cancelled') {
-            report('cancelled')
+          if (held === 'cancelled' || held === 'notice_unavailable') {
+            report('cancelled', held === 'notice_unavailable' ? held : undefined)
 
             return 'cancelled'
           }
@@ -321,6 +313,12 @@ export function createStepWork(deps: Deps) {
 
   function tell(current: Job) {
     if (current !== job) return
+    const next = current.steps[current.report.steps.length]
+
+    deps.activity?.(
+      current.report.status === 'running' ? activityOf(next) : null,
+      next?.keepsGoing ?? false,
+    )
     for (const listener of listeners) listener(reported(current))
   }
   deps.sessions.subscribe(() => {

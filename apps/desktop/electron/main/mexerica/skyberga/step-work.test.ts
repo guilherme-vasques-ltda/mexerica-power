@@ -475,7 +475,8 @@ test('several sends share one countdown that says how many, and cancelling sends
   hold.subscribe((value) => {
     seen.push(value)
     // The bar takes a moment to draw it.
-    if (value && seen.length === 1) setTimeout(() => hold.shown(value.endsAt), 100)
+    if (value && seen.length === 1) setTimeout(() => hold.shown(value.id, value.check), 100)
+    else if (value && seen[0]?.id === value.id) hold.shown(value.id, value.check)
   })
   const twice = [...chat, type('Message', 'And the note'), click('Deliver', toBia)]
 
@@ -485,13 +486,15 @@ test('several sends share one countdown that says how many, and cancelling sends
     [['send', 2, 'message', 'Bia'], ['send', 2, 'message', 'Bia'], null],
   )
   assert.ok(seen[1]!.endsAt - seen[0]!.endsAt >= 90, 'the time ran before it was on the screen')
+  assert.equal(seen[0]!.id, seen[1]!.id)
+  assert.notEqual(seen[0]!.check, seen[1]!.check)
   assert.equal(mac.sent.length, 2)
   const { id } = begin(twice, 'next')
 
   await until(() => hold.current() !== null)
   await new Promise((resolve) => setTimeout(resolve, 200))
   assert.equal(mac.sent.length, 2, 'nothing goes while nobody saw the countdown')
-  hold.cancel()
+  hold.cancel(hold.current()!.id)
   assert.equal((await steps.wait(id, 20_000))?.status, 'cancelled')
   assert.equal(mac.sent.length, 2)
 })

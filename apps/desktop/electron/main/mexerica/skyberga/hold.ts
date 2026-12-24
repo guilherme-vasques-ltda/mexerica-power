@@ -1,17 +1,21 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The three seconds before something is sent or deleted for good. Nobody has to answer: it goes on
 // by itself unless the person cancels. Pausing holds it back and Continue counts again.
+import { randomUUID } from 'node:crypto'
+import type { BarEnding } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
-import type { WorkKind } from './work-step.ts'
 import type { Go, SkybergaWork } from './work.ts'
 
 export const HOLD_MS = 3000
+const CHECK_MS = 200
+const MAX_GAP_MS = 600
 
-export type EndingKind = 'send' | 'delete'
+export type EndingKind = BarEnding['kind']
 /** `to` is null when there are several places, or none is known. */
-export type HoldFor = { kind: EndingKind; count: number; what: WorkKind; to: string | null }
-export type Hold = HoldFor & { endsAt: number }
+export type HoldFor = Pick<BarEnding, 'kind' | 'count' | 'what' | 'to'>
+export type Hold = BarEnding
+type Outcome = 'elapsed' | 'cancelled' | 'interrupted' | 'notice_unavailable'
 type Sessions = Pick<SkybergaSessionController, 'subscribe'>
 
 export function createHold(
@@ -22,8 +26,8 @@ export function createHold(
 ) {
   const listeners = new Set<(hold: Hold | null) => void>()
   let shown: Hold | null = null
-  let cancelShown: (() => void) | null = null
-  let startShown: (() => void) | null = null
+  let dismiss: ((how: Exclude<Outcome, 'elapsed'>) => void) | null = null
+  let answer: (() => void) | null = null
   let last: Promise<unknown> = Promise.resolve()
 
   const show = (hold: Hold | null) => {
@@ -32,39 +36,74 @@ export function createHold(
   }
 
   function countdown(what: HoldFor, signal: AbortSignal) {
-    return new Promise<'elapsed' | 'cancelled' | 'interrupted'>((resolve) => {
-      const end = (how: 'elapsed' | 'cancelled' | 'interrupted') => {
+    return new Promise<Outcome>((resolve) => {
+      const id = randomUUID()
+      let timer: ReturnType<typeof setTimeout> | undefined
+      let until: number | undefined
+      let endsAt = Date.now() + holdMs
+      let validUntil = performance.now() + showMs
+      let validDate = Date.now() + showMs
+      const expired = () => performance.now() >= validUntil || Date.now() >= validDate
+      const end = (how: Outcome) => {
+        if (!dismiss) return
         clearTimeout(timer)
-        startShown = null
+        answer = null
         off()
         signal.removeEventListener('abort', interrupt)
-        cancelShown = null
+        dismiss = null
         show(null)
         resolve(how)
       }
       const interrupt = () => end('interrupted')
-      let timer: ReturnType<typeof setTimeout> | undefined
-      const start = () => {
-        startShown = null
-        timer = setTimeout(() => end('elapsed'), holdMs)
+      const unavailable = () => end('notice_unavailable')
+      const ask = () => {
+        if (expired()) return unavailable()
+        const remaining = until === undefined ? holdMs : until - performance.now()
+        const last = until !== undefined && remaining <= 0
+
+        timer = setTimeout(unavailable, Math.max(0, validUntil - performance.now()))
+        answer = () => {
+          clearTimeout(timer)
+          answer = null
+          if (expired()) return unavailable()
+          if (last) return end('elapsed')
+          const now = performance.now()
+
+          if (until === undefined) {
+            until = now + holdMs
+            endsAt = Date.now() + holdMs
+          }
+          validUntil = now + MAX_GAP_MS
+          validDate = Date.now() + MAX_GAP_MS
+          const left = Math.max(0, until - now)
+
+          timer = setTimeout(ask, Math.ceil(Math.min(CHECK_MS, left % 1000 || left)))
+        }
+        show({
+          ...what,
+          id,
+          check: randomUUID(),
+          seconds: Math.max(1, Math.ceil(remaining / 1000)),
+          endsAt,
+        })
       }
       const off = sessions.subscribe((snapshot) => {
-        if (snapshot.state === 'stopped') interrupt()
+        if (
+          snapshot.state === 'stopped' ||
+          snapshot.state === 'pointing' ||
+          snapshot.state === 'confirming_crop'
+        )
+          interrupt()
         // Esc is a pause everywhere else. Here the person is saying no to what is about to go.
         else if (snapshot.state === 'paused_human')
           end(snapshot.pauseReason === 'escape' ? 'cancelled' : 'interrupted')
       })
 
+      dismiss = end
+      if (signal.aborted) return interrupt()
+      if (listeners.size === 0) return unavailable()
       signal.addEventListener('abort', interrupt, { once: true })
-      cancelShown = () => end('cancelled')
-      if (signal.aborted || listeners.size === 0) return end('cancelled')
-      timer = setTimeout(() => end('cancelled'), showMs)
-      startShown = () => {
-        clearTimeout(timer)
-        start()
-        show({ ...what, endsAt: Date.now() + holdMs })
-      }
-      show({ ...what, endsAt: Date.now() + holdMs })
+      ask()
     })
   }
 
@@ -72,7 +111,7 @@ export function createHold(
     grant: SkybergaGrant,
     what: HoldFor,
     signal: AbortSignal,
-  ): Promise<Go | 'cancelled' | 'interrupted' | null> {
+  ): Promise<Go | Exclude<Outcome, 'elapsed'> | null> {
     const go = await work.checkpoint(grant, signal)
 
     if (!go) return null
@@ -101,15 +140,17 @@ export function createHold(
 
       return () => {
         listeners.delete(listener)
-        if (!listeners.size) cancelShown?.()
+        if (!listeners.size) dismiss?.('notice_unavailable')
       }
     },
-    /** The bar has it on the screen: the three seconds start now. */
-    shown(endsAt: number) {
-      if (shown?.endsAt === endsAt) startShown?.()
+    shown(id: string, check: string) {
+      if (shown?.id === id && shown.check === check) answer?.()
     },
-    cancel() {
-      cancelShown?.()
+    unavailable(id: string) {
+      if (shown?.id === id) dismiss?.('notice_unavailable')
+    },
+    cancel(id: string) {
+      if (shown?.id === id) dismiss?.('cancelled')
     },
   }
 }

@@ -20,6 +20,7 @@ type HudOptions = {
   preload: string
   partition?: string
   onInputScope: (scope: HudInputScope) => void
+  onUnavailable?: (win: BrowserWindow) => void
   clickThrough?: boolean
   /** Main obtains cursor positions in Electron screen coordinates (DIP). */
   cursor?: () => Point
@@ -186,18 +187,23 @@ export function createSkybergaHudWindow(
   win.webContents.on('will-navigate', (event) => event.preventDefault())
   win.webContents.on('will-frame-navigate', (event) => event.preventDefault())
   win.webContents.on('will-attach-webview', (event) => event.preventDefault())
+  win.webContents.on('did-start-loading', () => options.onUnavailable?.(win))
   // An empty bar has no Stop on it. Closing it ends the session, and Live with it.
   win.webContents.on('render-process-gone', () => {
     if (!win.isDestroyed()) win.destroy()
   })
   win.on('unresponsive', () => {
     answering = false
+    options.onUnavailable?.(win)
   })
   win.on('responsive', () => {
     answering = true
   })
   win.on('show', updateInputScope)
-  win.on('hide', updateInputScope)
+  win.on('hide', () => {
+    options.onUnavailable?.(win)
+    updateInputScope()
+  })
   win.on('move', updateInputScope)
   win.on('resize', updateInputScope)
   win.on('focus', updateInputScope)
@@ -240,6 +246,31 @@ export function createSkybergaHudWindow(
     resizeContent,
     /** The person can see it and use it, so nothing else needs to say what Live sends. */
     shown: () => bar !== undefined && !win.isDestroyed() && win.isVisible() && answering,
+    buttonAt(x: number, y: number) {
+      if (
+        !options.bar ||
+        !answering ||
+        clickThrough ||
+        win.isDestroyed() ||
+        !win.isVisible() ||
+        win.isMinimized() ||
+        win.webContents.isDestroyed() ||
+        win.webContents.isLoadingMainFrame()
+      )
+        return null
+      const frame = win.getContentBounds()
+      const zoom = win.webContents.getZoomFactor()
+      const point = { x: frame.x + x * zoom, y: frame.y + y * zoom }
+      const within = (rect: Rectangle) =>
+        point.x >= rect.x &&
+        point.x < rect.x + rect.width &&
+        point.y >= rect.y &&
+        point.y < rect.y + rect.height
+
+      return within(frame) && options.bar.screens().some(({ bounds }) => within(bounds))
+        ? point
+        : null
+    },
     frame: () => bar?.frame() ?? { notch: null, home: false },
     moveBar(step: BarMove) {
       if (win.isDestroyed() || clickThrough) return

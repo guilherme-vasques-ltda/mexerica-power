@@ -12,4 +12,23 @@ export type Activity = {
 export type BarMove = 'start' | 'move' | 'end' | 'home'
 /** What the page draws around: the camera, and whether the bar hangs from the top edge. */
 export type BarFrame = { notch: { width: number; height: number } | null; home: boolean }
-export type BarUpdate = Activity & BarFrame
+export const WORK_KINDS = ['form', 'message', 'note', 'file', 'other'] as const
+export const isBarDestination = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.trim().length > 0 &&
+  Array.from(value).length <= 60 &&
+  !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value)
+export type BarEnding = {
+  id: string
+  check: string
+  seconds: number
+  endsAt: number
+  kind: 'send' | 'delete'
+  what: (typeof WORK_KINDS)[number]
+  count: number
+  to: string | null
+}
+export type BarProof =
+  | { type: 'holdShown'; id: string; check: string; x: number; y: number }
+  | { type: 'holdCancel' | 'holdHidden'; id: string }
+export type BarUpdate = Activity & BarFrame & { ending: BarEnding | null }

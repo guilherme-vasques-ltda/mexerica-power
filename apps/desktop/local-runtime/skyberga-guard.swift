@@ -301,7 +301,11 @@ private final class SkybergaGuard {
         guard let hud else { return false }
         let target = input.getIntegerValueField(.eventTargetUnixProcessID)
         if keyboard { return hud.keyboard && target == Int64(owner) }
-        guard (target == 0 || target == Int64(owner)), hud.bounds.contains(input.location),
+        return (target == 0 || target == Int64(owner)) && hudAt(input.location)
+    }
+
+    func hudAt(_ point: CGPoint) -> Bool {
+        guard let hud, hud.bounds.contains(point),
               let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
                                                        kCGNullWindowID) as? [[String: Any]]
         else { return false }
@@ -309,7 +313,7 @@ private final class SkybergaGuard {
         for window in windows {
             guard let bounds = window[kCGWindowBounds as String] as? NSDictionary,
                   let rect = CGRect(dictionaryRepresentation: bounds),
-                  rect.contains(input.location)
+                  rect.contains(point)
             else { continue }
             return window[kCGWindowNumber as String] as? CGWindowID == hud.windowId &&
                 window[kCGWindowOwnerPID as String] as? pid_t == owner
@@ -464,6 +468,14 @@ private final class SkybergaGuard {
             } else { acknowledge(id, true) }
         case "hud":
             hud = (value["hud"] as? [String: Any]).flatMap(Hud.init)
+        case "hudAt":
+            guard Scope(value) == scope, tapHealthy, !secure,
+                  let x = value["x"] as? Double, x.isFinite,
+                  let y = value["y"] as? Double, y.isFinite else {
+                acknowledge(id, false)
+                return
+            }
+            acknowledge(id, hudAt(CGPoint(x: x, y: y)))
         case "chord":
             let known: [String: CGEventFlags] = [
                 "control": .maskControl, "shift": .maskShift, "command": .maskCommand, "option": .maskAlternate,

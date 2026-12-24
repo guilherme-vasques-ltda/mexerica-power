@@ -5,7 +5,7 @@ import { COMES_BACK } from './live-view.ts'
 import { captionTail } from './useLiveCaptions.ts'
 import { sky, skyLanguage } from './copy.ts'
 
-import type { BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
+import type { BarEnding, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { MexeriquinhaState } from '../mexeriquinhaState.ts'
 import type { CommandError, SessionSnapshot } from './bridge.ts'
 import type { BarKey } from './copy.bar.ts'
@@ -32,17 +32,26 @@ export type BarView = {
   end: 'stop' | 'close'
   /** The person has something to answer, or something failed: the bar opens by itself. */
   attention: boolean
+  ending: BarEnding | null
 }
 
 export const NO_ACTIVITY: BarUpdate = {
   step: null,
   needs: null,
   hold: false,
+  ending: null,
   notch: null,
   home: true,
 }
 
 type Acting = Extract<SessionSnapshot, { state: 'acting' }>['action']
+const THING: Record<BarEnding['what'], BarKey> = {
+  form: 'Form',
+  message: 'Message',
+  note: 'Note',
+  file: 'File',
+  other: 'Item',
+}
 
 const DOING: Record<Acting, BarKey> = {
   show: 'Showing',
@@ -183,7 +192,8 @@ export function barView(input: BarInput): BarView {
   const { snapshot, live, refused, update = NO_ACTIVITY, language = skyLanguage() } = input
   const say = (key: SkyKey, vars?: Record<string, string>) => sky(key, vars, language)
   const part = partOf(input, say)
-  const needs = snapshot && snapshot.state !== 'stopped' ? update.needs : null
+  const ending = snapshot?.state === 'idle' || snapshot?.state === 'error' ? update.ending : null
+  const needs = !ending && snapshot && snapshot.state !== 'stopped' ? update.needs : null
   const phase = live?.view.phase
   const who = phase === 'speaking' ? 'model' : 'user'
   const said = phase === 'speaking' || phase === 'listening' ? live?.captions[who] : null
@@ -191,7 +201,13 @@ export function barView(input: BarInput): BarView {
   // It goes on until told to stop, and “say stop” only holds while something is listening.
   const goesOn = part.running === true && update.hold
   const spoken = goesOn && onAir.mic
-  const short = needs ? say('I need you') : (part.short ?? part.title)
+  const short = ending
+    ? ending.count > 1
+      ? say('Items: {count}', { count: String(ending.count) })
+      : say(THING[ending.what])
+    : needs
+      ? say('I need you')
+      : (part.short ?? part.title)
 
   return {
     running: false,
@@ -200,18 +216,24 @@ export function barView(input: BarInput): BarView {
     action: 'pause',
     end: 'stop',
     ...part,
+    ending,
+    ...(ending
+      ? ({ mascot: 'precisa-resposta', tone: 'attention', running: false, detail: null } as const)
+      : {}),
     ...(goesOn && !spoken ? { detail: say('Esc twice pauses. Stop ends it.') } : {}),
     ...(needs ? { mascot: 'precisa-resposta', tone: 'attention', detail: needs } : {}),
-    title: needs
-      ? short
-      : spoken
-        ? say('{action}… say “stop”', { action: part.title })
-        : part.title,
+    title:
+      needs || ending
+        ? short
+        : spoken
+          ? say('{action}… say “stop”', { action: part.title })
+          : part.title,
     short,
     onAir,
     said: said ? { who, text: captionTail(said) } : null,
     canResume: canResumeSession(snapshot),
     attention:
+      Boolean(ending) ||
       needs !== null ||
       Boolean(refused) ||
       snapshot?.state === 'awaiting_approval' ||

@@ -233,9 +233,13 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
 
   stub('./mexerica/skyberga/hud-window.ts', {
     HUD_URL,
-    createSkybergaHudWindow: (_: unknown, options: { document: string }) => {
+    createSkybergaHudWindow: (
+      _: unknown,
+      options: { document: string; onUnavailable: (win: typeof panel) => void },
+    ) => {
       assert.equal(options.document, HUD_URL)
       panels++
+      options.onUnavailable(panel)
 
       return {
         win: panel,

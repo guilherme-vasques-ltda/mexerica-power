@@ -72,6 +72,14 @@ it on that screen. The page only reports the gesture; main moves the window and 
 from the shape of the built-in screen, with no native call. While the bar is visible it shows what
 Live sends, so the menu bar item stays away.
 
+For a send or permanent deletion, `hold.ts` owns the time. `BarUpdate.ending` is separate from
+continuous scrolling (`hold`). The same notice id cancels the pending action from the moment it is
+shown; each display check is single use. The HUD must have rendered the controls and the input guard
+must find that window on top at Cancel. The three seconds start at the first such reply. A gap in
+replies, a missing reply to a new check after the deadline, or a hidden or reloading bar cancels the
+action as `notice_unavailable`, not as a decision by the person. Pause interrupts the wait. Continue
+rechecks the window and starts a new wait. The fixed approval lock still applies independently.
+
 ## Resume readiness (IPC v2)
 
 Call `disconnect()` on transport loss and `reconnect()` after the authenticated transport

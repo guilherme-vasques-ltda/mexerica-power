@@ -2,6 +2,7 @@
 // One step of a longer job, as the Bot writes it: the same fields as a Live `act`, plus whether
 // it sends or deletes for good.
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
+import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
 
 import { careOf } from './careful-labels.ts'
 import { savesWith } from './step-evidence.ts'
@@ -14,9 +15,7 @@ import type { LiveStep } from '../../skyberga/live/live-tools-schema.ts'
 
 export const MAX_WORK_STEPS = 20
 
-const KINDS = ['form', 'message', 'note', 'file', 'other'] as const
-
-export type WorkKind = (typeof KINDS)[number]
+export type WorkKind = (typeof WORK_KINDS)[number]
 /** What a step that matters to the person does, and where, as the Bot says it: never proof. */
 export type WorkMark = { ends: EndingKind | null; what: WorkKind; to: string | null }
 
@@ -42,19 +41,11 @@ export type WorkStep = (
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype
 
-// Control, separator and bidirectional characters could make the bar say something else.
-const unsafe = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u
-const isPlace = (value: unknown): value is string =>
-  typeof value === 'string' &&
-  value.trim().length > 0 &&
-  Array.from(value).length <= 60 &&
-  !unsafe.test(value)
-
 function placeOf(direct: LiveDirectStep): string | null {
   if (direct.action === 'open_url') return new URL(direct.url).hostname
   const app = direct.action === 'open_app' || direct.action === 'switch_app' ? direct.app : null
 
-  return isPlace(app) ? app : null
+  return isBarDestination(app) ? app : null
 }
 
 /** The key that saves a document. */
@@ -88,8 +79,8 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
     !call ||
     (said !== undefined && said !== 'send' && said !== 'delete') ||
     (until !== undefined && typeof until !== 'boolean') ||
-    (what !== undefined && !KINDS.some((kind) => kind === what)) ||
-    (to !== undefined && !isPlace(to))
+    (what !== undefined && !WORK_KINDS.some((kind) => kind === what)) ||
+    (to !== undefined && !isBarDestination(to))
   )
     return null
   const { direct, step, selector } = call

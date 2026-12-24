@@ -216,20 +216,21 @@ test('each send waits to be seen, says what and to whom, and can be cancelled', 
 
   hold.subscribe((value) => {
     if (value) seen.push(value)
+    if (value && seen.length > 1 && value.id === seen[0]?.id) hold.shown(value.id, value.check)
   })
   const first = call({ steps: form })
 
   await until(() => hold.current()?.what === 'form')
   await Bun.sleep(300)
   expect(mac.sent).toEqual([])
-  hold.shown(hold.current()!.endsAt)
+  hold.shown(hold.current()!.id, hold.current()!.check)
   expect((await first).answer.status).toBe('done')
   const going = call({ steps: [...chat('Hi'), ...note('Sent')] })
 
   await until(() => hold.current()?.what === 'message')
   expect(mac.sent).toHaveLength(1)
   expect(hold.current()).toMatchObject({ kind: 'send', count: 1, to: 'Bia' })
-  hold.cancel()
+  hold.cancel(hold.current()!.id)
   const { status, left } = (await going).answer
 
   expect(status).toBe('cancelled')
@@ -280,5 +281,6 @@ test('a missing bar never counts down invisibly', async () => {
   const result = (await call({ steps: chat('Hi') })).answer
 
   expect(result.status).toBe('cancelled')
+  expect(result.steps.at(-1)?.reason).toBe('notice_unavailable')
   expect(mac.sent).toEqual([])
 }, 30_000)

@@ -22,7 +22,7 @@ import { registerAvailability } from './availability.ts'
 import { personalConnectionTests } from './decision-providers.ts'
 import { appUrl, createDesktopSession } from './desktop-session.ts'
 import { attachSkyberga, skybergaEnabled } from './entry.ts'
-import { registerPanelHost } from './host-ipc.ts'
+import { panelSender, registerPanelHost } from './host-ipc.ts'
 import { createQuickHostHooks } from './quick-host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createIdleStop } from './idle-stop.ts'
@@ -43,7 +43,6 @@ import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc
 import { desktopEngineStatus } from './engine-status.ts'
 import type { PanelState } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
-import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { WebContents } from 'electron'
 const partition = 'skyberga-hud'
 
@@ -141,24 +140,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     }
   }
 
-  /** What the person said goes to the conversation as their own message. */
-  function sendRequest(from: SkybergaGrant, text: string) {
-    const context = active()
-    const grant = controller.grant()
-
-    if (!state.source || !context || !grant || !matches(grant, context)) return false
-    if (grant.sessionId !== from.sessionId) return false
-    const { teamId, conversationId } = context
-
-    state.source.webContents.mainFrame.send(HOST_IPC, {
-      teamId,
-      conversationId,
-      sessionId: grant.sessionId,
-      request: { type: 'send', text },
-    })
-
-    return true
-  }
+  const sendRequest = panelSender(state, core, trusted)
   const openCredentialDialog = credentialDialogs(() => controller.shutdown())
   const live = registerDesktopLive(
     core,
@@ -246,6 +228,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     locale: activeLocaleCode,
   })
   const removeHost = registerPanelHost(state, core, trusted, {
+    away: screenAway.away,
     onQuickText: quickHost.onQuickText,
     onVoice: (...args) => voice.request(...args),
   })
@@ -323,10 +306,18 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         partition,
         preload: join(dirname(fileURLToPath(import.meta.url)), 'preload.cjs'),
         onInputScope: (scope) => runtime.guard?.setHud(scope),
+        onUnavailable: (win) => {
+          const ending = core.hold.current()
+
+          if (state.hud?.win === win && ending) core.hold.unavailable(ending.id)
+        },
       })
 
       state.hud = panel
+      const offEnding = core.hold.subscribe(() => state.barMoved?.())
+
       panel.win.once('closed', () => {
+        offEnding()
         if (state.hud === panel) stop()
       })
       void panel.ready

@@ -28,8 +28,9 @@ export const stepsToolDefinition = {
     'left has the steps nobody did: once screen is right, go on from left as it is, never from ' +
     'the start. ' +
     'failed: nothing left for that step; read screen and try another way. ' +
-    'uncertain: it may have happened; look at screen and never send it again unless you can see ' +
-    'that it did not go. cancelled: the person said no; do not try again. ' +
+    'uncertain: it may have happened; read the screen but do not repeat it. ' +
+    'cancelled: do not try again. With notice_unavailable the bar could not keep Cancel visible, ' +
+    'so the step did not run. Do not say the person cancelled it. ' +
     'A failed step with target_changed means the window is not the one the steps were in, or no ' +
     'longer shows the same thing: make sure from screen that it is the right one, or go back to ' +
     'it, before sending anything. ' +

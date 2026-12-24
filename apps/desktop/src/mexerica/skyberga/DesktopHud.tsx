@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ThemeProvider } from '../../hooks/ThemeProvider'
 
@@ -8,7 +8,7 @@ import { sky } from './copy.ts'
 import { HudErrorBoundary } from './HudErrorBoundary'
 import { SkybergaHudApp } from './SkybergaHudApp'
 
-import type { BarMove } from '../../../../../packages/skyberga/src/bar.ts'
+import type { BarMove, BarProof } from '../../../../../packages/skyberga/src/bar.ts'
 import type { SkyKey } from './copy.ts'
 import type { DesktopBridge } from './desktop-bridge.ts'
 import type { SkybergaDictation, UseSkybergaDictation } from './dictation.ts'
@@ -72,15 +72,27 @@ export function DesktopHud() {
   const [update, setUpdate] = useState(NO_ACTIVITY)
 
   useEffect(() => {
-    const off = bridge?.host.onBar?.(setUpdate)
+    let initial = true
+    const off = bridge?.host.onBar?.((value) => {
+      initial = false
+      setUpdate(value)
+    })
 
-    void bridge?.host.bar?.().then((now) => now && setUpdate(now))
+    void bridge?.host.bar?.().then((now) => initial && now && setUpdate(now))
 
-    return off
+    return () => {
+      initial = false
+      off?.()
+    }
   }, [bridge])
+  const onProof = useCallback((proof: BarProof) => bridge?.host.request(proof), [bridge])
   const bar = useMemo(
-    () => ({ update, onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }) }),
-    [bridge, update],
+    () => ({
+      update,
+      onProof,
+      onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }),
+    }),
+    [bridge, update, onProof],
   )
 
   useEffect(() => {

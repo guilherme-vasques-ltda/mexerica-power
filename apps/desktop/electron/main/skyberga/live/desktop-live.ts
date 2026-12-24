@@ -52,19 +52,16 @@ export function registerDesktopLive(
   barShown?: () => boolean,
 ) {
   const { runtime, driver, controller, liveCapture, screenAllowed, appsAllowed, liveInput } = core
+  const device = {
+    runtime,
+    binding: core.active,
+    current: core.current,
+    ink: core.ink,
+    prepareBrowser: driver.prepareBrowser,
+    browserAllowed: driver.refreshBrowser,
+  }
 
-  if (!enabled)
-    return {
-      request: desktopRequest({
-        runtime,
-        binding: core.active,
-        current: core.current,
-        ink: core.ink,
-        cloudConsent: () => false,
-        prepareBrowser: driver.prepareBrowser,
-        browserAllowed: driver.refreshBrowser,
-      }),
-    }
+  if (!enabled) return { request: desktopRequest({ ...device, cloudConsent: () => false }) }
   let phase: string | null = null
   let claimed = false
   let streamId = randomUUID()
@@ -118,6 +115,8 @@ export function registerDesktopLive(
   const steps = createStepWork({
     work: core.work,
     hold: core.hold,
+    activity: (line, hold) =>
+      core.work.step(line ? liveStepText(line, activeLocaleCode()) : null, { hold }),
     sessions: controller,
     ...createStepHands({
       allowAct: () => core.values().allowAct,
@@ -328,15 +327,10 @@ export function registerDesktopLive(
     on: () => (live.snapshot()?.broadcast.state ?? 'live_off') !== 'live_off',
     onPhase: (listener: Parameters<typeof live.subscribe>[0]) => live.subscribe(listener),
     request: desktopRequest({
-      runtime,
-      binding: core.active,
-      current: core.current,
-      ink: core.ink,
+      ...device,
       steps,
       cloudConsent: () =>
         core.sessionDecision().source === 'cloud' && core.sessionDecision().consent,
-      prepareBrowser: driver.prepareBrowser,
-      browserAllowed: driver.refreshBrowser,
       voiceVault: voice.authorize,
       liveMint(grant, config, claim, id) {
         if (

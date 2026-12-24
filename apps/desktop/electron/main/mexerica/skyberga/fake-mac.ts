@@ -358,7 +358,7 @@ export async function fakeSession(
 
   if (bar)
     hold.subscribe((value) => {
-      if (value) hold.shown(value.endsAt)
+      if (value) hold.shown(value.id, value.check)
     })
   const hands = createStepHands({
     allowAct: () => true,
