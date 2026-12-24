@@ -31,6 +31,7 @@ import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
 import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
+import { todoistRoutes } from '@/mexerica/todoist/routes'
 import { startComputerWaitSweep } from '@/mexerica/computer-wait/delivery'
 import { setupComputerWaitReceipts } from '@/routes/agent/chat-computer-wait-receipt'
 import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
@@ -215,6 +216,7 @@ app.route('/composio-catalog', createComposioCatalogRoutes())
 app.route('/composio-connections', composioConnectionRoutes.callback)
 app.route('/official-mcp', officialMcpRoutes.callback)
 app.route('/mexerica/google-calendar', googleCalendarRoutes.callback)
+app.route('/mexerica/todoist', todoistRoutes.callback)
 app.route('/connection-policies', createConnectionPolicyRoutes())
 app.route('/mexerica-ai', createMexericaAiRoutes())
 app.route('/mexerica-chrome', createChromeExtensionRoutes())

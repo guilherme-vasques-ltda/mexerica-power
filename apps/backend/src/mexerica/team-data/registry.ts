@@ -40,6 +40,7 @@ import { GITHUB_ACCOUNT_RULES_TEAM_DATA } from './github-account-rules-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { IMAGES_TEAM_DATA } from './images-data'
 import { LINEAR_TEAM_DATA } from './linear-data'
+import { TODOIST_TEAM_DATA } from './todoist-data'
 import { MCP_CALL_AUDIT_TEAM_DATA } from './mcp-call-audit-data'
 import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
 import { MAIL_TEAM_DATA } from './mail-data'
@@ -105,6 +106,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CALENDAR_TEAM_DATA,
   ...OTTO_TEAM_DATA,
   ...LINEAR_TEAM_DATA,
+  ...TODOIST_TEAM_DATA,
   ...BOT_DELETION_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
   ...GITHUB_ACCOUNT_RULES_TEAM_DATA,

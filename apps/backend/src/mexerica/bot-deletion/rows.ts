@@ -162,9 +162,8 @@ async function unlink(ids: Ids) {
   await rows('mexerica_image_choices').updateMany({ _id: ids.userId as never }, {
     $pull: { bots: botId },
   } as never)
-  await rows('mexerica_calendly_connections').updateMany({ 'bots.botId': botId }, {
-    $pull: { bots: { botId } },
-  } as never)
+  for (const each of ['mexerica_calendly_connections', 'mexerica_todoist_connections'])
+    await rows(each).updateMany({ 'bots.botId': botId }, { $pull: { bots: { botId } } } as never)
   await rows('mexerica_coding_connections').updateMany(
     { ...mine(ids), [`connection.grants.${botId}`]: { $exists: true } },
     {
