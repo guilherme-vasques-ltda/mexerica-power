@@ -1,5 +1,5 @@
 // What this build keeps off until this product has what each one needs. The
-// main process refuses them on its own (electron/atlas/boxes.ts,
+// main process refuses them on its own (electron/mexerica/join-token.ts,
 // electron/auth/passkey.ts and electron/main/mexerica/antigravity-google-cloud.ts),
 // so none depends on what a window shows.
 

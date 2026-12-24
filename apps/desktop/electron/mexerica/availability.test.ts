@@ -12,7 +12,6 @@ const listening: unknown[] = []
 
 mock.module('../atlas/client.ts', {
   namedExports: {
-    getApiUrl: () => 'https://signed-in.example.test',
     call: async (_method: string, path: string) => {
       requests.push(path)
 
@@ -21,7 +20,10 @@ mock.module('../atlas/client.ts', {
   },
 })
 mock.module('../account-request.ts', {
-  namedExports: { signedIn: async () => ({}), stillCurrent: () => {} },
+  namedExports: {
+    signedIn: async () => ({ api: 'https://signed-in.example.test' }),
+    stillCurrent: () => {},
+  },
 })
 mock.module('node:child_process', {
   namedExports: {

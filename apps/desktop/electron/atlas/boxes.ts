@@ -1,11 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { ADD_COMPUTER_ENABLED, ADD_COMPUTER_UNAVAILABLE } from '../../src/mexerica/availability.ts'
 import { signedIn, stillCurrent } from '../account-request.ts'
 import { requireBoxes } from '../mexerica/box-availability.ts'
 import { localizeDesktopOpenError } from '../mexerica/desktop-permission-error.ts'
 import { desktopPath } from '../runtime-desktop-path.ts'
 
-import { call, getApiUrl } from './client.ts'
+import { call } from './client.ts'
 import { buildAtlasError } from './error.ts'
 
 import type {
@@ -22,6 +21,7 @@ import type {
 import type { SignedIn } from '../account-request.ts'
 
 export { listAgentDevices } from '../mexerica/box-availability.ts'
+export { boxJoinToken } from '../mexerica/join-token.ts'
 
 // Boxes belong to a team: every Box route is scoped to the page's team.
 const deviceRoute = (deviceId: string, teamId: string) =>
@@ -171,17 +171,6 @@ export async function openSessionDesktop(
   ).catch((error: unknown) => {
     throw localizeDesktopOpenError(error)
   })
-}
-type BoxJoin = { token: string; expiresAt: string; apiUrl: string | null; cliInstallUrl?: string }
-export async function boxJoinToken(): Promise<BoxJoin> {
-  // Refused before the backend is asked for a pairing credential (mexerica/availability.ts).
-  if (!ADD_COMPUTER_ENABLED) throw new Error(ADD_COMPUTER_UNAVAILABLE)
-  const server = getApiUrl()
-  const route = '/agent/devices/join-tokens'
-  const join = await call<BoxJoin>('POST', route, { expiresInSec: 3600 }, { retry: false })
-
-  // With no server named, the CLI would pick one itself: the code goes only to the one signed in to.
-  return { ...join, apiUrl: join.apiUrl || server }
 }
 /** Deletes a Box; `machineLeft` when instabox could not stop its machine, which may still run. */
 export function deleteBox(
