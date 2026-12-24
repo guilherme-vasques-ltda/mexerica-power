@@ -2,6 +2,7 @@
 // /agent/mexerica-support/capabilities. Only a signed-in app session reaches it, so a Bot can
 // neither read nor write here, and every read and write is limited to the caller's own tickets.
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
 import { config } from '@/config'
@@ -13,12 +14,12 @@ import { maskReportText } from '../support-tickets/mask'
 import { requireSignedInPerson } from '../support-tickets/session'
 import { PLATFORMS, reportClient } from '../support-tickets/view'
 
+import { takeMessage } from './allowance'
 import {
   addMessage,
   findMessage,
   findTicket,
   markSeen,
-  mayWrite,
   messagesOf,
   openTicket,
   ticketsOf,
@@ -31,6 +32,7 @@ import type { AuthVariables } from '@/lib/identity/request-variables'
 export const TEXT_MAX = 4_000
 const TITLE_MAX = 80
 const LISTED = 50
+const MAX_BODY = 32 * 1024
 
 const text = z.string().trim().min(1).max(TEXT_MAX)
 const openBody = z.strictObject({
@@ -63,6 +65,7 @@ export function createSupportChatRoutes(
     await next()
     c.header('Cache-Control', 'no-store')
   })
+  app.use('/mexerica-support/tickets/*', bodyLimit({ maxSize: MAX_BODY }))
 
   async function mine(userId: string, id: string): Promise<SupportTicket> {
     const ticket = await findTicket(id, userId)
@@ -72,8 +75,6 @@ export function createSupportChatRoutes(
     return ticket
   }
   const read = async (ticket: SupportTicket) => personTicket(ticket, await messagesOf(ticket._id))
-  const tooMany = () => new AppError(429, 'rate_limited', 'Too many messages: try again later')
-
   app.get('/mexerica-support/tickets', async (c) =>
     c.json({ tickets: (await ticketsOf(c.get('userId'), LISTED)).map(personTicketRow) }),
   )
@@ -96,7 +97,12 @@ export function createSupportChatRoutes(
       now(),
     )
 
-    if (!opened) throw tooMany()
+    if (!opened)
+      throw new AppError(
+        429,
+        'support_chat_day_limit',
+        'Too many new conversations today: try tomorrow',
+      )
     if (!opened.repeated)
       logEvent('info', 'mexerica.support_chat.opened', { ticket_id: opened.row._id.toHexString() })
 
@@ -116,8 +122,8 @@ export function createSupportChatRoutes(
     const at = now()
     const { clientId } = body.data
 
-    if (!(await findMessage(ticket._id, 'person', clientId)) && !(await mayWrite(userId, at)))
-      throw tooMany()
+    if (!(await findMessage(ticket._id, 'person', clientId)) && !(await takeMessage(userId, at)))
+      throw new AppError(429, 'rate_limited', 'Too many messages: try again later')
     const added = await addMessage(
       ticket,
       { from: 'person', clientId, text: maskReportText(body.data.text) },

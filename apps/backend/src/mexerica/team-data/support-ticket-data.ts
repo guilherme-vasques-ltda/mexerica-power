@@ -41,7 +41,7 @@ export const SUPPORT_TICKET_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_support_ticket_quota',
-    holds: 'When each person sent their reports in the last day',
+    holds: 'When each person sent their reports and support messages in the last day',
     exported: false,
     why: 'Internal guard',
     expiresWithin: 'A day',

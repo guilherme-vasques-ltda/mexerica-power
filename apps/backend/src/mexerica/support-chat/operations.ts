@@ -65,6 +65,7 @@ export function ticketOperations(deps: { notice?: NoticeDeps } = {}): Record<str
     'POST /v1/tickets/list': {
       action: 'tickets.list',
       capability: 'tickets.read',
+      limit: 'read',
       run: async ({ body }) => {
         const queue = QUEUES.find((name) => name === (body.queue ?? 'waiting'))
 
@@ -98,6 +99,7 @@ export function ticketOperations(deps: { notice?: NoticeDeps } = {}): Record<str
     'POST /v1/tickets/reply': {
       action: 'tickets.reply',
       capability: 'tickets.write',
+      limit: 'read',
       recordFirst: true,
       targetOf: accountOf,
       run: async ({ body, decision, now }) => {
@@ -134,6 +136,7 @@ export function ticketOperations(deps: { notice?: NoticeDeps } = {}): Record<str
     'POST /v1/tickets/notify': {
       action: 'tickets.notify',
       capability: 'tickets.write',
+      limit: 'read',
       recordFirst: true,
       targetOf: accountOf,
       run: async ({ body, now }) => {
@@ -154,6 +157,7 @@ export function ticketOperations(deps: { notice?: NoticeDeps } = {}): Record<str
     'POST /v1/tickets/status': {
       action: 'tickets.status',
       capability: 'tickets.write',
+      limit: 'read',
       recordFirst: true,
       targetOf: accountOf,
       run: async ({ body, decision, now }) => {

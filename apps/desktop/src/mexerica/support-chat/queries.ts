@@ -1,6 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+
+import { draftKey, dropDraft } from './draft'
 
 import type {
   SupportDraft,
@@ -58,7 +62,13 @@ export function useSendSupport(userId: string, id: string | null) {
         id
           ? window.api.mexericaSupportTicketWrite(id, draft)
           : window.api.mexericaSupportTicketOpen(draft),
-      onSuccess: (ticket: SupportTicket) => {
+      // Here and not at the call, so both still run when the person left the page meanwhile.
+      onError: (error) =>
+        toast.apiError(t('Your message was not sent. Try again.|support chat'), error, {
+          fallback: t('Check your connection and try again.'),
+        }),
+      onSuccess: (ticket: SupportTicket, draft) => {
+        dropDraft(draftKey(userId, id), draft.clientId)
         queryClient.setQueryData(ticketKey(userId, ticket.id), ticket)
         void queryClient.invalidateQueries({ queryKey: listKey(userId) })
       },

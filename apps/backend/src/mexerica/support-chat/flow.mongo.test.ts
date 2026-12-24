@@ -12,12 +12,13 @@ import { users } from '@/lib/identity/shared'
 import { errorHandler } from '@/lib/errors'
 
 import { NOW, setup, signedRequest } from '../gestao/app-test-support'
-import { mongoSupportReportStore } from '../support-tickets/store'
+import { mongoSupportReportStore, supportQuotas } from '../support-tickets/store'
 import { SUPPORT_TICKET_DATA } from '../team-data/support-ticket-data'
 
+import { TICKETS_PER_DAY } from './allowance'
 import { sendNotice, SENDING_TIMEOUT_MS } from './notice'
 import { createSupportChatRoutes } from './routes'
-import { addMessage, findTicket, supportMessages, supportTickets, TICKETS_PER_DAY } from './store'
+import { addMessage, findTicket, supportMessages, supportTickets } from './store'
 
 import type { SupportTicket } from './store'
 import type { AuthVariables } from '@/lib/identity/request-variables'
@@ -154,6 +155,7 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
     Object.assign(config.email, realEmail)
     await supportTickets().deleteMany(mine)
     await supportMessages().deleteMany(mine)
+    await supportQuotas().deleteMany({ _id: { $in: [ANA.toHexString(), BIA.toHexString()] } })
   })
   afterAll(async () => {
     await users().deleteMany({ _id: { $in: [ANA, BIA] } })
@@ -438,6 +440,25 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
     expect(await supportMessages().countDocuments({ userId: ANA.toHexString() })).toBe(0)
     expect(await supportTickets().countDocuments({ userId: ANA.toHexString() })).toBe(0)
     expect((await read(person(BIA).get(`/tickets/${bia.id}`))).messages).toHaveLength(2)
+  })
+
+  test('requests sent together pass no limit together, and a huge one is refused unread', async () => {
+    const together = await Promise.all(
+      Array.from({ length: 40 }, () =>
+        person(ANA).post('/tickets', { clientId: randomUUID(), text: 'x' }),
+      ),
+    )
+
+    expect(together.filter((response) => response.status === 200)).toHaveLength(TICKETS_PER_DAY)
+    expect(await supportTickets().countDocuments({ userId: ANA.toHexString() })).toBe(
+      TICKETS_PER_DAY,
+    )
+    const huge = await person(BIA).post('/tickets', {
+      clientId: randomUUID(),
+      text: 'x'.repeat(40_000),
+    })
+
+    expect(huge.status).toBe(413)
   })
 
   test('limits: tickets a day, messages in ten minutes, and what a request may carry', async () => {

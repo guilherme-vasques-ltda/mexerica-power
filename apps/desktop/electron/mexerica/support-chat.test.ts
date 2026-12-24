@@ -32,7 +32,7 @@ const reset = (next: () => unknown = () => TICKET) => {
   answer = next
 }
 
-test('a server that does not announce the support chat, or cannot be asked, shows none', async () => {
+test('a server that does not announce the support chat shows none; a failure to ask is not a no', async () => {
   for (const [capabilities, ready] of [
     [{ supportTickets: 3, supportChat: 1 }, true],
     [{ supportChat: 2 }, true],
@@ -44,9 +44,13 @@ test('a server that does not announce the support chat, or cannot be asked, show
     assert.equal(await channels['mexerica:supportChatReady'](), ready)
   }
   reset(() => {
-    throw new Error('offline')
+    throw Object.assign(new Error('Not found'), { status: 404 })
   })
   assert.equal(await channels['mexerica:supportChatReady'](), false)
+  reset(() => {
+    throw new Error('offline')
+  })
+  await assert.rejects(channels['mexerica:supportChatReady']())
 })
 
 test('only the message and its own id leave, trimmed', async () => {

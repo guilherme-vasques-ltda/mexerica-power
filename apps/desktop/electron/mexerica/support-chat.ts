@@ -19,9 +19,13 @@ const ticketPath = (id: unknown, rest = '') => {
 
 /** The support chat's IPC channels, spread into the app's with the report card's (support.ts). */
 export const supportChatChannels = {
-  // An older server, or any failure to ask, shows no support chat.
+  // A server without the route has no support chat. Any other failure is one: the app keeps what it
+  // knew, so losing the connection never closes a conversation.
   'mexerica:supportChatReady': () =>
-    callJson('GET', `${ROOT}/capabilities`).then(supportChatReady, () => false),
+    callJson('GET', `${ROOT}/capabilities`).then(supportChatReady, (error: unknown) => {
+      if ((error as { status?: unknown } | null)?.status === 404) return false
+      throw error
+    }),
   'mexerica:supportTickets': async () =>
     parseSupportTickets(await callJson('GET', `${ROOT}/tickets`)),
   'mexerica:supportTicket': async (_e: unknown, id: unknown) =>

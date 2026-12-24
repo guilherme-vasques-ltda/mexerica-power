@@ -112,7 +112,14 @@ const FROM_CARD = { origin: { $in: ['bot', 'dev'] satisfies ReportOrigin[] } }
 
 export const supportReports = () => db().collection<SupportReport>('mexerica_support_tickets')
 
-type QuotaDoc = { _id: string; sent: Date[]; lastAt: Date }
+type QuotaDoc = {
+  _id: string
+  sent: Date[]
+  lastAt: Date
+  /** The support chat's own counts, beside the report card's. */
+  chatTickets?: Date[]
+  chatMessages?: Date[]
+}
 
 export const supportQuotas = () => db().collection<QuotaDoc>('mexerica_support_ticket_quota')
 

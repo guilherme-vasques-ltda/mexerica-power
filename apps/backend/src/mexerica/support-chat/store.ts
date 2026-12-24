@@ -8,6 +8,8 @@ import { db, withTransaction } from '@/lib/db'
 
 import { TICKET_STATUSES } from '../support-tickets/store'
 
+import { takeTicket } from './allowance'
+
 import type { TicketStatus } from '../support-tickets/store'
 import type { SupportedLanguage } from '../error-copy'
 import type { Filter } from 'mongodb'
@@ -67,11 +69,8 @@ export type SupportMessage = {
 export const QUEUES = ['waiting', 'all', ...TICKET_STATUSES] as const
 export type Queue = (typeof QUEUES)[number]
 
-export const TICKETS_PER_DAY = 10
-export const MESSAGES_PER_10_MINUTES = 20
 /** A conversation shows its latest messages, this many at most. */
 export const MESSAGES_SHOWN = 200
-const DAY_MS = 86_400_000
 
 export const supportTickets = () => db().collection<SupportTicket>('mexerica_support_tickets')
 export const supportMessages = () =>
@@ -87,7 +86,7 @@ function ensureIndexes(): Promise<unknown> {
     ),
     supportMessages().createIndex({ ticketId: 1, from: 1, clientId: 1 }, { unique: true }),
     supportMessages().createIndex({ ticketId: 1, _id: -1 }),
-    supportMessages().createIndex({ userId: 1, createdAt: -1 }),
+    supportMessages().createIndex({ userId: 1 }),
     supportMessages().createIndex({ teamId: 1 }, { sparse: true }),
   ]).catch((error: unknown) => {
     indexed = null
@@ -116,13 +115,8 @@ export async function openTicket(
   const existing = await supportTickets().findOne(same)
 
   if (existing) return { row: existing, repeated: true }
-  const today = await supportTickets().countDocuments({
-    userId: input.userId,
-    origin: 'chat',
-    createdAt: { $gt: new Date(now.getTime() - DAY_MS) },
-  })
 
-  if (today >= TICKETS_PER_DAY) return null
+  if (!(await takeTicket(input.userId, now))) return null
   const row: SupportTicket = {
     ...input,
     _id: new ObjectId(),
@@ -196,17 +190,6 @@ export async function messagesOf(ticketId: ObjectId): Promise<SupportMessage[]> 
     .toArray()
 
   return rows.reverse()
-}
-
-/** Whether the person may write one more message now. */
-export async function mayWrite(userId: string, now: Date): Promise<boolean> {
-  const recent = await supportMessages().countDocuments({
-    userId,
-    from: 'person',
-    createdAt: { $gt: new Date(now.getTime() - 10 * 60_000) },
-  })
-
-  return recent < MESSAGES_PER_10_MINUTES
 }
 
 export const findMessage = (ticketId: ObjectId, from: SupportMessage['from'], clientId: string) =>

@@ -17,9 +17,19 @@ describe('maskReportText', () => {
     ['open https://user:hunter2@example.com/x', 'hunter2'],
     ['callback https://example.com/cb?token=abc123def&x=1', 'abc123def'],
     [`key sk-ant-api03-${KEY} leaked`, KEY],
+    ['minha senha é abacaxi123', 'abacaxi123'],
+    ['senha: abacaxi', 'abacaxi'],
+    ['A senha do wifi: abacaxi123', 'abacaxi123'],
+    ['My password is pine4pple', 'pine4pple'],
+    ['Mein Passwort ist ananas#1', 'ananas#1'],
     ['Authorization: Bearer ' + 'b'.repeat(40), 'b'.repeat(40)],
   ])('hides what %p holds', (input, hidden) => {
     expect(maskReportText(input)).not.toContain(hidden)
+  })
+
+  test('keeps a sentence about a password that holds none', () => {
+    for (const text of ['My password is not accepted', 'A senha é pedida toda hora'])
+      expect(maskReportText(text)).toBe(text)
   })
 
   test('keeps the ordinary words, versions and steps readable', () => {

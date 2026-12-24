@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 
 import { beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act, createElement } from 'react'
+import { act, createElement, useState } from 'react'
 
 import type {
   SupportDraft,
@@ -13,6 +13,10 @@ import type {
 const ID = '6b140ad20bb2753991bd2a6e'
 const calls: { name: string; args: unknown[] }[] = []
 let ready = true
+/** Drafts outlive a page, so each test is someone else. */
+let person = ''
+let people = 0
+let release: (() => void) | null = null
 let failing = false
 let tickets: SupportTicket[] = []
 
@@ -50,6 +54,10 @@ const windowApi = {
   mexericaSupportTicket: async (id: string) => tickets.find((ticket) => ticket.id === id),
   mexericaSupportTicketOpen: async (draft: SupportDraft) => {
     calls.push({ name: 'open', args: [draft] })
+    if (release)
+      await new Promise<void>((resolve) => {
+        release = resolve
+      })
     if (failing) throw new Error('offline')
     tickets = [
       {
@@ -72,6 +80,7 @@ const windowApi = {
 }
 
 const { SupportRow } = await import('./SupportRow')
+const { SupportPage } = await import('./SupportPage')
 const { queryClient } = await import('../../lib/query/client')
 
 function setUpDom() {
@@ -109,7 +118,20 @@ async function render() {
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
 
-  await act(() => root.render(createElement(SupportRow, { userId: 'person-a', className: 'row' })))
+  const Help = () => {
+    const [open, setOpen] = useState(false)
+
+    return open
+      ? createElement(SupportPage, { userId: person, onBack: () => setOpen(false) })
+      : createElement(SupportRow, {
+          userId: person,
+          className: 'row',
+          focused: false,
+          onOpen: () => setOpen(true),
+        })
+  }
+
+  await act(() => root.render(createElement(Help)))
   // First whether the server has the support chat, then the conversations.
   await settle()
   await settle()
@@ -139,6 +161,9 @@ async function render() {
 beforeEach(() => {
   calls.length = 0
   ready = true
+  people += 1
+  person = `person-${String(people)}`
+  release = null
   failing = false
   tickets = []
   queryClient.clear()
@@ -174,10 +199,10 @@ test('a failed send keeps the text, and sending again carries the same id', asyn
   await view.click('New conversation')
   await view.type('It froze')
   failing = true
-  await view.click('Send')
+  await view.click('Send message')
   assert.equal(calls.filter((call) => call.name === 'apiError').length, 1)
   failing = false
-  await view.click('Send')
+  await view.click('Send message')
   const sent = drafts('open')
 
   assert.equal(sent.length, 2)
@@ -186,8 +211,33 @@ test('a failed send keeps the text, and sending again carries the same id', asyn
   assert.match(view.text(), /It froze/)
 
   await view.type('More detail')
-  await view.click('Send')
+  await view.click('Send message')
   assert.equal(calls.find((call) => call.name === 'write')?.args[0], ID)
   assert.notEqual(drafts('write')[0]?.clientId, sent[0]?.clientId)
+  await view.end()
+})
+
+test('a send that fails after the person left says so, and the text is still there', async () => {
+  const view = await render()
+
+  await view.click('Open')
+  await view.click('New conversation')
+  await view.type('It froze again')
+  failing = true
+  release = () => {}
+  await view.click('Send message')
+  await view.click('Support')
+  assert.match(view.text(), /No conversations yet/)
+  await act(async () => release?.())
+  await settle()
+  assert.equal(calls.filter((call) => call.name === 'apiError').length, 1)
+  assert.deepEqual(calls.find((call) => call.name === 'apiError')?.args[2], {
+    fallback: 'Check your connection and try again.',
+  })
+  release = null
+  failing = false
+  await view.click('New conversation')
+  await view.click('Send message')
+  assert.deepEqual(drafts('open')[0], drafts('open')[1])
   await view.end()
 })
