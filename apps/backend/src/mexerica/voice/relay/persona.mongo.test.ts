@@ -25,12 +25,19 @@ const OWNER = owner.toHexString()
 const TEAM = new ObjectId().toHexString()
 const BOT = new ObjectId().toHexString()
 const BERGA = new ObjectId().toHexString()
+const OTHER = new ObjectId().toHexString()
+const MEMBER = new ObjectId().toHexString()
+const MEMBER_BOT = new ObjectId().toHexString()
 const given = new ObjectId()
 const now = new Date()
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('who the voice is in a call', () => {
-  const lines = async (sessionId: string, userId = OWNER) =>
-    (await personaLines(await callPersona({ userId, sessionId, teamId: TEAM }))).join('\n')
+  const lines = async (sessionId: string, userId = OWNER, teamId = TEAM) =>
+    (
+      await personaLines(
+        await callPersona({ userId, sessionId, teamId, provider: 'openai', model: 'gpt-live-1.2' }),
+      )
+    ).join('\n')
 
   beforeAll(async () => {
     await connectDb()
@@ -52,7 +59,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('who the voice is in a call', () 
         email: 'ana@example.test',
         createdAt: now,
       } as never)
+    await db()
+      .collection('teams')
+      .insertOne({
+        _id: new ObjectId(TEAM),
+        ownerID: owner,
+        createdAt: now,
+        name: 'Fictitious team',
+        members: [
+          { userId: owner, role: 'ADMINISTRATOR' },
+          { userId: new ObjectId(MEMBER), role: 'MEMBER' },
+        ],
+      } as never)
     await agentConversations().insertMany([
+      { ...row, userId: MEMBER, sessionId: MEMBER_BOT, title: 'Do membro', avatar: 'bot' },
       {
         ...row,
         sessionId: BOT,
@@ -79,6 +99,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('who the voice is in a call', () 
   })
   afterAll(async () => {
     await db().collection('users').deleteOne({ _id: owner })
+    await db()
+      .collection('teams')
+      .deleteOne({ _id: new ObjectId(TEAM) })
+    await db()
+      .collection('team_byos_bindings')
+      .deleteOne({ _id: new ObjectId(TEAM) })
     await agentConversations().deleteMany({ teamId: TEAM })
     await teamMcpServers().deleteMany({ teamId: TEAM })
     await closeDb()
@@ -115,5 +141,78 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('who the voice is in a call', () 
 
   test('another person’s call learns nothing of the Bot', async () => {
     expect(await lines(BOT, new ObjectId().toHexString())).toBe('')
+  })
+
+  test('a call to another Bot speaks as that one, with its own AI and connections', async () => {
+    await agentConversations().insertOne({
+      userId: OWNER,
+      teamId: TEAM,
+      sessionId: OTHER,
+      title: 'Vendedora',
+      avatar: 'bot',
+      instructions: 'Sell.',
+      agentRuntime: 'codex',
+      initialSessionConfig: { model: 'gpt-6.1-terra' },
+      credentialAccess: {},
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: now,
+      lastActiveAt: now,
+    } as never)
+    const said = await lines(OTHER)
+
+    expect(said).toContain('You are the Bot named "Vendedora"')
+    expect(said).not.toContain('Pesquisadora')
+    expect(said).toContain('"Codex, model gpt 6.1 terra"')
+    expect(said).toContain('"OpenAI, gpt live 1.2"')
+    expect(said).not.toContain('Connected to this Bot now')
+    expect(said).toMatch(/not connected to this Bot: "[^"]*papers[^"]*"/u)
+  })
+
+  test('a service the team has and this Bot was not given is told as not connected', async () => {
+    await db()
+      .collection('team_byos_bindings')
+      .insertOne({
+        _id: new ObjectId(TEAM),
+        linearWorkspaces: [
+          {
+            id: new ObjectId(),
+            label: 'Fixture',
+            workspaceId: 'fixture',
+            workspaceName: 'Fixture',
+          },
+        ],
+      } as never)
+    expect(await lines(BOT)).toMatch(/not connected to this Bot: "[^"]*Linear[^"]*"/u)
+  })
+
+  test('a team the call was not opened in gives nothing', async () => {
+    expect(await lines(BOT, OWNER, new ObjectId().toHexString())).toBe('')
+  })
+
+  test('a member hears what their Bot may use, never the names only an administrator is shown', async () => {
+    const said = await lines(MEMBER_BOT, MEMBER)
+
+    expect(said).toMatch(/Connected to this Bot now: "[^"]*papers[^"]*"/u)
+    expect(said).not.toContain('billing')
+  })
+
+  test('connections that cannot be read, or not in time, keep the name and are told as unread', async () => {
+    const app = { dispatch: () => Promise.reject(new Error('unused')), send: sendSpoken }
+
+    try {
+      for (const connected of [
+        () => Promise.reject(new Error('down')),
+        () => new Promise<never>(() => {}),
+      ]) {
+        setVoiceApp({ ...app, connected })
+        const said = await lines(BOT)
+
+        expect(said).toContain('You are the Bot named "Pesquisadora"')
+        expect(said).toContain('could not be read just now')
+      }
+    } finally {
+      setVoiceApp({ ...app, connected: voiceConnections })
+    }
   })
 })
