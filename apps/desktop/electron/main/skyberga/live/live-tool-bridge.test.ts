@@ -287,6 +287,11 @@ test('a finished action becomes done or the closest plain reason', () => {
 
   for (const [error, reason] of Object.entries(cases))
     assert.deepEqual(actionOutcome({ status: 'failed', error }), { ok: false, reason })
+  // Cut in the middle by the person: part of the text may be there, so it is never written again blindly.
+  assert.deepEqual(
+    actionOutcome({ status: 'failed', error: 'busy_human', uncertainExecution: true }),
+    { ok: false, reason: 'failed' },
+  )
 })
 
 test('a Live act carries exactly one step: click, right click, typing or scrolling', async () => {

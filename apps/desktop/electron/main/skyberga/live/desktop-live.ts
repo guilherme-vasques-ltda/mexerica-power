@@ -267,8 +267,11 @@ export function registerDesktopLive(
   })
   const offSession = controller.subscribe(followSession(live))
 
-  liveInput.event = (event) => {
+  liveInput.event = (event, reason) => {
     if (!isGuardEvent(event) || !sameScope(event, live.snapshot())) return
+    // The person's own key or click in the window being written in cuts that step, never Live.
+    if (event.type === 'takeover' && reason && reason !== 'pointing' && controller.personStarted())
+      return
     if (event.type === 'escape' || event.type === 'takeover') void live.interrupt()
     else if (event.type === 'secureInput') live.suspend('secure_input')
     else live.suspend('window_lost')

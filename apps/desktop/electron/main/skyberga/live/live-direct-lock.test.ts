@@ -80,6 +80,7 @@ function live(
       surface: () => surface,
       focus: () => (options.focus === undefined ? field : options.focus),
       page: () => options.page ?? null,
+      waited: async () => false,
       trace: async () => String(sent.length),
       written: async () => null,
       sendWindow: async (_grant, input) => {

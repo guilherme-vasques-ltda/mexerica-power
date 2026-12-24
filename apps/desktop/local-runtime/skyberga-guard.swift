@@ -114,6 +114,37 @@ private struct EscapeSequence {
     }
 }
 
+/// The window an executor writes in.
+private struct Destination: Equatable {
+    let windowId: CGWindowID
+    let pid: pid_t
+
+    /// Ordinary windows from front to back. Skyberga's own drawings float above that layer.
+    private func windows() -> [[String: Any]] {
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+        return (list as? [[String: Any]] ?? []).filter { $0[kCGWindowLayer as String] as? Int == 0 }
+    }
+
+    /// Whether a key or a click of the person lands in this same window.
+    func receives(_ input: CGEvent, keyboard: Bool) -> Bool {
+        let front: [String: Any]?
+        if keyboard {
+            let named = pid_t(truncatingIfNeeded: input.getIntegerValueField(.eventTargetUnixProcessID))
+            let app = named == 0 ? NSWorkspace.shared.frontmostApplication?.processIdentifier : named
+            guard app == pid else { return false }
+            front = windows().first { $0[kCGWindowOwnerPID as String] as? pid_t == pid }
+        } else {
+            front = windows().first {
+                guard let bounds = $0[kCGWindowBounds as String] as? NSDictionary,
+                      let rect = CGRect(dictionaryRepresentation: bounds) else { return false }
+                return rect.contains(input.location)
+            }
+        }
+        return front?[kCGWindowNumber as String] as? CGWindowID == windowId &&
+            front?[kCGWindowOwnerPID as String] as? pid_t == pid
+    }
+}
+
 private final class SkybergaGuard {
     let owner = getppid()
     let helper: String
@@ -131,7 +162,11 @@ private final class SkybergaGuard {
     var lastHealth: (Bool, Bool, Bool)?
     var hadHumanEvent = false
     var personStarted = false
-    var armed: (scope: Scope, process: ProcessIdentity, eventTag: Int64?)?
+    var armed: (scope: Scope, process: ProcessIdentity, eventTag: Int64?, target: Destination?)?
+    var shared: (target: Destination, until: UInt64)?
+    /// The executor a shared key or click cut and the helper that lets its keys go. What they had
+    /// already posted can arrive late, and it is not another process taking over.
+    var retired: Set<Int64> = []
     var stopping: ProcessIdentity?
     var releasing: Process?
     var releaseDeadline: UInt64 = 0
@@ -212,6 +247,7 @@ private final class SkybergaGuard {
         do {
             try child.run()
             releasing = child
+            if shared != nil { retired.insert(Int64(child.processIdentifier)) }
             releaseDeadline = monotonicNow() + 1_500 * milliseconds
         } catch {
             finishCleanup(false)
@@ -298,6 +334,12 @@ private final class SkybergaGuard {
             Int64(CGEventSourceStateID.hidSystemState.rawValue)
         let time = monotonicNow()
 
+        if let cut = shared {
+            if time >= cut.until {
+                shared = nil
+                retired = []
+            } else if retired.contains(pid) { return }
+        }
         if type == .keyDown && physical &&
             input.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Escape) &&
             escape.press(time, repeated: input.getIntegerValueField(.keyboardEventAutorepeat) != 0) {
@@ -320,9 +362,22 @@ private final class SkybergaGuard {
         if physical && targetsHud(input, keyboard: keyboard) { return }
         if physical && type == .mouseMoved &&
             ["pointing", "confirming_crop", "awaiting_approval"].contains(phase) { return }
-        // In a session the person opened, their own hardware input is shared, never a takeover.
-        // Input another process synthesises still is.
-        if physical && personStarted { return }
+        // In a session the person opened, their own hardware input is shared, never a takeover. Only a
+        // key or a click in the window being written in cuts that step, and the session goes on.
+        // Input another process synthesises still is a takeover.
+        if physical && personStarted {
+            let presses = [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown].contains(type)
+            // Command-Tab leaves the window, it does not type in it.
+            let leaving = keyboard && input.flags.contains(.maskCommand) &&
+                input.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Tab)
+            if presses, !leaving, let target = armed?.target ?? shared?.target,
+               target.receives(input, keyboard: keyboard) {
+                if let driver = armed { retired.insert(Int64(driver.process.pid)) }
+                shared = (target, time + 1_000 * milliseconds)
+                event("takeover", "eventTap", reason: keyboard ? "keyboard" : "mouse")
+            }
+            return
+        }
         if physical || pid != 0 { humanUntil = time + 160 * milliseconds }
         if armed == nil && (phase == "idle" || phase == "paused_human" || phase == "stopped" || phase == "error") {
             health()
@@ -370,7 +425,11 @@ private final class SkybergaGuard {
                 acknowledge(id, false)
                 return
             }
-            armed = (scope, candidate.identity, tag)
+            let window = value["targetWindow"] as? UInt32
+            let target = window.flatMap { id in
+                (value["targetPid"] as? Int32).map { Destination(windowId: id, pid: $0) }
+            }
+            armed = (scope, candidate.identity, tag, target)
             lastHeartbeat = monotonicNow()
             acknowledge(id, true)
         case "disarm":
