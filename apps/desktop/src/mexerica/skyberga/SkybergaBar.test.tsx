@@ -18,6 +18,8 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const { SkybergaHudApp } = await import('./SkybergaHudApp')
+const { SkybergaBar } = await import('./SkybergaBar')
+const { HudErrorBoundary } = await import('./HudErrorBoundary')
 const { BAR_SHRINK_MS } = await import('./useBarShape.ts')
 const { NO_ACTIVITY, barView } = await import('./bar-view.ts')
 const { BAR_LOCALES, BAR_PT_BR } = await import('./copy.bar.ts')
@@ -231,6 +233,87 @@ test('one click pauses and one click continues, small or in full', async () => {
   await r.click('Continue')
   assert.deepEqual(r.commands, ['pause', 'resume'])
   assert.ok(r.button('Pause'))
+})
+
+test('Stop ends the session', async () => {
+  const r = await mount(fixtures.acting!)
+
+  await r.click('Stop')
+  assert.deepEqual(r.commands, ['stop'])
+})
+
+async function draw(element: Parameters<ReturnType<typeof createRoot>['render']>[0]) {
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+
+  dom.document.body.append(container)
+  roots.push(root)
+  await act(() => root.render(element))
+
+  return container
+}
+
+test('the microphone and the screen are signalled small or in full, and only while they are sent', async () => {
+  const labels = async (onAir: { mic: boolean; screen: boolean }, small: boolean) => {
+    const container = await draw(
+      createElement(SkybergaBar, {
+        view: {
+          ...barView({ snapshot: fixtures.acting! }),
+          onAir,
+          back: 'The microphone returns.',
+        },
+        small,
+        open: false,
+        frame: { notch: null, home: true },
+        resuming: false,
+        onPause: () => {},
+        onResume: () => {},
+        onEnd: () => {},
+        onOpen: () => {},
+        onMove: () => {},
+      }),
+    )
+
+    assert.equal(
+      container.querySelector('[data-bar-back]')?.textContent,
+      small ? undefined : 'The microphone returns.',
+    )
+
+    return [...container.querySelectorAll('[role="img"]')].map((e) => e.getAttribute('aria-label'))
+  }
+
+  for (const small of [true, false]) {
+    assert.deepEqual(await labels({ mic: true, screen: true }, small), [
+      'Sending your microphone',
+      'Sending your screen',
+    ])
+    assert.deepEqual(await labels({ mic: false, screen: true }, small), ['Sending your screen'])
+    assert.deepEqual(await labels({ mic: false, screen: false }, small), [])
+  }
+})
+
+test('a bar that cannot be drawn ends the session', async () => {
+  let ended = 0
+  const Broken = () => {
+    throw new Error('cannot draw')
+  }
+  const quiet = console.error
+
+  console.error = () => {}
+  try {
+    const container = await draw(
+      createElement(
+        HudErrorBoundary,
+        { onFail: () => ended++, children: undefined },
+        createElement(Broken),
+      ),
+    )
+
+    assert.equal(ended, 1)
+    assert.equal(container.textContent, '')
+  } finally {
+    console.error = quiet
+  }
 })
 
 test('unused it shrinks to the face and the state, and the pointer opens it', async () => {

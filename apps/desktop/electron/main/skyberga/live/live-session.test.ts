@@ -222,7 +222,12 @@ test('a muted Live with no screen stays muted after Continue, and opens nothing'
 })
 
 test('a Live that stops by itself in the middle of a step stays off after Continue', async (t) => {
-  for (const reason of ['consent_revoked', 'cost_cap', 'audio_failed'] as const) {
+  for (const reason of [
+    'consent_revoked',
+    'cost_cap',
+    'audio_failed',
+    'provider_disconnected',
+  ] as const) {
     const r = await rig(t)
 
     await r.step()
