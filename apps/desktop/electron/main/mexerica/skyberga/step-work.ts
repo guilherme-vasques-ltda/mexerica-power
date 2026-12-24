@@ -3,9 +3,9 @@
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { pauseFor } from './step-evidence.ts'
-import { createStepPlace, opens } from './step-place.ts'
+import { createStepPlace, opens, retryRefusal } from './step-place.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
-import { stepsLeft } from './step-left.ts'
+import { sendRecord, stepsLeft } from './step-left.ts'
 import { saves, sendsOnReturn } from './work-step.ts'
 
 import type { EndingKind, SkybergaHold } from './hold.ts'
@@ -28,6 +28,7 @@ export type StepReport = {
   reason?: StepReason
   /** The app showed that the document was saved. Nothing else here says so. */
   saved?: true
+  sentItem?: true
   /** How long it took, with any wait, pause or countdown in it. */
   ms: number
 }
@@ -74,17 +75,6 @@ type Job = {
 }
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 
-/** Nothing was sent and the screen may only be late: a page still loading, an app coming up. */
-const MAY_BE_LATE: ReadonlySet<ToolRefusal> = new Set([
-  'target_changed',
-  'not_found',
-  'screen_unavailable',
-  'person_busy',
-  'live_paused',
-])
-/** A browser that just opened takes this long to accept what is typed. Each try checks it all again. */
-const LATE_MS = 6000
-const LATE_POLL_MS = 250
 const RECIPIENT_POLL_MS = 100
 const SCROLL_PAUSE_MS = 350
 const SCROLL_MAX_MS = 10 * 60_000
@@ -95,9 +85,9 @@ const same = <T>(values: readonly T[]): T | null =>
 export function createStepWork(deps: Deps) {
   let job: Job | null = null
   const listeners = new Set<(report: WorkReport) => void>()
-  /** The last text typed, and the sends nobody could confirm: neither is ever sent twice. */
+  /** An attempted send, including one whose answer was lost, must not go out again. */
   let typed = ''
-  let doubtful = new Set<string>()
+  let attempted = sendRecord()
   let session = ''
   /** Text typed and not sent since, so the next button there may send it. */
   let drafts = NO_DRAFTS
@@ -105,8 +95,6 @@ export function createStepWork(deps: Deps) {
   let shown: { turnId: string; place: Place } | null = null
   /** The last time the person stopped the Bot or wrote to it, and the turns stopped for good. */
   const dropped = { at: -1, turns: new Set<string>() }
-
-  const sendKey = (step: WorkStep) => JSON.stringify([step.direct, step.selector, step.step, typed])
 
   async function perform(current: Job, signal: AbortSignal): Promise<Ending | null> {
     const cleared = new Set<EndingKind>()
@@ -130,7 +118,7 @@ export function createStepWork(deps: Deps) {
     shown = null
     for (const [index, step] of current.steps.entries()) {
       const began = performance.now()
-      const report = (status: StepReport['status'], reason?: StepReason) => {
+      const report = (status: StepReport['status'], reason?: StepReason, sentItem = false) => {
         const ms = Math.round(performance.now() - began)
 
         const saved = status === 'done' && saves(step)
@@ -140,12 +128,16 @@ export function createStepWork(deps: Deps) {
           status,
           ...(reason && { reason }),
           ...(saved && { saved }),
+          ...(sentItem && { sentItem }),
           ms,
         })
         tell(current)
       }
 
-      if (step.ends && (textInDoubt || doubtful.has(sendKey(step)))) {
+      if (
+        (index === 0 && attempted.repeats(current.steps, typed)) ||
+        (step.ends && (textInDoubt || attempted.has(step, typed)))
+      ) {
         report('failed', textInDoubt ? 'unconfirmed' : 'already_handled')
 
         return 'uncertain'
@@ -156,7 +148,7 @@ export function createStepWork(deps: Deps) {
 
         return 'failed'
       }
-      let lateUntil = 0
+      const retry = retryRefusal(current.steps, index, signal)
       const scrollUntil = performance.now() + SCROLL_MAX_MS
 
       for (;;) {
@@ -218,11 +210,11 @@ export function createStepWork(deps: Deps) {
           place.of(index),
         )
 
+        if (sent && step.ends) attempted.add(step, typed)
         if (sent) drafts = afterStep(drafts, step)
 
         if (signal.aborted) {
           if (sent) report('uncertain')
-          if (sent && step.ends) doubtful.add(sendKey(step))
 
           return 'stopped'
         }
@@ -237,7 +229,9 @@ export function createStepWork(deps: Deps) {
           }
         }
         if (outcome.ok || (step.keepsGoing && outcome.reason === 'unconfirmed')) {
-          report('done')
+          const sentItem = step.ends === 'send' && (await place.sentItem(typed))
+
+          report('done', undefined, sentItem)
           if (opens(step)) textInDoubt = false
           if (step.step?.action === 'type_text') typed = step.step.args.text
           await place.settle(index)
@@ -245,7 +239,22 @@ export function createStepWork(deps: Deps) {
         }
         const { reason } = outcome
 
-        if (!sent || opens(step)) {
+        if (
+          sent &&
+          reason === 'unconfirmed' &&
+          (step.direct?.action === 'open_app' || step.direct?.action === 'switch_app')
+        ) {
+          const after = await deps.work.checkpoint(current.grant, signal)
+
+          if (!after) return 'stopped'
+          current.grant = after.grant
+          if ((await look())?.screen.app === step.direct.app) {
+            report('done')
+            await place.settle(index)
+            break
+          }
+        }
+        if (!sent) {
           const after = await deps.work.checkpoint(current.grant, signal)
 
           if (!after) return 'stopped'
@@ -254,12 +263,7 @@ export function createStepWork(deps: Deps) {
           current.grant = after.grant
           if (reason === 'target_changed' && (await place.gone(index))) return changed()
           // Refused by the executor before it wrote anything: a slow computer, or a mark not drawn.
-          if (!sent && (MAY_BE_LATE.has(reason) || reason === 'failed')) {
-            lateUntil ||= performance.now() + LATE_MS
-            await pauseFor(LATE_POLL_MS, signal)
-            if (performance.now() < lateUntil && (await deps.appears(step, current.grant, signal)))
-              continue
-          }
+          if (await retry(reason, () => deps.appears(step, current.grant, signal))) continue
           report('failed', reason)
 
           return 'failed'
@@ -268,12 +272,11 @@ export function createStepWork(deps: Deps) {
           typed = step.step.args.text
           textInDoubt = true
         }
-        if (reason === 'unconfirmed' && !step.ends) {
+        if (reason === 'unconfirmed' && !step.ends && !opens(step) && !saves(step)) {
           report('unconfirmed')
           await place.settle(index)
           break
         }
-        if (step.ends) doubtful.add(sendKey(step))
         report('uncertain', reason)
 
         return 'uncertain'
@@ -298,7 +301,7 @@ export function createStepWork(deps: Deps) {
     }
     const { report } = current
 
-    report.status = ending ?? 'done'
+    report.status = ending ?? (signal.aborted ? 'stopped' : 'done')
     report.left = stepsLeft(current.steps, report.steps, report.status)
     tell(current)
   }
@@ -346,14 +349,14 @@ export function createStepWork(deps: Deps) {
         session = grant.sessionId
         typed = ''
         drafts = NO_DRAFTS
-        doubtful = new Set()
+        attempted = sendRecord()
       }
       const previous = job
       const steps = sendsOnReturn(asSaid, drafts)
 
       previous?.abort.abort()
       // Only the person can ask for the same send again.
-      if (previous && previous.turnId !== turnId) doubtful = new Set()
+      if (previous && previous.turnId !== turnId) attempted = sendRecord()
       const abort = new AbortController()
 
       // A stop can get here before the steps it was meant for.

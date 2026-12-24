@@ -21,6 +21,7 @@ export const stepsToolDefinition = {
     'Mark a step that sends or deletes for good with ends; the person has three seconds to ' +
     'cancel it. If the person asked only to write something, leave it written and do not send it. ' +
     'done means the window changed after the step, not that a message arrived or a file was saved. ' +
+    'sentItem: true means a new sent item with that text appeared in the named conversation, not that the other person read it. ' +
     'Say something was saved only when its step has saved: true, and put what and to on the step ' +
     'that saves. unconfirmed: it was done and nothing showed it; say so, and do not repeat it. ' +
     'status running or paused: call again with only work, the id you got. ' +

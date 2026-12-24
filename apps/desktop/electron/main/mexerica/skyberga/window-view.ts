@@ -29,6 +29,7 @@ export type Sight = {
   around: string
   /** Who or what is open, as the window itself says. Compared here, never sent. */
   names: string[]
+  sentItems: string[]
   /** A page of a browser is open, not a program. */
   page: boolean
 }
@@ -84,6 +85,12 @@ export function sightOf(snapshot: AxSnapshot): Sight {
     content: placeOf(snapshot),
     around: contentOf({ ...snapshot, nodes }),
     names: openNames(snapshot),
+    sentItems: nodes.flatMap(({ role, label, title, description }) => {
+      if (role !== 'AXStaticText') return []
+      const text = /^(?:sent|enviad[oa]): (.+)$/iu.exec(label || title || description || '')?.[1]
+
+      return text ? [createHash('sha256').update(text).digest('hex')] : []
+    }),
     page: showsPage(snapshot),
   }
 }

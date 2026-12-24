@@ -100,6 +100,7 @@ function desktop(front: Surface | null = null) {
     focus: () => assert.fail('opening reads no control'),
     page: () => null,
     trace: async () => assert.fail('opening reads no window'),
+    written: async () => null,
     sendWindow: async () => assert.fail('opening sends nothing to a window'),
     apps,
     openExternal,
