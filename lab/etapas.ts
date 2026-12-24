@@ -2,7 +2,7 @@
 // chat window and a real note, with the app's own session, guard, driver, executor, steps and Live.
 // The Bot's model, the Live provider and the microphone are simulated. No paid service is called.
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 const D = '../apps/desktop/electron/main/'
 const { createDesktopSession } = await import(D + 'mexerica/skyberga/desktop-session.ts')
@@ -130,12 +130,12 @@ const end = async (id: string, name: string) => {
 const type = (label: string, text: string) => ({ action: 'type', role: 'AXTextField', label, text })
 const send = (label: string, what: string, to: string) => ({ action: 'click', role: 'AXButton', label, ends: 'send', what, to })
 const chat = (text: string) => [{ action: 'open_app', app: 'Recados' }, { action: 'click', role: 'AXButton', label: 'Bia' }, type('Message', text), send('Deliver', 'message', 'Bia')]
-const note = (text: string) => [{ action: 'open_app', app: 'Caderno' }, { action: 'type', role: 'AXTextArea', text, what: 'note', to: 'Caderno' }]
+const note = (text: string) => [{ action: 'switch_app', app: 'TextEdit' }, { action: 'type', role: 'AXTextArea', text }, { action: 'keys', keys: 'cmd+s' }]
 
 async function whole(kind: string) {
   console.log('## ' + kind)
   const from = performance.now()
-  rmSync('/tmp/recados.txt', { force: true }); rmSync('/tmp/caderno.txt', { force: true }); forms.length = 0
+  rmSync('/tmp/recados.txt', { force: true }); writeFileSync('/tmp/nota.txt', ''); execFileSync('/usr/bin/open', ['-a', 'TextEdit', '/tmp/nota.txt']); await wait(3000); forms.length = 0
   const site = await end(begin([{ action: 'open_url', url: 'http://127.0.0.1:8765/form' }, type('Name', 'Ana'), type('Email', 'ana at lab'), send('Send form', 'form', '127.0.0.1')], kind), 'site')
   let seen = site.screen
   for (let i = 0; i < 10 && !seen?.controls.some((c: any) => c.label.includes(number)); i++) { await wait(300); seen = (await end(begin([], kind), 'look')).screen }
@@ -158,13 +158,14 @@ async function whole(kind: string) {
     id = begin([{ action: 'switch_app', app: 'Recados' }], kind); await end(id, 'back')
     r = await end(begin([send('Deliver', 'message', 'Bia'), ...note('Number ' + found)], kind), 'message and note')
   }
+  await until(() => file('/tmp/nota.txt') !== '', 2000)
   check(r.status === 'done', kind + ': every step ended well')
   check(file('/tmp/recados.txt') === 'Bia:Your number is ' + number + '\n', kind + ': Bia got it once: ' + JSON.stringify(file('/tmp/recados.txt')))
-  check(file('/tmp/caderno.txt') === 'Number ' + number, kind + ': the note is saved: ' + JSON.stringify(file('/tmp/caderno.txt')))
+  check(file('/tmp/nota.txt') === 'Number ' + number, kind + ': the note is saved: ' + JSON.stringify(file('/tmp/nota.txt')))
   console.log('   whole ms', Math.round(performance.now() - from))
 }
 async function reset() {
-  for (const app of ['Recados', 'Caderno', 'Safari']) try { execFileSync('/usr/bin/pkill', ['-x', app]) } catch {}
+  for (const app of ['Recados', 'TextEdit', 'Safari']) try { execFileSync('/usr/bin/pkill', ['-x', app]) } catch {}
   await wait(1500)
 }
 
