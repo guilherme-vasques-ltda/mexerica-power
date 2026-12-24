@@ -42,8 +42,7 @@ let wire: Wire | undefined
 /** Reads the answer to a chat request as the app receives it. */
 function tapChat(path: string, method: string) {
   // The send itself: a Bot's chat also follows its Bot's own turn over /agent/chat.
-  if (wire || method !== 'POST' || !/(^\/agent\/chat|\/channel-messages)\b/.test(path))
-    return
+  if (wire || method !== 'POST' || !/(^\/agent\/chat|\/channel-messages)\b/.test(path)) return
   const heard: Wire = { posted: now(), confirmed: 0, phases: [], text: '', pieces: [], ended: 0 }
   let rest = ''
 
