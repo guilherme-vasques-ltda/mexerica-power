@@ -160,7 +160,7 @@ export function BotTopicStrip({
     >
       {/* The header above already shows the Bot's name and face. */}
       <StripItem current={onMain} label={t('Main conversation')} onClick={openMain}>
-        <span className="truncate">{t('Main')}</span>
+        <span className="truncate">{t('Main|topic tab')}</span>
       </StripItem>
       {topics.map((topic, index) => {
         const title = topicTitle(topic, index)

@@ -10,14 +10,17 @@ export function TopicHeadingBot({ teamId, bot }: { teamId: string; bot: string }
 
   return (
     <>
-      <AgentAvatar
-        agentId={bot}
-        avatar={row?.avatar}
-        avatarBackground={row?.avatarBackground}
-        size={18}
-        showBadge={false}
-      />
-      <span className="max-w-[200px] shrink-0 truncate text-primary">{name}</span>
+      {/* Sits where the main chat's header has the Bot, so nothing moves between tabs. */}
+      <span className="flex min-w-0 items-center gap-1.5 pl-1 text-main">
+        <AgentAvatar
+          agentId={bot}
+          avatar={row?.avatar}
+          avatarBackground={row?.avatarBackground}
+          size={22}
+          showBadge={false}
+        />
+        <span className="ml-0.5 max-w-[200px] truncate">{name}</span>
+      </span>
       <span aria-hidden="true" className="shrink-0 text-tertiary">
         ·
       </span>

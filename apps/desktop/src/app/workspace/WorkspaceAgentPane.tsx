@@ -181,23 +181,26 @@ export function WorkspaceAgentPane({
                 animated
               />
             )}
-            <EditableConversationTitle
-              key={`title-${selectedSessionId ?? 'home'}`}
-              sessionId={selectedSessionId}
-              teamId={teamId}
-              title={
-                selectedSessionId
-                  ? (topicName ?? bergaTitle(berga, currentHeading.title))
-                  : t('New Task')
-              }
-              canRename={mayRename}
-              editing={renamingSessionId === selectedSessionId}
-              onEditingChange={(editing) =>
-                setRenamingSessionId((current) =>
-                  editing ? selectedSessionId : current === selectedSessionId ? null : current,
-                )
-              }
-            />
+            {/* In a topic the title is where the person is, as strong as a group chat's name. */}
+            <span className={clsx(topicBot ? 'flex min-w-0 text-main' : 'contents')}>
+              <EditableConversationTitle
+                key={`title-${selectedSessionId ?? 'home'}`}
+                sessionId={selectedSessionId}
+                teamId={teamId}
+                title={
+                  selectedSessionId
+                    ? (topicName ?? bergaTitle(berga, currentHeading.title))
+                    : t('New Task')
+                }
+                canRename={mayRename}
+                editing={renamingSessionId === selectedSessionId}
+                onEditingChange={(editing) =>
+                  setRenamingSessionId((current) =>
+                    editing ? selectedSessionId : current === selectedSessionId ? null : current,
+                  )
+                }
+              />
+            </span>
             {!berga && project.badge}
             {savedSessionId && !berga && (
               <SessionTitlebarResources

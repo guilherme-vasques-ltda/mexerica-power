@@ -25,7 +25,9 @@ const INSTRUCTIONS_MAX = 4000
 
 const valueOf = (choice: ModelChoice) => JSON.stringify([choice.runtimeId, choice.modelId])
 
-function askText(reason: ModelAsk['reason']): string {
+function askText(reason: ModelAsk['reason'] | undefined): string {
+  // Nobody picked a model here: it is the one the conversation was on that was refused.
+  if (!reason) return t('This conversation’s model can no longer be used. Choose another.')
   if (reason === 'ambiguous') return t('More than one connection offers this model. Choose one.')
   if (reason === 'unavailable')
     return t('No connection offers the model you asked for. Choose another.')
@@ -85,7 +87,7 @@ export function StartTopicDialog({
       title={task === undefined ? t('Start blank') : t('Start a side chat')}
       description={
         mustPick
-          ? askText(ask?.reason ?? 'refused')
+          ? askText(ask?.reason)
           : task === undefined
             ? t(
                 'Opens an empty conversation with the same Bot and its instructions, without copying other conversations.',

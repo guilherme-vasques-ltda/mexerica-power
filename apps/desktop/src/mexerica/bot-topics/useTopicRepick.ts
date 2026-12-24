@@ -127,11 +127,13 @@ export function useTopicRepick(
 
         if (!modelId) throw new Error('no model to keep')
         await pick(runtimeId, modelId)
-        window.dispatchEvent(new Event('nuphos:conversation-runtime-moved'))
       } catch (error) {
         toast.error(
           refusalText(error) ?? t('The change was not confirmed. Checking the current settings.'),
         )
+      } finally {
+        // Reads the settings again, also after a change that was not confirmed.
+        window.dispatchEvent(new Event('nuphos:conversation-runtime-moved'))
       }
     },
   }

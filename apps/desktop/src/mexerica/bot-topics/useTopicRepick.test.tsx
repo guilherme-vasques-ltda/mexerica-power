@@ -147,6 +147,22 @@ test('a refused pick says why in the app’s words and changes nothing here', as
   await act(() => root.unmount())
 })
 
+test('a change that was not confirmed reads the settings again', async () => {
+  const root = await mount()
+  let reread = 0
+  const count = () => reread++
+
+  window.addEventListener('nuphos:conversation-runtime-moved', count)
+  refusal = new Error('fetch failed')
+  await act(async () => repick?.moveTo('connection-b'))
+  window.removeEventListener('nuphos:conversation-runtime-moved', count)
+
+  assert.equal(reread, 1)
+  assert.deepEqual(toasts, ['The change was not confirmed. Checking the current settings.'])
+  assert.deepEqual(moves, [])
+  await act(() => root.unmount())
+})
+
 test('a send the server did not store leaves the topic open to another model', async () => {
   const root = await mount({ messages: [{ role: 'user' }] as RepickTab['messages'] })
 
