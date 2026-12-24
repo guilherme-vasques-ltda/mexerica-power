@@ -17,7 +17,7 @@ export async function answer(text, tools, log) {
   const [,url,name,email,to,chat,note,editor] = goal
   if (new URL(url).origin !== 'http://localhost:8765' || chat!=='Recados' || editor!=='TextEdit' || to!=='Bia') throw Error('outside test')
   log('chose',tool.name)
-  const facts={form:false,recipient:false,disk:false,wrong:false,recovered:false,notices:0}
+  const facts={form:false,recipient:false,disk:false,wrong:false,recovered:false}
   let screen
   const report = (why) => ({
     ...facts, why,
@@ -84,7 +84,7 @@ export async function answer(text, tools, log) {
       field(message(),'Seu número é '+number), outgoing,
     ])
     facts.recipient=confirm(sent)
-    if (!approved(sent) || !facts.recipient) return report('message:'+reason(sent))
+    if (sent.status!=='done' || !facts.recipient) return report('message:'+reason(sent))
     const draft=await invoke([{action:'switch_app',app:editor}])
     if (!approved(draft)) return report('note:'+reason(draft))
     const body=()=>one(screen,'AXTextArea',/^$/)
