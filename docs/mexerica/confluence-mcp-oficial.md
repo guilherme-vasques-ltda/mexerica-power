@@ -17,7 +17,7 @@ Primeiro fluxo: ler uma página que a pessoa indica pelo link. Fontes lidas em 2
 A Atlassian deixa escolher o site, não o espaço. Por isso o limite de espaço e página é nosso:
 
 1. O Bot só pode passar um link completo, que já diz site, espaço e página.
-2. A própria pessoa precisa ter digitado esse link no app, logada. O servidor confere isso no registro da resposta em andamento, não no remetente escrito na mensagem: numa conversa de trabalho, vale o link da mensagem que o Bot está respondendo; no chat individual com o Bot, também o de mensagens anteriores dela ali. Link vindo de cliente MCP externo, Bot, convidado, chave da CLI, resposta de cartão ou de dentro de uma página não vale.
+2. A própria pessoa precisa ter digitado esse link no app, logada. O servidor confere isso no registro da resposta em andamento, não no remetente escrito na mensagem: numa conversa de trabalho, vale o link da mensagem que o Bot está respondendo; no chat individual com o Bot, também o de mensagens anteriores dela ali. Chat em grupo não abre página. Link vindo de cliente MCP externo, Bot, convidado, chave da CLI, resposta de cartão ou de dentro de uma página não vale.
 3. O servidor monta o pedido do zero. Nada do que o Bot escreve segue para a Atlassian.
 4. A resposta só é entregue se o número, o site e o espaço forem os do link. Página movida ou resposta sem essa confirmação é descartada.
 
