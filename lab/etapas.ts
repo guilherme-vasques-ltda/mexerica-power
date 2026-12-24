@@ -58,6 +58,65 @@ const owner = { userId: 'u', deviceId: 'd', conversationId: 'chat' }
 const win = { isDestroyed: () => false, webContents: { getURL: () => 'app://./index.html', send() {}, mainFrame: { url: 'app://./index.html' } } }
 const core: any = createDesktopSession({ closed: false, source: win, binding: { ...owner, teamId: 'team' }, measured: true } as any)
 const { controller, runtime, overlay, driver, work, hold } = core
+const DIAG = !!process.env.LAB_DIAG
+const t0 = performance.now()
+const epoch0 = Date.now()
+const at = () => String(Math.round(performance.now() - t0)).padStart(7)
+let execSeen = 0
+const execLog = () => {
+  const lines = file('/tmp/exec.log').split('\n').filter(Boolean)
+  for (const line of lines.slice(execSeen)) console.log(String(Number(line.split(' ')[0]) - epoch0).padStart(7), '    executor', line.split(' ').slice(1).join(' '))
+  execSeen = lines.length
+}
+const tuple = (n: any) => [n.role, n.label ?? '', n.title ?? '', n.description ?? ''].join('|').slice(0, 90)
+const inPage = (nodes: any[]) => {
+  const area = new Set<number>()
+  return nodes.map((n) => {
+    if (n.role !== 'AXWebArea' && (n.parent_index === null || !area.has(n.parent_index))) return false
+    area.add(n.index)
+    return true
+  })
+}
+const diffNodes = (a: any, b: any) => {
+  const count = new Map<string, number>()
+  for (const [state, sign] of [[a, -1], [b, 1]] as const) {
+    const page = inPage(state.nodes)
+    state.nodes.forEach((n: any, i: number) => { const k = (page[i] ? 'P ' : '  ') + tuple(n); count.set(k, (count.get(k) ?? 0) + sign) })
+  }
+  return [...count].filter(([, v]) => v).map(([k, v]) => (v > 0 ? '+' : '-') + (Math.abs(v) > 1 ? Math.abs(v) + 'x' : '') + ' ' + k)
+}
+if (DIAG) {
+  const proto = Object.getPrototypeOf(controller)
+  for (const name of ['failJob', 'endUncertain']) {
+    const original = proto[name]
+    proto[name] = function (job: any, ...rest: any[]) {
+      const lines = (new Error().stack ?? '').split('\n').slice(2, 7).map((l) => /session-controller\.ts:(\d+)/.exec(l)?.[1]).filter(Boolean).join('<')
+      console.log(at(), '  ' + name, name === 'failJob' ? rest[0] : rest[1], 'from lines', lines, 'dispatched', !!job.dispatched, 'place asked', String(job.place).slice(-6))
+      return original.call(this, job, ...rest)
+    }
+  }
+  const deps = (controller as any).deps
+  const resolve0 = deps.resolve
+  const dispatch0 = deps.dispatch
+  if (resolve0) deps.resolve = async (intent: any, signal: any) => {
+    const from = performance.now()
+    const o = await resolve0(intent, signal)
+    console.log(at(), '  resolve', intent.action, 'ms', Math.round(performance.now() - from), o && 'intent' in o ? 'geometry left ' + Math.round(o.geometryExpiresAt - performance.now()) + ' place ' + String(o.place?.()).slice(-6) : JSON.stringify(o))
+    return o
+  }
+  deps.dispatch = async (observed: any, signal: any, allow: any) => {
+    const from = performance.now()
+    let allowed = -1
+    const a = await dispatch0(observed, signal, (ready: any) => {
+      const ok = allow(ready)
+      allowed = performance.now()
+      console.log(at(), '  write allowed', ok, 'geometry left', Math.round(observed.geometryExpiresAt - performance.now()))
+      return ok
+    })
+    console.log(at(), '  dispatch', observed.intent.action, 'ms', Math.round(performance.now() - from), 'after allow', allowed < 0 ? 'never' : Math.round(performance.now() - allowed), JSON.stringify(a))
+    return a
+  }
+}
 controller.subscribe((s: any, e: any, p: any) => {
   overlay.render(s, e, p)
   if (s.pauseReason || s.error) console.log('   session', s.state, s.pauseReason ?? s.error)
@@ -76,7 +135,13 @@ const steps = createStepWork({
     snapshot: async (read: any, signal: any) => {
       const from = performance.now()
       const seen = await driver.snapshot(read, signal).catch((e: Error) => { console.log('   reading threw', e.message); return null })
-      if (seen && last && seen.appName === 'Safari' && last.appName === 'Safari' && !forms.length) {
+      if (DIAG && seen?.appName === 'Safari') {
+        const b = sightOf(seen)
+        const page = inPage(seen.nodes)
+        console.log(at(), 'read ms', Math.round(performance.now() - from), 'nodes', seen.nodes.length, 'in page', page.filter(Boolean).length, 'content', b.content.slice(-6), 'page', b.pageContent?.slice(-6) ?? null, 'title', JSON.stringify(seen.windowTitle))
+        if (last?.appName === 'Safari' && sightOf(last).content !== b.content) for (const line of diffNodes(last, seen).slice(0, 30)) console.log('          ' + line)
+        if (b.pageContent && !pageShown) { pageShown = true; console.log('          page nodes', JSON.stringify(seen.nodes.filter((_: any, i: number) => page[i]).map(tuple))) }
+      } else if (seen && last && seen.appName === 'Safari' && last.appName === 'Safari' && !forms.length) {
         const a = sightOf(last), b = sightOf(seen)
         if (a.content !== b.content) {
           const changes = seen.nodes.filter((node: any, idx: number) => {
@@ -91,7 +156,14 @@ const steps = createStepWork({
       return seen
     },
     submit: async (intent: any, turn: string, only: any) => {
+      const target = { appPid: intent.target.appPid, windowId: intent.target.windowId }
+      if (DIAG) console.log(at(), ' submit', intent.action, intent.target.semantic.redactedLabel, 'place', String(only.place).slice(-6), 'focus', JSON.stringify(driver.focus(target)))
       const r = await Promise.resolve().then(() => runtime.submit(intent, turn, only)).catch((e: Error) => { console.log('   submit threw', e.message); throw e })
+      if (DIAG) {
+        console.log(at(), ' result', r.status, r.error ?? '', r.verification, r.observedSummary ?? '', 'focus', JSON.stringify(driver.focus(target)))
+        execLog()
+        if (r.status !== 'completed') for (const ms of [250, 900]) setTimeout(() => console.log(at(), ' focus later', JSON.stringify(driver.focus(target))), ms)
+      }
       if (r.status !== 'completed') console.log('   action', intent.action, intent.target.semantic.redactedLabel, r.status, r.error, r.observedSummary ?? '')
       return r
     },
@@ -99,6 +171,7 @@ const steps = createStepWork({
   } as any),
 })
 let last: any
+let pageShown = false
 const nodes = (name: string) => console.log('   nodes ' + name, JSON.stringify(last?.nodes.map((n: any) => [n.role, n.label, n.title, n.description, n.enabled])).slice(0, 1800))
 const requests: string[] = []
 const told: string[] = []
@@ -229,6 +302,31 @@ async function reset() {
   await wait(1500)
 }
 
+if (DIAG) {
+  const form = () => [{ action: 'open_url', url: 'http://127.0.0.1:8765/form' }, type('Name', 'Ana'), type('Email', 'ana at lab'), send('Send form', 'form', '127.0.0.1')]
+  for (let i = 0; i < 7; i++) {
+    console.log('## diag form ' + i)
+    writeFileSync('/tmp/nota.txt', ''); execFileSync('/usr/bin/open', ['-a', 'TextEdit', '/tmp/nota.txt']); await wait(3000)
+    forms.length = 0; last = undefined; pageShown = false
+    const r = await end(begin(form(), 'diag' + i), 'site')
+    execLog()
+    await wait(1200)
+    console.log('   forms', JSON.stringify(forms), r.status)
+    await reset()
+  }
+  for (let i = 0; i < 2; i++) {
+    console.log('## diag focus only ' + i)
+    forms.length = 0; last = undefined; pageShown = false
+    await end(begin([{ action: 'open_url', url: 'http://127.0.0.1:8765/form' }], 'focus' + i), 'open')
+    for (let k = 0; k < 14; k++) { await begin([], 'focus' + i); await wait(250) }
+    await end(begin([{ action: 'click', role: 'AXTextField', label: 'Name' }], 'focus' + i), 'focus by click')
+    execLog()
+    for (let k = 0; k < 6; k++) { await begin([], 'focus' + i); await wait(250) }
+    await reset()
+  }
+  console.log('DIAG END')
+  await controller.shutdown(); runtime.dispose(); overlay.dispose(); process.exit(0)
+}
 try {
   await whole('typed')
   await reset()
