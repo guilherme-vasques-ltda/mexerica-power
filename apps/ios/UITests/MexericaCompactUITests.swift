@@ -90,7 +90,8 @@ final class MexericaCompactUITests: XCTestCase {
             + ["-AppleInterfaceStyle", appearance == .dark ? "Dark" : "Light"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": responses.path, "NUPHOS_PREVIEW_REQUESTS": sent.path]
         app.launch()
-        XCTAssertTrue(app.collectionViews["chat.transcript"].cells.firstMatch.waitForExistence(timeout: 15), "The chat did not load")
+        // The first launch on a new Simulator can take most of a minute.
+        XCTAssertTrue(app.collectionViews["chat.transcript"].cells.firstMatch.waitForExistence(timeout: 60), "The chat did not load")
     }
 
     private func composer() throws -> XCUIElement {
