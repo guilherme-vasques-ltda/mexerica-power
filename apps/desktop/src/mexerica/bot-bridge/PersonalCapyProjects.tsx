@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
@@ -54,6 +54,20 @@ function Links({
   const [chosen, setChosen] = useState('')
   const [target, setTarget] = useState('')
   const [busy, setBusy] = useState(false)
+  const rows = useRef<HTMLDivElement>(null)
+  // The pressed button is disabled while saving and an unlinked row goes away, so focus moves to
+  // the row that took its place once the list has caught up.
+  const refocus = useRef<{ row: number; count: number }>(null)
+
+  useEffect(() => {
+    const next = refocus.current
+
+    if (!next || busy || links.length !== next.count) return
+    refocus.current = null
+    const found = rows.current?.querySelectorAll('[data-row]')
+
+    found?.[Math.min(next.row, found.length - 1)]?.querySelector('button')?.focus()
+  })
 
   if (!sources.isSuccess) return <QueryState query={sources} />
 
@@ -75,7 +89,11 @@ function Links({
   const unlinked = options.filter((item) => !linked.has(keyOf(item)))
   const pick = unlinked.find((item) => keyOf(item) === chosen)
   const projectOptions = projects.map(({ id, name }) => ({ value: id, label: name }))
-  const save = async ({ source, sourceId }: Link, mexericaProject: string | null) => {
+  const save = async (
+    { source, sourceId }: Link,
+    mexericaProject: string | null,
+    then?: { row: number; count: number },
+  ) => {
     setBusy(true)
     try {
       const op = { kind: 'capy-link', revision, source, sourceId, mexericaProject } as const
@@ -83,7 +101,9 @@ function Links({
       await call(scope, op)
       await queryClient.invalidateQueries({ queryKey: [...root(scope), { kind: 'capy-tree' }] })
       setChosen('')
+      refocus.current = then ?? null
     } catch (error) {
+      refocus.current = then ? { ...then, count: links.length } : null
       toast.apiError(t('Could not save'), error, {
         safeDescription: () => t('Check your connection and try again.'),
       })
@@ -93,17 +113,17 @@ function Links({
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_10rem_max-content] gap-2">
+    <div ref={rows} className="grid grid-cols-[minmax(0,1fr)_10rem_max-content] gap-2">
       {links.length > 0 && (
         <ul className={`${ROW} gap-y-2`}>
-          {links.map((link) => {
+          {links.map((link, index) => {
             const name = names.get(keyOf(link)) ?? t('Unavailable')
 
             return (
-              <li key={keyOf(link)} className={ROW}>
-                <bdi className="min-w-0 truncate text-main" title={name}>
+              <li key={keyOf(link)} data-row className={ROW}>
+                <span className="min-w-0 truncate text-main" title={name}>
                   {name}
-                </bdi>
+                </span>
                 <AppSelect
                   size="sm"
                   className="min-w-0"
@@ -119,7 +139,7 @@ function Links({
                   variant="ghost"
                   className="justify-self-start"
                   disabled={busy}
-                  onClick={() => void save(link, null)}
+                  onClick={() => void save(link, null, { row: index, count: links.length - 1 })}
                 >
                   {t('Unlink')}
                 </Button>
@@ -129,7 +149,7 @@ function Links({
         </ul>
       )}
       {unlinked.length > 0 && (
-        <div className={ROW}>
+        <div data-row className={ROW}>
           <AppSelect
             size="sm"
             className="min-w-0"
@@ -157,7 +177,9 @@ function Links({
             variant="secondary"
             className="justify-self-start"
             disabled={busy || !pick || !projectOptions.some((item) => item.value === target)}
-            onClick={() => pick && void save(pick, target)}
+            onClick={() =>
+              pick && void save(pick, target, { row: Infinity, count: links.length + 1 })
+            }
           >
             {t('Add')}
           </Button>

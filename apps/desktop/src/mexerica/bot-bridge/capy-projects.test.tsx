@@ -206,6 +206,8 @@ test('unlinking returns the Captain to the general section and restores the proj
   try {
     assert.match(page.body(), /Captain: Orchard/)
     await page.click('Unlink')
+    // The pressed button is gone, so focus lands on the add row instead of the page.
+    assert.equal(document.activeElement?.getAttribute('aria-label'), 'Capy project or Captain')
     assert.match(page.text('nav'), /Orchard/)
     assert.doesNotMatch(page.text('#tree'), /Capy|Orchard/)
     assert.match(page.text('#tree'), /Mexerica Power.*Native job/)
