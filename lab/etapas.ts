@@ -5,6 +5,8 @@ import { execFileSync, spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import cp from 'node:child_process'
+import { syncBuiltinESMExports } from 'node:module'
 const D = '../apps/desktop/electron/main/'
 const { createDesktopSession } = await import(D + 'mexerica/skyberga/desktop-session.ts')
 const { liveDirectFor } = await import(D + 'mexerica/skyberga/live-actions.ts')
@@ -85,7 +87,25 @@ const diffNodes = (a: any, b: any) => {
   }
   return [...count].filter(([, v]) => v).map(([k, v]) => (v > 0 ? '+' : '-') + (Math.abs(v) > 1 ? Math.abs(v) + 'x' : '') + ' ' + k)
 }
+const helpers: string[] = []
+const helpersSince = () => { const lines = helpers.splice(0); if (lines.length) console.log('          helpers ' + lines.join(' · ')) }
 if (DIAG) {
+  const name = (file: unknown) => String(file).split('/').pop()!.replace('skyberga-', '')
+  const sync0 = cp.execFileSync
+  const spawn0 = cp.spawn
+  ;(cp as any).execFileSync = function (this: unknown, file: string, args?: string[], ...rest: unknown[]) {
+    const from = performance.now()
+    try { return (sync0 as any).call(this, file, args, ...rest) } finally {
+      if (String(file).includes('skyberga-')) helpers.push(at().trim() + ' ' + name(file) + ' ' + (args ?? []).filter((a) => String(a).startsWith('--')).join('') + ' ' + Math.round(performance.now() - from) + 'ms')
+    }
+  }
+  ;(cp as any).spawn = function (this: unknown, file: string, ...rest: unknown[]) {
+    const from = performance.now()
+    const child = (spawn0 as any).call(this, file, ...rest)
+    if (String(file).includes('skyberga-executor')) child.stdout?.once('data', () => helpers.push(at().trim() + ' executor ready ' + Math.round(performance.now() - from) + 'ms'))
+    return child
+  }
+  syncBuiltinESMExports()
   const proto = Object.getPrototypeOf(controller)
   for (const name of ['failJob', 'endUncertain']) {
     const original = proto[name]
@@ -102,6 +122,7 @@ if (DIAG) {
     const from = performance.now()
     const o = await resolve0(intent, signal)
     console.log(at(), '  resolve', intent.action, 'ms', Math.round(performance.now() - from), o && 'intent' in o ? 'geometry left ' + Math.round(o.geometryExpiresAt - performance.now()) + ' place ' + String(o.place?.()).slice(-6) : JSON.stringify(o))
+    helpersSince()
     return o
   }
   deps.dispatch = async (observed: any, signal: any, allow: any) => {
@@ -114,6 +135,7 @@ if (DIAG) {
       return ok
     })
     console.log(at(), '  dispatch', observed.intent.action, 'ms', Math.round(performance.now() - from), 'after allow', allowed < 0 ? 'never' : Math.round(performance.now() - allowed), JSON.stringify(a))
+    helpersSince()
     return a
   }
 }
@@ -157,7 +179,7 @@ const steps = createStepWork({
     },
     submit: async (intent: any, turn: string, only: any) => {
       const target = { appPid: intent.target.appPid, windowId: intent.target.windowId }
-      if (DIAG) console.log(at(), ' submit', intent.action, intent.target.semantic.redactedLabel, 'place', String(only.place).slice(-6), 'focus', JSON.stringify(driver.focus(target)))
+      if (DIAG) { helpers.length = 0; console.log(at(), ' submit', intent.action, intent.target.semantic.redactedLabel, 'place', String(only.place).slice(-6), 'focus', JSON.stringify(driver.focus(target))); helpers.length = 0 }
       const r = await Promise.resolve().then(() => runtime.submit(intent, turn, only)).catch((e: Error) => { console.log('   submit threw', e.message); throw e })
       if (DIAG) {
         console.log(at(), ' result', r.status, r.error ?? '', r.verification, r.observedSummary ?? '', 'focus', JSON.stringify(driver.focus(target)))
