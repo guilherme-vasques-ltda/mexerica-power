@@ -75,6 +75,13 @@ enum MexericaCatalogGrid {
         Set(official.filter { $0.available && overPlugins.contains($0.id) }.map(\.id))
     }
 
+    /// The catalog cards that gave their place to an official connector, by service: its card now leads to
+    /// their accounts.
+    static func older(rows: [Catalog.Row], replaced: Set<String>) -> [String: Card] {
+        let theirs = cards(services: [], rows: rows.filter { replaced.contains($0.connection.toolkit) }, query: "")
+        return Dictionary(uniqueKeysWithValues: theirs.map { ($0.slug, $0) })
+    }
+
     /// Where a service sits; nil sends it to "More services".
     static func place(_ slug: String) -> Place? {
         placeOf[slug] ?? nativeKey(slug).flatMap(Connector.named).map { .native($0.category) }
@@ -133,15 +140,14 @@ enum MexericaCatalogGrid {
         }
         var shown = Set<String>()
         let listed = services
-            .filter { Catalog.isListed($0) && nativeKey($0.slug) == nil && !replaced.contains($0.slug)
-                && Catalog.canConnect($0) && shown.insert($0.slug).inserted }
+            .filter { Catalog.isListed($0) && nativeKey($0.slug) == nil && Catalog.canConnect($0) && shown.insert($0.slug).inserted }
             .map { card($0.slug, $0.name) }
         let connectedOnly = rows.compactMap { row -> Card? in
             guard shown.insert(row.connection.toolkit).inserted else { return nil }
             return card(row.connection.toolkit, row.connection.serviceName)
         }
         return (listed + connectedOnly)
-            .filter { matches(query, $0.name, $0.slug) }
+            .filter { !replaced.contains($0.slug) && matches(query, $0.name, $0.slug) }
             .sorted { $0.name.lowercased() < $1.name.lowercased() }
     }
 

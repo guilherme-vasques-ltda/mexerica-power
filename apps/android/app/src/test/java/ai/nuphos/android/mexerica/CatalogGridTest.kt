@@ -228,13 +228,15 @@ class CatalogGridTest {
         assertTrue(CatalogGridState.Off.lists("trello"))
     }
 
-    @Test fun anOfferedOfficialConfluenceTakesTheCatalogCardButNotTheAccounts() {
-        fun slugs(connections: List<CatalogConnection>, replaced: Set<String>) = CatalogGridContract.cards(
-            listOf(entry("confluence")), connections, "", categories, replaced = replaced).map { it.slug }
+    @Test fun anOfferedOfficialConfluenceLeavesOneCardAndKeepsTheAccounts() {
+        val accounts = listOf(account("a", "confluence"))
+        fun slugs(replaced: Set<String>) = CatalogGridContract.cards(
+            listOf(entry("confluence")), accounts, "", categories, replaced = replaced).map { it.slug }
 
-        assertEquals(listOf("confluence"), slugs(emptyList(), emptySet()))
-        assertEquals(emptyList<String>(), slugs(emptyList(), setOf("confluence")))
-        assertEquals(listOf("confluence"), slugs(listOf(account("a", "confluence")), setOf("confluence")))
+        assertEquals(listOf("confluence"), slugs(emptySet()))
+        assertEquals(emptyList<String>(), slugs(setOf("confluence")))
+        assertEquals(listOf("a"), CatalogGridContract.older(accounts, setOf("confluence"), categories).single().accounts.map { it.id })
+        assertEquals(emptyList<CatalogCard>(), CatalogGridContract.older(accounts, emptySet(), categories))
+        assertEquals(emptyList<CatalogCard>(), CatalogGridContract.older(emptyList(), setOf("confluence"), categories))
     }
 }
-

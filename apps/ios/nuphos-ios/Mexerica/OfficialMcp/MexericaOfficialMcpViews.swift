@@ -15,9 +15,14 @@ struct MexericaNativeTag: View {
 struct MexericaOfficialMcpRow: View {
     let model: MexericaOfficialMcpModel
     let provider: MexericaOfficialMcp.Provider
+    /// The accounts of the Mexerica Plugins card this one stands for: its tap leads to them first.
+    var older: MexericaCatalogGrid.Card? = nil
+    var openOlder: (MexericaCatalogGrid.Card) -> Void = { _ in }
 
     var body: some View {
         let action = MexericaOfficialMcp.action(provider)
+        let state = older.map { MexericaCatalogGrid.state($0.accounts) }
+        let summary = action == .connect ? state.flatMap(MexericaCatalogGrid.summary) : nil
         HStack(spacing: 12) {
             officialMcpLogo(provider.known, size: 20)
             VStack(alignment: .leading, spacing: 2) {
@@ -28,16 +33,25 @@ struct MexericaOfficialMcpRow: View {
                         .lineLimit(1)
                     MexericaNativeTag()
                 }
-                Text(verbatim: MexericaOfficialMcp.status(provider))
-                    .font(.system(size: 12))
-                    .foregroundStyle(action == .reconnect ? Color.red : Theme.muted)
-                    .lineLimit(2)
+                if let summary, let state {
+                    (Text(verbatim: "● ").foregroundStyle(state.needing > 0 ? Color.red : Color.green) + Text(verbatim: summary))
+                        .font(.system(size: 12))
+                        .foregroundStyle(state.needing > 0 ? Color.red : Theme.muted)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .accessibilityIdentifier("mexericaCatalog.cardState.\(provider.id)")
+                } else {
+                    Text(verbatim: MexericaOfficialMcp.status(provider))
+                        .font(.system(size: 12))
+                        .foregroundStyle(action == .reconnect ? Color.red : Theme.muted)
+                        .lineLimit(2)
+                }
             }
             Spacer(minLength: 0)
             if model.busy == provider.id {
                 ProgressView().controlSize(.small)
-            } else if let label = label(action) {
-                Button(label) { model.opened = provider.id }
+            } else if let label = summary == nil ? label(action) : "Manage" {
+                Button(label, action: open)
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                     .disabled(model.busy != nil)
@@ -46,8 +60,12 @@ struct MexericaOfficialMcpRow: View {
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
-        .onTapGesture { model.opened = provider.id }
+        .onTapGesture(perform: open)
         .accessibilityIdentifier("mexericaOfficialMcp.card.\(provider.id)")
+    }
+
+    private func open() {
+        if let older { openOlder(older) } else { model.opened = provider.id }
     }
 
     private func label(_ action: MexericaOfficialMcp.Action) -> LocalizedStringKey? {

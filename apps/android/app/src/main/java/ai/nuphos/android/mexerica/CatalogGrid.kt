@@ -189,10 +189,11 @@ private fun CatalogServiceCard(grid: CatalogGridState, card: CatalogCard, index:
     val shape = RoundedCornerShape(
         topStart = if (index == 0) 20.dp else 0.dp, topEnd = if (index == 0) 20.dp else 0.dp,
         bottomStart = if (index == size - 1) 20.dp else 0.dp, bottomEnd = if (index == size - 1) 20.dp else 0.dp)
-    card.official?.let { provider ->
-        return ai.nuphos.android.mexerica.officialmcp.OfficialMcpCardRow(provider, grid.loader, shape, last = index == size - 1) { grid.open(card) }
-    }
     val state = CatalogGridContract.state(card.accounts.map { grid.label(it) to (it.status == "needs_reconnect") })
+    card.official?.let { provider ->
+        val older: (@Composable () -> Unit)? = if (card.accounts.isEmpty()) null else { { CatalogCardLine(card, state) } }
+        return ai.nuphos.android.mexerica.officialmcp.OfficialMcpCardRow(provider, grid.loader, shape, last = index == size - 1, older = older) { grid.open(card) }
+    }
     Surface(onClick = { grid.open(card) }, color = MaterialTheme.colorScheme.surface, shape = shape,
         modifier = Modifier.fillMaxWidth().testTag("mexerica-catalog-card-${card.slug}")) {
         Column {
@@ -290,6 +291,9 @@ internal class CatalogAccounts(
     val share: (CatalogConnection) -> Unit,
     val remove: (CatalogConnection) -> Unit,
     val add: () -> Unit,
+    /** The official connector that replaced this service's card, and the way into it. */
+    val native: ai.nuphos.android.mexerica.officialmcp.OfficialMcpProvider? = null,
+    val openNative: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -343,6 +347,19 @@ internal fun CatalogServiceDetail(card: CatalogCard, loader: ImageLoader?, notic
         item {
             Text(stringResource(R.string.mexerica_catalog_each_starts_empty), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        accounts.native?.let { provider ->
+            item {
+                OutlinedButton(accounts.openNative, enabled = accounts.idle, modifier = Modifier.testTag("mexerica-catalog-native")) {
+                    Text(stringResource(when (ai.nuphos.android.mexerica.officialmcp.OfficialMcpContract.action(provider)) {
+                        ai.nuphos.android.mexerica.officialmcp.OfficialMcpAction.Connect -> R.string.mexerica_catalog_connect
+                        ai.nuphos.android.mexerica.officialmcp.OfficialMcpAction.Reconnect -> R.string.mexerica_official_mcp_reconnect
+                        else -> R.string.mexerica_catalog_grid_manage
+                    }))
+                    Spacer(Modifier.size(8.dp))
+                    ai.nuphos.android.mexerica.officialmcp.OfficialMcpNativeTag()
+                }
+            }
         }
         if (accounts.canAdd) item {
             OutlinedButton(accounts.add, enabled = accounts.idle, modifier = Modifier.testTag("mexerica-catalog-add-account")) {

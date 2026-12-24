@@ -165,8 +165,13 @@ enum MexericaCatalogGridTests {
         check(Grid.cards(services: searched, rows: [], query: " HUB ").map(\.slug) == ["hubspot"], "the search ignores case and spaces")
         check(Grid.cards(services: [entry("confluence")], rows: [], query: "", replaced: ["confluence"]).isEmpty,
               "an offered official Confluence takes the catalog card")
-        check(Grid.cards(services: [entry("confluence")], rows: [account("a", "confluence")], query: "", replaced: ["confluence"])
-              .map(\.slug) == ["confluence"], "a Confluence account keeps its card")
+        let older = [account("a", "confluence"), account("z", "zoom")]
+        check(Grid.cards(services: [entry("confluence")], rows: older, query: "", replaced: ["confluence"]).map(\.slug) == ["zoom"],
+              "a Confluence account leaves no second card")
+        check(Grid.older(rows: older, replaced: ["confluence"])["confluence"]?.accounts.map(\.id) == ["a"],
+              "the official card leads to the older account")
+        check(Grid.cards(services: [], rows: older, query: "").map(\.slug) == ["confluence", "zoom"]
+              && Grid.older(rows: older, replaced: []).isEmpty, "without the official one the Plugins card stays")
         check(Grid.matches("lin", "Fixture", nil, "Linear", "linear") && !Grid.matches("zoom", "Fixture", nil, "Linear", "linear")
               && Grid.matches("", "anything"), "a native row matches by its label, detail, title or key")
         let linear = Connector.named("linear")!, jira = Connector.named("jira")!
