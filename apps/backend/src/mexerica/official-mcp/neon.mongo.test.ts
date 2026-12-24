@@ -78,9 +78,15 @@ let member: { role: string } | null
 
 const deps = () => ({ fetch: fake.fetch })
 
-async function signIn(target?: { connection: string }) {
+async function signIn(connectionId?: string) {
   const started = await startSignIn(
-    { teamId, userId, provider: provider.id, initiator, ...(target && { target }) },
+    {
+      teamId,
+      userId,
+      provider: provider.id,
+      initiator,
+      ...(connectionId && { target: { kind: 'replace', connectionId } }),
+    },
     deps(),
   )
   const back = await finishCallback(provider.id, fake.approve(started.authorizeUrl), deps())
@@ -298,7 +304,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Neon on MongoDB', () => {
       const before = await stored(id)
 
       fake.state.answer = () => text(ALL_PROJECTS)
-      await expect(signIn({ connection: id })).rejects.toMatchObject({
+      await expect(signIn(id)).rejects.toMatchObject({
         code: 'official_mcp_one_project',
       })
       expect(await stored(id)).toEqual(before)
