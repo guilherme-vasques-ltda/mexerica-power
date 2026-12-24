@@ -237,6 +237,7 @@ try {
   rmSync('/tmp/recados.txt', { force: true })
   cancelNext = true
   const cancelled = await end(begin(chat('Cancel me'), 'cancel'), 'cancel')
+  cancelNext = false
   check(cancelled.status === 'cancelled' && !file('/tmp/recados.txt'), 'Cancel on the visible panel stopped the send')
   await reset()
   await end(begin(chat('Only Bia'), 'r-right'), 'the right conversation')

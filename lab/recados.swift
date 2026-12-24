@@ -6,7 +6,7 @@ app.setActivationPolicy(.regular)
 final class Tela: NSObject {
   let janela = NSWindow(contentRect: NSRect(x: 100, y: 200, width: 560, height: 320), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
   let campo = NSTextField(frame: NSRect(x: 160, y: 20, width: 280, height: 26))
-  let ultimo = NSTextField(labelWithString: "No messages")
+  let ultimo = NSButton(title: "No messages", target: nil, action: nil)
   var historico = [String: String]()
   var quem = ""
   func botao(_ nome: String, _ x: Int, _ y: Int, _ acao: Selector) {
@@ -16,8 +16,8 @@ final class Tela: NSObject {
   }
   func montar() {
     ultimo.frame = NSRect(x: 160, y: 205, width: 390, height: 36)
-    ultimo.setAccessibilityElement(true)
-    ultimo.setAccessibilityRole(.staticText)
+    ultimo.target = self
+    ultimo.action = #selector(detalhe)
     janela.contentView!.addSubview(ultimo)
     campo.setAccessibilityLabel("Message")
     campo.placeholderString = "Message"
@@ -32,11 +32,12 @@ final class Tela: NSObject {
   func abrir(_ nome: String) {
     quem = nome
     janela.title = nome + " - Recados"
-    ultimo.stringValue = historico[nome] ?? "No messages"
-    ultimo.setAccessibilityLabel(ultimo.stringValue)
+    ultimo.title = historico[nome] ?? "No messages"
+    ultimo.setAccessibilityLabel(ultimo.title)
     NSAccessibility.post(element: ultimo, notification: .valueChanged)
   }
   @objc func bia() { abrir("Bia") }
+  @objc func detalhe() { ultimo.toolTip = historico[quem] }
   @objc func caio() { abrir("Caio") }
   @objc func enviar() {
     let linha = quem + ":" + campo.stringValue + "\n"
