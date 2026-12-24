@@ -157,14 +157,21 @@ export function createStepPlace({ steps, shown, drafts, here, look, appears, wai
       place && (feeds(index) ? place : { ...place, content: null }),
     async sentItem(text: string) {
       if (!sending || !place || !text) return false
-      const after = await look()
-
-      if (!after || !sameSurface(after.window, place.window) || !after.names.includes(sending.name))
-        return false
       const expected = createHash('sha256').update(text).digest('hex')
       const count = (items: string[]) => items.filter((value) => value === expected).length
+      const until = performance.now() + 600
 
-      return count(after.sentItems) > count(sending.before)
+      do {
+        const after = await look()
+
+        if (after) {
+          if (!sameSurface(after.window, place.window) || !after.names.includes(sending.name))
+            return false
+          if (count(after.sentItems) > count(sending.before)) return true
+        }
+      } while (performance.now() < until && (await wait()))
+
+      return false
     },
     /** Whether a send, or its text, was refused because its place is gone. An empty reading is no proof. */
     async gone(index: number) {
