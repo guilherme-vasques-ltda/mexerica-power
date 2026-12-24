@@ -7,6 +7,8 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
+import { persistPreviewTurnContext } from '@/routes/agent/chat-preview-prepare'
+import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
 
 import { disconnectAccount, listForPerson, setAccountBot } from './connections'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
@@ -16,6 +18,7 @@ import { createOfficialMcpProxyHandler } from './proxy'
 import { officialMcpClients, officialMcpConnections, officialMcpPending } from './store'
 
 import type { OAuthFetch } from './oauth'
+import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
 
 const provider = OFFICIAL_MCP_PROVIDERS.confluence
 const teamId = new ObjectId().toHexString()
@@ -23,6 +26,7 @@ const userId = new ObjectId().toHexString()
 const otherId = new ObjectId().toHexString()
 const conversation = new ObjectId().toHexString()
 const bot = new ObjectId().toHexString()
+const chat = new ObjectId().toHexString()
 const initiator = 'i'.repeat(43)
 const settings = config.mexericaOfficialMcp
 const publicUrl = config.agent.publicBackendUrl
@@ -147,12 +151,39 @@ async function read(connection: string, link = LINK, sessionId = conversation) {
   return { text: reply.result.content[0]!.text, isError: reply.result.isError === true }
 }
 
+/** The turn that answers a message, as the server records it. */
+async function answering(
+  messageId: string,
+  { sessionId = conversation, channelId = '', live = messageId } = {},
+) {
+  await agentConversations().updateOne(
+    { sessionId },
+    {
+      $set: {
+        claudeCodePreviewContext: {
+          notebookSource: { messageId, streamId: messageId, ...(channelId ? { channelId } : {}) },
+          ...(channelId ? {} : { ownerRequestId: messageId }),
+        } as never,
+      },
+    },
+  )
+  const run = createAgentRun(userId, sessionId, live, undefined, {
+    channelIds: channelId ? [channelId] : [],
+  })
+
+  agentRuns.set(run.key, run)
+}
+
+/** Writes a message and, in a task, starts the turn that answers it. */
 async function say(text: string, change: object = {}, sessionId = conversation) {
   serial += 1
+  const messageId = `m${String(serial)}`
+
+  if (sessionId !== chat) await answering(messageId, { sessionId })
   await agentMessages().insertOne({
     sessionId,
     userId,
-    messageId: `m${String(serial)}`,
+    messageId,
     index: serial,
     role: 'user',
     parts: [{ type: 'text', text }],
@@ -166,6 +197,8 @@ async function say(text: string, change: object = {}, sessionId = conversation) 
     createdAt: new Date(),
     updatedAt: new Date(),
   } as never)
+
+  return messageId
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
@@ -178,8 +211,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
     await connectDb()
   })
 
-  const clear = () =>
-    Promise.all([
+  const clear = () => {
+    agentRuns.clear()
+
+    return Promise.all([
       officialMcpConnections().deleteMany({}),
       officialMcpPending().deleteMany({}),
       officialMcpClients().deleteMany({}),
@@ -187,6 +222,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
       agentMessages().deleteMany({ userId }),
       teams().deleteMany({ _id: new ObjectId(teamId) }),
     ])
+  }
 
   afterAll(async () => {
     config.mexericaOfficialMcp = settings
@@ -214,6 +250,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
     await agentConversations().insertMany([
       { sessionId: conversation, userId, teamId, createdAt: new Date() },
       { sessionId: bot, userId, teamId, avatar: 'bot', createdAt: new Date() },
+      {
+        sessionId: chat,
+        userId,
+        teamId,
+        kind: 'channel',
+        agentSessionIds: [bot],
+        generalAccess: 'none',
+        createdAt: new Date(),
+      },
     ] as never)
     config.mexericaOfficialMcp = {
       ...settings,
@@ -318,6 +363,104 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
     expect(fake.state.sent).toEqual([])
     await say(LINK, { replyTo: { authorName: 'Bot', text: 'Mande o link' } })
     expect(await read(id)).toMatchObject({ isError: false })
+  })
+
+  test('a link sent through an outside client opens nothing, though it carries the owner as sender', async () => {
+    const { id } = await connect()
+
+    await say(LINK)
+    await agentConversations().updateOne(
+      { sessionId: conversation },
+      { $unset: { claudeCodePreviewContext: '' } },
+    )
+    expect(await read(id)).toMatchObject({ isError: true })
+    const older = await say(LINK)
+
+    await answering('another-message')
+    expect(await read(id)).toMatchObject({ isError: true })
+    await answering(older, { live: 'another-turn' })
+    expect(await read(id)).toMatchObject({ isError: true })
+    agentRuns.clear()
+    expect(await read(id)).toMatchObject({ isError: true })
+    expect(fake.state.sent).toEqual([])
+    await answering(older)
+    expect(await read(id)).toMatchObject({ isError: false })
+  })
+
+  test('a turn started outside the signed-in app, as nuphos_ask does, leaves no proof of the link', async () => {
+    const { id } = await connect()
+    const messageId = await say(LINK)
+    const turn = (signedIn: boolean) =>
+      persistPreviewTurnContext(
+        {
+          sessionId: conversation,
+          teamId,
+          userId,
+          actorUserId: userId,
+          humanTurn: true,
+          origin: 'user',
+          signedIn,
+          messages: [
+            {
+              role: 'user',
+              id: messageId,
+              metadata: {
+                version: 1,
+                sender: { type: 'user', id: userId, displayName: 'Dona' },
+                source: 'nuphos',
+                sentAt: new Date().toISOString(),
+              },
+              parts: [{ type: 'text', text: LINK }],
+            },
+          ],
+          run: { streamId: messageId },
+        } as unknown as PreviewChatTurnArgs,
+        messageId,
+      )
+
+    await agentConversations().updateOne(
+      { sessionId: conversation },
+      { $unset: { claudeCodePreviewContext: '' } },
+    )
+    await turn(false)
+    expect(await read(id)).toMatchObject({ isError: true })
+    expect(fake.state.sent).toEqual([])
+    await turn(true)
+    expect(await read(id)).toMatchObject({ isError: false })
+  })
+
+  test('in the private chat with the Bot, a signed-in post opens its page', async () => {
+    const { id } = await connect()
+
+    await setAccountBot({ ...person, connection: id, botId: bot, allowed: true })
+    const signed = async (text: string) => {
+      const messageId = await say(text, {}, chat)
+
+      await agentMessages().updateOne(
+        { sessionId: chat, messageId },
+        { $set: { signedInPostId: messageId } },
+      )
+
+      return messageId
+    }
+    const wake = (messageId: string, channelId = chat) =>
+      answering(messageId, { sessionId: bot, channelId })
+    const outside = await say(LINK, {}, chat)
+
+    await wake(outside)
+    expect(await read(id, LINK, bot)).toMatchObject({ isError: true })
+    const other = await signed('Resuma a página')
+
+    await wake(other)
+    expect(await read(id, LINK, bot)).toMatchObject({ isError: true })
+    await wake(await signed(LINK))
+    expect(await read(id, LINK, bot)).toMatchObject({ isError: false })
+    await wake(await signed('E os prazos?'))
+    expect(await read(id, LINK, bot)).toMatchObject({ isError: false })
+    await wake(outside)
+    expect(await read(id, LINK, bot)).toMatchObject({ isError: true })
+    await wake(other, conversation)
+    expect(await read(id, LINK, bot)).toMatchObject({ isError: true })
   })
 
   test('extra arguments, other tools and batches never reach Atlassian', async () => {

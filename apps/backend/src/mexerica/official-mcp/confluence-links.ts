@@ -1,10 +1,18 @@
+import { getConversationBySessionId } from '@/lib/agent/db'
 import { agentMessages } from '@/lib/agent/db/shared'
+import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
+import { liveChannels } from '@/lib/agent/live-channels'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
+import { activeRunForSession } from '@/lib/agent/run-admission'
+import { signedInOwnerPost } from '@/mexerica/engine/topic-turn'
 
 import type { AgentMessage } from '@/lib/agent/db/shared'
+import type { Filter } from 'mongodb'
 
 /** One Confluence Cloud page, as its full address names it. */
 export type ConfluencePage = { site: string; space: string; id: string }
+
+type Where = { sessionId: string; owner: string }
 
 const SITE = /^[a-z0-9][a-z0-9-]*\.atlassian\.net$/u
 const PATH = /^\/wiki\/spaces\/(~?[\w:.-]{1,255})\/pages\/(?:edit-v2\/)?(\d{1,20})(?:\/[^/]*)?\/?$/u
@@ -49,16 +57,42 @@ function writtenBy(row: AgentMessage, owner: string) {
 }
 
 /**
- * Whether the owner sent this page's link in this conversation. An address that only a Bot, a file
- * or another page brought up opens nothing.
+ * The owner's messages this turn may take a link from, proved by the server rather than by how they
+ * are labelled: an outside client signed in as the owner writes with the same label. In a task, the
+ * message typed in the signed-in app that the live turn answers; in the private chat with the Bot,
+ * any such post, while the turn answers one of them.
  */
-export async function pageSentByOwner(
-  page: ConfluencePage,
-  where: { sessionId: string; owner: string },
-): Promise<boolean> {
+async function typedByOwner({ sessionId, owner }: Where): Promise<Filter<AgentMessage> | null> {
+  const [conversation, run] = await Promise.all([
+    getConversationBySessionId(sessionId),
+    activeRunForSession(owner, sessionId),
+  ])
+  const turn = conversation?.claudeCodePreviewContext
+  const source = turn?.notebookSource
+
+  if (!source || run?.actorUserId !== owner || run.streamId !== source.streamId) return null
+  const { channelId, messageId } = source
+  const channels = await liveChannels(owner, run)
+
+  if (!channels || channels.length > 1 || channels[0] !== channelId) return null
+  if (!channelId) return turn.ownerRequestId === messageId ? { sessionId, messageId } : null
+  if ((await ownerBotChat(sessionId, owner)) !== channelId) return null
+  if (!(await signedInOwnerPost(owner, channelId, messageId))) return null
+
+  return { sessionId: channelId, $expr: { $eq: ['$signedInPostId', '$messageId'] } }
+}
+
+/**
+ * Whether the owner sent this page's link to the Bot. An address that only a Bot, a file, another
+ * page or an outside client brought up opens nothing.
+ */
+export async function pageSentByOwner(page: ConfluencePage, where: Where): Promise<boolean> {
+  const typed = await typedByOwner(where)
+
+  if (!typed) return false
   const rows = await agentMessages()
     .find({
-      sessionId: where.sessionId,
+      ...typed,
       userId: where.owner,
       role: 'user',
       'metadata.sender.id': where.owner,
