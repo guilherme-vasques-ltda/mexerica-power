@@ -4,11 +4,11 @@
 // so none depends on what a window shows.
 
 /**
- * Adding your own computer, by SSH or with the one-time command. Both run an
- * installer on that computer and hand it the pairing credential, so they wait
- * for an installer this product publishes.
+ * Adding your own computer, by SSH or with the one-time command. Both run the
+ * signed installer this product publishes, at the address the server names; a
+ * server that names none gets no install command (JoinDialog).
  */
-export const ADD_COMPUTER_ENABLED = false as boolean
+export const ADD_COMPUTER_ENABLED = true as boolean
 
 export const ADD_COMPUTER_UNAVAILABLE = 'Adding your own computer is not available yet.'
 

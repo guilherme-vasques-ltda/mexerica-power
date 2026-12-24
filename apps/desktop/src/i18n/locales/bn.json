@@ -2157,6 +2157,7 @@
   "Connecting to the desktop…": "ডেস্কটপের সাথে সংযোগ করা হচ্ছে...",
   "Connecting to {cluster}…": "{cluster} এর সাথে সংযোগ করা হচ্ছে...",
   "Connecting to {label}…": "{label} এর সাথে সংযোগ করা হচ্ছে...",
+  "Connecting installs the Mexerica CLI there and adds the computer to your account.": "সংযোগ করলে সেখানে Mexerica CLI ইনস্টল হয় এবং কম্পিউটারটি আপনার অ্যাকাউন্টে যুক্ত হয়।",
   "Connecting…": "সংযোগ করা হচ্ছে...",
   "Connection": "সংযোগ",
   "Connection capacity": "সংযোগ ক্ষমতা",

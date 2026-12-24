@@ -2157,6 +2157,7 @@
   "Connecting to the desktop…": "正在连接桌面…",
   "Connecting to {cluster}…": "正在连接 {cluster}…",
   "Connecting to {label}…": "正在连接 {label}…",
+  "Connecting installs the Mexerica CLI there and adds the computer to your account.": "连接时会在该计算机上安装 Mexerica CLI，并将其添加到你的账户。",
   "Connecting…": "正在连接…",
   "Connection": "连接",
   "Connection capacity": "连接容量",

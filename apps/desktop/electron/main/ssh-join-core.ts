@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isAbsolute, join } from 'node:path'
 
+import { installCliCommand } from '../../../backend/src/mexerica/join-command.ts'
 import { SSH_TARGET } from '../../src/lib/sshTarget.ts'
 
+import type { ReleaseKey } from '../../../backend/src/mexerica/join-command.ts'
 import type { SshHost, SshJoinProblem } from '../../src/api/device-types.ts'
 
 const MAX_INCLUDE_DEPTH = 16
@@ -141,9 +143,23 @@ export function sshJoinArgs(target: string): string[] | null {
 const SAFE = /^[\w.:/-]+$/
 
 /**
- * Starts a provisioned Mexerica CLI. The join token is sent on stdin, not on the SSH command line.
+ * Installs the Mexerica CLI from the installer the server names, once its signature checks, and
+ * starts its agent. Without one, only a CLI already there is started. The join token is sent on
+ * stdin, not on the SSH command line, and the installer never sees it.
  */
-export function sshJoinScript({ token, apiUrl }: { token: string; apiUrl: string | null }): string {
+export function sshJoinScript(
+  {
+    token,
+    apiUrl,
+    cliInstallUrl,
+  }: {
+    token: string
+    apiUrl: string | null
+    cliInstallUrl?: string
+  },
+  releaseKey?: ReleaseKey,
+): string {
+  const install = installCliCommand(cliInstallUrl, releaseKey)
   // Always named: the installed CLI's own default may be another deployment.
   const api = apiUrl || null
 
@@ -159,6 +175,14 @@ export function sshJoinScript({ token, apiUrl }: { token: string; apiUrl: string
 
   return [
     'set -e',
+    // Its stdin is this script, so the installer reads none of it.
+    ...(install
+      ? [
+          'trap \'echo "The Mexerica CLI could not be installed." >&2\' EXIT',
+          `${install} </dev/null`,
+          'trap - EXIT',
+        ]
+      : []),
     'root="$HOME/.local/share/mexerica"',
     'cli="$root/bin/nuphos"',
     '{ test -x "$cli" && test -f "$cli" && test ! -L "$cli" && test "$(cd -P "$root/bin" && pwd -P)" = "$(cd -P "$HOME" && pwd -P)/.local/share/mexerica/bin"; } || { echo "Provision the Mexerica CLI at ~/.local/share/mexerica/bin/nuphos before joining over SSH." >&2; exit 1; }',

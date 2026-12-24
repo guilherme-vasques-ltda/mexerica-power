@@ -74,16 +74,15 @@ export function publishedCliInstaller(value: string | undefined): string | undef
   return url.href
 }
 
-export function installAndJoinCommand(
-  token: string,
-  apiUrl: string | null,
+/** Downloads the published installer, checks its signature and runs it with `env` set. */
+function installerCommand(
   installer: string | undefined,
-  releaseKey = RELEASE_KEY,
+  env: string,
+  releaseKey: ReleaseKey,
 ): string | null {
   const url = publishedCliInstaller(installer)
 
   if (!url) return null
-  const api = apiUrl ? `NUPHOS_API_URL=${shellValue(apiUrl)} ` : ''
 
   return [
     `(set -e; unset NUPHOS_DOWNLOAD_URL NUPHOS_LATEST_URL NUPHOS_VERSION ${pathOverrides}`,
@@ -92,6 +91,25 @@ export function installAndJoinCommand(
     `status=$(curl -q -fsS --globoff --proto '=https' -o "$tmp/install.sh" -w '%{http_code}' -- ${shellValue(url)})`,
     'test "$status" = 200',
     installerSignatureCheck('"$tmp/install.sh"', shellValue(url), releaseKey),
-    `${api}NUPHOS_INSTALL_DIR="$HOME/.local/share/mexerica/bin" NUPHOS_JOIN_TOKEN=${shellValue(token)} sh "$tmp/install.sh")`,
+    `${env} NUPHOS_INSTALL_DIR="$HOME/.local/share/mexerica/bin" sh "$tmp/install.sh")`,
   ].join('; ')
+}
+
+export function installAndJoinCommand(
+  token: string,
+  apiUrl: string | null,
+  installer: string | undefined,
+  releaseKey = RELEASE_KEY,
+): string | null {
+  const api = apiUrl ? `NUPHOS_API_URL=${shellValue(apiUrl)} ` : ''
+
+  return installerCommand(installer, `${api}NUPHOS_JOIN_TOKEN=${shellValue(token)}`, releaseKey)
+}
+
+/** Installs or updates the private CLI without joining, for SSH, which joins on its own after. */
+export function installCliCommand(
+  installer: string | undefined,
+  releaseKey = RELEASE_KEY,
+): string | null {
+  return installerCommand(installer, 'NUPHOS_JOIN_TOKEN=', releaseKey)
 }

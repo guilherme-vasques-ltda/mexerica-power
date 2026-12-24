@@ -2157,6 +2157,7 @@
   "Connecting to the desktop…": "Підключення до робочого столу…",
   "Connecting to {cluster}…": "Підключення до {cluster}…",
   "Connecting to {label}…": "Підключення до {label}…",
+  "Connecting installs the Mexerica CLI there and adds the computer to your account.": "Під час підключення там установлюється Mexerica CLI, а комп’ютер додається до вашого облікового запису.",
   "Connecting…": "Підключення…",
   "Connection": "Підключення",
   "Connection capacity": "Ємність підключення",

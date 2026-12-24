@@ -2157,6 +2157,7 @@
   "Connecting to the desktop…": "Verbindung zum Desktop herstellen…",
   "Connecting to {cluster}…": "Verbindung zu {cluster} herstellen…",
   "Connecting to {label}…": "Verbindung zu {label} herstellen…",
+  "Connecting installs the Mexerica CLI there and adds the computer to your account.": "Beim Verbinden wird dort die Mexerica CLI installiert und der Computer deinem Konto hinzugefügt.",
   "Connecting…": "Verbinden…",
   "Connection": "Verbindung",
   "Connection capacity": "Anschlusskapazität",

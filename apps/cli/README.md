@@ -139,8 +139,9 @@ with a one-time token instead of a session. Create one while signed in
 (`POST /agent/devices/join-tokens`, valid 15 minutes by default), or on a
 self-hosted backend with `nuphos-admin join-token --team <id> --cli-provisioned`
 in its container when the machine already has the private Mexerica CLI. On a
-clean machine, use the command from Mexerica Desktop or your server only after
-the Mexerica installer and matching runtime are published. From a script or
+clean machine, use **Settings → Computers & AI → Add computer → Your own
+computer** in Mexerica Desktop: it installs the CLI over your own SSH, or shows
+one command that installs it and joins. From a script or
 cloud-init, pass the token on stdin from a file only the runtime's account
 can read: `"$MEXERICA_CLI" agent --join - < /run/mexerica-join`.
 

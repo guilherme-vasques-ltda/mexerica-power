@@ -2157,6 +2157,7 @@
   "Connecting to the desktop…": "데스크톱에 연결하는 중…",
   "Connecting to {cluster}…": "{cluster}에 연결하는 중…",
   "Connecting to {label}…": "{label}에 연결하는 중…",
+  "Connecting installs the Mexerica CLI there and adds the computer to your account.": "연결하면 해당 컴퓨터에 Mexerica CLI가 설치되고 컴퓨터가 계정에 추가됩니다.",
   "Connecting…": "연결 중…",
   "Connection": "연결",
   "Connection capacity": "연결 용량",
