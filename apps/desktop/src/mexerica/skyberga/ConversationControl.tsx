@@ -78,6 +78,11 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
     const { request, sessionId } = event
 
     switch (request.type) {
+      case 'bar':
+      case 'barState':
+      case 'holdShown':
+      case 'holdCancel':
+      case 'holdHidden':
       case 'cropAck':
       case 'cropCheck':
       case 'cropReady':
