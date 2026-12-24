@@ -37,6 +37,37 @@ export async function journeys({open,compose,select,notify,button,ready,hud,shot
   })
   await new Promise((resolve,reject)=>server.on('error',reject).listen(8765,'localhost',resolve))
   const verify=(what,ok)=>{log(ok?'pass':'FAIL',what);return !!ok}
+  const trial=async()=>{
+    const label=process.env.LAB_TRIAL
+    await open()
+    const tools=await select()
+    const tool=tools.find(t=>t.name==='skyberga_steps')
+    const steps=[
+      {action:'open_url',url:'http://localhost:8765/form'},
+      {action:'type',role:'AXTextField',label:'Name',text:'Ana'},
+      {action:'type',role:'AXTextField',label:'Email',text:'ana at lab'},
+      {action:'click',role:'AXButton',label:'Send form',what:'form',ends:'send'}
+    ]
+    const from=stamp()
+    let r=await tool.run({steps})
+    if(r.status==='running') r=await tool.run({work:r.work})
+    const observed=stamp()-from
+    const receipt=()=>forms[0] && r.screen?.controls.some(c=>c.label===forms[0].number)
+    const immediate=!!receipt()
+    const status=r.status
+    const detail=r.steps.map(s=>[s.status,s.reason??'',s.ms])
+    if(status==='done' && !immediate) {
+      for(let i=0;i<5 && !receipt();i++) {
+        await wait(200)
+        r=await tool.run({steps:[]})
+        if(r.status!=='done')break
+      }
+    }
+    const counted=draws.map(d=>[d.frames,d.last-d.first,d.gap,[...d.seconds].join('')])
+    const complete=status==='done' && forms.length===1 && forms[0].body==='Ana|ana at lab' && !!receipt() && counted.length===1 && counted[0][1]>=3000 && counted[0][3]==='321'
+    log('trial',label,JSON.stringify({status,detail,observed,forms:forms.length,whole:forms[0]?.body==='Ana|ana at lab',immediate,receipt:!!receipt(),counted,complete}))
+    return true
+  }
   const stop=async()=>{
     if(!hud() || hud().isDestroyed())return false
     const at=stamp()
@@ -108,6 +139,7 @@ export async function journeys({open,compose,select,notify,button,ready,hud,shot
     return test.every(Boolean)
   }
   try {
+    if (process.env.LAB_TRIAL) return await trial()
     let passed=true
     for(const kind of ['typed','speech']) {
       log('begin',kind)

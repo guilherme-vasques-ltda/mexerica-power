@@ -27,6 +27,29 @@ RAYON_NUM_THREADS=2 node lab/build.mjs "$R" "$HOME/mesa" > /tmp/mesa.log 2>&1 ||
 grep -E 'modules|HEAD|assembled' /tmp/mesa.log
 for item in driver input-guard overlay-host step-work session-controller host-ipc steps-tool; do grep -q "/skyberga/$item.ts" "$HOME/mesa/dist-electron/main.mjs" || { echo "missing $item"; exit 1; }; done
 if grep -q 'smoke.ts' "$HOME/mesa/dist-electron/main.mjs"; then exit 1; fi
+base=4225e94d74e03a23171afdae91e9c97836a0cd05
+old="$HOME/control"
+git fetch --depth=1 -q origin "$base"
+git worktree add -q --detach "$old" FETCH_HEAD
+test "$(git -C "$old" rev-parse HEAD)" = "$base"
+git diff --quiet "$base" HEAD -- apps/desktop/{package.json,pnpm-lock.yaml,local-runtime/mac-screen-host.swift,local-runtime/computer-use-permission.swift} apps/backend/package.json || exit 1
+for dir in . apps/backend apps/desktop; do
+  if [ -d "$R/$dir/node_modules" ]; then ln -s "$R/$dir/node_modules" "$old/$dir/node_modules"; fi
+done
+mkdir -p "$HOME/control-rt"
+for helper in guard capture executor overlay; do
+  args=""
+  [ "$helper" != capture ] || args=-parse-as-library
+  (xcrun swiftc $args -O -target arm64-apple-macosx14.0 "$old/apps/desktop/local-runtime/skyberga-$helper.swift" -o "$HOME/control-rt/skyberga-$helper" >/tmp/control-$helper.log 2>&1 && echo "control $helper built") &
+done
+for helper in mac-screen-host cua-permission cua-driver; do cp "$RT/$helper" "$HOME/control-rt/$helper"; done
+RAYON_NUM_THREADS=2 node lab/build.mjs "$old" "$HOME/baseline" >/tmp/control.log 2>&1 || { grep -E 'error |Error:|ERROR|not found' /tmp/control.log |cut -c1-193|head -16; exit 1; }
+wait
+for helper in guard capture executor overlay; do
+  test -x "$HOME/control-rt/skyberga-$helper" || { grep 'error:' /tmp/control-$helper.log |head -10;exit 1; }
+done
+grep -E 'modules|HEAD|assembled' /tmp/control.log
+if grep -q 'smoke.ts' "$HOME/baseline/dist-electron/main.mjs"; then exit 1; fi
 cp lab/asr.cjs "$RT/skyberga-asr"
 chmod +x "$RT/skyberga-asr"
 cd $R; xcrun swiftc lab/abrir.swift -o $RT/abrir
@@ -47,6 +70,6 @@ export PATH="$PATH" HOME="$HOME" LAB_REPO="$R" LAB_OUT="$LAB_OUT" LAB_ROOT="$RT"
 P
 cp lab/tudo.sh /tmp/tudo.sh
 open /Applications/Prova.app
-for i in $(seq 1 175); do sleep 5; grep -q '^## fim' "$LAB_OUT/prova.log" 2>/dev/null && break; done
-grep -E '^(app |product |saida |##)' "$LAB_OUT/prova.log" | head -200
+for i in $(seq 1 312); do sleep 5; grep -q '^## fim' "$LAB_OUT/prova.log" 2>/dev/null && break; done
+grep -E '^(app [0-9]+ (trial|failure|site opened)|product |control |stage |saida |##)' "$LAB_OUT/prova.log" | head -160
 grep -q '^saida 0' "$LAB_OUT/prova.log"

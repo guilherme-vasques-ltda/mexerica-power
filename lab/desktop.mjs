@@ -146,7 +146,7 @@ async function open() {
   await until('Open Skyberga button',()=>ui(chat,'main button'))
   await click(chat,'main button')
   await until('new HUD',()=>hud)
-  await until('real bar',()=>ui(hud,'[data-skyberga-bar]'))
+  await until('actual panel',()=>ui(hud,'[data-skyberga-hud]'))
   await delay(500)
   log('ready',await snapshot(hud))
   if(!await js(hud,'!!window.mexericaSkyberga && !window.api')) throw Error('isolation')
