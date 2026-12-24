@@ -196,7 +196,12 @@ async function tokenRequest(
     body: form(values),
   })
 
-  if (status === 200) return body
+  if (status === 200) {
+    if (provider.scopeAlwaysNamed && !(typeof body?.scope === 'string' && body.scope.trim()))
+      throw new OfficialMcpOAuthError('rejected')
+
+    return body
+  }
   if (status === 400 && body?.error === 'invalid_grant')
     throw new OfficialMcpOAuthError('invalid_grant')
   if ((status === 400 || status === 401) && body?.error === 'invalid_client')

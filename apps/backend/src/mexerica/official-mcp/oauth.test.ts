@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import {
   OfficialMcpOAuthError,
   authorizeUrl,
+  exchangeCode,
   grantOf,
   refreshGrant,
   registerClient,
@@ -318,6 +319,58 @@ describe('refreshGrant', () => {
   })
 })
 
+describe('Treg grants', () => {
+  const answer = (scope?: string) =>
+    sent(() =>
+      json({
+        access_token: 'at',
+        refresh_token: 'rt',
+        token_type: 'Bearer',
+        expires_in: 3600,
+        ...(scope === undefined ? {} : { scope }),
+      }),
+    )
+  const code = {
+    clientId: 'c',
+    redirectUri: 'https://api.example.test/cb',
+    code: 'x',
+    verifier: 'v',
+  }
+  const grant = {
+    accessToken: 'old',
+    refreshToken: 'rt-old',
+    expiresAt: 0,
+    scopes: ['treg:catalog', 'treg:read'],
+  }
+
+  test('sign-in and renewal keep the two lookup scopes', async () => {
+    const lookups = answer('treg:catalog treg:read')
+
+    expect((await exchangeCode(treg, code, lookups)).scopes).toEqual([...treg.scopes])
+    expect((await refreshGrant(treg, { clientId: 'c', grant }, lookups)).scopes).toEqual([
+      ...treg.scopes,
+    ])
+  })
+
+  // Treg reads a token that names no scope as holding all three, the paid one included.
+  for (const [name, scope] of [
+    ['the paid scope added', 'treg:catalog treg:call treg:read'],
+    ['only the paid scope', 'treg:call'],
+    ['an empty scope', ''],
+    ['a blank scope', ' '],
+    ['no scope named', undefined],
+  ] as const) {
+    test(`refuses ${name}, at sign-in and at renewal`, async () => {
+      await expect(exchangeCode(treg, code, answer(scope))).rejects.toMatchObject({
+        kind: 'rejected',
+      })
+      await expect(
+        refreshGrant(treg, { clientId: 'c', grant }, answer(scope)),
+      ).rejects.toMatchObject({ kind: 'rejected' })
+    })
+  }
+})
+
 describe('revokeGrant', () => {
   test('revokes the refresh and the access token and reports a failure', async () => {
     const hints: string[] = []
@@ -436,6 +489,45 @@ describe('checkBody', () => {
         allowed: false,
         id: 1,
       })
+  })
+
+  test('every tool Treg publishes is either a free lookup or refused', () => {
+    // src/treg/mcp.py at superdesigndev/treg: each tool and the scope it needs.
+    const published = {
+      'treg:catalog': [
+        'catalog_search',
+        'catalog_get',
+        'catalog_request',
+        'feedback',
+        'review',
+        'mark',
+      ],
+      'treg:read': ['balance', 'my_tools', 'resources_list', 'hub_mine', 'call_result'],
+      'treg:call': ['call', 'call_media', 'hub_create', 'hub_update', 'task_status'],
+    }
+    const passing = Object.values(published)
+      .flat()
+      .filter((name) => checkBody(treg, body(call(name))).allowed)
+
+    expect(new Set(passing)).toEqual(new Set(treg.readTools))
+    expect(published['treg:call'].some((name) => treg.readTools.has(name))).toBe(false)
+  })
+
+  test('Treg: a paid call cannot ride on a lookup, another spelling or another method', () => {
+    const paid = { endpoint_id: 'example.paid', max_cost_usd: 1 }
+
+    for (const refused of [
+      [call('catalog_search'), call('call', paid, 2)],
+      call('Call', paid),
+      call(' call', paid),
+      call('call:free', paid),
+      call('catalog_call_read', paid),
+      call('catalog_call_write', paid),
+      { jsonrpc: '2.0', method: 'tools/call', params: { name: 'call', arguments: paid } },
+      { jsonrpc: '2.0', id: 1, method: 'resources/read', params: { uri: 'skill://example' } },
+      { jsonrpc: '2.0', id: 1, method: 'prompts/get', params: { name: 'example' } },
+    ])
+      expect(checkBody(treg, body(refused))).toMatchObject({ allowed: false })
   })
 
   test("Titanos' dispatcher runs only a read tool", () => {
