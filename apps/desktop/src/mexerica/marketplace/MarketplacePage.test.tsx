@@ -175,8 +175,10 @@ test('a member who cannot change team skills can only discover for themselves', 
   const view = await render()
 
   assert.equal(view.button('Open')?.hasAttribute('disabled'), false)
+  assert.doesNotMatch(view.text(), /Only administrators and editors/)
   await view.click('Team')
   assert.equal(view.button('Open')?.hasAttribute('disabled'), true)
+  assert.match(view.text(), /Only administrators and editors can add skills to the team/)
   await view.close()
 })
 

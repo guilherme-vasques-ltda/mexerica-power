@@ -49,7 +49,8 @@ const known: Record<string, unknown> = {
       ? Promise.reject(new Error('offline'))
       : Promise.resolve(listBotTemplates()),
   agentListConversations: () => Promise.resolve({ conversations: [], nextCursor: null }),
-  atlasListTeamMembers: () => Promise.resolve([{ ...person, role: 'ADMINISTRATOR' }]),
+  atlasListTeamMembers: () =>
+    Promise.resolve([{ ...person, role: params.get('role') ?? 'ADMINISTRATOR' }]),
   changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
   updaterGetState: () => Promise.resolve({ kind: 'idle' }),
   mexericaPlugins: () =>

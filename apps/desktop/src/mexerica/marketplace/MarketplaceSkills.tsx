@@ -30,15 +30,13 @@ export function MarketplaceSkills({
   const role = useQuery(teamMembersQuery(teamId)).data?.find((member) => member.id === userId)?.role
   const disabled = scope === 'team' && !canEditSkills(role)
   const offered = Boolean(discover.data) || packs.data === true
-  const scopes: { scope: SkillScope; label: string; title: string }[] = [
+  const scopes: { scope: SkillScope; label: string; about: string }[] = [
+    { scope: 'team', label: t('Team'), about: t('Skills shared with everyone in this team') },
     {
       scope: 'personal',
       label: t('Personal'),
-      title: t(
-        'Your own skills in this team. Claude Code runtimes load them on your turns in your own Bots and tasks.',
-      ),
+      about: t('Only you use them, in your Bots and tasks with Claude Code.'),
     },
-    { scope: 'team', label: t('Team'), title: t('Skills shared with everyone in this team') },
   ]
   const shown = scopes.find((option) => option.scope === scope)
   // The dialogs refresh their own lists; the Skills page reads its list again when it opens.
@@ -68,13 +66,18 @@ export function MarketplaceSkills({
                   type="button"
                   aria-pressed={scope === option.scope}
                   onClick={() => setScope(option.scope)}
-                  className="h-7 rounded-full px-3 text-[13px] text-secondary hover:bg-state-hover aria-pressed:bg-state-selected aria-pressed:text-main"
+                  className="h-7 rounded-full px-2.5 text-[12px] text-tertiary hover:text-secondary aria-pressed:bg-surface-sunken aria-pressed:text-main"
                 >
                   {option.label}
                 </button>
               ))}
             </div>
-            <p className="text-[13px] text-secondary">{shown?.title}</p>
+            <p className="text-[13px] text-secondary">{shown?.about}</p>
+            {disabled && (
+              <p className="text-[13px] text-secondary">
+                {t('Only administrators and editors can add skills to the team.')}
+              </p>
+            )}
           </div>
           <div className="plugin-grid">
             <SkillsDiscover
@@ -86,7 +89,7 @@ export function MarketplaceSkills({
                 <PluginTile
                   logo={
                     <span
-                      className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line-subtle text-secondary"
+                      className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line-control text-secondary"
                       aria-hidden
                     >
                       <Compass size={20} />
@@ -112,7 +115,7 @@ export function MarketplaceSkills({
                 <PluginTile
                   logo={
                     <span
-                      className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line-subtle text-secondary"
+                      className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line-control text-secondary"
                       aria-hidden
                     >
                       <Package size={20} />

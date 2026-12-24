@@ -10,6 +10,7 @@ import { MexeriquinhaImage } from '../MexeriquinhaImage'
 import { mexeriquinhaArt } from '../mexeriquinhas'
 import { PluginTile } from '../plugins/PluginTile'
 import '../plugins/plugins.css'
+import './marketplace.css'
 
 import { MarketplaceSkills } from './MarketplaceSkills'
 
@@ -27,7 +28,7 @@ export function MarketplacePage({
 }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <main className="plugins-page">
+      <main className="plugins-page marketplace-page">
         <header>
           <h1 className="flex items-center gap-2 text-2xl font-semibold">
             <Store aria-hidden size={24} />
