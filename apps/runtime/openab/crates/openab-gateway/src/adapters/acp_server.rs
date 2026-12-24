@@ -2871,6 +2871,9 @@ async fn handle_acp_connection(
                     if let Some(result) = resp.result.as_mut() {
                         result["agentCapabilities"]["_meta"]["dev.openab/sessionConfig"] =
                             json!(true);
+                        // Nothing is sent to an agent that is not on `dev.openab/requiredModel`.
+                        result["agentCapabilities"]["_meta"]["dev.openab/requiredModel"] =
+                            json!(true);
                     }
                 }
                 if state.acp_session_credentials.is_some() {
@@ -4718,6 +4721,11 @@ async fn handle_session_config(
     } else {
         None
     };
+    let prepare = restore.is_some()
+        && params
+            .and_then(|p| p.get("prepare"))
+            .and_then(Value::as_bool)
+            == Some(true);
     let timeout_secs = if restore.is_some() { 90 } else { 35 };
     let Some(tx) = &state.acp_pool_config else {
         return JsonRpcResponse::error(
@@ -4736,6 +4744,7 @@ async fn handle_session_config(
             thread_key: format!("acp:{channel}"),
             selection,
             restore,
+            prepare,
             reply,
         })
         .is_err()
@@ -14584,10 +14593,14 @@ mod session_config_tests {
                 request.restore,
                 Some((vec![], Some(json!({"owner":"fresh"}))))
             );
+            assert!(!request.prepare, "a plain restore starts nothing new");
             request
                 .reply
                 .send(Ok(json!({"configOptions": []})))
                 .unwrap();
+            let prepared = rx.recv().await.unwrap();
+            assert!(prepared.prepare);
+            prepared.reply.send(Err((-32011, "model".into()))).unwrap();
         });
         assert!(
             handle_session_config(&state, json!(5), Some(&restore), false, true)
@@ -14595,6 +14608,10 @@ mod session_config_tests {
                 .error
                 .is_none()
         );
+        let mut preparing = restore.clone();
+        preparing["prepare"] = json!(true);
+        let refused = handle_session_config(&state, json!(7), Some(&preparing), false, true).await;
+        assert_eq!(refused.error.unwrap().code, -32011);
         worker.await.unwrap();
     }
 }

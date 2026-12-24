@@ -17,9 +17,11 @@ import {
 import type { JevKeySource } from '../../../../packages/skyberga/src/v1.3.ts'
 import {
   AVAILABILITY_IPC,
+  BAR_IPC,
   HOST_IPC,
   INK_STATE_IPC,
   isAvailability,
+  isBarUpdate,
   isHostEvent,
   isInkUpdate,
   isPanelRequest,
@@ -40,6 +42,7 @@ import {
 } from '../main/mexerica/skyberga/settings-wire.ts'
 import type { SkybergaSettingsBridge } from '../main/mexerica/skyberga/settings-wire.ts'
 
+import type { BarUpdate } from '../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaBridge, SkybergaPointBridge } from '../../../../packages/skyberga/src/v1.3.ts'
 import type {
   Availability,
@@ -249,6 +252,12 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
       },
       onVoice: (listener: (value: PanelVoiceUpdate) => void) =>
         listen(isPanelVoiceUpdate, listener),
+      async bar(): Promise<BarUpdate | null> {
+        const value = await ipc.invoke(HOST_IPC, { type: 'barState' }).catch(() => null)
+
+        return isBarUpdate(value) ? value : null
+      },
+      onBar: (listener: (value: BarUpdate) => void) => listen(isBarUpdate, listener, BAR_IPC),
       onInk: (listener: (value: InkUpdate) => void) => listen(isInkUpdate, listener, INK_STATE_IPC),
     },
     session,
