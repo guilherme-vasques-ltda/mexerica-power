@@ -9,7 +9,7 @@ import { isEmailConfigured, sendEmail } from '@/lib/email'
 import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 
-import { keepsHistory, privateHistory } from './private-history'
+import { closeArchivedChats, keepsHistory, privateHistory } from './private-history'
 import { guarding, markedBots, otherMembers } from './private-marks'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -44,7 +44,8 @@ type Room = Pick<
 
 /**
  * Refuses a change that would let someone besides its owner read a marked Bot. `room` is the
- * room as it would be after the change; an archived room never counts.
+ * room as it would be after the change. An archived room does not count; a change that lets
+ * someone new read it clears `archivedAt`, since people read an archived room too.
  */
 export async function assertPrivateRoom(room: Room) {
   if (!(await guarding())) return
@@ -83,8 +84,11 @@ export async function guardBotJoin(channelId: string, botId: string, guest: bool
 
   if (!current) return
   if (guest && (await keepsHistory(current))) throw privateHistory()
+  const joins = !current.agentSessionIds?.includes(botId)
+
   await assertPrivateRoom({
     ...current,
+    ...(joins ? { archivedAt: undefined } : {}),
     agentSessionIds: [...new Set([...(current.agentSessionIds ?? []), botId])],
     ...(guest ? { guestAgentIds: [...(current.guestAgentIds ?? []), botId] } : {}),
   })
@@ -103,6 +107,7 @@ export async function guardPeopleJoin(sessionId: string, userIds: readonly strin
   if (added && (await keepsHistory(current))) throw privateHistory()
   await assertPrivateRoom({
     ...current,
+    ...(added ? { archivedAt: undefined } : {}),
     participantIds: [...new Set([...(current.participantIds ?? []), ...userIds])],
   })
 }
@@ -119,7 +124,11 @@ export async function guardGeneralAccess(
   const opens = ACCESS.indexOf(value ?? 'reply') > ACCESS.indexOf(generalAccessOf(current))
 
   if (opens && (await keepsHistory(current))) throw privateHistory()
-  await assertPrivateRoom({ ...current, generalAccess: value })
+  await assertPrivateRoom({
+    ...current,
+    ...(opens ? { archivedAt: undefined } : {}),
+    generalAccess: value,
+  })
 }
 
 /** Before an archived room comes back. */
@@ -199,7 +208,7 @@ async function firstNoticeToday(teamId: string) {
 /** Before a new member joins: refuse while a team-wide room holds a marked Bot, and tell the owner. */
 export async function guardTeamJoin(teamId: string) {
   if (!(await guarding())) return
-  if (!(await teamWideMarkedRooms(teamId)).length) return
+  if (!(await teamWideMarkedRooms(teamId)).length) return await closeArchivedChats(teamId)
   const team = ObjectId.isValid(teamId)
     ? await teams().findOne({ _id: new ObjectId(teamId) }, { projection: { ownerID: 1 } })
     : null
