@@ -4,9 +4,12 @@ import type { BrowserAction } from '../shared/protocol'
 
 /**
  * `clear`: the page got the input as it was checked. `blocked`: what it would reach, or the amounts
- * in sight, had changed, so the page never felt it. `unseen`: it went somewhere the guard cannot see.
+ * in sight, had changed or took too long to compare, so the page never felt it. `unseen`: it went
+ * somewhere the guard cannot see. Only `clear` lets a step go on.
  */
 export type GuardVerdict = 'clear' | 'blocked' | 'unseen'
+
+const GUARD_MS = 5000
 
 /** Reads the facts of an action and keeps them for the guard to compare with. */
 export const readFactsScript = (action: BrowserAction): string => `(() => {
@@ -45,11 +48,11 @@ export function guardScript(action: BrowserAction, checked: boolean): string {
       Boolean(read) && (event.view !== window || reaches(event.target)) &&
       (${String(typing)} || (JSON.stringify(${actionFactsScript(action)}) === read.facts &&
         (read.text === undefined || amounts(${TEXT_IN_SIGHT}) === amounts(read.text))));
-    const guard = { seen: false, blocked: false, over: false, opaque: false };
+    const guard = { seen: false, blocked: false, over: false, until: Date.now() + ${GUARD_MS} };
     const check = (event) => {
       if (!event.isTrusted || guard.over) return;
       guard.seen = true;
-      if (!guard.blocked && !same(event)) guard.blocked = true;
+      if (!guard.blocked && (Date.now() > guard.until || !same(event))) guard.blocked = true;
       if (guard.blocked) { event.preventDefault(); event.stopImmediatePropagation(); }
       else if (event.type === 'click' || event.type === 'auxclick') guard.over = true;
     };
@@ -57,13 +60,13 @@ export function guardScript(action: BrowserAction, checked: boolean): string {
     for (let el = read?.el; el?.matches?.('iframe,frame,object,embed'); ) {
       let inner = null;
       try { inner = el.contentDocument; } catch {}
-      if (!inner) { guard.opaque = true; break; }
+      if (!inner) break;
       views.push(inner.defaultView);
       el = ${action.target && 'x' in action.target ? 'null' : 'inner.activeElement'};
     }
     const types = ${JSON.stringify(types)};
     for (const view of views) for (const type of types) view.addEventListener(type, check, true);
-    const timer = setTimeout(() => guard.end(), 5000);
+    const timer = setTimeout(() => guard.end(), ${GUARD_MS * 3});
     guard.end = () => {
       clearTimeout(timer);
       for (const view of views) for (const type of types) view.removeEventListener(type, check, true);
@@ -76,7 +79,8 @@ export function guardScript(action: BrowserAction, checked: boolean): string {
 export const verdictScript = `(() => {
   const guard = globalThis.__mexericaGuard;
   if (!guard) return null;
-  return guard.blocked ? 'blocked' : guard.seen || guard.opaque ? 'clear' : 'unseen';
+  if (guard.blocked || (!guard.over && Date.now() > guard.until)) return 'blocked';
+  return guard.seen ? 'clear' : 'unseen';
 })()`
 
 export const endGuardScript =

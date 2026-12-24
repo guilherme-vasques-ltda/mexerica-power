@@ -5,10 +5,17 @@ import {
 
 import type { BrowserAction } from '../shared/protocol'
 
+const PROTECTED_NAMES = String.raw`(pass(word|wd)?|senha|contrase|clave|secret|token|otp|2fa|cvv|cvc|card|pin\b)`
+
 export type ActionLock = 'password' | 'vault' | 'payment' | 'unseen'
 
 /** `amounts`: every value of money in sight when a payment asked for the person's yes. */
-export type FoundLock = { kind: ActionLock; amounts: string[] }
+export type FoundLock = {
+  kind: ActionLock
+  amounts: string[]
+  /** What it would do, or for how much, cannot be told: no yes covers it and the person does it. */
+  unverified?: boolean
+}
 
 export type ActionFacts = {
   url: string
@@ -160,8 +167,6 @@ function paysNow(label: string, link: boolean): boolean {
   )
 }
 
-const PROTECTED_NAMES = String.raw`(pass(word|wd)?|senha|contrase|clave|secret|token|otp|2fa|cvv|cvc|card|pin\b)`
-
 /** Page code that tells whether an element is a password, code or card field. */
 export const PROTECTED_FIELD = `((el) => {
   if (!el?.getAttribute) return false;
@@ -308,7 +313,7 @@ export async function framesText(tabId: number): Promise<string> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const late = new Promise<never>((_, fail) => {
     timer = setTimeout(
-      () => fail(new Error('The amounts on this page could not be read. Try again.')),
+      () => fail(new Error('The frames of this page could not be read.')),
       FRAMES_WAIT_MS,
     )
   })
@@ -324,7 +329,11 @@ export async function framesText(tabId: number): Promise<string> {
 
     return frames
       .filter(({ frameId }) => frameId !== 0)
-      .map(({ result }) => result ?? '')
+      .map(({ result }) => {
+        if (typeof result !== 'string') throw new Error('A frame of this page could not be read.')
+
+        return result
+      })
       .join('\n')
   } finally {
     clearTimeout(timer)
@@ -333,6 +342,8 @@ export async function framesText(tabId: number): Promise<string> {
 
 const POINTER_KINDS = new Set<BrowserAction['kind']>(['click', 'double_click', 'right_click'])
 const TYPING_KINDS = new Set<BrowserAction['kind']>(['fill', 'type', 'select'])
+
+export const isTyping = ({ kind }: BrowserAction): boolean => TYPING_KINDS.has(kind)
 
 export function needsFacts(action: BrowserAction): boolean {
   const activatesByKey =

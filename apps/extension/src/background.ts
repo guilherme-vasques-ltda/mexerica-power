@@ -716,6 +716,9 @@ async function showWorking(entry: PanelEntry, tabId: number, label?: string): Pr
 /** Steps that may send what was filled in before them. */
 const USES_FIELDS = new Set<BrowserAction['kind']>(['click', 'double_click', 'press'])
 
+const BY_HAND =
+  'Not sent: this page does not let the payment or its amount be verified, and a yes from the person does not cover that. Do not try it again. Tell the person to finish this step by hand on the page, with op "handoff".'
+
 type StepResult = { refused: ExtensionCallResult } | { changes?: PageChanges; proof?: StepProof }
 
 /** One action on a page: the fixed lock and the person's mode first, then the action itself. */
@@ -745,8 +748,14 @@ async function performStep(
   let asked = false
   const ask = async (lock: FoundLock | null): Promise<StepResult | null> => {
     checkStop()
+    if (lock?.unverified) {
+      return { refused: { ok: false, code: 'sensitive_field', error: BY_HAND } }
+    }
     const seen = lock && approved.get(lock.kind)
-    const changed = seen ? ` · ${changedAmounts(seen, lock.amounts)}` : ''
+    const all = [...new Set(lock?.amounts)]
+    const amounts = all.slice(0, 6).join(', ') + (all.length > 6 ? '…' : '')
+    const money = seen && lock ? changedAmounts(seen, lock.amounts) : amounts
+    const changed = money ? ` · ${money}` : ''
     const step = label || `${action.kind}${action.url ? ` → ${action.url}` : ''}`
     // Each question is its own card, so a double click on one never answers the next.
     const callId = batch || asked ? crypto.randomUUID() : call.callId
@@ -789,7 +798,7 @@ async function performStep(
 
         const seen = found && approved.get(found.kind)
 
-        return seen && !changedAmounts(seen, found.amounts) ? null : found
+        return seen && !found.unverified && !changedAmounts(seen, found.amounts) ? null : found
       },
       settle: call.params.settle,
       ...(batch ? { progress: batch.progress } : {}),

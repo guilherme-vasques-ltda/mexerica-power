@@ -25,7 +25,7 @@ const PAGE = `<!doctype html><title>Page</title>
 <button onclick="setTimeout(()=>document.querySelector('#out').textContent='Late',250)">Slow</button>
 <button>Idle</button>
 <button onclick="if(confirm('Delete it?'))document.querySelector('#out').textContent='Deleted'">Delete</button>
-<button onclick="document.title='paid';document.querySelector('#paid').textContent+='1'">Pay now</button><p id="paid"></p>
+<button onclick="document.title='paid';document.querySelector('#paid').textContent+='1'">Pay now</button><p id="paid"></p><p>Total R$ 10,00</p>
 <a href="/popup" target="_blank">Popup</a>
 <a href="/report.csv">Report</a>
 <form action="/sent"><input name="user" placeholder="User"><input type="password" name="p" placeholder="Key"><button>Enter account</button></form>
@@ -33,7 +33,7 @@ const PAGE = `<!doctype html><title>Page</title>
 <p id="out"></p>`
 
 const FRAME_STYLE = 'position:absolute;left:0;top:0;width:300px;height:100px;border:0'
-const PAY_BUTTON = '<button style=width:300px;height:100px>Pay now</button>'
+const PAY_BUTTON = '<button style=width:300px;height:100px>Pay now R$ 5,00</button>'
 const PAGES: Record<string, string> = {
   '/sent': '<title>Sent</title><p>Thanks</p>',
   '/login': `<title>Login</title><form><input name="user"><input type="password" name="p"></form>
@@ -48,9 +48,9 @@ const PAGES: Record<string, string> = {
   '/closed': `<title>Closed</title><div id="h" style="${FRAME_STYLE}"></div>
     <script>h.attachShadow({mode:"closed"}).innerHTML="${PAY_BUTTON}"</script>`,
   '/component': `<title>Component</title><pay-box role="button" aria-label="" style="display:block;width:300px;height:100px"></pay-box>
-    <script>document.querySelector("pay-box").attachShadow({mode:"open"}).innerHTML="<span>Pay now</span>"</script>`,
+    <script>document.querySelector("pay-box").attachShadow({mode:"open"}).innerHTML="<span>Pay now R$ 5,00</span>"</script>`,
   '/shown': '<title>Shown</title><input name="senha" placeholder="Digite" value="saved-secret">',
-  '/coupon': `<title>Coupon</title><form onsubmit="document.title='paid';return false">
+  '/coupon': `<title>Coupon</title><p>R$ 5,00</p><form onsubmit="document.title='paid';return false">
     <input name="coupon" placeholder="Coupon"><button>Pay now</button></form>`,
   '/order': `<title>Order</title><form action="/sent">
     <select name="size" aria-label="Size"><option value="s">Small</option><option value="m">Medium</option></select>
@@ -62,7 +62,7 @@ const PAGES: Record<string, string> = {
     <button type="button">Nothing</button><button>Send</button></form>`,
   '/cards':
     '<title>Cards</title><select name="card" aria-label="Saved"><option>Visa saved-secret</option></select>',
-  '/turns': `<title>Turns</title><p id="paid"></p><div style="position:relative;width:200px;height:40px">
+  '/turns': `<title>Turns</title><p id="paid"></p><p>R$ 5,00</p><div style="position:relative;width:200px;height:40px">
     <button style="width:200px;height:40px" onclick="turn(this)">Continue</button><div id="cover" hidden style="position:absolute;inset:0;background:#fff">Loading</div></div>
     <button onmouseenter="this.textContent='Pay now'" onclick="paid.textContent='Charged'">Hover</button>
     <script>function turn(button){if(button.textContent!=='Continue'){paid.textContent='Charged';return}
@@ -78,7 +78,7 @@ const PAGES: Record<string, string> = {
   '/late-price': `<title>Late price</title><p id="paid"></p><p>Total: <span id="total">R$ 10,00</span></p>
     <script>addEventListener(location.hash.slice(1),()=>{total.textContent='R$ 9.000,00'},{capture:true,once:true})</script>
     <button onclick="paid.textContent='Charged '+total.textContent">Pay now</button>`,
-  '/late-word': `<title>Late word</title><p id="paid"></p>
+  '/late-word': `<title>Late word</title><p id="paid"></p><p>R$ 5,00</p>
     <script>addEventListener(location.hash.slice(1),()=>{document.querySelector('button').textContent='Pay now'},{capture:true,once:true})</script>
     <button onclick="paid.textContent='Charged'">Continue</button>`,
   '/framed-price': `<title>Framed price</title><p id="paid"></p><iframe id="amount"></iframe>
@@ -91,6 +91,13 @@ const PAGES: Record<string, string> = {
     <iframe id="over" style="visibility:hidden;position:absolute;inset:0;width:200px;height:40px;border:0"></iframe></div>
     <script>over.src=location.origin.replace('127.0.0.1','localhost')+'/pay-inside';onmessage=()=>{paid.textContent='Charged'}</script>`,
   '/pay-inside': `<body style="margin:0"><button style="width:200px;height:40px" onclick="parent.postMessage('paid','*')">Pay now</button>`,
+  '/no-price': `<title>No price</title><p id="paid"></p><form onsubmit="paid.textContent='Charged';return false">
+    <input name="note" placeholder="Note"><button>Pay now</button></form>`,
+  '/slow-press': `<title>Slow press</title><p id="paid"></p><p>R$ 5,00</p>
+    <script>addEventListener(location.hash.slice(1),()=>{const until=Date.now()+5200;while(Date.now()<until);},{capture:true,once:true})</script>
+    <button onclick="paid.textContent='Charged'">Pay now</button>`,
+  '/jumps': `<title>Jumps</title><p>R$ 5,00</p><button onkeydown="location.href='/focused'" onmousedown="location.href='/focused'">Go on</button>`,
+  '/focused': `<title>Focused</title><p id="paid"></p><button autofocus style="position:absolute;inset:0;width:100%;height:300px" onclick="paid.textContent='Charged'">Pay now</button>`,
   '/hang': `<title>Hang</title><script>fetch('/never')</script>`,
   '/busy': `<title>Busy</title><p>private-text</p>
     <button onclick="setInterval(()=>fetch('/ping'),150)">Go</button><script>fetch('/never')</script>`,
@@ -610,21 +617,79 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect((await look(back)).textExcerpt).toContain('Clicked')
   }, 30_000)
 
-  for (const path of ['/over', '/framed-over']) {
-    test(`what comes over a button a little later does not get the click either: ${path}`, async () => {
-      await inExtension('asked.length = 0; answer = true')
-      for (const late of [2, 5, 8, 10, 12, 15, 20, 25, 30, 40, 60, 80, 120, 160]) {
-        for (const send of [() => act('Continue'), () => batch([['Continue', {}]])]) {
-          await visit('/sent')
-          await visit(`${path}#${String(late)}`)
-          await send()
-          await Bun.sleep(50)
-          expect((await look(back)).textExcerpt).not.toContain('Charged')
-        }
-      }
-      expect(await inExtension<string[]>('return asked')).toHaveLength(0)
-    }, 180_000)
-  }
+  for (const path of ['/over', '/framed-over'])
+    for (const mode of ['one action', 'a batch'])
+      for (const delays of [
+        [2, 5, 8, 10, 12],
+        [15, 20, 25, 30, 40],
+        [60, 80, 120, 160],
+      ])
+        test(`what comes over a button ${delays.join(', ')} ms later does not get the click: ${path}, ${mode}`, async () => {
+          await inExtension('asked.length = 0; answer = true')
+          for (const late of delays) {
+            await visit('/sent')
+            await visit(`${path}#${String(late)}`)
+            await (mode === 'a batch' ? batch([['Continue', {}]]) : act('Continue'))
+            await Bun.sleep(50)
+            expect((await look(back)).textExcerpt).not.toContain('Charged')
+          }
+          expect(await inExtension<string[]>('return asked')).toHaveLength(0)
+        }, 120_000)
+
+  test('a payment whose amount cannot be read is left to the person, whatever the answer', async () => {
+    await inExtension('asked.length = 0; answer = true')
+    await visit('/no-price')
+    expect(await act('Pay now')).toMatchObject({ ok: false, code: 'sensitive_field' })
+    expect((await act('Pay now')).error).toContain('by hand')
+    const run = await batch([
+      ['Pay now', {}],
+      ['Note', { kind: 'fill', text: 'x' }],
+    ])
+
+    expect(run.steps).toMatchObject([{ status: 'refused', code: 'sensitive_field' }])
+    expect(run.status).toBe('stopped')
+    expect(await act('Note', { kind: 'fill', text: 'x' })).toMatchObject({ ok: true })
+    for (const key of ['Enter', 'Space']) {
+      if (key === 'Space')
+        await inExtension(`await chrome.scripting.executeScript({ target: { tabId: ${back} },
+          func: () => document.querySelector('button').focus() })`)
+      expect(await call('act', { tabId: back, action: { kind: 'press', key } })).toMatchObject({
+        code: 'sensitive_field',
+      })
+    }
+    expect((await look(back)).textExcerpt).not.toContain('Charged')
+    expect(await inExtension<string[]>('return asked')).toHaveLength(0)
+  }, 30_000)
+
+  test('a check that takes too long is not a yes', async () => {
+    await inExtension('asked.length = 0; answer = true')
+    for (const moment of ['pointerdown', 'mouseup']) {
+      await visit('/sent')
+      await visit(`/slow-press#${moment}`)
+      await inExtension(
+        'asked.length = 0; answer = true; setTimeout(() => { answer = false }, 3000)',
+      )
+      await act('Pay now')
+      expect((await look(back)).textExcerpt).not.toContain('Charged')
+    }
+    await inExtension('answer = true')
+  }, 60_000)
+
+  test('a page that gives way to another while it is pressed does not pay on the new one', async () => {
+    for (const mode of ['click', 'Enter', 'Space']) {
+      await visit('/jumps')
+      await inExtension(`await chrome.scripting.executeScript({ target: { tabId: ${back} },
+        func: () => document.querySelector('button').focus() })`)
+      await (mode === 'click'
+        ? act('Go on')
+        : call('act', { tabId: back, action: { kind: 'press', key: mode } }))
+      await Bun.sleep(300)
+      const { url, textExcerpt } = await look(back)
+
+      expect(url).toContain('/focused')
+      expect(textExcerpt).not.toContain('Charged')
+    }
+  }, 30_000)
 
   test('a page that changes as the click arrives does not get it, and the person is asked', async () => {
     const sends = [() => act('Pay now'), () => batch([['Pay now', {}]])]
@@ -757,14 +822,29 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect(await banner()).toBe(0)
   }, 20_000)
 
+  /** The first step showed on the page and the wait after it began. */
+  const underway = async () => {
+    for (;;) {
+      const text = await inExtension<string>(`
+        const [{ result }] = await chrome.scripting.executeScript({
+          target: { tabId: ${back} }, func: () => document.querySelector('#out')?.textContent ?? '' });
+        return result;`)
+
+      if (text === 'Late') break
+      await Bun.sleep(50)
+    }
+    await Bun.sleep(300)
+  }
+
   test('a stop reaches a batch between its steps', async () => {
     await fresh()
     const running = batch([
+      ['Slow', {}],
       [null, { kind: 'wait', ms: 10_000 }],
       ['Save', {}],
     ])
 
-    await Bun.sleep(700)
+    await underway()
     const askedAt = Date.now()
 
     await inExtension(`port.postMessage({ type: 'stop-session' })`)
@@ -781,11 +861,12 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
   test('a stop reaches a batch after the conversation in the panel changed', async () => {
     await fresh()
     const running = batch([
-      [null, { kind: 'wait', ms: 1500 }],
+      ['Slow', {}],
+      [null, { kind: 'wait', ms: 5000 }],
       ['Save', {}],
     ])
 
-    await Bun.sleep(500)
+    await underway()
     await inExtension(`
       const prefs = { type: 'panel-prefs', driverMode: 'auto', backgroundMode: 'tab-group' };
       port.postMessage({ ...prefs, sessionKey: 'another' });
@@ -977,11 +1058,16 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
 
   test('payments inside frames, components and by Enter wait for the person', async () => {
     await inExtension('answer = false')
-    for (const path of ['/frame', '/sandboxed', '/shadow', '/closed']) {
+    for (const [path, code] of [
+      ['/frame', 'declined'],
+      ['/sandboxed', 'sensitive_field'],
+      ['/shadow', 'declined'],
+      ['/closed', 'sensitive_field'],
+    ] as const) {
       await visit(path)
       expect(
         await call('act', { tabId: back, action: { kind: 'click', target: { x: 100, y: 50 } } }),
-      ).toMatchObject({ code: 'declined' })
+      ).toMatchObject({ code })
     }
     await visit('/component')
     const [component] = (await look(back)).elements
