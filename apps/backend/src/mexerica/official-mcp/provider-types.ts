@@ -12,6 +12,7 @@ export type OfficialMcpProviderId =
   | 'rankagents'
   | 'bling'
   | 'monid'
+  | 'trello'
 
 export type OfficialMcpProvider = {
   id: OfficialMcpProviderId
@@ -58,6 +59,14 @@ export type OfficialMcpProvider = {
    * own port, and so its own registered client.
    */
   loopback?: true
-  /** A meta-tool that runs another tool by name: allowed only for a read tool named in `name`. */
+  /**
+   * The apps already connect this service another way: it is offered only where the server names it,
+   * and stays out of the list until then, so nobody sees the service twice.
+   */
+  namedOnly?: true
+  /**
+   * A tool that runs what one of its arguments names, another tool or an operation: allowed only
+   * for the values in `local`.
+   */
   dispatchTool?: { name: string; argument: string; local: ReadonlySet<string> }
 }

@@ -5513,6 +5513,7 @@
   "Listing metric descriptors…": "กำลังแสดงรายการตัวอธิบายเมตริก…",
   "Listing metrics in this region…": "กำลังแสดงรายการเมตริกในภูมิภาคนี้…",
   "Lists": "รายการ",
+  "Lists the boards in the Trello workspaces you choose. Read only.": "แสดงรายการบอร์ดในพื้นที่ทำงาน Trello ที่คุณเลือก อ่านอย่างเดียว",
   "Live": "สด",
   "Live Pods": "Pod ที่ทำงานอยู่",
   "Live call": "โทรสด",

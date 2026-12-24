@@ -5513,6 +5513,7 @@
   "Listing metric descriptors…": "正在列出指標描述元…",
   "Listing metrics in this region…": "正在列出此區域的指標…",
   "Lists": "清單",
+  "Lists the boards in the Trello workspaces you choose. Read only.": "列出你所選 Trello 工作區中的看板。唯讀。",
   "Live": "即時",
   "Live Pods": "執行中的 Pod",
   "Live call": "即時通話",

@@ -115553,6 +115553,130 @@
         }
       }
     },
+    "Lists the boards in the Trello workspaces you choose. Read only." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার বেছে নেওয়া Trello ওয়ার্কস্পেসের বোর্ডগুলো দেখায়। শুধু পড়ার জন্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listet die Boards der Trello-Arbeitsbereiche auf, die du auswählst. Nur Lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra los tableros de los espacios de trabajo de Trello que elijas. Solo lectura."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra los tableros de los espacios de trabajo de Trello que elijas. Solo lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste les tableaux des espaces de travail Trello que vous choisissez. Lecture seule."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohechauka umi tablero oĩva Trello rembiapo rendápe eiporavóva. Moñe’ẽrãnte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके चुने हुए Trello वर्कस्पेस के बोर्ड दिखाता है। सिर्फ़ पढ़ने की अनुमति।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menampilkan papan di ruang kerja Trello yang Anda pilih. Hanya baca."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elenca le bacheche degli spazi di lavoro Trello che scegli. Sola lettura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したTrelloワークスペースのボードを一覧表示します。読み取り専用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 Trello 워크스페이스의 보드 목록을 보여 줍니다. 읽기 전용."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyświetla tablice z wybranych przez Ciebie obszarów roboczych Trello. Tylko odczyt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lista os quadros das áreas de trabalho do Trello que você escolher. Só leitura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lista os quadros das áreas de trabalho do Trello que escolher. Só leitura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывает доски в выбранных вами рабочих пространствах Trello. Только чтение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงรายการบอร์ดในพื้นที่ทำงาน Trello ที่คุณเลือก อ่านอย่างเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показує дошки у вибраних вами робочих просторах Trello. Лише читання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے منتخب کردہ Trello ورک اسپیسز کے بورڈز دکھاتا ہے۔ صرف پڑھنے کے لیے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列出你所选 Trello 工作区中的看板。只读。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列出你所選 Trello 工作區中的看板。唯讀。"
+          }
+        }
+      }
+    },
     "Live conversation" : {
       "localizations" : {
         "bn" : {

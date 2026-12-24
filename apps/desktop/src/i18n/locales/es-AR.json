@@ -5513,6 +5513,7 @@
   "Listing metric descriptors…": "Listando descriptores de métricas…",
   "Listing metrics in this region…": "Listando métricas de esta región…",
   "Lists": "Listas",
+  "Lists the boards in the Trello workspaces you choose. Read only.": "Muestra los tableros de los espacios de trabajo de Trello que elijas. Solo lectura.",
   "Live": "En vivo",
   "Live Pods": "Pods activos",
   "Live call": "Llamada en vivo",

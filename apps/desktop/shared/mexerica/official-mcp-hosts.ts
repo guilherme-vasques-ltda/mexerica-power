@@ -17,6 +17,7 @@ const OFFICIAL_MCP_HOST: Record<OfficialMcpId, string> = {
   rankagents: 'rankagents.app',
   bling: 'mcp.bling.com.br',
   monid: 'mcp.monid.ai',
+  trello: 'mcp.trello.com',
 }
 
 /** The official connector a server added by address belongs to, by its exact https host. */

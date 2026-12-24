@@ -5513,6 +5513,7 @@
   "Listing metric descriptors…": "মেট্রিক বর্ণনাকারীদের তালিকা করা হচ্ছে...",
   "Listing metrics in this region…": "এই অঞ্চলে মেট্রিক্সের তালিকা করা হচ্ছে...",
   "Lists": "তালিকা",
+  "Lists the boards in the Trello workspaces you choose. Read only.": "আপনার বেছে নেওয়া Trello ওয়ার্কস্পেসের বোর্ডগুলো দেখায়। শুধু পড়ার জন্য।",
   "Live": "লাইভ",
   "Live Pods": "লাইভ শুঁটি",
   "Live call": "লাইভ কল",

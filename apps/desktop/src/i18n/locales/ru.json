@@ -5513,6 +5513,7 @@
   "Listing metric descriptors…": "Перечисление дескрипторов метрик…",
   "Listing metrics in this region…": "Перечисление показателей в этом регионе…",
   "Lists": "Списки",
+  "Lists the boards in the Trello workspaces you choose. Read only.": "Показывает доски в выбранных вами рабочих пространствах Trello. Только чтение.",
   "Live": "Живи",
   "Live Pods": "Живые капсулы",
   "Live call": "Живой звонок",

@@ -146,8 +146,8 @@ function Grid() {
   return createElement(
     'div',
     null,
-    ...['sales', 'social', 'finance', 'media', 'research'].flatMap((category) =>
-      officialMcpCards(state, category).map(({ node }) => node),
+    ...['sales', 'social', 'finance', 'media', 'research', 'project-management'].flatMap(
+      (category) => officialMcpCards(state, category).map(({ node }) => node),
     ),
     createElement(OfficialMcpDialogs, { state }),
   )

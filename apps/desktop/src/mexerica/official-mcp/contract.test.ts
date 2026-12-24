@@ -62,6 +62,7 @@ test('a server added by address is an official connector only on its exact https
   assert.equal(officialMcpAt(' https://mcp.appconty.com/mcp?x=1 '), 'conty')
   assert.equal(officialMcpAt('https://mcp.bling.com.br/mcp'), 'bling')
   assert.equal(officialMcpAt('https://mcp.monid.ai/v1'), 'monid')
+  assert.equal(officialMcpAt('https://mcp.trello.com/v1'), 'trello')
   for (const address of [
     'http://rankagents.app/mcp',
     'https://rankagents.app.evil.example/mcp',
@@ -90,6 +91,7 @@ test('the cards, ids and categories match the server contract', () => {
       'rankagents',
       'bling',
       'monid',
+      'trello',
     ],
   )
   assert.deepEqual(OFFICIAL_MCP_IDS.map(officialMcpCategory), [
@@ -106,6 +108,7 @@ test('the cards, ids and categories match the server contract', () => {
     'research',
     'sales',
     'research',
+    'project-management',
   ])
 })
 
@@ -162,6 +165,23 @@ test('an unavailable Keepa with an empty account list stays hidden', () => {
   })
 
   assert.deepEqual(providers, [])
+})
+
+test('Trello shows only when the server sends it, and other apps ignore an id they do not know', () => {
+  const dinzo = { id: 'dinzo', name: 'Dinzo', available: true, broadOnly: false }
+  const trello = {
+    id: 'trello',
+    name: 'Trello',
+    available: true,
+    broadOnly: false,
+    connections: [],
+  }
+  const ids = (...providers: object[]) =>
+    parseOfficialMcpList({ version: 1, providers })?.map(({ id }) => id)
+
+  assert.deepEqual(ids(dinzo), ['dinzo'])
+  assert.deepEqual(ids(trello, dinzo), ['dinzo', 'trello'])
+  assert.deepEqual(ids({ ...trello, id: 'trello-next' }, dinzo), ['dinzo'])
 })
 
 test('the list keeps known providers in the app order, with their connection', () => {
@@ -297,6 +317,8 @@ test("only an https sign-in page on the provider's own host opens", () => {
   assert.equal(isAuthorizeUrl('bling', 'https://www.bling.com.br/authorize'), false)
   assert.equal(isAuthorizeUrl('monid', 'https://clerk.app.monid.ai/oauth/authorize'), true)
   assert.equal(isAuthorizeUrl('monid', 'https://monid.ai/oauth/authorize'), false)
+  assert.equal(isAuthorizeUrl('trello', 'https://auth.atlassian.com/authorize?x=1'), true)
+  assert.equal(isAuthorizeUrl('trello', 'https://trello.com/authorize'), false)
   assert.equal(isAuthorizeUrl('conty', 'https://api.dinzo.com.br/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('himetrica', 'https://www.himetrica.com/oauth/authorize'), false)
 })

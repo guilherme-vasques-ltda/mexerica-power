@@ -34,6 +34,8 @@ export function officialMcpDescription(id: OfficialMcpId): string {
       return t('Products, stock, orders, invoices and bills in Bling. Read only.')
     case 'monid':
       return t('Tool catalog, prices and balance in Monid. Read only.')
+    case 'trello':
+      return t('Lists the boards in the Trello workspaces you choose. Read only.')
   }
 }
 

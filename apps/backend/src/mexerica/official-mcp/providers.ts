@@ -5,6 +5,7 @@ import { contyHimetricaDinzoProviders } from './providers-conty-himetrica-dinzo'
 import { keepaProviders } from './providers-keepa'
 import { monidProviders } from './providers-monid'
 import { rankAgentsProviders } from './providers-rankagents'
+import { trelloProviders } from './providers-trello'
 import titanosReadTools from './titanos-read-tools.json'
 
 import type { OfficialMcpProvider, OfficialMcpProviderId } from './provider-types'
@@ -263,6 +264,7 @@ export const OFFICIAL_MCP_PROVIDERS: Readonly<Record<OfficialMcpProviderId, Offi
     ...blingProviders,
     ...monidProviders,
     ...contyHimetricaDinzoProviders,
+    ...trelloProviders,
   }
 
 export const OFFICIAL_MCP_PROVIDER_IDS = Object.keys(

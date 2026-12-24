@@ -811,6 +811,72 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       })
     }
 
+    test('Trello: boards of the granted account only, then permission refused, disconnect and list', async () => {
+      await seed()
+      const { trello } = OFFICIAL_MCP_PROVIDERS
+      const upstream = fakeProvider(trello)
+      const listed = async (user = userId) =>
+        (await listForPerson({ teamId, userId: user })).find(({ id }) => id === 'trello')
+      const boards = (action: string, name = 'trelloReadBoard') => ({
+        ...call(name),
+        params: { name, arguments: { action } },
+      })
+
+      for (const key of [trello.issuer, 'https://auth.atlassian.com', 'https://mcp.trello.com'])
+        newProviders.set(key, upstream)
+      expect(await listed()).toBeUndefined()
+      await expect(
+        startSignIn({ teamId, userId, provider: 'trello', initiator }, deps()),
+      ).rejects.toMatchObject({ code: 'official_mcp_unavailable' })
+
+      config.mexericaOfficialMcp.providers = ['trello']
+      expect(await listed()).toMatchObject({ available: true, broadOnly: false, connections: [] })
+      const person = { teamId, userId, provider: 'trello' }
+      const denied = await startSignIn({ ...person, initiator }, deps())
+      const { state } = upstream.approve(denied.authorizeUrl)
+
+      expect(await finishCallback('trello', { state, error: 'access_denied' }, deps())).toEqual({
+        error: 'access_denied',
+      })
+      const first = await connect(trello)
+      const second = await connect(trello, userId, teamId, { kind: 'add' })
+      const asBot = app({ userId, sessionId: bot })
+      const own = app({ userId, sessionId: conversation })
+
+      expect(first.scopes).toEqual(['read:board:trello', 'offline_access'])
+      expect((await listed(otherId))?.connections).toEqual([])
+      expect((await asBot(boards('list'), `trello/${first.id}`)).status).toBe(403)
+      await setAccountBot({ ...person, connection: first.id, botId: bot, allowed: true })
+      expect((await asBot(boards('list'), `trello/${first.id}`)).status).toBe(200)
+      expect((await asBot(boards('list'), `trello/${second.id}`)).status).toBe(403)
+      for (const refused of [boards('get'), boards('create', 'trelloWriteBoard')])
+        expect(await (await asBot(refused, `trello/${first.id}`)).json()).toMatchObject({
+          error: { code: -32001 },
+        })
+      expect(upstream.state.mcpBodies).toHaveLength(1)
+
+      // Access removed at Atlassian: the person is told to sign in again.
+      upstream.state.mcpStatus = 401
+      const revoked = await own(boards('list'), `trello/${second.id}`)
+
+      expect([revoked.status, await revoked.json()]).toMatchObject([
+        409,
+        { error: { code: 'official_mcp_reconnect' } },
+      ])
+      upstream.state.mcpStatus = 200
+      await expect(disconnectAccount({ ...person, connection: first.id }, deps())).resolves.toEqual(
+        { revoked: true },
+      )
+      expect((await asBot(boards('list'), `trello/${first.id}`)).status).toBe(403)
+
+      // No longer offered: nothing runs, and the account left can still be disconnected.
+      config.mexericaOfficialMcp.providers = ['conty']
+      expect((await own(boards('list'), `trello/${second.id}`)).status).toBe(404)
+      expect(await listed()).toMatchObject({ available: false, connections: [{ id: second.id }] })
+      await disconnectAccount({ ...person, connection: second.id }, deps())
+      expect(await listed()).toBeUndefined()
+    })
+
     test('the owner reads in their own conversation; the bearer is added on the server only', async () => {
       await seed()
       await connect()

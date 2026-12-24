@@ -5513,6 +5513,7 @@
   "Listing metric descriptors…": "메트릭 디스크립터를 나열하는 중…",
   "Listing metrics in this region…": "이 리전의 지표를 나열하는 중…",
   "Lists": "목록",
+  "Lists the boards in the Trello workspaces you choose. Read only.": "선택한 Trello 워크스페이스의 보드 목록을 보여 줍니다. 읽기 전용.",
   "Live": "실시간",
   "Live Pods": "실행 중인 Pod",
   "Live call": "실시간 통화",
