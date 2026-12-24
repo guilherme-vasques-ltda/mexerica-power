@@ -142,6 +142,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one job per item', () => {
     opened.length = 0
     refuse = undefined
     await triggerItems().deleteMany({ teamId })
+    await agentConversations().deleteMany({ teamId, sessionId: { $ne: sessionId } })
   })
 
   afterAll(async () => {

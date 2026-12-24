@@ -56,6 +56,8 @@ export type TriggerItem = {
   jobId?: string
   /** Its failed job is known to have done nothing, so a run may open another by itself. */
   unstarted?: true
+  /** A run already counted that it waits for the person, so the next ones do not say it as news. */
+  told?: true
   /** Numbers its jobs, so each has an id of its own and a retried opening keeps the same. */
   serial: number
   /** Jobs opened for this version. */
@@ -87,6 +89,10 @@ export const itemId = (triggerId: string, key: string) =>
 /** Its latest job failed, and nobody finished the work there since. */
 export const jobFailed = (row: Pick<TriggerItem, 'state'>, report?: JobReport) =>
   report === 'failed' || (row.state === 'failed' && report !== 'done' && report !== 'ready')
+
+/** How a run counts an item it opens nothing for: one that waits for the person is told once. */
+export const seenAs = (plan: ItemPlan, row: TriggerItem | null): 'already' | 'failed' =>
+  plan.do === 'skip' && plan.gaveUp && !row?.told ? 'failed' : 'already'
 
 export function planItem(
   row: TriggerItem | null | undefined,

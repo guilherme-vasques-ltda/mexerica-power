@@ -2,14 +2,14 @@
 // where such an automation runs, and refused outside one of its runs.
 import { z } from 'zod'
 
-import { getConversationBySessionId, setConversationArchived } from '@/lib/agent/db'
-import { startThreadTurn } from '@/lib/agent/thread-bridge'
+import { setConversationArchived } from '@/lib/agent/db'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logError } from '@/lib/observability'
 
-import { MAX_ITEMS_PER_CHECK, MAX_JOBS_PER_RUN, itemId, itemSchema } from './item'
+import { MAX_ITEMS_PER_CHECK, MAX_JOBS_PER_RUN, itemId, itemSchema, seenAs } from './item'
 import { activeItemRuns, givePlaceBack, takePlace } from './run'
+import { resume } from './resume'
 import { runsHere } from './runs-here'
 import { jobBegan } from './started'
 import {
@@ -80,7 +80,13 @@ async function check({ run }: Running, ctx: PreviewToolContext, sent: Item[]) {
   const room = Math.max(0, MAX_JOBS_PER_RUN - run.opened)
   const of = (list: typeof planned) => list.map(({ item }) => item)
 
-  await markSeen(run, ctx, of(planned.filter(({ plan }) => plan.do === 'skip')), 'already')
+  for (const as of ['already', 'failed'] as const)
+    await markSeen(
+      run,
+      ctx,
+      of(planned.filter(({ plan, row }) => plan.do === 'skip' && seenAs(plan, row) === as)),
+      as,
+    )
   await markSeen(run, ctx, of(pending.slice(room)), 'left')
 
   return {
@@ -112,20 +118,6 @@ function withItem(answer: Answer, about: Record<string, unknown>): Answer {
   } as Answer
 }
 
-/** Finishes an opening a stopped server left behind, on the job it had already made. */
-async function resume(ctx: PreviewToolContext, jobId: string, prompt: string) {
-  const job = await getConversationBySessionId(jobId)
-
-  if (!job?.delegation?.ready || job.archivedAt) return null
-
-  return startThreadTurn({
-    ...ctx,
-    targetSessionId: jobId,
-    messageId: `delegation-${jobId}`,
-    prompt,
-  })
-}
-
 async function open(
   { run, turn }: Running,
   ctx: PreviewToolContext,
@@ -137,7 +129,7 @@ async function open(
   let { row, plan } = planned!
 
   if (plan.do === 'skip') {
-    await markSeen(run, ctx, [item], 'already')
+    await markSeen(run, ctx, [item], seenAs(plan, row))
 
     return toolResult({
       status: plan.gaveUp ? 'waiting_for_owner' : 'already_handled',

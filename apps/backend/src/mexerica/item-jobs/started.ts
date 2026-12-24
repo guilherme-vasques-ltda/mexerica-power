@@ -33,9 +33,9 @@ export async function leftTrace(jobId: string): Promise<boolean> {
 export async function jobBegan({ jobId, userId, made }: Job): Promise<'yes' | 'no' | 'unknown'> {
   if (localSessionHasWork(userId, jobId)) return 'yes'
   // Without the shared store, another server's queue and turns cannot be seen.
-  const seesAll = !redisEnabled() || (await tryRedis((c) => c.ping())) !== null
+  const seesAll = async () => !redisEnabled() || (await tryRedis((c) => c.ping())) !== null
 
-  if (seesAll && (await hasActiveAgentRunForSession(userId, jobId))) return 'yes'
+  if ((await seesAll()) && (await hasActiveAgentRunForSession(userId, jobId))) return 'yes'
   if (await hasPendingUserMessages(userId, jobId)) return 'yes'
   if (await hasPendingUserMessage(userId, jobId, `delegation-${jobId}`)) return 'yes'
   // After the queue, since a queued message leaves it only to be stored.
@@ -48,5 +48,6 @@ export async function jobBegan({ jobId, userId, made }: Job): Promise<'yes' | 'n
   // A job that was never made has no queue or turn to look for.
   if (!job) return made ? 'unknown' : 'no'
 
-  return seesAll && job.claudeCodePreview === undefined ? 'no' : 'unknown'
+  // Asked again: a store that stopped answering meanwhile made the queue look empty.
+  return job.claudeCodePreview === undefined && (await seesAll()) ? 'no' : 'unknown'
 }

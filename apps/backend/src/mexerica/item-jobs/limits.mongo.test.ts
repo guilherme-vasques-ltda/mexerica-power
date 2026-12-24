@@ -34,6 +34,7 @@ import { agentTriggersRoutes } from '@/routes/agent-triggers'
 import { serializeConversationDoc } from '@/routes/agent/conversation-doc'
 
 import { withItemJobs } from './run'
+import { jobBegan } from './started'
 import { triggerItems } from './store'
 import { itemJobToolModule } from './tool'
 
@@ -43,10 +44,25 @@ import type {
 } from '@/lib/claude-code-preview/preview-tool-context'
 
 let redisDown = false
+/** Answers left before the shared store stops; undefined when it is off. */
+let answersLeft: number | undefined
+
+const emptyStore = new Proxy(
+  {},
+  {
+    get: (_target, command) => async () =>
+      command === 'ping' ? 'PONG' : command === 'llen' ? 0 : null,
+  },
+) as never
 
 useRedis({
-  redisEnabled: () => redisDown,
-  withRedis: () => Promise.reject(new Error('Redis does not answer')),
+  redisEnabled: () => redisDown || answersLeft !== undefined,
+  withRedis: async (ask) => {
+    if (redisDown || answersLeft === undefined || answersLeft-- <= 0)
+      throw new Error('Redis does not answer')
+
+    return ask(emptyStore)
+  },
 })
 
 const id = () => new ObjectId().toHexString()
@@ -205,6 +221,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the limits of one job per item',
     answerWith = 'started'
     beforeAnswer = undefined
     redisDown = false
+    answersLeft = undefined
     opened = 0
     await triggerItems().deleteMany({ teamId })
     await agentMessages().deleteMany({ userId: owner })
@@ -385,6 +402,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the limits of one job per item',
         await waitsForOwner()
         expect(opened).toBe(1)
       }
+    })
+
+    test('a store that stops answering halfway is a doubt too', async () => {
+      await (await run()).open(item)
+      const { jobId } = await theItem()
+      const answers = [
+        [Number.MAX_SAFE_INTEGER, 'no'],
+        [2, 'unknown'],
+      ] as const
+
+      for (const [left, began] of answers) {
+        answersLeft = left
+        expect(await jobBegan({ jobId: jobId!, userId: owner, made: true })).toBe(began)
+      }
+    })
+
+    test('the run that finds an item waiting counts it as failed, and only that one', async () => {
+      await (await run()).open(item)
+      const { jobId } = await theItem()
+
+      await store(jobId!)
+      await undelivered(jobId!, LOST_TURN)
+      expect((await (await run()).check(item)).soFar).toMatchObject({ failed: 1, already: 0 })
+      for (let i = 0; i < 2; i++)
+        expect(await (await run()).check(item)).toMatchObject({
+          soFar: { failed: 0, already: 1 },
+          waitingForOwner: ['order:1'],
+        })
     })
 
     test('so does an error on opening while the shared store does not answer', async () => {

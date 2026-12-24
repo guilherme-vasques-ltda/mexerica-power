@@ -71,7 +71,7 @@ export async function markSeen(
   run: ItemRun,
   actor: ThreadActor,
   items: readonly Item[],
-  outcome: 'already' | 'left',
+  outcome: 'already' | 'failed' | 'left',
   now = new Date(),
 ): Promise<void> {
   if (!items.length) return
@@ -83,7 +83,9 @@ export async function markSeen(
         {
           updateOne: {
             filter: { _id, 'run.id': { $ne: run.runId } },
-            update: { $set: seen(run, outcome, now) },
+            update: {
+              $set: { ...seen(run, outcome, now), ...(outcome === 'failed' && { told: true }) },
+            },
           },
         },
         // An item handled before its source gave a version starts to be followed by it.
