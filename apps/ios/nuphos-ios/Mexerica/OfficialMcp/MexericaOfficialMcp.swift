@@ -28,7 +28,7 @@ enum MexericaOfficialMcp {
         Known(id: "rankagents", name: "Rank Agents", category: "research", logo: "logo-official-rankagents", authorizeHost: "rankagents.app"),
         Known(id: "bling", name: "Bling", category: "sales", logo: "logo-official-bling", authorizeHost: "mcp.bling.com.br"),
         Known(id: "monid", name: "Monid", category: "research", logo: "logo-official-monid", authorizeHost: "clerk.app.monid.ai"),
-        Known(id: "trello", name: "Trello", category: "project-management", logo: "logo-trello", authorizeHost: "auth.atlassian.com"),
+        Known(id: "trello", name: "Trello", category: "project-management", logo: "logo-official-trello", authorizeHost: "auth.atlassian.com"),
     ]
 
     static func known(_ id: String) -> Known? { known.first { $0.id == id } }
