@@ -39,11 +39,16 @@ export function refusedTopicSend(
     error: null,
   }
 
+  // Another window, or the app after a restart: there is no text here to give back.
+  if (!draft) {
+    toast.error(refusedSendTitle(ev.reason), t('Your message was not sent'))
+
+    return idle
+  }
   toast.error(
     refusedSendTitle(ev.reason),
     t('Your message was not sent and is back in the message box.'),
   )
-  if (!draft) return idle
   const mentions = tab.messages.find(({ id }) => id === draft.id)?.metadata?.mentions
 
   refused.set(tab.sessionId, {

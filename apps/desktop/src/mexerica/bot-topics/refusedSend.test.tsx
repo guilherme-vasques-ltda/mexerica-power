@@ -75,3 +75,14 @@ test('a refused send leaves the transcript and returns to its own composer once'
   assert.deepEqual(inserted, [['topic-a', 'deploy it', ['/a.png']]])
   await act(async () => root.unmount())
 })
+
+test('a window that did not send it keeps the message and promises nothing', () => {
+  toasts.length = 0
+  const next = refusedTopicSend(tab, undefined, { type: 'topic-send-refused', reason: 'model' })
+
+  assert.deepEqual(next.messages, [sent])
+  assert.equal(next.streaming, false)
+  assert.deepEqual(toasts, [
+    ['The model for this topic is not available', 'Your message was not sent'],
+  ])
+})

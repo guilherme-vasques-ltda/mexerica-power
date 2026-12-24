@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { conversationExecutionState } from '@/lib/claude-code-preview/session-execution-state'
-import { refuseBeforeResponse } from '@/mexerica/bot-topics/held-send'
 import { assertTopicPickCurrent } from '@/mexerica/bot-topics/repick'
 
 import { awaitAdoptedPreviewRun, resolvePreviewWaitFromChat } from './chat-preview-resume'
@@ -9,6 +8,7 @@ import { handleExistingRun, resumeFromRedisOrThrow } from './chat-resume'
 import { claimAgentRunForSession } from './run-registry'
 import { admitRuntimeChat } from './runtime-chat-admission'
 import { admitQueueableChat, queuedChatReply } from './session-queue-turn'
+import { refuseBeforeResponse } from './topic-held-send'
 
 import type { QueueableChat } from './session-queue-turn'
 import type { ResumeParams } from './types'

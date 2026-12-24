@@ -3,14 +3,14 @@
 // response that has not started within seconds, and an agent may take longer than that to start.
 // Any other client is refused before its response: the offline outbox takes a 2xx as delivered.
 import { AppError } from '@/lib/errors'
-import { AGENT_STREAM_DONE_EVENT } from '@/routes/agent/constants'
-import { agentStreamErrorFrame } from '@/routes/agent/errors'
-import { appendAgentRunDone, appendAgentRunFrame } from '@/routes/agent/run-frames'
+import { assertTopicModelReady } from '@/mexerica/bot-topics/preflight'
 
-import { assertTopicModelReady } from './preflight'
+import { AGENT_STREAM_DONE_EVENT } from './constants'
+import { agentStreamErrorFrame } from './errors'
+import { appendAgentRunDone, appendAgentRunFrame } from './run-frames'
 
+import type { AgentChatBody, AgentRun } from './types'
 import type { AgentConversation } from '@/lib/agent/db/shared'
-import type { AgentChatBody, AgentRun } from '@/routes/agent/types'
 
 const readsNotStored = (body: AgentChatBody) => body.clientCapabilities?.notStored === true
 
@@ -32,6 +32,7 @@ export const heldTopic = (
 export async function topicSendMayGo(run: AgentRun, conversation: AgentConversation) {
   const { signal } = run.abortController
   const tell = (frame: object) => {
+    run.notStored = true
     appendAgentRunFrame(run, `data: ${JSON.stringify({ ...frame, notStored: true })}\n\n`)
   }
 
