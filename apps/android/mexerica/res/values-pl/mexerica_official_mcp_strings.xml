@@ -34,6 +34,7 @@
     <string name="mexerica_official_mcp_text_rankagents">Recenzje i rankingi narzędzi AI. Tylko odczyt.</string>
     <string name="mexerica_official_mcp_text_bling">Produkty, stany magazynowe, zamówienia, faktury i płatności w Bling. Tylko odczyt.</string>
     <string name="mexerica_official_mcp_text_monid">Katalog narzędzi, ceny i saldo w Monid. Tylko odczyt.</string>
+    <string name="mexerica_official_mcp_text_neon">Gałęzie jednego projektu Neon. Na stronie Neon wybierz „One project”. Tylko odczyt.</string>
     <string name="mexerica_official_mcp_off">Jeszcze nie włączone</string>
     <string name="mexerica_official_mcp_ask">Osoba prowadząca ten serwer musi jeszcze włączyć %1$s. Skopiuj prośbę i wyślij ją tej osobie. Potem zalogujesz się tutaj na własne konto.</string>
     <string name="mexerica_official_mcp_request">Proszę o włączenie %1$s na naszym serwerze Mexerica, żebym mógł zalogować się na swoje konto.</string>

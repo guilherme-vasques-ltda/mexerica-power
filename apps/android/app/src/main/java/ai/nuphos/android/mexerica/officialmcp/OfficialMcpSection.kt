@@ -1,6 +1,7 @@
 package ai.nuphos.android.mexerica.officialmcp
 
 import ai.nuphos.android.R
+import ai.nuphos.android.ui.theme.LocalDarkTheme
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -148,7 +149,8 @@ private fun OfficialMcpNoticeLine(notice: OfficialMcpNotice?, waiting: Boolean) 
 /** The provider's own logo, bundled with the app (see ORIGEM.md next to the files). */
 @Composable
 fun OfficialMcpLogo(provider: OfficialMcpProvider, loader: ImageLoader?, size: Dp = 20.dp) {
-    AsyncImage(model = "file:///android_asset/official-mcp-logos/${provider.known.logo}", imageLoader = loader ?: return,
+    val logo = if (LocalDarkTheme.current) provider.known.logoDark else provider.known.logo
+    AsyncImage(model = "file:///android_asset/official-mcp-logos/$logo", imageLoader = loader ?: return,
         contentDescription = null, modifier = Modifier.size(size))
 }
 

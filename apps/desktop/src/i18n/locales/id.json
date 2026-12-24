@@ -10283,6 +10283,7 @@
   "The bound service account does not have permission to call run.googleapis.com. Grant roles/run.viewer (or equivalent) and retry.": "Akun layanan yang terikat tidak memiliki izin untuk memanggil run.googleapis.com. Berikan roles/run.viewer (atau yang setara) lalu coba lagi.",
   "The bound service account is missing the {permission} permission on run.googleapis.com. Grant roles/run.viewer (or another role that includes {permission}) and retry.": "Akun layanan yang terikat tidak memiliki izin {permission} di run.googleapis.com. Berikan roles/run.viewer (atau peran lain yang mencakup {permission}) lalu coba lagi.",
   "The branch changed on GitHub. Update it before sending.": "Branch berubah di GitHub. Perbarui dulu sebelum mengirim.",
+  "The branches of one Neon project. On Neon's page, choose “One project”. Read only.": "Branch dari satu proyek Neon. Di halaman Neon, pilih “One project”. Hanya baca.",
   "The browser did not finish the passkey. Try again.": "Browser tidak menyelesaikan passkey. Coba lagi.",
   "The browser took too long to answer. Try again.": "Browser terlalu lama merespons. Coba lagi.",
   "The button copies only the message. Nothing is sent.": "Tombol ini hanya menyalin pesan. Tidak ada yang dikirim.",

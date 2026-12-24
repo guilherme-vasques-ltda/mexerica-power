@@ -62,6 +62,7 @@ test('a server added by address is an official connector only on its exact https
   assert.equal(officialMcpAt(' https://mcp.appconty.com/mcp?x=1 '), 'conty')
   assert.equal(officialMcpAt('https://mcp.bling.com.br/mcp'), 'bling')
   assert.equal(officialMcpAt('https://mcp.monid.ai/v1'), 'monid')
+  assert.equal(officialMcpAt('https://mcp.neon.tech/mcp?readonly=true'), 'neon')
   for (const address of [
     'http://rankagents.app/mcp',
     'https://rankagents.app.evil.example/mcp',
@@ -90,6 +91,7 @@ test('the cards, ids and categories match the server contract', () => {
       'rankagents',
       'bling',
       'monid',
+      'neon',
     ],
   )
   assert.deepEqual(OFFICIAL_MCP_IDS.map(officialMcpCategory), [
@@ -106,6 +108,7 @@ test('the cards, ids and categories match the server contract', () => {
     'research',
     'sales',
     'research',
+    'infrastructure',
   ])
 })
 
@@ -297,6 +300,8 @@ test("only an https sign-in page on the provider's own host opens", () => {
   assert.equal(isAuthorizeUrl('bling', 'https://www.bling.com.br/authorize'), false)
   assert.equal(isAuthorizeUrl('monid', 'https://clerk.app.monid.ai/oauth/authorize'), true)
   assert.equal(isAuthorizeUrl('monid', 'https://monid.ai/oauth/authorize'), false)
+  assert.equal(isAuthorizeUrl('neon', 'https://mcp.neon.tech/api/authorize'), true)
+  assert.equal(isAuthorizeUrl('neon', 'https://neon.tech/api/authorize'), false)
   assert.equal(isAuthorizeUrl('conty', 'https://api.dinzo.com.br/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('himetrica', 'https://www.himetrica.com/oauth/authorize'), false)
 })

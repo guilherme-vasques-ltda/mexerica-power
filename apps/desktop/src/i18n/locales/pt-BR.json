@@ -10283,6 +10283,7 @@
   "The bound service account does not have permission to call run.googleapis.com. Grant roles/run.viewer (or equivalent) and retry.": "A conta de serviço vinculada não tem permissão para chamar run.googleapis.com. Conceda roles/run.viewer (ou equivalente) e tente de novo.",
   "The bound service account is missing the {permission} permission on run.googleapis.com. Grant roles/run.viewer (or another role that includes {permission}) and retry.": "À conta de serviço vinculada falta a permissão {permission} em run.googleapis.com. Conceda roles/run.viewer (ou outra função que inclua {permission}) e tente de novo.",
   "The branch changed on GitHub. Update it before sending.": "Esta versão mudou no GitHub. Atualize antes de enviar.",
+  "The branches of one Neon project. On Neon's page, choose “One project”. Read only.": "As ramificações de um projeto do Neon. Na página do Neon, escolha “One project”. Só leitura.",
   "The browser did not finish the passkey. Try again.": "O navegador não concluiu a chave de acesso. Tente de novo.",
   "The browser took too long to answer. Try again.": "O navegador demorou demais para responder. Tente de novo.",
   "The button copies only the message. Nothing is sent.": "O botão copia só a mensagem. Nada é enviado.",

@@ -39,8 +39,8 @@ object OfficialMcpContract {
     const val RETURN_HOST = "official-mcp-callback"
     const val SLUG_PREFIX = "official-mcp:"
 
-    /** A provider this app draws: its name, its category's server id, its own line, its logo and the host its sign-in opens. */
-    data class Known(val id: String, val name: String, val category: String, @StringRes val text: Int, val logo: String, val authorizeHost: String)
+    /** A provider this app draws: its name, its category's server id, its own line, its logo (and the one for a dark background, when it has two) and the host its sign-in opens. */
+    data class Known(val id: String, val name: String, val category: String, @StringRes val text: Int, val logo: String, val authorizeHost: String, val logoDark: String = logo)
 
     val KNOWN = listOf(
         Known("titanos", "Titanos", "sales", R.string.mexerica_official_mcp_text_titanos, "titanos.png", "www.titanos.com.br"),
@@ -55,6 +55,7 @@ object OfficialMcpContract {
         Known("rankagents", "Rank Agents", "research", R.string.mexerica_official_mcp_text_rankagents, "rankagents.png", "rankagents.app"),
         Known("bling", "Bling", "sales", R.string.mexerica_official_mcp_text_bling, "bling.png", "mcp.bling.com.br"),
         Known("monid", "Monid", "research", R.string.mexerica_official_mcp_text_monid, "monid.png", "clerk.app.monid.ai"),
+        Known("neon", "Neon", "infrastructure", R.string.mexerica_official_mcp_text_neon, "neon-light.svg", "mcp.neon.tech", logoDark = "neon-dark.svg"),
     )
 
     fun known(id: String): Known? = KNOWN.firstOrNull { it.id == id }

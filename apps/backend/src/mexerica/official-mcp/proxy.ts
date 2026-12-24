@@ -17,6 +17,7 @@ import { providerAvailable } from './availability'
 import { eraseWhere } from './connections'
 import { closeConnection } from './grants'
 import { stillMember } from './membership'
+import { neonReply } from './neon'
 import { checkBody } from './policy'
 import { officialMcpProvider } from './providers'
 import { rankAgentsReply } from './rankagents'
@@ -210,9 +211,11 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         (answer) => answer.ok,
       )
 
-    if (provider.id === 'rankagents') {
+    if (provider.id === 'rankagents' || provider.id === 'neon') {
+      const reply = provider.id === 'neon' ? neonReply : rankAgentsReply
+
       return counted(() =>
-        rankAgentsReply({
+        reply({
           provider,
           connection: usable.connection,
           body,

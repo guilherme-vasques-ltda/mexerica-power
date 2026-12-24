@@ -28,6 +28,7 @@ enum MexericaOfficialMcp {
         Known(id: "rankagents", name: "Rank Agents", category: "research", logo: "logo-official-rankagents", authorizeHost: "rankagents.app"),
         Known(id: "bling", name: "Bling", category: "sales", logo: "logo-official-bling", authorizeHost: "mcp.bling.com.br"),
         Known(id: "monid", name: "Monid", category: "research", logo: "logo-official-monid", authorizeHost: "clerk.app.monid.ai"),
+        Known(id: "neon", name: "Neon", category: "infrastructure", logo: "logo-official-neon", authorizeHost: "mcp.neon.tech"),
     ]
 
     static func known(_ id: String) -> Known? { known.first { $0.id == id } }
@@ -147,6 +148,7 @@ enum MexericaOfficialMcp {
         case "rankagents": String(localized: "Reviews and rankings of AI tools. Read only.")
         case "bling": String(localized: "Products, stock, orders, invoices and bills in Bling. Read only.")
         case "monid": String(localized: "Tool catalog, prices and balance in Monid. Read only.")
+        case "neon": String(localized: "The branches of one Neon project. On Neon's page, choose “One project”. Read only.")
         default: ""
         }
     }

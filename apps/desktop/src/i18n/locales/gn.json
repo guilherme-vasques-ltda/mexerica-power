@@ -10283,6 +10283,7 @@
   "The bound service account does not have permission to call run.googleapis.com. Grant roles/run.viewer (or equivalent) and retry.": "Pe cuenta servicio oñembojoajúva ndorekói permiso ohenói hag̃ua run.googleapis.com. Eme’ẽ roles/run.viewer (térã equivalente) ha eñeha’ã jey.",
   "The bound service account is missing the {permission} permission on run.googleapis.com. Grant roles/run.viewer (or another role that includes {permission}) and retry.": "Pe cuenta servicio oñembojoajúva ofalta {permission} permiso run.googleapis.com-pe. Eme’ẽ roles/run.viewer (térã ambue tembiaporã oguerekóva {permission}) ha eñeha’ã jey.",
   "The branch changed on GitHub. Update it before sending.": "Pe rama oñemoambue GitHub-pe. Embohekopyahu embou mboyve.",
+  "The branches of one Neon project. On Neon's page, choose “One project”. Read only.": "Peteĩ proyecto Neon rakãnguéra. Neon kuatiaroguépe, eiporavo “One project”. Moñe’ẽrãnte.",
   "The browser did not finish the passkey. Try again.": "Pe kundahára nomohu’ãi pe clave de paso. Eñeha’ã jey.",
   "The browser took too long to answer. Try again.": "Pe kundahára ipukueterei ombohovái hag̃ua. Eñeha’ã jey.",
   "The button copies only the message. Nothing is sent.": "Pe votõ okopia ñe’ẽmondo añónte. Ndojeguerahaukái mba’eve.",
