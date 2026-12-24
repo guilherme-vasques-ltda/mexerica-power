@@ -1,6 +1,6 @@
 // Gmail straight to Google: consent, tokens, mailbox, permissions, switching and giving back. Google is
 // simulated and nothing else may be called. Needs TEST_MONGODB_URI.
-import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
@@ -19,12 +19,13 @@ import { fakeGoogle } from '../../google-calendar/google.fixture'
 import { googleCalendarConnections } from '../../google-calendar/store'
 import { googleRevocations } from '../../google-direct-revocations'
 import { ACTIVITY_COLLECTION } from '../../plugins/platform/activity'
-import { COLLECTION } from '../../plugins/platform/store'
+import { GMAIL_ID } from '../../plugins/platform/registry'
+import { COLLECTION, pluginStore } from '../../plugins/platform/store'
 import { MAIL_TEAM_DATA } from '../../team-data/mail-data'
 import { mailAccounts } from '../accounts'
 import { createDraftBody } from '../contract'
 import { removeMailOnDeparture } from '../departures'
-import { activateMail } from '../plugin'
+import { activateMail, deactivateMail } from '../plugin'
 import { stateView } from '../routes'
 import { createMailService } from '../service'
 import { createTestGmail, gmailMessage } from '../test-gmail'
@@ -43,6 +44,7 @@ const ENV = {
   MEXERICA_MAIL_GMAIL_DIRECT: 'true',
 }
 const savedEnv = Object.fromEntries(Object.keys(ENV).map((name) => [name, process.env[name]]))
+const platform = process.env.MEXERICA_PLUGIN_PLATFORM
 const publicUrl = config.agent.publicBackendUrl
 const calendarConfig = config.mexericaGoogleCalendar
 const ME = 'ana@gmail.com'
@@ -543,6 +545,102 @@ test('switched off, nothing is asked of Google and the account can go back', asy
   expect(google.state.urls).toEqual([])
   expect(await service.leaveSignIn(scope, id)).toMatchObject({ status: 'connected' })
   expect(await codeOf(service.folders(scope, id))).toBe('ok')
+})
+
+test('E-mail switched off starts, finishes and reads nothing, and keeps the account', async () => {
+  const { id } = await signIn(scope, ['read', 'send'])
+  const draft = await draftOn(id)
+  const back = await returned((await start(scope, ['read'])).authorizeUrl)
+
+  await deactivateMail(scope)
+  google.state.urls.length = 0
+  expect(await codeOf(start(scope, ['read']))).toBe('mail_inactive')
+  expect(await codeOf(service.completeSignIn(scope, { ...back, initiator: APP }))).toBe(
+    'mail_inactive',
+  )
+  expect(await codeOf(service.folders(scope, id))).toBe('mail_inactive')
+  expect(await codeOf(send(draft))).toBe('mail_inactive')
+  expect(google.state.urls).toEqual([])
+  await activateMail(scope)
+  expect(await service.accounts(scope)).toMatchObject([{ id, status: 'connected' }])
+  expect(await send(draft)).toMatchObject({ state: 'sent' })
+})
+
+describe('Gmail switched off by the plugin platform', () => {
+  const key = (subjectKind: 'team' | 'user' | 'channel', subjectId: string) => ({
+    teamId: scope.teamId,
+    pluginId: GMAIL_ID,
+    instanceId: 'default',
+    subjectKind,
+    subjectId,
+  })
+  const switchOff = (kind: 'team' | 'user' | 'channel', id: string) =>
+    pluginStore.create({
+      ...key(kind, id),
+      ...(kind === 'user' ? { ownerUserId: id } : {}),
+      declaration: { version: '1.0.0', fingerprint: 'x' },
+    })
+
+  beforeEach(() => {
+    process.env.MEXERICA_PLUGIN_PLATFORM = 'true'
+  })
+  afterEach(() => {
+    if (platform === undefined) delete process.env.MEXERICA_PLUGIN_PLATFORM
+    else process.env.MEXERICA_PLUGIN_PLATFORM = platform
+  })
+
+  test.each(['team', 'user'] as const)('for the %s, nothing is asked of Google', async (kind) => {
+    const { id } = await signIn(scope, ['read', 'send'])
+    const draft = await draftOn(id)
+    const back = await returned((await start(scope, ['read'])).authorizeUrl)
+
+    await switchOff(kind, kind === 'team' ? scope.teamId : scope.userId)
+    google.state.urls.length = 0
+    expect(await codeOf(start(scope, ['read']))).toBe('mail_gmail_off')
+    expect(await codeOf(service.completeSignIn(scope, { ...back, initiator: APP }))).toBe(
+      'mail_gmail_off',
+    )
+    expect(await codeOf(service.folders(scope, id))).toBe('mail_gmail_off')
+    expect(await codeOf(send(draft))).toBe('mail_gmail_off')
+    expect(google.state.urls).toEqual([])
+    expect(await service.drafts(scope)).toMatchObject([{ id: draft.id, state: 'draft' }])
+
+    const other = await person()
+
+    expect(await codeOf(service.folders(other, (await signIn(other)).id))).toBe('ok')
+    process.env.MEXERICA_PLUGIN_PLATFORM = 'false'
+    expect(await codeOf(service.folders(scope, id))).toBe('ok')
+  })
+
+  test('for sending only, reading goes on and the draft stays', async () => {
+    const { id } = await signIn(scope, ['read', 'send'])
+    const draft = await draftOn(id)
+    const record = await pluginStore.create({
+      ...key('user', scope.userId),
+      ownerUserId: scope.userId,
+      denied: ['send:Gmail message'],
+      declaration: { version: '1.0.0', fingerprint: 'x' },
+    })
+
+    await pluginStore.update(key('user', scope.userId), record.revision, {
+      desired: 'active',
+      effective: 'active',
+    })
+    expect(await codeOf(service.folders(scope, id))).toBe('ok')
+    expect(await codeOf(send(draft))).toBe('mail_send_refused')
+    expect(asked('/messages/send')).toBe(0)
+    expect(await service.drafts(scope)).toMatchObject([{ id: draft.id, state: 'draft' }])
+  })
+
+  test('for one connection of Connectors, this sign-in goes on', async () => {
+    const { insertedId } = await link(scope)
+    const { id } = await signIn(scope)
+
+    await switchOff('channel', insertedId.toHexString())
+    expect(await codeOf(service.folders(scope, id))).toBe('ok')
+    await service.leaveSignIn(scope, id)
+    expect(await codeOf(service.folders(scope, id))).toBe('mail_gmail_off')
+  })
 })
 
 test('a key rotation reseals the tokens', async () => {

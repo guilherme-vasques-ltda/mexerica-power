@@ -154,6 +154,21 @@ class MailDraftSessionTest {
         assertFalse(session.snapshot.dirty)
     }
 
+    @Test fun aRefusalFromBeforeTheSendKeepsTheDraftReady() = runTest {
+        for (code in listOf("mail_access_send", "mail_sign_in_again", "mail_gmail_reconnect", "mail_gmail_off")) {
+            val fake = Fake()
+            val session = MailDraftSession(fake, "a1")
+            session.to()
+            val asked = session.confirmed()
+            fake.onSend = { throw MailFailure(code, 403) }
+            assertEquals(code, codeOf { session.send(asked) })
+            assertFalse(code, session.snapshot.unconfirmed)
+            assertTrue(code, session.snapshot.draft!!.editable)
+            fake.onSend = { MailSendResult("sent") }
+            assertTrue(code, session.send(session.confirmed()) is MailOutcome.Sent)
+        }
+    }
+
     @Test fun noClearAnswerHoldsTheNextSend() = runTest {
         val fake = Fake()
         val session = MailDraftSession(fake, "a1")

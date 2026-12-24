@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The app's copy of the contract against the server's file, and the only routes it can ask for.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 
@@ -87,6 +88,41 @@ test('limits, colors, folder roles and actions are the server\u2019s', () => {
   assert.deepEqual([...MESSAGE_ACTIONS], list('MESSAGE_ACTIONS'))
   assert.deepEqual([...SIGN_IN_PROVIDERS], list('SIGN_IN_PROVIDERS'))
   assert.deepEqual([...MAIL_ACCESS], list('MAIL_ACCESS'))
+})
+
+test('the phones know the same refusals that mean a message was not sent', () => {
+  const listed = (path: string, start: RegExp, end: string) => {
+    const source = readFileSync(new URL(`../../../../${path}`, import.meta.url), 'utf8')
+    const from = source.search(start)
+
+    assert.notEqual(from, -1, path)
+    const list = source.slice(from, source.indexOf(end, from))
+
+    return [...list.matchAll(/["'](mail_\w+)["']/gu)]
+      .map((match) => match[1])
+      .concat(/\bchanged\b/iu.test(list) ? 'mail_draft_changed' : [])
+      .filter((code, index, all) => all.indexOf(code) === index)
+      .sort()
+  }
+  const desktop = listed(
+    'desktop/src/mexerica/mail/draft-session.ts',
+    /const NOT_SENT = new Set\(\[/u,
+    '])',
+  )
+
+  assert.ok(desktop.includes('mail_access_send'))
+  assert.deepEqual(
+    listed('ios/nuphos-ios/Mexerica/Mail/MailDraftSession.swift', /static let notSent/u, '\n    ]'),
+    desktop,
+  )
+  assert.deepEqual(
+    listed(
+      'android/app/src/main/java/ai/nuphos/android/mexerica/mail/MailDraftSession.kt',
+      /val NOT_SENT = setOf\(/u,
+      ')\n',
+    ),
+    desktop,
+  )
 })
 
 test('every answer of the server is read with the same fields', () => {
