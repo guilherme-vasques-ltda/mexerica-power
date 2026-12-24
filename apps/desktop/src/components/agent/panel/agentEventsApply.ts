@@ -3,6 +3,7 @@ import { t } from '../../../i18n/index.ts'
 import { runtimeStateOf } from '../../../lib/agentRuntimeStates'
 import { interruptionText } from '../../../mexerica/turn-failure/interruption'
 import { refreshOutbox } from '../../../mexerica/files/keep-send'
+import { refusedTopicSend } from '../../../mexerica/bot-topics/refusedSend'
 import { memoryRefusalToast } from '../../../mexerica/machine-memory/refusal'
 import { trackError } from '../../../lib/analytics'
 import { toast } from '../../ui/toast'
@@ -135,6 +136,7 @@ export function applyStreamEvent(
           messages: t.messages.filter((message) => message.id !== kept?.id),
         }
       }
+      if (evType === 'topic-send-refused') return refusedTopicSend(t, dispatchedDraft(streamId), ev)
       if (evType === 'computer-wait-offer')
         return offeredComputerWait(t, dispatchedDraft(streamId), ev)
       if (evType === 'runtime-not-ready') {
