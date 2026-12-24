@@ -40,14 +40,24 @@ const MAY_BE_LATE: ReadonlySet<ToolRefusal> = new Set([
   'failed',
 ])
 
+/** A field of the page an address just opened, with nothing but fields written since. */
+function intoOpenedPage(steps: readonly WorkStep[], index: number) {
+  if (steps[index]?.step?.action !== 'type_text') return false
+  let before = index - 1
+
+  while (steps[before]?.step?.action === 'type_text') before--
+
+  return steps[before]?.direct?.action === 'open_url'
+}
+
 export function retryRefusal(steps: readonly WorkStep[], index: number, signal: AbortSignal) {
-  const cold =
-    steps[index]?.step?.action === 'type_text' && steps[index - 1]?.direct?.action === 'open_url'
+  const cold = intoOpenedPage(steps, index)
   let until = 0
   let tries = 1
 
   return async (reason: ToolRefusal, appears: () => Promise<boolean>) => {
-    if (!MAY_BE_LATE.has(reason) || tries >= 5) return false
+    // On a page still coming up each try is refused fast, so there only the time counts.
+    if (!MAY_BE_LATE.has(reason) || (!cold && tries >= 5)) return false
     until ||= performance.now() + (cold ? 25_000 : 6000)
     tries++
     await pauseFor(250, signal)
