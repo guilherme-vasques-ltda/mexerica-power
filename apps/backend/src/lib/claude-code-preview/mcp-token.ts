@@ -13,6 +13,7 @@ import {
 import { logEvent } from '@/lib/observability'
 import { isTokenProvenance } from '@/mexerica/connector-provenance-format'
 import { validEngineTopicClaims } from '@/mexerica/engine/topic-host'
+import { KEY_EDGE } from '@/mexerica/secrets/escaped-text'
 
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { TokenProvenance } from '@/mexerica/connector-provenance-format'
@@ -219,8 +220,8 @@ export function scopedPathAllowed(
   return !claims.lim || limitedTokenPathAllowed(path)
 }
 
-const SIGNED_TOKEN = /\beyJ[\w-]*\.[\w-]+\.[\w-]+/gu
-const SKILLS_TOKEN = /\bnuphos-runtime-skills-v1\.[^\s"'\\]+/gu
+const SIGNED_TOKEN = new RegExp(String.raw`${KEY_EDGE}eyJ[\w-]*\.[\w-]+\.[\w-]+`, 'gu')
+const SKILLS_TOKEN = new RegExp(String.raw`${KEY_EDGE}nuphos-runtime-skills-v1\.[^\s"'\\]+`, 'gu')
 
 /** Replaces every token this backend signed in runtime output so tokens never reach transcripts. */
 export function redactSignedTokens(text: string): string {

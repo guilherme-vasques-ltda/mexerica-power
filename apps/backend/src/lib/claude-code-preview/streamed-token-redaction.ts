@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { redactTokenShapesSync } from '@/lib/secrets/scan'
+import { decodedText } from '@/mexerica/secrets/decoded-text'
+import { pendingKeyStart, wordContext } from '@/mexerica/secrets/pending-key'
 
 import { redactSignedTokens } from './mcp-token'
 import { previewTextMetadata } from './preview-text-metadata'
@@ -39,6 +42,8 @@ const sameOwner = (a?: PreviewTextMetadata, b?: PreviewTextMetadata) =>
 function heldBack(emit: (text: string, metadata?: PreviewTextMetadata) => void) {
   // The last character already sent: a token split right after it still matches.
   let sent = ''
+  // The words already sent, so the end of `task` is not read as the start of an `sk-` key.
+  let before = ''
   let held = ''
   let sentOwner: PreviewTextMetadata | undefined
   let owners: { length: number; metadata?: PreviewTextMetadata }[] = []
@@ -68,6 +73,34 @@ function heldBack(emit: (text: string, metadata?: PreviewTextMetadata) => void) 
     owners = length ? [{ length, metadata: same ? first : undefined }] : []
   }
 
+  // Masks the key shapes in `value`, the next text to send, keeping who owns the text after it.
+  const withoutShapes = (value: string, context: string) => {
+    const masked = redactTokenShapesSync(context + value)
+
+    if (masked === context + value) return value
+    let kept = 0
+
+    while (kept < context.length && masked[kept] === context[kept]) kept++
+    const safe = masked.slice(kept)
+    const covered: typeof owners = []
+
+    for (let left = value.length; left > 0 && owners[0];) {
+      const owner = owners[0]
+      const length = Math.min(owner.length, left)
+
+      covered.push({ length, metadata: owner.metadata })
+      left -= length
+      if (owner.length === length) owners.shift()
+      else owner.length -= length
+    }
+    const first = covered[0]?.metadata
+    const same = covered.every((owner) => sameOwner(owner.metadata, first))
+
+    owners.unshift({ length: safe.length, metadata: same ? first : undefined })
+
+    return safe
+  }
+
   return {
     push(text: string, metadata?: PreviewTextMetadata) {
       const previous = owners.at(-1)
@@ -80,13 +113,19 @@ function heldBack(emit: (text: string, metadata?: PreviewTextMetadata) => void) 
       const all = redactSignedTokens(raw)
       const fresh = all.startsWith(sent) ? all.slice(sent.length) : all
       const context = all.startsWith(sent) ? sent : ''
-      const cut = Math.max(0, pendingTokenStart(context + fresh) - context.length)
+      const words = all.startsWith(sent) ? before : ''
+      const tokenCut = Math.max(0, pendingTokenStart(context + fresh) - context.length)
+      // What goes out must not end inside a key: a token may seem to begin in the middle of one.
+      const cut = Math.max(0, pendingKeyStart(words + fresh.slice(0, tokenCut)) - words.length)
 
       if (all !== raw) replaceOwners(fresh.length, Boolean(sent) && !context)
       held = fresh.slice(cut)
       if (cut > 0) {
-        consume(fresh.slice(0, cut))
+        const safe = withoutShapes(fresh.slice(0, cut), words)
+
+        consume(safe)
         sent = fresh.slice(cut - 1, cut)
+        before = wordContext(words + safe)
       }
     },
     flush() {
@@ -96,7 +135,7 @@ function heldBack(emit: (text: string, metadata?: PreviewTextMetadata) => void) 
       const safe = redactSignedTokens(rest)
 
       if (safe !== rest) replaceOwners(safe.length)
-      if (safe) consume(safe, false)
+      if (safe) consume(withoutShapes(safe, before), false)
     },
   }
 }
@@ -112,9 +151,9 @@ function mapStrings(value: unknown): unknown {
 // Tool calls and runtime snapshots carry command lines and terminal output,
 // where an agent may print a key by mistake. Each update arrives whole.
 function withoutKeyShapes(update: OpenAbSessionUpdate): OpenAbSessionUpdate {
-  const json = JSON.stringify(update)
+  const text = decodedText(update)
 
-  return redactTokenShapesSync(json) === json ? update : (mapStrings(update) as OpenAbSessionUpdate)
+  return redactTokenShapesSync(text) === text ? update : (mapStrings(update) as OpenAbSessionUpdate)
 }
 
 // A completion, an interruption, or the runtime thread leaving `active`.
@@ -125,7 +164,7 @@ const turnEnds = (update: OpenAbSessionUpdate) =>
 
 /**
  * Wraps a session-update handler so streamed agent text and thoughts never
- * carry a backend token, even one split across chunks. Only text that may
+ * carry a backend token or a well-known key, even one split across chunks. Only text that may
  * begin a token is held, and it stays held across other updates until the
  * token resolves, the turn ends, or flush() is called.
  */

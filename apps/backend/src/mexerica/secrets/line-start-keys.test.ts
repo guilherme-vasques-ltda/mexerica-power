@@ -1,0 +1,283 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { describe, expect, test } from 'bun:test'
+
+import { messageWrites } from '@/lib/agent/db/transcript-message-writes'
+import { captureToolIntent, captureToolResult } from '@/lib/agent/journal-capture/events'
+import { mintPreviewMcpToken, redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
+import { redactStreamedUpdates } from '@/lib/claude-code-preview/streamed-token-redaction'
+import { mintRuntimeSkillsToken } from '@/lib/claude-code-preview/runtime-skills-token'
+import { toolResult } from '@/lib/mcp/protocol'
+import { redactTokenShapesSync } from '@/lib/secrets/scan'
+import { decodedText } from '@/mexerica/secrets/decoded-text'
+
+import type { JournalContext } from '@/lib/agent/journal-capture/events'
+import type { OpenAbSessionUpdate } from '@/lib/claude-code-preview/openab-acp-updates'
+
+// Split so that no whole key shape is written in this file.
+const KEYS: Record<string, string> = {
+  aws: ['AKIA', 'QWERTYUIOPASDFGH'].join(''),
+  github: ['ghp_', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'].join(''),
+  nuphos: ['nup_', 'abcdefghijklmnopqrst12'].join(''),
+  slack: ['xoxb-', '123456789012-abcdef'].join(''),
+  sk: ['sk-', 'abcdefghij1234567890ab'].join(''),
+  openai: ['sk-', 'proj-', 'Ab1_cD2-', 'eF3gH4iJ5kL6mN7oP8qR9'].join(''),
+  service: ['sk-', 'svcacct-', 'Ab1_cD2-', 'eF3gH4iJ5kL6mN7oP8qR9'].join(''),
+  anthropic: ['sk-', 'ant-api03-', 'Ab1_cD2-', 'eF3gH4iJ5kL6mN7oP8qR9-AA'].join(''),
+  openrouter: ['sk-', 'or-v1-', '0123456789abcdef'.repeat(4)].join(''),
+  google: ['AIza', 'SyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q'].join(''),
+  bearer: ['Bearer ', 'abcDEF123456ghiJKL789012mno'].join(''),
+  telegram: ['1234567890', ':AA', 'Ab1_cD2-eF3gH4iJ5kL6mN7oP8qR9sT0uV1w'].join(''),
+  telegramUrl: ['bot1234567890', '%3AAA', 'Ab1_cD2-eF3gH4iJ5kL6mN7oP8qR9sT0uV1w'].join(''),
+  sendgrid: ['SG', 'Ab1_cD2-eF3gH4iJ5kL6mN', 'aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1wX2yZ3aB4c'].join(
+    '.',
+  ),
+  jwt: ['eyJhbGciOiJub25l', 'eyJzdWIiOiJ0ZXN0', 'c2lnbmF0dXJl'].join('.'),
+}
+const BEFORE = ['', 'saída:\n', 'saída:\r\n', 'nome\t', 'saída: ', '\u001B[32m', '\u001B[1;31m']
+const ORDINARY =
+  'Olá 👩‍💻 task-list, risk-free as "skills"\n\tghost gh.\r\nmenus = nu; sk- e AKIA, eyJ? session token = ok\n日本語sk-テキスト fim'
+
+type Metadata = { messageId?: string }
+
+function stream(chunks: string[], metadata: (index: number) => Metadata = () => ({})) {
+  const seen: Extract<OpenAbSessionUpdate, { kind: 'text' }>[] = []
+  const live = redactStreamedUpdates((update) => {
+    if (update.kind === 'text') seen.push(update)
+  })
+
+  for (const [index, text] of chunks.entries())
+    live.deliver({ kind: 'text', text, ...metadata(index) })
+  live.flush()
+
+  return { seen, text: seen.map((update) => update.text).join('') }
+}
+
+async function stored(text: string): Promise<string> {
+  const writes = await messageWrites(
+    {
+      sessionId: 'conv-1',
+      userId: 'u1',
+      teamId: 't1',
+      firstMessage: '',
+      messages: [{ id: 'm1', role: 'assistant', parts: [{ type: 'text', text }] }],
+    } as Parameters<typeof messageWrites>[0],
+    { attribution: new Map(), runtimeToolParts: [], storedAt: new Map(), now: new Date(0) },
+  )
+
+  return JSON.stringify(writes)
+}
+
+function toolUpdate(text: string): string {
+  const seen: OpenAbSessionUpdate[] = []
+
+  redactStreamedUpdates((update) => seen.push(update)).deliver({
+    kind: 'agent',
+    update: {
+      kind: 'tool',
+      toolCallId: 'call-1',
+      title: 'Bash',
+      status: 'completed',
+      rawOutput: { stdout: text },
+    },
+  } as OpenAbSessionUpdate)
+
+  return JSON.stringify(seen)
+}
+
+async function journal(text: string): Promise<string> {
+  const payloads: unknown[] = []
+  const ctx: JournalContext = {
+    actor: { userId: 'u1', teamId: 't1' },
+    base: { conversationId: 'conv-1', requestId: 'req-1' },
+    collection: () => Promise.reject(new Error('unused')),
+    append: async (_type, payload) => payloads.push(payload),
+    appendOpen: async (_type, payload) => {
+      payloads.push(payload)
+    },
+    authorization: async () => null,
+  }
+  const call = { toolName: 'read_file', toolCallId: 'call-1' }
+
+  await captureToolIntent(ctx, { ...call, input: { text } })
+  await captureToolResult(ctx, { ...call, success: true, output: { text }, durationMs: 1 })
+  expect(payloads).toHaveLength(2)
+
+  return JSON.stringify(payloads)
+}
+
+const PATHS = { 'tool output': toolUpdate, 'stored message': stored, 'activity journal': journal }
+
+describe('a key at the start of a line', () => {
+  for (const [path, record] of Object.entries(PATHS)) {
+    for (const [kind, key] of Object.entries(KEYS)) {
+      test(`${path}: ${kind} is masked after a break, a tab or nothing`, async () => {
+        for (const before of BEFORE) {
+          const recorded = await record(`${before}${key}\nfim`)
+
+          expect(recorded).not.toContain(key)
+          expect(recorded).toContain('[REDACTED:')
+          expect(recorded).toContain('fim')
+        }
+      })
+    }
+  }
+
+  // Our tools answer with JSON inside a text, so a line break is still `\n` after decoding.
+  for (const [kind, key] of Object.entries(KEYS))
+    test(`${kind} is masked in a tool result that is JSON inside a text`, async () => {
+      for (const before of BEFORE) {
+        const [content] = toolResult({ ok: true, stdout: `${before}${key}\nfim` }).content
+        const text = content?.type === 'text' ? content.text : ''
+
+        expect(text).toContain(key)
+        for (const record of Object.values(PATHS)) expect(await record(text)).not.toContain(key)
+        expect(stream(Array.from(text)).text).not.toContain(key)
+      }
+    })
+
+  test('a deeply nested tool output is still read', () => {
+    let nested: unknown = KEYS.aws
+
+    for (let depth = 0; depth < 50_000; depth++) nested = [nested]
+
+    expect(decodedText(nested)).toBe(KEYS.aws ?? '')
+  })
+
+  test('a token this server signed is masked in raw JSON', async () => {
+    const signed = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
+      userId: 'u1',
+      sessionId: 'conv-1',
+      teamId: 't1',
+    })
+
+    for (const token of [signed, mintRuntimeSkillsToken('t1', 'u1')])
+      for (const before of [...BEFORE, '\u0001']) {
+        const frame = JSON.stringify({ text: `${before}${token}\nfim` })
+
+        expect(JSON.parse(redactSignedTokens(frame))).toEqual({ text: `${before}[redacted]\nfim` })
+      }
+  })
+})
+
+describe('text that only begins like a key', () => {
+  const PLAIN = [
+    'sk-proj-relatorio-de-vendas-2026-versao-final',
+    'sk-proj-',
+    'sk-ant-design-components-library-v2',
+    'sk-ant-api03-curto',
+    'sk-or-v1-exemplo',
+    'sk-admin-painel-de-controle-interno',
+    'sk-learn-pipeline-com-varias-etapas-2026',
+    'task-proj-Relatorio-De-Vendas-2026-Versao',
+    'sk-SK-lista-de-idiomas-do-aplicativo',
+  ]
+
+  test('is left alone in every path', async () => {
+    for (const text of PLAIN)
+      for (const before of BEFORE) {
+        expect(toolUpdate(`${before}${text}\nfim`)).toContain(text)
+        expect(await stored(`${before}${text}\nfim`)).toContain(text)
+        expect(stream(Array.from(`${before}${text}\nfim`)).text).toBe(`${before}${text}\nfim`)
+      }
+  })
+
+  test('is scanned in linear time', () => {
+    const started = performance.now()
+
+    for (const start of ['sk-proj-', 'sk-ant-api03-', 'sk-or-v1-'])
+      redactTokenShapesSync(start.repeat(Math.ceil(1_000_000 / start.length)))
+    redactTokenShapesSync(`sk-proj-${'a'.repeat(1_000_000)}`)
+    expect(performance.now() - started).toBeLessThan(10_000)
+  })
+})
+
+describe('a key in streamed text', () => {
+  for (const [kind, key] of Object.entries(KEYS)) {
+    test(`${kind} split at any point is masked as if it came whole`, () => {
+      for (const before of BEFORE) {
+        const whole = `${before}${key}\nfim`
+        const masked = redactTokenShapesSync(whole)
+
+        expect(masked).not.toContain(key)
+        expect(stream(Array.from(whole)).text).toBe(masked)
+        for (let cut = 0; cut <= whole.length; cut++)
+          expect(stream([whole.slice(0, cut), whole.slice(cut)]).text).toBe(masked)
+      }
+    })
+  }
+
+  test('a key with the start of a server token inside it is not cut in two', () => {
+    for (const inside of ['eyJ', 'nup', '-eyJ', '-nup']) {
+      const key = ['sk-', 'proj-', 'Ab1cD2eF3gH4iJ5kL6mN7', inside, 'oP8qR9sT0uV1wX2yZ3'].join('')
+      const whole = `x\n${key}, fim`
+
+      for (let cut = 0; cut <= whole.length; cut++)
+        expect(stream([whole.slice(0, cut), whole.slice(cut)]).text).toBe(
+          redactTokenShapesSync(whole),
+        )
+      expect(stream(Array.from(whole)).text).toBe(redactTokenShapesSync(whole))
+    }
+  })
+
+  test('a key that ends the turn is masked', () => {
+    for (const key of Object.values(KEYS))
+      expect(stream(Array.from(`x\n${key}`)).text).not.toContain(key)
+  })
+
+  test('an AWS secret split after its name is masked', () => {
+    const secret = 'Zx9'.repeat(14)
+    const whole = `[default]\naws_secret_access_key = ${secret}\nregion = x`
+
+    for (let cut = 0; cut <= whole.length; cut++)
+      expect(stream([whole.slice(0, cut), whole.slice(cut)]).text).not.toContain(secret)
+    expect(stream(Array.from(whole)).text).toBe(redactTokenShapesSync(whole))
+  })
+
+  test('a run longer than any key is not held forever', () => {
+    const live: string[] = []
+    const { deliver } = redactStreamedUpdates((update) => {
+      if (update.kind === 'text') live.push(update.text)
+    })
+
+    for (let i = 0; i < 20; i++) deliver({ kind: 'text', text: i ? 'a'.repeat(500) : 'sk-' })
+
+    expect(live.join('')).toStartWith('[REDACTED:')
+  })
+
+  test('a word that ends like the start of a key is not masked in streamed text', () => {
+    const run = 'abcdefghij1234567890ab'
+
+    for (const text of [
+      `task-${run} fim`,
+      `desk-${run}\nfim`,
+      `${'x'.repeat(90)}sk-${run.repeat(9)}`,
+    ]) {
+      expect(redactTokenShapesSync(text)).toBe(text)
+      expect(stream(Array.from(text)).text).toBe(text)
+      for (let cut = 0; cut <= text.length; cut++)
+        expect(stream([text.slice(0, cut), text.slice(cut)]).text).toBe(text)
+    }
+  })
+
+  test('ordinary text arrives unchanged wherever it is cut', () => {
+    expect(stream(Array.from(ORDINARY)).text).toBe(ORDINARY)
+    for (let cut = 0; cut <= ORDINARY.length; cut++)
+      expect(stream([ORDINARY.slice(0, cut), ORDINARY.slice(cut)]).text).toBe(ORDINARY)
+  })
+
+  test('text after a masked key keeps the message it came from', () => {
+    const key = KEYS.github ?? ''
+    const { seen } = stream([`a\n${key.slice(0, 9)}`, `${key.slice(9)}\n`, 'fim'], (index) => ({
+      messageId: index < 2 ? 'm1' : 'm2',
+    }))
+    const from = (id: string) =>
+      seen
+        .filter((update) => update.messageId === id)
+        .map((update) => update.text)
+        .join('')
+
+    expect(from('m1')).toBe('a\n[REDACTED:github-token]\n')
+    expect(from('m2')).toBe('fim')
+  })
+})

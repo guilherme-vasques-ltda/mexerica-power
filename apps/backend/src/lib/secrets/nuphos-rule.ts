@@ -89,8 +89,15 @@ const TOKEN_SHAPES: Shape[] = [
   // Trailing -/_ segments belong to the key; stopping at the first one would
   // leave a suffix too short for the entropy sweep to catch.
   { kind: 'api-key', pattern: /\bsk-[A-Za-z0-9]{20,}(?:[-_][A-Za-z0-9]+)*/dg },
-  // Mexerica: OpenAI project keys, Google API keys and a pasted Bearer value.
-  { kind: 'openai', pattern: /\bsk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{32,}/dg },
+  // Keys that name their kind after `sk-`, under the names the preset gives them. A capital and a
+  // digit, or a versioned kind, tell a key from a hyphenated name. The lookaheads are bounded.
+  {
+    kind: 'openai',
+    pattern: /\bsk-(?:proj|svcacct|admin|None)-(?=[\w-]{0,128}[A-Z])(?=[\w-]{0,128}\d)[\w-]{20,}/dg,
+  },
+  { kind: 'anthropic', pattern: /\bsk-ant-[a-z]{2,12}\d{2}-[\w-]{20,}/dg },
+  { kind: 'api-key', pattern: /\bsk-or-v\d-[\w-]{20,}/dg },
+  // Mexerica: Google API keys and a pasted Bearer value.
   { kind: 'google-api-key', pattern: /\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/dg },
   {
     kind: 'bearer-token',
