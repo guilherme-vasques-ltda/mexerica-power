@@ -122,6 +122,14 @@ final class MexericaLojaCapturasUITests: XCTestCase {
         }
         try edit("GET /agent/conversations?kind=channel") { row in
             if row["sessionId"] as? String == "chat-suporte" { row["readSeq"] = 9 }
+            row["faces"] = (row["faces"] as? [[String: Any]])?.map { face in
+                var face = face
+                if let id = face["id"] as? String, let role = roles[id], var agent = face["agent"] as? [String: Any] {
+                    agent["avatar"] = role
+                    face["agent"] = agent
+                }
+                return face
+            }
         }
         let path = "/teams/\(Self.team)"
         all["GET \(path)/favorites"] = ["status": 200, "body": ["revision": 1, "entries": [
@@ -161,6 +169,10 @@ final class MexericaLojaCapturasUITests: XCTestCase {
     private func shot(_ name: String, after element: XCUIElement) {
         let shown = element.waitForExistence(timeout: 25)
         XCTAssertTrue(shown, "\(name): the screen did not show what it should")
+        // A touch on the chat takes the iPad's keyboard focus ring off the list.
+        if UIDevice.current.userInterfaceIdiom == .pad, name == "02-conversa" || name == "05-trabalhos" {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.75)).tap()
+        }
         RunLoop.current.run(until: Date().addingTimeInterval(2.5))
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: folder.appending(path: "\(name).png"))
         if !shown { try? app.debugDescription.write(to: folder.appending(path: "\(name).txt"), atomically: true, encoding: .utf8) }

@@ -33,8 +33,11 @@ plutil -insert AppleLocale -string pt_BR "$prefs/.GlobalPreferences.plist"
 defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 limit 60 xcrun simctl boot "$id"; limit 600 xcrun simctl bootstatus "$id" -b > /dev/null; say "boot $?"
 limit 60 xcrun simctl ui "$id" appearance light
-limit 60 xcrun simctl status_bar "$id" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
-say "barra $?"
+for try in 1 2 3 4; do
+  limit 150 xcrun simctl status_bar "$id" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4; say "barra $?"
+  limit 60 xcrun simctl status_bar "$id" list | tee /dev/stderr | grep -q "9:41" && break
+  sleep 15
+done
 TEST_RUNNER_NUPHOS_SHOTS="$out" limit 1500 xcodebuild test-without-building -project nuphos-ios.xcodeproj -scheme nuphos-ios \
   -destination "id=$id" -derivedDataPath "$derived" -parallel-testing-enabled NO \
   -only-testing:nuphos-iosUITests/MexericaLojaCapturasUITests > "$out/testes.log" 2>&1
