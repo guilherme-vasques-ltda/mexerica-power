@@ -3,10 +3,12 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { createBot } from '@/lib/agent/bots'
 import { agentConversations } from '@/lib/agent/db'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
 
+import { createBotFromMaker } from './bot-from-maker'
 import { createComposioConnectionStore } from './composio-connection-flow'
 import { createComposioConnectionRoutes } from './composio-connection-routes'
 import { composioConnections } from './composio-connections'
@@ -130,6 +132,7 @@ async function bot(sessionId: string, userId = ana, fields: object = {}) {
     userId,
     teamId: team,
     avatar: 'pomar',
+    madeByOwner: true,
     createdAt: new Date(),
     updatedAt: new Date(),
     ...fields,
@@ -360,5 +363,110 @@ describe.skipIf(!mongoEnabled)('which Bots use a Mexerica Plugins account, with 
     await bot('bot-child')
     await inheritConnectionPolicies(team, 'bot-1', 'bot-child', ana)
     expect(await runs('bot-child', id, 'read')).toBe(false)
+  })
+
+  const none = { mode: 'none' as const, effects: [] }
+  const picking = (...botIds: string[]) => ({ mode: 'selected', botIds, confirmAllActions: true })
+  const made = {
+    credentialAccess: null,
+    title: 'Pomar',
+    agentRuntime: 'claude-code' as const,
+    runtimeId: 'fixture',
+    runtimeLabel: 'fixture',
+  }
+  const byMaker = (sessionId: string) =>
+    createBotFromMaker({ sessionId }, ana, team, false, {
+      ...made,
+      source: { via: 'create_bot', sessionId },
+    })
+
+  test('all reaches only a Bot its owner is known to have made', async () => {
+    const id = await connected(ALL)
+    const make = (madeByOwner?: boolean) =>
+      createBot(ana, team, false, { ...made, source: { via: 'new_bot' }, madeByOwner })
+    const mine = await make(true)
+    const byToken = await make(false)
+
+    await bot('bot-older', ana, { madeByOwner: undefined })
+    expect(await runs(mine.sessionId, id)).toBe(true)
+    expect(await runs(byToken.sessionId, id, 'read')).toBe(false)
+    expect(await runs('bot-older', id, 'read')).toBe(false)
+    const listed = await call(ana, `/p/${team}/bots-to-confirm`)
+
+    expect(new Set(((await listed.json()) as { botIds: string[] }).botIds)).toEqual(
+      new Set([byToken.sessionId, 'bot-older']),
+    )
+    expect((await call(ana, `/p/${otherTeam}/bots-to-confirm`)).status).toBe(404)
+  })
+
+  test('its owner opens a Bot of unknown origin by naming it, and no one else’s', async () => {
+    await bot('bot-older', ana, { madeByOwner: undefined })
+    await bot('bot-token', ana, { madeByOwner: undefined })
+    const id = await connected({ ...ALL, botIds: ['bot-older', 'bot-bia'] })
+
+    expect(await runs('bot-older', id)).toBe(true)
+    expect(await runs('bot-token', id, 'read')).toBe(false)
+    expect(await runs('bot-bia', id, 'read')).toBe(false)
+    expect((await save(id, picking('bot-1'), 1)).status).toBe(200)
+    expect(await runs('bot-older', id, 'read')).toBe(false)
+  })
+
+  test('a Bot an agent makes gets what its maker has now, and no more', async () => {
+    const id = await connected(ALL)
+
+    await bot('task', ana, { avatar: null })
+    await policies.save(pair('bot-2', id), none, 0, ana)
+    const [open, closed, plain] = [
+      await byMaker('bot-1'),
+      await byMaker('bot-2'),
+      await byMaker('task'),
+    ]
+
+    expect(await runs(open.sessionId, id)).toBe(true)
+    expect(await runs(closed.sessionId, id, 'read')).toBe(false)
+    expect(await runs(plain.sessionId, id, 'read')).toBe(false)
+    expect((await save(id, picking('bot-1'), 1)).status).toBe(200)
+    expect(await runs(open.sessionId, id, 'read')).toBe(false)
+  })
+
+  test('a list read before a Bot was turned off elsewhere is refused whole', async () => {
+    const id = await connected(ALL)
+
+    await policies.save(pair('bot-1', id), none, 0, ana)
+    for (const choice of [picking('bot-2', 'bot-1'), { ...ALL, botIds: ['bot-1'] }]) {
+      expect((await save(id, choice, 1)).status).toBe(409)
+      expect(await runs('bot-1', id, 'read')).toBe(false)
+      expect(await policies.read(pair(allBotsOf(ana), id))).toMatchObject({
+        mode: 'all',
+        revision: 1,
+      })
+    }
+  })
+
+  test('a Bot screen read under all does not open the Bot after others were picked', async () => {
+    const id = await connected(ALL)
+    const shown = await policies.read(pair('bot-1', id))
+
+    expect((await save(id, picking('bot-2'), 1)).status).toBe(200)
+    expect(
+      await policies.save(
+        pair('bot-1', id),
+        { mode: 'selected', effects: ['read'] },
+        shown?.revision ?? 0,
+        ana,
+      ),
+    ).toBeNull()
+    expect(await runs('bot-1', id, 'read')).toBe(false)
+  })
+
+  test('a custom level with no action stays so through every change of mode', async () => {
+    const id = await connected(ALL)
+    const custom = { mode: 'selected' as const, effects: [] }
+
+    await policies.save(pair('bot-1', id), custom, 0, ana)
+    for (const [revision, choice] of [picking('bot-1', 'bot-2'), ALL, picking('bot-2')].entries()) {
+      expect((await save(id, choice, revision + 1)).status).toBe(200)
+      expect(await policies.read(pair('bot-1', id))).toEqual({ ...custom, revision: 1 })
+    }
   })
 })

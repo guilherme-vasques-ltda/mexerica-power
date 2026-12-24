@@ -32,6 +32,7 @@ export const catalogPreloadApi = {
     again?: string,
     bots?: BotAccessChoice,
   ) => ipcRenderer.invoke('atlas:startCatalogConnection', teamId, toolkit, again, bots),
+  mexericaBotsToConfirm: (teamId: string) => ipcRenderer.invoke('mexerica:botsToConfirm', teamId),
   mexericaBotAccess: (teamId: string, id: string) =>
     ipcRenderer.invoke('mexerica:botAccess', teamId, id),
   mexericaWriteBotAccess: (teamId: string, id: string, choice: BotAccessChoice, revision: number) =>

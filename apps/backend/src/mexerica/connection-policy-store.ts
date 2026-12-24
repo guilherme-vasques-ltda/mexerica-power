@@ -90,9 +90,45 @@ const isDuplicateKey = (error: unknown) =>
 /** Creates the pair index; call before a transaction, where an index cannot be created. */
 export const ensureConnectionPolicyIndexes = () => ensureIndexes()
 
+const FOLLOWS_ALL = {
+  userId: 1,
+  teamId: 1,
+  kind: 1,
+  avatar: 1,
+  archivedAt: 1,
+  madeByOwner: 1,
+} as const
+
+/** Whether the owner's choice for all their bots reaches this one. */
+export const followsAllBots = (
+  bot: Parameters<typeof isLiveBotOf>[0] & { madeByOwner?: true },
+  ownerId: string,
+  teamId: string,
+) => isLiveBotOf(bot, ownerId, teamId) && bot.madeByOwner === true
+
+/** The connections a bot uses only through its owner's choice for all their bots. */
+async function openThroughAll(teamId: string, botId: string, session?: ClientSession) {
+  const bot = await agentConversations().findOne(
+    { sessionId: botId, teamId },
+    { projection: FOLLOWS_ALL, session },
+  )
+
+  if (!bot || !followsAllBots(bot, bot.userId, teamId)) return []
+  const own = await collection().distinct('connection', { teamId, botId }, { session })
+  const all = await collection()
+    .find(
+      { teamId, botId: allBotsOf(bot.userId), mode: 'all', connection: { $nin: own } },
+      { projection: { connection: 1, mode: 1, effects: 1 }, session },
+    )
+    .toArray()
+
+  return all.filter(({ connection }) => connection.startsWith('composio:'))
+}
+
 /**
  * What a bot with no choice of its own gets from its owner's choice for all their bots. Only
- * Mexerica Plugins connections have one, and only a live bot of that same person takes it.
+ * Mexerica Plugins connections have one, and only a live bot that same person is known to have
+ * made takes it: one an agent made, or of unknown origin, waits for its owner to open it.
  */
 async function inheritedPolicy(
   pair: ConnectionPair,
@@ -101,10 +137,10 @@ async function inheritedPolicy(
   if (!pair.connection.startsWith('composio:') || isAllBots(pair.botId)) return null
   const bot = await agentConversations().findOne(
     { sessionId: pair.botId, teamId: pair.teamId },
-    { projection: { userId: 1, teamId: 1, kind: 1, avatar: 1, archivedAt: 1 }, session },
+    { projection: FOLLOWS_ALL, session },
   )
 
-  if (!bot || !isLiveBotOf(bot, bot.userId, pair.teamId)) return null
+  if (!bot || !followsAllBots(bot, bot.userId, pair.teamId)) return null
   const all = await collection().countDocuments(
     { ...pairFilter({ ...pair, botId: allBotsOf(bot.userId) }), mode: 'all' },
     { session },
@@ -240,7 +276,8 @@ export const enforcePersonalConnectionPolicy = (
 
 /**
  * A Bot that another Bot creates starts with its maker's choices, as it starts
- * with its maker's credential selection: never more than the maker has now.
+ * with its maker's credential selection: never more than the maker has now. What the maker has
+ * only through its owner's choice for all their bots is written down as the new Bot's own.
  */
 export async function inheritConnectionPolicies(
   teamId: string,
@@ -249,12 +286,13 @@ export async function inheritConnectionPolicies(
   actor: string,
 ): Promise<void> {
   const copy = async (session?: ClientSession) => {
-    const choices = await collection()
+    const own = await collection()
       .find(
         { teamId, botId: makerId },
         { projection: { connection: 1, mode: 1, effects: 1 }, session },
       )
       .toArray()
+    const choices = [...own, ...(await openThroughAll(teamId, makerId, session))]
 
     if (!choices.length) return
     if (!session) await ensureIndexes()
@@ -270,7 +308,7 @@ export async function inheritConnectionPolicies(
     )
   }
 
-  if (!teamConnectionsOn()) return copy()
+  if (!teamConnectionsOn() && !(await openThroughAll(teamId, makerId)).length) return copy()
   await ensureIndexes()
   // Under the team's row, as a change of space is: a choice it closed is never copied open after.
   await withTeamRow(teamId, copy)

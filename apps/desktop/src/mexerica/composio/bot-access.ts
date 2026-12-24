@@ -4,15 +4,20 @@
  * with the owner's confirmation.
  */
 export type BotAccessChoice =
-  | { mode: 'all'; confirmAllActions: true }
+  | { mode: 'all'; botIds?: string[]; confirmAllActions: true }
   | { mode: 'selected'; botIds: string[]; confirmAllActions: true }
 
 export type BotAccessMode = BotAccessChoice['mode']
 export type BotAccessView = { mode: BotAccessMode; revision: number }
 
-export const botAccessChoice = (mode: BotAccessMode, botIds: string[]): BotAccessChoice =>
+/** With all, `confirmed` names the Bots all does not reach on its own that the owner turned on. */
+export const botAccessChoice = (
+  mode: BotAccessMode,
+  botIds: string[],
+  confirmed: string[] = [],
+): BotAccessChoice =>
   mode === 'all'
-    ? { mode, confirmAllActions: true }
+    ? { mode, ...(confirmed.length > 0 && { botIds: confirmed }), confirmAllActions: true }
     : { mode, botIds: [...new Set(botIds)], confirmAllActions: true }
 
 /** Reads the server's answer; a shape this app does not know is refused, never guessed. */
@@ -29,4 +34,14 @@ export function parseBotAccess(value: unknown): BotAccessView {
   }
 
   return { mode, revision }
+}
+
+/** The person's Bots that choosing all leaves off until each one is turned on. */
+export function parseBotsToConfirm(value: unknown): string[] {
+  const { botIds } = (value ?? {}) as { botIds?: unknown }
+
+  if (!Array.isArray(botIds) || !botIds.every((id): id is string => typeof id === 'string'))
+    throw new Error('Invalid Bots to confirm response')
+
+  return botIds
 }

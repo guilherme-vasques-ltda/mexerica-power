@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { api } from '../../api'
+import { parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
@@ -9,6 +10,18 @@ import { queryKeys } from '../../lib/query/keys'
 import { catalogKey } from './use-catalog'
 
 import type { BotAccessChoice } from './bot-access'
+
+/** The Bots that choosing all leaves off until the person turns each one on; read each time asked. */
+export const useBotsToConfirm = (teamId: string) =>
+  useQuery(
+    {
+      queryKey: [...catalogKey(teamId), 'bots-to-confirm'],
+      queryFn: () => api.mexericaBotsToConfirm(teamId),
+      staleTime: 0,
+      gcTime: 0,
+    },
+    queryClient,
+  )
 
 /** Which Bots use one account. The Bots' own permissions are read again after each change. */
 export function useBotAccess(teamId: string, id: string) {
@@ -22,7 +35,19 @@ export function useBotAccess(teamId: string, id: string) {
       mutationFn: ({ choice, revision }: { choice: BotAccessChoice; revision: number }) =>
         api.mexericaWriteBotAccess(teamId, id, choice, revision),
       onSuccess: (view) => queryClient.setQueryData(queryKey, view),
-      onError: (err) => toast.apiError(t('Could not save connection permissions'), err),
+      onError: (err) =>
+        toast.apiError(
+          t('Could not save connection permissions'),
+          err,
+          parseAtlasError(err).code === 'connection_policy_changed'
+            ? {
+                safeDescription: () =>
+                  t(
+                    'These permissions changed on another screen. Check the current choice and try again.',
+                  ),
+              }
+            : undefined,
+        ),
       onSettled: () =>
         Promise.all([
           queryClient.invalidateQueries({ queryKey }),

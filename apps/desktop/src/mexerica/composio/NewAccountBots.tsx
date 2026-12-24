@@ -8,6 +8,7 @@ import { AccessChoice } from '../device-apps/AccessChoice'
 
 import { botAccessChoice } from './bot-access'
 import { botAccessModes } from './bot-access-labels'
+import { useBotsToConfirm } from './use-bot-access'
 
 import type { OwnBot } from '../connector-accounts/types'
 import type { BotAccessChoice, BotAccessMode } from './bot-access'
@@ -17,12 +18,14 @@ import type { BotAccessChoice, BotAccessMode } from './bot-access'
  * Nothing starts without the confirming button, and the choice is only saved once connected.
  */
 export function NewAccountBots({
+  teamId,
   name,
   bots,
   busy,
   onConfirm,
   onCancel,
 }: {
+  teamId: string
   name: string
   bots: OwnBot[]
   busy: boolean
@@ -31,6 +34,9 @@ export function NewAccountBots({
 }) {
   const [mode, setMode] = useState<BotAccessMode>('all')
   const [picked, setPicked] = useState<string[]>([])
+  const toConfirm = useBotsToConfirm(teamId)
+  const unconfirmed = bots.filter(({ sessionId }) => toConfirm.data?.includes(sessionId))
+  const listed = mode === 'all' ? unconfirmed : bots
   const heading = useRef<HTMLHeadingElement>(null)
   const grants = mode === 'all' || picked.length > 0
 
@@ -60,29 +66,50 @@ export function NewAccountBots({
             )
           : t('Only the Bots you turn on can do everything this account allows.')}
       </p>
-      {mode === 'selected' &&
-        (bots.length === 0 ? (
-          <p className="text-[12.5px] text-tertiary">{t('You have no Bots in this team yet.')}</p>
-        ) : (
-          <ul className="max-h-72 divide-y divide-line-control/45 overflow-y-auto">
-            {bots.map((bot) => (
-              <li key={bot.sessionId} className="flex items-center gap-2.5 py-1.5">
-                <BotFace bot={bot} />
-                <span className="min-w-0 flex-1 truncate text-[13px] text-main">{bot.title}</span>
-                <Switch
-                  checked={picked.includes(bot.sessionId)}
-                  disabled={busy}
-                  label={t('Allow {bot} to use {name}', { bot: bot.title, name })}
-                  onChange={(on) =>
-                    setPicked((now) =>
-                      on ? [...now, bot.sessionId] : now.filter((id) => id !== bot.sessionId),
-                    )
-                  }
-                />
-              </li>
-            ))}
-          </ul>
-        ))}
+      {mode === 'all' && (
+        <p className="text-[12.5px] text-secondary">
+          {t(
+            'A Bot made by another Bot or by an automation never gets more access than whoever made it.',
+          )}
+        </p>
+      )}
+      {mode === 'all' && toConfirm.isError && (
+        <p role="alert" className="text-[12.5px] text-main">
+          {t(
+            'Could not check which Bots need your confirmation. They stay off until you turn them on.',
+          )}
+        </p>
+      )}
+      {mode === 'all' && unconfirmed.length > 0 && (
+        <p className="text-[12.5px] text-main">
+          {t(
+            'We could not confirm that you made these Bots. They stay off unless you turn them on:',
+          )}
+        </p>
+      )}
+      {mode === 'selected' && bots.length === 0 && (
+        <p className="text-[12.5px] text-tertiary">{t('You have no Bots in this team yet.')}</p>
+      )}
+      {listed.length > 0 && (
+        <ul className="max-h-72 divide-y divide-line-control/45 overflow-y-auto">
+          {listed.map((bot) => (
+            <li key={bot.sessionId} className="flex items-center gap-2.5 py-1.5">
+              <BotFace bot={bot} />
+              <span className="min-w-0 flex-1 truncate text-[13px] text-main">{bot.title}</span>
+              <Switch
+                checked={picked.includes(bot.sessionId)}
+                disabled={busy}
+                label={t('Allow {bot} to use {name}', { bot: bot.title, name })}
+                onChange={(on) =>
+                  setPicked((now) =>
+                    on ? [...now, bot.sessionId] : now.filter((id) => id !== bot.sessionId),
+                  )
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="text-[12px] text-tertiary">
         {t(
           'The team and other people’s Bots get no access. Actions that ask for your ok keep asking. You can change this later.',
@@ -96,8 +123,16 @@ export function NewAccountBots({
           type="button"
           size="sm"
           variant="primary"
-          disabled={busy}
-          onClick={() => onConfirm(botAccessChoice(mode, picked))}
+          disabled={busy || (mode === 'all' && toConfirm.isPending)}
+          onClick={() =>
+            onConfirm(
+              botAccessChoice(
+                mode,
+                picked,
+                unconfirmed.map(({ sessionId }) => sessionId).filter((id) => picked.includes(id)),
+              ),
+            )
+          }
         >
           {grants ? t('Allow and connect') : t('Connect without Bots')}
         </Button>

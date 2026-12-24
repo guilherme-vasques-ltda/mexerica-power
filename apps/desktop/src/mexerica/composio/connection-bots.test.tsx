@@ -14,6 +14,7 @@ let rows: CatalogConnection[] = []
 let view = { mode: 'selected', revision: 0 }
 let policies: Record<string, Policy> = {}
 let failing = false
+let toConfirm: string[] = []
 
 mock.module('../../api', () => ({
   api: {
@@ -32,6 +33,7 @@ mock.module('../../api', () => ({
         policy: policies[botId] ?? { mode: 'unset', effects: [], revision: 0 },
       })),
     }),
+    mexericaBotsToConfirm: async () => toConfirm,
     mexericaBotAccess: async () => {
       if (failing) throw new Error('offline')
 
@@ -169,6 +171,24 @@ test('a new account asks first, with every Bot chosen, and starts only once conf
   await page.unmount()
 })
 
+test('with all chosen, a Bot of unknown origin is off until the person turns it on', async () => {
+  rows = []
+  toConfirm = ['bia', 'other']
+  const page = await render()
+
+  await page.press('Connect')
+  assert.ok(page.text().includes('We could not confirm that you made these Bots.'))
+  assert.ok(!page.text().includes('Of someone else'))
+  await page.press('Allow and connect')
+  assert.deepEqual(added, [{ mode: 'all', confirmAllActions: true }])
+  await page.press('Connect')
+  await page.turn('Bia')
+  await page.press('Allow and connect')
+  assert.deepEqual(added[1], { mode: 'all', botIds: ['bia'], confirmAllActions: true })
+  toConfirm = []
+  await page.unmount()
+})
+
 test('picking Bots names only the ones turned on, from the person’s own', async () => {
   rows = []
   const page = await render()
@@ -219,7 +239,7 @@ test('with all chosen, a Bot with its own choice shows as an exception and picki
 
   assert.ok(page.text().includes('All Bots, with exceptions'))
   await page.open()
-  assert.ok(page.text().includes('These Bots keep their own choice:'))
+  assert.ok(page.text().includes('These Bots do not follow this choice.'))
   await page.choose('Selected Bots')
   assert.deepEqual(writes, [
     ['team', 'c1', { mode: 'selected', botIds: ['ana'], confirmAllActions: true }, 1],

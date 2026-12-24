@@ -17,8 +17,8 @@ import type { BotAccessMode } from './bot-access'
 
 /**
  * Which Bots use a connected account, folded under it: all of them or the ones turned on. The Bots
- * are the same saved permissions as in each Bot's details; with all chosen, only those that keep
- * a choice of their own are listed.
+ * are the same saved permissions as in each Bot's details; with all chosen, only those it does not
+ * reach are listed: the ones with a choice of their own, and the ones the person did not make.
  */
 export function ConnectionBots({
   teamId,
@@ -106,7 +106,7 @@ export function ConnectionBots({
             )}
             {view.mode === 'all' && own.length > 0 && (
               <p className="text-[12.5px] text-secondary">
-                {t('These Bots keep their own choice:')}
+                {t('These Bots do not follow this choice. Change each one here:')}
               </p>
             )}
             {(view.mode === 'selected' || own.length > 0) && (
@@ -119,9 +119,9 @@ export function ConnectionBots({
         open={confirming}
         icon={null}
         title={t('Allow all your Bots to use {name}?', { name: account.name })}
-        description={t(
+        description={`${t(
           'All your Bots in this team, including the ones you create later, can do everything this account allows. Bots you turned off or limited stay as they are.',
-        )}
+        )} ${t('Bots we could not confirm that you made stay off until you turn them on.')}`}
         confirmLabel={t('Allow all Bots')}
         onConfirm={() => {
           setConfirming(false)

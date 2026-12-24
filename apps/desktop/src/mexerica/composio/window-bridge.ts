@@ -42,6 +42,7 @@ export type CatalogWindowApi = {
     again?: string,
     bots?: BotAccessChoice,
   ): Promise<void>
+  mexericaBotsToConfirm(teamId: string): Promise<string[]>
   mexericaBotAccess(teamId: string, id: string): Promise<BotAccessView>
   mexericaWriteBotAccess(
     teamId: string,

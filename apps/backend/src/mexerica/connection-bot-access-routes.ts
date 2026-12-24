@@ -4,7 +4,12 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
-import { botAccessChoice, readBotAccess, writeBotAccess } from './connection-bot-access'
+import {
+  botAccessChoice,
+  botsToConfirm,
+  readBotAccess,
+  writeBotAccess,
+} from './connection-bot-access'
 import { connectionRef } from './connection-policy'
 
 import type { AuthVariables } from '@/middleware/auth'
@@ -38,6 +43,17 @@ export function createBotAccessRoutes(
 
     return { teamId, ownerId, id: ref.data.id }
   }
+
+  // The member's Bots that choosing all leaves off until they turn each one on.
+  app.get('/:teamId/bots-to-confirm', async (c) => {
+    const teamId = c.req.param('teamId')
+    const ownerId = c.get('userId')
+
+    if (!objectId.safeParse(teamId).success || !(await role(ownerId, teamId)))
+      throw new AppError(404, 'not_found', 'Team not found')
+
+    return c.json({ botIds: await botsToConfirm(teamId, ownerId) })
+  })
 
   app.get('/:teamId/connections/:connection/bots', async (c) => {
     const { teamId, ownerId, id } = await scopeOf(c)

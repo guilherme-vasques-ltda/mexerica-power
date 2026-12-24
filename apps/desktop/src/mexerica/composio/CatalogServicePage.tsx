@@ -175,6 +175,7 @@ export function CatalogServicePage({
       adding={
         asking && (
           <NewAccountBots
+            teamId={teamId}
             name={name}
             bots={bots}
             busy={busy || acting}

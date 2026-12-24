@@ -46,6 +46,8 @@ export type ConversationShellInput = {
     public?: boolean
     /** Mexerica (MEP-1574): born reserved from other Bots. */
     reserved?: true
+    /** Mexerica (MEP-1954): its owner made it in the signed-in app. */
+    madeByOwner?: true
     change: ConversationTimelineEvent
   }
   workspace?: NonNullable<AgentConversation['workspace']>

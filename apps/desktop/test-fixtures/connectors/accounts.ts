@@ -90,6 +90,7 @@ export const accountMocks = {
 
     return Promise.resolve({})
   },
+  mexericaBotsToConfirm: () => Promise.resolve(['bot-estoque']),
   mexericaBotAccess: (_team: string, id: string) =>
     Promise.resolve(choices.get(id) ?? { mode: 'selected', revision: 0 }),
   mexericaWriteBotAccess: (_team: string, id: string, choice: Choice, revision: number) => {

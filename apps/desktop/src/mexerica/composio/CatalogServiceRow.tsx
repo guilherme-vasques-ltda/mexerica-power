@@ -89,6 +89,7 @@ export function CatalogServiceAccounts({
       )}
       {asking ? (
         <NewAccountBots
+          teamId={teamId}
           name={name}
           bots={bots}
           busy={busy}
