@@ -5,8 +5,13 @@ import Observation
 @MainActor @Observable
 final class MailStore {
     let api: MailAPI
-    /// Nil while unknown or when the server has no E-mail: no button leads there.
+    /// Nil while unknown or when the server has no E-mail.
     var state: MailState?
+    /// The server could not be asked and never answered, which is not the same as having no E-mail.
+    private(set) var failed = false
+    @ObservationIgnored private var answered = false
+    /// Whether there is a way into E-mail.
+    var offered: Bool { state != nil || failed }
 
     /// The draft left behind by the composer just closed, still being saved.
     @ObservationIgnored private var saving: Task<Void, Never>?
@@ -14,7 +19,11 @@ final class MailStore {
     init(api: MailAPI) { self.api = api }
 
     func refresh() async {
-        do { state = try await api.state() } catch {}
+        do {
+            state = try await api.state()
+            answered = true
+            failed = false
+        } catch { failed = !answered }
     }
 
     /// Saves what is left of a draft after its page is gone.

@@ -92,6 +92,7 @@
     <string name="mexerica_mail_intro">在 Mexerica 中閱讀和回覆郵件。在你確認之前，不會寄出任何內容。</string>
     <string name="mexerica_mail_invalid_address">有一個地址無效。</string>
     <string name="mexerica_mail_left_out">以下檔案超出限制，未包含在內：%1$s</string>
+    <string name="mexerica_mail_load_failed">郵件未能載入。</string>
     <string name="mexerica_mail_load_older">載入較早的訊息</string>
     <string name="mexerica_mail_loading">正在載入…</string>
     <string name="mexerica_mail_mark_read">標示為已讀</string>

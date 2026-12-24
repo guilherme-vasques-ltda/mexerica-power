@@ -819,7 +819,7 @@ Lista somente de leitura (`mexerica/project-workspaces/IsolatedCopiesSection.tsx
 
 ### E-mail no Desktop
 
-`apps/desktop/src/mexerica/mail/`. O item **E-mail** da barra lateral (ícone `Mail`) e a página `/teams/<equipe>/mail` só aparecem quando o servidor oferece o recurso; sem ele não há botão nem tela. Desligado, a página é um `EmptyState` com **Ligar E-mail**. Sem conta, mostra o formulário de conexão: `AppSelect` de provedor (nomes prontos que só preenchem os servidores, e **Outro provedor**, que abre servidor, porta e nome de usuário), endereço, nome, senha de app em campo de senha com uma frase de onde criar. A senha é apagada do campo assim que o pedido volta. Quando o servidor oferece o Gmail, ele é o primeiro da lista e não pede senha: a pessoa escolhe um endereço já conectado em Conectores; sem nenhum, uma frase e **Abrir conectores**. Uma conta do Gmail que parou de responder mostra o mesmo botão, nunca um campo de senha.
+`apps/desktop/src/mexerica/mail/`. O item **E-mail** da barra lateral (ícone `Mail`) e a página `/teams/<equipe>/mail` só aparecem quando o servidor oferece o recurso; sem ele não há botão nem tela. Consulta que falhou (erro do servidor, sem rede) não é servidor sem o recurso: o item continua, com `CircleAlert` de 12 px em `status.warning` no canto e o nome **O E-mail não carregou.**, e a página oferece **Tentar de novo**. Desligado, a página é um `EmptyState` com **Ligar E-mail**. Sem conta, mostra o formulário de conexão: `AppSelect` de provedor (nomes prontos que só preenchem os servidores, e **Outro provedor**, que abre servidor, porta e nome de usuário), endereço, nome, senha de app em campo de senha com uma frase de onde criar. A senha é apagada do campo assim que o pedido volta. Quando o servidor oferece o Gmail, ele é o primeiro da lista e não pede senha: a pessoa escolhe um endereço já conectado em Conectores; sem nenhum, uma frase e **Abrir conectores**. Uma conta do Gmail que parou de responder mostra o mesmo botão, nunca um campo de senha.
 
 Com conta, três colunas: navegação (`surface.panel`: **Novo e-mail**, **Todas as contas** com duas contas ou mais, **Rascunhos**, cada conta com seu ponto de cor e as pastas dela), lista (22rem) e leitura (`surface.sheet`). Em janela estreita, a navegação vira um `AppSelect` acima da lista, e lista e leitura se alternam, com **Voltar**. A lista tem busca, caixa de seleção por linha e uma barra com arquivar, lixeira, lida, não lida e estrela, cada uma com rótulo e dica. Não lida leva ponto `status.attention`, peso no nome e o rótulo para leitor de tela. Abrir uma mensagem não a marca como lida.
 
@@ -829,7 +829,7 @@ Escrever e responder usam o painel da direita, nunca janela: De, Para, **Adicion
 
 ### E-mail no iPhone
 
-`apps/ios/nuphos-ios/Mexerica/Mail/`. Mesmas contas, pastas, rascunhos e textos do Desktop. **E-mail** aparece na gaveta de Atalhos e na folha da conta (ícone `mx-mail`) só quando o servidor oferece o recurso; sem ele não há botão nem tela.
+`apps/ios/nuphos-ios/Mexerica/Mail/`. Mesmas contas, pastas, rascunhos e textos do Desktop. **E-mail** aparece na gaveta de Atalhos e na folha da conta (ícone `mx-mail`) só quando o servidor oferece o recurso; sem ele não há botão nem tela. Se a consulta ao servidor falhou, **E-mail** continua ali e a folha diz **O E-mail não carregou.**, com **Tentar de novo**.
 
 Abre como folha, com uma tela por vez: lista, mensagem, escrever, contas. No centro da barra, o nome do lugar abre outra folha com **Todas as contas** (com duas ou mais), **Rascunhos**, cada conta com seu ponto de cor e endereço, as pastas da conta aberta e **Contas**. Deslizar uma linha marca como lida, arquiva ou manda para a lixeira; o botão de edição do sistema seleciona várias. Puxar a lista atualiza. Não lida leva peso no nome e o estado para o VoiceOver.
 
@@ -841,7 +841,7 @@ A mensagem mostra sempre o endereço do remetente, não só o nome. O HTML fica 
 
 ### E-mail no Android
 
-`apps/android/.../mexerica/mail/`. Mesmas contas, pastas, rascunhos e textos do Desktop. **E-mail** aparece na gaveta de Atalhos e na folha da conta (ícone `mexerica_home_mail`) só quando o servidor oferece o recurso; sem ele não há botão nem tela.
+`apps/android/.../mexerica/mail/`. Mesmas contas, pastas, rascunhos e textos do Desktop. **E-mail** aparece na gaveta de Atalhos e na folha da conta (ícone `mexerica_home_mail`) só quando o servidor oferece o recurso; sem ele não há botão nem tela. Se a consulta ao servidor falhou, **E-mail** continua ali e a página diz **O E-mail não carregou.**, com **Tentar de novo**.
 
 Uma tela por vez: lista, mensagem, escrever, contas. No topo da lista, o nome do lugar abre uma folha inferior com **Todas as contas** (com duas ou mais), **Rascunhos**, cada conta com seu ponto de cor e endereço, as pastas da conta aberta e **Contas**. Toque longo numa linha começa a seleção, que troca a barra do lugar por selecionar tudo, lida, arquivar e lixeira. Puxar a lista atualiza. Não lida leva peso no nome e o estado para leitor de tela.
 

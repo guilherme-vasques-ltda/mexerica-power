@@ -92,6 +92,7 @@
     <string name="mexerica_mail_intro">อ่านและตอบอีเมลได้ใน Mexerica จะไม่มีการส่งใด ๆ จนกว่าคุณจะยืนยัน</string>
     <string name="mexerica_mail_invalid_address">มีที่อยู่หนึ่งไม่ถูกต้อง</string>
     <string name="mexerica_mail_left_out">ไฟล์เหล่านี้เกินขีดจำกัดและไม่ได้รวมไว้: %1$s</string>
+    <string name="mexerica_mail_load_failed">โหลดอีเมลไม่สำเร็จ</string>
     <string name="mexerica_mail_load_older">โหลดข้อความก่อนหน้า</string>
     <string name="mexerica_mail_loading">กำลังโหลด…</string>
     <string name="mexerica_mail_mark_read">ทำเครื่องหมายว่าอ่านแล้ว</string>

@@ -92,6 +92,7 @@
     <string name="mexerica_mail_intro">Читайте пошту й відповідайте на листи в Mexerica. Нічого не надсилається, доки ви не підтвердите.</string>
     <string name="mexerica_mail_invalid_address">Одна з адрес неправильна.</string>
     <string name="mexerica_mail_left_out">Ці файли не вмістилися й не були додані: %1$s</string>
+    <string name="mexerica_mail_load_failed">Пошта не завантажилася.</string>
     <string name="mexerica_mail_load_older">Завантажити старіші повідомлення</string>
     <string name="mexerica_mail_loading">Завантаження…</string>
     <string name="mexerica_mail_mark_read">Позначити як прочитане</string>

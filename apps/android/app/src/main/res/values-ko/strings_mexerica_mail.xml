@@ -92,6 +92,7 @@
     <string name="mexerica_mail_intro">Mexerica에서 이메일을 읽고 답장하세요. 확인하기 전에는 아무것도 전송되지 않습니다.</string>
     <string name="mexerica_mail_invalid_address">올바르지 않은 주소가 있습니다.</string>
     <string name="mexerica_mail_left_out">용량이 맞지 않아 제외된 파일: %1$s</string>
+    <string name="mexerica_mail_load_failed">이메일을 불러오지 못했습니다.</string>
     <string name="mexerica_mail_load_older">이전 메시지 불러오기</string>
     <string name="mexerica_mail_loading">불러오는 중…</string>
     <string name="mexerica_mail_mark_read">읽음으로 표시</string>

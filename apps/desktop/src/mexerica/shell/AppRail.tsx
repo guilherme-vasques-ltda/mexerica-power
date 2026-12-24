@@ -3,6 +3,7 @@ import {
   Activity,
   Blocks,
   CalendarDays,
+  CircleAlert,
   HardDrive,
   ListChecks,
   Mail,
@@ -58,7 +59,8 @@ export type AppRailProps = Pick<
   personalTasks?: { active: boolean; onOpen: () => void }
   people?: { active: boolean; onOpen: () => void }
   notes?: { active: boolean; onOpen: () => void }
-  mail?: { active: boolean; onOpen: () => void }
+  /** `failed`: the server could not be asked about E-mail, which the page offers to try again. */
+  mail?: { active: boolean; failed?: boolean; onOpen: () => void }
   resourceMonitor?: { active: boolean; onOpen: () => void }
   /** Connectors, Plugins and Marketplace: whether one is shown, and opening Connectors. */
   catalog?: { active: boolean; onOpen: () => void }
@@ -163,8 +165,17 @@ export function AppRail({
       )}
       {mail && (
         <RailButton
-          label={t('Email')}
+          label={mail.failed ? t("Email didn't load.") : t('Email')}
           icon={<Mail strokeWidth={1.8} aria-hidden />}
+          badge={
+            mail.failed && (
+              <CircleAlert
+                aria-hidden
+                data-mail-failed=""
+                className="absolute end-0.5 top-0.5 !size-3 text-status-warning"
+              />
+            )
+          }
           aria-pressed={mail.active}
           onClick={mail.onOpen}
         />

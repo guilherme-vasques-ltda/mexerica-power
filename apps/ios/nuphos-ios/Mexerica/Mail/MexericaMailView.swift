@@ -51,7 +51,11 @@ struct MexericaMailView: View {
     }
 
     @ViewBuilder private var root: some View {
-        if !active {
+        if store.state == nil && store.failed {
+            MailBlank(text: MailText.s("load_failed"), retry: { Task { await store.refresh() } })
+                .navigationTitle(MailText.s("title"))
+                .toolbar { closeButton }
+        } else if !active {
             // A server without E-mail shows nothing here, and no button leads here.
             MailTurnOn(store: store).toolbar { closeButton }
         } else if box.accounts == nil {

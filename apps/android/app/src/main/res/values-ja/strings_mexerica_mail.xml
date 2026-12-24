@@ -92,6 +92,7 @@
     <string name="mexerica_mail_intro">Mexerica内でメールを読んで返信できます。確認するまで何も送信されません。</string>
     <string name="mexerica_mail_invalid_address">正しくないアドレスがあります。</string>
     <string name="mexerica_mail_left_out">次のファイルは上限を超えるため含まれていません: %1$s</string>
+    <string name="mexerica_mail_load_failed">メールを読み込めませんでした。</string>
     <string name="mexerica_mail_load_older">以前のメッセージを読み込む</string>
     <string name="mexerica_mail_loading">読み込み中…</string>
     <string name="mexerica_mail_mark_read">既読にする</string>

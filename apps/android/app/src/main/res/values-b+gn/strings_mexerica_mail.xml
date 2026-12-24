@@ -92,6 +92,7 @@
     <string name="mexerica_mail_intro">Emoñe’ẽ ha embohovái ne correo Mexerica ryepýpe. Ndoñemondói mba’eve ne’írã gueteri remoneĩ.</string>
     <string name="mexerica_mail_invalid_address">Peteĩ umi kundaharape ndoikói.</string>
     <string name="mexerica_mail_left_out">Ko’ã archivo ndoikéi ha opyta okápe: %1$s</string>
+    <string name="mexerica_mail_load_failed">Correo ndojekargái.</string>
     <string name="mexerica_mail_load_older">Ekarga marandu itujavéva</string>
     <string name="mexerica_mail_loading">Ojekarga hína…</string>
     <string name="mexerica_mail_mark_read">Emboheko moñe’ẽmbyre ramo</string>

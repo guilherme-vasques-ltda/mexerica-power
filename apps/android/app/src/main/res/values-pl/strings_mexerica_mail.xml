@@ -92,6 +92,7 @@
     <string name="mexerica_mail_intro">Czytaj pocztę i odpowiadaj na nią w Mexerica. Nic nie zostanie wysłane, dopóki tego nie potwierdzisz.</string>
     <string name="mexerica_mail_invalid_address">Jeden z adresów jest nieprawidłowy.</string>
     <string name="mexerica_mail_left_out">Te pliki się nie zmieściły i zostały pominięte: %1$s</string>
+    <string name="mexerica_mail_load_failed">Poczta się nie wczytała.</string>
     <string name="mexerica_mail_load_older">Załaduj starsze wiadomości</string>
     <string name="mexerica_mail_loading">Ładowanie…</string>
     <string name="mexerica_mail_mark_read">Oznacz jako przeczytane</string>

@@ -92,6 +92,7 @@
     <string name="mexerica_mail_intro">Mexerica के अंदर अपना ईमेल पढ़ें और जवाब दें। जब तक आप पुष्टि नहीं करते, कुछ नहीं भेजा जाता।</string>
     <string name="mexerica_mail_invalid_address">एक पता मान्य नहीं है।</string>
     <string name="mexerica_mail_left_out">ये फ़ाइलें सीमा से बड़ी थीं और शामिल नहीं हुईं: %1$s</string>
+    <string name="mexerica_mail_load_failed">ईमेल लोड नहीं हुआ।</string>
     <string name="mexerica_mail_load_older">पुराने संदेश लोड करें</string>
     <string name="mexerica_mail_loading">लोड हो रहा है…</string>
     <string name="mexerica_mail_mark_read">पढ़ा हुआ चिह्नित करें</string>

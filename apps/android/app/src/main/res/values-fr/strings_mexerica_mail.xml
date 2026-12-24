@@ -92,6 +92,7 @@
     <string name="mexerica_mail_intro">Lisez vos e-mails et répondez-y dans Mexerica. Rien n’est envoyé tant que vous n’avez pas confirmé.</string>
     <string name="mexerica_mail_invalid_address">L’une des adresses n’est pas valide.</string>
     <string name="mexerica_mail_left_out">Ces fichiers dépassaient la limite et n\'ont pas été inclus : %1$s</string>
+    <string name="mexerica_mail_load_failed">La messagerie ne s’est pas chargée.</string>
     <string name="mexerica_mail_load_older">Charger les messages précédents</string>
     <string name="mexerica_mail_loading">Chargement…</string>
     <string name="mexerica_mail_mark_read">Marquer comme lu</string>

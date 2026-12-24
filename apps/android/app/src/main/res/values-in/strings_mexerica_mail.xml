@@ -92,6 +92,7 @@
     <string name="mexerica_mail_intro">Baca dan balas email di dalam Mexerica. Tidak ada yang dikirim sampai Anda mengonfirmasi.</string>
     <string name="mexerica_mail_invalid_address">Salah satu alamat tidak valid.</string>
     <string name="mexerica_mail_left_out">File ini tidak muat dan tidak disertakan: %1$s</string>
+    <string name="mexerica_mail_load_failed">Email tidak termuat.</string>
     <string name="mexerica_mail_load_older">Muat pesan sebelumnya</string>
     <string name="mexerica_mail_loading">Memuat…</string>
     <string name="mexerica_mail_mark_read">Tandai sudah dibaca</string>
