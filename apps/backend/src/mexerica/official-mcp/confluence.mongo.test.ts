@@ -286,7 +286,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
         metadata: { source: 'app' },
         createdAt: new Date(),
       },
-      { sessionId: bot, userId, teamId, avatar: 'bot', createdAt: new Date() },
+      {
+        sessionId: bot,
+        userId,
+        teamId,
+        avatar: 'bot',
+        generalAccess: 'none',
+        createdAt: new Date(),
+      },
       {
         sessionId: chat,
         userId,
@@ -535,6 +542,49 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
     } as never)
     await refused()
     await agentConversations().deleteOne({ sessionId: group })
+    expect(await read(id)).toMatchObject({ isError: false })
+  })
+
+  test('a Bot whose own access is not private opens nothing', async () => {
+    const { id } = await connect()
+    const change = (update: object) =>
+      agentConversations().updateOne({ sessionId: bot }, update as never)
+
+    await say(LINK)
+    for (const update of [
+      { $set: { participantIds: [otherId] } },
+      { $set: { generalAccess: 'view' } },
+      // Before access was recorded, the whole team could read.
+      { $unset: { generalAccess: '' } },
+    ]) {
+      await change(update)
+      expect(await read(id)).toMatchObject({ isError: true })
+      expect(fake.state.sent).toEqual([])
+      expect((await markedBots([bot])).size).toBe(0)
+      await change({ $set: { generalAccess: 'none' }, $unset: { participantIds: '' } })
+    }
+    await change({ $set: { participantIds: [userId] } })
+    expect(await read(id)).toMatchObject({ isError: false })
+  })
+
+  test('an account saved with more or less than reading opens nothing', async () => {
+    const { id } = await connect()
+    const reading = 'read:confluence:agent-interface'
+
+    await say(LINK)
+    for (const scopes of [
+      [],
+      ['offline_access'],
+      [reading, 'write:confluence:agent-interface'],
+      [reading, 'read:jira:agent-interface'],
+      ['read:board:trello', 'offline_access'],
+    ]) {
+      await officialMcpConnections().updateOne({}, { $set: { scopes } })
+      expect(await read(id)).toMatchObject({ isError: true })
+      expect(fake.state.sent).toEqual([])
+      expect((await markedBots([bot])).size).toBe(0)
+    }
+    await officialMcpConnections().updateOne({}, { $set: { scopes: [reading] } })
     expect(await read(id)).toMatchObject({ isError: false })
   })
 

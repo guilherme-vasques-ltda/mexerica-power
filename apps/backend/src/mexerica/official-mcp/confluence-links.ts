@@ -1,4 +1,5 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
+import { generalAccessOf } from '@/lib/agent/db/access'
 import { agentMessages } from '@/lib/agent/db/shared'
 import { liveChannels } from '@/lib/agent/live-channels'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
@@ -7,7 +8,9 @@ import { signedInOwnerPost } from '@/mexerica/engine/topic-turn'
 import { oneToOneChat } from '@/mexerica/one-to-one-chat'
 import { botAudience } from '@/mexerica/plugins/audience'
 
-import type { AgentMessage } from '@/lib/agent/db/shared'
+import { confluenceProviders } from './providers-confluence'
+
+import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 import type { Filter } from 'mongodb'
 
 /** One Confluence Cloud page, as its full address names it. */
@@ -59,13 +62,17 @@ function writtenBy(row: AgentMessage, owner: string) {
 
 /**
  * Whether this is the owner's 1:1 chat with the Bot, always was, and nobody else reads what the Bot
- * says in any chat: it keeps one session for all of them.
+ * says in any chat: it keeps one session for all of them. The Bot's own access has to be private too.
  */
-async function onlyForOwner(chat: string, bot: string, owner: string, teamId: string | undefined) {
-  if (!teamId || (await oneToOneChat(bot, owner)) !== chat) return false
+async function onlyForOwner(chat: string, bot: AgentConversation, owner: string) {
+  const { sessionId, teamId, participantIds } = bot
+
+  if (!teamId || generalAccessOf(bot) !== 'none') return false
+  if (participantIds?.some((id) => id !== owner)) return false
+  if ((await oneToOneChat(sessionId, owner)) !== chat) return false
   const [room, audience] = await Promise.all([
     getConversationBySessionId(chat),
-    botAudience({ teamId, userId: owner }, bot),
+    botAudience({ teamId, userId: owner }, sessionId),
   ])
 
   return (
@@ -90,12 +97,13 @@ async function typedByOwner({ sessionId, owner }: Where): Promise<Filter<AgentMe
   ])
   const source = conversation?.claudeCodePreviewContext?.notebookSource
 
-  if (!source || run?.actorUserId !== owner || run.streamId !== source.streamId) return null
+  if (!conversation || !source || run?.actorUserId !== owner || run.streamId !== source.streamId)
+    return null
   const { channelId, messageId } = source
   const channels = await liveChannels(owner, run)
 
   if (!channelId || channels?.length !== 1 || channels[0] !== channelId) return null
-  if (!(await onlyForOwner(channelId, sessionId, owner, conversation?.teamId))) return null
+  if (!(await onlyForOwner(channelId, conversation, owner))) return null
   if (!(await signedInOwnerPost(owner, channelId, messageId))) return null
 
   return { sessionId: channelId, $expr: { $eq: ['$signedInPostId', '$messageId'] } }
@@ -140,3 +148,8 @@ export async function pageSentByOwner(page: ConfluencePage, where: Where): Promi
       }),
   )
 }
+
+/** Whether a saved account may read Confluence and nothing more, whenever it was connected. */
+export const readsOnly = (granted: readonly string[]) =>
+  granted.includes('read:confluence:agent-interface') &&
+  granted.every((scope) => confluenceProviders.confluence.scopes.includes(scope))

@@ -21,6 +21,7 @@ import { stillMember } from './membership'
 import { checkBody } from './policy'
 import { officialMcpProvider } from './providers'
 import { rankAgentsReply } from './rankagents'
+import { readBody } from './request-body'
 import { officialMcpConnections, ready } from './store'
 import { studioResponse } from './titanos-studio'
 import { accessTokenFor } from './tokens'
@@ -38,35 +39,7 @@ const REQUEST_HEADERS = [
   'mcp-protocol-version',
 ] as const
 const RESPONSE_HEADERS = ['content-type', 'mcp-session-id', 'cache-control'] as const
-const MAX_BODY_BYTES = 1024 * 1024
 const UPSTREAM_TIMEOUT_MS = 120_000
-
-async function readBody(req: Request): Promise<Uint8Array> {
-  const declared = Number(req.headers.get('content-length'))
-  const tooLarge = () =>
-    new AppError(413, 'payload_too_large', 'MCP proxy request body exceeds 1 MiB limit.')
-
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw tooLarge()
-  const reader = req.body?.getReader() as ReadableStreamDefaultReader<Uint8Array> | undefined
-
-  if (!reader) return new Uint8Array(0)
-  const chunks: Uint8Array[] = []
-  let total = 0
-
-  for (;;) {
-    const { done, value } = await reader.read()
-
-    if (done) break
-    total += value.byteLength
-    if (total > MAX_BODY_BYTES) {
-      await reader.cancel().catch(() => {})
-      throw tooLarge()
-    }
-    chunks.push(value)
-  }
-
-  return Buffer.concat(chunks, total)
-}
 
 const refused = (id: unknown) =>
   Response.json({
@@ -224,16 +197,18 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       )
     }
     if (provider.id === 'confluence') {
-      return confluenceReply({
-        provider,
-        connection: usable.connection,
-        owner: usable.connection.userId,
-        sessionId: c.get('agent').sessionId,
-        body,
-        send,
-        signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
-        deps,
-      })
+      return counted(() =>
+        confluenceReply({
+          provider,
+          connection: usable.connection,
+          owner: usable.connection.userId,
+          sessionId: c.get('agent').sessionId,
+          body,
+          send,
+          signal: until(),
+          deps,
+        }),
+      )
     }
     const headers = new Headers()
 

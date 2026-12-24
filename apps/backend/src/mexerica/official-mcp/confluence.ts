@@ -8,7 +8,7 @@ import { OutboundBlockedError } from '@/lib/net/safe-outbound'
 import { readUniqueMcpMessages } from '../connection-policy-mcp'
 import { markBots } from '../plugins/private-bots'
 
-import { confluencePage, pageSentByOwner, samePage } from './confluence-links'
+import { confluencePage, pageSentByOwner, readsOnly, samePage } from './confluence-links'
 import { retryAfterMs } from './http'
 import { officialMcpConnections } from './store'
 import { accessTokenFor, markReconnect } from './tokens'
@@ -50,13 +50,15 @@ const DATA_NOTE =
 const LINK_NOTE =
   'This is not the full link of a Confluence Cloud page. Ask the person, in their language, to open the page in the browser and send the link from the address bar, which looks like https://<site>.atlassian.net/wiki/spaces/<space>/pages/<number>. Short links, search results, blog posts, whiteboards, databases and custom domains do not work here.'
 const ASK_NOTE =
-  'The page was not opened. It opens only in the 1-on-1 chat between the person and you, when they typed its link there, signed in to the Mexerica app, and when nobody else reads any chat you are in. If they did not send the link there, ask them, in their language, to send it in a new message in that chat. In a task, a group chat, a chat linked to Slack, Discord or an outside Bot, or when you are also in a chat with other people, no link works: the person can use another Bot, one that is only with them.'
+  'The page was not opened. It opens only in the 1-on-1 chat between the person and you, when they typed its link there, signed in to the Mexerica app, and when nobody else reads any chat you are in. If they did not send the link there, ask them, in their language, to send it in a new message in that chat. In a task, a group chat, a chat linked to Slack, Discord or an outside Bot, when you are also in a chat with other people, or when you were made from a task that was shared, no link works: the person can use another Bot, one that is only with them.'
 const MOVED_NOTE =
   'Confluence did not confirm that the answer is the page of this link: it may have moved to another space or been replaced. Nothing was read. Ask the person, in their language, to open the page and send its current link.'
 const REFUSED_NOTE =
   "Atlassian did not open this page. Either it does not exist, the person's account cannot see it, or its site was not selected when they connected. Tell the person, in their language, to check the page in the browser; to choose another site, they disconnect Confluence in Connectors and connect it again. An organization's Atlassian administrator can also block outside apps."
 const SIGN_IN_NOTE =
   "The person's sign-in to Confluence has ended. Tell them, in their language, to open Connectors, choose Confluence and select Sign in again, then allow this Bot on the account again. Do not call Confluence again in this turn."
+const SCOPE_NOTE =
+  "The person's Confluence account is not connected with exactly the reading permission, so nothing was read. Tell them, in their language, to open Connectors, disconnect Confluence and connect it again, then allow this Bot on the account again. Do not call Confluence again in this turn."
 const LARGE_NOTE =
   'This page is too large to be read here. Tell the person, in their language, and ask for a smaller page or for the part that matters.'
 const DOWN_NOTE =
@@ -230,6 +232,7 @@ async function answer(input: Input, address: string) {
   const page = confluencePage(address)
 
   if (!page) return say(LINK_NOTE, true)
+  if (!readsOnly(input.connection.scopes)) return say(SCOPE_NOTE, true)
   if (!(await pageSentByOwner(page, input))) return say(ASK_NOTE, true)
   try {
     // From here on the server keeps other people out of the Bot's chats, as after a plugin's data.
