@@ -70,6 +70,7 @@ import {
   sameIntent,
 } from './session-admission.ts'
 import type { Admission } from './session-admission.ts'
+import type { DraftCheck, StepBinding } from './step-draft.ts'
 
 export type SessionOwner = Pick<SkybergaGrant, 'deviceId' | 'userId' | 'conversationId'>
 export type PauseReason = Extract<SessionSnapshot, { state: 'paused_human' }>['pauseReason']
@@ -87,12 +88,11 @@ type StoredPin = {
   expiresAt: number
   timer?: Timer
 }
-type Job = {
+type Job = StepBinding & {
   intent: ActionIntent
   finish: (result: ActionResult) => void
   dispatched: boolean
   done: boolean
-  place?: string
   /** The person typed or clicked in the same window, so this step was cut. */
   shared?: boolean
 }
@@ -104,6 +104,7 @@ type Approval = {
 
 export type Observation = {
   intent: ActionIntent
+  draft?: DraftCheck
   /** Unredacted, local-only identity from the trusted locator. */
   identity: string
   geometryExpiresAt: number
@@ -922,7 +923,7 @@ export class SkybergaSessionController {
    */
   run(
     intent: ActionIntent,
-    { signal, place }: { signal?: AbortSignal; place?: string } = {},
+    { signal, place, draft }: StepBinding & { signal?: AbortSignal } = {},
   ): Promise<ActionResult> {
     if (!isActionIntent(intent)) throw new TypeError('Invalid Skyberga intent')
     const grant = this.grant()
@@ -959,6 +960,7 @@ export class SkybergaSessionController {
         dispatched: false,
         done: false,
         ...(place !== undefined && { place }),
+        ...(draft && { draft }),
       }
 
       this.queue.push(job)
@@ -1633,7 +1635,8 @@ export class SkybergaSessionController {
     if (signal.aborted || job.done) return
     if (gate.kind !== 'allowed') return this.failJob(job, gateError(gate))
     let rejection: SkybergaErrorCode | undefined
-    const answer = await this.deps.dispatch(observed, signal, (stillReady) => {
+    const bound = job.draft ? { ...observed, draft: job.draft } : observed
+    const answer = await this.deps.dispatch(bound, signal, (stillReady) => {
       if (signal.aborted || job.done || job.dispatched || rejection) return false
       const currentGate = this.admit(observed.intent)
 

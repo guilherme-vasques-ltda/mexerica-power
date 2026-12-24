@@ -6,6 +6,7 @@ import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames, showsPage } from './recipient.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
+import { expectedDraft } from './step-draft.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
@@ -32,6 +33,7 @@ export type Sight = {
   /** Who or what is open, as the window itself says. Compared here, never sent. */
   names: string[]
   sentItems: string[]
+  draft?: (action: Parameters<typeof expectedDraft>[1]) => ReturnType<typeof expectedDraft>
   /** A page of a browser is open, not a program. */
   page: boolean
 }
@@ -131,6 +133,7 @@ export function sightOf(snapshot: AxSnapshot): Sight {
       site: snapshot.site,
     },
     content: placeOf(snapshot),
+    draft: (action) => expectedDraft(snapshot, action),
     pageContent: pageContent(snapshot),
     around: contentOf({ ...snapshot, nodes }),
     names: openNames(snapshot),

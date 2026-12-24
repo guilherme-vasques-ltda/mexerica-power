@@ -5,7 +5,7 @@
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
 import { createStepPlace, opens } from './step-place.ts'
-import { retryRefusal } from './step-retry.ts'
+import { fieldRefusal, retryRefusal } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { sendRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { saves, sendsOnReturn } from './work-step.ts'
@@ -15,7 +15,7 @@ import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
 import type { Place } from './step-place.ts'
-import type { Sight, WindowView } from './window-view.ts'
+import type { Sight, StepWindow, WindowView } from './window-view.ts'
 import type { WorkMark, WorkStep } from './work-step.ts'
 import type { ToolOutcome, ToolRefusal } from '../../skyberga/live/live-transport.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -62,6 +62,7 @@ type Deps = {
   ) => Promise<StepResult>
   /** The window in front, or null while there is none that may be worked on. */
   here: (grant: SkybergaGrant) => SurfaceIdentity | null
+  returnTo?: (window: StepWindow, grant: SkybergaGrant, signal: AbortSignal) => Promise<boolean>
   /** Waits for the control a step names to show up. False when it never did. */
   appears: (step: WorkStep, grant: SkybergaGrant, signal: AbortSignal) => Promise<boolean>
   look: (grant: SkybergaGrant, signal: AbortSignal) => Promise<Sight | null>
@@ -109,6 +110,8 @@ export function createStepWork(deps: Deps) {
       drafts,
       pending,
       here: () => deps.here(current.grant),
+      returnTo: (window) =>
+        deps.returnTo?.(window, current.grant, signal) ?? Promise.resolve(false),
       look,
       appears: (step) => deps.appears(step, current.grant, signal),
       async wait() {
@@ -257,7 +260,7 @@ export function createStepWork(deps: Deps) {
             (await retry(reason, () => deps.appears(step, current.grant, signal)))
           )
             continue
-          report('failed', reason)
+          report('failed', await fieldRefusal(reason, step, place.of(index), look))
 
           return 'failed'
         }

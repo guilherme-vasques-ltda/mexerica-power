@@ -131,6 +131,28 @@ const note = (text: string) => [
 const numberIn = ({ screen }: Answer) =>
   screen?.controls.map(({ label }) => /\d{12}/.exec(label)?.[0]).find(Boolean) ?? ''
 
+test('the tool distinguishes a wrong field from a changed site so the Bot can correct its name', async () => {
+  const { call, mac } = await rig()
+
+  expect((await call({ steps: [form[0]] })).answer.status).toBe('done')
+  const first = (await call({ steps: [type('Nome completo', 'Ana'), ...form.slice(2)] })).answer
+
+  expect(first.status).toBe('failed')
+  expect(first.steps).toHaveLength(1)
+  expect(first.steps[0]).toMatchObject({ status: 'failed', reason: 'not_found' })
+  expect(mac.acted).toEqual(['open:com.apple.Safari'])
+  const field = first.screen?.controls.find(
+    (c) => c.role === 'AXTextField' && /^name$/i.test(c.label),
+  )
+
+  expect(field).toBeDefined()
+  const retry = (await call({ steps: [{ ...first.left[0], ...field }, ...first.left.slice(1)] }))
+    .answer
+
+  expect(numberIn(retry)).toBe(NUMBER)
+  expect(mac.sent).toEqual(['form:Ana:ana at lab'])
+}, 30_000)
+
 test('one request, with a pause and another window midway, does each thing once', async () => {
   // The site is slow to accept the first field, as in a browser just opened.
   const { call, mac, steps, work } = await rig((mac) => {

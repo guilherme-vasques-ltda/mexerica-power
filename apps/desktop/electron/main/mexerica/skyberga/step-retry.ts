@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { pauseFor } from './step-evidence.ts'
+import type { Place } from './step-place.ts'
+import type { Sight } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
 
@@ -20,6 +22,32 @@ export function openedOrigin(steps: readonly WorkStep[], index: number) {
   const open = steps[before]?.direct
 
   return open?.action === 'open_url' ? new URL(open.url).origin : null
+}
+
+export async function fieldRefusal(
+  reason: ToolRefusal,
+  step: WorkStep,
+  place: Place | null,
+  look: () => Promise<Sight | null>,
+): Promise<ToolRefusal> {
+  if (
+    reason !== 'target_changed' ||
+    step.step?.action !== 'type_text' ||
+    !step.selector.redactedLabel ||
+    !place?.window.site ||
+    !place.content
+  )
+    return reason
+  const sight = await look()
+
+  if (!sight?.page || sight.content !== place.content || sight.screen.more) return reason
+  const { role, redactedLabel } = step.selector
+  const names = sight.screen.controls.filter((control) => control.role === role)
+  const plain = (text: string) => text.normalize('NFKC').toLowerCase().trim()
+
+  return names.length && names.every(({ label }) => !plain(label).includes(plain(redactedLabel)))
+    ? 'not_found'
+    : reason
 }
 
 export function retryRefusal(steps: readonly WorkStep[], index: number, signal: AbortSignal) {

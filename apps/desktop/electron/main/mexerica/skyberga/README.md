@@ -64,6 +64,12 @@ can be retried after Safari refreshes its system menu, not when page text, origi
 Each dispatch still matches the whole fresh reading. A missing view after a completed step is read
 again, without running the step again.
 
+Continue in Act mode may bring a messaging app back to the front for a pending send. It must still
+be running, with the same process, window, content and named conversation. It switches through
+the existing app action, not another executor. The new countdown runs from the start. The native
+click also checks the original window title, field and exact text against local fingerprints. An
+unreadable or changed draft is not sent. None of those fingerprints go to the Bot.
+
 An executor outside the session, such as a batch in Chrome, registers with
 `core.work.onHalt({ stop, go, end })`. Only Continue calls `go`; pointing during a pause keeps it
 stopped. Stop, 30 minutes unused and closing the app call `end`, paused or not: end the work of this

@@ -107,7 +107,14 @@ export function desktopDriver(
       : metadata(intent.target, intent.grant.mode === 'background'),
   )
   const locate = createDriverPointPinLocator(read, metadata, () => screen.getCursorScreenPoint())
-  const prepare: Runner['prepare'] = async (intent, _call, signal, expiresAt, controlIdentity) => {
+  const prepare: Runner['prepare'] = async (
+    intent,
+    _call,
+    signal,
+    expiresAt,
+    controlIdentity,
+    draft,
+  ) => {
     if (
       intent.browser ||
       signal.aborted ||
@@ -138,6 +145,7 @@ export function desktopDriver(
         mode: intent.grant.mode,
         role: target.semantic.role,
         controlIdentity,
+        ...(draft && { draft }),
         bounds: target.bounds,
         action: intent.action,
         ...intent.args,

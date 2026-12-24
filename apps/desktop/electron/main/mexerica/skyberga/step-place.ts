@@ -11,9 +11,10 @@ import type { SurfaceIdentity } from './safety-gate.ts'
 import type { Sight, StepWindow } from './window-view.ts'
 import type { Drafts } from './recipient.ts'
 import type { WorkStep } from './work-step.ts'
+import type { DraftCheck } from './step-draft.ts'
 
 /** The window the steps are in. `content` is what it has to show still, when that matters. */
-export type Place = { window: StepWindow; content: string | null }
+export type Place = { window: StepWindow; content: string | null; draft?: DraftCheck | null }
 
 type Deps = {
   steps: readonly WorkStep[]
@@ -23,6 +24,7 @@ type Deps = {
   drafts: Drafts
   pending: Set<string>
   here: () => StepWindow | null
+  returnTo?: (window: StepWindow) => Promise<boolean>
   look: () => Promise<Sight | null>
   appears: (step: WorkStep) => Promise<boolean>
   /** False once there is no point in waiting. */
@@ -50,6 +52,7 @@ export function createStepPlace({
   drafts,
   pending,
   here,
+  returnTo,
   look,
   appears,
   wait,
@@ -100,10 +103,27 @@ export function createStepPlace({
         return 'here'
       }
       if (paused && !place?.content) return 'changed'
-      const front = here()
+      let front = here()
       const recipient = recipientOf(steps, index, drafts)
       const opening = step.ends !== 'delete' && opens(steps[index - 1] ?? step)
 
+      if (
+        paused &&
+        place?.content &&
+        place.draft &&
+        front &&
+        front.appPid !== place.window.appPid &&
+        step.ends === 'send' &&
+        step.step?.action === 'click' &&
+        recipient?.name &&
+        !recipient.form &&
+        returnTo
+      ) {
+        if (!(await returnTo(place.window))) return 'changed'
+        front = here()
+        if (!front || !sameSurface(front, place.window)) return 'changed'
+      }
+      if (step.ends === 'send' && place?.draft === null) return 'changed'
       if (
         front &&
         place &&
@@ -255,11 +275,21 @@ export function createStepPlace({
           const sight = await read()
 
           // Moved while it was being written: nothing after it belongs to what is open now.
-          if (sight && sameSurface(sight.window, place.window) && sight.around === around)
+          if (sight && sameSurface(sight.window, place.window) && sight.around === around) {
+            const recipient = recipientOf(steps, index, drafts)
+
             place.content = sight.content
+            if (recipient?.name && !recipient.form && !sight.page && sight.draft) {
+              place.window = sight.window
+              place.draft = sight.draft(step)
+            }
+          }
         }
       }
-      if (unsettled) around = null
+      if (unsettled) {
+        around = null
+        if (place) delete place.draft
+      }
     },
   }
 }
