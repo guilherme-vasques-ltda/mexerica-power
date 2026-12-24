@@ -33,7 +33,7 @@ final class BotDirectCallUITests: XCTestCase {
         XCTAssertTrue(call.isHittable)
         try shot(app, "bot-direto-\(appearance)")
         call.tap()
-        let noKey = app.alerts["Para falar ao vivo, salve uma chave OpenAI ou Google em Conta > Voz."]
+        let noKey = app.alerts["Para falar ao vivo, salve uma chave OpenAI ou Google em Ajustes > Voz."]
         XCTAssertTrue(noKey.waitForExistence(timeout: 5), "The button must use the normal live-call host")
         noKey.buttons.firstMatch.tap()
         app.navigationBars.buttons["BackButton"].tap()

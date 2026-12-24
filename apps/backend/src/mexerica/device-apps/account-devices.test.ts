@@ -46,7 +46,7 @@ beforeEach(() => {
   reads.length = 0
   members = ['ana', 'bia']
   computers = [
-    { userId: 'ana', deviceId: 'mac', label: 'Studio', platform: 'darwin' },
+    { userId: 'ana', deviceId: 'mac', label: 'Studio', platform: 'darwin', model: 'Mac mini' },
     { userId: 'ana', deviceId: 'pc', label: 'PC', platform: 'win32' },
     { userId: 'ana', deviceId: 'tux', label: 'Tux', platform: 'linux' },
     { userId: 'ana', deviceId: 'joined', label: 'Joined', platform: 'darwin', credentialHash: 'H' },
@@ -148,6 +148,7 @@ test('lists only the person’s own devices, and says what each can connect, or 
         deviceId: 'mac',
         label: 'Studio',
         platform: 'macos',
+        model: 'Mac mini',
         online: true,
       },
       { deviceId: 'pc', label: 'PC', platform: 'windows', online: false, apps: [] },
@@ -170,7 +171,7 @@ test('no secret, address or version leaves the server, and only the needed field
   expect(reads.map(({ name, projection }) => ({ name, projection }))).toEqual([
     {
       name: 'agent_devices',
-      projection: { _id: 0, deviceId: 1, label: 1, platform: 1, credentialHash: 1 },
+      projection: { _id: 0, deviceId: 1, label: 1, platform: 1, credentialHash: 1, model: 1 },
     },
     { name: 'user_sessions', projection: { _id: 1 } },
   ])

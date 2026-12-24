@@ -50,11 +50,14 @@ export const DEVICE_APP_INSTALLATIONS_VERSION = 1
 export const PERSONAL_COMPUTERS_VERSION = 1
 /** The read-only list of the person's computers and phones, with the apps each can connect. */
 export const ACCOUNT_DEVICES_VERSION = 1
+/** The live state of one own Mac's permissions, for the person's screen (device-status.ts). */
+export const DEVICE_STATUS_VERSION = 1
 
 export type DeviceAppsAnnouncement = {
   version: typeof DEVICE_APPS_VERSION
   installations: typeof DEVICE_APP_INSTALLATIONS_VERSION
   personalComputers: typeof PERSONAL_COMPUTERS_VERSION
   accountDevices: typeof ACCOUNT_DEVICES_VERSION
+  deviceStatus: typeof DEVICE_STATUS_VERSION
   apps: DeviceAppOffer[]
 }

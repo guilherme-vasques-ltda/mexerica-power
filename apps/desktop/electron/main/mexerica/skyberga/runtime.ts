@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 600] -- Keep interruption and input cleanup under one executor owner. */
+/* eslint max-lines: ["error", 620] -- Keep interruption and input cleanup under one executor owner. */
 import {
   isActionIntent,
   isPointPasteFacts,
@@ -51,6 +51,8 @@ type Options = Omit<
     deferGuard?: boolean
     /** The window in front for seeing only; acting keeps `surface`. Defaults to `surface`. */
     sightSurface?: SafetyDependencies['surface']
+    /** This computer lets Skyberga open apps. Told apart from a desk with no window. */
+    openAllowed?: () => boolean
     launchGuard: (options: InputGuardOptions) => InputGuard
     /** The Onda A native release hook. The main process can invoke it without the watchdog. */
     releaseInputOnInterrupt: ReleaseCuaInput
@@ -188,6 +190,15 @@ export function createSkybergaRuntime(options: Options) {
     if (!connected() || inputCleanup.blocked) return offline
 
     return options.grantAllowed(grant) ? gate.capture(grant) : denied
+  }
+
+  /** Whether an app or a site may be opened now, with or without a window in front. */
+  function checkOpen(grant: SkybergaGrant): CuaGateResult {
+    if (!connected() || inputCleanup.blocked) return offline
+
+    return options.openAllowed?.() !== false && options.grantAllowed(grant)
+      ? gate.open(grant)
+      : denied
   }
 
   /** Whether Live may look at the window in front. Never admits an action. */
@@ -514,6 +525,7 @@ export function createSkybergaRuntime(options: Options) {
   return {
     controller,
     checkCapture,
+    checkOpen,
     checkSight,
     sightBlocked,
     checkKey,

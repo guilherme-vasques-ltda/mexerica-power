@@ -936,6 +936,24 @@ test('without its own sight surface, Live sees exactly what acting may see', asy
   }
 })
 
+test('with no window in front only opening is admitted, and the apps switch still refuses it', async () => {
+  let apps = true
+  const f = runtimeFixture({ surface: () => null, openAllowed: () => apps })
+
+  try {
+    assert.ok((await f.start()).ok)
+    await tick()
+    const grant = f.runtime.controller.grant()!
+
+    assert.equal(f.runtime.checkOpen(grant).kind, 'allowed')
+    assert.notEqual(f.runtime.checkCapture(grant).kind, 'allowed')
+    apps = false
+    assert.equal(f.runtime.checkOpen(grant).kind, 'policy_denied')
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
 test('Live sight is blocked by a lost connection, a held grant or an input cleanup, never by the apps switch', async () => {
   let online = true
   let allowed = true

@@ -369,6 +369,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       try {
         await Promise.allSettled([pending, driver.close()])
       } finally {
+        core.work.dispose()
         runtime.dispose()
       }
     },

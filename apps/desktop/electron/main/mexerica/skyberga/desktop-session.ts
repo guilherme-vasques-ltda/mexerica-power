@@ -35,6 +35,7 @@ import { createSingleCapture } from './point-capture.ts'
 import { sameGrant, sameSurface } from './safety-gate.ts'
 import { createBotInk } from './bot-ink.ts'
 import { cloudRequest, matches } from './session-link.ts'
+import { createWork } from './work.ts'
 import { skybergaProviderKeychain } from './settings-ipc.ts'
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
 import { ownDecision, scopedDecisionKeychain } from './byok-settings.ts'
@@ -218,6 +219,7 @@ export function createDesktopSession(state: PanelState) {
     surface: (target) =>
       isExecutionMode(live?.mode) && !access('apps') ? null : sightSurface(target),
     sightSurface,
+    openAllowed: () => access('screen') && access('apps'),
     browserAllowed: (browser, grant, windowId) => driver.browser.allows(browser, grant, windowId),
     browserPage: (surface) =>
       driver.browser.runs(surface.appPid)
@@ -259,6 +261,7 @@ export function createDesktopSession(state: PanelState) {
     startMode: () => (values().allowAct ? 'act' : 'show'),
   })
   const { controller } = runtime
+  const work = createWork(controller)
   const inkEnabled = (grant: SkybergaGrant) =>
     grant.mode !== 'background' && current(grant) && effectiveQuickSettings(values()).ink
   const ink = createBotInk({
@@ -285,6 +288,7 @@ export function createDesktopSession(state: PanelState) {
     runtime,
     crops,
     controller,
+    work,
     driver,
     overlay,
     current,

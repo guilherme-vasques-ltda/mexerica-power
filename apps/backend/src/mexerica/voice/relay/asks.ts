@@ -30,6 +30,9 @@ import type { PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 
 const WAITS = new Set<PreviewWait['kind']>(['agent-permission', 'authorization-rule'])
 
+/** The questions whose answer lets the Bot go ahead with something. */
+const APPROVALS = new Set<InputRequest['category']>(['approval', 'risk_tradeoff'])
+
 /** A secret is typed in its own field, and an account is connected by signing in to it. */
 const onScreen = (request: InputRequest) =>
   Boolean(request.secretName) ||
@@ -86,6 +89,7 @@ async function question(
     kind: 'open',
     fields: fieldsOf(request.body, 'details'),
     choices: parts.flatMap((part) => part.options ?? []),
+    ...(APPROVALS.has(request.category) ? { approval: true as const } : {}),
     reply: ({ words: text }) =>
       asPerson(
         `/agent/conversations/${encodeURIComponent(call.sessionId)}/decisions/${encodeURIComponent(request.id)}/answer`,
@@ -212,7 +216,7 @@ async function known(
   return Promise.all(all.map(heardWhole))
 }
 
-const shown = ({ id, kind, title, fields, choices, unread, rev }: Known): Ask => ({
+const shown = ({ id, kind, title, fields, choices, approval, unread, rev }: Known): Ask => ({
   id,
   key: JSON.stringify([id, title, fields ?? [], choices ?? [], rev ?? null]),
   kind,
@@ -220,6 +224,7 @@ const shown = ({ id, kind, title, fields, choices, unread, rev }: Known): Ask =>
   ...(fields?.length ? { fields } : {}),
   ...(unread ? { unread } : {}),
   ...(choices?.length ? { choices } : {}),
+  ...(approval ? { approval } : {}),
 })
 
 export function asksOf(call: VoiceCall, asPerson: AsPerson, since = new Date()) {

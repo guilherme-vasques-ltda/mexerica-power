@@ -1,6 +1,5 @@
 // What Desktop's "Device apps" screen and card show (MEP-194), apart from React so it can be
-// checked state by state. Three things stay apart on each row: what the system allows this app,
-// what the person allowed this bot, and whether the bot can use it right now, which needs both.
+// checked state by state. The apps of each computer are in app-rows.ts.
 import { locale, t } from '../../i18n/index.ts'
 
 import { deviceAppsFor } from './contract.ts'
@@ -8,12 +7,10 @@ import { operationLabel } from './operations.ts'
 
 import type {
   DeviceAppAccess,
-  DeviceAppGrant,
   DeviceAppId,
   DeviceAppOffer,
   DeviceAppsCapabilities,
   DeviceAppSystemStatus,
-  ThisMac,
 } from './contract.ts'
 
 export function appLabel(app: DeviceAppId): string {
@@ -104,80 +101,36 @@ export function macBlock(app: DeviceAppId, system: DeviceAppSystemStatus): MacBl
   }
 }
 
-const listFormat = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' })
-
-export const appList = (apps: readonly DeviceAppId[]) => listFormat.format(apps.map(appLabel))
-
-/** The line that says, first of all, what the picked Bot can do on this Mac right now. */
-export function nowSummary(bot: string, rows: readonly AppRow[]): string {
-  const apps = rows.filter((row) => row.available).map((row) => row.label)
-
-  return apps.length > 0
-    ? t('Right now {bot} can use: {apps}.', { bot, apps: listFormat.format(apps) })
-    : t('Right now {bot} cannot use any app on this Mac.', { bot })
-}
-
-/** The apps "This Mac" lists: none on Windows or Linux, an older server or with the flag off. */
-export function macApps(
-  capabilities: DeviceAppsCapabilities,
-  thisMac: ThisMac | null | undefined,
-  isMac: boolean,
-): DeviceAppOffer[] {
-  if (!isMac || !thisMac) return []
-
-  return deviceAppsFor(capabilities, 'macos').filter((offer) => offer.app !== 'location')
-}
-
-export type AppRow = {
-  app: DeviceAppId
-  label: string
-  access: DeviceAppAccess
-  /** The choices this server offers for this app; writing only where it can. */
-  choices: { value: DeviceAppAccess; label: string }[]
-  /** The bot can use it now: the system allows it and the person allowed this bot. */
-  available: boolean
-  /** One line: what this Bot can do now, or that it has no access. */
-  status: string
-  /** Set while macOS keeps the app from Mexerica: why, and the one next step if there is one. */
-  block: MacBlock | null
-}
-
-export function appRow(
-  offer: DeviceAppOffer,
-  thisMac: ThisMac,
-  grants: DeviceAppGrant[],
-  botId: string,
-): AppRow {
-  const system = thisMac.apps[offer.app] ?? 'unsupported'
-  const granted =
-    grants.find((g) => g.botId === botId && g.deviceId === thisMac.deviceId && g.app === offer.app)
-      ?.access ?? 'none'
-  const access = granted === 'readWrite' && !offer.write ? 'read' : granted
-  const choices = (
-    offer.write ? (['none', 'read', 'readWrite'] as const) : (['none', 'read'] as const)
-  ).map((value) => ({ value, label: accessLabel(value) }))
+/** The same on another computer, where only that computer's own screen can allow it. */
+export function otherMacBlock(
+  app: DeviceAppId,
+  system: DeviceAppSystemStatus,
+  computer: string,
+): MacBlock | null {
+  if (system === 'authorized') return null
+  const v = { app: appLabel(app), computer }
 
   return {
-    app: offer.app,
-    label: appLabel(offer.app),
-    access,
-    choices,
-    available: system === 'authorized' && access !== 'none',
-    status: statusText(offer.app, system, access),
-    block: macBlock(offer.app, system),
+    text:
+      system === 'restricted'
+        ? t('An administrator or parental controls on {computer} do not let Mexerica use {app}.', v)
+        : t(
+            'macOS on {computer} does not let Mexerica use {app} yet. Allow it on that computer: it cannot be done from here.',
+            v,
+          ),
+    action: null,
   }
 }
 
-function statusText(
-  app: DeviceAppId,
-  system: DeviceAppSystemStatus,
-  access: DeviceAppAccess,
-): string {
-  if (access === 'none') return ''
-  if (system !== 'authorized') return t('Allowed for this Bot, but macOS blocks it')
+const listFormat = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' })
 
-  return capabilityText(app, access)
-}
+export const nameList = (names: readonly string[]) => listFormat.format(names)
+
+export const appList = (apps: readonly DeviceAppId[]) => nameList(apps.map(appLabel))
+
+/** The apps a Mac can offer: none from an older server or one with them off. */
+export const macApps = (capabilities: DeviceAppsCapabilities): DeviceAppOffer[] =>
+  deviceAppsFor(capabilities, 'macos').filter((offer) => offer.app !== 'location')
 
 /** The card a bot's change or location read waits on, as the server sent it. */
 export type DeviceAppCardView = {

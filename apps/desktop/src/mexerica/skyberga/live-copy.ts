@@ -281,9 +281,7 @@ export const LIVE_ERROR_COPY: Record<LiveError, ErrorCopy> = {
   },
   live_comm_error: {
     title: 'I lost the connection to the Mac|live',
-    lines: [
-      'I do not know whether the request arrived. If Live was on, end it with Stop or Esc twice.',
-    ],
+    lines: ['I do not know whether the request arrived. If Live was on, end it with Stop.'],
     settings: false,
   },
 }

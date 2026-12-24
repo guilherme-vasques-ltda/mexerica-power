@@ -48,6 +48,10 @@ export const saidYes = (text: string, language: string) => oneOf(policy.yes, tex
 /** A plain no, nothing more, in the call's language. */
 export const saidNo = (text: string, language: string) => oneOf(policy.no, text, language)
 
+/** The plain no of the call's language. */
+export const plainNo = (language: string) =>
+  (policy.no as Phrases)[consentLanguage(language)]?.[0] ?? 'no'
+
 export function approvalAnswer(text: string, language: string): 'allow' | 'deny' | undefined {
   return saidYes(text, language) ? 'allow' : saidNo(text, language) ? 'deny' : undefined
 }

@@ -74,6 +74,84 @@ const words =
     ' ',
   )
 
+test('the text or the picture inside a payment button is locked as the button', async () => {
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const inside = (label: string) => ({
+    ...snapshot,
+    nodes: [
+      snapshot.nodes[0]!,
+      { ...snapshot.nodes[1]!, label },
+      {
+        depth: 2,
+        parent_index: 1,
+        index: 2,
+        role: 'AXStaticText',
+        label: 'R$ 50',
+        frame,
+        element_token: 's1:2',
+      },
+    ],
+  })
+  const lockOf = async (label: string) => {
+    const found = await resolver.resolve(
+      inside(label),
+      { ...query, role: 'AXStaticText', label: 'R$ 50' },
+      signal(),
+    )
+
+    assert.ok('target' in found)
+
+    return found.target.lock
+  }
+
+  assert.equal(await lockOf('Comprar agora'), 'payment')
+  assert.equal(await lockOf('Ver detalhes'), null)
+})
+
+test('a click on a group lands on the payment button at its center, and only a click', async () => {
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const around = async (button: object, group: object = {}) => {
+    const found = await resolver.resolve(
+      {
+        ...snapshot,
+        nodes: [
+          snapshot.nodes[0]!,
+          {
+            depth: 1,
+            parent_index: 0,
+            index: 1,
+            role: 'AXGroup',
+            label: 'Resumo',
+            frame: { x: 0, y: 0, width: 100, height: 60 },
+            element_token: 's1:1',
+            ...group,
+          },
+          {
+            depth: 2,
+            parent_index: 1,
+            index: 2,
+            role: 'AXButton',
+            label: 'Concluir compra',
+            frame: { x: 40, y: 25, width: 20, height: 10 },
+            element_token: 's1:2',
+            ...button,
+          },
+        ],
+      },
+      { ...query, role: 'AXGroup', label: 'Resumo' },
+      signal(),
+    )
+
+    assert.ok('target' in found)
+
+    return [found.target.lock, found.target.clickLock]
+  }
+
+  assert.deepEqual(await around({}), [null, 'payment'])
+  assert.deepEqual(await around({ label: 'Ver detalhes' }), [null, null])
+  assert.deepEqual(await around({ frame: { x: 80, y: 50, width: 15, height: 8 } }), [null, null])
+})
+
 test('AX chooses the clear deterministic winner locally and caps Jev at 15 tied candidates', async () => {
   let count = 0
   const resolver = createAxResolver(async (query) => {

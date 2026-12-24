@@ -77,7 +77,8 @@ export type QuickRunnerDeps = {
     grant: SkybergaGrant
     signal: AbortSignal
   }) => Promise<{ ok: boolean; error?: QuickRunError }>
-  resolveApp: (name: string) => Promise<ResolvedQuickApp | null>
+  /** `ambiguous` when the name fits more than one installed app. */
+  resolveApp: (name: string) => Promise<ResolvedQuickApp | 'ambiguous' | null>
   openApp: (
     app: ResolvedQuickApp,
     grant: SkybergaGrant,
