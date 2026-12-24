@@ -64,14 +64,14 @@ async function render(props: AppRailProps) {
 const team = (calls: string[]): AppRailProps => ({
   tabs: { page: 0, onPage: (page) => calls.push(`page ${String(page)}`), counts: [2, 0, 0] },
   stats: { teamId: 't', active: 'team.agent', agentSessionId: null, onSelect: () => {} },
-  connectors: { open: false, onOpen: () => calls.push('connectors') },
+  catalog: { active: false, onOpen: () => calls.push('catalog') },
   onOpenSettings: () => calls.push('team settings'),
   onOpenUserSettings: () => calls.push('settings'),
   user: { ...user },
   onLogout: () => {},
 })
 
-test('the rail has the three tabs, Connectors, Settings and the profile', async () => {
+test('the rail has the three tabs, Catalog, Settings and the profile', async () => {
   const calls: string[] = []
   const view = await render(team(calls))
 
@@ -88,13 +88,13 @@ test('the rail has the three tabs, Connectors, Settings and the profile', async 
     assert.equal(view.button('Stats'), undefined, 'Stats moved to the profile menu')
     assert.equal(view.button('Drive'), undefined)
     assert.equal(view.button('My tasks'), undefined)
-    const connectors = view.button('Connectors')
+    const catalog = view.button('Catalog')
 
-    assert.ok(connectors, 'a Connectors button')
-    assert.equal(connectors.getAttribute('aria-pressed'), 'false')
-    await act(() => connectors.click())
+    assert.ok(catalog, 'a Catalog button')
+    assert.equal(catalog.getAttribute('aria-pressed'), 'false')
+    await act(() => catalog.click())
     await act(() => view.button('Jobs')?.click())
-    assert.deepEqual(calls, ['connectors', 'page 1'])
+    assert.deepEqual(calls, ['catalog', 'page 1'])
     assert.ok(view.button('Example Person'), 'the profile menu')
     assert.equal(view.container.querySelector('button[aria-label$="team invitation"]'), null)
   } finally {
@@ -274,7 +274,7 @@ test('without a team the rail keeps invitations and the profile but no empty men
 
   try {
     assert.equal(view.tabs().length, 0)
-    assert.equal(view.button('Connectors'), undefined)
+    assert.equal(view.button('Catalog'), undefined)
     assert.equal(view.button('Stats'), undefined)
     assert.ok(view.button('1 team invitation'))
     assert.ok(view.button('Example Person'))
@@ -335,40 +335,23 @@ test('Drive opens from the rail and its full-width page deselects the list tabs'
   }
 })
 
-test('Plugins has a separate entry from Connectors and deselects the list tabs', async () => {
+test('Connectors, Plugins and Marketplace share one entry, which deselects the list tabs', async () => {
   const calls: string[] = []
   const view = await render({
     ...team(calls),
-    plugins: { active: true, onOpen: () => calls.push('plugins') },
+    catalog: { active: true, onOpen: () => calls.push('catalog') },
   })
 
   try {
-    assert.ok(view.button('Connectors'))
-    const plugins = view.button('Plugins')
+    const catalog = view.button('Catalog')
 
-    assert.ok(plugins)
-    assert.equal(plugins.getAttribute('aria-pressed'), 'true')
+    assert.ok(catalog)
+    assert.equal(catalog.getAttribute('aria-pressed'), 'true')
+    assert.equal(view.button('Connectors'), undefined)
+    assert.equal(view.button('Plugins'), undefined)
     assert.equal(view.container.querySelector('[role="tab"][aria-selected="true"]'), null)
-    await act(() => plugins.click())
-    assert.deepEqual(calls, ['plugins'])
-  } finally {
-    await view.unmount()
-  }
-})
-
-test('the Connectors page marks its rail button and deselects the list tabs', async () => {
-  const calls: string[] = []
-  const view = await render({
-    ...team(calls),
-    connectors: { open: true, onOpen: () => calls.push('connectors') },
-  })
-
-  try {
-    const connectors = view.button('Connectors')
-
-    assert.ok(connectors)
-    assert.equal(connectors.getAttribute('aria-pressed'), 'true')
-    assert.equal(view.container.querySelector('[role="tab"][aria-selected="true"]'), null)
+    await act(() => catalog.click())
+    assert.deepEqual(calls, ['catalog'])
   } finally {
     await view.unmount()
   }

@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Compass, Loader2, Search } from 'lucide-react'
 import { useState } from 'react'
 
@@ -11,19 +11,12 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { skillProblemText } from '../skill-problem'
 
+import { discoverCapabilityQuery } from './capability'
 import { namedCategories } from './contract'
 import { CategoryChips, PreviewStep, SkillCard } from './DiscoverParts'
 
 import type { DiscoverPreview, DiscoverScope, DiscoverSkill } from './contract'
-
-function capabilityQuery(teamId: string) {
-  return queryOptions({
-    queryKey: ['team', teamId, 'mexerica-skills-discover-capabilities'] as const,
-    queryFn: () => window.api.mexericaSkillsDiscoverCapabilities(teamId),
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-  })
-}
+import type { ReactNode } from 'react'
 
 /** The Skills toolbar's Discover: skills found on skills.sh, installed from their author's GitHub. */
 export function SkillsDiscover({
@@ -31,13 +24,16 @@ export function SkillsDiscover({
   scope,
   disabled,
   onInstalled,
+  trigger,
 }: {
   teamId: string
   scope: DiscoverScope
   disabled: boolean
   onInstalled: (name: string | null) => void
+  /** What opens the catalog, in place of the toolbar button. */
+  trigger?: (open: () => void) => ReactNode
 }) {
-  const offered = useQuery(capabilityQuery(teamId)).data ?? null
+  const offered = useQuery(discoverCapabilityQuery(teamId)).data ?? null
   const categories = namedCategories(offered ?? [])
   const [open, setOpen] = useState(false)
   const [typed, setTyped] = useState('')
@@ -92,16 +88,20 @@ export function SkillsDiscover({
 
   return (
     <>
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-        className="h-7 px-2 flex items-center gap-1.5 rounded-md text-[12px] text-secondary hover:text-main hover:bg-state-hover disabled:text-tertiary"
-        title={t('Find skills shared on skills.sh')}
-      >
-        <Compass className="w-3.5 h-3.5" strokeWidth={2} />
-        <span>{t('Discover')}</span>
-      </button>
+      {trigger ? (
+        trigger(() => setOpen(true))
+      ) : (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => setOpen(true)}
+          className="h-7 px-2 flex items-center gap-1.5 rounded-md text-[12px] text-secondary hover:text-main hover:bg-state-hover disabled:text-tertiary"
+          title={t('Find skills shared on skills.sh')}
+        >
+          <Compass className="w-3.5 h-3.5" strokeWidth={2} />
+          <span>{t('Discover')}</span>
+        </button>
+      )}
       <Modal
         open={open}
         onClose={close}
