@@ -4,13 +4,13 @@ import { ObjectId } from 'mongodb'
 
 import { gestaoAudit } from './audit'
 
-import type { GestaoAuditEntry } from './audit'
+import type { GestaoAuditEntry, GestaoAuditTarget } from './audit'
 
 export type GestaoAuditFilter = {
   operatorId?: string
   action?: string
   outcome?: GestaoAuditEntry['outcome']
-  target?: { kind: 'account' | 'team' | 'operator'; id: string }
+  target?: GestaoAuditTarget
   from?: Date
   to?: Date
 }

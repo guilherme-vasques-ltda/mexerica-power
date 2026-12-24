@@ -1,16 +1,16 @@
 // The operator's side: the ticket queue, one conversation, the answer and the ticket's state. Part of
 // the management area's closed list, so each call is signed, holds a session and a grant with the
-// capability, and is recorded about the ticket's account. An answer is kept first; its e-mail
-// follows on its own and never holds it back.
+// capability, and is recorded about the ticket. Each change needs the operator's passkey for that one
+// change, tied to all it carries. An answer is kept first; its e-mail follows on its own and never
+// holds it back.
 import { ObjectId } from 'mongodb'
 
 import { users } from '@/lib/identity/shared'
 import { logError } from '@/lib/observability'
 
-import { TICKET_STATUSES } from '../support-tickets/store'
+import { askChange, takeChange } from '../gestao/confirmations'
 
 import { sendNotice } from './notice'
-import { TEXT_MAX } from './routes'
 import {
   addMessage,
   findTicket,
@@ -22,19 +22,25 @@ import {
 } from './store'
 import { supportChatOn } from './switch'
 import { operatorTicket, operatorTicketRow } from './view'
+import { contentOf, isId, readChange, TICKET_WRITES } from './writes'
 
+import type { Asker } from '../gestao/confirmations'
 import type { Operation, OperationResult } from '../gestao/operations'
 import type { NoticeDeps } from './notice'
 import type { SupportTicket } from './store'
 import type { Person } from './view'
+import type { Change, TicketWrite } from './writes'
+import type { verifyAuthenticationResponse } from '@/lib/identity/webauthn'
 
 const PAGE = 50
 const ID = /^[0-9a-f]{24}$/u
-const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu
 
 const bad = (code: string): OperationResult => ({ status: 400, body: { error: { code } } })
-const isId = (value: unknown): value is string => typeof value === 'string' && ID.test(value)
-const statusOf = (value: unknown) => TICKET_STATUSES.find((status) => status === value)
+const refused = (code: string, id?: string): OperationResult => ({
+  status: 409,
+  body: { error: { code } },
+  ...(id ? { target: { kind: 'ticket', id } } : {}),
+})
 
 async function peopleOf(tickets: SupportTicket[]): Promise<Map<string, Person>> {
   const ids = [...new Set(tickets.map((ticket) => ticket.userId))].filter((id) => ID.test(id))
@@ -55,20 +61,100 @@ async function show(ticket: SupportTicket | null, now: Date) {
   return { ticket: operatorTicket(ticket, people.get(ticket.userId), messages, now) }
 }
 
-async function accountOf(body: Record<string, unknown>) {
-  const ticket = isId(body.id) ? await findTicket(body.id) : null
+type Input = Parameters<Operation['run']>[0]
 
-  return ticket ? { kind: 'account' as const, id: ticket.userId } : undefined
+const askerOf = (input: Input): Asker => ({
+  userId: input.decision.operator.userId,
+  sessionId: input.decision.session.id,
+  clientIp: input.clientIp,
+})
+
+const messageOf = (ticket: SupportTicket, id: string) =>
+  supportMessages().findOne({ _id: new ObjectId(id), ticketId: ticket._id, from: 'team' })
+
+async function apply(change: Change, ticket: SupportTicket, input: Input, notice?: NoticeDeps) {
+  const { now } = input
+  const operatorId = input.decision.operator.id
+
+  if (change.write === 'reply') {
+    const { clientId, text } = change
+    const added = await addMessage(ticket, { from: 'team', clientId, text, operatorId }, now)
+
+    if (!added) return { ticket: null }
+    // Not awaited: the answer is already kept, and a slow mail service must not hold it.
+    if (!added.repeated)
+      void sendNotice(added.row._id, now, notice).catch((error: unknown) => {
+        logError('mexerica.support_chat.notice_failed', error)
+      })
+  } else if (change.write === 'notify') {
+    const message = await messageOf(ticket, change.message)
+
+    if (message) await sendNotice(message._id, now, notice)
+  } else {
+    const moved = await moveTicket(change.id, change.from, change.to, operatorId, now)
+
+    return {
+      changed: Boolean(moved),
+      ...(await show(moved ?? (await findTicket(change.id)), now)),
+    }
+  }
+
+  return show(await findTicket(change.id), now)
+}
+
+export type TicketOperationDeps = {
+  notice?: NoticeDeps
+  /** Stands in for the check of the passkey's signature in tests. */
+  verify?: typeof verifyAuthenticationResponse
 }
 
 /** With the support chat off, nothing is read, written or sent from here either. */
 const whileOn = (operation: Operation): Operation => ({
   ...operation,
   run: (input) =>
-    supportChatOn() ? operation.run(input) : Promise.resolve(bad('support_disabled')),
+    supportChatOn() ? operation.run(input) : Promise.resolve(refused('support_disabled')),
 })
 
-export function ticketOperations(deps: { notice?: NoticeDeps } = {}): Record<string, Operation> {
+/**
+ * One change, confirmed: the passkey must have been asked for this action, on this ticket, with this
+ * content. On record before anything changes; without the record, nothing does.
+ */
+const confirmedWrite = (write: TicketWrite, deps: TicketOperationDeps): Operation => ({
+  action: 'tickets.confirm',
+  capability: 'tickets.write',
+  limit: 'read',
+  run: async (input) => {
+    const { body, now } = input
+    const change = readChange(write, body)
+
+    if ('wrong' in change) return bad(change.wrong)
+    const action = `tickets.${write}`
+    const confirmed = await takeChange(
+      askerOf(input),
+      { ticket: body.confirmation, response: body.response, origin: input.origin },
+      { actions: [action], content: contentOf(change) },
+      now,
+      deps.verify,
+    )
+
+    if (confirmed?.targetId !== change.id) return refused('not_confirmed', change.id)
+    const ticket = await findTicket(change.id)
+
+    if (!ticket) return { body: { ticket: null } }
+    const target = { kind: 'ticket' as const, id: change.id }
+
+    if (!(await input.record({ action, target, outcome: 'allowed' })))
+      return { status: 503, body: { error: { code: 'audit_unavailable' } }, target }
+    try {
+      return { body: await apply(change, ticket, input, deps.notice), target, changed: true }
+    } catch (error) {
+      await input.record({ action, target, outcome: 'failed' })
+      throw error
+    }
+  },
+})
+
+export function ticketOperations(deps: TicketOperationDeps = {}): Record<string, Operation> {
   const operations: Record<string, Operation> = {
     'POST /v1/tickets/list': {
       action: 'tickets.list',
@@ -100,90 +186,43 @@ export function ticketOperations(deps: { notice?: NoticeDeps } = {}): Record<str
 
         return {
           body: await show(ticket, now),
-          ...(ticket ? { target: { kind: 'account' as const, id: ticket.userId } } : {}),
+          ...(ticket ? { target: { kind: 'ticket' as const, id: body.id } } : {}),
         }
       },
     },
-    'POST /v1/tickets/reply': {
-      action: 'tickets.reply',
+    // The passkey for one change, asked for with all the change carries.
+    'POST /v1/tickets/ask': {
+      action: 'tickets.ask',
       capability: 'tickets.write',
       limit: 'read',
-      recordFirst: true,
-      targetOf: accountOf,
-      run: async ({ body, decision, now }) => {
-        const text = typeof body.text === 'string' ? body.text.trim() : ''
+      run: async (input) => {
+        const write = TICKET_WRITES.find((known) => known === input.body.action)
 
-        if (!isId(body.id)) return bad('invalid_id')
-        if (typeof body.clientId !== 'string' || !UUID.test(body.clientId))
-          return bad('invalid_client_id')
-        if (!text || text.length > TEXT_MAX) return bad('invalid_text')
-        const ticket = await findTicket(body.id)
-        const added =
-          ticket &&
-          (await addMessage(
-            ticket,
-            {
-              from: 'team',
-              clientId: body.clientId.toLowerCase(),
-              text,
-              operatorId: decision.operator.id,
-            },
-            now,
-          ))
+        if (!write) return bad('invalid_action')
+        const change = readChange(write, input.body)
 
-        if (!added) return { body: { ticket: null } }
-        // Not awaited: the answer is already kept, and a slow mail service must not hold it.
-        if (!added.repeated)
-          void sendNotice(added.row._id, now, deps.notice).catch((error: unknown) => {
-            logError('mexerica.support_chat.notice_failed', error)
-          })
+        if ('wrong' in change) return bad(change.wrong)
+        const ticket = await findTicket(change.id)
 
-        return { body: await show(await findTicket(body.id), now) }
+        if (!ticket || (change.write === 'notify' && !(await messageOf(ticket, change.message))))
+          return refused('not_found')
+        const asked = await askChange(
+          askerOf(input),
+          { action: `tickets.${write}`, targetId: change.id, content: contentOf(change) },
+          input.now,
+        )
+
+        return asked
+          ? {
+              body: { confirmation: asked.ticket, options: asked.options },
+              target: { kind: 'ticket', id: change.id },
+            }
+          : refused('passkey_required', change.id)
       },
     },
-    'POST /v1/tickets/notify': {
-      action: 'tickets.notify',
-      capability: 'tickets.write',
-      limit: 'read',
-      recordFirst: true,
-      targetOf: accountOf,
-      run: async ({ body, now }) => {
-        if (!isId(body.id) || !isId(body.message)) return bad('invalid_id')
-        const ticket = await findTicket(body.id)
-        const message =
-          ticket &&
-          (await supportMessages().findOne({
-            _id: new ObjectId(body.message),
-            ticketId: ticket._id,
-          }))
-
-        if (message) await sendNotice(message._id, now, deps.notice)
-
-        return { body: await show(ticket, now) }
-      },
-    },
-    'POST /v1/tickets/status': {
-      action: 'tickets.status',
-      capability: 'tickets.write',
-      limit: 'read',
-      recordFirst: true,
-      targetOf: accountOf,
-      run: async ({ body, decision, now }) => {
-        const from = statusOf(body.from)
-        const to = statusOf(body.to)
-
-        if (!isId(body.id)) return bad('invalid_id')
-        if (!from || !to) return bad('invalid_status')
-        const moved = await moveTicket(body.id, from, to, decision.operator.id, now)
-
-        return {
-          body: {
-            changed: Boolean(moved),
-            ...(await show(moved ?? (await findTicket(body.id)), now)),
-          },
-        }
-      },
-    },
+    'POST /v1/tickets/reply': confirmedWrite('reply', deps),
+    'POST /v1/tickets/notify': confirmedWrite('notify', deps),
+    'POST /v1/tickets/status': confirmedWrite('status', deps),
   }
 
   return Object.fromEntries(

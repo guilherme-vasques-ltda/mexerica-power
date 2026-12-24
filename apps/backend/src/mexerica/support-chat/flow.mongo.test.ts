@@ -13,12 +13,16 @@ import { errorHandler } from '@/lib/errors'
 import { OFFICIAL_API_URL } from '@/mexerica/product-urls'
 
 import { NOW, setup, signedRequest } from '../gestao/app-test-support'
+import { gestaoAudit, recordGestaoEntry } from '../gestao/audit'
+import { CONFIRMATION_TTL_MS, confirmations, takeConfirmation } from '../gestao/confirmations'
+import { gestaoOperators, grantOperator } from '../gestao/operators'
 import { createSupportTicketRoutes } from '../support-tickets/routes'
 import { mongoSupportReportStore, supportQuotas } from '../support-tickets/store'
 import { SUPPORT_TICKET_DATA } from '../team-data/support-ticket-data'
 
 import { TICKETS_PER_DAY } from './allowance'
 import { sendNotice, SENDING_TIMEOUT_MS } from './notice'
+import { ticketOperations } from './operations'
 import { createSupportChatRoutes } from './routes'
 import { addMessage, findTicket, supportMessages, supportTickets } from './store'
 
@@ -28,6 +32,8 @@ import type { AuthVariables } from '@/lib/identity/request-variables'
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const ANA = new ObjectId()
 const BIA = new ObjectId()
+const STAFF = new ObjectId()
+const KEY_ID = 'passkey-1'
 const TYPED = 'hunter2secret'
 const TEAM = `t-${randomBytes(5).toString('hex')}`
 const OPERATOR = randomBytes(32).toString('base64url')
@@ -87,19 +93,28 @@ const read = async (response: Response | Promise<Response>) =>
 const open = (who: ObjectId, text: string, clientId: string = randomUUID()) =>
   read(person(who).post('/tickets', { clientId, text, platform: 'macos' }))
 
-function panel(options: { recordFails?: boolean } = {}) {
+const signature = (ok: boolean) =>
+  (() =>
+    Promise.resolve({
+      verified: ok,
+      authenticationInfo: { userVerified: ok, newCounter: 0 },
+    })) as never
+const WRITES = ['reply', 'notify', 'status']
+
+function panel(options: { recordFails?: boolean | number } = {}) {
   const entry = setup({
     ...options,
+    data: { tickets: ticketOperations({ verify: signature(true) }) },
     sessions: {
-      [OPERATOR]: { id: 's1', userId: 'u-operator', passkeyAt: NOW },
+      [OPERATOR]: { id: 's1', userId: STAFF.toHexString(), passkeyAt: NOW },
       [VIEWER]: { id: 's2', userId: 'u-viewer', passkeyAt: NOW },
     },
     grants: {
-      'u-operator': { id: 'op-1', userId: 'u-operator', role: 'owner' },
+      [STAFF.toHexString()]: { id: 'op-1', userId: STAFF.toHexString(), role: 'owner' },
       'u-viewer': { id: 'op-2', userId: 'u-viewer', role: 'viewer' },
     },
   })
-  const call = (path: string, body: unknown, session: string | undefined = OPERATOR) =>
+  const post = (path: string, body: unknown, session: string | undefined = OPERATOR) =>
     entry.app.fetch(
       signedRequest(`/v1/tickets/${path}`, {
         method: 'POST',
@@ -107,10 +122,54 @@ function panel(options: { recordFails?: boolean } = {}) {
         ...(session ? { session } : {}),
       }),
     )
-  const ticket = async (path: string, body: unknown) =>
+  /** The passkey for a change, as the panel gets it. */
+  const confirm = async (path: string, body: object, session?: string) => {
+    const asked = (await (await post('ask', { action: path, ...body }, session)).json()) as {
+      confirmation?: string
+    }
+
+    return { confirmation: asked.confirmation, response: { id: KEY_ID } }
+  }
+  /** What the panel does: a change goes with its own passkey. */
+  const call = async (path: string, body: object, session?: string) =>
+    post(
+      path,
+      WRITES.includes(path) ? { ...body, ...(await confirm(path, body, session)) } : body,
+      session,
+    )
+  const ticket = async (path: string, body: object) =>
     ((await (await call(path, body)).json()) as { ticket: Ticket }).ticket
 
-  return { ...entry, call, ticket }
+  return { ...entry, post, confirm, call, ticket }
+}
+
+/** An operation run straight, to move the clock, the session or the network under it. */
+function direct(
+  path: string,
+  body: Record<string, unknown>,
+  { at = NOW, session = 's1', ip = '203.0.113.7', user = STAFF.toHexString(), signed = true } = {},
+) {
+  const lines: { action: string; outcome: string }[] = []
+  const run = ticketOperations({ verify: signature(signed) })[`POST /v1/tickets/${path}`]!.run({
+    body,
+    now: at,
+    token: '',
+    origin: 'https://panel.example.test',
+    clientIp: ip,
+    decision: {
+      ok: true,
+      capabilities: ['tickets.write'],
+      operator: { id: 'op-1', userId: user, role: 'owner' },
+      session: { id: session, userId: user, passkeyAt: at },
+    },
+    record: (line) => {
+      lines.push(line)
+
+      return Promise.resolve(true)
+    },
+  })
+
+  return run.then((result) => ({ ...result, lines }))
 }
 
 /** The notice goes on its own after the answer: waits until it settles. */
@@ -135,7 +194,19 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
     await users().insertMany([
       { _id: ANA, email: 'ana.silva@example.test', name: 'Ana Silva', language: 'pt-BR' },
       { _id: BIA, email: 'bia.costa@example.test', name: 'Bia Costa', language: 'de' },
+      {
+        _id: STAFF,
+        email: 'staff@example.test',
+        name: 'Staff',
+        mfa: { passkeys: [{ id: KEY_ID, publicKey: 'AA', counter: 0 }] },
+      },
     ] as never)
+    await grantOperator({
+      userId: STAFF.toHexString(),
+      role: 'owner',
+      grantedBy: 'server',
+      expiresAt: later(24 * 60),
+    })
   })
   beforeEach(() => {
     clock = NOW
@@ -166,7 +237,9 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
     await supportQuotas().deleteMany({ _id: { $in: [ANA.toHexString(), BIA.toHexString()] } })
   })
   afterAll(async () => {
-    await users().deleteMany({ _id: { $in: [ANA, BIA] } })
+    await users().deleteMany({ _id: { $in: [ANA, BIA, STAFF] } })
+    await gestaoOperators().deleteMany({ userId: STAFF.toHexString() })
+    await confirmations().deleteMany({ operatorUserId: STAFF.toHexString() })
     await closeDb()
   })
 
@@ -219,7 +292,7 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
       {
         outcome: 'allowed',
         operatorId: 'op-1',
-        target: { kind: 'account', id: ANA.toHexString() },
+        target: { kind: 'ticket', id: opened.id },
       },
     ])
 
@@ -262,7 +335,11 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
     }
     expect(entries.every((entry) => entry.outcome === 'refused')).toBe(true)
     // What cannot be recorded does not happen.
-    expect((await panel({ recordFails: true }).call('reply', reply)).status).toBe(503)
+    expect(
+      (await panel({ recordFails: true }).post('ask', { action: 'reply', ...reply })).status,
+    ).toBe(503)
+    // The passkey was asked for on record; the change itself could not be written down.
+    expect((await panel({ recordFails: 1 }).call('reply', reply)).status).toBe(503)
     expect(await supportMessages().countDocuments({ ticketId: new ObjectId(id) })).toBe(0)
     expect(mails).toEqual([])
   })
@@ -337,7 +414,7 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
     ] as const) {
       const refused = await call(path, body)
 
-      expect(refused.status).toBe(400)
+      expect(refused.status).toBe(409)
       expect(await refused.json()).toEqual({ error: { code: 'support_disabled' } })
     }
     const ana = person(ANA)
@@ -388,6 +465,118 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
     expect(await sendNotice(message, new Date(NOW.getTime() + SENDING_TIMEOUT_MS + 1))).toBe(true)
     expect((await state()).state).toBe('sent')
     expect(await sendNotice(message, later(60))).toBe(false)
+  })
+
+  test('no change without a passkey of its own: this action, this ticket, this content, once', async () => {
+    const { id } = await open(ANA, 'Pedido')
+    const other = await open(BIA, 'Frage')
+    const { post, confirm, ticket, entries } = panel()
+    const reply = { id, clientId: randomUUID(), text: 'Resposta' }
+    const move = { id, from: 'new', to: 'resolved' }
+    const before = [await findTicket(id), await findTicket(other.id)]
+    const refusedAs = async (path: string, body: object) => {
+      const response = await post(path, body)
+
+      expect(response.status).toBe(409)
+      expect(await response.json()).toEqual({ error: { code: 'not_confirmed' } })
+    }
+
+    // None, as an older panel sends it, and one that was never given.
+    await refusedAs('reply', reply)
+    await refusedAs('status', move)
+    await refusedAs('notify', { id, message: id })
+    await refusedAs('reply', { ...reply, confirmation: 'A'.repeat(43), response: { id: KEY_ID } })
+    // Any part of what was confirmed, changed afterwards.
+    for (const change of [{ text: 'Outra resposta' }, { clientId: randomUUID() }, { id: other.id }])
+      await refusedAs('reply', { ...reply, ...(await confirm('reply', reply)), ...change })
+    await refusedAs('status', { ...move, ...(await confirm('status', move)), to: 'in_review' })
+    // One change's passkey is not another's, here or on an account.
+    await refusedAs('status', { ...move, ...(await confirm('reply', reply)) })
+    const asker = { userId: STAFF.toHexString(), sessionId: 's1', clientIp: '203.0.113.7' }
+    const { confirmation, response } = await confirm('status', move)
+
+    expect(
+      await takeConfirmation(
+        asker,
+        confirmation,
+        response,
+        'https://panel.example.test',
+        NOW,
+        signature(true),
+      ),
+    ).toBeNull()
+    // Spent by the refusal: the right content cannot follow it.
+    const spent = await confirm('reply', reply)
+
+    await refusedAs('reply', { ...reply, ...spent, text: 'Outra' })
+    await refusedAs('reply', { ...reply, ...spent })
+    expect([await findTicket(id), await findTicket(other.id)]).toEqual(before)
+    expect(await supportMessages().countDocuments(mine)).toBe(0)
+    expect(mails).toEqual([])
+    expect(entries.some((entry) => entry.action === 'tickets.reply')).toBe(false)
+
+    // The text is never kept with the confirmation.
+    const kept = await confirmations().find({ operatorUserId: STAFF.toHexString() }).toArray()
+
+    expect(kept.length).toBeGreaterThan(0)
+    expect(JSON.stringify(kept)).not.toContain('Resposta')
+
+    const good = await confirm('reply', reply)
+    const both = await Promise.all([
+      post('reply', { ...reply, ...good }),
+      post('reply', { ...reply, ...good }),
+    ])
+
+    expect(both.map((response) => response.status).toSorted((x, y) => x - y)).toEqual([200, 409])
+    await settled(id)
+    expect((await ticket('read', { id })).messages).toHaveLength(2)
+    expect(mails).toHaveLength(1)
+  })
+
+  test('a passkey holds for two minutes, one session, one network and one operator, and must be signed', async () => {
+    const { id } = await open(ANA, 'Pedido')
+    const move = { id, from: 'new', to: 'in_review' }
+    const asked = async () => {
+      const { body } = await direct('ask', { action: 'status', ...move })
+
+      return {
+        ...move,
+        confirmation: (body as { confirmation: string }).confirmation,
+        response: { id: KEY_ID },
+      }
+    }
+
+    for (const under of [
+      { at: new Date(NOW.getTime() + CONFIRMATION_TTL_MS) },
+      { session: 's2' },
+      { ip: '198.51.100.9' },
+      { user: ANA.toHexString() },
+      { signed: false },
+    ]) {
+      const refused = await direct('status', await asked(), under)
+
+      expect(refused).toMatchObject({ status: 409, body: { error: { code: 'not_confirmed' } } })
+      expect(refused.lines).toEqual([])
+    }
+    expect((await findTicket(id))!.status).toBe('new')
+    const done = await direct('status', await asked(), {
+      at: new Date(NOW.getTime() + CONFIRMATION_TTL_MS - 1),
+    })
+
+    expect(done.body).toMatchObject({ changed: true, ticket: { status: 'in_review' } })
+    expect(done.lines).toEqual([
+      { action: 'tickets.status', target: { kind: 'ticket', id }, outcome: 'allowed' },
+    ] as never)
+
+    // Without a passkey on the account there is nothing to confirm with.
+    await users().updateOne({ _id: STAFF }, { $set: { 'mfa.passkeys': [] } })
+    const none = await direct('ask', { action: 'status', ...move })
+
+    await users().updateOne(
+      { _id: STAFF },
+      { $set: { 'mfa.passkeys': [{ id: KEY_ID, publicKey: 'AA', counter: 0 }] } },
+    )
+    expect(none).toMatchObject({ status: 409, body: { error: { code: 'passkey_required' } } })
   })
 
   test('sending the same thing again, at once or later, keeps one of it', async () => {
@@ -501,6 +690,18 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
         text: 'mais',
       })
     const stale = (await findTicket(id))!
+    const correlationId = randomUUID()
+
+    for (const ticketId of [id, bia.id])
+      await recordGestaoEntry({
+        at: NOW,
+        correlationId,
+        operatorId: 'op-1',
+        role: 'owner',
+        action: 'tickets.reply',
+        target: { kind: 'ticket', id: ticketId },
+        outcome: 'allowed',
+      })
 
     for (const entry of SUPPORT_TICKET_DATA) await entry.eraseAccount?.(ANA.toHexString())
     expect(
@@ -509,6 +710,13 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
     expect(await supportMessages().countDocuments({ userId: ANA.toHexString() })).toBe(0)
     expect(await supportTickets().countDocuments({ userId: ANA.toHexString() })).toBe(0)
     expect((await read(person(BIA).get(`/tickets/${bia.id}`))).messages).toHaveLength(2)
+    // The access record keeps that it happened, not on which erased ticket.
+    const lines = await gestaoAudit().find({ correlationId }).sort({ _id: 1 }).toArray()
+
+    await gestaoAudit().deleteMany({ correlationId })
+    expect(lines[0]).toMatchObject({ action: 'tickets.reply', targetErased: true })
+    expect(lines[0]).not.toHaveProperty('target')
+    expect(lines[1]!.target).toEqual({ kind: 'ticket', id: bia.id })
   })
 
   test('requests sent together pass no limit together, and a huge one is refused unread', async () => {

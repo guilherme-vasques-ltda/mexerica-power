@@ -2,12 +2,26 @@
 // proposed or sent from their chats, and how many they sent in the last day.
 import { db } from '@/lib/db'
 
+import { forgetGestaoTarget } from '../gestao/audit'
+
 import { sameTeam } from './sign-in-erasure'
 
 import type { TeamDataEntry } from './registry'
+import type { Filter, ObjectId } from 'mongodb'
 
 const collection = (name: string) =>
   db().collection<{ _id: string } & Record<string, unknown>>(name)
+
+/** The operators' access record keeps that a ticket was read or answered, not which one. */
+async function eraseTickets(whose: Filter<{ _id: string } & Record<string, unknown>>) {
+  const tickets = await collection('mexerica_support_tickets')
+    .find<{ _id: ObjectId }>(whose, { projection: { _id: 1 } })
+    .toArray()
+
+  for (const { _id } of tickets) await forgetGestaoTarget('ticket', String(_id))
+
+  return collection('mexerica_support_tickets').deleteMany(whose)
+}
 
 export const SUPPORT_TICKET_DATA: TeamDataEntry[] = [
   {
@@ -16,9 +30,8 @@ export const SUPPORT_TICKET_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'A report to the team that runs this server, not the team’s own work',
     expiresWithin: 'A day for a report that was never sent',
-    eraseTeam: (teamId) =>
-      collection('mexerica_support_tickets').deleteMany({ teamId: sameTeam(teamId) }),
-    eraseAccount: (userId) => collection('mexerica_support_tickets').deleteMany({ userId }),
+    eraseTeam: (teamId) => eraseTickets({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => eraseTickets({ userId }),
   },
   {
     collection: 'mexerica_support_ticket_messages',
