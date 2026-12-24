@@ -66,6 +66,9 @@ cancelled for the request. Only a new request can ask for it again.
 `open_url` waits for the browser to report the requested web origin; a new foreground window
 alone is not enough. A form needs one known ordinary origin. A refusal before a field was written
 can be retried after Safari refreshes its system menu, not when page text, origin or window changes.
+If that refresh arrives while waiting for the first field after a refusal without a write, the
+form and its surroundings must still match and two new readings of the whole window must agree.
+This does not apply after a pause, on a send, or if the site changes a field or its submit button.
 If the Bot names a field that isn't on the unchanged form it just saw, a fresh complete reading can
 return `not_found` without a loading wait. It never substitutes a different field.
 Each dispatch still matches the whole fresh reading. A missing view after a completed step is read
