@@ -3,6 +3,9 @@
 import type { Action } from './cua-lock.ts'
 
 export type SeenElement = {
+  element_index?: number
+  parent_index?: number | null
+  frame?: { x: number; y: number; w: number; h: number }
   element_token?: string
   role?: string
   subrole?: string
