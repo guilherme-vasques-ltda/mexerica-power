@@ -32,5 +32,7 @@ for i in 1 2 3 4 5; do
     if [ "$code" != 0 ]; then bad=1;fi
   done
 done
+"$HOME/rt/skyberga-guard" --self-test || bad=1
+"$HOME/rt/skyberga-executor" --self-test || bad=1
 echo "saida $bad"
 echo "## fim"
