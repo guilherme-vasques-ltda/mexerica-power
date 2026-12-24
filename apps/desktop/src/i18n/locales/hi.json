@@ -742,11 +742,8 @@
   "An administrator decides.": "एडमिन तय करते हैं।",
   "An administrator needs to turn on Calendly on this server.": "इस सर्वर पर Calendly चालू करने के लिए एक एडमिनिस्ट्रेटर की ज़रूरत है।",
   "An administrator needs to turn on Linear on this server.": "इस सर्वर पर Linear चालू करने के लिए एक प्रशासक की जरूरत है।",
-<<<<<<< HEAD
   "An administrator needs to turn on Todoist on this server.": "इस सर्वर पर Todoist चालू करने के लिए एक एडमिनिस्ट्रेटर की ज़रूरत है।",
-=======
   "An administrator or parental controls on {computer} do not let Mexerica use {app}.": "{computer} पर व्यवस्थापक या अभिभावकीय नियंत्रण Mexerica को {app} इस्तेमाल नहीं करने देता।",
->>>>>>> origin/main
   "An administrator reviews {name}. Once approved, it becomes a team connection, and the Bots you allowed keep it.": "एक व्यवस्थापक {name} की समीक्षा करता है. एक बार स्वीकृत हो जाने पर, यह एक टीम कनेक्शन बन जाता है, और आपके द्वारा अनुमत Bots इसे बनाए रखता है।",
   "An administrator turned off Otto on this server.": "एक एडमिन ने इस सर्वर पर Otto बंद कर दिया है।",
   "An app": "एक ऐप",

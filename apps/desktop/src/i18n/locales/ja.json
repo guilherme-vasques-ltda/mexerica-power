@@ -742,11 +742,8 @@
   "An administrator decides.": "管理者が判断します。",
   "An administrator needs to turn on Calendly on this server.": "このサーバーで Calendly を有効にするには管理者の操作が必要です。",
   "An administrator needs to turn on Linear on this server.": "管理者がこのサーバーで Linear を有効にする必要があります。",
-<<<<<<< HEAD
   "An administrator needs to turn on Todoist on this server.": "このサーバーで Todoist を有効にするには管理者の操作が必要です。",
-=======
   "An administrator or parental controls on {computer} do not let Mexerica use {app}.": "{computer}の管理者またはペアレンタルコントロールにより、Mexericaは{app}を使えません。",
->>>>>>> origin/main
   "An administrator reviews {name}. Once approved, it becomes a team connection, and the Bots you allowed keep it.": "管理者が {name} を確認します。承認されるとチームの接続になり、許可した Bot は引き続き使用できます。",
   "An administrator turned off Otto on this server.": "管理者がこのサーバーでOttoをオフにしました。",
   "An app": "アプリ",

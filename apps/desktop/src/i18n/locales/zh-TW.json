@@ -742,11 +742,8 @@
   "An administrator decides.": "由管理員決定。",
   "An administrator needs to turn on Calendly on this server.": "需要管理員在此伺服器上開啟 Calendly。",
   "An administrator needs to turn on Linear on this server.": "管理員需要在此伺服器上開啟 Linear。",
-<<<<<<< HEAD
   "An administrator needs to turn on Todoist on this server.": "需要管理員在此伺服器上開啟 Todoist。",
-=======
   "An administrator or parental controls on {computer} do not let Mexerica use {app}.": "{computer}上的管理員或分級保護控制不允許 Mexerica 使用{app}。",
->>>>>>> origin/main
   "An administrator reviews {name}. Once approved, it becomes a team connection, and the Bots you allowed keep it.": "管理員會審核 {name}。核准後，它會成為團隊連線，你允許的 Bot 仍可繼續使用。",
   "An administrator turned off Otto on this server.": "管理員已在此伺服器上關閉 Otto。",
   "An app": "某個 App",

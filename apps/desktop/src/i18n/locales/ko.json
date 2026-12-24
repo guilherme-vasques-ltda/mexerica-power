@@ -742,11 +742,8 @@
   "An administrator decides.": "관리자가 결정합니다.",
   "An administrator needs to turn on Calendly on this server.": "관리자가 이 서버에서 Calendly를 켜야 합니다.",
   "An administrator needs to turn on Linear on this server.": "관리자가 이 서버에서 Linear를 켜야 합니다.",
-<<<<<<< HEAD
   "An administrator needs to turn on Todoist on this server.": "관리자가 이 서버에서 Todoist를 켜야 합니다.",
-=======
   "An administrator or parental controls on {computer} do not let Mexerica use {app}.": "{computer}의 관리자 또는 자녀 보호 기능이 Mexerica의 {app} 사용을 허용하지 않습니다.",
->>>>>>> origin/main
   "An administrator reviews {name}. Once approved, it becomes a team connection, and the Bots you allowed keep it.": "관리자가 {name}을(를) 검토합니다. 승인되면 팀 연결이 되며, 허용한 Bot은 계속 사용할 수 있습니다.",
   "An administrator turned off Otto on this server.": "관리자가 이 서버에서 Otto를 껐습니다.",
   "An app": "앱",

@@ -742,11 +742,8 @@
   "An administrator decides.": "Вирішує адміністратор.",
   "An administrator needs to turn on Calendly on this server.": "Адміністратору потрібно увімкнути Calendly на цьому сервері.",
   "An administrator needs to turn on Linear on this server.": "Адміністратор має ввімкнути Linear на цьому сервері.",
-<<<<<<< HEAD
   "An administrator needs to turn on Todoist on this server.": "Адміністратору потрібно увімкнути Todoist на цьому сервері.",
-=======
   "An administrator or parental controls on {computer} do not let Mexerica use {app}.": "Адміністратор або батьківський контроль на комп’ютері «{computer}» не дозволяє Mexerica користуватися «{app}».",
->>>>>>> origin/main
   "An administrator reviews {name}. Once approved, it becomes a team connection, and the Bots you allowed keep it.": "Адміністратор переглядає {name}. Після схвалення він стає груповим зв’язком, і Bots, якому ви дозволили, зберігає його.",
   "An administrator turned off Otto on this server.": "Адміністратор вимкнув Otto на цьому сервері.",
   "An app": "Застосунок",

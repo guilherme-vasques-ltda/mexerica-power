@@ -742,11 +742,8 @@
   "An administrator decides.": "ผู้ดูแลระบบเป็นผู้ตัดสินใจ",
   "An administrator needs to turn on Calendly on this server.": "ผู้ดูแลระบบต้องเปิด Calendly บนเซิร์ฟเวอร์นี้",
   "An administrator needs to turn on Linear on this server.": "ผู้ดูแลระบบต้องเปิดใช้ Linear บนเซิร์ฟเวอร์นี้",
-<<<<<<< HEAD
   "An administrator needs to turn on Todoist on this server.": "ผู้ดูแลระบบต้องเปิด Todoist บนเซิร์ฟเวอร์นี้",
-=======
   "An administrator or parental controls on {computer} do not let Mexerica use {app}.": "ผู้ดูแลระบบหรือการควบคุมโดยผู้ปกครองบน {computer} ไม่ให้ Mexerica ใช้{app}",
->>>>>>> origin/main
   "An administrator reviews {name}. Once approved, it becomes a team connection, and the Bots you allowed keep it.": "ผู้ดูแลระบบจะตรวจสอบ {name} เมื่ออนุมัติแล้วจะกลายเป็นการเชื่อมต่อของทีม และ Bot ที่คุณอนุญาตยังใช้ได้ต่อ",
   "An administrator turned off Otto on this server.": "ผู้ดูแลระบบปิด Otto บนเซิร์ฟเวอร์นี้",
   "An app": "แอปหนึ่ง",

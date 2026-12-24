@@ -742,11 +742,8 @@
   "An administrator decides.": "Administrator yang memutuskan.",
   "An administrator needs to turn on Calendly on this server.": "Administrator perlu menyalakan Calendly di server ini.",
   "An administrator needs to turn on Linear on this server.": "Administrator harus mengaktifkan Linear di server ini.",
-<<<<<<< HEAD
   "An administrator needs to turn on Todoist on this server.": "Administrator perlu menyalakan Todoist di server ini.",
-=======
   "An administrator or parental controls on {computer} do not let Mexerica use {app}.": "Administrator atau kontrol orang tua di {computer} tidak mengizinkan Mexerica memakai {app}.",
->>>>>>> origin/main
   "An administrator reviews {name}. Once approved, it becomes a team connection, and the Bots you allowed keep it.": "Administrator meninjau {name}. Setelah disetujui, koneksi ini menjadi koneksi tim, dan Bot yang Anda izinkan tetap memakainya.",
   "An administrator turned off Otto on this server.": "Administrator menonaktifkan Otto di server ini.",
   "An app": "Sebuah aplikasi",

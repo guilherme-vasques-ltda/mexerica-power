@@ -742,11 +742,8 @@
   "An administrator decides.": "Decide un amministratore.",
   "An administrator needs to turn on Calendly on this server.": "Un amministratore deve attivare Calendly su questo server.",
   "An administrator needs to turn on Linear on this server.": "Un amministratore deve attivare Linear su questo server.",
-<<<<<<< HEAD
   "An administrator needs to turn on Todoist on this server.": "Un amministratore deve attivare Todoist su questo server.",
-=======
   "An administrator or parental controls on {computer} do not let Mexerica use {app}.": "Un amministratore o il controllo parentale su {computer} non consente a Mexerica di usare {app}.",
->>>>>>> origin/main
   "An administrator reviews {name}. Once approved, it becomes a team connection, and the Bots you allowed keep it.": "Un amministratore esamina {name}. Una volta approvato, diventa una connessione di squadra e l'Bots a cui hai consentito lo manterrà.",
   "An administrator turned off Otto on this server.": "Un amministratore ha disattivato Otto su questo server.",
   "An app": "Un'app",
