@@ -95,6 +95,7 @@ const TOKEN_SHAPES: Shape[] = [
     kind: 'openai',
     pattern: /\bsk-(?:proj|svcacct|admin|None)-(?=[\w-]{0,128}[A-Z])(?=[\w-]{0,128}\d)[\w-]{20,}/dg,
   },
+  { kind: 'openai', pattern: /\bsk-(?:proj|svcacct|admin|None)-[A-Za-z0-9]{32,}/dg },
   { kind: 'anthropic', pattern: /\bsk-ant-[a-z]{2,12}\d{2}-[\w-]{20,}/dg },
   { kind: 'api-key', pattern: /\bsk-or-v\d-[\w-]{20,}/dg },
   // Mexerica: Google API keys and a pasted Bearer value.
