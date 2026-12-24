@@ -76,11 +76,18 @@ again, without running the step again.
 
 Continue in Act mode may bring a messaging app back to the front for a pending send. It must still
 be running, with the same process, window, content and named conversation. It switches through
-the existing app action, not another executor. The new countdown runs from the start. The native
-click also checks the original window title, field and exact text against local fingerprints.
-These stay attached to the pending draft across calls, including a read or work on another app.
-Return needs the same check and focus in that field. An unreadable or changed draft is not sent.
-None of those fingerprints go to the Bot.
+the existing app action, not another executor. Before counting again or sending an earlier draft,
+the executor compares the original window title, field and exact text against local fingerprints.
+This read-only check returns only a match, never text. It cannot send. The countdown still takes
+three full seconds, and the executor repeats the check at the click or Return. Return also requires
+focus in that field. These draft checks apply to native apps, not web pages. A missing or changed
+draft stops the send. None of the fingerprints go to the Bot.
+
+`sentItem` is a local observation, not a delivery receipt. The same window and named conversation
+must show one more copy of the exact text outside the editor, marked as sent. The app may label the
+item explicitly or mark the text, its group or its own status icon as sent or delivered (English
+or Portuguese). An old item gaining a status, an incoming echo, a cleared field or a status elsewhere
+is not enough. Without that evidence do not claim success or retry the send.
 
 An executor outside the session, such as a batch in Chrome, registers with
 `core.work.onHalt({ stop, go, end })`. Only Continue calls `go`; pointing during a pause keeps it
@@ -106,7 +113,8 @@ shown; each display check is single use. The HUD must see the controls through a
 Cancel in the same place and the window the same size. The input guard must find that window on top
 at Cancel. The three seconds start at the first such reply. A gap in
 replies, a missing reply to a new check after the deadline, or a hidden or reloading bar cancels the
-action as `notice_unavailable`, not as a decision by the person. Pause interrupts the wait. Continue
+action as `notice_unavailable`. Both the Bot and Live distinguish that from the person cancelling.
+Neither retries the step. Pause interrupts the wait. Continue
 rechecks the window and starts a new wait. The fixed approval lock still applies independently.
 
 ## Resume readiness (IPC v2)

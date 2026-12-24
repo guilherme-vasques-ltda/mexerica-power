@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { fakeMac, fakeSession } from '../../mexerica/skyberga/fake-mac.ts'
 import { readWorkSteps } from '../../mexerica/skyberga/work-step.ts'
 import { createLiveController } from './live-controller.ts'
-import { createLiveHandoff } from './live-handoff.ts'
+import { createLiveHandoff, workNews } from './live-handoff.ts'
 import { followSession } from './live-session.ts'
 import { createLiveToolBridge } from './live-tool-bridge.ts'
 
@@ -133,6 +133,39 @@ const fill = [
   type('Email', 'ana at lab'),
   click('Send form', 'form', 'lab.test'),
 ]
+
+for (const missing of [true, false]) {
+  test(`Live distinguishes ${missing ? 'an unavailable notice' : 'a deliberate Cancel'} without retrying`, async (t) => {
+    const r = await rig()
+
+    t.after(() => r.live.dispose())
+    r.say('Send the form')
+    assert.ok((await r.call('ask_bot')).ok)
+    r.hold.subscribe((notice) => {
+      if (!notice) return
+      if (missing) r.hold.unavailable(notice.id)
+      else r.hold.cancel(notice.id)
+    })
+    const report = await r.run(fill).end()
+
+    assert.equal(report?.status, 'cancelled')
+    const last = report.steps.at(-1)!
+
+    assert.equal(last.reason, missing ? 'notice_unavailable' : undefined)
+    const human = workNews({ ...report, steps: [{ ...last, reason: undefined }] })
+    const unavailable = workNews({ ...report, steps: [{ ...last, reason: 'notice_unavailable' }] })
+
+    assert.match(human, /cancelled by the user/)
+    assert.match(unavailable, /not done.*Cancel visible/)
+    assert.doesNotMatch(unavailable, /cancelled by the user|user cancelled|clicked|sent item/)
+    assert.deepEqual(r.told, [missing ? unavailable : human])
+    assert.match(r.told[0]!, /Do not retry/)
+    assert.deepEqual(report.left, [])
+    assert.deepEqual(r.requests, ['Send the form'])
+    assert.deepEqual(r.mac.sent, [])
+    assert.deepEqual(r.acted, [])
+  })
+}
 
 test('a request said aloud goes through a site, a message and a note once, with a pause', async (t) => {
   const receipt = '4821349' + String(Math.floor(Math.random() * 90_000) + 10_000)

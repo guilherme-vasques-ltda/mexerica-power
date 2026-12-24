@@ -63,6 +63,30 @@ test('a pause answers at once, and the work is picked up again by its id', async
   expect(calls.filter(({ op }) => op === 'steps')).toHaveLength(1)
 })
 
+for (const reason of [undefined, 'notice_unavailable']) {
+  test(`returns ${reason ?? 'a person cancelling'} unchanged and never starts again`, async () => {
+    const report = {
+      status: 'cancelled',
+      steps: [{ index: 0, status: 'cancelled', ...(reason && { reason }) }],
+      left: [],
+    }
+    const { run, calls } = await setup({ answers: [report] })
+
+    expect((await run({ steps })).structuredContent).toEqual(report)
+    expect(calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait'])
+  })
+}
+
+test('losing access while waiting is not a receipt or permission to try again', async () => {
+  const { run, calls } = await setup({ answers: [null] })
+  const reply = await run({ steps })
+
+  expect(reply.isError).toBe(true)
+  expect(JSON.stringify(reply.content)).toContain('policy_denied')
+  expect(reply.structuredContent).toBeUndefined()
+  expect(calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait'])
+})
+
 test('a lost answer never starts the steps again', async () => {
   const { run, calls } = await setup({ lost: true })
   const reply = await run({ steps })

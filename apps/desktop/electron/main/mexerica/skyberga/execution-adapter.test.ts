@@ -5,7 +5,52 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { frameChanged, FRAME_GRID } from './capture-adapter.ts'
-import { prepareNativeExecution, verifyNativeAction } from './execution-adapter.ts'
+import {
+  checkNativeDraft,
+  prepareNativeExecution,
+  verifyNativeAction,
+} from './execution-adapter.ts'
+import { textFingerprint } from './step-draft.ts'
+
+test('the read-only draft check sends only the binding through the private pipe and fails closed', async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'draft-'))
+  const executable = join(folder, 'executor')
+  const target = { pid: 2, startTime: '1:1', windowId: 3 }
+  const draft = {
+    title: textFingerprint('Bia - Chat'),
+    text: textFingerprint('Draft'),
+    role: 'AXTextField',
+    bounds: { x: 0, y: 0, width: 10, height: 10 },
+    identity: { identifier: textFingerprint('body'), title: null, description: null, label: null },
+  }
+  const check = (keys?: string, signal = new AbortController().signal) =>
+    checkNativeDraft(executable, target, draft, keys, signal)
+
+  t.after(() => rmSync(folder, { recursive: true }))
+  assert.equal(await check(), false)
+  for (const [keys, reply, expected] of [
+    [undefined, 'echo match', true],
+    ['return', 'echo match', true],
+    ['return', 'echo match; exit 1', false],
+    ['enter', 'echo match; echo extra', false],
+    [undefined, 'echo ready 1', false],
+  ] as const) {
+    const body = JSON.stringify({ ...target, draft, keys })
+
+    writeFileSync(
+      executable,
+      `#!/bin/sh
+[ "$#" = 1 ] && [ "$1" = --check-draft ] || exit 1
+read -r input
+[ "$input" = '${body}' ] || exit 1
+${reply}
+`,
+      { mode: 0o700 },
+    )
+    assert.equal(await check(keys), expected)
+    assert.equal(await check(keys, AbortSignal.abort()), false)
+  }
+})
 
 test('an executor that does not say how it acted wrote nothing, and any other odd answer is unknown', async (t) => {
   const folder = mkdtempSync(join(tmpdir(), 'executor-'))

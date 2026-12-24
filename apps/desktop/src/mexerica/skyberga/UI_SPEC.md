@@ -87,8 +87,9 @@ o overlay nativo, que usa as cinco cores fixas da marca (`brand/assets/logo/LEIA
   mostra o domínio confirmado pelo navegador, sem caminho, parâmetros nem dados a enviar.
   O botão funciona desde o primeiro desenho. A contagem só começa depois que o tamanho da barra e
   a posição de Cancelar se estabilizam com os controles visíveis. Pausar interrompe a
-  contagem; Continuar só começa outra depois de conferir a janela. Parar encerra a sessão. Se a
-  barra deixar de responder, o passo não sai. O cartão de aprovação continua separado.
+  contagem. Continuar confere a janela e, nos apps do Mac em modo Agir, o rascunho da mensagem
+  antes de contar de novo. Parar encerra a sessão. Se a barra deixar de responder, o passo
+  não sai e o Live não atribui o cancelamento à pessoa. O cartão de aprovação continua separado.
 - **Não atrapalha:** se o anel ou o rótulo do overlay encostar no HUD, o HUD desliza para o canto
   oposto da mesma tela em 220 ms. Ele nunca cobre o alvo.
 - **Não aparece na captura:** o HUD e o overlay ficam fora do que o `cua-driver` e o recorte

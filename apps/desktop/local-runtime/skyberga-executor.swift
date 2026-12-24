@@ -87,6 +87,33 @@ private struct DraftCheck: Decodable {
     }
 }
 
+private struct DraftProbe: Decodable {
+    let pid: Int32
+    let startTime: String
+    let windowId: CGWindowID
+    let draft: DraftCheck
+    let keys: String?
+
+    func matches() -> Bool {
+        let deadline = DispatchTime.now().uptimeNanoseconds + 500_000_000
+        let request = Request(pid: pid, startTime: startTime, windowId: windowId, mode: "act",
+                              action: keys == nil ? "click" : "live_keys", role: draft.role,
+                              deadlineNs: String(deadline), bounds: draft.bounds, controlIdentity: nil,
+                              draft: draft, eventTag: 0, button: nil, text: nil, direction: nil,
+                              keys: keys, amount: nil)
+        guard allowedProcess(request), let area = windowFrame(request),
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return false }
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.15)
+        guard let window = element(attr(app, kAXFocusedWindowAttribute)),
+              let bounds = frame(window), near(bounds, area), draft.matches(app, window, request)
+        else { return false }
+        return allowedProcess(request) && windowFrame(request) == area &&
+            NSWorkspace.shared.frontmostApplication?.processIdentifier == pid &&
+            DispatchTime.now().uptimeNanoseconds < deadline
+    }
+}
+
 private struct Evidence: Encodable {
     let verified: Bool
     let via: String?
@@ -693,6 +720,13 @@ private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID) -> String? {
     return digest(url.path) + ":" + digest(mark)
 }
 
+if CommandLine.arguments.dropFirst() == ["--check-draft"] {
+    guard let input = readLine(), input.utf8.count <= 4096,
+          let probe = try? JSONDecoder().decode(DraftProbe.self, from: Data(input.utf8)),
+          probe.matches() else { exit(1) }
+    print("match")
+    exit(0)
+}
 if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "--written",
    let pid = pid_t(CommandLine.arguments[2]), let window = CGWindowID(CommandLine.arguments[3]) {
     if let mark = writtenMark(pid, window) { print(mark) }

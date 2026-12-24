@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { test } from 'node:test'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fakeMac, fakeSession } from './fake-mac.ts'
+import { HOLD_MS } from './hold.ts'
 import { readWorkSteps } from './work-step.ts'
 import type { Hold } from './hold.ts'
 import type { DraftCheck } from './step-draft.ts'
@@ -18,13 +19,15 @@ const message = [
   { action: 'type', role: 'AXTextArea', text },
 ]
 
-async function paused(change = 'none') {
+async function paused(change = 'none', stay = false, holdMs = 140) {
   const mac = fakeMac()
   const chat = mac.windows.Messenger!
   const field = chat.controls[0]!
   const verified: DraftCheck[] = []
   const notices = new Set<string>()
+  const seconds = new Set<number>()
   let returns = 0
+  let lastCheck = 0
 
   mac.knownWindow = (target) => {
     returns++
@@ -40,15 +43,20 @@ async function paused(change = 'none') {
     }
   }
   mac.checkDraft = (draft) => {
+    lastCheck = performance.now()
     verified.push(draft)
 
     return draft.text === hash(field.value ?? '') && draft.title === hash(chat.title)
   }
-  const { controller, steps, work, hold } = await fakeSession(mac, { holdMs: 140 })
+  const { controller, steps, work, hold } = await fakeSession(mac, { holdMs })
   const countdown = new Promise<Hold>((resolve) => {
     hold.subscribe((value) => {
       if (!value) return
       notices.add(value.id)
+      if (notices.size === 2) {
+        seconds.add(value.seconds)
+        if (change === 'during') field.value = 'Changed while counting'
+      }
       resolve(value)
     })
   })
@@ -62,32 +70,44 @@ async function paused(change = 'none') {
   assert.equal(hold.current(), null)
   assert.equal(steps.current()?.status, 'paused')
   assert.equal(field.value, text)
-  mac.front = 'Safari'
+  if (!stay) mac.front = 'Safari'
   if (change === 'recipient') chat.title = 'Caio - Messenger'
   if (change === 'content') chat.controls.push({ role: 'AXStaticText', label: 'New message' })
   if (change === 'draft') field.value = 'Something else'
   if (change === 'stop') work.stop()
   await pause(180)
   assert.deepEqual(mac.sent, [])
+  const resumed = performance.now()
+
   if (change !== 'stop') assert.equal(await work.resume(), true)
   const report = await steps.wait('work', 12_000)
+  let tries = 0
 
   const replay = async (list: object[]) => {
-    steps.start(controller.grant()!, 'request', 'remaining', readWorkSteps(list)!)
+    const id = 'remaining-' + String(++tries)
 
-    return steps.wait('remaining', 12_000)
+    steps.start(controller.grant()!, 'request', id, readWorkSteps(list)!)
+
+    return steps.wait(id, 12_000)
   }
 
-  return { report, mac, notices, verified, returns, replay }
+  return { report, mac, notices, seconds, verified, returns, replay, elapsed: lastCheck - resumed }
 }
 
 test('Continue returns through the running app, proves the draft, counts again and finishes once', async () => {
-  const { report, mac, notices, verified, returns } = await paused()
+  const { report, mac, notices, verified, returns, seconds, elapsed } = await paused(
+    'none',
+    false,
+    HOLD_MS,
+  )
 
   assert.equal(report?.status, 'done', JSON.stringify(report))
   assert.equal(returns, 1)
   assert.equal(notices.size, 2)
-  assert.equal(verified.length, 1)
+  assert.deepEqual([...seconds], [3, 2, 1])
+  assert.ok(elapsed >= HOLD_MS)
+  assert.equal(verified.length, 2)
+  assert.deepEqual(verified[0], verified[1])
   assert.equal(verified[0]?.text, hash(text))
   assert.equal(verified[0]?.identity.title, hash('Message'))
   assert.ok(!JSON.stringify(verified).includes(text))
@@ -129,6 +149,35 @@ test('the remaining list cannot send an edited draft after the first work ended'
   assert.notEqual(next?.status, 'done')
   assert.deepEqual(mac.sent, [])
   assert.equal(mac.windows.Notes!.controls[0]!.value, undefined)
+})
+
+for (const stay of [true, false]) {
+  test(`editing a paused draft ${stay ? 'in front' : 'behind another app'} stops before another notice`, async () => {
+    const { report, mac, notices, replay, verified } = await paused('draft', stay)
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.equal(notices.size, 1)
+    assert.ok(report?.left.length)
+    const next = await replay(report.left)
+    const key = await replay([{ action: 'keys', keys: 'return', what: 'message', to: 'Bia' }])
+
+    assert.equal(next?.steps.at(-1)?.reason, 'target_changed')
+    assert.equal(key?.steps.at(-1)?.reason, 'target_changed')
+    assert.equal(verified.length, 3)
+    assert.ok(verified.every((proof) => proof.text === hash(text)))
+    assert.equal(notices.size, 1)
+    assert.deepEqual(mac.sent, [])
+    assert.equal(mac.windows.Notes!.controls[0]?.value, undefined)
+  })
+}
+
+test('changing the draft while the new countdown runs still reaches the final veto', async () => {
+  const { report, mac, notices, verified } = await paused('during')
+
+  assert.equal(notices.size, 2)
+  assert.ok(verified.length >= 2)
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
 })
 
 test('a Bot cannot supply its own proof for a button or a key', () => {
