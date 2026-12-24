@@ -29,6 +29,9 @@ export type DeviceAppGrantStore = {
   forgetDevice: (userId: string, deviceId: string) => Promise<void>
 }
 
+/** Every Bot, device and app of one person: past it, a screen would read a saved grant as none. */
+const MAX_GRANTS = 5000
+
 const grants = () => db().collection<DeviceAppGrant>('mexerica_device_app_grants')
 
 let indexed: Promise<unknown> | null = null
@@ -62,7 +65,7 @@ export function mongoDeviceAppGrantStore(): DeviceAppGrantStore {
     list: async (userId, botId) =>
       await grants()
         .find({ userId, ...(botId ? { botId } : {}) }, { projection: { _id: 0 } })
-        .limit(500)
+        .limit(MAX_GRANTS)
         .toArray(),
     set: async (key, access) => {
       await ensureIndexes()
