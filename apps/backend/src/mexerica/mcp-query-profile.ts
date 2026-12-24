@@ -15,26 +15,40 @@ const endpoints = {
   mintlify_search: 'https://www.mintlify.com/docs/mcp',
 } satisfies Record<McpQueryProfile, string>
 
-/** Every public host that answers as one of these providers; only the exact endpoints above open. */
-const providerHosts = new Set([
-  'mcp.context7.com',
-  'mcp.firecrawl.dev',
-  'www.mintlify.com',
-  'mintlify.mintlify.app',
+/** Mintlify's own project at the addresses its documentation and its repositories use. */
+const mintlifyEndpoints: ReadonlySet<string> = new Set([
+  endpoints.mintlify_search,
+  'https://mintlify.mintlify.app/docs/mcp',
+  'https://mintlify.mintlify.site/docs/mcp',
+])
+/** Those hosts, one that only redirects, and one that answers alike but no Mintlify source names. */
+const mintlifyHosts = new Set([
+  ...[...mintlifyEndpoints].map((url) => new URL(url).hostname),
+  'mintlify.com',
   'mintlify.mintlify.dev',
-  'mintlify.mintlify.site',
 ])
 
 export const isContext7Bearer = (header: string) => /^Bearer [A-Za-z0-9._~+/-]{8,}=*$/u.test(header)
 
-export function isQueryProviderUrl(url: string): boolean {
+function hostOf(url: string) {
   const labels = URL.parse(url)?.hostname.toLowerCase().split('.')
 
   while (labels?.at(-1) === '') labels.pop()
-  const host = labels?.join('.')
 
-  return host !== undefined && providerHosts.has(host)
+  return labels?.join('.') ?? ''
 }
+
+export function isQueryProviderUrl(url: string): boolean {
+  const host = hostOf(url)
+
+  return host === 'mcp.context7.com' || host === 'mcp.firecrawl.dev'
+}
+
+const isMintlifyUrl = (url: string) => mintlifyHosts.has(hostOf(url))
+
+/** Unlike the profiles above, an address edited away from Mintlify is the team's own server again. */
+export const mintlifyRegistrationRevision = (nextUrl: string) =>
+  isMintlifyUrl(nextUrl) ? randomUUID() : undefined
 
 export function queryRegistrationRevision(server: TeamMcpServer, nextUrl: string) {
   return server.mexericaQueryRevision ||
@@ -53,8 +67,7 @@ export function registeredQueryProfile(server: TeamMcpServer) {
       return 'context7'
   }
   if (server.url === endpoints.firecrawl && server.headers.length === 0) return 'firecrawl'
-  if (server.url === endpoints.mintlify_search && server.headers.length === 0)
-    return 'mintlify_search'
+  if (mintlifyEndpoints.has(server.url) && server.headers.length === 0) return 'mintlify_search'
 
   return undefined
 }
@@ -70,7 +83,11 @@ export function queryProfileEnabled(profile: McpQueryProfile) {
 }
 
 export function queryServerBoundary(server: TeamMcpServer) {
-  if (!server.mexericaQueryRevision && !isQueryProviderUrl(server.url))
+  if (
+    !server.mexericaQueryRevision &&
+    !isQueryProviderUrl(server.url) &&
+    !isMintlifyUrl(server.url)
+  )
     return { kind: 'legacy' } as const
   const profile = registeredQueryProfile(server)
 
@@ -79,9 +96,27 @@ export function queryServerBoundary(server: TeamMcpServer) {
   return { kind: 'query', profile, connection: mcpQueryConnection(server, profile) } as const
 }
 
+/** What a server at Mintlify's address still needs before a Bot can search; undefined for any other. */
+export function mintlifySearchState(server: TeamMcpServer) {
+  if (!isMintlifyUrl(server.url)) return undefined
+  if (server.headers.length > 0) return 'header'
+  if (!mintlifyEndpoints.has(server.url)) return 'address'
+
+  return queryServerBoundary(server).kind === 'query' ? 'ready' : 'off'
+}
+
+const mintlifyNotices = {
+  header: 'it was added with a header. A team administrator must remove the header from it.',
+  address: `its address is not accepted. A team administrator must change it to ${endpoints.mintlify_search}.`,
+  off: 'the Mintlify search is off on this server.',
+}
+
 export function queryServerHandoff(server: TeamMcpServer, hasProxy: boolean) {
   const boundary = queryServerBoundary(server)
+  const mintlify = mintlifySearchState(server)
 
+  if (mintlify && mintlify !== 'ready')
+    return { notice: `${server.name} was not added: ${mintlifyNotices[mintlify]}` }
   if (boundary.kind === 'blocked' || (boundary.kind === 'query' && !hasProxy)) {
     return { notice: `${server.name} was not added: this query profile requires the server proxy.` }
   }
@@ -97,7 +132,12 @@ export function queryServerHandoff(server: TeamMcpServer, hasProxy: boolean) {
 function mcpQueryConnection(server: TeamMcpServer, profile: McpQueryProfile) {
   const revision = createHash('sha256')
     .update(
-      JSON.stringify([1, profile, server.url, server.mexericaQueryRevision ?? server.updatedAt]),
+      JSON.stringify([
+        1,
+        profile,
+        server.url,
+        server.mexericaQueryRevision ?? server.mexericaMintlifyRevision ?? server.updatedAt,
+      ]),
     )
     .digest('hex')
 

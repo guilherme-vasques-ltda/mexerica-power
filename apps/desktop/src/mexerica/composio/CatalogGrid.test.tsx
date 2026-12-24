@@ -403,34 +403,37 @@ test('Mintlify shows for everyone where the server announces it, and opens its g
   assert.equal(calls.filter(({ name }) => name === 'start').length, 0, 'no sign-in starts')
   await view.unmount()
 
-  const added = (principal: string, headers: string[] = []): IntegrationPlatformRow => ({
+  const added = (
+    principal: string,
+    mintlifySearch?: IntegrationPlatformRow['mintlifySearch'],
+  ): IntegrationPlatformRow => ({
     key: 'mcp:1',
     provider: 'mcp',
     account: 'Docs',
     principal,
-    headers,
+    mintlifySearch,
     status: 'MCP server',
     onAction: () => {},
   })
 
-  for (const [address, connected] of [
-    ['https://www.mintlify.com/docs/mcp', true],
-    ['https://docs.example.org/mcp', false],
+  for (const [address, state] of [
+    ['https://mintlify.mintlify.app/docs/mcp', 'ready'],
+    ['https://docs.example.org/mcp', undefined],
   ] as const) {
-    rows = [added(address)]
+    rows = [added(address, state)]
     const again = await render()
 
-    assert.equal(card(again).includes('Connected'), connected, address)
+    assert.equal(card(again).includes('Connected'), state === 'ready', address)
     await again.unmount()
   }
-  rows = [added('https://www.mintlify.com/docs/mcp', ['Authorization'])]
+  rows = [added('https://www.mintlify.com/docs/mcp', 'header')]
   const refused = await render()
 
   assert.ok(!card(refused).includes('Connected'), 'a header keeps Bots out')
   await refused.click('Mintlify')
   assert.ok(refused.container.textContent?.includes('This address was added with a header'))
   await refused.unmount()
-  rows = [added('https://www.mintlify.com/docs/mcp')]
+  rows = [added('https://www.mintlify.com/docs/mcp', 'ready')]
   const ready = await render()
 
   await ready.click('Mintlify')

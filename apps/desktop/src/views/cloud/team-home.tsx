@@ -150,7 +150,7 @@ export function TeamHomeView({
       provider: 'mcp' as const,
       account: server.name,
       principal: server.url,
-      headers: server.headers,
+      mintlifySearch: server.mintlifySearch,
       status: t('MCP server'),
       onAction: () =>
         onOpenConnectorInfo({ provider: 'mcp', connectorId: server.id, name: server.name }),

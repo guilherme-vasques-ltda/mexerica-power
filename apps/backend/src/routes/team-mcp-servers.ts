@@ -14,7 +14,10 @@ import { retestChatMcp } from '@/mexerica/chat-mcp-status'
 import { resolveLanguage } from '@/mexerica/error-copy'
 import { forgetDeviceGrant } from '@/mexerica/mcp-assist/grants'
 import { invalidateMcpPromptsCache } from '@/mexerica/mcp-extras/prompts-client'
-import { queryRegistrationRevision } from '@/mexerica/mcp-query-profile'
+import {
+  mintlifyRegistrationRevision,
+  queryRegistrationRevision,
+} from '@/mexerica/mcp-query-profile'
 import { requireTeamRole } from '@/middleware/auth'
 
 import {
@@ -175,6 +178,9 @@ export function createTeamMcpServersRoutes(deps: TeamMcpServersRouteDeps = {}) {
     const revision = queryRegistrationRevision(server, server.url)
 
     if (revision) server.mexericaQueryRevision = revision
+    const mintlifyRevision = mintlifyRegistrationRevision(server.url)
+
+    if (mintlifyRevision) server.mexericaMintlifyRevision = mintlifyRevision
 
     try {
       await teamMcpServers().insertOne(server)
@@ -205,6 +211,10 @@ export function createTeamMcpServersRoutes(deps: TeamMcpServersRouteDeps = {}) {
       urlChanged || headers !== undefined || !server.mexericaQueryRevision
         ? queryRegistrationRevision(server, rest.url ?? server.url)
         : undefined
+    const mintlifyRevision =
+      urlChanged || headers !== undefined
+        ? mintlifyRegistrationRevision(rest.url ?? server.url)
+        : undefined
     let updated: TeamMcpServer | null
 
     try {
@@ -219,6 +229,7 @@ export function createTeamMcpServersRoutes(deps: TeamMcpServersRouteDeps = {}) {
             ...rest,
             ...(nextHeaders !== undefined ? { headers: nextHeaders } : {}),
             ...(revision ? { mexericaQueryRevision: revision } : {}),
+            ...(mintlifyRevision ? { mexericaMintlifyRevision: mintlifyRevision } : {}),
             updatedAt: new Date(Math.max(Date.now(), server.updatedAt.getTime() + 1)),
           },
         },

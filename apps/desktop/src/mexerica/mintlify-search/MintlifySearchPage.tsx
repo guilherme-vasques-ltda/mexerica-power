@@ -4,11 +4,19 @@ import { CopyButton } from '../bot-bridge/steps'
 import { ConnectorAccountsPage } from '../connector-accounts/ConnectorAccountsPage'
 import { LogoFrame } from '../connector-accounts/LogoFrame'
 
-import { MINTLIFY_SEARCH_ENDPOINT, mintlifySearchDescription } from './copy'
+import { MINTLIFY_SEARCH_ENDPOINT, mintlifyProblem, mintlifySearchDescription } from './copy'
 import { MintlifyLogo } from './MintlifyLogo'
 
+import type { MintlifySearchState } from '../../types/mcp-servers'
+
 /** Mintlify in Connectors: what the search reads, how a team turns it on and where its text goes. */
-export function MintlifySearchPage({ added, refused }: { added: boolean; refused: boolean }) {
+export function MintlifySearchPage({
+  added,
+  problem,
+}: {
+  added: boolean
+  problem?: MintlifySearchState
+}) {
   return (
     <ConnectorAccountsPage
       logo={<LogoFrame size={40}>{(inner) => <MintlifyLogo size={inner} />}</LogoFrame>}
@@ -16,13 +24,9 @@ export function MintlifySearchPage({ added, refused }: { added: boolean; refused
       name="Mintlify"
       description={mintlifySearchDescription()}
       notice={
-        refused && (
+        problem && (
           <div className="plugin-notice" role="status">
-            <p>
-              {t(
-                'This address was added with a header, so Bots cannot use it. Remove the header from the server.',
-              )}
-            </p>
+            <p>{mintlifyProblem(problem)}</p>
           </div>
         )
       }

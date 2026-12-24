@@ -29,7 +29,7 @@ export function ConnectorDetailPage({ grid }: { grid: CatalogGridState }) {
       ) : grid.boxAccounts.open && grid.boxAccounts.state ? (
         <BoxAccountsPage teamId={grid.boxAccounts.teamId} state={grid.boxAccounts.state} />
       ) : grid.mintlify.open ? (
-        <MintlifySearchPage added={grid.mintlify.added} refused={grid.mintlify.refused} />
+        <MintlifySearchPage added={grid.mintlify.added} problem={grid.mintlify.problem} />
       ) : grid.agendas.calendly ? (
         <CalendlyScreen teamId={grid.agendas.teamId} />
       ) : grid.agendas.open && grid.agendas.state ? (

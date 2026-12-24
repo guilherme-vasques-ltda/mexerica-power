@@ -119,6 +119,10 @@ function counts(query: Query) {
 
 const SITE_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0f766e"/><circle cx="16" cy="16" r="7" fill="#fff"/></svg>')}`
 
+const mintlifySearch =
+  (['header', 'address', 'off'] as const).find((state) => state === params.get('mintlify')) ??
+  'ready'
+
 /** Servers added by address: an official connector's, one whose site has an icon, and one without. */
 const customRows: IntegrationPlatformRow[] = !params.has('mcp')
   ? []
@@ -134,6 +138,7 @@ const customRows: IntegrationPlatformRow[] = !params.has('mcp')
       principal,
       lastSyncAt: null,
       status: 'connected',
+      ...(account === 'mintlify' ? { mintlifySearch } : {}),
     }))
 
 const known: Record<string, (...args: never[]) => unknown> = {

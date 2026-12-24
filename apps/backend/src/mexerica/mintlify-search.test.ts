@@ -1,3 +1,4 @@
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -11,9 +12,11 @@ import { mcpQueryTools } from './connector-query-tools'
 import { checkedOwnerCall } from './mcp-discovery/owner-call-state'
 import { registrationRevision, toolRevision } from './mcp-discovery/registration'
 import {
+  mintlifyRegistrationRevision,
+  mintlifySearchState,
   queryMcpDeclaration,
-  queryRegistrationRevision,
   queryServerBoundary,
+  queryServerHandoff,
 } from './mcp-query-profile'
 import { outsideOutputBlocks } from './outside-content'
 
@@ -26,6 +29,11 @@ const PUBLISHED = [
   { name: 'submit_feedback', required: ['path', 'feedback'], optional: [], readOnly: false },
 ]
 const ENDPOINT = 'https://www.mintlify.com/docs/mcp'
+const ADDRESSES = [
+  ENDPOINT,
+  'https://mintlify.mintlify.app/docs/mcp',
+  'https://mintlify.mintlify.site/docs/mcp',
+]
 const { mexericaMcpMintlifySearch: enabled } = config.byos
 const { allowPrivateHosts } = config.byos.outbound
 let findRow: (collection: string, filter: Record<string, unknown>) => unknown
@@ -116,12 +124,22 @@ function proxyFor(row: TeamMcpServer) {
           body: JSON.parse(new TextDecoder().decode(init?.body as Uint8Array)),
         })
         if (state.upstream) return state.upstream
+        const { id: asked, method } = sent.at(-1)?.body as { id?: number; method: string }
+
+        if (asked === undefined) return new Response(null, { status: 202 })
 
         return new Response(
           `event: message\ndata: ${JSON.stringify({
             jsonrpc: '2.0',
-            id: 1,
-            result: { content: [{ type: 'text', text: 'Title: Custom domain' }] },
+            id: asked,
+            result:
+              method === 'initialize'
+                ? {
+                    protocolVersion: '2025-06-18',
+                    capabilities: { tools: {} },
+                    serverInfo: { name: 'Mintlify', version: '1.0.0' },
+                  }
+                : { content: [{ type: 'text', text: 'Title: Custom domain' }] },
           })}\n\n`,
           { headers: { 'content-type': 'text/event-stream' } },
         )
@@ -145,7 +163,7 @@ function proxyFor(row: TeamMcpServer) {
     state.granted = boundary.connection
   }
 
-  return { state, sent, post, grant }
+  return { app, id, state, sent, post, grant }
 }
 
 test('offers only the published search, and never what writes or runs a command', () => {
@@ -160,8 +178,16 @@ test('offers only the published search, and never what writes or runs a command'
   }
 })
 
-test('only the fixed public address, with no header, is this search', () => {
-  expect(queryServerBoundary(server())).toMatchObject({ kind: 'query', profile: 'mintlify_search' })
+test('only the fixed public addresses, with no header, is this search', () => {
+  for (const url of ADDRESSES) {
+    expect(queryServerBoundary(server({ url }))).toMatchObject({
+      kind: 'query',
+      profile: 'mintlify_search',
+    })
+    expect(
+      queryServerBoundary(server({ url, headers: [{ name: 'X-Any', value: {} as never }] })).kind,
+    ).toBe('blocked')
+  }
   for (const url of [
     'https://www.mintlify.com/docs/mcp/',
     'https://www.mintlify.com/docs/mcp?site=other',
@@ -170,9 +196,8 @@ test('only the fixed public address, with no header, is this search', () => {
     'http://www.mintlify.com/docs/mcp',
     'https://www.mintlify.com:8443/docs/mcp',
     'https://person@www.mintlify.com/docs/mcp',
-    'https://mintlify.mintlify.app/docs/mcp',
+    'https://mintlify.mintlify.app/docs/mcp/',
     'https://mintlify.mintlify.dev/docs/mcp',
-    'https://mintlify.mintlify.site/docs/mcp',
   ])
     expect(queryServerBoundary(server({ url })).kind).toBe('blocked')
   expect(
@@ -260,11 +285,122 @@ test('another Bot or team, a revoked grant and a removed server all stop at once
   expect((await post(search)).status).toBeGreaterThanOrEqual(403)
   state.selected = true
   // Registered again: the earlier permission does not come back with it.
-  state.stored = { ...row, mexericaQueryRevision: queryRegistrationRevision(row, row.url) }
+  state.stored = { ...row, mexericaMintlifyRevision: mintlifyRegistrationRevision(row.url) }
   expect((await post(search)).status).toBe(403)
   state.stored = null
   expect((await post(search)).status).toBeGreaterThanOrEqual(403)
   expect(sent).toHaveLength(1)
+})
+
+test('servers added before this search keep their record and only need the new permission', async () => {
+  for (const url of ADDRESSES) {
+    const row = server({ url })
+    const before = structuredClone({ ...row, _id: row._id.toHexString() })
+    const { state, sent, post, grant } = proxyFor(row)
+
+    // What the Bot could do under the earlier rules is not read as consent for this search.
+    state.granted = `mcp:${row._id.toHexString()}`
+    expect((await post(search)).status, url).toBe(403)
+    grant()
+    expect((await post(search)).status, url).toBe(200)
+    expect(sent.map((request) => request.url)).toEqual([url])
+    expect((await post(call('submit_feedback', { path: '/', feedback: 'text' }))).status).toBe(403)
+    expect((await post(call('query_docs_filesystem_mintlify', { command: 'ls' }))).status).toBe(403)
+    expect({ ...row, _id: row._id.toHexString() }).toEqual(before)
+  }
+})
+
+test('a server Bots cannot use says why, and other addresses say nothing', () => {
+  const header = [{ name: 'Authorization', value: {} as never }]
+
+  expect(mintlifySearchState(server())).toBe('ready')
+  expect(mintlifySearchState(server({ headers: header }))).toBe('header')
+  expect(mintlifySearchState(server({ url: `${ENDPOINT}/` }))).toBe('address')
+  expect(mintlifySearchState(server({ url: 'https://mintlify.com/docs/mcp' }))).toBe('address')
+  expect(mintlifySearchState(server({ url: 'https://mintlify.mintlify.dev/docs/mcp' }))).toBe(
+    'address',
+  )
+  expect(queryServerHandoff(server({ headers: header }), true).notice).toContain(
+    'remove the header',
+  )
+  for (const url of [
+    'https://acme.mintlify.app/mcp',
+    'https://mcp.mintlify.com',
+    'https://mcp.context7.com/mcp',
+  ])
+    expect(mintlifySearchState(server({ url })), url).toBeUndefined()
+  config.byos.mexericaMcpMintlifySearch = false
+  expect(mintlifySearchState(server())).toBe('off')
+  expect(queryServerHandoff(server(), true).notice).toContain('off on this server')
+})
+
+test('an MCP client finds and runs only the search, and stops when permission ends', async () => {
+  const { app, id, state, sent, grant } = proxyFor(server())
+  const client = new Client({ name: 'fixture', version: '1' })
+  const transport = new StreamableHTTPClientTransport(new URL(`http://localhost/${id}`), {
+    fetch: (url, init) => Promise.resolve(app.request(String(url), init)),
+  })
+
+  grant()
+  await client.connect(transport)
+  const { tools } = await client.listTools()
+
+  expect(tools.map(({ name }) => name)).toEqual(['search_mintlify'])
+  const run = (name: string, args: Record<string, unknown>) =>
+    client.callTool({ name, arguments: args })
+  const { content } = await run('search_mintlify', { query: 'custom domain' })
+
+  expect(content).toEqual([
+    ...outsideOutputBlocks(),
+    { type: 'text', text: 'Title: Custom domain' },
+  ] as never)
+  await expect(run('submit_feedback', { path: '/', feedback: 'text' })).rejects.toThrow()
+  state.granted = null
+  await expect(run('search_mintlify', { query: 'custom domain' })).rejects.toThrow()
+  expect(
+    sent.filter(({ body }) => (body as { method: string }).method === 'tools/call'),
+  ).toHaveLength(1)
+  await client.close()
+})
+
+test('what Claude Code and Codex add to a message is dropped, never sent or refused', async () => {
+  const { sent, post, grant } = proxyFor(server())
+  const _meta = { progressToken: 1, 'x-codex-turn-metadata': { session_id: 'private-session' } }
+  const clientInfo = { name: 'claude-code', title: 'Claude Code', version: '2.1.347' }
+  const initialize = {
+    jsonrpc: '2.0',
+    id: 0,
+    method: 'initialize',
+    params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo },
+  }
+
+  grant()
+  const opened = await post({
+    ...initialize,
+    params: {
+      ...initialize.params,
+      _meta,
+      clientInfo: { ...clientInfo, description: 'private', websiteUrl: 'https://example.org' },
+    },
+  })
+  const listed = await post({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta } })
+  const found = await post({ ...search, params: { ...search.params, _meta } })
+
+  expect([opened.status, listed.status, found.status]).toEqual([200, 200, 200])
+  expect(sent.map(({ body }) => body)).toEqual([initialize, search])
+  // Any other field is still refused, and so is the search with one the tool does not take.
+  for (const params of [
+    { ...search.params, extra: 1 },
+    { ...search.params, _meta: 'text' },
+    { ...search.params, arguments: { query: 'custom domain', _meta } },
+  ])
+    expect((await post({ ...search, params })).status).toBe(403)
+  for (const extra of [{ websiteUrl: 1 }, { icons: [] }]) {
+    const params = { ...initialize.params, clientInfo: { ...clientInfo, ...extra } }
+
+    expect((await post({ ...initialize, params })).status).toBe(403)
+  }
+  expect(sent).toHaveLength(2)
 })
 
 test('found on demand, the search asks for the same grant and shows its text', async () => {

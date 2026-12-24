@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { t } from '../../i18n'
 import { CatalogConnector } from '../../views/cloud/CatalogConnector'
 
-import { MINTLIFY_SEARCH_ENDPOINT, mintlifySearchDescription } from './copy'
+import { mintlifySearchDescription } from './copy'
 import { MintlifyLogo } from './MintlifyLogo'
 
 import type { AddIntegrationKey } from '../../views/addIntegrationCatalog'
@@ -17,21 +17,19 @@ const CATEGORY = 'research'
 /** The Mintlify card of the Connectors grid; hidden on a server that does not announce the search. */
 export function useMintlifySearchCard(
   caps: CatalogCapabilities | null | undefined,
-  rows: readonly Pick<IntegrationPlatformRow, 'provider' | 'principal' | 'headers'>[],
+  rows: readonly Pick<IntegrationPlatformRow, 'mintlifySearch'>[],
   matches: (words: string) => boolean,
 ) {
   const [open, setOpen] = useState(false)
-  const servers = rows.filter(
-    ({ provider, principal }) => provider === 'mcp' && principal === MINTLIFY_SEARCH_ENDPOINT,
-  )
-  const added = servers.some(({ headers }) => !headers?.length)
+  const states = rows.flatMap(({ mintlifySearch }) => mintlifySearch ?? [])
+  const added = states.includes('ready')
   const offered = caps?.mcpQueryProfiles?.includes('mintlify_search') === true
   const shown = offered && matches(`Mintlify Search ${mintlifySearchDescription()}`)
 
   return {
     added,
-    /** Added with a header, which the server refuses for this address. */
-    refused: !added && servers.length > 0,
+    /** Why the server the team added does not work yet. */
+    problem: added ? undefined : states[0],
     open: open && offered,
     setOpen,
     inCategory: (category: string) => shown && category === CATEGORY,

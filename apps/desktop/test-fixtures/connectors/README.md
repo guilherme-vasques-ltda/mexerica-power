@@ -8,4 +8,4 @@ The production Connectors page beside the app rail (PT-BR, dark) over an in-memo
 
 `?official=native&q=conty` (or `q=himetrica` / `q=dinzo` / `q=rank`) shows the native connector. The sign-in result, per-account Bot settings and disconnect behavior are simulated in the browser. Add `&expired=1` for a Rank Agents account whose sign-in ended, or `&official-error=1` to simulate a cancelled sign-in. Add `&mcp=1` for three servers added by address: an official connector's (its logo), one whose site has an icon and one without (the plug).
 
-Add `&mintlify=1` for a server that announces the Mintlify search (`&q=mintlify` finds the card); with `&mcp=1` too, the team already added it.
+Add `&mintlify=1` for a server that announces the Mintlify search (`&q=mintlify` finds the card); with `&mcp=1` too, the team already added it, and `mintlify=header`, `mintlify=address` or `mintlify=off` shows why Bots cannot use what it added.
