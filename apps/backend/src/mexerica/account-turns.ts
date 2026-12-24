@@ -4,6 +4,7 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import { agentRuns } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
 import { ACTIVE_RUNS_KEY } from '@/lib/agent/run-store/shared'
+import { turnRunner } from '@/lib/agent/turn-runner'
 import { logError } from '@/lib/observability'
 import { redisEnabled, withRedis } from '@/lib/redis'
 
@@ -30,8 +31,6 @@ async function sharedTurnsOf(userId: string): Promise<OpenTurn[]> {
 }
 
 export async function stopTurnsOf(userId: string): Promise<number> {
-  // Lazy, so blocking an account does not pull in the route graph.
-  const { stopConversationTurn } = await import('@/routes/agent/run-cancel')
   const open = new Map<string, OpenTurn>()
 
   for (const run of agentRuns.values()) {
@@ -48,7 +47,7 @@ export async function stopTurnsOf(userId: string): Promise<number> {
       try {
         const conversation = await getConversationBySessionId(sessionId)
 
-        if (conversation) await stopConversationTurn(conversation, { human: false })
+        if (conversation) await turnRunner.stopConversationTurn(conversation, { human: false })
       } catch (error) {
         logError('account.block.stop_turn_failed', error, { session_id: sessionId })
       }

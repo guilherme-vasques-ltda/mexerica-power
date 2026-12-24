@@ -63,6 +63,8 @@ delete process.env.MEXERICA_BOT_PACKS
 configureTurnRunner({
   runAgentForTrigger: async (...args) =>
     (await import('@/routes/agent/trigger-run')).runAgentForTrigger(...args),
+  stopConversationTurn: async (...args) =>
+    (await import('@/routes/agent/run-cancel')).stopConversationTurn(...args),
   launchQueuedChatTurn: async (...args) =>
     (await import('@/routes/agent/session-queue-turn')).launchQueuedChatTurn(...args),
   admitChannelTurn: async (...args) =>

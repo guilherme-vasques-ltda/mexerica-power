@@ -139,6 +139,7 @@ agent.route('/', createMcpExtrasRoutes(liveMcpExtrasDeps(resolveMcpExtrasScope))
 
 export { chatSurfaceMessage } from './agent/chat-surface'
 export { launchQueuedChatTurn } from './agent/session-queue-turn'
+export { stopConversationTurn } from './agent/run-cancel'
 export { resolveTriggerCredentialAccess } from './agent/credential-access'
 export { renderAgentCredentialPrompt } from './agent/credential-prompt'
 export { resolveAgentCredentialAccess } from './agent/credential-resolve'
