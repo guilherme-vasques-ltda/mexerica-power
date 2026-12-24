@@ -139,9 +139,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
   'a whole turn that reads the person’s own data',
   () => {
     const savedDb = config.mongoDb
-    const channels = spyOn(runStore, 'knownRunChannels').mockResolvedValue([])
+    let channels: { mockRestore: () => void }
 
     beforeAll(async () => {
+      channels = spyOn(runStore, 'knownRunChannels').mockResolvedValue([])
       if (config.mongoUri !== process.env.TEST_MONGODB_URI)
         throw new Error('Use an isolated test database')
       await closeDb()
