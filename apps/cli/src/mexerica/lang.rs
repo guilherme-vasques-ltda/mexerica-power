@@ -15,7 +15,29 @@ const CHAT_MODEL_INCOMPATIBLE: &str = "This model does not support chat. Choose 
 const OPENCODE_START: &str = "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.";
 
 #[rustfmt::skip]
-static TEXTS: [(&str, [&str; 20]); 168] = [
+static TEXTS: [(&str, [&str; 20]); 169] = [
+    ("In incognito every message starts fresh, so there is nothing to compact.", [
+        "No incógnito cada mensagem começa do zero, então não há nada para compactar.",
+        "No modo incógnito cada mensagem começa do zero, por isso não há nada para compactar.",
+        "En incógnito cada mensaje empieza de cero, así que no hay nada que compactar.",
+        "En incógnito cada mensaje empieza de cero, así que no hay nada que compactar.",
+        "En navigation privée, chaque message repart de zéro : il n'y a rien à compacter.",
+        "Dalam mode penyamaran setiap pesan dimulai dari awal, jadi tidak ada yang perlu diringkas.",
+        "シークレットではメッセージごとに新しく始まるため、圧縮するものはありません。",
+        "시크릿에서는 메시지마다 새로 시작하므로 압축할 내용이 없습니다.",
+        "ในโหมดไม่ระบุตัวตน ทุกข้อความเริ่มต้นใหม่ จึงไม่มีอะไรให้ย่อ",
+        "在无痕模式中，每条消息都重新开始，因此没有可压缩的内容。",
+        "在無痕模式中，每則訊息都重新開始，因此沒有可壓縮的內容。",
+        "गुप्त मोड में हर संदेश नए सिरे से शुरू होता है, इसलिए संक्षिप्त करने के लिए कुछ नहीं है।",
+        "In incognito ogni messaggio riparte da zero, quindi non c'è nulla da compattare.",
+        "ইনকগনিটোতে প্রতিটি বার্তা নতুন করে শুরু হয়, তাই সংক্ষিপ্ত করার কিছু নেই।",
+        "В режиме инкогнито каждое сообщение начинается с нуля, поэтому сжимать нечего.",
+        "پوشیدہ موڈ میں ہر پیغام نئے سرے سے شروع ہوتا ہے، اس لیے مختصر کرنے کے لیے کچھ نہیں۔",
+        "Ñemihápe opa marandu oñepyrũ jey, upévare ndaipóri mba'e oñemombyky haguã.",
+        "Im Inkognito-Modus beginnt jede Nachricht neu, daher gibt es nichts zu komprimieren.",
+        "W trybie incognito każda wiadomość zaczyna od nowa, więc nie ma czego kompaktować.",
+        "В режимі інкогніто кожне повідомлення починається з нуля, тому стискати нічого.",
+    ]),
     ("Compacting the conversation…", [
         "Compactando a conversa…",
         "A compactar a conversa…",

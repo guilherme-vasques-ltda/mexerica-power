@@ -14,6 +14,7 @@ use crate::{
 pub const RUNNING: &str = "Compacting the conversation…";
 pub const NOTHING: &str = "There is nothing to compact yet.";
 pub const ALONE: &str = "Send /compact alone, without text or files.";
+pub const PRIVATE: &str = "In incognito every message starts fresh, so there is nothing to compact.";
 const FAILED: &str = "Could not compact the conversation. Try again.";
 
 #[derive(Debug, PartialEq)]

@@ -26,6 +26,8 @@ Object.assign(window, {
   compactCalls: calls,
   api: new Proxy(
     {
+      getPathForFile: () => '',
+      savePastedAttachments: async () => ['/tmp/print.png'],
       mexericaCompact: async (...args: unknown[]) => {
         calls.push(args)
         await new Promise((resolve) => setTimeout(resolve, 600))

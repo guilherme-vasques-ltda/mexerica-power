@@ -1871,8 +1871,7 @@ impl App {
         self.follow(&detail);
     }
 
-    /// Archives this conversation and starts a new one; the request finishes
-    /// in the background and only reports back if it fails.
+    /// Mexerica (MEP-1981): the notice shows what the server answers.
     fn compact(&mut self) {
         use crate::mexerica::{compact, lang};
         if self.is_new {
@@ -1886,6 +1885,8 @@ impl App {
         });
     }
 
+    /// Archives this conversation and starts a new one; the request finishes
+    /// in the background and only reports back if it fails.
     fn archive(&mut self) {
         if self.is_new {
             return self.notice = Some("Nothing to archive yet.".into());
