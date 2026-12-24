@@ -22,6 +22,8 @@ final class Tela: NSObject {
     janela.contentView!.addSubview(ultimo)
     campo.setAccessibilityLabel("Message")
     campo.placeholderString = "Message"
+    campo.target = self
+    campo.action = #selector(enviar)
     janela.contentView!.addSubview(campo)
     botao("Deliver", 445, 18, #selector(enviar))
     botao("Send", 445, 70, #selector(enviar))
@@ -65,6 +67,8 @@ DistributedNotificationCenter.default().addObserver(forName: .init("prova.abrir"
     chat.campo.stringValue = "Changed by the test"
   case "silent":
     chat.silent = true
+  case "focus":
+    chat.janela.makeFirstResponder(chat.campo)
   case "inspect":
     break
   default:

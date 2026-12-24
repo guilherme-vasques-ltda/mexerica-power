@@ -65,6 +65,7 @@ export async function exercises({open,select,button,ready,hud,shot,until,log,dra
     const send=kind==='implicit'?{label:'Send',to:'Bia',what:'message'}:{label:'Deliver',ends:'send',what:'message',to:'Bia'}
     if(kind==='unstated')delete send.ends
     if(kind==='silent')await external('silent')
+    if(kind==='return')await external('focus')
     if(kind==='not-named')delete send.to
     if(kind==='other')await external('Bia Helena')
     if(kind==='not-form'){
@@ -73,7 +74,7 @@ export async function exercises({open,select,button,ready,hud,shot,until,log,dra
     }
     const steps=[
       {action:'type',role:'AXTextField',label:'Message',text},
-      {action:'click',role:'AXButton',...send}
+      kind==='return'?{action:'keys',keys:'return',what:'message',to:'Bia',ends:'send'}:{action:'click',role:'AXButton',...send}
     ]
     let finished=false
     let current
@@ -140,9 +141,16 @@ export async function exercises({open,select,button,ready,hud,shot,until,log,dra
       if(current.work)current=await received({work:current.work})
     }
     if(cover)cover.destroy()
+    if(kind==='draft'||kind==='switched-draft'){
+      check(current.left?.length===1&&current.left[0]?.label==='Deliver','remaining send only')
+      const repeated=await received({steps:current.left??[]})
+      const byKey=await received({steps:[{action:'keys',keys:'return',what:'message',to:'Bia',ends:'send'}]})
+      extra=[repeated.steps?.at(-1)?.reason??repeated.status,byKey.steps?.at(-1)?.reason??byKey.status]
+      check(repeated.status==='failed'&&byKey.status==='failed','changed draft remains blocked')
+    }
     const trace=draws.slice(base).map(d=>[d.frames,d.last-d.first,d.gap,[...d.seconds].join('')])
     const reason=current.steps?.at(-1)?.reason
-    const complete=['lost','running','silent','same'].includes(kind)
+    const complete=['lost','running','silent','same','return'].includes(kind)
     if(kind==='silent'||kind==='lost'){
       const again=await received({steps})
       extra=again.steps?.at(-1)?.reason??again.status
@@ -175,7 +183,7 @@ export async function exercises({open,select,button,ready,hud,shot,until,log,dra
     return result.ok
   }
   const readyWindow=()=>BrowserWindow.getAllWindows().some(w=>w.webContents.getURL().endsWith('skyberga-hud.html'))
-  const list=lang==='ur'?['late','same','stop']:['cancel','late','implicit','unstated','hidden','covered','reload','hung','stop','paused-stop','same','draft','switched-recipient','switched-draft','swapped','other','not-named','not-form','running','silent','lost','saved']
+  const list=lang==='ur'?['late','same','stop']:['cancel','late','implicit','unstated','hidden','covered','reload','hung','stop','paused-stop','same','draft','switched-recipient','switched-draft','swapped','other','not-named','not-form','running','silent','lost','saved','return']
   for(const name of list){
     try{
       counts.push(await run(name))
