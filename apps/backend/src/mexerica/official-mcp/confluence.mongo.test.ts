@@ -7,6 +7,7 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
+import { slackAgentThreads } from '@/lib/slack/agent-bot/collections'
 import { persistPreviewTurnContext } from '@/routes/agent/chat-preview-prepare'
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
 
@@ -221,6 +222,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
       agentConversations().deleteMany({ teamId }),
       agentMessages().deleteMany({ userId }),
       teams().deleteMany({ _id: new ObjectId(teamId) }),
+      slackAgentThreads().deleteMany({ teamId: teamId as never }),
     ])
   }
 
@@ -456,6 +458,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
     await wake(await signed(LINK))
     expect(await read(id, LINK, bot)).toMatchObject({ isError: false })
     await wake(await signed('E os prazos?'))
+    expect(await read(id, LINK, bot)).toMatchObject({ isError: false })
+    // Whoever is outside the app would read the answer there.
+    for (const outsider of [
+      { externalBotPrivateRoom: true },
+      { externalBotDirectLink: 'link' },
+      { webhookId: 'hook' },
+      { guestAgentIds: [bot] },
+    ]) {
+      const undo = Object.fromEntries(Object.keys(outsider).map((key) => [key, '']))
+      const sent = fake.state.sent.length
+
+      await agentConversations().updateOne({ sessionId: chat }, { $set: outsider as never })
+      expect(await read(id, LINK, bot)).toMatchObject({ isError: true })
+      expect(fake.state.sent).toHaveLength(sent)
+      await agentConversations().updateOne({ sessionId: chat }, { $unset: undo as never })
+      expect(await read(id, LINK, bot)).toMatchObject({ isError: false })
+    }
+    for (const sessionId of [chat, bot]) {
+      await slackAgentThreads().insertOne({ sessionId, teamId, origin: 'user_pickup' } as never)
+      expect(await read(id, LINK, bot)).toMatchObject({ isError: true })
+      await slackAgentThreads().deleteOne({ sessionId })
+    }
     expect(await read(id, LINK, bot)).toMatchObject({ isError: false })
     await wake(outside)
     expect(await read(id, LINK, bot)).toMatchObject({ isError: true })

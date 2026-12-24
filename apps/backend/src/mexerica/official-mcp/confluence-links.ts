@@ -5,6 +5,7 @@ import { liveChannels } from '@/lib/agent/live-channels'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { activeRunForSession } from '@/lib/agent/run-admission'
 import { signedInOwnerPost } from '@/mexerica/engine/topic-turn'
+import { externalLinks, internal } from '@/mexerica/internal-audience'
 
 import type { AgentMessage } from '@/lib/agent/db/shared'
 import type { Filter } from 'mongodb'
@@ -56,6 +57,23 @@ function writtenBy(row: AgentMessage, owner: string) {
   )
 }
 
+/** Whether what is said in this chat reaches only its owner: no outside Bot, app thread or webhook. */
+async function staysInside(chat: string, bot: string, teamId: string | undefined) {
+  const [room, links] = await Promise.all([
+    getConversationBySessionId(chat),
+    externalLinks([chat, bot]),
+  ])
+
+  return (
+    room !== null &&
+    teamId !== undefined &&
+    links.size === 0 &&
+    internal(room, teamId, links) &&
+    !room.externalBotPrivateRoom &&
+    !room.externalBotDirectLink
+  )
+}
+
 /**
  * The owner's messages this turn may take a link from, proved by the server rather than by how they
  * are labelled: an outside client signed in as the owner writes with the same label. In a task, the
@@ -77,6 +95,7 @@ async function typedByOwner({ sessionId, owner }: Where): Promise<Filter<AgentMe
   if (!channels || channels.length > 1 || channels[0] !== channelId) return null
   if (!channelId) return turn.ownerRequestId === messageId ? { sessionId, messageId } : null
   if ((await ownerBotChat(sessionId, owner)) !== channelId) return null
+  if (!(await staysInside(channelId, sessionId, conversation?.teamId))) return null
   if (!(await signedInOwnerPost(owner, channelId, messageId))) return null
 
   return { sessionId: channelId, $expr: { $eq: ['$signedInPostId', '$messageId'] } }
