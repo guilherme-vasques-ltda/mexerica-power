@@ -220,7 +220,12 @@ export function WorkspaceAgentPane({
             />
           )}
           {savedSessionId && (
-            <ChatSummaryButton teamId={teamId} sessionId={savedSessionId} kind="agent" />
+            <ChatSummaryButton
+              teamId={teamId}
+              sessionId={savedSessionId}
+              kind="agent"
+              visible={foreground && !ws.mainPageOpen && !workspaceExpanded}
+            />
           )}
           {selectedSessionId && <ActivityDetailMenu />}
           {savedSessionId && !berga && !topicBot && (

@@ -489,7 +489,12 @@ export function ChannelPane({
         }
         actions={
           <>
-            <ChatSummaryButton teamId={teamId} sessionId={channelId} kind="channel" />
+            <ChatSummaryButton
+              teamId={teamId}
+              sessionId={channelId}
+              kind="channel"
+              visible={visible}
+            />
             {bot && botOwned && <IncognitoToggle bot={bot} />}
           </>
         }

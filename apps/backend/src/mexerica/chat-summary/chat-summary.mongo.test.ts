@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { syncConversationTranscript } from '@/lib/agent/db'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler } from '@/lib/errors'
@@ -132,16 +133,23 @@ describe.skipIf(!hasMongo)('summaries of real conversations in MongoDB', () => {
   const one = { asked: [{ text: 'Fez um pedido.', from: ['m1'] }] }
 
   test('reads only this conversation, with its own AI and model, and stores nothing', async () => {
+    const at = new Date('2026-12-01T10:00:00.000Z')
     const id = await conversation({
       initialSessionConfig: { model: 'chosen' },
     } as Partial<AgentConversation>)
     const topic = await conversation({ botTopicOf: 'bot' }, ['Segredo da outra aba'])
+
+    await agentMessages().updateOne({ messageId: `${id}-0` }, { $set: { updatedAt: at } })
     const { deps, asked } = setup(one)
     const before = await agentMessages().countDocuments()
 
     expect(await ask(deps, id)).toEqual({
       items: [
-        { kind: 'asked', text: 'Fez um pedido.', sources: [{ messageId: `${id}-0`, index: 0 }] },
+        {
+          kind: 'asked',
+          text: 'Fez um pedido.',
+          sources: [{ messageId: `${id}-0`, index: 0, revision: at.toISOString() }],
+        },
       ],
       partial: false,
     })
@@ -182,6 +190,54 @@ describe.skipIf(!hasMongo)('summaries of real conversations in MongoDB', () => {
     const alone = setup(one, () => agentMessages().deleteOne({ messageId: `${id}-0` }))
 
     expect(await codeOf(ask(alone.deps, id))).toBe('chat_summary_failed')
+  })
+
+  /** The write that stores a transcript, the only one that gives a message another text. */
+  const edit = async (sessionId: string, ...texts: string[]) =>
+    await syncConversationTranscript({
+      sessionId,
+      userId: me,
+      teamId,
+      title: '',
+      firstMessage: '',
+      messages: texts.map((text, at) => ({
+        id: `${sessionId}-${String(at)}`,
+        role: at % 2 ? ('assistant' as const) : ('user' as const),
+        parts: [{ type: 'text', text }],
+      })),
+    } as Parameters<typeof syncConversationTranscript>[0])
+
+  test('an entry goes when a message it came from is edited while the AI writes', async () => {
+    const id = await conversation({}, ['Pedido', 'Feito'])
+    const { deps } = setup({ ...one, happened: [{ text: 'Disse que fez.', from: ['m2'] }] }, () =>
+      edit(id, 'Pedido', 'Ainda não fiz'),
+    )
+
+    expect((await ask(deps, id)).items.map(({ text }) => text)).toEqual(['Fez um pedido.'])
+  })
+
+  test('a source holds only with the text it had, and never says why it does not', async () => {
+    const id = await conversation({}, ['Pedido', 'Feito', 'Obrigado'])
+    const { deps } = setup({ asked: [{ text: 'Houve três mensagens.', from: ['m1', 'm2', 'm3'] }] })
+    const sources = (await ask(deps, id)).items[0]?.sources ?? []
+    const now = () => readableSources({ userId: me, teamId, sessionId: id }, sources, member)
+
+    expect(await now()).toEqual([`${id}-0`, `${id}-1`, `${id}-2`])
+    await edit(id, 'Pedido', 'Ainda não fiz', 'Obrigado')
+    expect(await now()).toEqual([`${id}-0`, `${id}-2`])
+    await agentMessages().deleteOne({ messageId: `${id}-2` })
+    expect(await now()).toEqual([`${id}-0`])
+    // A reaction gives the message no other text.
+    await agentMessages().updateOne({ messageId: `${id}-0` }, { $set: { reactions: [] } })
+    expect(await now()).toEqual([`${id}-0`])
+  })
+
+  test('the end of a long message left out is said so', async () => {
+    const short = await conversation({}, ['a'.repeat(2000)])
+    const long = await conversation({}, ['a'.repeat(2001)])
+
+    expect((await ask(setup(one).deps, short)).partial).toBe(false)
+    expect((await ask(setup(one).deps, long)).partial).toBe(true)
   })
 
   test('someone who cannot read it, or stops being able to meanwhile, gets nothing', async () => {
@@ -260,13 +316,17 @@ describe.skipIf(!hasMongo)('summaries of real conversations in MongoDB', () => {
     const summary = await ask(deps, id)
 
     expect(summary.partial).toBe(true)
-    expect(summary.items[0]?.sources[0]).toEqual({ messageId: `${id}-10`, index: 10 })
+    expect(summary.items[0]?.sources[0]).toMatchObject({ messageId: `${id}-10`, index: 10 })
     expect(asked[0]?.text).not.toContain('Texto 9"')
   })
 
   test('sources are the messages of this conversation the person can read now', async () => {
     const [id, another] = [await conversation(), await conversation()]
-    const ids = [`${id}-0`, `${another}-0`, 'made-up']
+    const at = async (messageId: string) => ({
+      messageId,
+      revision: (await agentMessages().findOne({ messageId }))?.updatedAt.toISOString() ?? '',
+    })
+    const ids = [await at(`${id}-0`), await at(`${another}-0`), await at('made-up')]
 
     expect(await readableSources({ userId: me, teamId, sessionId: id }, ids, member)).toEqual([
       `${id}-0`,
@@ -298,20 +358,21 @@ describe.skipIf(!hasMongo)('summaries of real conversations in MongoDB', () => {
       return { status: response.status, json: (await response.json()) as unknown }
     }
     const base = { teamId, sessionId: 'chat' }
+    const both = ['a', 'b'].map((messageId) => ({ messageId, revision: 'r' }))
 
     expect((await app.request('/s')).status).toBe(401)
     for (const body of [{}, base, { ...base, locale: 'pt-BR', userId: other }])
       expect((await post('/s', body)).status).toBe(400)
-    expect((await post('/s/sources', { ...base, messageIds: [] })).status).toBe(400)
+    expect((await post('/s/sources', { ...base, sources: [] })).status).toBe(400)
     expect(summarize).not.toHaveBeenCalled()
     expect(await post('/s', { ...base, locale: 'pt-BR' })).toEqual({
       status: 200,
       json: { version: 1, sessionId: 'chat', items: [], partial: false },
     })
-    expect(await post('/s/sources', { ...base, messageIds: ['a', 'b'] })).toEqual({
+    expect(await post('/s/sources', { ...base, sources: both })).toEqual({
       status: 200,
       json: { version: 1, sessionId: 'chat', messageIds: ['a'] },
     })
-    expect(sources).toHaveBeenCalledWith({ userId: me, teamId, sessionId: 'chat' }, ['a', 'b'])
+    expect(sources).toHaveBeenCalledWith({ userId: me, teamId, sessionId: 'chat' }, both)
   })
 })

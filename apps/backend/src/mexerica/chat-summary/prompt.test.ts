@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import {
   chatSummaryPrompt,
   LINE_CHARS,
+  READ_CHARS,
   linesToSend,
   MAX_ITEM_CHARS,
   readChatSummary,
@@ -56,6 +57,56 @@ describe('what the AI reads', () => {
     const cut = `${'a '.repeat(LINE_CHARS / 2 - 5)}${key}`
 
     expect(linesToSend([line(0, cut)])[0]?.text).not.toContain(key.slice(0, 8))
+  })
+
+  test('no piece of a key leaves, wherever the cuts fall and however many keys there are', () => {
+    // Made up: a long block that is hidden whole, which moves what comes after it over the cut.
+    const block = [
+      ['-----BEGIN', 'PRIVATE KEY-----'].join(' '),
+      ...Array.from(
+        { length: 60 },
+        () => 'QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVphYmNkZWZnaGlqa2xtbm9w',
+      ),
+      ['-----END', 'PRIVATE KEY-----'].join(' '),
+    ].join('\n')
+    const key = ['ghp', 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8'].join('_')
+    const ends = [LINE_CHARS, 6000, READ_CHARS / 2, READ_CHARS]
+
+    for (const end of ends)
+      for (const before of [1, 6, 20, 39]) {
+        const fill = (size: number) => 'ab '.repeat(Math.ceil(Math.max(0, size) / 3)).slice(-size)
+        const split = `${block}\n${fill(end - before - block.length - 1)}${key} fim`
+        const twice = `${key} ${split}\n${block}\n${key}`
+
+        for (const text of [split, twice, `${twice}${' fim'.repeat(READ_CHARS)}`]) {
+          const sent = linesToSend([line(0, text)])[0]?.text ?? ''
+
+          expect(sent).not.toMatch(/ghp|a1B2|QUJD|BEGIN/u)
+          expect(sent.length).toBeGreaterThan(20)
+        }
+      }
+  })
+
+  test('a text is only cut, never shortened more than it has to be', () => {
+    const text = 'Troque as etiquetas. '.repeat(20_000)
+    const [sent] = linesToSend([line(0, text)])
+
+    expect(sent?.text).toBe(text.slice(0, LINE_CHARS).trim())
+    expect(sent?.cut).toBe(true)
+    expect(linesToSend([line(0, 'Curta.')])[0]?.cut).toBeUndefined()
+  })
+
+  test('a key in the name of who wrote stays out too', () => {
+    const key = ['ghp', 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8'].join('_')
+    const sent = linesToSend([
+      { ...line(0, 'Oi'), name: `Ana ${key}` },
+      { ...line(1, 'Oi'), name: 'Ana' },
+      { ...line(2, 'Oi'), name: 'a'.repeat(500) },
+    ])
+
+    expect(sent[0]?.name).toStartWith('Ana ')
+    expect(sent[0]?.name).not.toContain('a1B2')
+    expect(sent.map(({ name }) => name).slice(1)).toEqual(['Ana', undefined])
   })
 
   test('messages of any size are read in no time', () => {

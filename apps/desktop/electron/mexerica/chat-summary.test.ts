@@ -27,7 +27,9 @@ const { chatSummaryAvailable, chatSummaryChannels } = await import('./chat-summa
 test('each call carries only what the server expects', async () => {
   assert.equal(await chatSummaryAvailable(), true)
   await chatSummaryChannels['mexerica:chatSummary'](null, 'team', 'chat', 'pt-BR')
-  await chatSummaryChannels['mexerica:chatSummarySources'](null, 'team', 'chat', ['a'])
+  await chatSummaryChannels['mexerica:chatSummarySources'](null, 'team', 'chat', [
+    { messageId: 'a', revision: 'r' },
+  ])
   assert.deepEqual(calls, [
     ['GET', '/mexerica-chat-summary'],
     [
@@ -39,7 +41,7 @@ test('each call carries only what the server expects', async () => {
     [
       'POST',
       '/mexerica-chat-summary/sources',
-      { teamId: 'team', sessionId: 'chat', messageIds: ['a'] },
+      { teamId: 'team', sessionId: 'chat', sources: [{ messageId: 'a', revision: 'r' }] },
       12_000,
     ],
   ])

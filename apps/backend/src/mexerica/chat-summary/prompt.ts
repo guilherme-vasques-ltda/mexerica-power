@@ -9,6 +9,8 @@ export type SummaryLine = {
   from: 'person' | 'assistant'
   name?: string
   text: string
+  /** Its end was left out: the message is long. */
+  cut?: true
 }
 export type SummaryKind = 'asked' | 'happened' | 'pending'
 export type SummarySource = { messageId: string; index: number }
@@ -38,28 +40,57 @@ export const CHAT_SUMMARY_SYSTEM = [
 // Escaped, so no words in the conversation can close the block.
 const data = (value: unknown) => JSON.stringify(value).replaceAll('<', String.raw`\u003c`)
 
-/** Room past the cut for a whole key. Hiding secrets costs too much to run over a message of any size. */
-const KEY_ROOM = 4000
+/** What is searched for secrets, of one message and of all of them: the search blocks the server. */
+export const READ_CHARS = 30_000
+const READ_TOTAL = 150_000
+const NAME_CHARS = 100
 
-/** Secrets hidden before the cut, so one split by it never leaves in half. */
-const shown = (text: string) =>
-  Array.from(redactReportText(text.slice(0, LINE_CHARS + KEY_ROOM)))
-    .slice(0, LINE_CHARS)
-    .join('')
-    .trim()
+const samePrefix = (a: string, b: string) => {
+  let end = 0
+
+  while (end < a.length && a[end] === b[end]) end += 1
+
+  return a.slice(0, end)
+}
+
+/**
+ * The text with its secrets hidden, always before any cut: a cut key is not recognized, and its
+ * start would stay. Of a text too long to search whole, only what does not change when much more
+ * of it is searched is kept: a key split by the first end is whole, and hidden, in the second.
+ */
+function hidden(text: string): string {
+  if (text.length <= READ_CHARS) return redactReportText(text)
+
+  return samePrefix(
+    redactReportText(text.slice(0, READ_CHARS / 2)),
+    redactReportText(text.slice(0, READ_CHARS)),
+  )
+}
+
+function shown(text: string): { text: string; cut?: true } {
+  const letters = Array.from(hidden(text))
+  const cut = text.length > READ_CHARS || letters.length > LINE_CHARS
+
+  return { text: letters.slice(0, LINE_CHARS).join('').trim(), ...(cut ? { cut } : {}) }
+}
 
 /** The newest lines that fit, oldest first, as the AI reads them. */
 export function linesToSend(lines: readonly SummaryLine[]): SummaryLine[] {
   const kept: SummaryLine[] = []
   let left = TOTAL_CHARS
+  let unread = READ_TOTAL
 
-  for (const line of lines.toReversed()) {
-    const text = shown(line.text)
+  for (const { name: fullName = '', ...line } of lines.toReversed()) {
+    unread -= Math.min(line.text.length, READ_CHARS)
+    if (unread < 0) break
+    const sent = shown(line.text)
 
-    if (!text) continue
-    if (text.length > left) break
-    left -= text.length
-    kept.push({ ...line, text })
+    if (!sent.text) continue
+    const name = fullName.length <= NAME_CHARS ? redactReportText(fullName) : ''
+
+    left -= sent.text.length + name.length
+    if (left < 0) break
+    kept.push({ ...line, ...sent, ...(name ? { name } : {}) })
   }
 
   return kept.reverse()

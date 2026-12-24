@@ -1,6 +1,10 @@
 import { AtlasHttpError, callJson } from '../agent/http.ts'
 
-import type { ChatSummary, ChatSummarySources } from '../../shared/mexerica/chat-summary.ts'
+import type {
+  ChatSummary,
+  ChatSummarySource,
+  ChatSummarySources,
+} from '../../shared/mexerica/chat-summary.ts'
 
 const PATH = '/mexerica-chat-summary'
 /** Longer than the server gives the AI, so its own answer always comes first. */
@@ -25,12 +29,7 @@ export const chatSummaryChannels = {
     _event: unknown,
     teamId: string,
     sessionId: string,
-    messageIds: string[],
+    sources: Pick<ChatSummarySource, 'messageId' | 'revision'>[],
   ) =>
-    callJson<ChatSummarySources>(
-      'POST',
-      `${PATH}/sources`,
-      { teamId, sessionId, messageIds },
-      12_000,
-    ),
+    callJson<ChatSummarySources>('POST', `${PATH}/sources`, { teamId, sessionId, sources }, 12_000),
 }

@@ -18,7 +18,7 @@ localStorage.setItem('nuphos.theme', theme)
 if (params.get('style') === 'classic') document.documentElement.dataset.mexericaStyle = 'classic'
 document.documentElement.classList.toggle('light', theme === 'light')
 
-const source = (index: number) => ({ messageId: `m${String(index)}`, index })
+const source = (index: number) => ({ messageId: `m${String(index)}`, index, revision: 'r' })
 const summary: ChatSummary = {
   version: 1,
   sessionId: 'sample',
@@ -50,8 +50,18 @@ window.api = {
 
     return Promise.resolve(summary)
   },
-  mexericaChatSummarySources: (_team: string, sessionId: string, messageIds: string[]) =>
-    Promise.resolve({ version: 1, sessionId, messageIds: state === 'gone' ? [] : messageIds }),
+  mexericaChatSummarySources: (
+    _team: string,
+    sessionId: string,
+    sources: { messageId: string }[],
+  ) =>
+    Promise.resolve({
+      version: 1,
+      sessionId,
+      messageIds: state === 'gone' ? [] : sources.map(({ messageId }) => messageId),
+    }),
+  agentFollowChanges: () => Promise.resolve(),
+  onAgentChanges: () => () => {},
 } as unknown as typeof window.api
 
 const [{ QueryClientProvider }, { queryClient }, { ToastProvider }, { CurrentUserContext }, view] =
@@ -71,7 +81,7 @@ createRoot(document.querySelector('#root')!).render(
         <div className="flex h-screen flex-col bg-surface-sheet text-main">
           <div className="flex items-center justify-between border-b border-line-control/60 px-3 py-2 text-[13px] font-medium">
             <span>Vitrine de exemplo</span>
-            <view.ChatSummaryButton teamId="team" sessionId="sample" kind="agent" />
+            <view.ChatSummaryButton teamId="team" sessionId="sample" kind="agent" visible />
           </div>
         </div>
       </CurrentUserContext.Provider>

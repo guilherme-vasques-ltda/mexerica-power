@@ -6,6 +6,6 @@ export const chatSummaryPreloadApi: ChatSummaryWindowApi = {
   mexericaChatSummaryAvailable: () => ipcRenderer.invoke('mexerica:chatSummaryAvailable'),
   mexericaChatSummary: (teamId, sessionId, locale) =>
     ipcRenderer.invoke('mexerica:chatSummary', teamId, sessionId, locale),
-  mexericaChatSummarySources: (teamId, sessionId, messageIds) =>
-    ipcRenderer.invoke('mexerica:chatSummarySources', teamId, sessionId, messageIds),
+  mexericaChatSummarySources: (teamId, sessionId, sources) =>
+    ipcRenderer.invoke('mexerica:chatSummarySources', teamId, sessionId, sources),
 }

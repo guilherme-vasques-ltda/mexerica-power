@@ -32,9 +32,11 @@ const TIMEOUT_MS = 75_000
 const ANSWER_CHARS = 8000
 
 export type SummaryScope = { userId: string; teamId: string; sessionId: string }
+/** `revision` is when the server last wrote the message: every new text of it has another one. */
+export type SourceRevision = { messageId: string; revision: string }
 export type ChatSummary = {
-  items: SummaryItem[]
-  /** Older messages were left out. */
+  items: (Omit<SummaryItem, 'sources'> & { sources: (SourceRevision & { index: number })[] })[]
+  /** Older messages, or the end of long ones, were left out. */
   partial: boolean
 }
 
@@ -131,18 +133,30 @@ function lineOf(message: AgentMessage): SummaryLine {
   }
 }
 
+const revisionOf = ({ updatedAt }: Pick<AgentMessage, 'updatedAt'>) => updatedAt.toISOString()
+
 /** The items whose every source is still in the conversation, saying what the AI read. */
-function backed(items: SummaryItem[], read: SummaryLine[], now: SummaryLine[]): SummaryItem[] {
+function backed(
+  items: SummaryItem[],
+  read: SummaryLine[],
+  now: AgentMessage[],
+): ChatSummary['items'] {
   const before = new Map(read.map(({ id, text }) => [id, text]))
-  const after = new Map(now.map(({ id, text }) => [id, text]))
-
-  return items.filter(({ sources }) =>
-    sources.every(({ messageId }) => {
-      const text = after.get(messageId)
-
-      return text !== undefined && text === before.get(messageId)
-    }),
+  const revisions = new Map(
+    now
+      .filter((message) => lineOf(message).text === before.get(message.messageId))
+      .map((message) => [message.messageId, revisionOf(message)]),
   )
+
+  return items.flatMap((item) => {
+    const sources = item.sources.flatMap((source) => {
+      const revision = revisions.get(source.messageId)
+
+      return revision === undefined ? [] : [{ ...source, revision }]
+    })
+
+    return sources.length === item.sources.length ? [{ ...item, sources }] : []
+  })
 }
 
 export async function summarizeChat(
@@ -202,20 +216,24 @@ export async function summarizeChat(
   const still = await readable(scope, deps.member)
 
   if (!still) throw notFound()
-  const kept = backed(items, read, (await deps.messages(still)).map(lineOf))
+  const kept = backed(items, read, await deps.messages(still))
 
   if (kept.length === 0)
     throw new AppError(502, 'chat_summary_failed', 'The summary could not be made')
   const first = read.find(({ text }) => text)
-  const partial = (read[0]?.index ?? 0) > 0 || first?.id !== sent[0]?.id
+  const partial =
+    (read[0]?.index ?? 0) > 0 || first?.id !== sent[0]?.id || sent.some(({ cut }) => cut)
 
   return { items: kept, partial }
 }
 
-/** Which of these messages this person can still read in the conversation. */
+/**
+ * Which of these messages this person can still read in the conversation, with the text they had.
+ * One that changed, is gone or was never there is left out the same way.
+ */
 export async function readableSources(
   scope: SummaryScope,
-  messageIds: readonly string[],
+  sources: readonly SourceRevision[],
   member = chatSummaryDeps.member,
 ): Promise<string[]> {
   const conversation = await readable(scope, member)
@@ -226,11 +244,14 @@ export async function readableSources(
       {
         sessionId: conversation.sessionId,
         userId: conversation.userId,
-        messageId: { $in: [...messageIds] },
+        messageId: { $in: sources.map(({ messageId }) => messageId) },
       },
-      { projection: { messageId: 1 } },
+      { projection: { messageId: 1, updatedAt: 1 } },
     )
     .toArray()
+  const now = new Map(found.map((message) => [message.messageId, revisionOf(message)]))
 
-  return found.map(({ messageId }) => messageId)
+  return sources.flatMap(({ messageId, revision }) =>
+    now.get(messageId) === revision ? [messageId] : [],
+  )
 }

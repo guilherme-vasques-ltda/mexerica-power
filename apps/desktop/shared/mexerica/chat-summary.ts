@@ -1,5 +1,6 @@
 export type ChatSummaryKind = 'asked' | 'happened' | 'pending'
-export type ChatSummarySource = { messageId: string; index: number }
+/** `revision` names the text the message had: with a new text it has another one. */
+export type ChatSummarySource = { messageId: string; index: number; revision: string }
 export type ChatSummaryItem = {
   kind: ChatSummaryKind
   text: string
@@ -10,7 +11,7 @@ export type ChatSummary = {
   version: 1
   sessionId: string
   items: ChatSummaryItem[]
-  /** Older messages were not read. */
+  /** Older messages, or the end of long ones, were not read. */
   partial: boolean
 }
 export type ChatSummarySources = { version: 1; sessionId: string; messageIds: string[] }
@@ -19,10 +20,10 @@ export type ChatSummaryWindowApi = {
   /** False on a server that has no summaries: the button does not appear. */
   mexericaChatSummaryAvailable(): Promise<boolean>
   mexericaChatSummary(teamId: string, sessionId: string, locale: string): Promise<ChatSummary>
-  /** Which of these messages the person can still read. */
+  /** Which of these messages the person can still read, with the text they had. */
   mexericaChatSummarySources(
     teamId: string,
     sessionId: string,
-    messageIds: string[],
+    sources: Pick<ChatSummarySource, 'messageId' | 'revision'>[],
   ): Promise<ChatSummarySources>
 }

@@ -19,9 +19,16 @@ import type {
   ChatSummaryKind,
   ChatSummarySource,
 } from '../../../shared/mexerica/chat-summary'
-import type { SummaryProblem } from './useChatSummary'
+import type { SummaryCheck, SummaryProblem } from './useChatSummary'
+import type { ClipboardEvent } from 'react'
 
-type Conversation = { teamId: string; sessionId: string; kind: 'channel' | 'agent' }
+type Conversation = {
+  teamId: string
+  sessionId: string
+  kind: 'channel' | 'agent'
+  /** False while the conversation stays mounted behind another view. */
+  visible: boolean
+}
 
 const KINDS: ChatSummaryKind[] = ['asked', 'happened', 'pending']
 
@@ -39,10 +46,14 @@ const problems = (): Record<SummaryProblem, string> => ({
     'The AI of this conversation is not available now. Check that its computer is on and signed in.',
   ),
   limit: t('You reached today’s limit of summaries. Try again tomorrow.'),
+  busy: t('Too many attempts; wait a few minutes'),
   closed: t('You can no longer open this conversation.'),
-  gone: t('The messages behind this summary are no longer in the conversation.'),
+  gone: t('The messages behind this summary changed or are no longer in the conversation.'),
   failed: t('Could not summarize this conversation. Try again.'),
 })
+
+const refuse = (result: SummaryCheck, changed: string) =>
+  toast.error(result === 'unknown' ? t('Could not reach the server. Try again.') : changed)
 
 /** Asking again right away does not help with these. */
 const FINAL: ReadonlySet<SummaryProblem> = new Set(['unsupported', 'no_ai', 'limit', 'closed'])
@@ -94,9 +105,11 @@ function Entries({
   })
 }
 
-function SummaryPopover({ teamId, sessionId, kind }: Conversation) {
+function SummaryPopover({ teamId, sessionId, kind, visible }: Conversation) {
   const [open, setOpen] = useState(false)
-  const { summary, problem, pending, ask, check } = useChatSummary(teamId, sessionId)
+
+  if (open && !visible) setOpen(false)
+  const { summary, problem, pending, ask, check } = useChatSummary(teamId, sessionId, open)
 
   useSuspendTitlebarDrag(open)
 
@@ -107,17 +120,32 @@ function SummaryPopover({ teamId, sessionId, kind }: Conversation) {
     else ask()
   }
   const openSource = async (source: ChatSummarySource) => {
-    if (!(await check(source))) {
-      toast.error(t('This message is no longer in the conversation.'))
+    const result = await check(source)
+
+    if (result !== 'holds') {
+      refuse(result, t('This message changed or is no longer in the conversation.'))
 
       return
     }
+    // The panel would cover the message it leads to.
+    setOpen(false)
     dispatchMessageSearchReveal({
       sessionId,
       messageId: source.messageId,
       messageIndex: source.index,
       conversationKind: kind,
     })
+  }
+
+  const copy = async (event: ClipboardEvent) => {
+    const text = String(window.getSelection() ?? '')
+
+    if (!text || !summary) return
+    event.preventDefault()
+    const result = await check()
+
+    if (result === 'holds') await navigator.clipboard.writeText(text)
+    else refuse(result, t('Not copied: this summary was out of date.'))
   }
 
   return (
@@ -151,7 +179,10 @@ function SummaryPopover({ teamId, sessionId, kind }: Conversation) {
                 render={<IconButton size="sm" label={t('Close')} icon={<X aria-hidden />} />}
               />
             </div>
-            <div className="t-scroll-fade flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-2 scrollbar-thin">
+            <div
+              onCopy={(event) => void copy(event)}
+              className="t-scroll-fade flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-2 scrollbar-thin"
+            >
               <div role="status" className="empty:hidden">
                 {pending && (
                   <p className="flex items-center gap-2 text-[13px] text-secondary">
@@ -162,13 +193,15 @@ function SummaryPopover({ teamId, sessionId, kind }: Conversation) {
                     {t('Summarizing this conversation…')}
                   </p>
                 )}
-                {problem && (
+                {problem && !pending && (
                   <p className="text-[13px] leading-5 text-secondary">{problems()[problem]}</p>
                 )}
               </div>
               {summary?.partial && (
                 <p className="text-[12px] leading-4 text-secondary">
-                  {t('Only the latest messages of this conversation were read.')}
+                  {t(
+                    'Only part of this conversation was read: older messages or the end of long ones were left out.',
+                  )}
                 </p>
               )}
               {summary && (
