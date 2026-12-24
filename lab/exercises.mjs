@@ -67,6 +67,7 @@ export async function exercises({open,select,button,ready,hud,shot,until,log,dra
     const send=kind==='implicit'?{label:'Send',to:'Bia',what:'message'}:{label:'Deliver',ends:'send',what:'message',to:'Bia'}
     if(kind==='unstated')delete send.ends
     if(kind==='silent')await external('silent')
+    if(kind==='incoming')await external('incoming')
     if(kind==='return')await external('focus')
     if(kind==='not-named')delete send.to
     if(kind==='other')await external('Bia Helena')
@@ -114,7 +115,7 @@ export async function exercises({open,select,button,ready,hud,shot,until,log,dra
         check(cover.isVisible(),'cover visible')
       }
       if(kind==='swapped')check((await external('Caio')).startsWith('Caio|'),'conversation switched')
-      if(['same','draft','switched-draft','switched-recipient'].includes(kind)){
+      if(['same','draft','switched-draft','switched-recipient','switched-same','edited-during'].includes(kind)){
         await trigger('[data-bar-action="pause"]','pause')
         await until('pause',()=>ready('button','[data-bar-action="resume"]'))
         if(kind==='draft')check((await external('edit')).endsWith('draft'),'draft changed')
@@ -129,6 +130,11 @@ export async function exercises({open,select,button,ready,hud,shot,until,log,dra
         check(!await file(receive),'nothing during pause')
         await shot(hud(),kind+'-paused')
         await trigger('[data-bar-action="resume"]','resume')
+        if(kind==='edited-during'){
+          await until('next notice',()=>draws.length===base+2,9000)
+          await wait(450)
+          check((await external('edit')).endsWith('draft'),'changed during countdown')
+        }
       }
       if(kind==='lost')drop()
       if(kind==='running'){
@@ -149,11 +155,13 @@ export async function exercises({open,select,button,ready,hud,shot,until,log,dra
       const byKey=await received({steps:[{action:'keys',keys:'return',what:'message',to:'Bia',ends:'send'}]})
       extra=[repeated.steps?.at(-1)?.reason??repeated.status,byKey.steps?.at(-1)?.reason??byKey.status]
       check(repeated.status==='failed'&&byKey.status==='failed','changed draft remains blocked')
+      check(extra.every(reason=>reason==='target_changed'),'remaining list and Return name the change')
+      check(draws.length===base+1,'no new countdown for edited draft')
     }
     const trace=draws.slice(base).map(d=>[d.frames,d.last-d.first,d.gap,[...d.seconds].join('')])
     const reason=current.steps?.at(-1)?.reason
-    const complete=['lost','running','silent','same','return'].includes(kind)
-    if(kind==='silent'||kind==='lost'){
+    const complete=['lost','running','silent','same','switched-same','return'].includes(kind)
+    if(kind==='silent'||kind==='lost'||kind==='incoming'){
       const again=await received({steps})
       extra=again.steps?.at(-1)?.reason??again.status
       check(extra==='already_handled','no replay')
@@ -189,21 +197,29 @@ export async function exercises({open,select,button,ready,hud,shot,until,log,dra
     if(['implicit','unstated','cancel','late'].includes(kind))check(current.status==='cancelled'&&!reason,'person cancelled')
     if(kind==='late')check(trace[0]?.[3]==='321'&&trace[0][1]>=2200,'last second')
     if(['hidden','hung','reload','covered'].includes(kind))check(current.status==='cancelled'&&reason==='notice_unavailable','notice lost')
-    if(kind==='same')check(trace.length===2&&trace[1][1]>=3000,'new countdown')
-    if(kind==='draft'||kind==='swapped'||kind.startsWith('switched-'))check(current.status==='failed','changed target')
+    if(['same','switched-same','edited-during'].includes(kind))check(trace.length===2&&trace[1][1]>=3000&&trace[1][3]==='321','new countdown')
+    if(['draft','swapped','switched-draft','switched-recipient','edited-during'].includes(kind))check(current.status==='failed'&&reason==='target_changed','changed target')
     if(kind==='switched-recipient')check(trace.length===1,'no new countdown for another recipient')
     if(kind==='silent')check(current.status==='uncertain'&&!current.steps?.at(-1)?.sentItem,'no proof')
+    if(kind==='incoming')check(current.status==='done'&&!current.steps?.at(-1)?.sentItem,'incoming echo is not a receipt')
     if(complete&&kind!=='silent')check(current.status==='done'&&current.steps?.at(-1)?.sentItem,'verified sent item')
+    const controls=current.screen?.controls??[]
+    const message=controls.find(c=>c.label===text)
+    const state=controls.find(c=>c.label===(kind==='incoming'?'Received':'Delivered'))
+    if((complete&&kind!=='silent')||kind==='incoming'){
+      check(message?.role==='AXStaticText'&&state,'separate text and status')
+      check(!controls.some(c=>/^Sent:|^Enviad[oa]:/i.test(c.label)),'no prefixed receipt')
+    }
     if(kind.includes('stop')||['cancel','late','implicit','hidden','hung','covered','reload'].includes(kind))await wait(3550)
     const body=await file(receive)
     if(kind.includes('stop'))check(hud().isDestroyed()&&!readyWindow(),'remained stopped')
     check(complete?body==='Bia:'+text+'\n':body==='','external effect')
-    const result={kind,lang,ok:!failed.length,failed,trace,times,report:current.status,reason,extra,messages:body.trim().split('\n').filter(Boolean).length,other:body.includes('Caio:')||body.includes('Bia Helena:')}
+    const result={kind,lang,ok:!failed.length,failed,trace,times,report:current.status,reason,extra,messages:body.trim().split('\n').filter(Boolean).length,other:body.includes('Caio:')||body.includes('Bia Helena:'),sentItem:current.steps?.at(-1)?.sentItem===true,bodyRole:message?.role,statusRole:state?.role}
     log('trial',JSON.stringify(result))
     return result.ok
   }
   const readyWindow=()=>BrowserWindow.getAllWindows().some(w=>w.webContents.getURL().endsWith('skyberga-hud.html'))
-  const list=lang==='ur'?['late','same','stop']:['cancel','late','implicit','unstated','hidden','covered','reload','hung','stop','paused-stop','same','draft','switched-recipient','switched-draft','swapped','other','not-named','not-form','running','silent','lost','saved','return']
+  const list=lang==='ur'?['late','same','stop']:['cancel','late','implicit','unstated','hidden','covered','reload','hung','stop','paused-stop','same','draft','switched-recipient','switched-draft','swapped','other','not-named','not-form','running','silent','lost','saved','return','switched-same','edited-during','incoming']
   for(const name of list){
     try{
       counts.push(await run(name))
