@@ -3,8 +3,10 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 import { liveChannels } from '@/lib/agent/live-channels'
+import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
 
 import { bergaRenamesAlone, plainRename, RENAME_TOOL } from '../act-alone/rename'
+import { taskEditsAlone } from '../act-alone/task-edit'
 import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
 import { inputs as personalInputs } from '../personal-areas-tools/schema'
 
@@ -71,8 +73,13 @@ const tools = new Map<string, OwnerTool>(
 const personal = (tool: OwnerTool): tool is keyof typeof PERSONAL_AREA_TOOLS =>
   tool in PERSONAL_AREA_TOOLS
 
-/** What skips the card on Codex: only reads of what the person already sees (MEP-1982). */
-const CODEX_READS: ReadonlySet<string> = new Set([
+/** Reading, adding to and editing the person's own My tasks; nothing here deletes (MEP-1983). */
+const TASK_TOOLS = ['personal_tasks_list', 'personal_task_create', 'personal_task_update'] as const
+const EDIT_TOOL = 'personal_task_update'
+
+/** What skips the card on Codex: reads of what the person already sees, and their own tasks (MEP-1982). */
+const CODEX_ALONE: ReadonlySet<string> = new Set([
+  ...TASK_TOOLS,
   'berga_overview',
   'berga_directory',
   'berga_tower',
@@ -84,7 +91,7 @@ function codexCall(call: KnownTool) {
   const { mcpToolName: name, mcpToolId, input } = call
   const tool = mcpToolId === `mcp__nuphos-tools__${name}` ? tools.get(mcpToolId) : undefined
 
-  if (!tool || !CODEX_READS.has(tool) || 'parentToolUseId' in call || 'subagent' in call) return
+  if (!tool || !CODEX_ALONE.has(tool) || 'parentToolUseId' in call || 'subagent' in call) return
 
   return readArguments(tool, input)
 }
@@ -92,7 +99,8 @@ function codexCall(call: KnownTool) {
 /**
  * codex-acp names a call in its own update and then asks by id alone, matching the id to the last
  * call started on that server. With another call open the id may be the wrong one, so every open
- * call must skip the card too, or the person is asked.
+ * call must skip the card too, or the person is asked. An edit skips it only in some turns, so
+ * another one still open counts as asking.
  */
 function codexTool(
   { request, knownTool }: Permission,
@@ -100,9 +108,39 @@ function codexTool(
 ) {
   if (!request.mcpApproval || !knownTool) return
 
-  return otherOpenCalls(request.toolCall.toolCallId).every(codexCall)
-    ? codexCall(knownTool)
-    : undefined
+  const others = otherOpenCalls(request.toolCall.toolCallId).map(codexCall)
+
+  return others.every((tool) => tool && tool !== EDIT_TOOL) ? codexCall(knownTool) : undefined
+}
+
+const DISPATCHER = `mcp__nuphos-tools__${DISPATCH_TOOL}`
+
+/**
+ * A My tasks call Claude makes through Mexerica's own dispatcher, where Berga finds these tools.
+ * The dispatcher runs exactly the tool and arguments named here; any other shape still asks.
+ */
+function dispatchedTask({ request, knownTool }: Permission) {
+  const { name, title, rawInput } = request.toolCall
+
+  if (!request.rootTool || name !== DISPATCHER || title !== name) return
+  const { tool: inner, arguments: input, ...rest } = (rawInput ?? {}) as Record<string, unknown>
+  const tool = TASK_TOOLS.find((each) => each === inner)
+
+  if (!tool || Object.keys(rest).length > 0) return
+  if (knownTool) {
+    const resolved = knownTool.mcpToolName === tool
+    const same = isDeepStrictEqual(knownTool.input, resolved ? input : rawInput)
+
+    if (
+      (!resolved && knownTool.mcpToolName !== DISPATCH_TOOL) ||
+      (knownTool.input !== undefined && !same) ||
+      'parentToolUseId' in knownTool ||
+      'subagent' in knownTool
+    )
+      return
+  }
+
+  return readArguments(tool, input)
 }
 
 function readTool({ request, knownTool }: Permission) {
@@ -230,7 +268,11 @@ function sameOwnerTurn(
   )
 }
 
-export function readPermissions(turn: ReadTurn, renamesAlone = bergaRenamesAlone) {
+export function readPermissions(
+  turn: ReadTurn,
+  renamesAlone = bergaRenamesAlone,
+  editsAlone = taskEditsAlone,
+) {
   const seen = new Set<string>()
 
   return async (args: Permission, pending: () => Promise<boolean>) => {
@@ -246,11 +288,14 @@ export function readPermissions(turn: ReadTurn, renamesAlone = bergaRenamesAlone
       !unambiguousOnce(request, turn.otherOpenCalls ? 'allow_once' : undefined)
     )
       return
-    const tool = turn.otherOpenCalls ? codexTool(args, turn.otherOpenCalls) : readTool(args)
+    const tool = turn.otherOpenCalls
+      ? codexTool(args, turn.otherOpenCalls)
+      : (readTool(args) ?? dispatchedTask(args))
 
     if (!tool || !(await current(turn, request.sessionId)) || (await pending()) || signal?.aborted)
       return
     if (tool === RENAME_TOOL && !(await renamesAlone(turn))) return
+    if (tool === EDIT_TOOL && !(await editsAlone(turn))) return
 
     // Reading what the person already sees, or adding to their own lists, never waits for a card.
     return {

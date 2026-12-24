@@ -79,13 +79,13 @@ beforeEach(() => {
   })
 })
 
-function fixture(renames?: () => Promise<boolean>) {
+function fixture(renames?: () => Promise<boolean>, edits = true) {
   const layers: unknown[] = []
   const turn = ownerReadTurn(args, [mount], state)
   const waits: PreviewWait[] = []
 
   if (!turn) throw new Error('Missing turn')
-  const reads = readPermissions(turn, renames)
+  const reads = readPermissions(turn, renames, () => Promise.resolve(edits))
 
   async function ask(fields: Record<string, unknown> = {}, mode = '', options = [always, once]) {
     const sent: OpenAbPermissionOutcome[] = []
@@ -241,6 +241,48 @@ test('ambiguous calls, nested tools, other tools and unattended runs still ask',
   await f.ask({}, '', [always])
   await f.ask({ toolCallId: 'other' }, '', [once, once])
   expect(f.layers).not.toContain('berga_autonomy')
+})
+
+test('My tasks reached through the dispatcher skip the card; anything else in it asks', async () => {
+  const id = '0b7c3f8e-2d4a-4f6b-9c1e-5a7d9e3b2c10'
+  const through = (rawInput: unknown) => tool('nuphos_tool', rawInput)
+  const decided = async (fields: Record<string, unknown>, edits = true) => {
+    const f = fixture(undefined, edits)
+
+    await f.ask(fields)
+
+    return f.layers.includes('berga_autonomy')
+  }
+  const edit = { id, date: '2026-12-29' }
+
+  for (const call of [
+    { tool: 'personal_tasks_list', arguments: {} },
+    { tool: 'personal_task_create', arguments: { title: 'Comprar pão' } },
+    { tool: 'personal_task_update', arguments: edit },
+  ])
+    expect(await decided(through(call))).toBe(true)
+  expect(await decided(tool('personal_task_update', edit))).toBe(true)
+  expect(await decided(tool('personal_task_update', edit), false)).toBe(false)
+  expect(await decided(through({ tool: 'personal_task_update', arguments: edit }), false)).toBe(
+    false,
+  )
+  for (const call of [
+    { tool: 'personal_task_delete', arguments: { id } },
+    { tool: 'personal_task_update', arguments: { title: 'Comprar pão' } },
+    { tool: 'personal_task_update', arguments: edit, extra: 1 },
+    { tool: 'personal_task_update' },
+    { tool: 'personal_note_create', arguments: { body: 'x' } },
+    { tool: 'update_task', arguments: { id } },
+    { tool: 'create_thread', arguments: { title: 'x' } },
+    null,
+  ])
+    expect(await decided(through(call))).toBe(false)
+  expect(
+    await decided({
+      ...through({ tool: 'personal_tasks_list', arguments: {} }),
+      name: 'Bash',
+    }),
+  ).toBe(false)
 })
 
 test('Berga renames a conversation without a card only where it can be undone', async () => {
