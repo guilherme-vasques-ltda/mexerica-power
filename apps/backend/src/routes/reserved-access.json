@@ -147,6 +147,7 @@
     "GET /agent/conversations/:sessionId/bot-plan",
     "GET /agent/conversations/:sessionId/channel-messages",
     "POST /agent/conversations/:sessionId/channel-messages",
+    "POST /agent/conversations/:sessionId/compact",
     "PATCH /agent/conversations/:sessionId/credentials",
     "POST /agent/conversations/:sessionId/decisions/:requestId/answer",
     "POST /agent/conversations/:sessionId/decisions/:requestId/explain",
