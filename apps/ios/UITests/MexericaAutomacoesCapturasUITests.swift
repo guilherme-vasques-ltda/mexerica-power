@@ -35,6 +35,19 @@ final class MexericaAutomacoesCapturasUITests: XCTestCase {
         app.swipeUp()
         XCTAssertTrue(app.staticTexts["Não rodou: sem internet"].firstMatch.waitForExistence(timeout: 5), "An arrival without internet is not told")
         shot("automacoes-detalhe-vezes")
+
+        app.swipeDown()
+        app.swipeDown()
+        let run = app.buttons["automation.run"].firstMatch
+        reach(run, in: app)
+        run.tap()
+        let question = app.alerts.firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5), "Run now does not ask first")
+        XCTAssertFalse(question.staticTexts.allElementsBoundByIndex.contains { $0.label.contains("próximo horário") }, "One by place has no next time")
+        question.buttons["Rodar agora"].tap()
+        let answer = app.staticTexts["automation.run.result"].firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 20) && answer.isHittable, "What came of Run now is out of sight")
+        shot("automacoes-rodar-agora")
     }
 
     func testANewOneByPlaceTellsTheServerNoPlace() throws {

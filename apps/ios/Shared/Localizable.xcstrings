@@ -84063,6 +84063,130 @@
         }
       }
     },
+    "It runs for real, with the permissions of this automation." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এটি এই অটোমেশনের অনুমতি নিয়ে সত্যিই চলবে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie läuft wirklich, mit den Berechtigungen dieser Automatisierung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ejecuta de verdad, con los permisos de esta automatización."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ejecuta de verdad, con los permisos de esta automatización."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’exécution est réelle, avec les autorisations de cette automatisation."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omba’apóta añetehápe, ko automatización permiso reheve."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह इस ऑटोमेशन की अनुमतियों के साथ सचमुच चलेगा।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ini benar-benar dijalankan, dengan izin otomatisasi ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viene eseguita davvero, con le autorizzazioni di questa automazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この自動化の権限で実際に実行されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 자동화의 권한으로 실제로 실행됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uruchomi się naprawdę, z uprawnieniami tej automatyzacji."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roda de verdade, com as permissões desta automação."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É executada a sério, com as permissões desta automatização."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это настоящий запуск с разрешениями этой автоматизации."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระบบจะทำงานจริงด้วยสิทธิ์ของงานอัตโนมัตินี้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це справжній запуск із дозволами цієї автоматизації."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یہ اس آٹومیشن کی اجازتوں کے ساتھ سچ مچ چلے گی۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将以此自动化的权限真实运行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將以此自動化的權限實際執行。"
+          }
+        }
+      }
+    },
     "It runs for real, with the permissions of this automation. The next scheduled time does not change." : {
       "localizations" : {
         "bn" : {
@@ -438056,7 +438180,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone صرف آپ کے پہنچنے یا نکلنے پر Mexerica کو بتاتا ہے۔ آپ کے راستے پر کوئی نظر نہیں رکھتا۔"
+            "value" : "‏iPhone صرف آپ کے پہنچنے یا نکلنے پر Mexerica کو بتاتا ہے۔ آپ کے راستے پر کوئی نظر نہیں رکھتا۔"
           }
         },
         "zh-Hans" : {

@@ -211,7 +211,7 @@ struct HomeView: View {
             }
             .onAppear { if TwoFactorView.takeResume() { resumeTwoFactor = true; showProfile = true } }
             .sheet(isPresented: $showProfile, onDismiss: { resumeTwoFactor = false }) {
-                ProfileSheet(user: user, openTwoFactor: resumeTwoFactor)
+                ProfileSheet(user: user, openTwoFactor: resumeTwoFactor, places: home.capabilities.placeAutomations)
             }
             // Asked for from Areas and from the shortcuts drawer.
             .sheet(isPresented: $showTeamPicker) {

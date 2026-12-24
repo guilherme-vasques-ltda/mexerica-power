@@ -213,6 +213,15 @@ private struct AutomationDetail: View {
     @State private var failure: String?
 
     var body: some View {
+        ScrollViewReader { page in
+            content
+                // The answer is written under the button, which may be at the bottom edge.
+                .onChange(of: ran?.text) { _, text in if text != nil { withAnimation { page.scrollTo("ran", anchor: .center) } } }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         let place = monitor.book.place(of: automation.id)
         List {
             if automation.kind == .place, place != nil, automation.enabled, monitor.access != .ready {
@@ -256,6 +265,7 @@ private struct AutomationDetail: View {
                     if let ran {
                         Text(verbatim: ran.text).font(.footnote).foregroundStyle(ran.refused ? Theme.danger : Theme.body)
                             .accessibilityIdentifier("automation.run.result")
+                            .id("ran")
                     }
                 }
                 if let target = automation.targetSessionId, bot != nil { Button("Open conversation") { openConversation(target) } }
@@ -309,9 +319,11 @@ private struct AutomationDetail: View {
     }
 
     private var warning: String {
-        let what = automation.kind == .notice
-            ? String(localized: "It runs for real, with the permissions of this automation, using a test event instead of a real one.")
-            : String(localized: "It runs for real, with the permissions of this automation. The next scheduled time does not change.")
+        let what = switch automation.kind {
+        case .notice: String(localized: "It runs for real, with the permissions of this automation, using a test event instead of a real one.")
+        case .place: String(localized: "It runs for real, with the permissions of this automation.")
+        case .time: String(localized: "It runs for real, with the permissions of this automation. The next scheduled time does not change.")
+        }
         return automation.enabled ? what : what + "\n\n" + String(localized: "It is paused and stays paused after this run.")
     }
 
@@ -321,6 +333,7 @@ private struct AutomationDetail: View {
         defer { busy = false }
         let press = press ?? UUID().uuidString
         self.press = press
+        ran = nil
         do {
             try await AutomationsAPI.run(automation.id, press: press, token: token, teamId: teamId)
             self.press = nil

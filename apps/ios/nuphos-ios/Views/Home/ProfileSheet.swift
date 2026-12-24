@@ -12,6 +12,8 @@ struct ProfileSheet: View {
     let user: NuphosUser
     /// Back to two-factor setup after the sign-in it asked for.
     var openTwoFactor = false
+    /// The server starts automations by place.
+    var places = false
     private var currentUser: NuphosUser { session.user ?? user }
     @AppStorage(BotAvatars.enabledKey, store: BotAvatars.defaults) private var botAvatars = true
     @AppStorage(Analytics.sendUsageDataKey, store: Analytics.defaults) private var sendUsageData = true
@@ -98,7 +100,8 @@ struct ProfileSheet: View {
         case .computers: store?.selectedTeam != nil
         case .places:
             #if os(iOS) && !NUPHOS_SHARE_EXTENSION
-            session.user != nil
+            // Places saved before stay in reach, to be deleted.
+            session.user != nil && (places || !PlaceMonitor.shared.book.places.isEmpty)
             #else
             false
             #endif

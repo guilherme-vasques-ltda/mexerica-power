@@ -13,6 +13,7 @@ struct AutomationEditor: View {
     var bot: String?
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let monitor = PlaceMonitor.shared
     @State private var draft: AutomationDraft
     @State private var before: AutomationDraft
@@ -179,12 +180,14 @@ struct AutomationEditor: View {
     private func days(_ schedule: AutomationSchedule) -> some View {
         var calendar = Calendar.current
         calendar.locale = HistoryTime.appLanguage
+        // Seven short names do not fit in the largest text sizes.
+        let names = typeSize.isAccessibilitySize ? calendar.veryShortStandaloneWeekdaySymbols : calendar.shortStandaloneWeekdaySymbols
         let order = (0..<7).map { (calendar.firstWeekday - 1 + $0) % 7 + 1 }
         return HStack(spacing: 6) {
             ForEach(order, id: \.self) { day in
                 let on = schedule.days.contains(day)
                 Button { draft.schedule?.days.formSymmetricDifference([day]) } label: {
-                    Text(verbatim: calendar.shortStandaloneWeekdaySymbols[day - 1])
+                    Text(verbatim: names[day - 1])
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .font(.subheadline.weight(.medium))
