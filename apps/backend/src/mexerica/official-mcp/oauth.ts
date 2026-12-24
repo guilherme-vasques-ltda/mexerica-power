@@ -142,14 +142,14 @@ export function authorizeUrl(
 /**
  * The grant in a token response, checked against the contract: a bearer token of sane shape and
  * no scope beyond what was asked. A response that names no scope was granted what was asked, except
- * at a provider that always names them (`scopeAlwaysNamed`).
+ * under `exactGrant`, where the refused grant is also handed on to be revoked.
  */
 export function grantOf(
   body: Record<string, unknown> | null,
   requested: readonly string[],
   previous?: Pick<OfficialMcpGrant, 'refreshToken' | 'scopes'>,
   now = Date.now(),
-  scopeAlwaysNamed = false,
+  exactGrant = false,
 ): OfficialMcpGrant {
   const access = body?.access_token
   const refresh = body?.refresh_token
@@ -181,11 +181,11 @@ export function grantOf(
     scopes,
   }
 
-  if (
-    !scopes.every((granted) => requested.includes(granted)) ||
-    (scopeAlwaysNamed && (scope === undefined || scopes.length === 0))
-  )
+  const within = scopes.every((granted) => requested.includes(granted))
+
+  if (exactGrant && (!within || scope === undefined || scopes.length === 0))
     throw OfficialMcpOAuthError.overreach(grant)
+  if (!within) throw new OfficialMcpOAuthError('rejected')
 
   return grant
 }
@@ -230,7 +230,7 @@ export async function exchangeCode(
     fetchImpl,
   )
 
-  return grantOf(body, provider.scopes, undefined, undefined, provider.scopeAlwaysNamed)
+  return grantOf(body, provider.scopes, undefined, undefined, provider.exactGrant)
 }
 
 export async function refreshGrant(
@@ -251,7 +251,7 @@ export async function refreshGrant(
     fetchImpl,
   )
 
-  return grantOf(body, input.grant.scopes, input.grant, now, provider.scopeAlwaysNamed)
+  return grantOf(body, input.grant.scopes, input.grant, now, provider.exactGrant)
 }
 
 /** RFC 7009, best effort: a failure leaves the local deletion standing. */

@@ -21,7 +21,7 @@ export const tregProviders = {
     issInResponse: false,
     scopes: ['treg:catalog', 'treg:read'],
     broadOnly: false,
-    scopeAlwaysNamed: true,
+    exactGrant: true,
     // github.com/superdesigndev/treg, docs/context/architecture/mcp-oauth.md: lookups only.
     // call_result stays out: it reads the calls of the whole team.
     readTools: new Set(['catalog_search', 'catalog_get', 'balance', 'my_tools', 'resources_list']),

@@ -10,8 +10,8 @@ const MAX_BYTES = 64 * 1024
  * the provider no longer knows our client; `limited` is a refusal for too many requests, with
  * nothing spent; `ambiguous` means the
  * request may have reached the provider (a rotating refresh token may be spent), so it is not
- * repeated; `overreach` is a grant whose permissions are not the ones asked, kept in `refused` only
- * so it can be revoked; `rejected` is a refusal or an answer outside the contract. The message never
+ * repeated; `overreach` is a grant refused under `exactGrant`, kept in `refused` only so it can be
+ * revoked; `rejected` is a refusal or an answer outside the contract. The message never
  * carries the provider's body, codes or tokens.
  */
 export class OfficialMcpOAuthError extends Error {

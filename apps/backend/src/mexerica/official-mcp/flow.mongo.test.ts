@@ -314,7 +314,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       expect(await finishCallback('helium10', fake.approve(started.authorizeUrl), deps())).toEqual({
         error: 'official_mcp_exchange_failed',
       })
-      expect(fake.state.revoked).toEqual(['rt-3', 'at-3'])
+      expect(fake.state.revoked).toEqual([])
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
+    })
+
+    test('Treg: a wider grant is refused and revoked, and nothing is stored', async () => {
+      config.mexericaOfficialMcp.providers = ['treg']
+      const upstream = newProviders.get(treg.issuer)!
+
+      upstream.state.grantScope = 'treg:catalog treg:call treg:read'
+      const started = await startSignIn({ teamId, userId, provider: 'treg', initiator }, deps())
+
+      expect(await finishCallback('treg', upstream.approve(started.authorizeUrl), deps())).toEqual({
+        error: 'official_mcp_exchange_failed',
+      })
+      expect(upstream.state.revoked).toEqual(['rt-3', 'at-3'])
       expect(await officialMcpConnections().countDocuments()).toBe(0)
     })
 
@@ -573,6 +587,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       ).resolves.toEqual({ revoked: false })
       expect(fake.state.revoked).toEqual([])
       expect(await officialMcpConnections().findOne({ _id: row._id })).toBeNull()
+    })
+
+    test('at another provider, a renewal with a wider grant is refused and the account stays as it was', async () => {
+      const row = await expired()
+
+      fake.state.refreshAnswer = Response.json({
+        access_token: 'at-wide',
+        refresh_token: 'rt-wide',
+        token_type: 'Bearer',
+        expires_in: 3600,
+        scope: 'mcp:tools mcp:admin',
+      })
+      await expect(accessTokenFor(row._id, { fetch: fetchAll, ...later })).rejects.toMatchObject({
+        status: 503,
+        code: 'official_mcp_busy',
+      })
+      expect(fake.state.revoked).toEqual([])
+      expect(await officialMcpConnections().findOne({ _id: row._id })).toEqual(row)
+      fake.state.refreshAnswer = null
+      expect(await accessTokenFor(row._id, { fetch: fetchAll, ...later })).toBe('at-4')
     })
 
     for (const [name, scope] of [

@@ -286,7 +286,7 @@ describe('refreshGrant', () => {
     expect((await refreshGrant(titanos, input, answer)).scopes).toEqual([scope])
     await expect(
       refreshGrant({ ...titanos, scopes: [scope] }, { clientId: 'c', grant }, answer),
-    ).rejects.toMatchObject({ kind: 'overreach' })
+    ).rejects.toMatchObject({ kind: 'rejected' })
   })
 
   test('invalid_grant makes the grant unusable', async () => {
@@ -380,6 +380,52 @@ describe('Treg grants', () => {
     expect(JSON.stringify(error)).not.toContain('rt')
     expect(error.message).toBe('Official MCP authorization failed (overreach)')
   })
+})
+
+describe('grants at every other provider', () => {
+  const others = OFFICIAL_MCP_PROVIDER_IDS.filter((id) => id !== 'treg')
+  const code = {
+    clientId: 'c',
+    redirectUri: 'https://api.example.test/cb',
+    code: 'x',
+    verifier: 'v',
+  }
+  const answer = (scope?: string) =>
+    sent(() =>
+      json({
+        access_token: 'at',
+        refresh_token: 'rt',
+        token_type: 'Bearer',
+        ...(scope !== undefined && { scope }),
+      }),
+    )
+
+  test('only Treg asks for the exact grant', () => {
+    expect(OFFICIAL_MCP_PROVIDER_IDS.filter((id) => OFFICIAL_MCP_PROVIDERS[id].exactGrant)).toEqual(
+      ['treg'],
+    )
+  })
+
+  for (const id of others)
+    test(`${id}: a wider grant is only refused, and an unnamed scope is what was asked`, async () => {
+      const provider = OFFICIAL_MCP_PROVIDERS[id]
+      const scopes = [...provider.scopes]
+      const grant = { accessToken: 'old', refreshToken: 'rt-old', expiresAt: 0, scopes }
+      const signIn = (scope?: string) => exchangeCode(provider, code, answer(scope))
+      const renew = (scope?: string) =>
+        refreshGrant(provider, { clientId: 'c', grant }, answer(scope))
+
+      for (const ask of [signIn, renew]) {
+        const error: unknown = await ask([...scopes, 'extra:write'].join(' ')).catch(
+          (caught: unknown) => caught,
+        )
+
+        expect(error).toMatchObject({ kind: 'rejected' })
+        expect((error as OfficialMcpOAuthError).refused).toBeUndefined()
+        expect((await ask()).scopes).toEqual(scopes)
+        expect((await ask('')).scopes).toEqual([])
+      }
+    })
 })
 
 describe('revokeGrant', () => {

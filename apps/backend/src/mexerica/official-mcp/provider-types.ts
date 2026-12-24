@@ -36,8 +36,12 @@ export type OfficialMcpProvider = {
    * accepts that before signing in, and every call stays inside `readTools`.
    */
   broadOnly: boolean
-  /** The provider reads a grant that names no scope as all of them, so such a grant is refused. */
-  scopeAlwaysNamed?: true
+  /**
+   * The provider always names the scopes it grants, and reads none as all of them. A grant with
+   * other scopes, or none, is revoked and the account asks to sign in again. Without this, such a
+   * grant is only refused, and the account keeps what it had.
+   */
+  exactGrant?: true
   /**
    * Tools classified as reading data, from the provider's own documentation or contract. Anything
    * else is refused until it is classified here; remote annotations are never trusted for this.
