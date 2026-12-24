@@ -52,8 +52,15 @@ export function createSignInSteps(deps: {
     },
     'POST /v1/session/passkey': {
       action: 'session.passkey',
-      run: async ({ body, origin, now: at, record: note }) => {
-        const session = await finishPasskey(body.login, body.response, origin, at)
+      run: async ({ body, clientIp, origin, now: at, record: note }) => {
+        const session = await finishPasskey(
+          body.login,
+          body.response,
+          origin,
+          at,
+          undefined,
+          clientIp,
+        )
 
         if (!session) {
           await note('refused', 'passkey-invalid')

@@ -5,6 +5,7 @@ import { recheckTunnels } from '@/lib/agent/devices/local-runtime/recheck'
 import { db } from '@/lib/db'
 import { generateOpaqueToken, hashToken } from '@/lib/oauth/tokens'
 import { closeSessionTunnels } from '@/mexerica/session-tunnels'
+import { recordSignIn } from '@/mexerica/sign-in-events/store'
 
 import type { ClientSession } from 'mongodb'
 
@@ -68,9 +69,10 @@ export function isSessionToken(token: string): boolean {
 export async function createUserSession(userId: string, client: SessionClient = {}) {
   const token = `${SESSION_TOKEN_PREFIX}${generateOpaqueToken()}`
   const now = new Date()
+  const _id = new ObjectId()
 
   await userSessions().insertOne({
-    _id: new ObjectId(),
+    _id,
     secretHash: hashToken(token),
     userId,
     createdAt: now,
@@ -81,6 +83,13 @@ export async function createUserSession(userId: string, client: SessionClient = 
     ...(client.country ? { country: client.country.slice(0, 8) } : {}),
     ...(client.client ? { client: client.client.slice(0, 128) } : {}),
     ...(client.userAgent ? { userAgent: client.userAgent.slice(0, 256) } : {}),
+  })
+  await recordSignIn({
+    _id,
+    userId,
+    createdAt: now,
+    client: client.client,
+    userAgent: client.userAgent,
   })
 
   return token

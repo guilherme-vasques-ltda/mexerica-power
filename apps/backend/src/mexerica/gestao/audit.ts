@@ -3,6 +3,7 @@
 // Never holds a search term, an e-mail, a body or an address.
 
 import { db } from '@/lib/db'
+import { logError } from '@/lib/observability'
 
 import type { GestaoRole } from './contract'
 import type { ObjectId } from 'mongodb'
@@ -60,6 +61,17 @@ export async function recordGestaoEntry(entry: Omit<GestaoAuditEntry, '_id'>) {
     { writeConcern: { w: 'majority', wtimeoutMS: 5_000 } },
   )
 }
+
+/** Whether the entry was written: what it is about must not go on without it. */
+export const wasRecorded = (writing: Promise<unknown>): Promise<boolean> =>
+  writing.then(
+    () => true,
+    (error: unknown) => {
+      logError('gestao.audit.unavailable', error)
+
+      return false
+    },
+  )
 
 /** The person or team is gone: the record keeps the access, not who it was about. */
 export const forgetGestaoTarget = (kind: GestaoAuditTarget['kind'], id: string) =>

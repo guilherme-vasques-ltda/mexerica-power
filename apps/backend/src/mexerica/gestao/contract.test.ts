@@ -9,10 +9,12 @@ import {
 } from './contract'
 
 describe('contract v1', () => {
-  test('every capability only reads, except answering a support ticket', () => {
+  test('only two capabilities change anything, and only the owner has them', () => {
     expect(
       GESTAO_CAPABILITIES.filter((capability) => !/\.(read|search)$/.test(capability)),
-    ).toEqual(['tickets.write'])
+    ).toEqual(['people.act', 'tickets.write'])
+    expect(capabilitiesFor('viewer')).not.toContain('people.act')
+    expect(capabilitiesFor('viewer')).not.toContain('people.read')
   })
 
   test('a viewer reads and answers no ticket', () => {

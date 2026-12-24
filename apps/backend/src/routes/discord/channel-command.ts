@@ -7,6 +7,7 @@ import {
 } from '@/lib/discord/store'
 import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
+import { anyAccountBlocked } from '@/mexerica/account-standing'
 
 import { markDiscordApprovalsRejected, resolveInvalidatedDiscordApprovals } from './approval'
 
@@ -126,7 +127,8 @@ const defaultDependencies: DiscordChannelCommandDependencies = {
     await discordInstallations().findOne({ guildId, enabled: true }),
   findUserMapping: async ({ guildId, teamId, discordUserId }) =>
     await discordUserMappings().findOne({ guildId, teamId, discordUserId, enabled: true }),
-  findMembership: getTeamMembership,
+  findMembership: async (userId, teamId) =>
+    (await anyAccountBlocked([userId])) ? null : getTeamMembership(userId, teamId),
   getChannel: getDiscordChannel,
   enableChannel: async ({ teamId, guildId, channelId, nuphosUserId }) => {
     const now = new Date()

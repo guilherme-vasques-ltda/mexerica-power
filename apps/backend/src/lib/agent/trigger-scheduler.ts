@@ -8,6 +8,7 @@ import { AppError } from '@/lib/errors'
 import { serving } from '@/lib/event-loop-stall'
 import { logError, logEvent } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
+import { isAccountDisabled } from '@/mexerica/account-standing'
 import { berga } from '@/mexerica/berga/hooks'
 import { countingTriggerFailures } from '@/mexerica/trigger-auto-pause'
 import {
@@ -324,6 +325,11 @@ export async function unscheduleCronTrigger(triggerId: string): Promise<void> {
 export function endJob(error: unknown): void {
   if (error instanceof AppError && TRIGGER_PAUSED.has(error.code)) {
     logEvent('info', 'agent.trigger_scheduler.trigger_paused', { code: error.code })
+
+    return
+  }
+  if (isAccountDisabled(error)) {
+    logEvent('info', 'agent.trigger_scheduler.account_disabled')
 
     return
   }

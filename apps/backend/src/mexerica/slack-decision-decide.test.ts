@@ -56,6 +56,7 @@ const testState = {
   activeConversation: null as AgentConversation | null,
   teamMembers: new Set<string>([OWNER_ID, TEAMMATE_ID]),
   dbMatchCount: 1,
+  accountBlocked: false,
   failSlackUpdate: false as boolean | Error | (() => Error | null),
   storedSlackMappingRow: null as SlackUserMapping | null,
   injectRefBeforeAtomicClose: null as {
@@ -417,6 +418,9 @@ useDb({
           if (name === 'slack_user_mappings') {
             return Promise.resolve(testState.storedSlackMappingRow)
           }
+          // Whether an account is blocked (account-standing.ts).
+          if (name === 'users' && '$or' in filter)
+            return Promise.resolve(testState.accountBlocked ? { _id: 'blocked' } : null)
           if (name === 'users') {
             return Promise.resolve({
               _id: filter._id,
@@ -670,6 +674,7 @@ beforeEach(() => {
   testState.activeConversation = makeConversation()
   testState.teamMembers = new Set([OWNER_ID, TEAMMATE_ID])
   testState.dbMatchCount = 1
+  testState.accountBlocked = false
   testState.failSlackUpdate = false
   testState.storedSlackMappingRow = null
   testState.injectRefBeforeAtomicClose = null
@@ -937,6 +942,16 @@ describe('handleDecisionChoiceInteraction security & lifecycle', () => {
     expect(ephemerals[0]?.text).toContain('not linked to an active card')
     expect(wokenTurns).toEqual([])
     expect(updates).toEqual([])
+  })
+
+  test('a blocked account decides nothing, and its link stays', async () => {
+    testState.accountBlocked = true
+    await handleDecisionChoiceInteraction(clickPayload({ optionIndex: 0 }))
+    expect(wokenTurns).toEqual([])
+    expect(ephemerals.at(-1)?.text).toBe('This account has been disabled.')
+    testState.accountBlocked = false
+    await handleDecisionChoiceInteraction(clickPayload({ optionIndex: 0 }))
+    expect(wokenTurns).toHaveLength(1)
   })
 
   test('teammate can answer preference but not owner-only approval, and outsider is rejected', async () => {

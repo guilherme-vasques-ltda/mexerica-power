@@ -81,7 +81,7 @@ async function deliver(
   let dead = false
 
   await Promise.all(
-    tokens.map(async (token) => {
+    (await deps.liveActivities.unblocked(tokens)).map(async (token) => {
       try {
         const listed = await deps.liveActivities.forToken(token.token)
         const card = liveActivityCard(listed, await cardIcon(deps, token))

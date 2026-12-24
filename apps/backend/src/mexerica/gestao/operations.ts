@@ -11,38 +11,49 @@ import { gestaoMe } from './contract'
 import { cachedGestaoOverview } from './overview'
 import { accessOf } from './access'
 import { readGestaoAudit } from './audit-read'
+import { peopleOperations } from './people-operations'
+import { personActionOperations } from './person-actions'
 import { accountProfile, isRecordId, teamProfile } from './profiles'
 import { usageOf } from './usage'
 
-import type { GestaoAuditTarget } from './audit'
+import type { GestaoAuditEntry, GestaoAuditTarget } from './audit'
 import type { GestaoDecision } from './authorize'
 import type { GestaoCapability } from './contract'
+import type { PeopleReads } from './people-operations'
+import type { PersonActionDeps } from './person-actions'
 import type { endGestaoSession } from './sessions'
 
 type Allowed = Extract<GestaoDecision, { ok: true }>
 
 export type OperationResult = {
-  status?: 200 | 400
+  status?: 200 | 400 | 409 | 503
   body: unknown
   /** What the access record keeps about it, besides who and what. */
   target?: GestaoAuditTarget
   termHmac?: string
+  /** Something was changed, whatever happens to the answer from here on. */
+  changed?: true
 }
 
 export type Operation = {
   action: string
   capability: GestaoCapability
-  /** A limit of its own per operator, on top of the general one: searches, or reads by id. */
-  limit?: 'search' | 'read'
+  /** A limit of its own per operator, on top of the general one: searches, people, or reads by id. */
+  limit?: 'search' | 'browse' | 'read'
   /** Written to the access record before it runs, because it changes something. */
   recordFirst?: true
-  /** What a change is about, for the record written before it runs. */
-  targetOf?: (body: Record<string, unknown>) => Promise<GestaoAuditTarget | undefined>
   run: (input: {
     decision: Allowed
     token: string
     body: Record<string, unknown>
     now: Date
+    clientIp?: string
+    /** The panel's own address, which a passkey answer must be signed for. */
+    origin: string
+    /** One more line on the access record, for a change; false when it could not be written. */
+    record: (
+      entry: Required<Pick<GestaoAuditEntry, 'action' | 'target' | 'outcome'>>,
+    ) => Promise<boolean>
   }) => Promise<OperationResult>
 }
 
@@ -87,6 +98,8 @@ export function createOperations(deps: {
   usage?: typeof usageOf
   access?: typeof accessOf
   audit?: typeof readGestaoAudit
+  people?: PeopleReads
+  personActions?: PersonActionDeps
   tickets?: ReturnType<typeof ticketOperations>
 }): Record<string, Operation> {
   const overview = deps.overview ?? cachedGestaoOverview
@@ -100,6 +113,8 @@ export function createOperations(deps: {
   const connectors = deps.connectors ?? connectorReport
 
   return {
+    ...peopleOperations(deps.termHmac, deps.people),
+    ...personActionOperations(deps.personActions),
     ...(deps.tickets ?? ticketOperations()),
     'GET /v1/me': {
       action: 'me.read',
@@ -241,7 +256,7 @@ export function createOperations(deps: {
                 ['allowed', 'refused', 'failed'].includes(body.outcome)
               ? (body.outcome as 'allowed' | 'refused' | 'failed')
               : null
-        const kinds = ['account', 'team', 'operator'] as const
+        const kinds = ['account', 'team', 'operator', 'ticket'] as const
         const kind = kinds.find((k) => k === body.targetKind)
         const target =
           body.targetKind === undefined && body.targetId === undefined

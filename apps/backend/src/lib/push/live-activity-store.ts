@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { anyAccountBlocked } from '@/mexerica/account-standing'
 
 import type { ApnsEnvironment } from './apns'
 import type { Collection } from 'mongodb'
@@ -46,7 +47,9 @@ export type LiveActivityStore = {
   /** Tokens on sessions that stopped running before `before`: the cards that
    *  may have sat idle long enough to end. */
   idleTokens: (before: Date) => Promise<LiveActivityToken[]>
-  /** Every card token the user's phones registered. */
+  /** These tokens without the ones of accounts the operators blocked (MEP-1969). */
+  unblocked: (tokens: LiveActivityToken[]) => Promise<LiveActivityToken[]>
+  /** Every card token the user's phones registered; none while the account is blocked. */
   tokensForUser: (userId: string) => Promise<LiveActivityToken[]>
 }
 
@@ -128,7 +131,13 @@ export const liveActivityStore: LiveActivityStore = {
 
     return [...new Map(listed.flatMap((s) => s.tokens).map((t) => [t.token, t])).values()]
   },
+  async unblocked(tokens) {
+    const open = await Promise.all(tokens.map(async (t) => !(await anyAccountBlocked([t.userId]))))
+
+    return tokens.filter((_, index) => open[index])
+  },
   async tokensForUser(userId) {
+    if (await anyAccountBlocked([userId])) return []
     const listed = await sessions()
       .find({ 'tokens.userId': userId }, { projection: { tokens: 1 } })
       .toArray()

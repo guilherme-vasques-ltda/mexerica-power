@@ -19,7 +19,9 @@ export const OWNER_TOKEN = randomBytes(32).toString('base64url')
 export function setup(
   options: {
     settings?: typeof SETTINGS | null
-    recordFails?: boolean
+    /** True: every write fails; a number: those after that many do. */
+    recordFails?: boolean | number
+    browsesPer10Minutes?: number
     perMinute?: number
     signInPerAddress?: number
     searchesPer10Minutes?: number
@@ -68,7 +70,8 @@ export function setup(
         touchSession: () => Promise.resolve({} as never),
       }),
     record: (entry) => {
-      if (options.recordFails) return Promise.reject(new Error('write concern timeout'))
+      if (options.recordFails === true || entries.length === options.recordFails)
+        return Promise.reject(new Error('write concern timeout'))
       entries.push(entry)
 
       return Promise.resolve()
@@ -83,6 +86,7 @@ export function setup(
     perMinute: options.perMinute,
     searchesPer10Minutes: options.searchesPer10Minutes,
     readsPer10Minutes: options.readsPer10Minutes,
+    browsesPer10Minutes: options.browsesPer10Minutes,
     data: options.data,
   })
 

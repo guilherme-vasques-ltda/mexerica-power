@@ -15,6 +15,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { classifyTurn } from '@/lib/push/turn-outcome'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
+import { assertNotBlocked } from '@/mexerica/account-standing'
 import { runRestrictedTopicAnswer } from '@/mexerica/bot-topics/restricted-answer'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
@@ -65,6 +66,8 @@ function observeRepeatedFailures(source: string, params: TriggerRunParams): bool
 export async function executeAgentForTrigger(params: TriggerRunParams): Promise<AgentRunOutcome> {
   const { userId, teamId, sessionId, messages, firstMessage } = params
   const conversationOwnerUserId = params.conversationOwnerUserId ?? userId
+
+  await assertNotBlocked(userId, conversationOwnerUserId)
   const source = params.source ?? 'agent.trigger'
   const channelDefaults = source === 'discord.agent' || source === 'slack.agent'
   const fullAccessDefault =
