@@ -12,6 +12,7 @@ const grid = (open: {
   detail?: { slug: string; name: string }
   agendas?: boolean
   otto?: boolean
+  todoist?: boolean
   boxAccounts?: boolean
 }) =>
   ({
@@ -20,6 +21,7 @@ const grid = (open: {
     closeDetail: () => closed.push('plugins'),
     agendas: { open: open.agendas === true, setOpen: () => closed.push('agendas') },
     otto: { open: open.otto === true, setOpen: () => closed.push('otto') },
+    todoist: { open: open.todoist === true, setOpen: () => closed.push('todoist') },
     boxAccounts: { open: open.boxAccounts === true, setOpen: () => closed.push('box-accounts') },
   }) as unknown as CatalogGridState
 
@@ -61,4 +63,13 @@ test('Computer accounts opens as a page and goes back to the list', () => {
   assert.deepEqual([page?.key, page?.title], ['box-accounts', 'Computer accounts'])
   page?.back()
   assert.deepEqual(closed, ['box-accounts'])
+})
+
+test('Todoist opens as a page and goes back to the list', () => {
+  closed.length = 0
+  const page = connectorPage(grid({ todoist: true }))
+
+  assert.deepEqual([page?.key, page?.title], ['todoist', 'Todoist'])
+  page?.back()
+  assert.deepEqual(closed, ['todoist'])
 })

@@ -29,6 +29,9 @@ export function connectorPage(grid: CatalogGridState): ConnectorPage | null {
   if (grid.otto.open) {
     return { key: 'otto', title: 'Otto', back: () => grid.otto.setOpen(false) }
   }
+  if (grid.todoist.open) {
+    return { key: 'todoist', title: 'Todoist', back: () => grid.todoist.setOpen(false) }
+  }
   if (grid.boxAccounts.open) {
     return {
       key: 'box-accounts',

@@ -13,6 +13,7 @@ import { useAgendasCard } from '../agendas/use-agendas-card'
 import { useOfficialMcpCards } from '../official-mcp/use-official-mcp-cards'
 import { useBoxAccountsCard } from '../box-accounts/use-box-accounts-card'
 import { useOttoCard } from '../otto/use-otto-card'
+import { useTodoistCard } from '../todoist/use-todoist-card'
 
 import { catalogCardState } from './catalog-card'
 import { catalogFeed, remoteQuery } from './catalog-feed'
@@ -99,12 +100,18 @@ export function useCatalogGrid({
   const [picked, setPicked] = useState<CategoryPick | null>(null)
   const notReady = hiddenNatives(useNativeNotReady(), new Set(rows.map((row) => row.provider)))
   const order = categoryOrder(catalog)
+  const matches = (words: string) => terms.every((term) => words.toLowerCase().includes(term))
+  const todoist = useTodoistCard(teamId, matches)
+  const replaced = todoist.offered ? ['todoist'] : []
+  /** Whether the grid already has a card of our own for a catalog service. */
+  const hasOwnCard = (slug: string) =>
+    replaced.includes(slug) || nativeKeyOf(slug, notReady) !== null
   const source = useCatalogSource({
     teamId,
     caps,
     search: query && debouncedQuery,
     waitingToSearch,
-    remote: remoteQuery({ order, notReady, picked, view, connections, team }),
+    remote: remoteQuery({ order, notReady, picked, view, connections, team, replaced }),
   })
   const { indexed, complete, searching, all, google } = source
   const start = useStartCatalogConnection(teamId)
@@ -112,16 +119,13 @@ export function useCatalogGrid({
   const [detail, setDetail] = useState<Detail | null>(null)
   const nativeKeys = new Set(catalog.flatMap(({ items }) => items.map(({ key }) => key as string)))
   const logoOf = (slug: string) => all.find((service) => service.slug === slug)?.logoUrl
-  const matches = (words: string) => terms.every((term) => words.toLowerCase().includes(term))
   const otto = useOttoCard(teamId, matches)
   const boxAccounts = useBoxAccountsCard(teamId, matches)
   const official = useOfficialMcpCards(teamId, matches, otto.offered ? ['otto'] : [])
   const agendas = useAgendasCard(teamId, matches)
   const loaded = all.filter(
     ({ slug, name }) =>
-      !isQueryCatalogCard(slug) &&
-      !nativeKeyOf(slug, notReady) &&
-      (!indexed || matches(`${name} ${slug}`)),
+      !isQueryCatalogCard(slug) && !hasOwnCard(slug) && (!indexed || matches(`${name} ${slug}`)),
   )
   const cards = caps ? queryCatalogCards.filter(({ id, name }) => matches(`${name} ${id}`)) : []
   const startable = queryCatalogCards.filter(
@@ -134,7 +138,7 @@ export function useCatalogGrid({
       !source.paging &&
       !listed.has(toolkit) &&
       !isQueryCatalogCard(toolkit) &&
-      !nativeKeyOf(toolkit, notReady) &&
+      !hasOwnCard(toolkit) &&
       matches(`${serviceName} ${toolkit}`),
   )
   const filed = (service: Omit<Service, 'category'> & { category?: string }): Service => ({
@@ -169,7 +173,7 @@ export function useCatalogGrid({
     : []
   const popular = enabled
     ? source.popular
-        .filter((service) => connectable(service, caps) && !nativeKeyOf(service.slug, notReady))
+        .filter((service) => connectable(service, caps) && !hasOwnCard(service.slug))
         .map((service) => filed({ ...service, text: catalogServiceText(service) }))
     : []
   const admin = enabled && isAdmin && showSetup
@@ -283,6 +287,13 @@ export function useCatalogGrid({
     agendas,
     /** The Otto card: posts for X, LinkedIn and Threads with the person's key (MEP-1289). */
     otto,
+    /** The Todoist card: the person's own account for their Bots, and the sync with My tasks. */
+    todoist,
+    /** Todoist connected through Mexerica Plugins keeps working; its page opens from ours. */
+    openTodoistPlugin:
+      accountsOf('todoist').length > 0
+        ? () => setDetail({ slug: 'todoist', name: 'Todoist', key: false })
+        : undefined,
     /** The computer accounts card: the team's provider accounts and their limits (MEP-1413). */
     boxAccounts,
     searching,
@@ -312,6 +323,7 @@ export function useCatalogGrid({
         return official.inCategory(id).length > 0 ||
           agendas.inCategory(id).length > 0 ||
           otto.inCategory(id).length > 0 ||
+          todoist.inCategory(id).length > 0 ||
           boxAccounts.inCategory(id).length > 0
           ? [{ id, title, items: [], personalItems: [] }]
           : []

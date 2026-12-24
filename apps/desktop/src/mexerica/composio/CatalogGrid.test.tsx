@@ -100,6 +100,7 @@ const known: Record<string, unknown> = {
   onOfficialMcpDeepLink: () => () => {},
   onGoogleCalendarDeepLink: () => () => {},
   onGoogleCalendarAgentDeepLink: () => () => {},
+  onTodoistDeepLink: () => () => {},
 }
 const windowApi = new Proxy(known, {
   get: (target, key: string) => target[key] ?? (async () => null),
@@ -906,4 +907,36 @@ test('the end of the list offers a connector of one’s own, once', async () => 
   })
   assert.deepEqual(added, ['mcp'])
   await act(() => root.unmount())
+})
+
+test('with our own Todoist on the server, its card replaces the one from Mexerica Plugins', async () => {
+  caps = { catalog: true, connections: true, mcpQueryProfiles: ['context7'] }
+  role = 'MEMBER'
+  page.items.push({
+    slug: 'todoist',
+    name: 'Todoist',
+    description: 'Todoist is a to-do app.',
+    logoUrl: null,
+    authState: 'composio_managed',
+  })
+  known.mexericaTodoistList = async () => ({
+    available: true,
+    bots: null,
+    sync: { available: true, account: null, lists: [], link: null },
+  })
+  const view = await render()
+
+  assert.ok(
+    view.container
+      .querySelector('[data-category="project-management"]')
+      ?.textContent?.includes('Your Bots look after your Todoist tasks.'),
+  )
+  assert.ok(!view.container.textContent?.includes('Tasks and projects.'))
+  await view.unmount()
+  delete known.mexericaTodoistList
+  const older = await render()
+
+  assert.ok(older.container.textContent?.includes('Tasks and projects.'), 'an older server')
+  await older.unmount()
+  page.items.pop()
 })

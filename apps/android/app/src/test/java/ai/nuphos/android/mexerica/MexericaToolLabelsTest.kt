@@ -141,6 +141,17 @@ class MexericaToolLabelsTest {
             "linear_link_pr" to R.string.mexerica_tool_linear_link_pr,
             "linear_relate_issues" to R.string.mexerica_tool_linear_relate_issues,
             "linear_link_conversation" to R.string.mexerica_tool_linear_link_conversation,
+            "todoist_projects" to R.string.mexerica_tool_todoist_projects,
+            "todoist_sections" to R.string.mexerica_tool_todoist_sections,
+            "todoist_tasks" to R.string.mexerica_tool_todoist_tasks,
+            "todoist_task" to R.string.mexerica_tool_todoist_task,
+            "todoist_completed" to R.string.mexerica_tool_todoist_completed,
+            "todoist_create_task" to R.string.mexerica_tool_todoist_create_task,
+            "todoist_edit_task" to R.string.mexerica_tool_todoist_edit_task,
+            "todoist_complete_task" to R.string.mexerica_tool_todoist_complete_task,
+            "todoist_reopen_task" to R.string.mexerica_tool_todoist_reopen_task,
+            "todoist_move_task" to R.string.mexerica_tool_todoist_move_task,
+            "todoist_delete_task" to R.string.mexerica_tool_todoist_delete_task,
         )
         for ((tool, res) in cases) {
             assertEquals(res, MexericaToolLabels.labelRes("mcp__nuphos-tools__$tool"))
