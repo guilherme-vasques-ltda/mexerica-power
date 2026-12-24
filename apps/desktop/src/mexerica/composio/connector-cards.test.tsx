@@ -7,6 +7,7 @@ import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 import type { CatalogConnection } from './contract'
+import type { CatalogGridState } from './use-catalog-grid'
 import type { OfficialMcpProvider } from '../../../shared/mexerica/official-mcp'
 import type { PersonalCredential } from '../../types'
 import type { IntegrationPlatformRow } from '../../views/cloud/team-home-bind'
@@ -18,6 +19,8 @@ let connections: CatalogConnection[] = []
 let shared: CatalogConnection[] = []
 let credentials: PersonalCredential[] = []
 let rows: IntegrationPlatformRow[] = []
+let calendars: unknown = null
+let calendly: unknown = null
 let googleClient = { clientId: null as string | null, composio: true, directOAuth: false }
 
 const service = (slug: string, name: string, category: string) => ({
@@ -29,6 +32,7 @@ const service = (slug: string, name: string, category: string) => ({
   category,
 })
 const services = [
+  service('calendly', 'Calendly', 'meetings'),
   service('canva', 'Canva', 'design'),
   service('gmail', 'Gmail', 'messaging'),
   service('grafana', 'Grafana', 'observability'),
@@ -86,6 +90,8 @@ const known: Record<string, unknown> = {
   atlasListTeamConnectors: async () => ({ sharing: {} }),
   atlasListTeams: async () => [],
   mexericaOfficialMcpList: async () => official,
+  mexericaGoogleCalendarList: async () => calendars,
+  mexericaCalendlyList: async () => calendly,
 }
 const windowApi = new Proxy(known, {
   get: (target, key: string) =>
@@ -124,6 +130,7 @@ setUpDom()
 
 const { IntegrationCatalog } = await import('../../views/cloud/team-home-table')
 const { queryClient } = await import('../../lib/query/client')
+const { ConnectorDetailPage } = await import('./ConnectorDetailPage')
 const { noteNativeNotReady, resetNativeReadiness } = await import('../native-readiness')
 
 const settle = () =>
@@ -137,7 +144,11 @@ async function render(data: {
   shared?: CatalogConnection[]
   credentials?: PersonalCredential[]
   rows?: IntegrationPlatformRow[]
+  calendars?: unknown
+  calendly?: unknown
 }) {
+  calendars = data.calendars ?? null
+  calendly = data.calendly ?? null
   official = data.official ?? []
   connections = data.connections ?? []
   shared = data.shared ?? []
@@ -187,8 +198,12 @@ async function render(data: {
   const marks = (name: string) =>
     cards(name).map((button) => button.querySelector('[data-source]')?.textContent ?? null)
 
+  const button = (found: (text: string) => boolean) =>
+    [...dom.document.querySelectorAll('button')].find((each) => found(each.textContent ?? ''))
+
   return {
     dom,
+    button,
     cards,
     marks,
     text: () => dom.document.body.textContent ?? '',
@@ -336,12 +351,9 @@ test('an offered official Trello takes the Mexerica Plugins card out of the grid
   assert.ok(!view.marks('Trello').includes('Mexerica Plugins'))
 
   // The older connection stays within reach, without bringing the card back.
-  const button = (found: (text: string) => boolean) =>
-    [...view.dom.document.querySelectorAll('button')].find((each) => found(each.textContent ?? ''))
-
-  await view.click(button((text) => text.startsWith('Shared')))
-  await view.click(button((text) => text === 'Manage connections'))
-  await view.click(button((text) => text.startsWith('Trello')))
+  await view.click(view.button((text) => text.startsWith('Shared')))
+  await view.click(view.button((text) => text === 'Manage connections'))
+  await view.click(view.button((text) => text.startsWith('Trello')))
   assert.ok(calls.includes('open'))
   await view.unmount()
 })
@@ -362,4 +374,100 @@ test('without the official one on offer, Trello stays through Mexerica Plugins',
     assert.ok(view.marks('Trello').includes('Mexerica Plugins'))
     await view.unmount()
   }
+})
+
+test('a team account through Mexerica Plugins alone still opens the native card', async () => {
+  const view = await render({ shared: [account('grafana', 'Grafana')] })
+
+  await view.click(view.cards('Grafana')[0])
+  assert.ok(calls.includes('add:grafana'), calls.join())
+  await view.unmount()
+})
+
+test('an official connector the server stopped offering leaves the catalog card in place', async () => {
+  const off: OfficialMcpProvider = {
+    ...higgsfield,
+    available: false,
+    connection: {
+      provider: 'higgsfield',
+      status: 'active',
+      scopes: [],
+      botIds: [],
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    },
+  }
+  const view = await render({ official: [off] })
+
+  assert.ok(view.marks('Higgsfield').includes('Mexerica Plugins'))
+  await view.unmount()
+})
+
+const ownCalendars = {
+  google: { available: true },
+  feeds: { available: true },
+  accounts: [],
+  feedList: [{ id: 'feed-1', name: 'Agenda de teste' }],
+}
+const calendlyState = (available: boolean) => ({ available, scopes: [], accounts: [] })
+
+test('Calendly stays through Mexerica Plugins while the native one is turned off', async () => {
+  for (const [available, expected] of [
+    [false, ['Mexerica Plugins']],
+    [true, []],
+  ] as const) {
+    const view = await render({ calendars: ownCalendars, calendly: calendlyState(available) })
+
+    assert.deepEqual(view.marks('Calendly'), expected)
+    await view.unmount()
+  }
+})
+
+test('a team Calendly through Mexerica Plugins keeps Calendars under Shared', async () => {
+  const view = await render({
+    calendars: ownCalendars,
+    calendly: calendlyState(true),
+    shared: [account('calendly', 'Calendly')],
+  })
+
+  await view.click(view.button((text) => text.startsWith('Shared')))
+  assert.equal(view.cards('Calendars').length, 1)
+  await view.unmount()
+})
+
+test('Calendly accounts through Mexerica Plugins are listed on its own page', async () => {
+  connections = [account('calendly', 'Calendly')]
+  calendly = calendlyState(true)
+  queryClient.clear()
+  const dom = setUpDom()
+  const { createRoot } = await import('react-dom/client')
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const grid = {
+    teamId: 'team',
+    enabled: true,
+    caps: { catalog: true, connections: true },
+    official: { detail: null },
+    detail: null,
+    otto: { open: false },
+    boxAccounts: { open: false },
+    agendas: { teamId: 'team', calendly: true },
+  } as unknown as CatalogGridState
+
+  await act(() =>
+    root.render(
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(ConnectorDetailPage, { grid }),
+      ),
+    ),
+  )
+  await settle()
+  await settle()
+
+  assert.ok(dom.document.body.textContent?.includes('Conta de teste'))
+  await act(() => root.unmount())
 })

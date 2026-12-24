@@ -48,7 +48,7 @@ export function CatalogConnector({
   const connected = installed.length > 0 || connectedSummary !== null
   const open = () => {
     if (onActivate) onActivate()
-    else if (connected) onOpen(installed)
+    else if (installed.length > 0) onOpen(installed)
     else onAdd(item.key)
   }
 

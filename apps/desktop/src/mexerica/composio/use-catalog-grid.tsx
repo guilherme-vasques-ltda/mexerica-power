@@ -114,10 +114,8 @@ export function useCatalogGrid({
   const nativeKeys = new Set(catalog.flatMap(({ items }) => items.map(({ key }) => key as string)))
   const offered = new Set([
     ...nativeKeys,
-    ...official.providers
-      .filter(({ available, connection }) => available || connection !== undefined)
-      .map(({ id }) => id),
-    ...(agendas.state && calendly ? ['calendly'] : []),
+    ...official.providers.filter(({ available }) => available).map(({ id }) => id),
+    ...(agendas.state && calendly?.available ? ['calendly'] : []),
   ])
   const unready = hiddenNatives(useNativeNotReady(), new Set(rows.map((row) => row.provider)))
   // An official connector stands for its service even where the older native card cannot connect.

@@ -64,14 +64,10 @@ export function agendasCards(
   return card.inCategory(category).map((state) => {
     const own = summary(state)
     const openOwn = () => card.setOpen(true)
+    const plugin = withAccounts('calendly', 'Calendly', own, openOwn)
+    const { summary: connected, shared } = plugin
     /* Its own calendars open here; with none, a Calendly account through the catalog shows. */
-    const {
-      summary: connected,
-      shared,
-      open,
-    } = own
-      ? { summary: own, shared: false, open: openOwn }
-      : withAccounts('calendly', 'Calendly', null, openOwn)
+    const open = own ? openOwn : plugin.open
 
     return {
       key: 'mexerica-agendas',
