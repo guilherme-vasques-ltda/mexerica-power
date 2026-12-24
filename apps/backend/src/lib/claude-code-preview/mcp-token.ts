@@ -13,7 +13,7 @@ import {
 import { logEvent } from '@/lib/observability'
 import { isTokenProvenance } from '@/mexerica/connector-provenance-format'
 import { validEngineTopicClaims } from '@/mexerica/engine/topic-host'
-import { KEY_EDGE } from '@/mexerica/secrets/escaped-text'
+import { redactSkillsTokens } from '@/mexerica/secrets/skills-token'
 
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { TokenProvenance } from '@/mexerica/connector-provenance-format'
@@ -222,13 +222,12 @@ export function scopedPathAllowed(
 
 // The signature is checked, so what comes right before does not matter.
 const SIGNED_TOKEN = /eyJ[\w-]{8,512}\.[\w-]+\.[\w-]+/gu
-const SKILLS_TOKEN = new RegExp(String.raw`${KEY_EDGE}nuphos-runtime-skills-v1\.[^\s"'\\]+`, 'gu')
 
 /** Replaces every token this backend signed in runtime output so tokens never reach transcripts. */
-export function redactSignedTokens(text: string): string {
-  return text
-    .replace(SIGNED_TOKEN, (token) => (signedPayload(token) ? '[redacted]' : token))
-    .replace(SKILLS_TOKEN, '[redacted]')
+export function redactSignedTokens(text: string, growing = false): string {
+  const clean = text.replace(SIGNED_TOKEN, (token) => (signedPayload(token) ? '[redacted]' : token))
+
+  return redactSkillsTokens(clean, growing)
 }
 
 /** Claims when the token is a valid, unexpired preview-MCP token; else null. */

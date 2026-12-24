@@ -110,7 +110,7 @@ function heldBack(emit: (text: string, metadata?: PreviewTextMetadata) => void) 
         else owners.push({ length: text.length, metadata })
       }
       const raw = sent + held + text
-      const all = redactSignedTokens(raw)
+      const all = redactSignedTokens(raw, true)
       const fresh = all.startsWith(sent) ? all.slice(sent.length) : all
       const context = all.startsWith(sent) ? sent : ''
       const words = all.startsWith(sent) ? before : ''
@@ -145,7 +145,10 @@ function heldBack(emit: (text: string, metadata?: PreviewTextMetadata) => void) 
       const rest = held
 
       held = ''
-      const safe = redactSignedTokens(rest)
+      // With the last character sent, or a token split right after its first one would not match.
+      const all = redactSignedTokens(sent + rest)
+      // Then on its own: a letter glued before a signed token must not hide it.
+      const safe = redactSignedTokens(all.startsWith(sent) ? all.slice(sent.length) : all)
 
       if (safe !== rest) replaceOwners(safe.length)
       if (safe) consume(withoutShapes(safe, before), false)
