@@ -312,6 +312,7 @@ export async function fakeSession(
     checkCapture,
     checkOpen: () => ({ kind: 'allowed' }),
     checkKey: () => ({ kind: 'allowed' }),
+    waited: (signal) => controller.sharedInput.waited(signal),
     surface,
     focus: () => ({ role: 'AXTextArea' }),
     page: () => null,
