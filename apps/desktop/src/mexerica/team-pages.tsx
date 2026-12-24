@@ -2,8 +2,7 @@
 import { t } from '../i18n'
 
 import { AreaGate } from './areas/AreaOff'
-import { CatalogHub } from './catalog-hub/CatalogHub'
-import { catalogTabOf } from './catalog-hub/tabs'
+import { ConnectorsPage } from './connectors/ConnectorsPage'
 import { MAIL_PAGE } from './mail/page'
 import { MailPage } from './mail/MailPage'
 import { notesScope } from './personal-notes/client'
@@ -13,6 +12,8 @@ import { peopleScope } from './personal-people/client'
 import { PERSONAL_PEOPLE_PAGE } from './personal-people/contract'
 import { PersonalPeoplePage } from './personal-people/PersonalPeoplePage'
 import { PERSONAL_TASKS_PAGE } from './personal-tasks/contract'
+import { CatalogHub } from './catalog-hub/CatalogHub'
+import { catalogTabOf } from './catalog-hub/tabs'
 import { isProjectListPage, projectPageOf } from './projects/project-page'
 import { ProjectManagement } from './projects/ProjectManagement'
 import { ProjectPage } from './projects/ProjectPage'
@@ -96,6 +97,7 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
         teamId={scope.teamId}
         userId={currentUserId}
         active={catalogTab}
+        connectors={<ConnectorsPage />}
         onSelect={(key) => ctx.onSelectActive(key)}
         onOpenConversation={ctx.onOpenConversation}
         onManageSkills={() => ctx.onOpenSettingsSection('workspace.skills')}

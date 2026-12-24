@@ -85,6 +85,7 @@ const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 const { AppRail } = await import('../../src/mexerica/shell/AppRail')
 const { CatalogHub } = await import('../../src/mexerica/catalog-hub/CatalogHub')
+const { ConnectorsPage } = await import('../../src/mexerica/connectors/ConnectorsPage')
 const { ConnectorsPageHost } = await import('../../src/mexerica/connectors/host')
 const { WorkspaceTabContext } = await import('../../src/hooks/useWorkspaceTab')
 const { createWorkspaceTab } = await import('../../src/app/workspaceTabFactory')
@@ -134,6 +135,7 @@ export function Demo() {
               teamId="demo"
               userId="u1"
               active={active}
+              connectors={<ConnectorsPage />}
               onSelect={setActive}
               onOpenConversation={() => {}}
               onManageSkills={() => {}}

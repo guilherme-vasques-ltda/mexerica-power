@@ -86,7 +86,7 @@ export function MarketplaceSkills({
                 <PluginTile
                   logo={
                     <span
-                      className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line text-secondary"
+                      className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line-subtle text-secondary"
                       aria-hidden
                     >
                       <Compass size={20} />
@@ -112,7 +112,7 @@ export function MarketplaceSkills({
                 <PluginTile
                   logo={
                     <span
-                      className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line text-secondary"
+                      className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line-subtle text-secondary"
                       aria-hidden
                     >
                       <Package size={20} />

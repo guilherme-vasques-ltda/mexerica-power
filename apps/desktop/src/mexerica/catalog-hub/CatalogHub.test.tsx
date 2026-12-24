@@ -20,7 +20,6 @@ for (const [key, value] of Object.entries(browser))
 
 const page = (name: string) => () => createElement('input', { 'aria-label': name })
 
-mock.module('../connectors/ConnectorsPage', () => ({ ConnectorsPage: page('connectors') }))
 mock.module('../plugins/PluginsPage', () => ({ PluginsPage: page('plugins') }))
 mock.module('../marketplace/MarketplacePage', () => ({ MarketplacePage: page('marketplace') }))
 
@@ -42,6 +41,7 @@ async function render(first: CatalogTab, dir = 'ltr') {
       teamId: 't',
       userId: 'u',
       active,
+      connectors: createElement(page('connectors')),
       onSelect: (tab: CatalogTab) => {
         selected.push(tab)
         setActive(tab)

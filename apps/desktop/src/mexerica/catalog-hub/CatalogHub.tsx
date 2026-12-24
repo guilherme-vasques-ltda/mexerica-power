@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 
 import { t } from '../../i18n'
-import { ConnectorsPage } from '../connectors/ConnectorsPage'
 import { MarketplacePage } from '../marketplace/MarketplacePage'
 import { PluginsPage } from '../plugins/PluginsPage'
 
@@ -9,7 +8,7 @@ import { CATALOG_TABS } from './tabs'
 import './catalog-hub.css'
 
 import type { CatalogTab } from './tabs'
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 
 const label = (tab: CatalogTab) =>
   tab === 'team.integrations'
@@ -30,6 +29,7 @@ export function CatalogHub({
   teamId,
   userId,
   active,
+  connectors,
   onSelect,
   onOpenConversation,
   onManageSkills,
@@ -37,6 +37,8 @@ export function CatalogHub({
   teamId: string
   userId: string
   active: CatalogTab
+  /** The Connectors page, which acts on the workspace around it. */
+  connectors: ReactNode
   onSelect: (tab: CatalogTab) => void
   onOpenConversation: (sessionId: string) => void
   onManageSkills: () => void
@@ -64,7 +66,7 @@ export function CatalogHub({
   }
   const page = (tab: CatalogTab) =>
     tab === 'team.integrations' ? (
-      <ConnectorsPage />
+      connectors
     ) : tab === 'team.plugins' ? (
       <PluginsPage teamId={teamId} userId={userId} />
     ) : (
