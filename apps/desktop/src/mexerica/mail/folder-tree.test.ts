@@ -5,8 +5,8 @@ import { test } from 'node:test'
 
 import { folderTree, holds, inCompactList, systemFolders } from './folder-tree.ts'
 
-import type { FolderNode } from './folder-tree.ts'
 import type { FolderRole, MailFolder } from '../../../shared/mexerica/mail-contract.ts'
+import type { FolderNode } from './folder-tree.ts'
 
 type Case = {
   name: string
@@ -37,14 +37,19 @@ const rows = (nodes: FolderNode[], depth = 0): Case['tree'] =>
 
 for (const { name, nested, folders, tree } of cases)
   test(name, () => {
-    assert.deepEqual(rows(folderTree(folders.map((item) => folder(item)), nested)), tree)
+    assert.deepEqual(
+      rows(
+        folderTree(
+          folders.map((item) => folder(item)),
+          nested,
+        ),
+      ),
+      tree,
+    )
   })
 
 test('a label keeps its own id and unread count, whatever its place in the tree', () => {
-  const [top] = folderTree(
-    [{ path: 'Label_7', name: 'A/B', role: 'other', unread: 3 }],
-    true,
-  )
+  const [top] = folderTree([{ path: 'Label_7', name: 'A/B', role: 'other', unread: 3 }], true)
 
   assert.equal(top.children[0].folder?.path, 'Label_7')
   assert.equal(top.children[0].folder?.unread, 3)

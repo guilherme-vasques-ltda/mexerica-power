@@ -14,6 +14,16 @@ export type FolderNode = {
   children: FolderNode[]
 }
 
+export type Place =
+  | { kind: 'all' }
+  | { kind: 'drafts' }
+  /** `folder: null` is the account's inbox. */
+  | { kind: 'folder'; accountId: string; folder: string | null }
+
+export const isCurrentFolder = (place: Place, folder: MailFolder) =>
+  place.kind === 'folder' &&
+  (place.folder === folder.path || (place.folder === null && folder.role === 'inbox'))
+
 /** What the short list keeps. */
 const COMPACT_ROLES = new Set<FolderRole>(['inbox', 'sent', 'junk'])
 
@@ -53,7 +63,7 @@ export function folderTree(folders: MailFolder[], nested: boolean): FolderNode[]
 
   const order = (nodes: FolderNode[]): FolderNode[] =>
     nodes
-      .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }))
+      .toSorted((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }))
       .map((node) => ({ ...node, children: order(node.children) }))
 
   return order(top)
