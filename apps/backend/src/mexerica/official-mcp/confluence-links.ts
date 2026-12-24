@@ -21,7 +21,7 @@ export function confluencePage(address: string): ConfluencePage | null {
 
   if (url.protocol !== 'https:' || url.port || url.username || url.password) return null
   if (!SITE.test(url.hostname)) return null
-  const match = PATH.exec(url.pathname.replace(/%7e/iu, '~'))
+  const match = PATH.exec(url.pathname.replace(/%7e/giu, '~'))
 
   return match ? { site: url.hostname, space: match[1]!, id: match[2]! } : null
 }
