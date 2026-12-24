@@ -9,7 +9,7 @@ import { t } from '../../i18n'
 import { inputClasses } from '../../views/settings/styles'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
-import { CONTACT_EMAIL, CONTACT_LINK_MAX, contactLink } from './contact'
+import { CONTACT_EMAIL, contactLink, contactLinkFits } from './contact'
 
 /**
  * Writes to the Mexerica team through the person's own email app (MEP-1964). No server takes part,
@@ -20,7 +20,7 @@ export function ContactDialog({ onClose }: { onClose: () => void }) {
   const [handedOver, setHandedOver] = useState(false)
   const link = contactLink(t('Message for the Mexerica team'), message)
   const empty = !message.trim()
-  const tooLong = link.length > CONTACT_LINK_MAX
+  const tooLong = !contactLinkFits(link)
 
   const openEmail = async () => {
     try {
@@ -41,7 +41,7 @@ export function ContactDialog({ onClose }: { onClose: () => void }) {
       await navigator.clipboard.writeText(message.trim())
       toast.success(t('Copied'))
     } catch {
-      toast.error(t('Could not copy message'))
+      toast.error(t('Could not copy message'), t('Select and copy the text manually.'))
     }
   }
 
@@ -74,9 +74,10 @@ export function ContactDialog({ onClose }: { onClose: () => void }) {
         <label className="flex flex-col gap-1 text-[12px] text-tertiary">
           {t('Message')}
           <textarea
+            dir="auto"
             className={clsx(
               inputClasses,
-              '!h-auto max-h-64 min-h-[8rem] resize-none overflow-y-auto py-2 [field-sizing:content]',
+              '!h-auto max-h-48 min-h-[8rem] resize-none overflow-y-auto py-2 [field-sizing:content]',
             )}
             value={message}
             onChange={(event) => {
@@ -85,7 +86,13 @@ export function ContactDialog({ onClose }: { onClose: () => void }) {
             }}
           />
         </label>
-        <div role="status" className="text-[12.5px] leading-5 text-main empty:hidden">
+        <div
+          role="status"
+          className={clsx(
+            'text-[12.5px] leading-5 text-main',
+            !tooLong && !handedOver && 'sr-only',
+          )}
+        >
           {tooLong &&
             t('This text is too long to open in email. Copy it and paste it in your email app.')}
           {!tooLong &&

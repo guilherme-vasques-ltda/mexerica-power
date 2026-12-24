@@ -4,7 +4,10 @@ import { beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-const dom = new Window()
+// A Windows computer, where a long email link does not open.
+const dom = new Window({
+  settings: { navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' } },
+})
 const browser: Record<string, unknown> = {
   window: dom,
   navigator: dom.navigator,
@@ -58,6 +61,7 @@ Object.defineProperty(globalThis, 'fetch', {
 })
 connectTo('https://web.mexerica.app')
 
+const { contactLink, contactLinkFits } = await import('./contact')
 const { ContactDialog } = await import('./ContactDialog')
 const { createRoot } = await import('react-dom/client')
 
@@ -164,7 +168,29 @@ test('a failure names the address and never repeats the message', async () => {
   await act(() => root.unmount())
 })
 
-test('a text too long for an email link is copied instead', async () => {
+test('only Windows limits the length, so a short text in Japanese still opens elsewhere', () => {
+  const link = contactLink('Mexerica', 'あ'.repeat(400))
+
+  assert.equal(contactLinkFits(link, true), false)
+  assert.equal(contactLinkFits(link, false), true)
+})
+
+test('a denied clipboard says how to copy by hand', async () => {
+  Object.defineProperty(dom.navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: () => Promise.reject(new Error('denied')) },
+  })
+  const { write, click, root } = await show()
+
+  await write('Olá')
+  await click('Copiar mensagem')
+  assert.deepEqual(toasts, [
+    'error:Não foi possível copiar a mensagem|Selecione e copie o texto manualmente.',
+  ])
+  await act(() => root.unmount())
+})
+
+test('on Windows, a text too long for an email link is copied instead', async () => {
   const written: string[] = []
 
   Object.defineProperty(dom.navigator, 'clipboard', {
