@@ -524,7 +524,7 @@ Abas pessoais começam com som liberado. Abas que um Bot abre começam sem som, 
 
 ### 5.21 Editor de automações
 
-No Desktop, **Editar** abre o mesmo diálogo no painel da conversa, em Editar Bot e nos detalhes da Agenda, apenas para quem pode gerenciar a automação. O formulário preserva a automação e seu histórico. Mostra nome, instruções, agendamento e fuso para rotinas agendadas (com até três próximas execuções no horário da pessoa), validade e, quando disponível, o tempo limite por execução. Os horários no painel, na prévia e no histórico seguem o formato da hora do app. Hora e minuto usam `AppSelect`; os dias da semana seguem as abreviações do idioma do app. A validade usa o campo de data localizado já usado em Minhas tarefas, com hora e minuto quando há uma data. Formato de hora e idioma não mudam o fuso do agendamento nem a interpretação da validade. **Salvar alterações** é o único botão primário; falhas de gravação aparecem pelo toast sem fechar o diálogo. Não preenche a caixa de mensagem nem altera o estado ligado/desligado.
+No Desktop, **Editar** abre o mesmo diálogo no painel da conversa, em Editar Bot → Automações e nos detalhes da Agenda, apenas para quem pode gerenciar a automação. O formulário preserva a automação e seu histórico. Mostra nome, instruções, agendamento e fuso para rotinas agendadas (com até três próximas execuções no horário da pessoa), validade e, quando disponível, o tempo limite por execução. Os horários no painel, na prévia e no histórico seguem o formato da hora do app. Hora e minuto usam `AppSelect`; os dias da semana seguem as abreviações do idioma do app. A validade usa o campo de data localizado já usado em Minhas tarefas, com hora e minuto quando há uma data. Formato de hora e idioma não mudam o fuso do agendamento nem a interpretação da validade. **Salvar alterações** é o único botão primário; falhas de gravação aparecem pelo toast sem fechar o diálogo. Não preenche a caixa de mensagem nem altera o estado ligado/desligado.
 
 **Pontos de parada** (`mexerica/trigger-editor/TriggerStopPointsField.tsx`): campo de texto logo abaixo das instruções, "Pare e me pergunte antes de…", com um ponto por linha, até 10 de 200 letras, e o contador "n/10" em 12 px à direita do rótulo. A linha de ajuda, em 12 px `text.secondary`, diz que é um pedido e que o Bot pode deixar passar: nenhum texto promete garantia ou bloqueio. Passar do limite marca o campo com `aria-invalid`, leva o foco a ele e avisa por toast. Só aparece quando o servidor envia `stopPoints` e a automação inicia uma vez do Bot. A pergunta usa o cartão de decisão de sempre.
 
@@ -611,7 +611,7 @@ Quando a pessoa deixa um app de fora ler o nome e o estado de alguns dos seus Bo
 
 ### 5.29 Revisão das instruções do Bot
 
-`mexerica/instruction-review/InstructionReview.tsx` (Desktop), em **Editar Bot → Avançado**, logo abaixo do campo **Instruções**: um bloco `surface.sunken`, raio 8, texto de 12 px, sem linha nem cartão por item. Só aparece para o dono do Bot e quando o servidor anuncia `instructionReview: 1`; com servidor antigo, a tela fica como antes.
+`mexerica/instruction-review/InstructionReview.tsx` (Desktop), em **Editar Bot → Instruções**, logo abaixo do campo **Instruções**: um bloco `surface.sunken`, raio 8, texto de 12 px, sem linha nem cartão por item. Só aparece para o dono do Bot e quando o servidor anuncia `instructionReview: 1`; com servidor antigo, a tela fica como antes.
 
 - **Vale revisar: N** (`role="status"`): cada trecho entre aspas em mono, o motivo em uma frase e, quando há, "Sugestão: …" com o `Button` `secondary` `xs` **Usar sugestão** (ou **Remover linha** na linha repetida). O botão só muda o campo, leva o foco para ele e seleciona o que entrou; a pessoa ainda precisa salvar. Trecho longo demais para caber inteiro na tela mostra a sugestão sem o botão, para a troca nunca apagar o que não se vê. A sugestão vem no idioma do texto do Bot, porque entra nele.
 - **Já protegido pelo Mexerica:** as regras que o servidor confirma no prompt padrão de todo Bot, com `ShieldCheck` em `text.tertiary`, nunca em `status.success`: verde pareceria garantia. Sem itens, o grupo não aparece.
@@ -621,7 +621,7 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 
 ### 5.30 Conexões e skills do Bot
 
-`mexerica/bot-packs/*` (Desktop): o cartão "Connections and skills" nas configurações do Bot (`BotSettingsSections`, depois de "Bot tools"), só para o dono e só quando o servidor anuncia `botPacks` versão 1. Servidor antigo, 404, Bot de outra pessoa ou função desligada escondem o cartão, sem aviso.
+`mexerica/bot-packs/*` (Desktop): o cartão "Connections and skills" nas configurações do Bot (`BotSettingsSections`; no editor do Bot, na aba **Conexões**), só para o dono e só quando o servidor anuncia `botPacks` versão 1. Servidor antigo, 404, Bot de outra pessoa ou função desligada escondem o cartão, sem aviso.
 
 **Puxar conversa** (`mexerica/bot-initiative/BotInitiativeSection.tsx`, Desktop): `SettingsCard` nas configurações do Bot, logo depois do modelo, só para o dono e só quando o servidor conhece a função. A chave **Deixar este Bot escrever primeiro** vem desligada, com os limites por dia na linha de baixo; sem conversa particular com o Bot ela fica desabilitada e a linha diz por quê; com a exclusão da conta pedida, a linha diz isso, o horário some no Desktop e só dá para desligar; se o Bot se desligou por falta de resposta, a linha diz isso. Ligada, mostra o horário de silêncio (dois `AppSelect` pequenos) e **Ver o que ele diria agora**, com o botão "Testar", que não envia nada e escreve o resultado embaixo em `role="status"`. **Últimas decisões** lista até cinco, em palavras, com o motivo do Bot em `dir="auto"`. Sem cor nem selo: ficar quieto é o normal. Na conversa (`WhyThisMessage.tsx`), sob a mensagem que o Bot começou, **Por que recebi isto?** em 11,5 px `text.tertiary` abre o motivo e o botão **Parar de puxar conversa**. **No iPhone e no Android** (`Mexerica/BotInitiative/`, `mexerica/botinitiative/`) é um cartão nos detalhes do Bot, depois das ferramentas, só para o dono: a chave com a mesma linha de baixo, o horário de silêncio só para ler e a frase do que ele faz. Falha ao ler diz isso e oferece tentar de novo, nunca mostra desligado; falha ao salvar volta a chave.
 
@@ -636,6 +636,17 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 
 - **Pergunta** (`ConfirmDialog`, ícone `KeyRound`): título "Usar a chave de IA do seu terminal?", um parágrafo com os programas e o endereço para onde os pedidos vão, e outro que diz que o gasto sai da conta da pessoa e que a chave não é usada nas mensagens dos colegas. **Usar minha chave** (primário) e **Não usar** (secundário); Esc vale como **Não usar**. A chave nunca aparece, nem mascarada.
 - **Ajuste** (`TerminalKeySetting`, Configurações do computador, abaixo dos links do terminal): cartão com `Switch`, visível quando há chave no terminal ou uma resposta guardada. Muda a resposta na hora. Falha ao salvar vira toast.
+
+### 5.32 Editor do Bot (Desktop)
+
+`mexerica/bot-settings/BotEditor.tsx`: um só lugar para mudar um Bot, dentro de Ajustes. O lápis do cartão do Bot, o título da conversa e Ajustes → Ajustes dos Bots abrem a mesma página do mesmo Bot. Não crie outra janela de edição: para levar a ela, use `openBotEditor(bot, aba)` (`bots.list#<aba>/<id>`).
+
+- Cinco abas curtas, nesta ordem: **Geral**, **Conexões**, **Instruções**, **Automações** e **Ferramentas**. A aba ativa tem o fio `action.primary`; sem espaço, as abas quebram de linha e nunca somem.
+- Dentro da aba, cada assunto é uma seção com título que abre e fecha (`SectionFold`), raio 12 e borda `line.control`. Só a principal começa aberta. `SummarySection` e `SettingsCard` viram essa seção sozinhas dentro de `SectionFold`; fora dele (painel do chat, Voz) continuam como são. Aba sem nenhuma seção diz "Nada aqui ainda".
+- **Salvar** e **Cancelar** valem para nome, rosto, fundo, **Público** e instruções, numa barra no pé que só aparece quando há mudança, com "Alterações não salvas". O resto vale na hora. Sair com mudança (Voltar, Esc, outra página de Ajustes) abre o `AppAlertDialog` **Descartar** / **Continuar editando**, por `leaveSettings`.
+- **Voltar** leva ao chat de onde a pessoa veio ou à lista.
+- **Memória** mostra só o caderno que o servidor entrega ao dono e diz que as memórias pessoais e da equipe não são separadas por Bot, com o atalho **Abrir Memórias**. **Comandos** é só leitura.
+- Quem não é dono vê o cartão do Bot, "Só quem é dono pode editar este Bot." e o que já podia ler; nunca instruções, caderno ou campos.
 
 ## 6. Padrões de tela e estados
 

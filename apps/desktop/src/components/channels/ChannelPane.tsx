@@ -675,7 +675,6 @@ export function ChannelPane({
                 owned={botOwned}
                 botState={botState}
                 onOpenTask={canOpenTask ? (onOpenTask ?? onOpenSession) : undefined}
-                onEdited={refresh}
                 onOpenSession={onOpenSession}
                 onOpenLink={onOpenNuphosLink}
                 credentials={questions.credentials}

@@ -219,7 +219,8 @@ function EntryList({ owner, items, target, state }: ListProps) {
   )
 }
 
-function Notebook({ target, ...props }: Props & { target: NotebookTarget }) {
+/** One notebook, open on its active entries. */
+export function Notebook({ target, ...props }: Props & { target: NotebookTarget }) {
   const [state, setState] = useState<NotebookState>('active')
   const states = [
     { value: 'active', label: t('Active') },

@@ -13,6 +13,7 @@ import { MEMORY_SETTINGS_SECTION, memoryTabTarget } from '../mexerica/memory-cen
 import { BOTS_SECTION, CONNECTORS_SECTION, resolveSection } from '../mexerica/settings/catalog'
 import { CHAT_SETTINGS_ENTRY } from '../mexerica/settings/chat-settings-entry'
 import { MexericaSettingsSection } from '../mexerica/settings/sections'
+import { leaveSettings } from '../mexerica/settings-link/leaveGuard'
 import { useSettingsGroups } from '../mexerica/settings/use-settings-groups'
 import { currentVoiceToTextAccount } from '../mexerica/voice/voice-to-text'
 
@@ -107,7 +108,7 @@ export function SettingsPage({
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.defaultPrevented) return
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') leaveSettings(onClose)
     }
     window.addEventListener('keydown', onKeyDown)
 
@@ -161,7 +162,9 @@ export function SettingsPage({
   const fullHeightSection = fullHeightSections[section]
   const navGroups = useSettingsGroups(user.id, team?.id)
   const select = (key: string) =>
-    key === CONNECTORS_SECTION && onOpenConnectors ? onOpenConnectors() : setSection(key)
+    leaveSettings(() =>
+      key === CONNECTORS_SECTION && onOpenConnectors ? onOpenConnectors() : setSection(key),
+    )
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col content-canvas text-main">
@@ -175,7 +178,7 @@ export function SettingsPage({
           groups={navGroups}
           section={section}
           onSelect={select}
-          onBack={onClose}
+          onBack={() => leaveSettings(onClose)}
         />
 
         <main className="flex flex-1 min-h-0 min-w-0 flex-col">
@@ -196,7 +199,9 @@ export function SettingsPage({
                       size="sm"
                       variant="ghost"
                       className="mb-3"
-                      onClick={() => setLanding(resolveSection('account.voice'))}
+                      onClick={() =>
+                        leaveSettings(() => setLanding(resolveSection('account.voice')))
+                      }
                     >
                       <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
                       {t('Back to Voice')}
@@ -205,6 +210,8 @@ export function SettingsPage({
                   <MexericaSettingsSection
                     section={section}
                     anchor={landing.anchor}
+                    botEditor={landing.botEditor}
+                    onClose={onClose}
                     teamId={team?.id}
                     userId={user.id}
                     onSelect={setSection}

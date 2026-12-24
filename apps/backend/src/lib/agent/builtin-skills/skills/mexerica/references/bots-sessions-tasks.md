@@ -3,6 +3,13 @@
 ## Bots vs Jobs
 
 - **Bot:** a persistent teammate with its own name, Mexeriquinha face, standing instructions, memory, private 1:1 chat, optional triggers, and connections. Best for ongoing roles (support, sales, scheduling, finance, content).
+- **Change your own Bot (Desktop):** the pencil in the Bot's details, the Bot's name at the top of its chat, and **Settings → Bot settings** all open the same page for that Bot. Only its owner can change it.
+  - **General:** name, character, background, **Public**, where it runs, and whether it is reserved.
+  - **Connections:** what it may access, WhatsApp, and its connections and skills.
+  - **Instructions:** the Bot's own instructions and its notebook, under **Memory**. Your memories and the team's are not kept per Bot: **Open Memories** goes to them.
+  - **Automations:** its automations, the commands its AI offers in the chat (only shown here), and **Start conversations**.
+  - **Tools:** files, voice, research, images and other tools the server offers.
+  - Name, character, background, **Public** and instructions change only with **Save**. Leaving with unsaved changes asks first. Everything else applies at once. **Back** returns to the chat, or to the list if you came from it.
 - **Talk directly to your own Bot (Desktop):** in **Settings → Bot settings**, choose your Bot and select **Open private chat**. This is available for a Bot using the built-in AI when its conversation has no other participants or team access. **Open chat** still takes you to the usual chat with the Bot, not to this separate conversation.
 - **Job:** an isolated conversation for a single piece of work (started directly, delegated by a Bot/Berga, or fired by a trigger/webhook/CLI).
 - **Jobs and tasks are different things:** a **task** (*tarefa*) is what a person does and lives in **My tasks** or **Shared tasks**; a **job** (*trabalho*) is what a Bot does and lives in **Jobs**. The part of a job a Bot hands to another conversation is a **helper job** (*trabalho auxiliar*, formerly *subtask*). In every language the app uses two different words for them.
@@ -212,7 +219,7 @@ For a built-in provider, both the server and the connected Desktop must support 
 
 ## A Bot that starts a conversation
 
-A person can let one of their Bots write to them first. It is **off** for every Bot until its owner turns it on: open the Bot's settings (**Settings → Bots**, or the Bot's details in its chat) → **Start conversations** → **Let this Bot write to you first**. A Bot cannot turn this on for itself.
+A person can let one of their Bots write to them first. It is **off** for every Bot until its owner turns it on: open the Bot's settings (**Settings → Bot settings → Automations**, or the Bot's details in its chat) → **Start conversations** → **Let this Bot write to you first**. A Bot cannot turn this on for itself.
 
 - **When it writes:** only about its own work: a question that has waited 2 hours for the person, a finished job nobody went back to for an hour, or a deadline it agreed to follow that comes within 24 hours. "We have not talked in a while" is never a reason, and staying quiet is the normal result.
 - **It only talks:** the message is text in the private chat between the Bot and the person. No tool runs and nothing is sent anywhere else. Never in a group, and not for a public or archived Bot or for Berga.

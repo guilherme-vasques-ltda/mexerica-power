@@ -92,7 +92,6 @@ export function GeneralPage({
         <div className="min-w-0 flex-1">
           <Field label={t('Name')}>
             <input
-              autoFocus
               maxLength={120}
               value={name}
               onChange={(event) => onNameChange(event.target.value)}
@@ -141,7 +140,7 @@ export function GeneralPage({
 }
 
 /** The Bot's Triggers, each switch applied at once. */
-function BotTriggers({
+export function BotTriggers({
   teamId,
   sessionId,
   name,
@@ -188,7 +187,7 @@ function BotTriggers({
   )
 }
 
-/** The Bot's instructions, saved with the rest, and its Triggers, which switch at once. */
+/** The Bot's instructions, saved with the rest. */
 export function AdvancedPage({
   teamId,
   sessionId,
@@ -225,7 +224,6 @@ export function AdvancedPage({
         onChange={onInstructionsChange}
         field={field}
       />
-      <BotTriggers teamId={teamId} sessionId={sessionId} name={name} />
     </>
   )
 }

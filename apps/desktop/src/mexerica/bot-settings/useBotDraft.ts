@@ -1,0 +1,146 @@
+import { useRef, useState } from 'react'
+
+import { api } from '../../api'
+import { useTeamDirectory } from '../../components/agent/useTeamDirectory'
+import { retitleChat, setChatInstructions } from '../../components/sidebar/agentSessions'
+import { toast } from '../../components/ui/toast'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { t } from '../../i18n'
+import {
+  agentAvatarBackground,
+  pickAgentAvatar,
+  useAgentAvatarPick,
+} from '../../lib/agentAvatarChoices'
+import { trustedAvatarURL } from '../../lib/avatarUrl'
+import { botAvatarBackground } from '../../lib/botAvatarBackgrounds'
+import { announceChatTitle } from '../../lib/chatTitleEvents'
+import { queryClient } from '../../lib/query/client'
+import { queryKeys } from '../../lib/query/keys'
+import { saveBotIdentity } from '../../lib/saveBotIdentity'
+import { usePublicBots } from '../guest-bot/usePublicBots'
+import { derivedMexeriquinha, isMexeriquinha, mexeriquinhaArt } from '../mexeriquinhas'
+
+import type { BotAvatarBackground } from '../../lib/botAvatarBackgrounds'
+
+type Edits = {
+  name?: string
+  avatar?: string
+  background?: BotAvatarBackground
+  instructions?: string
+  isPublic?: boolean
+}
+
+/**
+ * What one Save covers for a Bot: its name, face, instructions and whether teammates may add it.
+ * Only what the owner touched is kept here, so a field left alone follows what is saved.
+ */
+export function useBotDraft(teamId: string, bot: string, title: string, savedInstructions: string) {
+  const [edits, setEdits] = useState<Edits>({})
+  const [saving, setSaving] = useState(false)
+  const inFlight = useRef(false)
+  const currentAvatar = useAgentAvatarPick(bot)
+  const photo = trustedAvatarURL(currentAvatar)
+  // Only a Mexeriquinha is pressed in the picker; a legacy or unknown name shows the face the
+  // id selects, with no role picked, until one is.
+  const savedAvatar = !photo && isMexeriquinha(currentAvatar) ? currentAvatar : undefined
+  const savedBackground = botAvatarBackground(agentAvatarBackground(bot))
+  // Whether teammates may add this Bot to their chats, as the team directory has it for its owner.
+  const viewerId = useCurrentUser()?.id
+  const publicBots = usePublicBots()
+  const savedPublic = useTeamDirectory(teamId)
+    ?.find((member) => member.id === viewerId)
+    ?.bots.find((row) => row.sessionId === bot)?.public
+
+  const name = edits.name ?? title
+  const avatar = edits.avatar ?? savedAvatar ?? undefined
+  const background = edits.background ?? savedBackground
+  const instructions = edits.instructions ?? savedInstructions
+  const isPublic = edits.isPublic ?? savedPublic
+  const dirty =
+    (edits.name !== undefined && name.trim() !== title) ||
+    avatar !== (savedAvatar ?? undefined) ||
+    background !== savedBackground ||
+    instructions !== savedInstructions ||
+    isPublic !== savedPublic
+
+  const edit = (next: Edits) => setEdits((held) => ({ ...held, ...next }))
+  // A part that saved leaves the draft, so a later failure retries only what is still unsaved.
+  const saved = (...keys: (keyof Edits)[]) =>
+    setEdits((held) => {
+      const rest = { ...held }
+
+      for (const key of keys) delete rest[key]
+
+      return rest
+    })
+
+  async function save() {
+    if (!name.trim() || !dirty || inFlight.current) return
+    inFlight.current = true
+    setSaving(true)
+    try {
+      const currentFace = photo ? undefined : (currentAvatar ?? derivedMexeriquinha(bot))
+
+      await saveBotIdentity(
+        title,
+        name,
+        { avatar: currentFace, background: savedBackground },
+        // Without a pick a character keeps its stored name, so a new tint alone still saves;
+        // a photo stays as it is.
+        { avatar: avatar ?? currentFace, background },
+        {
+          rename: async (nextName) => {
+            const result = await api.agentRenameConversation(bot, nextName, teamId)
+
+            announceChatTitle({ sessionId: bot, teamId, title: result.title })
+            await retitleChat(queryClient, teamId, bot, result.title)
+            saved('name')
+          },
+          setAvatar: async (nextAvatar, nextBackground) => {
+            await pickAgentAvatar(
+              bot,
+              nextAvatar,
+              () => api.agentSetConversationAvatar(bot, nextAvatar, teamId, nextBackground),
+              nextBackground,
+            )
+            saved('avatar', 'background')
+          },
+        },
+      )
+      if (instructions !== savedInstructions) {
+        const result = await api.agentSetBotInstructions(bot, instructions, teamId)
+
+        await setChatInstructions(queryClient, teamId, bot, result.instructions)
+        saved('instructions')
+      }
+      if (isPublic !== undefined && isPublic !== savedPublic) {
+        await api.agentSetBotPublic(bot, teamId, isPublic)
+        await queryClient.invalidateQueries({ queryKey: queryKeys.teamDirectory(teamId) })
+        saved('isPublic')
+      }
+      setEdits({})
+    } catch (error) {
+      toast.apiError(t('Could not save Bot'), error)
+    } finally {
+      inFlight.current = false
+      setSaving(false)
+    }
+  }
+
+  return {
+    name,
+    avatar,
+    background,
+    instructions,
+    isPublic: publicBots ? isPublic : undefined,
+    photo,
+    defaultArt: photo ? undefined : mexeriquinhaArt(bot, currentAvatar),
+    dirty,
+    saving,
+    edit,
+    discard: () => setEdits({}),
+    save,
+  }
+}
+
+export type BotDraft = ReturnType<typeof useBotDraft>
