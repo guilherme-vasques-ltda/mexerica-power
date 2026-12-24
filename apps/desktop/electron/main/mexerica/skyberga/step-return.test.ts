@@ -72,7 +72,13 @@ async function paused(change = 'none') {
   if (change !== 'stop') assert.equal(await work.resume(), true)
   const report = await steps.wait('work', 12_000)
 
-  return { report, mac, notices, verified, returns }
+  const replay = async (list: object[]) => {
+    steps.start(controller.grant()!, 'request', 'remaining', readWorkSteps(list)!)
+
+    return steps.wait('remaining', 12_000)
+  }
+
+  return { report, mac, notices, verified, returns, replay }
 }
 
 test('Continue returns through the running app, proves the draft, counts again and finishes once', async () => {
@@ -111,4 +117,62 @@ for (const change of ['recipient', 'content', 'closed', 'stop', 'draft']) {
     }
     if (change === 'recipient' || change === 'closed') assert.equal(mac.front, 'Safari')
   })
+}
+
+test('the remaining list cannot send an edited draft after the first work ended', async () => {
+  const { report, mac, replay } = await paused('draft')
+
+  assert.equal(report?.status, 'failed')
+  assert.deepEqual(mac.sent, [])
+  const next = await replay(report.left)
+
+  assert.notEqual(next?.status, 'done')
+  assert.deepEqual(mac.sent, [])
+  assert.equal(mac.windows.Notes!.controls[0]!.value, undefined)
+})
+
+test('a Bot cannot supply its own proof for a button or a key', () => {
+  const draft = { title: hash('Bia - Messenger'), text: hash(text) }
+
+  assert.equal(readWorkSteps([{ ...message[2], draft }]), null)
+  assert.equal(readWorkSteps([{ action: 'keys', keys: 'return', to: 'Bia', draft }]), null)
+})
+
+for (const key of [true, false]) {
+  for (const edited of [true, false]) {
+    test(`a later ${key ? 'Return' : 'click'} checks a ${edited ? 'changed' : 'matching'} draft`, async () => {
+      const mac = fakeMac()
+      const chat = mac.windows.Messenger!
+      const field = chat.controls[0]!
+      let checked = 0
+
+      mac.checkDraft = (draft) => {
+        checked++
+        assert.equal(draft.text, hash(text))
+
+        return hash(field.value ?? '') === draft.text
+      }
+      chat.key = () => {
+        mac.sent.push('message:' + String(field.value))
+        chat.controls.push({ role: 'AXStaticText', label: 'Sent: ' + String(field.value) })
+      }
+      const { controller, steps } = await fakeSession(mac)
+      const run = (id: string, list: object[]) => {
+        steps.start(controller.grant()!, 'request', id, readWorkSteps(list)!)
+
+        return steps.wait(id, 12_000)
+      }
+      const first = await run('draft', message.slice(0, 2))
+
+      assert.equal(first?.status, 'done')
+      if (edited) field.value = 'Changed from outside the app'
+      assert.equal((await run('read', []))?.status, 'done')
+      const end = key ? { action: 'keys', keys: 'return', what: 'message', to: 'Bia' } : message[2]!
+      const result = await run('send', [end])
+
+      assert.ok(checked > 0)
+      assert.equal(result?.status, edited ? 'failed' : 'done')
+      assert.deepEqual(mac.sent, edited ? [] : ['message:' + text])
+    })
+  }
 }

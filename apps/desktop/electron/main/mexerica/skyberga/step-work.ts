@@ -92,7 +92,7 @@ export function createStepWork(deps: Deps) {
   let session = ''
   const started = new Set<string>()
   let drafts = NO_DRAFTS
-  const pending = new Set<string>()
+  const pending = new Map<string, Place>()
   /** What the Bot was last shown: its next steps are meant for that window. */
   let shown: { turnId: string; place: Place } | null = null
   /** The last time the person stopped the Bot or wrote to it, and the turns stopped for good. */
@@ -203,7 +203,7 @@ export function createStepWork(deps: Deps) {
 
         if (sent) attempted.add(step, typed)
         if (sent && !step.ends) {
-          place.written(step)
+          place.written(step, outcome.ok)
           drafts = afterStep(drafts, step)
         }
 
@@ -270,7 +270,7 @@ export function createStepWork(deps: Deps) {
         }
         if (reason === 'unconfirmed' && !step.ends && !opens(step) && !saves(step)) {
           report('unconfirmed')
-          await place.settle(index)
+          await place.settle(index, false)
           break
         }
         report('uncertain', reason)
