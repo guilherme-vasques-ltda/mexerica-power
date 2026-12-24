@@ -19,7 +19,8 @@ const plain = (text?: string) => text?.normalize('NFKC').toLowerCase().replace(/
 const hash = (text: string) => createHash('sha256').update(text).digest('hex')
 
 export function expectedDraft(snapshot: AxSnapshot, action: WorkStep): DraftCheck | null {
-  if (action.step?.action !== 'type_text' || !snapshot.windowTitle.trim()) return null
+  if (!action.selector || action.step?.action !== 'type_text' || !snapshot.windowTitle.trim())
+    return null
   const { role, redactedLabel } = action.selector
 
   if (!['AXTextField', 'AXTextArea', 'AXComboBox'].includes(role)) return null

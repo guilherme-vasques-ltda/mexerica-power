@@ -177,7 +177,7 @@ export function createStepWork(deps: Deps) {
           const kind = step.ends
           const held = await deps.hold.wait(
             current.grant,
-            endingOf(current.steps, index, kind),
+            endingOf(current.steps, index, kind, place.of(index)?.window.site),
             signal,
           )
 
