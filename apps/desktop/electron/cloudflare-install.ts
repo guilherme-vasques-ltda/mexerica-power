@@ -2,6 +2,7 @@ import { shell } from 'electron'
 
 import * as atlas from './atlas.ts'
 import { connectorCallbackError, connectorCallbackParams } from './connector-oauth-callback.ts'
+import { appCallbackUrl } from './mexerica/app-callback.ts'
 
 export const CLOUDFLARE_CALLBACK_HOST = 'cloudflare-callback'
 const INSTALL_TIMEOUT_MS = 10 * 60 * 1000
@@ -115,27 +116,13 @@ export function cancelPending(teamId: string) {
 }
 
 export function isCallbackUrl(rawUrl: string): boolean {
-  try {
-    const u = new URL(rawUrl)
-
-    return u.hostname === CLOUDFLARE_CALLBACK_HOST || u.host === CLOUDFLARE_CALLBACK_HOST
-  } catch {
-    return false
-  }
+  return appCallbackUrl(rawUrl, CLOUDFLARE_CALLBACK_HOST) !== null
 }
 
 export async function handleCallback(rawUrl: string): Promise<void> {
-  let parsed: URL
+  const parsed = appCallbackUrl(rawUrl, CLOUDFLARE_CALLBACK_HOST)
 
-  try {
-    parsed = new URL(rawUrl)
-  } catch {
-    console.warn('[cloudflare-install] received malformed deep link:', rawUrl)
-
-    return
-  }
-  if (parsed.hostname !== CLOUDFLARE_CALLBACK_HOST && parsed.host !== CLOUDFLARE_CALLBACK_HOST)
-    return
+  if (!parsed) return
 
   const state = parsed.searchParams.get('state')
 

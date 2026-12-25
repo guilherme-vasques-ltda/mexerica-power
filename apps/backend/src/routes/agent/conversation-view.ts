@@ -9,7 +9,8 @@ import { fetchDirectoryUsers } from '@/lib/agent/directory'
 import { slackThreadFallbackUrl } from '@/lib/agent/session-thread-resources'
 import { runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { getTeamMembers } from '@/lib/identity'
-import { logError, logEvent } from '@/lib/observability'
+import { logError } from '@/lib/observability'
+import { slackApiGet } from '@/lib/slack/api'
 import { isBerga } from '@/mexerica/berga/marker'
 import { instructionsShownTo } from '@/mexerica/chat-settings/instructions-privacy'
 import { lifecycleOf } from '@/mexerica/conversation-lifecycle/lifecycle'
@@ -49,47 +50,25 @@ type SlackThreadLink = {
   url: string | null
 }
 
-type SlackPermalinkResponse = {
-  ok: boolean
-  permalink?: string
-  error?: string
-}
-
 async function getSlackPermalink(channelId: string, threadTs: string): Promise<string | null> {
   const token = config.slack.botToken
 
   if (!token) return null
 
   try {
-    const url = new URL('https://slack.com/api/chat.getPermalink')
-
-    url.searchParams.set('channel', channelId)
-    url.searchParams.set('message_ts', threadTs)
-    const response = await fetch(url, {
-      method: 'GET',
-      signal: AbortSignal.timeout(5_000),
-      headers: {
-        authorization: `Bearer ${token}`,
-      },
+    const json = await slackApiGet(token, 'chat.getPermalink', {
+      channel: channelId,
+      message_ts: threadTs,
     })
-    const json = (await response.json()) as SlackPermalinkResponse
-
-    if (!response.ok || !json.ok) {
-      logEvent('warn', 'slack.agent.permalink.failed', {
-        slack_channel_id: channelId,
-        slack_thread_ts: threadTs,
-        slack_error: json.error ?? `HTTP ${String(response.status)}`,
-      })
-
-      return null
-    }
 
     return json.permalink ?? null
   } catch (err) {
-    logError('slack.agent.permalink.error', err, {
-      slack_channel_id: channelId,
-      slack_thread_ts: threadTs,
-    })
+    logError(
+      'slack.agent.permalink.failed',
+      err,
+      { slack_channel_id: channelId, slack_thread_ts: threadTs },
+      'warn',
+    )
 
     return null
   }

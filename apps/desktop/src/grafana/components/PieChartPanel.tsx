@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { t } from '../../i18n'
 import { formatValue } from '../format'
 import { buildPieSlices, pieLabelAnchor, pieOptions, pieSlicePath } from '../pieChart'
 
@@ -18,9 +19,11 @@ const LABEL_MIN_FRACTION = 0.06
 
 export function PieChartPanel({ frames, panel, unit }: Props) {
   const slices = useMemo(() => buildPieSlices(frames, panel), [frames, panel])
+  const empty = slices.length === 0
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
 
+  // The measured element only exists while there is data.
   useEffect(() => {
     const el = ref.current
 
@@ -33,12 +36,12 @@ export function PieChartPanel({ frames, panel, unit }: Props) {
     ro.observe(el)
 
     return () => ro.disconnect()
-  }, [])
+  }, [empty])
 
-  if (slices.length === 0) {
+  if (empty) {
     return (
       <div className="absolute inset-0 flex items-center justify-center text-tertiary text-[12px]">
-        No data
+        {t('No data')}
       </div>
     )
   }

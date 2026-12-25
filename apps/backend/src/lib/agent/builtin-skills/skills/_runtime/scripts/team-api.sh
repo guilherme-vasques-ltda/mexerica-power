@@ -14,7 +14,8 @@ team_id=$1
 method=$2
 resource=${3-}
 body=${4-}
-[[ -z "$resource" || "$resource" == /* ]] || resource="/$resource"
+# A bare query ("?key=value") stays on the collection path.
+[[ -z "$resource" || "$resource" == /* || "$resource" == \?* ]] || resource="/$resource"
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 args=("$method" "/teams/$team_id/$collection$resource")

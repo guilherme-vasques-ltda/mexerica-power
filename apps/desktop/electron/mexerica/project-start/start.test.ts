@@ -417,6 +417,24 @@ test('checks every path in history, whatever its name or the length of the list'
   git(accented, 'commit', '-m', 'Remove env')
   await assert.rejects(() => publish('accented'), refused('configuração/.env'))
 
+  const merged = await localRepo(root, 'merged')
+
+  const startMerge = (branch: string) => {
+    git(merged, 'switch', '-c', branch)
+    git(merged, 'commit', '--allow-empty', '-m', branch)
+    git(merged, 'switch', 'main')
+    git(merged, 'merge', '--no-ff', '--no-commit', branch)
+  }
+
+  startMerge('adds')
+  await writeFile(path.join(merged, '.env'), 'SECRET=1\n')
+  git(merged, 'add', '.')
+  git(merged, 'commit', '--no-edit')
+  startMerge('removes')
+  git(merged, 'rm', '.env')
+  git(merged, 'commit', '--no-edit')
+  await assert.rejects(() => publish('merged'), refused('.env'))
+
   const long = await localRepo(root, 'long')
 
   await writeFile(path.join(long, '.env'), 'SECRET=1\n')

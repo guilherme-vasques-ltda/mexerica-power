@@ -887,6 +887,13 @@ jobs:
         run: |
           mkdir -p "$E2E_ARTIFACTS"
           xvfb-run --auto-servernum bun run e2e:bot-onboarding
+      - name: Walk the first-run tour with a new account
+        if: steps.plan.outputs.run == 'true' && (matrix.part == 'standalone' && (github.event_name != 'workflow_dispatch' || !inputs.real_disk))
+        env:
+          E2E_ARTIFACTS: ${{ runner.temp }}/e2e-onboarding-tour
+        run: |
+          mkdir -p "$E2E_ARTIFACTS"
+          xvfb-run --auto-servernum bun run e2e:onboarding-tour
       # How fast a chat shows after its row is clicked, against the budgets in run-chat-switch.ts.
       - name: Time chat switches
         if: steps.plan.outputs.run == 'true' && (matrix.part == 'standalone' && (github.event_name != 'workflow_dispatch' || !inputs.real_disk))
@@ -933,6 +940,14 @@ jobs:
         run: |
           mkdir -p "$E2E_ARTIFACTS"
           bun run e2e:ci-wake
+      # A PR opened with its session's sealed trailer is linked to that session (#6665).
+      - name: Link a pull request to the session that opened it
+        if: steps.plan.outputs.run == 'true' && (matrix.part == 'standalone' && (github.event_name != 'workflow_dispatch' || !inputs.real_disk))
+        env:
+          E2E_ARTIFACTS: ${{ runner.temp }}/e2e-pr-autobind
+        run: |
+          mkdir -p "$E2E_ARTIFACTS"
+          bun run e2e:pr-autobind
       # A free Box nobody started for a week is deleted; one that ran is kept (#6122).
       - name: Delete an unstarted free Box
         if: steps.plan.outputs.run == 'true' && (matrix.part == 'standalone' && (github.event_name != 'workflow_dispatch' || !inputs.real_disk))
@@ -961,6 +976,9 @@ jobs:
             ${{ runner.temp }}/e2e-onboarding
             !${{ runner.temp }}/e2e-onboarding/mongo
             !${{ runner.temp }}/e2e-onboarding/sign-in
+            ${{ runner.temp }}/e2e-onboarding-tour
+            !${{ runner.temp }}/e2e-onboarding-tour/mongo
+            !${{ runner.temp }}/e2e-onboarding-tour/sign-in
             ${{ runner.temp }}/e2e-chat-switch
             !${{ runner.temp }}/e2e-chat-switch/mongo
             !${{ runner.temp }}/e2e-chat-switch/sign-in
@@ -985,6 +1003,9 @@ jobs:
             ${{ runner.temp }}/e2e-ci-wake
             !${{ runner.temp }}/e2e-ci-wake/mongo
             !${{ runner.temp }}/e2e-ci-wake/sign-in
+            ${{ runner.temp }}/e2e-pr-autobind
+            !${{ runner.temp }}/e2e-pr-autobind/mongo
+            !${{ runner.temp }}/e2e-pr-autobind/sign-in
             ${{ runner.temp }}/e2e-free-box-reissue
             !${{ runner.temp }}/e2e-free-box-reissue/mongo
             !${{ runner.temp }}/e2e-free-box-reissue/sign-in

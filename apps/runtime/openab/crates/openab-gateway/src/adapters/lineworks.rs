@@ -13,7 +13,7 @@
 
 use super::cached_token;
 use crate::media::{
-    audio_extension, format_bytes, is_text_extension, resize_and_compress, AUDIO_MAX_DOWNLOAD,
+    audio_extension, format_bytes, is_text_file, resize_and_compress, AUDIO_MAX_DOWNLOAD,
     FILE_MAX_DOWNLOAD, IMAGE_MAX_DOWNLOAD,
 };
 use crate::schema::*;
@@ -692,7 +692,7 @@ async fn fetch_attachment_bytes(
             .bearer_auth(&token)
             .send()
             .await
-            .map_err(|e| format!("download request error: {e}"))?;
+            .map_err(|e| format!("download request error: {}", e.without_url()))?;
         if resp.status().is_redirection() {
             let location = resp
                 .headers()
@@ -743,7 +743,7 @@ async fn fetch_attachment_bytes(
         while let Some(chunk) = resp
             .chunk()
             .await
-            .map_err(|e| format!("body read error: {e}"))?
+            .map_err(|e| format!("body read error: {}", e.without_url()))?
         {
             body.extend_from_slice(&chunk);
             if body.len() as u64 > max_bytes {
@@ -853,7 +853,7 @@ async fn download_attachment(
             let filename = file_name
                 .map(str::to_string)
                 .unwrap_or_else(|| format!("lineworks_{file_id}"));
-            if !is_text_extension(&filename) {
+            if !is_text_file(&filename) {
                 return Attachment::rejected(
                     "text_file",
                     filename,
