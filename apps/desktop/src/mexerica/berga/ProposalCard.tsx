@@ -14,6 +14,7 @@ import { openBotInterview } from '../bot-interview/open'
 import { answerProposal } from './client'
 import { shortTime } from './labels'
 import { LoopProposalCard } from './LoopProposal'
+import { proposalFailed } from './proposal-failed'
 
 import type { BergaProposal } from './contract'
 
@@ -67,7 +68,7 @@ export function ProposalCard({
       await answer.mutateAsync(accept)
     } catch (error) {
       await refresh()
-      toast.apiError(t('Could not answer the proposal'), error)
+      proposalFailed(error)
     }
   }
 

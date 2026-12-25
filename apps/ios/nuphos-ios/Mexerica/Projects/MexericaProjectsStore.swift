@@ -21,15 +21,16 @@ final class MexericaProjectsStore {
     }
 
     func refresh(token: String, teamId: String) async {
-        if teamId != self.teamId {
+        if teamId != self.teamId || token != self.token {
             projects = []
             loaded = false
             capabilities = .none
         }
         self.token = token
         self.teamId = teamId
-        let capabilities = await MexericaProjectsAPI.capabilities(token: token, teamId: teamId)
-        guard teamId == self.teamId else { return }
+        // With no answer, what was read before stays, and so does a project being edited.
+        guard let capabilities = try? await MexericaProjectsAPI.capabilities(token: token, teamId: teamId),
+              teamId == self.teamId, token == self.token else { return }
         self.capabilities = capabilities
         guard capabilities.projects else {
             projects = []
