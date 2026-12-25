@@ -19,7 +19,7 @@ export type AsrEngineId = 'apple-speech' | 'sherpa' | 'fake'
 type FinalText = {
   type: 'final'
   text: string
-  /** It went past the longest request, and this is only its beginning. */
+  /** Only part of it: it went past the longest request, or its last words may be missing. */
   cut?: boolean
   earlyUsed?: boolean
   endOfSpeechToTextMs?: number
@@ -125,9 +125,11 @@ export function createAppleSpeechAsrEngine(options: {
               text: msg.text.trim().slice(0, VOICE_LIMITS.maxTranscriptChars),
             })
           } else if (msg.type === 'final' && typeof msg.text === 'string' && msg.text.trim()) {
-            const text = msg.text.trim().slice(0, VOICE_LIMITS.maxTranscriptChars)
+            const said = msg.text.trim()
+            const text = said.slice(0, VOICE_LIMITS.maxTranscriptChars)
+            const cut = msg.cut === true || text !== said
 
-            emit({ type: 'final', text, ...(msg.cut === true ? { cut: true } : {}) })
+            emit({ type: 'final', text, ...(cut ? { cut } : {}) })
           } else if (
             msg.type === 'level' &&
             typeof msg.rms === 'number' &&

@@ -16,6 +16,7 @@ import { ConnectorsPageFrame } from '../connectors/host'
 import { agendasCards } from '../agendas/use-agendas-card'
 import { boxAccountsCards } from '../box-accounts/use-box-accounts-card'
 import { ottoCards } from '../otto/use-otto-card'
+import { mintlifySearchCards } from '../mintlify-search/use-mintlify-search-card'
 import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
 import { officialMcpCards } from '../official-mcp/use-official-mcp-cards'
 
@@ -59,6 +60,7 @@ export function ConnectorBrowse({
       ...(id === 'more' ? [] : agendasCards(grid.agendas, id, grid.withAccounts)),
       ...(id === 'more' ? [] : ottoCards(grid.otto, id)),
       ...(id === 'more' ? [] : boxAccountsCards(grid.boxAccounts, id)),
+      ...(id === 'more' ? [] : mintlifySearchCards(grid.mintlify, id)),
     ].filter((card) => inView(card, view) && fromOrigin(card.source, grid.origin))
   // Every catalog service comes through Mexerica Plugins, so one origin keeps all of them or none.
   const plugins = grid.origin !== 'native'
