@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 330] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard } from 'electron'
+import { call } from '../../../atlas/client.ts'
 import { keychainFor } from '../../../auth/token-store.ts'
 import { browsersAllowedHere } from '../../../mexerica/cua-policy.ts'
 import { captureHeld } from '../../../mexerica/vault-totp/capture-guard.ts'
@@ -10,7 +11,7 @@ import { raiseWindow } from '../../../window-raise.ts'
 import { isDev } from '../../env.ts'
 import { cuaDriverConfig } from '../../local-runtime/cua-stream.ts'
 import { bundleRoot, getLocalRuntimeState } from '../../local-runtime/index.ts'
-import { effectiveQuickSettings, withSessionConsent } from './settings-wire.ts'
+import { withSessionConsent } from './settings-wire.ts'
 import { computerGate } from '../../local-runtime/mac-screen-app.ts'
 import { accountKeyOf } from '../../window-session-core.ts'
 import { activeWindowPane } from '../../window-session.ts'
@@ -30,11 +31,13 @@ import { createOverlayHost } from './overlay-host.ts'
 import { preferences } from './preferences.ts'
 import { createSkybergaRuntime } from './runtime.ts'
 import { hasExecutionGrant, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { createChromeHold } from './chrome-hold.ts'
 import { createCaptureAdapter, createLiveCapture } from './capture-adapter.ts'
 import { createCropDelivery } from './crop-delivery.ts'
 import { createSingleCapture } from './point-capture.ts'
-import { sameGrant, sameSurface } from './safety-gate.ts'
-import { createBotInk } from './bot-ink.ts'
+import { sameGrant } from './safety-gate.ts'
+import { createSessionInk } from './session-ink.ts'
+import { createOcrAdapter } from './ocr-adapter.ts'
 import { cloudRequest, matches } from './session-link.ts'
 import { createHold } from './hold.ts'
 import { createWork } from './work.ts'
@@ -155,6 +158,12 @@ export function createDesktopSession(state: PanelState) {
     ...captureOptions,
     surface: () => driver.surface(),
   })
+  const ocr: ReturnType<typeof createOcrAdapter> = createOcrAdapter({
+    ...captureOptions,
+    executable: join(root, 'skyberga-ocr'),
+    surface: () => driver.surface(),
+    timeoutMs: 1000,
+  })
   const executor = join(root, 'skyberga-executor')
   const driver = desktopDriver(guardPath, driverConfig, current, () => live, executor)
 
@@ -266,26 +275,10 @@ export function createDesktopSession(state: PanelState) {
   })
   const { controller } = runtime
   const work = createWork(controller)
-  const inkEnabled = (grant: SkybergaGrant) =>
-    grant.mode !== 'background' && current(grant) && effectiveQuickSettings(values()).ink
-  const ink = createBotInk({
-    overlay,
-    enabled: inkEnabled,
-    surface: (grant) => {
-      if (!inkEnabled(grant)) return null
-      const snapshot = controller.snapshot(grant)
+  const chrome = createChromeHold(call, controller)
 
-      if (!snapshot || !['idle', 'observing', 'error'].includes(snapshot.state)) return null
-      const admitted = runtime.checkCapture(grant)
-
-      if (admitted.kind !== 'allowed') return null
-      const metadata = driver.metadata(admitted.surface)
-
-      return metadata && sameSurface(admitted.surface, metadata)
-        ? { ...admitted.surface, bounds: metadata.windowFrame, displayId: metadata.displayId }
-        : null
-    },
-  })
+  work.onHalt(chrome)
+  const ink = createSessionInk({ overlay, runtime, driver, current, values })
 
   return {
     ink,
@@ -294,6 +287,7 @@ export function createDesktopSession(state: PanelState) {
     controller,
     work,
     hold: createHold(controller, work),
+    chrome,
     driver,
     overlay,
     current,
@@ -302,6 +296,7 @@ export function createDesktopSession(state: PanelState) {
     stop: () => void controller.shutdown(),
     dir,
     root,
+    ocr,
     liveCapture: createLiveCapture({ ...captureOptions, look: driver.look }),
     visible: surfaces.visible,
     liveInput,

@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
+import { MAIL_ID } from '../../mail/manifest'
+
 import { projectPlugins } from './projection'
 import { GMAIL_ID, officialRegistry, WHATSAPP_ID } from './registry'
 
@@ -10,6 +12,7 @@ const sources = (over: Partial<Sources> = {}): Sources => ({
   delegations: () => ['capy', 'devin'],
   whatsapp: () => ({ version: 1 }),
   gmail: async () => true,
+  mail: async () => true,
   ...over,
 })
 const stateOf = (list: Awaited<ReturnType<typeof projectPlugins>>, id: string) =>
@@ -19,8 +22,8 @@ describe('projectPlugins', () => {
   test('reflects existing state without duplicates', async () => {
     const list = await projectPlugins(officialRegistry(), scope, sources())
 
-    expect(list).toHaveLength(8)
-    expect(new Set(list.map((i) => i.id)).size).toBe(8)
+    expect(list).toHaveLength(9)
+    expect(new Set(list.map((i) => i.id)).size).toBe(9)
     expect(stateOf(list, 'mexerica.capy')).toBe('available')
     expect(stateOf(list, 'mexerica.cursor')).toBe('unavailable')
     expect(stateOf(list, WHATSAPP_ID)).toBe('available')
@@ -38,6 +41,28 @@ describe('projectPlugins', () => {
     expect(stateOf(list, GMAIL_ID)).toBe('unavailable')
   })
 
+  test('E-mail follows whether the person turned it on, and leaves a server without it', async () => {
+    const list = (mail: Sources['mail']) =>
+      projectPlugins(officialRegistry(), scope, sources({ mail }))
+    const on = await list(async () => true)
+
+    expect(on.find((item) => item.id === MAIL_ID)).toMatchObject({
+      name: 'E-mail',
+      description: '',
+      state: 'available',
+    })
+    expect(stateOf(await list(async () => false), MAIL_ID)).toBe('unavailable')
+    expect(
+      stateOf(
+        await list(async () => {
+          throw new Error('boom')
+        }),
+        MAIL_ID,
+      ),
+    ).toBe('error')
+    expect((await list(async () => null)).map((item) => item.id)).not.toContain(MAIL_ID)
+  })
+
   test('a source that throws marks only its own items', async () => {
     const list = await projectPlugins(
       officialRegistry(),
@@ -49,7 +74,7 @@ describe('projectPlugins', () => {
       }),
     )
 
-    expect(list).toHaveLength(8)
+    expect(list).toHaveLength(9)
     expect(stateOf(list, GMAIL_ID)).toBe('error')
     expect(stateOf(list, WHATSAPP_ID)).toBe('available')
     expect(JSON.stringify(list)).not.toContain('boom')

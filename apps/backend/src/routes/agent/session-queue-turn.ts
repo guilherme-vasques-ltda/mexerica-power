@@ -282,6 +282,7 @@ export async function launchQueuedChatTurn(
     localToolsEnabled: chat.localTools,
     secretCardEnabled: chat.secretCard,
     actionUndo: chat.actionUndo,
+    taskUndo: chat.taskUndo,
     chartTypes: chat.chartTypes,
     uiCatalog: chat.uiCatalog,
     turnPauseClient: chat.turnPause,
@@ -302,7 +303,9 @@ export async function launchQueuedChatTurn(
     method: 'QUEUED',
     chatSpan,
   }
-  const run = createAgentRun(conversation.userId, sessionId, chat.streamId, runTrace)
+  const run = createAgentRun(conversation.userId, sessionId, chat.streamId, runTrace, {
+    humanTurn: true,
+  })
 
   logEvent('info', 'agent.chat.queued_turn_start', {
     request_id: requestId,

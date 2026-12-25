@@ -146,6 +146,7 @@ export const mcpQueryTools = {
       formats: z.tuple([z.literal('markdown')]),
     }),
   },
+  mintlify_search: { search_mintlify: z.strictObject({ query: query(500) }) },
 } as const
 
 export type McpQueryProfile = keyof typeof mcpQueryTools

@@ -54,11 +54,19 @@ screen again before acting. A step cut by a pause may have gone out (`uncertainE
 not send that step again. Work that outlives a pause uses `work.signal(sessionId)`, which
 ends only with the session. Live follows the same pause through `live-session.ts`.
 
-When a reply to `steps` or `steps-wait` is lost, the tool returns `unreachable` with the original
-work ID. Only a lookup of that ID can recover a result. The handler can wait within the original
-call, but the server's turn policy may deny a subsequent call after a screen read, including a
-lookup. In that case the result stays unknown; do not restart the work. A different
-session cannot read the report. A delayed stop for a previous turn cannot cancel a newer request.
+If the original call loses a `steps` or `steps-wait` reply, a Desktop advertising `stepResult: 1`
+can receive one `steps-result` notice for that work. The server binds the signed-in owner's
+message at dispatch and again on loss. The notice can only show the local record in the source
+window. It cannot run a step, read the screen, or send the result to the Bot or transcript.
+The server's no-store status check with `resultFor` confirms access to the request, not its
+outcome. Each update needs this check and the same active grant, generation and work. Another
+conversation in the same window hides the result and suspends server checks. Returning to the
+original request or recovering from a short outage requires a fresh check before showing anything.
+Stop, pause, replacement or revocation ends delivery. The renderer also expires stale updates.
+Older peers keep the original work-ID response and no notice. The turn policy after a screen read
+still applies, including to lookups by ID. Never restart work to find out what happened.
+
+A delayed stop for a previous turn cannot cancel a newer request.
 The same request cannot repeat an attempted send, permanent deletion or save by submitting a new
 list. The check also applies to an item later in that list, before its text can be entered twice.
 Typing in a different window does not change which draft or saved file the check concerns. A save
@@ -99,6 +107,7 @@ An executor outside the session, such as a batch in Chrome, registers with
 `core.work.onHalt({ stop, go, end })`. Only Continue calls `go`; pointing during a pause keeps it
 stopped. Stop, 30 minutes unused and closing the app call `end`, paused or not: end the work of this
 session and never take it up again. What already went out is not undone, so never say it was.
+`BarUpdate.halt` carries `work.halt()` to the page, which says "Paused" only for `stopped`.
 
 Say what is happening with `work.step(text, { hold })` and what the person has to do with
 `work.needs(text)`; `null` clears either. Both arrive translated, with no password and nothing the
@@ -161,12 +170,14 @@ recovery once a second. Recovery never sends a command or starts another generat
 ## Instant local commands (Phase 2)
 
 - `instant.ts` and `instant-tables.ts` implement the closed whole-sentence pt-BR/en grammar (scroll, tabs, zoom, find, back/forward/reload/undo, open app, validated http/https URL, click label, clear, pause/stop/cancel) while rejecting questions, conditionals, negations, HTML, and multi-verb phrases.
+- `where.ts` and `point-text.ts` answer "onde está X?", "mostra X", "circula X" and their English forms: `skyberga-ocr` reads the admitted window on this Mac (a quick reading, then a finer one when nothing matched), and the bot ink draws a box or a circle and an arrow for 6 s. Up to 4 matches are pointed at. It needs instant commands and drawings on, works in Show me and Act, never clicks, and what it cannot find goes to the conversation.
+- `volume.ts` changes the Mac's sound through a fixed `osascript` script, in Act mode and with no window needed. `again.ts` repeats the last scroll, tab, zoom, history or volume command of the same session. After any other quick command, or one that failed, broke, is still going or was followed by a pause, "again" is refused in the panel and never reaches the Bot, which would repeat its own last task. `voice/fillers.ts` drops a hesitation or a polite "pode…"/"can you…" only when what is left is a command; a label click is never unwrapped that way.
 - `label-match.ts` validates helper payloads (<= 200 labels, NFKC normalization, bounded rects) and performs collision-aware exact matching with a single-observation cache invalidated on every interaction.
 - The Desktop host enables clear drawings through the Phase 1 controller, pause, stop, cancel opening validated web addresses and opening installed apps in Act mode. Opening an app or a site needs no window in front (`runtime.checkOpen`, the same check Live uses), so it works from an empty desk and over Mexerica itself; another protected window in front still refuses it. The web address path rechecks the original grant, window and preferences immediately before opening.
 - `quick-app.ts` (macOS only) finds an app in the Applications folders by its `.app` name or the name macOS shows in the person's language (`NSFileManager` through a fixed `osascript` script, cached while the folders stay the same), then by the reviewed nicknames of `open-names.ts`. Case, accents, spaces and hyphens do not matter. If no app has the name, a site of the same file opens at its fixed address. No match, or two different apps, returns `handled: false` and the whole request follows to the model, typed or spoken. It reads its bundle id with `plutil` and launches it with `open -b`, both through `execFile` without a shell. Password managers, banks, system settings, the person's protected apps and Mexerica itself are refused, as are a protected front window, secure input and human input.
 - Tabs, zoom, back/forward/reload/undo, find and scroll run in Act mode through `quick-input.ts`. Main sends one closed shortcut (`QUICK_SHORTCUTS`, mirrored by `Shortcut.allowed` in `skyberga-executor.swift`; no quit, close, delete or confirm keys) or a 1–10 line window scroll to the admitted front window. `runtime.quickInput` arms the watchdog for the executor's event tag, as the protected paste does, and disarms it after the reply. An uncertain outcome interrupts the executor instead. The executor checks the process, the frontmost app, its focused window and Secure Input again before posting. Quick never types or pastes: find with a query only presses ⌘F and tells the person that the term was not written, because the find field may not have focus yet. Show me refuses these commands even when light navigation is enabled.
 - Live also has steps with no located control, run in main by `live-actions.ts` without asking: `keys`, `window_scroll`, `open_app`, `switch_app` and `open_url`. Keys use the broad Live list (`live-keys.ts`, mirrored by `LiveKeys` in `skyberga-executor.swift` and sent as `live_keys`): letters, digits and named keys such as Enter, Tab, Delete, the arrows, Esc and F1–F12, with ⌘/⌥/⌃/⇧, including ⌘A, ⌘C, ⌘V, ⌘W and ⌘Q. Lock screen, log out and force quit (⌃⌘Q, ⇧⌘Q, ⌥⇧⌘Q, ⌥⌘Esc) stay out. Keys and window scrolling go through `runtime.quickInput`, in Act only, to the admitted front window. Mexerica itself, protected apps and secure input are refused. Apps open by name or bundle id through `quick-app.ts`, and web addresses go through `validateInstantUrl` (http and https only). A payment app, site or window, or a Vault place, is refused with `locked` and left to the person. Keys also follow the rules for typed text (`SafetyGate.key`): in a terminal app only the closed Quick shortcuts pass, and elsewhere each key joins the line `TypedLineTracker` keeps for that window. In a window that may hold a shell, Return is left to the person after a paste, a history entry or another edit the tracker cannot read.
-- Label clicks go to the model unchanged, without requesting OCR or pixels locally. The OCR helper and exact-label matching have isolated tests but are not connected to the production HUD.
+- Label clicks go to the model unchanged, without requesting OCR or pixels locally. The exact-label click has isolated tests but is not connected to the production HUD; the OCR helper is used only to point at words.
 - Instant commands are on by default once the owner turns Skyberga on, and Quick settings can turn them off. When `quick.enabled` or `quick.instant` is off, HUD text passes through untouched. Quick telemetry never logs user text, queries or addresses.
 
 ## Live veto and local voice groundwork (Phase 3)
@@ -181,7 +192,7 @@ disconnects. The controller closes the previous stream and rechecks its
 current grant and consent before a retry. Screen-only Live does not open audio.
 
 - The Quick setting `voiceLocalOnly` is displayed as **Block Live mode**. Enabling it stops Skyberga Live and prevents new Live sessions; turning it off does not restart a session. It does not change other dictation features.
-- The on-device ASR helper, voice controller, buffering, wake-word and correction logic have isolated tests. `panel-voice.ts` connects them to the panel's microphone. With the wake word on, the helper teaches the Brazilian Portuguese recognizer how "Skyberga" is said (`SFCustomLanguageModelData`, prepared on the Mac; only the name and a few request words are stored, never audio or what was said). Without it the name is written as everyday words, which must not be accepted as the name. What is said while one request closes waits in memory for the next one. A request closes after 1.5 s without a new word, or 15 s after its first one, so someone who keeps talking does not send it all: a request closed by the limit arrives marked as `cut` and only fills the box, with a notice. After the name alone, a request has 6 s to begin, not to end; if none begins, the panel says so.
+- The on-device ASR helper, voice controller, buffering, wake-word and correction logic have isolated tests. `panel-voice.ts` connects them to the panel's microphone. With the wake word on, the helper teaches the Brazilian Portuguese recognizer how "Skyberga" is said (`SFCustomLanguageModelData`, prepared on the Mac; only the name and a few request words are stored, never audio or what was said). Without it the name is written as everyday words, which must not be accepted as the name. What is said while one request closes waits in memory for the next one. A request closes after 1.5 s without a new word, 0.6 s when what was heard is already a whole command (`isClosedCommand`; never a name or an address, which may still be going on), or 15 s after its first one, so someone who keeps talking does not send it all: a request closed by the limit arrives marked as `cut` and only fills the box, with a notice. With the button, letting go sends what was said. It only fills the box, with a notice, when the recognizer ended before the person let go, never finished its last words, or wrote more than the longest text. After the name alone, a request has 6 s to begin, not to end; if none begins, the panel says so.
 
 ## Verification groundwork (Phase 4)
 

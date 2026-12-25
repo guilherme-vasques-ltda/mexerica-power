@@ -5,6 +5,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 import { nextOccurrencesAfter } from '../../views/triggers/calendar/occurrences'
+import { clearFailureNotice, keepFailureNotice } from '../failureNotice'
 
 import type {
   AgentTrigger,
@@ -63,6 +64,7 @@ export function useUpdateTrigger(teamId: string) {
     mutationFn: ({ id, patch }: { id: string; patch: UpdateAgentTriggerInput }) =>
       api.agentUpdateTrigger(id, patch, teamId),
     onSuccess: (updated, { id, patch }) => {
+      clearFailureNotice(`trigger:${id}`)
       client.setQueriesData<AgentTrigger[]>({ queryKey: queryKeys.triggerList(teamId) }, (rows) =>
         rows?.map((row) => {
           if (row.id !== id) return row
@@ -101,6 +103,12 @@ export function useUpdateTrigger(teamId: string) {
       )
       void client.invalidateQueries({ queryKey: queryKeys.triggers(teamId) })
     },
-    onError: (error) => toast.apiError(t('Could not update triggers. Try again.'), error),
+    onError: (error, { id }) =>
+      keepFailureNotice(
+        `trigger:${id}`,
+        toast.apiError(t('Could not update triggers. Try again.'), error, {
+          fallback: t('Check your connection and try again.'),
+        }),
+      ),
   })
 }

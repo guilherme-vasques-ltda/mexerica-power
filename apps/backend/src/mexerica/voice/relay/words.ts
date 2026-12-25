@@ -1,10 +1,10 @@
-import { howToAllow, onlyByTap } from './car'
+import { OWN_REQUEST, howToAllow, onlyByTap } from './car'
 import { partsOf } from './reading'
 import { CARD_INTRO, fixedText, forProvider } from './redact'
 
 import type { Ask } from './ask'
 import type { CarCall } from './car'
-import type { Sent } from './chat'
+import type { ChatBridge, Sent } from './chat'
 import type { Field, Part } from './reading'
 
 export type ApprovalResult = 'allowed' | 'denied' | 'answered' | 'unclear' | 'changed' | 'tap'
@@ -93,6 +93,27 @@ export const SAID = {
     'Nothing went a second time. The request already handed over stays as it is.',
   ),
   answered: fixedText('The answer went to the Bot, which goes on with it.'),
+  placeNext: fixedText(
+    'The automation is ready to be read to the person; nothing was created. The next note gives you what to read. Say nothing before it.',
+  ),
+  placeAgain: fixedText(
+    'No automation was prepared: the place or what to do was not clear. Ask the person to say again, in one sentence, whether it is when they arrive or leave, which place, and what to do.',
+  ),
+  placeUnknown: fixedText(
+    'No automation was prepared: the iPhone has no saved place with that name. Tell the person so, never guess another place, and say they can save it in Automations, in the app, when they are not driving.',
+  ),
+  placePermission: fixedText(
+    'No automation was prepared: the iPhone does not let the app know when the person arrives or leaves. Tell them it is allowed in Automations, in the app, when they are not driving.',
+  ),
+  placeFull: fixedText(
+    'No automation was prepared: the iPhone already watches as many places as it can. Tell the person to remove one in Automations, in the app, when they are not driving.',
+  ),
+  placeNoAnswer: fixedText(
+    'No automation was prepared: the iPhone did not answer. Tell the person, and offer to try again.',
+  ),
+  placeSecret: fixedText(
+    'No automation was prepared: it has something this call cannot read out whole. Tell the person to create it in Automations, in the app, when they are not driving.',
+  ),
 }
 
 /** The Bot's state for the voice model: working or idle, and the one card by id or how many wait. */
@@ -100,6 +121,13 @@ export function botStatus(working: boolean, card: string | number) {
   const waits = typeof card === 'string' ? `card ${card} waits` : `${card} cards wait`
 
   return fixedText(`${UPDATE_PREFIX}The Bot is ${working ? 'working' : 'idle'}; ${waits}.`)
+}
+
+/** The same, read from the conversation now. */
+export async function statusOf(chat: ChatBridge, card: string | undefined) {
+  const [working, waiting] = await Promise.all([chat.working(), chat.asks()])
+
+  return botStatus(working, card ?? waiting.length)
 }
 
 /** What the voice model is told of a request just sent: with the Bot, queued behind a turn (and a card), or not sent. */
@@ -132,9 +160,11 @@ type Reading = { id: string; ask: Ask; parts: Part[]; at: number }
 /** One part of what waits on the person, for the voice to read; the last one asks for the answer. */
 export function askNote({ id, ask, parts, at }: Reading, again = false, car?: CarCall) {
   const open = ask.kind === 'open'
-  const name = `${open ? 'Question' : 'Approval card'} ${id}`
-  const lead = at > 0 ? `${name}, part ${String(at + 1)}: ` : `${name}: ${open ? '' : CARD_INTRO}`
-  const answer = open ? ' Then wait for the answer.' : ' Then ask yes or no.'
+  const name = `${open ? 'Question' : ask.own ? 'Request' : 'Approval card'} ${id}`
+  const intro = open ? '' : ask.own ? 'the person asked to: ' : CARD_INTRO
+  const lead = at > 0 ? `${name}, part ${String(at + 1)}: ` : `${name}: ${intro}`
+  const yesOrNo = ` Then ask yes or no.${car && ask.own ? OWN_REQUEST : ''}`
+  const answer = open ? ' Then wait for the answer.' : yesOrNo
   const then =
     car && onlyByTap(ask, car) ? ` Then do not ask yes or no. ${howToAllow(ask, car)}` : answer
   const next = at < parts.length - 1 ? MORE_FOLLOWS : then

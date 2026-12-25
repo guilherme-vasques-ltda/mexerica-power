@@ -13,6 +13,7 @@ import { assertItemJobsTarget } from '@/mexerica/item-jobs/target'
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 import { assertReadsDestinationPrivate } from '@/mexerica/scheduled-gate/reads/destination'
 import { assertStopPointsTarget } from '@/mexerica/stop-points/points'
+import { placeOfNewTrigger } from '@/mexerica/place-automations/place'
 import { draftForAgent, isAgentCaller } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 
@@ -64,6 +65,8 @@ export async function createTrigger(
   if (!name) throw new AppError(400, 'invalid_request', 'name is required')
 
   validateCreateTriggerShape(input)
+  const place = placeOfNewTrigger(input, ctx)
+
   await assertBindableSession(input.targetSessionId, ctx.teamId, ctx.userId)
   await assertTriggerTimeoutTarget(input.timeoutSeconds, input.targetSessionId)
   await assertStopPointsTarget(input.stopPoints, input.targetSessionId)
@@ -161,6 +164,7 @@ export async function createTrigger(
       ...(webhookSigningSecret ? { webhookSigningSecret } : {}),
       ...(webhookAuthMode ? { webhookAuthMode } : {}),
       ...(composio ? { composio } : {}),
+      ...(place ? { place } : {}),
       targetSessionId: input.targetSessionId,
       messageTemplate,
       enabled: input.enabled ?? true,

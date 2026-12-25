@@ -171,6 +171,7 @@ export function importOperations(
   save: ImportOperations['save'],
   /** Whether its importer may give Full Access: a person may, a task or agent token may not. */
   fullAccess: boolean,
+  madeByOwner = false,
 ): ImportOperations {
   return {
     checkAccess: async (owner) => {
@@ -190,6 +191,7 @@ export function importOperations(
           fullAccess,
           {
             source: { via: 'bot_import' },
+            madeByOwner,
             title: source.name,
             runtimeId: batch.runtimeId,
             agentRuntime: batch.agentRuntime,

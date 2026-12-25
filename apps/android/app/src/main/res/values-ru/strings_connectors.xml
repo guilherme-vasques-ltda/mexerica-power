@@ -10,9 +10,9 @@
     <string name="connectors_empty_title">Connectors пока нет</string>
     <string name="connectors_empty_body_admin">Подключите облачный аккаунт или интеграцию, чтобы ИИ могла в ней работать.</string>
     <string name="connectors_empty_body_member">Администратор команды может подключать облачные аккаунты и интеграции.</string>
-    <string name="connectors_add">Добавить соединитель</string>
+    <string name="connectors_add">Добавить коннектор</string>
     <string name="connectors_copy_id">Копировать ID Connector</string>
-    <string name="connectors_search">Поиск разъемов</string>
+    <string name="connectors_search">Поиск коннекторов</string>
     <string name="connectors_clear_search">Очистить поиск Connectors</string>
     <string name="connectors_none_found">Connectors не найдены</string>
     <string name="connectors_field_optional">%1$s (необязательно)</string>

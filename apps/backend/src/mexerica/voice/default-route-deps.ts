@@ -1,6 +1,7 @@
 import { config } from '@/config'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { meterVoiceUse } from '@/mexerica/metering/sources'
+import { turnOffOutsideCheck } from '@/mexerica/outside-check/store'
 import { sessionIsLive } from '@/mexerica/session-tunnels'
 import { transcriptionCapabilities } from '@/mexerica/transcription/capabilities'
 
@@ -32,6 +33,9 @@ export const defaultDeps = (): VoiceRouteDeps => ({
   voiceModelAdapters,
   deletionPending: accountDeletionPending,
   removeAll: deleteAllVoiceKeys,
+  beforeKeyRemoval: async (userId, provider) => {
+    if (provider === 'google') await turnOffOutsideCheck(userId)
+  },
   bots: mongoBotVoiceStore(),
   ownedBot,
   audioTools: mongoAudioToolsStore(),

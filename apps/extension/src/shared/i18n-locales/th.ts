@@ -196,4 +196,23 @@ export const TH: Record<MessageKey, string> = {
   aboutLinkArtLicense: 'สัญญาอนุญาตของงานศิลป์',
   aboutLinkDesktopDownload: 'แอปสำหรับ Mac, Windows และ Linux',
   aboutLinkIosBeta: 'เบต้าสำหรับ iPhone และ iPad',
+  compactRunning: 'กำลังย่อการสนทนา…',
+  compactDone: 'ย่อการสนทนาแล้ว ข้อความของคุณไม่เปลี่ยนแปลง',
+  compactRenewed:
+    'AI เริ่มเซสชันใหม่ด้วยข้อความล่าสุดแล้ว รายละเอียดเก่าไม่อยู่ในความจำของ AI แล้ว',
+  compactNothing: 'ยังไม่มีอะไรให้ย่อ',
+  compactBusy: 'AI กำลังทำงานหรือรอคุณอยู่ ลองอีกครั้งเมื่อเสร็จแล้ว',
+  compactOffline: 'AI ออฟไลน์อยู่ ลองอีกครั้งเมื่อกลับมา',
+  compactUnconfirmed: 'AI ไม่ได้ยืนยันการย่อ',
+  compactFailed: 'ย่อการสนทนาไม่ได้ ลองอีกครั้ง',
+  compactNoAi: 'ไม่มี AI ตอบในแชทนี้',
+  compactNotOwner: 'เฉพาะเจ้าของเท่านั้นที่ย่อการสนทนานี้ได้',
+  compactOldServer: 'อัปเดตเซิร์ฟเวอร์เพื่อย่อการสนทนา',
+  compactAlone: 'ส่ง /compact อย่างเดียว โดยไม่มีข้อความหรือไฟล์',
+  compactConnection: 'ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง',
+  compactConfirmTitle: 'เริ่มเซสชัน AI ใหม่ไหม',
+  compactConfirmBody:
+    'Mexerica ไม่พบวิธีย่อการสนทนาของ AI นี้ เซสชันใหม่จะเริ่มบริบทใหม่ด้วยข้อความล่าสุดเท่านั้น ข้อความของคุณยังอยู่ในแชท แต่ AI จะเสียรายละเอียดเก่าไป และย้อนกลับไม่ได้',
+  compactConfirm: 'เริ่มเซสชันใหม่',
+  compactUnchanged: 'ไม่มีอะไรเปลี่ยนแปลง การสนทนาไม่ได้ถูกย่อ',
 }

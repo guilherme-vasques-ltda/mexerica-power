@@ -1,5 +1,5 @@
 // MEP-1783: the record of the items an automation handled, and the counts of each run.
-import { delegationThreadId } from '@/lib/agent/thread-delegation'
+import { delegationThreadId } from '@/lib/agent/delegation-thread-id'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'

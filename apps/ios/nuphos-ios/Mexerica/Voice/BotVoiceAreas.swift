@@ -147,6 +147,33 @@ struct BotLive: Equatable, Sendable {
     /// Nil calls with the person's own pick.
     var choice: BotLiveChoice?
     var silenceSeconds: Int?
+
+    /// This value with something picked on a call with `provider`; nil when the Bot's calls went off or to another
+    /// provider meanwhile, so what was picked elsewhere is never overwritten.
+    func picking(on provider: String, _ edit: (inout BotLiveChoice) -> Void) -> BotLive? {
+        guard enabled, var choice, choice.provider == provider else { return nil }
+        edit(&choice)
+        var next = self
+        next.choice = choice
+        return next
+    }
+}
+
+/// Saves of one Bot, one after the other: each reads the version the one before left, so a pace and a voice picked in
+/// a row are both kept instead of one refusing the other.
+@MainActor
+final class SaveTurns {
+    private var last: Task<Void, Error>?
+
+    func run(_ save: @escaping @MainActor () async throws -> Void) async throws {
+        let before = last
+        let turn = Task { @MainActor in
+            _ = await before?.result
+            try await save()
+        }
+        last = turn
+        try await turn.value
+    }
 }
 
 struct BotToolsValue: Equatable, Sendable {

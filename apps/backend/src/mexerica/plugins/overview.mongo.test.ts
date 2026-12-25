@@ -30,6 +30,7 @@ const oldArea = config.projectsArea
 const PERSONAL_AREA_TOOLS = [
   'personal_tasks_list',
   'personal_task_create',
+  'personal_task_update',
   'personal_people_find',
   'personal_person_create',
   'personal_person_update',

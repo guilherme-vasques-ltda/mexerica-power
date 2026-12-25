@@ -158,6 +158,24 @@ test('a paused card does not advertise future executions', async () => {
   trigger.enabled = true
 })
 
+// MEP-1912: nothing says when its owner arrives, so no time is made up for it.
+test('an automation by place has no next runs, and no schedule to go back to', async () => {
+  rule = { triggerType: 'place', place: { event: 'arrive' }, enabled: false }
+  try {
+    await footer('task-1')
+    const card = dom.document.body.lastElementChild as unknown as HTMLElement
+
+    assert.ok(card.textContent?.includes('When you arrive at a place'), card.textContent ?? '')
+    assert.ok(!card.textContent?.includes('Next'), card.textContent ?? '')
+    await act(async () => {
+      card.querySelector<HTMLElement>('[role="switch"]')?.click()
+    })
+    assert.match(dom.document.body.textContent ?? '', /will run again\./)
+  } finally {
+    rule = {}
+  }
+})
+
 // MEP-461: the day is read before the automation is switched on.
 test('switching a cron Trigger on first names its next day, time and zone', async () => {
   trigger.enabled = false

@@ -72,10 +72,13 @@ export async function conversationExecutionState(
  * slow to answer the first call after it reconnects, and admission failing loses the turn
  * (a scheduled one is not retried). The prompt that follows waits that long anyway. Only the
  * polled status read, which falls back to 'disconnected', passes a short one.
+ * `created`: this turn just made the session. Nothing was ever sent to it, so its answer is
+ * known, but who may use its computer is still checked.
  */
 export async function probeExecutionState(
   conversation: ExecutionStateConversation,
   timeoutMs?: number,
+  { created }: { created?: boolean } = {},
 ): Promise<SessionExecutionState> {
   const attachment = liveAttachment(conversation)
 
@@ -98,6 +101,7 @@ export async function probeExecutionState(
 
     if (!endpoint || (attachment && !sameRuntimeUrl(endpoint.url, attachment.runtimeUrl)))
       return { state: 'disconnected' }
+    if (created) return READY_FOR_NEXT_MESSAGE
     const nativeSessionId =
       attachment?.openabSessionId ?? 'sess_00000000-0000-0000-0000-000000000000'
     let snapshot = await sharedSessionState(conversation.teamId, endpoint, nativeSessionId)

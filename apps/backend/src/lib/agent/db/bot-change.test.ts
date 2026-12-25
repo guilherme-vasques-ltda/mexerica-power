@@ -160,3 +160,12 @@ test('a conversation created as a Bot starts with the record', async () => {
     avatar: '07-ada',
   })
 })
+
+test('"Make this a Bot" records its owner only from the app, and clears an older mark', async () => {
+  await claimBotAvatar('s1', '07-ada', 'alice', true)
+  await claimBotAvatar('s1', '07-ada', 'alice', false)
+
+  expect(updates[0]?.$set).toMatchObject({ madeByOwner: true })
+  expect(updates[1]?.$set).not.toHaveProperty('madeByOwner')
+  expect(updates[1]?.$unset).toEqual({ madeByOwner: '' })
+})

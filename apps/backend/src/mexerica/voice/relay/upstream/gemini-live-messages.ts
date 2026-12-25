@@ -3,7 +3,10 @@ import { redactSecretsSync } from '@/lib/secrets/scan'
 
 import { parseEvent } from '../../live-sample'
 import { providerFailed, providerSocketError, socketText } from '../../provider-socket'
+import { PLACE_FUNCTION, placeWords } from '../place-automation'
 
+import type { PlaceWords } from '../place-automation'
+import type { HandOver } from '../router'
 import type { UpstreamEvent } from './types'
 
 const MAX_MESSAGE_CHARS = 4_000_000
@@ -16,6 +19,8 @@ export type GeminiSetupChoice = {
   instruction?: string
   /** Declares the two functions that hand a request to the server, for a call that reaches the Bot. */
   functions?: boolean
+  /** Declares the one for an automation by place too. */
+  places?: boolean
 }
 
 export type ServerMessage = {
@@ -31,13 +36,14 @@ export type ServerMessage = {
   }
   usageMetadata?: { totalTokenCount?: unknown }
   goAway?: unknown
-  toolCall?: { functionCalls?: { id?: unknown; name?: unknown }[] }
+  toolCall?: { functionCalls?: { id?: unknown; name?: unknown; args?: unknown }[] }
 }
 
 /**
  * The functions a Gemini call that reaches the Bot may call. Neither takes an argument: the server
  * reads the request from what the person said, never from what the voice model writes, and no
- * function answers an approval or ends the call.
+ * function answers an approval or ends the call. Only an automation by place takes arguments
+ * (place-automation.ts): they count while made of the person's words, and are read back whole.
  */
 export const GEMINI_ACTIONS = { ask_bot: 'send', bot_status: 'status' } as const
 
@@ -71,7 +77,13 @@ export function setupMessage(choice: GeminiSetupChoice) {
       ...(choice.instruction
         ? { systemInstruction: { parts: [{ text: choice.instruction }] } }
         : {}),
-      ...(choice.functions ? { tools: [{ functionDeclarations: FUNCTIONS }] } : {}),
+      ...(choice.functions
+        ? {
+            tools: [
+              { functionDeclarations: choice.places ? [...FUNCTIONS, PLACE_FUNCTION] : FUNCTIONS },
+            ],
+          }
+        : {}),
       inputAudioTranscription: {},
       outputAudioTranscription: {},
       contextWindowCompression: { slidingWindow: {} },
@@ -135,6 +147,19 @@ function contentEvents(content: ServerMessage['serverContent']): UpstreamEvent[]
   return events
 }
 
+/** A place request as a transcript is kept, or nothing when it is not whole. */
+function redactedPlace(args: unknown): PlaceWords | undefined {
+  const words = placeWords(args)
+
+  return (
+    words && {
+      ...words,
+      place: redactSecretsSync(words.place),
+      task: redactSecretsSync(words.task),
+    }
+  )
+}
+
 /** Every neutral event one provider message carries, in order; transcripts already redacted. */
 export function eventsOf(message: ServerMessage): UpstreamEvent[] {
   const events = contentEvents(message.serverContent)
@@ -142,8 +167,11 @@ export function eventsOf(message: ServerMessage): UpstreamEvent[] {
 
   if (typeof total === 'number') events.push({ type: 'usage', totalTokens: total })
   for (const call of message.toolCall?.functionCalls ?? []) {
-    const action = GEMINI_ACTIONS[call.name as keyof typeof GEMINI_ACTIONS] as
-      (typeof GEMINI_ACTIONS)[keyof typeof GEMINI_ACTIONS] | undefined
+    // A place request that is not whole goes to the Bot, as said.
+    const action: HandOver | undefined =
+      call.name === PLACE_FUNCTION.name
+        ? (redactedPlace(call.args) ?? 'send')
+        : GEMINI_ACTIONS[call.name as keyof typeof GEMINI_ACTIONS]
 
     if (nonEmpty(call.id) && action)
       events.push({ type: 'delegation', id: call.id, client: true, action })

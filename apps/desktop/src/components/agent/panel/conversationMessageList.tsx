@@ -13,6 +13,9 @@ import { UnreadFromHere } from '../../../mexerica/mark-unread/UnreadFromHere'
 import { ConversationDeliveryNotice } from '../../../mexerica/chat-connect/UnconfirmedMessageNotice'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
+import { useRevealRequestedArtifact } from '../../../mexerica/favorite-panel/useRevealRequestedArtifact'
+import { StepResultNotice } from '../../../mexerica/skyberga/StepResultNotice'
+import { useStepResult } from '../../../mexerica/skyberga/useStepResult'
 import { LocalVideo } from '../../../mexerica/video-attachments/history'
 import { useLocalVideos } from '../../../mexerica/video-attachments/useLocalVideos'
 import { useReactionTarget } from '../../reactions/useReactionTarget'
@@ -96,7 +99,20 @@ function MessageList({
   useSessionDesktops(tab, teamId)
   usePublishSessionArtifacts(tab.sessionId, tab.messages)
   useOpenRequestedArtifact(tab.sessionId, teamId, onOpenNuphosLink)
+  useRevealRequestedArtifact({
+    sessionId: tab.sessionId,
+    messages: tab.messages,
+    streaming: tab.streaming,
+    loadingEarlier: Boolean(tab.loadingEarlier),
+    hasEarlier,
+    canOpen: Boolean(teamId && onOpenNuphosLink),
+    loadEarlier: () => {
+      captureEarlierAnchor()
+      onLoadEarlier?.()
+    },
+  })
   const downloadsByMessage = useTransferDownloads(tab, teamId, hasEarlier)
+  const stepResult = useStepResult(tab, teamId)
   const localVideos = useLocalVideos(
     tab.foreign || tab.readOnly ? undefined : teamId,
     tab.sessionId,
@@ -274,6 +290,7 @@ function MessageList({
                 </CollapsedWorkView>
               )}
               {message}
+              {stepResult?.messageId === m.id && <StepResultNotice result={stepResult} />}
             </Fragment>
           )
         })

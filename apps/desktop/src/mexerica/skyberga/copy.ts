@@ -7,6 +7,7 @@ import { launchText } from '../../../../../packages/skyberga/src/launch-copy.ts'
 import { englishText, fillText } from '../../i18n/languages.ts'
 
 import { BAR_LOCALES, BAR_PT_BR } from './copy.bar.ts'
+import { CARD_LOCALES } from './copy.card.ts'
 import { CONTROL_LOCALES, CONTROL_PT_BR } from './copy.control.ts'
 import { DECISION_PROVIDERS_LOCALES, DECISION_PROVIDERS_PT_BR } from './copy.decision-providers.ts'
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
@@ -30,6 +31,8 @@ import {
 import { OPEN_LOCALES, OPEN_PT_BR } from './copy.open.ts'
 import { POINT_PT_BR } from './copy.point.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
+import { RESULT_ACTION_LOCALES, RESULT_ACTION_PT_BR } from './copy.result-action.ts'
+import { RESULT_LOCALES, RESULT_PT_BR } from './copy.result.ts'
 import { SETTINGS_PT_BR } from './copy.settings.ts'
 import { SETTINGS_LOCALES } from './copy.settings-locales.ts'
 import { V12_PT_BR } from './copy.v12.ts'
@@ -63,6 +66,8 @@ export const SKY_PT_BR = {
   ...DECISION_PROVIDERS_PT_BR,
   ...BAR_PT_BR,
   ...CONTROL_PT_BR,
+  ...RESULT_ACTION_PT_BR,
+  ...RESULT_PT_BR,
 }
 
 export type SkyKey = keyof typeof SKY_PT_BR
@@ -103,6 +108,9 @@ export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLang
     language === 'pt-BR' ? {} : SETTINGS_LOCALES[language],
     BAR_LOCALES[language],
     CONTROL_LOCALES[language],
+    RESULT_ACTION_LOCALES[language],
+    RESULT_LOCALES[language],
+    language === 'pt-BR' ? {} : CARD_LOCALES[language],
   ] as Record<string, string>[])
     if (Object.hasOwn(table, key)) return fillText(table[key]!, vars)
 

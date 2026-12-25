@@ -124,6 +124,12 @@ createRoot(root).render(
     <Screen name="Paused, Live comes back">
       <Bar of={paused('manual')} back={sky(COMES_BACK.both)} />
     </Screen>
+    <Screen name="Pausing, waiting for Chrome">
+      <Bar of={paused('manual')} halt="stopping" />
+    </Screen>
+    <Screen name="Chrome did not confirm">
+      <Bar of={paused('manual')} halt="unconfirmed" />
+    </Screen>
     <Screen name="Password field">
       <Bar of={f.secure_input} />
     </Screen>

@@ -11,6 +11,8 @@
 // a part that can restart at each position of a long run (a key-name suffix,
 // a URL scheme) is bounded, and the values, which only consume, are not.
 
+import { percentAsSpace } from '@/mexerica/secrets/escaped-text'
+
 import type { SecretLintRuleCreator, SecretLintSourceCode } from '@secretlint/types'
 
 export const NUPHOS_RULE_ID = '@nuphos/secretlint-rule-nuphos'
@@ -229,6 +231,14 @@ export type NuphosFinding = { kind: string; range: Range }
  * every pair, which a dense input would make quadratic.
  */
 export function findNuphosSecrets(text: string, options: NuphosRuleOptions): NuphosFinding[] {
+  const findings = scan(text, options)
+  // The length, and so every range, stays the same.
+  const spaced = percentAsSpace(text)
+
+  return spaced === text ? findings : [...findings, ...scan(spaced, options)]
+}
+
+function scan(text: string, options: NuphosRuleOptions): NuphosFinding[] {
   const shapes = [
     ...TOKEN_SHAPES,
     ...(options.pemHeaders ? [PEM_HEADER] : []),
