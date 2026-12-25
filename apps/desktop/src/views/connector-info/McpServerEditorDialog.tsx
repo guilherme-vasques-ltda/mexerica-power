@@ -208,6 +208,7 @@ export function McpServerEditorDialog({
           ? t('Check that the MCP URL uses HTTPS and is allowed by your server.')
           : t('Couldn’t save the MCP server'),
         err,
+        { fallback: t('Check your connection and try again.') },
       )
     } finally {
       setSaving(false)

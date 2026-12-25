@@ -125,7 +125,9 @@ export async function submitUpstash(st: BindState, env: SubmitEnv) {
     env.onBound()
     env.onClose()
   } catch (e) {
-    toast.apiError(t('Could not connect {name}', { name: 'Upstash' }), e)
+    toast.apiError(t('Could not connect {name}', { name: 'Upstash' }), e, {
+      fallback: t('Check your connection and try again.'),
+    })
     setSubmitting(false)
   }
 }

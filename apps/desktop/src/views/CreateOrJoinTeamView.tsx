@@ -88,7 +88,9 @@ export function CreateOrJoinTeamView({ user, onClose, onJoin, onCreate }: Props)
     try {
       await onCreate(trimmed)
     } catch (err) {
-      toast.apiError(t('Could not create team'), err)
+      toast.apiError(t('Could not create team'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setCreating(false)
     }
