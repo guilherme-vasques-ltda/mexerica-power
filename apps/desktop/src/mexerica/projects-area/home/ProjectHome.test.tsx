@@ -183,6 +183,19 @@ async function open(filter: string, userId = 'ana') {
       at = next
       await settle()
     },
+    write: async (field: string, text: string) => {
+      const target = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(field)
+
+      assert.ok(target, `no field ${field}`)
+      await act(() => {
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(target), 'value')?.set?.call(
+          target,
+          text,
+        )
+        target.dispatchEvent(new window.Event('input', { bubbles: true }))
+      })
+      await settle()
+    },
     close: async () => {
       await act(() => root.unmount())
       container.remove()
@@ -354,6 +367,33 @@ test('rules in force and drafts are apart, and each opens on its own', async () 
       { id: RULE, text: 'Run the tests first.', active: true },
       { id: DRAFT, text: 'Maybe write docs.', active: true },
     ])
+  } finally {
+    await view.close()
+  }
+})
+
+test('a rule in force is shown once, until what is written differs from what the Bot gets', async () => {
+  const view = await open(`${P}/context/rules/${RULE}`)
+
+  try {
+    assert.doesNotMatch(view.text(), /What the Bot gets/)
+    await view.write('textarea', 'Run every test.')
+    assert.match(view.text(), /What the Bot gets.*Run the tests first\./)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a search that finds nothing offers to clear it, and the list comes back', async () => {
+  const view = await open(`${P}/work`)
+
+  try {
+    await view.write('input[type="search"]', 'nothing like this')
+    assert.match(view.text(), /No results/)
+    assert.doesNotMatch(view.text(), /Fix the menu/)
+    await view.click('Clear filters')
+    assert.match(view.text(), /Fix the menu/)
+    assert.doesNotMatch(view.text(), /No results/)
   } finally {
     await view.close()
   }

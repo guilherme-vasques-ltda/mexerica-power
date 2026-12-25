@@ -1,8 +1,9 @@
 // The project's Trabalhos beside its Bot's chat (MEP-1974).
-import { ChevronRight, LayoutList } from 'lucide-react'
+import { ChevronRight, LayoutList, Search } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '../../../components/ui/button'
+import { fieldClass } from '../../../components/ui/input-group'
 import { AppSelect } from '../../../components/ui/select'
 import { t } from '../../../i18n'
 import { TaskLifecycleMenu } from '../../conversation-lifecycle/TaskLifecycleActions'
@@ -41,14 +42,20 @@ export function WorkPanel({
   return (
     <>
       <div className="project-home-tools">
-        <input
-          type="search"
-          className="projects-input focus:border-line-strong focus:outline-none"
-          value={search}
-          placeholder={t('Search')}
-          aria-label={t('Search tasks')}
-          onChange={(event) => setSearch(event.target.value)}
-        />
+        <label className="relative block min-w-0 flex-1">
+          <span className="sr-only">{t('Search tasks')}</span>
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-tertiary"
+          />
+          <input
+            type="search"
+            className={`${fieldClass} h-8 pe-3 ps-8`}
+            value={search}
+            placeholder={t('Search')}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
         <AppSelect
           size="sm"
           ariaLabel={t('Filter')}
@@ -118,9 +125,25 @@ export function WorkPanel({
           )
         })}
         {groups.length === 0 && (
-          <p className="project-home-empty">
-            {looking ? t('No results') : t('Ask the Bot in the chat, and its work shows here.')}
-          </p>
+          <div className="project-home-empty">
+            <p>
+              {looking ? t('No results') : t('Ask the Bot in the chat, and its work shows here.')}
+            </p>
+            {looking && (
+              <div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setSearch('')
+                    setOnly('all')
+                  }}
+                >
+                  {t('Clear filters')}
+                </Button>
+              </div>
+            )}
+          </div>
         )}
       </div>
       <footer className="project-home-foot">

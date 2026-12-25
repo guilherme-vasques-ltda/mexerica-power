@@ -78,17 +78,19 @@ export function RulesPanel({ teamId, project, ruleId, onOpen }: Props) {
         )}
       </section>
       {drafts.length > 0 && (
-        <section className="project-rules-drafts">
+        <section>
           <h3>{t('Drafts')}</h3>
           <p className="project-home-note">{t('Not in force yet. The Bot does not get them.')}</p>
           <RuleList rules={drafts} onOpen={onOpen} />
         </section>
       )}
       {project.canEdit && rules.length < RULE_LIMITS.count && (
-        <Button size="sm" variant="secondary" onClick={() => onOpen('new')}>
-          <Plus aria-hidden className="size-3.5" />
-          {t('New rule')}
-        </Button>
+        <div>
+          <Button size="sm" variant="secondary" onClick={() => onOpen('new')}>
+            <Plus aria-hidden className="size-3.5" />
+            {t('New rule')}
+          </Button>
+        </div>
       )}
     </div>
   )
@@ -164,7 +166,7 @@ function RuleDetail({
           </Button>
         </div>
       )}
-      {rule && (
+      {rule && (changed || !rule.active) && (
         <section>
           <h3>{t('What the Bot gets')}</h3>
           <p className={rule.active ? 'project-rule-sent' : 'project-home-note'}>

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useState } from 'react'
 
+import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -196,7 +197,13 @@ function ProjectsArea({
           onNavigate={onFilterChange}
           onOpenConversation={onOpenConversation}
           onOpenExternal={act}
-          actions={captain}
+          actions={
+            talkTo && (
+              <Button size="sm" variant="ghost" onClick={() => setChat({ draft: '' })}>
+                {t('Talk to the captain')}
+              </Button>
+            )
+          }
         />
         {detail}
         {sideChat}
