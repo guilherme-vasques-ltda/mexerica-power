@@ -175,6 +175,7 @@ test('enabled handlers bind only a live device grant and stop on revocation', as
     'skyberga_show',
     'skyberga_act',
     'skyberga_browser',
+    'skyberga_steps',
     'skyberga_ink',
   ])
   // It opens a page and cannot read it back, so the Bot is not told of it.

@@ -169,7 +169,7 @@ fun ConnectorsPage(
     frame { PullToRefreshBox(isRefreshing = store.phase == ConnectorsStore.Phase.Loading && inventory != null,
         onRefresh = { if (store.team != null && !store.busy) scope.launch { launch { store.refreshPersonal() }; store.refresh() } },
         modifier = Modifier.fillMaxSize()) {
-        val shown = ConnectorDirectory.filter(rows, category, query)
+        val shown = ConnectorDirectory.filter(rows, category, query).filter { plugins.lists(it.provider) }
         LazyColumn(modifier = Modifier.fillMaxSize().testTag("connector-catalog-list"),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
             item(key = "status") {

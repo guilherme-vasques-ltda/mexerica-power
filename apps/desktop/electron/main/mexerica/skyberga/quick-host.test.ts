@@ -50,12 +50,8 @@ test('production host refuses to open a link when the original grant or window c
           grant: () => current,
           snapshot: () => ({ state: 'idle' }),
         },
-        runtime: {
-          checkCapture: () => ({
-            kind: 'allowed',
-            surface: { windowId, appPid: 7, identity: 'fixture-window' },
-          }),
-        },
+        driver: { surface: () => ({ windowId, appPid: 7, identity: 'fixture-window' }) },
+        runtime: { checkOpen: () => ({ kind: 'allowed' }) },
       }),
       async () => {
         await Promise.resolve()
@@ -90,7 +86,10 @@ type Fixture = {
   mode?: 'act' | 'show'
   session?: boolean
   gate?: string
-  app?: { name: string; bundleId: string; sensitive: boolean; ownApp: boolean } | null
+  app?: { name: string; bundleId: string; sensitive: boolean; ownApp: boolean } | 'ambiguous' | null
+  openExternal?: (url: string) => Promise<void>
+  /** Nothing in front: the desk, or only a full-screen menu. */
+  emptyDesk?: boolean
 }
 
 function openAppHost(fixture: Fixture = {}) {
@@ -116,14 +115,16 @@ function openAppHost(fixture: Fixture = {}) {
         grant: () => (fixture.session === false ? null : grant),
         snapshot: () => ({ state: 'idle' }),
       },
-      runtime: {
-        checkCapture: () =>
-          fixture.gate
-            ? { kind: fixture.gate }
-            : { kind: 'allowed', surface: { windowId: 1, appPid: 7, identity: 'fixture-window' } },
+      driver: {
+        surface: () =>
+          fixture.emptyDesk ? null : { windowId: 1, appPid: 7, identity: 'fixture-window' },
       },
+      runtime: { checkOpen: () => ({ kind: fixture.gate ?? 'allowed' }) },
     }),
-    () => assert.fail('opening an app never loads the link opener'),
+    async () =>
+      fixture.openExternal
+        ? { openExternal: fixture.openExternal }
+        : assert.fail('opening an app never loads the link opener'),
     {
       async resolve(name) {
         calls.resolved.push(name)
@@ -145,6 +146,27 @@ test('open app launches the resolved installed app by bundle id', async () => {
 
   assert.deepEqual(result, { handled: true, ok: true, intent: 'open_app' })
   assert.deepEqual(calls, { resolved: ['Safari'], opened: ['com.apple.Safari'] })
+})
+
+test('an app and a site open with no window in front', async () => {
+  const opened: string[] = []
+  const app = openAppHost({ emptyDesk: true })
+  const site = openAppHost({
+    emptyDesk: true,
+    app: null,
+    openExternal: async (url) => void opened.push(url),
+  })
+
+  assert.deepEqual(await app.hooks.onQuickText('abre o Safari'), {
+    handled: true,
+    ok: true,
+    intent: 'open_app',
+  })
+  assert.deepEqual(app.calls.opened, ['com.apple.Safari'])
+  const result = await site.hooks.onQuickText('open YouTube')
+
+  assert.ok(result.handled && result.ok)
+  assert.deepEqual(opened, ['https://www.youtube.com/'])
 })
 
 test('open app refuses protected apps and Mexerica itself without launching anything', async () => {
@@ -176,11 +198,10 @@ test('open app refuses while the front window is protected, the person is typing
   }
 })
 
-test('open app refuses without a session, in Show me mode or when the app is not installed', async () => {
+test('open app refuses without a session, or in Show me mode', async () => {
   const cases: [Fixture, string][] = [
     [{ session: false }, 'quick_not_allowed'],
     [{ mode: 'show' }, 'quick_not_allowed'],
-    [{ app: null }, 'quick_target_missing'],
   ]
 
   for (const [fixture, error] of cases) {
@@ -191,6 +212,47 @@ test('open app refuses without a session, in Show me mode or when the app is not
     assert.equal(result.error, error)
     assert.deepEqual(calls.opened, [])
   }
+})
+
+test('an app that is not found, or two that fit, leave the whole request to the model', async () => {
+  for (const app of [null, 'ambiguous'] as const)
+    for (const text of ['abre as faturas de maio', 'open Quarterly Planner']) {
+      const { hooks, calls } = openAppHost({ app })
+
+      assert.deepEqual(await hooks.onQuickText(text), { handled: false }, text)
+      assert.deepEqual(calls.opened, [])
+    }
+})
+
+test('a known site opens at its fixed address only when no app has that name', async () => {
+  const opened: string[] = []
+  const openExternal = async (url: string) => void opened.push(url)
+
+  for (const text of ['abre o YouTube', 'open YouTube', 'Abra o you tube.']) {
+    const { hooks } = openAppHost({ app: null, openExternal })
+    const result = await hooks.onQuickText(text)
+
+    assert.ok(result.handled && result.ok, text)
+    assert.equal(result.intent, 'open_url')
+  }
+  assert.deepEqual(opened, Array(3).fill('https://www.youtube.com/'))
+
+  const installed = openAppHost({
+    app: { name: 'YouTube', bundleId: 'com.example.tube', sensitive: false, ownApp: false },
+  })
+
+  await installed.hooks.onQuickText('abre o YouTube')
+  assert.deepEqual(installed.calls.opened, ['com.example.tube'])
+
+  const unsure = openAppHost({ app: 'ambiguous' })
+
+  assert.deepEqual(await unsure.hooks.onQuickText('abre o YouTube'), { handled: false })
+
+  const guarded = openAppHost({ app: null, gate: 'policy_denied' })
+  const refused = await guarded.hooks.onQuickText('abre o YouTube')
+
+  assert.ok(refused.handled && !refused.ok)
+  assert.equal(refused.error, 'quick_protected_app')
 })
 
 type InputFixture = {
