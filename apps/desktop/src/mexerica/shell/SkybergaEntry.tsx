@@ -6,9 +6,11 @@ import { toast } from '../../components/ui/toast'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 import { acceptSnapshot } from '../skyberga/bridge.ts'
 import { NO_ACTIVITY, barView } from '../skyberga/bar-view.ts'
+import { sky } from '../skyberga/copy.ts'
 import { openHere } from '../skyberga/opener.ts'
 import { resolveSkybergaPreloadApi } from '../skyberga/preload-adapter.ts'
 import { railText } from '../skyberga/rail-copy.ts'
+import { onSettingsSaved } from '../skyberga/settings-guard.ts'
 
 import { useGrantNotice } from './GrantNotice'
 import { RailButton } from './RailButton'
@@ -103,31 +105,41 @@ export function SkybergaEntry({
   const [enabled, setEnabled] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [unread, setUnread] = useState(false)
   const permission = useGrantNotice(grants)
   const session = useSession(bridge)
 
+  function read(settings: { enabled: boolean }) {
+    setEnabled(settings.enabled)
+    setUnread(false)
+    setFailed(false)
+  }
   const refresh = useCallback(() => {
     if (!bridge) return
-    bridge.settings.load().then(
-      (settings) => setEnabled(settings.enabled),
-      () => setEnabled((now) => now),
-    )
+    bridge.settings.load().then(read, () => setUnread(true))
   }, [bridge])
 
   useEffect(() => {
     refresh()
     window.addEventListener('focus', refresh)
+    // Settings opens in this same window, which then never loses focus.
+    const off = onSettingsSaved(read)
 
-    return () => window.removeEventListener('focus', refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      off()
+    }
   }, [refresh])
 
-  if (!bridge || enabled === null) return null
+  if (!bridge || (enabled === null && !unread)) return null
   const view = session && barView(session)
+  const live = session?.update.live ?? null
+  const liveNeeds = live === 'needs' && session?.snapshot?.state !== 'paused_human'
   const status: Status = !enabled
     ? 'off'
-    : view?.attention
+    : view?.attention || liveNeeds
       ? 'needed'
-      : view?.running
+      : view?.running || live === 'listening' || live === 'speaking'
         ? 'working'
         : 'ready'
 
@@ -151,29 +163,40 @@ export function SkybergaEntry({
       const here = openHere()
 
       if (here) return await here()
-      if (!now.enabled) await permission.check()
+      if (!now.enabled && (await permission.check())) return
       toast.info(railText('Open one of your conversations, then click Skyberga again.'))
     } catch {
       setFailed(true)
+      toast.error(railText('Skyberga could not be switched. Try again.'))
     } finally {
       setBusy(false)
     }
   }
 
+  /** What the work says comes first, and then what Live says while there is none. */
+  function shortOf() {
+    if (!view || view.attention || view.running) return view?.short ?? ''
+    if (liveNeeds) return sky('I need you')
+    if (live === 'speaking') return sky('Speaking')
+
+    return live === 'listening' ? sky('Listening') : view.short
+  }
+
   const label = failed
     ? railText('Skyberga could not be switched. Try again.')
-    : status === 'off'
-      ? railText('Skyberga: off')
-      : view
-        ? `Skyberga: ${view.short}`
-        : railText('Skyberga: on')
+    : enabled === null
+      ? railText('Skyberga: could not check. Click to try again.')
+      : status === 'off'
+        ? railText('Skyberga: off')
+        : view
+          ? `Skyberga: ${shortOf()}`
+          : railText('Skyberga: on')
 
   return (
     <>
       <RailButton
         label={label}
-        data-skyberga-entry={status}
-        aria-pressed={enabled}
+        data-skyberga-entry={enabled === null ? 'unknown' : status}
         aria-busy={busy || undefined}
         className={clsx(!enabled && 'opacity-55 grayscale')}
         icon={
@@ -189,7 +212,7 @@ export function SkybergaEntry({
             <span
               aria-hidden
               className={clsx(
-                'absolute right-1 top-1 size-2 rounded-full ring-2 ring-[var(--color-appBg)]',
+                'absolute end-1 top-1 size-2 rounded-full ring-2 ring-[var(--color-appBg)]',
                 status === 'needed' ? 'bg-status-attention' : 'bg-action-primary',
               )}
             />

@@ -23,10 +23,15 @@ for (const [key, value] of Object.entries(browser))
 const told: unknown[] = []
 
 mock.module('../../components/ui/toast', () => ({
-  toast: { info: (title: unknown) => told.push(title) },
+  toast: {
+    info: (title: unknown) => told.push(title),
+    error: (title: unknown) => told.push(title),
+  },
 }))
 const { SkybergaEntry } = await import('./SkybergaEntry')
 const { NO_ACTIVITY } = await import('../skyberga/bar-view.ts')
+const { guardSettings } = await import('../skyberga/settings-guard.ts')
+const { DEFAULT_SETTINGS } = await import('../skyberga/memory-settings.ts')
 const { offerOpen } = await import('../skyberga/opener.ts')
 const { skybergaFixtures } = await import('../../../../../packages/skyberga/src/fixtures.ts')
 const { createRoot } = await import('react-dom/client')
@@ -132,7 +137,7 @@ test('a click turns it on and opens the conversation on the screen; no click tur
 
   assert.equal(view.status(), 'off')
   assert.equal(view.label(), 'Skyberga: off')
-  assert.equal(view.button()?.getAttribute('aria-pressed'), 'false')
+  assert.equal(view.button()?.hasAttribute('aria-pressed'), false, 'it opens, it does not toggle')
   await view.click()
   assert.deepEqual(f.patches, [{ enabled: true }])
   assert.deepEqual(opened, [true], 'on before it opens')
@@ -194,14 +199,64 @@ test('a switch that fails says so and stays off', async () => {
   await view.click()
   assert.equal(view.status(), 'off')
   assert.equal(view.label(), 'Skyberga could not be switched. Try again.')
+  assert.equal(told.at(-1), 'Skyberga could not be switched. Try again.')
+  await view.unmount()
+})
+
+test('turned off in Settings, in this same window, it says so at once', async () => {
+  const f = fakes(true, null)
+  const view = await render({ bridge: f.bridge, grants: f.access })
+  const state = { ...DEFAULT_SETTINGS, enabled: false }
+  const page = guardSettings({ load: async () => state, update: async () => state } as never)
+
+  assert.equal(view.status(), 'ready')
+  await act(async () => {
+    await page.update({ enabled: false })
+  })
+  assert.equal(view.status(), 'off')
+  await view.unmount()
+})
+
+test('when it cannot be checked it stays in view, and a click tries again', async () => {
+  const f = fakes(true, null)
+  const { load } = f.bridge.settings
+
+  f.bridge.settings.load = async () => {
+    throw new Error('no answer')
+  }
+  const view = await render({ bridge: f.bridge, grants: f.access })
+
+  assert.equal(view.status(), 'unknown')
+  assert.equal(view.label(), 'Skyberga: could not check. Click to try again.')
+  f.bridge.settings.load = load
+  await view.click()
+  assert.equal(view.status(), 'ready')
+  await view.unmount()
+})
+
+test('Live shows on the icon while it listens, speaks or waits for the person', async () => {
+  const f = fakes(true, null)
+  const view = await render({ bridge: f.bridge, grants: f.access })
+
+  await f.tell(skybergaFixtures.idle)
+  await f.say({ live: 'listening' })
+  assert.deepEqual([view.status(), view.label()], ['working', 'Skyberga: Listening'])
+  await f.say({ live: 'speaking' })
+  assert.deepEqual([view.status(), view.label()], ['working', 'Skyberga: Speaking'])
+  await f.say({ live: 'needs' })
+  assert.deepEqual([view.status(), view.label()], ['needed', 'Skyberga: I need you'])
+  await f.say({ live: null })
+  assert.deepEqual([view.status(), view.label()], ['ready', 'Skyberga: Ready'])
   await view.unmount()
 })
 
 test('turning on without Accessibility says so and opens its settings', async () => {
   const f = fakes(false, { screen: true, accessibility: false })
   const view = await render({ bridge: f.bridge, grants: f.access })
+  const before = told.length
 
   await act(async () => view.button()?.click())
+  assert.equal(told.length, before, 'one notice at a time')
   const dialog = dom.document.querySelector('[role="alertdialog"]')
 
   assert.ok(dialog?.textContent?.includes('Mexerica needs Accessibility'))

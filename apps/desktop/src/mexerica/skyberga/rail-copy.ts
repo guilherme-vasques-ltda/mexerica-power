@@ -7,6 +7,8 @@ import { englishText } from '../../i18n/languages.ts'
 import type { Locale } from '../../i18n/languages.ts'
 
 export const RAIL_PT_BR = {
+  'Skyberga: could not check. Click to try again.':
+    'Skyberga: não deu para conferir. Clique para tentar de novo.',
   'Skyberga: on': 'Skyberga: ligado',
   'Skyberga: off': 'Skyberga: desligado',
   'Skyberga needs a permission on this Mac': 'O Skyberga precisa de uma permissão neste Mac',
@@ -28,6 +30,8 @@ export type RailKey = keyof typeof RAIL_PT_BR
 export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>> = {
   'pt-BR': RAIL_PT_BR,
   es: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: no se pudo comprobar. Haz clic para intentarlo de nuevo.',
     'Skyberga: on': 'Skyberga: activado',
     'Skyberga: off': 'Skyberga: desactivado',
     'Skyberga needs a permission on this Mac': 'Skyberga necesita un permiso en este Mac',
@@ -45,6 +49,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'No se pudo cambiar Skyberga. Inténtalo de nuevo.',
   },
   fr: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga : vérification impossible. Cliquez pour réessayer.',
     'Skyberga: on': 'Skyberga : activé',
     'Skyberga: off': 'Skyberga : désactivé',
     'Skyberga needs a permission on this Mac': 'Skyberga a besoin d’une autorisation sur ce Mac',
@@ -61,6 +67,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
     'Skyberga could not be switched. Try again.': 'Impossible de changer Skyberga. Réessayez.',
   },
   id: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: tidak dapat diperiksa. Klik untuk mencoba lagi.',
     'Skyberga: on': 'Skyberga: aktif',
     'Skyberga: off': 'Skyberga: nonaktif',
     'Skyberga needs a permission on this Mac': 'Skyberga memerlukan izin di Mac ini',
@@ -77,6 +85,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
     'Skyberga could not be switched. Try again.': 'Skyberga tidak dapat diubah. Coba lagi.',
   },
   ja: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga：確認できませんでした。クリックしてもう一度お試しください。',
     'Skyberga: on': 'Skyberga：オン',
     'Skyberga: off': 'Skyberga：オフ',
     'Skyberga needs a permission on this Mac': 'Skyberga にはこの Mac での許可が必要です',
@@ -94,6 +104,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Skyberga を切り替えられませんでした。もう一度お試しください。',
   },
   ko: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: 확인하지 못했습니다. 클릭하여 다시 시도하세요.',
     'Skyberga: on': 'Skyberga: 켜짐',
     'Skyberga: off': 'Skyberga: 꺼짐',
     'Skyberga needs a permission on this Mac': 'Skyberga에 이 Mac의 권한이 필요합니다',
@@ -111,6 +123,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Skyberga를 전환하지 못했습니다. 다시 시도하세요.',
   },
   th: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: ตรวจสอบไม่ได้ คลิกเพื่อลองอีกครั้ง',
     'Skyberga: on': 'Skyberga: เปิด',
     'Skyberga: off': 'Skyberga: ปิด',
     'Skyberga needs a permission on this Mac': 'Skyberga ต้องการสิทธิ์บน Mac เครื่องนี้',
@@ -127,6 +141,7 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
     'Skyberga could not be switched. Try again.': 'เปลี่ยน Skyberga ไม่ได้ ลองอีกครั้ง',
   },
   'zh-CN': {
+    'Skyberga: could not check. Click to try again.': 'Skyberga：无法检查。点击重试。',
     'Skyberga: on': 'Skyberga：已开启',
     'Skyberga: off': 'Skyberga：已关闭',
     'Skyberga needs a permission on this Mac': 'Skyberga 需要这台 Mac 上的一项权限',
@@ -143,6 +158,7 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
     'Skyberga could not be switched. Try again.': '无法切换 Skyberga，请重试。',
   },
   'zh-TW': {
+    'Skyberga: could not check. Click to try again.': 'Skyberga：無法檢查。點按再試一次。',
     'Skyberga: on': 'Skyberga：已開啟',
     'Skyberga: off': 'Skyberga：已關閉',
     'Skyberga needs a permission on this Mac': 'Skyberga 需要這台 Mac 上的一項權限',
@@ -159,6 +175,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
     'Skyberga could not be switched. Try again.': '無法切換 Skyberga，請再試一次。',
   },
   'es-AR': {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: no se pudo comprobar. Hacé clic para intentar de nuevo.',
     'Skyberga: on': 'Skyberga: activado',
     'Skyberga: off': 'Skyberga: desactivado',
     'Skyberga needs a permission on this Mac': 'Skyberga necesita un permiso en este Mac',
@@ -175,6 +193,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
     'Skyberga could not be switched. Try again.': 'No se pudo cambiar Skyberga. Intentá de nuevo.',
   },
   'pt-PT': {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: não foi possível verificar. Clique para tentar novamente.',
     'Skyberga: on': 'Skyberga: ligado',
     'Skyberga: off': 'Skyberga: desligado',
     'Skyberga needs a permission on this Mac': 'O Skyberga precisa de uma permissão neste Mac',
@@ -192,6 +212,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Não foi possível mudar o Skyberga. Tente novamente.',
   },
   hi: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: जाँच नहीं हो सकी। फिर कोशिश करने के लिए क्लिक करें।',
     'Skyberga: on': 'Skyberga: चालू',
     'Skyberga: off': 'Skyberga: बंद',
     'Skyberga needs a permission on this Mac': 'Skyberga को इस Mac पर एक अनुमति चाहिए',
@@ -208,6 +230,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
     'Skyberga could not be switched. Try again.': 'Skyberga बदला नहीं जा सका। फिर कोशिश करें।',
   },
   it: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: impossibile verificare. Fai clic per riprovare.',
     'Skyberga: on': 'Skyberga: attivo',
     'Skyberga: off': 'Skyberga: disattivato',
     'Skyberga needs a permission on this Mac': 'Skyberga richiede un’autorizzazione su questo Mac',
@@ -224,6 +248,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
     'Skyberga could not be switched. Try again.': 'Impossibile cambiare Skyberga. Riprova.',
   },
   bn: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: যাচাই করা যায়নি। আবার চেষ্টা করতে ক্লিক করুন।',
     'Skyberga: on': 'Skyberga: চালু',
     'Skyberga: off': 'Skyberga: বন্ধ',
     'Skyberga needs a permission on this Mac': 'এই Mac-এ Skyberga-র একটি অনুমতি দরকার',
@@ -240,6 +266,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
     'Skyberga could not be switched. Try again.': 'Skyberga বদলানো যায়নি। আবার চেষ্টা করুন।',
   },
   ru: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: не удалось проверить. Нажмите, чтобы попробовать ещё раз.',
     'Skyberga: on': 'Skyberga: вкл.',
     'Skyberga: off': 'Skyberga: выкл.',
     'Skyberga needs a permission on this Mac': 'Skyberga нужно разрешение на этом Mac',
@@ -257,6 +285,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Не удалось переключить Skyberga. Попробуйте ещё раз.',
   },
   ur: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: جانچ نہیں ہو سکی۔ دوبارہ کوشش کے لیے کلک کریں۔',
     'Skyberga: on': 'Skyberga: آن',
     'Skyberga: off': 'Skyberga: بند',
     'Skyberga needs a permission on this Mac': 'Skyberga کو اس Mac پر ایک اجازت درکار ہے',
@@ -273,6 +303,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
     'Skyberga could not be switched. Try again.': 'Skyberga تبدیل نہیں ہو سکا۔ دوبارہ کوشش کریں۔',
   },
   gn: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: ndaikatúi ojehecha. Eikutu eñeha’ã jey hag̃ua.',
     'Skyberga: on': 'Skyberga: myendy',
     'Skyberga: off': 'Skyberga: ogue',
     'Skyberga needs a permission on this Mac': 'Skyberga oikotevẽ ñemoneĩ ko Mac-pe',
@@ -289,6 +321,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
     'Skyberga could not be switched. Try again.': 'Ndaikatúi oñemoambue Skyberga. Eñeha’ã jey.',
   },
   de: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: konnte nicht geprüft werden. Klicke, um es erneut zu versuchen.',
     'Skyberga: on': 'Skyberga: ein',
     'Skyberga: off': 'Skyberga: aus',
     'Skyberga needs a permission on this Mac': 'Skyberga benötigt eine Berechtigung auf diesem Mac',
@@ -306,6 +340,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Skyberga konnte nicht umgeschaltet werden. Versuch es erneut.',
   },
   pl: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: nie udało się sprawdzić. Kliknij, aby spróbować ponownie.',
     'Skyberga: on': 'Skyberga: wł.',
     'Skyberga: off': 'Skyberga: wył.',
     'Skyberga needs a permission on this Mac': 'Skyberga wymaga uprawnienia na tym Macu',
@@ -323,6 +359,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Nie udało się przełączyć Skyberga. Spróbuj ponownie.',
   },
   uk: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: не вдалося перевірити. Натисніть, щоб спробувати ще раз.',
     'Skyberga: on': 'Skyberga: увімк.',
     'Skyberga: off': 'Skyberga: вимк.',
     'Skyberga needs a permission on this Mac': 'Skyberga потрібен дозвіл на цьому Mac',

@@ -238,6 +238,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     onVoice: (...args) => voice.request(...args),
     // A request waiting for an answer is already in view, and only the shortcut goes to it.
     onShow: () => focusPanel(false),
+    onLive: live.onPhase,
   })
   const offLive = live.onPhase?.(voice.refresh)
 

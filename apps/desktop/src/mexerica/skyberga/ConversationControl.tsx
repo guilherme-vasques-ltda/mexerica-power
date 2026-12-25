@@ -146,7 +146,11 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
       const result = await api.session.command({ type: 'start', conversationId })
 
       // On from the start, so this may be the first time it needs what macOS has to allow.
-      if (result.ok) return await permission.check()
+      if (result.ok) {
+        await permission.check()
+
+        return
+      }
       if (result.error === 'busy_session') notice.show('busy')
       else await notice.explain()
     } catch {
