@@ -103,7 +103,8 @@ pub fn line(part: &Value) -> Option<String> {
             _ => None,
         };
     };
-    let item = object(&payload["created"]).or_else(|| object(&payload["updated"])).or_else(|| object(&payload["edited"]))?;
+    let item =
+        object(&payload["created"]).or_else(|| object(&payload["updated"])).or_else(|| object(&payload["edited"]))?;
     object(&item["acted"])?["id"].as_str()?;
     let title = item["title"].as_str().map(str::trim).filter(|title| !title.is_empty())?;
     let mut out = vec![tr(said, &[("name", title), ("title", title)])];

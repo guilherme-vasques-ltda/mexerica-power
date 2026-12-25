@@ -35,9 +35,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -111,12 +108,6 @@ private fun valueText(field: String, value: String): String = when (field) {
     }
     "due" -> dueText(value)
     else -> value
-}
-
-internal fun dueText(value: String): String {
-    val day = runCatching { LocalDate.parse(value.substringBefore(' ')) }.getOrNull() ?: return value
-    val time = value.substringAfter(' ', "")
-    return listOf(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(day), time).filter { it.isNotEmpty() }.joinToString(", ")
 }
 
 @Composable

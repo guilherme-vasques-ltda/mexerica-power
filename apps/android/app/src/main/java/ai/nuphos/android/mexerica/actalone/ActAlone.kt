@@ -3,6 +3,9 @@ package ai.nuphos.android.mexerica.actalone
 import ai.nuphos.android.R
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.model.ChatPart
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /** What Berga and the Bots do without asking because it can be undone (MEP-1707), as the server names it. */
 enum class AloneKind(val raw: String, val label: Int) {
@@ -146,4 +149,11 @@ object ActAloneContract {
     }
 
     const val CHANGE = "change"
+}
+
+/** A task's date as the server keeps it (`2026-12-28 09:00`), said as a date; anything else stays. */
+internal fun dueText(value: String): String {
+    val day = runCatching { LocalDate.parse(value.substringBefore(' ')) }.getOrNull() ?: return value
+    val time = value.substringAfter(' ', "")
+    return listOf(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(day), time).filter { it.isNotEmpty() }.joinToString(", ")
 }
