@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_live_voice_and_pace">Voz e ritmo</string>
+    <string name="mexerica_live_pace">Ritmo da fala</string>
+    <string name="mexerica_live_pace_gemini">No Gemini, a velocidade da fala não muda.</string>
+    <string name="mexerica_live_pace_changing">Mudando o ritmo…</string>
+    <string name="mexerica_live_pace_refused">O ritmo não mudou. A ligação continua.</string>
+    <string name="mexerica_live_pace_not_kept">O ritmo mudou nesta ligação, mas não foi salvo para as próximas.</string>
+    <string name="mexerica_live_pace_kept">Vale também para as próximas ligações com este Bot.</string>
+    <string name="mexerica_live_pace_once">Só nesta ligação.</string>
+    <string name="mexerica_live_voice_next_bot">Vale na próxima ligação com este Bot.</string>
+    <string name="mexerica_live_voice_next_usual">Vale na próxima ligação. É a sua voz padrão: muda também nos Bots sem voz própria.</string>
+    <string name="mexerica_live_voice_not_saved">Não foi possível salvar a voz</string>
+    <string name="mexerica_live_voices_failed">Não foi possível carregar as vozes</string>
+</resources>

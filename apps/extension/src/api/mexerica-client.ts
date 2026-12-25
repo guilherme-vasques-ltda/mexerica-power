@@ -344,10 +344,6 @@ export class MexericaClient {
     return parseSignInResponse(base, redeemRes)
   }
 
-  async getMe(): Promise<{ id: string; email: string; name?: string }> {
-    return this.requestJson('/auth/me')
-  }
-
   async listTeams(): Promise<TeamSummary[]> {
     const data = await this.requestJson<{ teams: TeamSummary[] }>('/teams')
 

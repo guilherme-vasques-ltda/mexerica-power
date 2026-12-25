@@ -95,7 +95,6 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
     if (PAGES[pathname]) {
       return new Response(PAGES[pathname], { headers: { 'content-type': 'text/html' } })
     }
-    if (pathname === '/auth/me') return json({ id: 'u1', email: 'a@example.com' })
     if (pathname === '/teams') return json({ teams: [{ id: 't1', name: 'Team' }] })
     if (pathname === '/mexerica-chrome/links') return json({ ok: true })
     if (pathname.endsWith('/events')) {
