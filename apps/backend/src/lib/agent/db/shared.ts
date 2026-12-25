@@ -74,6 +74,8 @@ export type ConversationPreviewContext = {
   activeTurnCompaction?: true
   botTopicAnswerOnly?: true
   activeScheduledTriggerId?: string
+  /** Mexerica (MEP-1783): the runs in this turn that open one job per item. */
+  itemRuns?: import('@/mexerica/item-jobs/run').ItemRun[]
   /** Mexerica (MEP-1768): that turn may end without telling anyone; `noNews` once its agent said so. */
   newsTurn?: { noNews?: string }
   /** Mexerica (MEP-1782): the owner's stop points that turn runs under. */
@@ -176,11 +178,15 @@ export type AgentConversation = ConversationTaskState & {
   /** Mexerica (MEP-1551): every cut not undone, whose messages are kept apart (rewind/store.ts). */
   /** Mexerica: who asked for its last turns, for the owner's Chrome (chrome-extension/asker.ts). */
   mexericaChromeAsks?: import('@/mexerica/chrome-extension/asker').ChromeAsk[]
+  /** Mexerica: the last stop of each person in their Chrome (chrome-extension/stop-store.ts). */
+  mexericaChromeStops?: Record<string, import('@/mexerica/chrome-extension/stop-store').ChromeStop>
   mexericaRewinds?: import('@/mexerica/rewind/store').RewindMark[]
   /** Mexerica (MEP-1551): when a rewind, or its undo, last ended the agent's session here. */
   mexericaRewoundAt?: Date
   /** Mexerica (MEP-1787): the last position a rewind took a message from; none after it is used again. */
   mexericaIndexFloor?: number
+  /** Mexerica (MEP-1783): the owner's stop points of the run that opened this job, for all its turns. */
+  jobStopPoints?: string[]
   parentSessionId?: string // The managing conversation: create_thread's opener or set_thread_parent's choice.
   botTopicOf?: string
   botTopicInstructions?: string

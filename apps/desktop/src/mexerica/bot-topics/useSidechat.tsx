@@ -14,7 +14,6 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { announce } from '../a11y/announce'
 import { interruptionText } from '../turn-failure/interruption'
-import { failureText } from '../turn-failure/reason'
 
 import { resolveSidechatModel, sidechatTask } from './sidechat'
 import { StartTopicDialog } from './StartTopicDialog'
@@ -38,8 +37,8 @@ const opensRun = ({ type, data }: TaskEvent) =>
   (data?.type === 'atlas-turn-start' ||
     (data?.type === 'phase' && data.phase === 'request-accepted'))
 
-// Events that end the send without the server holding the task.
-const NOT_SENT = new Set([
+// Events that end the send before the app sees the task start.
+const NOT_STARTED = new Set([
   'aborted',
   'agent-setup-required',
   'chat-unconfirmed',
@@ -50,18 +49,30 @@ const NOT_SENT = new Set([
   'topic-send-refused',
 ])
 
-/** The task did not go, for a reason already in the person's words. */
-class TaskNotSent extends Error {}
+// The only ones the server sends knowing it stored nothing. After any other, the task may be there.
+const REFUSED = new Set(['computer-wait-offer', 'topic-send-refused'])
 
-/** Why the task did not go. These two events carry the server's own English, never shown as is. */
-function notSentReason(event: TaskEvent): string {
-  if (event.type === 'agent-setup-required') return failureText('auth')
-  if (event.type === 'error')
-    return (
-      interruptionText(String(event.error).split('\ncontext=')[0]) ?? t('Your message was not sent')
-    )
+/** The server refused the task before storing it, for a reason already in the person's words. */
+class TaskRefused extends Error {}
 
-  return sideSendFailure(event)
+/** The app cannot tell whether the task got there. The message says what to do about it. */
+class TaskUnconfirmed extends Error {}
+
+/** The cause in the person's language, when known: the server's own English is never shown. */
+function knownCause({ type, error }: TaskEvent): string | undefined {
+  if (type === 'agent-setup-required')
+    return t('Sign in again on its computer, or switch this Bot to another runtime.')
+  if (type === 'error') return interruptionText(String(error).split('\ncontext=')[0])
+
+  return type === 'runtime-not-ready' ? t("The runtime isn't ready yet") : undefined
+}
+
+function notStarted(event: TaskEvent): Error {
+  if (REFUSED.has(event.type ?? '')) return new TaskRefused(sideSendFailure(event))
+  const next = t('Open the topic and check before sending it again, so the work is not done twice.')
+
+  // What to do comes first: a long description is cut at the end.
+  return new TaskUnconfirmed([next, knownCause(event)].filter(Boolean).join(' '))
 }
 
 /**
@@ -84,7 +95,7 @@ export function sendTopicTask(
       // `reset-partial`: the app is trying the same send again.
       if (id !== streamId || opensRun(received) || received.type === 'reset-partial') return
       stop()
-      if (NOT_SENT.has(received.type ?? '')) reject(new TaskNotSent(notSentReason(received)))
+      if (NOT_STARTED.has(received.type ?? '')) reject(notStarted(received))
       else resolve(received.type === 'queued' ? 'unconfirmed' : 'started')
     })
 
@@ -184,10 +195,15 @@ export function useSidechat({
     try {
       sent = await sendTopicTask(teamId, made.sessionId, task)
     } catch (error) {
-      // The topic is there, empty, in the strip: the task stays with the person, not the Bot.
-      toast.apiError(t('Could not send the task to the topic'), error, {
-        fallback: error instanceof TaskNotSent ? error.message : t('Your message was not sent'),
-      })
+      // The topic stays in the strip, and the text with the person. Nothing is sent again on its own.
+      if (error instanceof TaskUnconfirmed)
+        toast.apiError(t('Could not confirm that the task reached the topic'), error, {
+          fallback: error.message,
+        })
+      else
+        toast.apiError(t('Could not send the task to the topic'), error, {
+          fallback: error instanceof TaskRefused ? error.message : t('Your message was not sent'),
+        })
 
       return 'failed'
     } finally {

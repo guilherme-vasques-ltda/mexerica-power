@@ -33,6 +33,7 @@ import type { TurnUsageReport } from '@/lib/claude-code-preview/preview-agent-up
 import type { PreviewFrameConsumer } from '@/lib/claude-code-preview/run-frame-bridge'
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
 import type { CompactionTarget } from '@/mexerica/auto-compaction/policy'
+import type { CompactionEvidence } from '@/mexerica/manual-compaction/outcome'
 import type { UIMessage } from 'ai'
 
 export type PreviewChatTurnArgs = {
@@ -52,6 +53,11 @@ export type PreviewChatTurnArgs = {
   turnSource?: string
   botTopicQuestionIds?: string[]
   compactionTarget?: CompactionTarget
+  /**
+   * Mexerica (MEP-1981): gets what a compaction the person asked for did, instead of the
+   * transcript: nothing yet as its command goes out, then what the agent answered.
+   */
+  onManualCompaction?: (evidence: CompactionEvidence) => void
   triggerKind?: ConversationTriggerRunKind
   /** Server-side origin confirmed this turn started without interactive input. */
   observeRepeatedFailures?: boolean

@@ -110,6 +110,8 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
     private func reply(_ text: String, to target: PushTarget) async {
         do {
             guard let token = SavedAccounts().active?.token else { throw NuphosAPI.Failure.unauthorized }
+            // Mexerica (MEP-1981): the command runs in the chat, which this notice opens; it is never a message.
+            guard CompactCommand.read(text) == nil else { throw CompactRefused(code: nil) }
             try await AgentChatAPI.reply(token: token, teamId: target.teamId, sessionId: target.sessionId, text: text)
         } catch {
             // Never lost silently: the text comes back, and a tap opens the conversation.

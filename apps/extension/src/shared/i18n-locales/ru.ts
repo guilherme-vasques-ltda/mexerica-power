@@ -200,4 +200,23 @@ export const RU: Record<MessageKey, string> = {
   aboutLinkArtLicense: 'Лицензия на графику',
   aboutLinkDesktopDownload: 'Приложение для Mac, Windows и Linux',
   aboutLinkIosBeta: 'Бета для iPhone и iPad',
+  compactRunning: 'Беседа сжимается…',
+  compactDone: 'Беседа сжата. Ваши сообщения не изменились.',
+  compactRenewed:
+    'ИИ начал новую сессию с последними сообщениями. Более старые детали исчезли из его памяти.',
+  compactNothing: 'Сжимать пока нечего.',
+  compactBusy: 'ИИ занят или ждёт вас. Повторите, когда он закончит.',
+  compactOffline: 'ИИ не в сети. Повторите, когда он вернётся.',
+  compactUnconfirmed: 'ИИ не подтвердил сжатие.',
+  compactFailed: 'Не удалось сжать беседу. Повторите попытку.',
+  compactNoAi: 'В этом чате не отвечает ни один ИИ.',
+  compactNotOwner: 'Сжать эту беседу может только владелец.',
+  compactOldServer: 'Обновите сервер, чтобы сжимать беседы.',
+  compactAlone: 'Отправьте /compact отдельно, без текста и файлов.',
+  compactConnection: 'Проверьте подключение и повторите попытку.',
+  compactConfirmTitle: 'Начать новую сессию ИИ?',
+  compactConfirmBody:
+    'Mexerica не нашла способа сжать беседу этого ИИ. Новая сессия начнёт его контекст заново, только с последними сообщениями. Ваши сообщения останутся в чате, но ИИ потеряет более старые детали, и отменить это нельзя.',
+  compactConfirm: 'Начать новую сессию',
+  compactUnchanged: 'Ничего не изменилось. Беседа не сжата.',
 }

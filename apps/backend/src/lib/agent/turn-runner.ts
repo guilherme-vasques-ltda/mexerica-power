@@ -8,6 +8,7 @@ import type { PendingUserMessage, QueuedChatTurn } from '@/lib/agent/pending-mes
 import type { LarkReplyToolContext, SlackReplyToolContext } from '@/lib/agent/tools-skilled/types'
 import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
 import type { CompactionTarget } from '@/mexerica/auto-compaction/policy'
+import type { CompactionEvidence } from '@/mexerica/manual-compaction/outcome'
 import type { UIMessage } from 'ai'
 
 export type AgentRunFrameSink = {
@@ -40,6 +41,8 @@ export type TriggerRunParams = {
   credentialAccess?: AgentCredentialAccess
   source?: string
   compactionTarget?: CompactionTarget
+  /** Mexerica (MEP-1981): the person asked for this compaction; nothing of it is stored or shown. */
+  onManualCompaction?: (evidence: CompactionEvidence) => void
   /** Trigger-created conversations list under their Trigger; channel bridges remain chats. */
   trigger?: ConversationTriggerRun
   // 'trigger' (Trigger-fired: no trigger tools, Full Access); interactive

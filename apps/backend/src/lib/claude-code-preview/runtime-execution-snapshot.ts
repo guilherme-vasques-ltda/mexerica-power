@@ -88,6 +88,8 @@ function sanitizeToolTerminal(tool: Record<string, unknown>): Record<string, unk
 // The list rides on every runtime_state push and in the list cache, so it stays
 // small: at most 100 entries of about 360 characters each.
 const MAX_COMMANDS = 100
+// Mexerica (MEP-1981): a long list must not hide that the agent compacts.
+const COMPACTION_COMMANDS = new Set(['compact', 'compress'])
 const MAX_DESCRIPTION = 200
 const MAX_HINT = 100
 // What a client inserts as `/<name> `: no spaces, nothing that could start markup.
@@ -100,10 +102,11 @@ function sanitizeCommands(value: unknown): AgentCommand[] | undefined {
   const seen = new Set<string>()
 
   return value.flatMap((entry) => {
-    if (!entry || typeof entry !== 'object' || seen.size >= MAX_COMMANDS) return []
+    if (!entry || typeof entry !== 'object') return []
     const { name, description, hint } = entry as Record<string, unknown>
 
     if (typeof name !== 'string' || !COMMAND_NAME.test(name) || seen.has(name)) return []
+    if (seen.size >= MAX_COMMANDS && !COMPACTION_COMMANDS.has(name)) return []
     seen.add(name)
 
     return [

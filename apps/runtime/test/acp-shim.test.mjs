@@ -258,6 +258,24 @@ test('instructions return after context compaction, not after a small or invalid
   )
 })
 
+test('a compaction command goes alone and leaves the instructions for the next prompt', async () => {
+  await withShim('hermes', async ({ call }) => {
+    await call('initialize', { protocolVersion: 1 })
+    await call('session/new', session('Use Mexerica.'))
+    const prompt = async (text) => {
+      const { result } = await call('session/prompt', {
+        sessionId: 's1',
+        prompt: [{ type: 'text', text }],
+      })
+      return result.seen.params.prompt.map((block) => block.text)
+    }
+    assert.deepEqual(await prompt('/compress'), ['/compress'])
+    const next = await prompt('hello')
+    assert.equal(next.length, 2)
+    assert.match(next[0], /Use Mexerica\./)
+  })
+})
+
 test('OpenCode gets a new model capability on session spawn and never gets the mint capability', async (t) => {
   const tokens = ['a'.repeat(43), 'b'.repeat(43)]
   const control = 'synthetic-bridge-control'

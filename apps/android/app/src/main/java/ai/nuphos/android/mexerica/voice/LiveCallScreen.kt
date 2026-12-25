@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -182,6 +183,11 @@ fun LiveCallHost(session: ChatSession) {
     // A new sign-in, account or attempt is a new call: the old one closes with its screen.
     key(token, userId, attempt) {
         val call = remember { LiveCall(api, { frame -> LiveCallAudio(context, frame) }) }
+        val voices = remember {
+            LiveCallVoices(api, provider, target, bot, LiveCallChoice.saved(context, userId, LiveCallChoice.voiceKey(provider)),
+                saveUsual = { LiveCallChoice.save(context, userId, LiveCallChoice.voiceKey(provider), it) },
+                onSaved = { changed, view -> BotVoiceViews.remember(token, changed, view) })
+        }
         var askBot by remember { mutableStateOf(false) }
         val start = {
             val base = RelayCallRequest(
@@ -202,7 +208,7 @@ fun LiveCallHost(session: ChatSession) {
         if (call.problem == LiveCallProblem.GeminiTerms) {
             DisposableEffect(Unit) { readingTerms = true; onDispose { readingTerms = false } }
             GeminiTermsDialog(api, onAccepted = { attempt++ }, onDismiss = close)
-        } else LiveCallStrip(session.title, call, close)
+        } else LiveCallStrip(session.title, call, voices, close)
         if (askBot) GeminiBotDialog(api) { askBot = false; start() }
     }
 }
@@ -212,7 +218,11 @@ fun LiveCallHost(session: ChatSession) {
  * write while it goes on. A failure stays until it is closed.
  */
 @Composable
-internal fun LiveCallStrip(title: String, call: LiveCall, close: () -> Unit) {
+internal fun LiveCallStrip(title: String, call: LiveCall, voices: LiveCallVoices, close: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var adjusting by remember(call) { mutableStateOf(false) }
+    // A card waits in the conversation: the panel closes so the person can see it.
+    LaunchedEffect(call.card) { if (call.card != null) adjusting = false }
     DisposableEffect(call) { onDispose { call.hangUp() } }
     // Leaving the app ends the call: the microphone never stays open in the background.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -256,7 +266,9 @@ internal fun LiveCallStrip(title: String, call: LiveCall, close: () -> Unit) {
         },
         onMute = call::toggleMute,
         onClose = close,
+        onAdjust = if (call.phase == LiveCall.Phase.Live) ({ adjusting = true }) else null,
     )
+    if (adjusting && call.phase == LiveCall.Phase.Live) LiveCallVoicePanel(call, voices, scope) { adjusting = false }
 }
 
 @Composable
@@ -270,6 +282,7 @@ internal fun LiveCallStripBody(
     note: String?,
     onMute: () -> Unit,
     onClose: () -> Unit,
+    onAdjust: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -305,6 +318,13 @@ internal fun LiveCallStripBody(
                         colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
                         contentPadding = PaddingValues(horizontal = 16.dp),
                     ) { Text(stringResource(R.string.mexerica_look_end), style = IosText.subheadline, fontWeight = FontWeight.SemiBold) }
+                }
+            }
+            onAdjust?.let {
+                TextButton(onClick = it, modifier = Modifier.heightIn(min = 48.dp).testTag("mexerica-live-voice-and-pace"),
+                    contentPadding = PaddingValues(horizontal = 0.dp)) {
+                    Icon(Icons.Outlined.Tune, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(20.dp))
+                    Text(stringResource(R.string.mexerica_live_voice_and_pace), style = IosText.subheadline)
                 }
             }
             note?.let { Text(it, style = IosText.footnote, color = IosColor.attention) }
