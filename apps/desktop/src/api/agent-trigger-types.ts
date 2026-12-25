@@ -64,6 +64,7 @@ export type AgentTrigger = {
   timeZone?: string
   /** Every fire is delivered into this conversation instead of a new one. */
   targetSessionId?: string
+  targetBerga?: true
   messageTemplate: string
   enabled: boolean
   source?: AgentTriggerSource
