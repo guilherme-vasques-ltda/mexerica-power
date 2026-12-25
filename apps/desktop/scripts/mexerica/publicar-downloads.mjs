@@ -29,11 +29,13 @@
 import { createHash, createHmac } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
@@ -365,24 +367,47 @@ export function whatsappBridgePin(componentSource) {
   }
 }
 
+/**
+ * Bundles the bridge into one file with the same bytes from any folder and machine. Bun
+ * writes the build folder into CommonJS dependencies that use __dirname, so it gets a fixed value.
+ */
+export function bundleWhatsappBridge(bridgeDir, out) {
+  runFile(
+    'bun',
+    [
+      'build',
+      'src/host-index.ts',
+      '--target=node',
+      '--format=esm',
+      '--define',
+      '__dirname="/whatsapp-bridge"',
+      '--outfile',
+      out,
+    ],
+    { cwd: bridgeDir },
+  )
+  if (readFileSync(out).includes(realpathSync(bridgeDir)))
+    fail('the built WhatsApp bridge records the folder it was built in')
+}
+
 /** Builds the bridge component from this repo's GPL folder and checks it against the pin. */
 export function buildWhatsappBridge(here) {
   const bridgeDir = join(here, '../../../whatsapp-bridge')
   const pin = whatsappBridgePin(
     readFileSync(join(here, '../../electron/mexerica/whatsapp-bridge-component.ts'), 'utf8'),
   )
-  const out = join(mkdtempSync(join(tmpdir(), 'whatsapp-bridge-')), 'host.mjs')
+  const work = mkdtempSync(join(tmpdir(), 'whatsapp-bridge-'))
+  const source = join(work, 'source')
+  const out = join(work, 'host.mjs')
 
-  // Bun writes module paths relative to its working directory into the bundle, so the
-  // pinned bytes are built from the bridge folder with its locked dependencies.
-  runFile('bun', ['install', '--frozen-lockfile'], { cwd: bridgeDir, stdio: 'inherit' })
-  runFile(
-    'bun',
-    ['build', 'src/host-index.ts', '--target=node', '--format=esm', '--outfile', out],
-    {
-      cwd: bridgeDir,
-    },
-  )
+  // Built from a copy outside the repository, with only its locked dependencies: inside it,
+  // Bun would also bundle optional packages that happen to be installed in the root.
+  cpSync(bridgeDir, source, {
+    recursive: true,
+    filter: (path) => basename(path) !== 'node_modules',
+  })
+  runFile('bun', ['install', '--frozen-lockfile'], { cwd: source, stdio: 'inherit' })
+  bundleWhatsappBridge(source, out)
 
   const { version } = JSON.parse(readFileSync(join(bridgeDir, 'package.json'), 'utf8'))
 
