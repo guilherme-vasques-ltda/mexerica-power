@@ -2,7 +2,9 @@ type BotSelfChanges = Partial<
   Record<'name' | 'avatar' | 'instructions', { from: string; to: string }>
 >
 
-const UPDATE_SELF = /(^|__|: )update_self$/
+/** The tools that carry a Bot's instructions: its own edit, and reading or proposing the setting. */
+const CARRIES_INSTRUCTIONS = /(^|__|: )(update_self|mexerica_settings_(read|propose))$/
+const SETTING = 'bot.instructions'
 
 type Json = Record<string, unknown>
 
@@ -40,6 +42,17 @@ function hideInResult(value: unknown): unknown {
   const shown: Json = { ...value }
 
   if (isObject(shown.changes)) shown.changes = withoutInstructionText(shown.changes)
+  if (shown.setting === SETTING) {
+    delete shown.before
+    delete shown.after
+  }
+  if (Array.isArray(shown.settings))
+    shown.settings = shown.settings.map((row: unknown) => {
+      if (!isObject(row) || row.id !== SETTING) return row
+      const { current: _hidden, ...rest } = row
+
+      return rest
+    })
   for (const key of ['content', 'structuredContent', 'value'] as const)
     if (key in shown) shown[key] = hideInResult(shown[key])
 
@@ -56,18 +69,20 @@ function withoutInstructionsArg(input: unknown): unknown {
       return input
     }
   }
-  if (!isObject(input) || !('instructions' in input)) return input
+  if (!isObject(input)) return input
   const { instructions: _hidden, ...shown } = input
+
+  if (shown.setting === SETTING) delete shown.value
 
   return shown
 }
 
 /**
- * A stored update_self part keeps neither the instructions it was given nor the ones it
+ * A stored part of these tools keeps neither the instructions it was given nor the ones it read or
  * replaced, whatever shape the runtime handed the result back in.
  */
 export function withoutBotInstructions(part: Json, toolName: string | null): Json {
-  if (!toolName || !UPDATE_SELF.test(toolName)) return part
+  if (!toolName || !CARRIES_INSTRUCTIONS.test(toolName)) return part
   const shown: Json = { ...part }
 
   if ('input' in shown) shown.input = withoutInstructionsArg(shown.input)
@@ -79,8 +94,8 @@ export function withoutBotInstructions(part: Json, toolName: string | null): Jso
 const calls = new WeakMap<object, Set<string>>()
 
 /**
- * A run's frame as every reader of the conversation receives it, live and on resume: an
- * update_self call keeps its name and state, never the instructions it was given or replaced.
+ * A run's frame as every reader of the conversation receives it, live and on resume: a call of
+ * these tools keeps its name and state, never the instructions it was given, read or replaced.
  * Its streamed input is dropped, since its pieces could spell the text out.
  */
 export function withoutBotInstructionsFrame(run: object, frame: string): string | undefined {
@@ -95,9 +110,10 @@ export function withoutBotInstructionsFrame(run: object, frame: string): string 
   const id = typeof payload.toolCallId === 'string' ? payload.toolCallId : undefined
   const name = typeof payload.toolName === 'string' ? payload.toolName : null
   const ids = calls.get(run) ?? new Set<string>()
-  const selfEdit = (name !== null && UPDATE_SELF.test(name)) || (id !== undefined && ids.has(id))
+  const carries =
+    (name !== null && CARRIES_INSTRUCTIONS.test(name)) || (id !== undefined && ids.has(id))
 
-  if (!selfEdit) return frame
+  if (!carries) return frame
   if (id !== undefined) {
     ids.add(id)
     calls.set(run, ids)
