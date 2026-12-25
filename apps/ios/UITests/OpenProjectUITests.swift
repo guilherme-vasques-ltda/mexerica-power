@@ -8,7 +8,7 @@ final class OpenProjectUITests: XCTestCase {
     private var live: URL!
     private var sent: URL!
     private var responses: [String: Any] = [:]
-    private var name: XCUIElement { app.textFields["projects.name"].firstMatch }
+    private var field: XCUIElement { app.textFields["projects.name"].firstMatch }
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -40,14 +40,14 @@ final class OpenProjectUITests: XCTestCase {
         comeBack()
         tap(app.buttons["projects.save"])
         tap(app.alerts[question].buttons["Keep editing"])
-        XCTAssertEqual(name.value as? String, "Store 2", "Keep editing lost the text")
+        XCTAssertEqual(field.value as? String, "Store 2", "Keep editing lost the text")
         XCTAssertEqual(saves().map(\.revision), [1], "Not saved over the project the form opened with")
         tap(app.buttons["projects.save"])
         tap(app.alerts[question].buttons["Load latest version"])
         XCTAssertTrue(app.alerts[question].waitForNonExistence(timeout: 5))
-        XCTAssertEqual(name.value as? String, "Shop")
+        XCTAssertEqual(field.value as? String, "Shop")
         tap(app.navigationBars["Edit project"].buttons["Cancel"])
-        XCTAssertTrue(name.waitForNonExistence(timeout: 10), "The latest version, untouched, asks before closing")
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10), "The latest version, untouched, asks before closing")
 
         openForm()
         write(" 2")
@@ -56,7 +56,7 @@ final class OpenProjectUITests: XCTestCase {
         XCTAssertTrue(app.alerts[question].waitForExistence(timeout: 10), app.debugDescription)
         try answer("PATCH \(root)/project-store", project("Shop 2", revision: 4))
         tap(app.alerts[question].buttons["Save my version"])
-        XCTAssertTrue(name.waitForNonExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10), app.debugDescription)
         XCTAssertEqual(saves().last?.revision, 3)
         XCTAssertEqual(saves().last?.name, "Shop 2")
     }
@@ -81,7 +81,7 @@ final class OpenProjectUITests: XCTestCase {
 
     private func openForm() {
         tap(app.buttons["projects.edit"])
-        XCTAssertTrue(name.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription)
     }
 
     /// Leaves the app and returns, which reads the projects again.
@@ -95,8 +95,8 @@ final class OpenProjectUITests: XCTestCase {
 
     /// The tap lands after a short text, so the caret is at its end.
     private func write(_ text: String) {
-        tap(name)
-        name.typeText(text)
+        tap(field)
+        field.typeText(text)
     }
 
     private func tap(_ element: XCUIElement) {
