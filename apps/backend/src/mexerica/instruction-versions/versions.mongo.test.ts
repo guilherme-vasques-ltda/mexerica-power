@@ -9,6 +9,7 @@ import { updateBotSelf } from '@/lib/agent/db/maintenance'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { mongoProposalStore } from '@/mexerica/chat-settings/store'
 import { INSTRUCTION_VERSIONS_TEAM_DATA } from '@/mexerica/team-data/instruction-versions-data'
 import { agent } from '@/routes/agent/router'
 
@@ -227,47 +228,107 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('instruction versions, on a real 
     expect(await kept()).toHaveLength(2)
   })
 
-  test('an erased text leaves the cards already decided, and only those', async () => {
+  test('an erased text leaves every card of the Bot, and none is approved blank', async () => {
     const cards = db().collection('mexerica_chat_setting_proposals')
-    const card = (status: string, before: string, after: string, botId = bot) => ({
+    const now = new Date()
+    const minutes = (count: number) => new Date(now.getTime() + count * 60_000)
+    const card = (status: string, before: string, after: string, more: object = {}) => ({
       _id: new ObjectId(),
       teamId: TEAM,
-      sessionId: botId,
-      botId,
+      sessionId: bot,
+      forUserId: OWNER,
+      botId: bot,
       setting: 'bot.instructions',
+      lock: bot,
       status,
       before,
       beforeDisplay: before,
       after,
       afterDisplay: after,
+      createdAt: minutes(-1),
+      expiresAt: minutes(9),
+      ...more,
     })
-    const rows = [
-      card('done', 'First.', 'Second.'),
-      card('refused', 'Second.', 'First.'),
-      card('open', 'Second.', 'First.'),
-      card('done', 'First.', 'Second.', `other-${bot}`),
-    ]
+    const run = { decidedBy: OWNER, decidedAt: now }
+    const decided = card('done', 'First.', 'Second.')
+    const refused = card('refused', 'Second.', 'First.')
+    const forgotten = card('open', 'Second.', 'First.', { expiresAt: minutes(-1) })
+    const waiting = card('open', 'Second.', 'First.')
+    const running = card('executing', 'Second.', 'First.', run)
+    const unrelated = card('open', 'Second.', 'Third.')
+    const elsewhere = card('open', 'First.', 'Second.', { botId: `other-${bot}` })
+    const rows = [decided, refused, forgotten, waiting, running, unrelated, elsewhere]
+    const claim = ({ _id }: { _id: ObjectId }) =>
+      mongoProposalStore.claim(
+        _id.toHexString(),
+        { userId: OWNER, requestId: 'card' },
+        'executing',
+        now,
+      )
 
     await save('Second.')
     await cards.insertMany(rows)
     try {
       await erase(1)
-      const left = await Promise.all(rows.map(({ _id }) => cards.findOne({ _id })))
+      const left = await cards.find({ _id: { $in: rows.map(({ _id }) => _id) } }).toArray()
+      const shown = ({ _id }: { _id: ObjectId }) => {
+        const row = left.find((entry) => entry._id.equals(_id))
 
-      expect(left.map((row) => [row?.before, row?.beforeDisplay])).toEqual([
-        ['', ''],
-        ['Second.', 'Second.'],
-        ['Second.', 'Second.'],
-        ['First.', 'First.'],
-      ])
-      expect(left.map((row) => [row?.after, row?.afterDisplay])).toEqual([
-        ['Second.', 'Second.'],
-        ['', ''],
-        ['First.', 'First.'],
-        ['Second.', 'Second.'],
-      ])
+        return [row?.before, row?.beforeDisplay, row?.after, row?.afterDisplay]
+      }
+
+      expect(shown(decided)).toEqual(['', '', 'Second.', 'Second.'])
+      for (const row of [refused, forgotten, waiting, running])
+        expect(shown(row)).toEqual(['Second.', 'Second.', '', ''])
+      expect(shown(unrelated)).toEqual(['Second.', 'Second.', 'Third.', 'Third.'])
+      expect(shown(elsewhere)).toEqual(['First.', 'First.', 'Second.', 'Second.'])
+
+      await mongoProposalStore.reopen(running._id.toHexString())
+      for (const row of [forgotten, waiting, running]) expect(await claim(row)).toBeNull()
+      expect(await claim(unrelated)).toMatchObject({ status: 'executing', after: 'Third.' })
     } finally {
       await cards.deleteMany({ teamId: TEAM })
+    }
+  })
+
+  test('an erased text leaves the record of the import that brought it', async () => {
+    const imports = db().collection('agent_bot_imports')
+    const source = (key: string, instructions: string) => ({ key, instructions })
+    const item = (key: string, sessionId: string, state = 'applied') => ({
+      key,
+      kind: 'bot',
+      sessionId,
+      state,
+    })
+    const record = (userId: string, state?: string) => ({
+      _id: new ObjectId(),
+      teamId: TEAM,
+      userId,
+      manifest: {
+        bots: [source('one', 'Read {{file:a.md}}.'), source('two', 'Read {{file:a.md}}.')],
+      },
+      items: [item('one', bot, state), item('two', `other-${bot}`)],
+    })
+    const mine = record(OWNER)
+    const unfinished = record(OWNER, 'failed')
+    const theirs = record(MATE)
+    const left = async ({ _id }: { _id: ObjectId }) =>
+      (await imports.findOne({ _id }))?.manifest.bots.map(
+        (entry: { instructions: string }) => entry.instructions,
+      )
+
+    await save(`Read imported/${bot}/a.md.`)
+    await save('Third.')
+    await imports.insertMany([mine, unfinished, theirs])
+    try {
+      await erase(1)
+      expect(await left(mine)).toEqual(['Read {{file:a.md}}.', 'Read {{file:a.md}}.'])
+      await erase(2)
+      expect(await left(mine)).toEqual(['', 'Read {{file:a.md}}.'])
+      expect(await left(unfinished)).toEqual(['Read {{file:a.md}}.', 'Read {{file:a.md}}.'])
+      expect(await left(theirs)).toEqual(['Read {{file:a.md}}.', 'Read {{file:a.md}}.'])
+    } finally {
+      await imports.deleteMany({ teamId: TEAM })
     }
   })
 

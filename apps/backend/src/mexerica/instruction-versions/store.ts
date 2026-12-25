@@ -7,6 +7,8 @@ import { AppError } from '@/lib/errors'
 import { findSecrets } from '@/lib/secrets/scan'
 import { forgetProposedInstructions } from '@/mexerica/chat-settings/forget'
 
+import { forgetImportedInstructions } from './imported'
+
 import type { ClientSession } from 'mongodb'
 
 export const MAX_INSTRUCTION_VERSIONS = 50
@@ -144,8 +146,9 @@ export const getInstructionVersion = (sessionId: string, userId: string, revisio
   instructionVersions().findOne({ sessionId, userId, revision })
 
 /**
- * Erases one version's text for good, also from the decided cards that showed it. Asked twice, the
- * second finds nothing left to do. The newest one is the text in use, so it is never erased.
+ * Erases one version's text for good, also from the cards that showed it and the record of the
+ * import that brought it. Asked twice, the second finds nothing left to do. The newest one is the
+ * text in use, so it is never erased.
  */
 export async function deleteInstructionVersion(
   sessionId: string,
@@ -160,8 +163,9 @@ export async function deleteInstructionVersion(
   const row = await getInstructionVersion(sessionId, userId, revision)
 
   if (!row) return 'deleted'
-  // The cards first: once the version is gone, nothing knows which text to look for.
+  // The copies first: once the version is gone, nothing knows which text to look for.
   await forgetProposedInstructions(sessionId, row.instructions)
+  await forgetImportedInstructions(sessionId, userId, row.instructions)
   await instructionVersions().deleteOne({ _id: row._id })
 
   return 'deleted'
