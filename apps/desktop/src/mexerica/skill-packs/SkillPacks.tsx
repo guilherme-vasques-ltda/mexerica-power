@@ -9,19 +9,12 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { skillProblemText } from '../skill-problem'
 
+import { packsCapabilityQuery } from './capability'
 import { defaultPackSelection, MAX_PACK_NAMES, pendingUpdates, updatable } from './contract'
 import { InstallStep, PackRow, UpdatesStep } from './SkillPackSteps'
 
 import type { SkillPack, SkillPackPreview, SkillPackScope, SkillPackUpdate } from './contract'
-
-function capabilityQuery(teamId: string) {
-  return queryOptions({
-    queryKey: ['team', teamId, 'mexerica-skill-pack-capabilities'] as const,
-    queryFn: () => window.api.mexericaSkillPackCapabilities(teamId),
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-  })
-}
+import type { ReactNode } from 'react'
 
 function packsQuery(teamId: string, scope: SkillPackScope, enabled: boolean) {
   return queryOptions({
@@ -44,14 +37,17 @@ export function SkillPacks({
   scope,
   disabled,
   onChanged,
+  trigger,
 }: {
   teamId: string
   scope: SkillPackScope
   disabled: boolean
   onChanged: (name: string | null) => void
+  /** What opens the packs, in place of the toolbar button. */
+  trigger?: (open: () => void) => ReactNode
 }) {
   const queryClient = useQueryClient()
-  const offered = useQuery(capabilityQuery(teamId)).data === true
+  const offered = useQuery(packsCapabilityQuery(teamId)).data === true
   const [open, setOpen] = useState(false)
   const packs = useQuery(packsQuery(teamId, scope, offered))
   const waiting = (packs.data ?? []).reduce((sum, pack) => sum + pendingUpdates(pack), 0)
@@ -164,20 +160,24 @@ export function SkillPacks({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="h-7 px-2 flex items-center gap-1.5 rounded-md text-[12px] text-secondary hover:text-main hover:bg-state-hover disabled:text-tertiary"
-        title={
-          waiting > 0
-            ? t('Update available for {count} skills', { count: String(waiting) })
-            : t('Install skill packs from official sources')
-        }
-      >
-        <Package className="w-3.5 h-3.5" strokeWidth={2} />
-        <span>{t('Skill packs')}</span>
-        {waiting > 0 && <span className="h-1.5 w-1.5 rounded-full bg-status-warning" />}
-      </button>
+      {trigger ? (
+        trigger(() => setOpen(true))
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="h-7 px-2 flex items-center gap-1.5 rounded-md text-[12px] text-secondary hover:text-main hover:bg-state-hover disabled:text-tertiary"
+          title={
+            waiting > 0
+              ? t('Update available for {count} skills', { count: String(waiting) })
+              : t('Install skill packs from official sources')
+          }
+        >
+          <Package className="w-3.5 h-3.5" strokeWidth={2} />
+          <span>{t('Skill packs')}</span>
+          {waiting > 0 && <span className="h-1.5 w-1.5 rounded-full bg-status-warning" />}
+        </button>
+      )}
       <Modal
         open={open}
         onClose={close}

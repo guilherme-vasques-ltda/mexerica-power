@@ -1,0 +1,25 @@
+.marketplace-page .plugin-grid {
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+.marketplace-page .plugin-tile {
+  position: relative;
+}
+.marketplace-page .plugin-tile-open {
+  text-align: start;
+}
+.marketplace-page .plugin-tile-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  white-space: normal;
+}
+/* The whole card opens the Bot, not only the row with its name. */
+.marketplace-page button.plugin-tile-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+}
+.marketplace-page .plugin-tile:has(button.plugin-tile-open:hover) {
+  background: var(--color-state-hover);
+}

@@ -33,9 +33,12 @@ export async function loadSidebarChats(
   // Rows at or before this time may sit on a page not read again.
   let unread = -Infinity
 
-  for (const listing of LISTINGS) {
-    const read = await readListing(readPage, listing, isCurrent, Boolean(listed))
+  // Side by side, so the list waits for the slowest listing and not for all four in turn.
+  const reads = await Promise.all(
+    LISTINGS.map((listing) => readListing(readPage, listing, isCurrent, Boolean(listed))),
+  )
 
+  for (const read of reads) {
     if (!read) return null
     for (const conversation of read.rows) {
       if (!conversations.has(conversation.sessionId))

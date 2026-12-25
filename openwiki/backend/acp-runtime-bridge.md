@@ -274,8 +274,9 @@ characters (roughly 20 seconds). Text is shortened at a sentence or word
 boundary where possible. If synthesis or audio delivery fails, the reply
 goes to meeting chat without ending the call. Voice output does not expand
 access to private tools.
-The end event requests one final review of the
-[transcript](data-model-and-persistence.md#meeting-bot-records).
+The end-of-call event wakes the Task once with a notice that the call has
+ended. The [transcript](data-model-and-persistence.md#meeting-bot-records)
+stays readable after the call.
 The restricted meeting profile requires owner approval for private email,
 Drive and CRM operations even when Full Access is selected.
 
@@ -324,8 +325,8 @@ The normalized notice omits the provider's request ID.
 
 ## Moving a conversation to another runtime
 
-The destination is authorized before the move preview is shown, and the target
-computer's memory limit applies to every move.
+Before a move starts, the target computer's memory limit is checked; a target
+above its limit refuses the move.
 
 `moveConversationRuntime` (`conversation-runtime-move.ts`) lets only the
 conversation owner switch it to another active runtime. Only the history moves:
