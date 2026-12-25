@@ -17,10 +17,10 @@ const EARLIER = 260
 const filler = (n: number) => `Filler ${String(n).padStart(3, '0')}`
 
 /** Stores `EARLIER` messages after the session's own, as a long history would hold them. */
-function storeHistory(mongoUri: string, sessionId: string, userId: string) {
+export function storeHistory(mongoUri: string, sessionId: string, userId: string, words = '') {
   const script = `
     import { MongoClient } from 'mongodb'
-    const [uri, sessionId, userId, count] = process.argv.slice(1)
+    const [uri, sessionId, userId, count, words] = process.argv.slice(1)
     const client = await new MongoClient(uri).connect()
     const db = client.db('nuphos_e2e')
     const messages = db.collection('agent_messages')
@@ -29,7 +29,7 @@ function storeHistory(mongoUri: string, sessionId: string, userId: string) {
     await messages.insertMany(Array.from({ length: Number(count) }, (_, n) => ({
       sessionId, userId, messageId: 'filler-' + n, index: stored + n,
       role: n % 2 === 0 ? 'user' : 'assistant',
-      parts: [{ type: 'text', text: 'Filler ' + String(n).padStart(3, '0') }],
+      parts: [{ type: 'text', text: 'Filler ' + String(n).padStart(3, '0') + words }],
       createdAt: now, updatedAt: now,
     })))
     await db.collection('agent_conversations').updateOne({ sessionId, userId }, {
@@ -37,13 +37,13 @@ function storeHistory(mongoUri: string, sessionId: string, userId: string) {
     })
     await client.close()`
 
-  execFileSync('bun', ['-e', script, mongoUri, sessionId, userId, String(EARLIER)], {
+  execFileSync('bun', ['-e', script, mongoUri, sessionId, userId, String(EARLIER), words], {
     cwd: BACKEND_DIR,
     timeout: 20_000,
   })
 }
 
-async function sessionFor(stack: Stack, marker: string) {
+export async function sessionFor(stack: Stack, marker: string) {
   const { conversations } = (
     await client(stack.apiUrl, stack.token)(
       'GET',

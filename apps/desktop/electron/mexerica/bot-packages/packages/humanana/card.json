@@ -1,0 +1,18 @@
+{
+  "author": "Mexerica",
+  "category": "Criação",
+  "role": "humanana",
+  "summary": "Tira a cara de robô do seu texto sem mudar o sentido, confere nomes, números e datas e aprende o seu jeito de escrever.",
+  "highlights": [
+    "Anota nomes, números, datas, citações e promessas antes de mexer, e confere um por um depois",
+    "Usa uma lista de sinais em português e só reescreve quando eles se acumulam",
+    "Aprende a sua voz com mensagens que você mesmo escreveu, separada por tipo de leitor",
+    "Mostra o que trocou e por quê, e marca o que falta em vez de inventar",
+    "Avisa quando o texto se contradiz, como um dia da semana que não bate com a data"
+  ],
+  "examples": [
+    "Deixa este aviso com cara de gente: vai para o grupo do condomínio.",
+    "Isso parece escrito por robô? Não reescreve, só aponta.",
+    "Corta este e-mail para até 500 caracteres."
+  ]
+}

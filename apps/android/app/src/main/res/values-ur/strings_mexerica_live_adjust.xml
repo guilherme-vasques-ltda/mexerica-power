@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_live_voice_and_pace">آواز اور رفتار</string>
+    <string name="mexerica_live_pace">بولنے کی رفتار</string>
+    <string name="mexerica_live_pace_gemini">Gemini میں بولنے کی رفتار نہیں بدلتی۔</string>
+    <string name="mexerica_live_pace_changing">بولنے کی رفتار بدلی جا رہی ہے…</string>
+    <string name="mexerica_live_pace_refused">رفتار نہیں بدلی۔ کال جاری ہے۔</string>
+    <string name="mexerica_live_pace_not_kept">اس کال میں رفتار بدل گئی، لیکن اگلی کالوں کے لیے محفوظ نہیں ہوئی۔</string>
+    <string name="mexerica_live_pace_kept">اس Bot کے ساتھ اگلی کالوں کے لیے بھی یہی رہے گی۔</string>
+    <string name="mexerica_live_pace_once">صرف اس کال کے لیے۔</string>
+    <string name="mexerica_live_voice_next_bot">اس Bot کے ساتھ اگلی کال سے لاگو ہوگا۔</string>
+    <string name="mexerica_live_voice_next_usual">اگلی کال سے لاگو ہوگا۔ یہ آپ کی معمول کی آواز ہے، اس لیے جن Bots کی اپنی آواز نہیں، ان میں بھی بدلے گی۔</string>
+    <string name="mexerica_live_voice_not_saved">آواز محفوظ نہیں ہو سکی</string>
+    <string name="mexerica_live_voices_failed">آوازیں لوڈ نہیں ہو سکیں</string>
+</resources>
