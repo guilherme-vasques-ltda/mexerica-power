@@ -77,7 +77,7 @@ test('a choice is sent as the viewer message and its card leaves at once', async
     },
   ])
   assert.equal(started.at(-1)?.decisionReplyTo, 'q-ok')
-  emit(started.at(-1)!.streamId, { type: 'start' })
+  emit(started.at(-1)!.streamId, { type: 'sse', data: { type: 'phase', phase: 'saving-turn' } })
   await settle()
   assert.equal(count(), 0, 'and stays gone once it started')
 })
@@ -92,6 +92,71 @@ test('a send that fails brings the card back, with why', async () => {
   // The failure clears once the question is answered again.
   void inbox.answerQuestion('team', 'agent', 'q-fail', 'Wait')
   assert.equal(count(), 0)
+})
+
+test('only a line the server took counts as sent; anything else brings the card back, saying why', async () => {
+  const opening = [
+    { type: 'sse', data: { type: 'atlas-turn-start', messages: [] } },
+    { type: 'sse', data: { type: 'phase', phase: 'request-accepted' } },
+  ]
+  const http = (code: string, status: string, message: string) => ({
+    type: 'error',
+    error: `Agent chat request failed with ${code} (HTTP ${status}).\n${message}\nrequestId=r1\ncontext=streamId=s`,
+  })
+  const UNSURE = 'Could not confirm what happened to this message.'
+  const cases: [string, object[], string | undefined][] = [
+    [
+      'taken',
+      [...opening, { type: 'sse', data: { type: 'phase', phase: 'saving-turn' } }],
+      undefined,
+    ],
+    ['queued', [{ type: 'queued' }], undefined],
+    ['tried again', [{ type: 'reset-partial' }, { type: 'queued' }], undefined],
+    [
+      'forbidden',
+      [http('forbidden', '403 Forbidden', 'You can only view this conversation')],
+      'You do not have access to this.',
+    ],
+    [
+      'gone',
+      [http('not_found', '404 Not Found', 'Conversation not found')],
+      'Conversation not found',
+    ],
+    ['no words', [http('odd', '400 Bad Request', '')], 'Something went wrong. Try again.'],
+    [
+      'signed out there',
+      [{ type: 'agent-setup-required', message: 'Sign in to Claude Code again.' }],
+      'Sign in to Claude Code again.',
+    ],
+    ['not ready', [{ type: 'runtime-not-ready' }], "The AI isn't ready yet"],
+    [
+      'computer off',
+      [{ type: 'computer-wait-offer' }],
+      'The computer is offline. Open it and try again.',
+    ],
+    [
+      'not stored',
+      [...opening, { type: 'topic-send-refused', message: 'This model is not available' }],
+      'This model is not available',
+    ],
+    ['no answer', [{ type: 'chat-unconfirmed' }], UNSURE],
+    ['broke off', [...opening, { type: 'error', error: 'lost' }], UNSURE],
+    ['nothing said', [{ type: 'end' }], UNSURE],
+    ['account changed', [{ type: 'aborted' }], 'You were signed out. Sign in again.'],
+  ]
+
+  const others = listeners.size
+
+  for (const [name, events, why] of cases) {
+    publish([waiting(name)])
+    const answered = inbox.answerQuestion('team', 'agent', name, 'Saved to /run/x')
+
+    for (const event of [...events, { type: 'end' }]) emit(started.at(-1)!.streamId, event)
+    assert.equal(await answered, why, name)
+    assert.equal(count(), why ? 1 : 0, name)
+    assert.equal(inbox.answerFailure(name), why, name)
+    assert.equal(listeners.size, others, `${name}: no listener left`)
+  }
 })
 
 test('an answer goes to the server, which wakes the agent; the card leaves at once', async () => {
