@@ -16,6 +16,8 @@ const OFFICIAL_MCP_HOST: Record<OfficialMcpId, string> = {
   keepa: 'keepa.com',
   rankagents: 'rankagents.app',
   bling: 'mcp.bling.com.br',
+  monid: 'mcp.monid.ai',
+  clerk: 'mcp.clerk.com',
 }
 
 /** The official connector a server added by address belongs to, by its exact https host. */

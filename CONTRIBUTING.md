@@ -42,10 +42,12 @@ runners via
   unformatted on `main` only warn).
 - **`scripts` (Scripts — tests + lint):** runs
   `bash scripts/mexerica/pr-checks.test.sh` and `bun run lint`.
-- **`backend` (Backend — typecheck + lint):** runs `bun run typecheck` and
-  `bun run lint` when backend files change.
-- **`desktop` (Desktop — typecheck + lint):** runs `pnpm typecheck` and
-  `pnpm lint` when desktop files change.
+- **`backend` (Backend):** typecheck, lint and the unit tests that need no
+  database, when backend files change. Each task has its own machine, and
+  `scripts/mexerica/lint-shard.mjs` splits the lint into parts that together
+  report what `bun run lint` reports.
+- **`desktop` (Desktop):** typecheck, lint, unit tests, component tests and
+  `rtc-host`, split the same way, when desktop files change.
 - **`ok` (Mexerica PR checks ok):** aggregate verdict job required for merge.
 - **`heavy-tests` (Heavy tests — optional):** runs `apps/backend` `bun test` and
   `apps/desktop` `pnpm test` only when `MEXERICA_HEAVY_TESTS_RUNNER` is

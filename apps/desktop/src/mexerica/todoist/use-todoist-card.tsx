@@ -2,13 +2,14 @@ import { useState } from 'react'
 
 import { t } from '../../i18n'
 import { CatalogConnector } from '../../views/cloud/CatalogConnector'
+import { ownAccounts } from '../composio/browse-card'
 
 import { todoistDescription } from './copy'
 import { TodoistMark } from './TodoistLogo'
 import { useTodoist, useTodoistReturn } from './use-todoist'
 
 import type { AddIntegrationKey } from '../../views/addIntegrationCatalog'
-import type { BrowseCard } from '../composio/browse-card'
+import type { BrowseCard, WithAccounts } from '../composio/browse-card'
 import type { TodoistState } from '../../../shared/mexerica/todoist'
 
 /** Where the Todoist card sits in the Connectors grid. */
@@ -53,16 +54,18 @@ function summary({ bots, sync }: TodoistState): Summary {
 export function todoistCards(
   card: TodoistCardState,
   category: string,
-  plugin: { summary: Summary; shared: boolean },
+  withAccounts: WithAccounts = ownAccounts,
 ): BrowseCard[] {
   return card.inCategory(category).map((state) => {
-    const connected = summary(state) ?? plugin.summary
+    const open = () => card.setOpen(true)
+    const { summary: connected, shared } = withAccounts('todoist', 'Todoist', summary(state), open)
 
     return {
       key: 'mexerica-todoist',
       name: 'Todoist',
+      source: 'native',
       connected: connected !== null,
-      shared: plugin.shared,
+      shared,
       node: (
         <CatalogConnector
           key="mexerica-todoist"
@@ -75,10 +78,9 @@ export function todoistCards(
           installed={[]}
           connectedSummary={connected}
           logo={<TodoistMark size={20} />}
-          actionLabel={connected ? t('Manage') : t('Open')}
-          onActivate={() => card.setOpen(true)}
-          onAdd={() => card.setOpen(true)}
-          onOpen={() => card.setOpen(true)}
+          onActivate={open}
+          onAdd={open}
+          onOpen={open}
         />
       ),
     }

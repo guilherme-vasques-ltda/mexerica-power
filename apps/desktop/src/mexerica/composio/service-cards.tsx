@@ -1,6 +1,7 @@
 import { credentialsFor } from '../../views/settings/personalAccounts'
 import { nameOf } from '../../views/settings/personalCredentials'
 
+import { personalSource } from './card-source'
 import { CatalogPersonal } from './CatalogPersonal'
 import { ServiceRow } from './CatalogServiceRow'
 import { ConnectionLogo } from './ConnectionLogo'
@@ -17,6 +18,7 @@ export function serviceCards(grid: CatalogGridState, services: readonly Service[
   return services.map((service) => ({
     key: `plugins-${service.slug}`,
     name: service.name,
+    source: 'plugins',
     ...grid.flags(service.slug),
     node: (
       <ServiceRow
@@ -56,6 +58,10 @@ export function personalCards({
   return items.map((item) => ({
     key: item.provider,
     name: nameOf(item.provider),
+    source:
+      grid.googleRoute(item.provider)?.direct.length === 0
+        ? 'plugins'
+        : personalSource(item.provider, grid.googleClient),
     connected:
       credentialsFor(credentials, item.provider, grid.teamId).length > 0 ||
       (grid.googleRoute(item.provider)?.plugin.length ?? 0) > 0,

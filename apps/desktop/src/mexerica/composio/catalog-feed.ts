@@ -25,7 +25,6 @@ export function remoteQuery({
   view,
   connections,
   team,
-  replaced,
 }: {
   order: readonly { id: string }[]
   notReady: ReadonlySet<string>
@@ -33,8 +32,6 @@ export function remoteQuery({
   view: CardView
   connections: readonly CatalogConnection[]
   team: readonly { toolkit: string }[]
-  /** Services one of our own cards stands for on this server. */
-  replaced: readonly string[]
 }) {
   const views = {
     all: undefined,
@@ -45,7 +42,7 @@ export function remoteQuery({
   return {
     category: picked ?? undefined,
     order: order.map(({ id }) => id),
-    hide: [...nativeSlugs(notReady), ...queryCatalogSlugs, ...replaced],
+    hide: [...nativeSlugs(notReady), ...queryCatalogSlugs],
     only: views[view],
     views,
   }
