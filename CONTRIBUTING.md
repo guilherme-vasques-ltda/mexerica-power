@@ -128,7 +128,8 @@ are undone by reverting a small pull request, so do not chase certainty. Look
 closer only at what a revert does not undo: deleting or migrating data, exposing
 a key or personal data, charging money, or bypassing a permission.
 
-**How this was verified** takes two lines:
+**How this was verified** in the template can be short, with `n/a` where a line
+does not apply. What matters is:
 
 - **Checked:** what you ran or opened, and what you saw. Add a screenshot when
   the change is visible.
