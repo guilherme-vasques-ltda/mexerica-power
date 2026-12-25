@@ -163,7 +163,9 @@ test('trying again keeps the keyboard on the button, and says when the server ha
     let release = () => {}
 
     server = answer
-    hold = new Promise((resolve) => (release = resolve))
+    hold = new Promise((resolve) => {
+      release = resolve
+    })
     retry.focus()
     await click('Try again')
     assert.equal(retry.textContent, 'Loading…')

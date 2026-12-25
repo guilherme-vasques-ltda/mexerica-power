@@ -43,7 +43,7 @@ test('E-mail is its own card, in the app’s words, apart from Gmail', () => {
       ['Email', 'mail'],
     ],
   )
-  assert.match(cards[1]!.description, /Connect an account/)
+  assert.match(cards[1]!.description, /Read and answer your email/)
 })
 
 test('one card per identity, even when the server repeats one', () => {

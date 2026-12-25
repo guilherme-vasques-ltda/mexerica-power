@@ -15,12 +15,13 @@ import { keepMailState, useMailState } from './queries'
 import './mail.css'
 
 import type { MailScope } from './client'
+import type { ReactNode } from 'react'
 
 export function MailPage({ teamId, userId }: { teamId: string; userId: string }) {
   const scope = useMemo(() => ({ teamId, userId }), [teamId, userId])
   const state = useMailState(scope)
   const [onAccounts] = useState(mailAccountsAsked)
-  let body = null
+  let body: ReactNode
 
   // Asked once: coming back to E-mail later opens the mailbox again.
   useEffect(forgetMailAsk, [])
