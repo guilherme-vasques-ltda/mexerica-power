@@ -319,9 +319,15 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
       globalThis.askedIds = [];
       globalThis.settled = [];
       globalThis.answer = true;
+      globalThis.counted = [];
+      globalThis.countdown = true;
       globalThis.port = chrome.runtime.connect({ name: 'mexerica-panel' });
       port.onMessage.addListener((m) => {
         if (m.type === 'call-result') waits.get(m.callId)?.(m.result);
+        if (m.type === 'countdown-needed') {
+          counted.push(m.what + ' ' + m.to);
+          if (countdown !== null) port.postMessage({ type: 'countdown-reply', callId: m.callId, go: countdown });
+        }
         if (m.type === 'wait-settled') settled.push(m.callId);
         if (m.type === 'approval-needed') {
           asked.push(m.detail);
@@ -381,6 +387,49 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect(changesOf(sent)?.title).toEqual({ from: 'Page', to: 'Sent' })
     expect(await activeTab()).toBe(front)
   }, 20_000)
+
+  test('a send waits for its countdown, and Cancel keeps it in', async () => {
+    const answer = (go: boolean | null) =>
+      inExtension(`globalThis.countdown = ${String(go)}; counted.length = 0`)
+    const counted = () => inExtension<string[]>('return counted')
+
+    await answer(false)
+    await fresh()
+    await act('Name', { kind: 'fill', text: 'Ana' })
+    const before = sent
+
+    expect(await act('Send')).toMatchObject({ ok: false, code: 'declined' })
+    const name = (await look(back)).elements.find(({ text }) => text.startsWith('Name'))!
+
+    expect(
+      await call('act', {
+        tabId: back,
+        action: { kind: 'press', key: 'Enter', target: { ref: name.ref } },
+      }),
+    ).toMatchObject({ ok: false, code: 'declined' })
+    expect(await counted()).toEqual(['form 127.0.0.1', 'form 127.0.0.1'])
+    expect(changesOf(await act('Save'))).toEqual({ appeared: ['Saved'] })
+    expect(await counted()).toHaveLength(2)
+    expect(sent).toBe(before)
+
+    // Nobody answers: a stop ends the wait at once, and nothing goes out.
+    await answer(null)
+    const waiting = act('Send')
+
+    while (!(await counted()).length) await Bun.sleep(20)
+    const stoppedAt = Date.now()
+
+    await inExtension(`port.postMessage({ type: 'stop-session' })`)
+    expect(await waiting).toMatchObject({ ok: false })
+    expect(Date.now() - stoppedAt).toBeLessThan(1000)
+    expect(sent).toBe(before)
+
+    await answer(true)
+    await fresh()
+    await act('Name', { kind: 'fill', text: 'Ana' })
+    expect(changesOf(await act('Send'))?.url?.to).toContain('/sent?name=Ana')
+    expect(await counted()).toEqual(['form 127.0.0.1'])
+  }, 40_000)
 
   test('a screenshot of a tab behind works', async () => {
     await fresh()

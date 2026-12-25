@@ -16,6 +16,8 @@ import type { SessionOwner } from './session-controller.ts'
 import type { createBotInk } from './bot-ink.ts'
 import type { SkybergaStepWork } from './step-work.ts'
 import type { ShowResult } from './result-delivery.ts'
+import { isBarDestination, WORK_KINDS } from '../../../../../../packages/skyberga/src/bar.ts'
+import type { SkybergaHold } from './hold.ts'
 import { readWorkSteps } from './work-step.ts'
 
 export type Binding = SessionOwner & { teamId: string }
@@ -30,6 +32,8 @@ export function matches(owner: SessionOwner, other: SessionOwner | null) {
 
 /** Shorter than the server waits for one answer. */
 const STEPS_WAIT_MS = 15_000
+/** Shorter than the server waits, so the bar never counts for a send nobody waits for. */
+const COUNTDOWN_WAIT_MS = 15_000
 const isTurnId = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-zA-Z0-9._:-]{1,128}$/.test(value)
 const isMoment = (value: unknown): value is number =>
@@ -41,6 +45,7 @@ type Options = {
   current: (grant: SkybergaGrant) => boolean
   ink?: ReturnType<typeof createBotInk>
   steps?: SkybergaStepWork
+  hold?: Pick<SkybergaHold, 'wait'>
   showResult?: ShowResult
   liveMint?: (grant: unknown, config: unknown, claim: boolean, streamId: unknown) => boolean
   voiceVault?: (
@@ -99,6 +104,7 @@ export function desktopRequest(options: Options) {
           // `recipients`: a message only goes to who the Bot named. The server asks for both.
           // `pointer`: double_click, drag and menu are understood here.
           ...(options.steps && { steps: true, recipients: true, pointer: true }),
+          ...(options.hold && { countdown: true }),
           ...(options.steps && options.showResult && { stepResult: 1 }),
           ...(options.ink && { contractVersion: '1.5', inkEnabled: options.ink.supported(grant) }),
         }
@@ -157,6 +163,29 @@ export function desktopRequest(options: Options) {
         })
 
         return true
+      // A send in the person's Chrome, which only the extension there knows is about to go.
+      case 'countdown': {
+        const signal = runtime.controller.signalFor(grant)
+        const what = WORK_KINDS.find((kind) => kind === body.what)
+        const { to } = body
+
+        if (
+          !options.hold ||
+          !signal ||
+          !what ||
+          !(to === null || isBarDestination(to)) ||
+          !isSkybergaGrant(body.grant) ||
+          !sameGrant(grant, body.grant)
+        )
+          return null
+        const held = await options.hold.wait(
+          grant,
+          { kind: 'send', count: 1, what, to },
+          AbortSignal.any([signal, AbortSignal.timeout(COUNTDOWN_WAIT_MS)]),
+        )
+
+        return held !== null && typeof held === 'object' ? 'go' : held
+      }
       case 'ink-frame':
       case 'ink':
         if (

@@ -21,7 +21,7 @@ With **Allow the modes that act** on (the default), a session opens in the mode 
 
 - **When the screen changes:** a page that goes on to the next one, a window that opens or a button that takes a while is normal. Skyberga looks again and goes on by itself. If it still cannot find what it needs, it says so and does not repeat what may already have been sent.
 - **Pause and stop:** press **`Esc` twice (`Esc Esc`)** anytime, in any app, to pause right away; **Continue** goes on. **Stop** ends the session. Moving your mouse does not stop it. A macOS password field in focus (Secure Input) pauses Skyberga automatically.
-- **Work in Chrome:** pausing also stops what you asked Skyberga for and it is doing in your Chrome, helper jobs included. Only **Continue** takes it up again. Stopping, closing the app or 30 minutes unused end that work, paused or not: to go on, ask again in a new message. What was already sent is not undone. Automations and work in other conversations go on.
+- **Work in Chrome:** a send counts the same three seconds, with **Cancel**, as a send on the screen. It needs an updated Chrome extension. Pausing also stops what you asked Skyberga for and it is doing in your Chrome, helper jobs included. Only **Continue** takes it up again. Stopping, closing the app or 30 minutes unused end that work, paused or not: to go on, ask again in a new message. What was already sent is not undone. Automations and work in other conversations go on.
 
 ## Skyberga's Own Conversation
 

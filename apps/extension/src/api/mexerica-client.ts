@@ -846,6 +846,29 @@ export class MexericaClient {
     )
   }
 
+  async countDownChromeCall(
+    linkId: string,
+    callId: string,
+    sends: { what: string; to: string },
+  ): Promise<boolean> {
+    try {
+      const { go } = await this.requestJson<{ go: boolean }>(
+        `/mexerica-chrome/links/${encodeURIComponent(linkId)}/countdown/${encodeURIComponent(callId)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(sends),
+        },
+      )
+
+      return go
+    } catch (error) {
+      // A server from before the countdown has no such route.
+      if (error instanceof MexericaApiError && error.status === 404) return true
+      throw error
+    }
+  }
+
   async unregisterChromeLink(linkId: string): Promise<void> {
     await fetch(`${this.serverUrl}/mexerica-chrome/links/${encodeURIComponent(linkId)}`, {
       method: 'DELETE',
