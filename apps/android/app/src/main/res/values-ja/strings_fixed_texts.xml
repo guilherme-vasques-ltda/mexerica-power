@@ -26,6 +26,9 @@
     <string name="fixed_open_agent">タスクを開く</string>
     <string name="fixed_schedule">スケジュール：%1$s（UTC）</string>
     <string name="fixed_webhook_when">Webhook を受信したとき</string>
+    <string name="fixed_place_arrive">場所に到着したとき</string>
+    <string name="fixed_place_leave">場所を離れたとき</string>
+    <string name="fixed_place_run_body">この自動化の権限で実際に実行されます。</string>
     <string name="fixed_starting_computer">コンピューターを起動しています…</string>
     <string name="fixed_you">自分</string>
     <string name="fixed_for_ios">iOS 版 Mexerica</string>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_compact_hint">Entlastet das Gedächtnis der KI, ohne deine Nachrichten zu ändern</string>
+    <string name="mexerica_compact_running">Unterhaltung wird komprimiert…</string>
+    <string name="mexerica_compact_done">Unterhaltung komprimiert. Deine Nachrichten sind unverändert.</string>
+    <string name="mexerica_compact_renewed">Die KI hat eine neue Sitzung mit den letzten Nachrichten begonnen. Ältere Details sind nicht mehr in ihrem Gedächtnis.</string>
+    <string name="mexerica_compact_nothing">Es gibt noch nichts zu komprimieren.</string>
+    <string name="mexerica_compact_busy">Die KI ist beschäftigt oder wartet auf dich. Versuche es erneut, wenn sie fertig ist.</string>
+    <string name="mexerica_compact_offline">Die KI ist offline. Versuche es erneut, wenn sie wieder da ist.</string>
+    <string name="mexerica_compact_failed">Die Unterhaltung konnte nicht komprimiert werden. Versuche es erneut.</string>
+    <string name="mexerica_compact_unconfirmed">Die KI hat die Komprimierung nicht bestätigt.</string>
+    <string name="mexerica_compact_not_owner">Nur der Besitzer kann diese Unterhaltung komprimieren.</string>
+    <string name="mexerica_compact_old_server">Aktualisiere den Server, um Unterhaltungen zu komprimieren.</string>
+    <string name="mexerica_compact_alone">Sende /compact allein, ohne Text oder Dateien.</string>
+    <string name="mexerica_compact_private">Im Inkognito-Modus beginnt jede Nachricht neu, daher gibt es nichts zu komprimieren.</string>
+    <string name="mexerica_compact_no_ai">In diesem Chat antwortet keine KI.</string>
+    <string name="mexerica_compact_connection">Überprüfe deine Verbindung und versuche es erneut.</string>
+    <string name="mexerica_compact_confirm_title">Neue KI-Sitzung beginnen?</string>
+    <string name="mexerica_compact_confirm_body">Mexerica hat keinen Weg gefunden, diese KI zu komprimieren. Eine neue Sitzung setzt ihren Kontext zurück und behält nur die letzten Nachrichten. Deine Nachrichten bleiben im Chat, aber die KI verliert ältere Details, und das lässt sich nicht rückgängig machen.</string>
+    <string name="mexerica_compact_confirm">Neue Sitzung beginnen</string>
+    <string name="mexerica_compact_unchanged">Nichts wurde geändert. Die Unterhaltung wurde nicht komprimiert.</string>
+</resources>

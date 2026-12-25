@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
-import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
@@ -23,9 +22,10 @@ import {
   isGoogleEvent,
   isTaskEvent,
 } from './calendarData'
-import { CalendarEmpty } from './CalendarEmpty'
-import { calendarDays, shiftCalendarPeriod } from './calendarPeriod'
+import { calendarDetail } from './calendarDetail'
+import { CalendarEmpty, CalendarLoadNotice } from './CalendarEmpty'
 import { CalendarPeriod } from './CalendarPeriodView'
+import { CalendarUpcoming } from './CalendarUpcoming'
 import {
   readHiddenSources,
   readPanelHidden,
@@ -38,12 +38,11 @@ import { NewInCalendar } from './NewInCalendar'
 import { shownTab } from './shownTab'
 import { SourceFilters } from './SourceFilters'
 import { useCalendarEvents } from './useCalendarEvents'
+import { useCalendarPeriodSelection } from './useCalendarPeriodSelection'
 
-import type { ScheduleViewMode } from '../../views/triggers/calendar/model'
 import type { AutomationTab } from './AutomationTabs'
 import type { CalendarEvent } from './calendarData'
 import type { PickedSlot } from './CalendarSlots'
-import type { KeyboardEvent, ReactNode } from 'react'
 
 export function AutomationCalendarView({
   teamId,
@@ -54,10 +53,6 @@ export function AutomationCalendarView({
   userId: string
   onOpenConversation: (sessionId: string) => void
 }) {
-  const [clock, setClock] = useState(() => new Date())
-  const [day, setDay] = useState(clock)
-  const [mode, setMode] = useState<ScheduleViewMode>('week')
-  const [detailKey, setDetailKey] = useState<string | null>(null)
   const [hidden, setHidden] = useState(() => readHiddenSources(teamId))
   const [panelHidden, setPanelHidden] = useState(readPanelHidden)
   const [picked, setPicked] = useState<PickedSlot>()
@@ -67,13 +62,10 @@ export function AutomationCalendarView({
   const checksOn = useQuery(checksSupportedQuery(teamId, userId)).data === true
   const shown = shownTab(tab, { loopsOn, checksOn })
   const showCalendar = shown === 'calendar'
-  const now = useMemo(
-    () => new Date(Math.max(clock.getTime(), query.dataUpdatedAt)),
-    [clock, query.dataUpdatedAt],
-  )
+  const period = useCalendarPeriodSelection(showCalendar, query.dataUpdatedAt)
+  const { upcoming, mode, now, day, days, opened, setOpened, selectDay } = period
   const { data: conversations } = useAgentSessions(teamId)
   const timeZone = viewerTimeZone()
-  const days = useMemo(() => calendarDays(mode, day), [mode, day])
   const sessions = useMemo(
     () =>
       new Map(
@@ -85,12 +77,33 @@ export function AutomationCalendarView({
   )
   const ownChats = [...sessions.values()].filter((row) => row.isOwner)
   const triggers = useMemo(() => query.data ?? [], [query.data])
-  const { sources, events, hiddenCount, marked, layers, hiddenLayers, changeLayers, ...own } =
-    useCalendarEvents({ teamId, userId, loopsOn, triggers, sessions, days, day, mode, now, hidden })
-  const detail =
-    query.isError || !detailKey
-      ? undefined
-      : [...events.values()].flat().find((row) => row.key === detailKey)
+  const {
+    sources,
+    events,
+    hiddenCount,
+    marked,
+    layers,
+    hiddenLayers,
+    changeLayers,
+    botFor,
+    ...own
+  } = useCalendarEvents({
+    teamId,
+    userId,
+    loopsOn,
+    triggers,
+    sessions,
+    days,
+    day,
+    mode,
+    now,
+    hidden,
+  })
+  const detail = query.isError ? undefined : calendarDetail(events, triggers, opened, now)
+
+  if (opened && !detail) setOpened(undefined)
+  const openOccurrence = (key: string) =>
+    setOpened([...events.values()].flat().find((row) => row.key === key))
 
   useEffect(() => {
     if (query.error) toast.apiError(t('Could not load automations'), query.error)
@@ -98,12 +111,12 @@ export function AutomationCalendarView({
 
   const target = (row: CalendarEvent) => sessions.get(eventSessionId(row) ?? '')
 
-  function selectDay(next: Date) {
-    setDay(next)
-    setDetailKey(null)
-  }
-
   function changeHidden(next: Set<string>) {
+    if (upcoming) {
+      const offered = new Set(sources.map(({ key }) => key))
+
+      for (const key of hidden) if (!offered.has(key)) next.add(key)
+    }
     setHidden(next)
     writeHiddenSources(teamId, next)
   }
@@ -111,27 +124,6 @@ export function AutomationCalendarView({
   function togglePanel() {
     setPanelHidden(!panelHidden)
     writePanelHidden(!panelHidden)
-  }
-
-  function step(direction: -1 | 1) {
-    selectDay(shiftCalendarPeriod(mode, day, direction))
-  }
-
-  function goToday() {
-    const today = new Date()
-
-    setClock(today)
-    selectDay(today)
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (!showCalendar || detail || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
-      return
-    if ((event.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      event.preventDefault()
-      step(event.key === 'ArrowLeft' ? -1 : 1)
-    } else if (event.key.toLowerCase() === 't') goToday()
   }
 
   const empty =
@@ -142,35 +134,22 @@ export function AutomationCalendarView({
         mode={mode}
         showAll={() => {
           changeHidden(new Set())
-          changeLayers(new Set())
+          changeLayers(
+            upcoming
+              ? new Set(
+                  [...hiddenLayers].filter((layer) => layer !== 'automations' && layer !== 'loops'),
+                )
+              : new Set(),
+          )
         }}
       />
     ) : undefined
-  let notice: ReactNode
-
-  if (query.isPending) {
-    notice = (
-      <p role="status" aria-busy className="px-5 py-6 text-sm text-secondary">
-        {t('Loading…')}
-      </p>
-    )
-  } else if (query.isError) {
-    notice = (
-      <div className="px-5 py-6">
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={query.isFetching}
-          onClick={() => void query.refetch()}
-        >
-          {t('Retry')}
-        </Button>
-      </div>
-    )
-  }
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-sheet" onKeyDown={onKeyDown}>
+    <div
+      className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-sheet"
+      onKeyDown={detail ? undefined : period.onKeyDown}
+    >
       <header className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 pt-4 sm:px-5">
         {showCalendar && (
           <IconButton
@@ -188,10 +167,10 @@ export function AutomationCalendarView({
         <p className="flex min-w-0 items-center gap-1.5 break-words text-xs text-secondary">
           <Clock3 aria-hidden className="size-3.5 shrink-0" />
           <span>
-            {t('Time zone')}: {zoneLabel(timeZone, day)}
+            {t('Time zone')}: {zoneLabel(timeZone, period.periodDay)}
           </span>
         </p>
-        {showCalendar && (
+        {showCalendar && !upcoming && (
           <NewInCalendar
             teamId={teamId}
             day={day}
@@ -200,7 +179,15 @@ export function AutomationCalendarView({
             picked={picked}
           />
         )}
-        <AutomationTabs shown={shown} loopsOn={loopsOn} checksOn={checksOn} onChange={setTab} />
+        <AutomationTabs
+          shown={shown}
+          loopsOn={loopsOn}
+          checksOn={checksOn}
+          onChange={(next) => {
+            if (next === 'calendar' && upcoming) period.changeMode('upcoming')
+            setTab(next)
+          }}
+        />
       </header>
 
       {shown === 'checks' && (
@@ -227,14 +214,16 @@ export function AutomationCalendarView({
               aria-label={t('Calendar sidebar')}
               className="flex w-60 shrink-0 flex-col gap-4 overflow-y-auto border-r border-t border-line-control px-3 py-3"
             >
-              <MiniMonth
-                day={day}
-                now={now}
-                range={mode === 'week' ? [days[0], addDays(days[6], 1)] : undefined}
-                marked={marked}
-                onSelect={selectDay}
-                onToday={goToday}
-              />
+              {!upcoming && (
+                <MiniMonth
+                  day={day}
+                  now={now}
+                  range={mode === 'week' ? [days[0], addDays(days[6], 1)] : undefined}
+                  marked={marked}
+                  onSelect={selectDay}
+                  onToday={period.goToday}
+                />
+              )}
               <SourceFilters
                 sources={sources}
                 hidden={hidden}
@@ -248,8 +237,8 @@ export function AutomationCalendarView({
           <CalendarPeriod
             mode={mode}
             onMode={(next) => {
-              setMode(next)
-              setDetailKey(null)
+              period.changeMode(next)
+              setPicked(undefined)
             }}
             day={day}
             days={days}
@@ -260,23 +249,37 @@ export function AutomationCalendarView({
 
               return isTaskEvent(row) ? t('My tasks') : target(row)?.title
             }}
-            notice={notice}
+            notice={query.isSuccess ? undefined : <CalendarLoadNotice query={query} />}
             empty={empty}
+            upcoming={
+              upcoming && (
+                <CalendarUpcoming
+                  days={days}
+                  now={now}
+                  events={events}
+                  source={botFor}
+                  sessions={sessions}
+                  loopsOn={loopsOn}
+                  empty={empty}
+                  openOccurrence={openOccurrence}
+                />
+              )
+            }
             openDay={(next) => {
               selectDay(next)
-              setMode('day')
+              period.changeMode('day')
             }}
-            openOccurrence={setDetailKey}
+            openOccurrence={openOccurrence}
             pickSlot={setPicked}
-            step={step}
-            goToday={goToday}
+            step={period.step}
+            goToday={period.goToday}
           />
         </div>
       )}
 
       <Modal
         open={Boolean(detail)}
-        onClose={() => setDetailKey(null)}
+        onClose={() => setOpened(undefined)}
         title={detail ? eventName(detail) : t('Details')}
       >
         {detail && (
@@ -288,7 +291,7 @@ export function AutomationCalendarView({
             target={target(detail)}
             personalTasks={own.personalTasks}
             onOpenConversation={onOpenConversation}
-            onDone={() => setDetailKey(null)}
+            onDone={() => setOpened(undefined)}
           />
         )}
       </Modal>

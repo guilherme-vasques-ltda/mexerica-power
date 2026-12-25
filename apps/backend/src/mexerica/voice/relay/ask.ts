@@ -14,6 +14,8 @@ export type Ask = {
   choices?: string[]
   /** A question or a form whose answer is an approval, though it takes more than a yes or no. */
   approval?: true
+  /** What the person asked for in this call, read back to them: no Bot's approval, so their yes counts in the car too. */
+  own?: true
   /** For the screen because the call cannot read it whole. */
   unread?: true
 }

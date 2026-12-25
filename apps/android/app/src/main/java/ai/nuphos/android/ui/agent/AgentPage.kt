@@ -939,6 +939,7 @@ fun NewTaskComposer(
     if (selection?.reselectionRequired == true) TextButton(onClick = { setupVisible = true }, enabled = setup != null && auth.aiAllowed, modifier = Modifier.padding(horizontal = 4.dp)) {
         Text(stringResource(R.string.agent_select_runtime_before_start))
     }
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val draftAuth = ai.nuphos.android.ui.LocalAuthSession.current
     val draftAccount = draftAuth.user?.id
     val draftTeam = store.selectedTeam?.id
@@ -977,12 +978,15 @@ fun NewTaskComposer(
         draftingEnabled = draft != null && draftAuth.aiAllowed && store.selectedTeam != null,
         canSubmit = store.credentialsReady && modelSettings?.canStart != false,
         isStreaming = false,
-        onSend = { submission ->
-            val session = store.newSession(selection) ?: return@ChatComposer false
-            store.pendingPrompt = submission
-            onSubmitted()
-            nav.navigate("conversation/${session.sessionId}?fresh=true")
-            true
+        onSend = { message ->
+            ai.nuphos.android.mexerica.compact.Compact.send(message, store.workScope, draftAuth.token.orEmpty(), draftTeam, null,
+                ai.nuphos.android.mexerica.compact.Compact.toast(context)) send@{ submission ->
+                val session = store.newSession(selection) ?: return@send false
+                store.pendingPrompt = submission
+                onSubmitted()
+                nav.navigate("conversation/${session.sessionId}?fresh=true")
+                true
+            }
         },
         showControls = true,
         taskComposer = true,

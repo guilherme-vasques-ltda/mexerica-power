@@ -55,10 +55,11 @@ export function useSetTaskCompletionPreference() {
     {
       mutationFn: (enabled: boolean) => api.mexericaTaskCompletion({ type: 'set', enabled }),
       onSuccess: (reply) => {
-        queryClient.setQueryData<TaskCompletionPreference>(
-          taskCompletionPreferenceKey,
-          reply.supported ? { supported: true, enabled: reply.enabled } : { supported: false },
-        )
+        const preference: TaskCompletionPreference = reply.supported
+          ? { supported: true, enabled: reply.enabled }
+          : { supported: false }
+
+        queryClient.setQueryData(taskCompletionPreferenceKey, preference)
         void refreshLists()
       },
       onError: (err) => toast.apiError(t('Could not save the setting'), err),
