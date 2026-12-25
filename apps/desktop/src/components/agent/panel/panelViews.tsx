@@ -55,12 +55,13 @@ import { OfflineQueuedStrip } from './OfflineQueuedStrip'
 import { AuthorizationActionContext } from './parts'
 import { ownsPermissionMode } from './permissionModeMenu'
 import { canStopTurn, usageHoldNotice, waitingMessages } from './queuedAutoSend'
-import { cardReplyId, matchInputRequest } from './replyTarget'
+import { matchInputRequest } from './replyTarget'
 import { canQueuePastApproval } from './sendRouting'
 import { serverHasConversation } from './sessionActions'
 import { TurnSwitchAgentContext } from './turnFailureActions'
 import { latestFailedPart } from './turnRetry'
 import { ConversationRefreshContext } from './turnRetryContext'
+import { useCardSend } from './useCardSend'
 import { useOfferedSend } from './useOfferedSend'
 import { useOfflineOutbox } from './useOfflineOutbox'
 import { useSignInHold } from './useSignInHold'
@@ -189,11 +190,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       ),
   })
   const activeForeign = activeTab?.foreign
+  const cardSend = useCardSend(activeSessionId, questions, sendInActive)
   const connectCardValue = useMemo<ConnectCardContextValue>(
     () => ({
       credentials: activeReadOnly ? undefined : conversationCredentialSelector,
-      send: (text, card) =>
-        stableSendInActive(text, [], undefined, card && cardReplyId(card, questions)) === true,
+      send: cardSend,
       answer: canReply ? cardAnswers(teamId, activeSessionId, questions) : undefined,
       unsent: (card) =>
         unsentPlace(teamId, activeSessionId, questions && matchInputRequest(card, questions)),
@@ -218,10 +219,10 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       activeReadOnly,
       activeSessionId,
       canReply,
+      cardSend,
       conversationCredentialSelector,
       hasActiveTab,
       questions,
-      stableSendInActive,
       teamId,
     ],
   )

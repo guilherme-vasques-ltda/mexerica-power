@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Eye, EyeOff, Lock } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { useContext, useState } from 'react'
 
 import { api } from '../../api'
@@ -10,7 +10,9 @@ import {
 } from '../../components/agent/panel/connectCardContext'
 import { DecisionAnswersContext } from '../../components/agent/panel/decisionAnswers'
 import { QuestionChanged } from '../../components/agent/panel/QuestionChanged'
+import { SecretDone } from '../../components/agent/panel/SecretDone'
 import { useQuestionChange } from '../../components/agent/panel/useQuestionChange'
+import { useSavedReply } from '../../components/agent/panel/useSavedReply'
 import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
@@ -62,13 +64,17 @@ export function VaultSecretCard({
   const [revealed, setRevealed] = useState(false)
   const [cancelled, setCancelled] = useState<'no' | 'sending' | 'yes'>('no')
   const card = { toolCallId, requestId, question: reason, secretName: name }
+  const reply = useSavedReply(ctx, card)
 
   // What was typed was for the question as it read then.
   const { box, changed, onAnswering } = useQuestionChange<HTMLFormElement>(
     ctx,
     card,
-    value !== '',
-    () => setValue(''),
+    value !== '' || reply.held,
+    () => {
+      setValue('')
+      reply.forget()
+    },
   )
   const save = useMutation({
     mutationFn: async () => {
@@ -82,12 +88,11 @@ export function VaultSecretCard({
         })
       await api.vaultSet(name, value, target.deviceIds, target.updatedAt)
     },
-    onSuccess: () => {
-      setValue('')
-      ctx?.send(vaultSavedReply(name), card)
-    },
     // Every Vault list on screen (queryKeys.vault) reads the new item.
-    onSettled: () => queryClient.invalidateQueries({ predicate: (q) => q.queryKey[2] === 'vault' }),
+    onSettled: () => {
+      // Not waited for: the Bot hears of the save at once.
+      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[2] === 'vault' })
+    },
     onError: (err) => {
       if (!isVaultConfirmDeclined(err))
         toast.apiError(t('Could not save it to the Vault'), err, {
@@ -95,6 +100,18 @@ export function VaultSecretCard({
         })
     },
   })
+  // The line stays with its own conversation.
+  const submit = async () => {
+    try {
+      await save.mutateAsync()
+    } catch {
+      return
+    }
+    setValue('')
+    await reply.send(vaultSavedReply(name))
+  }
+  const saved = reply.sent || answered
+  const refused = saved || state === 'closed' ? undefined : reply.refused
   const interactive = Boolean(ctx?.send) && state === 'open' && cancelled === 'no'
   const canType = interactive && !vaultOff
 
@@ -104,15 +121,12 @@ export function VaultSecretCard({
         {t('Dismissed. It carries on without an answer.')}
       </div>
     )
-  if (save.isSuccess || answered || state === 'closed')
+  if (saved || refused || state === 'closed')
     return (
-      <div data-tool-call-id={toolCallId} className="text-[12px] text-tertiary">
-        <Lock className="mr-1.5 inline size-3.5 align-[-2px]" aria-hidden />
-        <span className="mr-1.5 font-mono">{name}</span>
-        {save.isSuccess || answered
-          ? t('Saved to the Vault.')
-          : t('This request is closed. Ask for the secret again in the chat.')}
-      </div>
+      <SecretDone
+        {...{ toolCallId, name, state, refused }}
+        saved={saved || refused ? t('Saved to the Vault.') : undefined}
+      />
     )
 
   return (
@@ -123,7 +137,7 @@ export function VaultSecretCard({
       className="overflow-hidden rounded-xl surface-raised bg-surface-raised"
       onSubmit={(event) => {
         event.preventDefault()
-        if (canType && value && !save.isPending) save.mutate()
+        if (canType && value && !save.isPending) void submit()
       }}
     >
       <div className="flex items-center gap-2 border-b border-line-control/60 px-4 py-3 text-[13.5px] font-medium text-main">
