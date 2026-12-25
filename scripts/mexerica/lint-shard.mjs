@@ -1,6 +1,6 @@
-// One part of an app's `eslint .`, to lint on several machines at once. From the app's directory:
-// node ../../scripts/mexerica/lint-shard.mjs <part> <parts>. Every tracked file `eslint .` lints is
-// in exactly one part, under the app's own ESLint and config, so together they report the same.
+// One part of an app's `eslint .`, to lint on several machines at once: node lint-shard.mjs <part>
+// <parts>, from the app's directory. Every file is in exactly one part, under the app's own config,
+// so together the parts find the same errors. Rules set to warn never fail the check: not run.
 import { execFileSync } from 'node:child_process'
 import { statSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -29,6 +29,17 @@ export async function lintedFiles(eslint, tracked) {
   return kept
 }
 
+// The files of a folder with its own tsconfig.json go last. Once TypeScript has such a project
+// open, it checks every open file again for each file it opens, about 0.2 s each time.
+export function ownProjectLast(files, tracked) {
+  const folders = tracked
+    .filter((path) => path.endsWith('/tsconfig.json'))
+    .map((path) => path.slice(0, -'tsconfig.json'.length))
+  const own = (path) => folders.some((folder) => path.startsWith(folder))
+
+  return [...files.filter((path) => !own(path)), ...files.filter(own)]
+}
+
 async function main([part, parts]) {
   if (!(Number(part) >= 1 && Number(part) <= Number(parts))) {
     console.error('usage: lint-shard.mjs <part> <parts>')
@@ -37,14 +48,14 @@ async function main([part, parts]) {
   const cwd = process.cwd()
   const entry = createRequire(join(cwd, 'package.json')).resolve('eslint')
   const { ESLint } = await import(pathToFileURL(entry).href)
-  const eslint = new ESLint({ cwd })
+  const eslint = new ESLint({ cwd, ruleFilter: ({ severity }) => severity === 2 })
   const tracked = execFileSync('git', ['ls-files', '-z'], { cwd, maxBuffer: 1 << 28 })
     .toString('utf8')
     .split('\0')
     .filter(Boolean)
   const files = await lintedFiles(eslint, tracked)
   const bytes = (path) => weigh(path, statSync(join(cwd, path)).size)
-  const mine = partOf(files, bytes, Number(part), Number(parts))
+  const mine = ownProjectLast(partOf(files, bytes, Number(part), Number(parts)), tracked)
 
   if (mine.length === 0) throw new Error(`No files to lint in part ${part} of ${parts}`)
   const results = await eslint.lintFiles(mine)

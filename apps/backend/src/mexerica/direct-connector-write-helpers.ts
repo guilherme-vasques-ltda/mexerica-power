@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Request validation, single-pass MIME parsing and route helpers for direct write proxies (MEP-900).
+import { z } from 'zod'
+
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { verifyDashboardPanelToken } from '@/lib/dashboards/panel-principal'
 import { AppError } from '@/lib/errors'
@@ -17,6 +19,34 @@ export type { ParsedGmailMime }
 const cleanHeader = (v: string) => v.replace(/[\r\n]+/gu, ' ').trim()
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
+
+export const notConnected = (name: string) =>
+  new AppError(
+    404,
+    'personal_credential_not_connected',
+    `This member has not connected ${name}, or must reconnect it.`,
+  )
+
+/** A GitHub call names a team installation or a personal connection, never both. */
+export function refineGithubIdentity(
+  val: { identity?: 'personal' | 'team'; installationId?: number; connectionId?: string },
+  ctx: z.RefinementCtx,
+) {
+  if (val.identity === 'team' && val.installationId === undefined) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['installationId'],
+      message: 'identity "team" requires installationId',
+    })
+  }
+  if (val.installationId !== undefined && val.connectionId) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['connectionId'],
+      message: 'installationId and connectionId cannot both be specified',
+    })
+  }
+}
 
 export function buildRawGmailMime(input: {
   rawMime?: string

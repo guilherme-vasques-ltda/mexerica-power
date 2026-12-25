@@ -130,6 +130,59 @@ test('a dropped connection resumes too, and stopping closes the new connection',
   assert.equal(sockets[1]!.readyState, 3)
 })
 
+test('after a pause a new connection takes up the conversation it is given', async () => {
+  const { sockets, events, factory } = harness()
+  const kept: (string | null)[] = []
+  const live = await connectGemini(
+    config,
+    'auth_tokens/one',
+    new AbortController().signal,
+    { ...events, previous: 'h-old', remember: (handle) => kept.push(handle) },
+    factory,
+  )
+
+  assert.equal(sockets.length, 1)
+  assert.deepEqual(setupOf(sockets[0]!).sessionResumption, { handle: 'h-old' })
+  sockets[0]!.receive({ sessionResumptionUpdate: { resumable: true, newHandle: 'h-new' } })
+  assert.deepEqual(kept, ['h-new'])
+  live.close()
+})
+
+test('a conversation the provider no longer takes gives way to a new one, once', async () => {
+  const kept: (string | null)[] = []
+  const old = harness((index) => index > 0)
+  const signal = new AbortController().signal
+  const remember = (handle: string | null) => kept.push(handle)
+  const live = await connectGemini(
+    config,
+    'auth_tokens/one',
+    signal,
+    { ...old.events, previous: 'h-old', remember },
+    old.factory,
+  )
+
+  assert.deepEqual(
+    old.sockets.map((socket) => setupOf(socket).sessionResumption),
+    [{ handle: 'h-old' }, {}],
+  )
+  assert.deepEqual(kept, [null])
+  assert.ok(!old.seen.includes('disconnected'))
+  live.close()
+
+  const down = harness(() => false)
+
+  await assert.rejects(
+    connectGemini(
+      config,
+      'auth_tokens/one',
+      signal,
+      { ...down.events, previous: 'h' },
+      down.factory,
+    ),
+  )
+  assert.equal(down.sockets.length, 2)
+})
+
 test('without a handle a drop stops Live as before', async () => {
   const { sockets, seen, events, factory } = harness()
 
@@ -183,7 +236,7 @@ test('the BYOK token is minted for two hours, enough to resume within a capped s
   assert.ok(Date.parse(String(body.expireTime)) - before >= 2 * 60 * 60_000 - 1000)
 })
 
-test('a tool result reaches the model with the reason it was refused, and the model is told to narrate', async () => {
+test('a tool result reaches the model with the reason it was refused, and the model is told to act before it talks', async () => {
   const { sockets, events, factory } = harness()
   const live = await connectGemini(
     config,
@@ -194,7 +247,8 @@ test('a tool result reaches the model with the reason it was refused, and the mo
   )
   const instruction = JSON.stringify(setupOf(sockets[0]!).systemInstruction)
 
-  assert.match(instruction, /what you are about to do/)
+  assert.match(instruction, /call the function first, without announcing it/)
+  assert.doesNotMatch(instruction, /what you are about to do/)
   assert.match(instruction, /ok: true/)
   assert.match(instruction, /actions_disabled/)
   sockets[0]!.receive({

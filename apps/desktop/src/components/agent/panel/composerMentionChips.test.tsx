@@ -12,14 +12,10 @@ import {
   loadComposerDraft,
   saveComposerDraft,
 } from './composerDrafts'
-import {
-  mentionedChipOffsets,
-  mentionedChips,
-  mentionedMembers,
-  nameChip,
-  optionChip,
-} from './composerMentionChips'
+import { nameChip, optionChip } from './composerMentionChips'
 import { insertTextIntoEditor, readEditorText, restoreEditorText } from './composerSerialize'
+import { mentionedChipOffsets } from './draftMentionSpans'
+import { mentionedChips, mentionedMembers } from './messageMentionText'
 
 import type { AgentConversation } from '../../../api'
 

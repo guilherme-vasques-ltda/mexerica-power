@@ -201,10 +201,9 @@ struct InboxQuestionView: View {
     }
 }
 
-/// An action as a capsule, as a connect question's: dark when `primary`, light otherwise.
+/// An action as a capsule, as a connect question's.
 struct InboxOption: View {
     let title: String
-    let primary: Bool
     let height: CGFloat
     let size: CGFloat
     var fill = false
@@ -215,10 +214,10 @@ struct InboxOption: View {
             Text(title)
                 .font(.system(size: size, weight: .semibold))
                 .lineLimit(1)
-                .foregroundStyle(primary ? Theme.chatCanvas : Theme.heading)
+                .foregroundStyle(Theme.chatCanvas)
                 .padding(.horizontal, 20)
                 .frame(maxWidth: fill ? .infinity : nil, minHeight: height)
-                .background(primary ? Theme.heading : Theme.control, in: Capsule())
+                .background(Theme.heading, in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

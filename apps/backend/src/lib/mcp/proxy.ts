@@ -206,8 +206,6 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     if (isOrdinaryCatalogForward()) return forward(headers, body)
     const nextBody = await negotiateInitializeBody({
       body,
-      boundaryKind: boundary.kind,
-      ordinaryForward: false,
       agent: c.get('agent'),
       teamId,
       isInteractiveHumanTurn: deps.elicitation?.isInteractiveHumanTurn,

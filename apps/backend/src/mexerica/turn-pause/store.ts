@@ -167,11 +167,6 @@ export function openPauseOfSession(sessionId: string, now = new Date()): Promise
   return turnPauses().findOne({ sessionId, ...open(now) }, { sort: { pausedAt: -1 } })
 }
 
-/** The pause as the person last left it, for a late click on a card that is already settled. */
-export function latestPauseOfSession(sessionId: string): Promise<TurnPause | null> {
-  return turnPauses().findOne({ sessionId }, { sort: { pausedAt: -1 } })
-}
-
 /** Settles every open pause of a session: its Stop, or a new message that carries the work on. */
 export async function settleOpenPauses(
   sessionId: string,

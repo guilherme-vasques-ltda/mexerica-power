@@ -14,13 +14,17 @@ import type {
   ConversationReadWindowApi,
   MarkUnreadWindowApi,
 } from '../../shared/mexerica/mark-unread'
+import type { CompactWindowApi } from '../../shared/mexerica/compact'
 import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { ChatSummaryWindowApi } from '../../shared/mexerica/chat-summary'
 import type { ReplySuggestionsWindowApi } from '../../shared/mexerica/reply-suggestions'
 import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
+import type { BotInterviewWindowApi } from '../../shared/mexerica/bot-interview'
+import type { TeamNoticeWindowApi } from '../../shared/mexerica/team-notice'
 import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
+import type { InstructionVersionsWindowApi } from '../../shared/mexerica/instruction-versions'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
@@ -200,10 +204,14 @@ export type MexericaWindowApi = SealedWindowApi &
   ReplySuggestionsWindowApi &
   UsageSpikeWindowApi &
   ResponseStyleWindowApi &
+  TeamNoticeWindowApi &
   InstructionReviewWindowApi &
+  BotInterviewWindowApi &
+  InstructionVersionsWindowApi &
   McpCallAuditWindowApi &
   PublicBotsWindowApi &
   ConnectedAppsWindowApi &
+  CompactWindowApi &
   RewindWindowApi &
   MarkUnreadWindowApi &
   ConversationReadWindowApi &

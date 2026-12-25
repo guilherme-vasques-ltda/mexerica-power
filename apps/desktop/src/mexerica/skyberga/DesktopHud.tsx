@@ -8,7 +8,7 @@ import { sky } from './copy.ts'
 import { HudErrorBoundary } from './HudErrorBoundary'
 import { SkybergaHudApp } from './SkybergaHudApp'
 
-import type { BarMove, BarProof } from '../../../../../packages/skyberga/src/bar.ts'
+import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { SkyKey } from './copy.ts'
 import type { DesktopBridge } from './desktop-bridge.ts'
 import type { SkybergaDictation, UseSkybergaDictation } from './dictation.ts'
@@ -21,10 +21,13 @@ type Notice = Extract<
 const NOTICE: Partial<Record<Notice, SkyKey>> = {
   quick_paused: 'Skyberga is paused. Resume before running commands.',
   quick_not_allowed: 'Switch to Act mode to run this instant command.',
+  quick_not_repeated: 'Skyberga did not repeat that. Say or type the whole command.',
   quick_find_term_not_written:
     'Find opened. Type the search term yourself; Skyberga did not write it.',
   request_too_long:
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.',
+  request_unsure:
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.',
   request_missed: 'Skyberga heard its name but no request. Say “Skyberga” again and what you want.',
   voice_unavailable: 'Voice input is unavailable right now.',
   voice_local_unavailable: 'Voice input is unavailable right now.',
@@ -33,6 +36,11 @@ const NOTICE: Partial<Record<Notice, SkyKey>> = {
   voice_language_missing:
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.',
 }
+/** Not worth trying again as written: half of it was done, or the notice asks for other words. */
+const DONE_WITH: ReadonlySet<Notice> = new Set([
+  'quick_find_term_not_written',
+  'quick_not_repeated',
+])
 const noticeText = (code: Notice) =>
   sky(
     NOTICE[code] ??
@@ -69,7 +77,8 @@ export function DesktopHud() {
   const [inkVisible, setInkVisible] = useState(false)
   const [quickNotice, setQuickNotice] = useState<string>()
   const [waiting, setWaiting] = useState(false)
-  const [update, setUpdate] = useState(NO_ACTIVITY)
+  // Until main says so, a pause is not known to have reached everything.
+  const [update, setUpdate] = useState<BarUpdate>({ ...NO_ACTIVITY, halt: 'stopping' })
 
   useEffect(() => {
     let initial = true
@@ -138,12 +147,14 @@ export function DesktopHud() {
           localNotice={
             quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)
           }
-          onSend={(text) => {
+          onSend={(text, back) => {
             setQuickNotice(undefined)
             if (!host.sendText) return host.request({ type: 'send', text })
 
             void host.sendText(text).then((result) => {
-              if (result) setQuickNotice(noticeText(result))
+              if (!result) return
+              setQuickNotice(noticeText(result))
+              if (!DONE_WITH.has(result)) back()
             })
           }}
           onClose={() => host.request({ type: 'close' })}

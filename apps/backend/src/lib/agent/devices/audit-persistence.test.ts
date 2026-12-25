@@ -16,12 +16,6 @@ const collection = {
 
     return Promise.resolve()
   },
-  insertOne: (entry: DeviceExecAuditEntry) => {
-    if (unavailable) throw new Error('synthetic database outage')
-    records.set(`legacy-${String(records.size)}`, entry)
-
-    return Promise.resolve()
-  },
 }
 
 useDb({ db: () => ({ collection: () => collection }) })

@@ -1,5 +1,4 @@
 import clsx from 'clsx'
-import { TowerControl } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -11,7 +10,14 @@ import { HistoryEntryButton } from './history/HistoryEntryButton'
 import { useBergaEnabled } from './queries'
 import { useBergaShell, useOpenBergaChat } from './shell'
 import { EMPTY_FILTER } from './tower-model'
-import { TowerBanners, TowerFilters, TowerHeader, TowerNotice } from './TowerChrome'
+import {
+  TowerBanners,
+  TowerFilters,
+  TowerHeader,
+  TowerLoadMore,
+  TowerNotice,
+  TowerUnavailable,
+} from './TowerChrome'
 import { ItemDetail, RequestDetail } from './TowerDetail'
 import { TowerList } from './TowerList'
 import { TowerOverview } from './TowerOverview'
@@ -33,13 +39,7 @@ type TowerState = ReturnType<typeof useTower>
 export function TowerView(props: TowerViewProps) {
   const enabled = useBergaEnabled(props.teamId)
 
-  if (!enabled)
-    return (
-      <TowerNotice>
-        <TowerControl aria-hidden className="size-6 text-tertiary" />
-        {t('The Control tower is not available on this server.')}
-      </TowerNotice>
-    )
+  if (!enabled) return <TowerUnavailable />
 
   return <Tower key={`${props.teamId}:${props.userId}`} {...props} />
 }
@@ -91,18 +91,7 @@ function WorkList({
         onOpenSession={onOpenSession}
         compact={compact}
       />
-      {tower.hasNextPage && (
-        <div className="flex justify-center pt-3">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={tower.isFetchingNextPage}
-            onClick={() => void tower.fetchNextPage()}
-          >
-            {t('Load more')}
-          </Button>
-        </div>
-      )}
+      <TowerLoadMore tower={tower} />
     </div>
   )
 }

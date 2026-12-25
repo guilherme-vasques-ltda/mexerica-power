@@ -33,17 +33,21 @@ type Lifecycle = typeof EMPTY & {
   automaticCompletion?: { completedAt: string | null; never: boolean }
 }
 
+let preferenceAnswer: Promise<void> | undefined
+let listingAnswer: Promise<void> | undefined
 let preference: { supported: boolean; enabled?: boolean } = { supported: true, enabled: true }
 let readFails = false
 let detail: Lifecycle = EMPTY
 let answer: (action: Record<string, unknown>) => Lifecycle = (_action) => EMPTY
 const calls: unknown[] = []
 const listed: Record<string, unknown>[] = []
+let rows: { sessionId: string; lastActiveAt: string }[] = []
 
 mock.module('../../api', () => ({
   api: {
     mexericaTaskCompletion: async (request: Record<string, unknown>) => {
       calls.push(request)
+      if (request.type === 'read') await preferenceAnswer
       if (request.type === 'read' && readFails) throw new Error('offline')
       if (!preference.supported) return { supported: false }
       if (request.type === 'set')
@@ -60,8 +64,9 @@ mock.module('../../api', () => ({
     agentSetConversationLifecycle: async () => ({ lifecycle: EMPTY }),
     agentListConversations: async (_team: string, options: Record<string, unknown>) => {
       listed.push(options)
+      if (options.taskCompletion) await listingAnswer
 
-      return { conversations: [], nextCursor: null, hasMore: false }
+      return { conversations: rows, nextCursor: null, hasMore: false }
     },
   },
   parseAtlasError: (error: unknown) => ({ code: undefined, message: String(error) }),
@@ -76,6 +81,9 @@ toast.apiError = ((title: string) => void toasts.push(`error:${title}`)) as neve
 const { queryClient } = await import('../../lib/query/client')
 const { setConversationLifecycleEnabled } = await import('./preference')
 const { TaskLifecycleButtons } = await import('./TaskLifecycleActions')
+const { useConversationLifecycleActions } = await import('./queries')
+const { useTaskCompletionAction } = await import('./taskCompletion')
+const { queryKeys } = await import('../../lib/query/keys')
 const { lifecycleMenuItems } = await import('./sidebarLifecycleItems')
 const { useSidebarLifecycleListing } = await import('./useSidebarLifecycleListing')
 const { TaskCompletionPreference } = await import('../settings/TaskCompletionPreference')
@@ -117,6 +125,9 @@ beforeEach(() => {
   toasts.length = 0
   preference = { supported: true, enabled: true }
   readFails = false
+  preferenceAnswer = undefined
+  listingAnswer = undefined
+  rows = []
   detail = EMPTY
   answer = () => EMPTY
   queryClient.clear()
@@ -193,6 +204,40 @@ test('a failed change is shown and the Task stays as it was', async () => {
   }
 })
 
+test('a cached lifecycle probe, which holds a page, does not break a lifecycle change', async () => {
+  const probeKey = [...queryKeys.agentSessions('team'), 'lifecycle-probe']
+  const page = { conversations: [], nextCursor: null }
+  const actions: {
+    change: ReturnType<typeof useConversationLifecycleActions>['setState']
+    complete: ReturnType<typeof useTaskCompletionAction>['run']
+  }[] = []
+
+  function Actions() {
+    const { setState: change } = useConversationLifecycleActions('team')
+    const { run: complete } = useTaskCompletionAction('team')
+
+    actions.push({ change, complete })
+
+    return null
+  }
+
+  queryClient.setQueryData(probeKey, page)
+  const view = await render(createElement(Actions))
+
+  try {
+    await act(async () => {
+      const { change, complete } = actions.at(-1)!
+
+      assert.deepEqual(await change('s1', { state: 'active' } as never), EMPTY)
+      assert.deepEqual(await complete('s1', { automaticCompletion: 'allow' } as never), EMPTY)
+    })
+    assert.deepEqual(toasts, [])
+    assert.deepEqual(queryClient.getQueryData(probeKey), page)
+  } finally {
+    await view.close()
+  }
+})
+
 test('Never and Allow per Task; with the setting off, only Undo and Allow remain', async () => {
   answer = () => NEVER
   const plain = await task()
@@ -231,8 +276,10 @@ test('the sidebar menu offers Undo only for a Task listed with automatic complet
   assert.deepEqual(keys(EMPTY, { enabled: false }), ['done-for-now', 'snooze'])
 })
 
+const shown: (string[] | undefined)[] = []
+
 function Hook() {
-  useSidebarLifecycleListing('team')
+  shown.push(useSidebarLifecycleListing('team').listing.data?.map(({ sessionId }) => sessionId))
 
   return null
 }
@@ -253,6 +300,34 @@ test('the sidebar asks for automatic completion only when the server announced i
   await old.close()
   assert.ok(listed.length > 0)
   assert.ok(listed.every((options) => !('taskCompletion' in options)))
+})
+
+test('the rows never blank when the server announces automatic completion after they load', async () => {
+  const announced = Promise.withResolvers<void>()
+  const relisted = Promise.withResolvers<void>()
+
+  preferenceAnswer = announced.promise
+  listingAnswer = relisted.promise
+  rows = [{ sessionId: 's1', lastActiveAt: MERGED }]
+  shown.length = 0
+  const view = await render(createElement(Listing))
+
+  try {
+    assert.deepEqual(shown.at(-1), ['s1'])
+    shown.length = 0
+    announced.resolve()
+    await settle()
+    assert.ok(listed.some((options) => options.taskCompletion === true))
+    assert.ok(shown.length > 0)
+    assert.ok(shown.every((ids) => ids?.join() === 's1'))
+    // The answer that was asked for with automatic completion replaces them.
+    rows = [{ sessionId: 's2', lastActiveAt: MERGED }]
+    relisted.resolve()
+    await settle()
+    assert.deepEqual(shown.at(-1), ['s2'])
+  } finally {
+    await view.close()
+  }
 })
 
 test('the setting saves for the account, and an older server or a failed read say why', async () => {

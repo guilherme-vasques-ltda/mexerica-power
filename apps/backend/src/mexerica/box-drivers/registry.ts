@@ -35,6 +35,3 @@ export function boxDriverRegistry(drivers: BoxDriver[]): BoxDriverRegistry {
 
 /** The drivers this server runs; each provider's own ticket adds its driver here. */
 export const BOX_DRIVERS = boxDriverRegistry([])
-
-export const boxDriver = BOX_DRIVERS.boxDriver
-export const boxProviders = BOX_DRIVERS.boxProviders

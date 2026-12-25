@@ -110,6 +110,17 @@ export const operation = z.discriminatedUnion('kind', [
       before: capyEvent.optional(),
     })
     .strict(),
+  z.object({ kind: z.literal('capy-tree'), revision: capyRevision.optional() }).strict(),
+  z.object({ kind: z.literal('capy-sources'), revision: capyRevision }).strict(),
+  z
+    .object({
+      kind: z.literal('capy-link'),
+      revision: capyRevision,
+      source: z.enum(['captain', 'project']),
+      sourceId: capyId,
+      mexericaProject: id.nullable(),
+    })
+    .strict(),
   z.object({ kind: z.literal('capy-crew'), ...capyTarget }).strict(),
   z
     .object({

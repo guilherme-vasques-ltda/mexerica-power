@@ -8,6 +8,7 @@ import { isFirstTurn } from '@/routes/agent/chat-permission-mode'
 
 import { canSeeProject } from './access'
 import { placeNewTaskInGroup } from './area'
+import { isProjectBot, projectBotProtected } from './bot-marker'
 import { PROJECT_ID } from './schema'
 import { mongoProjectStore } from './store'
 
@@ -96,12 +97,13 @@ export async function moveBot(move: BotMove, store: ProjectStore = mongoProjectS
   const { sessionId, teamId, userId, projectId } = move
   const bot = await agentConversations().findOne(
     { sessionId, teamId },
-    { projection: { userId: 1, avatar: 1, ...SHARING } },
+    { projection: { userId: 1, avatar: 1, projectBotOf: 1, ...SHARING } },
   )
 
   if (!bot?.avatar) throw new AppError(404, 'bot_not_found', 'Bot not found')
   if (bot.userId !== userId)
     throw new AppError(403, 'forbidden', 'Only its owner moves a Bot into a project')
+  if (isProjectBot(bot)) throw projectBotProtected('move')
   if (projectId === null) {
     await agentConversations().updateOne(
       { sessionId, teamId },

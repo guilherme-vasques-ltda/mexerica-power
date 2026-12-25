@@ -35,4 +35,12 @@
     <string name="mexerica_alone_load_more">আরো লোড</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">আজ</string>
+    <string name="mexerica_alone_my_tasks">আমার কাজ</string>
+    <string name="mexerica_alone_field_priority">অগ্রাধিকার</string>
+    <string name="mexerica_alone_field_date">তারিখ</string>
+    <string name="mexerica_alone_priority_none">কোন অগ্রাধিকার নেই</string>
+    <string name="mexerica_alone_priority_low">কম</string>
+    <string name="mexerica_alone_priority_normal">স্বাভাবিক</string>
+    <string name="mexerica_alone_priority_high">উচ্চ</string>
+    <string name="mexerica_alone_task_updated">কাজ আপডেট করা হয়েছে: %1$s</string>
 </resources>

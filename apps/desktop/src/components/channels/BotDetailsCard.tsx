@@ -1,11 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 import { Monitor, Pencil, X } from 'lucide-react'
-import { Suspense, lazy, useState } from 'react'
 
 import { api } from '../../api'
 import { openSessionDesktop } from '../../app/workspace/openSessionDesktop'
 import { t } from '../../i18n'
+import { InterviewButton } from '../../mexerica/bot-interview/InterviewEntry'
+import { openBotEditor } from '../../mexerica/bot-settings/openBotEditor'
 import { showDesktopOpenError } from '../../mexerica/desktop-permission-toast'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { AgentProviderIcon } from '../agent/panel/icons'
@@ -14,11 +15,6 @@ import { Button } from '../ui/button'
 import { IconButton } from '../ui/icon-button'
 
 import type { AgentFace } from '../../api/agent-types'
-import type { RuntimeControl } from '../agent/panel/RuntimeSelector'
-
-const EditBotDialog = lazy(() =>
-  import('../agent/EditBotDialog').then((m) => ({ default: m.EditBotDialog })),
-)
 
 /** The Bot itself, first in its chat's details: who it is, and its Task and Desktop. */
 export function BotDetailsCard({
@@ -30,8 +26,6 @@ export function BotDetailsCard({
   owned,
   onOpenTask,
   canOpenDesktop,
-  onEdited,
-  runtime,
   onClose,
 }: {
   teamId: string
@@ -42,15 +36,9 @@ export function BotDetailsCard({
   owned: boolean
   onOpenTask?: () => void
   canOpenDesktop: boolean
-  onEdited: () => void
-  /** Starts this message to the Bot in the chat's composer. */
-  /** The owner's control of the Bot's runtime, changed in Edit Bot. */
-  runtime?: RuntimeControl
   /** Hides the details; the chat's heading opens them again. */
   onClose?: () => void
 }) {
-  const [editing, setEditing] = useState(false)
-
   if (loading)
     return (
       <section
@@ -70,7 +58,11 @@ export function BotDetailsCard({
       {(owned || onClose) && (
         <div className="absolute top-2 right-2 flex items-center gap-0.5">
           {owned && (
-            <IconButton label={t('Edit Bot')} icon={<Pencil />} onClick={() => setEditing(true)} />
+            <IconButton
+              label={t('Edit Bot')}
+              icon={<Pencil />}
+              onClick={() => openBotEditor(bot)}
+            />
           )}
           {onClose && (
             <IconButton label={t('Close')} shortcut="mod+i" icon={<X />} onClick={onClose} />
@@ -81,8 +73,9 @@ export function BotDetailsCard({
       <p className="mt-2.5 max-w-full truncate px-16 text-[15px] font-semibold text-main">
         {title}
       </p>
-      {(onOpenTask !== undefined || canOpenDesktop) && (
-        <div className="mt-3 flex flex-wrap justify-center gap-2">
+      {(owned || onOpenTask !== undefined || canOpenDesktop) && (
+        <div className="mt-3 flex flex-wrap justify-center gap-2 empty:hidden">
+          {owned && <InterviewButton teamId={teamId} sessionId={bot} name={title} />}
           {onOpenTask && (
             <Button variant="secondary" size="sm" title={t('Open session')} onClick={onOpenTask}>
               <AgentProviderIcon provider={agent?.provider} className="size-3.5" />
@@ -104,20 +97,6 @@ export function BotDetailsCard({
             </Button>
           )}
         </div>
-      )}
-      {editing && (
-        <Suspense fallback={null}>
-          <EditBotDialog
-            sessionId={bot}
-            teamId={teamId}
-            title={title}
-            runtime={runtime}
-            onClose={() => {
-              setEditing(false)
-              onEdited()
-            }}
-          />
-        </Suspense>
       )}
     </section>
   )

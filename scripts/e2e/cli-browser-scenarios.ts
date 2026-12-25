@@ -1,56 +1,19 @@
 // #3887: a computer running only `nuphos agent` has a headless local_browser. The real host
 // opens a page on this machine's Chromium, screenshots it, and records its traffic as a HAR that
 // comes back through the tunnel. #3895: and what the page showed, as a WebM that plays.
-import { randomUUID } from 'node:crypto'
 import { copyFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 
-import { agentLog } from './agent-log.ts'
 import { forgetComputer } from './computer-scenarios.ts'
-import { artifacts, until } from './processes.ts'
+import { artifacts } from './processes.ts'
 import { startSecondComputer } from './second-computer.ts'
+import { callTools } from './tool-calls.ts'
 
-import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
 import type { AddressInfo } from 'node:net'
 
-type Call = [name: string, args: object]
 type Content = { type: string; text?: string; data?: string }
-
-/** One turn whose agent makes `calls` in order on a conversation that selected `deviceId`. */
-async function callAllOn(stack: Stack, deviceId: string, calls: Call[]) {
-  const lines = calls.map(
-    ([name, args]) => `E2E_CALL ${name} ${JSON.stringify({ label: 'Call it', ...args })}`,
-  )
-  const text = `Call them\n${lines.join('\n')}\nE2E_DELIVERY:${randomUUID()}`
-  const from = agentLog(stack).length
-  let answers: Content[][] = []
-
-  void fetch(`${stack.apiUrl}/agent/chat`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      id: randomUUID(),
-      teamId: stack.teamId,
-      permissionMode: 'bypass',
-      credentialAccess: { deviceIds: [deviceId] },
-      messages: [{ id: randomUUID(), role: 'user', parts: [{ type: 'text', text }] }],
-    }),
-  })
-    .then(async (response) => response.text())
-    .catch(() => undefined)
-  await until('every call to answer', async () => {
-    answers = agentLog(stack)
-      .slice(from)
-      .filter((item) => item.event === 'called')
-      .map((item) => (item.result as { content?: Content[] } | undefined)?.content ?? [])
-
-    return answers.length === calls.length
-  })
-
-  return answers
-}
 
 /** The newest WebM record_stop wrote under a computer's agent home. */
 function newestVideo(home: string): string | undefined {
@@ -132,19 +95,26 @@ export const cliBrowserScenarios: Scenario[] = [
       const wait = 'new Promise((done) => setTimeout(done, 2000))'
 
       try {
-        const answers = await callAllOn(stack, computer.deviceId, [
-          ['local_browser', { action: 'open', url: `${site.url}/` }],
-          ['local_browser', { action: 'screenshot', tab: 1 }],
-          ['local_browser', { action: 'record_start', tab: 1, video: true }],
-          ['local_browser', { action: 'eval', tab: 1, script: wait }],
-          ['local_browser', { action: 'navigate', tab: 1, url: `${site.url}/next` }],
-          ['local_browser', { action: 'record_stop', tab: 1 }],
-          ['local_exec', { command: 'cat "$NUPHOS_AGENT_HOME"/har/*.har' }],
-          // The host's own Chromium plays what it recorded, served from where record_stop wrote it.
-          ['local_browser', { action: 'open', url: `${site.url}/play` }],
-          ['local_browser', { action: 'eval', tab: 2, script: PLAY_VIDEO }],
-          ['local_browser', { action: 'screenshot', tab: 2 }],
-        ])
+        const results = await callTools(
+          stack,
+          [
+            ['local_browser', { action: 'open', url: `${site.url}/` }],
+            ['local_browser', { action: 'screenshot', tab: 1 }],
+            ['local_browser', { action: 'record_start', tab: 1, video: true }],
+            ['local_browser', { action: 'eval', tab: 1, script: wait }],
+            ['local_browser', { action: 'navigate', tab: 1, url: `${site.url}/next` }],
+            ['local_browser', { action: 'record_stop', tab: 1 }],
+            ['local_exec', { command: 'cat "$NUPHOS_AGENT_HOME"/har/*.har' }],
+            // The host's own Chromium plays what it recorded, served from where record_stop wrote it.
+            ['local_browser', { action: 'open', url: `${site.url}/play` }],
+            ['local_browser', { action: 'eval', tab: 2, script: PLAY_VIDEO }],
+            ['local_browser', { action: 'screenshot', tab: 2 }],
+          ],
+          computer.deviceId,
+        )
+        const answers = results.map(
+          (result) => (result as { content?: Content[] } | undefined)?.content ?? [],
+        )
         const [opened = [], shot = [], , , , stopped = [], har = [], , played = [], frame = []] =
           answers
 

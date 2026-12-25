@@ -21,7 +21,7 @@ import {
 
 import type { AwsIamPermissions, IamPolicy, IamStatement } from './aws-iam-policy'
 
-export type { AwsIamPermissions, IamPolicy, IamStatement, SelfCapabilities } from './aws-iam-policy'
+export type { AwsIamPermissions, IamPolicy, IamStatement } from './aws-iam-policy'
 
 export async function getAwsIamPermissions(roleArn: string): Promise<AwsIamPermissions> {
   const accountId = extractAwsAccountId(roleArn)

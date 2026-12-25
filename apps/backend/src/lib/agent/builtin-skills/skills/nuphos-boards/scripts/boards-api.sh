@@ -10,12 +10,13 @@ team_id=$1
 method=$2
 resource=${3-}
 body=${4-}
-[[ -z "$resource" || "$resource" == /* ]] || resource="/$resource"
+# A bare query ("?key=value") stays on the collection path.
+[[ -z "$resource" || "$resource" == /* || "$resource" == \?* ]] || resource="/$resource"
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 request="$script_dir/../../_runtime/scripts/nuphos-api.sh"
 case "$resource" in
-  /board-folders|/board-folders/*) path="/teams/$team_id$resource" ;;
+  /board-folders|/board-folders/*|/board-folders\?*) path="/teams/$team_id$resource" ;;
   *) path="/teams/$team_id/boards$resource" ;;
 esac
 args=("$method" "$path")

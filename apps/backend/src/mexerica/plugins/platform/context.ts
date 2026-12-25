@@ -28,9 +28,8 @@ import type { PluginManifest } from '@mexerica/plugin-sdk'
 
 export { QUOTA, defaultDeps } from './context-model'
 export { VALUES_COLLECTION } from './context-storage'
-export type { ContextDeps, LogSink, Namespace, ValueRow } from './context-model'
+export type { ContextDeps } from './context-model'
 export { secretsStatus, writeSecret } from './context-secrets'
-export type { SecretsStatus } from './context-secrets'
 
 function logger(deps: ContextDeps, pluginId: string): PluginLogger {
   const at =

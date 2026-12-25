@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { lintedFiles, weigh } from './lint-shard.mjs'
+import { lintedFiles, ownProjectLast, weigh } from './lint-shard.mjs'
 
 const script = fileURLToPath(new URL('lint-shard.mjs', import.meta.url))
 
@@ -23,6 +24,50 @@ test('only code that ESLint has a config for is linted', async () => {
 
 test('a test file weighs less than a source file of its size', () => {
   assert.ok(weigh('a.test.ts', 300) < weigh('a.ts', 300))
+})
+
+test('the files of a folder with its own tsconfig.json are linted last', () => {
+  assert.deepEqual(
+    ownProjectLast(
+      ['chrome/a.ts', 'src/b.ts', 'chrome/c.ts', 'chromed.ts'],
+      ['tsconfig.json', 'chrome/tsconfig.json', 'src/b.ts'],
+    ),
+    ['src/b.ts', 'chromed.ts', 'chrome/a.ts', 'chrome/c.ts'],
+  )
+})
+
+test('a rule set to error fails the part, and a rule set to warn is not run', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lint-shard-'))
+  const installed = join(createRequire(import.meta.url).resolve('eslint/package.json'), '..')
+  const lint = (code) => {
+    writeFileSync(join(dir, 'a.js'), code)
+    try {
+      return { code: 0, out: execFileSync('node', [script, '1', '1'], { cwd: dir }).toString() }
+    } catch (error) {
+      return { code: error.status, out: String(error.stdout) }
+    }
+  }
+
+  try {
+    mkdirSync(join(dir, 'node_modules'))
+    symlinkSync(installed, join(dir, 'node_modules', 'eslint'), 'junction')
+    writeFileSync(join(dir, 'package.json'), '{ "type": "module" }')
+    writeFileSync(
+      join(dir, 'eslint.config.js'),
+      "export default [{ files: ['a.js'], rules: { 'no-var': 'error', eqeqeq: 'warn' } }]",
+    )
+    writeFileSync(join(dir, 'a.js'), '')
+    execFileSync('git', ['init', '-q'], { cwd: dir })
+    execFileSync('git', ['add', 'a.js'], { cwd: dir })
+    const failed = lint('var a = 1 == 2\n')
+
+    assert.equal(failed.code, 1)
+    assert.match(failed.out, /no-var/)
+    assert.doesNotMatch(failed.out, /eqeqeq/)
+    assert.equal(lint('export const a = 1 == 2\n').code, 0)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('a part finds its own errors, and the parts together lint every file once', () => {

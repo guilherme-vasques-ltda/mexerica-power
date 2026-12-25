@@ -5,6 +5,7 @@
 // this file (import cycle).
 import { resolveForNewSession } from '@/lib/agent/memory-slots/session-stamp'
 import { AppError } from '@/lib/errors'
+import { admitToProject } from '@/lib/identity/token-team-scope'
 import { wasDeletedWithBot } from '@/mexerica/bot-deletion/store'
 
 import { fallbackTitle } from '../title-fallback'
@@ -13,6 +14,7 @@ import { initialReadGrants, readableConversationScope } from './access'
 import { recordAgentEvent } from './events'
 import { withLinks } from './resource-links'
 import { agentConversations, agentMessages, withTeamScope } from './shared'
+import { withoutStoredInstructions } from './transcript-tool-output'
 import { initialWatcherIds } from './watch'
 
 import type { ConversationShellInput } from './conversation-shell-input'
@@ -39,6 +41,8 @@ export async function upsertConversationShell(
   // Mexerica: the id of a deleted Bot, or of what went with it, is never used again (MEP-1606).
   if (await wasDeletedWithBot(data.sessionId))
     throw new AppError(409, 'bot_deleted', 'This Bot was deleted.')
+  // Mexerica (MEP-1974): work a project's Bot opens is within its reach from this write on.
+  if (data.projectWork) admitToProject(data.sessionId)
   const now = new Date()
   // MongoDB rejects one field in both $setOnInsert and $set (error code 40): a
   // truthy title is $set, so only an empty one is defaulted in $setOnInsert.
@@ -72,6 +76,10 @@ export async function upsertConversationShell(
           ...(data.bot.background ? { avatarBackground: data.bot.background } : {}),
           ...(data.bot.public ? { public: true } : {}),
           ...(data.bot.reserved ? { reservedFromBots: true as const } : {}),
+          ...(data.bot.projectBotOf
+            ? { projectBotOf: data.bot.projectBotOf, mexericaProjectId: data.bot.projectBotOf }
+            : {}),
+          ...(data.bot.madeByOwner ? { madeByOwner: true as const } : {}),
           titleManuallySet: true,
           timelineEvents: [data.bot.change],
         }
@@ -79,6 +87,12 @@ export async function upsertConversationShell(
     ...(data.instructions ? { instructions: data.instructions } : {}),
     ...(data.botOnboarding ? { botOnboarding: data.botOnboarding } : {}),
     ...(data.workspace ? { workspace: data.workspace } : {}),
+    ...(data.projectWork
+      ? {
+          mexericaProjectId: data.projectWork.projectId,
+          projectBotId: data.projectWork.botId,
+        }
+      : {}),
     ...(data.source === 'webhook' ? { webhookDispatched: true as const } : {}),
     metadata: {
       locale: data.locale,
@@ -240,10 +254,12 @@ export async function getConversationMessages(
       .limit(options.tail)
       .toArray()
 
-    return docs.reverse()
+    return docs.toReversed().map(withoutStoredInstructions)
   }
 
-  return await agentMessages().find(filter).sort({ index: 1 }).toArray()
+  const docs = await agentMessages().find(filter).sort({ index: 1 }).toArray()
+
+  return docs.map(withoutStoredInstructions)
 }
 
 /** Set or clear (rating null) the viewer's feedback on a message. Message docs

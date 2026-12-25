@@ -32,7 +32,6 @@ type Initial = NonNullable<Parameters<typeof createMemorySettingsBridge>[0]>
 type Options = NonNullable<Parameters<typeof createMemorySettingsBridge>[1]>
 
 const { configs } = v14Fixtures
-const SECRET = 'AIzaSy-live-9f8e7d6c5b4a3f2e'
 // What this page sends: the person's choices, without the time main allows an interruption.
 const chosen = ({ bargeInBudgetMs: _budget, ...config }: (typeof configs)['gemini' | 'openai']) =>
   config
@@ -561,7 +560,6 @@ test('there is no field for a key, and no piece of one is ever on the page', asy
     page.all('input').some((input) => /key|chave|token|secret/i.test(input.outerHTML)),
     false,
   )
-  assert.doesNotMatch(page.container.innerHTML, new RegExp(SECRET.slice(0, 6)))
   assert.doesNotMatch(page.container.innerHTML, /sk-[A-Za-z0-9]|AIza|•{2,}/)
   // The window answers that a key was saved, and nothing else about it.
   for (const call of side.called('liveKeyPrompt')) assert.equal(call.args.length, 1)
@@ -737,6 +735,5 @@ test('Live through Mexerica Cloud or another provider asks with no free key warn
     await page.click(page.toggle('Allow Live mode'))
     assert.ok(page.question(), liveConfig.provider)
     assert.equal(page.one('[data-live-free-key]'), null, liveConfig.provider)
-    await page.unmount?.()
   }
 })

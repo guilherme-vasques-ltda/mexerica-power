@@ -20,7 +20,6 @@ import {
 } from './typed-guard-rules.ts'
 
 export { TYPED_LINE_CAP } from './typed-guard-rules.ts'
-export { withoutShellExpansions } from './typed-guard-shell.ts'
 export type SelfLaunchVerdict = 'deny' | 'confirm'
 
 const MAX_NESTING_DEPTH = 3
@@ -286,9 +285,5 @@ export class TypedLineTracker {
 
   clear(): void {
     this.scopes.clear()
-  }
-
-  current(scopeKey: string): string {
-    return this.scopes.get(scopeKey)?.buffer ?? ''
   }
 }

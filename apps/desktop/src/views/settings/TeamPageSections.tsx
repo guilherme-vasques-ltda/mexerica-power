@@ -1,4 +1,4 @@
-import { Plus as PlusIcon, ArrowLeft } from 'lucide-react'
+import { Plus as PlusIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { PageHeader } from '../../components/PageHeader'
@@ -35,7 +35,6 @@ const noop = () => {}
 export function SettingsPageFrame({
   title,
   subtitle,
-  onBack,
   searchable = true,
   filter,
   onFilterChange,
@@ -47,7 +46,6 @@ export function SettingsPageFrame({
 }: {
   title: string
   subtitle?: string
-  onBack?: () => void
   /** Hide the search where there is nothing to filter, such as a form. */
   searchable?: boolean
   filter: string
@@ -67,25 +65,7 @@ export function SettingsPageFrame({
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col bg-main">
-      <PageHeader
-        title={title}
-        subtitle={subtitle}
-        leading={
-          onBack && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('Back')}
-              // Keep the header as tall as it is without the button.
-              className="-my-1"
-              onClick={onBack}
-            >
-              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.8} />
-            </Button>
-          )
-        }
-      />
+      <PageHeader title={title} subtitle={subtitle} />
       {navigation}
       {/* Shown only while something is in it: a form has no search and no controls. */}
       <div className="hidden h-[42px] flex-shrink-0 items-center gap-2 border-b border-line-control/60 px-6 has-[>:not(:empty)]:flex">
@@ -155,7 +135,6 @@ export function SkillsSection({
       <TeamSkillsView
         teamId={teamId}
         currentUserId={currentUserId}
-        refreshKey={0}
         filter={filter}
         onCount={setCount}
         onOpenAgentChat={onOpenAgentChat}

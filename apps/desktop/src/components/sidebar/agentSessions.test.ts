@@ -23,7 +23,8 @@ mock.module('../../api.ts', {
 
 const { createQueryClient } = await import('../../lib/query/client.ts')
 const { queryKeys } = await import('../../lib/query/keys.ts')
-const { agentSessionsQuery, removeChat, restoreChat } = await import('./agentSessions.ts')
+const { agentSessionsQuery, removeChat, restoreChat, retitleChat, setChatInstructions } =
+  await import('./agentSessions.ts')
 
 const chat = (sessionId: string, lastActiveAt: string) =>
   ({ sessionId, lastActiveAt }) as AgentConversation
@@ -73,25 +74,40 @@ test('Undo lists the chat again at once, in activity order, before any listing h
   list.client.clear()
 })
 
+test('a cached lifecycle probe, which holds a page, does not break the list changes', async () => {
+  const list = await shown([])
+  const probeKey = [...queryKeys.agentSessions('t'), 'lifecycle-probe']
+  const page: Page = { conversations: [], nextCursor: null }
+
+  list.client.setQueryData(probeKey, page)
+  await removeChat(list.client, 't', 'a')
+  await restoreChat(list.client, 't', chat('a', '1'))
+  await retitleChat(list.client, 't', 'a', 'New name')
+  await setChatInstructions(list.client, 't', 'a', 'New instructions')
+  assert.deepEqual(list.client.getQueryData(probeKey), page)
+  list.stop()
+  list.client.clear()
+})
+
 test('a cancelled Chats listing stops paging', async () => {
   const list = await shown([chat('a', '1')])
   const firstPage = Promise.withResolvers<Page>()
-  let pages = 0
+  const cursors: (string | undefined)[] = []
 
-  respond = () => {
-    pages += 1
+  respond = (options: { cursor?: string }) => {
+    cursors.push(options.cursor)
 
-    return pages === 1
-      ? firstPage.promise
-      : Promise.resolve({ conversations: [], nextCursor: null })
+    return options.cursor
+      ? Promise.resolve({ conversations: [], nextCursor: null })
+      : firstPage.promise
   }
   void list.client.refetchQueries({ queryKey: queryKeys.agentSessions('t') })
   await settle()
-  // An archive replaced it while its first page was still loading, and more pages remain.
+  // An archive replaced it while its first pages were still loading, and more pages remain.
   await list.client.cancelQueries({ queryKey: queryKeys.agentSessions('t') })
   firstPage.resolve({ conversations: [], nextCursor: 'more' })
   await settle()
-  assert.equal(pages, 1)
+  assert.deepEqual(cursors, [undefined, undefined, undefined, undefined])
   list.stop()
   list.client.clear()
 })
@@ -138,4 +154,49 @@ test('the server-filtered automatic list does not replace the legacy cache or hi
   assert.deepEqual(await client.fetchQuery(optedIn), [chat('task', '3')])
   assert.ok(requested.length > 0 && requested.every((value) => value === true))
   client.clear()
+})
+
+test('the rows stay only while the same list loads again with automatic completion', async () => {
+  const client = createQueryClient()
+  const held = Promise.withResolvers<Page>()
+  let hold = false
+
+  respond = async (options: { kind?: string }) =>
+    hold
+      ? held.promise
+      : { conversations: options.kind ? [] : [chat('task', '3')], nextCursor: null }
+  type Args = Parameters<typeof agentSessionsQuery>
+  const cases: { from: Args; to: Args; kept: boolean }[] = [
+    { from: ['t', 'active'], to: ['t', 'active', true], kept: true },
+    { from: ['t', 'active', true], to: ['t', 'active'], kept: true },
+    { from: ['t', 'active'], to: ['other', 'active'], kept: false },
+    { from: ['t', 'active'], to: ['other', 'active', true], kept: false },
+    { from: ['t', 'active', true], to: ['other', 'active', true], kept: false },
+    { from: ['t'], to: ['other'], kept: false },
+    { from: ['t', 'active', true], to: ['t', 'settled', true], kept: false },
+    { from: ['t', 'active'], to: ['t', 'snoozed', true], kept: false },
+    { from: ['t', 'settled', true], to: ['t', 'active'], kept: false },
+    { from: ['t'], to: ['t', 'active', true], kept: false },
+    { from: ['t', 'active', true], to: ['t'], kept: false },
+  ]
+
+  for (const { from, to, kept } of cases) {
+    hold = false
+    const observer = new QueryObserver(client, agentSessionsQuery(...from))
+    const stop = observer.subscribe(() => {})
+
+    await settle()
+    assert.deepEqual(observer.getCurrentResult().data, [chat('task', '3')])
+    hold = true
+    observer.setOptions(agentSessionsQuery(...to))
+    assert.deepEqual(
+      observer.getCurrentResult().data,
+      kept ? [chat('task', '3')] : undefined,
+      `${JSON.stringify(from)} to ${JSON.stringify(to)}`,
+    )
+    // Kept rows only stand in: they are never stored as the new list's own answer.
+    assert.equal(client.getQueryData(agentSessionsQuery(...to).queryKey), undefined)
+    stop()
+    client.clear()
+  }
 })

@@ -3,7 +3,7 @@ import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { mexericaCloudFederation } from '../../mexerica/connector-availability'
 
-import { ConsoleLink, Field, Fill } from './shared'
+import { ConsoleLink, Field, Fill, TextInput } from './shared'
 
 import type { BindState } from './use-bind-state'
 
@@ -37,12 +37,10 @@ export function TailscaleForm({ st }: { st: BindState }) {
         label={t('Label')}
         hint={t('A friendly name to identify this Tailscale tailnet credential.')}
       >
-        <input
-          type="text"
+        <TextInput
           value={tailscaleLabel}
-          onChange={(e) => setTailscaleLabel(e.target.value)}
+          onChange={setTailscaleLabel}
           placeholder="Production tailnet"
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
       {mexericaCloudFederation.enabled && (
@@ -107,12 +105,10 @@ export function TailscaleForm({ st }: { st: BindState }) {
         label={t('Client ID')}
         hint={t('Tailscale Admin Console → Settings → Trust credentials.')}
       >
-        <input
-          type="text"
+        <TextInput
           value={tailscaleClientId}
-          onChange={(e) => setTailscaleClientId(e.target.value)}
+          onChange={setTailscaleClientId}
           placeholder={t('Tailscale OAuth client ID')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
       {!tailscaleFederated && (
@@ -120,12 +116,11 @@ export function TailscaleForm({ st }: { st: BindState }) {
           label={t('OAuth Client Secret')}
           hint={t('Stored encrypted. Prefer OpenID Connect above, which stores nothing.')}
         >
-          <input
+          <TextInput
             type="password"
             value={tailscaleClientSecret}
-            onChange={(e) => setTailscaleClientSecret(e.target.value)}
+            onChange={setTailscaleClientSecret}
             placeholder={t('Tailscale OAuth client secret')}
-            className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
           />
         </Field>
       )}
@@ -172,13 +167,7 @@ export function VantaForm({ st }: { st: BindState }) {
         </div>
       </div>
       <Field label={t('Label')} hint={t('A friendly name to identify this Vanta organization.')}>
-        <input
-          type="text"
-          value={vantaLabel}
-          onChange={(e) => setVantaLabel(e.target.value)}
-          placeholder="Acme Vanta"
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
-        />
+        <TextInput value={vantaLabel} onChange={setVantaLabel} placeholder="Acme Vanta" />
       </Field>
       <Field
         label={t('Client ID')}
@@ -186,13 +175,7 @@ export function VantaForm({ st }: { st: BindState }) {
           'In Vanta: Settings → Developer Console → Create a “Manage Vanta” app. The client ID starts with vci_.',
         )}
       >
-        <input
-          type="text"
-          value={vantaClientId}
-          onChange={(e) => setVantaClientId(e.target.value)}
-          placeholder="vci_…"
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
-        />
+        <TextInput value={vantaClientId} onChange={setVantaClientId} placeholder="vci_…" />
       </Field>
       <Field
         label={t('Client Secret')}
@@ -200,12 +183,11 @@ export function VantaForm({ st }: { st: BindState }) {
           'Generate a client secret on the same app (starts with vcs_). It is encrypted before storage; access tokens are minted on demand.',
         )}
       >
-        <input
+        <TextInput
           type="password"
           value={vantaClientSecret}
-          onChange={(e) => setVantaClientSecret(e.target.value)}
+          onChange={setVantaClientSecret}
           placeholder="vcs_…"
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
     </>
@@ -257,12 +239,10 @@ export function SecureframeForm({ st }: { st: BindState }) {
         label={t('Label')}
         hint={t('A friendly name to identify this Secureframe organization.')}
       >
-        <input
-          type="text"
+        <TextInput
           value={secureframeLabel}
-          onChange={(e) => setSecureframeLabel(e.target.value)}
+          onChange={setSecureframeLabel}
           placeholder="Acme Secureframe"
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
       <Field
@@ -282,24 +262,21 @@ export function SecureframeForm({ st }: { st: BindState }) {
           'In Secureframe: Company Settings → API keys → Create API Key. This is the key id.',
         )}
       >
-        <input
-          type="text"
+        <TextInput
           value={secureframeApiKey}
-          onChange={(e) => setSecureframeApiKey(e.target.value)}
+          onChange={setSecureframeApiKey}
           placeholder={t('Secureframe API key')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
       <Field
         label={t('API Secret')}
         hint={t('The key secret shown once when you create the key. Encrypted before storage.')}
       >
-        <input
+        <TextInput
           type="password"
           value={secureframeApiSecret}
-          onChange={(e) => setSecureframeApiSecret(e.target.value)}
+          onChange={setSecureframeApiSecret}
           placeholder={t('Secureframe API secret')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
     </>

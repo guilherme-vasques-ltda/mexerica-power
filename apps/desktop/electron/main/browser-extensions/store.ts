@@ -117,7 +117,7 @@ const manifestOnDisk = (record: InstallRecord) =>
   )
 
 /** Writes a checked download in place. Its record goes last, so a half-written version is never loaded. */
-export async function writeExtension(download: Download): Promise<string> {
+export async function writeExtension(download: Download): Promise<void> {
   const dir = path.join(extensionsRoot(), download.id)
   const target = path.join(dir, download.version)
   const staging = path.join(dir, `.staging-${randomUUID()}`)
@@ -138,8 +138,6 @@ export async function writeExtension(download: Download): Promise<string> {
   } finally {
     await rm(staging, { recursive: true, force: true })
   }
-
-  return target
 }
 
 /** Every regular file under `dir`, by `/`-separated relative path. Links and other kinds throw. */

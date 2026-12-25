@@ -31,7 +31,6 @@ type Writer = (doc: McpCallDoc) => Promise<unknown>
 export type RecordDeps = {
   enabled?: boolean
   retentionDays?: number
-  writesPerMinute?: number
   now?: () => Date
   consume?: typeof consumeQuota
   write?: Writer
@@ -49,7 +48,7 @@ export async function recordMcpCall(input: unknown, deps: RecordDeps = {}): Prom
     const record: McpCallRecord | null = sanitizeMcpCall(input)
 
     if (!record) return false
-    const limit = deps.writesPerMinute ?? settings.writesPerMinute
+    const limit = settings.writesPerMinute
     const verdict = await (deps.consume ?? consumeQuota)({
       key: `mcp-call-audit:${record.teamId}`,
       limit,

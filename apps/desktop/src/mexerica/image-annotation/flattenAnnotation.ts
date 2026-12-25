@@ -181,14 +181,12 @@ export async function flattenAnnotatedImage({
   mimeType,
   marks,
   naturalSize,
-  maxBytes = MAX_UPLOAD_IMAGE_BYTES,
 }: {
   source: string | Blob
   fileName: string
   mimeType: string
   marks: readonly Mark[]
   naturalSize: Size
-  maxBytes?: number
 }): Promise<File> {
   const image = await loadImageSource(source)
 
@@ -210,7 +208,7 @@ export async function flattenAnnotatedImage({
     return await encodeWithinLimit({
       fileName,
       preferredMime: resolveOutputMimeType(mimeType),
-      maxBytes,
+      maxBytes: MAX_UPLOAD_IMAGE_BYTES,
       encode: async (attempt) => {
         if (attempt.scale === 1) {
           return canvasToBlob(baseCanvas, attempt.mimeType, attempt.quality)

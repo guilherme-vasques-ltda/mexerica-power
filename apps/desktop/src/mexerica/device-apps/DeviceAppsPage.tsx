@@ -1,3 +1,4 @@
+import { Smartphone } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -20,26 +21,35 @@ import type { DeviceAppsCapabilities } from './contract'
 
 /**
  * Which Bots may use the apps of each of the person's computers: one computer, one app, then the
- * Bots. The Catalog and Settings show this same screen.
+ * Bots. The Catalog and Settings show this same screen, each with the title of its own pages.
  */
-export function DeviceAppsPage({ teamId }: { teamId: string }) {
+export function DeviceAppsPage({ teamId, page = false }: { teamId: string; page?: boolean }) {
   const userId = useCurrentUser()?.id
   const capabilities = useDeviceAppsCapabilities()
 
   if (!userId) return null
+  const title = t('Device apps')
+  const description = t(
+    'Choose which of your Bots can use the apps on each of your computers. It works only in your private chat with the Bot.',
+  )
 
   return (
     <section
-      aria-label={t('Device apps')}
+      aria-label={title}
       data-testid="device-apps-page"
       className="space-y-5 text-[13px] text-secondary"
     >
-      <SectionHeader
-        title={t('Device apps')}
-        description={t(
-          'Choose which of your Bots can use the apps on each of your computers. It works only in your private chat with the Bot.',
-        )}
-      />
+      {page ? (
+        <header className="text-[14px]">
+          <h1 className="flex items-center gap-2 text-2xl font-semibold text-main">
+            <Smartphone aria-hidden="true" size={24} />
+            {title}
+          </h1>
+          <p className="mt-2">{description}</p>
+        </header>
+      ) : (
+        <SectionHeader title={title} description={description} />
+      )}
       {!capabilities.isSuccess ? (
         <LookupStatus query={capabilities} error={t('Could not load app access.')} />
       ) : capabilities.data.apps.length === 0 ? (
@@ -66,10 +76,10 @@ function Devices({
   capabilities: DeviceAppsCapabilities
 }) {
   const [picked, setPicked] = useState('')
-  const thisMac = useThisMac(true)
+  const thisMac = useThisMac()
   const devices = useOwnDevices(teamId, capabilities)
-  const { query: botList, bots } = useEligibleBots(teamId, userId, true)
-  const grants = useDeviceAppGrants(teamId, true)
+  const { query: botList, bots } = useEligibleBots(teamId, userId)
+  const grants = useDeviceAppGrants(teamId)
   const listed = devices.isSuccess ? devices.data : []
   const mac = thisMac.data && 'apps' in thisMac.data ? thisMac.data : null
   const here: Computer = {

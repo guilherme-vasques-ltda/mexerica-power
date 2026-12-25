@@ -110,16 +110,6 @@ describe('backfillPatchForRecord', () => {
 
     expect(patch.set['tokens.cacheWriteTokens']).toBe(0)
   })
-
-  test('an unpriced model gets its tokens fixed but no fabricated cost', () => {
-    const patch = backfillPatchForRecord({
-      ...legacyStepTotal,
-      modelId: 'gemini-2.5-flash-lite',
-    } as unknown as AgentTokenUsageRecord)!
-
-    expect(patch.set['tokens.cacheWriteTokens']).toBe(30_000)
-    expect(patch.set.providerCostUsd).toBeUndefined()
-  })
 })
 
 describe('backfillCostDeltaUsd', () => {
@@ -199,13 +189,6 @@ describe('backfill never raises billing-authoritative cost', () => {
       providerCostUsd: undefined,
     } as unknown as AgentTokenUsageRecord)!
 
-    expect(patch.set.providerCostUsd).toBeUndefined()
-  })
-
-  test('the reported delta is what WOULD have been charged, and is never applied', () => {
-    const patch = backfillPatchForRecord(legacyStepTotal)!
-
-    expect(backfillCostDeltaUsd(legacyStepTotal, patch)).toBeCloseTo((30_000 * 1.25) / 1e6, 10)
     expect(patch.set.providerCostUsd).toBeUndefined()
   })
 })

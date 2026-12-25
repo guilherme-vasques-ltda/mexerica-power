@@ -35,10 +35,6 @@
     /* transitions-dev: Tabs sliding */
     --tabs-dur: 120ms;
     --tabs-ease: cubic-bezier(0.16, 1, 0.3, 1);
-    --tabs-text-muted: rgb(var(--color-text-tertiary));
-    --tabs-text-active: rgb(var(--color-text-base));
-    --tabs-bar-bg: transparent;
-    --tabs-pill-bg: rgba(var(--color-line-control), 0.48);
   }
 
   /* `.theme-dark` keeps a subtree dark in either theme, like the image viewer's
@@ -74,10 +70,6 @@
     --color-heatmap-4: 124, 156, 203;
     --scrollbar-thumb: rgba(255, 255, 255, 0.18);
     --scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
-    /*
-     * Primary-button interaction shades. On dark surfaces hover lightens the
-     * fill and press darkens it. These flip in light mode (see html.light).
-     */
     /* Sidebar item interaction overlays use the shared state tints. */
     --sidebar-overlay-hover: var(--color-state-hover);
     --sidebar-overlay-active: var(--color-state-selected);
@@ -161,11 +153,6 @@
     --color-heatmap-4: 47, 79, 127;
     --scrollbar-thumb: rgba(42, 28, 20, 0.18);
     --scrollbar-thumb-hover: rgba(42, 28, 20, 0.28);
-    /*
-     * On a light canvas a lighter hover would wash the button out, so both
-     * hover and press darken the fill (press goes one rung deeper).
-     */
-
     /* The dark-mode Slack pink is 1.7:1 on its own light tint; use the brand
        aubergine instead. */
     --color-slack-text: 97, 31, 105;
@@ -356,14 +343,6 @@
   ::highlight(session-find-current) {
     background-color: rgb(249 115 22 / 0.85);
     color: #000;
-  }
-
-  .composer-attached-strip {
-    background-color: rgba(var(--color-composer-surface), 0.5);
-  }
-
-  html.light .composer-attached-strip {
-    background-color: rgb(var(--color-surface-sunken));
   }
 
   .composer-surface {
@@ -1091,13 +1070,13 @@
      left (fixes them being pushed right on Windows). The insets are divided by
      --zoom-factor so they stay a fixed physical size under cmd +/- page zoom —
      the buttons are a constant OS size, so a scaling inset would drift away from
-     them. (Their vertical position is tracked in electron/main.ts.) */
+     them. (Their vertical position is tracked in electron/main/zoom.ts.) */
   .titlebar-lead-pad {
     padding-left: 0;
   }
   /* Room for the macOS traffic lights, in two parts because they behave
      differently under zoom: the buttons' leading offset scales with the layout
-     (14 CSS px, see trafficLightPositionFor in electron/main.ts), while the
+     (14 CSS px, see trafficLightPositionFor in electron/main/zoom.ts), while the
      fixed-device portion includes the buttons plus breathing room beside them.
      Counter-scaling only that second part keeps the gap even without pushing
      the sidebar toggle too far away when zoomed in. Both resolve to their
@@ -1186,28 +1165,14 @@
   .t-dropdown[data-origin='top-right'] {
     transform-origin: top right;
   }
-  .t-dropdown[data-origin='top-center'] {
-    transform-origin: top center;
-  }
-  .t-dropdown[data-origin='bottom-left'] {
-    transform-origin: bottom left;
-  }
-  .t-dropdown[data-origin='bottom-center'] {
-    transform-origin: bottom center;
-  }
-  .t-dropdown[data-origin='bottom-right'] {
-    transform-origin: bottom right;
-  }
   .t-dropdown.is-open,
-  .t-dropdown[data-state='open'],
   .t-dropdown[data-open] {
     transform: scale(1);
     opacity: 1;
     pointer-events: auto;
   }
   @starting-style {
-    .t-dropdown.is-open,
-    .t-dropdown[data-state='open'] {
+    .t-dropdown.is-open {
       transform: scale(var(--dropdown-pre-scale));
       opacity: 0;
     }
@@ -1229,8 +1194,7 @@
       transform var(--dropdown-close-dur) var(--dropdown-ease),
       opacity var(--dropdown-close-dur) var(--dropdown-ease);
   }
-  .t-dropdown.is-closing,
-  .t-dropdown[data-state='closed'] {
+  .t-dropdown.is-closing {
     transform: scale(var(--dropdown-closing-scale));
     opacity: 0;
     pointer-events: none;
@@ -1314,15 +1278,6 @@
   html.light .sidebar-surface {
     background-color: rgba(var(--color-appBg), 0.65);
   }
-  /* Collapsed, the panel peeks as a card under the titlebar. Raised, edged and
-     shadowed, so it stands off the content in both themes; opaque, since there
-     is no vibrancy behind it, only the page, which would ghost through. */
-  .sidebar-surface.is-floating,
-  html.light .sidebar-surface.is-floating {
-    background-color: rgb(var(--color-surface-raised));
-    @apply overflow-hidden rounded-xl border border-line-control shadow-2xl shadow-black/50;
-  }
-
   /*
    * "Sketch" style dotted lines — a soft, evenly-spaced dot pattern used for
    * the composer's extending guide lines and as separators in the agent home
@@ -1338,16 +1293,6 @@
     );
     background-size: 7px 1px;
     background-repeat: repeat-x;
-    background-position: top left;
-  }
-  .sketch-line-v {
-    background-image: radial-gradient(
-      circle,
-      rgba(var(--color-text-tertiary), 0.35) 0.85px,
-      transparent 1.3px
-    );
-    background-size: 1px 7px;
-    background-repeat: repeat-y;
     background-position: top left;
   }
   .sketch-divider-bottom {
@@ -1385,15 +1330,11 @@
   --page-slide-dur: 280ms;
   --page-fade-dur: 280ms;
   --page-slide-distance: 8px;
-  --page-blur: 3px;
-  --page-stagger: 0ms;
-  --page-exit-enabled: 1;
   --page-slide-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --page-fade-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --stagger-dur: 600ms;
   --stagger-distance: 12px;
   --stagger-stagger: 40ms;
-  --stagger-blur: 3px;
   --stagger-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --modal-open-dur: 340ms;
   --modal-close-dur: 160ms;
@@ -1432,7 +1373,7 @@
   }
 }
 
-/* Skeleton loader and reveal — pulse placeholder, then cross-fade + cross-blur to content. */
+/* Skeleton loader and reveal — pulse placeholder, then cross-fade to content. */
 .t-skel {
   position: relative;
 }
@@ -1445,12 +1386,16 @@
   z-index: 1;
   opacity: 1;
   pointer-events: none;
-  transition: opacity var(--reveal-dur) var(--reveal-ease);
+  transition:
+    opacity var(--reveal-dur) var(--reveal-ease),
+    filter var(--reveal-dur) var(--reveal-ease);
 }
 .t-skel-content {
   z-index: 2;
   opacity: 0;
-  transition: opacity var(--reveal-dur) var(--reveal-ease);
+  transition:
+    opacity var(--reveal-dur) var(--reveal-ease),
+    filter var(--reveal-dur) var(--reveal-ease);
 }
 .t-skel.is-revealed .t-skel-skeleton {
   opacity: 0;
@@ -1476,7 +1421,6 @@
 }
 .t-memory-detail-reveal {
   --pulse-dur: 900ms;
-  --reveal-dur: 280ms;
   min-height: 440px;
 }
 .t-memory-detail-reveal.is-revealed {
@@ -1487,8 +1431,6 @@
 }
 .t-sidebar-section-reveal {
   --pulse-dur: 900ms;
-  --reveal-dur: 280ms;
-  --reveal-blur: 2px;
   min-height: 104px;
 }
 .t-sidebar-section-reveal.is-revealed {
@@ -1500,22 +1442,8 @@
 .t-sidebar-section-reveal:not(.is-revealed) .t-skel-content {
   pointer-events: none;
 }
-.t-sidebar-segment-reveal {
-  --pulse-dur: 850ms;
-  --reveal-dur: 280ms;
-  --reveal-blur: 2px;
-  display: inline-flex;
-  flex-shrink: 0;
-}
-.t-sidebar-segment-reveal.is-revealed .t-skel-content {
-  position: static;
-}
-.t-sidebar-segment-reveal:not(.is-revealed) .t-skel-content {
-  pointer-events: none;
-}
 .t-access-avatar-reveal {
   --pulse-dur: 800ms;
-  --reveal-dur: 280ms;
   --reveal-blur: 1px;
   min-height: 24px;
 }
@@ -1535,7 +1463,7 @@
   }
 }
 
-/* Texts reveal — staged content rises into place with a small blur. */
+/* Texts reveal — staged content rises into place. */
 .t-stagger-line {
   display: block;
   opacity: 0;
@@ -1543,9 +1471,6 @@
   transition:
     opacity var(--stagger-dur) var(--stagger-ease),
     transform var(--stagger-dur) var(--stagger-ease);
-}
-.t-stagger-line--2 {
-  transition-delay: var(--stagger-stagger);
 }
 
 .t-stagger.is-shown .t-stagger-line {
@@ -1564,7 +1489,6 @@
   --stagger-dur: 360ms;
   --stagger-distance: 6px;
   --stagger-stagger: 24ms;
-  --stagger-blur: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1791,7 +1715,7 @@
   }
 }
 
-/* Panel reveal — slide + fade + cross-blur into a region. */
+/* Panel reveal — slide + fade into a region. */
 .t-panel-slide {
   transform: translateY(var(--panel-translate-y));
   opacity: 0;
@@ -1812,7 +1736,6 @@
    a smaller travel; the class is removed when the one-shot entrance finishes. */
 .t-message-send {
   --panel-translate-y: 6px;
-  --panel-open-dur: 340ms;
 }
 /* Establish the entrance pose immediately before animating to data-open=true.
    Transitioning into this pose would reverse at zero progress in the same frame. */
@@ -1821,14 +1744,9 @@
 }
 .t-agent-memory-event {
   --panel-translate-y: 6px;
-  --panel-open-dur: 340ms;
-  --panel-close-dur: 280ms;
 }
 .t-agent-composer-reveal {
   --panel-translate-y: 14px;
-  --panel-open-dur: 340ms;
-  --panel-close-dur: 280ms;
-  --panel-blur: 2px;
 }
 @media (prefers-reduced-motion: reduce) {
   .t-panel-slide {
@@ -1839,8 +1757,6 @@
 /* Turn fold (Worked for Xs) — grid-rows collapse with the panel-reveal fade +
    cross-blur. Content stays mounted; the inner row clips via overflow. */
 .t-turn-fold {
-  --panel-open-dur: 340ms;
-  --panel-close-dur: 280ms;
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
@@ -2003,7 +1919,7 @@
   }
 }
 
-/* Page side-by-side — list/detail transitions for agent history. */
+/* Page side-by-side — transitions between the pages of the login view and the bind wizards. */
 .t-page-slide {
   position: relative;
 }
@@ -2013,9 +1929,6 @@
 .t-page-slide .t-page[data-page-id='2'] {
   --t-page-from-x: var(--page-slide-distance);
 }
-/* History (page 3) sits spatially between home (1) and conversation (2): it
-   enters from the right of home, but exits left when a conversation opens on
-   top of it. */
 .t-page-slide .t-page[data-page-id='3'] {
   --t-page-from-x: var(--page-slide-distance);
 }
@@ -2028,7 +1941,7 @@
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
-  transform: translateX(calc(var(--t-page-from-x, 0px) * var(--page-exit-enabled)));
+  transform: translateX(var(--t-page-from-x, 0px));
   transition:
     opacity var(--page-fade-dur) var(--page-fade-ease),
     transform var(--page-slide-dur) var(--page-slide-ease);
@@ -2040,7 +1953,6 @@
   pointer-events: auto;
   visibility: visible;
   transform: translateX(0);
-  transition-delay: var(--page-stagger);
 }
 
 /* Multi-step bind wizard (AWS: 5 steps, Volcengine: 3) — variant of the page
@@ -2064,7 +1976,6 @@
   pointer-events: auto;
   visibility: visible;
   transform: translateX(0);
-  transition-delay: var(--page-stagger);
 }
 .t-detail-sidebar-frame {
   overflow: hidden;
@@ -2078,15 +1989,9 @@
 }
 .t-detail-sidebar-content {
   --panel-translate-y: 10px;
-  --panel-open-dur: 340ms;
-  --panel-close-dur: 280ms;
-  --panel-blur: 2px;
 }
 .t-detail-loaded-content {
   --panel-translate-y: 14px;
-  --panel-open-dur: 340ms;
-  --panel-close-dur: 280ms;
-  --panel-blur: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2099,7 +2004,7 @@
 /* Sidebar navigation hierarchy slide — directional, key-based.
    Drilling deeper (--nav-dir: 1) slides the new section list in from the
    right while the old one exits left; going back (--nav-dir: -1) reverses.
-   Same-level switches (--nav-dir: 0) cross-fade with a soft blur. Both layers
+   Same-level switches (--nav-dir: 0) cross-fade. Both layers
    use keyframe animations (not transitions) so the entering list — which
    re-mounts on every navigation — always replays from its start offset. */
 .t-nav-stack {
@@ -2324,18 +2229,11 @@ html.platform-darwin:not(.window-fullscreen) .workspace-corner-titlebar {
   border-color: rgb(128 128 128 / 0.6);
 }
 
-/* The home page is text-selectable, so pressing a card's header to drag it
-   would start a selection. The header is the drag handle, never text to copy,
-   and nothing on the page selects while a card is moving. Unlayered, so these
-   win over the base layer's .selectable rule. */
+/* Pressing a card's header drags the card: it is a handle, never text to
+   select or copy. Unlayered, so this wins over the base layer's .selectable
+   rule. */
 .home-card-drag,
 .home-card-drag * {
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.selectable:has(.react-draggable-dragging, .resizing),
-.selectable:has(.react-draggable-dragging, .resizing) * {
   user-select: none;
   -webkit-user-select: none;
 }

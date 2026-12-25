@@ -33,14 +33,7 @@ export {
   updateVerifiedSlackDecisionMessages,
 } from './slack-decision-reconcile'
 export { refreshSingleSlackDecisionCard } from './slack-decision-refresh'
-export { hasActiveSlackTeamAccess, resolveVerifiedBotForTarget } from './slack-decision-bot-access'
-export {
-  canApplyOpenCardUpdate,
-  isTransientSlackUpdateError,
-  noteCardProgress,
-  runSerializedForCard,
-  slackCardKey,
-} from './slack-decision-sync'
+export { hasActiveSlackTeamAccess } from './slack-decision-bot-access'
 
 export async function refreshSlackDecisionCards(args: {
   sessionId: string

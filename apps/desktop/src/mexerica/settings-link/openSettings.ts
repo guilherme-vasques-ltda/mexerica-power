@@ -1,12 +1,16 @@
 import { useEffect } from 'react'
 
+import { leaveSettings } from './leaveGuard.ts'
+
 // A view with no handle on the workspace (a chat card) asks it to open a Settings section.
 const OPEN_SETTINGS = 'mexerica:open-settings'
 
 /** Opens Settings on `section` in the window's active pane. */
 export function requestSettingsSection(section: string, filter?: string) {
-  window.dispatchEvent(
-    new CustomEvent(OPEN_SETTINGS, { detail: filter ? { section, filter } : section }),
+  leaveSettings(() =>
+    window.dispatchEvent(
+      new CustomEvent(OPEN_SETTINGS, { detail: filter ? { section, filter } : section }),
+    ),
   )
 }
 

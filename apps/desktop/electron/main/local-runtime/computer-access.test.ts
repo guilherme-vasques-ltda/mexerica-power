@@ -12,7 +12,6 @@ import {
   computerAccessAllows,
   DEFAULT_COMPUTER_PREFERENCES,
   onComputerAccessRevoked,
-  OWN_COMPUTER_ACCESS,
   OWN_COMPUTER_PREFERENCES,
   parseComputerAccess,
   readComputerAccess,
@@ -147,12 +146,12 @@ test("the card's method changes the switches and forwards anything else", async 
 test("a new install of the person's own computer starts with every switch on (MEP-1241)", () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'computer-access-'))
 
-  assert.equal(seedComputerAccess(dir, OWN_COMPUTER_ACCESS), true)
+  assert.equal(seedComputerAccess(dir), true)
   assert.deepEqual(readComputerAccess(dir), { screen: true, apps: true, terminal: true })
   assert.deepEqual(readComputerPreferences(dir), OWN_COMPUTER_PREFERENCES)
   // Turning one off is kept: the seed never runs over a saved choice.
   writeComputerAccess(dir, { terminal: false })
-  assert.equal(seedComputerAccess(dir, OWN_COMPUTER_ACCESS), false)
+  assert.equal(seedComputerAccess(dir), false)
   assert.deepEqual(readComputerAccess(dir), { screen: true, apps: true, terminal: false })
 })
 
@@ -161,15 +160,15 @@ test('an existing install keeps its saved switches, and an unreadable file stays
   const broken = mkdtempSync(path.join(os.tmpdir(), 'computer-access-'))
 
   writeComputerAccess(saved, { apps: true })
-  assert.equal(seedComputerAccess(saved, OWN_COMPUTER_ACCESS), false)
+  assert.equal(seedComputerAccess(saved), false)
   assert.deepEqual(readComputerAccess(saved), { screen: false, apps: true, terminal: false })
   // It keeps the stricter mode until the person changes it here, and that choice is kept.
   assert.deepEqual(readComputerPreferences(saved), DEFAULT_COMPUTER_PREFERENCES)
   writeComputerPreferences(saved, { avoidBrowsers: false })
-  seedComputerAccess(saved, OWN_COMPUTER_ACCESS)
+  seedComputerAccess(saved)
   assert.equal(readComputerPreferences(saved).avoidBrowsers, false)
   writeFileSync(path.join(broken, 'computer-access.json'), '{not json')
-  assert.equal(seedComputerAccess(broken, OWN_COMPUTER_ACCESS), false)
+  assert.equal(seedComputerAccess(broken), false)
   assert.deepEqual(readComputerAccess(broken), { screen: false, apps: false, terminal: false })
   assert.deepEqual(readComputerPreferences(broken), DEFAULT_COMPUTER_PREFERENCES)
 })
@@ -190,7 +189,7 @@ test('the freer switches change only here, are kept by every other write, and tu
   const dir = mkdtempSync(path.join(os.tmpdir(), 'computer-access-'))
   const handle = withComputerAccessRequest(undefined, dir)
 
-  seedComputerAccess(dir, OWN_COMPUTER_ACCESS)
+  seedComputerAccess(dir)
   assert.deepEqual(readComputerPreferences(dir), OWN_COMPUTER_PREFERENCES)
   // A request from the server (a phone, a teammate) never changes them, either way.
   const answer = (await handle({

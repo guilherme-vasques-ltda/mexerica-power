@@ -13,6 +13,9 @@ import { UnreadFromHere } from '../../../mexerica/mark-unread/UnreadFromHere'
 import { ConversationDeliveryNotice } from '../../../mexerica/chat-connect/UnconfirmedMessageNotice'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
+import { useRevealRequestedArtifact } from '../../../mexerica/favorite-panel/useRevealRequestedArtifact'
+import { StepResultNotice } from '../../../mexerica/skyberga/StepResultNotice'
+import { useStepResult } from '../../../mexerica/skyberga/useStepResult'
 import { LocalVideo } from '../../../mexerica/video-attachments/history'
 import { useLocalVideos } from '../../../mexerica/video-attachments/useLocalVideos'
 import { useReactionTarget } from '../../reactions/useReactionTarget'
@@ -47,6 +50,7 @@ import { useTransferDownloads } from './useTransferDownloads'
 
 import type { ConversationProps } from './conversationProps'
 import type { Message, Tab } from './model'
+import type { WaitingCardDrawn } from './WaitingApproval'
 
 const proposesPermission = (message: Message) =>
   message.parts.some((part) => part.type === 'tool' && part.toolName === 'propose_permission_grant')
@@ -61,6 +65,7 @@ function MessageList({
   sendingFeedback = false,
   hasEarlier,
   captureEarlierAnchor,
+  onWaitingCardDrawn,
   onLoadEarlier,
   activePlanCanAct,
   onOpenNuphosLink,
@@ -87,6 +92,7 @@ function MessageList({
   statusLabel: string | null
   hasEarlier: boolean
   captureEarlierAnchor: () => void
+  onWaitingCardDrawn: WaitingCardDrawn
   isTeamAdmin: boolean
   onRequestFeedbackComment: (messageId: string) => void
 }) {
@@ -96,7 +102,20 @@ function MessageList({
   useSessionDesktops(tab, teamId)
   usePublishSessionArtifacts(tab.sessionId, tab.messages)
   useOpenRequestedArtifact(tab.sessionId, teamId, onOpenNuphosLink)
+  useRevealRequestedArtifact({
+    sessionId: tab.sessionId,
+    messages: tab.messages,
+    streaming: tab.streaming,
+    loadingEarlier: Boolean(tab.loadingEarlier),
+    hasEarlier,
+    canOpen: Boolean(teamId && onOpenNuphosLink),
+    loadEarlier: () => {
+      captureEarlierAnchor()
+      onLoadEarlier?.()
+    },
+  })
   const downloadsByMessage = useTransferDownloads(tab, teamId, hasEarlier)
+  const stepResult = useStepResult(tab, teamId)
   const localVideos = useLocalVideos(
     tab.foreign || tab.readOnly ? undefined : teamId,
     tab.sessionId,
@@ -274,6 +293,7 @@ function MessageList({
                 </CollapsedWorkView>
               )}
               {message}
+              {stepResult?.messageId === m.id && <StepResultNotice result={stepResult} />}
             </Fragment>
           )
         })
@@ -287,7 +307,7 @@ function MessageList({
           onOpenNuphosLink={onOpenNuphosLink}
         />
       ))}
-      <OpenQuestionCards tab={tab} now={now} />
+      <OpenQuestionCards tab={tab} now={now} onWaitingCardDrawn={onWaitingCardDrawn} />
       {tab.movingTo && <MovingSessionLine label={tab.movingTo} />}
       <InlineBackgroundWork
         tab={tab}

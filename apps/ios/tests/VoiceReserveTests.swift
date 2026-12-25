@@ -158,18 +158,17 @@ enum VoiceReserveTests {
     }
 
     static func marks() {
-        check(VoiceReserve.marks(revision: "r1", inForce: true) == ["reserveVersion": "1", "reserveRevision": "r1"], "dictation carries both marks")
-        check(VoiceReserve.marks(revision: "r1", inForce: false).isEmpty, "a backup not in force sends no mark")
-        check(VoiceReserve.marks(revision: nil, inForce: true).isEmpty, "no revision, no mark")
-        check(wire(VoiceReserve.jsonMarks(revision: "r1", inForce: true)) == #"{"reserveRevision":"r1","reserveVersion":1}"#, "a read carries the version as a number")
-        check(VoiceReserve.jsonMarks(revision: "", inForce: true).isEmpty, "an empty revision sends nothing")
+        check(VoiceReserve.marks(revision: "r1") == ["reserveVersion": "1", "reserveRevision": "r1"], "dictation carries both marks")
+        check(VoiceReserve.marks(revision: nil).isEmpty, "no revision, no mark")
+        check(wire(VoiceReserve.jsonMarks(revision: "r1")) == #"{"reserveRevision":"r1","reserveVersion":1}"#, "a read carries the version as a number")
+        check(VoiceReserve.jsonMarks(revision: "").isEmpty, "an empty revision sends nothing")
         check(VoiceReserve.used("used") && VoiceReserve.used(" Used "), "the server's mark says the backup answered")
         check(!VoiceReserve.used(nil) && !VoiceReserve.used("no") && !VoiceReserve.used(""), "anything else does not")
 
         let plain = String(decoding: VoiceToTextChoice.form(boundary: "B", provider: "openai", prompt: "", audio: Data("A".utf8)), as: UTF8.self)
         check(!plain.contains("reserve"), "without a backup the form is the earlier one")
         let marked = String(decoding: VoiceToTextChoice.form(boundary: "B", provider: "openai", prompt: "Mexerica", audio: Data("A".utf8),
-                                                             extra: VoiceReserve.marks(revision: "r9", inForce: true)), as: UTF8.self)
+                                                             extra: VoiceReserve.marks(revision: "r9")), as: UTF8.self)
         check(marked.contains("name=\"reserveVersion\"\r\n\r\n1\r\n") && marked.contains("name=\"reserveRevision\"\r\n\r\nr9\r\n"), "the form carries both marks")
         check(marked.range(of: "reserveRevision")!.lowerBound < marked.range(of: "filename")!.lowerBound, "the marks come before the recording")
     }

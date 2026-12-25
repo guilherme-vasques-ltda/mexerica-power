@@ -1,40 +1,27 @@
 // #4083: a Bot's instructions changed while its runtime session runs reach its next turn,
 // and a turn with nothing changed keeps the running agent. Runs in the E2E Bot's chat.
-import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
-
 import { agentLog } from '../agent-log.ts'
 import { openBotChat } from '../channel-quotes.ts'
+import { inDatabase } from '../database.ts'
 import { until } from '../processes.ts'
 import { send } from '../ui.ts'
 
 import type { Stack } from '../stack.ts'
 import type { Scenario } from '../ui.ts'
 
-const BACKEND_DIR = resolve(import.meta.dirname, '../../../apps/backend')
-
 /** Sets the E2E Bot's instructions, the field `update_self` and the owner's edit write, and returns the old ones. */
 function setInstructions(stack: Stack, instructions: string | null): string | null {
-  const out = execFileSync(
-    'bun',
-    [
-      '-e',
-      `
-    import { MongoClient } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    const bots = client.db('nuphos_e2e').collection('agent_conversations')
+  return JSON.parse(
+    inDatabase(
+      stack.mongoUri,
+      `const bots = db.collection('agent_conversations')
     const bot = await bots.findOne({ title: 'E2E Bot', avatar: { $exists: true } })
     const next = JSON.parse(process.argv[2])
     await bots.updateOne({ _id: bot._id }, next === null ? { $unset: { instructions: '' } } : { $set: { instructions: next } })
-    console.log(JSON.stringify(bot.instructions ?? null))
-    await client.close()`,
-      stack.mongoUri,
+    console.log(JSON.stringify(bot.instructions ?? null))`,
       JSON.stringify(instructions),
-    ],
-    { cwd: BACKEND_DIR, timeout: 10_000 },
-  )
-
-  return JSON.parse(out.toString()) as string | null
+    ),
+  ) as string | null
 }
 
 /** Sends a turn to the Bot and returns the rule its agent held then, from the latest of the

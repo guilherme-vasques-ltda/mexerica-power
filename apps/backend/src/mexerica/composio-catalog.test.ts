@@ -473,6 +473,7 @@ test('connecting is advertised only with an https public address; a catalog-only
     expect(await (await app.request(`${base}/capabilities`, auth)).json()).toEqual({
       composioCatalog: true,
       composioConnections: true,
+      composioBotAccess: 1,
     })
     config.agent.publicBackendUrl = 'http://api.example.test'
     expect(await (await app.request(`${base}/capabilities`, auth)).json()).toEqual({
@@ -572,6 +573,7 @@ test('connecting from the chat is advertised only with its flag and connections,
     expect(await (await on.request(`${base}/capabilities`, auth)).json()).toEqual({
       composioCatalog: true,
       composioConnections: true,
+      composioBotAccess: 1,
       chatConnect: 3,
     })
     expect(await (await off.request(`${base}/capabilities`, auth)).json()).not.toHaveProperty(

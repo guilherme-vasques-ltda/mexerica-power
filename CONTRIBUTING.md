@@ -45,7 +45,7 @@ runners via
 - **`backend` (Backend):** typecheck, lint and the unit tests that need no
   database, when backend files change. Each task has its own machine, and
   `scripts/mexerica/lint-shard.mjs` splits the lint into parts that together
-  report what `bun run lint` reports.
+  find the errors `bun run lint` finds. Warnings show only in the local lint.
 - **`desktop` (Desktop):** typecheck, lint, unit tests, component tests and
   `rtc-host`, split the same way, when desktop files change.
 - **`ok` (Mexerica PR checks ok):** aggregate verdict job required for merge.
@@ -62,7 +62,9 @@ and do not run on `guilherme-vasques-ltda/mexerica-power`.
 
 Because the default PR check workflow runs typecheck, lint, format, and script
 checks without full component unit test suites, run the local checks for every
-workspace your change touches before opening a pull request:
+workspace your change touches before opening a pull request. While you work,
+`bun run check:changed --fix` lints, formats and runs only the guards that the
+files you changed can break, in about a minute. The full commands:
 
 ```sh
 bun run test                                                         # root tests (brand, scripts, eslint-rules, packages)
@@ -94,6 +96,10 @@ Two lint rules surprise people, so they are worth stating up front:
   warnings, not errors, but a reviewer will usually ask.
 
 ## What we look for in a pull request
+
+`bun run pr:status <number>` says in one call where a pull request stands: its
+state, its checks, the lines that failed and the review threads still open. With
+`--wait` it answers when the checks finish. It needs the `gh` CLI, and only reads.
 
 Say what the change does and why the problem exists, not just what you edited.
 If there was a choice between adding something and removing something, say why

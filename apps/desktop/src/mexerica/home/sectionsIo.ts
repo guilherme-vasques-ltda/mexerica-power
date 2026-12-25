@@ -8,14 +8,11 @@ export type SaveOutcome =
   /** Not saved: show this list (the one before the change, or the server's latest) and say so. */
   | { saved: false; snapshot: BotSectionsSnapshot; conflict: boolean }
 
-/** The server answered that another device saved first, with its list when it carried one. */
+/** The server answered that another device saved first. */
 export class SectionsConflict extends Error {
-  readonly current?: BotSectionsSnapshot
-
-  constructor(current?: BotSectionsSnapshot) {
+  constructor() {
     super('Sections changed on another device')
     this.name = 'SectionsConflict'
-    this.current = current
   }
 }
 
@@ -41,7 +38,7 @@ export async function saveEdit(
   } catch (error) {
     if (!(error instanceof SectionsConflict))
       return { saved: false, snapshot: before, conflict: false }
-    const latest = error.current ?? (await io.get().catch(() => {}))
+    const latest = await io.get().catch(() => {})
 
     if (!latest) return { saved: false, snapshot: before, conflict: true }
     try {

@@ -43,7 +43,7 @@ export function InviteSection({
       />
       {picked.some((member) => member.guest) && <GuestNotice />}
       <Button
-        variant="neutral"
+        variant="primary"
         size="sm"
         disabled={picked.length === 0 || pending !== null}
         onClick={onInvite}

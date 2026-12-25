@@ -150,7 +150,7 @@ test('creating a Composio trigger without the webhook secret never starts a watc
           messageTemplate: 'Fixture input',
           composio: input,
         },
-        { ...owner, source: 'user', credentialMode: 'all' },
+        { ...owner, source: 'user' },
       ),
     ).rejects.toMatchObject({ status: 503, code: 'composio_triggers_unavailable' })
     expect(calls).toEqual([])

@@ -21,7 +21,10 @@ mock.module('../../ui/menu', () => ({
   MenuCheckboxItem: item('menuitemcheckbox'),
 }))
 mock.module('../../CloudLogo', () => ({ CloudLogo: () => null }))
-mock.module('./CredentialSectionGroup', () => ({ CredentialSectionGroup: () => null }))
+mock.module('./CredentialSectionGroup', () => ({
+  CredentialSectionGroup: ({ newIds }: { newIds?: string[] }) =>
+    newIds?.map((id) => createElement('mark', { key: id }, id)),
+}))
 mock.module('../../../views/settings/personalCredentials', () => ({
   nameOf: (provider: string) => provider,
   connectPersonalCredential: async (provider: string, teamId: string | undefined) => {
@@ -119,5 +122,21 @@ test('a connected own account, or one from a backend without status, offers no R
 
   assert.equal(container.querySelectorAll('[role="menuitemcheckbox"]').length, 1)
   assert.equal(container.querySelectorAll('[role="menuitem"]').length, 0)
+  await unmount()
+})
+
+test('newly bound PostHog and Plaud accounts are marked as new', async () => {
+  const { container, unmount } = await render(
+    createElement(CredentialSelectorSectionList, {
+      sections,
+      value: { personalCredentialIds: [] } as never,
+      unseen: { posthogIntegrationIds: ['ph-new'], plaudAccountIds: ['pl-new'] } as never,
+      personal: null,
+      ownCredentials: [],
+      onChange: () => null,
+    }),
+  )
+
+  assert.deepEqual(texts(container, 'mark'), ['ph-new', 'pl-new'])
   await unmount()
 })

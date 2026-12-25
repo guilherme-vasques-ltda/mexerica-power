@@ -16,7 +16,6 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { getAgentDevice } from '@/lib/agent/devices/store'
 import { isUnnamedTask } from '@/lib/agent/title-fallback'
 import { turnPending } from '@/lib/agent/todos'
-import { COMPUTER_CARDS } from '@/lib/agent/tools-skilled/decision-tools'
 import { generateContextPrompt, parseUrlContext } from '@/lib/agent/url-context'
 import { loadInstructionsBlock } from '@/lib/instructions/prompt'
 import { agentBasePrompt } from '@/mexerica/agent-prompt'
@@ -112,16 +111,14 @@ async function runtimeWhere(runtimeId: string | null | undefined): Promise<strin
   // A Box, or a Linux host with a desktop pool (desktop-pool.ts), gives its sessions one desktop.
   const ownDesktop = device.box || (desktopOpen && !ownScreen)
   // Any other host has nothing to hand over.
-  const handOver =
-    ownDesktop || !COMPUTER_CARDS
-      ? ''
-      : desktopOpen
-        ? '; a sign-in, human check or other step only the user can do goes on this computer’s screen (a page with local_browser show), handed to them with a request_user_decision `computer` card so they can take over from wherever they are'
-        : '; this computer has no screen to hand over: for a sign-in or human check only the user can do, open it on another computer selected for this conversation that has one and hand it over with a request_user_decision `computer` card, its deviceId in `device`; with none, ask for what they can type with a `credential` card, or tell them plainly it cannot be shown to them'
+  const handOver = ownDesktop
+    ? ''
+    : desktopOpen
+      ? '; a sign-in, human check or other step only the user can do goes on this computer’s screen (a page with local_browser show), handed to them with a request_user_decision `computer` card so they can take over from wherever they are'
+      : '; this computer has no screen to hand over: for a sign-in or human check only the user can do, open it on another computer selected for this conversation that has one and hand it over with a request_user_decision `computer` card, its deviceId in `device`; with none, ask for what they can type with a `credential` card, or tell them plainly it cannot be shown to them'
 
-  const card = COMPUTER_CARDS
-    ? '; a sign-in or human check only the user can do is handed to them with a request_user_decision `computer` card for the computer its page is open on, this desktop or another'
-    : ''
+  const card =
+    '; a sign-in or human check only the user can do is handed to them with a request_user_decision `computer` card for the computer its page is open on, this desktop or another'
   const machineNote = device.box
     ? '; ignore MACHINE.md’s notes about display :1 and an instabox dashboard'
     : ''
@@ -186,8 +183,6 @@ async function channelsSection(sessionId: string): Promise<string | null> {
 async function credentialAndPermissionWallSections(
   args: PreviewPromptArgs,
 ): Promise<{ credentials: string; permissionWall: string }> {
-  // Parsed before any request is issued: throwing mid-array would leave the
-  // earlier promises unawaited.
   const [access, options] = await Promise.all([
     getAgentCredentialAccess(
       {
@@ -304,7 +299,7 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
     taskName,
     channels,
     previewChannelPromptSection({ teamId: args.teamId, slackThread: args.slackThread }),
-    nativeText(buildNuphosLinksMessage(args.teamId, { nativeClaudeSkills: true })),
+    nativeText(buildNuphosLinksMessage(args.teamId)),
     clientTime,
     instructions,
   ]

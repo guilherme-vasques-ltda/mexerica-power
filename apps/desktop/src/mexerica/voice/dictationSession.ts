@@ -22,7 +22,6 @@ import type {
 
 export type {
   DictationAudioMode,
-  DictationPhase,
   DictationPresenter,
   DictationSessionSnapshot,
   DictationStartOptions,

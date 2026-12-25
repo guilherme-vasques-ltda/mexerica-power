@@ -49,7 +49,6 @@ enum ImageAttachmentTests {
             _ = try ChatPayload.fitImages([]) { _ in Data(count: ChatPayload.maxBytes) }
             Issue.record("text-only payloads also need envelope headroom")
         } catch is ChatPayload.TooLarge {} catch { Issue.record("unexpected error") }
-        print("Full-resolution images, whole-request quality budget, orientation and byte boundaries passed")
     }
 
     private static func encode(_ images: [Data]) throws -> Data {

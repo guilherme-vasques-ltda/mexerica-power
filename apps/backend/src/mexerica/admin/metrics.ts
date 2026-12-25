@@ -73,7 +73,3 @@ export async function adminSummary(now = new Date()): Promise<AdminSummary> {
 
   return value
 }
-
-export function forgetAdminSummary() {
-  cached = null
-}

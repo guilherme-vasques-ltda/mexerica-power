@@ -1,18 +1,30 @@
 // What leaves with a project or with someone's sight of it: its notes, its place in the area and the
 // folder states of each computer (MEP-1314).
 import { keepAreaOfViewers, removeProjectArea } from './area'
+import { releaseProjectBot, renameProjectBot } from './bot'
+import { mongoProjectDeletions } from './deletion'
 import { keepFoldersOfViewers, removeProjectFolders } from './folders'
 import { removeProjectNotes } from './notes'
 
 import type { ProjectDoc } from './schema'
+import type { ProjectDeps } from './service'
 
-export async function keepProjectDataOfViewers(project: ProjectDoc) {
+async function keepProjectDataOfViewers(project: ProjectDoc) {
   await keepAreaOfViewers(project)
   await keepFoldersOfViewers(project)
 }
 
-export async function removeProjectData(teamId: string, projectId: string) {
+async function removeProjectData(teamId: string, projectId: string) {
   await removeProjectNotes(teamId, projectId)
   await removeProjectArea(teamId, projectId)
   await removeProjectFolders(teamId, projectId)
 }
+
+/** What follows a project when it changes or goes: its data and its own Bot (MEP-1974). */
+export const projectDataDeps = {
+  keepAreaOfViewers: keepProjectDataOfViewers,
+  removeNotes: removeProjectData,
+  renameBot: renameProjectBot,
+  releaseBot: releaseProjectBot,
+  deletions: mongoProjectDeletions,
+} satisfies Partial<ProjectDeps>

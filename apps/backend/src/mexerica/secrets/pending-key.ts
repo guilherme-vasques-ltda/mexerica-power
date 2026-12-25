@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { escapesAsSpace } from './escaped-text'
+import { escapesAsSpace, percentAsSpace } from './escaped-text'
 
 const AWS_NAMES = ['aws_secret_access_key', 'secretaccesskey', 'aws_session_token', 'sessiontoken']
 // How the key shapes in lib/secrets/nuphos-rule.ts begin.
@@ -14,6 +14,8 @@ const STARTS = [
   'phx_',
   'nus_',
   'nup_',
+  'sbp_',
+  'sb_secret_',
   'gho_',
   'ghp_',
   'ghr_',
@@ -28,6 +30,21 @@ const STARTS = [
   'SG.',
   'sk-',
   'AIza',
+  'npm_',
+  'github_pat_',
+  'glpat-',
+  'lin_api_',
+  'sk_live_',
+  'sk_test_',
+  'rk_live_',
+  'rk_test_',
+  'shpat_',
+  'shpca_',
+  'shppa_',
+  'shpss_',
+  'hf_',
+  'gsk_',
+  'figd_',
   'Bearer',
 ]
 // Invisible characters count: the scanner reads through them.
@@ -41,6 +58,8 @@ const AWS_VALUE = new RegExp(
 const BEARER_VALUE = /\bBearer\s+[^\s"']*$/
 // A Telegram bot token opens with a number, and nothing marks where that number begins.
 const TELEGRAM_VALUE = /(?<!\d)\d{1,16}(?:(?::|%3a)(?:A[\w-]*)?|%3?)?$/i
+// The same token once something else follows it: only a whole one still counts.
+const TELEGRAM_WHOLE = /(?<!\d)\d{5,16}(?::|%3a)A[\w-]{34,}$/i
 const NAME_REACH = 64
 // Longer than any key. Without it, each chunk would scan again a run that never ends.
 const MAX_HELD = 8_192
@@ -51,6 +70,41 @@ const MAX_HELD = 8_192
  */
 export function pendingKeyStart(raw: string, next = ''): number {
   const text = escapesAsSpace(raw)
+  const spaced = percentAsSpace(text)
+  const start = pendingStart(text, next)
+
+  if (spaced === text) return start
+  // Read both ways, as the scanner does: the `%3A` of a Telegram token is part of it.
+  const number = telegramNumber(text, next)
+
+  return Math.min(
+    start,
+    pendingStart(spaced, next),
+    // The number before that `%3A` may be the end of a key that only this reading sees.
+    number && number.end < text.length
+      ? pendingStart(spaced.slice(0, number.end), '', true)
+      : text.length,
+  )
+}
+
+/** The number at the end of `text` that may open a Telegram token, `next` telling whether it can. */
+function telegramNumber(text: string, next: string, ended = false) {
+  let run = text.length
+
+  while (run > 0 && KEY_CHARACTER.test(text[run - 1] ?? ' ')) run--
+  const from = Math.max(0, run - NAME_REACH)
+  const found = ended
+    ? TELEGRAM_WHOLE.exec(text.slice(from))
+    : TELEGRAM_VALUE.exec(text.slice(from) + next.slice(0, 1))
+
+  if (!found) return undefined
+  const start = from + found.index
+
+  return { start, end: start + (/^\d+/.exec(found[0])?.[0].length ?? 0) }
+}
+
+/** `ended` when `text` stops at a number known to be over, so only a key that ends there counts. */
+function pendingStart(text: string, next = '', ended = false): number {
   let run = text.length
 
   while (run > 0 && KEY_CHARACTER.test(text[run - 1] ?? ' ')) run--
@@ -74,20 +128,20 @@ export function pendingKeyStart(raw: string, next = ''): number {
 
     if (value) starts.push(from + value.index)
   }
-  // The character that follows tells whether the number can still open a token.
-  const telegram = TELEGRAM_VALUE.exec(text.slice(from) + next.slice(0, 1))
+  const number = telegramNumber(text, next, ended)
 
-  if (telegram) {
-    const number = from + telegram.index
-    const end = number + (/^\d+/.exec(telegram[0])?.[0].length ?? 0)
-
-    starts.push(number)
+  if (number) {
+    starts.push(number.start)
     // The number may be the end of a key, which must not be cut in two.
-    if (end < text.length) starts.push(pendingKeyStart(text.slice(0, end)))
+    if (number.end < text.length) starts.push(pendingStart(text.slice(0, number.end), '', true))
   }
 
   return Math.min(...starts.filter((start) => text.length - start <= MAX_HELD))
 }
+
+/** Whether `text` is at most how a key begins, such as `npm`, or a number: nothing secret yet. */
+export const onlyOpensKey = (text: string) =>
+  /^\d+$/.test(text) || STARTS.some((start) => start.startsWith(text))
 
 /** The end of `text` to scan ahead of what follows it. A word it cuts in half cannot begin a key. */
 export function wordContext(text: string): string {

@@ -1,11 +1,7 @@
 //! Shared trust model — the L2 (scope) + L3 (identity) layers of the trust
 //! pyramid (see ADR: identity trust-none default & trust pyramid).
 //!
-//! Phase 0 (this module) is **purely additive**: it defines the shared
-//! [`TrustConfig`] / [`PlatformTrustConfigs`] types and the pure decision
-//! function. It is NOT yet wired into `AdapterRouter::handle_message()` and does
-//! not change any runtime behavior. Wiring (and removing the scattered per-adapter
-//! checks) lands in Phase 1; the trust-none default flip lands in Phase 3.
+//! `AdapterRouter::gate_incoming` enforces this model for every platform.
 //!
 //! Layering recap:
 //! - **L2 — scope control** (`allow_all_channels` / `allowed_channels` / `allow_dm`):
@@ -39,12 +35,6 @@ pub enum Decision {
 }
 
 impl Decision {
-    /// Whether the router should echo the sender their ID on this decision.
-    /// Only L3 (identity) denials get the request-access echo.
-    pub fn should_echo(self) -> bool {
-        matches!(self, Decision::DenyIdentity)
-    }
-
     pub fn is_allowed(self) -> bool {
         matches!(self, Decision::Allow)
     }
@@ -97,9 +87,6 @@ impl TrustConfig {
     /// Build from raw config values, applying defaults for unset flags:
     /// - L2 `allow_all_channels` / `allow_dm` default **true** (open)
     /// - L3 `allow_all_users` defaults **false** (deny-all)
-    ///
-    /// NOTE: this is the ADR-correct (Phase 3) resolution. Phase 0/1 do not call
-    /// this at runtime, so shipping it here changes no behavior yet.
     pub fn new(
         allow_all_channels: Option<bool>,
         allowed_channels: impl IntoIterator<Item = String>,
@@ -281,9 +268,6 @@ mod tests {
 
     #[test]
     fn decision_echo_semantics() {
-        assert!(Decision::DenyIdentity.should_echo());
-        assert!(!Decision::DenyScope.should_echo());
-        assert!(!Decision::Allow.should_echo());
         assert!(Decision::Allow.is_allowed());
     }
 

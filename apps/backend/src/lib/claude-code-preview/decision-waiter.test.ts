@@ -3,45 +3,18 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 
-// Just enough of ioredis for the waiter: string keys with TTL (ignored) and sets.
+// Just enough of ioredis for the waiter: string keys with TTL (ignored).
 class FakeRedis {
   strings = new Map<string, string>()
-  sets = new Map<string, Set<string>>()
 
   async get(key: string) {
     return this.strings.get(key) ?? null
   }
 
-  async set(key: string, value: string, ...flags: unknown[]) {
-    if (flags.includes('NX') && this.strings.has(key)) return null
+  async set(key: string, value: string) {
     this.strings.set(key, value)
 
     return 'OK'
-  }
-
-  async del(key: string) {
-    return this.strings.delete(key) ? 1 : 0
-  }
-
-  async expire() {
-    return 1
-  }
-
-  async sadd(key: string, member: string) {
-    const set = this.sets.get(key) ?? new Set<string>()
-
-    set.add(member)
-    this.sets.set(key, set)
-
-    return 1
-  }
-
-  async srem(key: string, member: string) {
-    return this.sets.get(key)?.delete(member) ? 1 : 0
-  }
-
-  async smembers(key: string) {
-    return [...(this.sets.get(key) ?? [])]
   }
 }
 
@@ -67,7 +40,6 @@ const {
 
 beforeEach(() => {
   redis.strings.clear()
-  redis.sets.clear()
   resetLocalPreviewWaits()
   redisOn = true
 })

@@ -25,13 +25,6 @@ import type { AgentRef } from '@/lib/agents/identity'
 import type { AuthVariables } from '@/middleware/auth'
 import type { MiddlewareHandler } from 'hono'
 
-export {
-  conversationCanonicalTeamApiPathAllowed,
-  conversationTeamApiPathAllowed,
-  conversationTeamApiRoute,
-  dashboardPanelTeamApiRoute,
-} from './conversation-api-routes'
-
 export type ConversationTeamAuthVariables = AuthVariables & {
   /** Present only when the bearer is the Claude runtime's scoped token. */
   conversationAgent?: AgentRef

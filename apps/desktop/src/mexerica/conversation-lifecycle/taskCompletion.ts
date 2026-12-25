@@ -9,6 +9,7 @@ import { queryKeys } from '../../lib/query/keys'
 import { announce } from '../a11y/announce'
 
 import { conversationLifecycleKey } from './queries'
+import { withLifecycle } from './sharedListing'
 
 import type {
   TaskCompletionAction,
@@ -43,7 +44,9 @@ export function useTaskCompletionSupported(): boolean {
 
 const refreshLists = () =>
   queryClient.invalidateQueries({
-    predicate: ({ queryKey }) => queryKey.includes('task-completion'),
+    // The whole lists too: a filtered one may be taken from them (sharedListing).
+    predicate: ({ queryKey }) =>
+      queryKey.includes('task-completion') || queryKey[2] === 'agent-sessions',
   })
 
 /** Turns automatic completion on or off for the account, on every device. */
@@ -52,10 +55,11 @@ export function useSetTaskCompletionPreference() {
     {
       mutationFn: (enabled: boolean) => api.mexericaTaskCompletion({ type: 'set', enabled }),
       onSuccess: (reply) => {
-        queryClient.setQueryData<TaskCompletionPreference>(
-          taskCompletionPreferenceKey,
-          reply.supported ? { supported: true, enabled: reply.enabled } : { supported: false },
-        )
+        const preference: TaskCompletionPreference = reply.supported
+          ? { supported: true, enabled: reply.enabled }
+          : { supported: false }
+
+        queryClient.setQueryData(taskCompletionPreferenceKey, preference)
         void refreshLists()
       },
       onError: (err) => toast.apiError(t('Could not save the setting'), err),
@@ -84,7 +88,12 @@ export function useTaskCompletionAction(teamId: string) {
       onSuccess: (lifecycle, { sessionId }) => {
         queryClient.setQueriesData<AgentConversation[]>(
           { queryKey: queryKeys.agentSessions(teamId) },
-          (rows) => rows?.map((row) => (row.sessionId === sessionId ? { ...row, lifecycle } : row)),
+          (rows) =>
+            Array.isArray(rows)
+              ? rows.map((row) =>
+                  row.sessionId === sessionId ? withLifecycle(row, lifecycle) : row,
+                )
+              : undefined,
         )
         void queryClient.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })
         void queryClient.invalidateQueries({

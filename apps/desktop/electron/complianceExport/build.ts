@@ -5,7 +5,8 @@ import { brandText } from '../../src/mexerica/brand.ts'
 
 import { complianceReadme, verifierScript } from './static-content.ts'
 
-import type { AgentAuditUser, AgentComplianceExportBundle, AgentJournalEvent } from '../agent.ts'
+import type { AgentAuditUser, AgentJournalEvent } from '../../src/api/agent-audit-types.ts'
+import type { AgentComplianceExportBundle } from '../agent.ts'
 
 export type ComplianceExportFile = { name: string; content: string }
 

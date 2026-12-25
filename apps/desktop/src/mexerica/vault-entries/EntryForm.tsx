@@ -82,7 +82,10 @@ export function EntryForm({ type, editing, onSaved, onCancel }: Props) {
         onSaved(result.id)
       } else setErrors(Object.fromEntries(result.errors.map((e) => [e.field, errorText(e.code)])))
     } catch (err) {
-      if (!isVaultConfirmDeclined(err)) toast.apiError(t('Could not save the item'), err)
+      if (!isVaultConfirmDeclined(err))
+        toast.apiError(t('Could not save the item'), err, {
+          fallback: t('Check your connection and try again.'),
+        })
     } finally {
       setBusy(false)
     }

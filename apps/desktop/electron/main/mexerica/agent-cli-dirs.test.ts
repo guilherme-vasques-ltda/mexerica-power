@@ -74,12 +74,12 @@ test(
   (t) => {
     const home = tempHome(t)
     const bin = path.join(home, '.nvm', 'versions', 'node', 'v22.11.0', 'bin')
-    const file = path.join(bin, 'codex')
+    const file = path.join(bin, 'mcode')
 
     mkdirSync(bin, { recursive: true })
     writeFileSync(file, '#!/bin/sh\n', { mode: 0o755 })
 
-    assert.equal(findAgentCli('codex', { HOME: home, PATH: '' }), file)
+    assert.equal(findAgentCli('minimax', { HOME: home, PATH: '' }), file)
   },
 )
 

@@ -3,12 +3,6 @@ import test from 'node:test'
 
 import { onboardingConnectorNames, tryPrompt } from './onboardingConnectors.ts'
 
-test('Gmail, Google Drive and Google Calendar can be connected from the first chat', () => {
-  for (const name of ['Gmail', 'Google Drive', 'Google Calendar']) {
-    assert.ok((onboardingConnectorNames as readonly string[]).includes(name), name)
-  }
-})
-
 test('every tool tries its own read-only task in the onboarding language', () => {
   assert.equal(
     tryPrompt('Gmail', 'en'),

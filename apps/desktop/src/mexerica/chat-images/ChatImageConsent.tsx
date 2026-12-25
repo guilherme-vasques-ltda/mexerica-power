@@ -11,26 +11,60 @@ import type { ChatImageAdvancedQuote } from '../../../shared/mexerica/chat-image
 import type { ChatImageProvider } from '../../../shared/mexerica/chat-images'
 import type { ChatImageFormValue } from './chatImageDraft'
 
-/** The explicit ok before each request: nothing leaves this computer until Send is clicked. */
-export function ChatImageConsent({
-  provider,
-  form,
-  editing,
-  advanced,
-  running,
-  onBack,
-  onStop,
-  onSend,
-}: {
-  provider: ChatImageProvider | undefined
-  form: ChatImageFormValue
+export type ChatImageConsentFooterProps = {
   editing: boolean
-  advanced?: ChatImageAdvancedQuote
   running: boolean
   onBack: () => void
   onStop: () => void
   onSend: () => void
+}
+
+export function ChatImageConsentFooter({
+  editing,
+  running,
+  onBack,
+  onStop,
+  onSend,
+}: ChatImageConsentFooterProps) {
+  return (
+    <ModalFooter
+      status={
+        running && (
+          <span role="status" className="flex items-center gap-2">
+            <LoaderCircle aria-hidden className="size-3.5 motion-safe:animate-spin" />
+            {editing ? t('Editing the image…') : t('Creating the image…')}
+          </span>
+        )
+      }
+    >
+      {running ? (
+        <Button variant="ghost" size="sm" onClick={onStop}>
+          {t('Stop')}
+        </Button>
+      ) : (
+        <Button variant="ghost" size="sm" onClick={onBack}>
+          {t('Back')}
+        </Button>
+      )}
+      <Button size="sm" disabled={running} onClick={onSend}>
+        {t('Accept the charge and send')}
+      </Button>
+    </ModalFooter>
+  )
+}
+
+/** The explicit ok before each request: nothing leaves this computer until Send is clicked. */
+export function ChatImageConsent({
+  provider,
+  form,
+  advanced,
+  ...footer
+}: ChatImageConsentFooterProps & {
+  provider: ChatImageProvider | undefined
+  form: ChatImageFormValue
+  advanced?: ChatImageAdvancedQuote
 }) {
+  const { editing } = footer
   const facts = [
     ...(advanced
       ? [
@@ -107,29 +141,7 @@ export function ChatImageConsent({
           </p>
         </div>
       </ModalBody>
-      <ModalFooter
-        status={
-          running && (
-            <span role="status" className="flex items-center gap-2">
-              <LoaderCircle aria-hidden className="size-3.5 motion-safe:animate-spin" />
-              {editing ? t('Editing the image…') : t('Creating the image…')}
-            </span>
-          )
-        }
-      >
-        {running ? (
-          <Button variant="ghost" size="sm" onClick={onStop}>
-            {t('Stop')}
-          </Button>
-        ) : (
-          <Button variant="ghost" size="sm" onClick={onBack}>
-            {t('Back')}
-          </Button>
-        )}
-        <Button size="sm" disabled={running} onClick={onSend}>
-          {t('Accept the charge and send')}
-        </Button>
-      </ModalFooter>
+      <ChatImageConsentFooter {...footer} />
     </>
   )
 }

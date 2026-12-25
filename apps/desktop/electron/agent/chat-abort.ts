@@ -10,14 +10,11 @@ export type AbortChatResult = {
 /**
  * Ask the server to stop a turn.
  *
- * The server half used to be fire-and-forget inside an empty catch, so the
- * three outcomes the backend actually reports — it aborted the run itself
- * (`local`), it forwarded a cancellation to the replica that owns the run
- * (`forwarded`), or it found no such run (404) — were all invisible. Keep the
- * local SSE attached after the request: OpenAB owns the terminal state, and
- * its eventual terminal frame is what closes the renderer turn. Aborting the
- * reader here used to manufacture a local "stopped" state while the runtime
- * could still hold the session busy.
+ * The backend reports three outcomes: it aborted the run itself (`local`), it
+ * forwarded a cancellation to the replica that owns the run (`forwarded`), or
+ * it found no such run (404). Keep the local SSE attached after the request:
+ * OpenAB owns the terminal state, and its terminal frame is what closes the
+ * renderer turn, while the runtime could still hold the session busy.
  */
 export async function abortChat(streamId: string): Promise<AbortChatResult> {
   const account = await agentAccount().catch(() => null)

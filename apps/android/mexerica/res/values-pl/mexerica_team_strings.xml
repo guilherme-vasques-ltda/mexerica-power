@@ -9,7 +9,7 @@
     <string name="mexerica_team_member_count">Członkowie, którzy mogą z niego korzystać: %1$d</string>
     <string name="mexerica_team_members">Członkowie</string>
     <string name="mexerica_team_members_title">Kto może korzystać z %1$s</string>
-    <string name="mexerica_team_members_body">Tylko wybrani tutaj członkowie korzystają z tego połączenia poprzez Bots, na które pozwalają.</string>
+    <string name="mexerica_team_members_body">Tylko wybrani tutaj członkowie korzystają z tego połączenia poprzez Boty, na które pozwalają.</string>
     <string name="mexerica_team_make_private">Ustaw jako prywatny</string>
     <string name="mexerica_team_make_private_title">Ustawić to połączenie jako prywatne?</string>
     <string name="mexerica_team_make_private_body">%1$s wraca do członka, który go udostępnił. Inni członkowie natychmiast przestają go używać.</string>
@@ -17,7 +17,7 @@
     <string name="mexerica_team_remove_body">Każdy członek od razu traci dostęp do %1$s, a konto zostaje odłączone w serwisie.</string>
     <string name="mexerica_team_share">Podziel się z zespołem</string>
     <string name="mexerica_team_share_title">Poprosić o udostępnienie zespołowi?</string>
-    <string name="mexerica_team_share_body">Administrator przegląda %1$s. Po zatwierdzeniu staje się połączeniem zespołu, a Bots, któremu pozwoliłeś, zachowa je.</string>
+    <string name="mexerica_team_share_body">Administrator przegląda %1$s. Po zatwierdzeniu staje się połączeniem zespołu, a Boty, którym na to pozwolono, zachowają je.</string>
     <string name="mexerica_team_share_confirm">Poproś o udostępnienie</string>
     <string name="mexerica_team_share_sent">Zapytanie wysłane. Administrator zespołu sprawdza to.</string>
     <string name="mexerica_team_requests">Prośby o udostępnienie</string>

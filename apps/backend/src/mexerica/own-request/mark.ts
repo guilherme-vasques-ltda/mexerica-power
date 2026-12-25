@@ -24,5 +24,14 @@ export const keptAskedByOthers = (metadata: { source?: unknown; askedByOthers?: 
     ? { askedByOthers: true as const }
     : {}
 
+/** The turn work comes from, when it is started in the name of another Bot than the one that asked. */
+export const keptAskedFrom = ({ askedFrom }: { askedFrom?: unknown }) => {
+  const { sessionId, at } = (askedFrom ?? {}) as { sessionId?: unknown; at?: unknown }
+
+  return typeof sessionId === 'string' && typeof at === 'string' && Number.isFinite(Date.parse(at))
+    ? { askedFrom: { sessionId, at } }
+    : {}
+}
+
 export const withAskedBy = (metadata: MessageMetadata, userId: string | undefined) =>
   userId ? { ...metadata, askedBy: userId } : metadata

@@ -4,8 +4,6 @@ import ai.nuphos.android.R
 import ai.nuphos.android.ui.chat.SummaryCard
 import android.content.Context
 import android.text.format.Formatter
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -47,17 +46,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.async
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** Where the person is in a Bot's space: a folder, or null for the trash. */
 private typealias Place = String?
@@ -125,7 +121,6 @@ internal sealed interface Confirm {
 @Composable
 private fun BotFilesView(api: BotStorageApi, token: String, capabilities: StorageCapabilities, onConnectStorage: () -> Unit) {
     val context = LocalContext.current
-    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var place by remember { mutableStateOf<Place>(BOT_FOLDERS.first()) }
     var loaded by remember { mutableStateOf<Loaded?>(null) }
@@ -133,11 +128,8 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
     var busy by remember { mutableStateOf(false) }
     var version by remember { mutableIntStateOf(0) }
     var confirm by remember { mutableStateOf<Confirm?>(null) }
-    var downloading by rememberSaveable(stateSaver = StoredFileSaver) { mutableStateOf<StoredFile?>(null) }
     var computerOff by remember { mutableStateOf(false) }
-    var uploading by remember { mutableStateOf<String?>(null) }
     var asked by remember { mutableStateOf<FolderAsk?>(null) }
-    var uploadRefused by remember { mutableStateOf<Refusal?>(null) }
 
     /** A computer that is off (S11) is told as such; anything else is [otherwise]. */
     fun fail(failure: Throwable, otherwise: Int) {
@@ -171,46 +163,8 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
         }
     }
 
-    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        val pending = downloading
-        downloading = null
-        onPicked(pending, uri,
-            discard = { android.provider.DocumentsContract.deleteDocument(context.contentResolver, it) },
-            save = { file, picked ->
-                computerOff = false
-                scope.launch {
-                    val saved = runCatching {
-                        api.saveTo(file, context.cacheDir,
-                            openDestination = { context.contentResolver.openOutputStream(picked, "wt") },
-                            discardDestination = { android.provider.DocumentsContract.deleteDocument(context.contentResolver, picked) })
-                    }
-                    if (saved.isFailure) {
-                        fail(saved.exceptionOrNull()!!, R.string.mexerica_files_failed_download)
-                    } else {
-                        android.widget.Toast.makeText(context, R.string.mexerica_files_saved, android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                }
-            })
-    }
-
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val folder = place
-        if (uri == null || folder == null || uploading != null) return@rememberLauncherForActivityResult
-        uploadRefused = null
-        scope.launch {
-            val picked = withContext(Dispatchers.IO) { runCatching { pickedFile(context.contentResolver, uri) }.getOrNull() }
-            if (picked == null) { uploadRefused = Refusal(null); return@launch }
-            uploading = picked.name
-            runCatching { api.upload(folder, picked.name, picked.size, picked.type) { context.contentResolver.openInputStream(uri) } }
-                .onSuccess {
-                    android.widget.Toast.makeText(context, resources.getString(R.string.mexerica_files_uploaded, picked.name),
-                        android.widget.Toast.LENGTH_SHORT).show()
-                }
-                .onFailure { uploadRefused = Refusal(refusalText(it)) }
-            uploading = null
-            version++
-        }
-    }
+    val transfers = rememberFileTransfers(api, place, onStart = { computerOff = false },
+        onFail = { fail(it, R.string.mexerica_files_failed_download) }, onUploaded = { version++ })
 
     Text(stringResource(R.string.mexerica_files_title), style = MaterialTheme.typography.titleLarge)
     val data = loaded
@@ -232,9 +186,9 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
         Biggest(context, data.usage, data.known)
         FolderTabs(context, place, data.usage) { place = it }
         val holdsFolders = canHoldFolders(place, data.listing.canWrite, capabilities)
-        if (canUpload(place, data.listing.canWrite)) UploadRow(uploading, busy) { picker.launch(arrayOf("*/*")) }
+        if (canUpload(place, data.listing.canWrite)) UploadRow(transfers.uploading, busy, transfers.upload)
         if (holdsFolders) NewFolderButton(!busy) { place?.let { asked = FolderAsk.Create(it) } }
-        uploadRefused?.let { RefusalNote(R.string.mexerica_files_upload_failed, it) }
+        transfers.refused?.let { RefusalNote(R.string.mexerica_files_upload_failed, it) }
         val inTrash = place == null
         if (inTrash) {
             Text(stringResource(R.string.mexerica_files_trash_note), style = MaterialTheme.typography.bodySmall)
@@ -252,7 +206,7 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
         }
         data.listing.files.forEach { file ->
             FileRow(context, file, inTrash, data.listing.canWrite, busy,
-                onDownload = { downloading = file; saver.launch(safeName(file.name)) },
+                onDownload = { transfers.download(file) },
                 onTrash = { change { api.trash(file.id) } },
                 onAsk = { asked = it },
                 onRestore = { change { api.restore(file.id) } },
@@ -312,7 +266,7 @@ internal fun UploadRow(uploading: String?, busy: Boolean, onUpload: () -> Unit) 
 }
 
 @Composable
-private fun ErrorRow(message: Int, retry: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
+internal fun ErrorRow(message: Int, retry: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
     Text(stringResource(message), Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
     TextButton(onClick = retry) { Text(stringResource(R.string.mexerica_files_retry)) }
 }
@@ -377,25 +331,28 @@ private fun FolderTabs(context: Context, place: Place, usage: SpaceUsage, onPick
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun FileRow(
+internal fun FileRow(
     context: Context, file: StoredFile, inTrash: Boolean, canWrite: Boolean, busy: Boolean,
-    onDownload: () -> Unit, onTrash: () -> Unit, onAsk: (FolderAsk) -> Unit, onRestore: () -> Unit, onDelete: () -> Unit,
-) = Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("mexerica-files-row")) {
-    Text(file.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    onDownload: () -> Unit, onTrash: () -> Unit, onAsk: (FolderAsk) -> Unit, onRestore: () -> Unit, onDelete: (() -> Unit)?,
+    path: (String) -> String = { folderPath(context, it) },
+) = Column(Modifier.fillMaxWidth().testTag("mexerica-files-row")) {
     val details = buildList {
         add(size(context, file.size))
-        if (inTrash) add(folderPath(context, file.folder))
+        if (inTrash) add(path(file.folder))
         if (inTrash && file.purgeAfter != null) add(context.getString(R.string.mexerica_files_purge_on, shortDate(file.purgeAfter)))
         if (!file.ready) add(context.getString(R.string.mexerica_files_not_available))
     }
-    Text(details.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (!inTrash) TextButton(onClick = onDownload, enabled = file.ready) { Text(stringResource(R.string.mexerica_files_download)) }
-        if (canWrite && !inTrash) TextButton(onClick = { onAsk(FolderAsk.RenameFile(file)) }, enabled = !busy) { Text(stringResource(R.string.mexerica_home_rename)) }
-        if (canWrite && !inTrash) TextButton(onClick = { onAsk(FolderAsk.MoveFile(file)) }, enabled = !busy) { Text(stringResource(R.string.composer_move)) }
-        if (canWrite && !inTrash) TextButton(onClick = onTrash, enabled = !busy) { Text(stringResource(R.string.mexerica_files_move_to_trash)) }
-        if (canWrite && inTrash) TextButton(onClick = onRestore, enabled = !busy) { Text(stringResource(R.string.mexerica_files_restore)) }
-        if (inTrash) TextButton(onClick = onDelete, enabled = !busy) {
+    ItemRow(Icons.AutoMirrored.Outlined.InsertDriveFile, file.name, details.joinToString(" · "), !busy, if (inTrash) emptyList() else buildList {
+        if (file.ready) add(ItemAction(R.string.mexerica_files_download, onClick = onDownload))
+        if (canWrite) {
+            add(ItemAction(R.string.mexerica_home_rename) { onAsk(FolderAsk.RenameFile(file)) })
+            add(ItemAction(R.string.composer_move) { onAsk(FolderAsk.MoveFile(file)) })
+            add(ItemAction(R.string.mexerica_files_move_to_trash, danger = true, onClick = onTrash))
+        }
+    })
+    if (inTrash) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (canWrite) TextButton(onClick = onRestore, enabled = !busy) { Text(stringResource(R.string.mexerica_files_restore)) }
+        if (onDelete != null) TextButton(onClick = onDelete, enabled = !busy) {
             Text(stringResource(R.string.mexerica_files_delete_for_good), color = MaterialTheme.colorScheme.error)
         }
     }
@@ -428,7 +385,7 @@ private fun DeletionCard(
 
 internal class Wording(val text: (Int, List<Any>) -> String, val count: (Int) -> String, val size: (Long) -> String)
 
-private fun wording(context: Context) = Wording(
+internal fun wording(context: Context) = Wording(
     { id, args -> context.getString(id, *args.toTypedArray()) }, { fileCount(context, it) }, { size(context, it) },
 )
 
@@ -471,7 +428,7 @@ internal fun folderPath(context: Context, folder: String): String {
     return (listOf(folderLabel(context, parts.first())) + parts.drop(1)).joinToString(" / ")
 }
 
-private fun shortDate(iso: String): String = runCatching {
+internal fun shortDate(iso: String): String = runCatching {
     java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.SHORT)
         .format(java.time.OffsetDateTime.parse(iso).atZoneSameInstant(java.time.ZoneId.systemDefault()))
 }.getOrDefault("")

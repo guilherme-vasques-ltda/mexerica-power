@@ -1,7 +1,10 @@
 // Reading JSON a client sent, where two parsers must never disagree about it: a
 // repeated key, a prototype key or an unexpected shape is refused, not resolved.
 
-/** Whether any object in valid JSON text names one key twice, which parsers resolve differently. */
+/**
+ * Whether any object in JSON text names one key twice, which parsers resolve differently.
+ * An unterminated string ends the scan; JSON.parse is what refuses invalid text.
+ */
 export function hasDuplicateKeys(text: string): boolean {
   const scopes: (Set<string> | null)[] = []
   let expectKey = false
@@ -14,7 +17,8 @@ export function hasDuplicateKeys(text: string): boolean {
     if (char === '"') {
       let end = i + 1
 
-      while (text[end] !== '"') end += text[end] === '\\' ? 2 : 1
+      while (end < text.length && text[end] !== '"') end += text[end] === '\\' ? 2 : 1
+      if (end >= text.length) return false
       const keys = scopes.at(-1)
 
       if (keys && expectKey) {

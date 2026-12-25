@@ -21,8 +21,6 @@ type LockCollection = {
 }
 
 export type SlackCardLeaseGuard = {
-  lockKey?: string
-  owner?: string
   signal: AbortSignal
   isLost: () => boolean
   verifyLease: () => Promise<boolean>
@@ -263,8 +261,6 @@ export async function withDistributedSlackCardLock<T>(
   scheduleExpiry(leaseUntilMs)
 
   const lease: SlackCardLeaseGuard = {
-    lockKey: key,
-    owner,
     signal: controller.signal,
     isLost: () => {
       if (lost || controller.signal.aborted || Date.now() >= leaseUntilMs) {

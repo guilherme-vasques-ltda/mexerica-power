@@ -24,7 +24,6 @@ enum MexericaWhatsapp {
     /// Why the bot's last WhatsApp turn did not run; the reasons the app does not know read as `other`.
     struct TurnRefusal: Equatable, Sendable {
         var reason: String
-        var at: Date?
     }
 
     struct Settings: Equatable, Sendable {
@@ -86,7 +85,6 @@ enum MexericaWhatsapp {
 
     /// The version of the risk notice whose text this app carries.
     static let riskNoticeVersion = 1
-    static let states = ["off", "pairing", "connected", "reconnecting", "needs-reconnect"]
 
     static func capabilities(_ body: JSONValue?) -> Capabilities? {
         guard let body, int(body["version"]) == 1, body["official"]?.boolValue == false,
@@ -118,7 +116,7 @@ enum MexericaWhatsapp {
 
     static func turnRefusal(_ body: JSONValue?) -> TurnRefusal? {
         guard let reason = body?["reason"]?.stringValue, !reason.isEmpty else { return nil }
-        return TurnRefusal(reason: reason, at: date(body?["at"]))
+        return TurnRefusal(reason: reason)
     }
 
     static func transcriptionOffer(_ body: JSONValue?) -> TranscriptionOffer? {

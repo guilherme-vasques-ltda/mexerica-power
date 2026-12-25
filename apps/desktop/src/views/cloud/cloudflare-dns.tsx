@@ -15,9 +15,9 @@ import { DnsRecordDialog } from './cloudflare-dns-dialog'
 import { ErrorBlock } from './ErrorBlock'
 import { applyFilter } from './shared'
 
-import type { CommonProps } from './shared'
 import type { ResourceListLoader } from '../../lib/resourceListCache'
 import type { CloudflareDnsRecord, CloudflareDnsRecordInput } from '../../types'
+import type { CommonProps } from './shared'
 
 function formatTtl(ttl: number): string {
   return ttl === 1 ? t('Auto') : `${String(ttl)}s`
@@ -235,22 +235,22 @@ export function CloudflareDnsRecordsView({
         ]}
       />
 
-      <DnsRecordDialog
-        open={!!dialog}
-        zoneName={zoneName}
-        record={dialog?.mode === 'edit' ? dialog.record : null}
-        onClose={() => setDialog(null)}
-        onSubmit={async (input) => {
-          if (!dialog) return
-          if (dialog.mode === 'edit') {
-            await onUpdate(dialog.record.id, input)
-          } else {
-            await onCreate(input)
-          }
-          setDialog(null)
-          await reloadRecords()
-        }}
-      />
+      {dialog && (
+        <DnsRecordDialog
+          zoneName={zoneName}
+          record={dialog.mode === 'edit' ? dialog.record : null}
+          onClose={() => setDialog(null)}
+          onSubmit={async (input) => {
+            if (dialog.mode === 'edit') {
+              await onUpdate(dialog.record.id, input)
+            } else {
+              await onCreate(input)
+            }
+            setDialog(null)
+            await reloadRecords()
+          }}
+        />
+      )}
 
       <ConfirmDialog
         open={!!pendingDelete}

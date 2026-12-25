@@ -3,6 +3,7 @@ import { agentConversations } from '@/lib/agent/db'
 import { knownProviderCostUsd } from '@/lib/agent/model-pricing'
 import { agentTokenUsage } from '@/lib/agent/token-usage'
 import {
+  KIND_TOKEN_FIELDS,
   KIND_TOKEN_SUMS,
   MODEL_CALL_COST_FIELDS,
   MODEL_CALL_COST_SUMS,
@@ -153,11 +154,7 @@ export async function getTeamUsageSeries(
           userId: '$_id.userId',
           provider: '$_id.provider',
           modelId: '$_id.modelId',
-          inputTokens: 1,
-          cachedInputTokens: 1,
-          cacheWriteTokens: 1,
-          outputTokens: 1,
-          totalTokens: 1,
+          ...KIND_TOKEN_FIELDS,
           ...MODEL_CALL_COST_FIELDS,
         },
       },
@@ -210,11 +207,7 @@ export async function getTeamUsageSeries(
         userId: '$_id.userId',
         provider: '$_id.provider',
         modelId: '$_id.modelId',
-        inputTokens: 1,
-        cachedInputTokens: 1,
-        cacheWriteTokens: 1,
-        outputTokens: 1,
-        totalTokens: 1,
+        ...KIND_TOKEN_FIELDS,
         ...MODEL_CALL_COST_FIELDS,
       },
     },

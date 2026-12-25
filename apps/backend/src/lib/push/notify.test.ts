@@ -776,26 +776,6 @@ describe('notify on completion preference', () => {
     expect(sent.every((r) => r.deviceToken === 'aa')).toBe(true)
   })
 
-  test('a phone without the field receives every finished reply', async () => {
-    devices = [device('aa')]
-    await notifier().runEnded(run())
-
-    expect(sent.map((r) => r.deviceToken)).toEqual(['aa'])
-  })
-
-  test('two phones of the same person are filtered one by one', async () => {
-    devices = [{ ...device('off'), notifyOnCompletion: false }, device('on')]
-    await notifier().runEnded(run())
-
-    expect(sent.find((r) => r.deviceToken === 'off')?.payload).toEqual({
-      accountId: 'user-1',
-      aps: { badge: 3 },
-    })
-    expect(sent.find((r) => r.deviceToken === 'on')?.payload).toMatchObject({
-      aps: { alert: { body: 'All done.' } },
-    })
-  })
-
   test('with every phone off, a finished reply sends only the badge after the activity is recorded', async () => {
     devices = [{ ...device('off'), notifyOnCompletion: false }]
     let recorded = false

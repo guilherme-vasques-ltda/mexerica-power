@@ -86,6 +86,8 @@ export function officialMcpErrorText(reason: OfficialMcpError): string {
       return t('Not available on this server yet')
     case 'too_many':
       return t('You can connect up to 10 accounts of each service.')
+    case 'bots_changed':
+      return t('Your list of Bots changed. Check it and confirm again.')
     case 'failed':
       return t('Try again in a moment.')
   }

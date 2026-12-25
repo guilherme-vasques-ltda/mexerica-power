@@ -1,5 +1,12 @@
+import { ObjectId } from 'mongodb'
+
+import { credentialSourceOf } from '@/lib/agent/db'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
-import { catalogConnectionsForAgent } from '@/mexerica/composio-catalog-prompt'
+import {
+  catalogConnectionsForAgent,
+  catalogServicesNotGiven,
+} from '@/mexerica/composio-catalog-prompt'
+import { queryServerBoundary } from '@/mexerica/mcp-query-profile'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
 import { getAgentCredentialOptions } from './credential-options'
@@ -50,32 +57,51 @@ const SERVICE: Record<keyof SelectedAgentCredentials, string> = {
   devices: "the person's computer",
 }
 
-/** What is connected to the Bot of a call now, by name only: no id, address or account. */
+/**
+ * What the Bot of a call may use now, and what its owner could give it and did not, by name only:
+ * no id, address or account. Both come from what the chat reads: the Bot's own selection, and the
+ * options its owner is offered, so a name the owner is not shown there is not said here either.
+ */
 export async function voiceConnections(
   { userId, sessionId }: VoiceCall,
   teamId: string,
 ): Promise<Connected> {
   const agent = { userId, sessionId }
-  const [access, options, catalog] = await Promise.all([
+  const [access, options, catalog, notGiven, source] = await Promise.all([
     getAgentCredentialAccess(agent, teamId),
     getAgentCredentialOptions(teamId, userId),
     catalogConnectionsForAgent(agent, teamId).catch(() => []),
+    catalogServicesNotGiven(agent, teamId).catch(() => []),
+    credentialSourceOf(sessionId),
   ])
   const selected = selectAgentCredentials(access, options)
-  const services = Object.entries(SERVICE).flatMap(([key, name]) =>
-    selected[key as keyof SelectedAgentCredentials].length > 0 ? [name] : [],
-  )
+  const services = (Object.keys(SERVICE) as (keyof SelectedAgentCredentials)[]).map((key) => ({
+    name: SERVICE[key],
+    given: selected[key].length > 0,
+    // A computer given to the Bot and asleep is not one it was not given.
+    offered: key !== 'devices' && (options[key]?.length ?? 0) > 0,
+  }))
   const servers = await teamMcpServers()
-    .find({ teamId }, { projection: { name: 1 } })
+    .find({ teamId, _id: { $in: access.mcpServerIds.map((id) => new ObjectId(id)) } })
     .toArray()
-  const given = new Set(access.mcpServerIds)
-  const named = (on: boolean) =>
-    servers.filter(({ _id }) => given.has(_id.toHexString()) === on).map(({ name }) => name)
+  // Given to the Bot, though one of its packs may keep it out of use now: not one to turn on.
+  const chosen = new Set(source?.credentialAccess?.mcpServerIds?.map((id) => id.toLowerCase()))
+  const connections = new Set([
+    ...services.filter(({ given }) => given).map(({ name }) => name),
+    ...servers
+      .filter((server) => queryServerBoundary(server).kind !== 'blocked')
+      .map(({ name }) => name),
+    ...catalog.map(({ service }) => service),
+  ])
+  const missing = new Set([
+    ...services.filter(({ given, offered }) => offered && !given).map(({ name }) => name),
+    ...(options.mcpServers ?? []).filter(({ id }) => !chosen.has(id)).map(({ name }) => name),
+    ...notGiven,
+  ])
+  const known = new Set([...connections].map((name) => name.toLowerCase()))
 
   return {
-    connections: [
-      ...new Set([...services, ...named(true), ...catalog.map((item) => item.service)]),
-    ],
-    missing: named(false),
+    connections: [...connections],
+    missing: [...missing].filter((name) => !known.has(name.toLowerCase())),
   }
 }

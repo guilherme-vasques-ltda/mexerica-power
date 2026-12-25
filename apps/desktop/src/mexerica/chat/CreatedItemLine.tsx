@@ -3,9 +3,9 @@ import { useContext, useState } from 'react'
 
 import { ChatLinkMenuContext } from '../../components/agent/chatLinkMenuContext'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
-import { locale, t } from '../../i18n'
+import { t } from '../../i18n'
 import { DoneLine } from '../act-alone/DoneLine'
-import { changeText } from '../act-alone/labels'
+import { changeText, when } from '../act-alone/labels'
 import { useActionUndo } from '../act-alone/queries'
 import { LINE_ACTION, UndoAction } from '../act-alone/UndoAction'
 
@@ -15,20 +15,10 @@ import type { Acted } from '../act-alone/acted'
 import type { CreatedItem } from './created-item'
 import type { UndoResult } from './undo-save'
 
-function when(due: NonNullable<CreatedItem['due']>): string {
-  const day = new Date(`${due.date}T12:00:00`)
-  const date = Number.isFinite(day.getTime())
-    ? new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(
-        day,
-      )
-    : due.date
-
-  return due.time ? `${date}, ${due.time}` : date
-}
-
 function sentence({ area, title, updated }: CreatedItem): string {
   if (area === 'people' && updated) return t('Contact updated: {name}', { name: title })
   if (area === 'notes' && updated) return t('Note updated: {title}', { title })
+  if (updated) return t('Task updated: {title}', { title })
   if (area === 'people') return t('Contact added: {name}', { name: title })
   if (area === 'notes') return t('Note saved: {title}', { title })
 
@@ -109,10 +99,12 @@ export function CreatedItemLine({ item }: { item: CreatedItem }) {
   )
 }
 
+const KIND = { people: 'person', notes: 'note', tasks: 'task' } as const
+
 /** The same line where the server keeps the action: its undo is still there after a reload. */
 function ActedItemLine({ item, acted }: { item: CreatedItem; acted: Acted }) {
   const links = useContext(ChatLinkMenuContext)
-  const kind = item.area === 'people' ? 'person' : 'note'
+  const kind = KIND[item.area]
   const undo = useActionUndo({ ...acted, kind })
   const { open, changes } = item
 

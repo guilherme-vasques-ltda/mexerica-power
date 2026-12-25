@@ -3,12 +3,12 @@
 // reducer) are passed through to the API natively; Nuphos stores nothing and
 // defines no query language of its own.
 
-import { impersonateSa } from '@/lib/byos/gcp'
 import { AppError } from '@/lib/errors'
 
-import type { GcpHandle } from '@/lib/byos/gcp'
+import { MONITORING_BASE, accessTokenFor } from './gcp-monitoring-dashboards/client'
+import { pointValue } from './gcp-monitoring-dashboards/series'
 
-const MONITORING_BASE = 'https://monitoring.googleapis.com/v3'
+import type { GcpHandle } from '@/lib/byos/gcp'
 
 // Deliberately omits `description`: it's ~200+ chars per descriptor and a
 // project exposes thousands — the desktop caches the catalog in localStorage,
@@ -29,16 +29,6 @@ export type GcpTimeSeries = {
   resourceType: string
   // Epoch ms + value, oldest first (chart-ready).
   points: [number, number | null][]
-}
-
-async function accessTokenFor(handle: GcpHandle): Promise<string> {
-  const impersonated = await impersonateSa(handle.serviceAccountEmail, handle.teamId)
-  const { token } = await impersonated.getAccessToken()
-
-  if (!token)
-    throw new AppError(502, 'gcp_token_failed', 'Failed to obtain an impersonated GCP access token')
-
-  return token
 }
 
 async function monitoringGet<T>(
@@ -256,15 +246,7 @@ export async function queryGcpTimeSeries(
         const t = p.interval?.endTime ? Date.parse(p.interval.endTime) : NaN
 
         if (!Number.isFinite(t)) continue
-        const v = p.value ?? {}
-        const value =
-          v.doubleValue ??
-          (v.int64Value != null ? Number(v.int64Value) : undefined) ??
-          (v.boolValue != null ? Number(v.boolValue) : undefined) ??
-          v.distributionValue?.mean ??
-          null
-
-        entry.points.push([t, value == null || !Number.isFinite(value) ? null : value])
+        entry.points.push([t, pointValue(p.value)])
       }
     }
     pageToken = body.nextPageToken

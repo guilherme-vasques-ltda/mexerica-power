@@ -1,7 +1,7 @@
 //! OpenAB interactive setup wizard.
 //!
 //! Modules:
-//! - `validate` — input validation (bot token, channel ID, agent command)
+//! - `validate` — input validation (bot token, channel ID)
 //! - `config`   — TOML config generation and serialization
 //! - `wizard`   — interactive TUI, Discord API client, and wizard entry point
 

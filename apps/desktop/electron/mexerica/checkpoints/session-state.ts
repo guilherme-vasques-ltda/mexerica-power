@@ -1,5 +1,4 @@
-// Whether openab still runs a session (MEP-1305), asked over a control connection like
-// `runtime-turn.ts` does, but telling "stopped" apart from "did not answer".
+// Whether openab still runs a session (MEP-1305), asked over a control connection, telling "stopped" apart from "did not answer".
 import type { SocketLike } from '../../main/local-runtime/tunnel-streams.ts'
 
 type Session = { sessionId?: unknown; state?: unknown }
@@ -11,16 +10,14 @@ export async function sessionRunning(
 ): Promise<boolean | undefined> {
   const sessions = await runtimeSessions(socket, timeoutMs)
 
-  return (
-    sessions && sessions.some((item) => item.sessionId === sessionId && item.state === 'active')
-  )
+  return sessions?.some((item) => item.sessionId === sessionId && item.state === 'active')
 }
 
 /** Whether openab runs any session now; `undefined` when it does not answer in time. */
 export async function anySessionRunning(socket: SocketLike | null, timeoutMs = 3_000) {
   const sessions = await runtimeSessions(socket, timeoutMs)
 
-  return sessions && sessions.some((item) => item.state === 'active')
+  return sessions?.some((item) => item.state === 'active')
 }
 
 /** The sessions openab reports, or `undefined` when there is no answer. */

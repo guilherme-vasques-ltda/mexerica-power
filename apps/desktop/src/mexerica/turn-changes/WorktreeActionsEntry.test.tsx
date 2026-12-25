@@ -3,11 +3,10 @@ import assert from 'node:assert/strict'
 
 import { test } from 'bun:test'
 
-import { record, status } from '../project-workspaces/ui-test-fixtures.tsx'
+import { record, status, renderUi } from '../project-workspaces/ui-test-fixtures.tsx'
 import { WorktreeActions } from '../project-workspaces/WorktreeActions.tsx'
 
 import { setTurnChangesEnabled } from './preference.ts'
-import { renderUi } from './ui-test-fixtures.tsx'
 
 function actions(onChanges: () => Promise<void>) {
   return (
@@ -40,7 +39,11 @@ test('the entry button opens the panel and hides when the preference is off', as
   )
 
   await renderUi(
-    actions(() => Promise.resolve()),
+    () => {
+      setTurnChangesEnabled(false)
+
+      return Promise.resolve(actions(() => Promise.resolve()))
+    },
     async ({ body }) => {
       assert.equal(
         [...body.querySelectorAll('button')].some(
@@ -49,7 +52,5 @@ test('the entry button opens the panel and hides when the preference is off', as
         false,
       )
     },
-    undefined,
-    () => setTurnChangesEnabled(false),
   )
 })

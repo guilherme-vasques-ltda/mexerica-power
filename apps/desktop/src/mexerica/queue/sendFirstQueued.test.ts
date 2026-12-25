@@ -31,7 +31,6 @@ test('isSteerFirstQueuedShortcut uses platform modifier and requires an empty co
     isEmpty: true,
     hasFiles: false,
     readOnly: false,
-    composing: false,
   }
   const winReady = { ...macReady, isMac: false }
   const cmdEnter = { key: 'Enter', metaKey: true, ctrlKey: false, shiftKey: false, altKey: false }
@@ -49,11 +48,10 @@ test('isSteerFirstQueuedShortcut uses platform modifier and requires an empty co
   assert.equal(isSteerFirstQueuedShortcut(cmdEnter, { ...macReady, isEmpty: false }), false)
   assert.equal(isSteerFirstQueuedShortcut(cmdEnter, { ...macReady, hasFiles: true }), false)
   assert.equal(isSteerFirstQueuedShortcut(cmdEnter, { ...macReady, readOnly: true }), false)
-  assert.equal(isSteerFirstQueuedShortcut(cmdEnter, { ...macReady, composing: true }), false)
 })
 
 test('trySendFirstQueued prevents default and calls the handler only when eligible', () => {
-  const ctx = { isMac: true, isEmpty: true, hasFiles: false, readOnly: false, composing: false }
+  const ctx = { isMac: true, isEmpty: true, hasFiles: false, readOnly: false }
   let prevented = 0
   let sent = 0
   const event = {

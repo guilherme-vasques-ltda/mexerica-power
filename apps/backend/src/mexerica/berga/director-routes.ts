@@ -56,7 +56,6 @@ const logView = (
   ...(entry.note ? { note: entry.note } : {}),
 })
 
-/** Mounted inside Berga's routes, after their sign-in checks. */
 export function createDirectorRoutes() {
   const app = new Hono<Env>()
   const scope = (c: Context<Env>) =>
