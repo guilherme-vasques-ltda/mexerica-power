@@ -66,7 +66,10 @@ data class GeminiBotChoice(val version: Int, val decided: Boolean, val allowed: 
  * them. A message this app does not know parses to null and is ignored, so a newer server stays usable.
  */
 sealed interface RelayMessage {
-    data class Ready(val protocol: Int, val audio: String, val maxCallSeconds: Int, val silenceSeconds: Int?) : RelayMessage
+    /** [pace] comes only from a server that can change it on this call; without it the app never asks for one. */
+    data class Ready(val protocol: Int, val audio: String, val maxCallSeconds: Int, val silenceSeconds: Int?, val pace: String? = null) : RelayMessage
+    /** What became of a pace the app asked for. */
+    data class Pace(val value: String, val applied: Boolean) : RelayMessage
     data class Phase(val name: String) : RelayMessage
     data class Audio(val seq: Int) : RelayMessage
     data class Flush(val seq: Int) : RelayMessage
@@ -88,8 +91,9 @@ sealed interface RelayMessage {
                 "ready" -> {
                     val limits = o["limits"] as? JsonObject ?: return null
                     Ready(o.int("protocol") ?: return null, o.text("audio") ?: return null,
-                        limits.int("maxCallSeconds") ?: return null, limits.int("silenceSeconds"))
+                        limits.int("maxCallSeconds") ?: return null, limits.int("silenceSeconds"), o.pace("pace"))
                 }
+                "pace" -> Pace(o.pace("value") ?: return null, o.flag("applied") == true)
                 "phase" -> Phase(o.text("name") ?: return null)
                 "audio" -> Audio(o.int("seq") ?: return null)
                 "flush" -> Flush(o.int("seq") ?: return null)
@@ -112,6 +116,7 @@ object RelayControl {
 
     fun mute(on: Boolean) = buildJsonObject { put("type", "mute"); put("on", on) }.toString()
     fun played(seq: Int, ms: Int) = buildJsonObject { put("type", "played"); put("seq", seq); put("ms", ms) }.toString()
+    fun pace(value: String) = buildJsonObject { put("type", "pace"); put("value", value) }.toString()
     fun hangup() = buildJsonObject { put("type", "hangup") }.toString()
     fun pong(n: Int) = buildJsonObject { put("type", "pong"); put("n", n) }.toString()
 }
@@ -119,6 +124,8 @@ object RelayControl {
 private fun relayObject(text: String) = runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject
 
 private fun JsonObject.text(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+private fun JsonObject.pace(key: String) = text(key)?.takeIf(BOT_VOICE_PACES::contains)
 
 private fun JsonObject.flag(key: String) = (this[key] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
 

@@ -125,7 +125,7 @@ const { setPluginComponents } = await import('../plugins/use-plugin-components')
 const viewer = { id: 'viewer', name: 'Test', username: 'test', email: '' }
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
 
-async function render(owned = true) {
+async function render(owned = true, onShowChat?: () => void) {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -134,7 +134,7 @@ async function render(owned = true) {
   await act(async () =>
     root.render(
       <CurrentUserContext value={viewer}>
-        <BotWhatsappSection teamId="team" bot="bot" owned={owned} />
+        <BotWhatsappSection teamId="team" bot="bot" owned={owned} onShowChat={onShowChat} />
         <BotWhatsappPane teamId="team" bot="bot" owned={owned} />
       </CurrentUserContext>,
     ),
@@ -218,6 +218,24 @@ test('a server before turnRefusal and without the transcription offer: no warnin
     assert.doesNotMatch(text, /could not answer/u)
     assert.doesNotMatch(text, /Transcribe audio/u)
     assert.ok(!calls.includes('transcription'))
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('from the Bot editor, the row opens the panel and brings its chat to view, once', async () => {
+  capabilities = OFFER
+  number = LINKED
+  let shown = 0
+  const view = await render(true, () => {
+    shown += 1
+  })
+
+  try {
+    assert.equal(shown, 0)
+    await view.open()
+    assert.equal(shown, 1)
+    assert.match(view.container.textContent ?? '', /When the bot wakes/u)
   } finally {
     await view.unmount()
   }

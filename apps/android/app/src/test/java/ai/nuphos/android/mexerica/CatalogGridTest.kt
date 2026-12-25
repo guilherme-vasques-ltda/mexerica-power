@@ -216,4 +216,29 @@ class CatalogGridTest {
         assertFalse(CatalogGridState.Off.has("Messaging"))
         assertEquals(ConnectorCatalog.categoryOrder, CatalogGridState.Off.order(ConnectorCatalog.categoryOrder))
     }
+
+    @Test fun anOfferedOfficialTrelloTakesTheMexericaPluginsRowOutOfTheList() {
+        fun official(id: String, available: Boolean) = CatalogGridContract.replacedByOfficial(
+            listOf(ai.nuphos.android.mexerica.officialmcp.OfficialMcpProvider(id, available, broadOnly = false, connection = null)))
+
+        assertEquals(setOf("trello"), official("trello", true))
+        assertEquals(emptySet<String>(), official("trello", false))
+        assertEquals(emptySet<String>(), official("higgsfield", true))
+        assertEquals(emptySet<String>(), CatalogGridContract.replacedByOfficial(emptyList()))
+        assertTrue(CatalogGridState.Off.lists("trello"))
+    }
+
+    @Test fun anOfferedOfficialPairLeavesOneCardAndKeepsTheAccounts() {
+        for (service in listOf("trello", "confluence")) {
+            val accounts = listOf(account("a", service))
+            fun slugs(replaced: Set<String>) = CatalogGridContract.cards(
+                listOf(entry(service)), accounts, "", categories, replaced = replaced).map { it.slug }
+
+            assertEquals(listOf(service), slugs(emptySet()))
+            assertEquals(emptyList<String>(), slugs(setOf(service)))
+            assertEquals(listOf("a"), CatalogGridContract.older(accounts, setOf(service), categories).single().accounts.map { it.id })
+            assertEquals(emptyList<CatalogCard>(), CatalogGridContract.older(accounts, emptySet(), categories))
+            assertEquals(emptyList<CatalogCard>(), CatalogGridContract.older(emptyList(), setOf(service), categories))
+        }
+    }
 }

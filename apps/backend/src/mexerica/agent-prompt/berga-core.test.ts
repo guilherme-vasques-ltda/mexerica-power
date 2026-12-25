@@ -82,6 +82,7 @@ describe('the Berga core', () => {
     const named = [...bergaCorePrompt().matchAll(/`([^`\n]+)`/gu)].map((match) => match[1])
 
     expect(BERGA_TOOLS).toEqual([
+      'berga_bots',
       'berga_overview',
       'berga_tower',
       'mexerica_docs',

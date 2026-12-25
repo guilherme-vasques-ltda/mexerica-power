@@ -10,6 +10,7 @@ import type {
   ConversationLifecycle,
   ConversationLifecycleFilter,
 } from '../../mexerica/conversation-lifecycle/contract'
+import type { ChatRowIndicator } from '../../lib/runtimeExecution'
 import type { RowDot } from '../../lib/subAgentState'
 import type { Scope, TeamInvitation, UserInfo } from '../../types'
 import type { AgentProvider } from '../../types/runtime'
@@ -65,6 +66,7 @@ export type Item = {
   watching?: boolean
   /** This row's activity, shown on its parent while the parent is folded. */
   foldedStatus?: ReactNode
+  foldedIndicator?: ChatRowIndicator
   /** A channel: listed under Channels rather than Agents. */
   channel?: boolean
   /** A Bot's sub-agent repeated under its chat in Bots (the tree status style). */

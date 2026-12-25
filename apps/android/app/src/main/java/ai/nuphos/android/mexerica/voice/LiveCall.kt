@@ -42,6 +42,9 @@ class LiveCall(
     /** A coming end the server announced: its reason code and seconds left. */
     data class Warning(val reason: String, val inSeconds: Int)
 
+    /** The speaking pace of the call: [current] is the one the voice confirmed, [asked] the one it was asked for. */
+    data class Pace(val current: String, val asked: String? = null, val refused: Boolean = false)
+
     var phase by mutableStateOf(Phase.Connecting)
         private set
     /** Why the call could not start or broke; null when it ended normally. */
@@ -61,6 +64,9 @@ class LiveCall(
         private set
     var muted by mutableStateOf(false)
         private set
+    /** Null when this call cannot change its pace: a Gemini call, or a server that does not offer it. */
+    var pace by mutableStateOf<Pace?>(null)
+        private set
 
     private sealed interface Event {
         class Text(val text: String) : Event
@@ -78,6 +84,7 @@ class LiveCall(
     private var reportedSeq = 0
     private var lastPlayedAt: Long? = null
     private var heldPlayed: Job? = null
+    private var onPace: (String) -> Unit = {}
 
     fun start(request: RelayCallRequest) {
         scope.launch {
@@ -178,6 +185,7 @@ class LiveCall(
         audio = opened
         if (!opened.start()) { fail(LiveCallProblem.AudioFailed); return false }
         live = true
+        pace = message.pace?.let { Pace(it) }
         phase = Phase.Live
         return true
     }
@@ -214,6 +222,7 @@ class LiveCall(
             RelayMessage.EndingCancelled -> warning = null
             is RelayMessage.Card -> card = message
             is RelayMessage.Notice -> notice = message.code
+            is RelayMessage.Pace -> paceAnswered(message.value, message.applied)
             is RelayMessage.Ended -> finish(message.reason)
             is RelayMessage.Ready, is RelayMessage.Phase -> Unit
         }
@@ -253,6 +262,26 @@ class LiveCall(
         muted = !muted
         mutedNow = muted
         if (live) socket?.send(RelayControl.mute(muted))
+    }
+
+    /** Asks for a pace; [onApplied] runs only once the server says the voice took it. */
+    fun setPace(value: String, onApplied: (String) -> Unit = {}) {
+        val now = pace ?: return
+        if (phase != Phase.Live || now.asked != null || now.current == value) return
+        onPace = onApplied
+        pace = Pace(now.current, asked = value)
+        socket?.send(RelayControl.pace(value))
+    }
+
+    private fun paceAnswered(value: String, applied: Boolean) {
+        val now = pace ?: return
+        // A late answer to a pace asked for before: the one asked for now still waits for its own.
+        if (now.asked != null && now.asked != value) {
+            if (applied) pace = now.copy(current = value)
+            return
+        }
+        pace = if (applied) Pace(value) else Pace(now.current, refused = true)
+        if (applied) onPace(value)
     }
 
     /** Ends a call that must not start here, with the reason it shows. */
