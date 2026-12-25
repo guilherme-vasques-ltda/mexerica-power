@@ -6,6 +6,7 @@
 - **Change your own Bot (Desktop):** the pencil in the Bot's details, **Edit Bot** in its sidebar menu, and **Settings → Bot settings** all open the same page for that Bot. Only its owner can change it.
   - **General:** name, character, background, **Public**, where it runs, and whether it is reserved.
   - **Connections:** what it may access, WhatsApp, the **Bot package** of a Bot that came complete, and its connections and skills.
+  - Beside the Bot's chat, **Connections** starts closed and opens to only the icons and names of the connections you opened to it. **See the Bot's connections** goes to the **Connections** tab here, where you search and change what each one may do, Gmail accounts included.
   - **Instructions:** the Bot's own instructions and its notebook, under **Memory**. Your memories and the team's are not kept per Bot: **Open Memories** goes to them.
   - **Automations:** its automations, the commands `/` offers in its chat, from its package and its AI (only shown here), and **Start conversations**.
   - **Tools:** files, voice, research, images and other tools the server offers.
