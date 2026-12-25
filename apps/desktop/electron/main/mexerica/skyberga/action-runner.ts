@@ -3,7 +3,7 @@
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ChildProcess } from 'node:child_process'
-import type { createAxResolver, AxSnapshot, AxTarget } from './ax-resolver.ts'
+import type { createAxResolver, AxQuery, AxSnapshot, AxTarget } from './ax-resolver.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { describeAction } from './action-description.ts'
 import { confirmReason } from './confirm-policy.ts'
@@ -77,6 +77,7 @@ type Options = {
     geometryExpiresAt: number,
     controlIdentity: ControlIdentity | undefined,
     draft?: Observation['draft'],
+    drop?: AxTarget['target']['bounds'],
   ) => Promise<Prepared | null>
   /** DOM refs stay inside the supervised executor and are resolved at dispatch. */
   prepareBrowserAction?: (
@@ -155,6 +156,8 @@ export function createActionRunner(options: Options) {
       lock:
         ax.lock ??
         (intent.action === 'click' ? ax.clickLock : null) ??
+        ax.drop?.lock ??
+        ax.drop?.clickLock ??
         confirmReason({ url: updated.browser?.url }),
     }
   }
@@ -167,23 +170,25 @@ export function createActionRunner(options: Options) {
       const state = await snapshot(intent, signal)
 
       if (!state) return null
-      const answer = await options.resolver.resolve(
-        state,
-        {
-          grant: intent.grant,
-          requestId: intent.requestId,
-          action: intent.action,
-          floor:
-            intent.action === 'show' || intent.action === 'get_browser_state'
-              ? 'allow'
-              : 'approval',
-          role: intent.target.semantic.role,
-          label: intent.target.semantic.redactedLabel,
-        },
-        signal,
-      )
+      const query: AxQuery = {
+        grant: intent.grant,
+        requestId: intent.requestId,
+        action: intent.action,
+        floor:
+          intent.action === 'show' || intent.action === 'get_browser_state' ? 'allow' : 'approval',
+        role: intent.target.semantic.role,
+        label: intent.target.semantic.redactedLabel,
+      }
+      const answer = await options.resolver.resolve(state, query, signal)
 
       if (!('target' in answer)) return answer
+      if (intent.action === 'click' && intent.args.to) {
+        const { role, redactedLabel: label } = intent.args.to
+        const drop = await options.resolver.resolve(state, { ...query, role, label }, signal)
+
+        if (!('target' in drop)) return drop
+        answer.target = { ...answer.target, drop: drop.target }
+      }
       if (
         !(await review(intent, signal)) ||
         (answer.risk === 'approval' &&
@@ -290,6 +295,7 @@ export function createActionRunner(options: Options) {
           geometryExpiresAt,
           ax?.controlIdentity,
           observed.draft,
+          ax?.drop?.target.bounds,
         )
       }
       const verifiedIntent =

@@ -15,7 +15,7 @@ export type LiveDoing =
   | 'show'
   | 'find'
   | 'check'
-  | LiveDirectStep['action']
+  | Exclude<LiveDirectStep['action'], 'menu'>
 /** What a Live tool is doing or how it ended, before it becomes words in the panel's step line. */
 export type LiveStepLine =
   | { kind: 'doing'; doing: LiveDoing; label: string }
@@ -929,6 +929,8 @@ export function directLine(step: LiveDirectStep): LiveStepLine {
       : step.action === 'open_app' || step.action === 'switch_app'
         ? step.app
         : ''
+
+  if (step.action === 'menu') return { kind: 'doing', doing: 'click', label: step.menu }
 
   return { kind: 'doing', doing: step.action, label }
 }
