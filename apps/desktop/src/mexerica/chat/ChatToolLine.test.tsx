@@ -78,13 +78,16 @@ test('a single call is one line, its approval says what it does, and no raw inpu
   try {
     const text = view.container.textContent ?? ''
 
-    assert.equal(text.split(label).length - 1, 1, 'the title shows once')
+    const [line = '', card = ''] = text.split('Needs your OK')
+
+    assert.equal(line.split(label).length - 1, 1, 'the title shows once')
+    assert.equal(card.split(label).length - 1, 2, 'then only in the sentence and the button')
     assert.doesNotMatch(text, /Input|"label"/u)
     assert.doesNotMatch(text, /Authorization required/u)
-    assert.match(text, /Needs your OK to conferir Bots para criar lembrete pessoal/u)
+    assert.match(text, /Needs your OK: “Conferir Bots para criar lembrete pessoal”\./u)
     const buttons = [...view.container.querySelectorAll('button')].map((b) => b.textContent)
 
-    assert.ok(buttons.includes('Approve: conferir Bots para criar lembrete pessoal'))
+    assert.ok(buttons.includes('Approve: Conferir Bots para criar lembrete pessoal'))
     assert.ok(buttons.includes('Not now'))
     const approve = [...view.container.querySelectorAll('button')].find((b) =>
       b.textContent?.startsWith('Approve:'),
@@ -116,7 +119,7 @@ test('the card to delete a Todoist task shows its whole name and a short button'
     assert.ok([...view.container.querySelectorAll('p')].some((p) => p.textContent === title))
     const buttons = [...view.container.querySelectorAll('button')].map((b) => b.textContent ?? '')
 
-    assert.ok(buttons.includes('Approve: delete a Todoist task'), buttons.join(' | '))
+    assert.ok(buttons.includes('Approve: Delete a Todoist task'), buttons.join(' | '))
   } finally {
     await view.close()
   }

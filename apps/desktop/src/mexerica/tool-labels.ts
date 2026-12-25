@@ -220,6 +220,25 @@ function groupLabel(lower: string): string | null {
   return null
 }
 
+/** Whether a label only says that some tool is in use, as `mexericaToolLabel` words it. */
+export function isProgressLabel(label: string): boolean {
+  const progress = new Set([
+    t('Using a tool|tool'),
+    t('Using a connected app|tool'),
+    t('Using Mexerica Plugins|tool'),
+    t('Reading a file|tool'),
+    t('Editing a file|tool'),
+    t('Running a command|tool'),
+    t('Searching files|tool'),
+    t('Opening a web page|tool'),
+    t('Searching the web|tool'),
+    t('Running a subtask|tool'),
+    t('Updating the to-do list|tool'),
+  ])
+
+  return label.split(', ').every((part) => progress.has(part))
+}
+
 /** The same tool named as a thing, for sentences such as "{toolName} call" in the audit timeline. */
 export function mexericaToolNoun(toolName: string): string {
   const lower = toolName.toLowerCase()
