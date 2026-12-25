@@ -692,6 +692,16 @@ Em Ativos, Bots e Trabalhos têm um segundo seletor **Tudo / Não lidas** abaixo
 
 Um Bot fixado abre um cartão de prévia ao pousar o mouse ou receber foco pelo teclado. Use a superfície elevada, com nome, rosto, hora, até três linhas e um estado textual. Ancore o cartão na borda da prateleira de fixados para não cobrir o clique dos Bots vizinhos. Esc ou arrastar fecha o cartão; a conversa não é aberta nem marcada como lida.
 
+### 5.34 Recado da equipe
+
+`mexerica/team-notice/*` no Desktop, `mexerica/teamnotice/` no Android e `Mexerica/TeamNotice/` no iPhone: um recado curto que quem administra a equipe mostra para todos. Só aparece quando o servidor tem a rota; com servidor antigo, nada aparece.
+
+- **Faixa (Desktop):** dentro do cabeçalho, logo abaixo da barra superior, uma só por janela mesmo com a tela dividida. Fundo `surface.muted` sem borda, ícone `Megaphone` quieto e `IconButton` **Dispensar**, que passa o foco ao próximo controle. **Celular:** cartão no topo da lista de conversas, abaixo dos convites.
+- O texto é puro (sem link, HTML ou Markdown), aparece inteiro e quebra linha; nunca corta nem rola. A direção segue o texto. A faixa usa `role="status"` e não rouba o foco.
+- Sem cor de alerta: aviso de segurança ou de conexão vem antes dele em destaque.
+- Fechar vale para aquele recado, naquele aparelho. Um recado novo volta a aparecer; vencido, some sozinho.
+- **Escrever (Desktop, Configurações › Geral):** texto de até 200 caracteres com contador, prazo em `AppSelect` (1, 3, 7 ou 30 dias; 7 é o padrão). Com um recado no ar, a primeira opção mantém o fim atual e já vem escolhida. **Publicar** (primário) e **Tirar o recado** (discreto). Quem não administra só lê.
+
 ## 6. Padrões de tela e estados
 
 - **Desktop › Equipe › Geral:** o bloco de domínios de e-mail não aparece para administradores de provedores públicos quando a lista de domínios está confirmada como vazia. Se houver domínio configurado, mantenha o domínio e o interruptor de desativação para administradores, independentemente do provedor da conta. Dados indisponíveis não equivalem a lista vazia. A busca continua levando à tela Geral, sem uma entrada separada para o bloco.
