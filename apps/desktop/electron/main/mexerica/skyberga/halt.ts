@@ -10,9 +10,10 @@ export const HALT_MS = 3000
 export type HaltHook = {
   /**
    * Called once per pause, and has to settle: until it does, neither `go` nor another `stop` comes.
-   * Rejects when it cannot confirm that the executor stopped.
+   * Rejects when it cannot confirm that the executor stopped. After it settles and until `go` or
+   * `end`, `report` says when that changes; at any other time it does nothing.
    */
-  stop: () => Promise<void>
+  stop: (report: (stopped: boolean) => void) => Promise<void>
   /** The person pressed Continue in this same session, and `stop` is over. Nothing else calls it. */
   go: () => void
   /**
@@ -25,8 +26,8 @@ export type HaltHook = {
 type Held = {
   hook: HaltHook
   answer: Halt
-  /** From the moment `stop` is called until `go` or `end`. */
-  held: boolean
+  /** The `stop` in force, from the moment it is called until `go` or `end`. */
+  held: symbol | null
   stopping: symbol | null
 }
 
@@ -75,13 +76,16 @@ export function createHalt(
       if (held.stopping === turn) answered(held, answer)
     }
 
-    held.held = true
+    held.held = turn
     held.stopping = turn
     const timer = setTimeout(settled, haltMs, 'unconfirmed')
     let answer: Halt = 'stopped'
 
     try {
-      const asked = held.hook.stop()
+      const asked = held.hook.stop((stopped) => {
+        if (held.held === turn && !held.stopping)
+          answered(held, stopped ? 'stopped' : 'unconfirmed')
+      })
 
       answered(held, 'stopping')
       await asked
@@ -97,13 +101,13 @@ export function createHalt(
 
   /** Brings one executor to where the session is, one call at a time. */
   function follow(held: Held) {
-    if (!hooks.has(held) || held.stopping || paused === held.held) return
+    if (!hooks.has(held) || held.stopping || paused === (held.held !== null)) return
     if (paused) {
       void stop(held)
 
       return
     }
-    held.held = false
+    held.held = null
     safely(held.hook.go)
     answered(held, 'running')
   }
@@ -113,7 +117,7 @@ export function createHalt(
     session = null
     paused = false
     for (const held of hooks) {
-      held.held = false
+      held.held = null
       held.stopping = null
       safely(held.hook.end)
       answered(held, 'running')
@@ -134,7 +138,7 @@ export function createHalt(
 
   return {
     onHalt(hook: HaltHook): () => void {
-      const held: Held = { hook, answer: 'running', held: false, stopping: null }
+      const held: Held = { hook, answer: 'running', held: null, stopping: null }
 
       hooks.add(held)
       follow(held)

@@ -21,4 +21,8 @@
     <string name="mexerica_instruction_versions_load_failed">No se pudo cargar el historial</string>
     <string name="mexerica_instruction_versions_restore_failed">No se pudo restaurar esta versión</string>
     <string name="mexerica_instruction_versions_import">Importado</string>
+    <string name="mexerica_instruction_versions_delete">Eliminar versión</string>
+    <string name="mexerica_instruction_versions_delete_title">¿Eliminar la versión %1$d?</string>
+    <string name="mexerica_instruction_versions_delete_failed">No se pudo eliminar esta versión</string>
+    <string name="mexerica_instruction_versions_delete_confirm">Su texto se borra para siempre. Las instrucciones actuales quedan como están. Si otra versión tiene el mismo texto, elimínala también.</string>
 </resources>

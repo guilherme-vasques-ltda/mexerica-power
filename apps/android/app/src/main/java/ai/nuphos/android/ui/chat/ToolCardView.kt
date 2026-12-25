@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import ai.nuphos.android.R
@@ -59,6 +62,7 @@ import ai.nuphos.android.ui.components.isTap
 import ai.nuphos.android.ui.theme.IosColor
 import ai.nuphos.android.ui.theme.IosText
 import ai.nuphos.android.ui.theme.LocalChatCanvas
+import ai.nuphos.android.ui.theme.LocalDarkTheme
 import ai.nuphos.android.ui.theme.LocalMuted
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -173,6 +177,13 @@ private fun kindLabel(kind: String) = when (kind) {
 private fun ToolCardPanel(card: ToolCard, onClose: () -> Unit) {
     val canvas = LocalChatCanvas.current
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val view = LocalView.current
+        val dark = LocalDarkTheme.current
+        // The clock and battery over an open card turn with the theme too.
+        DisposableEffect(view, dark) {
+            (view.parent as? DialogWindowProvider)?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = !dark }
+            onDispose { }
+        }
         Surface(Modifier.fillMaxSize().testTag("tool-card-panel"), color = canvas) {
             Column(Modifier.fillMaxSize().systemBarsPadding()) {
                 TopAppBar(

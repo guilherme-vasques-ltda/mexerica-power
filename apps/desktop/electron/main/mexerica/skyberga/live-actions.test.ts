@@ -47,6 +47,13 @@ const installed: Record<string, ResolvedQuickApp> = {
     sensitive: false,
     ownApp: true,
   },
+  wallet: {
+    name: 'Wallet Helper',
+    shown: 'PayPal',
+    bundleId: 'com.example.wallet',
+    sensitive: false,
+    ownApp: false,
+  },
   paypal: { name: 'PayPal', bundleId: 'com.paypal.PayPal', sensitive: false, ownApp: false },
 }
 
@@ -245,6 +252,7 @@ test('with no window in front, apps and sites open and everything else still wai
 
   assert.equal(await r.run({ action: 'open_app', app: '1Password' }), 'protected_app')
   assert.equal(await r.run({ action: 'open_app', app: 'PayPal' }), 'locked')
+  assert.equal(await r.run({ action: 'open_app', app: 'wallet' }), 'locked')
   assert.equal(
     await r.run({ action: 'open_url', url: 'https://www.paypal.com/checkout' }),
     'locked',

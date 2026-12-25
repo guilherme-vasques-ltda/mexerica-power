@@ -30,6 +30,8 @@ data class StorageCapabilities(
     val s3: Boolean = false,
     /** Folders made, renamed and deleted on their own (MEP-1805). */
     val folders: Boolean = false,
+    /** The personal and team Drive, with its documents (MEP-1833). */
+    val drive: Boolean = false,
 ) {
     companion object {
         val NONE = StorageCapabilities(botStorage = false, shared = false, quota = false)
@@ -42,7 +44,8 @@ data class StorageCapabilities(
                 backup = root.isTrue("botStorageBackup"),
                 device = root.isTrue("botStorageDevice"),
                 s3 = root.isTrue("botStorageS3"),
-                folders = root.isTrue("driveFolders"))
+                folders = root.isTrue("driveFolders"),
+                drive = root.isTrue("botStorageShared") && root.isTrue("botStorageDocuments"))
         }
     }
 }
@@ -185,6 +188,15 @@ object BotStoragePaths {
 
     fun at(bot: String, teamId: String?, rest: String, vararg extra: Pair<String, String?>): String =
         "/agent/bots/${safeId(bot)}/mexerica-storage/$rest" + query(extra.toList() + ("teamId" to teamId))
+
+    /** The same routes for the person's own Drive in a team, or the team's (MEP-1833). */
+    fun drive(teamId: String, personal: Boolean, rest: String, vararg extra: Pair<String, String?>): String =
+        "/agent/teams/${safeId(teamId)}/${if (personal) "personal/" else ""}mexerica-storage/$rest" + query(extra.toList())
+
+    fun documents(teamId: String, id: String? = null) =
+        "/agent/teams/${safeId(teamId)}/drive/documents" + (id?.let { "/" + safeId(it) } ?: "")
+
+    fun documentHosts(teamId: String) = "/agent/teams/${safeId(teamId)}/drive/hosts"
 
     fun file(fileId: String) = "files/${safeId(fileId)}"
     fun deletion(requestId: String) = "deletions/${safeId(requestId)}"

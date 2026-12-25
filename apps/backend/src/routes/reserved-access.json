@@ -760,6 +760,7 @@
     "POST /agent/conversations/:sessionId/interviews/:id/adjust",
     "GET /agent/conversations/:sessionId/instructions/versions",
     "GET /agent/conversations/:sessionId/instructions/versions/:revision",
+    "DELETE /agent/conversations/:sessionId/instructions/versions/:revision",
     "POST /agent/conversations/:sessionId/instructions/versions/:revision/restore",
     "GET /teams/:teamId/notice",
     "PUT /teams/:teamId/notice",

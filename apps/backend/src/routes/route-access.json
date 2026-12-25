@@ -1750,6 +1750,7 @@
   "POST /agent/conversations/:sessionId/interviews/:id/adjust": "user",
   "GET /agent/conversations/:sessionId/instructions/versions": "user",
   "GET /agent/conversations/:sessionId/instructions/versions/:revision": "user",
+  "DELETE /agent/conversations/:sessionId/instructions/versions/:revision": "user",
   "POST /agent/conversations/:sessionId/instructions/versions/:revision/restore": "user",
   "GET /agent/conversations/:sessionId/computer-waits/by-intent/:intentId": "user",
   "GET /agent/conversations/:sessionId/computer-waits/:waitId/draft": "user",

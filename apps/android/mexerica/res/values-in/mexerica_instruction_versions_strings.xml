@@ -21,4 +21,8 @@
     <string name="mexerica_instruction_versions_load_failed">Tidak dapat memuat riwayat</string>
     <string name="mexerica_instruction_versions_restore_failed">Tidak dapat memulihkan versi ini</string>
     <string name="mexerica_instruction_versions_import">Diimpor</string>
+    <string name="mexerica_instruction_versions_delete">Hapus versi</string>
+    <string name="mexerica_instruction_versions_delete_title">Hapus versi %1$d?</string>
+    <string name="mexerica_instruction_versions_delete_failed">Tidak dapat menghapus versi ini</string>
+    <string name="mexerica_instruction_versions_delete_confirm">Teksnya dihapus selamanya. Instruksi saat ini tetap seperti semula. Jika versi lain memiliki teks yang sama, hapus juga versi itu.</string>
 </resources>

@@ -158,6 +158,7 @@ test('the bar wire accepts just the proof, not another action or body text', () 
     step: null,
     needs: null,
     hold: false,
+    missed: false,
     notch: null,
     home: true,
     ending,
@@ -166,6 +167,7 @@ test('the bar wire accepts just the proof, not another action or body text', () 
   const proof = { type: 'holdShown', id, check, x: 140, y: 80 }
 
   assert.equal(isBarUpdate(frame), true)
+  assert.equal(isBarUpdate({ ...frame, missed: 'yes' }), false)
   assert.equal(isBarUpdate({ ...frame, halt: 'paused' }), false)
   assert.equal(isPanelRequest(proof), true)
   assert.equal(isPanelRequest({ type: 'holdCancel', id }), true)

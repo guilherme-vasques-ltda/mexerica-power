@@ -25,7 +25,7 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
   /** Moves at each pause asked here, also while already paused: a waiting Continue gives way. */
   let pauses = 0
 
-  let activity: Activity = { step: null, needs: null, hold: false }
+  let activity: Activity = { step: null, needs: null, hold: false, missed: false }
   const listeners = new Set<() => void>()
 
   function show(next: Partial<Activity>) {
@@ -77,9 +77,23 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     return current.abort.signal
   }
 
+  /** The last thing published was a request that ran out. */
+  let ranOut = false
   const unsubscribe = controller.subscribe((snapshot) => {
+    const expired = snapshot.state === 'error' && snapshot.error === 'approval_expired'
+
+    if (expired) show({ missed: true })
+    // The next request or a pause takes its place on the bar, and the person can close it: only
+    // that takes the session from the error straight to idle.
+    else if (
+      snapshot.state === 'awaiting_approval' ||
+      snapshot.state === 'paused_human' ||
+      (snapshot.state === 'idle' && ranOut)
+    )
+      show({ missed: false })
+    ranOut = expired
     if (snapshot.state !== 'stopped') return
-    show({ step: null, needs: null, hold: false })
+    show({ step: null, needs: null, hold: false, missed: false })
     if (current?.sessionId === snapshot.sessionId) {
       current.abort.abort()
       current = null

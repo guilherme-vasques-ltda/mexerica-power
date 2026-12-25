@@ -179,8 +179,22 @@ async function open(filter: string, userId = 'ana') {
       await act(() => target.click())
       await settle()
     },
+    focused: () => dom.document.activeElement?.getAttribute('aria-label'),
     go: async (next: string) => {
       at = next
+      await settle()
+    },
+    write: async (field: string, text: string) => {
+      const target = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(field)
+
+      assert.ok(target, `no field ${field}`)
+      await act(() => {
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(target), 'value')?.set?.call(
+          target,
+          text,
+        )
+        target.dispatchEvent(new window.Event('input', { bubbles: true }))
+      })
       await settle()
     },
     close: async () => {
@@ -355,6 +369,67 @@ test('rules in force and drafts are apart, and each opens on its own', async () 
       { id: DRAFT, text: 'Maybe write docs.', active: true },
     ])
   } finally {
+    await view.close()
+  }
+})
+
+test('a rule in force is shown once, until what is written differs from what the Bot gets', async () => {
+  const view = await open(`${P}/context/rules/${RULE}`)
+
+  try {
+    assert.doesNotMatch(view.text(), /What the Bot gets/)
+    await view.write('textarea', 'Run every test.')
+    assert.match(view.text(), /What the Bot gets.*Run the tests first\./)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a search that finds nothing offers to clear it, and the list comes back', async () => {
+  const view = await open(`${P}/work`)
+
+  try {
+    await view.write('input[type="search"]', 'nothing like this')
+    assert.match(view.text(), /No results/)
+    assert.doesNotMatch(view.text(), /Fix the menu/)
+    await view.click('Clear filters')
+    assert.match(view.text(), /Fix the menu/)
+    assert.doesNotMatch(view.text(), /No results/)
+    assert.equal(view.focused(), 'Search jobs', 'the keyboard is not left on a button that is gone')
+    await view.write('input[type="search"]', 'nothing')
+    await view.click('Clear search')
+    assert.match(view.text(), /Fix the menu/)
+    assert.equal(view.focused(), 'Search jobs')
+  } finally {
+    await view.close()
+  }
+})
+
+test('the open Trabalho shows in the list when it is done, until its group is folded over it', async () => {
+  const done = {
+    ...tasks[0]!,
+    ref: 'task:w2',
+    title: 'Old icons',
+    state: 'done' as const,
+    waitingFor: undefined,
+    sessionId: 'w2',
+    lifecycle: { settledAt: '2026-01-01T00:00:00.000Z' } as never,
+  }
+
+  nativeTasks = new Map([[P, [...tasks, done]]])
+  const view = await open(P)
+  const marked = () => view.container.querySelector('li[data-open="true"]')?.textContent ?? ''
+
+  try {
+    assert.doesNotMatch(view.text(), /Old icons/)
+    await view.go(`${P}/work/w2`)
+    assert.match(marked(), /Old icons/)
+    await view.click('Done', 'h3')
+    assert.equal(marked(), '')
+    await view.click('Done', 'h3')
+    assert.match(marked(), /Old icons/)
+  } finally {
+    nativeTasks = new Map([[P, tasks]])
     await view.close()
   }
 })

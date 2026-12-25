@@ -6,6 +6,7 @@ import { ArrowLeft, FolderGit2, PanelRight } from 'lucide-react'
 
 import { ChatIcon } from '../../../components/channels/channelParts'
 import { Button } from '../../../components/ui/button'
+import { IconButton } from '../../../components/ui/icon-button'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
@@ -70,15 +71,12 @@ export function ProjectHome(props: Props) {
       </section>
       <aside className="project-home-side" aria-label={t('Project sections')}>
         <header className="project-home-bar">
-          <Button
-            size="icon-sm"
-            variant="ghost"
+          <IconButton
+            label={t('Back')}
             className="project-home-narrow"
-            aria-label={t('Back')}
+            icon={<ArrowLeft aria-hidden className="rtl:rotate-180" />}
             onClick={() => above && go(above)}
-          >
-            <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
-          </Button>
+          />
           <div className="projects-switch" role="group" aria-label={t('Project sections')}>
             <button
               type="button"
@@ -96,6 +94,10 @@ export function ProjectHome(props: Props) {
             </button>
           </div>
         </header>
+        <p className="project-home-narrow project-home-name">
+          <FolderGit2 aria-hidden className="size-3 shrink-0" />
+          <span>{project.name}</span>
+        </p>
         <div className="project-home-panel" hidden={side !== 'work'}>
           <WorkPanel
             teamId={teamId}
@@ -164,9 +166,11 @@ function ProjectChat({
   return (
     <>
       <header className="project-home-bar">
-        <Button size="icon-sm" variant="ghost" aria-label={t('Back')} onClick={onBack}>
-          <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
-        </Button>
+        <IconButton
+          label={t('Back')}
+          icon={<ArrowLeft aria-hidden className="rtl:rotate-180" />}
+          onClick={onBack}
+        />
         {!workId && bot && (
           <ChatIcon
             size={28}
