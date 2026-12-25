@@ -55,7 +55,7 @@ export function NoteEditor({
       takeDraft<Saver>(key) ??
       createSaver(
         { rev: note.rev, fields: fieldsOf(note) },
-        (fields, baseRev) => saveNote(scope, note.id, fields, baseRev),
+        (fields, baseRev, opId) => saveNote(scope, note.id, fields, baseRev, opId),
         () => {},
       ),
   )
