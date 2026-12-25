@@ -726,7 +726,7 @@ final class AgentStore {
             let config = try JSONDecoder().decode(SessionConfigState.self, from: data)
             guard newModelRequest == request, selectedTeam?.id == team.id, newConversationRuntime?.id == runtime.id else { return }
             newModelConfig = config
-            newModelError = config.options.isEmpty ? "No models available. Try again." : nil
+            newModelError = config.options.isEmpty ? String(localized: "No models available. Try again.") : nil
         } catch {
             guard newModelRequest == request, selectedTeam?.id == team.id, newConversationRuntime?.id == runtime.id,
                   !Task.isCancelled else { return }
@@ -1023,7 +1023,7 @@ final class AgentStore {
             }
             rowActionFailure = RowActionFailure(
                 title: "Couldn't refresh jobs",
-                message: afterChange ? "Your change was saved, but the list could not refresh." : error.localizedDescription,
+                message: afterChange ? String(localized: "Your change was saved, but the list could not refresh.") : error.localizedDescription,
                 retry: { [weak self] in await self?.reload() }
             )
         }

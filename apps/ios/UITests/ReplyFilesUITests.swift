@@ -35,6 +35,16 @@ final class ReplyFilesUITests: XCTestCase {
         shot("reply-image-open")
     }
 
+    /// The same line in the language the person chose.
+    func testAGoneGroupSaysSoInTheChosenLanguage() throws {
+        let app = try launch(language: ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"])
+
+        XCTAssertTrue(app.staticTexts["O arquivo expirou e não está mais disponível."].waitForExistence(timeout: 30),
+                      "A cited group that can't be read did not say so in Portuguese")
+        XCTAssertFalse(app.staticTexts["File expired — no longer available."].exists, "The line stayed in English")
+        shot("reply-files-pt")
+    }
+
     /// A group that could not be read this time is not called expired: it can be read again.
     func testAGroupThatCouldNotBeReadLoadsOnRetry() throws {
         let app = try launch(goneStatus: 503)
@@ -66,7 +76,7 @@ final class ReplyFilesUITests: XCTestCase {
 
     /// Opens the dock-a Task, whose reply cites both groups; `owner: false` opens it as a teammate,
     /// and `goneStatus` is what the read of the second group answers.
-    private func launch(owner: Bool = true, goneStatus: Int = 404) throws -> XCUIApplication {
+    private func launch(owner: Bool = true, goneStatus: Int = 404, language: [String] = []) throws -> XCUIApplication {
         let live = Self.live
         let fixtures = live.deletingLastPathComponent()
         let reply = "Type your email and password there."
@@ -107,7 +117,7 @@ final class ReplyFilesUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push", "-open-links",
                                "https://web.mexerica.app/teams/\(Self.team)/agent/dock-a", "-AppleInterfaceStyle",
-                               ProcessInfo.processInfo.environment["NUPHOS_SHOTS_STYLE"] == "escuro" ? "Dark" : "Light"]
+                               ProcessInfo.processInfo.environment["NUPHOS_SHOTS_STYLE"] == "escuro" ? "Dark" : "Light"] + language
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"].firstMatch
