@@ -1,25 +1,10 @@
-// Agent-side capture glue for the tamper-evident audit journal (commit ② of
-// the design). The pure chain/hash/redaction logic lives in @/lib/journal —
-// this module owns:
-//   - the per-turn AgentJournal context (identity + session in one place)
-//   - tool interception via wrapToolsWithJournal (the tools record returned by
-//     createSkilledTools is the single choke point for every server-executed
-//     tool, bash included)
-//   - fail-closed vs fail-open semantics per tool
-//   - transcript/user-message/client-tool capture helpers for the /chat route
-//
-// Fail-closed contract (v2 design): for mutating tools the tool_call_intent
-// event must be durably appended BEFORE the tool runs; if the journal write
-// fails the tool must not run. There is deliberately no kill-switch — a
-// disable flag would itself be a tamper vector.
+// Writes the tamper-evident audit journal; the chain, hash and redaction logic is in @/lib/journal.
+// Bots run in their own runtime, so the server journals each call from the updates of its turn.
+// The call may be over by then: a failed write is logged and cannot stop it.
 
-export {
-  extractClientToolResults,
-  MUTATING_TOOL_NAMES,
-  summarizeCredentialAccess,
-} from './journal-capture/helpers'
+export { MUTATING_TOOL_NAMES } from './journal-capture/helpers'
 export { AgentJournal } from './journal-capture/journal'
-export { journalPlanDecision, wrapToolsWithJournal } from './journal-capture/wrap'
+export { journalPlanDecision } from './journal-capture/plan-decision'
+export { journalTurnTools } from './journal-capture/turn'
 
-export type { TranscriptMessageLike } from './journal-capture/helpers'
 export type { AgentJournalInit, ToolAuthorization } from './journal-capture/types'
