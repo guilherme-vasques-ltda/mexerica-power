@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 385] -- The engine card (MEP-1078) and the bar are wired with the rest. */
+/* eslint max-lines: ["error", 390] -- The engine card (MEP-1078) is wired with the other settings. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -22,7 +22,7 @@ import { registerAvailability } from './availability.ts'
 import { personalConnectionTests } from './decision-providers.ts'
 import { appUrl, createDesktopSession } from './desktop-session.ts'
 import { attachSkyberga, skybergaEnabled } from './entry.ts'
-import { registerPanelHost } from './host-ipc.ts'
+import { panelSender, registerPanelHost } from './host-ipc.ts'
 import { createQuickHostHooks } from './quick-host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createIdleStop } from './idle-stop.ts'
@@ -139,12 +139,15 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       },
     }
   }
+
+  const sendRequest = panelSender(state, core, trusted)
   const openCredentialDialog = credentialDialogs(() => controller.shutdown())
   const live = registerDesktopLive(
     core,
     trusted,
     settingsFrame,
     openCredentialDialog,
+    sendRequest,
     desktopFeatures.live,
     () => state.hud?.shown() ?? false,
   )
@@ -212,18 +215,9 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     control: (...args) => quickHost.control(...args),
     instant: quickHost.onQuickText,
     send(text) {
-      const context = active()
       const grant = controller.grant()
 
-      if (!state.source || !context || !grant || !matches(grant, context)) return
-      const { teamId, conversationId } = context
-
-      state.source.webContents.mainFrame.send(HOST_IPC, {
-        teamId,
-        conversationId,
-        sessionId: grant.sessionId,
-        request: { type: 'send', text },
-      })
+      if (grant) sendRequest(grant, text)
     },
     show(update) {
       const panel = state.hud?.win
@@ -234,6 +228,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     locale: activeLocaleCode,
   })
   const removeHost = registerPanelHost(state, core, trusted, {
+    away: screenAway.away,
     onQuickText: quickHost.onQuickText,
     onVoice: (...args) => voice.request(...args),
   })
@@ -311,10 +306,18 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         partition,
         preload: join(dirname(fileURLToPath(import.meta.url)), 'preload.cjs'),
         onInputScope: (scope) => runtime.guard?.setHud(scope),
+        onUnavailable: (win) => {
+          const ending = core.hold.current()
+
+          if (state.hud?.win === win && ending) core.hold.unavailable(ending.id)
+        },
       })
 
       state.hud = panel
+      const offEnding = core.hold.subscribe(() => state.barMoved?.())
+
       panel.win.once('closed', () => {
+        offEnding()
         if (state.hud === panel) stop()
       })
       void panel.ready

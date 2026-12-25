@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import type { Activity } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { createHalt } from './halt.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 
 /** The executor has 2.5 s to be gone after a pause, so Continue waits a little longer than that. */
@@ -89,8 +90,10 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     }
   })
   const paused = () => session()?.snapshot.state === 'paused_human'
+  const halt = createHalt(controller)
 
   return {
+    ...halt,
     paused,
     /** Cuts the queue and the step in course before it returns. */
     pause() {
@@ -147,6 +150,7 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
       }
     },
     dispose() {
+      halt.dispose()
       unsubscribe()
       listeners.clear()
       current?.abort.abort()

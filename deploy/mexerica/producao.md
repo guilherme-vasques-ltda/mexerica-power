@@ -221,6 +221,8 @@ A entrada privada da gestão (MEP-557) só liga com estas condições, nesta ord
    receita exec -T backend bun scripts/mexerica-gestao.ts grant --email <e-mail da conta> --role owner --days 90
    ```
 
+Relatório de uso de conectores (só para o papel `owner`): as ações do catálogo do Mexerica Plugins já têm registro de até 180 dias. O resto (Mexerica Native, MCP e serviços do Plugins com cartão próprio) só é contado a partir do dia em que `MEXERICA_CONNECTOR_USAGE=true`, por `MEXERICA_CONNECTOR_USAGE_RETENTION_DAYS` dias (90 por padrão). Os códigos de conta do relatório vêm de `MEXERICA_GESTAO_AUDIT_TERM_KEY`: sem ela, a tela mostra só os totais, e trocá-la muda todos os códigos.
+
 Desligar: `MEXERICA_GESTAO_ENABLED=false` e reinicie o backend. A lista de operadores e a trilha continuam guardadas.
 
 **Condição antes de crescer:** os nonces do canal ficam na memória do backend, o que só vale com **uma réplica** e com a gestão **só de consulta**. Antes da segunda réplica ou da primeira ação que escreve, o nonce passa a ser gravado no Redis (`SET NX PX 120000`), e o pedido é recusado quando o Redis estiver fora.

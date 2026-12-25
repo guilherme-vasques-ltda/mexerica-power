@@ -54,6 +54,7 @@ async function mount(snapshot: Snapshot | null, update: Partial<Update> = {}) {
   const session = createMemoryBridge(snapshot)
   const commands: string[] = []
   const moves: string[] = []
+  const proofs: unknown[] = []
   const focus = new Set<(target: unknown) => void>()
   const raw = {
     session: {
@@ -86,7 +87,11 @@ async function mount(snapshot: Snapshot | null, update: Partial<Update> = {}) {
           onSend: () => {},
           onClose: () => {},
           onOpenSettings: () => {},
-          bar: { update: { ...NO_ACTIVITY, ...next }, onMove: (move) => moves.push(move) },
+          bar: {
+            update: { ...NO_ACTIVITY, ...next },
+            onMove: (move) => moves.push(move),
+            onProof: (value) => proofs.push(value),
+          },
         }),
       )
       await settle()
@@ -100,6 +105,7 @@ async function mount(snapshot: Snapshot | null, update: Partial<Update> = {}) {
   return {
     container,
     commands,
+    proofs,
     moves,
     render,
     bar,
@@ -144,6 +150,143 @@ test('every word of the bar is in the 21 languages', () => {
 
     assert.equal(idle.title, BAR_LOCALES[code].Ready, `${code}: the bar uses its own words`)
   }
+})
+
+test('the countdown keeps Cancel, Pause and Stop out, with no false acknowledgement of paint', async () => {
+  const ending = {
+    kind: 'send',
+    what: 'message',
+    to: 'Bia',
+    id: crypto.randomUUID(),
+    check: crypto.randomUUID(),
+    count: 1,
+    seconds: 3,
+    endsAt: Date.now() + 3000,
+  } as const
+  const r = await mount(fixtures.idle!, { ending })
+  const cancel = () => r.container.querySelector('button[data-bar-cancel]')!
+
+  assert.notEqual(r.shape(), 'small')
+  assert.ok(r.button('Pause'))
+  assert.ok(r.button('Stop'))
+  assert.match(r.bar().textContent, /Message.*Sending in 3 s.*Bia.*Cancel/)
+  const first = cancel()
+
+  for (const seconds of [2, 1]) {
+    await r.render({ ending: { ...ending, check: crypto.randomUUID(), seconds } })
+    assert.equal(cancel(), first)
+    assert.match(r.bar().textContent, new RegExp(`Sending in ${seconds} s`))
+  }
+  assert.deepEqual(r.proofs, [])
+  await r.fire('pointerdown', {}, cancel)
+  assert.deepEqual(r.proofs, [{ type: 'holdCancel', id: ending.id }])
+  await r.render({ ending: null })
+  assert.equal(cancel(), null)
+  assert.deepEqual(r.commands, [])
+})
+
+test('a new countdown waits for Cancel to stay visible through a frame after a resize', async () => {
+  const ending = {
+    kind: 'send',
+    what: 'message',
+    to: 'Bia',
+    id: crypto.randomUUID(),
+    check: crypto.randomUUID(),
+    count: 1,
+    seconds: 3,
+    endsAt: Date.now() + 3000,
+  } as const
+  const original = {
+    frame: globalThis.requestAnimationFrame,
+    cancel: globalThis.cancelAnimationFrame,
+    hit: dom.document.elementFromPoint,
+    height: dom.innerHeight,
+  }
+  const callbacks = new Map<number, FrameRequestCallback>()
+  let id = 0
+  const frame = () => {
+    for (const [key, callback] of [...callbacks]) {
+      callbacks.delete(key)
+      callback(performance.now())
+    }
+  }
+
+  globalThis.requestAnimationFrame = (callback) => {
+    callbacks.set(++id, callback)
+
+    return id
+  }
+  globalThis.cancelAnimationFrame = (key) => callbacks.delete(key)
+  try {
+    const r = await mount(fixtures.idle!, { ending })
+    const parts = [
+      '[data-bar-title]',
+      '[data-bar-end]',
+      '[data-bar-action="pause"]',
+      '[data-bar-time]',
+      '[data-bar-destination]',
+      '[data-bar-cancel]',
+    ].map((selector) => r.container.querySelector(selector)!)
+    let top = 62
+    let covered = false
+
+    parts.forEach((part, index) => {
+      part.checkVisibility = () => true
+      part.getBoundingClientRect = () => new dom.DOMRect(index * 32, index < 3 ? 8 : top, 24, 24)
+    })
+    dom.document.elementFromPoint = (x) => (covered ? null : parts[Math.floor(x / 32)]!)
+    dom.innerHeight = 45
+    frame()
+    dom.innerHeight = 98
+    frame()
+    assert.deepEqual(r.proofs, [], 'the first unobstructed layout has not been painted yet')
+    dom.innerHeight = 102
+    frame()
+    assert.deepEqual(r.proofs, [], 'the window is still resizing')
+    top += 4
+    frame()
+    assert.deepEqual(r.proofs, [], 'the button is still moving')
+    covered = true
+    frame()
+    covered = false
+    frame()
+    assert.deepEqual(r.proofs, [], 'movement or a cover restarts the check')
+    frame()
+    assert.deepEqual(r.proofs, [
+      { type: 'holdShown', id: ending.id, check: ending.check, x: 172, y: 78 },
+    ])
+    await r.render({ ending: { ...ending, check: crypto.randomUUID(), seconds: 2 } })
+    frame()
+    await r.render({ ending: null })
+    frame()
+    assert.equal(r.proofs.length, 1)
+  } finally {
+    globalThis.requestAnimationFrame = original.frame
+    globalThis.cancelAnimationFrame = original.cancel
+    dom.document.elementFromPoint = original.hit
+    dom.innerHeight = original.height
+  }
+})
+
+test('a whole batch says how many and a paused session never presents it as going out', async () => {
+  const ending = {
+    kind: 'delete',
+    what: 'file',
+    to: null,
+    id: crypto.randomUUID(),
+    check: crypto.randomUUID(),
+    count: 4,
+    seconds: 3,
+    endsAt: Date.now() + 3000,
+  } as const
+  const r = await mount(fixtures.idle!, { ending })
+
+  assert.match(r.bar().textContent, /Items: 4.*Deleting permanently in 3 s/)
+  assert.equal(r.container.querySelectorAll('[data-bar-ending]').length, 1)
+  const other = await mount(paused('manual'), { ending })
+
+  assert.equal(other.container.querySelector('[data-bar-ending]'), null)
+  assert.ok(other.button('Continue'))
 })
 
 test('it says the kind of action, and how to stop one that goes on', () => {

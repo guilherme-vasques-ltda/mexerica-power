@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
+import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
 
-import type { BarMove, BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
+import type { BarMove, BarProof, BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { QuickRunError } from './quick-runner-types.ts'
 import type { VoiceErrorCode } from '../../../../../../packages/skyberga/src/quick.ts'
 
@@ -31,6 +32,7 @@ export type CropOffer = { id: string; generation: number; selectionId: string } 
   { type: 'cropCheck' } | { type: 'cropReady'; groupId: string; size: number }
 )
 export type PanelRequest =
+  | BarProof
   | { type: 'cropAck'; id: string; accepted: boolean }
   | { type: 'send'; text: string }
   | { type: 'bar'; move: BarMove }
@@ -48,9 +50,29 @@ export type PanelRequest =
     }
 const line = (v: unknown) => v === null || (typeof v === 'string' && v.length <= 500)
 const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0
+const uuid = (v: unknown) => typeof v === 'string' && /^[a-f0-9-]{36}$/.test(v)
+const notice = (v: unknown) =>
+  v === null ||
+  (fields(v, ['id', 'check', 'seconds', 'endsAt', 'kind', 'what', 'count', 'to']) &&
+    uuid(v.id) &&
+    uuid(v.check) &&
+    positive(v.endsAt) &&
+    Number.isSafeInteger(v.endsAt) &&
+    typeof v.seconds === 'number' &&
+    positive(v.seconds) &&
+    Number.isSafeInteger(v.seconds) &&
+    v.seconds <= 3 &&
+    typeof v.count === 'number' &&
+    positive(v.count) &&
+    Number.isSafeInteger(v.count) &&
+    v.count <= 20 &&
+    (v.kind === 'send' || v.kind === 'delete') &&
+    WORK_KINDS.some((kind) => v.what === kind) &&
+    (v.to === null || isBarDestination(v.to)))
 
 export const isBarUpdate = (v: unknown): v is BarUpdate =>
-  fields(v, ['step', 'needs', 'hold', 'missed', 'notch', 'home']) &&
+  fields(v, ['step', 'needs', 'hold', 'missed', 'notch', 'home', 'ending']) &&
+  notice(v.ending) &&
   line(v.step) &&
   line(v.needs) &&
   typeof v.hold === 'boolean' &&
@@ -89,8 +111,6 @@ export type HostEvent = {
 
 const text = (v: unknown) => typeof v === 'string' && v.length <= 32768 && Boolean(v.trim())
 
-const uuid = (v: unknown) => typeof v === 'string' && /^[a-f0-9-]{36}$/.test(v)
-
 function isCropOffer(v: unknown): v is CropOffer {
   const keys = ['type', 'id', 'generation', 'selectionId']
 
@@ -114,6 +134,15 @@ function isCropOffer(v: unknown): v is CropOffer {
 
 export function isPanelRequest(v: unknown): v is PanelRequest {
   return (
+    (fields(v, ['type', 'id']) &&
+      (v.type === 'holdCancel' || v.type === 'holdHidden') &&
+      uuid(v.id)) ||
+    (fields(v, ['type', 'id', 'check', 'x', 'y']) &&
+      v.type === 'holdShown' &&
+      uuid(v.id) &&
+      uuid(v.check) &&
+      positive(v.x) &&
+      positive(v.y)) ||
     (fields(v, ['type', 'id', 'accepted']) &&
       v.type === 'cropAck' &&
       uuid(v.id) &&
