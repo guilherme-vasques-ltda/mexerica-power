@@ -23,6 +23,9 @@ import {
   TAB_PHRASES,
   ZOOM_PHRASES,
 } from './instant-tables.ts'
+import { parseLocalVoiceControl } from './voice/control.ts'
+
+import type { LocalVoiceControlAction } from './voice/control.ts'
 
 export type ScrollDirection = 'up' | 'down' | 'left' | 'right'
 export type LabelRoleHint = 'button' | 'tab' | 'menu' | 'link'
@@ -44,7 +47,7 @@ export type InstantIntent =
   | { kind: 'invalid_url'; raw: string }
   | { kind: 'click_label'; query: string; quoted: boolean; roleHint?: LabelRoleHint }
   | { kind: 'clear' }
-  | { kind: 'control'; action: 'pause' | 'stop' | 'cancel' }
+  | { kind: 'control'; action: Exclude<LocalVoiceControlAction, 'clear'> }
 
 export type InstantScope = 'always' | 'navigation' | 'act'
 
@@ -210,12 +213,9 @@ function stripPoliteEdges(trimmed: string): string {
 
 function parseExact(folded: string): InstantIntent | null {
   if (CLEAR_PHRASES.has(folded)) return { kind: 'clear' }
-  if (folded === 'pausa' || folded === 'pausar' || folded === 'pause')
-    return { kind: 'control', action: 'pause' }
-  if (folded === 'para' || folded === 'parar' || folded === 'pare' || folded === 'stop')
-    return { kind: 'control', action: 'stop' }
-  if (folded === 'cancela' || folded === 'cancelar' || folded === 'cancel')
-    return { kind: 'control', action: 'cancel' }
+  const control = parseLocalVoiceControl(folded)
+
+  if (control && control !== 'clear') return { kind: 'control', action: control }
   if (Object.hasOwn(TAB_PHRASES, folded)) return { kind: 'tab', action: TAB_PHRASES[folded]! }
   if (Object.hasOwn(ZOOM_PHRASES, folded)) return { kind: 'zoom', action: ZOOM_PHRASES[folded]! }
   if (Object.hasOwn(HISTORY_PHRASES, folded))

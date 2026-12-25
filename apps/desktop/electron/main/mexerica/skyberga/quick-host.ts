@@ -67,16 +67,6 @@ export function createQuickHostHooks(
 
     return outcome === 'sent' ? { ok: true } : unsupported
   }
-  function pauseSession() {
-    const grant = core.controller.grant()
-    const ctx = core.active()
-
-    if (!grant || !ctx) return
-    void core.controller.command(
-      { userId: ctx.userId, deviceId: ctx.deviceId, conversationId: ctx.conversationId },
-      { type: 'pause', sessionId: grant.sessionId, generation: grant.generation },
-    )
-  }
   const runner = createQuickRunner({
     platform,
     supports: (kind) =>
@@ -117,7 +107,8 @@ export function createQuickHostHooks(
     },
     safetyCheck: (_intent, grant) => core.runtime.checkCapture(grant),
     clearInk: () => core.ink.clear('user'),
-    pauseSession,
+    pauseSession: () => core.work.pause(),
+    resumeSession: () => core.work.resume(),
     stopSession: () => core.stop(),
     cancelPending: () => {
       pendingUrl?.abort()
@@ -203,12 +194,17 @@ export function createQuickHostHooks(
 
   return {
     onQuickText: (text: string) => runner.run(text),
-    /** Stopping by voice works even with instant commands off. */
-    async control(action: LocalVoiceControlAction) {
+    /** Works even with instant commands off. False when there is nothing paused to continue. */
+    async control(action: LocalVoiceControlAction): Promise<boolean> {
       if (action === 'clear') await core.ink.clear('user')
-      else if (action === 'pause') pauseSession()
-      else if (action === 'stop') core.stop()
+      else if (action === 'pause') core.work.pause()
+      else if (action === 'resume') {
+        if (!core.work.paused()) return false
+        await core.work.resume()
+      } else if (action === 'stop') core.stop()
       else pendingUrl?.abort()
+
+      return true
     },
   }
 }

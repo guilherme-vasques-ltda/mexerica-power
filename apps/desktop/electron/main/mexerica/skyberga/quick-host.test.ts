@@ -432,3 +432,44 @@ test('find with a term reports the real refusal when find could not open', async
   assert.ok(result?.handled && !result.ok)
   assert.equal(result.error, 'quick_protected_app')
 })
+
+test('stop, continue and end do the same said and written, and "continue" alone is conversation', async () => {
+  const calls: string[] = []
+  let paused = false
+  const grant = { sessionId: 's', generation: 1, mode: 'act' }
+  const hooks = createQuickHostHooks(
+    coreType({
+      values: () => ({ enabled: true, quick: { enabled: true, instant: false }, userApps: [] }),
+      active: () => grant,
+      controller: {
+        grant: () => grant,
+        snapshot: () => ({ state: paused ? 'paused_human' : 'idle' }),
+      },
+      work: {
+        paused: () => paused,
+        pause: () => {
+          paused = true
+          calls.push('pause')
+        },
+        resume: async () => {
+          paused = false
+          calls.push('resume')
+
+          return true
+        },
+      },
+      stop: () => void calls.push('stop'),
+    }),
+  )
+  const done = { handled: true, ok: true, intent: 'control' }
+
+  assert.equal(await hooks.control('resume'), false)
+  assert.deepEqual(await hooks.onQuickText('continua'), { handled: false })
+  assert.deepEqual(calls, [])
+  assert.equal(await hooks.control('pause'), true)
+  assert.equal(await hooks.control('resume'), true)
+  assert.deepEqual(await hooks.onQuickText('pare'), done)
+  assert.deepEqual(await hooks.onQuickText('continue'), done)
+  assert.deepEqual(await hooks.onQuickText('encerrar'), done)
+  assert.deepEqual(calls, ['pause', 'resume', 'pause', 'resume', 'stop'])
+})

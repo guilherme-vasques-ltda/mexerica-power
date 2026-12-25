@@ -55,6 +55,8 @@ export type QuickRunnerDeps = {
   safetyCheck: (intent: InstantIntent, grant: SkybergaGrant, surface: Surface) => CuaGateResult
   clearInk: () => Promise<{ cleared: number }> | { cleared: number }
   pauseSession: () => Promise<void> | void
+  /** False while something still keeps it paused. */
+  resumeSession: () => Promise<boolean>
   stopSession: () => Promise<void> | void
   cancelPending: () => Promise<void> | void
   scroll: (args: {
