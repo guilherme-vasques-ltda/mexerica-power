@@ -13,14 +13,18 @@ const { useFakeTimers, useRealTimers } = jest
 
 const realDate = () => performance.timeOrigin + real.now()
 
+let running
+
 /** A date the test set by hand stays where the test put it, and only the timers go on. */
 function start() {
+  const me = (running = {})
   let ours = Date.now()
 
   setSystemTime(ours)
   jumpClock((ms) => {
     const now = Date.now()
 
+    if (running !== me) return
     if (now !== ours && Math.abs(now - realDate()) > 1000) return
     ours = now + ms
     setSystemTime(ours)
@@ -31,6 +35,8 @@ function start() {
 export function realClock() {
   const { now, ...timers } = real
 
+  // What was already waiting still runs, and no longer moves the date.
+  running = undefined
   Object.assign(globalThis, timers)
   performance.now = now
   setSystemTime()

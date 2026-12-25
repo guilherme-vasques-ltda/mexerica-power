@@ -4,6 +4,9 @@ type Timer = { at: number; order: number; every?: number; run: () => void }
 const QUIET_TURNS = 10
 /** How much time may jump before a real moment passes, for a file or a module still being read. */
 const BREATH_EVERY_MS = 50
+/** A jump this far may be a page's next refresh, not a wait of the test: it needs that many real moments of quiet. */
+const FAR_MS = 1000
+const FAR_BREATHS = 5
 
 /**
  * For tests of code that waits but has no outside work to wait for: whenever nothing is left to
@@ -16,6 +19,7 @@ export function jumpClock(moveDate: (ms: number) => void = movingDate()): void {
   const timers = new Map<object, Timer>()
   let passed = 0
   let breathe = BREATH_EVERY_MS
+  let calm = 0
   let order = 0
   let turning = false
 
@@ -30,13 +34,16 @@ export function jumpClock(moveDate: (ms: number) => void = movingDate()): void {
 
       return
     }
-    if (passed >= breathe) {
+    const [[handle, next]] = [...timers].sort(([, a], [, b]) => a.at - b.at || a.order - b.order)
+
+    if (passed >= breathe || (next.at - passed >= FAR_MS && calm < FAR_BREATHS)) {
+      calm++
       breathe = passed + BREATH_EVERY_MS
       pause(turn, 1, QUIET_TURNS)
 
       return
     }
-    const [[handle, next]] = [...timers].sort(([, a], [, b]) => a.at - b.at || a.order - b.order)
+    calm = 0
 
     if (next.at > passed) {
       moveDate(next.at - passed)
@@ -51,6 +58,7 @@ export function jumpClock(moveDate: (ms: number) => void = movingDate()): void {
     const ms = Math.max(1, Math.trunc(wait) || 0)
     const handle = { ref: () => handle, unref: () => handle, hasRef: () => true }
 
+    calm = 0
     timers.set(handle, { at: passed + ms, order: order++, every: repeats ? ms : undefined, run })
     if (!turning) {
       turning = true
