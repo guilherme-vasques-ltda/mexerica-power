@@ -45,7 +45,7 @@ runners via
 - **`backend` (Backend):** typecheck, lint and the unit tests that need no
   database, when backend files change. Each task has its own machine, and
   `scripts/mexerica/lint-shard.mjs` splits the lint into parts that together
-  report what `bun run lint` reports.
+  find the errors `bun run lint` finds. Warnings show only in the local lint.
 - **`desktop` (Desktop):** typecheck, lint, unit tests, component tests and
   `rtc-host`, split the same way, when desktop files change.
 - **`ok` (Mexerica PR checks ok):** aggregate verdict job required for merge.
