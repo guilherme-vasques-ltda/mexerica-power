@@ -4,6 +4,8 @@ import { Hono } from 'hono'
 import { closeDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 
+import { SUPPORTED_LANGUAGES } from '../error-copy'
+
 import {
   accountView,
   connectionOf,
@@ -12,6 +14,7 @@ import {
   setBot,
   setProjects,
 } from './connections'
+import { deleteLine } from './delete-card'
 import { reconcileTodoistDepartures } from './departures'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import {
@@ -36,10 +39,11 @@ import type { TurnPlace } from './place'
 import type { FakeAccount, FakeTodoist } from './todoist.fixture'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { CardOutcome } from '../computer-access/access-card'
+import type { DeleteTarget } from './deletion'
 
 let todoist: FakeTodoist
 let ana: FakeAccount
-let asked: string[]
+let asked: DeleteTarget[]
 let onCard: () => Promise<CardOutcome>
 let place: TurnPlace
 const deps = () => ({ fetch: todoist.fetch })
@@ -60,8 +64,8 @@ const toolbox = () =>
       Promise.resolve({ sessionId, userId: sessionId === BOT ? userId : otherId, teamId }),
     membership: () => Promise.resolve(0),
     place: () => Promise.resolve(place),
-    card: (_ctx, title) => {
-      asked.push(title)
+    card: (_ctx, target) => {
+      asked.push(target)
 
       return onCard()
     },
@@ -390,7 +394,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist on MongoDB', () => {
       onCard = () => Promise.resolve('approved')
       expect(await use('todoist_delete_task', { taskId: task.id })).toMatchObject({ deleted: true })
       expect(ana.tasks.has(task.id)).toBe(false)
-      expect(asked).toEqual(['Rascunho', 'Rascunho', 'Rascunho'])
+      expect(asked).toEqual(Array(3).fill({ title: 'Rascunho', project: 'Casa', subtasks: 0 }))
     })
 
     test('an automation never deletes, and does not even ask', async () => {
@@ -406,6 +410,59 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist on MongoDB', () => {
       })
       expect(asked).toEqual([])
       expect(ana.tasks.has(task.id)).toBe(true)
+    })
+
+    test('the card counts every open task that goes along, and a new one there needs a new yes', async () => {
+      const task = todoist.addTask(ana, { content: 'Mudança' })
+      const grandchild = todoist.addTask(ana, { content: 'Fita' })
+      const child = todoist.addTask(ana, { content: 'Caixas', parent_id: task.id })
+
+      grandchild.parent_id = child.id
+      todoist.addTask(ana, { content: 'Outra coisa' })
+      await allowed([...ALL])
+      let late: string | undefined
+
+      onCard = () => {
+        late = todoist.addTask(ana, { content: 'Seguro', parent_id: child.id }).id
+
+        return Promise.resolve('approved')
+      }
+      expect(await use('todoist_delete_task', { taskId: task.id })).toStartWith(
+        'todoist_task_changed',
+      )
+      onCard = () => {
+        ana.tasks.get(late!)!.project_id = 'ana-casa'
+        ana.tasks.get(late!)!.parent_id = null
+
+        return Promise.resolve('approved')
+      }
+      expect(await use('todoist_delete_task', { taskId: task.id })).toStartWith(
+        'todoist_task_changed',
+      )
+      expect(todoist.sent()).toEqual([])
+      onCard = () => Promise.resolve('approved')
+      expect(await use('todoist_delete_task', { taskId: task.id })).toMatchObject({
+        deleted: true,
+        subtasks: 2,
+      })
+      expect(asked).toEqual(
+        [2, 3, 2].map((subtasks) => ({ title: 'Mudança', project: 'Casa', subtasks })),
+      )
+    })
+
+    test('the card says the task, its project and how many go along, in each language', () => {
+      const target = { title: 'Pagar {project}', project: 'Casa', subtasks: 2 }
+
+      expect(deleteLine('pt-BR', target)).toBe(
+        'Excluir de vez a tarefa “Pagar {project}” do Todoist, com as subtarefas · Projeto: Casa · Subtarefas abertas: 2',
+      )
+      for (const language of SUPPORTED_LANGUAGES) {
+        const line = deleteLine(language, target)
+
+        expect(line).toContain('Pagar {project}')
+        expect(line).toContain('Casa')
+        expect(line).toContain('2')
+      }
     })
 
     test('a yes does not cover a task that changed, or a permission taken away, meanwhile', async () => {

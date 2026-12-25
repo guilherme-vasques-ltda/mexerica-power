@@ -9,6 +9,7 @@ import {
   listProjects,
   listSections,
   openTask,
+  openToOthers,
   runCommand,
   taskPage,
 } from './api'
@@ -36,7 +37,7 @@ const reaches = (row: TodoistConnection, projectId: string) =>
   row.allProjects || row.projectIds.includes(projectId)
 
 /** Runs work as this Bot, once its permission and the authorization itself allow the effect. */
-async function asBot<T>(
+export async function asBot<T>(
   caller: BotCaller,
   effect: ConnectionEffect,
   deps: TodoistDeps,
@@ -64,7 +65,7 @@ export const projectsFor = (caller: BotCaller, deps: TodoistDeps) =>
       projects: projects.map((project) => ({
         projectId: project.id,
         name: project.name,
-        shared: project.is_shared === true,
+        shared: openToOthers(project),
         inbox: project.inbox_project === true,
       })),
       allowed: (['read', 'create', 'edit', 'delete'] as const).filter((effect) =>
@@ -121,7 +122,11 @@ export const completedFor = (
   })
 
 /** An open task in a chosen project. */
-async function reachable(api: Api, row: TodoistConnection, taskId: string): Promise<TodoistTask> {
+export async function reachable(
+  api: Api,
+  row: TodoistConnection,
+  taskId: string,
+): Promise<TodoistTask> {
   const task = await openTask(api, taskId)
 
   if (!task) throw missing()
@@ -155,7 +160,7 @@ async function placeArgs(api: Api, row: TodoistConnection, place: Place) {
 }
 
 /** A write whose answer never came: the Bot must look before trying again. */
-const unconfirmed = (error: unknown): never => {
+export const unconfirmed = (error: unknown): never => {
   if (error instanceof TodoistError && error.unanswered) {
     throw new AppError(
       502,
@@ -251,33 +256,3 @@ export const moveFor = (caller: BotCaller, input: Place & { taskId: string }, de
       projectId: place.projectId,
     }
   })
-
-/** Deletes one task for good, only after `confirm` says the person agreed to this very task. */
-export async function deleteFor(
-  caller: BotCaller,
-  taskId: string,
-  confirm: (title: string) => Promise<void>,
-  deps: TodoistDeps,
-) {
-  const { title } = await asBot(caller, 'delete', deps, async (api, row) => ({
-    title: (await reachable(api, row, taskId)).content,
-  }))
-
-  await confirm(title)
-
-  // The person may have taken the permission away, or moved the task, while the card was open.
-  return asBot(caller, 'delete', deps, async (api, row) => {
-    const task = await reachable(api, row, taskId)
-
-    if (task.content !== title) {
-      throw new AppError(
-        409,
-        'todoist_task_changed',
-        'The task changed while the person was deciding, so it was not deleted. Ask again.',
-      )
-    }
-    await runCommand(api, command('item_delete', { id: task.id })).catch(unconfirmed)
-
-    return { taskId, deleted: true, title }
-  })
-}

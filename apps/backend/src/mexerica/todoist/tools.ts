@@ -12,6 +12,7 @@ import { currentEntry } from '../official-mcp/membership'
 
 import { todoistAvailable } from './availability'
 import { askDeleteCard, confirmDelete, requirePerson } from './delete-card'
+import { deleteFor } from './deletion'
 import { turnPlace } from './place'
 import {
   fields,
@@ -28,7 +29,6 @@ import {
   completedFor,
   completeFor,
   createFor,
-  deleteFor,
   editFor,
   moveFor,
   projectsFor,
@@ -210,7 +210,7 @@ const TOOLS = [
       return deleteFor(
         caller,
         args.taskId,
-        (task) => confirmDelete(ctx, task, deps.card),
+        (target) => confirmDelete(ctx, target, deps.card),
         deps.todoist,
       )
     },

@@ -6,7 +6,7 @@ import { logEvent } from '@/lib/observability'
 import { ownBot } from '../calendly/connections'
 import { CONNECTION_EFFECTS } from '../connection-policy'
 
-import { isTodoistId, listProjects } from './api'
+import { isTodoistId, listProjects, openToOthers } from './api'
 import { DELETE_SCOPE, refreshTokens, revokeToken, WRITE_SCOPE } from './oauth'
 import { ready, todoistConnections, todoistPending, todoistSyncs } from './store'
 import { grantOf, notConnected, withToken } from './tokens'
@@ -79,7 +79,7 @@ export async function projectsOf(
   return projects.map((project) => ({
     id: project.id,
     name: project.name,
-    shared: project.is_shared === true,
+    shared: openToOthers(project),
     inbox: project.inbox_project === true,
   }))
 }

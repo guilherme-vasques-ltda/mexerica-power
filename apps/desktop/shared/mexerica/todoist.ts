@@ -152,6 +152,7 @@ const ERRORS = {
   todoist_sync_running: 'running',
   todoist_project_missing: 'choose_other',
   todoist_project_shared: 'shared',
+  todoist_preview_needed: 'changed',
   todoist_list_missing: 'choose_other',
   todoist_too_many: 'full',
   todoist_unavailable: 'unavailable',

@@ -11303,6 +11303,7 @@
   "To share something outside, the Bot asks you first and waits for a yes.": "外に何かを共有するときは、Botが先にあなたに尋ねて、「はい」を待ちます。",
   "To summarize, an AI you can use must take part in this conversation.": "要約するには、あなたが使える AI がこの会話に参加している必要があります。",
   "To switch automatically when it reaches a limit, set a backup in Advanced settings.": "上限に達したときに自動で切り替えるには、詳細設定で予備モデルを選んでください。",
+  "To sync this project again, stop sharing it, turn off the sync and start over. You see what would be copied first.": "このプロジェクトをもう一度同期するには、共有を解除し、同期をオフにしてから、最初からやり直してください。コピーされる内容を先に確認できます。",
   "To talk live, save an OpenAI or Google key in Settings > Voice.": "ライブで話すには、設定 > 音声 で OpenAI または Google のキーを保存してください。",
   "To tap and type on the iPhone, use Open in Simulator.": "iPhone でタップや入力をするには、Simulator で開く を使用してください。",
   "To turn it on, save a Google key below.": "オンにするには、下に Google のキーを保存してください。",

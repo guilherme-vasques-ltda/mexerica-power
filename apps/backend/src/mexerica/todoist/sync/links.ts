@@ -149,13 +149,22 @@ async function current(owner: Owner): Promise<SyncView> {
 /** Pausing takes effect before the next write of a round already running. */
 export async function setPaused(owner: Owner, paused: boolean): Promise<SyncView> {
   await ready()
-  await todoistSyncs().updateOne(own(owner), {
+  // A project that was shared may hold what others wrote: it goes on only from a new preview.
+  const filter = paused
+    ? own(owner)
+    : { ...own(owner), problem: { $ne: 'project_shared' as const } }
+  const { matchedCount } = await todoistSyncs().updateOne(filter, {
     $set: paused
       ? { state: 'paused' }
       : { state: 'active', problem: null, failures: 0, nextAt: new Date(0) },
   })
+  const view = await current(owner)
 
-  return current(owner)
+  if (matchedCount === 0) {
+    throw new AppError(409, 'todoist_preview_needed', 'Turn the sync off and look at a new preview')
+  }
+
+  return view
 }
 
 export async function syncNow(owner: Owner, deps: TodoistDeps = {}): Promise<SyncView> {

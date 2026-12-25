@@ -333,9 +333,13 @@ test('after an answer, the keyboard goes on to the conflicts that are left', asy
 })
 
 test('a project shared later stops the sync and says My tasks kept everything', async () => {
-  const view = await render(syncing({ link: link({ problem: 'project_shared' }) }))
+  const view = await render(syncing({ link: link({ state: 'paused', problem: 'project_shared' }) }))
 
   assert.ok(view.text().includes('is now shared with other people, so the sync stopped'))
+  assert.ok(view.text().includes('You see what would be copied first.'))
+  assert.equal(view.button('Resume'), undefined)
+  assert.equal(view.button('Sync now'), undefined)
+  assert.ok(view.button('Turn off sync'))
   await view.unmount()
 })
 

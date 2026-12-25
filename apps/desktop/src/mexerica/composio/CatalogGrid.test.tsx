@@ -932,14 +932,14 @@ test('with our own Todoist on the server, its card replaces the one from Mexeric
     bots: null,
     sync: { available: true, account: null, lists: [], link: null },
   })
+  const cards = (container: { querySelectorAll: (selector: string) => ArrayLike<unknown> }) =>
+    Array.from(
+      container.querySelectorAll('[aria-label="Open Todoist"]') as ArrayLike<Element>,
+      (card) => card.textContent,
+    )
   const view = await render()
 
-  assert.ok(
-    view.container
-      .querySelector('[data-category="project-management"]')
-      ?.textContent?.includes('Your Bots look after your Todoist tasks.'),
-  )
-  assert.ok(!view.container.textContent?.includes('Tasks and projects.'))
+  assert.deepEqual(cards(view.container), ['TodoistMexerica Native'])
   await view.unmount()
 
   // An account connected only through Mexerica Plugins counts on our card, which the search offers.
@@ -960,7 +960,7 @@ test('with our own Todoist on the server, its card replaces the one from Mexeric
   delete known.mexericaTodoistList
   const older = await render()
 
-  assert.ok(older.container.textContent?.includes('Tasks and projects.'), 'an older server')
+  assert.deepEqual(cards(older.container), ['TodoistMexerica Plugins'], 'an older server')
   await older.unmount()
   page.items.pop()
 })

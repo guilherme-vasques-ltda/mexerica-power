@@ -381,8 +381,36 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist and My tasks in sync', (
       expect(await local('De outra pessoa')).toBeUndefined()
       expect(todoist.sent()).toHaveLength(sent)
       expect(await local('Comprar café')).toBeDefined()
+      // Private again, it waits: what others wrote comes in only after a new preview.
       project.is_shared = false
+      await expect(setPaused(owner(), false)).rejects.toMatchObject({
+        code: 'todoist_preview_needed',
+      })
+      expect(await runDue({ ...deps(), now: () => Date.now() + 86_400_000 })).toBe(0)
+      expect(await local('De outra pessoa')).toBeUndefined()
+      expect(await syncOf(owner())).toMatchObject({ state: 'paused', problem: 'project_shared' })
+      await stopSync(owner())
+      const choice = { projectId: PROJECT, listId: LIST }
+      const { token, toMexerica } = await previewSync(owner(), choice, deps())
+
+      expect(toMexerica.titles).toEqual(['De outra pessoa'])
+      await startSync(owner(), { ...choice, token }, deps())
       expect(await round()).toMatchObject({ problem: null, linked: 3 })
+    })
+
+    test('a project a whole Todoist team, or anyone, can open is refused as a shared one', async () => {
+      const project = ana.projects.find(({ id }) => id === PROJECT)!
+
+      for (const visibility of ['team', 'public', 'something-new']) {
+        project.access = { visibility }
+        await expect(
+          previewSync(owner(), { projectId: PROJECT, listId: LIST }, deps()),
+        ).rejects.toMatchObject({ code: 'todoist_project_shared' })
+      }
+      project.access = { visibility: 'restricted' }
+      await pair()
+      project.access = { visibility: 'team' }
+      expect(await round()).toMatchObject({ problem: 'project_shared', state: 'paused' })
     })
 
     test('a project or list that is gone stops the sync instead of ending every pair', async () => {

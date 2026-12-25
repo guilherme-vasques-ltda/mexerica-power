@@ -11303,6 +11303,7 @@
   "To share something outside, the Bot asks you first and waits for a yes.": "หากต้องแชร์อะไรออกไปข้างนอก Bot จะถามคุณก่อนแล้วรอคำตอบว่าใช่",
   "To summarize, an AI you can use must take part in this conversation.": "หากต้องการสรุป ต้องมี AI ที่คุณใช้ได้ร่วมอยู่ในการสนทนานี้",
   "To switch automatically when it reaches a limit, set a backup in Advanced settings.": "หากต้องการเปลี่ยนโมเดลอัตโนมัติเมื่อถึงขีดจำกัด ให้เลือกตัวสำรองในการตั้งค่าขั้นสูง",
+  "To sync this project again, stop sharing it, turn off the sync and start over. You see what would be copied first.": "หากต้องการซิงค์โปรเจกต์นี้อีกครั้ง ให้เลิกแชร์ ปิดการซิงค์ แล้วเริ่มใหม่ คุณจะเห็นก่อนว่าจะมีอะไรถูกคัดลอก",
   "To talk live, save an OpenAI or Google key in Settings > Voice.": "หากต้องการคุยสด ให้บันทึกคีย์ OpenAI หรือ Google ใน การตั้งค่า > เสียง",
   "To tap and type on the iPhone, use Open in Simulator.": "หากต้องการแตะและพิมพ์บน iPhone ให้ใช้ เปิดใน Simulator",
   "To turn it on, save a Google key below.": "หากต้องการเปิด ให้บันทึกคีย์ Google ด้านล่าง",

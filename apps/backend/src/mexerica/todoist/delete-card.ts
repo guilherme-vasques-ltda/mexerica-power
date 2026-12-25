@@ -6,6 +6,7 @@ import { askChatCardOutcome, defaultAccessCardDeps } from '../computer-access/ac
 import { COMMAND_CARD_WAIT_MS } from '../computer-access/command-approval'
 import { savedLanguage } from '../push-copy'
 
+import type { DeleteTarget } from './deletion'
 import type { TurnPlace } from './place'
 import type { CardOutcome } from '../computer-access/access-card'
 import type { SupportedLanguage } from '../error-copy'
@@ -35,19 +36,57 @@ const QUESTION: Record<SupportedLanguage, string> = {
   'zh-Hant': '從 Todoist 永久刪除任務「{task}」及其子任務',
 }
 
-export type DeleteCard = (ctx: PreviewToolContext, title: string) => Promise<CardOutcome>
+/** Where the task is, and how many open tasks go with it. */
+const DETAILS: Record<SupportedLanguage, string> = {
+  en: 'Project: {project} · Open subtasks: {subtasks}',
+  'pt-BR': 'Projeto: {project} · Subtarefas abertas: {subtasks}',
+  'pt-PT': 'Projeto: {project} · Subtarefas abertas: {subtasks}',
+  es: 'Proyecto: {project} · Subtareas abiertas: {subtasks}',
+  'es-AR': 'Proyecto: {project} · Subtareas abiertas: {subtasks}',
+  fr: 'Projet: {project} · Sous-tâches ouvertes: {subtasks}',
+  it: 'Progetto: {project} · Sottoattività aperte: {subtasks}',
+  de: 'Projekt: {project} · Offene Unteraufgaben: {subtasks}',
+  pl: 'Projekt: {project} · Otwarte podzadania: {subtasks}',
+  ru: 'Проект: {project} · Открытых подзадач: {subtasks}',
+  uk: 'Проєкт: {project} · Відкритих підзавдань: {subtasks}',
+  hi: 'प्रोजेक्ट: {project} · खुले उप-कार्य: {subtasks}',
+  bn: 'প্রকল্প: {project} · খোলা উপকাজ: {subtasks}',
+  ur: 'پروجیکٹ: {project} · کھلے ذیلی کام: {subtasks}',
+  gn: 'Proyecto: {project} · Hembiapo michĩva ojepe’áva: {subtasks}',
+  id: 'Proyek: {project} · Subtugas terbuka: {subtasks}',
+  ja: 'プロジェクト: {project} · 未完了のサブタスク: {subtasks}',
+  ko: '프로젝트: {project} · 완료되지 않은 하위 작업: {subtasks}',
+  th: 'โปรเจกต์: {project} · งานย่อยที่ยังไม่เสร็จ: {subtasks}',
+  'zh-Hans': '项目: {project} · 未完成的子任务: {subtasks}',
+  'zh-Hant': '專案: {project} · 未完成的子任務: {subtasks}',
+}
+
+export type DeleteCard = (ctx: PreviewToolContext, target: DeleteTarget) => Promise<CardOutcome>
 
 const MAX_TITLE = 300
+const MAX_PROJECT = 120
 
-export const askDeleteCard: DeleteCard = async (ctx, title) => {
+const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text)
+
+/** Everything the person agrees to, in one line. */
+export function deleteLine(language: SupportedLanguage, target: DeleteTarget) {
+  const { title, project, subtasks } = target
+  const task = cut(title, MAX_TITLE)
+  const details = DETAILS[language]
+    .replace('{subtasks}', () => String(subtasks))
+    .replace('{project}', () => cut(project, MAX_PROJECT))
+
+  return `${QUESTION[language].replace('{task}', () => task)} · ${details}`
+}
+
+export const askDeleteCard: DeleteCard = async (ctx, target) => {
   const language = (await savedLanguage(ctx.userId).catch(() => null)) ?? 'en'
-  const task = title.length > MAX_TITLE ? `${title.slice(0, MAX_TITLE)}…` : title
 
   return askChatCardOutcome(
     ctx,
     {
       toolName: 'todoist_delete_task',
-      line: QUESTION[language].replace('{task}', () => task),
+      line: deleteLine(language, target),
       deviceId: 'todoist',
       access: 'command',
     },
@@ -56,8 +95,12 @@ export const askDeleteCard: DeleteCard = async (ctx, title) => {
 }
 
 /** Resolves only after a yes on the card. */
-export async function confirmDelete(ctx: PreviewToolContext, title: string, card: DeleteCard) {
-  const outcome = await card(ctx, title)
+export async function confirmDelete(
+  ctx: PreviewToolContext,
+  target: DeleteTarget,
+  card: DeleteCard,
+) {
+  const outcome = await card(ctx, target)
 
   if (outcome === 'approved') return
   throw new AppError(

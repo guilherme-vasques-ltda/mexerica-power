@@ -200,6 +200,10 @@ export async function runOne(
     await todoistSyncs().updateOne(mine, {
       $set: {
         problem: problemOf(error, failures),
+        // What others wrote meanwhile comes in only after the person sees it in a new preview.
+        ...(error instanceof Halted && error.problem === 'project_shared'
+          ? { state: 'paused' as const }
+          : {}),
         failures,
         nextAt: new Date(now + wait),
       },

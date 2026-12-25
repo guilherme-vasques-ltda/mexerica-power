@@ -1,5 +1,12 @@
 // Both sides as they are now: the Todoist project, and the person's list of My tasks.
-import { completedTasks, currentUser, getProject, openTask, projectTasks } from '../api'
+import {
+  completedTasks,
+  currentUser,
+  getProject,
+  openTask,
+  openToOthers,
+  projectTasks,
+} from '../api'
 import { TodoistError } from '../http'
 import { withToken } from '../tokens'
 
@@ -44,7 +51,7 @@ async function readProject(api: Api, scope: Scope, now: number) {
     throw new Halted('project_missing')
   }
   // Others could write into the person's own tasks, which their Bots trust, and read what is copied.
-  if (project.is_shared) throw new Halted('project_shared')
+  if (openToOthers(project)) throw new Halted('project_shared')
   const tasks = await projectTasks(api, scope.projectId)
   const missing = missingRemotes(scope.pairs, tasks)
   const absent = new Map<string, Absent>()

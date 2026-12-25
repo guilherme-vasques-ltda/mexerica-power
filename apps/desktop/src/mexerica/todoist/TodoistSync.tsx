@@ -37,6 +37,8 @@ function SyncOn({
   const sync = useTodoistSync(teamId)
   const [stopping, setStopping] = useState(false)
   const paused = link.state === 'paused'
+  /** What others wrote may be there: only a new preview goes on. */
+  const wasShared = link.problem === 'project_shared'
 
   useClockPresentation()
   const busy = [sync.pause, sync.now, sync.resolve, sync.stop].some((each) => each.isPending)
@@ -53,7 +55,7 @@ function SyncOn({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {!paused && (
+          {!paused && !wasShared && (
             <Button
               type="button"
               size="sm"
@@ -65,16 +67,18 @@ function SyncOn({
               {t('Sync now')}
             </Button>
           )}
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            focusableWhenDisabled
-            disabled={busy}
-            onClick={() => sync.pause.mutate(!paused)}
-          >
-            {paused ? t('Resume') : t('Pause')}
-          </Button>
+          {!wasShared && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              focusableWhenDisabled
+              disabled={busy}
+              onClick={() => sync.pause.mutate(!paused)}
+            >
+              {paused ? t('Resume') : t('Pause')}
+            </Button>
+          )}
           <Button
             type="button"
             size="sm"
@@ -90,6 +94,8 @@ function SyncOn({
       {link.problem && (
         <p role="status" className="text-[12.5px] text-warning">
           {todoistProblemText(link.problem)}
+          {wasShared &&
+            ` ${t('To sync this project again, stop sharing it, turn off the sync and start over. You see what would be copied first.')}`}
         </p>
       )}
       <SyncConflicts
