@@ -12,6 +12,30 @@
             "statusMessage": "Checking lint-policy guard"
           }
         ]
+      },
+      {
+        "matcher": "Bash|mcp__.*create_pull_request",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/scripts/agent-hooks/before-ship.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Checking the sign-off and PR text"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/scripts/agent-hooks/after-edit.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Checking the file length"
+          }
+        ]
       }
     ]
   }

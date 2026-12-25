@@ -49,6 +49,7 @@
     "measure:idle": "node scripts/measure-idle.mjs",
     "test": "node --test --experimental-strip-types brand/*.test.ts scripts/*.test.mjs scripts/*.test.ts eslint-rules/*.test.mjs packages/*/src/*.test.mjs 'packages/!(skyberga)/src/*.test.ts' && bun test packages/skyberga/src",
     "lint": "eslint scripts eslint-rules",
+    "check:changed": "node scripts/check-changed.mjs",
     "check:cycles": "node scripts/check-import-cycles.mjs",
     "check:layers": "node scripts/check-layer-imports.mjs",
     "check:path-case": "node scripts/check-path-case.mjs",

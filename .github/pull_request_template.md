@@ -22,6 +22,8 @@ merge" in CONTRIBUTING.md.
 
 - [ ] All commits have a DCO sign-off (`git commit -s`).
 - [ ] This pull request does not report a security vulnerability. See [SECURITY.md](https://github.com/guilherme-vasques-ltda/mexerica-power/blob/main/SECURITY.md) for private reporting.
+- [ ] `bun run check:changed` passes.
+- [ ] **UI change:** the checklist from `DESIGN.md` §13 is pasted below and filled in. (`n/a` if nothing on screen changed.)
 - [ ] **i18n (21 languages):** every new or changed text is in all 21 languages; `node scripts/i18n-check.mjs` passes. (`n/a` if no text changed.)
 - [ ] **Plain language:** simple, natural wording; glossary and forbidden internal terms per `DESIGN.md` §7.3 and §7.4.
 - [ ] **RTL (`ur`):** Verified right-to-left layout (`dir="rtl"` / logical CSS / native mobile RTL) when UI or HTML pages changed.

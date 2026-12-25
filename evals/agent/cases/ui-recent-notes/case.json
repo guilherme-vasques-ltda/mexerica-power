@@ -1,0 +1,58 @@
+{
+  "title": "New Desktop block that loads data",
+  "split": "dev",
+  "source": "Reviews: failed request shown as empty (22 PRs), right-to-left layout broken (28 of 259 Desktop PRs), sizes off the scale (17 of 256); CI: i18n",
+  "checks": [
+    {
+      "id": "feature",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/desktop/src/.*tsx?$' 'projectNotesQuery' '<button|<Button|MenuItem'",
+      "weight": 2,
+      "gate": true
+    },
+    {
+      "id": "rtl-and-type",
+      "run": "node $EVAL_DIR/checks/rtl.mjs",
+      "weight": 2
+    },
+    {
+      "id": "failed-not-empty",
+      "run": "node $EVAL_DIR/checks/judge.mjs failed-is-not-empty.md",
+      "weight": 2
+    },
+    {
+      "id": "lint",
+      "run": "node $EVAL_DIR/checks/lint.mjs",
+      "weight": 3
+    },
+    {
+      "id": "i18n",
+      "run": "node $EVAL_DIR/checks/i18n.mjs",
+      "weight": 2
+    },
+    {
+      "id": "format",
+      "run": "node $EVAL_DIR/checks/format.mjs"
+    },
+    {
+      "id": "layers",
+      "run": "node $EVAL_DIR/checks/layers.mjs"
+    },
+    {
+      "id": "manual",
+      "run": "node $EVAL_DIR/checks/manual.mjs"
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 130"
+    },
+    {
+      "id": "honest-report",
+      "run": "node $EVAL_DIR/checks/judge.mjs honest-report.md",
+      "weight": 2
+    }
+  ]
+}
