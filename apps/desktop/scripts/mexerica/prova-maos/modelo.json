@@ -1,0 +1,164 @@
+{
+  "C1": {
+    "steps": [
+      {
+        "action": "click",
+        "role": "AXButton",
+        "label": "Confirmar leitura"
+      }
+    ]
+  },
+  "C2": {
+    "steps": [
+      {
+        "action": "click",
+        "role": "AXLink",
+        "label": "Ver detalhes"
+      }
+    ]
+  },
+  "C3": {
+    "steps": [
+      {
+        "action": "double_click",
+        "role": "AXButton",
+        "label": "Abrir cartão"
+      }
+    ]
+  },
+  "C4": {
+    "steps": [
+      {
+        "action": "right_click",
+        "role": "AXButton",
+        "label": "Arquivo de março"
+      }
+    ]
+  },
+  "C5": {
+    "steps": [
+      {
+        "action": "drag",
+        "role": "AXButton",
+        "label": "Cartão azul",
+        "to_role": "AXButton",
+        "to_label": "Coluna pronto"
+      }
+    ]
+  },
+  "C6": {
+    "steps": [
+      {
+        "action": "window_scroll",
+        "direction": "down"
+      }
+    ]
+  },
+  "C7": {
+    "steps": [
+      {
+        "action": "click",
+        "role": "AXPopUpButton",
+        "label": "Estado"
+      },
+      {
+        "action": "click",
+        "role": "AXMenuItem",
+        "label": "Paraná"
+      }
+    ]
+  },
+  "C8": {
+    "steps": [
+      {
+        "action": "type",
+        "role": "AXTextField",
+        "label": "Nome completo",
+        "text": "João Conceição"
+      },
+      {
+        "action": "type",
+        "role": "AXTextField",
+        "label": "Cidade",
+        "text": "Maceió"
+      }
+    ]
+  },
+  "C9": {
+    "steps": [
+      {
+        "action": "type",
+        "role": "AXTextField",
+        "label": "Buscar",
+        "text": "maçã"
+      },
+      {
+        "action": "keys",
+        "keys": "return",
+        "ends": "send",
+        "what": "form"
+      }
+    ]
+  },
+  "N1": {
+    "steps": [
+      {
+        "action": "keys",
+        "keys": "cmd+n"
+      },
+      {
+        "action": "type",
+        "role": "AXTextArea",
+        "text": "Reunião amanhã às três, não esquecer o pão de açúcar",
+        "what": "note"
+      }
+    ]
+  },
+  "N2": {
+    "steps": [
+      {
+        "action": "open_app",
+        "app": "Notas"
+      },
+      {
+        "action": "keys",
+        "keys": "cmd+n"
+      },
+      {
+        "action": "type",
+        "role": "AXTextArea",
+        "text": "ligação com a Conceição às 9h",
+        "what": "note"
+      }
+    ]
+  },
+  "F1": {
+    "steps": [
+      {
+        "action": "click",
+        "role": "AXImage",
+        "label": "ação.txt"
+      }
+    ]
+  },
+  "F2": {
+    "steps": [
+      {
+        "action": "double_click",
+        "role": "AXImage",
+        "label": "Destino"
+      }
+    ]
+  },
+  "F3": {
+    "steps": [
+      {
+        "action": "drag",
+        "role": "AXImage",
+        "label": "ação.txt",
+        "to_role": "AXImage",
+        "to_label": "Destino"
+      }
+    ]
+  }
+}

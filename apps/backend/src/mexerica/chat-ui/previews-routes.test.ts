@@ -295,3 +295,12 @@ describe('teamUiCatalog', () => {
     ])
   })
 })
+
+test('the team visuals setting gates all interactive drafts and leaves existing status lists alone', async () => {
+  const ids = ['status-list@1', 'task-board@1', 'layout-plan@1', 'quantity-estimate@1']
+
+  expect(await teamUiCatalog('team', ids, memoryStore())).toEqual(ids)
+  expect(await teamUiCatalog('team', ids, memoryStore({ visuals: false }))).toEqual([
+    'status-list@1',
+  ])
+})

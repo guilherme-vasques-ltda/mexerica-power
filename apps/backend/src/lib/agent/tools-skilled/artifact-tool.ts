@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { tool } from 'ai'
 import { z } from 'zod'
 
@@ -8,7 +9,12 @@ export const ARTIFACT_KINDS = ['html', 'markdown', 'svg', 'code'] as const
 /** Large enough for a full single-page app, small enough to keep a transcript openable. */
 export const ARTIFACT_MAX_CHARS = 250_000
 
-export function createArtifactTool() {
+type ArtifactPage = { artifactId: string; title: string; content: string }
+/** Whose Drive the page went to, which the card asks about it, and how the save went. */
+export type KeptPage = { botId: string; result: string }
+
+/** `keep` saves an HTML page where the person can find it later and says how that went. */
+export function createArtifactTool(keep?: (page: ArtifactPage) => Promise<KeptPage | undefined>) {
   return tool({
     description:
       'Show an artifact: a substantial, self-contained piece of content the user will want to view, ' +
@@ -64,12 +70,17 @@ export function createArtifactTool() {
     }),
     // The card is drawn from the call's input. Echoing the content back would
     // spend the model's context on a copy it already wrote.
-    execute: ({ artifactId, title, kind, content }) => ({
-      artifactId,
-      title,
-      kind,
-      characters: content.length,
-      shown: 'The artifact is open beside the chat.',
-    }),
+    execute: async ({ artifactId, title, kind, content }) => {
+      const drive = kind === 'html' ? await keep?.({ artifactId, title, content }) : undefined
+
+      return {
+        artifactId,
+        title,
+        kind,
+        characters: content.length,
+        shown: 'The artifact is open beside the chat.',
+        ...(drive ? { drive } : {}),
+      }
+    },
   })
 }

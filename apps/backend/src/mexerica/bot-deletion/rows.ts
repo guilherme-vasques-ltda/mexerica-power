@@ -103,6 +103,7 @@ export const BY_BOT: Record<string, string> = {
   mexerica_coding_plans: 'botId',
   mexerica_transcription_bot_tools: '_id',
   mexerica_transcription_jobs: 'botId',
+  mexerica_prototypes: 'botId',
   mexerica_public_bots_turns: 'botId',
   mexerica_public_bots_usage: 'botId',
   mexerica_alone_actions: 'botId',

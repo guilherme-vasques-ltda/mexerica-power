@@ -35,6 +35,13 @@ export type StorageWindowApi = {
     sessionId: string,
     folder: string,
   ): Promise<string | null>
+  /** A link of a few minutes that shows one version of a Bot's page in a browser. */
+  mexericaBotPageLink(
+    teamId: string | undefined,
+    sessionId: string,
+    artifactId: string,
+    version: number,
+  ): Promise<string>
   /** A media's bytes to show it in the app; null when it is too large and only downloads. */
   mexericaBotStorageBytes(
     teamId: string | undefined,

@@ -19,14 +19,49 @@ import type { Context } from 'hono'
 
 export const DEFAULT_FOLDERS: Record<SupportedLanguage, string[]> = names
 
-const initialNames = new Set(Object.values(DEFAULT_FOLDERS).flat())
+/**
+ * Drives seeded before the names were recorded: the seed appended them together, in one language's
+ * order. A rename keeps the position and a removal only closes the gap, so a folder of the person's
+ * own that has one of these names, kept before or after, is out of step with them.
+ */
+export function seededFolders(folders: string[]): string[] {
+  let best: string[] = []
 
-/** Older Drives recorded the seed date but not which of the initial names were missing. */
+  for (const names of Object.values(DEFAULT_FOLDERS))
+    for (const start of folders.keys()) {
+      const run: string[] = []
+      let lead = -Infinity
+
+      for (const [offset, name] of folders.slice(start).entries()) {
+        const index = names.indexOf(name)
+
+        if (index < 0 || index - offset < lead) continue
+        lead = index - offset
+        run.push(name)
+      }
+      if (run.length > best.length) best = run
+    }
+
+  return best
+}
+
 export function systemFolders(space: StorageSpace) {
   if (space.systemFolders) return space.systemFolders
-  if (!space.defaultFoldersAt) return []
 
-  return (space.folders ?? []).filter((name) => initialNames.has(name))
+  return space.defaultFoldersAt ? seededFolders(space.folders ?? []) : []
+}
+
+/** Recorded once: the folders the person makes later must not change the answer. */
+async function recordSeeded(space: StorageSpace): Promise<StorageSpace> {
+  if (space.systemFolders) return space
+  const found = systemFolders(space)
+
+  await storageSpaces().updateOne(
+    { _id: space._id, systemFolders: { $exists: false } },
+    { $set: { systemFolders: found } },
+  )
+
+  return { ...space, systemFolders: found }
 }
 
 const fold = (name: string) => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -49,8 +84,9 @@ export async function seedDefaultFolders(
   space: StorageSpace,
   c: Pick<Context, 'req'>,
 ): Promise<StorageSpace> {
-  if (space.defaultFoldersAt || space.kind === 'bot' || space.kind === 'document') return space
+  if (space.kind === 'bot' || space.kind === 'document') return space
   try {
+    if (space.defaultFoldersAt) return await recordSeeded(space)
     const [language, listed, inDocuments] = await Promise.all([
       languageOf(space.payerUserId, c),
       listFiles(space, ''),
