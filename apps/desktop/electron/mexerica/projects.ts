@@ -1,15 +1,15 @@
 import { isFolderOperation } from '../../shared/mexerica/project-folders.ts'
-import { areaRequest, isAreaOperation } from '../../src/mexerica/projects/area-contract.ts'
-import { projectRequest } from '../../src/mexerica/projects/contract.ts'
-import { homeRequest, isHomeOperation } from '../../src/mexerica/projects/home-contract.ts'
-import {
-  deliverablesRequest,
-  isDeliverablesOperation,
-} from '../../src/mexerica/projects-area/deliverables/contract.ts'
+import { homeRequest, isHomeOperation } from '../../shared/mexerica/project-home.ts'
 import {
   isWorkflowsOperation,
   workflowsRequest,
 } from '../../shared/mexerica/project-workflows/request.ts'
+import { areaRequest, isAreaOperation } from '../../src/mexerica/projects/area-contract.ts'
+import { projectRequest } from '../../src/mexerica/projects/contract.ts'
+import {
+  deliverablesRequest,
+  isDeliverablesOperation,
+} from '../../src/mexerica/projects-area/deliverables/contract.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
 import { answerProjectFolders } from '../main/mexerica/conversation-move/folder.ts'

@@ -1,6 +1,6 @@
 // A project's own Bot and its rules (MEP-1974). Only main turns these into paths, and the renderer's
 // value is checked, not trusted.
-import type { ProjectHttpRequest } from './http-request.ts'
+import type { ProjectHttpRequest } from '../../src/mexerica/projects/http-request.ts'
 
 /** One rule of a project. Only a rule in force reaches its Bot and tasks; a draft never does. */
 export type ProjectRule = { id: string; text: string; active: boolean }

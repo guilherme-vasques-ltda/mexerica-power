@@ -1,9 +1,10 @@
 // The project's own Bot and its rules (MEP-1974), asked of the server through main.
-import { project, ProjectError, request } from './client.ts'
-import { parseProjectBot } from './home-contract.ts'
+import { parseProjectBot } from '../../../shared/mexerica/project-home.ts'
 
+import { project, ProjectError, request } from './client.ts'
+
+import type { ProjectBot, ProjectRule } from '../../../shared/mexerica/project-home.ts'
 import type { ServerProject } from './contract.ts'
-import type { ProjectBot, ProjectRule } from './home-contract.ts'
 
 /** The project's own Bot, made the first time and the same one ever after. */
 export async function openProjectBot(

@@ -1,15 +1,15 @@
 // Projects (MEP-500) at /teams/:teamId/mexerica-projects: repositories, branch, instructions, access.
 // The renderer names an operation; only main builds the path (`projectRequest`), so none crosses IPC.
+import { parseRules } from '../../../shared/mexerica/project-home.ts'
 import { isRepoName } from '../../../shared/mexerica/repo-name.ts'
 
 import { parseCategory } from './category-contract.ts'
 import { driveFolderChange, driveFolderOf } from './drive-folder-contract.ts'
-import { parseRules } from './home-contract.ts'
 import { isBranchName, repoEntries, repoEntry } from './repo-entry.ts'
 
+import type { ProjectRule } from '../../../shared/mexerica/project-home.ts'
 import type { RoutedElsewhere } from './area-contract.ts'
 import type { ProjectCategory } from './category-contract.ts'
-import type { ProjectRule } from './home-contract.ts'
 import type { ProjectHttpRequest } from './http-request.ts'
 
 export type ProjectVisibility = 'team' | 'private' | 'members'

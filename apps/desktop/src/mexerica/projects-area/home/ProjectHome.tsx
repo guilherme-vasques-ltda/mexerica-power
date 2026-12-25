@@ -19,8 +19,8 @@ import { ContextPanel } from './ContextPanel'
 import { WorkPanel } from './WorkPanel'
 import './project-home.css'
 
+import type { ProjectBot } from '../../../../shared/mexerica/project-home'
 import type { ServerProject } from '../../projects/contract'
-import type { ProjectBot } from '../../projects/home-contract'
 import type { AreaTask } from '../model'
 import type { ProjectPlace } from './address'
 import type { ProjectChatHost } from './Chat'
@@ -208,7 +208,7 @@ function ProjectChat({
       <div className="project-home-chats">
         <div className="project-home-one" data-covered={Boolean(workId)} inert={Boolean(workId)}>
           {bot ? (
-            chat(bot.sessionId, () => undefined)
+            chat(bot.sessionId, () => {})
           ) : (
             <BotPending error={error} retry={retry} host={host} />
           )}

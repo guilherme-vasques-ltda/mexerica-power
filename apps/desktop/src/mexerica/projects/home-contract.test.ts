@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import {
+  homeRequest,
+  isHomeOperation,
+  parseProjectBot,
+  parseRules,
+} from '../../../shared/mexerica/project-home.ts'
+
 import { parseProject } from './contract.ts'
-import { homeRequest, isHomeOperation, parseProjectBot, parseRules } from './home-contract.ts'
 
 const P = '11111111-1111-1111-1111-111111111111'
 const R = '22222222-2222-2222-2222-222222222222'

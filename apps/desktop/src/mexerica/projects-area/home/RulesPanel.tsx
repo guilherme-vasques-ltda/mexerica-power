@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 
+import { RULE_LIMITS } from '../../../../shared/mexerica/project-home'
 import { AppAlertDialog } from '../../../components/ui/alert-dialog'
 import { Button } from '../../../components/ui/button'
 import { fieldClass } from '../../../components/ui/input-group'
@@ -10,13 +11,12 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 import { saveProjectRules } from '../../projects/home-client'
-import { RULE_LIMITS } from '../../projects/home-contract'
 import { refreshProjects } from '../../projects/queries'
 import { projectSaveFailed } from '../../projects/save-error'
 import { PageCrumbs } from '../../shell/PageCrumbs'
 
+import type { ProjectRule } from '../../../../shared/mexerica/project-home'
 import type { ServerProject } from '../../projects/contract'
-import type { ProjectRule } from '../../projects/home-contract'
 
 type Props = {
   teamId: string

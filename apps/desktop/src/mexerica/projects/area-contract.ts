@@ -1,10 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The Projects area (MEP-620): a person's own groups inside a project, and which task sits in
 // which group. Mounted by the server under each project; only main turns these into paths.
+import type { HomeOperation } from '../../../shared/mexerica/project-home.ts'
 import type { DeliverablesOperation } from '../projects-area/deliverables/contract.ts'
 import type { WorkflowsOperation } from '../projects-area/workflows/contract.ts'
 import type { ProjectHttpRequest } from './contract.ts'
-import type { HomeOperation } from './home-contract.ts'
 import type { PrivateOperation } from './private-contract.ts'
 
 export type AreaGroup = { id: string; name: string; order: number }
