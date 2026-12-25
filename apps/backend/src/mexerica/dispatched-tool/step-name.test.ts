@@ -59,7 +59,7 @@ describe('the name of a step', () => {
     }
   })
 
-  test('a command titled with itself keeps that title', () => {
+  test('a command titled with itself ends with the title it was running with', () => {
     const command = 'mcp__nuphos-tools__channel_read --help'
     const [first, running, last] = shell('Show the help', command)
     const { shown, kept } = run([
@@ -68,8 +68,11 @@ describe('the name of a step', () => {
       { ...last, title: command },
     ])
 
-    expect(shown).toBe(command)
-    expect(kept).toMatchObject({ toolName: command, input: { command } })
+    // The running title is the command in the short form the chat gives such names.
+    const title = 'nuphos-tools: channel_read --help'
+
+    expect(shown).toBe(title)
+    expect(kept).toMatchObject({ toolName: title, input: { command } })
   })
 
   test('a command still takes its description as the title', () => {
