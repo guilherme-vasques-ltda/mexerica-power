@@ -1,0 +1,239 @@
+.mx-fruit {
+  flex: none;
+  fill: rgb(var(--color-line-brand));
+  overflow: visible;
+  --mx-ink: var(--color-text-inverse);
+  --mx-curve: cubic-bezier(0.4, 0, 0.2, 1);
+}
+html.light:not([data-mexerica-style='classic']) .mx-fruit {
+  --mx-ink: var(--color-text-primary);
+}
+.mx-fruit .mx-leaf {
+  transform-origin: 32px 13px;
+  fill: rgb(var(--color-status-success));
+}
+.mx-fruit .mx-segments,
+.mx-fruit .mx-whole {
+  transform-origin: 32px 37px;
+}
+.mx-fruit .mx-segment {
+  transform-origin: 32px 26px;
+}
+.mx-fruit .mx-eyes {
+  fill: rgb(var(--mx-ink));
+  transform-origin: 32px 38px;
+}
+.mx-fruit .mx-done,
+.mx-fruit .mx-thought {
+  fill: none;
+  stroke: rgb(var(--mx-ink));
+  stroke-width: 5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.mx-fruit .mx-thought {
+  stroke: rgb(var(--color-surface-sheet));
+  stroke-width: 3.5;
+  opacity: 0.8;
+}
+.mx-fruit[data-motion='waiting'] .mx-eyes {
+  transform: scale(1.1, 0.46);
+}
+.mx-fruit[data-motion='asking'] .mx-look {
+  transform: translate(3px, -2px);
+}
+.mx-fruit[data-motion='asking'] .mx-leaf {
+  transform: translateY(2px) rotate(-9deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mx-fruit .mx-whole,
+  .mx-fruit .mx-segments {
+    transition: opacity 240ms var(--mx-curve);
+  }
+  .mx-fruit .mx-leaf,
+  .mx-fruit .mx-eyes {
+    transition: transform 240ms var(--mx-curve);
+  }
+  .mx-fruit[data-motion='thinking'] .mx-look {
+    animation: mx-ponder 4.8s var(--mx-curve) infinite;
+  }
+  .mx-fruit[data-motion='thinking'] .mx-eyes {
+    animation: mx-blink 4.8s ease-in-out infinite;
+  }
+  .mx-fruit .mx-thought path {
+    animation: mx-thought 2.4s ease-in-out infinite;
+  }
+  .mx-fruit .mx-thought path:nth-child(2) {
+    animation-delay: -2.08s;
+  }
+  .mx-fruit .mx-thought path:nth-child(3) {
+    animation-delay: -1.76s;
+  }
+  .mx-fruit[data-motion='working'] .mx-segments {
+    animation: mx-turn 1.6s var(--mx-curve) infinite;
+  }
+  .mx-fruit[data-motion='working'] .mx-segment {
+    animation: mx-fit 1.6s var(--mx-curve) infinite;
+  }
+  .mx-fruit[data-motion='loading'] .mx-segment {
+    animation: mx-gather 1.6s ease-in-out calc((var(--i) - 8) * 200ms) infinite;
+  }
+  .mx-fruit[data-motion='generating'] .mx-segments {
+    animation: mx-open 2.4s var(--mx-curve) infinite;
+  }
+  .mx-fruit[data-motion='generating'] .mx-segment {
+    animation: mx-bloom 2.4s var(--mx-curve) calc((var(--i) - 8) * 65ms) infinite;
+  }
+  .mx-fruit[data-motion='waiting'] .mx-whole {
+    animation: mx-breathe 4.8s ease-in-out infinite;
+  }
+  .mx-fruit[data-motion='waiting'] .mx-leaf {
+    animation: mx-sway 4.8s ease-in-out infinite;
+  }
+  .mx-fruit[data-motion='asking'] .mx-look {
+    animation: mx-ask 280ms var(--mx-curve);
+  }
+  .mx-fruit .mx-done {
+    stroke-dasharray: 32;
+    animation: mx-finish 300ms ease-out;
+  }
+}
+@keyframes mx-ponder {
+  0%,
+  14%,
+  93%,
+  100% {
+    transform: none;
+  }
+  25%,
+  48% {
+    transform: translate(-3px, -3px);
+  }
+  59%,
+  83% {
+    transform: translate(3px, -3px);
+  }
+}
+@keyframes mx-blink {
+  0%,
+  49%,
+  54%,
+  100% {
+    transform: none;
+  }
+  51.5% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes mx-thought {
+  0%,
+  65%,
+  100% {
+    opacity: 0.16;
+  }
+  25% {
+    opacity: 1;
+  }
+}
+@keyframes mx-turn {
+  0%,
+  12% {
+    transform: rotate(0);
+  }
+  78%,
+  100% {
+    transform: rotate(90deg);
+  }
+}
+@keyframes mx-fit {
+  0%,
+  90%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-3px) rotate(16deg) scale(0.9);
+  }
+}
+@keyframes mx-gather {
+  0%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+  50% {
+    opacity: 0.22;
+    transform: scale(0.82);
+  }
+}
+@keyframes mx-open {
+  0%,
+  100% {
+    transform: none;
+  }
+  48% {
+    transform: rotate(-22.5deg);
+  }
+}
+@keyframes mx-bloom {
+  0%,
+  72%,
+  100% {
+    transform: none;
+  }
+  36% {
+    transform: translateY(-4px) scale(0.82, 0.72) rotate(-28deg);
+  }
+}
+@keyframes mx-breathe {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(1.6px) scale(1.06, 0.91);
+  }
+}
+@keyframes mx-sway {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(3px) rotate(26deg);
+  }
+}
+@keyframes mx-ask {
+  from {
+    transform: none;
+  }
+}
+@keyframes mx-finish {
+  from {
+    stroke-dashoffset: 32;
+  }
+}
+
+.mx-orchard {
+  display: block;
+  fill: rgb(var(--color-status-success));
+}
+.mx-orchard .mx-sun {
+  opacity: 0.25;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mx-orchard .mx-sun {
+    animation: mx-sunrise 4.8s ease-in-out infinite;
+  }
+}
+@keyframes mx-sunrise {
+  0%,
+  100% {
+    transform: translateY(8px);
+    opacity: 0.2;
+  }
+  50% {
+    transform: translateY(-4px);
+    opacity: 0.42;
+  }
+}

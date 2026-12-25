@@ -1,0 +1,44 @@
+import { db } from '@/lib/db'
+
+export type PrototypeVersion = {
+  version: number
+  title: string
+  /** The page as the Bot wrote it, a file of the Bot's Drive. */
+  fileId: string
+  sha256: string
+  createdAt: Date
+}
+
+/** An interactive page a Bot made, one line of versions per artifact id (MEP-2206). */
+export type Prototype = {
+  _id: string
+  teamId: string
+  userId: string
+  botId: string
+  artifactId: string
+  title: string
+  /** Where its versions are kept, chosen on the first save so a new title never splits them. */
+  folder: string
+  /** The last version number given out; a save that failed leaves a gap. */
+  last: number
+  versions: PrototypeVersion[]
+  createdAt: Date
+  updatedAt: Date
+}
+
+export const prototypes = () => db().collection<Prototype>('mexerica_prototypes')
+
+let indexes: Promise<unknown> | undefined
+
+export function ensurePrototypeIndexes() {
+  indexes ??= Promise.all([
+    prototypes().createIndex({ teamId: 1, botId: 1, artifactId: 1 }, { unique: true }),
+    prototypes().createIndex({ teamId: 1, botId: 1, folder: 1 }, { unique: true }),
+    prototypes().createIndex({ userId: 1 }),
+  ]).catch((error: unknown) => {
+    indexes = undefined
+    throw error
+  })
+
+  return indexes
+}

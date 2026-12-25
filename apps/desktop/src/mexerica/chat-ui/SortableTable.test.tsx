@@ -285,3 +285,49 @@ test('copy as PNG invokes clipboard.write with an image/png ClipboardItem', asyn
     view.unmount()
   }
 })
+
+test('a chart can show its numbers, sort them and return to the plot in the same reply', async () => {
+  const { Chart } = await import('../../components/agent/Chart')
+  const host = document.createElement('div')
+
+  document.body.append(host)
+  const root = createRoot(host)
+
+  await act(async () =>
+    root.render(
+      createElement(Chart, {
+        payload: {
+          type: 'bar',
+          title: 'Visits',
+          xKey: 'hour',
+          series: [
+            { key: 'current', label: 'This week' },
+            { key: 'previous', label: 'Last week' },
+          ],
+          data: [
+            { hour: '10h', current: 184, previous: 143, other: 'private note' },
+            { hour: '9h', current: 116, previous: null, other: 'private note' },
+          ],
+        },
+      }),
+    ),
+  )
+  const [chart, table] = host.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')
+
+  assert.equal(chart.getAttribute('aria-pressed'), 'true')
+  await act(async () => table.click())
+  assert.equal(table.getAttribute('aria-pressed'), 'true')
+  assert.match(host.querySelector('thead')?.textContent ?? '', /This week.*Last week/)
+  assert.deepEqual(rowFirstCells(host), ['10h', '9h'])
+  assert.match(host.querySelector('tbody')?.textContent ?? '', /184.*143.*116.*—/)
+  assert.doesNotMatch(host.textContent ?? '', /private note/)
+  const sort = host.querySelectorAll<HTMLButtonElement>('th button')[1]
+
+  await act(async () => sort.click())
+  assert.deepEqual(rowFirstCells(host), ['9h', '10h'])
+  await act(async () => chart.click())
+  assert.equal(host.querySelector('table'), null)
+  assert.equal(chart.getAttribute('aria-pressed'), 'true')
+  await act(async () => root.unmount())
+  host.remove()
+})

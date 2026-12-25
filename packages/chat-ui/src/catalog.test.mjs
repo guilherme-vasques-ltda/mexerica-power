@@ -148,6 +148,9 @@ describe('@mexerica/chat-ui catalog metadata and registry', () => {
       'map@1',
       'message-draft@1',
       'status-list@1',
+      'task-board@1',
+      'layout-plan@1',
+      'quantity-estimate@1',
     ])
     assert.equal(formatBlockId('info-card', 1), 'info-card@1')
   })

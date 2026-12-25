@@ -110,7 +110,9 @@ export function LivePaused({ live }: { live: HudLive }) {
               ? 'Live comes back on its own once you allow it.'
               : pause.comesBack
                 ? COMES_BACK[pause.comesBack]
-                : 'Live does not come back on its own.',
+                : pause.leaves
+                  ? 'Live comes back on its own when you leave here.'
+                  : 'Live does not come back on its own.',
           )}
         </p>
         {changed && (

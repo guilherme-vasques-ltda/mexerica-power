@@ -676,3 +676,17 @@ test('a connected key without image access can still reopen saved images', async
   assert.ok(body.querySelector('img[src^="blob:test/"]'))
   assert.equal(button('Edit this image')?.disabled, true)
 })
+
+test('a failed gallery read can be retried without creating an image', async () => {
+  readCatalog = async () => {
+    throw new Error('gallery read failed')
+  }
+  await show()
+  assert.match(body.textContent ?? '', /Could not load image creation/)
+  assert.doesNotMatch(body.textContent ?? '', /gallery read failed|No images yet/)
+  readCatalog = async () => structuredClone(catalog)
+  await click('Retry')
+  assert.ok(button('New image'))
+  assert.equal(calls.list.length, 2)
+  assert.equal(calls.run.length, 0)
+})
