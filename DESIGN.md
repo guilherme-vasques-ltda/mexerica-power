@@ -677,7 +677,7 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 - **Memória** mostra só o caderno que o servidor entrega ao dono e diz que as memórias pessoais e da equipe não são separadas por Bot, com o atalho **Abrir Memórias**. **Comandos** é só leitura e mostra o mesmo que o `/` do chat: os do pacote do Bot e os da IA.
 - Quem não é dono vê o cartão do Bot, "Só quem é dono pode editar este Bot." e o que já podia ler; nunca instruções, caderno ou campos.
 
-### 5.33 Versões das instruções do Bot
+### 5.35 Versões das instruções do Bot
 
 `mexerica/instruction-versions/*` no Desktop, no Android e no iPhone: o botão **Versões**, logo abaixo do campo **Instruções** em **Editar Bot** (no Desktop, na aba **Instruções** do editor do Bot, 5.32). Só para o dono do Bot e só quando o servidor anuncia `instructionVersions: 1`; com servidor antigo, a tela fica como antes.
 
