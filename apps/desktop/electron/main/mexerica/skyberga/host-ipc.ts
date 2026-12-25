@@ -22,8 +22,6 @@ export type PanelHostHooks = {
   away?: () => boolean
   /** Intercepts HUD composer text in main when Quick instant commands are active. */
   onQuickText?: (text: string) => Promise<QuickRunResult> | QuickRunResult
-  /** What the person pointed at went to the conversation, with or without a question. */
-  onCropSent?: () => void
   /** The person clicked Skyberga in the app while the bar is already up. */
   onShow?: () => void
   /** Hears each change of Live, to say on the icon that it listens or needs the person. */
@@ -37,32 +35,22 @@ export type PanelHostHooks = {
 type Core = NonNullable<ReturnType<typeof createDesktopSession>>
 type Trusted = (sender: WebContents) => TrustedFrame | undefined
 
-export function panelSender(
-  state: PanelState,
-  { active, controller, purchase }: Core,
-  trusted: Trusted,
-) {
+/** What the person asked of Skyberga goes to its own conversation, never to a Bot's. */
+export function panelSender({ active, controller, purchase, chat }: Core) {
   return (from: SkybergaGrant, text: string) => {
     const context = active()
     const grant = controller.grant()
-    const sender = state.source?.webContents
-    const request = { type: 'send', text }
 
     if (
-      !sender ||
-      sender.isDestroyed() ||
-      !isPanelRequest(request) ||
+      !isPanelRequest({ type: 'send', text }) ||
       !context ||
       !grant ||
       !sameGrant(grant, from) ||
-      !matches(grant, context) ||
-      !frameOf(sender, sender.mainFrame, trusted(sender))
+      !matches(grant, context)
     )
       return false
-    const { teamId, conversationId } = context
-
     purchase.asked(text)
-    sender.mainFrame.send(HOST_IPC, { teamId, conversationId, sessionId: grant.sessionId, request })
+    chat.ask(context, text)
 
     return true
   }
@@ -70,7 +58,7 @@ export function panelSender(
 
 export function registerPanelHost(
   state: PanelState,
-  { active, controller, purchase, stop, crops, ink, work, hold, runtime }: Core,
+  { active, controller, purchase, stop, chat, ink, work, hold, runtime }: Core,
   trusted: Trusted,
   hooks?: PanelHostHooks,
 ) {
@@ -104,15 +92,8 @@ export function registerPanelHost(
         return null
       if (result.handled) return result.ok ? null : result.error
     }
-    const { teamId, conversationId } = context
-
     purchase.asked(text)
-    source.webContents.mainFrame.send(HOST_IPC, {
-      teamId,
-      conversationId,
-      sessionId: grant.sessionId,
-      request: { type: 'send', text },
-    })
+    chat.ask(context, text)
 
     return null
   }
@@ -162,11 +143,6 @@ export function registerPanelHost(
 
     if (!context || !grant || !matches(grant, context)) return null
     if (sender === state.source.webContents) {
-      if (isPanelRequest(request) && request.type === 'cropAck') {
-        if (crops.ack(request.id, request.accepted)) hooks?.onCropSent?.()
-
-        return null
-      }
       if (isPanelRequest(request) && request.type === 'barState') return iconState()
       if (isPanelRequest(request) && request.type === 'show') {
         hooks?.onShow?.()
@@ -189,12 +165,7 @@ export function registerPanelHost(
 
       return null
     }
-    if (
-      sender !== state.hud.win.webContents ||
-      !isPanelRequest(request) ||
-      request.type === 'cropAck' ||
-      request.type === 'show'
-    )
+    if (sender !== state.hud.win.webContents || !isPanelRequest(request) || request.type === 'show')
       return null
     if (request.type === 'context') return context.conversationId
     if (request.type === 'barState') return bar()

@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { useWorkspacePane } from '../../app/workspace/WorkspacePaneContext'
 import { useVoiceDictation } from '../../components/agent/panel/useVoiceDictation'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { requestSettingsSection } from '../settings-link/openSettings'
 
-import { sky } from './copy.ts'
 import { desktopBridge, settingsDestination, SKYBERGA_SECTION } from './desktop-bridge.ts'
 import { useGrantNotice } from '../shell/GrantNotice'
 import { offerOpen } from './opener.ts'
@@ -15,54 +13,22 @@ import { useOpenNotice } from './useOpenNotice.ts'
 import type { HostEvent } from '../../../electron/main/mexerica/skyberga/host-wire.ts'
 import type { DesktopBridge } from './desktop-bridge.ts'
 
-type Props = {
-  teamId: string
-  conversationId: string
-  send: (text: string) => boolean | Promise<boolean>
-}
-
-export function ConversationControl(props: Props) {
+/**
+ * What Skyberga needs from the app's window, whatever page it shows: the way to open it, the
+ * microphone of the account, and Settings.
+ */
+export function SkybergaControl({ teamId }: { teamId: string }) {
   const [bridge] = useState(() => desktopBridge())
-  const active = useWorkspacePane()?.active ?? true
 
-  return active && bridge ? <Control {...props} bridge={bridge} /> : null
+  return bridge ? <Control teamId={teamId} bridge={bridge} /> : null
 }
 
-function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBridge } & Props) {
+function Control({ teamId, bridge }: { bridge: DesktopBridge; teamId: string }) {
   const { api, host } = bridge
-  const [error, setError] = useState<string | null>(null)
   const waiting = useRef(false)
   const notice = useOpenNotice(() => host.availability())
   const permission = useGrantNotice()
   const session = useRef<string | null>(null)
-  const mounted = useRef(true)
-
-  useEffect(() => {
-    mounted.current = true
-
-    return () => {
-      mounted.current = false
-    }
-  }, [])
-  const dispatchSend = (text: string, sessionId: string) => {
-    const result = send(text)
-    const fail = () => {
-      // The panel already emptied its box: the words go back there, to send again.
-      host.voice(sessionId, { type: 'transcript', text })
-      if (mounted.current) setError(sky('I could not reach Mexerica. Nothing was done.'))
-    }
-
-    if (typeof result === 'boolean') {
-      if (result) setError(null)
-      else fail()
-
-      return
-    }
-    setError(null)
-    void result.then((ok) => {
-      if (!ok) fail()
-    }, fail)
-  }
   const voice = useVoiceDictation({
     teamId,
     // A take that ended on its own, at the longest one allowed, waits in the box instead.
@@ -76,7 +42,6 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
     },
   })
   const receive = useStableCallback((event: HostEvent) => {
-    if (event.teamId !== teamId || event.conversationId !== conversationId) return
     const { request, sessionId } = event
 
     switch (request.type) {
@@ -86,17 +51,12 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
       case 'holdShown':
       case 'holdCancel':
       case 'holdHidden':
-      case 'cropAck':
-      case 'cropCheck':
-      case 'cropReady':
       case 'clearInk':
       case 'context':
       case 'releaseFocus':
       case 'close':
-        return
       case 'send':
-        dispatchSend(request.text, sessionId)
-        break
+        return
       case 'settings':
         settingsDestination(request.part)
         requestSettingsSection(SKYBERGA_SECTION)
@@ -136,7 +96,6 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
   async function open() {
     if (waiting.current) return
     waiting.current = true
-    setError(null)
     notice.show(null)
     try {
       const settings = await api.settings.load()
@@ -146,6 +105,10 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
 
         return
       }
+      const chat = await host.chat(teamId)
+
+      if ('refused' in chat) return notice.show(chat.refused)
+      const { conversationId } = chat
       const result = await api.session.command({ type: 'start', conversationId })
 
       // On from the start, so this may be the first time it needs what macOS has to allow.
@@ -171,16 +134,11 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
     notice.recheck()
   }
 
-  if (!error && !notice.reason) return permission.dialog
+  if (!notice.reason) return permission.dialog
 
   return (
-    <div className="flex items-center justify-end gap-2">
+    <div className="fixed bottom-4 start-16 z-50 flex max-w-sm items-center gap-2 rounded-xl border border-border bg-surface p-3 shadow-lg">
       {permission.dialog}
-      {error && (
-        <span role="alert" className="text-xs text-status-danger">
-          {error}
-        </span>
-      )}
       {notice.reason && (
         <OpenNotice
           reason={notice.reason}

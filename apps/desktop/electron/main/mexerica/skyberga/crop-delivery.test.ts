@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createCropDelivery } from './crop-delivery.ts'
-import { isHostEvent, isPanelRequest } from './host-wire.ts'
 import type { PostTransfer } from '../../../fileTransfer/types.ts'
 
 const grant = {
@@ -27,40 +26,17 @@ for (const scenario of [
   'no host',
   'other chat',
   'expired',
-  'declined',
   'revoked',
-  'changed frame',
+  'changed chat',
   'failed upload',
   'bad receipt',
-  'no acknowledgement',
 ]) {
   test('confirmed crop delivery: ' + scenario, async () => {
     const job = new AbortController()
     const bytes = Uint8Array.of(11, 22, 33)
     const calls: string[] = []
-    const taken: string[] = []
-    const repeated: boolean[] = []
-    const frame = {
-      send(_ch: string, event: unknown) {
-        assert.ok(isHostEvent(event))
-        const offer = event.request
-
-        assert.ok(offer.type === 'cropReady' || offer.type === 'cropCheck')
-        assert.equal(offer.generation, 3)
-        assert.equal(offer.selectionId, 'selection')
-        assert.doesNotMatch(JSON.stringify(event), /uploadUrl|bytes|https:/)
-        calls.push(offer.type)
-        const accepted =
-          scenario !== 'declined' &&
-          !(scenario === 'no acknowledgement' && offer.type === 'cropReady')
-
-        assert.ok(isPanelRequest({ type: 'cropAck', id: offer.id, accepted }))
-        if (delivery.ack(offer.id, accepted)) taken.push(offer.type)
-        // Checked at the end: `send` swallows what this throws.
-        repeated.push(delivery.ack(offer.id, true), delivery.ack('unknown', true))
-      },
-    }
-    let live = frame
+    const taken: unknown[] = []
+    let live = { teamId: 'team', conversationId: 'chat' }
     const post: PostTransfer = async <T>(
       team: string,
       chat: string | undefined,
@@ -70,7 +46,7 @@ for (const scenario of [
       assert.equal(chat, 'chat')
       calls.push(suffix ? 'finalize' : 'create')
       if (scenario === 'revoked') job.abort()
-      if (scenario === 'changed frame') live = { ...frame }
+      if (scenario === 'changed chat') live = { ...live, conversationId: 'another' }
 
       return (
         suffix
@@ -80,7 +56,8 @@ for (const scenario of [
     }
     const delivery = createCropDelivery({
       transport: async () => post,
-      host: () => (scenario === 'no host' ? null : { teamId: 'team', frame: live }),
+      host: () => (scenario === 'no host' ? null : live),
+      accept: (place, part) => void taken.push([place, part]),
       put: async (_url, request) => {
         assert.equal(request?.body, bytes)
         assert.equal(request?.redirect, 'error')
@@ -101,14 +78,19 @@ for (const scenario of [
 
     if (scenario === 'accepted') {
       await result
-      assert.deepEqual(calls, ['cropCheck', 'create', 'put', 'finalize', 'cropReady'])
+      assert.deepEqual(calls, ['create', 'put', 'finalize'])
     } else {
       await assert.rejects(result)
-      if (!['failed upload', 'bad receipt', 'no acknowledgement'].includes(scenario))
-        assert.ok(!calls.includes('put'))
+      if (!['failed upload', 'bad receipt'].includes(scenario)) assert.ok(!calls.includes('put'))
     }
-    assert.ok(!repeated.includes(true), 'an answer counts once, and only for a known offer')
-    assert.deepEqual(taken, scenario === 'accepted' ? ['cropReady'] : [])
+    const part = {
+      type: 'transfer-upload',
+      status: 'ready',
+      groupId,
+      files: [{ fileName: 'Skyberga.png', size: 3, status: 'ready' }],
+    }
+
+    assert.deepEqual(taken, scenario === 'accepted' ? [[live, part]] : [])
     assert.deepEqual(bytes, new Uint8Array(3))
   })
 }

@@ -6,9 +6,11 @@ import { NO_ACTIVITY } from './bar-view.ts'
 import { desktopBridge } from './desktop-bridge.ts'
 import { sky } from './copy.ts'
 import { HudErrorBoundary } from './HudErrorBoundary'
+import { HudReply } from './HudReply'
 import { SkybergaHudApp } from './SkybergaHudApp'
 
 import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
+import type { PanelReply } from '../../../electron/main/mexerica/skyberga/host-wire.ts'
 import type { SkyKey } from './copy.ts'
 import type { DesktopBridge } from './desktop-bridge.ts'
 import type { SkybergaDictation, UseSkybergaDictation } from './dictation.ts'
@@ -77,6 +79,7 @@ export function DesktopHud() {
   const [inkVisible, setInkVisible] = useState(false)
   const [quickNotice, setQuickNotice] = useState<string>()
   const [waiting, setWaiting] = useState(false)
+  const [reply, setReply] = useState<PanelReply | null>(null)
   // Until main says so, a pause is not known to have reached everything.
   const [update, setUpdate] = useState<BarUpdate>({ ...NO_ACTIVITY, halt: 'stopping' })
 
@@ -115,6 +118,7 @@ export function DesktopHud() {
       live = false
     }
   }, [bridge])
+  useEffect(() => bridge?.host.onReply?.(setReply), [bridge])
   useEffect(() => bridge?.host.onInk?.(({ visible }) => setInkVisible(visible)), [bridge])
 
   useEffect(
@@ -144,6 +148,7 @@ export function DesktopHud() {
           theme="inherit"
           useDictation={usePanelDictation}
           onContentSize={resizeContent}
+          reply={reply && <HudReply reply={reply} onClose={() => setReply(null)} />}
           localNotice={
             quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)
           }

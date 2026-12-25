@@ -33,7 +33,11 @@ const UNANSWERED_ATTEMPTS = 3
 
 export const activeStreams = new Map<string, AbortController>()
 
-export async function startChat(args: StartChatArgs): Promise<void> {
+/** `hear` takes the events of a turn that no window shows, in place of the windows. */
+export async function startChat(
+  args: StartChatArgs,
+  hear?: (event: unknown) => void,
+): Promise<void> {
   const { streamId, sessionId, messages, continueAfterInterruption, resumeReason } = args
   const teamId = args.teamId ?? teamIdFromUrl(args.url)
 
@@ -61,7 +65,8 @@ export async function startChat(args: StartChatArgs): Promise<void> {
   previous?.abort()
   const emit = (event: unknown) => {
     if (activeStreams.get(streamId) !== ac) return
-    broadcast('agent:event', { streamId, event })
+    if (hear) hear(event)
+    else broadcast('agent:event', { streamId, event })
   }
   const state = createChatStreamState(Math.max(0, Math.floor(args.resumeFrom ?? 0)))
   let firstFrameSeen = false

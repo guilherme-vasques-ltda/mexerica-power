@@ -27,7 +27,6 @@ import { ConversationHeldMessages } from '../../../mexerica/held-messages/HeldMe
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { firstSteerableQueuedId } from '../../../mexerica/queue/sendFirstQueued'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
-import { ConversationControl } from '../../../mexerica/skyberga/ConversationControl'
 import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
 import { TurnPauseSlot } from '../../../mexerica/turn-pause/TurnPauseSlot'
 import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
@@ -65,7 +64,6 @@ import { useCardSend } from './useCardSend'
 import { useOfferedSend } from './useOfferedSend'
 import { useOfflineOutbox } from './useOfflineOutbox'
 import { useSignInHold } from './useSignInHold'
-import { useSkybergaCropHost } from './useSkybergaCropHost'
 import { useTurnFailureActions } from './useTurnFailureActions'
 import { useViewOnlyNotice } from './useViewOnlyNotice'
 
@@ -108,8 +106,6 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     conversationCredentialSelector,
     visibleConversationCredentialSelector,
   } = c
-
-  useSkybergaCropHost(c)
 
   const { runtimeControl, topicRepick } = useConversationRuntimeControl(c)
   const signInHold = useSignInHold(activeTab)
@@ -489,19 +485,6 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
           >
             {shown && composerProps && (
               <ChatColumn key={shown.sessionId}>
-                {c.visible &&
-                  c.showingConversationPage &&
-                  teamId &&
-                  editableSessionId === shown.sessionId &&
-                  !foreignChat &&
-                  !switchingConversation && (
-                    <ConversationControl
-                      key={shown.sessionId}
-                      teamId={teamId}
-                      conversationId={shown.sessionId}
-                      send={stableSendInActive}
-                    />
-                  )}
                 {import.meta.env.DEV &&
                   teamId &&
                   shown.streaming &&
