@@ -23,12 +23,7 @@ import {
   safeExec,
   systemApps,
 } from './surface-policy.ts'
-import {
-  isBrowserApp,
-  isOwnApp,
-  isOwnSurface,
-  isOwnWebPage,
-} from '../../../mexerica/own-desktop.ts'
+import { isBrowserApp, isOwnSurface, isOwnWebPage } from '../../../mexerica/own-desktop.ts'
 import { isQuickShortcut } from './quick-input.ts'
 import { keyEffect } from './typed-guard-keys.ts'
 import type { LivePointPaste } from './point-reply.ts'
@@ -204,23 +199,14 @@ export class SafetyGate {
   }
 
   /**
-   * Opening an app or a site reads and drives no window, so none has to be in front, and
-   * Mexerica itself may be. Another protected window in front still refuses it.
+   * Opening an app or a site reads and drives no window, so whatever is in front stays as it is:
+   * none, Mexerica itself or a protected one.
    */
   open(grant: SkybergaGrant): CuaGateResult {
-    const admitted = this.inspect(grant)
-
-    if (admitted.kind === 'allowed') return ALLOWED
     try {
-      if (!this.idle(grant)) return admitted
-      const surface = this.deps.surface()
-
-      return !surface ||
-        isOwnApp({ pid: surface.appPid, bundleId: surface.bundleId, name: surface.appName })
-        ? ALLOWED
-        : admitted
+      return this.idle(grant) ? ALLOWED : this.inspect(grant)
     } catch {
-      return admitted
+      return OFFLINE
     }
   }
 

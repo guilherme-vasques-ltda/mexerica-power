@@ -328,6 +328,7 @@ export function registerDesktopLive(
       ...device,
       steps,
       showResult,
+      returned: (ms) => core.work.returned(ms),
       cloudConsent: () =>
         core.sessionDecision().source === 'cloud' && core.sessionDecision().consent,
       voiceVault: voice.authorize,

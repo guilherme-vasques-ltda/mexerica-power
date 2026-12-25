@@ -623,6 +623,40 @@ test('a pause keeps what is left, and Continue goes on from the same step', asyn
   assert.equal(mac.windows.Notes?.controls[0]?.value, 'Done today')
 })
 
+test('a lost connection holds the steps, and they go on by themselves without repeating any', async () => {
+  const { begin, steps, work, controller, mac } = await rig((mac) => {
+    mac.actMs = 20
+  })
+  const { id } = begin([...form, ...chat, ...note])
+
+  await until(() => mac.sent.length === 1)
+  controller.revokeOnDisconnect()
+  assert.equal((await steps.wait(id, 60))?.status, 'paused')
+  await work.comeBack()
+  const report = await steps.wait(id, 20_000)
+
+  assert.equal(report?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab', 'message:Form sent'])
+  assert.equal(mac.windows.Notes?.controls[0]?.value, 'Done today')
+})
+
+test('a send the lost connection cut in the middle stays in doubt and is not sent again', async () => {
+  const { all, work, controller, mac } = await rig((mac) => {
+    mac.windows.Messenger!.controls[1]!.press = (current) => {
+      current.sent.push('message')
+      controller.revokeOnDisconnect()
+    }
+  })
+  const first = await all(chat)
+
+  assert.deepEqual(mac.sent, ['message'])
+  assert.equal(first?.status, 'uncertain')
+  await work.comeBack()
+  assert.equal(work.paused(), false)
+  assert.equal((await all(chat))?.steps.at(-1)?.reason, 'already_handled')
+  assert.deepEqual(mac.sent, ['message'])
+})
+
 test('a missing bar cancels the step with its own reason and no chance to replay it', async () => {
   const { all, hold, mac } = await rig(undefined, 5, false)
   const first = await all(chat)
