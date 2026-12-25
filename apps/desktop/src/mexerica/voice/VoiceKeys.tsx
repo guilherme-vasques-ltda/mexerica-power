@@ -136,12 +136,13 @@ export function VoiceKeyRow<P extends string>({
     event.preventDefault()
     if (!value || change.isBusy()) return
     field.current?.focus()
-    setDraft('')
     setTested(null)
     change.mutate(
       { kind: 'save', provider, sent: vault.save(provider, value) },
       {
         onSuccess: (savedKey) => {
+          // Only a saved key leaves the field: after a failure, Save sends it again.
+          setDraft((typed) => (typed.trim() === value ? '' : typed))
           if (savedKey?.status === 'ok') onSaved?.()
         },
       },

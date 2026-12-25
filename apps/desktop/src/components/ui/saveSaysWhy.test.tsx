@@ -53,6 +53,7 @@ const save = () => {
 const calls: Record<string, unknown> = {
   agentPostChannelMessage: save,
   agentCreateChannel: save,
+  atlasStartPersonalCredential: save,
   boxRename: save,
   instructionsSave: save,
   mexericaGoogleCalendarCalendars: () =>
@@ -62,7 +63,10 @@ const calls: Record<string, unknown> = {
   mexericaGoogleCalendarCreateEvent: save,
   mexericaGoogleCalendarDeleteEvent: save,
   mexericaPostChannelVideo: save,
+  mexericaSaveVoiceKey: save,
   mexericaSupportDecide: save,
+  vaultPasswordNewKey: save,
+  vaultShare: save,
   webhooksSave: save,
   // The main process answers a lost connection with a value here, not a rejection.
   mexericaProjects: () => {
@@ -411,6 +415,21 @@ async function decideReport(button: string) {
   await click(button)
 }
 
+async function signInToLinear() {
+  const { LinearConnect } = await import('../../mexerica/linear/LinearConnect')
+
+  await mount(
+    <LinearConnect
+      teamId="team"
+      capabilities={{ oauth: true, keys: true } as never}
+      isAdmin={false}
+      onStarted={() => assert.fail('the browser never opened')}
+      onConnected={() => assert.fail('nothing was connected')}
+    />,
+  )
+  await click('Sign in')
+}
+
 for (const [place, run, title] of [
   ['an instruction', saveInstruction, 'Couldn’t save the instruction'],
   ['a webhook', saveWebhook, 'Couldn’t save the webhook'],
@@ -422,6 +441,7 @@ for (const [place, run, title] of [
   ['an event of a calendar', saveCalendarEvent, 'Could not save the event'],
   ['deleting an event of a calendar', deleteCalendarEvent, 'Could not delete the event'],
   ['a report to support', () => decideReport('Send report'), 'Could not send this report'],
+  ['signing in to Linear', signInToLinear, 'Could not connect Linear'],
 ] as const)
   test(`${place} the server never answered says so, once`, async () => {
     await run()
@@ -490,5 +510,143 @@ test('any change says so once without a connection, and a failed read stays quie
     wifi(true)
     if (connection) Object.defineProperty(navigator, 'onLine', connection)
     else Reflect.deleteProperty(navigator, 'onLine')
+  }
+})
+
+test('sharing a Vault item says to check the connection, and the item stays as it was', async () => {
+  const { VaultItems } = await import('../../views/settings/VaultItems')
+  const device = (id: string, name: string) => ({
+    id,
+    name,
+    state: 'enrolled' as const,
+    computer: false,
+    fingerprint: id,
+  })
+
+  calls.vaultItems = () =>
+    Promise.resolve([
+      { name: 'github-token', updatedAt: '2026-12-01T00:00:00.000Z', deviceIds: ['mac'] },
+    ])
+  await mount(
+    <VaultItems
+      userId="me"
+      thisDeviceId="mac"
+      devices={[device('mac', 'This Mac'), device('studio', 'Studio Mac')]}
+    />,
+  )
+  const pickers = document.body.querySelectorAll<HTMLElement>('[aria-haspopup="dialog"]')
+
+  await act(async () => pickers[pickers.length - 1].click())
+  await settle()
+  const studio = () =>
+    document.body.querySelector<HTMLElement>('[role="checkbox"][aria-label="Studio Mac"]')!
+
+  await act(async () => studio().click())
+  await settle()
+  assert.equal(saves, 1)
+  assert.match(
+    document.body.textContent,
+    /Could not update sharing: Check your connection and try again\./,
+  )
+  assert.doesNotMatch(document.body.textContent, /remote method|request failed/i)
+  assert.equal(studio().getAttribute('aria-checked'), 'false')
+})
+
+test('a confirmation keeps its window open with the reason in plain words', async () => {
+  const { AppAlertDialog } = await import('./alert-dialog')
+  const remove = () => new MutationObserver(queryClient, { mutationFn: save }).mutate()
+
+  for (const [reason, words] of [
+    [down, TRY_AGAIN],
+    [answered, 'This name is already in use.'],
+  ] as const) {
+    failure = reason
+    await mount(
+      <AppAlertDialog
+        open
+        title="Delete file"
+        description="This cannot be undone."
+        confirmLabel="Delete"
+        onConfirm={remove}
+        onClose={() => assert.fail('the window stays open')}
+      />,
+    )
+    await click('Delete')
+    assert.ok(document.body.textContent.includes(words), document.body.textContent)
+    assert.doesNotMatch(document.body.textContent, /remote method|request failed/i)
+    await close()
+  }
+})
+
+test('a Vault key this computer could not make says so, and what was typed stays', async () => {
+  const { VaultPasswordForm } = await import('../../mexerica/vault-password/VaultPasswordForm')
+
+  await mount(
+    <VaultPasswordForm
+      changing={false}
+      onDone={() => assert.fail('nothing was saved')}
+      onCancel={() => undefined}
+    />,
+  )
+  await type(fields()[0], 'typed before')
+  await click('Use a generated key instead (more secure)')
+  assert.deepEqual(shown, ['Something went wrong. Try again. / undefined'])
+  assert.equal(fields()[0].value, 'typed before')
+})
+
+test('a typed key stays in its field until it is saved, and nowhere else', async () => {
+  const { VoiceKeyRow } = await import('../../mexerica/voice/VoiceKeys')
+  const { VOICE_KEY_VAULT } = await import('../../mexerica/voice/use-voice')
+  const cached = () =>
+    JSON.stringify([
+      queryClient
+        .getMutationCache()
+        .getAll()
+        .map(({ state }) => state),
+      queryClient
+        .getQueryCache()
+        .getAll()
+        .map(({ state }) => state.data),
+      { ...localStorage },
+    ])
+
+  await mount(
+    <VoiceKeyRow
+      userId="me"
+      provider="openai"
+      vault={VOICE_KEY_VAULT}
+      name="OpenAI"
+      saved={undefined}
+    />,
+  )
+  await type(fields()[0], ' typed-key ')
+  await click('Save')
+  assert.equal(saves, 1)
+  assert.equal(shown.length, 1)
+  assert.equal(fields()[0].value, ' typed-key ')
+  assert.doesNotMatch(cached() + shown.join(), /typed-key/)
+
+  const sent: unknown[] = []
+  const answer = Promise.withResolvers<unknown>()
+
+  calls.mexericaSaveVoiceKey = (...args: unknown[]) => {
+    sent.push(args)
+
+    return answer.promise
+  }
+  try {
+    await click('Save')
+    assert.deepEqual(sent, [['openai', 'typed-key']])
+    // What is typed while the first key is on its way is another key: it stays.
+    await type(fields()[0], 'second-key')
+    answer.resolve({ provider: 'openai', last4: '-key', status: 'ok', checkedAt: null })
+    await settle()
+    assert.equal(fields()[0].value, 'second-key')
+    await type(fields()[0], 'typed-key')
+    await click('Save')
+    assert.equal(fields()[0].value, '')
+    assert.doesNotMatch(cached(), /typed-key|second-key/)
+  } finally {
+    calls.mexericaSaveVoiceKey = save
   }
 })
