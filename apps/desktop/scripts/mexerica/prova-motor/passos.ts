@@ -60,7 +60,7 @@ void app.whenReady().then(async () => {
     resolver: createAxResolver(async () => ({ error: 'consent_required' }) as any), browser: driver.browser, prepareBrowserAction: driver.prepareBrowserAction, prepare: driver.prepare, highlight: overlay.preclick,
   } as any)
   runtime = createSkybergaRuntime({
-    enabled: () => true, connected: () => true, grantAllowed: current, generationChanged: (g: any) => { live = g }, deferGuard: true,
+    enabled: () => true, connected: () => true, grantAllowed: current, generationChanged: (g: any) => { live = g },
     launchGuard: (o: any) => startSkybergaInputGuard(path.join(BIN, 'skyberga-guard'), path.join(BIN, 'cua-permission'), o),
     releaseInputOnInterrupt: config.releaseInputOnInterrupt, inputCleanup: new CuaInputCleanup(), interruptBrowser: driver.browser.interrupt,
     prepareQuickInput: (i: any, t: any, s: any) => driver.prepareQuickInput(i, t, s), ...runner, show: overlay.show, ...surfaces,
