@@ -140,7 +140,7 @@ export async function renameAccount(
   return accountView(updated)
 }
 
-async function ownBot(owner: Owner, botId: string): Promise<boolean> {
+export async function ownBot(owner: Owner, botId: string): Promise<boolean> {
   const bot = await agentConversations().findOne(
     { sessionId: botId, userId: owner.userId, teamId: owner.teamId },
     { projection: { sessionId: 1, userId: 1, teamId: 1, kind: 1, avatar: 1, archivedAt: 1 } },

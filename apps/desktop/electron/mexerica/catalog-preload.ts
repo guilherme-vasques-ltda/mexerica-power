@@ -13,6 +13,13 @@ import type {
   LinearTaskPreviewInput,
 } from '../../shared/mexerica/linear-task'
 import type { PrivateMedia } from '../../shared/mexerica/official-mcp'
+import type {
+  TodoistEffect,
+  TodoistProjectChoice,
+  TodoistPurpose,
+  TodoistResolve,
+  TodoistSyncChoice,
+} from '../../shared/mexerica/todoist'
 import type { CatalogPageQuery, ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 
 export const catalogPreloadApi = {
@@ -139,6 +146,28 @@ export const catalogPreloadApi = {
   ) => ipcRenderer.invoke('mexerica:calendlySetNotices', teamId, accountId, switches),
   mexericaCalendlyDisconnect: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('mexerica:calendlyDisconnect', teamId, accountId),
+  mexericaTodoistList: (teamId: string) => ipcRenderer.invoke('mexerica:todoistList', teamId),
+  mexericaTodoistStart: (teamId: string, purpose: TodoistPurpose) =>
+    ipcRenderer.invoke('mexerica:todoistStart', teamId, purpose),
+  mexericaTodoistDisconnect: (teamId: string, purpose: TodoistPurpose) =>
+    ipcRenderer.invoke('mexerica:todoistDisconnect', teamId, purpose),
+  mexericaTodoistProjects: (teamId: string, purpose: TodoistPurpose) =>
+    ipcRenderer.invoke('mexerica:todoistProjects', teamId, purpose),
+  mexericaTodoistSetProjects: (teamId: string, choice: TodoistProjectChoice) =>
+    ipcRenderer.invoke('mexerica:todoistSetProjects', teamId, choice),
+  mexericaTodoistSetBot: (teamId: string, botId: string, effects: TodoistEffect[]) =>
+    ipcRenderer.invoke('mexerica:todoistSetBot', teamId, botId, effects),
+  mexericaTodoistPreviewSync: (teamId: string, choice: TodoistSyncChoice) =>
+    ipcRenderer.invoke('mexerica:todoistPreviewSync', teamId, choice),
+  mexericaTodoistStartSync: (teamId: string, choice: TodoistSyncChoice & { token: string }) =>
+    ipcRenderer.invoke('mexerica:todoistStartSync', teamId, choice),
+  mexericaTodoistPauseSync: (teamId: string, paused: boolean) =>
+    ipcRenderer.invoke('mexerica:todoistPauseSync', teamId, paused),
+  mexericaTodoistSyncNow: (teamId: string) => ipcRenderer.invoke('mexerica:todoistSyncNow', teamId),
+  mexericaTodoistResolve: (teamId: string, answer: TodoistResolve) =>
+    ipcRenderer.invoke('mexerica:todoistResolve', teamId, answer),
+  mexericaTodoistStopSync: (teamId: string) =>
+    ipcRenderer.invoke('mexerica:todoistStopSync', teamId),
   mexericaLinearList: (teamId: string) => ipcRenderer.invoke('mexerica:linearList', teamId),
   mexericaLinearTaskPreview: (teamId: string, input: LinearTaskPreviewInput) =>
     ipcRenderer.invoke('mexerica:linearTaskPreview', teamId, input),

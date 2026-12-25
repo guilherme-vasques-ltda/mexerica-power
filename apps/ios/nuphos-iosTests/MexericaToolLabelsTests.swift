@@ -47,4 +47,18 @@ import Testing
         #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_relate_issues") == "Relate Linear issues")
         #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_link_conversation") == "Link Linear issue to conversation")
     }
+
+    @Test func todoistToolsAreShownByTheirLabels() {
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__todoist_projects") == "See Todoist projects")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__todoist_sections") == "See Todoist sections")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__todoist_tasks") == "Read Todoist tasks")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__todoist_task") == "Read a Todoist task")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__todoist_completed") == "See completed Todoist tasks")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__todoist_create_task") == "Create a Todoist task")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__todoist_edit_task") == "Change a Todoist task")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__todoist_complete_task") == "Complete a Todoist task")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__todoist_reopen_task") == "Reopen a Todoist task")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__todoist_move_task") == "Move a Todoist task")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__todoist_delete_task") == "Delete a Todoist task")
+    }
 }
