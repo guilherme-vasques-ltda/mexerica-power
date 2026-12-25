@@ -8,12 +8,7 @@ import { accountBotsAtConnect } from '../account-bots'
 import { checkStart, placeSignIn, settled, tooMany } from './accounts'
 import { availableProvider, privateMediaEnabled, redirectUriFor } from './availability'
 import { clientFor, forgetClient, metadataFailure } from './clients'
-import {
-  closeConnection,
-  discardPending,
-  openGrant,
-  sweepAbandoned,
-} from './grants'
+import { closeConnection, discardPending, openGrant, sweepAbandoned } from './grants'
 import { currentEntry, notMember, stillMember } from './membership'
 import {
   OfficialMcpOAuthError,

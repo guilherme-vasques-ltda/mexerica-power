@@ -9,8 +9,7 @@ import type {
 
 /** Which account a sign-in is for: another one, or one of the person's again (by id). */
 export type OfficialMcpSignInTarget =
-  | { add: true; bots?: BotAccessChoice }
-  | { connection: string; privateMedia?: true }
+  { add: true; bots?: BotAccessChoice } | { connection: string; privateMedia?: true }
 
 /** The official connectors' calls on the window API; the sign-in itself runs in main. */
 export type OfficialMcpWindowApi = {

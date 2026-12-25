@@ -4,9 +4,9 @@
 // here it is written on the account's own list, which stays the only place that is read.
 import { z } from 'zod'
 
-import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { logError } from '@/lib/observability'
 
+import { takesAccountsOf } from './account-bot'
 import { ownBots } from './connection-bot-access'
 import { CONNECTION_EFFECTS } from './connection-policy'
 import { followsAllBots } from './connection-policy-store'
@@ -45,7 +45,7 @@ export async function accountBotsAtConnect(
   const botIds = (await ownBots(teamId, userId))
     .filter(
       (bot) =>
-        isLiveBotOf(bot, userId, teamId) &&
+        takesAccountsOf(bot, userId, teamId) &&
         (named.has(bot.sessionId) ||
           (all && !off.has(bot.sessionId) && followsAllBots(bot, userId, teamId))),
     )
@@ -57,7 +57,7 @@ export async function accountBotsAtConnect(
 
 /**
  * Lets a Bot its owner just made in the signed-in app into the accounts they opened to all their
- * Bots. One made any other way never comes here. A failure leaves it out, never the Bot unmade.
+ * Bots. One made any other way, a project's own Bot included, never comes here. A failure leaves it out, never the Bot unmade.
  */
 export async function openAccountsToNewBot(
   userId: string,

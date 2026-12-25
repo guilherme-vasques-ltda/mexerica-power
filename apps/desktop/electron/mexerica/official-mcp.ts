@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was at the limit; the Bots chosen at connection add their lines */
 import { newBotsBody } from '../../shared/mexerica/bot-access.ts'
 import { LOOPBACK_IDS } from '../../shared/mexerica/official-mcp-loopback.ts'
 import {
@@ -82,8 +83,7 @@ export async function listOfficialMcp(teamId: string): Promise<OfficialMcpProvid
 
 /** Which account a sign-in is for: another one, or one of the person's again (by id). */
 export type OfficialMcpSignInTarget =
-  | { add: true; bots?: BotAccessChoice }
-  | { connection: string; privateMedia?: true }
+  { add: true; bots?: BotAccessChoice } | { connection: string; privateMedia?: true }
 
 const ACCOUNT_ID = /^[a-f0-9]{24}$/u
 

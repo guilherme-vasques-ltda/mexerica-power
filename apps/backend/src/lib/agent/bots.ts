@@ -123,7 +123,7 @@ export async function createBot(
     ...(runtimeId ? { runtimeId, ...(runtimeLabel ? { runtimeLabel } : {}) } : {}),
   })
   await initializeSessionBypass(sessionId, userId, bypass)
-  if (bot.madeByOwner) await openAccountsToNewBot(userId, teamId, sessionId)
+  if (bot.madeByOwner && !bot.projectBotOf) await openAccountsToNewBot(userId, teamId, sessionId)
 
   return {
     sessionId,

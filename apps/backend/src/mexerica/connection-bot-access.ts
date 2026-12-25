@@ -6,9 +6,9 @@ import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { agentConversations } from '@/lib/agent/db'
-import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 
+import { ACCOUNT_BOT, takesAccountsOf } from './account-bot'
 import { withOwnerAndTeam } from './composio-connection-slots'
 import { composioConnections } from './composio-connections'
 import { normalizeId } from './composio-departure-marks'
@@ -67,12 +67,7 @@ export const ownBots = (teamId: string, ownerId: string, session?: ClientSession
       { userId: ownerId, teamId, avatar: { $type: 'string' } },
       {
         projection: {
-          sessionId: 1,
-          userId: 1,
-          teamId: 1,
-          kind: 1,
-          avatar: 1,
-          archivedAt: 1,
+          ...ACCOUNT_BOT,
           madeByOwner: 1,
           title: 1,
           avatarBackground: 1,
@@ -95,7 +90,7 @@ export async function botsToConfirm(
   const bots = []
 
   for (const bot of await ownBots(teamId, ownerId, session)) {
-    if (!isLiveBotOf(bot, ownerId, teamId)) continue
+    if (!takesAccountsOf(bot, ownerId, teamId)) continue
     const own = connection && (await store.read({ teamId, botId: bot.sessionId, connection }))
 
     if (own && !own.inherited) continue
@@ -176,7 +171,7 @@ async function saveBotAccess(
     const { sessionId } = bot
     const current = await store.read({ teamId, botId: sessionId, connection })
 
-    if (named.has(sessionId) && isLiveBotOf(bot, ownerId, teamId)) {
+    if (named.has(sessionId) && takesAccountsOf(bot, ownerId, teamId)) {
       if (current?.mode === 'none') throw changed()
       const follows = mode === 'all' && followsAllBots(bot, ownerId, teamId)
 

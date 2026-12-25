@@ -47,7 +47,7 @@ let provider: ReturnType<typeof fakeProvider>
 let otto: ReturnType<typeof fakeOtto>
 let todoist: FakeTodoist
 
-function call(
+async function call(
   path: string,
   body?: object,
   method = body ? 'POST' : 'GET',
@@ -97,6 +97,8 @@ type Service = {
   finish: (started: Response) => Promise<void>
   account: () => Promise<Kept | null>
   setNewBots: (body: object, caller?: object) => Promise<Response>
+  /** Turns one Bot on, from the account's page. */
+  allow: (botId: string) => Promise<Response>
 }
 
 const todoistAccount = () => todoist.addAccount('ana')
@@ -139,6 +141,12 @@ const SERVICES: Record<string, Service> = {
         caller,
       )
     },
+    allow: async (botId) => {
+      const [row] = await officialMcpConnections().find({ teamId }).toArray()
+      const path = `/official/helium10/connections/${row!._id.toHexString()}/bots/${botId}`
+
+      return call(path, undefined, 'PUT')
+    },
   },
   Otto: {
     start: (bots, caller) =>
@@ -158,6 +166,11 @@ const SERVICES: Record<string, Service> = {
       const row = await ottoConnections().findOne({ teamId })
 
       return call(`/otto/accounts/${row!._id.toHexString()}/new-bots`, body, 'PUT', caller)
+    },
+    allow: async (botId) => {
+      const row = await ottoConnections().findOne({ teamId })
+
+      return call(`/otto/accounts/${row!._id.toHexString()}/bots/${botId}`, undefined, 'PUT')
     },
   },
   Todoist: {
@@ -182,6 +195,7 @@ const SERVICES: Record<string, Service> = {
         : null
     },
     setNewBots: (body, caller) => call('/todoist/new-bots', body, 'PUT', caller),
+    allow: (botId) => call(`/todoist/bots/${botId}`, { effects: ['read'] }, 'PUT'),
   },
 }
 
@@ -193,6 +207,20 @@ const newBot = (title: string, madeByOwner = true, user = userId) =>
     agentRuntime: 'claude-code',
     ...(madeByOwner ? { madeByOwner: true } : {}),
   } as never).then(({ sessionId }) => sessionId)
+
+/** A project's own Bot, even were it marked as made by its owner. */
+const projectBot = async (project: string) => {
+  const { sessionId } = await createBot(userId, teamId, false, {
+    title: 'Pomar',
+    source: { via: 'app' },
+    credentialAccess: null,
+    agentRuntime: 'claude-code',
+    projectBotOf: project,
+    madeByOwner: true,
+  } as never)
+
+  return sessionId
+}
 
 /** All, as the app sends it after its owner read the list and left these on. */
 async function all(off: string[] = []) {
@@ -275,7 +303,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('which Bots use a new account', (
         const kept = await connect(await all())
 
         expect(kept.newBots).toBe(true)
-        expect(kept.bots.sort()).toEqual([ana, bia].sort())
+        expect(new Set(kept.bots)).toEqual(new Set([ana, bia]))
         const later = await newBot('Later')
         const byBot = await newBot('Made by a Bot', false)
         const theirs = await newBot('Of someone else, later', true, otherId)
@@ -314,6 +342,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('which Bots use a new account', (
         expect(kept).toEqual({ bots: [ana], newBots: false })
         await newBot('Later')
         expect(await service.account()).toEqual(kept)
+      })
+
+      test('a project’s Bot is never listed, named, let in later or turned on', async () => {
+        const its = await projectBot('project-1')
+        const everyone = await all()
+
+        expect(new Set(everyone.botIds)).toEqual(new Set([ana, bia]))
+        expect(
+          (await service.start({ ...everyone, botIds: [...everyone.botIds, its] })).status,
+        ).toBe(409)
+        expect(await pending()).toBe(0)
+        const kept = await connect(everyone)
+
+        await projectBot('project-2')
+        expect((await service.allow(its)).status).toBe(400)
+        expect(await service.account()).toEqual(kept)
+        expect((await service.allow(ana)).status).toBe(200)
+      })
+
+      test('a project’s Bot picked by its id stays out', async () => {
+        const its = await projectBot('project-1')
+
+        expect(
+          (await connect({ mode: 'selected', botIds: [ana, its], confirmAllActions: true })).bots,
+        ).toEqual([ana])
       })
 
       test('a choice without its confirmation is not taken', async () => {

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was at the limit; the Bots chosen at connection add their lines */
 /**
  * The official MCP servers a person signs in to with their own account (MEP-1032), as the server
  * lists them. The app never sees a provider's token, only the connection and its allowed Bots.

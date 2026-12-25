@@ -1,9 +1,9 @@
 import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db'
-import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 
+import { ACCOUNT_BOT, takesAccountsOf } from '../account-bot'
 import { roomForBot } from '../account-bots'
 import { normalizeName } from '../connection-name-text'
 
@@ -173,12 +173,12 @@ export async function ownBots(input: Person, botIds: string[]): Promise<boolean>
   const bots = await agentConversations()
     .find(
       { sessionId: { $in: botIds }, userId: input.userId, teamId: input.teamId },
-      { projection: { sessionId: 1, userId: 1, teamId: 1, kind: 1, avatar: 1, archivedAt: 1 } },
+      { projection: ACCOUNT_BOT },
     )
     .toArray()
 
   return botIds.every((id) =>
-    bots.some((bot) => bot.sessionId === id && isLiveBotOf(bot, input.userId, input.teamId)),
+    bots.some((bot) => bot.sessionId === id && takesAccountsOf(bot, input.userId, input.teamId)),
   )
 }
 

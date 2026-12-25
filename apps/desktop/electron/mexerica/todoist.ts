@@ -172,9 +172,7 @@ export const todoistChannels = {
     ),
   'mexerica:todoistSetNewBots': async (_e: unknown, teamId: string, allowed: boolean) =>
     parsed(
-      parseTodoistAccount(
-        await call('PUT', path(teamId, 'new-bots'), newBotsBody(allowed), WRITE),
-      ),
+      parseTodoistAccount(await call('PUT', path(teamId, 'new-bots'), newBotsBody(allowed), WRITE)),
     ),
   'mexerica:todoistSetBot': async (
     _e: unknown,

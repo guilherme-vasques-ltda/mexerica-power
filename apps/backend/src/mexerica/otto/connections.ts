@@ -1,11 +1,11 @@
+/* eslint-disable max-lines -- the file was at the limit; the Bots chosen at connection add their lines */
 // A person's Otto accounts in a team (MEP-1289): connect with a key, name, allow Bot by Bot,
 // disconnect. The key is sealed at rest and only ever leaves this server towards Otto.
 import { ObjectId } from 'mongodb'
 
-import { isLiveBotOf } from '@/lib/agent/db/read-state'
-import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 
+import { ownAccountBot } from '../account-bot'
 import { accountBotsAtConnect, roomForBot } from '../account-bots'
 import { confirmNewAccountBots } from '../connection-bot-access'
 
@@ -215,18 +215,9 @@ async function update(owner: Owner, id: string, filter: object, change: object) 
 export const renameAccount = (owner: Owner, id: string, name: string) =>
   update(owner, id, {}, { $set: { name: name.trim().slice(0, NAME_MAX) } })
 
-async function ownBot(owner: Owner, botId: string): Promise<boolean> {
-  const bot = await agentConversations().findOne(
-    { sessionId: botId, userId: owner.userId, teamId: owner.teamId },
-    { projection: { sessionId: 1, userId: 1, teamId: 1, kind: 1, avatar: 1, archivedAt: 1 } },
-  )
-
-  return Boolean(bot && isLiveBotOf(bot, owner.userId, owner.teamId))
-}
-
 /** Allows or stops one Bot on one account, and only that Bot. */
 export async function setAccountBot(owner: Owner, id: string, botId: string, allowed: boolean) {
-  if (allowed && !(await ownBot(owner, botId))) {
+  if (allowed && !(await ownAccountBot(owner, botId))) {
     throw new AppError(400, 'otto_bot_invalid', 'Choose your own Bots in this team')
   }
 

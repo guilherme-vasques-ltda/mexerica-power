@@ -4,7 +4,7 @@ import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
 import { roomForBot } from '../account-bots'
-import { ownBot } from '../calendly/connections'
+import { ownAccountBot } from '../account-bot'
 import { CONNECTION_EFFECTS } from '../connection-policy'
 
 import { isTodoistId, listProjects, openToOthers } from './api'
@@ -120,7 +120,7 @@ export async function setBot(
   const filter = { ...owner, purpose: 'bots' as const }
 
   await ready()
-  if (chosen.length > 0 && !(await ownBot(owner, botId))) {
+  if (chosen.length > 0 && !(await ownAccountBot(owner, botId))) {
     throw new AppError(400, 'todoist_bot_invalid', 'Choose your own Bots in this team')
   }
   const others = { $filter: { input: '$bots', cond: { $ne: ['$$this.botId', botId] } } }
