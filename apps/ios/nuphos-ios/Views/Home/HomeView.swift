@@ -684,6 +684,7 @@ struct HomeView: View {
             }
         case .drive:
             MexericaDriveView(token: store.token, teamId: teamId, userId: user.id, capabilities: home.storage) { mexericaSheet = nil }
+                .id(teamId)
         case .notes:
             MexericaNotesView(token: store.token, teamId: teamId, userId: user.id) { mexericaSheet = nil }
         case .people:
