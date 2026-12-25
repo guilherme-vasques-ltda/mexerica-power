@@ -63,6 +63,7 @@ test('a server added by address is an official connector only on its exact https
   assert.equal(officialMcpAt('https://mcp.bling.com.br/mcp'), 'bling')
   assert.equal(officialMcpAt('https://mcp.monid.ai/v1'), 'monid')
   assert.equal(officialMcpAt('https://mcp.clerk.com/mcp'), 'clerk')
+  assert.equal(officialMcpAt('https://mcp.neon.tech/mcp?readonly=true'), 'neon')
   for (const address of [
     // Atlassian's server also has Jira and more: an address there is not taken for Confluence.
     'https://mcp.atlassian.com/v2/mcp',
@@ -95,6 +96,7 @@ test('the cards, ids and categories match the server contract', () => {
       'bling',
       'monid',
       'clerk',
+      'neon',
     ],
   )
   assert.deepEqual(OFFICIAL_MCP_IDS.map(officialMcpCategory), [
@@ -112,6 +114,7 @@ test('the cards, ids and categories match the server contract', () => {
     'research',
     'sales',
     'research',
+    'infrastructure',
     'infrastructure',
   ])
 })
@@ -290,6 +293,7 @@ test('errors map to what the person is told', () => {
   assert.equal(officialMcpError('access_denied'), 'cancelled')
   assert.equal(officialMcpError('official_mcp_not_ready'), 'expired')
   assert.equal(officialMcpError('official_mcp_broad_consent'), 'broad_consent')
+  assert.equal(officialMcpError('official_mcp_one_project'), 'one_project')
   assert.equal(officialMcpError('official_mcp_unavailable'), 'unavailable')
   assert.equal(officialMcpError('official_mcp_provider_changed'), 'failed')
   assert.equal(officialMcpError(undefined), 'failed')
@@ -329,6 +333,8 @@ test("only an https sign-in page on the provider's own host opens", () => {
   assert.equal(isAuthorizeUrl('monid', 'https://monid.ai/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('clerk', 'https://clerk.clerk.com/oauth/authorize'), true)
   assert.equal(isAuthorizeUrl('clerk', 'https://dashboard.clerk.com/oauth/authorize'), false)
+  assert.equal(isAuthorizeUrl('neon', 'https://mcp.neon.tech/api/authorize'), true)
+  assert.equal(isAuthorizeUrl('neon', 'https://neon.tech/api/authorize'), false)
   assert.equal(isAuthorizeUrl('conty', 'https://api.dinzo.com.br/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('himetrica', 'https://www.himetrica.com/oauth/authorize'), false)
 })

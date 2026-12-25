@@ -21,5 +21,6 @@ Os PNG foram reduzidos para 128×128, sem outra alteração. O app não busca a 
 | Dinzo | Ícone do site, reduzido | https://dinzo.com.br (`/favicon.ico`, imagem de 256 × 256) | Marca do Dinzo. Usada só para identificar o serviço conectado |
 | Monid | Ícone oficial, reduzido | https://github.com/monid-ai/plugins (`plugins/monid/assets/icon.png`) | Marca do Monid. Usada só para identificar o serviço conectado |
 | Clerk | Símbolo oficial, reduzido | https://clerk.com/brand-assets (`/v2/downloads/symbol-primary.png`, 23/12/2026) | Marca da Clerk. Usada só para identificar o serviço conectado |
+| Neon | Símbolo oficial, sem alteração | https://neon.com/brand (`/brand/neon-logomark-light-color.svg` e `-dark-color.svg`, lidos em 24/12/2026) | Marca da Neon. O guia deles prevê o uso em integrações: arquivo sem edição, um para fundo claro e outro para escuro |
 
 Os logos de terceiros são marcas de cada empresa. Ficam no app só para identificar o serviço que a pessoa conecta, sem sugerir parceria.

@@ -36,6 +36,9 @@
     <string name="mexerica_official_mcp_text_bling">Bling 中的商品、库存、订单、发票和账单。只读。</string>
     <string name="mexerica_official_mcp_text_monid">Monid 中的工具目录、价格和余额。只读。</string>
     <string name="mexerica_official_mcp_text_clerk">您的 Clerk 工作区中的应用。只读。</string>
+    <string name="mexerica_official_mcp_text_neon">一个 Neon 项目的分支、数据库和 SQL。Bot 也可以进行更改。</string>
+    <string name="mexerica_official_mcp_step_neon">请在 Neon 页面选择“One project”，并保持 Branches 为选中状态。</string>
+    <string name="mexerica_official_mcp_error_neon">Neon 未确认只能访问一个项目，因此没有建立连接。请重试并选择“One project”。</string>
     <string name="mexerica_official_mcp_off">尚未开启</string>
     <string name="mexerica_official_mcp_ask">管理此服务器的人还需要开启 %1$s。复制请求并发给对方。之后，你可以在这里用自己的账号登录。</string>
     <string name="mexerica_official_mcp_request">请在我们的 Mexerica 服务器上开启 %1$s，这样我就能用自己的账号登录。</string>

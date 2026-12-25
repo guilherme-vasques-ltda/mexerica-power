@@ -30,6 +30,7 @@ enum MexericaOfficialMcp {
         Known(id: "bling", name: "Bling", category: "sales", logo: "logo-official-bling", authorizeHost: "mcp.bling.com.br"),
         Known(id: "monid", name: "Monid", category: "research", logo: "logo-official-monid", authorizeHost: "clerk.app.monid.ai"),
         Known(id: "clerk", name: "Clerk", category: "infrastructure", logo: "logo-official-clerk", authorizeHost: "clerk.clerk.com"),
+        Known(id: "neon", name: "Neon", category: "infrastructure", logo: "logo-official-neon", authorizeHost: "mcp.neon.tech"),
     ]
 
     static func known(_ id: String) -> Known? { known.first { $0.id == id } }
@@ -151,6 +152,7 @@ enum MexericaOfficialMcp {
         case "bling": String(localized: "Products, stock, orders, invoices and bills in Bling. Read only.")
         case "monid": String(localized: "Tool catalog, prices and balance in Monid. Read only.")
         case "clerk": String(localized: "The applications in your Clerk workspace. Read only.")
+        case "neon": String(localized: "Branches, databases and SQL in one Neon project. Bots can also make changes.")
         default: ""
         }
     }
@@ -176,10 +178,16 @@ enum MexericaOfficialMcp {
         String(localized: "Please turn on \(name) on our Mexerica server, so I can sign in with my account.")
     }
 
+    /// What to choose on the provider's own page, for one that needs it.
+    static func step(_ id: String) -> String? {
+        id == "neon" ? String(localized: "On Neon's page, choose “One project” and keep Branches selected.") : nil
+    }
+
     /// The line a failure shows, by the server's code; never the server's own words.
     static func errorText(_ code: String?) -> String {
         switch code {
         case "official_mcp_broad_consent": String(localized: "Accept the broad permission to continue.")
+        case "official_mcp_one_project": String(localized: "Neon did not confirm access to one project only, so nothing was connected. Try again and choose “One project”.")
         case "official_mcp_unavailable": String(localized: "Not available on this server yet")
         case "official_mcp_desktop_only": String(localized: "Connect this account in Mexerica on your computer.")
         case "official_mcp_provider_changed": String(localized: "The service changed its sign-in. Try again later.")

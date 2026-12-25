@@ -36,6 +36,9 @@
     <string name="mexerica_official_mcp_text_bling">Produtos, stock, encomendas, faturas e contas no Bling. Só leitura.</string>
     <string name="mexerica_official_mcp_text_monid">Catálogo de ferramentas, preços e saldo no Monid. Só leitura.</string>
     <string name="mexerica_official_mcp_text_clerk">As aplicações da sua área de trabalho no Clerk. Só leitura.</string>
+    <string name="mexerica_official_mcp_text_neon">Branches, bases de dados e SQL de um projeto do Neon. Os Bots também podem fazer alterações.</string>
+    <string name="mexerica_official_mcp_step_neon">Na página do Neon, escolha “One project” e mantenha Branches selecionado.</string>
+    <string name="mexerica_official_mcp_error_neon">O Neon não confirmou o acesso a um só projeto, por isso nada foi ligado. Tente de novo e escolha “One project”.</string>
     <string name="mexerica_official_mcp_off">Ainda não está ligado</string>
     <string name="mexerica_official_mcp_ask">Quem gere este servidor ainda precisa de ligar o %1$s. Copie o pedido e envie-o a essa pessoa. Depois, entra aqui com a sua própria conta.</string>
     <string name="mexerica_official_mcp_request">Por favor, ligue o %1$s no nosso servidor do Mexerica, para eu entrar com a minha conta.</string>

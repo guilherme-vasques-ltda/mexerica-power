@@ -36,6 +36,9 @@
     <string name="mexerica_official_mcp_text_bling">Bling의 상품, 재고, 주문, 송장 및 청구 내역. 읽기 전용.</string>
     <string name="mexerica_official_mcp_text_monid">Monid의 도구 카탈로그, 가격 및 잔액. 읽기 전용.</string>
     <string name="mexerica_official_mcp_text_clerk">Clerk 워크스페이스의 애플리케이션. 읽기 전용.</string>
+    <string name="mexerica_official_mcp_text_neon">Neon 프로젝트 하나의 브랜치, 데이터베이스, SQL. Bot이 변경할 수도 있습니다.</string>
+    <string name="mexerica_official_mcp_step_neon">Neon 페이지에서 ‘One project’를 선택하고 Branches는 선택된 상태로 두세요.</string>
+    <string name="mexerica_official_mcp_error_neon">Neon에서 프로젝트 하나에만 접근한다는 것이 확인되지 않아 연결되지 않았습니다. 다시 시도하고 ‘One project’를 선택하세요.</string>
     <string name="mexerica_official_mcp_off">아직 켜지지 않았습니다</string>
     <string name="mexerica_official_mcp_ask">이 서버를 운영하는 분이 아직 %1$s을(를) 켜야 합니다. 요청 문구를 복사해 보내 주세요. 그런 다음 여기에서 본인 계정으로 로그인합니다.</string>
     <string name="mexerica_official_mcp_request">제 계정으로 로그인할 수 있도록 Mexerica 서버에서 %1$s을(를) 켜 주세요.</string>

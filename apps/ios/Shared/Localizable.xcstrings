@@ -54119,6 +54119,130 @@
         }
       }
     },
+    "Branches, databases and SQL in one Neon project. Bots can also make changes." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "একটি Neon প্রকল্পের ব্রাঞ্চ, ডেটাবেস ও SQL। Bot পরিবর্তনও করতে পারে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branches, Datenbanken und SQL eines Neon-Projekts. Bots können auch Änderungen vornehmen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ramas, bases de datos y SQL de un proyecto de Neon. Los Bots también pueden hacer cambios."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ramas, bases de datos y SQL de un proyecto de Neon. Los Bots también pueden hacer cambios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branches, bases de données et SQL d’un projet Neon. Les Bots peuvent aussi faire des modifications."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peteĩ proyecto Neon rakãnguéra, base de datos ha SQL. Umi Bot ikatu avei omoambue."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक Neon प्रोजेक्ट की ब्रांच, डेटाबेस और SQL। Bot बदलाव भी कर सकते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch, database, dan SQL dari satu proyek Neon. Bot juga dapat membuat perubahan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch, database e SQL di un progetto Neon. I Bot possono anche fare modifiche."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1つのNeonプロジェクトのブランチ、データベース、SQL。Botは変更もできます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon 프로젝트 하나의 브랜치, 데이터베이스, SQL. Bot이 변경할 수도 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gałęzie, bazy danych i SQL jednego projektu Neon. Boty mogą też wprowadzać zmiany."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branches, bancos de dados e SQL de um projeto do Neon. Os Bots também podem fazer alterações."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branches, bases de dados e SQL de um projeto do Neon. Os Bots também podem fazer alterações."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ветки, базы данных и SQL одного проекта Neon. Боты также могут вносить изменения."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แบรนช์ ฐานข้อมูล และ SQL ของโปรเจกต์ Neon หนึ่งโปรเจกต์ Bot ยังเปลี่ยนแปลงได้ด้วย"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Гілки, бази даних і SQL одного проєкту Neon. Боти також можуть вносити зміни."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایک Neon پروجیکٹ کی برانچز، ڈیٹابیس اور SQL۔ Bots تبدیلیاں بھی کر سکتے ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一个 Neon 项目的分支、数据库和 SQL。Bot 也可以进行更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一個 Neon 專案的分支、資料庫和 SQL。Bot 也可以進行變更。"
+          }
+        }
+      }
+    },
     "Bucket name" : {
       "localizations" : {
         "bn" : {
@@ -88151,6 +88275,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新指示"
+          }
+        }
+      }
+    },
+    "Neon did not confirm access to one project only, so nothing was connected. Try again and choose “One project”." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon শুধু একটি প্রকল্পে অ্যাক্সেস নিশ্চিত করেনি, তাই কিছুই সংযুক্ত হয়নি। আবার চেষ্টা করুন এবং “One project” বেছে নিন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon hat den Zugriff auf nur ein Projekt nicht bestätigt, daher wurde nichts verbunden. Versuche es noch einmal und wähle „One project“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon no confirmó el acceso a un solo proyecto, así que no se conectó nada. Inténtalo de nuevo y elige “One project”."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon no confirmó el acceso a un solo proyecto, así que no se conectó nada. Intentá de nuevo y elegí “One project”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon n’a pas confirmé l’accès à un seul projet, rien n’a donc été connecté. Réessayez et choisissez « One project »."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon nomoneĩri jeike peteĩ proyecto-pe añoite, upévare mba’eve noñembojoajúi. Eha’ã jey ha eiporavo “One project”."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon ने सिर्फ़ एक प्रोजेक्ट के एक्सेस की पुष्टि नहीं की, इसलिए कुछ भी कनेक्ट नहीं हुआ। फिर से कोशिश करें और “One project” चुनें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon tidak mengonfirmasi akses ke satu proyek saja, jadi tidak ada yang terhubung. Coba lagi dan pilih “One project”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon non ha confermato l’accesso a un solo progetto, quindi non è stato collegato nulla. Riprova e scegli “One project”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1つのプロジェクトだけへのアクセスをNeonが確認できなかったため、接続されていません。もう一度試して「One project」を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon에서 프로젝트 하나에만 접근한다는 것이 확인되지 않아 연결되지 않았습니다. 다시 시도하고 ‘One project’를 선택하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon nie potwierdził dostępu tylko do jednego projektu, więc nic nie połączono. Spróbuj ponownie i wybierz „One project”."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Neon não confirmou o acesso a um só projeto, então nada foi conectado. Tente de novo e escolha “One project”."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Neon não confirmou o acesso a um só projeto, por isso nada foi ligado. Tente de novo e escolha “One project”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon не подтвердил доступ только к одному проекту, поэтому ничего не подключено. Попробуйте ещё раз и выберите «One project»."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon ไม่ได้ยืนยันการเข้าถึงเพียงโปรเจกต์เดียว จึงยังไม่ได้เชื่อมต่อ ลองอีกครั้งและเลือก “One project”"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon не підтвердив доступ лише до одного проєкту, тому нічого не підключено. Спробуйте ще раз і виберіть «One project»."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon نے صرف ایک پروجیکٹ تک رسائی کی تصدیق نہیں کی، اس لیے کچھ بھی منسلک نہیں ہوا۔ دوبارہ کوشش کریں اور “One project” منتخب کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon 未确认只能访问一个项目，因此没有建立连接。请重试并选择“One project”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon 未確認只能存取一個專案，因此沒有建立連線。請再試一次並選擇「One project」。"
           }
         }
       }
@@ -133127,6 +133375,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暫時無需設定。這裡不會使用或計費。"
+          }
+        }
+      }
+    },
+    "On Neon's page, choose “One project” and keep Branches selected." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon-এর পেজে “One project” বেছে নিন এবং Branches নির্বাচিত রাখুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle auf der Neon-Seite „One project“ und lass Branches ausgewählt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la página de Neon, elige “One project” y deja Branches seleccionado."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la página de Neon, elegí “One project” y dejá Branches seleccionado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur la page de Neon, choisissez « One project » et gardez Branches coché."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon kuatiaroguépe, eiporavo “One project” ha eheja Branches poravopyre."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon के पेज पर “One project” चुनें और Branches को चुना रहने दें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di halaman Neon, pilih “One project” dan biarkan Branches tetap dipilih."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella pagina di Neon, scegli “One project” e lascia Branches selezionato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neonのページで「One project」を選び、Branchesは選択したままにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon 페이지에서 ‘One project’를 선택하고 Branches는 선택된 상태로 두세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na stronie Neon wybierz „One project” i pozostaw zaznaczone Branches."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na página do Neon, escolha “One project” e mantenha Branches marcado."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na página do Neon, escolha “One project” e mantenha Branches selecionado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На странице Neon выберите «One project» и оставьте Branches отмеченным."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ในหน้าของ Neon ให้เลือก “One project” และเลือก Branches ไว้เหมือนเดิม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На сторінці Neon виберіть «One project» і залиште Branches позначеним."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon کے صفحے پر “One project” منتخب کریں اور Branches کو منتخب رہنے دیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 Neon 页面选择“One project”，并保持 Branches 为选中状态。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在 Neon 頁面選擇「One project」，並保持 Branches 為選取狀態。"
           }
         }
       }

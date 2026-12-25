@@ -8,7 +8,7 @@ import { LogoFrame } from '../connector-accounts/LogoFrame'
 import { useOwnBots } from '../connector-accounts/use-own-bots'
 import { NewAccountBots } from '../composio/NewAccountBots'
 
-import { officialMcpDescription } from './copy'
+import { officialMcpDescription, officialMcpStep } from './copy'
 import { OfficialMcpLogo } from './logos/OfficialMcpLogo'
 import { TitanosMedia } from './TitanosMedia'
 import { TurnOnRequest } from './TurnOnRequest'
@@ -146,6 +146,9 @@ export function OfficialMcpDetail({
   const views = useAccountViews(state, provider, accounts, connecting?.target, setLeaving, bots)
   const asks = several && provider.botAccess === true
   const shown = provider.available || accounts.length > 0
+  const writes = provider.privateMedia || provider.id === 'neon'
+  const step = officialMcpStep(provider.id)
+  const withStep = (text: string) => (step ? `${text} ${step}` : text)
 
   return (
     <ConnectorAccountsPage
@@ -193,14 +196,18 @@ export function OfficialMcpDetail({
           />
         )
       }
-      empty={t('No account connected yet. Sign in with your own {name} account.', {
-        name: provider.name,
-      })}
+      empty={withStep(
+        t('No account connected yet. Sign in with your own {name} account.', {
+          name: provider.name,
+        }),
+      )}
       {...(several && {
-        footnote: provider.privateMedia
-          ? asks
-            ? t('You choose which Bots use each account.')
-            : t('Each account starts with no Bot allowed.')
+        footnote: writes
+          ? withStep(
+              asks
+                ? t('You choose which Bots use each account.')
+                : t('Each account starts with no Bot allowed.'),
+            )
           : asks
             ? t(
                 'You choose which Bots use each account. Bots only read: nothing is changed in your account.',

@@ -19,6 +19,7 @@ export const OFFICIAL_MCP_IDS = [
   'bling',
   'monid',
   'clerk',
+  'neon',
 ] as const
 
 export type OfficialMcpId = (typeof OFFICIAL_MCP_IDS)[number]
@@ -72,6 +73,7 @@ const NAMES: Record<OfficialMcpId, string> = {
   bling: 'Bling',
   monid: 'Monid',
   clerk: 'Clerk',
+  neon: 'Neon',
 }
 
 /** The provider's own name, the same in every language. */
@@ -97,6 +99,7 @@ const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   bling: 'sales',
   monid: 'research',
   clerk: 'infrastructure',
+  neon: 'infrastructure',
 }
 
 export const officialMcpCategory = (id: OfficialMcpId): OfficialMcpCategory => CATEGORY[id]
@@ -234,6 +237,7 @@ const AUTHORIZE_HOST: Record<Exclude<OfficialMcpId, 'keepa'>, string> = {
   bling: 'mcp.bling.com.br',
   monid: 'clerk.app.monid.ai',
   clerk: 'clerk.clerk.com',
+  neon: 'mcp.neon.tech',
 }
 
 /** The page a sign-in opens: https on the provider's own host only. */
