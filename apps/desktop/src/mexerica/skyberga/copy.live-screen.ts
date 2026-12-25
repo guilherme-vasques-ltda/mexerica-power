@@ -14,7 +14,6 @@ export const LIVE_SCREEN_PT_BR = {
     'O microfone volta junto com o Skyberga. Encerre o Live para que fique desligado.',
   'The screen comes back together with Skyberga. End Live to keep it off.':
     'A tela volta junto com o Skyberga. Encerre o Live para que fique desligada.',
-  'Live comes back on its own when you leave here.': 'O Live volta sozinho quando você sair daqui.',
   'Open Screen Recording': 'Abrir Gravação de Tela',
 } as const
 
@@ -33,7 +32,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'El micrófono vuelve junto con Skyberga. Termina Live para que siga apagado.',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'La pantalla vuelve junto con Skyberga. Termina Live para que siga apagada.',
-    'Live comes back on its own when you leave here.': 'Live vuelve solo cuando salgas de aquí.',
     'Open Screen Recording': 'Abrir Grabación de pantalla',
   },
   fr: {
@@ -48,8 +46,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'Le micro revient en même temps que Skyberga. Arrêtez Live pour qu’il reste coupé.',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'L’écran revient en même temps que Skyberga. Arrêtez Live pour qu’il reste coupé.',
-    'Live comes back on its own when you leave here.':
-      'Live reprend tout seul quand vous quittez cet endroit.',
     'Open Screen Recording': 'Ouvrir Enregistrement de l’écran',
   },
   'zh-TW': {
@@ -63,7 +59,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'Skyberga 繼續時，麥克風也會一起恢復。若要保持關閉，請結束 Live。',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'Skyberga 繼續時，螢幕也會一起恢復。若要保持關閉，請結束 Live。',
-    'Live comes back on its own when you leave here.': '你離開這裡後，Live 會自動繼續。',
     'Open Screen Recording': '開啟螢幕錄製',
   },
   'zh-CN': {
@@ -77,7 +72,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'Skyberga 继续时，麦克风也会一起恢复。若要保持关闭，请结束 Live。',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'Skyberga 继续时，屏幕也会一起恢复。若要保持关闭，请结束 Live。',
-    'Live comes back on its own when you leave here.': '你离开这里后，Live 会自动继续。',
     'Open Screen Recording': '打开屏幕录制',
   },
   ja: {
@@ -91,7 +85,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'Skyberga が再開すると、マイクも再開します。オフのままにするには Live を終了してください。',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'Skyberga が再開すると、画面も再開します。オフのままにするには Live を終了してください。',
-    'Live comes back on its own when you leave here.': 'ここを離れると Live は自動で再開します。',
     'Open Screen Recording': '画面収録を開く',
   },
   ko: {
@@ -105,8 +98,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'Skyberga가 다시 시작되면 마이크도 함께 켜집니다. 꺼 두려면 Live를 종료하세요.',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'Skyberga가 다시 시작되면 화면도 함께 켜집니다. 꺼 두려면 Live를 종료하세요.',
-    'Live comes back on its own when you leave here.':
-      '여기에서 나가면 Live가 자동으로 다시 시작됩니다.',
     'Open Screen Recording': '화면 기록 열기',
   },
   th: {
@@ -120,7 +111,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'ไมโครโฟนจะกลับมาพร้อมกับ Skyberga หากต้องการให้ปิดไว้ ให้จบ Live',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'หน้าจอจะกลับมาพร้อมกับ Skyberga หากต้องการให้ปิดไว้ ให้จบ Live',
-    'Live comes back on its own when you leave here.': 'Live จะกลับมาเองเมื่อคุณออกจากที่นี่',
     'Open Screen Recording': 'เปิดการบันทึกหน้าจอ',
   },
   id: {
@@ -135,8 +125,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'Mikrofon kembali bersama Skyberga. Akhiri Live agar tetap mati.',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'Layar kembali bersama Skyberga. Akhiri Live agar tetap mati.',
-    'Live comes back on its own when you leave here.':
-      'Live lanjut sendiri setelah kamu keluar dari sini.',
     'Open Screen Recording': 'Buka Perekaman Layar',
   },
   'es-AR': {
@@ -150,7 +138,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'El micrófono vuelve junto con Skyberga. Terminá Live para que siga apagado.',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'La pantalla vuelve junto con Skyberga. Terminá Live para que siga apagada.',
-    'Live comes back on its own when you leave here.': 'Live vuelve solo cuando salgas de acá.',
     'Open Screen Recording': 'Abrir Grabación de pantalla',
   },
   'pt-PT': {
@@ -164,7 +151,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'O microfone volta juntamente com o Skyberga. Termine o Live para que fique desligado.',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'O ecrã volta juntamente com o Skyberga. Termine o Live para que fique desligado.',
-    'Live comes back on its own when you leave here.': 'O Live volta sozinho quando saíres daqui.',
     'Open Screen Recording': 'Abrir Gravação de ecrã',
   },
   hi: {
@@ -179,8 +165,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'Skyberga के साथ माइक्रोफ़ोन भी फिर चालू होगा। इसे बंद रखने के लिए Live समाप्त करें।',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'Skyberga के साथ स्क्रीन भी फिर चालू होगी। इसे बंद रखने के लिए Live समाप्त करें।',
-    'Live comes back on its own when you leave here.':
-      'यहाँ से बाहर जाते ही Live अपने आप फिर शुरू हो जाएगा।',
     'Open Screen Recording': 'स्क्रीन रिकॉर्डिंग खोलें',
   },
   it: {
@@ -194,7 +178,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'Il microfono torna insieme a Skyberga. Termina Live per tenerlo spento.',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'Lo schermo torna insieme a Skyberga. Termina Live per tenerlo spento.',
-    'Live comes back on its own when you leave here.': 'Live riprende da solo quando esci da qui.',
     'Open Screen Recording': 'Apri Registrazione schermo',
   },
   bn: {
@@ -208,8 +191,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'Skyberga-র সঙ্গে মাইক্রোফোনও আবার চালু হবে। বন্ধ রাখতে Live শেষ করুন।',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'Skyberga-র সঙ্গে স্ক্রিনও আবার চালু হবে। বন্ধ রাখতে Live শেষ করুন।',
-    'Live comes back on its own when you leave here.':
-      'আপনি এখান থেকে বেরিয়ে গেলে Live নিজে থেকেই আবার চালু হবে।',
     'Open Screen Recording': 'স্ক্রিন রেকর্ডিং খুলুন',
   },
   ru: {
@@ -223,8 +204,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'Микрофон вернётся вместе со Skyberga. Завершите Live, чтобы он остался выключенным.',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'Экран вернётся вместе со Skyberga. Завершите Live, чтобы он остался выключенным.',
-    'Live comes back on its own when you leave here.':
-      'Live продолжится сам, когда вы уйдёте отсюда.',
     'Open Screen Recording': 'Открыть «Запись экрана»',
   },
   ur: {
@@ -239,8 +218,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'Skyberga کے ساتھ مائیکروفون بھی دوبارہ چالو ہوگا۔ اسے بند رکھنے کے لیے Live ختم کریں۔',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'Skyberga کے ساتھ اسکرین بھی دوبارہ چالو ہوگی۔ اسے بند رکھنے کے لیے Live ختم کریں۔',
-    'Live comes back on its own when you leave here.':
-      'یہاں سے نکلتے ہی Live خود بخود دوبارہ شروع ہو جائے گا۔',
     'Open Screen Recording': 'اسکرین ریکارڈنگ کھولیں',
   },
   gn: {
@@ -254,8 +231,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'Mikrofóno oho jey Skyberga ndive. Emohu’ã Live opyta hag̃ua mboguepyre.',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'Pantálla oho jey Skyberga ndive. Emohu’ã Live opyta hag̃ua mboguepyre.',
-    'Live comes back on its own when you leave here.':
-      'Live oho jey ijeheguiete resẽ vove ko’águi.',
     'Open Screen Recording': 'Eipe’a Pantalla ñongatu',
   },
   de: {
@@ -270,8 +245,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'Das Mikrofon geht zusammen mit Skyberga wieder an. Beende Live, damit es aus bleibt.',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'Der Bildschirm geht zusammen mit Skyberga wieder an. Beende Live, damit er aus bleibt.',
-    'Live comes back on its own when you leave here.':
-      'Live geht von selbst weiter, sobald du hier rausgehst.',
     'Open Screen Recording': 'Bildschirmaufnahme öffnen',
   },
   pl: {
@@ -285,7 +258,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'Mikrofon wróci razem ze Skybergą. Zakończ Live, aby pozostał wyłączony.',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'Ekran wróci razem ze Skybergą. Zakończ Live, aby pozostał wyłączony.',
-    'Live comes back on its own when you leave here.': 'Live wznowi się sam, gdy stąd wyjdziesz.',
     'Open Screen Recording': 'Otwórz Nagrywanie ekranu',
   },
   uk: {
@@ -299,8 +271,6 @@ export const LIVE_SCREEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveScree
       'Мікрофон повернеться разом зі Skyberga. Завершіть Live, щоб він залишився вимкненим.',
     'The screen comes back together with Skyberga. End Live to keep it off.':
       'Екран повернеться разом зі Skyberga. Завершіть Live, щоб він залишився вимкненим.',
-    'Live comes back on its own when you leave here.':
-      'Live продовжить сам, щойно ви вийдете звідси.',
     'Open Screen Recording': 'Відкрити «Запис екрана»',
   },
 }
