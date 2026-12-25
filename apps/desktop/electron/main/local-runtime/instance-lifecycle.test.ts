@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -146,6 +147,26 @@ test('commit keeps a signed-in agent and refuses one that is not signed in', asy
     /not signed in/u,
   )
   fakeOf(agent.instanceId).loggedIn = true
+  await instances.request({ method: 'commit', instanceId: agent.instanceId }, 'alice')
+  assert.deepEqual(inventory(), [{ ...agent, state: 'ready' }])
+  assert.equal(instances.status()[0]?.state, 'ready')
+})
+
+test('commit keeps an agent whose check could not tell after the sign-in succeeded', async (t) => {
+  const { instances, fakeOf, inventory } = setup(t)
+
+  await instances.load('alice')
+  const agent = claude()
+
+  await instances.request({ method: 'create', ...agent }, 'alice')
+  // A check that timed out, as `agy models` does while Google's backend is slow, is unknown.
+  fakeOf(agent.instanceId).loggedIn = null
+  // A restart is not a sign-in: unknown does not make the agent ready.
+  await assert.rejects(
+    instances.request({ method: 'restart', instanceId: agent.instanceId }, 'alice'),
+    /not signed in/u,
+  )
+  assert.equal(inventory()[0]?.state, 'pending')
   await instances.request({ method: 'commit', instanceId: agent.instanceId }, 'alice')
   assert.deepEqual(inventory(), [{ ...agent, state: 'ready' }])
   assert.equal(instances.status()[0]?.state, 'ready')

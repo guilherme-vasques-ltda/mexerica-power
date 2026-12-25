@@ -22,7 +22,7 @@
     <string name="mexerica_home_name_taken">Taka sesja już istnieje</string>
     <string name="mexerica_home_name_long">Użyj maksymalnie 40 znaków</string>
     <string name="mexerica_home_name_many">Możesz mieć do 50 sesji</string>
-    <string name="mexerica_home_move_to">Przejdź do</string>
+    <string name="mexerica_home_move_to">Przenieś do</string>
     <string name="mexerica_home_move_title">Przenieś %1$s do</string>
     <string name="mexerica_home_move_new">Nowa sesja z tym Bot</string>
     <string name="mexerica_home_current">Aktualny</string>

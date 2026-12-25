@@ -59,6 +59,7 @@ export const ID: Record<MessageKey, string> = {
   dropFilesHint: 'Lepaskan hingga {n} file di sini',
   dropFilesSub: 'Gambar, video, PDF, atau dokumen — sebut dengan @img1, @arq1…',
   maxFilesReached: 'Batas {n} file per pesan tercapai.',
+  unsentElsewhere: 'Pesan Anda tidak terkirim. Buka “{name}” untuk mendapatkannya kembali.',
   insertTagHint: 'Klik untuk menyisipkan {tag} ke pesan',
   downloadsTitle: 'File asisten',
   downloadFile: 'Unduh',

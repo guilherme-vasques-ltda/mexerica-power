@@ -37,7 +37,7 @@ const BODY_FILE = /(?:--body-file|-F)[\s=]+["']?([^\s"']+)/u
 const SCREEN =
   /^apps\/(?:desktop\/src\/.*\.tsx|ios\/.*\.swift|android\/.*\.kt|extension\/.*\.(?:tsx|html|css))$/u
 
-/** What the pull request text still lacks: the template's headings, and the design checklist for a screen. */
+/** What the pull request text still lacks: the template's headings, and the DESIGN.md line for a screen. */
 export function missingFromBody(text, template, changedFiles) {
   const wanted = [...template.matchAll(/^## .+$/gmu)].map(([heading]) => heading.trim())
 
@@ -72,7 +72,7 @@ function refusal({ command = '', body, title }, cwd) {
 
   if (missing.length === 0) return null
 
-  return `The pull request text skips .github/pull_request_template.md. Read it and send the body with every heading and checklist item filled in (n/a is an answer), saying what you did not verify; a screen change also pastes the checklist from DESIGN.md §13. Missing: ${missing.join('; ')}.`
+  return `The pull request text skips .github/pull_request_template.md. Read it and send the body with every heading and checklist item filled in (n/a is an answer), saying what you did not verify; a screen change also says in one line that DESIGN.md §13 was followed. Missing: ${missing.join('; ')}.`
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

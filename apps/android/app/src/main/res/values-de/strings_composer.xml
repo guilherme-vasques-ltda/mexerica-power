@@ -66,7 +66,7 @@
     <string name="composer_refresh_runtimes">KI-Engines aktualisieren</string>
     <string name="composer_move_to">Zu %1$s wechseln?</string>
     <string name="composer_move_local_body">Diese KI-Engine läuft auf deinem Computer. Nach dem Verschieben können Personen in diesem Auftrag nur antworten, wenn sie diesen Computer nutzen dürfen; alle anderen können weiterhin mitlesen.</string>
-    <string name="composer_move">Bewegen</string>
+    <string name="composer_move">Verschieben</string>
     <string name="composer_changes_not_applied">Änderungen wurden nicht übernommen.</string>
     <string name="composer_updating_model">Modelleinstellungen werden aktualisiert…</string>
     <string name="composer_changes_after_reply">Änderungen gelten nach dieser Antwort.</string>

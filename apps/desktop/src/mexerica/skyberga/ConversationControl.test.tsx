@@ -33,6 +33,7 @@ const { SKYBERGA_IPC } = await import('../../../../../packages/skyberga/src/v1.3
 const { skybergaFixtures } = await import('../../../../../packages/skyberga/src/fixtures.ts')
 const { DEFAULT_SETTINGS } = await import('./memory-settings.ts')
 const { ConversationControl } = await import('./ConversationControl')
+const { openHere } = await import('./opener.ts')
 
 let state: string
 let bridgeUp: boolean
@@ -109,7 +110,8 @@ async function open() {
   )
   const press = () => act(async () => el.querySelector('button')?.click())
 
-  await press()
+  assert.equal(el.innerHTML, '', 'the conversation has no button of its own')
+  await act(async () => openHere()?.())
 
   return {
     press,
@@ -166,7 +168,7 @@ test('the network drops and comes back: the notice clears itself and nothing is 
     state = 'ready'
     await act(async () => void back())
     assert.equal(view.notice(), null)
-    assert.equal(view.button(), 'Open Skyberga')
+    assert.equal(view.button(), undefined)
     assert.equal(runtime, undefined, 'nothing keeps checking once it is clear')
     assert.equal(starts.length, 1, 'only the click opened')
     assert.deepEqual(sent, [])
@@ -208,4 +210,11 @@ test('the first time it opens without what macOS has to allow, it says which one
   await open()
   assert.equal(starts.length, 2)
   assert.match(dialog() ?? '', /Mexerica needs Accessibility/)
+})
+
+test('only the conversation on the screen can be opened from the icon', async () => {
+  await open()
+  assert.ok(openHere())
+  await act(() => roots.splice(0).forEach((root) => root.unmount()))
+  assert.equal(openHere(), null)
 })

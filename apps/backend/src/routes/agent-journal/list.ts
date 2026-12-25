@@ -83,7 +83,7 @@ export function registerAgentJournalListRoute(agentJournal: Hono<{ Variables: Au
       .filter(Boolean)
 
     if (c.req.query('mutationsOnly') === 'true') {
-      // Mutations = the fail-closed tool set: the calls that changed something.
+      // Mutations = the calls that change something.
       base.type = 'tool_call_intent'
       base['payload.toolName'] = { $in: [...MUTATING_TOOL_NAMES] }
     } else if (types && types.length > 0) {
