@@ -44,6 +44,7 @@ mock.module('../../../api', () => ({
 }))
 
 mock.module('../../ui/toast', () => ({
+  toastManager: { close: () => {} },
   toast: { apiError: (_title: string, error: unknown) => toastErrors.push(error), error: () => {} },
 }))
 

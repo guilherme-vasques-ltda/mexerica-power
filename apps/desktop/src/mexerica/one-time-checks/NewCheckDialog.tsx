@@ -8,6 +8,7 @@ import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { clearFailureNotice, keepFailureNotice } from '../failureNotice'
 import { DateInput } from '../personal-tasks/DateField'
 import { TriggerTimeFields } from '../trigger-editor/TriggerTimeFields'
 
@@ -52,13 +53,20 @@ export function NewCheckDialog({
     consent: false,
   }))
   const [problem, setProblem] = useState<DraftProblem | null>(null)
+  const notice = `new-check:${teamId}`
   const save = useMutation({
     mutationFn: (check: NewCheck) => createCheck(teamId, check),
-    onSuccess: onCreated,
+    onSuccess: () => {
+      clearFailureNotice(notice)
+      onCreated()
+    },
     onError: (error) =>
-      toast.apiError(t('Could not schedule the check'), error, {
-        fallback: t('Check your connection and try again.'),
-      }),
+      keepFailureNotice(
+        notice,
+        toast.apiError(t('Could not schedule the check'), error, {
+          fallback: t('Check your connection and try again.'),
+        }),
+      ),
   })
   const [day, time] = draft.at.split('T')
   const change = (next: Partial<CheckDraft>) => {

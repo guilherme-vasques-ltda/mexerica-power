@@ -21,22 +21,35 @@ const trigger: AgentTrigger = {
   createdAt: '2026-11-01T00:00:00Z',
   updatedAt: '2026-11-01T00:00:00Z',
 }
-const attempts: string[] = []
-const offline = (what: string) => async () => {
-  attempts.push(what)
-  throw new Error('fetch failed')
+const check = {
+  id: 'check-1',
+  sessionId: 'task-1',
+  createdBy: 'bot',
+  label: 'Site',
+  http: { url: 'https://example.com', method: 'GET', expectStatus: 200, expectBodyContains: null },
+  dueAt: '2030-01-01T09:00:00Z',
+  status: 'proposed',
+  outcome: null,
 }
+const attempts: string[] = []
+let online = false
 
 const dom = new Window()
 
 Object.assign(dom, {
   api: {
     agentGetTrigger: async () => trigger,
-    agentUpdateTrigger: offline('update'),
-    mexericaHome: async (_teamId: string, { kind }: { kind: string }) => {
-      if (kind === 'createCheck') attempts.push(kind)
+    agentUpdateTrigger: async () => {
+      attempts.push('update')
+      if (!online) throw new Error('fetch failed')
 
-      return { ok: false, status: 0, message: 'fetch failed' }
+      return trigger
+    },
+    mexericaHome: async (_teamId: string, { kind }: { kind: string }) => {
+      if (kind === 'checks') return { ok: true, value: { checks: [check] } }
+      if (kind !== 'capabilities') attempts.push(kind)
+
+      return online ? { ok: true, value: {} } : { ok: false, status: 0, message: 'fetch failed' }
     },
   },
 })
@@ -54,14 +67,20 @@ for (const [key, value] of Object.entries(browser))
 const { createRoot } = await import('react-dom/client')
 const { toastManager } = await import('../../components/ui/toast')
 const { NewCheckDialog } = await import('./NewCheckDialog')
+const { OneTimeChecksPanel } = await import('./OneTimeChecksPanel')
 const { TriggerEditModal } = await import('../trigger-editor/TriggerEditModal')
 
-const shown: { title: unknown; description: unknown }[] = []
+/** The notices on screen. */
+const shown = new Map<string, { title: unknown; description: unknown }>()
+const notices = () => [...shown.values()]
 
-toastManager.add = ({ title, description }) => {
-  shown.push({ title, description })
+toastManager.add = ({ id = '', title, description }) => {
+  shown.set(id, { title, description })
 
-  return ''
+  return id
+}
+toastManager.close = (id) => {
+  if (id !== undefined) shown.delete(id)
 }
 
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
@@ -94,7 +113,9 @@ async function type(input: Element | null | undefined, value: string) {
 }
 
 async function press(label: string) {
-  const button = [...dom.document.querySelectorAll('button')].find((b) => b.textContent === label)
+  const button = [...dom.document.querySelectorAll('button')].findLast(
+    (b) => b.textContent === label,
+  )
 
   assert.ok(button, label)
   await act(async () => button.click())
@@ -105,10 +126,11 @@ afterEach(async () => {
   await act(async () => unmount?.())
   dom.document.body.replaceChildren()
   attempts.length = 0
-  shown.length = 0
+  shown.clear()
+  online = false
 })
 
-test('Schedule check says so when the server does not answer', async () => {
+test('Schedule check says so when the server does not answer, until a new try works', async () => {
   let created = false
 
   await mount(
@@ -129,25 +151,67 @@ test('Schedule check says so when the server does not answer', async () => {
   await press('Schedule check')
   assert.deepEqual(attempts, ['createCheck'])
   assert.equal(created, false)
-  assert.deepEqual(shown, [
+  assert.deepEqual(notices(), [
     {
       title: 'Could not schedule the check',
       description: 'Check your connection and try again.',
     },
   ])
+  online = true
+  await press('Schedule check')
+  assert.deepEqual(attempts, ['createCheck', 'createCheck'])
+  assert.equal(created, true)
+  assert.deepEqual(notices(), [])
 })
 
-test('Save changes says so when the server does not answer', async () => {
+test('Save changes says so when the server does not answer, until a new try works', async () => {
   await mount(
     createElement(TriggerEditModal, { teamId: 'team', triggerId: 'trg-1', onClose: () => {} }),
   )
   await type(dom.document.querySelector('input') as unknown as Element, 'New name')
   await press('Save changes')
   assert.deepEqual(attempts, ['update'])
-  assert.deepEqual(shown, [
+  assert.deepEqual(notices(), [
     {
       title: 'Could not update triggers. Try again.',
       description: 'Check your connection and try again.',
     },
   ])
+  online = true
+  await press('Save changes')
+  assert.deepEqual(attempts, ['update', 'update'])
+  assert.deepEqual(notices(), [])
 })
+
+for (const [label, kind] of [
+  ['Accept', 'approveCheck'],
+  ['Cancel check', 'cancelCheck'],
+] as const)
+  test(`${label} says so when the server does not answer, until a new try works`, async () => {
+    const confirm = async () => {
+      await press(label)
+      assert.ok(dom.document.querySelector('[role="alertdialog"]'))
+      await press(label)
+    }
+
+    await mount(
+      createElement(OneTimeChecksPanel, {
+        teamId: 'team',
+        userId: 'u-1',
+        conversations: [{ sessionId: 'task-1', title: 'Task' }],
+        onOpenConversation: () => {},
+      }),
+    )
+    await confirm()
+    assert.deepEqual(attempts, [kind])
+    assert.deepEqual(notices(), [
+      {
+        title: 'Could not change the check',
+        description: 'Check your connection and try again.',
+      },
+    ])
+    online = true
+    await confirm()
+    assert.deepEqual(attempts, [kind, kind])
+    assert.deepEqual(notices(), [])
+  })
