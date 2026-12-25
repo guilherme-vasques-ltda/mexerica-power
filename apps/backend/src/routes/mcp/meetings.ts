@@ -67,6 +67,19 @@ async function requireMember(ctx: McpCallContext, teamId: string): Promise<ToolR
   return null
 }
 
+/** Until its conversation is linked, a meeting belongs to the Bot that asked for it. */
+function reachableMeetings(): { $nor?: Record<string, unknown>[] } {
+  const $nor = [
+    ...(withoutHiddenSessions().$nor ?? []),
+    ...(withoutHiddenSessions('parentBotSessionId').$nor ?? []).map((asked) => ({
+      sessionId: null,
+      ...asked,
+    })),
+  ]
+
+  return $nor.length ? { $nor } : {}
+}
+
 /**
  * Lists meetings owned by the caller in one team, newest first (`createdAt`, `_id`).
  * Returns metadata only so callers resolve a meeting_id before asking for transcript pages.
@@ -88,7 +101,7 @@ export async function nuphosListMeetings(
   if (cursor && !decodedCursor) return toolError('Invalid cursor.')
 
   const andClauses: Record<string, unknown>[] = [
-    { teamId, userId: ctx.userId, ...withoutHiddenSessions() },
+    { teamId, userId: ctx.userId, ...reachableMeetings() },
   ]
 
   if (query) {
@@ -145,7 +158,7 @@ export async function nuphosGetMeeting(
     _id: meetingId,
     teamId,
     userId: ctx.userId,
-    ...withoutHiddenSessions(),
+    ...reachableMeetings(),
   })
 
   if (!bot) return toolError(`Meeting not found: ${meetingId}`)
@@ -190,7 +203,7 @@ export async function nuphosGetMeetingTranscript(
     _id: meetingId,
     teamId,
     userId: ctx.userId,
-    ...withoutHiddenSessions(),
+    ...reachableMeetings(),
   })
 
   if (!bot) return toolError(`Meeting not found: ${meetingId}`)
