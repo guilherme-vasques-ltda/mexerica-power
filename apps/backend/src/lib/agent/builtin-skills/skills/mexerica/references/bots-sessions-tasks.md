@@ -464,6 +464,16 @@ In a chart, choose **Table** to check the numbers, sort rows or copy them. A das
 
 When a Bot asks to create an image, check the request and maximum cost before you confirm. During creation and after delivery you can reopen **Details** to see the request. A little sunrise holds the place for the finished image. If you use the separate image studio with previews enabled, the latest preview stays visible until the next one is ready. If the studio cannot open the list of images, **Retry** reloads the list without creating another image.
 
+## Trying a plan in a Bot reply (Desktop)
+
+With **Visuals in answers** on, you can ask a Bot for an interactive draft in your direct chat. For example, try “Give me a board for the fair, with tasks grouped by stage.”
+
+- **Task board.** Choose a task, then the stage you want to move it to. This drafts a plan without changing the team’s tasks.
+- **Layout.** Choose two places to swap them. Press Escape to cancel the first choice. Use **Undo** to reverse a swap or a task move.
+- **Cost estimate.** Give the Bot a unit price and ask how many copies to print. Adjust attendance, people per copy and the reserve. The number of copies rounds up, and the total changes as you go. **Reset** restores the original values. No order is placed.
+
+Choose **Copy** to keep your version before leaving the chat. Reopening the reply starts from the Bot’s original draft. On other devices you can read the summary.
+
 ## Creating and editing images (Desktop)
 
 - In a conversation you own, open the attachment menu and choose **Create or edit images**. The studio offers only models your saved connection is authorized to use for the selected action. Signing in to ChatGPT alone does not enable image creation or charge anything.

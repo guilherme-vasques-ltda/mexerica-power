@@ -4,6 +4,9 @@ import { BotMotion } from '../chat/BotMotion'
 import { CalloutBlock } from './CalloutBlock'
 import { DataTable } from './DataTable'
 import { InfoCard } from './InfoCard'
+import { LayoutPlan } from './LayoutPlan'
+import { QuantityEstimate } from './QuantityEstimate'
+import { TaskBoard } from './TaskBoard'
 import { LinkPreview } from './LinkPreview'
 import { MapBlock } from './MapBlock'
 import { MessageDraft } from './MessageDraft'
@@ -28,6 +31,13 @@ export function UiBlockView({
   if (block.type === 'link-preview') return <LinkPreview block={block} />
   if (block.type === 'map') return <MapBlock block={block} />
   if (block.type === 'message-draft') return <MessageDraft block={block} />
+  // A streaming replacement should reset the draft only when its initial contents change.
+  if (block.type === 'task-board')
+    return <TaskBoard key={JSON.stringify(block.props)} block={block} />
+  if (block.type === 'layout-plan')
+    return <LayoutPlan key={JSON.stringify(block.props)} block={block} />
+  if (block.type === 'quantity-estimate')
+    return <QuantityEstimate key={JSON.stringify(block.props)} block={block} />
   if (block.type === 'status-list') return <StatusList block={block} />
 
   return null

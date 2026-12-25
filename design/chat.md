@@ -47,3 +47,11 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 - O cartão de imagem do Bot mostra o pedido, o modelo e o custo antes de confirmar. Na criação e na entrega esses dados ficam em **Detalhes**. A moldura ocupa o mesmo espaço durante a criação e na entrega. O aviso de possível cobrança fica sempre visível durante a criação.
 - No estúdio, só o pedido com prévia reserva o espaço dela. A imagem anterior permanece até a seguinte aparecer. O andamento vem do serviço e nunca avança por conta própria.
 - Sem visual nem texto alternativo, o bloco do Bot diz **Pré-visualização indisponível**. O conteúdo interno do bloco ou um erro da página interativa fica fora da conversa. A mensagem da pessoa continua intacta.
+
+### Rascunhos interativos no Desktop
+
+- A conversa direta com um Bot anuncia os visuais que o Desktop pode exibir. O Bot pode oferecer um rascunho quando a equipe usa **Visuais nas respostas**. Quem lê a resposta sem o cartão continua tendo o resumo em texto. O anúncio de uma conversa não habilita cartões em grupos nem em canais externos.
+- **Quadro** (`task-board`) organiza até 20 tarefas em duas a quatro etapas. Escolher a tarefa abre o menu de etapas. O foco acompanha a tarefa depois da mudança.
+- **Disposição** (`layout-plan`) mostra de dois a doze lugares numerados. A primeira escolha destaca o item. A segunda troca as posições. Esc ou **Cancelar** limpa a primeira escolha. **Desfazer** reverte a mudança mais recente, tanto no quadro quanto na disposição.
+- **Estimativa** (`quantity-estimate`) usa o preço informado e permite ajustar a quantidade, quantas pessoas dividem cada unidade e a reserva. O total de unidades é arredondado para cima uma única vez. **Redefinir** recupera os valores iniciais.
+- As alterações ficam na resposta aberta. **Copiar** leva o resultado atual para a área de transferência. O rascunho não altera tarefas da equipe, não envia pedidos e não grava dados no servidor.

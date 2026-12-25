@@ -188,3 +188,53 @@ test('a valid data-table renders typed columns, filter input, and pagination for
   assert.match(html, /https:\/\/erp\.example\.com\/orders\/1/)
   assert.match(html, /Dados fictícios/)
 })
+
+test('an interactive draft appears in the Bot reply from both a fence and a tool, with plain labels', () => {
+  const drafts = [
+    {
+      v: 1,
+      type: 'task-board',
+      props: {
+        title: 'Plano',
+        columns: [
+          { label: 'Hoje', tasks: [{ label: '<b>Nina</b>' }] },
+          { label: 'Amanhã', tasks: [] },
+        ],
+      },
+    },
+    {
+      v: 1,
+      type: 'layout-plan',
+      props: {
+        title: 'Lugares',
+        columns: 2,
+        places: [{ label: '<b>Nina</b>' }, { label: 'Caju' }],
+      },
+    },
+    {
+      v: 1,
+      type: 'quantity-estimate',
+      props: {
+        title: 'Guias',
+        quantityLabel: '<b>Nina</b>',
+        groupLabel: 'Grupo',
+        extraLabel: 'Reserva',
+        resultLabel: 'Guias',
+        quantity: 696,
+        perUnit: 2,
+        extraPercent: 10,
+        currency: 'BRL',
+        unitPrice: 0.8,
+      },
+    },
+  ]
+
+  for (const draft of drafts) {
+    for (const html of [reply(fence(JSON.stringify(draft))), toolPart({ output: draft })]) {
+      assert.ok(html.includes(`data-ui-block="${draft.type}"`))
+      assert.match(html, /&lt;b&gt;Nina&lt;\/b&gt;/)
+      assert.doesNotMatch(html, /<b>Nina|<iframe/)
+      if (draft.type === 'quantity-estimate') assert.match(html, /383/)
+    }
+  }
+})

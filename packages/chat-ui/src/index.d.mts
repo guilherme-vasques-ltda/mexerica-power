@@ -264,6 +264,32 @@ export const STATUS_LIST_STATUSES: readonly StatusListStatus[]
 export function sortStatusItems(items: readonly StatusListItem[]): StatusListItem[]
 export const statusListBlockSpec: BlockSpec<'status-list', StatusListProps>
 
+export type TaskBoardBlock = BlockEnvelope<'task-board', {
+  title: string
+  columns: { label: string; tasks: { label: string; owner?: string }[] }[]
+}>
+export type LayoutPlanBlock = BlockEnvelope<'layout-plan', {
+  title: string
+  columns: number
+  places: { label: string; symbol?: 'store' | 'fruit' | 'bread' | 'flowers' | 'coffee' | 'dairy' | 'honey' | 'seat' | 'tree' | 'door' }[]
+}>
+export type QuantityEstimateBlock = BlockEnvelope<'quantity-estimate', {
+  title: string
+  quantityLabel: string
+  groupLabel: string
+  extraLabel: string
+  resultLabel: string
+  quantity: number
+  perUnit: number
+  extraPercent: number
+  unitPrice: number
+  currency: string
+}>
+export function calculateEstimate(props: QuantityEstimateBlock['props']): { units: number; total: number }
+export const taskBoardBlockSpec: BlockSpec<'task-board', TaskBoardBlock['props']>
+export const layoutPlanBlockSpec: BlockSpec<'layout-plan', LayoutPlanBlock['props']>
+export const quantityEstimateBlockSpec: BlockSpec<'quantity-estimate', QuantityEstimateBlock['props']>
+
 export type ChatUiBlock =
   | CalloutBlock
   | InfoCardBlock
@@ -273,6 +299,9 @@ export type ChatUiBlock =
   | MapBlock
   | MessageDraftBlock
   | StatusListBlock
+  | TaskBoardBlock
+  | LayoutPlanBlock
+  | QuantityEstimateBlock
 export type ChatUiBlockType = ChatUiBlock['type']
 export type ChatUiCatalogId =
   | 'callout@1'
@@ -283,6 +312,9 @@ export type ChatUiCatalogId =
   | 'map@1'
   | 'message-draft@1'
   | 'status-list@1'
+  | 'task-board@1'
+  | 'layout-plan@1'
+  | 'quantity-estimate@1'
 
 export interface BlockEnvelope<TType extends string = string, TProps = unknown> {
   v: 1
@@ -346,6 +378,9 @@ export const BUILTIN_BLOCK_SPECS: readonly [
   typeof mapBlockSpec,
   typeof messageDraftBlockSpec,
   typeof statusListBlockSpec,
+  typeof taskBoardBlockSpec,
+  typeof layoutPlanBlockSpec,
+  typeof quantityEstimateBlockSpec,
 ]
 
 export const CATALOG: Catalog<ChatUiBlock>
