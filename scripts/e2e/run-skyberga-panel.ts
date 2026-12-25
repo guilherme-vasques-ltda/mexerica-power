@@ -259,7 +259,25 @@ const naFrente = () => spawnSync('lsappinfo', ['info', '-only', 'name', String(s
 const vivo = (nome: string) => spawnSync('pgrep', ['-x', nome]).status === 0
 const dorme = (ms: number) => new Promise((r) => setTimeout(r, ms))
 async function espera(ms: number, ok: () => unknown) { const t = Date.now(); while (Date.now() - t < ms) { if (await ok()) return Date.now() - t; await dorme(50) } return -1 }
+const estados = (page: Page) => page.evaluate(() => (window as unknown as { __s?: unknown[] }).__s ?? []).catch(() => [])
+const vigia = (page: Page) => page.evaluate(() => {
+  const w = window as unknown as { __s: unknown[]; mexericaSkyberga: { session: { onSnapshot: (f: (s: Record<string, unknown>) => void) => void } } }
+  w.__s = []
+  w.mexericaSkyberga.session.onSnapshot((s) => w.__s.push([new Date().toISOString().slice(11, 23), s.state, s.pauseReason ?? s.error ?? null, s.mode, s.canResume ?? null]))
+})
+const carga = () => spawnSync('sysctl', ['-n', 'vm.loadavg']).stdout.toString().trim()
+async function abre(panel: Panel) {
+  if (await panel.evaluate("(() => { const r = document.querySelector('[data-bar-action=resume]:not([disabled])'); if (r) r.click(); return !!r })()")) { say('AVISO estava pausado; cliquei em Continuar'); await dorme(1500) }
+  await panel.evaluate("(() => { document.querySelector('[data-skyberga-bar] [aria-expanded=false]')?.click(); return true })()")
+  await dorme(500)
+}
+async function calma() {
+  const t = Date.now()
+  await espera(120_000, async () => { await dorme(3000); return Number(carga().split(' ')[1]) < 6 })
+  say('carga ' + carga() + ' depois de ' + String(Date.now() - t) + ' ms')
+}
 async function pede(panel: Panel, texto: string) {
+  await abre(panel)
   await until('the box', () => panel.evaluate("!!document.querySelector('input[type=text]')"), 30_000)
   const t = Date.now()
   await panel.evaluate("(() => { const i = document.querySelector('input[type=text]'); i.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, " + JSON.stringify(texto) + "); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()")
@@ -304,9 +322,12 @@ try {
   await until('the Bot to be busy', async () => agente(stack).some((l) => l.event === 'start' && l.marker === OCUPADA), 90_000)
   say('Bot ocupado')
   const antes = await page.evaluate(() => document.body.innerText)
+  await calma()
+  await vigia(page)
   await openSkyberga(page)
   let panel = await openPanel(cdp)
   await dorme(1500)
+  await abre(panel)
   nota('primeira vez ja em Agir', /act:true/.test(await modo(panel)), await modo(panel))
   nota('nenhum pedido de liberar', !/Aprovar|Permitir/.test(await textOf(panel)), await textOf(panel))
   shot('aberto')
@@ -323,6 +344,7 @@ try {
   const depois = await page.evaluate(() => document.body.innerText)
   nota('nada do painel na conversa do Bot', !/Chrome pra mim|nesta tela|abre o editor|E2E_DELIVERY:(tela|dois-apps)/.test(depois), depois.replace(antes, '(igual) ').slice(-500))
   const mensagens = await fetch(stack.apiUrl + '/health/ready').then((r) => r.status)
+  say('estados ' + JSON.stringify(await estados(page)).slice(0, 3000) + ' carga ' + carga())
   nota('Bot segue ocupado', !agente(stack).some((l) => l.marker === OCUPADA && l.event !== 'start'), { servidor: mensagens })
   writeFileSync(join(artifacts, 'panel.html'), await panel.evaluate<string>('document.body.innerHTML'))
   panel.close()
@@ -331,15 +353,42 @@ try {
   spawnSync('pkill', ['-x', 'Calculator']); spawnSync('pkill', ['-x', 'TextEdit'])
   ;({ page, cdp, browser } = await openApp(stack))
   await page.locator('[data-skyberga-entry]').waitFor()
+  await calma()
+  await vigia(page)
   await openSkyberga(page)
   panel = await openPanel(cdp)
   await dorme(1500)
+  await abre(panel)
   nota('reaberto ja em Agir', /act:true/.test(await modo(panel)), await modo(panel))
   await parte('reaberto e agindo', async () => {
     await pede(panel, 'abre a Calculadora pra mim')
     const ms = await espera(30_000, () => vivo('Calculator'))
     nota('reaberto e agindo', ms >= 0, { ms, painel: (await textOf(panel)).slice(0, 400) })
   })
+  for (const escolha of ['background', 'show', 'act']) {
+    await parte('modo lembrado ' + escolha, async () => {
+      await abre(panel)
+      await panel.evaluate("(() => { document.querySelector('[data-mode=" + escolha + "]').click(); return true })()")
+      const trocou = await espera(10_000, async () => (await modo(panel)).includes(escolha + ':true'))
+      const escolhido = await modo(panel)
+      await dorme(1000)
+      panel.close()
+      await browser.close().catch(() => {})
+      await quitApp()
+      ;({ page, cdp, browser } = await openApp(stack))
+      await page.locator('[data-skyberga-entry]').waitFor()
+      await calma()
+      await vigia(page)
+      await openSkyberga(page)
+      panel = await openPanel(cdp)
+      await dorme(1500)
+      await abre(panel)
+      const voltou = await espera(10_000, async () => (await modo(panel)).includes(escolha + ':true'))
+      nota('modo lembrado ' + escolha, trocou >= 0 && voltou >= 0, { escolhido, reaberto: await modo(panel) })
+      shot('modo-' + escolha)
+    })
+  }
+  say('estados ' + JSON.stringify(await estados(page)).slice(0, 2000) + ' carga ' + carga())
   shot('fim')
   panel.close()
 } catch (error) {
