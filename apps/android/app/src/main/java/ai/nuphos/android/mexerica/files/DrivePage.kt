@@ -265,12 +265,6 @@ private fun DriveFolder(
             }
             if (data.failed) ErrorRow(R.string.mexerica_drive_failed_load) { version++ }
             failed?.let { Problem(it) }
-            notMoved?.let { (names, reason) ->
-                Column(Modifier.testTag("mexerica-drive-not-moved")) {
-                    Text(names, color = MaterialTheme.colorScheme.error)
-                    Problem(reason)
-                }
-            }
             if (active && canWrite && !selecting) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { creating = true }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp).testTag("mexerica-drive-new-document")) {
@@ -308,6 +302,12 @@ private fun DriveFolder(
                 stringResource(if (inTrash) R.string.mexerica_files_trash_empty else R.string.mexerica_files_folder_empty),
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("mexerica-drive-empty"),
             )
+        }
+        notMoved?.let { (names, reason) ->
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("mexerica-drive-not-moved")) {
+                Text(names, color = MaterialTheme.colorScheme.error)
+                Problem(reason)
+            }
         }
         if (selecting) DriveSelectionBar(selected.size, busy, onMove = { moving = true }) { picked = ArrayList() }
     }
