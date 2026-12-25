@@ -30,6 +30,8 @@ export function matches(owner: SessionOwner, other: SessionOwner | null) {
 
 /** Shorter than the server waits for one answer. */
 const STEPS_WAIT_MS = 15_000
+/** Shorter than the server waits for the quickest answers. */
+const BACK_MS = 2000
 const isTurnId = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-zA-Z0-9._:-]{1,128}$/.test(value)
 const isMoment = (value: unknown): value is number =>
@@ -50,6 +52,8 @@ type Options = {
     streamId: unknown,
     offerId: unknown,
   ) => boolean
+  /** False when a lost connection still holds the session after `ms`. */
+  returned?: (ms: number) => Promise<boolean>
   cloudConsent: () => boolean
   prepareBrowser?: (grant: SkybergaGrant, origin: string, signal: AbortSignal) => Promise<unknown>
   browserAllowed: (
@@ -63,7 +67,16 @@ export function desktopRequest(options: Options) {
   const { runtime } = options
   const denied = { kind: 'policy_denied', status: 403 } as const
 
+  /** Failing makes the server ask again. A refusal would end the request. */
+  async function back(ms: number) {
+    if (options.returned && !(await options.returned(Math.max(0, ms))))
+      throw new Error('Skyberga is reconnecting')
+  }
+
   return async (body: Record<string, unknown>) => {
+    const until = performance.now() + STEPS_WAIT_MS
+
+    if (body.op !== 'steps-stop') await back(body.op === 'steps-wait' ? STEPS_WAIT_MS : BACK_MS)
     const grant = runtime.controller.grant()
     const binding = options.binding()
 
@@ -74,7 +87,7 @@ export function desktopRequest(options: Options) {
       !matches(grant, binding) ||
       !fields(body.owner, ['conversationId', 'deviceId', 'userId']) ||
       !matches(grant, body.owner as SessionOwner) ||
-      !options.current(grant)
+      (body.op !== 'steps-stop' && !options.current(grant))
     )
       return null
     switch (body.op) {
@@ -145,7 +158,13 @@ export function desktopRequest(options: Options) {
       // The grant changes at each pause, so the work itself is what is asked for.
       case 'steps-wait': {
         if (!options.steps || !isTurnId(body.work)) return null
-        const report = await options.steps.wait(body.work, STEPS_WAIT_MS, grant.sessionId)
+        const report = await options.steps.wait(
+          body.work,
+          until - performance.now(),
+          grant.sessionId,
+        )
+
+        await back(until - performance.now())
         const next = runtime.controller.grant()
 
         return next && next.sessionId === grant.sessionId && options.current(next) ? report : null
