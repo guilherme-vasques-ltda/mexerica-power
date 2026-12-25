@@ -34,6 +34,20 @@ pub enum SessionStartError {
     Other(#[from] anyhow::Error),
 }
 
+impl SessionStartError {
+    /// What a config client is told when the start it asked for failed.
+    pub fn config_refusal(&self) -> (i32, String) {
+        match self {
+            Self::Request(AcpRequestError::Agent(error))
+                if error.code == REQUIRED_MODEL_UNAVAILABLE =>
+            {
+                (REQUIRED_MODEL_UNAVAILABLE as i32, error.message.clone())
+            }
+            _ => (-32004, "The session could not be started".into()),
+        }
+    }
+}
+
 /// Combined state protected by a single lock to prevent deadlocks.
 /// Lock ordering: never await a per-connection mutex while holding `state`.
 struct PoolState {
@@ -2479,6 +2493,20 @@ impl SessionGuard {
 
     pub fn thread_id(&self) -> &str {
         &self.thread_id
+    }
+
+    async fn require_model(&self, model: &str) -> Result<(), SessionStartError> {
+        if let Some(conn) = self.conn_handle() {
+            if conn.lock().await.require_model(model).await {
+                return Ok(());
+            }
+        }
+        Err(AcpRequestError::from(JsonRpcError {
+            code: REQUIRED_MODEL_UNAVAILABLE,
+            message: "The required model is not available".into(),
+            data: None,
+        })
+        .into())
     }
 
     fn conn_handle(&self) -> Option<&Arc<Mutex<AcpConnection>>> {
@@ -5626,14 +5654,21 @@ impl SessionPool {
         mcp_servers: &[serde_json::Value],
         session_meta: Option<&serde_json::Value>,
     ) -> Result<SessionGuard, SessionStartError> {
-        self.get_or_restore(
-            thread_id,
-            working_dir_override,
-            mcp_servers,
-            session_meta,
-            false,
-        )
-        .await
+        let guard = self
+            .get_or_restore(
+                thread_id,
+                working_dir_override,
+                mcp_servers,
+                session_meta,
+                false,
+            )
+            .await?;
+        // Checked on the very connection the prompt will use, so a reaped or respawned agent that
+        // came back on another model is caught too.
+        if let Some(model) = meta_required_model(session_meta) {
+            guard.require_model(model).await?;
+        }
+        Ok(guard)
     }
 
     /// Removes an idle live connection whose MCP declaration or env is out of date, keeping its
@@ -9119,6 +9154,16 @@ impl SessionPool {
 /// the stored workdir keeps it fixed afterwards.
 const WORKING_DIR_META_KEY: &str = "dev.openab/workingDir";
 
+/// Mexerica (MEP-1539): the model a session must be on before anything is sent to it.
+const REQUIRED_MODEL_META_KEY: &str = "dev.openab/requiredModel";
+
+/// The session could not be put on the required model, so nothing was sent to it.
+pub const REQUIRED_MODEL_UNAVAILABLE: i64 = -32011;
+
+fn meta_required_model(meta: Option<&serde_json::Value>) -> Option<&str> {
+    meta?.get(REQUIRED_MODEL_META_KEY)?.as_str()
+}
+
 fn meta_working_dir(meta: Option<&serde_json::Value>) -> Option<&str> {
     meta?
         .get(WORKING_DIR_META_KEY)?
@@ -11497,6 +11542,96 @@ for line in sys.stdin:
             );
             tokio::time::sleep(std::time::Duration::from_millis(10)).await;
         }
+        pool.shutdown().await;
+    }
+
+    /// Mexerica (MEP-1539): comes up on its own model and offers `pinned` until retired.
+    const MODEL_AGENT: &str = r#"#!/usr/bin/env python3
+import json, os, sys
+
+current = "own"
+
+def options():
+    offered = ["own"] if os.path.exists("retired") else ["own", "pinned"]
+    return {"configOptions": [{"id": "model", "name": "Model", "category": "model",
+        "type": "select", "currentValue": current,
+        "options": [{"value": v, "name": v} for v in offered]}]}
+
+for raw in sys.stdin:
+    req = json.loads(raw)
+    mid, method = req.get("id"), req.get("method")
+    if mid is None:
+        continue
+    if method == "initialize":
+        result = {"protocolVersion": 1, "agentCapabilities": {"loadSession": True},
+                  "agentInfo": {"name": "model-mock", "version": "1.0"}}
+    elif method == "session/new":
+        result = {"sessionId": "model-session", **options()}
+    elif method == "session/load":
+        result = options()
+    elif method == "session/set_config_option":
+        current = req["params"]["value"]
+        result = options()
+    else:
+        result = {}
+    print(json.dumps({"jsonrpc": "2.0", "id": mid, "result": result}), flush=True)
+"#;
+
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_required_model_is_applied_before_and_after_the_agent_is_recreated() {
+        async fn model(pool: &super::SessionPool, key: &str) -> String {
+            let options = pool.session_config_options(key, None).await.unwrap();
+            options["configOptions"][0]["currentValue"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        }
+        fn refused(result: Result<super::SessionGuard, super::SessionStartError>) {
+            let error = result.map(|_| ()).expect_err("must refuse");
+            assert_eq!(
+                error.config_refusal().0,
+                super::REQUIRED_MODEL_UNAVAILABLE as i32
+            );
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let pool = test_pool_with_custom_agent(&dir, MODEL_AGENT, 3, 60, Some(5));
+        let pinned = serde_json::json!({ "dev.openab/requiredModel": "pinned" });
+        let key = "acp:required_model";
+
+        // Without the requirement the agent keeps its own model.
+        drop(
+            pool.acquire_session("acp:free", None, &[], None)
+                .await
+                .unwrap(),
+        );
+        assert_eq!(model(&pool, "acp:free").await, "own");
+
+        drop(
+            pool.acquire_session(key, None, &[], Some(&pinned))
+                .await
+                .unwrap(),
+        );
+        assert_eq!(model(&pool, key).await, "pinned");
+
+        // Recreated from its saved session, it comes back on its own model and is put right again.
+        pool.suspend_session(key).await.unwrap();
+        drop(
+            pool.acquire_session(key, None, &[], Some(&pinned))
+                .await
+                .unwrap(),
+        );
+        assert_eq!(model(&pool, key).await, "pinned");
+
+        // The model is gone: refused when recreated and on a first start alike.
+        std::fs::write(dir.path().join("retired"), "").unwrap();
+        pool.suspend_session(key).await.unwrap();
+        refused(pool.acquire_session(key, None, &[], Some(&pinned)).await);
+        refused(
+            pool.acquire_session("acp:never_run", None, &[], Some(&pinned))
+                .await,
+        );
         pool.shutdown().await;
     }
 
@@ -21135,10 +21270,22 @@ for raw in sys.stdin:
             drop(state);
             conn.lock().await.replace_teardown_handle(failing_teardown);
         }
-        assert!(
-            !pool.reclaim_idle_session(1).await,
-            "reclaim_idle_session must return false when teardown fails"
-        );
+        // The worker that claims a new session may hold its connection a moment longer, and reclaim
+        // passes over a held one, also returning false. Only its teardown leaves the barrier.
+        tokio::time::timeout(std::time::Duration::from_secs(10), async {
+            loop {
+                assert!(
+                    !pool.reclaim_idle_session(1).await,
+                    "reclaim_idle_session must return false when teardown fails"
+                );
+                if pool.state.read().await.hibernating.contains_key(key_fail) {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .expect("the idle session is reclaimed once nothing holds it");
         assert_eq!(
             *pool
                 .state

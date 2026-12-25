@@ -9,35 +9,31 @@ final class HomeTabsUITests: XCTestCase {
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
         app.launch()
 
-        let tabs = app.tabBars.firstMatch
-        XCTAssertTrue(tabs.waitForExistence(timeout: 10), "The home pages need a system tab bar")
-        XCTAssertTrue(tabs.buttons["Bots"].exists)
-        XCTAssertTrue(tabs.buttons["Jobs"].isSelected)
-        XCTAssertTrue(tabs.buttons["Inbox"].exists)
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 10), "The home pages have no bar")
+        XCTAssertTrue(app.homeTab("bots").exists)
+        XCTAssertTrue(app.homeTab("tasks").isSelected)
+        XCTAssertTrue(app.homeTab("inbox").exists)
         shot("native-tabs-tasks")
-        tabs.buttons["Bots"].tap()
+        app.homeTab("bots").tap()
         XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
         app.buttons["Create"].tap()
         app.buttons["New Bot"].tap()
         XCTAssertTrue(app.navigationBars["New Bot"].waitForExistence(timeout: 5))
         app.buttons["Cancel"].tap()
         shot("native-tabs-bots")
-        tabs.buttons["Inbox"].tap()
-        XCTAssertTrue(tabs.buttons["Inbox"].isSelected)
-        tabs.buttons["Jobs"].tap()
-        XCTAssertTrue(app.buttons["Account"].exists)
-        app.buttons["Account"].tap()
-        XCTAssertTrue(app.buttons["Connectors"].waitForExistence(timeout: 5))
-        shot("native-tabs-account-workspace")
-        app.buttons["Connectors"].tap()
+        app.homeTab("inbox").tap()
+        XCTAssertTrue(app.homeTab("inbox").isSelected)
+        app.homeTab("tasks").tap()
+        app.openSettings("connectors")
         XCTAssertTrue(app.navigationBars["Connectors"].waitForExistence(timeout: 5))
         app.navigationBars.buttons["BackButton"].tap()
         app.buttons["Close account"].tap()
-        app.buttons["Computers & AI"].tap()
+        app.openComputers()
         XCTAssertTrue(app.navigationBars["Computers & AI"].waitForExistence(timeout: 5))
         app.buttons["Close"].tap()
-        XCTAssertTrue(tabs.buttons["Jobs"].isSelected)
-        tabs.buttons["Bots"].tap()
+        app.homeTab("tasks").tap()
+        XCTAssertTrue(app.homeTab("tasks").wait(for: \.isSelected, toEqual: true, timeout: 5))
+        app.homeTab("bots").tap()
         app.staticTexts["design-review"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Everyone here sees each message")).firstMatch.waitForExistence(timeout: 5))
         shot("native-tabs-conversation")
@@ -47,8 +43,8 @@ final class HomeTabsUITests: XCTestCase {
         if app.keyboards.buttons["Hide keyboard"].exists {
             app.keyboards.buttons["Hide keyboard"].tap()
         }
-        tabs.buttons["Jobs"].tap()
-        XCTAssertTrue(tabs.buttons["Jobs"].isSelected)
+        app.homeTab("tasks").tap()
+        XCTAssertTrue(app.homeTab("tasks").isSelected)
     }
 
     /// Opening a Bot or a Task leaves the keyboard down until the composer is tapped (#3591).
@@ -97,16 +93,16 @@ final class HomeTabsUITests: XCTestCase {
         app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "agent"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
         app.launch()
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 10))
         app.buttons["New Job"].tap()
         let composer = app.textViews.firstMatch
         XCTAssertTrue(composer.waitForExistence(timeout: 5))
         composer.tap()
         composer.typeText("Keep this unsent task")
         app.navigationBars.buttons["Cancel"].tap()
-        app.tabBars.buttons["Bots"].tap()
+        app.homeTab("bots").tap()
         XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
-        app.tabBars.buttons["Jobs"].tap()
+        app.homeTab("tasks").tap()
         app.buttons["New Job"].tap()
         XCTAssertTrue(composer.waitForExistence(timeout: 5))
         XCTAssertTrue(String(describing: composer.value).contains("Keep this unsent task"))
@@ -122,28 +118,25 @@ final class HomeTabsUITests: XCTestCase {
         app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "agent", "-AppleInterfaceStyle", "Light"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
         app.launch()
-        let tabs = app.tabBars.firstMatch
         XCTAssertTrue(app.staticTexts["Release ops"].firstMatch.waitForExistence(timeout: 15))
         shot("review-tasks")
-        tabs.buttons["Bots"].tap()
+        app.homeTab("bots").tap()
         XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
-        XCTAssertTrue(tabs.buttons["Bots"].isSelected)
+        XCTAssertTrue(app.homeTab("bots").isSelected)
         shot("review-bots")
-        tabs.buttons["Inbox"].tap()
-        XCTAssertTrue(tabs.buttons["Inbox"].isSelected)
+        app.homeTab("inbox").tap()
+        XCTAssertTrue(app.homeTab("inbox").isSelected)
         shot("review-inbox")
-        app.buttons["Account"].tap()
-        XCTAssertTrue(app.buttons["Connectors"].waitForExistence(timeout: 5))
-        app.buttons["Connectors"].tap()
+        app.openSettings("connectors")
         XCTAssertTrue(app.navigationBars["Connectors"].waitForExistence(timeout: 5))
         shot("review-computers")
         app.navigationBars.buttons["BackButton"].tap()
         app.buttons["Close account"].tap()
-        app.buttons["Computers & AI"].tap()
+        app.openComputers()
         XCTAssertTrue(app.navigationBars["Computers & AI"].waitForExistence(timeout: 5))
         shot("review-connectors")
         app.buttons["Close"].tap()
-        tabs.buttons["Jobs"].tap()
+        app.homeTab("tasks").tap()
         let wide = app.windows.firstMatch.horizontalSizeClass == .regular
         XCTAssertFalse(app.textFields.firstMatch.exists)
         app.buttons["New Job"].tap()
@@ -154,13 +147,13 @@ final class HomeTabsUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         shot("review-new-task-keyboard")
         app.navigationBars.buttons["Cancel"].tap()
-        tabs.buttons["Bots"].tap()
+        app.homeTab("bots").tap()
         app.staticTexts["design-review"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Everyone here sees each message")).firstMatch.waitForExistence(timeout: 5))
         shot("review-bot-conversation")
         if !wide { app.navigationBars.buttons["BackButton"].tap() }
-        tabs.buttons["Jobs"].tap()
-        XCTAssertTrue(tabs.buttons["Jobs"].isSelected)
+        app.homeTab("tasks").tap()
+        XCTAssertTrue(app.homeTab("tasks").isSelected)
         XCTAssertTrue(app.otherElements["chat.empty"].waitForNonExistence(timeout: 5), "The Bot conversation leaked into Tasks")
         XCTAssertFalse(composer.exists)
         app.buttons["New Job"].tap()
@@ -177,7 +170,7 @@ final class HomeTabsUITests: XCTestCase {
         app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "agent"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
         app.launch()
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 10))
         XCTAssertFalse(app.textFields.firstMatch.exists, "The task list must not have a persistent composer")
         app.buttons["New Job"].tap()
         XCTAssertTrue(app.navigationBars["New Job"].waitForExistence(timeout: 5))
@@ -187,7 +180,7 @@ final class HomeTabsUITests: XCTestCase {
         composer.typeText("Keep my new task draft")
         shot("new-task-sheet-draft")
         app.navigationBars.buttons["Cancel"].tap()
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 5))
         XCTAssertFalse(app.textFields.firstMatch.exists)
         app.buttons["New Job"].tap()
         XCTAssertTrue(String(describing: composer.value).contains("Keep my new task draft"))
@@ -202,7 +195,7 @@ final class HomeTabsUITests: XCTestCase {
         app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "agent"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
         app.launch()
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 10))
         app.buttons["New Job"].tap()
         XCTAssertTrue(app.navigationBars["New Job"].waitForExistence(timeout: 5))
         let composer = app.textViews.firstMatch
@@ -216,8 +209,9 @@ final class HomeTabsUITests: XCTestCase {
         shot("new-task-submitted")
     }
 
-    /// #3433: on iPhone Duo's folded cover screen Account hung past the screen's edge. On every
-    /// device the three actions sit in the header at the top of the screen, whole and tappable.
+    /// #3433: on iPhone Duo's folded cover screen Account hung past the screen's edge. Wherever the
+    /// bottom bar is not shown the three actions sit in the header at the top of the screen, whole and
+    /// tappable; with the bar, only the new job does, beside the shortcuts.
     func testHomeActionsStayInTopHeader() throws {
         let app = XCUIApplication()
         let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -226,14 +220,15 @@ final class HomeTabsUITests: XCTestCase {
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
         app.launch()
 
-        XCTAssertTrue(app.buttons["Account"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 10))
         let window = app.windows.firstMatch.frame
-        let team = app.buttons["Switch team"].firstMatch.frame
-        for name in ["New Job", "Computers & AI", "Account"] {
+        let bar = app.buttons["home.dock.areas"].exists
+        let anchor = app.buttons["home.shortcuts.button"].firstMatch.frame
+        for name in bar ? ["New Job"] : ["New Job", "Computers & AI", "Account"] {
             let button = app.buttons[name].firstMatch
             XCTAssertTrue(button.isHittable, "\(name) must be tappable")
             XCTAssertTrue(window.contains(button.frame), "\(name) at \(button.frame) must be inside \(window)")
-            XCTAssertLessThan(abs(button.frame.midY - team.midY), 8, "\(name) at \(button.frame) must sit in the header beside the team at \(team)")
+            XCTAssertLessThan(abs(button.frame.midY - anchor.midY), 8, "\(name) at \(button.frame) must sit in the header beside \(anchor)")
         }
         shot("home-actions-in-top-header")
     }

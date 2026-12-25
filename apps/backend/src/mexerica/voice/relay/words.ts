@@ -1,11 +1,13 @@
+import { howToAllow, onlyByTap } from './car'
 import { partsOf } from './reading'
 import { CARD_INTRO, fixedText, forProvider } from './redact'
 
 import type { Ask } from './ask'
+import type { CarCall } from './car'
 import type { Sent } from './chat'
 import type { Field, Part } from './reading'
 
-export type ApprovalResult = 'allowed' | 'denied' | 'answered' | 'unclear' | 'changed'
+export type ApprovalResult = 'allowed' | 'denied' | 'answered' | 'unclear' | 'changed' | 'tap'
 
 /** The server's fixed notes to the voice model: nobody's words, so they need no redaction. */
 
@@ -110,8 +112,14 @@ export function sentNote(sent: Sent | null, card = false) {
 }
 
 /** What the voice model is told of an answer the person gave to what was asked. */
-export const answerNote = (result: Exclude<ApprovalResult, 'changed'>, open: boolean) =>
+export const answerNote = (result: Exclude<ApprovalResult, 'changed' | 'tap'>, open: boolean) =>
   result === 'unclear' ? (open ? SAID.unclearAnswer : SAID.yesOrNo) : SAID[result]
+
+/** What the voice model is told of anything but a no said to an approval in the car. */
+export const tapNote = (ask: Ask, car: CarCall) =>
+  fixedText(
+    `The request still waits: what was said did not allow it, and nothing else went to the Bot. ${howToAllow(ask, car)}`,
+  )
 
 const READ_IT =
   ' Read it aloud to the person now: say what it is in the language of the call, and every value exactly as it is written, whole, in order, never summed up. Words in brackets tell what is there: say them in that language.'
@@ -122,11 +130,13 @@ const TO_THE_LETTER = ' It was not read whole: this time leave no word out.'
 type Reading = { id: string; ask: Ask; parts: Part[]; at: number }
 
 /** One part of what waits on the person, for the voice to read; the last one asks for the answer. */
-export function askNote({ id, ask, parts, at }: Reading, again = false) {
+export function askNote({ id, ask, parts, at }: Reading, again = false, car?: CarCall) {
   const open = ask.kind === 'open'
   const name = `${open ? 'Question' : 'Approval card'} ${id}`
   const lead = at > 0 ? `${name}, part ${String(at + 1)}: ` : `${name}: ${open ? '' : CARD_INTRO}`
-  const then = open ? ' Then wait for the answer.' : ' Then ask yes or no.'
+  const answer = open ? ' Then wait for the answer.' : ' Then ask yes or no.'
+  const then =
+    car && onlyByTap(ask, car) ? ` Then do not ask yes or no. ${howToAllow(ask, car)}` : answer
   const next = at < parts.length - 1 ? MORE_FOLLOWS : then
 
   return fixedText(

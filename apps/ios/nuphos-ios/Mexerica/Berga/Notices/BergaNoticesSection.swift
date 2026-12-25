@@ -26,6 +26,8 @@ struct BergaNoticesSection<Header: View>: View {
             }
             ForEach(notices.items) { row($0, answers: $0.answers) }
             if !notices.later.isEmpty { kept(notices.later) }
+            // The summary on screen already offers it.
+            if let pace = notices.pace, !notices.items.contains(where: \.offersDaily) { dailySwitch(pace) }
             if let rules = notices.learned { learned(rules) }
         }
     }
@@ -61,7 +63,7 @@ struct BergaNoticesSection<Header: View>: View {
         }
         .buttonStyle(.plain)
         .padding(.leading, 14)
-        .padding(.bottom, notice.sessionId == nil && answers.isEmpty ? 12 : 2)
+        .padding(.bottom, notice.sessionId == nil && answers.isEmpty && !notice.offersDaily ? 12 : 2)
         .frame(maxWidth: .infinity, alignment: .leading)
         .raisedCard(cornerRadius: 14)
     }
@@ -74,6 +76,13 @@ struct BergaNoticesSection<Header: View>: View {
                 openSession(sessionId)
             } label: { Text("Open").foregroundStyle(Theme.link).modifier(ActionLabel()) }
         }
+        if notice.offersDaily {
+            Button { Task { await model.keepDaily(true) } } label: {
+                Text("Keep daily").foregroundStyle(Theme.link).modifier(ActionLabel())
+            }
+            .disabled(model.saving)
+            .accessibilityIdentifier("berga.keepDaily")
+        }
         ForEach(answers, id: \.self) { answer in
             Button { Task { await model.answer(notice, answer) } } label: {
                 Text(verbatim: label(answer)).foregroundStyle(Theme.body).modifier(ActionLabel())
@@ -82,6 +91,22 @@ struct BergaNoticesSection<Header: View>: View {
             .accessibilityHint(Text("Twice in a row: \(effect(answer))"))
             .accessibilityIdentifier("berga.answer.\(answer.rawValue)")
         }
+    }
+
+    private func dailySwitch(_ pace: SummaryPace) -> some View {
+        let help: LocalizedStringKey = pace.everyDays > 1
+            ? "Daily summary every \(pace.everyDays) days while the last ones go unread."
+            : "The summary comes every day, even unread."
+        return Toggle(isOn: Binding(get: { pace.daily }, set: { on in Task { await model.keepDaily(on) } })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Keep daily").font(.subheadline).foregroundStyle(Theme.heading)
+                Text(help).font(.footnote).foregroundStyle(Theme.muted)
+            }
+        }
+        .disabled(model.saving)
+        .accessibilityIdentifier("berga.dailySwitch")
+        .padding(14)
+        .raisedCard(cornerRadius: 14)
     }
 
     @ViewBuilder

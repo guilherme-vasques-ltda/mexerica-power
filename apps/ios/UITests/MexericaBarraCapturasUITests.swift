@@ -1,0 +1,255 @@
+import XCTest
+
+/// The iPhone's bottom bar and the Areas tab, in Brazilian Portuguese, on the offline fixture
+/// `mexerica-home-responses.json`. Nothing here reaches a server.
+/// Skipped unless `NUPHOS_SHOTS` names the folder that receives the screenshots.
+final class MexericaBarraCapturasUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private var folder: URL!
+    private var style = "claro"
+
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        guard let shots = ProcessInfo.processInfo.environment["NUPHOS_SHOTS"] else {
+            throw XCTSkip("Set NUPHOS_SHOTS to the folder that receives the screenshots")
+        }
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "The bar is the iPhone's")
+        folder = URL(filePath: shots)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        style = ProcessInfo.processInfo.environment["NUPHOS_SHOTS_STYLE"] ?? "claro"
+        let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "tests/fixtures/mexerica-home-responses.json")
+        app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-previewUserName", "Ana Souza",
+                               "-preview-home", "-preview-no-push", "-no-animations", "-preview-saved-account", "-page", "chats", "-preview-live-call",
+                               // No order or pins left by another run.
+                               "-mexerica.projects.order", ""]
+        let live = URL.temporaryDirectory.appending(path: "barra-\(UUID()).json")
+        try team(from: fixture).write(to: live)
+        addTeardownBlock { try? FileManager.default.removeItem(at: live) }
+        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
+        app.launch()
+    }
+
+    func testEveryItemOpensItsPage() {
+        let items = [("bots", "Bots"), ("inbox", "Caixa de entrada"), ("tasks", "Trabalhos"), ("search", "Pesquisar"), ("areas", "Áreas")]
+        XCTAssertTrue(item("bots").waitForExistence(timeout: 25), "The bar is not on screen")
+        for (id, label) in items {
+            let button = item(id)
+            XCTAssertEqual(button.label, label)
+            XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+            XCTAssertGreaterThanOrEqual(button.frame.width, 44)
+            if id != "bots" { button.tap() }
+            XCTAssertTrue(button.wait(for: \.isSelected, toEqual: true, timeout: 5), "\(id) is not selected after a tap")
+            // Search covers the page it was called from, title included.
+            if id != "bots" { XCTAssertTrue(app.navigationBars[label].waitForExistence(timeout: 5), "The title is not \(label)") }
+            shot("\(id)-\(style)")
+        }
+        // Search closes when another item opens, and Areas reaches Settings.
+        item("search").tap()
+        item("areas").tap()
+        XCTAssertFalse(item("search").isSelected)
+        let settings = app.buttons["Ajustes"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 5), "Settings is not in Areas")
+        XCTAssertLessThanOrEqual(settings.frame.maxY, item("areas").frame.minY, "The bar covers Settings")
+        settings.tap()
+        XCTAssertTrue(app.buttons["Fechar conta"].waitForExistence(timeout: 15), "Settings did not open")
+        shot("ajustes-\(style)")
+    }
+
+    func testTheBotsPageGroupsPinsAndFolds() {
+        let berga = app.buttons["berga.toggle"]
+        XCTAssertTrue(berga.waitForExistence(timeout: 25), "Berga is not on the Bots page")
+        berga.tap()
+        XCTAssertTrue(app.buttons["berga.row"].exists, "Folded, Berga can no longer be asked")
+        shot("bots-recolhido-\(style)")
+        berga.tap()
+        group("bots.grouping", by: "Por status")
+        for state in ["Trabalhando agora", "Prontos para ver", "Sem novidade"] {
+            XCTAssertTrue(app.staticTexts[state].waitForExistence(timeout: 5), "No group for \(state)")
+        }
+        XCTAssertTrue(app.staticTexts["CFO"].exists || app.staticTexts["Compras e fornecedores"].exists, "No Bot shows its function")
+        shot("bots-status-\(style)")
+        group("bots.grouping", by: "Por seção")
+        XCTAssertTrue(app.staticTexts["Loja"].firstMatch.waitForExistence(timeout: 5), "The sections did not come back")
+    }
+
+    func testTasksGroupByProjectAndAProjectIsPinned() {
+        XCTAssertTrue(item("tasks").waitForExistence(timeout: 25))
+        item("tasks").tap()
+        let grouping = app.buttons["work.grouping"]
+        XCTAssertTrue(grouping.waitForExistence(timeout: 10), "Tasks cannot be grouped")
+        XCTAssertTrue(app.staticTexts["Trabalhando agora"].exists)
+        shot("trabalhos-status-\(style)")
+        grouping.tap()
+        app.buttons["Por projeto"].tap()
+        let store = app.buttons["work.project:loja"], blog = app.buttons["work.project:blog"]
+        XCTAssertTrue(store.waitForExistence(timeout: 5), "The projects are not listed")
+        XCTAssertLessThan(blog.frame.minY, store.frame.minY)
+        app.buttons["work.options.loja"].tap()
+        app.buttons["Fixar"].tap()
+        XCTAssertTrue(NSPredicate { _, _ in store.frame.minY < blog.frame.minY }.evaluate(with: nil) || {
+            RunLoop.current.run(until: Date().addingTimeInterval(1)); return store.frame.minY < blog.frame.minY
+        }(), "A pinned project does not come first")
+        shot("trabalhos-projeto-\(style)")
+        let arrange = app.buttons["work.arrange"]
+        for _ in 0..<5 where !arrange.exists || arrange.frame.maxY > item("tasks").frame.minY { app.swipeUp(velocity: .slow) }
+        arrange.tap()
+        XCTAssertTrue(app.buttons["projects.pin.loja"].firstMatch.waitForExistence(timeout: 5), "The projects cannot be arranged")
+        shot("projetos-ordem-\(style)")
+        app.buttons["projects.pin.loja"].firstMatch.tap()
+        app.buttons["Fechar"].firstMatch.tap()
+        for _ in 0..<5 where !grouping.isHittable { app.swipeDown(velocity: .slow) }
+        grouping.tap()
+        app.buttons["Por status"].tap()
+    }
+
+    func testInboxAndSearchFindWhatThePersonNeeds() {
+        XCTAssertTrue(item("inbox").waitForExistence(timeout: 25))
+        item("inbox").tap()
+        XCTAssertTrue(app.staticTexts["Do Berga"].waitForExistence(timeout: 10), "Berga's proposals are not in the inbox")
+        shot("caixa-\(style)")
+        item("search").tap()
+        let field = app.textFields["search.field"].exists ? app.textFields["search.field"] : app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "Search has no field")
+        field.tap()
+        field.typeText("loja")
+        XCTAssertTrue(app.staticTexts["Loja virtual"].firstMatch.waitForExistence(timeout: 10), "Search does not find the project")
+        shot("buscar-\(style)")
+    }
+
+    /// The call stays in the chat: its strip shows while the composer still takes text.
+    func testALiveCallStaysInTheChat() {
+        let bot = app.staticTexts["Financeiro"].firstMatch
+        XCTAssertTrue(item("bots").waitForExistence(timeout: 25))
+        for _ in 0..<4 where !bot.waitForExistence(timeout: 2) || bot.frame.maxY > item("bots").frame.minY { app.swipeUp(velocity: .slow) }
+        bot.tap()
+        let call = app.buttons["Ligar para o Bot"]
+        XCTAssertTrue(call.waitForExistence(timeout: 15), "No live voice button")
+        shot("conversa-\(style)")
+        call.tap()
+        let end = app.buttons["call.end"]
+        XCTAssertTrue(end.waitForExistence(timeout: 10), "The call does not show in the chat")
+        let composer = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+        XCTAssertTrue(composer.isHittable, "The call covers the composer")
+        shot("voz-\(style)")
+        end.tap()
+        XCTAssertTrue(end.waitForNonExistence(timeout: 5), "Ending the call leaves its strip")
+        XCTAssertTrue(call.waitForExistence(timeout: 5), "The live voice button did not come back")
+    }
+
+    func testSettingsFindAPageAndOpenIt() {
+        app.openSettings()
+        shot("ajustes-\(style)")
+        app.buttons["settings.appearance"].tap()
+        XCTAssertTrue(app.navigationBars["Aparência e idioma"].waitForExistence(timeout: 5))
+        shot("aparencia-\(style)")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let search = app.textFields["settings.search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("icone")
+        XCTAssertTrue(app.buttons["settings.appearance"].waitForExistence(timeout: 5), "A setting is not found by its name")
+        XCTAssertFalse(app.buttons["settings.connectors"].exists, "The search leaves unrelated pages")
+        app.buttons["Limpar pesquisa"].firstMatch.tap()
+        let connectors = app.buttons["settings.connectors"]
+        XCTAssertTrue(connectors.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !connectors.isHittable { app.swipeUp(velocity: .slow) }
+        connectors.tap()
+        XCTAssertTrue(app.navigationBars["Conectores"].waitForExistence(timeout: 10))
+        shot("conectores-\(style)")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let vault = app.buttons["profile-vault"]
+        XCTAssertTrue(vault.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !vault.isHittable { app.swipeUp(velocity: .slow) }
+        vault.tap()
+        XCTAssertTrue(app.staticTexts["GITHUB_TOKEN"].waitForExistence(timeout: 10), "The Vault does not list its items")
+        shot("cofre-\(style)")
+    }
+
+    /// Picks a grouping from the menu and waits for the header to say it, so a menu still moving is not missed.
+    private func group(_ menu: String, by choice: String) {
+        let header = app.buttons[menu]
+        header.tap()
+        let option = app.buttons[choice]
+        XCTAssertTrue(option.wait(for: \.isHittable, toEqual: true, timeout: 5), "\(choice) is not in the menu")
+        option.tap()
+        let chosen = expectation(for: NSPredicate(format: "value == %@", choice), evaluatedWith: header)
+        XCTAssertEqual(XCTWaiter.wait(for: [chosen], timeout: 5), .completed, "The list is not grouped \(choice): \(String(describing: header.value))")
+    }
+
+    /// The fixture with a function on each Bot's face, two pins, one Bot at work and one with news.
+    private func team(from fixture: URL) throws -> Data {
+        var all = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
+        let roles = ["bling": "feirinha", "titatinos": "amazoja", "estoque": "feirante", "redatora": "lancafruta",
+                     "financeiro": "tesourango", "suporte": "gentileza"]
+        func edit(_ key: String, _ change: (inout [String: Any]) -> Void) throws {
+            var response = try XCTUnwrap(all[key] as? [String: Any])
+            var body = try XCTUnwrap(response["body"] as? [String: Any])
+            var rows = try XCTUnwrap(body["conversations"] as? [[String: Any]])
+            for i in rows.indices { change(&rows[i]) }
+            body["conversations"] = rows
+            response["body"] = body
+            all[key] = response
+        }
+        // Two projects: one with work running, waiting and done, some of it started by a Bot.
+        let jobs: [String: (project: String?, parent: String?)] = ["t1": ("loja", "financeiro"), "t2": ("loja", nil), "t3": ("loja", nil), "t4": ("blog", nil), "t5": (nil, nil)]
+        try edit("GET /agent/conversations") { row in
+            if let id = row["sessionId"] as? String, let job = jobs[id] {
+                row["mexericaProjectId"] = job.project
+                row["parentSessionId"] = job.parent
+                if id == "t2" {
+                    row["runtimeState"] = ["schemaVersion": 2, "epoch": "test", "revision": 1, "state": "active", "phase": "working"]
+                }
+            }
+            guard let id = row["sessionId"] as? String, let role = roles[id] else { return }
+            row["avatar"] = role
+            if id == "estoque" {
+                row["runtimeState"] = ["schemaVersion": 2, "epoch": "test", "revision": 1, "state": "active", "phase": "working",
+                                       "channelIds": ["chat-estoque"]]
+            }
+        }
+        try edit("GET /agent/conversations?kind=channel") { row in
+            if row["sessionId"] as? String == "chat-suporte" { row["readSeq"] = 9 }
+        }
+        let favorites = try XCTUnwrap(all.keys.first { $0.hasPrefix("GET /teams/") && $0.hasSuffix("/favorites") })
+        let path = favorites.dropFirst(4).dropLast("/favorites".count)
+        let pinned: [String: Any] = ["status": 200, "body": ["revision": 1, "entries": [
+            ["label": "Bling Pedidos", "href": "\(path)/agent/chat-bling"], ["label": "Estoque", "href": "\(path)/agent/chat-estoque"]]]]
+        all[favorites] = pinned
+        let projects: [[String: Any]] = [("blog", "Blog de receitas"), ("loja", "Loja virtual")].map { id, name in
+            ["id": id, "name": name, "folder": "Mexerica/\(id)", "repos": [["fullName": "pomar/\(id)", "branch": "main"]],
+             "instructions": "", "visibility": "team", "memberIds": [String](), "createdBy": "ana", "canEdit": true, "revision": 1]
+        }
+        all["GET \(path)/mexerica-projects/capabilities"] = ["status": 200, "body": ["projects": 1, "botProjects": 1]]
+        all["GET \(path)/mexerica-projects"] = ["status": 200, "body": ["projects": projects]]
+        all["PUT" + favorites.dropFirst(3)] = pinned
+        // The Financeiro chat as the Bot's own, so it can be called.
+        var chat = try XCTUnwrap(all["GET /agent/conversations/chat-financeiro"] as? [String: Any])
+        var chatBody = try XCTUnwrap(chat["body"] as? [String: Any])
+        chatBody["botId"] = "financeiro"
+        chat["body"] = chatBody
+        all["GET /agent/conversations/chat-financeiro"] = chat
+        var own = try XCTUnwrap(all["GET /agent/conversations/t3"] as? [String: Any])
+        var bot = try XCTUnwrap(own["body"] as? [String: Any])
+        bot["sessionId"] = "financeiro"; bot["title"] = "Financeiro"; bot["avatar"] = "tesourango"; bot["messages"] = [Any]()
+        own["body"] = bot
+        all["GET /agent/conversations/financeiro"] = own
+        all["GET \(path)/connectors"] = ["status": 200, "body": ["github": [["id": "gh-1", "installationId": 101, "accountLogin": "loja-da-ana", "accountType": "Organization"]]]]
+        let key = "KfEKSDv4ory6uq1oyRHiabWkgKrj856gju07QfOcJEo="
+        all["GET /vault/devices"] = ["status": 200, "body": ["devices": [
+            ["id": "vault-mac", "name": "Mac da Ana", "publicKey": key, "state": "enrolled", "computer": false, "createdAt": "2026-12-01T12:00:00.000Z"],
+            ["id": "vault-new", "name": "iPad da Ana", "publicKey": key, "state": "pending", "computer": false, "createdAt": "2026-12-20T12:00:00.000Z"]]]]
+        all["GET /vault/items"] = ["status": 200, "body": ["items": ["BLING_API_KEY", "CORREIOS_SENHA", "GITHUB_TOKEN", "LOJA_WEBHOOK", "MARKETPLACE_ID", "NOTA_FISCAL_CERT"].map {
+            ["name": $0, "updatedAt": "2026-12-02T12:00:00.000Z", "deviceIds": ["vault-mac"]] as [String: Any]
+        }]]
+        return try JSONSerialization.data(withJSONObject: all)
+    }
+
+    private func item(_ id: String) -> XCUIElement { app.buttons["home.dock.\(id)"] }
+
+    private func shot(_ name: String) {
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: folder.appending(path: "\(name).png"))
+    }
+}

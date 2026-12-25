@@ -67,6 +67,10 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   [/^POST$/, /^\/agent\/conversations\/[^/]+\/tool-approvals\/[^/]+(\/explain)?\/?$/],
   [/^PUT$/, /^\/agent\/auto-mode\/bypass\/?$/],
   [/^PATCH$/, /^\/agent\/conversations\/[^/]+\/credentials\/?$/],
+  // A Bot's face and standing instructions are its person's to change here; the Bot changes
+  // them in the chat. Its name is refused on the title route, which Tasks share (MEP-1834).
+  [/^(PUT|PATCH|DELETE)$/, /^\/agent\/conversations\/[^/]+\/avatar(\/|$)/],
+  [/^PATCH$/, /^\/agent\/conversations\/[^/]+\/instructions\/?$/],
   // Who else reads a conversation, or may bring in or talk to a Bot, is the person's to say:
   // it can come with use of their computer, and it outlives the token. A Bot invites with
   // `channel_invite`, on its owner's word.
@@ -82,6 +86,8 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   // A linked PR's review watch caps the Bot's own automatic fixes: the person's switch.
   [/^PATCH$/, /^\/agent\/conversations\/[^/]+\/resources\/[^/]+\/watch\/?$/],
   [/^POST$/, /^\/agent\/bot-imports\/(preview|[^/]+\/apply)\/?$/],
+  // A Bot's package is updated by its person, and its starting notes are theirs alone, reads included.
+  [/./, /^\/agent\/mexerica-bot-packages(\/|$)/],
   // The vault's devices and items: an agent could enroll and approve its own key, or delete
   // or overwrite what only the person's devices can open. Reading returns ciphertext only.
   [/^(POST|PUT|PATCH|DELETE)$/, /^\/vault\/(devices|items)(\/|$)/],
@@ -121,7 +127,7 @@ export function cliTokenDenied(
   if (hit(SESSION_ONLY))
     return 'Sign in on your Mexerica server to do this; a CLI token or agent run cannot.'
   if (cliToken.kind !== 'personal' && hit(AGENT_DENIED)) {
-    return 'A bot or job cannot manage the account, its tokens, computers, agents, vault, team membership, billing, linked chat accounts or who a conversation is shared with, or answer its person’s questions, tool approvals and credential choices.'
+    return 'A bot or job cannot manage the account, its tokens, computers, agents, vault, team membership, billing, linked chat accounts, a Bot’s face and instructions or who a conversation is shared with, or answer its person’s questions, tool approvals and credential choices.'
   }
   if (cliToken.kind === 'run' && hit(RUN_DENIED)) {
     return 'A task reacts with message_react, as itself.'

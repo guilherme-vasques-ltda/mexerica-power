@@ -1,0 +1,14 @@
+{
+  "apps/backend/src/lib/agent/queue-backstop.test.ts": {
+    "queue backstop cost per tick > a tick reads every indexed queue in one round trip and starts only a waiting one": "MEP-1843"
+  },
+  "apps/backend/src/mexerica/bot-storage/connections.mongo.test.ts": {
+    "a person’s own bucket > of two key changes at once, the keys in use are the ones that got a yes": "needs a file store that accepts any access key; this one checks it"
+  },
+  "apps/backend/src/mexerica/engine/plan-turn.mongo.test.ts": {
+    "*": "needs the engine's own build, which this workflow does not have"
+  },
+  "apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts": {
+    "a turn started by words said in a live call > on the real shared store: a run another replica holds and marked work in the queue keep the mark, an empty store lifts it": "needs Redis Sentinel, which this workflow does not start"
+  }
+}

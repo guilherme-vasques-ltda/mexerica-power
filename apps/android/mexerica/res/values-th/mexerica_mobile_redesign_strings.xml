@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_home_my_agents">เอเจนต์ของฉัน</string>
     <string name="mexerica_nav_agents">เอเจนต์</string>
-    <string name="mexerica_nav_accounts">บัญชี</string>
     <string name="mexerica_drawer_accounts">บัญชีของฉัน</string>
     <string name="mexerica_drawer_shortcuts">ทางลัด</string>
     <string name="mexerica_drawer_calendar">ปฏิทิน</string>

@@ -108,8 +108,8 @@ private fun calloutAccent(kind: CalloutKind): Color {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     return when (kind) {
         CalloutKind.NOTE -> if (dark) Color(0xFF7C9CCB) else Color(0xFF2F4F7F)
-        CalloutKind.TIP -> if (dark) Color(0xFF7DBB5B) else Color(0xFF3A7023)
-        CalloutKind.IMPORTANT -> if (dark) Color(0xFFF58A1F) else Color(0xFFB4530A)
+        CalloutKind.TIP -> if (dark) Color(0xFF8CC56E) else Color(0xFF3A7023)
+        CalloutKind.IMPORTANT -> if (dark) Color(0xFFF0A35E) else Color(0xFFB4530A)
         CalloutKind.WARNING -> if (dark) Color(0xFFF5A623) else Color(0xFFA04606)
         CalloutKind.CAUTION -> if (dark) Color(0xFFF06757) else Color(0xFFB91C1C)
     }

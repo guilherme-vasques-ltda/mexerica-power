@@ -23,4 +23,7 @@
     <string name="mexerica_notices_mail">メール</string>
     <string name="mexerica_notices_meetings">会議</string>
     <string name="mexerica_notices_pull">Pull request のブロックが解消</string>
+    <string name="mexerica_notices_keep_daily">毎日のままにする</string>
+    <string name="mexerica_notices_keep_daily_help">未読でも、まとめは毎日届きます。</string>
+    <string name="mexerica_notices_pace">直近のまとめが未読のため、%1$d 日ごとに表示します。</string>
 </resources>

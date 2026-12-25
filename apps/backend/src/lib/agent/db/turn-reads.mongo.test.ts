@@ -20,6 +20,8 @@ const TEAM = new ObjectId().toHexString()
 const HISTORY = 20_000
 // A turn reads its window plus a handful of targeted lookups.
 const BOUND = 400
+// The finished turn's frame needs the reply and the input it answered: 11 documents here.
+const TAIL_BOUND = 50
 
 /** Documents the server read while `run` ran. */
 async function documentsRead(run: () => Promise<unknown>): Promise<number> {
@@ -183,7 +185,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a turn on a long session', () =>
     })
 
     console.log(`documents read for a ${String(count)}-message transcript tail: ${String(read)}`)
-    expect(read).toBeLessThanOrEqual(BOUND)
+    expect(read).toBeLessThanOrEqual(TAIL_BOUND)
     // The turn's own message is the newest, the reply. Its input is the user's 'next',
     // stored before the runtime's report.
     expect(frame).toMatchObject({ type: 'atlas-transcript-tail', messagesFirstIndex: count - 3 })

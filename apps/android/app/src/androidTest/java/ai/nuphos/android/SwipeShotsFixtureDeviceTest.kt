@@ -225,7 +225,9 @@ class SwipeShotsFixtureDeviceTest {
     @Test fun swipeSettingsShowTheDefaults() {
         setSwipePreference()
         renderProfile()
-        waitTag("account-sheet")
+        waitTag("settings-conversation")
+        compose.onNodeWithTag("settings-conversation").performScrollTo().performClick()
+        waitTag("mexerica-swipe-full")
         compose.onNodeWithTag("mexerica-swipe-full").performScrollTo()
         compose.waitForIdle()
         compose.onNodeWithTag("profile-header-Ações ao deslizar").assertIsDisplayed()

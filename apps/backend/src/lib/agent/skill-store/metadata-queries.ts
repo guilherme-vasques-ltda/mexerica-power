@@ -1,3 +1,5 @@
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
+
 import {
   serializeSkillMutationEvent,
   skillEvents,
@@ -80,7 +82,11 @@ export async function listSkillMutationEvents(
 ): Promise<SkillMutationEventDTO[]> {
   const safeLimit = Math.max(1, Math.min(limit, 250))
   const rows = await skillEvents()
-    .find({ scope: normalizeSkillScope(scope), skillName: name })
+    .find({
+      scope: normalizeSkillScope(scope),
+      skillName: name,
+      ...withoutHiddenSessions('conversationId'),
+    })
     .sort({ createdAt: -1, _id: -1 })
     .limit(safeLimit)
     .toArray()

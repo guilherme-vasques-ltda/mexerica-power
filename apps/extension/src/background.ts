@@ -13,6 +13,7 @@ import {
   detachDebugger,
   installDebuggerListeners,
   onDebuggerDetach,
+  setAttachCheck,
 } from './background/debugger-hub'
 import { recentDiagEvents, recordDiag } from './background/diagnostics'
 import { reportDownloads } from './background/downloads'
@@ -79,6 +80,8 @@ const statusPorts = new Set<chrome.runtime.Port>()
 const pendingWaits = new Map<string, PendingWait>()
 const activeOverlayTabs = new Set<number>()
 const tabQueues = new Map<number, Promise<void>>()
+/** Tabs of the person with a step running now; the queue allows one step per tab. */
+const borrowedSteps = new Set<number>()
 
 chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {})
 chrome.storage.session?.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {})
@@ -86,6 +89,7 @@ chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() =>
 chrome.sidePanel.setOptions({ enabled: false }).catch(() => {})
 
 installDebuggerListeners()
+setAttachCheck(async (tabId) => !borrowedSteps.has(tabId) || (await canBorrowTab(tabId)))
 installTabManagerListeners((sessionKey) => {
   for (const entry of panels.values()) {
     if (entry.sessionKey === sessionKey) void pushSessionTabs(entry)
@@ -644,19 +648,23 @@ async function executeExtensionCall(
     return tabNotFound()
   }
 
-  const own =
-    params.tabId === undefined ||
-    targetTabId === entry.tabId ||
-    isSessionManagedTab(entry.sessionKey, targetTabId)
+  const own = targetTabId === entry.tabId || isSessionManagedTab(entry.sessionKey, targetTabId)
 
   return enqueueTabWork(targetTabId, async () => {
-    if (!own && !(await canBorrowTab(targetTabId))) return tabNotFound()
-    const result = await runSerializedTabOp(entry, call, targetTabId)
+    if (own) return runSerializedTabOp(entry, call, targetTabId)
+    if (!(await canBorrowTab(targetTabId))) return tabNotFound()
+    entry.borrowedTabs.add(targetTabId)
+    borrowedSteps.add(targetTabId)
+    try {
+      const result = await runSerializedTabOp(entry, call, targetTabId)
 
-    if (own || (await loadSettings()).browserAccess) return result
-    await detachDebugger(targetTabId)
+      if ((await loadSettings()).browserAccess) return result
+      await detachDebugger(targetTabId)
 
-    return tabNotFound()
+      return tabNotFound()
+    } finally {
+      borrowedSteps.delete(targetTabId)
+    }
   })
 }
 

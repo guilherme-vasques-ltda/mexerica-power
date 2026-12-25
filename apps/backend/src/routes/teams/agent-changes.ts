@@ -5,6 +5,7 @@ import { verifyAgentForActor } from '@/lib/agents/identity'
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { getTeamMembership } from '@/lib/identity'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
+import { callerMayReach } from '@/mexerica/reserved-bots/caller'
 import { SSE_HEARTBEAT_INTERVAL_MS } from '@/routes/agent/constants'
 
 import type { ConversationTeamAuthVariables } from './conversation-auth'
@@ -24,6 +25,7 @@ export const teamAgentChanges: Handler<{
     teamId,
     viewerId: userId,
     ...(agent ? {} : { subscribe: onConversationChange }),
+    mayHear: (sessionId) => callerMayReach(c, sessionId),
     subscribeBoards: onBoardChange,
     subscribeBoardFolders: onBoardFolderChange,
     isMember: async () => {

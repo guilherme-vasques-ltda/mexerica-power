@@ -86,6 +86,22 @@ struct BergaNoticesTests {
         model.use(scope: "other") { _ in throw URLError(.notConnectedToInternet) }
         await model.refresh()
         check(model.loadFailed, "a failed first read offers to try again")
+
+        let slowing = #"{"items":[{"id":"digest.d","title":"Resumo","keepDaily":true}],"preferences":{"digest":true,"keepDaily":false},"cadence":{"everyDays":1}}"#
+        let between = #"{"items":[],"preferences":{"digest":true,"keepDaily":true},"cadence":{"everyDays":4}}"#
+        model = await ready()
+        check(model.notices?.pace == nil && model.notices?.items.contains(where: \.offersDaily) == false, "an older server has no daily choice")
+        reply = { slowing }
+        await model.refresh()
+        check(model.notices?.items.first?.offersDaily == true, "a summary about to slow down offers to stay daily")
+        reply = { between }
+        await model.keepDaily(true)
+        check(sent.last! == json(#"{"preferences":{"keepDaily":true}}"#), "the choice is one write")
+        check(model.notices?.pace == SummaryPace(daily: true, everyDays: 4), "the pace is read")
+        await model.keepDaily(false)
+        check(sent.last! == json(#"{"preferences":{"keepDaily":false}}"#), "and it can be undone")
+        let off = between.replacingOccurrences(of: #""digest":true"#, with: #""digest":false"#)
+        check((try? BergaNotices(json(off)))?.pace == nil, "no choice while the summary is off")
         print("Berga notices tests passed")
     }
 }

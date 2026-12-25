@@ -7,12 +7,15 @@
 import { QUICK_LIMITS } from '../../../../../../packages/skyberga/src/quick.ts'
 
 import {
+  ARTICLES,
   BARE_FIND_PHRASES,
   BLOCKED_OUTSIDE_PHRASES,
   BLOCKED_OUTSIDE_WORDS,
   CLEAR_PHRASES,
+  COUNTED_THINGS,
   HISTORY_PHRASES,
   LEADING_QUESTION_WORDS,
+  OPEN_VERBS,
   PAGE_DOWN_PHRASES,
   PAGE_UP_PHRASES,
   REPEAT_SCROLL_PHRASES,
@@ -379,10 +382,10 @@ function parseClickLabel(raw: string): InstantIntent | null {
 }
 
 function parseOpen(raw: string): InstantIntent | null {
-  const afterVerb = stripLeadingPrefix(raw, ['abre', 'abrir', 'open', 'launch'])
+  const afterVerb = stripLeadingPrefix(raw, OPEN_VERBS)
 
   if (!afterVerb) return null
-  const target = stripLeadingPrefix(afterVerb, ['the', 'o', 'a']) ?? afterVerb
+  const target = stripLeadingPrefix(afterVerb, ARTICLES) ?? afterVerb
   const unquoted = unquote(target)
 
   if (!unquoted) return null
@@ -396,6 +399,8 @@ function parseOpen(raw: string): InstantIntent | null {
   if (unquoted.text.length > 80 || (!unquoted.quoted && unquoted.text.split(/\s+/).length > 4))
     return null
   if (/[\\/]/.test(unquoted.text)) return null
+  // "3 abas", "two windows": an amount of something, not a name.
+  if (!unquoted.quoted && COUNTED_THINGS.test(fold(unquoted.text))) return null
 
   return { kind: 'open_app', app: unquoted.text }
 }
@@ -414,10 +419,10 @@ export function parseInstantCommand(input: unknown): InstantIntent | null {
   const cleaned = stripPoliteEdges(trimmed)
 
   if (!cleaned || cleaned.endsWith('?')) return null
-  const openAfter = stripLeadingPrefix(cleaned, ['abre', 'abrir', 'open', 'launch'])
+  const openAfter = stripLeadingPrefix(cleaned, OPEN_VERBS)
 
   if (openAfter) {
-    const target = stripLeadingPrefix(openAfter, ['the', 'o', 'a']) ?? openAfter
+    const target = stripLeadingPrefix(openAfter, ARTICLES) ?? openAfter
 
     if (!/\s/.test(target) && looksLikeUrlCandidate(target)) return parseOpen(cleaned)
   }

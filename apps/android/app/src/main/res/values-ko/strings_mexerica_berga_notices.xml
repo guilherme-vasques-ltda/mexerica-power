@@ -23,4 +23,7 @@
     <string name="mexerica_notices_mail">이메일</string>
     <string name="mexerica_notices_meetings">회의</string>
     <string name="mexerica_notices_pull">Pull request 차단 해제됨</string>
+    <string name="mexerica_notices_keep_daily">매일 받기</string>
+    <string name="mexerica_notices_keep_daily_help">읽지 않아도 요약이 매일 옵니다.</string>
+    <string name="mexerica_notices_pace">최근 요약을 읽지 않아 %1$d일마다 표시합니다.</string>
 </resources>

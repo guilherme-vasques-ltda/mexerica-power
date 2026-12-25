@@ -135,7 +135,7 @@ struct ReplySuggestionsBar: View {
     }
 }
 
-/// Settings -> Appearance: suggested replies in the person's Bot chats. Hidden on an older server.
+/// Settings -> Conversations: suggested replies in the person's Bot chats. Hidden on an older server.
 struct ReplySuggestionsSetting: View {
     @Environment(AuthSession.self) private var auth
     @State private var saving = false

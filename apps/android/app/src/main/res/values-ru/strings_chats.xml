@@ -39,7 +39,6 @@
         <item quantity="many">%1$s, %2$s и ещё %3$d работают…</item>
         <item quantity="other">%1$s, %2$s и ещё %3$d работают…</item>
     </plurals>
-    <string name="chats_unread_posts">непрочитанные сообщения</string>
     <string name="chats_opening">открытие</string>
     <string name="chats_untitled_chat">Безымянный чат</string>
     <string name="chats_new_bot_create">Создать</string>

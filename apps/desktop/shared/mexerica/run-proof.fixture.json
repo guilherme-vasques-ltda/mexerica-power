@@ -1,0 +1,18 @@
+{
+  "type": "data-mexerica-proof",
+  "data": {
+    "v": 1,
+    "read": { "files": 0, "pages": 2, "searches": 0 },
+    "done": { "files": 1, "messages": 0, "commands": 0, "other": 0 },
+    "asked": 0,
+    "failed": 1,
+    "unconfirmed": 0,
+    "refused": 0,
+    "items": [
+      { "state": "read", "kind": "page", "name": "exemplo.com.br" },
+      { "state": "read", "kind": "page", "name": "loja.example" },
+      { "state": "failed", "kind": "page", "name": "fora-do-ar.example" },
+      { "state": "done", "kind": "file", "name": "precos.md" }
+    ]
+  }
+}

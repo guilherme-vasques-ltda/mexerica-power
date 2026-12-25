@@ -29,6 +29,8 @@ enum LiveCallModelTests {
               "with geminiTerms, Gemini is offered and needs the terms")
         check(!LiveCallModel.needsGeminiTerms(provider: "openai"), "an OpenAI call needs no Google terms")
         // An older server offers Gemini without asking for the terms: the app never offers or calls it.
+        let reads = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #","geminiTerms":1"#, with: #","cards":1"#).utf8))
+        check(offer?.relay?.cards == nil && reads?.relay?.cards == 1, "calls that read what waits are offered only by a server that says so")
         let noTerms = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #","geminiTerms":1"#, with: "").utf8))
         check(noTerms?.relay != nil && noTerms?.relay?.geminiTerms == nil, "a relay without geminiTerms still reads")
         check(LiveCallModel.providers(offer: noTerms, keys: [working, google]) == ["openai"], "without geminiTerms, only OpenAI shows")
@@ -387,6 +389,21 @@ enum LiveCallModelTests {
               == ["model": "gpt-live-1.2", "voice": "marin", "language": "pt-BR", "tone": "calm", "pace": "slow"],
               "a Bot's live preview carries the tone and pace it would call with")
         // A call with the person's own Bot asks for its saved live area; any other call stays as before (MEP-1450).
+        // The car asks for what already waits, and shows its buttons only where the server takes them.
+        let car = LiveCallModel.callBody(sessionId: "b1", provider: "openai", model: nil, voice: nil, language: "en", silenceSeconds: nil, cards: true)
+        check(car["cards"] as? Bool == true, "the car's call reads what waits")
+        check(LiveCallModel.callBody(sessionId: "b1", provider: "openai", model: nil, voice: nil, language: "en", silenceSeconds: nil, car: true)["car"] as? Bool == true
+              && car["car"] == nil, "a call says it is in the car only when it is")
+        check(LiveCallModel.callBody(sessionId: "b1", provider: "openai", model: nil, voice: nil, language: "en", silenceSeconds: nil)["cards"] == nil,
+              "any other call says nothing of it")
+        check(LiveCallModel.showsCards(Data(#"{"call":{"id":"c1","cards":1}}"#.utf8)), "a server that takes the buttons")
+        for older in [#"{"call":{"id":"c1"}}"#, #"{"call":{"id":"c1","cards":2}}"#, "no"] {
+            check(!LiveCallModel.showsCards(Data(older.utf8)), "an older server, or another version, does not")
+        }
+        check(LiveCallServerMessage.parse(#"{"type":"card_state","id":"card-1","state":"read"}"#) == .cardState(id: "card-1", state: "read"), "what became of a card")
+        check(LiveCallServerMessage.parse(#"{"type":"card_state","id":"card-1"}"#) == nil, "without a state it is dropped")
+        check(LiveCallAppMessage.answer(card: "card-1", allow: true) == #"{"type":"answer","card":"card-1","allow":true}"#, "the button's yes")
+
         let ownBot = LiveCallModel.callBody(sessionId: "b1", provider: "openai", model: "gpt-live-1.2", voice: "marin", language: "pt-BR",
                                             silenceSeconds: nil, useBotSettings: true)
         check(ownBot["useBotSettings"] as? Bool == true && ownBot["provider"] as? String == "openai" && ownBot["sessionId"] as? String == "b1",
@@ -442,6 +459,7 @@ enum LiveCallModelTests {
         check(LiveCallAudioProfile.car.listens(speaking: false, msSinceVoice: LiveCallAudioProfile.carEchoTailMs), "then it hears again")
         try await inputSettling()
         openingBuffer()
+        pace()
         print("live-call-model-tests: ok")
     }
 
@@ -499,6 +517,38 @@ enum LiveCallModelTests {
         } catch is CancellationError {
             check(reads == 2, "cancellation stops before the next probe")
         }
+    }
+
+    /// The speaking pace on an open call: marked only once the voice confirmed it, and only where the server offers it.
+    static func pace() {
+        let ready = #"{"type":"ready","protocol":1,"audio":"pcm16-24k","limits":{"maxCallSeconds":60}"#
+        check(LiveCallServerMessage.parse(ready + #","pace":"slow"}"#) == .ready(maxCallSeconds: 60, silenceSeconds: nil, pace: "slow"), "the pace of the call is read")
+        check(LiveCallServerMessage.parse(ready + "}") == .ready(maxCallSeconds: 60, silenceSeconds: nil), "a server before the pace still opens the call")
+        check(LiveCallServerMessage.parse(ready + #","pace":"warp"}"#) == .ready(maxCallSeconds: 60, silenceSeconds: nil), "a pace this app does not know is not offered")
+        check(LiveCallServerMessage.parse(#"{"type":"pace","value":"fast","applied":true}"#) == .pace("fast", applied: true), "a confirmed pace")
+        check(LiveCallServerMessage.parse(#"{"type":"pace","value":"fast"}"#) == .pace("fast", applied: false), "without a confirmation, not applied")
+        check(LiveCallServerMessage.parse(#"{"type":"pace","value":"warp","applied":true}"#) == nil, "an unknown pace is ignored")
+
+        var old = LiveCallState()
+        old.audioStarted(maxCallSeconds: 60)
+        check(old.pace == nil && old.askPace("slow").isEmpty, "a server that does not offer the pace is never asked for it")
+
+        var state = LiveCallState()
+        check(state.askPace("slow").isEmpty, "nothing is asked before the call is live")
+        state.audioStarted(maxCallSeconds: 60, pace: "normal")
+        check(state.askPace("normal").isEmpty && state.askPace("warp").isEmpty, "the pace in use, or an unknown one, is not asked for")
+        check(state.askPace("slow") == [.send(#"{"type":"pace","value":"slow"}"#)], "a pace is asked for once")
+        check(state.pace?.current == "normal" && state.pace?.asked == "slow", "the mark stays until the voice confirms")
+        check(state.askPace("fast").isEmpty, "one pace at a time")
+        _ = state.receive(.pace("slow", applied: true), nowMs: 0)
+        check(state.pace?.current == "slow" && state.pace?.asked == nil && state.pace?.refused == false, "a confirmed pace is the one in use")
+        _ = state.askPace("fast")
+        _ = state.receive(.pace("fast", applied: false), nowMs: 0)
+        check(state.pace?.current == "slow" && state.pace?.asked == nil && state.pace?.refused == true && state.phase == .live,
+              "a refused pace keeps the one before, and the call goes on")
+        _ = state.askPace("fast")
+        _ = state.receive(.pace("normal", applied: true), nowMs: 0)
+        check(state.pace?.current == "normal" && state.pace?.asked == "fast", "a late answer does not settle the pace asked for now")
     }
 
     static func openingBuffer() {

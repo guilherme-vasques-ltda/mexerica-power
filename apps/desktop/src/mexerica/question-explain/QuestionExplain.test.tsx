@@ -107,6 +107,8 @@ async function open(surface: keyof typeof SURFACES, fails = false) {
       [...container.querySelectorAll('button')].find(
         (entry) => entry.textContent === "I don't understand",
       ),
+    /** What stands under the text: the button, or the place it keeps, both as tall. */
+    place: () => container.querySelector('[data-question-explain]')?.lastElementChild?.classList,
     close: () => act(() => root.unmount()),
   }
 }
@@ -119,6 +121,7 @@ for (const surface of ['chat', 'inbox'] as const) {
     const button = card.button()
 
     assert.ok(button)
+    assert.ok(card.place()?.contains('h-8'))
     await act(async () => {
       button.click()
       button.click()
@@ -126,6 +129,7 @@ for (const surface of ['chat', 'inbox'] as const) {
     assert.deepEqual(card.asked, [['bot-1', 'q1', 'team']])
     assert.deepEqual(card.decided, [])
     assert.equal(card.button(), undefined)
+    assert.ok(card.place()?.contains('h-8'))
     assert.match(card.text(), /The question stays open/)
     assert.match(card.text(), /Publish.*Wait/)
 
@@ -142,6 +146,7 @@ for (const surface of ['chat', 'inbox'] as const) {
     await card.show({ status: 'used', text: 'Like changing the price tags on a shelf.' })
     assert.match(card.text(), /price tags/)
     assert.equal(card.button(), undefined)
+    assert.ok(card.place()?.contains('h-8'))
     assert.deepEqual(card.decided, [])
     await card.close()
   })

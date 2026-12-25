@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
+import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 import { eventOnlyMessageField } from '@/mexerica/trigger-event-values'
 import { newsOnlyFields } from '@/mexerica/news-only/view'
@@ -43,6 +44,7 @@ export type CreateTriggerInput = {
   expiresAt?: Date
   timeoutSeconds?: number
   stopPoints?: string[]
+  itemJobs?: boolean
   notifyMode?: NotifyMode
   /** Idempotency key: creating again with the same key returns the existing trigger. */
   dedupeKey?: string
@@ -75,6 +77,7 @@ export type UpdateTriggerPatch = {
   timeoutSeconds?: number | null
   /** An empty list removes the points. */
   stopPoints?: string[]
+  itemJobs?: boolean
   notifyMode?: NotifyMode
   /** An empty list removes the rules. */
   payloadFilters?: unknown
@@ -99,6 +102,7 @@ export async function assertBindableSession(
   if (
     !teamId ||
     !target ||
+    isHiddenSession(target.sessionId) ||
     target.archivedAt ||
     target.teamId !== teamId ||
     target.userId !== ownerUserId
@@ -226,6 +230,7 @@ export function serializeTrigger(
     ...rest,
     timeoutSeconds: rest.timeoutSeconds ?? null,
     stopPoints: rest.stopPoints ?? [],
+    itemJobs: rest.itemJobs ?? false,
     ...newsOnlyFields(rest, exposeReadsGate),
     ...(rest.scheduledGate
       ? {

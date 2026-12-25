@@ -17,6 +17,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useModels } from '@/lib/test/doubles/models'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { linearScoped } from '@/routes/agent-sessions/issue-trackers'
 import { handOutLinearToken, queryBindingGraphql } from '@/routes/linear-workspaces/graphql'
 import { personalCredentialTokenRoutes } from '@/routes/personal-credential-handouts'
@@ -32,6 +33,8 @@ import { mongoProjectStore } from './projects/store'
 
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { ProjectDoc } from './projects/schema'
+
+useReservedBoundary(noReservedBots)
 
 useTokenRevocation({
   isTokenRevoked: () => Promise.resolve(false),

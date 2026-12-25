@@ -23,4 +23,7 @@
     <string name="mexerica_notices_mail">E-mail</string>
     <string name="mexerica_notices_meetings">Réunions</string>
     <string name="mexerica_notices_pull">Pull request débloquée</string>
+    <string name="mexerica_notices_keep_daily">Garder quotidien</string>
+    <string name="mexerica_notices_keep_daily_help">Le résumé arrive chaque jour, même non lu.</string>
+    <string name="mexerica_notices_pace">Résumé quotidien tous les %1$d jours tant que les derniers restent non lus.</string>
 </resources>

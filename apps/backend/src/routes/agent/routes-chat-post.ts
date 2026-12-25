@@ -13,6 +13,7 @@ import { assertNotHeldChat } from './chat-held-message'
 import { sendOnce } from '@/mexerica/chat-receipts/send-once'
 import { normalizeClientChartTypes } from '@/mexerica/chat-ui/chart-capabilities'
 import { normalizeClientUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
+import { refuseAgentAcrossReserved } from './reserved-guard'
 import { closeCardsForAcceptedSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
 import { resolveChatConversation } from './chat-conversation'
@@ -36,6 +37,7 @@ import { streamAgentRunResponse } from './run-stream'
 import { isQueued, queuedReply } from './session-queue-sign-in'
 import { queuedChatContext, queuedChatReply } from './session-queue-turn'
 import { readTeamIdCandidate, resolveVerifiedTeamId, sanitizeKubeContextHeader } from './team-scope'
+import { heldTopic, tellOlderDesktop } from './topic-held-send'
 import { getFirstUserMessage } from './transcript'
 import { acceptAgentRun } from './turn-start-frame'
 import type { IncomingChatBody } from './chat-validate'
@@ -54,6 +56,8 @@ agent.post('/chat', async (c) => {
   })
   const body = normalizeIncomingChat(c, input)
   const { id } = body
+
+  await refuseAgentAcrossReserved(c, id)
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
 
   validateChatBody(body)
@@ -165,7 +169,7 @@ agent.post('/chat', async (c) => {
     appClick(c.var, conversationForResume),
     isAgentCaller(c),
     Boolean(media),
-  )
+  ).catch((error: unknown) => tellOlderDesktop(c, body, error))
 
   if (admission instanceof Response) return admission
   const { releaseAgentRunClaim, queuedItem } = admission
@@ -301,6 +305,7 @@ agent.post('/chat', async (c) => {
       queued: queuedItem,
       direct: true,
       storedTurn,
+      ...heldTopic(body, conversationForResume),
       ...(composer &&
         conversationForResume && {
           onPersisted: () => closeCardsForAcceptedSend(conversationForResume, composer),

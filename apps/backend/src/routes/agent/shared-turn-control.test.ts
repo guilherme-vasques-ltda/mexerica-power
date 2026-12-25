@@ -21,6 +21,9 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
+
+useReservedBoundary(noReservedBots)
 
 useDb({
   db: () => ({

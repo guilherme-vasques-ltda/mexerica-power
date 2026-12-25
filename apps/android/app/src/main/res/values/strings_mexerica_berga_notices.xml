@@ -23,4 +23,7 @@
     <string name="mexerica_notices_mail">Email</string>
     <string name="mexerica_notices_meetings">Meetings</string>
     <string name="mexerica_notices_pull">Pull request unblocked</string>
+    <string name="mexerica_notices_keep_daily">Keep daily</string>
+    <string name="mexerica_notices_keep_daily_help">The summary comes every day, even unread.</string>
+    <string name="mexerica_notices_pace">Daily summary every %1$d days while the last ones go unread.</string>
 </resources>

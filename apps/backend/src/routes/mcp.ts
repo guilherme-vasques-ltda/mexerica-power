@@ -26,6 +26,7 @@ import { fail, handleMcpHttpPayload } from '@/lib/mcp/protocol'
 import { mcpResourceUrl } from '@/lib/oauth/metadata'
 import { getClient } from '@/lib/oauth/store'
 import { verifyAccessToken } from '@/lib/oauth/tokens'
+import { asAgent } from '@/mexerica/reserved-bots/scope'
 import { botIsLive } from '@/routes/mcp/bot-scope'
 import { subscribeMcpSession } from '@/routes/mcp/notifications'
 import { toolsForContext } from '@/routes/mcp/tools'
@@ -112,8 +113,22 @@ const requireMcpAuth: MiddlewareHandler<{ Variables: McpVariables }> = async (c,
   if (cliToken) {
     c.set('cliToken', cliToken)
   }
-  if (cliToken?.teamId) return runInTokenTeamScope(cliToken.teamId, next)
-  await next()
+  const run = result && 'agentRun' in result && result.agentRun ? result : null
+  const scoped = () =>
+    run || cliToken?.kind === 'agent'
+      ? asAgent(
+          c,
+          {
+            observer: cliToken?.botSessionId ?? run?.runSessionId ?? '',
+            userId,
+            ...(cliToken?.teamId ? { teamId: cliToken.teamId } : {}),
+          },
+          next,
+        )
+      : next()
+
+  if (cliToken?.teamId) return runInTokenTeamScope(cliToken.teamId, scoped)
+  await scoped()
 }
 
 mcp.use('*', requireMcpAuth)
@@ -135,6 +150,7 @@ mcp.post('/', async (c) => {
     client: Object.keys(clientMeta).length > 0 ? clientMeta : undefined,
     ...(cliToken ? { cliToken: { principal: cliToken } } : {}),
     ...(c.get('agentRun') ? { agentRun: true as const } : {}),
+    ...(c.get('reservedObserver') ? { observer: c.get('reservedObserver') } : {}),
   })
 
   let payload: unknown
