@@ -22,7 +22,7 @@
     <string name="mexerica_home_name_taken">Esiste già una sessione con questo nome</string>
     <string name="mexerica_home_name_long">Utilizza fino a 40 caratteri</string>
     <string name="mexerica_home_name_many">Puoi avere fino a 50 sessioni</string>
-    <string name="mexerica_home_move_to">Spostati in</string>
+    <string name="mexerica_home_move_to">Sposta in</string>
     <string name="mexerica_home_move_title">Sposta %1$s in</string>
     <string name="mexerica_home_move_new">Nuova sessione con questo Bot</string>
     <string name="mexerica_home_current">Corrente</string>

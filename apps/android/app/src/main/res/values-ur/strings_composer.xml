@@ -66,7 +66,7 @@
     <string name="composer_refresh_runtimes">AI انجن تازہ کریں</string>
     <string name="composer_move_to">%1$s پر جائیں؟</string>
     <string name="composer_move_local_body">یہ AI انجن آپ کے کمپیوٹر پر چلتا ہے۔ منتقلی کے بعد صرف وہی لوگ جواب دے سکیں گے جو اس کمپیوٹر کو استعمال کر سکتے ہیں؛ باقی پڑھ سکیں گے۔</string>
-    <string name="composer_move">منتقل</string>
+    <string name="composer_move">منتقل کریں</string>
     <string name="composer_changes_not_applied">تبدیلیاں لاگو نہیں ہوئیں۔</string>
     <string name="composer_updating_model">ماڈل سیٹنگز اپ ڈیٹ ہو رہی ہیں…</string>
     <string name="composer_changes_after_reply">تبدیلیاں اس جواب کے بعد لاگو ہوں گی۔</string>
