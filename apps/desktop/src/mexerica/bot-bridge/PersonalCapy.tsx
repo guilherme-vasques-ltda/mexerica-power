@@ -16,6 +16,7 @@ import {
 } from './personal-capy-session'
 import { CapyConnection } from './PersonalCapyConnection'
 import { CapyCrew } from './PersonalCapyCrew'
+import { CapyHeading } from './PersonalCapyHeading'
 import { CaptainPicker } from './PersonalCapyPicker'
 import { CapyProjectLinks } from './PersonalCapyProjects'
 import { CapyAvatar, QueryState } from './PersonalCapyStates'
@@ -23,6 +24,8 @@ import { useCapyTree } from './useCapyTree'
 import { useChosenCaptains, usePersonalCapyScope } from './usePersonalCapy'
 
 import type { Catalog, Scope } from './personal-capy-queries'
+import type { CapyFold } from './PersonalCapyHeading'
+import type { ReactNode } from 'react'
 
 type Props = {
   teamId: string
@@ -33,9 +36,19 @@ type Props = {
   current?: boolean
   /** Shows the main page of the Captain just chosen. */
   onOpen?: () => void
+  /** Folds the section on the Bots page. */
+  fold?: CapyFold
 }
 
-export function PersonalCapy({ teamId, active = true, tasks, onClose, current, onOpen }: Props) {
+export function PersonalCapy({
+  teamId,
+  active = true,
+  tasks,
+  onClose,
+  current,
+  onOpen,
+  fold,
+}: Props) {
   const { scope, capability, supported, changing } = usePersonalCapyScope(teamId, active)
   const [manager, setManager] = useState<string>()
   const identity = `${teamId}:${scope?.userId}:${scope?.epoch}`
@@ -63,6 +76,7 @@ export function PersonalCapy({ teamId, active = true, tasks, onClose, current, o
       onClose={onClose}
       current={current}
       onOpen={onOpen}
+      fold={fold}
       manage={manager === identity}
       setManage={(open) => setManager(open ? identity : undefined)}
     />
@@ -76,6 +90,7 @@ function CapySidebar({
   onClose,
   current,
   onOpen,
+  fold,
   manage,
   setManage,
 }: Omit<Props, 'teamId'> & { scope: Scope; manage: boolean; setManage: (open: boolean) => void }) {
@@ -88,21 +103,13 @@ function CapySidebar({
 
   if (!active || (!data && !showHeader)) return null
 
+  const heading = (count?: number) =>
+    !onClose &&
+    showHeader && <CapyHeading fold={fold} count={count} onManage={() => setManage(true)} />
+
   return (
-    <section data-ph-mask="" className="shrink-0 space-y-1 px-2 py-2">
-      {!onClose && showHeader && (
-        <div className="flex items-center justify-between gap-1">
-          <h3
-            className={clsx(SIDEBAR_GROUP_TITLE_CLASS, 'min-w-0 truncate')}
-            title={t('Capy Captains')}
-          >
-            {t('Capy Captains')}
-          </h3>
-          <Button size="xs" variant="ghost" className="shrink-0" onClick={() => setManage(true)}>
-            {t('Manage')}
-          </Button>
-        </div>
-      )}
+    <section data-ph-mask="" className={clsx('shrink-0 space-y-1', tasks ? 'px-2 py-2' : 'py-1')}>
+      {!data && heading()}
       {denied && !managing && (
         <p role="status" className="text-[12px] text-secondary">
           {t('No access')}
@@ -116,6 +123,8 @@ function CapySidebar({
           dialogOnly={Boolean(onClose)}
           current={current}
           onOpen={onOpen}
+          heading={heading}
+          folded={fold?.collapsed}
           data={data}
           manage={managing}
           close={close}
@@ -140,6 +149,8 @@ function ConnectedCapy({
   dialogOnly,
   current,
   onOpen,
+  heading,
+  folded,
   data,
   manage,
   close,
@@ -149,6 +160,8 @@ function ConnectedCapy({
   dialogOnly: boolean
   current?: boolean
   onOpen?: () => void
+  heading: (count?: number) => ReactNode
+  folded?: boolean
   data: Extract<Catalog, { connected: true }>
   manage: boolean
   close: () => void
@@ -174,7 +187,8 @@ function ConnectedCapy({
 
   return (
     <>
-      {!dialogOnly && (
+      {heading(visible.length)}
+      {!dialogOnly && !folded && (
         <ul className="space-y-0.5">
           {visible.map((captain) => {
             const selected = Boolean(current) && captain.id === opened

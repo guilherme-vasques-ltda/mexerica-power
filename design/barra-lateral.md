@@ -16,6 +16,10 @@ Em **Configurações → Arquivado** (Desktop), o tamanho é texto, sem barra de
 
 Excluir um Bot arquivado (`mexerica/archived-chats/DeleteBotDialog.tsx`) abre um `Modal` que não fecha no clique fora, com o título "Excluir <nome>?" e duas frases: o que é apagado e que não dá para desfazer; e o que continua. **Ver detalhes** (`Collapsible`, fechado) traz os blocos "Será excluído" e "Continua" (rótulo à esquerda, contagem à direita em `tabular-nums`) e as notas sobre arquivos no computador e em armazenamento próprio. Depois vem o campo "Digite <nome> para confirmar." **Apagar de vez** (`destructive`) só destrava com o nome certo; com o Bot trabalhando, o campo dá lugar ao motivo e a **Tentar de novo**. Recusa do servidor aparece no próprio diálogo, em `status.danger`. Depois da confirmação, o Bot sai da lista e o andamento fica no topo da página (`BotDeletions.tsx`, `role="status"`): em curso com spinner, em espera com o motivo e sem spinner, e concluído com "48 MB liberados", que nunca aparece antes do fim.
 
+## 5.34 Seções da lista de Bots no Desktop
+
+Capitães do Capy, cada grupo e Meus Bots usam o mesmo título (`mexerica/home/SidebarGroupTitle.tsx`): seta, nome e contagem, recolhível e lembrado. Com pelo menos um grupo, a seção inteira é arrastada pela linha do título (`ArrangedSections.tsx`), com a linha em `action.primary` no destino, e o menu "…" tem Mover para cima e Mover para baixo. A ordem dos grupos fica no servidor; a posição de Capitães do Capy e Meus Bots fica no aparelho, por pessoa e time. Em Capitães do Capy, "Gerenciar" só aparece com o mouse na linha do título ou com o foco do teclado, sem mover o título (`opacity`, nunca `display`).
+
 ## 5.33 Novidades na lateral do Desktop
 
 Em Ativos, Bots e Trabalhos têm um segundo seletor **Tudo / Não lidas** abaixo do seletor de situação. Não lidas é uma lista plana, inclui fixados sem duplicar linhas e mantém a conversa aberta até sair dela. Perguntas abertas entram na Inbox, não no contador de não lidas. Uma linha recolhida mostra primeiro falha, depois trabalho em execução e, por fim, atividade em segundo plano quando houver mais de um estado escondido.
