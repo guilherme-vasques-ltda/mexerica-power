@@ -67,7 +67,7 @@ private struct DraftCheck: Decodable {
 
     func matches(_ app: AXUIElement, _ window: AXUIElement, _ request: Request) -> Bool {
         guard request.action == "click" || request.action == "live_keys",
-              bounds.valid, ["AXTextField", "AXTextArea", "AXComboBox"].contains(role),
+              bounds.valid, textRoles.contains(role),
               let name = attr(window, kAXTitleAttribute) as? String, fingerprint(name) == title,
               let area = frame(window), area.contains(bounds.rect) else { return false }
         let candidate = request.mode == "background"
@@ -83,7 +83,7 @@ private struct DraftCheck: Decodable {
         }
         var pid: pid_t = 0
         guard AXUIElementGetPid(field, &pid) == .success, pid == request.pid,
-              identity.matches(field), let value = attr(field, kAXValueAttribute) as? String,
+              identity.matches(field), let value = written(field),
               fingerprint(value) == text else { return false }
         return true
     }
@@ -154,6 +154,24 @@ private func element(_ value: CFTypeRef?) -> AXUIElement? {
     guard let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
     return unsafeBitCast(value, to: AXUIElement.self)
 }
+private let textRoles = ["AXTextField", "AXTextArea", "AXComboBox"]
+/// What is written in a field. An empty note of Notes answers that it has no value.
+private func written(_ item: AXUIElement) -> String? {
+    var value: CFTypeRef?
+    let result = AXUIElementCopyAttributeValue(item, kAXValueAttribute as CFString, &value)
+    if result == .success, let text = value as? String { return text }
+    guard let role = attr(item, kAXRoleAttribute) as? String, textRoles.contains(role), !secure(item),
+          result == .noValue || attr(item, kAXNumberOfCharactersAttribute) as? Int == 0 else { return nil }
+    return ""
+}
+/// The window of a control, or the open menu of an item, which belongs to no window.
+private func container(_ item: AXUIElement) -> AXUIElement? {
+    if let window = element(attr(item, kAXWindowAttribute)) { return window }
+    guard attr(item, kAXRoleAttribute) as? String == "AXMenuItem",
+          let menu = element(attr(item, kAXParentAttribute)),
+          attr(menu, kAXRoleAttribute) as? String == "AXMenu" else { return nil }
+    return menu
+}
 private func frame(_ item: AXUIElement) -> CGRect? {
     guard let position = attr(item, kAXPositionAttribute), let size = attr(item, kAXSizeAttribute),
           CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
@@ -201,7 +219,7 @@ private struct State {
     let range: CFRange?
 
     init(_ item: AXUIElement, _ request: Request) {
-        if let text = attr(item, kAXValueAttribute) as? String {
+        if let text = written(item) {
             value = SHA256.hash(data: Data(text.utf8))
         } else if let value = attr(item, kAXValueAttribute) as? NSNumber {
             self.value = SHA256.hash(data: Data(value.stringValue.utf8))
@@ -247,15 +265,15 @@ private struct Draft {
 
     private static func isEmpty(_ field: AXUIElement) -> Bool? {
         guard !secure(field), let role = attr(field, kAXRoleAttribute) as? String,
-              ["AXTextField", "AXTextArea", "AXComboBox"].contains(role),
-              let text = attr(field, kAXValueAttribute) as? String else { return nil }
+              textRoles.contains(role),
+              let text = written(field) else { return nil }
         return text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }
 
 private func expectedText(_ item: AXUIElement, _ before: State, _ insertion: String?) -> SHA256.Digest? {
     guard let insertion, !insertion.isEmpty,
-          let original = attr(item, kAXValueAttribute) as? String else { return nil }
+          let original = written(item) else { return nil }
     if original.isEmpty { return SHA256.hash(data: Data(insertion.utf8)) }
     guard let range = before.range, range.location >= 0, range.length >= 0 else { return nil }
     let text = original as NSString
@@ -678,9 +696,9 @@ private func perform(_ request: Request) -> Evidence {
         hit = exactElementAtCenter(app, request)
     }
     guard let hit, !secure(hit), let hitFrame = frame(hit),
-          let enclosing = element(attr(hit, kAXWindowAttribute)), let bounds = frame(enclosing),
-          near(bounds, window),
+          let enclosing = container(hit), let bounds = frame(enclosing),
           let role = attr(hit, kAXRoleAttribute) as? String,
+          near(bounds, window) || (role == "AXMenuItem" && attr(enclosing, kAXRoleAttribute) as? String == "AXMenu"),
           request.action == "paste" || (role == request.role && near(hitFrame, request.bounds.rect))
     else { return refused }
     var pid: pid_t = 0
@@ -694,7 +712,7 @@ private func perform(_ request: Request) -> Evidence {
         }
         guard let current = frame(hit), near(current, request.bounds.rect),
               attr(hit, kAXRoleAttribute) as? String == request.role,
-              let currentWindow = element(attr(hit, kAXWindowAttribute)), CFEqual(currentWindow, enclosing)
+              let place = container(hit), CFEqual(place, enclosing)
         else { return false }
         return request.controlIdentity?.matches(hit) == true
     }
@@ -708,7 +726,7 @@ private func perform(_ request: Request) -> Evidence {
     // Refuse the replacement before reading editable values or issuing any mutation.
     guard controlMatches() else { return refused }
     let isText = request.action == "type_text" || request.action == "paste"
-    if isText && !["AXTextField", "AXTextArea", "AXComboBox"].contains(role) { return refused }
+    if isText && !textRoles.contains(role) { return refused }
     let webText = isText && insideWebPage(hit)
     func hasFocus() -> Bool {
         element(attr(app, kAXFocusedUIElementAttribute)).map { CFEqual($0, hit) } == true
@@ -736,7 +754,7 @@ private func perform(_ request: Request) -> Evidence {
         }
         result = .success
     } else if request.action == "click", request.button == "left", request.drop == nil {
-        if ["AXTextField", "AXTextArea", "AXComboBox"].contains(role) {
+        if textRoles.contains(role) {
             guard permitsWrite() else { return refused }
             via = "ax-focus"
             result = AXUIElementSetAttributeValue(hit, kAXFocusedAttribute as CFString, kCFBooleanTrue)
@@ -753,6 +771,23 @@ private func perform(_ request: Request) -> Evidence {
                     result = AXUIElementPerformAction(hit, kAXConfirmAction as CFString)
                 }
             }
+            // In Background a file of Finder is chosen in its list, without the pointer.
+            var settable = DarwinBoolean(false)
+            if via == nil, request.mode == "background", let list = element(attr(hit, kAXParentAttribute)),
+               AXUIElementIsAttributeSettable(list, kAXSelectedChildrenAttribute as CFString, &settable) == .success,
+               settable.boolValue {
+                guard permitsWrite() else { return refused }
+                via = "ax-select"
+                result = AXUIElementSetAttributeValue(list, kAXSelectedChildrenAttribute as CFString, [hit] as CFArray)
+            }
+        }
+    } else if request.action == "click", request.button == "right", request.mode == "background" {
+        var actions: CFArray?
+        if AXUIElementCopyActionNames(hit, &actions) == .success,
+           (actions as? [String])?.contains(kAXShowMenuAction) == true {
+            guard permitsWrite() else { return refused }
+            via = "ax-menu"
+            result = AXUIElementPerformAction(hit, kAXShowMenuAction as CFString)
         }
     } else if isText, let text = request.text, !text.isEmpty, text.utf16.count <= 4096 {
         var writable = DarwinBoolean(false)
