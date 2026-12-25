@@ -88,6 +88,10 @@ async function readFile(target: Source, path: string, linkedPath: string) {
   }
 }
 
+// Only which computer has the files, as stored: asking that computer for its live state
+// would hold up every folder and file for an answer nothing here uses.
+const STORED = { tail: 1, messages: 'omit', runtimeState: 'omit' } as const
+
 export function useRuntimeFiles(
   teamId: string,
   conversationId: string | null | undefined,
@@ -122,12 +126,18 @@ export function useRuntimeFiles(
 
       setResult((prev) => ({ source: prev.source, directory: null, preview: null, loading: true }))
       try {
-        const chat = await api.agentGetConversation(id, teamId, { tail: 1 })
+        const chat = await api.agentGetConversation(id, teamId, STORED)
         const bot = botOfChannel(chat) // A Bot's chat has no computer; the Bot's session does.
-        const conversation = bot ? await api.agentGetConversation(bot, teamId, { tail: 1 }) : chat
+        const conversation = bot ? await api.agentGetConversation(bot, teamId, STORED) : chat
+        const { runtimeId, runtimeLabel } = conversation
 
         if (cancelled) return
-        if (!conversation.runtimeId) {
+        if (!runtimeId) {
+          // A live read is what gives a Task without a computer its own, for the next Refresh.
+          await api
+            .agentGetConversation(bot ?? id, teamId, { tail: 1, messages: 'omit' })
+            .catch(() => undefined)
+          if (cancelled) return
           toast.error(
             t('No runtime selected'),
             t('Select a runtime for this task, then refresh Files.'),
@@ -136,12 +146,7 @@ export function useRuntimeFiles(
 
           return
         }
-        target = {
-          teamId,
-          sessionId: bot ?? id,
-          runtimeId: conversation.runtimeId,
-          label: conversation.runtimeLabel || 'Runtime',
-        }
+        target = { teamId, sessionId: bot ?? id, runtimeId, label: runtimeLabel || 'Runtime' }
         // Exactly one request owns the visible pane.
         if (fileName) {
           const kind = mediaKind(fileName)
