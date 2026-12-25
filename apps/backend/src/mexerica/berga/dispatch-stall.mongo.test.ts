@@ -14,6 +14,7 @@ import {
 import { deliverTaskReport } from '@/lib/agent/task-report-delivery'
 import { enqueueReport } from '@/lib/agent/task-report-queue'
 import { recoverTaskReports, taskReports } from '@/lib/agent/task-reports'
+import { TRIGGER_WORKER_CONCURRENCY } from '@/lib/agent/trigger-scheduler-setup'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
@@ -162,7 +163,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
           await recoverBergaDispatch()
         }
       },
-      { connection, prefix, concurrency: 3 },
+      { connection, prefix, concurrency: TRIGGER_WORKER_CONCURRENCY },
     )
 
   /** Waits until the queue holds no job that is waiting, running or delayed. */
