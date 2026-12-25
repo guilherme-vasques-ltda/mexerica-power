@@ -59,11 +59,17 @@ sudo killall tccd || true
 
 step provider
 name=generativelanguage.googleapis.com
-openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=$name" -addext "subjectAltName=DNS:$name" \
-  -keyout "$work/key.pem" -out "$LIVE_STUB_CA"
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=Mexerica E2E' -keyout "$work/ca.key" -out "$LIVE_STUB_CA"
+openssl req -newkey rsa:2048 -nodes -subj "/CN=$name" -keyout "$work/key.pem" -out "$work/cert.csr"
+printf 'subjectAltName=DNS:%s\nextendedKeyUsage=serverAuth\n' "$name" > "$work/cert.ext"
+openssl x509 -req -days 2 -in "$work/cert.csr" -CA "$LIVE_STUB_CA" -CAkey "$work/ca.key" -CAcreateserial \
+  -extfile "$work/cert.ext" -out "$work/cert.pem"
+# The app asks with Chromium, which trusts what this Mac trusts, and listens with Node.
+sudo security authorizationdb write com.apple.trust-settings.admin allow
+sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain "$LIVE_STUB_CA"
 echo "127.0.0.1 $name" | sudo tee -a /etc/hosts > /dev/null
 touch "$LIVE_STUB_LOG"
-sudo "$(command -v bun)" "$repo/scripts/e2e/gemini-live-stub.ts" "$LIVE_STUB_CA" "$work/key.pem" "$LIVE_STUB_LOG" > "$out/provider.log" 2>&1 &
+sudo "$(command -v bun)" "$repo/scripts/e2e/gemini-live-stub.ts" "$work/cert.pem" "$work/key.pem" "$LIVE_STUB_LOG" > "$out/provider.log" 2>&1 &
 sleep 2
 curl -fsS --cacert "$LIVE_STUB_CA" -X POST "https://$name/v1beta/auth_tokens" > /dev/null
 
