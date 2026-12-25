@@ -21,4 +21,8 @@
     <string name="mexerica_instruction_versions_load_failed">无法加载历史记录</string>
     <string name="mexerica_instruction_versions_restore_failed">无法恢复此版本</string>
     <string name="mexerica_instruction_versions_import">已导入</string>
+    <string name="mexerica_instruction_versions_delete">删除此版本</string>
+    <string name="mexerica_instruction_versions_delete_title">要删除版本 %1$d 吗？</string>
+    <string name="mexerica_instruction_versions_delete_failed">无法删除此版本</string>
+    <string name="mexerica_instruction_versions_delete_confirm">其文本会被永久清除。当前指令保持不变。如果其他版本有相同的文本，也请一并删除。</string>
 </resources>

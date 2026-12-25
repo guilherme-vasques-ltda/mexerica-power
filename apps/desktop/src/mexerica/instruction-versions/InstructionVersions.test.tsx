@@ -23,16 +23,26 @@ let count = 3
 let restored: unknown[] = []
 let refusal: Error | null = null
 let unread: number | null = null
+let erases = true
+let erased: unknown[] = []
 
 Object.assign(dom, {
   api: {
     mexericaInstructionVersionsOffered: async () => offered,
     mexericaInstructionVersions: async () =>
-      Array.from({ length: count }, (_, i) => ({ revision: count - i, source: 'person' })),
+      Array.from({ length: count }, (_, i) => ({ revision: count - i, source: 'person' })).filter(
+        ({ revision }) =>
+          !erased.some((gone) => (gone as { revision: number }).revision === revision),
+      ),
     mexericaInstructionVersion: async ({ revision }: { revision: number }) => {
       if (revision === unread) throw new Error('offline')
 
       return { revision, instructions: texts[revision] }
+    },
+    mexericaInstructionVersionDeleteOffered: async () => erases,
+    mexericaDeleteInstructionVersion: async (request: { revision: number }) => {
+      if (refusal) throw refusal
+      erased.push(request)
     },
     mexericaRestoreInstructions: async (request: { revision: number }) => {
       restored.push(request)
@@ -65,6 +75,8 @@ beforeEach(() => {
   restored = []
   refusal = null
   unread = null
+  erases = true
+  erased = []
   queryClient.clear()
   dom.document.body.innerHTML = ''
 })
@@ -169,5 +181,40 @@ test('a change made elsewhere keeps the window open and the editor as it was', a
     await press('Restore')
     assert.deepEqual(saved, [])
     assert.ok(body().querySelector('ol'))
+  })
+})
+
+test('a version is deleted after confirming, even with edits not saved, and leaves the list', async () => {
+  await open(async (saved) => {
+    await press('Versions')
+    await press('Delete version')
+    assert.match(body().textContent, /Delete version 2\?/)
+    assert.deepEqual(erased, [])
+    await press('Delete version')
+    assert.deepEqual(erased, [{ teamId: 'team', sessionId: 'bot', revision: 2 }])
+    assert.equal(body().querySelectorAll('ol button').length, 2)
+    assert.match(body().textContent, /What changed from version 1 to the current version/)
+    assert.deepEqual(saved, [])
+    await press('Delete version')
+    await press('Delete version')
+    assert.match(body().textContent, /No earlier versions/)
+    assert.equal(button('Delete version'), undefined)
+  }, true)
+})
+
+test('a version that could not be deleted stays, and a server that erases none has no button', async () => {
+  refusal = new Error('offline')
+  await open(async () => {
+    await press('Versions')
+    await press('Delete version')
+    await press('Delete version')
+    assert.equal(body().querySelectorAll('ol button').length, 3)
+  })
+  erases = false
+  queryClient.clear()
+  await open(async () => {
+    await press('Versions')
+    assert.ok(button('Restore version'))
+    assert.equal(button('Delete version'), undefined)
   })
 })

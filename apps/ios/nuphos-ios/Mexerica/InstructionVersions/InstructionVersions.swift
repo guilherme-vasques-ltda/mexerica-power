@@ -23,9 +23,14 @@ enum InstructionVersionsContract {
     struct Behind: Error {}
 
     /// Only `instructionVersions: 1` counts: an older server keeps the editor as it was.
-    static func offered(_ body: Data?) -> Bool {
+    static func offered(_ body: Data?) -> Bool { announces(body, "instructionVersions") }
+
+    /// A server that keeps the versions but erases none shows them without the way to delete.
+    static func deletes(_ body: Data?) -> Bool { announces(body, "instructionVersionDelete") }
+
+    private static func announces(_ body: Data?, _ feature: String) -> Bool {
         guard let body, let json = try? JSONDecoder().decode(JSONValue.self, from: body) else { return false }
-        return json["instructionVersions"]?.numberValue == 1
+        return json[feature]?.numberValue == 1
     }
 
     /// Newest first; an answer this app cannot read is an error, never an empty list.
@@ -60,16 +65,18 @@ enum InstructionVersionsContract {
 
 protocol InstructionVersionsServer {
     func offered() async -> Bool
+    func deletes() async -> Bool
     func list() async throws -> [InstructionVersion]
     func text(_ revision: Int) async throws -> String
     /// Throws `Behind` when there is a version newer than `newest`, the one on screen.
     func restore(_ revision: Int, newest: Int) async throws -> String
+    func delete(_ revision: Int) async throws
 }
 
 /// A Bot's versions on screen: the list, then the one picked with its text.
 @Observable
 final class InstructionVersionsModel {
-    enum Problem { case load, restore, changed }
+    enum Problem { case load, restore, changed, delete }
     struct Opened: Equatable {
         let version: InstructionVersion
         let instructions: String
@@ -78,6 +85,7 @@ final class InstructionVersionsModel {
     }
 
     private(set) var offered = false
+    private(set) var deletes = false
     private(set) var versions: [InstructionVersion]?
     private(set) var opened: Opened?
     private(set) var busy = false
@@ -87,7 +95,10 @@ final class InstructionVersionsModel {
 
     init(server: InstructionVersionsServer) { self.server = server }
 
-    func askOffer() async { offered = await server.offered() }
+    func askOffer() async {
+        offered = await server.offered()
+        if offered { deletes = await server.deletes() }
+    }
 
     func load() async {
         versions = nil
@@ -124,6 +135,17 @@ final class InstructionVersionsModel {
             if problem == nil { problem = .changed }
         }
         return saved
+    }
+
+    /// Erases the version on screen and reads the list again; when it could not, it stays and `problem` says why.
+    func delete() async {
+        guard let opened else { return }
+        var gone = false
+        await doing(.delete) {
+            try await server.delete(opened.version.revision)
+            gone = true
+        }
+        if gone { await load() }
     }
 
     private func doing(_ failure: Problem, _ work: () async throws -> Void) async {

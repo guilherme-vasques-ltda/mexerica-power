@@ -42,11 +42,13 @@ class InstructionVersionsScreenTest {
     private val now = "Você cuida do atendimento da loja.\n\n- Responda em até uma hora."
     private var current = now
     private var announced = 1
+    private var erases = 1
     private var items = """{"revision":3,"source":"person","createdAt":"2026-12-22T17:10:00.000Z"},{"revision":2,"source":"card","createdAt":"2026-12-18T12:30:00.000Z"},{"revision":1,"source":"earlier"}"""
 
     private fun model() = InstructionVersionsModel(InstructionVersionsApi("t1", "b1") { method, path, _, _ ->
         when {
-            path.endsWith("capabilities") -> """{"instructionVersions":$announced}"""
+            path.endsWith("capabilities") -> """{"instructionVersions":$announced,"instructionVersionDelete":$erases}"""
+            method == "DELETE" -> """{"deleted":true}""".also { items = items.replace(""",{"revision":1,"source":"earlier"}""", "") }
             method == "POST" -> """{"instructions":${org.json.JSONObject.quote(old)},"revision":4}"""
             path.endsWith("/versions") -> """{"items":[$items]}"""
             path.endsWith("/versions/3") -> """{"item":{"revision":3,"source":"person","instructions":${org.json.JSONObject.quote(current)}}}"""
@@ -70,7 +72,10 @@ class InstructionVersionsScreenTest {
         compose.setContent {
             NuphosTheme(darkTheme = dark) {
                 Surface(Modifier.fillMaxSize().testTag("page"), color = MaterialTheme.colorScheme.background) {
-                    LaunchedEffect(Unit) { model.load() }
+                    LaunchedEffect(Unit) {
+                        model.askOffer()
+                        model.load()
+                    }
                     Box(Modifier.padding(top = 24.dp)) { InstructionVersionsContent(model, unsaved) { restored = it } }
                 }
             }
@@ -152,5 +157,30 @@ class InstructionVersionsScreenTest {
         announced = 0
         editor()
         assertEquals(0, compose.onAllNodesWithTag("instruction-versions-open").fetchSemanticsNodes().size)
+    }
+
+    private fun delete(dark: Boolean) {
+        content(dark, unsaved = true)
+        compose.onNodeWithTag("instruction-version:1").performClick()
+        shot("excluir", dark)
+        compose.onNodeWithTag("instruction-version-delete").performClick()
+        compose.onNodeWithText("Excluir a versão 1?").assertExists()
+        compose.onNodeWithTag("instruction-version-delete-confirm").performClick()
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodesWithTag("instruction-version:1").fetchSemanticsNodes().size)
+        compose.onNodeWithTag("instruction-version:2").assertIsEnabled()
+        assertEquals(null, restored)
+        shot("excluida", dark)
+    }
+
+    @Test fun deleteAfterConfirmingLight() = delete(false)
+    @Test fun deleteAfterConfirmingDark() = delete(true)
+
+    @Test fun aServerThatErasesNoneHasNoButton() {
+        erases = 0
+        content()
+        compose.onNodeWithTag("instruction-version:1").performClick()
+        compose.onNodeWithTag("instruction-version-restore").assertExists()
+        assertEquals(0, compose.onAllNodesWithTag("instruction-version-delete").fetchSemanticsNodes().size)
     }
 }

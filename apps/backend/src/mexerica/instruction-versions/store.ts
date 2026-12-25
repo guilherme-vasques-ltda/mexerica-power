@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto'
 
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
-import { findEmbeddedSecret } from '@/lib/secrets/scan'
+import { findSecrets } from '@/lib/secrets/scan'
+import { forgetProposedInstructions } from '@/mexerica/chat-settings/forget'
 
 import type { ClientSession } from 'mongodb'
 
@@ -34,6 +35,10 @@ export type InstructionVersionDoc = {
   /** Unknown for `earlier`: nothing recorded when that text was written. */
   createdAt?: Date
 }
+
+/** Keys, and a password written in words; a long random part alone may be a link to a document. */
+const holdsSecret = async (text: string) =>
+  (await findSecrets(text)).some(({ kind }) => kind !== 'high-entropy')
 
 type BotBefore = { userId: string; teamId?: string; instructions?: string }
 
@@ -86,9 +91,9 @@ async function record(
   })
   let next = (newest?.revision ?? 0) + 1
 
-  // Written before the history began, or by a server that keeps none. One with a key is not copied:
-  // a person who takes the key out of the instructions must not find it here.
-  if (before && newest?.instructions !== before && !(await findEmbeddedSecret(before)))
+  // Written before the history began, or by a server that keeps none. One with a key or a password
+  // is not copied: a person who takes it out of the instructions must not find it here.
+  if (before && newest?.instructions !== before && !(await holdsSecret(before)))
     await instructionVersions().insertOne(
       version(next++, { instructions: before, source: 'earlier' }),
       { session },
@@ -137,3 +142,27 @@ export const listInstructionVersions = (sessionId: string, userId: string) =>
 
 export const getInstructionVersion = (sessionId: string, userId: string, revision: number) =>
   instructionVersions().findOne({ sessionId, userId, revision })
+
+/**
+ * Erases one version's text for good, also from the decided cards that showed it. Asked twice, the
+ * second finds nothing left to do. The newest one is the text in use, so it is never erased.
+ */
+export async function deleteInstructionVersion(
+  sessionId: string,
+  userId: string,
+  revision: number,
+): Promise<'deleted' | 'in_use' | 'not_found'> {
+  const newest = await latestInstructionVersion(sessionId)
+
+  if (newest?.userId !== userId) return 'not_found'
+  // Revisions only grow: one that is not the newest now never becomes it.
+  if (revision >= newest.revision) return 'in_use'
+  const row = await getInstructionVersion(sessionId, userId, revision)
+
+  if (!row) return 'deleted'
+  // The cards first: once the version is gone, nothing knows which text to look for.
+  await forgetProposedInstructions(sessionId, row.instructions)
+  await instructionVersions().deleteOne({ _id: row._id })
+
+  return 'deleted'
+}

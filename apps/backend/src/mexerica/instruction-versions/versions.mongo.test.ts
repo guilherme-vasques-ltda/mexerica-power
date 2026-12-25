@@ -49,6 +49,7 @@ async function call(method: string, path = '', body?: object, env?: object) {
 const save = (instructions: string, env?: object) => call('PATCH', '', { instructions }, env)
 const restore = (revision: number, expectedRevision: number) =>
   call('POST', `/versions/${revision}/restore`, { expectedRevision })
+const erase = (revision: number) => call('DELETE', `/versions/${revision}`)
 const text = async () => (await agentConversations().findOne({ sessionId: bot }))?.instructions
 const kept = async () =>
   (await instructionVersions().find({ sessionId: bot }).sort({ revision: 1 }).toArray()).map(
@@ -128,6 +129,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('instruction versions, on a real 
     expect(JSON.stringify(await instructionVersions().find({}).toArray())).not.toContain(key)
   })
 
+  test('a password the text already had does not outlive its removal, a document link does', async () => {
+    await agentConversations().updateOne(
+      { sessionId: bot },
+      { $set: { instructions: 'The panel password: girassol-22.' } },
+    )
+    await save('Use the vault.')
+    expect(await kept()).toEqual([[1, 'person', 'Use the vault.']])
+    const link = 'Read https://docs.google.com/document/d/1xYzQ7bLmN3pRt9KvWcE5uJh2AsDfGgHk8Lq/edit'
+
+    await agentConversations().updateOne({ sessionId: bot }, { $set: { instructions: link } })
+    await save('Use the wiki.')
+    expect((await kept()).map(([, , at]) => at)).toEqual(['Use the vault.', link, 'Use the wiki.'])
+  })
+
   test('the same text, or another field, keeps no version', async () => {
     await save('First.')
     await updateBotSelf(bot, OWNER, TEAM, { title: 'Bia' })
@@ -185,6 +200,77 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('instruction versions, on a real 
     expect(await kept()).toHaveLength(3)
   })
 
+  test('an erased version is gone, asked twice too, and nothing else changes', async () => {
+    await save('Second.')
+    await save('Third.')
+    expect(await erase(1)).toEqual({ status: 200, body: { deleted: true } })
+    expect(await erase(1)).toEqual({ status: 200, body: { deleted: true } })
+    expect(await text()).toBe('Third.')
+    expect(await kept()).toEqual([
+      [2, 'person', 'Second.'],
+      [3, 'person', 'Third.'],
+    ])
+    expect((await call('GET', '/versions/1')).status).toBe(404)
+    expect((await restore(1, 3)).status).toBe(404)
+    expect(
+      JSON.stringify(await instructionVersions().find({ sessionId: bot }).toArray()),
+    ).not.toContain('First.')
+    await save('Fourth.')
+    expect((await kept()).map(([revision]) => revision)).toEqual([2, 3, 4])
+  })
+
+  test('the version in use, or one that never was, is not erased', async () => {
+    expect((await erase(1)).status).toBe(404)
+    await save('Second.')
+    expect((await erase(2)).status).toBe(409)
+    expect((await erase(9)).status).toBe(409)
+    expect(await kept()).toHaveLength(2)
+  })
+
+  test('an erased text leaves the cards already decided, and only those', async () => {
+    const cards = db().collection('mexerica_chat_setting_proposals')
+    const card = (status: string, before: string, after: string, botId = bot) => ({
+      _id: new ObjectId(),
+      teamId: TEAM,
+      sessionId: botId,
+      botId,
+      setting: 'bot.instructions',
+      status,
+      before,
+      beforeDisplay: before,
+      after,
+      afterDisplay: after,
+    })
+    const rows = [
+      card('done', 'First.', 'Second.'),
+      card('refused', 'Second.', 'First.'),
+      card('open', 'Second.', 'First.'),
+      card('done', 'First.', 'Second.', `other-${bot}`),
+    ]
+
+    await save('Second.')
+    await cards.insertMany(rows)
+    try {
+      await erase(1)
+      const left = await Promise.all(rows.map(({ _id }) => cards.findOne({ _id })))
+
+      expect(left.map((row) => [row?.before, row?.beforeDisplay])).toEqual([
+        ['', ''],
+        ['Second.', 'Second.'],
+        ['Second.', 'Second.'],
+        ['First.', 'First.'],
+      ])
+      expect(left.map((row) => [row?.after, row?.afterDisplay])).toEqual([
+        ['Second.', 'Second.'],
+        ['', ''],
+        ['First.', 'First.'],
+        ['Second.', 'Second.'],
+      ])
+    } finally {
+      await cards.deleteMany({ teamId: TEAM })
+    }
+  })
+
   test('changes made at once are all kept, in the order they landed', async () => {
     const texts = ['A', 'B', 'C', 'D', 'E']
 
@@ -223,7 +309,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('instruction versions, on a real 
     expect(await text()).toBe('Clean.')
   })
 
-  test('nobody but the owner, signed in to the app, lists, reads or restores', async () => {
+  test('nobody but the owner, signed in to the app, lists, reads, restores or erases', async () => {
     await save('Second.')
     for (const [who, status] of [
       [{ id: MATE, auth: PERSON }, 404],
@@ -235,8 +321,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('instruction versions, on a real 
       expect((await call('GET', '/versions')).status).toBe(status)
       expect((await call('GET', '/versions/1')).status).toBe(status)
       expect((await restore(1, 2)).status).toBe(status)
+      expect((await erase(1)).status).toBe(status)
     }
     expect(await text()).toBe('Second.')
+    expect(await kept()).toHaveLength(2)
   })
 
   test('the team’s and the account’s deletion take the versions', async () => {

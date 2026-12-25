@@ -21,4 +21,8 @@
     <string name="mexerica_instruction_versions_load_failed">इतिहास लोड नहीं किया जा सका</string>
     <string name="mexerica_instruction_versions_restore_failed">इस संस्करण को पुनर्स्थापित नहीं किया जा सका</string>
     <string name="mexerica_instruction_versions_import">आयात किया गया</string>
+    <string name="mexerica_instruction_versions_delete">संस्करण हटाएँ</string>
+    <string name="mexerica_instruction_versions_delete_title">संस्करण %1$d हटाएँ?</string>
+    <string name="mexerica_instruction_versions_delete_failed">इस संस्करण को हटाया नहीं जा सका</string>
+    <string name="mexerica_instruction_versions_delete_confirm">इसका पाठ हमेशा के लिए मिटा दिया जाता है। मौजूदा निर्देश वैसे ही रहते हैं। अगर किसी और संस्करण में यही पाठ है, तो उसे भी हटाएँ।</string>
 </resources>
