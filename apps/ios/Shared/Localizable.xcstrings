@@ -415443,7 +415443,7 @@
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ves un aviso y el Bot no actúa por su cuenta hasta que le escribes de nuevo. El mensaje de un webhook espera tu decisión."
+            "value" : "Ves un aviso y el Bot no actúa por su cuenta hasta que le escribís de nuevo. El mensaje de un webhook espera tu decisión."
           }
         },
         "fr" : {
