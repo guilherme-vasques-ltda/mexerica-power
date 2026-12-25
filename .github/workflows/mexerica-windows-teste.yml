@@ -8,8 +8,9 @@ name: Mexerica Windows teste
 # published and nothing is signed; the installer and logs are kept as artifacts.
 # Manual dispatch (also from a PR branch) or a PR that touches the desktop, beyond its tests.
 #
-# The installer is stored, not compressed as a release is: compressing took half of the
-# job, and what is proved here is that it installs and opens.
+# The installer is stored, not compressed as a release is: what is proved here is that it
+# installs and opens. node-pty takes one to two minutes to compile, so its binary is kept
+# in a cache too, and @electron/rebuild takes it only for the same Electron and module.
 #
 # openab takes 11 to 18 minutes to compile here and almost no PR changes it, so its
 # binary is kept in a cache under a key that names everything it is built from. A PR
@@ -22,6 +23,7 @@ on:
     paths:
       - 'apps/runtime/openab/**'
       - 'apps/desktop/local-runtime/prepare.mjs'
+      - 'apps/desktop/pnpm-lock.yaml'
       - '.github/workflows/mexerica-windows-teste.yml'
   pull_request:
     branches: [main]
@@ -75,6 +77,14 @@ jobs:
         run: node local-runtime/prepare.mjs --targets win32-x64 --require
       - name: Build application
         run: pnpm exec vite build
+      - name: Name the versions node-pty is built from
+        id: pty
+        run: echo "key=$(node -p "require('node-pty/package.json').version")-electron-$(node -p "require('electron/package.json').version")" >>"$GITHUB_OUTPUT"
+      - name: Restore node-pty, or save it after the job
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/desktop/node_modules/.pnpm/node-pty@*/node_modules/node-pty/build/Release
+          key: node-pty-teste-${{ runner.os }}-${{ runner.arch }}-${{ steps.pty.outputs.key }}
       - name: Build unsigned NSIS installer (x64)
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
