@@ -17,7 +17,7 @@ import { providerAvailable } from './availability'
 import { eraseWhere } from './connections'
 import { closeConnection } from './grants'
 import { stillMember } from './membership'
-import { checkBody } from './policy'
+import { checkBody, refused } from './policy'
 import { officialMcpProvider } from './providers'
 import { rankAgentsReply } from './rankagents'
 import { officialMcpConnections, ready } from './store'
@@ -67,17 +67,6 @@ async function readBody(req: Request): Promise<Uint8Array> {
 
   return Buffer.concat(chunks, total)
 }
-
-const refused = (id: unknown) =>
-  Response.json({
-    jsonrpc: '2.0',
-    id: id ?? null,
-    error: {
-      code: -32001,
-      message:
-        'Mexerica blocked this request: only functions classified as read-only run on this connection.',
-    },
-  })
 
 export type OfficialProxyDeps = TokenDeps & {
   upstream?: McpProxyFetch

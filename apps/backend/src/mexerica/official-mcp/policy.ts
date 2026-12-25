@@ -100,3 +100,15 @@ export function checkBody(
 
   return { allowed: true, calls }
 }
+
+/** The JSON-RPC answer to a request the policy does not allow. */
+export const refused = (id: unknown) =>
+  Response.json({
+    jsonrpc: '2.0',
+    id: id ?? null,
+    error: {
+      code: -32001,
+      message:
+        'Mexerica blocked this request: only functions classified as read-only run on this connection.',
+    },
+  })
