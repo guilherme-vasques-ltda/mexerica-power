@@ -126,14 +126,16 @@ export function createDesktopSession(state: PanelState) {
 
     return binding && next?.teamId === binding.teamId && matches(binding, next) ? binding : null
   }
-  const current = (grant: SkybergaGrant) =>
+  const usable = (grant: SkybergaGrant) =>
     !captureHeld() &&
     skybergaEnabled() &&
-    live !== null &&
-    sameGrant(grant, live) &&
     matches(grant, active()) &&
     connected() &&
-    values().enabled &&
+    values().enabled
+  const current = (grant: SkybergaGrant) =>
+    live !== null &&
+    sameGrant(grant, live) &&
+    usable(grant) &&
     (grant.mode === 'show' || hasExecutionGrant(live, grant, values().allowAct))
   const decision = (): DecisionConfig => ownDecision(values(), desktopFeatures.jev)
 
@@ -186,7 +188,8 @@ export function createDesktopSession(state: PanelState) {
   })
   const crops = createCropDelivery({
     transport: async () => (await import('../../../atlas/misc')).postFileTransfer,
-    host: (grant) => (current(grant) && runtime.controller.signalFor(grant) ? active() : null),
+    // A crop leaves with the session paused, when `live` is empty.
+    host: (grant) => (usable(grant) && runtime.controller.signalFor(grant) ? active() : null),
     accept: (place, part) => {
       chat.attach(place, part)
       state.cropTaken?.()

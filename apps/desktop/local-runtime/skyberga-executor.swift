@@ -771,15 +771,6 @@ private func perform(_ request: Request) -> Evidence {
                     result = AXUIElementPerformAction(hit, kAXConfirmAction as CFString)
                 }
             }
-            // In Background a file of Finder is chosen in its list, without the pointer.
-            var settable = DarwinBoolean(false)
-            if via == nil, request.mode == "background", let list = element(attr(hit, kAXParentAttribute)),
-               AXUIElementIsAttributeSettable(list, kAXSelectedChildrenAttribute as CFString, &settable) == .success,
-               settable.boolValue {
-                guard permitsWrite() else { return refused }
-                via = "ax-select"
-                result = AXUIElementSetAttributeValue(list, kAXSelectedChildrenAttribute as CFString, [hit] as CFArray)
-            }
         }
     } else if request.action == "click", request.button == "right", request.mode == "background" {
         var actions: CFArray?

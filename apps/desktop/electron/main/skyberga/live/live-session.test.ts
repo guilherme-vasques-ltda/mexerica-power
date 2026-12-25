@@ -181,6 +181,22 @@ test('leaving a password field brings the session and Live back with no click', 
   assert.equal(r.live.snapshot()?.broadcast.active, true)
 })
 
+test('Live comes back when it saw the password field or the protected app first', async (t) => {
+  for (const first of ['secure_input', 'protected_app'] as const) {
+    const r = await rig(t)
+
+    r.live.suspend(first)
+    r.enterPassword()
+    await settle()
+    assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'secure_input', first)
+    assert.equal(r.comesBack(), 'screen', first)
+    r.leavePassword()
+    await wait(OUT)
+    assert.equal(r.session().state, 'idle', first)
+    assert.equal(r.live.snapshot()?.broadcast.active, true, first)
+  }
+})
+
 test('work cut by a password field, and a pause of the person, still wait for Continue', async (t) => {
   const working = await rig(t)
 

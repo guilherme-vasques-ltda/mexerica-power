@@ -2,8 +2,11 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
 import { config } from '@/config'
 
-/** A short signed ticket that lets one request put or get one file's bytes, for minutes. */
-export type StorageTicket = { f: string; o: 'put' | 'get'; e: number; n: string }
+/**
+ * A short signed ticket that lets one request put or get one file's bytes, for minutes. `view`
+ * shows an interactive page a Bot made in a browser, instead of downloading it.
+ */
+export type StorageTicket = { f: string; o: 'put' | 'get' | 'view'; e: number; n: string }
 
 export const TICKET_TTL_MS = 10 * 60 * 1000
 

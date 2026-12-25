@@ -306,10 +306,12 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   }
 
   let cropTaken: (place: unknown, part: unknown) => void = () => {}
+  let cropHost: ((grant: unknown) => { conversationId: string } | null) | undefined
 
   stub('./mexerica/skyberga/crop-delivery.ts', {
-    createCropDelivery: (options: { accept: typeof cropTaken }) => {
+    createCropDelivery: (options: { accept: typeof cropTaken; host: typeof cropHost }) => {
       cropTaken = options.accept
+      cropHost = options.host
 
       return { send: async () => {} }
     },
@@ -698,6 +700,28 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
 
     assert.equal(shown.ok, true)
     assert.equal(shown.snapshot.mode, 'show')
+    const opened = shown.snapshot
+    const paused = (await handlers.get(SKYBERGA_IPC.command)!(event, {
+      type: 'pause',
+      sessionId: opened.sessionId,
+      generation: opened.generation,
+    })) as typeof result
+    const crop = {
+      userId: 'owner',
+      deviceId: 'mac',
+      conversationId: 'chat',
+      sessionId: opened.sessionId,
+      mode: 'show',
+    }
+
+    assert.equal(
+      cropHost?.({ ...crop, generation: paused.snapshot.generation })?.conversationId,
+      'chat',
+      'a crop is sent with the session paused',
+    )
+    assert.equal(cropHost?.({ ...crop, generation: opened.generation }), null)
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    assert.equal(chrome.pop()?.state, 'paused')
   } finally {
     await app.dispose()
     await app.dispose()

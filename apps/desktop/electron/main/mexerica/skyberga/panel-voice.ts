@@ -6,6 +6,7 @@ import { createQuickVoiceController } from './quick-voice.ts'
 
 import { parseLocalVoiceControl } from './voice/control.ts'
 import { withoutFillers } from './voice/fillers.ts'
+import { paceOf } from './scroll-words.ts'
 
 import type { VoiceErrorCode } from '../../../../../../packages/skyberga/src/quick.ts'
 import type { PanelVoiceUpdate } from './host-wire.ts'
@@ -143,7 +144,10 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     onMissed: () => {
       if (here(take)) options.show({ type: 'notice', code: 'request_missed' })
     },
-    alone: (text) => hearsStop() && parseLocalVoiceControl(withoutFillers(text)) === 'pause',
+    alone: (text) =>
+      hearsStop() &&
+      (parseLocalVoiceControl(withoutFillers(text)) === 'pause' ||
+        (options.work.activity().hold && paceOf(text) !== null)),
     onCut: review,
     onPhase: () => tell(),
     onNotice: (notice) => {
