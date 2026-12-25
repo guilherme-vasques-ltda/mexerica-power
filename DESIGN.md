@@ -608,6 +608,8 @@ No Desktop, a conversa de um Bot próprio, privado e comum ganha uma faixa logo 
 - Se o servidor recusa o modelo escolhido (não serve mais ali), o toast **Esse modelo não pode mais ser usado aqui. Escolha outro.** aparece e o diálogo continua aberto para uma nova escolha.
 - Depois que um assunto começa (ou em servidor sem `repick_model`), o seletor de modelo do compositor fica desativado, com a dica **Este assunto mantém o modelo com que foi iniciado.**, e o comando de barra de modelo não abre. O cabeçalho do assunto não oferece pessoas, compartilhar, converter, mover, modo de autorização nem o menu de trabalho: fica só o menu simples do painel. O título continua renomeável.
 
+No primeiro uso do Desktop, a conta que já tem convite, ou uma equipe aberta ao domínio dela, vê **Join a team** (`views/onboarding/JoinTeamsStep.tsx`) antes de ganhar uma equipe própria. Reuse o `InvitationList` no modo de seleção: **Join** só marca, e a única ação primária, **Continue**, entra em tudo de uma vez; **Create a new team instead** fica em `ghost`. O que falhar avisa e continua marcado.
+
 No iOS e no Android, o primeiro turno de um Bot novo (remetentes `nuphos:bot-onboarding` e `nuphos:bot-greeting`) aparece na conversa como uma linha com a marca, o nome e “Getting started” traduzido. O texto desse turno é instrução para o Bot: não aparece na linha, e ela não abre.
 
 ### 5.23 Busca pública direta no chat privado do Bot
