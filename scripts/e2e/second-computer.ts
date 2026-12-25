@@ -12,6 +12,11 @@ import { artifacts, frozen, spawn, stop, until } from './processes.ts'
 import type { Stack } from './stack.ts'
 
 export const DESKTOP_DIR = resolve(import.meta.dirname, '../../apps/desktop')
+const RUNTIME_DIR = join(
+  DESKTOP_DIR,
+  'build/local-runtime',
+  process.platform === 'darwin' ? `darwin-${process.arch}` : 'linux-x64',
+)
 
 // It dials the backend at `apiUrl` and runs its agents from the bundle in `runtimeDir`. With
 // `stagedUpdate` it reports that update downloaded, as a Nuphos Desktop does; updating it stops
@@ -21,7 +26,7 @@ export async function startSecondComputer(
   label: string,
   {
     apiUrl = stack.apiUrl,
-    runtimeDir = join(DESKTOP_DIR, 'build', 'local-runtime', 'linux-x64'),
+    runtimeDir = RUNTIME_DIR,
     stagedUpdate = '',
     env: extra = {},
     prepare,
@@ -131,7 +136,7 @@ export function fixtureBundle(
   release = join(artifacts, 'tunnel-release'),
   { provider = 'claude-code', env = {} }: { provider?: string; env?: Record<string, string> } = {},
 ): string {
-  const real = join(DESKTOP_DIR, 'build', 'local-runtime', 'linux-x64')
+  const real = RUNTIME_DIR
   const root = join(artifacts, `${name}-bundle`)
   const adapter = join(root, 'adapters', provider)
   const manifest = JSON.parse(readFileSync(join(real, 'manifest.json'), 'utf8')) as {

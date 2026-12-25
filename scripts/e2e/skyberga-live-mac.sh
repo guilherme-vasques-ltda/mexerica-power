@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Makes a disposable Mac ready for run-skyberga-live.ts and runs it: a virtual microphone, the
+# permissions a person gives once, a stand-in for the provider and the packaged app, unsigned by any
+# certificate. It changes this Mac's privacy settings: never run it on one a person uses.
+set -euo pipefail
+[ "${GITHUB_ACTIONS:-}" = true ] || { echo 'only for a disposable machine' >&2; exit 2; }
+
+out=$1
+repo=$(cd "$(dirname "$0")/../.." && pwd)
+work=$(mktemp -d)
+mkdir -p "$out"
+export E2E_ARTIFACTS="$out" LIVE_STUB_LOG="$out/provider.jsonl" LIVE_STUB_CA="$work/ca.pem" LIVE_VOICE="$work/voice.aiff"
+step() { echo "== $(date +%T) $*"; }
+
+step tools
+npm install --global --silent "bun@$(cat "$repo/.bun-version")" pnpm@10
+curl -fsSL https://fastdl.mongodb.org/osx/mongodb-macos-arm64-8.0.32.tgz | tar -xz -C "$work"
+export MONGOD="$(echo "$work"/mongodb-*/bin/mongod)"
+curl -fsSL -o "$work/rustfs.zip" https://github.com/rustfs/rustfs/releases/download/1.0.0/rustfs-macos-aarch64-v1.0.0.zip
+unzip -q "$work/rustfs.zip" -d "$work/rustfs"
+export RUSTFS="$(find "$work/rustfs" -type f -name rustfs | head -1)"
+chmod +x "$RUSTFS"
+brew install --quiet --cask blackhole-2ch
+brew install --quiet switchaudio-osx
+sudo killall coreaudiod || true
+sleep 3
+SwitchAudioSource -t input -s 'BlackHole 2ch'
+SwitchAudioSource -t output -s 'BlackHole 2ch'
+say -o "$LIVE_VOICE" 'Hello Skyberga, please tell me what is on my screen right now.'
+
+step dependencies
+cd "$repo"
+bun install --frozen-lockfile
+(cd apps/backend && bun install --frozen-lockfile)
+cd apps/desktop
+pnpm install --frozen-lockfile
+
+step app
+node local-runtime/prepare.mjs --targets darwin-arm64 --require
+pnpm exec vite build
+pnpm exec electron-builder --mac dir --arm64 --publish never -c.mac.identity=null -c.mac.notarize=false
+app=$(find "$PWD/release" -maxdepth 2 -name Mexerica.app | head -1)
+codesign --force --deep --sign - --entitlements build/entitlements.mac.plist "$app"
+
+step permissions
+allow() {
+  local db=$1 service=$2 run=$3
+  $run sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('$service', 'computer.mexerica.desktop', 0, 2, 4, 1, 'UNUSED', 0);"
+}
+allow "$HOME/Library/Application Support/com.apple.TCC/TCC.db" kTCCServiceMicrophone ''
+for service in kTCCServiceAccessibility kTCCServiceScreenCapture kTCCServiceListenEvent kTCCServicePostEvent; do
+  allow '/Library/Application Support/com.apple.TCC/TCC.db' "$service" sudo
+done
+sudo killall tccd || true
+
+step provider
+name=generativelanguage.googleapis.com
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=$name" -addext "subjectAltName=DNS:$name" \
+  -keyout "$work/key.pem" -out "$LIVE_STUB_CA"
+echo "127.0.0.1 $name" | sudo tee -a /etc/hosts > /dev/null
+touch "$LIVE_STUB_LOG"
+sudo "$(command -v bun)" "$repo/scripts/e2e/gemini-live-stub.ts" "$LIVE_STUB_CA" "$work/key.pem" "$LIVE_STUB_LOG" > "$out/provider.log" 2>&1 &
+sleep 2
+curl -fsS --cacert "$LIVE_STUB_CA" -X POST "https://$name/v1beta/auth_tokens" > /dev/null
+
+step scenario
+cd "$repo"
+node --experimental-strip-types scripts/e2e/run-skyberga-live.ts "$app"
