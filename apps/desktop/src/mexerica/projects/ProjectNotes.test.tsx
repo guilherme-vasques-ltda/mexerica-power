@@ -23,6 +23,7 @@ notifyManager.setScheduler(queueMicrotask)
 const team = 'team-a'
 const projectId = '00000000-0000-4000-8000-000000000001'
 const noteId = '00000000-0000-4000-8000-000000000002'
+let capabilities: Record<string, number> = { projects: 1, projectNotes: 1 }
 const calls: ProjectOperation[] = []
 const messages: string[] = []
 
@@ -30,6 +31,16 @@ Object.assign(dom, {
   api: {
     mexericaProjects: async (_teamId: string, op: ProjectOperation) => {
       calls.push(op)
+      if (op.kind === 'capabilities') return { ok: true, value: capabilities }
+      if (op.kind === 'privateNotes')
+        return {
+          ok: true,
+          value: {
+            key: 'none',
+            rolledBack: false,
+            items: [{ id: 'mine', kind: 'note', text: 'Só para mim.', version: 1, updatedAt: '' }],
+          },
+        }
       if (op.kind === 'notes')
         return {
           ok: true,
@@ -76,6 +87,7 @@ async function render() {
 afterEach(async () => {
   await act(async () => root.unmount())
   queryClient.clear()
+  capabilities = { projects: 1, projectNotes: 1 }
   calls.length = 0
   messages.length = 0
 })
@@ -111,6 +123,64 @@ test('the project memory lists what the server keeps and adds a decision', async
     },
   )
   assert.deepEqual(messages, [])
+})
+
+async function write(text: string) {
+  const field = body.querySelector('textarea')
+  const setter = Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')?.set
+
+  assert.ok(field && setter)
+  await act(async () => {
+    setter.call(field, text)
+    field.dispatchEvent(new dom.Event('input', { bubbles: true }))
+  })
+}
+
+const written = () => body.querySelector('textarea')?.value
+const asked = () => body.querySelector('[role="alertdialog"]')?.textContent ?? ''
+const press = (label: string) => act(async () => button(label).click())
+
+test('editing a note asks before it takes the place of a new one half written', async () => {
+  await render()
+  await write('Metade de uma decisão')
+  await press('Edit')
+  assert.match(asked(), /Discard this note\?What you wrote in this new note is not saved\./)
+  assert.equal(written(), 'Metade de uma decisão')
+  await press('Keep editing')
+  assert.equal(asked(), '')
+  assert.equal(written(), 'Metade de uma decisão')
+  await press('Edit')
+  await press('Discard')
+  assert.equal(asked(), '')
+  assert.equal(written(), 'A API calcula o desconto.')
+  assert.equal(
+    calls.some((op) => op.kind === 'addNote'),
+    false,
+  )
+})
+
+test('a private note asks the same, and only while the note being edited was changed', async () => {
+  capabilities = { projects: 1, projectNotes: 1, sealedProjectNotes: 1 }
+  await render()
+  await press('Edit')
+  assert.equal(written(), 'Só para mim.')
+  const shared = [...body.querySelectorAll<HTMLElement>('button[aria-label="Edit"]')][1]
+
+  await act(async () => shared?.click())
+  assert.equal(asked(), '')
+  assert.equal(written(), 'A API calcula o desconto.')
+  await write('A API calcula e arredonda.')
+  await press('Edit')
+  assert.match(asked(), /Discard changes\?This note has changes that are not saved yet\./)
+  await press('Discard')
+  assert.equal(written(), 'Só para mim.')
+})
+
+test('with nothing written, a note opens to be edited at once', async () => {
+  await render()
+  await press('Edit')
+  assert.equal(asked(), '')
+  assert.equal(written(), 'A API calcula o desconto.')
 })
 
 test('forgetting sends the version it was read at', async () => {

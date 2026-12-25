@@ -11,6 +11,7 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { useTeamMembers } from '../../../lib/bindingAccess'
 import { queryClient } from '../../../lib/query/client'
+import { useTeamConversations } from '../useTeamConversations'
 
 import { isDeliverableForbidden, isDeliverableMissing } from './client'
 import { anchorOfSelection, rangeOfAnchor } from './commentRanges'
@@ -18,7 +19,7 @@ import { createComment, replyToComment, sendCommentsToBot, setCommentStatus } fr
 import { CommentsPanel } from './CommentsPanel'
 import { DeliverableBody } from './DeliverableParts'
 import { authorName, commentDateLabel } from './labels'
-import { deliverableCommentsQuery, deliverableKeys, useDeliverySessions } from './queries'
+import { deliverableCommentsQuery, deliverableKeys } from './queries'
 import { conversationCanAskDeliverables } from './summary'
 
 import type { CommentAnchor } from '../../../../../../packages/comment-anchor/src/anchor.ts'
@@ -37,7 +38,7 @@ const highlights = () =>
  *  only who may comment sees it. */
 function SendToBot({ teamId, item, open }: { teamId: string; item: Deliverable; open: number }) {
   const sessionId = item.source.sessionId
-  const sessions = useDeliverySessions(teamId, Boolean(sessionId))
+  const sessions = useTeamConversations(teamId, Boolean(sessionId))
   const [sending, setSending] = useState(false)
   const conversation = sessions?.find((row) => row.sessionId === sessionId)
 

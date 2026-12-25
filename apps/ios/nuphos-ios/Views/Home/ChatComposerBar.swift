@@ -613,7 +613,11 @@ struct ChatComposerBar<Controls: View>: View {
             } catch {
                 if !Task.isCancelled { dictationError = error.localizedDescription }
             }
-            if dictation === take { dictation = nil }
+            if dictation === take {
+                dictation = nil
+                // The take is over: Return sends again and the suggestions come back.
+                transcription = nil
+            }
         }
     }
 

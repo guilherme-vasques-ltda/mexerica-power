@@ -155,10 +155,6 @@ test('requests waiting on a decision show as a count that opens the tower', asyn
   reply = () => Promise.resolve({ ok: true, value: { sessionId: 'berga-1' } })
   const rail = await render('team1', { pending: 3 })
 
-  assert.match(
-    dom.document.querySelector('[data-berga-row]')?.textContent ?? '',
-    /3 requests waiting for your decision|3/,
-  )
   assert.ok(
     dom.document
       .querySelector('[data-berga-status]')

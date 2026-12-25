@@ -1,39 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useSyncExternalStore } from 'react'
-
-import { readLocalStorage, writeLocalStorage } from '../../app/localStorage.ts'
+import { localSwitch } from '../project-workspaces/local-switch.ts'
 
 export const PROMPT_LINK_ENABLED_KEY = 'mexerica.promptLink.enabled'
 
-const listeners = new Set<() => void>()
+const promptLink = localSwitch(PROMPT_LINK_ENABLED_KEY)
 
-export function readPromptLinkEnabled(): boolean {
-  return readLocalStorage(PROMPT_LINK_ENABLED_KEY) !== 'off'
-}
-
-export function setPromptLinkEnabled(enabled: boolean): void {
-  writeLocalStorage(PROMPT_LINK_ENABLED_KEY, enabled ? 'on' : 'off')
-  for (const listener of listeners) listener()
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === PROMPT_LINK_ENABLED_KEY) listener()
-  }
-
-  if (typeof window !== 'undefined') window.addEventListener('storage', onStorage)
-
-  return () => {
-    listeners.delete(listener)
-    if (typeof window !== 'undefined') window.removeEventListener('storage', onStorage)
-  }
-}
+export const readPromptLinkEnabled = promptLink.read
+export const setPromptLinkEnabled = promptLink.set
 
 /** Local switch for ready-to-send request links: on unless this device turned it off. */
-export function usePromptLinkEnabled(): boolean {
-  return useSyncExternalStore(subscribe, readPromptLinkEnabled, () => true)
-}
+export const usePromptLinkEnabled = promptLink.use
 
 /** Drops the new context fields when the switch is off; the basic link keeps working. */
 export function promptLinkPayload<T extends Record<string, unknown>>(payload: T): T {

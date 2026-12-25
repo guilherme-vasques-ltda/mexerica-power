@@ -2,7 +2,7 @@ import { civilOccurrences } from './civilOccurrences.ts'
 import { parseV4CronExpression } from './cron-v4.ts'
 
 import type { ScheduleEvent } from './model'
-import type { AgentConversation, AgentTrigger } from '../../../api'
+import type { AgentTrigger } from '../../../api'
 
 // Safety valve for pathological schedules (`* * * * *` over the month strip's
 // ~18 rendered weeks is ~180k occurrences). Real triggers are hourly at worst
@@ -91,43 +91,8 @@ export function buildScheduleEvents(
         name: trigger.name,
         start: fireAt,
         enabled: trigger.enabled,
-        kind: 'cron',
       })
     }
-  }
-
-  return sortEvents(events)
-}
-
-/**
- * Received webhook events: one per conversation a webhook trigger fired,
- * placed at the moment the request arrived. Always solid (`enabled: true`) —
- * these happened, so a paused trigger's past runs don't render hollow.
- */
-export function buildWebhookRunEvents(
-  triggers: AgentTrigger[],
-  conversations: AgentConversation[],
-): ScheduleEvent[] {
-  const webhookTriggers = new Map(
-    triggers.filter((trigger) => trigger.triggerType === 'webhook').map((t) => [t.id, t]),
-  )
-  const events: ScheduleEvent[] = []
-
-  for (const conversation of conversations) {
-    const trigger = conversation.triggerRun && webhookTriggers.get(conversation.triggerRun.id)
-
-    if (!trigger) continue
-    const receivedAt = new Date(conversation.createdAt)
-
-    if (Number.isNaN(receivedAt.getTime())) continue
-    events.push({
-      key: `run:${conversation.sessionId}`,
-      triggerId: trigger.id,
-      name: trigger.name,
-      start: receivedAt,
-      enabled: true,
-      kind: 'webhook',
-    })
   }
 
   return sortEvents(events)
@@ -155,49 +120,4 @@ export function nextOccurrencesAfter(
   } catch {
     return []
   }
-}
-
-// ────────────────────── Time-grid lane layout ──────────────────────
-// A cron fire is an instant; the grid draws it as a fixed-height chip spanning
-// SLOT_MINUTES. Chips whose slots overlap share the column width, Notion-style.
-export const SLOT_MINUTES = 30
-
-export type PositionedEvent = { event: ScheduleEvent; lane: number; laneCount: number }
-
-/** Lay out one day column's events (already sorted by start time). */
-export function layoutDayEvents(events: ScheduleEvent[]): PositionedEvent[] {
-  const positioned: PositionedEvent[] = []
-  // laneEnds[i] = when lane i frees up, within the current overlap cluster.
-  let laneEnds: number[] = []
-  let clusterStart = 0
-
-  for (const event of events) {
-    const startMs = event.start.getTime()
-    const endMs = startMs + SLOT_MINUTES * 60_000
-
-    if (laneEnds.every((laneEnd) => laneEnd <= startMs)) {
-      // Nothing still running — close the cluster and give every chip in it
-      // the cluster's final lane count so widths line up.
-      for (let i = clusterStart; i < positioned.length; i++) {
-        positioned[i] = { ...positioned[i], laneCount: laneEnds.length }
-      }
-      laneEnds = []
-      clusterStart = positioned.length
-    }
-
-    let lane = laneEnds.findIndex((laneEnd) => laneEnd <= startMs)
-
-    if (lane === -1) {
-      lane = laneEnds.length
-      laneEnds.push(endMs)
-    } else {
-      laneEnds[lane] = endMs
-    }
-    positioned.push({ event, lane, laneCount: 0 })
-  }
-  for (let i = clusterStart; i < positioned.length; i++) {
-    positioned[i] = { ...positioned[i], laneCount: laneEnds.length }
-  }
-
-  return positioned
 }

@@ -11,7 +11,6 @@ import {
   DIRECTOR_LIMITS,
   DIRECTOR_MODES,
   DIRECTOR_OUTCOMES,
-  DIRECTOR_SKIP_REASONS,
   DIRECTOR_VERDICTS,
 } from './director-types.ts'
 
@@ -77,22 +76,14 @@ export function parseDirectorFocus(raw: unknown): DirectorFocus {
 
 function parseStatus(raw: unknown): DirectorStatus {
   const status = isRaw(raw) ? raw : {}
-  const lastOutcome = pick(DIRECTOR_OUTCOMES, status.lastOutcome)
-  const lastSkipReason = pick(DIRECTOR_SKIP_REASONS, status.lastSkipReason)
 
   return optional(
     {
-      wakesToday: count(status.wakesToday),
-      modelWakesToday: count(status.modelWakesToday),
-      noticesToday: count(status.noticesToday),
       tokensThisWeek: count(status.tokensThisWeek),
-      seenCount: count(status.seenCount),
       lessons: count(status.lessons),
-      ...(lastOutcome ? { lastOutcome } : {}),
-      ...(lastSkipReason ? { lastSkipReason } : {}),
     },
     status,
-    ['nextWakeAt', 'lastWakeAt'],
+    ['lastWakeAt'],
   )
 }
 
@@ -104,9 +95,6 @@ export function parseDirectorView(value: unknown): DirectorView {
     revision: value.revision,
     mode: pick(DIRECTOR_MODES, value.mode) ?? 'learning',
     autonomousReady: value.autonomousReady === true,
-    ...(value.autonomousBlockedReason === 'needs_berga_tools'
-      ? { autonomousBlockedReason: 'needs_berga_tools' as const }
-      : {}),
     intervalMinutes: bounded(value.intervalMinutes, DIRECTOR_LIMITS.interval),
     dailyModelWakeLimit: bounded(value.dailyModelWakeLimit, DIRECTOR_LIMITS.modelWakes),
     dailyNoticeLimit: bounded(value.dailyNoticeLimit, DIRECTOR_LIMITS.notices),

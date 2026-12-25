@@ -1,7 +1,4 @@
 //! OAuth provider catalog (ADR §6.2) + custom-provider resolution (§6.3).
-//! Wiring into the rmcp Streamable HTTP transport + agent-guided flows
-//! (§6.4) lands in subsequent slices; this module is the data layer the
-//! login / refresh code will dispatch through.
 
 use anyhow::{anyhow, Result};
 
@@ -44,8 +41,7 @@ pub fn builtin(name: &str) -> Option<ProviderSpec> {
     BUILTINS.iter().copied().find(|spec| spec.name == name)
 }
 
-/// Resolve a built-in provider's OAuth `client_id`. Mirrors
-/// `auth::codex_client_id`'s env-var-override pattern but without a hard-
+/// Resolve a built-in provider's OAuth `client_id` from its env var, without a hard-
 /// coded default — the Anthropic MCP public client_id isn't yet pinned in
 /// this repo, so requiring the env var fails fast with a useful error
 /// rather than silently dialing with a placeholder. Replace with a

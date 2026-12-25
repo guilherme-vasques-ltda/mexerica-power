@@ -20,10 +20,10 @@ const same = (a: DeviceAppGrantKey, b: DeviceAppGrantKey) =>
   a.deviceId === b.deviceId &&
   a.app === b.app
 
-export function memoryGrantStore(initial: DeviceAppGrant[] = []): DeviceAppGrantStore & {
+export function memoryGrantStore(): DeviceAppGrantStore & {
   rows: DeviceAppGrant[]
 } {
-  const rows = [...initial]
+  const rows: DeviceAppGrant[] = []
 
   return {
     rows,

@@ -1,6 +1,7 @@
 import { AppError } from '@/lib/errors'
 import { DEEPGRAM_API, DEEPGRAM_LISTEN, deepgramText } from '@/mexerica/transcription/deepgram'
 
+import { refusal } from './external-audio/upstream'
 import { readAnswer, TRANSCRIPTION_TIMEOUT_MS, unreachable } from './transcription'
 
 import type { Recording } from './transcription-upload'
@@ -218,20 +219,8 @@ function dictationRefusal(
       'voice_provider_refused',
       'The provider refused voice to text for this key',
     )
-  if (status === 402) {
-    return new AppError(402, 'voice_provider_no_credit', 'The provider account has no credit left')
-  }
-  if (status === 429) {
-    return new AppError(429, 'voice_provider_limited', 'The voice provider is limiting requests')
-  }
-  if (status === 413) {
-    return new AppError(413, 'recording_too_large', 'The recording is too long to transcribe.')
-  }
-  if (status === 400 || status === 415 || status === 422) {
-    return new AppError(415, 'voice_audio_invalid', 'The provider did not accept this recording')
-  }
 
-  return unreachable()
+  return refusal(status, 'transcription')
 }
 
 const timedOut = (error: unknown, signal: AbortSignal) =>

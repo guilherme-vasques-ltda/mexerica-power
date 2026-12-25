@@ -10,7 +10,7 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { resolveAgentCredentialAccess } from '@/routes/agent'
 import { expandAllCredentialAccess } from '@/routes/agent/credential-access'
 
-import type { AgentConversation } from '@/lib/agent/db'
+import type { AgentConversation, AgentCredentialAccess } from '@/lib/agent/db'
 import type { ToolResult } from '@/lib/mcp/protocol'
 import type { McpCallContext } from '@/routes/mcp/types'
 
@@ -31,50 +31,6 @@ async function requireOwnSessionInTeam(
   }
 
   return conversation
-}
-
-function credentialAccessPayload(access: {
-  awsRoleIds: string[]
-  gcpServiceAccountIds: string[]
-  linodeAccountIds: string[]
-  hetznerAccountIds: string[]
-  betterStackIntegrationIds: string[]
-  uptimeKumaInstanceIds: string[]
-  linearWorkspaceIds?: string[]
-  jiraSiteIds: string[]
-  asanaAccountIds: string[]
-  sentryAccountIds?: string[]
-  tailscaleClientIds: string[]
-  zeaburIds: string[]
-  vantaIntegrationIds: string[]
-  secureframeIntegrationIds: string[]
-  resendIntegrationIds?: string[]
-  trelloIntegrationIds?: string[]
-  githubInstallationIds?: string[]
-  personalCredentialIds?: string[]
-  teamIdentity?: string[]
-}): Record<string, string[] | undefined> {
-  return {
-    aws_role_ids: access.awsRoleIds,
-    gcp_service_account_ids: access.gcpServiceAccountIds,
-    linode_account_ids: access.linodeAccountIds,
-    hetzner_account_ids: access.hetznerAccountIds,
-    betterstack_integration_ids: access.betterStackIntegrationIds,
-    uptime_kuma_instance_ids: access.uptimeKumaInstanceIds,
-    linear_workspace_ids: access.linearWorkspaceIds ?? [],
-    jira_site_ids: access.jiraSiteIds,
-    asana_account_ids: access.asanaAccountIds,
-    sentry_account_ids: access.sentryAccountIds ?? [],
-    tailscale_client_ids: access.tailscaleClientIds,
-    zeabur_ids: access.zeaburIds,
-    vanta_integration_ids: access.vantaIntegrationIds,
-    secureframe_integration_ids: access.secureframeIntegrationIds,
-    resend_integration_ids: access.resendIntegrationIds ?? [],
-    trello_integration_ids: access.trelloIntegrationIds ?? [],
-    github_installation_ids: access.githubInstallationIds,
-    personal_credential_ids: access.personalCredentialIds ?? [],
-    team_identity: access.teamIdentity ?? [],
-  }
 }
 
 export async function nuphosListCredentials(
@@ -146,6 +102,21 @@ const OPTIONAL_CATEGORIES = {
   personalCredentialIds: 'personal_credential_ids',
   teamIdentity: 'team_identity',
 } as const
+
+function credentialAccessPayload(
+  access: AgentCredentialAccess,
+): Record<string, string[] | undefined> {
+  return {
+    ...Object.fromEntries(
+      Object.entries({ ...NAMED_CATEGORIES, ...OPTIONAL_CATEGORIES }).map(([key, arg]) => [
+        arg,
+        access[key as keyof typeof NAMED_CATEGORIES] ?? [],
+      ]),
+    ),
+    // Unset is not the same as none selected here.
+    github_installation_ids: access.githubInstallationIds,
+  }
+}
 
 export async function nuphosUpdateCredentials(
   args: Record<string, unknown>,

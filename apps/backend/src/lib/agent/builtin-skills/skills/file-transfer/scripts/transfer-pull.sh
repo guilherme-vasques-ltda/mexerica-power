@@ -99,7 +99,6 @@ _pulled = set(pulled_paths)
 # deletes only the temporary objects named here, and only once the organized copy (when
 # one is owed) is stored. Best effort: the files are already here; an older server
 # answers 404 and the bucket lifecycle rule removes the objects within a day instead.
-import json as _json
 pulled_ids = []
 _seen_paths = set()
 for _f in reversed(files):
@@ -116,7 +115,7 @@ if pulled_ids:
     import urllib.request
     confirm_url = download_url.rsplit("/download", 1)[0] + "/delivered"
     try:
-        body = _json.dumps({"itemIds": pulled_ids}).encode()
+        body = json.dumps({"itemIds": pulled_ids}).encode()
         req = urllib.request.Request(confirm_url, data=body, method="POST",
             headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
         urllib.request.urlopen(req, timeout=30).read()

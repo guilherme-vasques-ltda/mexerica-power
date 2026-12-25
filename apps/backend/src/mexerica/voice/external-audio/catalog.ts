@@ -1,3 +1,5 @@
+import { SPEECH_VOICES } from '../speech-voices'
+
 type SpeechFormat = 'mp3' | 'wav'
 type RecordingFormat = 'webm' | 'ogg' | 'm4a' | 'aac' | 'mp3' | 'wav' | 'flac'
 
@@ -81,38 +83,6 @@ const elevenRouterVoices = [
   'will',
 ]
 const elevenGatewayVoices = ['hpp4J3VqNfWAUOO0d1Us', 'CwhRBWXzGAHq8TQ4Fs17']
-const geminiVoices = [
-  'Kore',
-  'Zephyr',
-  'Puck',
-  'Charon',
-  'Fenrir',
-  'Leda',
-  'Orus',
-  'Aoede',
-  'Callirrhoe',
-  'Autonoe',
-  'Enceladus',
-  'Iapetus',
-  'Umbriel',
-  'Algieba',
-  'Despina',
-  'Erinome',
-  'Algenib',
-  'Rasalgethi',
-  'Laomedeia',
-  'Achernar',
-  'Alnilam',
-  'Schedar',
-  'Gacrux',
-  'Pulcherrima',
-  'Achird',
-  'Zubenelgenubi',
-  'Vindemiatrix',
-  'Sadachbia',
-  'Sadaltager',
-  'Sulafat',
-]
 const geminiLanguages = ['en', 'pt', 'es', 'fr', 'de', 'it', 'hi', 'ja', 'ko', 'zh']
 const appAudioFormats = ['webm', 'ogg', 'm4a', 'aac', 'mp3', 'wav', 'flac'] as const
 const openaiFile = {
@@ -173,7 +143,7 @@ export const openRouterSpeech = [
   })),
   {
     model: 'google/gemini-3.8-flash-tts',
-    voices: geminiVoices,
+    voices: SPEECH_VOICES.google.voices,
     languages: geminiLanguages,
     outputFormat: 'wav',
     maxChars: 4_000,
@@ -219,7 +189,7 @@ export const vercelSpeech = [
   })),
   ...['google/gemini-3.8-flash-tts', 'google/gemini-3.8-flash-lite-tts'].map((model) => ({
     model,
-    voices: geminiVoices,
+    voices: SPEECH_VOICES.google.voices,
     languages: geminiLanguages,
     outputFormat: 'wav' as const,
     maxChars: 4_000,

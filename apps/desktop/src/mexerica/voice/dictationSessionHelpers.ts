@@ -49,7 +49,7 @@ export type DictationStartOptions = {
     file: Recording,
     prompt: string | undefined,
     discarded: () => boolean,
-    signal?: AbortSignal,
+    signal: AbortSignal,
   ) => Promise<{ text: string; language: string | null }>
 }
 
@@ -87,7 +87,8 @@ export function microphoneHelp(cause: unknown): string {
 
 /**
  * Samples the stream's level every `METER_MS` into `onLevel`, through an
- * `AnalyserNode` on the same stream. Returns a cleanup function.
+ * `AnalyserNode` on the same stream. Returns what stops it. A context that
+ * starts suspended is resumed, or the waveform would stay flat.
  */
 export function meterStream(stream: MediaStream, onLevel: (level: number) => void): () => void {
   const context = new AudioContext()

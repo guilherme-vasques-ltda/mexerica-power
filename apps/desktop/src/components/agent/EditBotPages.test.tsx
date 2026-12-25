@@ -9,9 +9,7 @@ mock.module('./panel/RuntimeSelector', () => ({
   RuntimeSelector: ({ value, asField }: { value: { label: string } | null; asField?: boolean }) =>
     createElement('button', { 'data-as-field': String(asField === true) }, value?.label),
 }))
-mock.module('./AgentAvatarGrid', () => ({ AgentAvatarGrid: () => null }))
 mock.module('./AvatarBackgroundPicker', () => ({ AvatarBackgroundPicker: () => null }))
-mock.module('./BotAvatarImage', () => ({ BotAvatarImage: () => null }))
 mock.module('./PublicBotField', () => ({ PublicBotField: () => null }))
 
 const dom = new Window()

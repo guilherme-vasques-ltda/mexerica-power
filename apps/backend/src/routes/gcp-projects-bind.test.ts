@@ -30,11 +30,6 @@ useModels({
   }),
 })
 
-// The bind route asks the entitlement layer for headroom first, and the final
-// append re-checks it under the write lock. These suites are about the write,
-// not billing, so hand them a grandfathered workspace — the one population
-// that resolves to "no limit" regardless of whether Stripe is configured, so
-
 const { gcpProjectsRoutes } = await import('@/routes/gcp-projects')
 
 const app = new Hono<{ Variables: TeamAuthVariables }>()

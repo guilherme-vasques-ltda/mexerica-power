@@ -55,10 +55,6 @@ on:
       provider:
         type: string
         required: true
-      reuse_base:
-        type: boolean
-        required: false
-        default: false
 
 run-name: Build runtime ${{ inputs.release_tag || 'main' }} (${{ inputs.provider }})
 

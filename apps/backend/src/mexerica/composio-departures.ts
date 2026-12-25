@@ -27,6 +27,7 @@ import { notErased } from './live-teams'
 import type { Request } from './composio-connections'
 import type { DepartureVia } from './composio-departure-marks'
 
+/** Every member the team had and everyone with a catalog row in it, each removed as a departure. */
 export async function departTeam(teamId: string) {
   await departureIndexes()
   const team = normalizeId(teamId)
@@ -211,5 +212,3 @@ export const revokeComposioOnTeamDeletion = (teamId: string) =>
 
 /** The departure part of the periodic sweep, run whether or not the catalog is on. */
 export const sweepComposioDepartures = () => departuresStore().sweep()
-
-export { departPair, departureIndexes }

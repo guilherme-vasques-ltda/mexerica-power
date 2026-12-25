@@ -43,8 +43,6 @@ export async function saveAudio(bot: StorageBot, audio: { name: string; bytes: U
   return { file: publicFile(stored), url: objectUrl(ticket), expiresAt: expiresAt.toISOString() }
 }
 
-const audioMissing = (message: string) => new AppError(404, 'voice_audio_file_missing', message)
-
 /** A recording of the Bot's own files, checked before any of it is read. */
 export async function botRecording(bot: StorageBot, fileId: string) {
   const file = await storedMedia(bot, fileId).catch(() => {

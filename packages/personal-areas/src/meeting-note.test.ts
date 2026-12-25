@@ -28,9 +28,8 @@ test('formats meeting durations and transcript timestamps cleanly', () => {
 test('builds a structured meeting note under the meetings category', () => {
   const note = buildMeetingNote({
     title: 'Client sync',
-    startedAt: '2026-12-19T14:00:00.000Z',
+    dateLabel: '19 de dez. de 2026, 13:00',
     durationMs: 25 * 60_000,
-    source: 'local',
     participants: ['Ana', 'Lucas'],
     summaryBullets: ['Approved January scope'],
     actionItems: ['Lucas sends updated proposal'],
@@ -60,22 +59,24 @@ test('truncates oversized transcripts while preserving summary and staying insid
   }))
   const note = buildMeetingNote({
     title: 'Very long meeting',
-    startedAt: '2026-12-19T14:00:00.000Z',
+    dateLabel: '19 de dez. de 2026, 13:00',
     durationMs: 90 * 60_000,
     summaryBullets: ['Critical decision stays intact'],
+    actionItems: ['Send the spreadsheet'],
     transcript,
   })
 
   assert.equal(note.truncated, true)
   assert.ok(note.body.length <= MAX_MEETING_NOTE_BODY)
   assert.match(note.body, /Critical decision stays intact/)
+  assert.match(note.body, /Send the spreadsheet/)
   assert.match(note.body, /\[Transcript truncated to fit note size limit\]/)
 })
 
 test('records consent audit marker and uses honest Transcript excerpt heading', () => {
   const note = buildMeetingNote({
     title: 'Local check-in',
-    startedAt: '2026-12-19T14:00:00.000Z',
+    dateLabel: '19 de dez. de 2026, 13:00',
     durationMs: 10 * 60_000,
     consentConfirmed: true,
     transcriptExcerpt: 'First words captured in the meeting.',
@@ -90,7 +91,7 @@ test('records consent audit marker and uses honest Transcript excerpt heading', 
 test('writes the note in the language the app passes', () => {
   const note = buildMeetingNote({
     title: 'Alinhamento',
-    startedAt: new Date(2026, 11, 19, 10, 0),
+    dateLabel: '19 de dez. de 2026, 13:00',
     durationMs: 30 * 60_000,
     consentConfirmed: true,
     participants: ['Ana'],
@@ -120,7 +121,7 @@ test('writes the note in the language the app passes', () => {
 test('a card reads duration, participants and the excerpt without its heading', () => {
   const { body } = buildMeetingNote({
     title: 'Pedido de janeiro',
-    startedAt: new Date(2026, 11, 19, 13, 0),
+    dateLabel: '19 de dez. de 2026, 13:00',
     durationMs: 28 * 60_000,
     consentConfirmed: true,
     participants: ['Ana Souza', 'Marina Costa'],
@@ -177,7 +178,6 @@ test('a cut preview with long runs of spaces is trimmed quickly', () => {
 test('the note header carries the date as the app writes it', () => {
   const { body } = buildMeetingNote({
     title: 'x',
-    startedAt: new Date(2026, 11, 19, 13, 0),
     dateLabel: '19 de dez. de 2026, 13:00',
     durationMs: 60_000,
     transcript: [],
@@ -188,7 +188,7 @@ test('the note header carries the date as the app writes it', () => {
 
 const summarized = {
   title: 'Pedido',
-  startedAt: '2026-12-22T10:00:00',
+  dateLabel: '19 de dez. de 2026, 13:00',
   durationMs: 600_000,
   summaryBullets: ['O pedido foi fechado.'],
   decisions: ['Pedido fechado\n  “fechamos o pedido”'],
@@ -212,16 +212,6 @@ test('writes summary, decisions, next steps and transcript in that order, and no
   assert.ok(order.every((part) => body.includes(part)))
   assert.equal(readMeetingPreview(body)?.excerpt, 'O pedido foi fechado.')
   assert.doesNotMatch(buildMeetingNote({ ...summarized, decisions: [] }).body, /Decisions/u)
-})
-
-test('a very long recording loses transcript, never summary', () => {
-  const { body, truncated } = buildMeetingNote({
-    ...summarized,
-    transcript: [{ speaker: 'Áudio', text: 'a'.repeat(MAX_MEETING_NOTE_BODY) }],
-  })
-
-  assert.equal(truncated, true)
-  assert.match(body, /Enviar a planilha/u)
 })
 
 test('adds the summary to a note the person changed without losing a word of it', () => {

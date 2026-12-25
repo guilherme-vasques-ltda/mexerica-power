@@ -52,7 +52,6 @@ const chat = (id: string): Tab =>
     streamId: null,
     streamStartedAt: null,
     error: null,
-    autoResumeAttempts: 0,
     credentialAccess: { mode: 'all' },
   }) as unknown as Tab
 

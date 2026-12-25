@@ -4,6 +4,7 @@ import { foldByKey, foldTotals } from '@/lib/agent/finops-fold'
 import { rangeFilter } from '@/lib/agent/finops-range'
 import { agentTokenUsage } from '@/lib/agent/token-usage'
 import {
+  KIND_TOKEN_FIELDS,
   KIND_TOKEN_SUMS,
   MODEL_CALL_COST_FIELDS,
   MODEL_CALL_COST_SUMS,
@@ -72,11 +73,7 @@ function tokenPipeline(keyExpr: unknown, match: Document): Document[] {
         key: '$_id.key',
         provider: '$_id.provider',
         modelId: '$_id.modelId',
-        inputTokens: 1,
-        cachedInputTokens: 1,
-        cacheWriteTokens: 1,
-        outputTokens: 1,
-        totalTokens: 1,
+        ...KIND_TOKEN_FIELDS,
         ...MODEL_CALL_COST_FIELDS,
       },
     },
@@ -147,10 +144,7 @@ function foldProviders(tokenRows: KeyedUsageTokenRow[]): FinopsProviderRow[] {
 const teamKey = { $ifNull: ['$teamId', NO_TEAM] }
 
 /** Totals for the whole install over one range, plus the per-team breakdown. */
-export async function getFinopsSummary(
-  range: FinopsRange,
-  now: Date = new Date(),
-): Promise<FinopsSummary> {
+export async function getFinopsSummary(range: FinopsRange): Promise<FinopsSummary> {
   const { rows, totals, counts, tokenRows } = await runLevel(teamKey, {
     createdAt: rangeFilter(range),
   })
@@ -160,7 +154,7 @@ export async function getFinopsSummary(
     range: range.key,
     since: range.since.toISOString(),
     until: range.until?.toISOString() ?? null,
-    asOf: now.toISOString(),
+    asOf: new Date().toISOString(),
     totals,
     providers: foldProviders(tokenRows),
     teams: rows.map((row) => ({

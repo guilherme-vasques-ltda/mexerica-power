@@ -2,7 +2,7 @@
 // choice on this computer (MEP-1383).
 import { useMutation } from '@tanstack/react-query'
 import { FolderGit2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { fieldClass } from '../../components/ui/input-group'
@@ -40,6 +40,7 @@ import { useFolderSection } from './useProjectSections'
 import { WhoSees } from './WhoSees'
 
 import type { ProjectDraft, ServerProject } from './contract'
+import type { NoteInProgress } from './ProjectNotes'
 
 const blank: ProjectDraft = {
   name: '',
@@ -81,10 +82,13 @@ export function ProjectForm({
   )
   const [revision, setRevision] = useState(project?.revision ?? 0)
   const [removing, setRemoving] = useState(false)
+  const [justSaved, setJustSaved] = useState(false)
+  const notes = useRef<NoteInProgress>(null)
   const cloneEnabled = useProjectCloneEnabled()
   const { start, changeStart, changeName, ready: startReady } = useStartChoice(teamId)
   const change = (patch: Partial<ProjectDraft>) => {
     setDraft((old) => ({ ...old, ...patch }))
+    setJustSaved(false)
     if (typeof patch.name === 'string') changeName(patch.name)
   }
   /**
@@ -127,15 +131,22 @@ export function ProjectForm({
         })
       },
       onSuccess: async (outcome) => {
+        // The page may stay open: the form goes on from this save.
+        setRevision(outcome.saved.revision)
         await refreshProjects(teamId, userId)
+        const note = notes.current
+
         if (outcome.start?.error) toast.error(startErrorText(outcome.start.error.kind))
         else if (outcome.startError)
           toast.error(
             t('The project was created, but its folder could not be prepared on this computer.'),
           )
-        else toast.success(project ? t('Project saved') : t('Project created'))
-        if (project) onClose()
-        else onCreated(outcome.saved.id)
+        else toast.success(project ? t('Project saved') : t('Project created'), note?.unsaved)
+        if (!project) onCreated(outcome.saved.id)
+        else if (note?.unsaved) {
+          setJustSaved(true)
+          note.focus()
+        } else onClose()
       },
       onError: projectSaveFailed,
     },
@@ -177,7 +188,7 @@ export function ProjectForm({
       </header>
       {project && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <DeliverablesEntry inline teamId={teamId} projectId={project.id} />
+          <DeliverablesEntry teamId={teamId} projectId={project.id} />
           <WorkflowsEntry teamId={teamId} projectId={project.id} />
         </div>
       )}
@@ -252,6 +263,7 @@ export function ProjectForm({
         saved={Boolean(project)}
         editable={editable}
         busy={busy}
+        justSaved={justSaved}
         canSave={Boolean(draft.name.trim()) && startReady && validCategory}
         onDelete={() => setRemoving(true)}
         onCancel={onClose}
@@ -264,7 +276,7 @@ export function ProjectForm({
       />
       {project && notesEnabled && (
         <div className="mt-4 text-[13px] text-main">
-          <ProjectNotes teamId={teamId} projectId={project.id} />
+          <ProjectNotes ref={notes} teamId={teamId} projectId={project.id} />
         </div>
       )}
       {project && <ProjectSections teamId={teamId} project={project} onSaved={savedBelow} />}

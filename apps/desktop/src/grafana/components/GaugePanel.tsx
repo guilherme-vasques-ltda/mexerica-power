@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { formatValue } from '../format'
-import { thresholdColor } from '../table'
+import { lastNumeric, thresholdColor } from '../table'
 
 import type { DataFrame, Panel } from '../types'
 
@@ -184,22 +184,4 @@ function Gauge({
       </text>
     </svg>
   )
-}
-
-function lastNumeric(frames: DataFrame[]): number | null {
-  for (const f of frames) {
-    const numField = f.fields.find((x) => x.type === 'number')
-
-    if (!numField) continue
-    for (let i = numField.values.length - 1; i >= 0; i--) {
-      const v = numField.values[i]
-
-      if (v == null) continue
-      const n = Number(v)
-
-      if (Number.isFinite(n)) return n
-    }
-  }
-
-  return null
 }

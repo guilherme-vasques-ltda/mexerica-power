@@ -151,9 +151,3 @@ export async function repoStars(repo: string): Promise<number | null> {
 
   return count
 }
-
-export function clearDiscoverCaches() {
-  searches.clear()
-  descriptions.clear()
-  stars.clear()
-}

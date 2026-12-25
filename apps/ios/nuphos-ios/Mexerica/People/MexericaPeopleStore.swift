@@ -43,9 +43,9 @@ final class MexericaPeopleStore {
         people.first { $0.id == id }
     }
 
-    func load(preserveNotice: Bool = false) async {
+    func load() async {
         phase = .loading
-        if !preserveNotice { notice = nil }
+        notice = nil
         do {
             let caps = try await api.capability()
             capabilities = caps
@@ -135,15 +135,7 @@ final class MexericaPeopleStore {
             unanswered[start, default: []].append(fields)
             return .failed(String(localized: "Couldn't save this contact. Try again."))
         }
-
-        // Write succeeded: refresh separately so a read error never claims write failed or causes duplicate retry.
-        do {
-            people = try await api.snapshot().people
-            notice = nil
-        } catch {
-            notice = String(localized: "Saved, but couldn't refresh the list. Pull to refresh.")
-        }
-        return .saved
+        return await written()
     }
 
     func addHistoryEntry(to person: MexericaPerson, draft: MexericaHistoryDraft) async -> WriteOutcome {
@@ -162,18 +154,27 @@ final class MexericaPeopleStore {
             routines: person.routines,
             log: updatedLog
         )
-        do {
+        return await commit(id: person.id, failure: String(localized: "Couldn't update the history. Try again.")) {
             try await api.edit(id: person.id, opId: draft.opId, baseRev: person.rev, fields: fields)
-        } catch MexericaPeopleError.conflict {
-            guard let snapshot = try? await api.snapshot() else {
-                return .failed(String(localized: "Couldn't update the history. Try again."))
-            }
-            people = snapshot.people
-            return .conflict(latest: self.person(id: person.id))
-        } catch {
-            return .failed(String(localized: "Couldn't update the history. Try again."))
         }
+    }
 
+    /// Runs `write`, then reads the list again; a conflict answers with what the server has now.
+    private func commit(id: String, failure: String, write: () async throws -> Void) async -> WriteOutcome {
+        do {
+            try await write()
+        } catch MexericaPeopleError.conflict {
+            guard let snapshot = try? await api.snapshot() else { return .failed(failure) }
+            people = snapshot.people
+            return .conflict(latest: person(id: id))
+        } catch {
+            return .failed(failure)
+        }
+        return await written()
+    }
+
+    /// The write succeeded: the list is read apart, so a read error never claims the write failed or causes a duplicate retry.
+    private func written() async -> WriteOutcome {
         do {
             people = try await api.snapshot().people
             notice = nil

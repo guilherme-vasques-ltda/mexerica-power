@@ -76,31 +76,8 @@ export function createWorkspaceTab(teamId: string): WorkspaceTabState {
 export function createWorkspaceTabFromNavigation(
   navigation: NavigationSnapshot,
 ): WorkspaceTabState {
-  const tab = createWorkspaceTab(navigation.scope.teamId)
-
   return {
-    ...tab,
-    scope: navigation.scope,
-    active: navigation.active,
-    filter: navigation.filter ?? '',
-    browserUrl: navigation.browserUrl,
-    target: navigation.target,
-    grafanaInstance: navigation.grafanaInstance,
-    dashboardTarget: navigation.dashboardTarget,
-    traceDatasourceTarget: navigation.traceDatasourceTarget,
-    logDatasourceTarget: navigation.logDatasourceTarget,
-    githubNav: navigation.githubNav,
-    gitlabNav: navigation.gitlabNav,
-    agentSessionId: navigation.agentSessionId,
-    s3Detail: navigation.s3Detail,
-    awsDetail: navigation.awsDetail ?? null,
-    architectureDetail: navigation.architectureDetail ?? null,
-    designDetail: navigation.designDetail ?? null,
-    nuphosDashboard: navigation.nuphosDashboard ?? null,
-    linearNav: navigation.linearNav ?? null,
-    cloudflareDetail: navigation.cloudflareDetail ?? null,
-    connectorDetail: navigation.connectorDetail ?? null,
-    addIntegrationOpen: navigation.addIntegrationOpen ?? false,
+    ...retargetWorkspaceTabToNavigation(createWorkspaceTab(navigation.scope.teamId), navigation),
     navHistory: [navigation],
     navHistoryIndex: 0,
   }

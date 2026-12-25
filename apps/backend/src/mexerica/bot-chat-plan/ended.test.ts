@@ -4,7 +4,6 @@ import { describe, expect, test } from 'bun:test'
 import { botChatPlan } from './plan'
 import {
   BOT,
-  CHAT,
   TODOS,
   TURN,
   VIEWER,
@@ -15,7 +14,6 @@ import {
   notice,
   reportedPlan,
   source,
-  steer,
 } from './plan.fixture'
 import { stampBotReply } from './reply-link'
 
@@ -40,11 +38,6 @@ describe('the checklist of an ended turn goes under the one reply the server sta
     const plan = await read()
 
     expect(plan).toEqual({ state: 'ended', items: TODOS, after: 'bot-post-1' })
-    expect(Object.keys(plan ?? {}).sort((a, b) => a.localeCompare(b))).toEqual([
-      'after',
-      'items',
-      'state',
-    ])
   })
 
   test('is what the real writer stamped while the turn ran, read once it ended', async () => {
@@ -135,7 +128,6 @@ describe('the checklist of an ended turn goes under the one reply the server sta
       items: TODOS,
       after: 'bot-post-1',
     })
-    expect(steer).toBeDefined()
   })
 
   test('only the last turn counts: an older stamped reply gives nothing', async () => {
@@ -153,6 +145,5 @@ describe('the checklist of an ended turn goes under the one reply the server sta
   test('a chat that is not the viewer’s own private one gives nothing', async () => {
     expect(await read(endedTurn(), { chats: [chat({ group: true })] })).toBeNull()
     expect(await read(endedTurn(), { chats: [chat({ external: 'slack' })] })).toBeNull()
-    expect(CHAT).toBe('chat-1')
   })
 })

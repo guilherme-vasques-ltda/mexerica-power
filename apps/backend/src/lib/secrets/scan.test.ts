@@ -1,7 +1,7 @@
 import { lintSource } from '@secretlint/core'
 import { describe, expect, test } from 'bun:test'
 
-import { NUPHOS_RULE_ID, nuphosSecretRule } from './nuphos-rule'
+import { NUPHOS_RULE_ID, nuphosSecretRule, shannonEntropy } from './nuphos-rule'
 import {
   findEmbeddedSecret,
   findSecrets,
@@ -9,7 +9,6 @@ import {
   redactSecretsSync,
   redactTokenShapes,
   redactTokenShapesSync,
-  shannonEntropy,
 } from './scan'
 
 describe('redactSecrets', () => {

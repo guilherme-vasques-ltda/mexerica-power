@@ -6,9 +6,7 @@ import type { Scope } from '../types'
  *
  * This union is the hinge of the Connectors trail: a scope kind that resolves
  * to one of these gets that segment, and a kind that resolves to `null`
- * deliberately has none. It used to be an inline `||` chain of `scope.kind ===`
- * checks in the breadcrumb, which is why `azure-subscription` could be treated
- * as connector navigation everywhere else yet silently render no segment.
+ * deliberately has none.
  */
 export type ConnectorParentKind =
   | 'onprem-cluster'
@@ -109,7 +107,7 @@ export const CONNECTOR_PARENT_KINDS = Object.keys(CONNECTOR_PARENT_META) as Conn
 /**
  * The connector a scope drills into, or null for scopes that sit outside the
  * Connectors trail. The `never` default makes a newly added `Scope` kind a
- * compile error here — the check the old `||` chain could not perform.
+ * compile error here.
  */
 export function connectorParentRef(scope: Scope): ConnectorParentRef | null {
   switch (scope.kind) {

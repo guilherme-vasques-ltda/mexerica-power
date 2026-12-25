@@ -18,8 +18,8 @@ type AgencyStatement = {
   Condition?: { StringEquals?: Record<string, string | string[]> }
 }
 
-/** Best-effort upstream detail for an error message; IAM answers with JSON. */
-function upstreamDetail(body: string): string {
+/** Best-effort upstream detail for an error message; IAM and STS answer with JSON. */
+export function upstreamDetail(body: string): string {
   try {
     const parsed = JSON.parse(body) as { error_msg?: string; error?: { message?: string } }
 

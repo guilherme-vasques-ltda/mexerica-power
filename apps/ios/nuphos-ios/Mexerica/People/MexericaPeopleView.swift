@@ -2,9 +2,6 @@ import SwiftUI
 
 /// Native Personal People screen connected to `/teams/:teamId/personal-people/v1`.
 struct MexericaPeopleView: View {
-    let token: String
-    let teamId: String
-    let userId: String
     let openConversation: (String) -> Void
     let onClose: () -> Void
 
@@ -18,9 +15,6 @@ struct MexericaPeopleView: View {
         openConversation: @escaping (String) -> Void,
         onClose: @escaping () -> Void
     ) {
-        self.token = token
-        self.teamId = teamId
-        self.userId = userId
         self.openConversation = openConversation
         self.onClose = onClose
         _store = State(initialValue: MexericaPeopleStore(token: token, teamId: teamId, userId: userId))
@@ -427,6 +421,7 @@ private struct MexericaPersonEditorSheet: View {
     @State private var editorError: String?
     @State private var conflictLatest: MexericaPerson?
     @State private var removedElsewhere = false
+    @State private var leaving = false
 
     init(store: MexericaPeopleStore, existing: MexericaPerson?, onDismiss: @escaping () -> Void) {
         self.store = store
@@ -437,6 +432,12 @@ private struct MexericaPersonEditorSheet: View {
         _relation = State(initialValue: existing?.relation ?? "")
         _contact = State(initialValue: existing?.contact ?? "")
         _notes = State(initialValue: existing?.notes ?? "")
+    }
+
+    /// A contact removed elsewhere now exists only here.
+    private var changed: Bool {
+        removedElsewhere || name.differsTrimmed(from: currentPerson?.name) || relation.differsTrimmed(from: currentPerson?.relation)
+            || contact.differsTrimmed(from: currentPerson?.contact) || notes != (currentPerson?.notes ?? "")
     }
 
     private var validationProblem: MexericaPeopleLimits.Problem? {
@@ -525,12 +526,11 @@ private struct MexericaPersonEditorSheet: View {
                 }
             }
             .disabled(store.busy)
-            .interactiveDismissDisabled(store.busy)
             .navigationTitle(currentPerson == nil ? "New contact" : "Edit contact")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", action: onDismiss).disabled(store.busy)
+                    Button("Cancel") { if changed { leaving = true } else { onDismiss() } }.disabled(store.busy)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
@@ -540,6 +540,7 @@ private struct MexericaPersonEditorSheet: View {
                 }
             }
         }
+        .asksBeforeDiscarding(changed, busy: store.busy, leaving: $leaving, discard: onDismiss)
     }
 
     private func performSave() async {

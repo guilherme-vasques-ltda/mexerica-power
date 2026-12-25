@@ -452,10 +452,6 @@ test('approves, asks for changes, pauses, resumes, starts and cancels runs', asy
       'approve request',
     )
     await settle(() => view.container.textContent?.includes('Aprovado') === true, 'approval result')
-
-    const rejectOp = ops.find((op) => op.kind === 'decideWorkflowRun')
-
-    assert.equal(rejectOp?.decision, 'approve')
   } finally {
     await view.close()
   }

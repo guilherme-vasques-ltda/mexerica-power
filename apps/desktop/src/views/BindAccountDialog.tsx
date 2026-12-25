@@ -23,8 +23,6 @@ import { useResetOnKey } from './useResetOnKey'
 import type { Provider } from './bind-account/constants'
 import type { CloudSetupHandoffPart } from '../mexerica/cloud-setup-handoff'
 
-export { StepList, ConsoleLink, CopyableValue, Field } from './bind-account/shared'
-
 type Props = {
   open: boolean
   teamId: string
@@ -124,7 +122,6 @@ export function BindAccountDialog({
     <BindShareField
       key={teamId}
       teamId={teamId}
-      provider={provider}
       value={shareList}
       onChange={setShareList}
       onDefaultChange={setDefaultShareList}
@@ -156,7 +153,6 @@ export function BindAccountDialog({
         ) : (
           <BindDialogBody
             st={st}
-            teamId={teamId}
             cloudflareShareField={
               provider === 'cloudflare' && !cloudflareConnecting ? shareField : undefined
             }

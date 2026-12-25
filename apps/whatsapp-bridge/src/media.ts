@@ -199,7 +199,6 @@ export async function fetchMedia(
   keys: MediaKeys,
   maxBytes: number,
   signal: AbortSignal,
-  get: Fetch = fetch,
 ): Promise<Uint8Array> {
   const failed = () =>
     signal.aborted
@@ -208,7 +207,7 @@ export async function fetchMedia(
   let response: Response
 
   try {
-    response = await get(url.toString(), {
+    response = await fetch(url.toString(), {
       method: 'GET',
       headers: { Origin: 'https://web.whatsapp.com' },
       redirect: 'error',
@@ -402,7 +401,7 @@ export async function getFile(
   url: URL,
   size: number,
   signal: AbortSignal,
-  get: Fetch = fetch,
+  get: Fetch,
 ): Promise<Uint8Array> {
   const failed = () => new ProtocolError('download_failed', 'file download failed')
   const bytes = new Uint8Array(size)
@@ -460,8 +459,8 @@ export async function putMedia(
   url: URL,
   bytes: Uint8Array,
   mimetype: string,
-  put: Put = fetch,
-  signal: AbortSignal = AbortSignal.timeout(UPLOAD_DEADLINE_MS),
+  put: Put,
+  signal: AbortSignal,
 ): Promise<void> {
   let status: number
 

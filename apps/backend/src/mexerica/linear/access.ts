@@ -19,7 +19,6 @@ import {
 } from '@/lib/byos/linear'
 import { LinearApiError as OriginLinearApiError } from '@/lib/byos/linear-http'
 import { AppError } from '@/lib/errors'
-import { getTeamMembership } from '@/lib/identity'
 import { personalOwnToken } from '@/lib/personal-credentials'
 import { personalCredentials, teamByosBindings } from '@/models'
 
@@ -62,8 +61,6 @@ export type LinearConversation = DirectChatConversation & {
 export type LinearAccessDeps = {
   directChat?: Partial<DirectChatDeps>
   conversation?: (ctx: PreviewToolContext) => Promise<LinearConversation | null>
-  membership?: (teamId: string, userId: string) => Promise<number | null>
-  teamRole?: (teamId: string, userId: string) => Promise<NuphosTeamRole | null | undefined>
 }
 
 export type LinearAccountHandle =
@@ -256,20 +253,11 @@ async function runWithToken<T>(
   try {
     return await work(token)
   } catch (error) {
-    if (error instanceof AppError) throw error
-    const failure = failureOf(error)
+    const answer = translate(error)
 
-    if (error instanceof LinearApiError && error.alreadyExists) throw conflict()
-    if (isPlanLimit(error)) throw planLimit()
-    if (error instanceof LinearApiError && error.notFound) throw notFound()
-    if (failure?.status === 401) {
-      await onUnauthorized()
-      throw reconnect()
-    }
-    if (failure?.status === 429) throw rateLimited(failure.retryAfter)
-    if (failure?.status === 404) throw notFound()
-    if (failure && failure.status >= 500) throw uncertainFailed()
-    throw failed()
+    // Only an answer read as a refused key: a plan limit sent with status 401 keeps the account.
+    if (failureOf(error)?.status === 401 && answer.code === reconnect().code) await onUnauthorized()
+    throw answer
   }
 }
 
@@ -372,7 +360,7 @@ export async function usableLinearAccounts(
   deps: LinearAccessDeps = {},
 ): Promise<LinearAccessAccount[]> {
   if (!linearEnabled() || !LINEAR_VERBS.includes(verb)) return []
-  const membership = await (deps.membership ?? currentEntry)(ctx.teamId, ctx.userId)
+  const membership = await currentEntry(ctx.teamId, ctx.userId)
 
   if (membership === null) return []
   const chatOf: (ctx: PreviewToolContext) => Promise<LinearConversation | null> =
@@ -393,8 +381,7 @@ export async function usableLinearAccounts(
   const roles = await activeTeamRoles(ctx.teamId)
 
   if (!roles) return []
-  const requesterRole =
-    (await deps.teamRole?.(ctx.teamId, ctx.userId)) ?? roles.get(ctx.userId) ?? undefined
+  const requesterRole = roles.get(ctx.userId)
   let selection: Awaited<ReturnType<typeof effectiveCredentialAccess>>
 
   try {

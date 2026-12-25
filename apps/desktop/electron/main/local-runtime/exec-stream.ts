@@ -1,38 +1,37 @@
-import { noteComputerUse } from '../../mexerica/computer-use-activity.ts'
-import { skybergaLocked } from '../mexerica/skyberga/entry.ts'
 import { randomUUID } from 'node:crypto'
 
 import { abortClientTools, normalizeToolError, runLocalCommand } from '../../agent/local-exec.ts'
+import { noteComputerUse } from '../../mexerica/computer-use-activity.ts'
+import { skybergaLocked } from '../mexerica/skyberga/entry.ts'
 
-import type { SocketEvent, SocketLike } from './tunnel-client.ts'
+import { LocalStream } from './local-stream.ts'
 
-type Listener = (event: SocketEvent) => void
-
-/** A dock-terminal dispatch, as `runDockTerminal` reads it. */
-export function isTerminalDispatch(command: string): boolean {
+/**
+ * A dock-terminal dispatch, as `runDockTerminal` reads it: whether the server marked it as approved
+ * on the chat card, and the computer's cut mark it stamped on it (MEP-1077).
+ */
+function terminalDispatch(
+  command: string,
+): { approvedInChat: boolean; stopMark?: string } | undefined {
   try {
-    const parsed = JSON.parse(command) as {
-      action?: unknown
-      teamId?: unknown
-      sessionId?: unknown
-    }
+    const { action, sessionId, approvedInChat, stopMark } = JSON.parse(command) as Record<
+      string,
+      unknown
+    >
 
-    return (
-      typeof parsed.action === 'string' &&
-      ['open', 'list', 'read', 'write', 'interrupt'].includes(parsed.action) &&
-      typeof parsed.sessionId === 'string'
+    if (
+      typeof action !== 'string' ||
+      !['open', 'list', 'read', 'write', 'interrupt'].includes(action) ||
+      typeof sessionId !== 'string'
     )
-  } catch {
-    return false
-  }
-}
+      return undefined
 
-/** Whether the server marked this terminal dispatch as approved on the chat card. */
-export function approvedInChatOf(command: string): boolean {
-  try {
-    return (JSON.parse(command) as { approvedInChat?: unknown }).approvedInChat === true
+    return {
+      approvedInChat: approvedInChat === true,
+      stopMark: typeof stopMark === 'string' ? stopMark : undefined,
+    }
   } catch {
-    return false
+    return undefined
   }
 }
 
@@ -40,23 +39,10 @@ export function approvedInChatOf(command: string): boolean {
 export const COMPUTER_USE_PAUSED =
   'The person paused computer use on this computer, so nothing ran. Wait for them to resume it there, then ask again.'
 
-/** The computer's cut mark the server stamped on this terminal dispatch (MEP-1077). */
-export function stopMarkOf(command: string): string | undefined {
-  try {
-    const mark = (JSON.parse(command) as { stopMark?: unknown }).stopMark
-
-    return typeof mark === 'string' ? mark : undefined
-  } catch {
-    return undefined
-  }
-}
-
 /** A single command behaves like the other streams multiplexed on the device
  * tunnel. Closing it (disconnect, logout, timeout) cancels the local process. */
-export class LocalExecStream implements SocketLike {
-  readyState = 0
+export class LocalExecStream extends LocalStream {
   private readonly id = `device-exec:${randomUUID()}`
-  private readonly listeners = new Map<string, Set<Listener>>()
   private started = false
 
   private readonly deps: {
@@ -71,35 +57,24 @@ export class LocalExecStream implements SocketLike {
   }
 
   constructor(deps: Partial<LocalExecStream['deps']> = {}) {
+    super()
     this.deps = { runLocalCommand, abortClientTools, ...deps }
-    queueMicrotask(() => {
-      if (this.readyState !== 0) return
-      this.readyState = 1
-      this.emit('open', {})
-    })
-  }
-
-  addEventListener(type: string, listener: Listener): void {
-    const listeners = this.listeners.get(type) ?? new Set<Listener>()
-
-    listeners.add(listener)
-    this.listeners.set(type, listeners)
   }
 
   send(command: string): void {
     if (this.readyState !== 1 || this.started) return
     // Terminal dispatches carry the dock-terminal JSON; the Mac re-checks the
     // terminal switch and the human hold before running any of them (MEP-393).
-    const terminal = isTerminalDispatch(command)
-    const stamped = terminal ? stopMarkOf(command) : undefined
+    const terminal = terminalDispatch(command)
+    const stamped = terminal?.stopMark
     const cut = stamped !== undefined && this.deps.stopMark?.() !== stamped
-    const paused = terminal && this.deps.paused?.() === true
+    const paused = terminal !== undefined && this.deps.paused?.() === true
 
     if (
       skybergaLocked() ||
       paused ||
       cut ||
-      (terminal && !this.deps.terminalGate?.(approvedInChatOf(command)))
+      (terminal && !this.deps.terminalGate?.(terminal.approvedInChat))
     ) {
       this.emit('message', {
         data: JSON.stringify({
@@ -133,15 +108,7 @@ export class LocalExecStream implements SocketLike {
       })
   }
 
-  close(): void {
-    if (this.readyState === 3) return
-    this.readyState = 3
+  protected override release(): void {
     if (this.started) this.deps.abortClientTools(this.id)
-    this.emit('close', { code: 1000 })
-    this.listeners.clear()
-  }
-
-  private emit(type: string, event: SocketEvent): void {
-    for (const listener of this.listeners.get(type) ?? []) listener(event)
   }
 }

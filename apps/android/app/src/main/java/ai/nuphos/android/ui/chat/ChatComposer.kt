@@ -428,10 +428,15 @@ fun ChatComposer(
         } catch (_: Exception) { voice.cancel(); voice.error = resources.getString(R.string.composer_voice_start_failed) }
     }
     val voiceView = androidx.compose.ui.platform.LocalView.current
-    DisposableEffect(voice.phase == VoiceInput.Phase.Recording, voiceView) {
+    // Until the words arrive too: a screen that turns off leaves the app, which discards them.
+    DisposableEffect(voice.phase, voiceView) {
         val previous = voiceView.keepScreenOn
-        if (voice.phase == VoiceInput.Phase.Recording) voiceView.keepScreenOn = true
-        onDispose { voiceView.keepScreenOn = previous }
+        val letGo = Runnable { voiceView.keepScreenOn = previous }
+        val transcribing = voice.phase == VoiceInput.Phase.Transcribing
+        if (transcribing || voice.phase == VoiceInput.Phase.Recording) voiceView.keepScreenOn = true
+        // The phone's own recognizer has no time limit: one that never answers must not hold the screen.
+        if (transcribing) voiceView.postDelayed(letGo, 5 * 60_000L)
+        onDispose { voiceView.removeCallbacks(letGo); letGo.run() }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(voice, lifecycle) {

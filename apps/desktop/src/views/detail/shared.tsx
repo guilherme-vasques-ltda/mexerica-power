@@ -9,7 +9,6 @@ import { healthClass } from '../../lib/k8sHealth'
 
 import type { PodDetail } from '../../types'
 import type { HealthTone } from '../../lib/k8sHealth'
-import type { ReactNode } from 'react'
 
 export function SkeletonLine({ className }: { className: string }) {
   return <div className={clsx('rounded bg-surface-muted animate-pulse', className)} />
@@ -26,21 +25,20 @@ export function SkeletonField() {
 
 export function ContainerCard({
   c,
-  selected = false,
+  selected,
   onSelect,
 }: {
   c: PodDetail['containers'][number]
-  selected?: boolean
-  onSelect?: () => void
+  selected: boolean
+  onSelect: () => void
 }) {
   return (
     <button
       type="button"
       onClick={onSelect}
-      aria-pressed={onSelect ? selected : undefined}
+      aria-pressed={selected}
       className={clsx(
-        'min-w-0 rounded-lg border bg-surface-sheet p-3.5 text-left',
-        onSelect && 'transition-colors hover:border-line-control hover:bg-surface-sunken',
+        'min-w-0 rounded-lg border bg-surface-sheet p-3.5 text-left transition-colors hover:border-line-control hover:bg-surface-sunken',
         selected ? 'border-action-primary/50 ring-1 ring-line-focus' : 'border-line-control',
       )}
     >
@@ -144,26 +142,6 @@ export function Field({ label, value }: { label: string; value: React.ReactNode 
   )
 }
 
-export function OverviewSection({
-  title,
-  meta,
-  children,
-}: {
-  title: string
-  meta?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <section className="min-w-0 bg-surface-canvas">
-      <div className="flex min-w-0 items-center justify-between gap-3 border-b border-line-control px-6 py-3">
-        <h2 className="text-[13px] font-semibold text-main">{title}</h2>
-        {meta && <div className="min-w-0 text-[12px] text-tertiary">{meta}</div>}
-      </div>
-      {children}
-    </section>
-  )
-}
-
 export type OverviewChip = { label: string; title?: string; tone?: HealthTone }
 
 export function OverviewChipList({
@@ -189,51 +167,6 @@ export function OverviewChipList({
           {chip.label}
         </span>
       ))}
-    </div>
-  )
-}
-
-export function WorkloadMetric({
-  label,
-  value,
-  detail,
-  tone = 'default',
-}: {
-  label: string
-  value: ReactNode
-  detail?: ReactNode
-  tone?: 'default' | 'good' | 'warning' | 'error' | 'neutral'
-}) {
-  const toneClass = (() => {
-    if (tone === 'good') return 'text-success'
-    if (tone === 'warning') return 'text-warning'
-    if (tone === 'error') return 'text-error'
-    if (tone === 'neutral') return 'text-secondary'
-
-    return 'text-main'
-  })()
-
-  return (
-    <div className="min-w-0 bg-surface-sheet px-6 py-3">
-      <div className="mb-1 text-[10.5px] uppercase tracking-wider text-tertiary">{label}</div>
-      <div
-        className={clsx('min-w-0 truncate text-[14px] font-semibold', toneClass)}
-        title={typeof value === 'string' ? value : undefined}
-      >
-        {value}
-      </div>
-      {detail && (
-        <div className="mt-0.5 min-w-0 truncate text-[11.5px] text-tertiary">{detail}</div>
-      )}
-    </div>
-  )
-}
-
-export function OverviewRailGroup({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="pt-4 first:pt-0">
-      <div className="mb-2 text-[10.5px] uppercase tracking-wider text-tertiary">{title}</div>
-      {children}
     </div>
   )
 }

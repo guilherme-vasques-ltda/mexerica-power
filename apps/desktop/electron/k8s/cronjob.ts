@@ -1,22 +1,8 @@
 import { getClients, withAuthRetry } from './client'
 import { k8sLib } from './lib'
 
+import type { CronJobTriggerInfo } from '../../shared/types/k8s-workloads.ts'
 import type * as k8s from '@kubernetes/client-node'
-
-export type CronJobContainer = {
-  name: string
-  image: string
-  command: string[]
-  args: string[]
-}
-
-export type CronJobTriggerInfo = {
-  namespace: string
-  name: string
-  schedule: string
-  suspend: boolean
-  containers: CronJobContainer[]
-}
 
 type CronJobBatchApi = {
   readNamespacedCronJob: (args: { name: string; namespace: string }) => Promise<k8s.V1CronJob>

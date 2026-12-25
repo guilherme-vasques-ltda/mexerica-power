@@ -72,9 +72,13 @@ struct MexericaPersonalSaveTests {
         print("MexericaPersonalSaveTests passed")
     }
 
+    static func note(rev: Int, _ body: String) -> MexericaNote {
+        try! JSONDecoder().decode(MexericaNote.self, from: JSONSerialization.data(withJSONObject: ["id": "x", "rev": rev, "title": "Plan", "body": body] as [String: Any]))
+    }
+
     static func notes() async {
         let empty: [String: Any] = ["title": "Plan", "body": "", "category": "", "color": "", "pinned": false, "archived": false]
-        let opened = MexericaNote(id: "x", rev: 1, title: "Plan", body: "", category: "")
+        let opened = note(rev: 1, "")
         func store() async -> MexericaNotesStore {
             let store = MexericaNotesStore(token: "t", teamId: "t", userId: "u")
             await store.load()
@@ -121,7 +125,7 @@ struct MexericaPersonalSaveTests {
         Server.lost = true
         _ = await save(store, "A", opened)
         Server.lost = false
-        let reopened = MexericaNote(id: "x", rev: 3, title: "Plan", body: "from the computer", category: "")
+        let reopened = note(rev: 3, "from the computer")
         Server.put(rev: 4, empty.merging(["body": "A"]) { $1 })
         guard case .conflict(let restored) = await save(store, "AB", reopened) else {
             return check(false, "a text put back elsewhere, after this phone read a newer one, is a conflict")

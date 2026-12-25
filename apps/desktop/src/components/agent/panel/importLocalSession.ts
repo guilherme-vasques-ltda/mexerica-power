@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 
 import { api } from '../../../api'
 import { t } from '../../../i18n/index.ts'
@@ -22,15 +22,12 @@ export function useLocalSessionImport(args: {
   openConversation: (sessionId: string, titleHint?: string) => Promise<void>
 }): {
   importSession: ((session: LocalAgentSessionInfo, withChildren?: boolean) => void) | undefined
-  importing: boolean
 } {
   const { teamId, runtime, openConversation } = args
-  const [importing, setImporting] = useState(false)
 
   const importSession = useCallback(
     (session: LocalAgentSessionInfo, withChildren?: boolean) => {
       if (!teamId || !runtime) return
-      setImporting(true)
       api
         .agentImportLocalSession({
           source: session.source,
@@ -63,10 +60,9 @@ export function useLocalSessionImport(args: {
         .catch((err: unknown) => {
           toast.apiError(t('Could not import this session'), err)
         })
-        .finally(() => setImporting(false))
     },
     [openConversation, runtime, teamId],
   )
 
-  return { importSession: teamId && runtime ? importSession : undefined, importing }
+  return { importSession: teamId && runtime ? importSession : undefined }
 }

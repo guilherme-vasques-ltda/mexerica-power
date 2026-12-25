@@ -1,6 +1,7 @@
 import { Image } from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
+import { addAccountSetting } from '../settings/account-setting.ts'
 
 import type { SettingsNavGroup } from '../../views/settings/settingsNav'
 
@@ -13,20 +14,10 @@ export function withImageSettings(
 ): SettingsNavGroup[] {
   if (!offered) return groups
 
-  return groups.map((group) =>
-    group.items.some((item) => item.key === 'account.profile')
-      ? {
-          ...group,
-          items: [
-            ...group.items,
-            {
-              key: IMAGE_SETTINGS_SECTION,
-              label: t('Image creation'),
-              icon: Image,
-              keywords: ['fal.ai', 'FLUX', 'images', 'picture'],
-            },
-          ],
-        }
-      : group,
-  )
+  return addAccountSetting(groups, {
+    key: IMAGE_SETTINGS_SECTION,
+    label: t('Image creation'),
+    icon: Image,
+    keywords: ['fal.ai', 'FLUX', 'images', 'picture'],
+  })
 }

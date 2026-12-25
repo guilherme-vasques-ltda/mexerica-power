@@ -62,8 +62,6 @@ export const defaultStageRunners: StageRunners = {
 
 let current: StageRunners = defaultStageRunners
 
-export const getStageRunners = (): StageRunners => current
-
 export function setStageRunners(runners: StageRunners): void {
   current = runners
 }

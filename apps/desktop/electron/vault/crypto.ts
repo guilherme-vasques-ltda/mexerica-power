@@ -95,7 +95,7 @@ function labeledExpand(
   return hmac(prk, block).subarray(0, length)
 }
 
-function keySchedule(dh: Buffer, enc: Buffer, recipient: Buffer, info: Buffer = WRAP_INFO) {
+function keySchedule(dh: Buffer, enc: Buffer, recipient: Buffer, info: Buffer) {
   const empty = Buffer.alloc(0)
   const eaePrk = labeledExtract(KEM_SUITE, empty, 'eae_prk', dh)
   const shared = labeledExpand(
@@ -118,13 +118,13 @@ function keySchedule(dh: Buffer, enc: Buffer, recipient: Buffer, info: Buffer = 
   }
 }
 
-function gcmSeal(key: Buffer, nonce: Buffer, aad: Buffer, plain: Buffer): Buffer {
+export function gcmSeal(key: Buffer, nonce: Buffer, aad: Buffer, plain: Buffer): Buffer {
   const cipher = createCipheriv('aes-256-gcm', key, nonce).setAAD(aad)
 
   return Buffer.concat([cipher.update(plain), cipher.final(), cipher.getAuthTag()])
 }
 
-function gcmOpen(key: Buffer, nonce: Buffer, aad: Buffer, sealed: Buffer): Buffer {
+export function gcmOpen(key: Buffer, nonce: Buffer, aad: Buffer, sealed: Buffer): Buffer {
   if (sealed.length < 16) throw new Error('too short')
   const decipher = createDecipheriv('aes-256-gcm', key, nonce).setAAD(aad)
 

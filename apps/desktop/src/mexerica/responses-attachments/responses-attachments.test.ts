@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { offerFor, PrepareError, prepareConsent, resetConnectionTests } from './consent-flow.ts'
-import { parseCapability, parseInspected, parseProof, SEND_META_KEY } from './contract.ts'
+import { parseCapability, parseInspected, parseProof } from './contract.ts'
 import {
   formatClock,
   isCandidatePath,
@@ -242,7 +242,6 @@ test('prepare: sends the message and selected ids, versions and ranges, but no f
     () => 'turn-9',
   )
 
-  assert.equal(SEND_META_KEY, 'mexerica/responsesAttachments')
   assert.deepEqual(meta, { version: 1, receipt: 'r-123', turnId: 'turn-9' })
   assert.deepEqual(calls.at(-1)?.args, [
     {

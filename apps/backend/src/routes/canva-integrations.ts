@@ -23,6 +23,7 @@ import {
   canvaPendingOAuth,
   teamByosBindings,
 } from '@/models'
+import { composioIntegrationView } from '@/routes/connector-oauth-shared'
 
 import type { CanvaIntegrationVariables, TeamAuthVariables } from '@/middleware/auth'
 import type { BindingAccess, CanvaIntegrationBinding } from '@/models'
@@ -34,17 +35,6 @@ export const canvaIntegrationsRoutes = new Hono<{ Variables: TeamAuthVariables }
 // session-scoped proxy in routes/agent-sessions/canva.ts. All tools are open and
 // Canva enforces the scopes. No token is ever handed out.
 
-export function publicView(binding: CanvaIntegrationBinding) {
-  return {
-    id: binding.id.toHexString(),
-    label: binding.label,
-    handle: binding.handle,
-    email: binding.email,
-    authorizedBy: binding.authorizedBy,
-    createdAt: binding.createdAt,
-  }
-}
-
 canvaIntegrationsRoutes.get('/', async (c) => {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const doc = await teamByosBindings().findOne(
@@ -52,7 +42,7 @@ canvaIntegrationsRoutes.get('/', async (c) => {
     { projection: { canvaIntegrations: 1 } },
   )
 
-  return c.json({ integrations: (doc?.canvaIntegrations ?? []).map(publicView) })
+  return c.json({ integrations: (doc?.canvaIntegrations ?? []).map(composioIntegrationView) })
 })
 
 canvaIntegrationsRoutes.post('/start-oauth', requireTeamRole('ADMINISTRATOR'), async (c) => {
@@ -115,7 +105,7 @@ const integrationScoped = new Hono<{ Variables: CanvaIntegrationVariables }>()
 
 integrationScoped.use('*', requireCanvaIntegration())
 registerBindingAccessRoutes(integrationScoped, 'canvaIntegrations', (c) => c.get('canvaBinding'))
-integrationScoped.get('/', (c) => c.json(publicView(c.get('canvaBinding'))))
+integrationScoped.get('/', (c) => c.json(composioIntegrationView(c.get('canvaBinding'))))
 integrationScoped.delete(
   '/',
   requireTeamRole('ADMINISTRATOR'),

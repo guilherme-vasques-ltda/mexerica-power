@@ -46,18 +46,14 @@ test('a signed-in Claude Code or Codex on this computer is an AI, before its run
       state: state({}, 'claude-code'),
       instances: [],
       cardRuntimeIds: none,
-      mexericaAi: false,
     }),
     true,
   )
-  assert.equal(
-    hasAi({ state: state(), instances: [], cardRuntimeIds: none, mexericaAi: false }),
-    false,
-  )
+  assert.equal(hasAi({ state: state(), instances: [], cardRuntimeIds: none }), false)
 })
 
 test('a teammate’s signed-in agent counts, one that is signed out or deleted does not', () => {
-  const sources = { state: state(), cardRuntimeIds: none, mexericaAi: false }
+  const sources = { state: state(), cardRuntimeIds: none }
 
   assert.equal(hasAi({ ...sources, instances: [instance()] }), true)
   assert.equal(hasAi({ ...sources, instances: [instance({ local: { signedIn: false } })] }), false)
@@ -69,10 +65,7 @@ test('a teammate’s signed-in agent counts, one that is signed out or deleted d
 test('OpenCode alone is never an AI: it is always signed in, to free third-party models', () => {
   const opencode = instance({ id: 'engine', provider: 'opencode' })
 
-  assert.equal(
-    hasAi({ state: state(), instances: [opencode], cardRuntimeIds: none, mexericaAi: false }),
-    false,
-  )
+  assert.equal(hasAi({ state: state(), instances: [opencode], cardRuntimeIds: none }), false)
 })
 
 test('an existing OpenCode connection counts, but an IA do Mexerica offer is not a runtime', () => {
@@ -83,13 +76,8 @@ test('an existing OpenCode connection counts, but an IA do Mexerica offer is not
       state: state(),
       instances: [opencode],
       cardRuntimeIds: new Set(['engine']),
-      mexericaAi: false,
     }),
     true,
-  )
-  assert.equal(
-    hasAi({ state: state(), instances: [opencode], cardRuntimeIds: none, mexericaAi: true }),
-    false,
   )
 })
 

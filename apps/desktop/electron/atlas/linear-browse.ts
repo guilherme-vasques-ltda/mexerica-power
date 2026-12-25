@@ -1,29 +1,9 @@
 import { call } from './client'
 
-export type LinearTeamSummary = {
-  id: string
-  key: string
-  name: string
-  color: string | null
-  url: string | null
-}
-
-export type LinearIssueRow = {
-  identifier: string
-  title: string
-  url: string
-  priority: number
-  priorityLabel: string
-  updatedAt: string
-  state: { name: string; type: string; color: string }
-  assignee: { name: string; avatarUrl: string | null } | null
-}
-
-export type LinearTeamIssuesPage = {
-  team: Omit<LinearTeamSummary, 'color'>
-  issues: LinearIssueRow[]
-  nextCursor: string | null
-}
+import type {
+  LinearTeamIssuesPage,
+  LinearTeamSummary,
+} from '../../shared/types/linear-issue-detail.ts'
 
 function bindingPath(teamId: string, bindingId: string): string {
   return `/teams/${teamId}/linear-workspaces/${encodeURIComponent(bindingId)}`

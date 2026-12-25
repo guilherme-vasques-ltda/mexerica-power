@@ -1,7 +1,6 @@
 import { registerBindingAccessRoutes } from '@/lib/byos/access-routes'
 import { parseObjectId } from '@/lib/objectid'
 import { disconnectBinding, requireCanDisconnect, requireTeamRole } from '@/middleware/auth'
-import { teamByosBindings } from '@/models'
 
 import type { AwsAccountVariables } from '@/middleware/auth'
 import type { Hono } from 'hono'

@@ -799,8 +799,6 @@ final class AgentStore {
         (botsById[sessionId] ?? historyById[sessionId])?.title
     }
 
-    /// The viewer's own sessions whose title or first message contains
-    /// `query`, newest first, other than `excluded` — what an `@` offers.
     /// The viewer's own Bots and Tasks, every page, listed before an `@` so typing only filters them.
     private var mentionable: (teamId: String, rows: [AgentConversation])?
 

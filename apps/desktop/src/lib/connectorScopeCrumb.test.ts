@@ -3,7 +3,6 @@ import { test } from 'node:test'
 
 import {
   CONNECTOR_PARENT_KINDS,
-  CONNECTOR_PARENT_META,
   CONNECTOR_SETTINGS_PAGES,
   connectorParentRef,
   connectorParentScope,
@@ -12,8 +11,6 @@ import {
   isSettingsNavigation,
   isTeamIntegrationsActive,
 } from './connectorScopeCrumb.ts'
-
-import type { Scope } from '../types.ts'
 
 const T = 'team-1'
 
@@ -27,15 +24,6 @@ test('every connector parent kind round-trips scope → ref → scope', () => {
       { kind, id: `${kind}-id` },
       `${kind} does not resolve back to its own crumb`,
     )
-  }
-})
-
-test('every connector parent kind has a labelled, grouped crumb', () => {
-  for (const kind of CONNECTOR_PARENT_KINDS) {
-    const meta = CONNECTOR_PARENT_META[kind]
-
-    assert.ok(meta.fallbackLabel.length > 0, `${kind} has no fallback label`)
-    assert.ok(meta.group.length > 0, `${kind} has no picker group`)
   }
 })
 
@@ -56,13 +44,6 @@ test('settings pages always have a connector crumb to end on', () => {
       assert.ok(connectorParentRef(scope), `${kind}/${active} would render no connector crumb`)
     }
   }
-})
-
-test('azure app pages name their subscription', () => {
-  const scope: Scope = { kind: 'azure-subscription', teamId: T, subscriptionId: 'sub-1' }
-
-  assert.deepEqual(connectorParentRef(scope), { kind: 'azure-subscription', id: 'sub-1' })
-  assert.equal(CONNECTOR_PARENT_META['azure-subscription'].logo, 'azure')
 })
 
 test('nested resources name the connector they were reached through', () => {

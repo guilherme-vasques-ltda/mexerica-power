@@ -24,6 +24,7 @@ import {
   requireTeamRole,
 } from '@/middleware/auth'
 import { asanaPendingOAuth, teamByosBindings } from '@/models'
+import { registerOAuthCancel } from '@/routes/connector-oauth-shared'
 
 import type { TeamAuthVariables, AsanaAccountVariables } from '@/middleware/auth'
 import type { AsanaAccountBinding } from '@/models'
@@ -104,20 +105,7 @@ asanaAccountsRoutes.post('/start-oauth', requireTeamRole('ADMINISTRATOR'), async
   })
 })
 
-asanaAccountsRoutes.delete('/start-oauth/:state', requireTeamRole('ADMINISTRATOR'), async (c) => {
-  // Allow the desktop to cancel a pending grant if the user closes the dialog
-  // before authorising in the browser. Idempotent.
-  const state = c.req.param('state')
-
-  if (!state || !/^[a-f0-9]{1,128}$/i.test(state)) {
-    throw new AppError(400, 'invalid_state', 'Invalid state token')
-  }
-  const teamId = parseObjectId(c.get('teamId'), 'teamId')
-
-  await asanaPendingOAuth().deleteOne({ _id: state, teamId })
-
-  return c.body(null, 204)
-})
+registerOAuthCancel(asanaAccountsRoutes, asanaPendingOAuth)
 
 const bindingScoped = new Hono<{ Variables: AsanaAccountVariables }>()
 

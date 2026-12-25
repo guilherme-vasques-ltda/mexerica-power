@@ -37,7 +37,6 @@ export type PendingMeetingRecovery = {
   title: string
   body: string
   audioBlob: Blob | null
-  mimeType: string
   startedAt: number
   /** False while the audio still waits for a transcript; a retry transcribes it again. */
   transcribed: boolean
@@ -50,18 +49,14 @@ export type PendingMeetingRecovery = {
 
 export type LocalMeetingUIState = {
   phase: 'idle' | 'starting' | 'recording' | 'transcribing' | 'saving' | 'error'
-  title: string
   elapsedMs: number
-  warningShown: boolean
   error: string | null
   recovery: PendingMeetingRecovery | null
 }
 
 export const IDLE_LOCAL_MEETING_UI: LocalMeetingUIState = {
   phase: 'idle',
-  title: '',
   elapsedMs: 0,
-  warningShown: false,
   error: null,
   recovery: null,
 }
@@ -143,13 +138,11 @@ export function buildMeetingRecovery(
   const input = { ...source, ...transcript }
   const built = buildMeetingNote({
     title: input.title || t('Local meeting'),
-    startedAt: new Date(input.startedAt),
     dateLabel: new Date(input.startedAt).toLocaleString(locale, {
       dateStyle: 'medium',
       timeStyle: 'short',
     }),
     durationMs: input.durationMs,
-    source: 'local',
     consentConfirmed: true,
     participants: input.participants,
     ...(input.transcriptExcerpt
@@ -177,7 +170,6 @@ export function buildMeetingRecovery(
     title: built.title,
     body: built.body,
     audioBlob: transcript.keepAudio && transcript.audio.size > 0 ? transcript.audio : null,
-    mimeType: source.mimeType,
     startedAt: source.startedAt,
     transcribed: !transcript.keepAudio,
     source,

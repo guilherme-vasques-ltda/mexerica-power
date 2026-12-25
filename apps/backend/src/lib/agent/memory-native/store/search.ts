@@ -27,6 +27,8 @@ const common = new Set(
   ),
 )
 
+const PLAYBOOK_LIMIT = 5
+
 function textQuery(query: string, hybrid?: boolean) {
   if (!hybrid) return expandSearchQuery(query)
   const words = query.split(/\s+/u).filter((word) => !common.has(word.toLowerCase()))
@@ -103,7 +105,6 @@ export async function searchTeamPlaybooks(
   teamId: string,
   query: string,
   viewer: PlaybookViewer,
-  limit = 5,
 ): Promise<PlaybookSearchHit[]> {
   const trimmed = query.trim()
 
@@ -122,7 +123,7 @@ export async function searchTeamPlaybooks(
     collection,
     viewer: JSON.stringify([teamId, viewer.userId]),
     query: trimmed,
-    limit,
+    limit: PLAYBOOK_LIMIT,
     fields: { 'gene.title': 1, 'gene.triggerSignals': 1 },
     text: (row) => [row.gene.title, ...row.gene.triggerSignals].join(' '),
     projection,
@@ -137,12 +138,12 @@ export async function searchTeamPlaybooks(
           { projection: { ...projection, score: { $meta: 'textScore' } } },
         )
         .sort({ score: { $meta: 'textScore' } })
-        .limit(limit)
+        .limit(PLAYBOOK_LIMIT)
         .toArray(),
   })
-  const exact = await exactErrorMatches(teamId, trimmed, viewer, projection, limit)
+  const exact = await exactErrorMatches(teamId, trimmed, viewer, projection, PLAYBOOK_LIMIT)
 
-  return exactFirst(exact, docs, limit).map((d) => ({
+  return exactFirst(exact, docs, PLAYBOOK_LIMIT).map((d) => ({
     memoryId: d._id.toHexString(),
     title: d.gene.title,
     triggerSignals: d.gene.triggerSignals,

@@ -62,7 +62,9 @@ export function CloneByLink({
         onCloneStarted()
       },
       onError: (error: unknown) =>
-        toast.apiError(t('Could not add the repository to the project'), error),
+        toast.apiError(t('Could not add the repository to the project'), error, {
+          fallback: t("Couldn't clone this repository. Try again."),
+        }),
     },
     queryClient,
   )

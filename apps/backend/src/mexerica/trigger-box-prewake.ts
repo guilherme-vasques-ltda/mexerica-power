@@ -183,17 +183,12 @@ export async function dropPrewakes(
   queue: PrewakeQueue,
   triggerId: string,
   keep?: string,
-): Promise<number> {
-  let dropped = 0
-
+): Promise<void> {
   for (const job of await queue.getDelayed()) {
     if (job.name !== BOX_PREWAKE_JOB || job.id === keep) continue
     if ((job.data as Partial<BoxPrewakeData>).prewakeOf !== triggerId) continue
     await job.remove()
-    dropped += 1
   }
-
-  return dropped
 }
 
 /**
@@ -220,8 +215,6 @@ export async function cancelPrewakes(queue: PrewakeQueue, triggerId: string): Pr
     logError('agent.trigger.box_prewake_cancel_failed', error, { trigger_id: triggerId })
   })
 }
-
-export type { PrewakeOutcome } from './trigger-box-prewake-wake'
 
 /** Whether `fireAt` is still the Trigger's next fire: `stale` when it moved or passed. */
 function slotOf(triggerId: string, fireAt: string, trigger: AgentTrigger | null) {

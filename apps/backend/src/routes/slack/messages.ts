@@ -7,8 +7,7 @@ import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { UIMessage } from 'ai'
 
 // Prior persisted turns + one new user message whose text is already fully
-// rendered. Used both for real Slack messages (rendered via
-// renderSlackUserMessage) and synthetic turns like a plan approval.
+// rendered.
 export async function buildMessagesForRenderedTurn(args: {
   sessionId: string
   userId: string
@@ -24,7 +23,6 @@ export async function buildMessagesForRenderedTurn(args: {
   // Stored on the message document; the model reads the same ids from the
   // origin line appended to renderedText.
   origin?: AgentMessageOrigin | null
-  turnKind?: 'plan-approval'
 }): Promise<UIMessage[]> {
   const attribution = args.actorUserId
     ? await createMessageMetadata(args.actorUserId, 'slack')
@@ -45,12 +43,11 @@ export async function buildMessagesForRenderedTurn(args: {
     {
       id: args.messageId,
       role: 'user',
-      ...(attribution || args.origin || args.turnKind
+      ...(attribution || args.origin
         ? {
             metadata: {
               ...attribution,
               ...(args.origin ? { origin: args.origin } : {}),
-              ...(args.turnKind ? { turnKind: args.turnKind } : {}),
             },
           }
         : {}),

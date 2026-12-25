@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { AppError } from '@/lib/errors'
 
-import { jsonObjectBody } from './agent-triggers'
+import { jsonObjectBody } from './agent-triggers/shared'
 
 function request(body: unknown) {
   return {

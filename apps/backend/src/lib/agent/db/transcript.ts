@@ -33,37 +33,26 @@ export async function getConversationMessagesHead(
 
 export type { ConversationTranscriptSync } from './transcript-types'
 
-function conversationShell(data: ConversationTranscriptSync, session?: ClientSession) {
-  return upsertConversationShell(
-    {
-      sessionId: data.sessionId,
-      userId: data.userId,
-      teamId: data.teamId,
-      title: data.preserveTitle ? '' : data.title,
-      firstMessage: data.firstMessage,
-      locale: data.locale,
-      provider: data.provider,
-      source: data.source,
-      trigger: data.trigger,
-      client: data.client,
-      credentialAccess: data.credentialAccess,
-      agentRuntime: data.agentRuntime,
-      runtimeId: data.runtimeId,
-      runtimeLabel: data.runtimeLabel,
-      parentSessionId: data.parentSessionId,
-      webhookId: data.webhookId,
-      workspace: data.workspace,
-    },
-    session,
-  )
-}
-
-export async function appendReceiptedTranscript(
-  data: ConversationTranscriptSync,
-  session: ClientSession,
-) {
-  await conversationShell(data, session)
-  await appendMessages(data, session)
+function conversationShell(data: ConversationTranscriptSync) {
+  return upsertConversationShell({
+    sessionId: data.sessionId,
+    userId: data.userId,
+    teamId: data.teamId,
+    title: data.preserveTitle ? '' : data.title,
+    firstMessage: data.firstMessage,
+    locale: data.locale,
+    provider: data.provider,
+    source: data.source,
+    trigger: data.trigger,
+    client: data.client,
+    credentialAccess: data.credentialAccess,
+    agentRuntime: data.agentRuntime,
+    runtimeId: data.runtimeId,
+    runtimeLabel: data.runtimeLabel,
+    parentSessionId: data.parentSessionId,
+    webhookId: data.webhookId,
+    workspace: data.workspace,
+  })
 }
 
 /** Makes the stored transcript exactly `data.messages`: what it omits is deleted. */

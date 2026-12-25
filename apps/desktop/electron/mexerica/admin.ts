@@ -8,7 +8,7 @@ import {
   xBotStartUrl,
 } from '../../src/mexerica/admin/contract.ts'
 import { accountFailure, accountSignal, stillCurrent } from '../account-request.ts'
-import { agentAccount, AtlasHttpError } from '../agent/http.ts'
+import { agentAccount, httpRefusal } from '../agent/http.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 import { backendFailure, tagRequest } from '../fetch-error.ts'
 import { openExternal } from '../main/open-external.ts'
@@ -46,18 +46,6 @@ async function adminRequest(path: string, body?: unknown): Promise<Response> {
   }
 }
 
-async function refusal(response: Response): Promise<AtlasHttpError> {
-  const body = (await response.json().catch(() => null)) as {
-    error?: { message?: string; code?: string }
-  } | null
-
-  return new AtlasHttpError(
-    body?.error?.message ?? `HTTP ${String(response.status)}`,
-    response.status,
-    body?.error?.code,
-  )
-}
-
 /**
  * One admin read. `session` is whether the signed-in person is a server admin: false for a refusal,
  * an old server or no connection, so the panel stays hidden.
@@ -74,7 +62,7 @@ export async function readAdmin(op: AdminOp): Promise<unknown> {
   }
   const response = await adminRequest(path)
 
-  if (!response.ok) throw await refusal(response)
+  if (!response.ok) throw await httpRefusal(response)
 
   return ADMIN_PARSERS[op.kind](await response.json())
 }
@@ -92,7 +80,7 @@ export async function setTicketStatus(id: string, status: TicketStatus, fixedIn?
     ...(fixedIn ? { fixedIn } : {}),
   })
 
-  if (!response.ok) throw await refusal(response)
+  if (!response.ok) throw await httpRefusal(response)
   const ticket = parseTicket(await response.json())
 
   if (!ticket) throw new Error('Invalid ticket')
@@ -106,7 +94,7 @@ export async function ticketImage(id: string, index: number): Promise<string> {
     throw new Error('Invalid screenshot')
   const response = await adminRequest(`/admin/mexerica/support-tickets/${id}/images/${index}`)
 
-  if (!response.ok) throw await refusal(response)
+  if (!response.ok) throw await httpRefusal(response)
   const bytes = new Uint8Array(await response.arrayBuffer())
 
   if (bytes.length > REPORT_MAX_BYTES || !isJpeg(bytes)) throw new Error('Invalid screenshot')
@@ -121,7 +109,7 @@ export async function ticketImage(id: string, index: number): Promise<string> {
 export async function connectXBot(): Promise<void> {
   const response = await adminRequest('/admin/mexerica/x-bot/connect-ticket', {})
 
-  if (!response.ok) throw await refusal(response)
+  if (!response.ok) throw await httpRefusal(response)
   const url = xBotStartUrl((await agentAccount()).api, await response.json())
 
   if (!url) throw new Error('Invalid link')
