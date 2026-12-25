@@ -449,7 +449,7 @@ Todo diálogo do Desktop usa o `Modal` (`components/Modal.tsx`) com as partes de
 
 ### 5.11 Modo privacidade para compartilhamento de tela (Broadcast Mode)
 
-`mexerica/broadcast-mode/*` (Desktop por ora; iOS, Android, extensão e CLI não têm compartilhamento de tela local). Mascara visualmente e-mails, IPs, chaves/tokens e valores monetários via CSS Custom Highlight API (`::highlight(broadcast)`) usando só tokens semânticos (`text.tertiary` no preenchimento da máscara, `text.primary` no cursor de campos), sem alterar o texto real, o rascunho nem o que é copiado ou enviado.
+`mexerica/broadcast-mode/*` (Desktop por ora; iOS, Android, extensão e CLI não têm compartilhamento de tela local). Mascara visualmente e-mails, IPs, chaves/tokens e valores monetários via CSS Custom Highlight API (`::highlight(broadcast)`) usando só tokens semânticos (`text.tertiary` no preenchimento da máscara, `text.primary` no cursor de campos), sem alterar o texto real, o rascunho nem o que é copiado ou enviado. Num texto muito longo, a parte ainda não verificada fica toda mascarada até a verificação chegar nela.
 
 - **Ativação:** interruptor `Switch` em Configurações → Privacidade (com atalho `Kbd` `mod+shift+b` e aviso explícito de que é mitigação apenas visual), menu Visualizar e paleta de comandos (`⌘K`). Desligado por padrão.
 - **Indicador ativo:** pílula flutuante discreta (`BroadcastModeHost`, `z-floating`, `bottom-4 right-4`) em `surface.raised` com borda `line.control` (elevação única), ícone Lucide `EyeOff`, texto `text-xs` ("Modo transmissão ativado") e `Button` `ghost` `xs` ("Desativar"), respeitando `motion-reduce:transition-none`.
