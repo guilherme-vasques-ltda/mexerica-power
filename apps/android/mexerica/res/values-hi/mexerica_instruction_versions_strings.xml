@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_instruction_versions_open">संस्करण</string>
+    <string name="mexerica_instruction_versions_title">निर्देशों के संस्करण</string>
+    <string name="mexerica_instruction_versions_intro">हर बदलाव पुराने पाठ को सँभालकर रखता है। ये संस्करण सिर्फ़ आपको दिखते हैं।</string>
+    <string name="mexerica_instruction_versions_current">वर्तमान संस्करण · v%1$d</string>
+    <string name="mexerica_instruction_versions_person">आपने संपादित किया</string>
+    <string name="mexerica_instruction_versions_card">Bot ने माँगा, आपने मंज़ूर किया</string>
+    <string name="mexerica_instruction_versions_bot">Bot ने लिखा</string>
+    <string name="mexerica_instruction_versions_restored">आपने बहाल किया</string>
+    <string name="mexerica_instruction_versions_earlier">इतिहास शुरू होने से पहले का</string>
+    <string name="mexerica_instruction_versions_empty_title">कोई पूर्व संस्करण नहीं</string>
+    <string name="mexerica_instruction_versions_empty">निर्देशों में अगला बदलाव मौजूदा पाठ को यहाँ सँभालकर रखेगा।</string>
+    <string name="mexerica_instruction_versions_same">इस संस्करण का पाठ मौजूदा पाठ जैसा ही है।</string>
+    <string name="mexerica_instruction_versions_unsaved">कोई संस्करण बहाल करने से पहले अपने बदलाव सहेजें या वापस लें।</string>
+    <string name="mexerica_instruction_versions_restore">संस्करण पुनर्स्थापित करें</string>
+    <string name="mexerica_instruction_versions_confirm_title">संस्करण %1$d पुनर्स्थापित करें?</string>
+    <string name="mexerica_instruction_versions_confirm">Bot अपने अगले संदेश से इस पाठ का पालन करेगा। मौजूदा पाठ संस्करणों में रहेगा और Bot में और कुछ नहीं बदलेगा।</string>
+    <string name="mexerica_instruction_versions_confirm_action">पुनर्स्थापित करें</string>
+    <string name="mexerica_instruction_versions_changed">निर्देश कहीं और बदल दिए गए। संस्करण फिर से देखें।</string>
+    <string name="mexerica_instruction_versions_load_failed">इतिहास लोड नहीं किया जा सका</string>
+    <string name="mexerica_instruction_versions_restore_failed">इस संस्करण को पुनर्स्थापित नहीं किया जा सका</string>
+    <string name="mexerica_instruction_versions_import">आयात किया गया</string>
+</resources>

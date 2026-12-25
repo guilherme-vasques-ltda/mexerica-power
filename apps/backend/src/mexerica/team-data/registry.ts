@@ -42,6 +42,7 @@ import { FEATURE_TEAM_DATA } from './feature-data'
 import { GITHUB_ACCOUNT_RULES_TEAM_DATA } from './github-account-rules-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { IMAGES_TEAM_DATA } from './images-data'
+import { INSTRUCTION_VERSIONS_TEAM_DATA } from './instruction-versions-data'
 import { LINEAR_TEAM_DATA } from './linear-data'
 import { CONNECTOR_USAGE_TEAM_DATA } from './connector-usage-data'
 import { TODOIST_TEAM_DATA } from './todoist-data'
@@ -114,6 +115,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...LINEAR_TEAM_DATA,
   ...TODOIST_TEAM_DATA,
   ...BOT_DELETION_TEAM_DATA,
+  INSTRUCTION_VERSIONS_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
   ...GITHUB_ACCOUNT_RULES_TEAM_DATA,
   ...CONVERSATION_FILE_MOVES_TEAM_DATA,

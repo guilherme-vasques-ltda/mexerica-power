@@ -47,6 +47,7 @@ import { createManualCompactionRoutes } from '@/mexerica/manual-compaction/route
 import { createRewindRoutes } from '@/mexerica/rewind/routes'
 import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
+import { createInstructionVersionRoutes } from '@/mexerica/instruction-versions/routes'
 import { createSupportTicketRoutes } from '@/mexerica/support-tickets/routes'
 import { createBotPackageRoutes } from '@/mexerica/bot-packages/routes'
 import { createBotPackRoutes } from '@/mexerica/bot-packs/routes'
@@ -145,6 +146,12 @@ agent.route('/', createBotPackRoutes())
 agent.route('/', createBotPackageRoutes())
 agent.route('/', createGmailReviewRoutes())
 agent.route('/', createSupportTicketRoutes())
+agent.route(
+  '/',
+  createInstructionVersionRoutes((c, bodyTeamId) =>
+    resolveVerifiedTeamId(c, readTeamIdCandidate(c, bodyTeamId)),
+  ),
+)
 agent.route('/', createMcpExtrasRoutes(liveMcpExtrasDeps(resolveMcpExtrasScope)))
 
 export { chatSurfaceMessage } from './agent/chat-surface'

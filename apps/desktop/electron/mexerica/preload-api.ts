@@ -31,6 +31,7 @@ import { replySuggestionsPreloadApi } from './reply-suggestions-preload'
 import { responseStylePreloadApi } from './response-style-preload'
 import { teamNoticePreloadApi } from './team-notice-preload'
 import { instructionReviewPreloadApi } from './instruction-review-preload'
+import { instructionVersionsPreloadApi } from './instruction-versions-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
 import { boxIdlePreloadApi } from './box-idle-preload'
@@ -105,6 +106,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...responseStylePreloadApi,
     ...teamNoticePreloadApi,
     ...instructionReviewPreloadApi,
+    ...instructionVersionsPreloadApi,
     ...approvalDefaultPreloadApi,
     ...agentCredentialsPreloadApi,
     ...memoryPreloadApi,
