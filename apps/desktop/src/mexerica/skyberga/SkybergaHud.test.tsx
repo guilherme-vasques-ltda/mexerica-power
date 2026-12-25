@@ -56,9 +56,16 @@ async function render(node: ReturnType<typeof createElement>) {
     await settle()
   })
   const all = (selector: string) => [...container.querySelectorAll(selector)]
+  // A key cap that waits for the focus holds its place, and nobody reads it.
+  const words = (b: ReturnType<typeof all>[number]) =>
+    [...b.childNodes]
+      .filter((node) => !(node as unknown as Element).classList?.contains('invisible'))
+      .map((node) => node.textContent)
+      .join('')
+      .trim()
   const button = (name: string) =>
     all('button').find(
-      (b) => b.textContent.trim() === name || b.getAttribute('aria-label') === name,
+      (b) => words(b) === name || b.getAttribute('aria-label') === name,
     ) as unknown as HTMLButtonElement | undefined
   const radio = (name: string) =>
     all('[role="radio"]').find((r) => r.textContent === name) as unknown as HTMLElement

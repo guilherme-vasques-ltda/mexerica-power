@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { COMPOSIO_EVENTS, isComposioTriggerEvent } from '@/lib/composio-triggers'
+import { placeDescription } from '@/mexerica/place-automations/place'
 
 function hourlyDescription(minute: string, hour: string): string | undefined {
   if (hour === '*') {
@@ -51,11 +53,13 @@ export function triggerScheduleDescription(trigger: {
   cronExpression?: string
   timeZone?: string
   composio?: { event: string }
+  place?: { event: string }
 }): string {
   if (trigger.triggerType === 'composio')
     return isComposioTriggerEvent(trigger.composio?.event)
       ? COMPOSIO_EVENTS[trigger.composio.event].description
       : 'When an account event arrives'
+  if (trigger.triggerType === 'place') return placeDescription(trigger.place)
   if (trigger.triggerType !== 'cron') return 'When a webhook arrives'
 
   const description = describeCron(trigger.cronExpression ?? '')

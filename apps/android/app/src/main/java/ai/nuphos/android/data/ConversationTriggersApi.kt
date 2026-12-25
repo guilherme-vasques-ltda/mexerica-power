@@ -1,8 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.R
 import kotlinx.serialization.Serializable
+
+@Serializable
+data class TriggerPlace(val event: String)
 
 @Serializable
 data class ConversationTrigger(
@@ -13,6 +17,8 @@ data class ConversationTrigger(
     val scheduleDescription: String? = null,
     val cronExpression: String? = null,
     val nextRunAt: String? = null,
+    /** A place Trigger only: arriving or leaving. Where is known only to its owner's iPhone. */
+    val place: TriggerPlace? = null,
     val canManage: Boolean = false,
     /** This server runs one press of Run now once, paused or not; absent from older servers. */
     val canRunNow: Boolean = false,
@@ -20,7 +26,7 @@ data class ConversationTrigger(
     /** The message is the event's text alone, with nothing for the Bot to do; absent from older servers. */
     val eventOnlyMessage: Boolean = false,
 ) {
-    val schedule: String get() = scheduleDescription ?: if (triggerType == "cron") Words(R.string.fixed_schedule, cronExpression.orEmpty()) else Words(R.string.fixed_webhook_when)
+    val schedule: String get() = place?.let { Words(if (it.event == "leave") R.string.fixed_place_leave else R.string.fixed_place_arrive) } ?: scheduleDescription ?: if (triggerType == "cron") Words(R.string.fixed_schedule, cronExpression.orEmpty()) else Words(R.string.fixed_webhook_when)
 }
 
 object ConversationTriggersApi {

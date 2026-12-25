@@ -31,6 +31,7 @@ At the top of **Stats**, **Summary of Bot conversations** shows one or two short
 - A number that could not be read is left out, never shown as zero. With no questions and nothing else to say, it says so; if nothing could be read, the line is hidden. If you lose access to the team, the line disappears the next time the app checks (it is not notified in real time). Older self-hosted servers without this feature do not show it.
 
 ### Tips while you wait
+
 On the computer, when a reply takes more than 10 seconds, a short line under the working line can teach one thing the app does, for example a keyboard shortcut or how to quote part of a message. There is one tip per reply, only about something that conversation has, and it goes away when the reply ends, fails or the Bot needs you. Press **Close tip** to never see that tip again on this computer. To turn all tips off, open **Settings → Appearance → Tips while you wait**. Zen mode shows no tips. Phones do not have this.
 
 ### Analyze an image
@@ -104,6 +105,14 @@ If one part of the window cannot be shown (a chat, a side panel, the sidebar, th
 - **iOS extras:** supports **Device apps** (Calendar, Reminders, Contacts, Location — not Notes), home screen Widgets, Live Activities, and Share Extension. **Android** cannot connect Device apps; where the server supports it, **Settings → Computers → Device apps** lists your devices and what each one can connect, read-only.
 - **Mobile onboarding status:** signed-out Cloud builds show an animated Welcome screen with language selection before sign-in (self-hosted goes straight to sign-in). The post-login free-computer Cloud Tour is currently disabled in mobile builds.
 
+### Places (iPhone and iPad)
+
+In **Settings → Places**, save where you work, study or live, up to 20 places: search for an address, use your current location or move the map. A place is watched only while an automation that is on uses it (see **Automations by place** in the automations guide); Mexerica then notices when you come within about 200 meters and when you leave, and the page shows the last arrival or departure.
+
+- **Permission:** iOS is asked for **Always** location only when you create an automation by place, never for saving a place.
+- **Privacy:** places stay on that device. Addresses and coordinates are not sent to Mexerica or to your Bots, and they are not in backups. Signing out erases them. The map and the address search are from Apple.
+- **Android** does not have Places yet.
+
 ## Mexerica for Chrome (Extension, Manifest V3)
 
 Requires Chrome 120+ on desktop. Connects to Mexerica Cloud or self-hosted servers.
@@ -112,7 +121,8 @@ Requires Chrome 120+ on desktop. Connects to Mexerica Cloud or self-hosted serve
 - **Visual annotations (`#1..#10`):** drop up to 10 numbered pins on page elements with notes and read-only React/Vue/Svelte tree inspection.
 - **Browser control (CDP):** opens background tabs in colored Tab Groups or a background window with **Ask before**, **Automatic**, or **Read-only** modes. Top overlay (`Approve` / `Decline` / `Stop` / `Continue`) automatically blocks password, card, and OTP fields, redacts credentials in DevTools, and detaches immediately when closed.
 - **Use my Chrome:** the side panel asks once whether Mexerica may use this Chrome. After **Use my Chrome**, the Bot can work in every open tab with the accounts already signed in there, without asking at each step: open sites, switch tabs, fill in and send forms, and download files. It works in tabs behind the one on screen, and what it does goes out in the person's name. Incognito tabs stay out of reach. Chrome may also ask about downloads; refusing only means the Bot does not learn the folder of a saved file.
-- **What still asks:** passwords, the vault or security codes, and payments wait for the person's **Approve**, or for the person to fill them in, in every mode. Parts of a page the extension cannot read, such as some embedded frames, ask too.
+- **Several steps at once:** when the next steps are already clear, such as filling in a form and sending it, the Bot sends them together (up to 20) and gets back what each one changed. The batch ends at the first step that fails, that shows no effect, that the person refuses or that leads to another page, and the person's **Stop** ends it before the next step. It needs an updated extension; with an older one the Bot goes one step at a time.
+- **What still asks:** passwords, the vault or security codes, and payments wait for the person's **Approve**, or for the person to fill them in, in every mode. Parts of a page the extension cannot read, such as some embedded frames, ask too. The card for a payment shows its total, and a new card comes when an amount on the page changes. When the extension cannot confirm the total, the person finishes the payment on the page.
 - **Who can ask:** only the Bot's owner. In a group chat, a Slack or Discord thread or a shared conversation, the Bot uses the owner's Chrome only when the owner is the one asking. If a teammate, a teammate's Bot or an outside event such as a GitHub comment is part of the same turn, the Bot says that only its owner can ask to use the owner's Chrome and answers the rest normally. That includes a teammate who writes while the Bot is still working. The owner can ask again in a new message once that turn ends. Work the Bot hands to a helper or schedules for later follows whoever asked for it. In a workflow, once a teammate starts the run or moves it on (approves, asks for changes, tries again, skips or resumes), its next steps do not use the owner's Chrome. An automation uses it on its schedule or when its owner runs it, not when a webhook or an event of a connected account fires it. The direct conversation with the owner works as before, with no extra question.
 - **Taking it back:** open the extension's **Settings → Use of your Chrome → Turn off**. Work stops at once and the Bot goes back to the side panel's tab and the tabs it opens. Signing out also removes the permission.
 - **X (`@mexericabot`):** optional helper on `x.com`/`twitter.com` to draft replies to mentions — you always publish replies yourself; the extension never posts on its own.

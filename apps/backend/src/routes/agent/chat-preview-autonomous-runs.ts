@@ -9,6 +9,7 @@ import {
   setClaudeCodeAutonomousUpdateHandler,
 } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { logError } from '@/lib/observability'
+import { withoutCompactionReplies } from '@/mexerica/auto-compaction/handed-on'
 import { observeRunProof } from '@/mexerica/run-proof/observe'
 import { createTurnRepeatGuard } from '@/mexerica/turn-guards/frames'
 
@@ -95,5 +96,7 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
 
 registerBackgroundToolPersistence()
 
-setClaudeCodeAutonomousUpdateHandler(autonomous.update)
-setClaudeCodeAutonomousPermissionHandler(autonomous.permission)
+const shown = withoutCompactionReplies(autonomous)
+
+setClaudeCodeAutonomousUpdateHandler(shown.update)
+setClaudeCodeAutonomousPermissionHandler(shown.permission)

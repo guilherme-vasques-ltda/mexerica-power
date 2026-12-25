@@ -963,3 +963,62 @@ test('a pending paste counts as an attached file in the composer and never enter
     delete api.savePastedAttachments
   }
 })
+
+// What each chat hands its composer: a Bot's chat or group lists no commands of the agent.
+for (const [surface, props] of Object.entries({
+  'a Bot chat or group': { runtimeState: undefined, modelSession: undefined },
+  'a job or topic': {
+    runtimeState: { ...idle, commands: [{ name: 'compact', description: 'Summarize' }] },
+  },
+  'a working AI': {
+    runtimeState: { ...idle, state: 'active', actions: { ...idle.actions, send: false } },
+  },
+}))
+  test(`/compact in ${surface} runs the action and sends no message`, async () => {
+    const compact = mock(async () => ({ results: [{ sessionId: 'chat', result: 'compacted' }] }))
+
+    Object.assign(window.api, { mexericaCompact: compact })
+    send.mockClear()
+    const { host, close } = await mount(
+      <Composer {...chat} {...props} mentionScope={{ teamId: 'team', sessionId: 'chat' }} />,
+    )
+    const box = host.querySelector<HTMLElement>('[aria-label="Message"]')
+
+    assert.ok(box)
+    const type = async (text: string) =>
+      act(async () => {
+        box.textContent = text
+        const node = box.firstChild
+
+        if (node) window.getSelection()?.collapse(node, text.length)
+        box.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+    const press = async (key: string) =>
+      act(async () => {
+        box.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      })
+
+    try {
+      await type('/compact')
+      await press('Enter')
+      assert.deepEqual(compact.mock.calls, [['chat', 'team']])
+      assert.equal(box.textContent, '')
+      await type('/comp')
+      await press('ArrowDown')
+      await press('Enter')
+      assert.equal(compact.mock.calls.length, 2)
+      if (surface !== 'a working AI') {
+        await type('/compact')
+        await press('Escape')
+        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Send"]')?.click())
+        assert.equal(compact.mock.calls.length, 3)
+        assert.equal(send.mock.calls.length, 0)
+        await type('what does /compact do?')
+        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Send"]')?.click())
+        assert.equal(send.mock.calls.length, 1)
+        assert.equal(compact.mock.calls.length, 3)
+      } else assert.equal(send.mock.calls.length, 0)
+    } finally {
+      await close()
+    }
+  })

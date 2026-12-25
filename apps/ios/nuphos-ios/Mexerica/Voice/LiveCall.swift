@@ -45,6 +45,8 @@ final class LiveCall: Identifiable {
     private let readsWaiting: Bool
     private var takesAnswers = false
     var onCard: ((LiveCallServerMessage) -> Void)?
+    /// The place this iPhone found for each one the server asked about.
+    private var calledPlaces: [String: String] = [:]
     private var pathMonitor: NWPathMonitor?
     private var socket: URLSessionWebSocketTask?
     private var urlSession: URLSession?
@@ -301,13 +303,53 @@ final class LiveCall: Identifiable {
     func callBody(model: String?, voice: String?) -> [String: Any] {
         LiveCallModel.callBody(sessionId: chat.sessionId, provider: provider, model: model, voice: voice,
                                language: LiveCallAPI.language, silenceSeconds: silenceSeconds,
-                               useBotSettings: botSettings != nil, cards: readsWaiting, car: fromCar)
+                               useBotSettings: botSettings != nil, cards: readsWaiting, places: preparesPlaces, car: fromCar)
     }
 
     private func openCall(model: String?, voice: String?) async throws -> String {
         let opened = try await LiveCallAPI.openCall(teamId: chat.teamId, body: callBody(model: model, voice: voice), token: token)
         takesAnswers = readsWaiting && opened.cards
         return opened.id
+    }
+
+    // MARK: Automations by place
+
+    /// Only where the server announces it, and not in a call opened just to read what waits.
+    private var preparesPlaces: Bool {
+        #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+        !readsWaiting && VoiceOffer.shared.capabilities(for: token, consent: true)?.relay?.places == 1
+        #else
+        false
+        #endif
+    }
+
+    private func place(_ message: LiveCallServerMessage) {
+        #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+        guard preparesPlaces, state.phase == .live else { return }
+        switch message {
+        case .place(let id, let name):
+            let called = PlaceMonitor.shared.called(name)
+            calledPlaces[id] = called.placeId
+            send(LiveCallAppMessage.place(id: id, state: called.state))
+        case .placeCreate(let id, let leaving, let task):
+            // Only the place this iPhone answered for, and once.
+            guard let placeId = calledPlaces.removeValue(forKey: id) else { return send(LiveCallAppMessage.placeCreated(id: id, ok: false)) }
+            var draft = AutomationDraft()
+            draft.start = leaving ? .leave : .arrive
+            draft.placeId = placeId
+            draft.botId = chat.sessionId
+            draft.task = task
+            Task {
+                let made = try? await AutomationsAPI.create(draft, key: "ios:\(self.id.uuidString):\(id)", token: token, teamId: chat.teamId)
+                let kept = made.map {
+                    PlaceMonitor.shared.use(PlaceAutomation(id: $0, teamId: chat.teamId, placeId: placeId, event: leaving ? .leave : .arrive))
+                }
+                guard state.phase == .live else { return }
+                send(LiveCallAppMessage.placeCreated(id: id, ok: kept == true))
+            }
+        default: break
+        }
+        #endif
     }
 
     private func fail(_ error: Error, at stage: LiveCallAttempt.Stage = .preflight) {
@@ -458,6 +500,7 @@ final class LiveCall: Identifiable {
             apply(state.receive(message, nowMs: nowMs()))
             switch message {
             case .card, .cardState: onCard?(message)
+            case .place, .placeCreate: place(message)
             default: break
             }
             if case .pace(let value, true) = message, state.pace?.current == value, state.pace?.asked == nil {
