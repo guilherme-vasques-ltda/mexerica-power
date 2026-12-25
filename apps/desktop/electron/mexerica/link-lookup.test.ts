@@ -31,6 +31,7 @@ mock.module('electron', {
 })
 mock.module('../main/account-leave.ts', {
   namedExports: {
+    mayLeaveAccount: () => Promise.resolve(true),
     nextReload: () => ({ reloaded: Promise.resolve(), cancel: () => {} }),
     reloadWindows: () => {},
   },
