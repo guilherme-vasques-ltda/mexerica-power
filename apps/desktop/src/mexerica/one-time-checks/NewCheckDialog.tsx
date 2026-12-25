@@ -12,7 +12,7 @@ import { clearFailureNotice, keepFailureNotice } from '../failureNotice'
 import { DateInput } from '../personal-tasks/DateField'
 import { TriggerTimeFields } from '../trigger-editor/TriggerTimeFields'
 
-import { checkInput } from './contract'
+import { checkInput, suggestedTime } from './contract'
 import { createCheck } from './queries'
 
 import type { CheckDraft, DraftProblem, NewCheck } from './contract'
@@ -22,14 +22,6 @@ const PROBLEM: Record<DraftProblem, () => string> = {
   url: () => t('Use an address that starts with https:// and has no password.'),
   time: () => t('Choose a time in the future.'),
   consent: () => t('Allow the check before you schedule it.'),
-}
-
-/** The next full hour on this computer's clock, as the form keeps it. */
-function nextHour(): string {
-  const at = new Date(Date.now() + 3_600_000)
-  const two = (value: number) => String(value).padStart(2, '0')
-
-  return `${String(at.getFullYear())}-${two(at.getMonth() + 1)}-${two(at.getDate())}T${two(at.getHours())}:00`
 }
 
 export function NewCheckDialog({
@@ -48,7 +40,7 @@ export function NewCheckDialog({
     sessionId: conversations[0]?.sessionId ?? '',
     label: '',
     url: '',
-    at: nextHour(),
+    at: suggestedTime(new Date()),
     contains: '',
     consent: false,
   }))

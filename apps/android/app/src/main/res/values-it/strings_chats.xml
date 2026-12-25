@@ -21,11 +21,11 @@
     <string name="chats_file_open">Apri %1$s</string>
     <string name="chats_file_save">Salva %1$s</string>
     <string name="chats_ok">Va bene</string>
-    <string name="chats_bots">Bots</string>
+    <string name="chats_bots">Bot</string>
     <string name="chats_bot">Bot</string>
     <string name="chats_new_bot">Nuovo Bot</string>
     <string name="chats_loading">Caricamento chat…</string>
-    <string name="chats_empty_title">Nessun Bots ancora</string>
+    <string name="chats_empty_title">Nessun Bot ancora</string>
     <string name="chats_empty_body">Un Bot è un collega con cui chatti e a cui affidi il lavoro. Tocca + per creare il primo.</string>
     <string name="chats_more_actions">Più azioni</string>
     <string name="chats_is_typing">%1$s sta scrivendo</string>
@@ -83,7 +83,7 @@
     <string name="chats_presence_next_wake">Risveglia o ricollega il computer, oppure riapri Mexerica dopo un aggiornamento. Puoi anche spostare questo Bot su una Box o un altro motore IA.</string>
     <string name="chats_presence_next_sign_in">Accedi di nuovo sul suo computer o passa questo Bot a un altro strumento AI.</string>
     <string name="chats_presence_next_switch">Passa questo Bot a un altro strumento AI.</string>
-    <string name="chats_presence_next_ask_owner">Chiedi al proprietario dell\'Bot di risolvere questo problema.</string>
+    <string name="chats_presence_next_ask_owner">Chiedi al proprietario del Bot di risolvere questo problema.</string>
     <string name="chats_presence_next_ask_reconnect">Chiedi a %1$s di ricollegare questo Bot.</string>
     <string name="chats_presence_next_ask_sign_in">Chiedi a %1$s di firmare nuovamente questo Bot.</string>
     <string name="chats_presence_next_ask_switch">Chiedi a %1$s di passare questo Bot a un altro strumento AI.</string>
@@ -123,7 +123,7 @@
     <string name="chats_wake_failed">Impossibile riattivare il computer.</string>
     <string name="chat_integration_pick_hint">Scegli un account collegato per farlo usare a questo lavoro.</string>
     <string name="chat_integration_owner_hint">Il proprietario del lavoro può scegliere le credenziali per questo lavoro.</string>
-    <string name="chat_integration_connect_hint_admin">Account non ancora collegato? Aggiungilo in Connectors, poi torna qui e sceglilo.</string>
-    <string name="chat_integration_connect_hint_member">Account non ancora collegato? Chiedi a un amministratore del team di aggiungerlo in Connectors, poi torna qui e sceglilo.</string>
+    <string name="chat_integration_connect_hint_admin">Account non ancora collegato? Aggiungilo in Connettori, poi torna qui e sceglilo.</string>
+    <string name="chat_integration_connect_hint_member">Account non ancora collegato? Chiedi a un amministratore del team di aggiungerlo in Connettori, poi torna qui e sceglilo.</string>
     <string name="chats_working_open">Apri lavoro</string>
 </resources>

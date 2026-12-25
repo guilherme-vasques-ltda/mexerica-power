@@ -7,7 +7,7 @@ import { REQUEST_LIST_CHANGE } from '@/mexerica/entity-ref-changes'
 
 import { ACCESS_PROJECTION, generalAccessOf, isBot, isParticipant } from './db/access'
 import { agentConversations } from './db/shared'
-import { teamChangeWatcher } from './team-change-watcher'
+import { CHANGE_WAIT_MS, teamChangeWatcher } from './team-change-watcher'
 
 import type { AgentConversation } from './db/shared'
 import type { ChangeStreamDocument } from 'mongodb'
@@ -119,7 +119,7 @@ export const onConversationChange = teamChangeWatcher<AgentConversation, Changed
           ]),
         },
       ],
-      { fullDocument: 'updateLookup' },
+      { fullDocument: 'updateLookup', maxAwaitTimeMS: CHANGE_WAIT_MS },
     ),
   'agent.conversation_changes',
   (event, publishToTeam) => {

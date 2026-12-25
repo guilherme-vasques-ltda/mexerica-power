@@ -75,7 +75,8 @@ private struct DraftCheck: Decodable {
         guard let field = candidate, !secure(field), let enclosing = element(attr(field, kAXWindowAttribute)),
               CFEqual(enclosing, window) else { return false }
         if request.action == "live_keys" {
-            guard let key = request.keys?.split(separator: "+").last, key == "return" || key == "enter",
+            guard let keys = request.keys, let key = keys.split(separator: "+").last,
+                  key == "return" || key == "enter" || LiveKeys.draftShortcuts.contains(keys),
                   let focused = element(attr(app, kAXFocusedUIElementAttribute)), CFEqual(field, focused)
             else { return false }
         }
@@ -401,6 +402,10 @@ private struct Shortcut {
 
 /// Live keys: any letter, digit or named key with ⌘/⌥/⌃/⇧. Lock, logout and force-quit combos are refused.
 private enum LiveKeys {
+    static let draftShortcuts: Set<String> = [
+        "cmd+shift+d", "shift+cmd+d", "cmd+delete", "cmd+backspace",
+        "shift+delete", "shift+backspace", "cmd+forwarddelete", "shift+forwarddelete",
+    ]
     static let characters: [String: CGKeyCode] = [
         "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11,
         "q": 12, "w": 13, "e": 14, "r": 15, "y": 16, "t": 17, "1": 18, "2": 19, "3": 20, "4": 21,
@@ -743,6 +748,7 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
         precondition(Shortcut.allowed[keys] == nil)
     }
     precondition(Shortcut.allowed.count == 19)
+    for keys in LiveKeys.draftShortcuts { precondition(LiveKeys.shortcut(keys) != nil, keys) }
     precondition(webKeys("Olá, São Paulo e região inteira", role: "AXTextField")?.joined() ==
                  "Olá, São Paulo e região inteira")
     precondition(webKeys(String(repeating: "👩‍👩‍👧‍👦", count: 9), role: "AXTextField")?

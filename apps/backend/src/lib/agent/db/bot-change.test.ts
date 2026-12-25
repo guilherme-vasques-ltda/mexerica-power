@@ -18,28 +18,40 @@ const botId = new ObjectId()
 // The Bots whose stored photos were pruned.
 let pruned: string[] = []
 
+// The history of a Bot's instructions, which a database of its own test covers.
+const versions = {
+  createIndex: () => Promise.resolve(''),
+  findOne: () => Promise.resolve(null),
+  insertOne: () => Promise.resolve({}),
+  deleteMany: () => Promise.resolve({}),
+}
+
 useDb({
+  withTransaction: (body) => body(undefined as never),
   db: (() => ({
-    collection: () => ({
-      updateOne: (filter: object, update: Update) => {
-        filters.push(filter)
-        updates.push(update)
+    collection: (name: string) =>
+      name === 'mexerica_bot_instruction_versions'
+        ? versions
+        : {
+            updateOne: (filter: object, update: Update) => {
+              filters.push(filter)
+              updates.push(update)
 
-        return Promise.resolve({ matchedCount: 1, modifiedCount: 1, upsertedCount: 1 })
-      },
-      findOneAndUpdate: (_filter: object, update: Update) => {
-        updates.push(update)
+              return Promise.resolve({ matchedCount: 1, modifiedCount: 1, upsertedCount: 1 })
+            },
+            findOneAndUpdate: (_filter: object, update: Update) => {
+              updates.push(update)
 
-        return Promise.resolve({ _id: botId })
-      },
-      // Pruning: the Bot's current face is not a stored photo here.
-      findOne: () => Promise.resolve(null),
-      deleteMany: (filter: { userId: ObjectId }) => {
-        pruned.push(filter.userId.toHexString())
+              return Promise.resolve({ _id: botId })
+            },
+            // Pruning: the Bot's current face is not a stored photo here.
+            findOne: () => Promise.resolve(null),
+            deleteMany: (filter: { userId: ObjectId }) => {
+              pruned.push(filter.userId.toHexString())
 
-        return Promise.resolve()
-      },
-    }),
+              return Promise.resolve()
+            },
+          },
   })) as unknown as typeof dbActual.db,
 })
 

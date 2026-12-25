@@ -107,7 +107,7 @@ struct MexericaProjectEditor: View {
                             Button("Delete project", role: .destructive) { remove() }
                             Button("Cancel", role: .cancel) {}
                         } message: {
-                            Text("Its tasks and Bots stay, out of any project. The repositories on GitHub are not touched.")
+                            Text("If the project has its own Bot, that Bot and the tasks it opened are archived, even if still running. Other tasks and Bots stay, without the project. The repositories on GitHub are not touched.")
                                 + Text(verbatim: " ") + Text("Workflow runs still open are cancelled.")
                         }
                     }

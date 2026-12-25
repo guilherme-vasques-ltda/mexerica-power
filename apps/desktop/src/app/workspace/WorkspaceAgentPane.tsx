@@ -20,6 +20,7 @@ import { ActivityDetailMenu } from '../../mexerica/activity-detail/ActivityDetai
 import { BergaFace, bergaSummary, bergaTitle } from '../../mexerica/berga/summary'
 import { TowerSidePanel, TowerToggle } from '../../mexerica/berga/TowerSide'
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
+import { InterviewMenuItem } from '../../mexerica/bot-interview/InterviewEntry'
 import { TopicHeadingBot } from '../../mexerica/bot-topics/TopicHeadingBot'
 import { useBotTopicOf } from '../../mexerica/bot-topics/topicOf'
 import { useBotTopicName } from '../../mexerica/bot-topics/topics'
@@ -246,7 +247,18 @@ export function WorkspaceAgentPane({
               onRename={() => setRenamingSessionId(savedSessionId)}
               onFork={() => setAgentSidebarPendingFork(savedSessionId)}
               canFork={!selectedSessionReadOnly && !project.managed}
-              projectMenu={project.menu}
+              projectMenu={
+                <>
+                  {mayRename && (
+                    <InterviewMenuItem
+                      teamId={teamId}
+                      sessionId={savedSessionId}
+                      name={currentHeading.title}
+                    />
+                  )}
+                  {project.menu}
+                </>
+              }
               onClosePane={pane?.split ? pane.closePane : undefined}
               summaryInMenu={tight}
             />
