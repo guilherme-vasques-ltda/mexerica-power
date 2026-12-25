@@ -1,29 +1,27 @@
 import { sky } from './copy.ts'
 import { sameLiveConfig } from './live-preferences.ts'
 
-import type { VoiceConnectionOffer } from '../../../../../packages/skyberga/src/v1.4.ts'
 import type { HudLiveSettings } from './hud-shell-hooks.ts'
 import type { LiveCommand, LiveConfig, SkybergaLiveFeed } from './live-bridge.ts'
-import type { Dispatch, SetStateAction } from 'react'
 
 /** Why Live cannot be turned on yet, said with a way to Settings. */
 export type LiveSetup = 'config' | 'consent' | 'voiceConnection' | 'expiredOffer'
 
 type Scope = { sessionId: string; generation: number }
 
-/** A question about one config. With the saved Voice connection it waits for main's offer. */
+/** A start with the saved Voice connection, while main prepares the offer it needs. */
 export type ConfigAsked = {
   place: string
   config: LiveConfig
   restart?: 'startLive' | 'unmuteMic'
-  /** Undefined while main prepares it, null when there is none to accept. */
-  offer?: VoiceConnectionOffer | null
+  /** Null when there is none to use. */
+  offer?: null
   expired?: boolean
 }
 
 export type Asked = ConfigAsked | { place: string; setup: LiveSetup }
 
-const usesVoiceConnection = (config: LiveConfig | null | undefined) =>
+export const usesVoiceConnection = (config: LiveConfig | null | undefined) =>
   config?.credentialSource === 'voice_connection'
 
 /** Settings allow Live with the saved Voice connection only while the server says it is there. */
@@ -43,68 +41,48 @@ export function voiceConnectionRefusal(config: LiveConfig | null | undefined, co
   }
 }
 
-/** The setup notice an open question shows when its offer is gone or never came. */
+/** The setup notice shown when the offer is gone or never came. */
 export function voiceConnectionSetup(kept: Asked | null): LiveSetup | undefined {
   if (!kept || !('config' in kept) || kept.offer !== null) return undefined
 
   return kept.expired ? 'expiredOffer' : 'voiceConnection'
 }
 
-/**
- * Asks main for a one-call offer for the saved Voice connection. Only the question still open
- * takes the answer: a late one for a closed or replaced question is dropped.
- */
-export function prepareOffer(
-  next: Asked,
-  scope: Scope | null,
-  feed: SkybergaLiveFeed | undefined,
-  now: () => number,
-  setAsked: Dispatch<SetStateAction<Asked | null>>,
-) {
-  setAsked(next)
-  if (!scope || !('config' in next) || !usesVoiceConnection(next.config)) return
-  const prepare = feed?.prepareVoiceConnection
-
-  if (!prepare) {
-    setAsked({ ...next, offer: null })
-
-    return
-  }
-  void prepare({ sessionId: scope.sessionId, generation: scope.generation }).then((offer) =>
-    setAsked((current) => {
-      if (current !== next) return current
-      if (offer && offer.expiresAt <= now()) return { ...next, offer: null, expired: true }
-
-      return { ...next, offer }
-    }),
-  )
-}
-
 type Ask<C = LiveCommand> = C extends unknown ? Omit<C, keyof Scope> : never
 
 /**
- * Answers yes to the open question for one call: the command to send, or null when there is
- * none. An offer that expired before the click turns the question into "start again".
+ * Asks main for a one-call offer for the saved Voice connection and starts the call with it: the
+ * click that got here is the person's yes. A late offer, for a start that was canceled or that
+ * Settings no longer allows, is dropped.
  */
-export function answerOffer(
-  kept: Asked | null,
-  now: () => number,
-  setAsked: Dispatch<SetStateAction<Asked | null>>,
-): Ask | null {
-  if (!kept || !('config' in kept) || !kept.offer) return null
-  const { offer, config } = kept
+export function prepareOffer(
+  next: ConfigAsked,
+  scope: Scope,
+  feed: SkybergaLiveFeed,
+  options: {
+    now: () => number
+    open: () => boolean
+    settle: (asked: Asked | null) => void
+    start: (command: Ask) => void
+  },
+) {
+  const prepare = feed.prepareVoiceConnection
 
-  if (offer.expiresAt <= now()) {
-    setAsked({ ...kept, offer: null, expired: true })
+  if (!prepare) return options.settle({ ...next, offer: null })
+  void prepare({ sessionId: scope.sessionId, generation: scope.generation }).then((offer) => {
+    if (!options.open()) return
+    if (!offer) return options.settle({ ...next, offer: null })
+    if (offer.expiresAt <= options.now())
+      return options.settle({ ...next, offer: null, expired: true })
+    const voiceConnectionConsent = { offerId: offer.offerId, payer: offer.payer }
 
-    return null
-  }
-  setAsked(null)
-  const voiceConnectionConsent = { offerId: offer.offerId, payer: offer.payer }
-
-  return kept.restart === 'unmuteMic'
-    ? { type: 'unmuteMic', voiceConnectionConsent }
-    : { type: 'startLive', config, voiceConnectionConsent }
+    options.settle(null)
+    options.start(
+      next.restart === 'unmuteMic'
+        ? { type: 'unmuteMic', voiceConnectionConsent }
+        : { type: 'startLive', config: next.config, voiceConnectionConsent },
+    )
+  })
 }
 
 /** What was asked stands only where it was asked, with Settings still saying the same. */
@@ -134,10 +112,9 @@ export function keptOf(
   return ('config' in asked && asked.restart ? paused : off) ? asked : null
 }
 
-export const configOf = (kept: Asked | null) => (kept && 'config' in kept ? kept.config : null)
 export const setupOf = (kept: Asked | null) => (kept && 'setup' in kept ? kept.setup : null)
 
-/** The question to open when the Live button is pressed with Live off. */
+/** What the Live button starts with Live off, or what is still missing. */
 export function askFor(place: string, settings: HudLiveSettings): Asked {
   if (!settings.config) return { place, setup: 'config' }
   if (!voiceConnectionReady(settings)) return { place, setup: 'voiceConnection' }

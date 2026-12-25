@@ -159,10 +159,8 @@ export function preferences(dir: string) {
         ...rest,
         quick: { ...prevQuick, ...quick },
         liveConfig: structuredClone(patch.liveConfig ?? prev.liveConfig ?? null),
-        liveConsent:
-          patch.enabled === false || patch.liveConfig
-            ? false
-            : (patch.liveConsent ?? prev.liveConsent ?? false),
+        // Choosing what goes live is the permission for it, kept until the person turns it off.
+        liveConsent: patch.liveConsent ?? (patch.liveConfig ? true : (prev.liveConsent ?? false)),
         shortcuts: { ...prev.shortcuts, ...shortcuts },
         decision: {
           ...(source === 'openrouter'

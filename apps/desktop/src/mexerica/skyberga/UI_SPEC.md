@@ -1417,19 +1417,15 @@ e 1.3 fica como estava: sem a ponte Live no preload, o painel é o do 1.3, igual
   - Cheio (Laranja) só com algo no ar: `live_listening` ou `live_speaking`.
   - Contornado em âmbar quando a transmissão existe mas nada sai: conectando, pausada ou
     desconhecida.
-- **Ligar nunca é um clique só.** O clique abre a pergunta “Ligar o Modo Live?”, que diz o que
-  vai ao vivo, para qual provedor e por qual credencial. Só **Ligar o Live** manda `startLive`,
-  com a configuração e a permissão que as Configurações têm naquele instante.
-  - A pergunta vale só onde foi feita: fecha se a sessão, a geração, a configuração ou a
-    permissão mudarem, e enquanto as Configurações são relidas.
-  - Com a sessão em Agir (ou em Mostre-me com “Permitir os modos que agem” ligado) e um provedor
-    que pede ações (Gemini Live ou OpenAI Realtime), a pergunta acrescenta “Aqui o Live age
-    direto: clica, digita e troca de app por você. Ele para e pede você só em campo de senha, no
-    Cofre e em pagamento.” Se a sessão ainda estiver em Mostre-me, o **Ligar o Live** manda
-    primeiro `setMode` para Agir e, se o main aceitar, `startLive` na geração nova. Se o main
-    recusar, o Live não liga. Com a sessão já em Agir, vai direto o `startLive`.
-  - Quando a tela vai ao vivo, a pergunta também diz “Se você trocar de janela ou app, o Live passa
-    a ver a nova e mandá-la ao provedor, sem perguntar de novo.”
+- **Ligar é um clique só, sem pergunta.** O clique manda `startLive` com a configuração e a permissão
+  que as Configurações têm naquele instante. Escolher o que vai ao vivo nas Configurações já dá a
+  permissão, que fica lembrada até a pessoa desligar **Permitir o Modo Live**.
+  - Com a sessão em Mostre-me, “Permitir os modos que agem” ligado e um provedor que pede ações
+    (Gemini Live ou OpenAI Realtime), o clique manda primeiro `setMode` para Agir e, se o main aceitar,
+    `startLive` na geração nova. Se o main recusar, o Live não liga.
+  - Com a conexão de Voz salva, o clique pede ao main a oferta daquela chamada e a chamada começa
+    sozinha. Enquanto isso, “Conferindo a sua conexão de Voz…” e **Cancelar**. A oferta que chega
+    depois de cancelar, ou de as Configurações mudarem, é descartada.
   - Sem configuração escolhida: “O Modo Live ainda não está configurado”. Sem a permissão do
     Live: “O Modo Live precisa da sua permissão”. Os dois levam às Configurações.
   - Enquanto as Configurações são lidas, o botão fica desligado (“Lendo as configurações do

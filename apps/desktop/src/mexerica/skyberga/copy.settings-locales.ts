@@ -227,15 +227,12 @@ const ES = {
   'through Mexerica Cloud': 'a través de Mexerica Cloud',
   'microphone only': 'solo micrófono',
   'At least one of the two stays on.': 'Al menos uno de los dos sigue activado.',
-  'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-    'Vale solo para lo elegido arriba. Si algo cambia, te lo vuelvo a pedir.',
+  'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+    'Elegir arriba ya lo permite. Desactívalo para que Live no se inicie.',
   'microphone and screen': 'micrófono y pantalla',
   'Choose the provider to see its key.': 'Elige el proveedor para ver su clave.',
   'with your own key': 'con tu propia clave',
   'screen only': 'solo pantalla',
-  'Allow sending live to {provider}?': '¿Permitir enviar en directo a {provider}?',
-  'Goes live: {media}. To: {provider}, {source}.':
-    'Va en directo: {media}. A: {provider}, {source}.',
   'Protected apps and password fields pause everything.':
     'Las apps protegidas y los campos de contraseña lo pausan todo.',
   'Jev source: {source}': 'Decisiones rápidas: {source}',
@@ -477,15 +474,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': 'via Mexerica Cloud',
     'microphone only': 'micro seulement',
     'At least one of the two stays on.': 'Au moins l’un des deux reste activé.',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      'Valable seulement pour ce qui est choisi ci-dessus. Si quelque chose change, je redemande.',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      'Choisir ci-dessus suffit à l’autoriser. Désactivez-le pour empêcher Live de démarrer.',
     'microphone and screen': 'micro et écran',
     'Choose the provider to see its key.': 'Choisissez le fournisseur pour voir sa clé.',
     'with your own key': 'avec votre propre clé',
     'screen only': 'écran seulement',
-    'Allow sending live to {provider}?': 'Autoriser l’envoi en direct à {provider} ?',
-    'Goes live: {media}. To: {provider}, {source}.':
-      'En direct : {media}. Vers : {provider}, {source}.',
     'Protected apps and password fields pause everything.':
       'Les apps protégées et les champs de mot de passe mettent tout en pause.',
     'Jev source: {source}': 'Décisions rapides : {source}',
@@ -719,15 +713,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': 'melalui Mexerica Cloud',
     'microphone only': 'hanya mikrofon',
     'At least one of the two stays on.': 'Setidaknya salah satu dari keduanya tetap menyala.',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      'Hanya berlaku untuk yang dipilih di atas. Jika ada yang berubah, saya akan bertanya lagi.',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      'Memilih di atas sudah mengizinkannya. Matikan agar Live tidak dimulai.',
     'microphone and screen': 'mikrofon dan layar',
     'Choose the provider to see its key.': 'Pilih penyedia untuk melihat kuncinya.',
     'with your own key': 'dengan kunci Anda sendiri',
     'screen only': 'hanya layar',
-    'Allow sending live to {provider}?': 'Izinkan siaran langsung ke {provider}?',
-    'Goes live: {media}. To: {provider}, {source}.':
-      'Disiarkan langsung: {media}. Ke: {provider}, {source}.',
     'Protected apps and password fields pause everything.':
       'App yang dilindungi dan kolom kata sandi menjeda semuanya.',
     'Jev source: {source}': 'Keputusan cepat: {source}',
@@ -955,15 +946,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': 'Mexerica Cloud 経由',
     'microphone only': 'マイクのみ',
     'At least one of the two stays on.': '2 つのうち少なくとも 1 つはオンのままです。',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      '上で選んだ内容にだけ適用されます。何か変われば、もう一度確認します。',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      '上で選ぶと許可されます。Live を開始させないときはオフにしてください。',
     'microphone and screen': 'マイクと画面',
     'Choose the provider to see its key.': 'プロバイダを選ぶとキーが表示されます。',
     'with your own key': '自分のキーで',
     'screen only': '画面のみ',
-    'Allow sending live to {provider}?': '{provider} へのライブ送信を許可しますか？',
-    'Goes live: {media}. To: {provider}, {source}.':
-      'ライブで送るもの: {media}。送り先: {provider}、{source}。',
     'Protected apps and password fields pause everything.':
       '保護されたアプリとパスワード欄ではすべて一時停止します。',
     'Jev source: {source}': 'クイック判断: {source}',
@@ -1190,15 +1178,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': 'Mexerica Cloud를 통해',
     'microphone only': '마이크만',
     'At least one of the two stays on.': '둘 중 하나는 켜진 상태로 남습니다.',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      '위에서 고른 것에만 적용됩니다. 무엇이든 바뀌면 다시 묻습니다.',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      '위에서 고르면 바로 허용됩니다. Live가 시작되지 않게 하려면 끄세요.',
     'microphone and screen': '마이크와 화면',
     'Choose the provider to see its key.': '제공자를 고르면 키가 보입니다.',
     'with your own key': '내 키로',
     'screen only': '화면만',
-    'Allow sending live to {provider}?': '{provider}(으)로 실시간 전송을 허용할까요?',
-    'Goes live: {media}. To: {provider}, {source}.':
-      '실시간 전송: {media}. 대상: {provider}, {source}.',
     'Protected apps and password fields pause everything.':
       '보호된 앱과 비밀번호 필드에서는 모두 일시 중지됩니다.',
     'Jev source: {source}': '빠른 판단: {source}',
@@ -1426,15 +1411,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': 'ผ่าน Mexerica Cloud',
     'microphone only': 'ไมโครโฟนเท่านั้น',
     'At least one of the two stays on.': 'อย่างน้อยหนึ่งในสองอย่างจะยังเปิดอยู่',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      'ใช้เฉพาะกับสิ่งที่เลือกไว้ด้านบน ถ้ามีอะไรเปลี่ยน จะขออนุญาตใหม่',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      'เลือกด้านบนก็ถือว่าอนุญาตแล้ว ปิดไว้หากไม่ต้องการให้ Live เริ่ม',
     'microphone and screen': 'ไมโครโฟนและหน้าจอ',
     'Choose the provider to see its key.': 'เลือกผู้ให้บริการเพื่อดูคีย์',
     'with your own key': 'ด้วยคีย์ของคุณเอง',
     'screen only': 'หน้าจอเท่านั้น',
-    'Allow sending live to {provider}?': 'อนุญาตให้ถ่ายทอดสดไปยัง {provider} ไหม',
-    'Goes live: {media}. To: {provider}, {source}.':
-      'ถ่ายทอดสด: {media} ไปยัง: {provider}, {source}',
     'Protected apps and password fields pause everything.':
       'แอปที่ได้รับการป้องกันและช่องรหัสผ่านจะหยุดทุกอย่างชั่วคราว',
     'Jev source: {source}': 'การตัดสินใจด่วน: {source}',
@@ -1655,15 +1637,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': '通过 Mexerica Cloud',
     'microphone only': '仅麦克风',
     'At least one of the two stays on.': '两者中至少有一个保持打开。',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      '只适用于上面所选的内容。如有任何变化，我会再次询问。',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      '在上面选择即表示允许。如不想让 Live 启动，请关闭。',
     'microphone and screen': '麦克风和屏幕',
     'Choose the provider to see its key.': '选择服务商后即可看到它的密钥。',
     'with your own key': '使用你自己的密钥',
     'screen only': '仅屏幕',
-    'Allow sending live to {provider}?': '允许实时发送到 {provider} 吗？',
-    'Goes live: {media}. To: {provider}, {source}.':
-      '实时发送：{media}。发送到：{provider}，{source}。',
     'Protected apps and password fields pause everything.': '受保护的 App 和密码字段会暂停一切。',
     'Jev source: {source}': '快速决策：{source}',
   },
@@ -1883,15 +1862,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': '通過 Mexerica Cloud',
     'microphone only': '僅麥克風',
     'At least one of the two stays on.': '兩者中至少有一個保持開啟。',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      '只適用於上面所選的內容。如有任何變化，我會再次詢問。',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      '在上面選擇即表示允許。若不想讓 Live 啟動，請關閉。',
     'microphone and screen': '麥克風和螢幕',
     'Choose the provider to see its key.': '選擇供應商後即可看到它的金鑰。',
     'with your own key': '使用你自己的金鑰',
     'screen only': '僅螢幕',
-    'Allow sending live to {provider}?': '允許即時傳送到 {provider} 嗎？',
-    'Goes live: {media}. To: {provider}, {source}.':
-      '即時傳送：{media}。傳送到：{provider}，{source}。',
     'Protected apps and password fields pause everything.': '受保護的 App 和密碼欄位會暫停一切。',
     'Jev source: {source}': '快速決策：{source}',
   },
@@ -2122,15 +2098,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': 'a través de Mexerica Cloud',
     'microphone only': 'solo micrófono',
     'At least one of the two stays on.': 'Al menos uno de los dos queda activado.',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      'Solo cubre lo elegido arriba. Si cambiás el proveedor, la clave o qué va en vivo, vuelvo a preguntar.',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      'Elegir arriba ya lo permite. Desactivalo para que Live no arranque.',
     'microphone and screen': 'micrófono y pantalla',
     'Choose the provider to see its key.': 'Elegí el proveedor para ver su clave.',
     'with your own key': 'con tu propia clave',
     'screen only': 'solo pantalla',
-    'Allow sending live to {provider}?': '¿Permitir enviar en vivo a {provider}?',
-    'Goes live: {media}. To: {provider}, {source}.':
-      'Va en vivo: {media}. Para: {provider}, {source}.',
     'Protected apps and password fields pause everything.':
       'Las apps protegidas y los campos de contraseña pausan todo.',
     'Jev source: {source}': 'Decisiones rápidas: {source}',
@@ -2362,15 +2335,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': 'através do Mexerica Cloud',
     'microphone only': 'só microfone',
     'At least one of the two stays on.': 'Pelo menos um dos dois fica ligado.',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      'Cobre apenas o que está escolhido acima. Se mudar o fornecedor, a credencial ou o que vai em direto, voltarei a perguntar.',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      'Escolher acima já permite. Desligue para o Live não iniciar.',
     'microphone and screen': 'microfone e ecrã',
     'Choose the provider to see its key.': 'Escolha o fornecedor para ver a sua chave.',
     'with your own key': 'com a sua própria chave',
     'screen only': 'só ecrã',
-    'Allow sending live to {provider}?': 'Permitir enviar em direto para {provider}?',
-    'Goes live: {media}. To: {provider}, {source}.':
-      'Vai em direto: {media}. Para: {provider}, {source}.',
     'Protected apps and password fields pause everything.':
       'Apps protegidas e campos de palavra-passe pausam tudo.',
     'Jev source: {source}': 'Decisões rápidas: {source}',
@@ -2600,15 +2570,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': 'Mexerica Cloud के माध्यम से',
     'microphone only': 'केवल माइक्रोफ़ोन',
     'At least one of the two stays on.': 'दोनों में से कम से कम एक चालू रहता है।',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      'यह केवल ऊपर चुने गए पर लागू होता है। बदलाव पर फिर पूछा जाएगा।',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      'ऊपर चुनना ही अनुमति है। Live शुरू न हो, इसके लिए इसे बंद करें।',
     'microphone and screen': 'माइक्रोफ़ोन और स्क्रीन',
     'Choose the provider to see its key.': 'कुंजी देखने के लिए प्रदाता चुनें।',
     'with your own key': 'अपनी कुंजी के साथ',
     'screen only': 'केवल स्क्रीन',
-    'Allow sending live to {provider}?': '{provider} को लाइव भेजने की अनुमति दें?',
-    'Goes live: {media}. To: {provider}, {source}.':
-      'लाइव जा रहा है: {media}। किसे: {provider}, {source}।',
     'Protected apps and password fields pause everything.':
       'सुरक्षित ऐप और पासवर्ड फ़ील्ड सब रोक देते हैं।',
     'Jev source: {source}': 'तेज़ निर्णय: {source}',
@@ -2841,15 +2808,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': 'tramite Mexerica Cloud',
     'microphone only': 'solo microfono',
     'At least one of the two stays on.': 'Almeno uno dei due resta attivo.',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      'Vale solo per ciò che è scelto sopra. Se cambi provider, credenziale o media, ti chiederò di nuovo.',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      'Scegliere sopra lo consente già. Disattivalo per non far partire Live.',
     'microphone and screen': 'microfono e schermo',
     'Choose the provider to see its key.': 'Scegli il provider per vedere la sua chiave.',
     'with your own key': 'con la tua chiave',
     'screen only': 'solo schermo',
-    'Allow sending live to {provider}?': 'Consentire la trasmissione in diretta a {provider}?',
-    'Goes live: {media}. To: {provider}, {source}.':
-      'In diretta: {media}. A: {provider}, {source}.',
     'Protected apps and password fields pause everything.':
       'App protette e campi password mettono tutto in pausa.',
     'Jev source: {source}': 'Decisioni rapide: {source}',
@@ -3078,15 +3042,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': 'Mexerica Cloud-এর মাধ্যমে',
     'microphone only': 'শুধু মাইক্রোফোন',
     'At least one of the two stays on.': 'দুটির মধ্যে অন্তত একটি চালু থাকে।',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      'এটি শুধু উপরের নির্বাচনের জন্য। বদলালে আমি আবার জিজ্ঞেস করব।',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      'উপরে বেছে নিলেই অনুমতি দেওয়া হয়। Live যাতে শুরু না হয়, এটি বন্ধ করুন।',
     'microphone and screen': 'মাইক্রোফোন ও স্ক্রিন',
     'Choose the provider to see its key.': 'কী দেখতে প্রদানকারী বেছে নিন।',
     'with your own key': 'আপনার নিজের কী দিয়ে',
     'screen only': 'শুধু স্ক্রিন',
-    'Allow sending live to {provider}?': '{provider}-এ লাইভ পাঠানোর অনুমতি দেবেন?',
-    'Goes live: {media}. To: {provider}, {source}.':
-      'লাইভ যাচ্ছে: {media}। প্রাপক: {provider}, {source}।',
     'Protected apps and password fields pause everything.':
       'সুরক্ষিত অ্যাপ ও পাসওয়ার্ড ক্ষেত্র সব থামিয়ে দেয়।',
     'Jev source: {source}': 'দ্রুত সিদ্ধান্ত: {source}',
@@ -3315,15 +3276,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': 'через Mexerica Cloud',
     'microphone only': 'только микрофон',
     'At least one of the two stays on.': 'Хотя бы одно из двух остаётся включённым.',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      'Действует только для выбранного выше. При изменениях я спрошу снова.',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      'Выбор выше уже даёт разрешение. Выключите, чтобы Live не запускался.',
     'microphone and screen': 'микрофон и экран',
     'Choose the provider to see its key.': 'Выберите провайдера, чтобы увидеть его ключ.',
     'with your own key': 'со своим ключом',
     'screen only': 'только экран',
-    'Allow sending live to {provider}?': 'Разрешить прямую отправку в {provider}?',
-    'Goes live: {media}. To: {provider}, {source}.':
-      'В эфире: {media}. Куда: {provider}, {source}.',
     'Protected apps and password fields pause everything.':
       'Защищённые приложения и поля паролей ставят всё на паузу.',
     'Jev source: {source}': 'Быстрые решения: {source}',
@@ -3553,15 +3511,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': 'Mexerica Cloud کے ذریعے',
     'microphone only': 'صرف مائیکروفون',
     'At least one of the two stays on.': 'دونوں میں سے کم از کم ایک آن رہتا ہے۔',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      'یہ صرف اوپر منتخب کردہ پر لاگو ہوتا ہے۔ تبدیلی پر دوبارہ پوچھا جائے گا۔',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      'اوپر انتخاب کرنا ہی اجازت ہے۔ Live کو شروع ہونے سے روکنے کے لیے اسے بند کریں۔',
     'microphone and screen': 'مائیکروفون اور اسکرین',
     'Choose the provider to see its key.': 'اس کی کلید دیکھنے کے لیے فراہم کنندہ منتخب کریں۔',
     'with your own key': 'اپنی کلید کے ساتھ',
     'screen only': 'صرف اسکرین',
-    'Allow sending live to {provider}?': '{provider} کو لائیو بھیجنے کی اجازت دیں؟',
-    'Goes live: {media}. To: {provider}, {source}.':
-      'لائیو جا رہا ہے: {media}۔ کسے: {provider}، {source}۔',
     'Protected apps and password fields pause everything.':
       'محفوظ ایپس اور پاس ورڈ فیلڈز سب روک دیتے ہیں۔',
     'Jev source: {source}': 'فوری فیصلے: {source}',
@@ -3784,15 +3739,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': 'Mexerica Cloud rupi',
     'microphone only': 'mikrofóno añoite',
     'At least one of the two stays on.': 'Peteĩ omyendy mante va’erã.',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      'Oiko eiporavova’ekuépe añoite. Oñemoambue ramo aporandujeýta.',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      'Eiporavóvo yvatépe emoneĩma. Embogue Live ani hag̃ua oñepyrũ.',
     'microphone and screen': 'mikrofóno ha pantálla',
     'Choose the provider to see its key.': 'Eiporavo ome’ẽva ehecha haguã llave.',
     'with your own key': 'ne llave ndive',
     'screen only': 'pantálla añoite',
-    'Allow sending live to {provider}?': 'Emoneĩ oñemondo en vivo {provider}-pe?',
-    'Goes live: {media}. To: {provider}, {source}.':
-      'Oho en vivo: {media}. {provider}-pe, {source}.',
     'Protected apps and password fields pause everything.':
       'App oñangarekóva ha ñe’ẽñemi renda opyta opaite.',
     'Jev source: {source}': 'Jehovasa pya’e: {source}',
@@ -4027,15 +3979,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': 'über Mexerica Cloud',
     'microphone only': 'nur Mikrofon',
     'At least one of the two stays on.': 'Mindestens eines von beiden bleibt an.',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      'Gilt nur für die Auswahl oben. Bei Änderungen frage ich erneut.',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      'Die Auswahl oben erlaubt es bereits. Schalte es aus, damit Live nicht startet.',
     'microphone and screen': 'Mikrofon und Bildschirm',
     'Choose the provider to see its key.': 'Wähle den Anbieter, um seinen Schlüssel zu sehen.',
     'with your own key': 'mit eigenem Schlüssel',
     'screen only': 'nur Bildschirm',
-    'Allow sending live to {provider}?': 'Live-Senden an {provider} erlauben?',
-    'Goes live: {media}. To: {provider}, {source}.':
-      'Geht live: {media}. An: {provider}, {source}.',
     'Protected apps and password fields pause everything.':
       'Geschützte Apps und Passwortfelder pausieren alles.',
     'Jev source: {source}': 'Schnellentscheidungen: {source}',
@@ -4263,14 +4212,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': 'przez Mexerica Cloud',
     'microphone only': 'tylko mikrofon',
     'At least one of the two stays on.': 'Przynajmniej jedno z nich pozostaje włączone.',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      'Dotyczy tylko powyższego wyboru. Przy zmianach zapytam ponownie.',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      'Wybór powyżej już na to pozwala. Wyłącz, aby Live się nie uruchamiał.',
     'microphone and screen': 'mikrofon i ekran',
     'Choose the provider to see its key.': 'Wybierz dostawcę, aby zobaczyć jego klucz.',
     'with your own key': 'z własnym kluczem',
     'screen only': 'tylko ekran',
-    'Allow sending live to {provider}?': 'Zezwolić na wysyłanie na żywo do {provider}?',
-    'Goes live: {media}. To: {provider}, {source}.': 'Na żywo: {media}. Do: {provider}, {source}.',
     'Protected apps and password fields pause everything.':
       'Chronione aplikacje i pola haseł wszystko wstrzymują.',
     'Jev source: {source}': 'Szybkie decyzje: {source}',
@@ -4500,14 +4447,12 @@ export const SETTINGS_LOCALES: Record<
     'through Mexerica Cloud': 'через Mexerica Cloud',
     'microphone only': 'лише мікрофон',
     'At least one of the two stays on.': 'Щонайменше одне з двох лишається ввімкненим.',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      'Діє лише для вибраного вище. При змінах я запитаю знову.',
+    'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+      'Вибір вище вже дає дозвіл. Вимкніть, щоб Live не запускався.',
     'microphone and screen': 'мікрофон і екран',
     'Choose the provider to see its key.': 'Виберіть постачальника, щоб побачити його ключ.',
     'with your own key': 'із власним ключем',
     'screen only': 'лише екран',
-    'Allow sending live to {provider}?': 'Дозволити пряме надсилання до {provider}?',
-    'Goes live: {media}. To: {provider}, {source}.': 'Наживо: {media}. Куди: {provider}, {source}.',
     'Protected apps and password fields pause everything.':
       'Захищені застосунки та поля паролів ставлять усе на паузу.',
     'Jev source: {source}': 'Швидкі рішення: {source}',
