@@ -68,6 +68,10 @@ export async function stopConversationTurn(
 
   if (pause.outcome === 'lost' && options.yieldToPause) return 'pause_settled'
 
+  // First of all, for a turn that ends by itself just now: a message queued behind it keeps the
+  // time of its next try.
+  sessionStopped(userId, sessionId)
+
   // The call's next sentence would start the turn again, so its bot leaves.
   // Not awaited: Stop never waits on Recall.
   if (conversation.meeting)
@@ -87,8 +91,6 @@ export async function stopConversationTurn(
     undefined,
     conversation.claudeCodePreviewContext?.activeTurnKey,
   )
-  // Stop keeps today's wait: a queued message's next try stays where it was.
-  sessionStopped(userId, sessionId)
   const runStopped = await cancelSessionRun(userId, sessionId)
 
   if (conversation.botTopicOf)
