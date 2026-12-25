@@ -753,7 +753,10 @@
     "PUT /vault/items/:name",
     "GET /agent/conversations/:sessionId/instructions/versions",
     "GET /agent/conversations/:sessionId/instructions/versions/:revision",
-    "POST /agent/conversations/:sessionId/instructions/versions/:revision/restore"
+    "POST /agent/conversations/:sessionId/instructions/versions/:revision/restore",
+    "GET /teams/:teamId/notice",
+    "PUT /teams/:teamId/notice",
+    "DELETE /teams/:teamId/notice"
   ],
   "target": [
     "GET /agent-journal/:sessionId",

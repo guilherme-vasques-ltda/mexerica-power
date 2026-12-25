@@ -17,6 +17,7 @@ import { composioConnections } from '../composio-connections'
 import { allBotsOf } from '../connection-policy-store'
 import { eraseGoogleRevocations } from '../google-direct-revocations'
 import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style/store'
+import { TEAM_NOTICE_TEAM_DATA } from '../team-notice/store'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
@@ -126,6 +127,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CLOUD_MACHINES_TEAM_DATA,
   ...BOX_ACCOUNTS_TEAM_DATA,
   ...TURN_PAUSE_TEAM_DATA,
+  TEAM_NOTICE_TEAM_DATA,
   ...ITEM_JOBS_TEAM_DATA,
   {
     collection: AUTO_COMPACTION_COLLECTION,
