@@ -123,6 +123,7 @@ useDb({
   db: () =>
     ({
       collection: () => ({
+        updateMany: () => Promise.resolve({}),
         insertOne: (row: { userId: string; encryptedToken: EncryptedSecret }) => {
           if (failQueue) return Promise.reject(new Error('mongo is down'))
           queued.push(row)

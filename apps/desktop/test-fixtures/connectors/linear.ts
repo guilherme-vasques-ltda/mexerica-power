@@ -187,7 +187,7 @@ export function linearMocks(params: URLSearchParams) {
     atlasDeletePersonalCredential: (_provider: string, _team: string, id: string) => {
       accounts = accounts.filter((each) => each.id !== `oauth:${id}`)
 
-      return Promise.resolve()
+      return Promise.resolve({ revoked: true })
     },
     atlasUnbindLinear: (_team: string, id: string) => {
       accounts = accounts.filter((each) => each.id !== `workspace:${id}`)
