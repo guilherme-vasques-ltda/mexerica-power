@@ -8,11 +8,13 @@ import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { sky } from './copy.ts'
 import { LiveEntry } from './LiveStrip'
 import { ModeToggle } from './ModeToggle'
+import { slidOffFrom } from './slid-off.ts'
 
 import type { HudJev } from './jev-view.ts'
 import type { SkybergaMode } from './mode.ts'
+import type { SlidOff } from './slid-off.ts'
 import type { HudLive } from './useHudLive.ts'
-import type { KeyboardEvent, PointerEvent, Ref } from 'react'
+import type { KeyboardEvent, Ref } from 'react'
 
 /** A press shorter than this is a tap, not a hold: nothing is recorded. */
 export const HOLD_TO_TALK_MS = 250
@@ -29,25 +31,6 @@ const JEV_ICONS = {
   spark: Sparkles,
   orbit: Orbit,
   shield: ShieldCheck,
-}
-
-/** Whether the pointer is off where the button was on the screen when it was pressed. */
-type SlidOff = (event: PointerEvent) => boolean
-
-/**
- * The panel shrinks under a still pointer when a notice above goes away, and takes the button
- * with it. Only the hand moving off counts, so this is measured on the screen, from the press.
- */
-function slidOffFrom(press: PointerEvent): SlidOff {
-  const box = press.currentTarget.getBoundingClientRect()
-  const x = press.screenX - press.clientX
-  const y = press.screenY - press.clientY
-
-  return ({ screenX, screenY }) =>
-    screenX < box.left + x ||
-    screenX > box.right + x ||
-    screenY < box.top + y ||
-    screenY > box.bottom + y
 }
 
 /** Push to talk, wired by the host to the transcription Mexerica already has. */
