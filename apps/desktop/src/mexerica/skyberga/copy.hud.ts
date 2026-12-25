@@ -150,6 +150,8 @@ export const HUD_PT_BR = {
 
   'Expires in {n} s': 'Expira em {n} s',
   'Card in focus. Enter approves, Esc declines.': 'Cartão em foco. Enter aprova, Esc recusa.',
+  'Your answer did not go through. Try again, or press {keys} first.':
+    'A sua resposta não foi aceita. Tente de novo ou aperte {keys} antes.',
   '{keys} brings focus here. Without focus, Enter does not approve.':
     '{keys} traz o foco. Sem foco, Enter não aprova.',
   'Approval request: {action}, in {app}': 'Pedido de aprovação: {action}, no {app}',

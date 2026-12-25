@@ -15,6 +15,7 @@ export const CARD_KEYS = [
   'The approval expired. Nothing was done.',
   'Card in focus. Enter approves, Esc declines.',
   '{keys} brings focus here. Without focus, Enter does not approve.',
+  'Your answer did not go through. Try again, or press {keys} first.',
   'Approval request: {action}, in {app}',
   'show the target',
   'click “{target}”',
@@ -59,6 +60,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
     'Card in focus. Enter approves, Esc declines.': 'Cartão em foco. Enter aprova, Esc recusa.',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '{keys} traz o foco para aqui. Sem foco, Enter não aprova.',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      'A sua resposta não foi aceite. Tente novamente ou prima {keys} primeiro.',
     'Approval request: {action}, in {app}': 'Pedido de aprovação: {action}, em {app}',
     'show the target': 'mostrar o alvo',
     'click “{target}”': 'clicar em “{target}”',
@@ -100,6 +103,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
     'Card in focus. Enter approves, Esc declines.': 'Tarjeta enfocada. Enter aprueba, Esc rechaza.',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '{keys} trae el foco aquí. Sin foco, Enter no aprueba.',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      'Tu respuesta no se aceptó. Inténtalo de nuevo o pulsa {keys} primero.',
     'Approval request: {action}, in {app}': 'Solicitud de aprobación: {action}, en {app}',
     'show the target': 'mostrar el objetivo',
     'click “{target}”': 'hacer clic en “{target}”',
@@ -141,6 +146,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
     'Card in focus. Enter approves, Esc declines.': 'Tarjeta enfocada. Enter aprueba, Esc rechaza.',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '{keys} trae el foco acá. Sin foco, Enter no aprueba.',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      'Tu respuesta no se aceptó. Intentá de nuevo o presioná {keys} primero.',
     'Approval request: {action}, in {app}': 'Pedido de aprobación: {action}, en {app}',
     'show the target': 'mostrar el objetivo',
     'click “{target}”': 'hacer clic en “{target}”',
@@ -183,6 +190,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
       'Carte sélectionnée. Entrée approuve, Échap refuse.',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '{keys} sélectionne cette carte. Sinon, Entrée n’approuve pas.',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      'Votre réponse n’a pas été prise en compte. Réessayez ou appuyez d’abord sur {keys}.',
     'Approval request: {action}, in {app}': 'Demande d’approbation : {action}, dans {app}',
     'show the target': 'montrer la cible',
     'click “{target}”': 'cliquer sur « {target} »',
@@ -224,6 +233,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
     'Card in focus. Enter approves, Esc declines.': 'Scheda attiva. Invio approva, Esc rifiuta.',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '{keys} attiva questa scheda. Se non è attiva, Invio non approva.',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      'La tua risposta non è stata accettata. Riprova o premi prima {keys}.',
     'Approval request: {action}, in {app}': 'Richiesta di approvazione: {action}, in {app}',
     'show the target': 'mostrare la destinazione',
     'click “{target}”': 'fare clic su “{target}”',
@@ -266,6 +277,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
       'Karte ausgewählt. Enter erlaubt, Esc lehnt ab.',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '{keys} wählt diese Karte aus. Sonst erlaubt Enter nichts.',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      'Deine Antwort wurde nicht angenommen. Versuche es erneut oder drücke zuerst {keys}.',
     'Approval request: {action}, in {app}': 'Anfrage: {action}, in {app}',
     'show the target': 'das Ziel zeigen',
     'click “{target}”': 'auf „{target}“ klicken',
@@ -308,6 +321,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
       'Karta jest aktywna. Enter zatwierdza, Esc odrzuca.',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '{keys} uaktywnia tę kartę. Gdy nie jest aktywna, Enter nie zatwierdza.',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      'Twoja odpowiedź nie została przyjęta. Spróbuj ponownie lub najpierw naciśnij {keys}.',
     'Approval request: {action}, in {app}': 'Prośba o zgodę: {action}, w aplikacji {app}',
     'show the target': 'pokazać cel',
     'click “{target}”': 'kliknąć „{target}”',
@@ -350,6 +365,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
       'Карточка в фокусе. Enter разрешает, Esc отклоняет.',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '{keys} переводит фокус сюда. Без фокуса Enter не разрешает.',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      'Ваш ответ не принят. Попробуйте ещё раз или сначала нажмите {keys}.',
     'Approval request: {action}, in {app}': 'Запрос разрешения: {action}, в приложении {app}',
     'show the target': 'показать цель',
     'click “{target}”': 'нажать «{target}»',
@@ -392,6 +409,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
       'Картка у фокусі. Enter дозволяє, Esc відхиляє.',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '{keys} переводить фокус сюди. Без фокуса Enter не дозволяє.',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      'Вашу відповідь не прийнято. Спробуйте ще раз або спершу натисніть {keys}.',
     'Approval request: {action}, in {app}': 'Запит дозволу: {action}, у програмі {app}',
     'show the target': 'показати ціль',
     'click “{target}”': 'натиснути «{target}»',
@@ -433,6 +452,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
     'Card in focus. Enter approves, Esc declines.': '卡片已获得焦点。按 Enter 批准，按 Esc 拒绝。',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '按 {keys} 将焦点移到这里。没有焦点时，Enter 不会批准。',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      '你的回答未被接受。请重试，或先按 {keys}。',
     'Approval request: {action}, in {app}': '批准请求：{action}，应用：{app}',
     'show the target': '显示目标',
     'click “{target}”': '点击“{target}”',
@@ -473,6 +494,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
     'Card in focus. Enter approves, Esc declines.': '卡片已取得焦點。按 Enter 核准，按 Esc 拒絕。',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '按 {keys} 將焦點移到這裡。沒有焦點時，Enter 不會核准。',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      '你的回答未被接受。請再試一次，或先按 {keys}。',
     'Approval request: {action}, in {app}': '核准請求：{action}，應用程式：{app}',
     'show the target': '顯示目標',
     'click “{target}”': '點按「{target}」',
@@ -515,6 +538,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
       'カードを選択中です。Enter で承認、Esc で拒否します。',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '{keys} でこのカードを選択します。選択していないと Enter では承認されません。',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      '回答は受け付けられませんでした。もう一度試すか、先に {keys} を押してください。',
     'Approval request: {action}, in {app}': '承認リクエスト: {action}（{app}）',
     'show the target': '対象を表示',
     'click “{target}”': '「{target}」をクリック',
@@ -558,6 +583,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
       '카드가 선택되었습니다. Enter는 승인, Esc는 거절입니다.',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '{keys} 키로 이 카드를 선택합니다. 선택하지 않으면 Enter로 승인되지 않습니다.',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      '응답이 접수되지 않았습니다. 다시 시도하거나 먼저 {keys}를 누르세요.',
     'Approval request: {action}, in {app}': '승인 요청: {action}, 앱: {app}',
     'show the target': '대상 표시',
     'click “{target}”': '“{target}” 클릭',
@@ -600,6 +627,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
       'เลือกการ์ดนี้อยู่ Enter เพื่ออนุมัติ Esc เพื่อปฏิเสธ',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       'กด {keys} เพื่อเลือกการ์ดนี้ หากไม่ได้เลือก Enter จะไม่อนุมัติ',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      'ระบบไม่ได้รับคำตอบของคุณ ลองอีกครั้ง หรือกด {keys} ก่อน',
     'Approval request: {action}, in {app}': 'คำขออนุมัติ: {action} ใน {app}',
     'show the target': 'แสดงเป้าหมาย',
     'click “{target}”': 'คลิก “{target}”',
@@ -642,6 +671,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
       'Kartu ini aktif. Enter menyetujui, Esc menolak.',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '{keys} mengaktifkan kartu ini. Jika tidak aktif, Enter tidak menyetujui.',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      'Jawaban Anda tidak diterima. Coba lagi, atau tekan {keys} dulu.',
     'Approval request: {action}, in {app}': 'Permintaan persetujuan: {action}, di {app}',
     'show the target': 'tampilkan target',
     'click “{target}”': 'klik “{target}”',
@@ -685,6 +716,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
       'यह कार्ड चुना हुआ है। Enter मंज़ूर करता है, Esc अस्वीकार करता है।',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '{keys} से यह कार्ड चुनें। चुने बिना Enter मंज़ूर नहीं करता।',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      'आपका जवाब स्वीकार नहीं हुआ। फिर कोशिश करें या पहले {keys} दबाएँ।',
     'Approval request: {action}, in {app}': 'मंज़ूरी का अनुरोध: {action}, {app} में',
     'show the target': 'लक्ष्य दिखाना',
     'click “{target}”': '“{target}” पर क्लिक करना',
@@ -727,6 +760,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
       'এই কার্ডটি বাছাই করা আছে। Enter অনুমোদন করে, Esc প্রত্যাখ্যান করে।',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '{keys} দিয়ে এই কার্ড বাছাই করুন। বাছাই না করলে Enter অনুমোদন করে না।',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      'আপনার উত্তর গৃহীত হয়নি। আবার চেষ্টা করুন, অথবা আগে {keys} চাপুন।',
     'Approval request: {action}, in {app}': 'অনুমোদনের অনুরোধ: {action}, {app}-এ',
     'show the target': 'লক্ষ্য দেখানো',
     'click “{target}”': '“{target}”-এ ক্লিক করা',
@@ -769,6 +804,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
       'یہ کارڈ منتخب ہے۔ Enter منظور کرتا ہے، Esc مسترد کرتا ہے۔',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '{keys} سے یہ کارڈ منتخب کریں۔ منتخب کیے بغیر Enter منظور نہیں کرتا۔',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      'آپ کا جواب قبول نہیں ہوا۔ دوبارہ کوشش کریں یا پہلے {keys} دبائیں۔',
     'Approval request: {action}, in {app}': 'منظوری کی درخواست: {action}، {app} میں',
     'show the target': 'ہدف دکھانا',
     'click “{target}”': '“{target}” پر کلک کرنا',
@@ -811,6 +848,8 @@ export const CARD_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, Record<CardKe
       'Ko tarjeta ojeporavo. Enter omoneĩ, Esc ombotove.',
     '{keys} brings focus here. Without focus, Enter does not approve.':
       '{keys} oiporavo ko tarjeta. Ndojeporavóiramo, Enter nomoneĩri.',
+    'Your answer did not go through. Try again, or press {keys} first.':
+      'Ne mbohovái ndojeguerohorýi. Eñeha’ã jey térã eity raẽ {keys}.',
     'Approval request: {action}, in {app}': 'Mba’ejerure oñemoneĩ hag̃ua: {action}, {app}-pe',
     'show the target': 'ehechauka hupytyrã',
     'click “{target}”': 'eikutu “{target}”',
