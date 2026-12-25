@@ -2,11 +2,13 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { linearError } from '../../../shared/mexerica/linear'
 import { api } from '../../api'
-import { parseAtlasError } from '../../api/errors'
+import { atlasError, parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { localizedServerError } from '../serverErrors'
+import { connectionRenameRefusal } from '../use-connection-names'
 
 import { linearErrorText } from './copy'
 
@@ -63,6 +65,22 @@ export function linearFailed(title: string, err: unknown) {
   const reason = linearError(parseAtlasError(err).code)
 
   toast.error(title, linearErrorText(reason))
+}
+
+/**
+ * A refused rename with its reason in the app's language, for the name field to say. What the error
+ * message already has words for, and a failure nobody answered, come back as they were.
+ */
+export function linearRenameRefusal(err: unknown): unknown {
+  const refusal = connectionRenameRefusal(err)
+  const { code, message } = parseAtlasError(refusal)
+
+  if (refusal !== err || code === undefined || localizedServerError(code, message) !== message) {
+    return refusal
+  }
+  const reason = code === 'connection_not_found' ? 'not_found' : linearError(code)
+
+  return atlasError({ code, message: linearErrorText(reason) })
 }
 
 /** Sends a pasted key; the server checks it before the account appears. */
