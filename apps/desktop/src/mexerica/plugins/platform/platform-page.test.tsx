@@ -57,7 +57,13 @@ mock.module('../../../app/workspace/openInApp', () => ({
   openInApp: (href: string) => void opened.push(href),
 }))
 
-let mailAccounts: { id: string; address: string; status?: 'connected' | 'reconnect' }[] = []
+let mailAccounts: {
+  id: string
+  address: string
+  provider?: 'gmail'
+  status?: 'connected' | 'reconnect'
+  off?: boolean
+}[] = []
 
 Object.assign(dom, {
   api: { mexericaMail: async () => ({ accounts: mailAccounts }) },
@@ -331,6 +337,29 @@ test('an account that has to be connected again does not read as ready', async (
     assert.ok(action('Set up'))
   } finally {
     await view.close()
+  }
+})
+
+test('a Gmail switched off does not read as ready, and one that works beside it does', async () => {
+  const off = { id: 'a', address: 'ana@example.com', provider: 'gmail' as const, off: true }
+
+  catalog = ready(email('available'))
+  for (const [accounts, usable] of [
+    [[off], false],
+    [[off, { id: 'b', address: 'bo@example.com' }], true],
+  ] as const) {
+    mailAccounts = [...accounts]
+    queryClient.clear()
+    const view = await render()
+
+    try {
+      await openDetails(view.container)
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+      assert.match(dialogText(), /ana@example\.com · Turned off/)
+      assert.equal(/Ready to use/.test(dialogText()), usable)
+    } finally {
+      await view.close()
+    }
   }
 })
 

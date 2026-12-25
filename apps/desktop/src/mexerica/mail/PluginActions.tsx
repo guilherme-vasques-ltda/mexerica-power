@@ -3,16 +3,31 @@ import { t } from '../../i18n'
 
 import { askForMailAccounts, forgetMailAsk, MAIL_PAGE } from './page'
 import { useMailAccounts } from './queries'
+import { refusalOf } from './refusals'
 
 import type { MailScope } from './client'
+import type { MailAccount } from '../../../shared/mexerica/mail-contract'
+
+/** Why an account cannot be used now, from what the server's records say of it. */
+function lostLabel(account: MailAccount) {
+  if (account.status === 'reconnect') return t('Reconnect needed')
+
+  return refusalOf(account, {}) && t('Turned off')
+}
 
 /** Says whether an account can be used, which the plugin being on does not. */
 export function MailReady({ scope }: { scope: MailScope }) {
   const accounts = useMailAccounts(scope).data
 
   if (!accounts?.length) return null
-  if (accounts.every((account) => account.status === 'reconnect'))
-    return <p className="text-status-warning">{t('Reconnect needed')}</p>
+  const lost = accounts.map(lostLabel)
+
+  if (lost.every(Boolean))
+    return (
+      <p className="text-status-warning">
+        {lost.includes(t('Reconnect needed')) ? t('Reconnect needed') : t('Turned off')}
+      </p>
+    )
 
   return <p className="text-secondary">{t('Ready to use.')}</p>
 }
@@ -31,8 +46,8 @@ export function MailAccountsFact({ scope }: { scope: MailScope }) {
           ? accounts.map((account) => (
               <span key={account.id} className="block">
                 {account.address}
-                {account.status === 'reconnect' && (
-                  <span className="text-status-warning"> · {t('Reconnect needed')}</span>
+                {lostLabel(account) && (
+                  <span className="text-status-warning"> · {lostLabel(account)}</span>
                 )}
               </span>
             ))
