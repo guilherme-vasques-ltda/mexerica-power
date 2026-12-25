@@ -51,6 +51,11 @@ import { createInitiativeRoutes } from '@/mexerica/bot-initiative/routes'
 import { startInitiativeSweeper, stopInitiativeSweeper } from '@/mexerica/bot-initiative/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
+import { projectDataDeps } from '@/mexerica/projects/cleanup'
+import {
+  startProjectDeletionSweeper,
+  stopProjectDeletionSweeper,
+} from '@/mexerica/projects/deletion'
 import { ISSUER_PATH, RESOURCE_PATH } from '@/mexerica/external-mcp/contract'
 import { createExternalMcp } from '@/mexerica/external-mcp/routes'
 import { createMcpCallAuditRoutes } from '@/mexerica/mcp-call-audit/routes'
@@ -367,6 +372,7 @@ export async function startMexericaJobs(): Promise<void> {
   startLoopSweeper()
   startInitiativeSweeper()
   startWorkflowSweeper()
+  startProjectDeletionSweeper(projectDataDeps)
   startIdleCompactionSweeper(undefined, {
     loadPriorMessages: (intent) =>
       loadIdleCompactionPriorMessages(intent, persistedMessageToUiMessage),
@@ -388,6 +394,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopLoopSweeper()
   stopInitiativeSweeper()
   stopWorkflowSweeper()
+  stopProjectDeletionSweeper()
   stopIdleCompactionSweeper()
   stopIdleReplaySweep?.()
   stopIdleReplaySweep = undefined
