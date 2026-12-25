@@ -185,7 +185,7 @@ export function ChannelPane({
     Boolean(detail && !detail.readOnly),
     JSON.stringify([teamId, channelId]),
   )
-  const { canOpenTask, earlier } = useBotTaskEntry(teamId, bot, botOwned)
+  const { access, canOpenTask, earlier } = useBotTaskEntry(teamId, bot, botOwned)
 
   useBotDesktops(teamId, channelId, bot, botState, botOwned)
   useRememberBotCommands(controls.runtimeControl?.value?.id, botState?.commands)
@@ -210,7 +210,15 @@ export function ChannelPane({
   )
   const listedBot = useAgentSessions(teamId).data?.find((session) => session.sessionId === bot)
   const approvals = toolApprovalRows(teamId, bot, botOwned, botState, listedBot?.approvalCards)
-  const cards = useBotChatCards(teamId, channelId, bot, canOpenTask, onOpenNuphosLink)
+  const readable = detail ? access : undefined
+  const cards = useBotChatCards(
+    teamId,
+    channelId,
+    bot,
+    readable,
+    onOpenNuphosLink,
+    preparingFirstReply,
+  )
   const topicQuestions = useTopicDecisionRows(teamId, bot && botOwned ? bot : undefined)
   const fallbackBot = useBotChatFallback(teamId, channelId, bot, detail && agents, messages)
   const events = detail?.timelineEvents ?? EMPTY_EVENTS
