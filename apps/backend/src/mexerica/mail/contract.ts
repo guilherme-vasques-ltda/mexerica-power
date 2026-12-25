@@ -164,6 +164,8 @@ export type MailAccount = {
   displayName: string
   color: AccountColor
   status: 'connected' | 'reconnect'
+  /** Gmail is switched off for the person: nothing may be read from it until it is on again. */
+  off?: true
 }
 /** GET /accounts/gmail: connected to Mexerica Plugins by this person and not in E-mail yet. */
 export type GmailChoices = { addresses: string[] }

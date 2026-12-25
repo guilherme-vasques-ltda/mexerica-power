@@ -1,12 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Every key starts with the team and the person, so another account or team never sees this cache.
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
 
 import { queryClient } from '../../lib/query/client'
-import { queryKeys } from '../../lib/query/keys'
 
 import { mailClient } from './client'
 import { mailErrorCode } from './errors'
+import { mailKeys } from './keys'
+import { forgetAccounts, isGmail, isRefusal, noteRefusal, refusable, refusalOf } from './refusals'
 
 import type { MailScope } from './client'
 import type {
@@ -14,26 +15,47 @@ import type {
   MailFolder,
   MessageSummary,
 } from '../../../shared/mexerica/mail-contract'
+import type { InfiniteData } from '@tanstack/react-query'
 
-export const mailKeys = {
-  all: ({ teamId, userId }: MailScope) => [...queryKeys.team(teamId), 'mail', userId] as const,
-  state: (scope: MailScope) => [...mailKeys.all(scope), 'state'] as const,
-  accounts: (scope: MailScope) => [...mailKeys.all(scope), 'accounts'] as const,
-  gmail: (scope: MailScope) => [...mailKeys.all(scope), 'gmail'] as const,
-  lists: (scope: MailScope) => [...mailKeys.all(scope), 'list'] as const,
-  folders: (scope: MailScope, accountId: string) =>
-    [...mailKeys.lists(scope), 'folders', accountId] as const,
-  messages: (scope: MailScope, place: readonly string[], q: string) =>
-    [...mailKeys.lists(scope), 'messages', ...place, q] as const,
-  message: (scope: MailScope, accountId: string, id: string, images: boolean) =>
-    [...mailKeys.all(scope), 'message', accountId, id, images] as const,
-  drafts: (scope: MailScope) => [...mailKeys.all(scope), 'drafts'] as const,
-}
+export { mailKeys } from './keys'
+export { isGmail } from './refusals'
 
 /** Refreshing keeps a large mailbox quiet: on focus, and every two minutes while in view. */
 const LIST_REFRESH_MS = 120_000
 
+/**
+ * A connected Gmail pays one external request per message listed, so what was read from it stays in
+ * memory and is only read again when the person asks: a refresh, an action or a place not yet open.
+ */
+const GMAIL_KEPT = {
+  staleTime: Infinity,
+  refetchInterval: false,
+  // A failed read leaves a query stale, so these are off and not only left to staleTime.
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+} as const
+/** How long a Gmail list still answers after it left the screen. */
+const GMAIL_MEMORY_MS = 30 * 60_000
+
+const listPolicy = (gmail: boolean) =>
+  gmail ? { ...GMAIL_KEPT, gcTime: GMAIL_MEMORY_MS } : { refetchInterval: LIST_REFRESH_MS }
+
+/** Only the team and person in use keep mail in memory. */
+function forgetOtherScopes({ teamId, userId }: MailScope) {
+  queryClient.removeQueries({
+    predicate: ({ queryKey: [kind, team, area, user] }) =>
+      kind === 'team' && area === 'mail' && (team !== teamId || user !== userId),
+  })
+}
+
 export function useMailState(scope: MailScope, enabled = true) {
+  const { teamId, userId } = scope
+
+  // The app's rail asks this for the team on screen, so changing team is seen here.
+  useEffect(() => {
+    if (teamId && userId) forgetOtherScopes({ teamId, userId })
+  }, [teamId, userId])
+
   return useQuery(
     {
       queryKey: mailKeys.state(scope),
@@ -45,9 +67,26 @@ export function useMailState(scope: MailScope, enabled = true) {
   )
 }
 
+/**
+ * The server answers this from its own records, at no cost in Gmail requests, so it is asked on
+ * every opening and return: it is how a Gmail unlinked anywhere is noticed.
+ */
 export function useMailAccounts(scope: MailScope) {
   return useQuery(
-    { queryKey: mailKeys.accounts(scope), queryFn: () => mailClient(scope).accounts() },
+    {
+      queryKey: mailKeys.accounts(scope),
+      queryFn: async () => {
+        const accounts = await mailClient(scope).accounts()
+        const open = new Set(accounts.filter((item) => !refusalOf(item, {})).map((item) => item.id))
+
+        forgetAccounts(scope, (id) => !open.has(id))
+
+        return accounts
+      },
+      refetchOnMount: 'always',
+      refetchOnWindowFocus: 'always',
+      refetchInterval: (query) => (query.state.data?.some(isGmail) ? LIST_REFRESH_MS : false),
+    },
     queryClient,
   )
 }
@@ -64,13 +103,15 @@ export function useGmailChoices(scope: MailScope) {
   )
 }
 
-export function useMailFolders(scope: MailScope, accountId: string | undefined) {
+export function useMailFolders(scope: MailScope, account: MailAccount | undefined) {
+  const accountId = account?.id ?? ''
+
   return useQuery(
     {
-      queryKey: mailKeys.folders(scope, accountId ?? ''),
-      queryFn: () => mailClient(scope).folders(accountId ?? ''),
+      queryKey: mailKeys.folders(scope, accountId),
+      queryFn: () => refusable(scope, accountId, mailClient(scope).folders(accountId)),
       enabled: Boolean(accountId),
-      refetchInterval: LIST_REFRESH_MS,
+      ...listPolicy(isGmail(account)),
     },
     queryClient,
   )
@@ -87,18 +128,25 @@ export function useMailMessage(
   scope: MailScope,
   open: { accountId: string; id: string },
   images: boolean,
+  gmail: boolean,
 ) {
   return useQuery(
     {
       queryKey: mailKeys.message(scope, open.accountId, open.id, images),
-      queryFn: () => mailClient(scope).message(open.accountId, open.id, images || undefined),
-      staleTime: 5 * 60_000,
+      queryFn: () =>
+        refusable(
+          scope,
+          open.accountId,
+          mailClient(scope).message(open.accountId, open.id, images || undefined),
+        ),
+      ...(gmail ? GMAIL_KEPT : { staleTime: 5 * 60_000 }),
     },
     queryClient,
   )
 }
 
-export type MailPlace = { accountId: string; folder: string } | { all: MailAccount[] }
+export type MailPlace =
+  { accountId: string; folder: string; gmail: boolean } | { all: MailAccount[] }
 
 /** Cursors of the accounts that still have older messages. */
 type Cursors = Record<string, string | null>
@@ -120,6 +168,8 @@ async function readPage(
   place: MailPlace,
   q: string,
   cursors: Cursors | null,
+  /** The first page on screen, when it is being read again. */
+  previous?: ListPage,
 ): Promise<ListPage> {
   const client = mailClient(scope)
   const ids = 'all' in place ? place.all.map((account) => account.id) : [place.accountId]
@@ -132,6 +182,9 @@ async function readPage(
               await queryClient.query({
                 queryKey: mailKeys.folders(scope, accountId),
                 queryFn: () => client.folders(accountId),
+                ...(isGmail(place.all.find((account) => account.id === accountId))
+                  ? { staleTime: Infinity, gcTime: GMAIL_MEMORY_MS }
+                  : {}),
               }),
             )
           : place.folder
@@ -142,6 +195,10 @@ async function readPage(
       }
     }),
   )
+
+  results.forEach((result, at) => {
+    if (result.status === 'rejected') noteRefusal(scope, wanted[at], result.reason)
+  })
   const read = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
   const failure = results.find((result) => result.status === 'rejected')
   const cannot = (result: (typeof results)[number]) =>
@@ -150,12 +207,25 @@ async function readPage(
   // Loading older messages is all or nothing, so no account is silently skipped.
   if (failure && (cursors || !read.length)) throw failure.reason
 
+  // A Gmail that failed for a moment keeps what it last answered; only a refusal takes it away.
+  const kept = wanted.flatMap((accountId, at) => {
+    const result = results[at]
+    const last = previous?.inboxes.find((inbox) => inbox.accountId === accountId)
+    const gmail = 'all' in place && isGmail(place.all.find((account) => account.id === accountId))
+
+    if (result.status === 'fulfilled' || !gmail || !last || isRefusal(result.reason)) return []
+    const nextCursor = previous?.cursors[accountId] ?? null
+
+    return [{ accountId, page: { messages: last.messages, nextCursor } }]
+  })
+  const shown = [...read, ...kept]
+
   return {
-    messages: read.flatMap(({ page }) => page.messages),
-    cursors: Object.fromEntries(read.map(({ accountId, page }) => [accountId, page.nextCursor])),
+    messages: shown.flatMap(({ page }) => page.messages),
+    cursors: Object.fromEntries(shown.map(({ accountId, page }) => [accountId, page.nextCursor])),
     failed: wanted.filter((_, at) => results[at].status === 'rejected' && !cannot(results[at])),
     unsupported: wanted.filter((_, at) => cannot(results[at])),
-    inboxes: read.map(({ accountId, page }) => ({ accountId, messages: page.messages })),
+    inboxes: shown.map(({ accountId, page }) => ({ accountId, messages: page.messages })),
   }
 }
 
@@ -165,17 +235,24 @@ export function useMailList(scope: MailScope, place: MailPlace, q: string) {
       ? ['all', ...place.all.map((account) => account.id)]
       : [place.accountId, place.folder]
 
+  const queryKey = mailKeys.messages(scope, name, q)
+
   return useInfiniteQuery(
     {
-      queryKey: mailKeys.messages(scope, name, q),
-      queryFn: ({ pageParam }) => readPage(scope, place, q, pageParam),
+      queryKey,
+      queryFn: ({ pageParam }) => {
+        const known = queryClient.getQueryData<InfiniteData<ListPage>>(queryKey)
+
+        return readPage(scope, place, q, pageParam, pageParam ? undefined : known?.pages[0])
+      },
       initialPageParam: null as Cursors | null,
       getNextPageParam: (_last: ListPage, pages: ListPage[]) => {
         const latest: Cursors = Object.assign({}, ...pages.map((page) => page.cursors))
 
         return Object.values(latest).some(Boolean) ? latest : undefined
       },
-      refetchInterval: LIST_REFRESH_MS,
+      // The merged view is one list, so one Gmail account in it is enough to keep all of it.
+      ...listPolicy('all' in place ? place.all.some(isGmail) : place.gmail),
     },
     queryClient,
   )
