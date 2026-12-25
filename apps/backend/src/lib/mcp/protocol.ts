@@ -122,10 +122,13 @@ export async function handleMcpHttpPayload(
 const DEFAULT_SURFACE: McpSurface = {
   serverName: MCP_SERVER_NAME,
   instructions:
-    'Talk to the Mexerica Agent. Call nuphos_list_teams first — nuphos_ask ' +
-    'requires a team_id from it. If a request times out, reconnect with ' +
-    'nuphos_check using the same session_id. Call nuphos_capabilities to ' +
-    'learn what Mexerica can do.',
+    'Work with Mexerica Bots in your teams. Start with nuphos_list_teams to find the team_id. ' +
+    'In that team, call nuphos_list_sessions and look for a session with bot: true. ' +
+    'To start a new job under that Bot, call nuphos_ask with team_id, prompt, and the Bot’s ' +
+    'session_id as parent_session_id, and wait: false to get the job’s session_id without ' +
+    'waiting for the job to finish. Use the job’s own session_id with nuphos_check to ' +
+    'follow progress, recover the result after a timeout, or see requests needing the person’s input. ' +
+    'Call nuphos_capabilities to learn what Mexerica can do.',
   toolDefinitions: TOOL_DEFINITIONS,
 }
 
