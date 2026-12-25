@@ -2375,6 +2375,30 @@
       "th": "คำถามนี้เปลี่ยนไปแล้ว โปรดอ่านอีกครั้งแล้วตอบ",
       "zh-Hans": "此问题已更改。请重新阅读后再回答。",
       "zh-Hant": "此問題已變更。請重新閱讀後再回答。"
+    },
+    "topic_runtime_outdated": {
+      "match": "any",
+      "en": "Your message was not sent. This Bot needs an update before it can use the chosen model. Update the Mexerica app on the Bot’s computer and send it again. If the Bot uses the team’s AI, ask a team administrator to update it.",
+      "pt-BR": "Sua mensagem não foi enviada. Este Bot precisa de uma atualização para usar o modelo escolhido. Atualize o app Mexerica no computador do Bot e envie de novo. Se o Bot usa a IA da equipe, peça a um administrador da equipe que atualize.",
+      "pt-PT": "A sua mensagem não foi enviada. Este Bot precisa de uma atualização para usar o modelo escolhido. Atualize a aplicação Mexerica no computador do Bot e envie novamente. Se o Bot usa a IA da equipa, peça a um administrador da equipa que a atualize.",
+      "es": "Tu mensaje no se envió. Este Bot necesita una actualización para usar el modelo elegido. Actualiza la app de Mexerica en el ordenador del Bot y envíalo de nuevo. Si el Bot usa la IA del equipo, pide a un administrador del equipo que la actualice.",
+      "es-AR": "Tu mensaje no se envió. Este Bot necesita una actualización para usar el modelo elegido. Actualizá la app de Mexerica en la computadora del Bot y envialo de nuevo. Si el Bot usa la IA del equipo, pedí a un administrador del equipo que la actualice.",
+      "fr": "Votre message n’a pas été envoyé. Ce Bot doit être mis à jour pour utiliser le modèle choisi. Mettez à jour l’appli Mexerica sur l’ordinateur du Bot, puis renvoyez-le. Si le Bot utilise le moteur de l’équipe, demandez à un administrateur de l’équipe de le mettre à jour.",
+      "it": "Il tuo messaggio non è stato inviato. Questo Bot va aggiornato per usare il modello scelto. Aggiorna l’app Mexerica sul computer del Bot e invialo di nuovo. Se il Bot usa l’IA del team, chiedi a un amministratore del team di aggiornarla.",
+      "de": "Deine Nachricht wurde nicht gesendet. Dieser Bot braucht ein Update, um das gewählte Modell zu verwenden. Aktualisiere die Mexerica-App auf dem Computer des Bots und sende sie erneut. Wenn der Bot die KI des Teams nutzt, bitte einen Teamadministrator, sie zu aktualisieren.",
+      "pl": "Twoja wiadomość nie została wysłana. Ten Bot wymaga aktualizacji, aby używać wybranego modelu. Zaktualizuj aplikację Mexerica na komputerze Bota i wyślij ją ponownie. Jeśli Bot korzysta z AI zespołu, poproś administratora zespołu o aktualizację.",
+      "ru": "Ваше сообщение не было отправлено. Этому боту нужно обновление, чтобы использовать выбранную модель. Обновите приложение Mexerica на компьютере бота и отправьте сообщение ещё раз. Если бот использует ИИ команды, попросите администратора команды обновить его.",
+      "uk": "Ваше повідомлення не було надіслано. Цьому боту потрібне оновлення, щоб використовувати вибрану модель. Оновіть застосунок Mexerica на комп’ютері бота й надішліть повідомлення ще раз. Якщо бот використовує ШІ команди, попросіть адміністратора команди оновити його.",
+      "hi": "आपका संदेश नहीं भेजा गया। चुना हुआ मॉडल इस्तेमाल करने के लिए इस Bot को अपडेट चाहिए। Bot के कंप्यूटर पर Mexerica ऐप अपडेट करें और संदेश फिर से भेजें। अगर Bot टीम का AI इस्तेमाल करता है, तो किसी टीम व्यवस्थापक से उसे अपडेट करने के लिए कहें।",
+      "bn": "আপনার বার্তা পাঠানো হয়নি। নির্বাচিত মডেল ব্যবহার করতে এই Bot-এর একটি আপডেট দরকার। Bot-এর কম্পিউটারে Mexerica অ্যাপ আপডেট করে বার্তাটি আবার পাঠান। Bot যদি টিমের AI ব্যবহার করে, তাহলে একজন টিম অ্যাডমিনিস্ট্রেটরকে সেটি আপডেট করতে বলুন।",
+      "ur": "آپ کا پیغام نہیں بھیجا گیا۔ منتخب ماڈل استعمال کرنے کے لیے اس Bot کو اپ ڈیٹ درکار ہے۔ Bot کے کمپیوٹر پر Mexerica ایپ اپ ڈیٹ کریں اور پیغام دوبارہ بھیجیں۔ اگر Bot ٹیم کا AI استعمال کرتا ہے تو ٹیم کے منتظم سے اسے اپ ڈیٹ کرنے کو کہیں۔",
+      "gn": "Nde marandu noñemondói. Ko Bot oikotevẽ oñembopyahu oipuru hag̃ua modelo ojeporavóva. Embopyahu Mexerica app Bot komputadórape ha emondo jey. Bot oipurúramo equipo AI, ejerure peteĩ equipo mohendahárape tombopyahu.",
+      "id": "Pesan Anda tidak terkirim. Bot ini perlu diperbarui untuk memakai model yang dipilih. Perbarui aplikasi Mexerica di komputer Bot, lalu kirim lagi. Jika Bot memakai AI tim, minta administrator tim untuk memperbaruinya.",
+      "ja": "メッセージは送信されませんでした。選んだモデルを使うには、このBotの更新が必要です。BotのコンピューターでMexericaアプリを更新して、もう一度送信してください。BotがチームのAIを使っている場合は、チームの管理者に更新を依頼してください。",
+      "ko": "메시지가 전송되지 않았습니다. 선택한 모델을 사용하려면 이 Bot을 업데이트해야 합니다. Bot 컴퓨터에서 Mexerica 앱을 업데이트한 뒤 다시 보내세요. Bot이 팀의 AI를 사용한다면 팀 관리자에게 업데이트를 요청하세요.",
+      "th": "ข้อความของคุณไม่ได้ถูกส่ง Bot นี้ต้องอัปเดตก่อนจึงจะใช้โมเดลที่เลือกได้ โปรดอัปเดตแอป Mexerica บนคอมพิวเตอร์ของ Bot แล้วส่งอีกครั้ง หาก Bot ใช้ AI ของทีม ให้ขอให้ผู้ดูแลทีมอัปเดต",
+      "zh-Hans": "你的消息未发送。此 Bot 需要更新后才能使用所选模型。请在 Bot 所在的电脑上更新 Mexerica 应用，然后重新发送。如果 Bot 使用团队的 AI，请联系团队管理员更新。",
+      "zh-Hant": "你的訊息未傳送。此 Bot 需要更新後才能使用所選模型。請在 Bot 所在的電腦上更新 Mexerica 應用程式，然後重新傳送。如果 Bot 使用團隊的 AI，請聯絡團隊管理員更新。"
     }
   },
   "forbiddenRoles": {

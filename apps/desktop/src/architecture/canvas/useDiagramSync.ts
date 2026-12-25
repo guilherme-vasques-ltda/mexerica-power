@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n/index.ts'
+import { pollWhileVisible } from '../../lib/pollWhileVisible'
 import { mapPatch, mapWriteMode, readMapUpdate } from '../mapProtocol'
 
 import type { Snapshot } from './helpers'
@@ -112,11 +113,11 @@ export function useDiagramSync({
         reading = false
       }
     }
-    const timer = setInterval(() => void poll().catch(() => {}), 2000)
+    const stop = pollWhileVisible(() => void poll().catch(() => {}), 2000)
 
     return () => {
       alive = false
-      clearInterval(timer)
+      stop()
     }
   }, [teamId, dragSnap, diagramRef, setPast, setFuture, setDiagram])
 

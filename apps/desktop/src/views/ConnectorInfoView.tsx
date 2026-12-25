@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
 import { CONNECTOR_INFO_LABELS } from '../lib/appRoutes'
+import { mintlifyProblem } from '../mexerica/mintlify-search/copy'
 import { deleteMcpServer, mcpServersQuery } from '../lib/query/mcp-servers'
 import { useInstaboxOffered } from '../mexerica/box-capability-query'
 import { NamedConnectorInfoPage } from '../mexerica/NamedConnectorInfoPage'
@@ -200,7 +201,11 @@ export function ConnectorInfoView({
                 : []),
             ],
             canDisconnect: Boolean(disconnectAction(connection.id)),
-            attention: attentionForConnection?.(connection.id),
+            attention:
+              attentionForConnection?.(connection.id) ??
+              (mintlifyProblem(mcpServer(connection.id)?.mintlifySearch)
+                ? t('Needs attention')
+                : undefined),
             details:
               connection.id === selectedId && hasConnectorManagement(provider) ? (
                 <ConnectorManagementSection
@@ -213,7 +218,9 @@ export function ConnectorInfoView({
                   onOpenAgentChat={onOpenAgentChat}
                   onChanged={onBindingsChanged}
                 />
-              ) : undefined,
+              ) : (
+                mintlifyProblem(mcpServer(connection.id)?.mintlifySearch) || undefined
+              ),
           }))}
           selectedId={selectedId}
           onSelect={setSelectedId}
