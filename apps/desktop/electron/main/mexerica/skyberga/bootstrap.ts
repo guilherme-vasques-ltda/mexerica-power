@@ -19,6 +19,7 @@ import { getLocalRuntimeState } from '../../local-runtime/index.ts'
 import { allowsSessionMode, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { createBarHost } from './bar-host.ts'
 import { registerAvailability } from './availability.ts'
+import { resultDelivery } from './result-delivery.ts'
 import { personalConnectionTests } from './decision-providers.ts'
 import { appUrl, createDesktopSession } from './desktop-session.ts'
 import { attachSkyberga, skybergaEnabled } from './entry.ts'
@@ -141,6 +142,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   }
 
   const sendRequest = panelSender(state, core, trusted)
+  const results = resultDelivery(core, trusted, () => state.source?.webContents)
   const openCredentialDialog = credentialDialogs(() => controller.shutdown())
   const live = registerDesktopLive(
     core,
@@ -150,6 +152,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     sendRequest,
     desktopFeatures.live,
     () => state.hud?.shown() ?? false,
+    results.show,
   )
   const panelProtocol = session.fromPartition(partition).protocol
   const manageKey = keyDialog(core.keychain, openCredentialDialog)
@@ -362,6 +365,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       offLive?.()
       screenAway.dispose()
       voice.dispose()
+      results.dispose()
       live.dispose?.()
       offIpc()
       availability.dispose()
