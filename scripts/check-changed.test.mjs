@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { planSteps, reminders } from './check-changed.mjs'
+import { planSteps, reminders } from './check-changed/plan.mjs'
 
 const names = (files, options) => planSteps(files, options).map((step) => step.name)
 
@@ -45,8 +45,23 @@ test('new texts without a guide are pointed out', () => {
   const locale = 'apps/desktop/src/i18n/locales/pt-BR.json'
   const guide =
     'apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/conversations.md'
+  const read = () => ''
 
-  assert.equal(reminders([locale]).length, 1)
-  assert.deepEqual(reminders([locale, guide]), [])
-  assert.deepEqual(reminders(['docs/releases.md']), [])
+  assert.equal(reminders([locale], read).length, 1)
+  assert.deepEqual(reminders([locale, guide], read), [])
+  assert.deepEqual(reminders(['docs/releases.md'], read), [])
+})
+
+test('a screen that reads data and ignores a failed read is pointed out', () => {
+  const screen = 'apps/desktop/src/mexerica/projects/RecentNotes.tsx'
+
+  assert.equal(reminders([screen], () => 'const notes = useQuery(q); notes.isSuccess').length, 1)
+  assert.deepEqual(
+    reminders([screen], () => 'const { isError } = useQuery(q)'),
+    [],
+  )
+  assert.deepEqual(
+    reminders([screen.replace('.tsx', '.test.tsx')], () => 'useQuery('),
+    [],
+  )
 })
