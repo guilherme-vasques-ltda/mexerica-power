@@ -2,19 +2,22 @@ import { AgentAvatar } from '../../components/agent/AgentAvatar'
 import { t } from '../../i18n'
 import { dayKey } from '../../views/triggers/calendar/model'
 import { clockLabel, useClockPresentation } from '../clock-format/preference'
+import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
-import { dayFormat, eventName } from './calendarData'
+import { dayFormat, eventName, isLoopEvent, loopCheckLabel } from './calendarData'
 import { groupUpcoming } from './upcoming'
 
 import type { AgentConversation } from '../../api/agent-types'
 import type { CalendarEvent } from './calendarData'
+import type { CalendarSource } from './calendarSources'
 import type { ReactNode } from 'react'
 
 export function CalendarUpcoming({
   days,
   now,
   events,
-  bot,
+  source,
+  sessions,
   loopsOn,
   empty,
   openOccurrence,
@@ -22,7 +25,8 @@ export function CalendarUpcoming({
   days: Date[]
   now: Date
   events: Map<string, CalendarEvent[]>
-  bot: (row: CalendarEvent) => AgentConversation | undefined
+  source: (row: CalendarEvent) => CalendarSource | undefined
+  sessions: ReadonlyMap<string, AgentConversation>
   loopsOn: boolean
   empty?: ReactNode
   openOccurrence: (key: string) => void
@@ -47,7 +51,8 @@ export function CalendarUpcoming({
               </h2>
               <ul>
                 {groups.map(({ row, count }) => {
-                  const owner = bot(row)
+                  const owner = source(row)
+                  const bot = sessions.get(owner?.sessionId ?? '')
 
                   return (
                     <li key={row.key}>
@@ -56,26 +61,40 @@ export function CalendarUpcoming({
                         className="flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-2 text-start outline-none hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
                         onClick={() => openOccurrence(row.key)}
                       >
-                        {owner && (
+                        {owner?.berga ? (
                           <span aria-hidden className="shrink-0">
-                            <AgentAvatar
-                              agentId={owner.sessionId}
-                              avatar={owner.avatar}
-                              avatarBackground={owner.avatarBackground}
+                            <MexeriquinhaImage
+                              art="berga"
+                              state="livre"
                               size={32}
-                              still
-                              showBadge={false}
+                              className="size-8 object-contain"
                             />
                           </span>
+                        ) : (
+                          bot && (
+                            <span aria-hidden className="shrink-0">
+                              <AgentAvatar
+                                agentId={bot.sessionId}
+                                avatar={bot.avatar}
+                                avatarBackground={bot.avatarBackground}
+                                size={32}
+                                still
+                                showBadge={false}
+                              />
+                            </span>
+                          )
                         )}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium text-main">
                             {eventName(row)}
                           </span>
                           <span className="block break-words text-xs text-secondary">
-                            {owner?.title}
+                            {owner?.name}
                             {count > 1 && <> · {t('Scheduled runs: {count}', { count })}</>}
                           </span>
+                          {isLoopEvent(row) && (
+                            <span className="sr-only">{loopCheckLabel(row)}</span>
+                          )}
                         </span>
                         <time
                           dateTime={row.start.toISOString()}

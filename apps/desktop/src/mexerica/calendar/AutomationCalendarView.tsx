@@ -99,7 +99,9 @@ export function AutomationCalendarView({
     now,
     hidden,
   })
-  const detail = query.isError ? undefined : calendarDetail(events, triggers, opened)
+  const detail = query.isError ? undefined : calendarDetail(events, triggers, opened, now)
+
+  if (opened && !detail) setOpened(undefined)
   const openOccurrence = (key: string) =>
     setOpened([...events.values()].flat().find((row) => row.key === key))
 
@@ -255,7 +257,8 @@ export function AutomationCalendarView({
                   days={days}
                   now={now}
                   events={events}
-                  bot={(row) => sessions.get(botFor(row)?.sessionId ?? '')}
+                  source={botFor}
+                  sessions={sessions}
                   loopsOn={loopsOn}
                   empty={empty}
                   openOccurrence={openOccurrence}

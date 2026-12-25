@@ -6,7 +6,8 @@ import type { CalendarEvent } from './calendarData.ts'
 export function calendarDetail(
   events: ReadonlyMap<string, CalendarEvent[]>,
   triggers: AgentTrigger[],
-  opened?: CalendarEvent,
+  opened: CalendarEvent | undefined,
+  now: Date,
 ): CalendarEvent | undefined {
   if (!opened) return undefined
   for (const day of events.values()) {
@@ -14,8 +15,19 @@ export function calendarDetail(
 
     if (listed) return listed
   }
-  if (!isAutomationEvent(opened)) return undefined
+  if (!isAutomationEvent(opened) || opened.status !== 'scheduled' || opened.start > now)
+    return undefined
   const trigger = triggers.find(({ id }) => id === opened.trigger.id)
 
-  return trigger ? { ...opened, trigger } : undefined
+  if (
+    !trigger?.enabled ||
+    trigger.triggerType !== opened.trigger.triggerType ||
+    trigger.cronExpression !== opened.trigger.cronExpression ||
+    trigger.timeZone !== opened.trigger.timeZone ||
+    trigger.expiresAt !== opened.trigger.expiresAt ||
+    (trigger.expiresAt && Date.parse(trigger.expiresAt) <= now.getTime())
+  )
+    return undefined
+
+  return { ...opened, trigger }
 }

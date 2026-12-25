@@ -2,10 +2,12 @@
 
 import { nextCronRuns } from '@/lib/cron'
 import { logError, logEvent } from '@/lib/observability'
+import { BERGA_SOURCE } from '@/mexerica/berga/marker'
 import { noteFollowUpEnded } from '@/mexerica/follow-up-end'
 
 import { getConversationBySessionId } from '../db'
 import { readsConversation } from '../db/access'
+import { agentConversations } from '../db/shared'
 import { assertTeamMember, assertTriggerAccess, canManageTrigger } from '../trigger-access'
 import { agentTriggers, triggerConfigRevisionFilter } from '../trigger-db'
 import { writeTrigger } from '../trigger-history'
@@ -38,6 +40,13 @@ export async function listTriggers(
     .find(triggerListFilter(scope, targetSessionId))
     .sort({ createdAt: -1 })
     .toArray()
+  const berga =
+    !targetSessionId && scope.teamId && rows.some((row) => row.targetSessionId)
+      ? await agentConversations().findOne(
+          { teamId: scope.teamId, userId: scope.userId, 'metadata.source': BERGA_SOURCE },
+          { projection: { sessionId: 1 } },
+        )
+      : null
 
   return rows.map((trigger) => {
     const owns = canManageTrigger(trigger, scope.userId)
@@ -47,6 +56,9 @@ export async function listTriggers(
         exposePrecheckUrl: owns,
         exposeReadsGate: trigger.userId === scope.userId,
       }),
+      ...(berga && trigger.targetSessionId === berga.sessionId
+        ? { targetBerga: true as const }
+        : {}),
       scheduleDescription: triggerScheduleDescription(trigger),
       canManage: owns,
       canDelete: owns,

@@ -17,7 +17,7 @@ Open **Automation calendar** from the sidebar to see scheduled work across **Day
 
 ### See the next seven days (Desktop)
 
-Switch from **Week** to **Next 7 days** to see what your Bots will run from now through the end of the sixth day after today. Choose which Bots to show in the sidebar. A routine that runs more than once on a day shows the remaining count and next time in one row. Select a row for the same details as in Week or Day. Paused and past runs are omitted. A Loop shows only its next scheduled check.
+Switch from **Week** to **Next 7 days** to see what your Bots and Berga will run from now through the end of the sixth day after today. Choose which Bots to show in the sidebar, including Berga when she has a routine. A routine that runs more than once on a day shows the remaining count and next time in one row. Select a row for the same details as in Week or Day. Paused and past runs are omitted. A Loop shows only its next scheduled check.
 
 ## Triggers (Automations)
 
