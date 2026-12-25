@@ -130,10 +130,12 @@ internal fun MailEmpty(text: String) = MailCentered {
 }
 
 @Composable
-internal fun MailRetry(text: String, retry: () -> Unit) = MailCentered {
+internal fun MailRetry(text: String, busy: Boolean = false, retry: () -> Unit) = MailCentered {
     Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-    OutlinedButton(onClick = retry, Modifier.heightIn(min = 48.dp).testTag("mail-retry")) { Text(stringResource(R.string.try_again)) }
+    OutlinedButton(onClick = retry, Modifier.heightIn(min = 48.dp).testTag("mail-retry"), enabled = !busy) {
+        Text(stringResource(if (busy) R.string.mexerica_mail_loading else R.string.try_again))
+    }
 }
 
 /** A sentence with, at most, the one thing to do about it. */
