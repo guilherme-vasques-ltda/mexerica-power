@@ -30,7 +30,7 @@ export type WorkStep = (
   said: Record<string, unknown>
   /** Who it goes to, as the Bot said it. Null when it did not say. */
   recipient: string | null
-  /** The Bot itself said it sends, so it has to say to whom. */
+  /** The step is a send even without a draft, so the Bot has to say to whom. */
   marked: boolean
   /** For the person to read. Null for a step on the way. */
   mark: WorkMark | null
@@ -55,11 +55,22 @@ export const saves = ({ direct }: Pick<WorkStep, 'direct'>) =>
 const returns = (direct: LiveDirectStep | null) =>
   direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys)
 
-/** The button's own name counts too, so a step the Bot forgot to mark still waits. */
+/** A shortcut or a button's own name can also identify a step that must wait. */
 function endingOf(
-  { step, selector }: NonNullable<ReturnType<typeof readCall>>,
+  { direct, step, selector }: NonNullable<ReturnType<typeof readCall>>,
   said: unknown,
 ): EndingKind | null {
+  if (direct?.action === 'keys') {
+    const parts = direct.keys.split('+')
+    const key = parts.at(-1)
+    const cmd = parts.includes('cmd')
+    const shift = parts.includes('shift')
+
+    if (returns(direct) && (cmd || parts.includes('ctrl'))) return 'send'
+    if (key === 'd' && cmd && shift && parts.length === 3) return 'send'
+    if ((cmd || shift) && (key === 'delete' || key === 'backspace' || key === 'forwarddelete'))
+      return 'delete'
+  }
   if (said === 'send' || said === 'delete') return said
   if (step?.action !== 'click') return null
   const care = careOf(selector.redactedLabel.normalize('NFKC').toLowerCase())
@@ -89,7 +100,7 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
   if (keepsGoing && direct?.action !== 'window_scroll') return null
   const ends = endingOf(call, said)
   const recipient = to?.trim() ?? null
-  const marked = said === 'send'
+  const marked = ends === 'send' && (said === 'send' || direct?.action === 'keys')
   const mark =
     ends || what
       ? { ends, what: (what as WorkKind | undefined) ?? 'other', to: recipient ?? place }

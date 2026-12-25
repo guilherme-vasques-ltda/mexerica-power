@@ -151,7 +151,7 @@ export async function handleSkybergaSteps(params: Params) {
   const { device, work, steps = [], ...rest } = raw
   const turnId = ctx.turnKey
 
-  if (!enabled() || !turnId || (ctx.turnOrigin && ctx.turnOrigin !== 'user'))
+  if (!enabled() || !turnId || ctx.turnOrigin !== 'user' || ctx.turnHuman !== true)
     return toolError('policy_denied')
   if (
     Object.keys(rest).length > 0 ||

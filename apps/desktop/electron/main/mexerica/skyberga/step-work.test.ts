@@ -840,6 +840,101 @@ test('a list with one malformed step runs nothing, and a button that sends is kn
   assert.deepEqual(kinds, ['send', 'send', 'delete', null, null])
 })
 
+test('keyboard steps name their effect regardless of the order of the modifiers', () => {
+  const key = (keys: string, ends?: string) => ({ action: 'keys', keys, ends })
+  const sends = [
+    'cmd+return',
+    'ctrl+enter',
+    'cmd+enter',
+    'ctrl+return',
+    'cmd+shift+d',
+    'shift+cmd+d',
+  ]
+  const deletes = [
+    'cmd+delete',
+    'opt+cmd+delete',
+    'opt+shift+cmd+delete',
+    'shift+cmd+opt+backspace',
+    'cmd+forwarddelete',
+    'shift+delete',
+  ]
+
+  for (const keys of [...sends, ...deletes]) {
+    const kind = sends.includes(keys) ? 'send' : 'delete'
+
+    for (const mark of [undefined, 'send', 'delete']) {
+      const input = key(keys, mark)
+      const step = readWorkSteps([input])?.[0]
+
+      assert.equal(step?.ends, kind, keys)
+      assert.equal(step?.mark?.ends, kind, keys)
+      assert.deepEqual(step?.said, input)
+    }
+  }
+  for (const keys of [
+    'cmd+s',
+    'cmd+d',
+    'cmd+shift+z',
+    'return',
+    'shift+enter',
+    'delete',
+    'backspace',
+    'opt+delete',
+  ])
+    assert.equal(readWorkSteps([key(keys)])?.[0]?.ends, null, keys)
+  assert.equal(readWorkSteps([key('cmd+cmd+return')]), null)
+  assert.equal(readWorkSteps([key('cmd+return', 'save')]), null)
+})
+
+test('keyboard steps share the countdown by kind and respect cancellation', async () => {
+  for (const [kind, keys] of [
+    ['send', 'shift+cmd+d'],
+    ['delete', 'cmd+opt+delete'],
+  ] as const) {
+    const { all, mac, hold } = await rig(
+      (mac) => {
+        mac.front = 'Messenger'
+      },
+      3000,
+      false,
+    )
+    const seen: Hold[] = []
+
+    hold.subscribe((notice) => {
+      if (!notice) return
+      seen.push(notice)
+      hold.cancel(notice.id)
+    })
+    const action = { action: 'keys', keys, to: 'Bia' }
+    const batch = [action, click('Finish', { ends: kind, to: 'Bia' })]
+    const result = await all(batch)
+
+    assert.equal(result?.status, 'cancelled')
+    assert.deepEqual(result.left, [])
+    assert.equal((await all([action]))?.status, 'cancelled')
+    assert.deepEqual(
+      seen.map((n) => [n.kind, n.count, n.to, n.seconds]),
+      [[kind, 2, 'Bia', 3]],
+    )
+    assert.deepEqual(mac.acted, [])
+  }
+})
+
+test('a send shortcut needs a recipient and a visible countdown even without a new draft', async () => {
+  const { all, mac } = await rig(
+    (mac) => {
+      mac.front = 'Messenger'
+    },
+    5,
+    false,
+  )
+  const key = { action: 'keys', keys: 'cmd+return' }
+
+  assert.equal((await all([key]))?.steps[0]?.reason, 'recipient_unknown')
+  assert.equal((await all([{ ...key, to: 'Bia' }]))?.steps[0]?.reason, 'notice_unavailable')
+  assert.deepEqual(mac.acted, [])
+})
+
 let shownReceipt: WorkReport | null = null
 
 /** Answers as the model would: it only knows the request and what each answer brings back. */
