@@ -56,9 +56,16 @@ async function render(node: ReturnType<typeof createElement>) {
     await settle()
   })
   const all = (selector: string) => [...container.querySelectorAll(selector)]
+  // A key cap that waits for the focus holds its place, and nobody reads it.
+  const words = (b: ReturnType<typeof all>[number]) =>
+    [...b.childNodes]
+      .filter((node) => !(node as unknown as Element).classList?.contains('invisible'))
+      .map((node) => node.textContent)
+      .join('')
+      .trim()
   const button = (name: string) =>
     all('button').find(
-      (b) => b.textContent.trim() === name || b.getAttribute('aria-label') === name,
+      (b) => words(b) === name || b.getAttribute('aria-label') === name,
     ) as unknown as HTMLButtonElement | undefined
   const radio = (name: string) =>
     all('[role="radio"]').find((r) => r.textContent === name) as unknown as HTMLElement
@@ -813,12 +820,13 @@ test('on a bridge, another bridge starts from nothing and hears nothing of the o
 })
 
 test('on a bridge, clicks become commands of the live session and generation', async () => {
-  const bridge = createMemoryBridge(fixtures.awaiting_approval, { now: () => FIXTURE_NOW + 1000 })
+  let at = FIXTURE_NOW
+  const bridge = createMemoryBridge(fixtures.awaiting_approval, { now: () => at })
   const { container, button, click } = await render(
     createElement(SkybergaHud, {
       bridge,
       conversationId: 'conversation-demo',
-      now: () => FIXTURE_NOW + 1000,
+      now: () => at,
       autoCloseMs: 0,
       onClose: noop,
       onSend: noop,
@@ -827,6 +835,7 @@ test('on a bridge, clicks become commands of the live session and generation', a
   const state = () => container.querySelector('section')?.getAttribute('data-state')
 
   assert.equal(state(), 'awaiting_approval')
+  at += 1000
   await click(button('Approve once'))
   assert.deepEqual(bridge.commands, [
     {

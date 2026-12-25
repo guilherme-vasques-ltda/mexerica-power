@@ -257,7 +257,10 @@ Enquanto o cartão espera, o overlay mostra o anel de pré-clique **parado** no 
 - O cartão **não recebe foco ao aparecer.** A pessoa pode estar digitando em outro app, e nenhum
   Enter dela chega aqui.
 - **Sem foco:** borda `line.control`, botões sem dica de tecla, e a nota “`⌃⇧Espaço` traz o foco.
-  Sem foco, Enter não aprova.” O clique do mouse nos botões funciona sempre.
+  Sem foco, Enter não aprova.” O clique do mouse funciona sem foco: em
+  Recusar, na hora; em Aprovar, 500 ms depois de o cartão aparecer.
+- O lugar das dicas de tecla e da nota fica sempre reservado: ganhar ou perder foco não move nem
+  redimensiona nenhum botão.
 - **Em foco** (clique no cartão ou `⌃⇧Espaço`): borda de 2 px em `action.primary`, subtítulo
   “Cartão em foco. Enter aprova, Esc recusa.”, e os botões ganham `↵` e `esc`.
 - O foco pousa no **contêiner do cartão**, não em um botão.
