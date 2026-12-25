@@ -74,6 +74,8 @@ type Options = {
   muted: () => boolean
   caption: (speaker: Speaker, text: string) => void
   duplexUsage: NonNullable<Events['duplexUsage']>
+  previous?: string
+  remember: NonNullable<Events['remember']>
   connected: () => void
   now: () => number
 }
@@ -159,6 +161,8 @@ export async function connectMedia(
     tool: options.tool,
     caption: options.caption,
     duplexUsage: options.duplexUsage,
+    previous: options.previous,
+    remember: options.remember,
   })
 
   if (!options.check()) {

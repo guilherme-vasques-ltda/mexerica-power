@@ -11,6 +11,7 @@ import { actionPhrase, actionVerb, middleTruncate, roleLabel } from './describe.
 import { KEY_ON_FILL } from './key-hint.ts'
 import { MODE_COPY } from './mode.ts'
 import { DEFAULT_SHORTCUTS, shortcutText } from './shortcut-rules.ts'
+import { useClickGuard } from './useClickGuard.ts'
 import { useClock } from './useClock.ts'
 
 import type { ApprovalChallenge, OverlayTarget } from '../../../../../packages/skyberga/src/v1.3.ts'
@@ -132,7 +133,8 @@ function Countdown({ remainingMs }: { remainingMs: number }) {
  * One action, with those arguments, on that target, for 20 seconds. The card is born without
  * focus, so no Enter meant for another app or for the composer reaches it. Enter approves only
  * on the focused card, never on a repeat, never while a text is being composed, and never in
- * the first 250 ms after focus arrived or was asked for again. Esc declines. Main owns the
+ * the first 250 ms after focus arrived or was asked for again. A click approves only once the
+ * card has been on the page for CLICK_GUARD_MS. Esc declines. Main owns the
  * deadline; an expired card can only wait to be replaced.
  */
 export function ApprovalCard({
@@ -149,6 +151,7 @@ export function ApprovalCard({
   const root = useRef<HTMLDivElement>(null)
   const focusedAt = useRef<number | null>(null)
   const decided = useRef<string | null>(null)
+  const clickCounts = useClickGuard(approval.ticketId, now)
   const remainingMs = Math.max(0, approval.expiresAt - useClock(now))
   const expired = remainingMs === 0
   const label = target.semantic.redactedLabel
@@ -253,7 +256,7 @@ export function ApprovalCard({
             })}
       </p>
       <div className="mt-2.5 flex gap-2">
-        <Button size="sm" disabled={expired} onClick={() => decide('approve')}>
+        <Button size="sm" disabled={expired} onClick={() => clickCounts() && decide('approve')}>
           {sky('Approve once')}
           {focused && <Kbd combo="enter" className={KEY_ON_FILL} />}
         </Button>

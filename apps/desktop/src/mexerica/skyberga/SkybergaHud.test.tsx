@@ -577,6 +577,61 @@ test('the microphone is push to talk: a hold records, a tap does not', async () 
   assert.equal(container.querySelector('span > [role="status"]')?.textContent, 'Hold to talk')
 })
 
+test('the hold outlives the button moving away, and sliding off it throws the recording away', async () => {
+  const clock = { now: FIXTURE_NOW }
+  const voice: unknown[] = []
+  const { button } = await mount(fixtures.idle, {
+    now: () => clock.now,
+    voice: {
+      available: true,
+      recording: false,
+      onStart: () => voice.push('start'),
+      onStop: (keep) => voice.push(['stop', keep]),
+    },
+  })
+  const mic = button('Hold to talk') as unknown as HTMLElement
+  let top = 200
+  let captured = 0
+  const pointer = (name: string, screenX: number, screenY: number) =>
+    act(() => {
+      const at = { bubbles: true, pointerId: 1, screenX, screenY, clientX: screenX - 1000 }
+
+      mic.dispatchEvent(
+        new dom.PointerEvent(name, { ...at, clientY: screenY - 500 }) as unknown as Event,
+      )
+    })
+
+  mic.getBoundingClientRect = () => new dom.DOMRect(100, top, 28, 28) as unknown as DOMRect
+  mic.setPointerCapture = () => void captured++
+
+  // The notice above goes away: the button moves up and the pointer stays where it was.
+  await pointer('pointerdown', 1110, 710)
+  top = 150
+  await pointer('pointerout', 1110, 710)
+  await pointer('pointerleave', 1110, 710)
+  clock.now += 900
+  assert.deepEqual(voice, ['start'], 'still listening')
+  await pointer('pointerup', 1112, 712)
+  assert.deepEqual(voice.splice(0), ['start', ['stop', true]])
+
+  // The hand slides off and lets go there.
+  top = 200
+  await pointer('pointerdown', 1110, 710)
+  clock.now += 900
+  await pointer('pointerout', 1140, 710)
+  assert.deepEqual(voice, ['start'], 'nothing is sent while the button is down')
+  await pointer('pointerup', 1140, 710)
+  assert.deepEqual(voice.splice(0), ['start', ['stop', false]])
+
+  // Off and back on again is still the same hold.
+  await pointer('pointerdown', 1110, 710)
+  clock.now += 900
+  await pointer('pointerout', 1140, 710)
+  await pointer('pointerup', 1110, 710)
+  assert.deepEqual(voice, ['start', ['stop', true]])
+  assert.equal(captured, 3)
+})
+
 test('with no voice set up the microphone is off and says where to turn it on', async () => {
   const { button } = await mount(fixtures.idle)
   const mic = button('Hold to talk')
@@ -813,12 +868,13 @@ test('on a bridge, another bridge starts from nothing and hears nothing of the o
 })
 
 test('on a bridge, clicks become commands of the live session and generation', async () => {
-  const bridge = createMemoryBridge(fixtures.awaiting_approval, { now: () => FIXTURE_NOW + 1000 })
+  let at = FIXTURE_NOW
+  const bridge = createMemoryBridge(fixtures.awaiting_approval, { now: () => at })
   const { container, button, click } = await render(
     createElement(SkybergaHud, {
       bridge,
       conversationId: 'conversation-demo',
-      now: () => FIXTURE_NOW + 1000,
+      now: () => at,
       autoCloseMs: 0,
       onClose: noop,
       onSend: noop,
@@ -827,6 +883,7 @@ test('on a bridge, clicks become commands of the live session and generation', a
   const state = () => container.querySelector('section')?.getAttribute('data-state')
 
   assert.equal(state(), 'awaiting_approval')
+  at += 1000
   await click(button('Approve once'))
   assert.deepEqual(bridge.commands, [
     {
