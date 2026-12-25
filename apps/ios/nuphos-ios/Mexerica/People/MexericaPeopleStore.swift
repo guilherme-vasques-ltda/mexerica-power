@@ -144,7 +144,8 @@ final class MexericaPeopleStore {
         }
         busy = true
         defer { busy = false }
-        let updatedLog = Array(([draft.entry] + person.log).prefix(MexericaPeopleLimits.maxLogEntries))
+        // The newest line is the last one, as the server, the computer and the Bots keep it.
+        let updatedLog = Array((person.log + [draft.entry]).suffix(MexericaPeopleLimits.maxLogEntries))
         let fields = MexericaPersonFields(
             name: person.name,
             relation: person.relation,
