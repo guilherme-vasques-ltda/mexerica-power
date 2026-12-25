@@ -129,13 +129,17 @@ fun ProjectsOverlays(home: MexericaHome, store: AgentStore, newTask: (() -> Unit
             } })
     }
     if (state.creating || state.editing != null) ProjectFormSheet(state, home.token, teamId)
-    state.error?.let { message ->
-        AlertDialog(
-            onDismissRequest = { state.error = null },
-            text = { Text(message.ifEmpty { stringResource(R.string.mexerica_projects_failed) }) },
-            confirmButton = { TextButton(onClick = { state.error = null }) { Text(stringResource(R.string.chats_ok)) } },
-        )
-    }
+    RefusedChange(state)
+}
+
+@Composable
+private fun RefusedChange(state: ProjectsState) {
+    val message = state.error ?: return
+    AlertDialog(
+        onDismissRequest = { state.error = null },
+        text = { Text(message.ifEmpty { stringResource(R.string.mexerica_projects_failed) }) },
+        confirmButton = { TextButton(onClick = { state.error = null }) { Text(stringResource(R.string.chats_ok)) } },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -359,24 +363,25 @@ internal fun ProjectFormSheet(state: ProjectsState, token: String, teamId: Strin
     )
 }
 
-/** "Project" in a Bot's menu, which opens the choice of project. Nothing when the server keeps none. */
+/** "Project" in the menu of the person's own [bot], which opens the choice of project: the server moves a Bot only for its owner. */
 @Composable
-fun BotProjectMenuItem(home: MexericaHome?, chat: AgentConversation, close: () -> Unit) {
+fun BotProjectMenuItem(home: MexericaHome?, bot: AgentConversation?, close: () -> Unit) {
     val state = home?.projects ?: return
-    if (!state.supported || !chat.isBot || state.projects.isEmpty()) return
+    if (!state.supported || bot?.isBot != true || bot.isOwner != true || state.projects.isEmpty()) return
     DropdownMenuItem(
         text = { Text(stringResource(R.string.mexerica_projects_bot_menu)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_resource_github), null, Modifier.size(22.dp)) },
-        onClick = { state.movingBot = chat; close() },
-        modifier = Modifier.testTag("bot-menu-project:${chat.sessionId}"),
+        onClick = { state.movingBot = bot; close() },
+        modifier = Modifier.testTag("bot-menu-project:${bot.sessionId}"),
     )
 }
 
-/** The choice of project for a Bot: each project the person sees and No project. */
+/** The choice of project for a Bot: each project the person sees and No project, and why a move was refused. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BotProjectSheet(home: MexericaHome?, onMoved: () -> Unit) {
     val state = home?.projects ?: return
+    RefusedChange(state)
     val bot = state.movingBot ?: return
     val scope = rememberCoroutineScope()
     val move = { id: String? ->
