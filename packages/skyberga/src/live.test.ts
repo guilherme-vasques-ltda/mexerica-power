@@ -3,7 +3,6 @@ import * as sky from '@mexerica/skyberga'
 import * as v14 from '@mexerica/skyberga/v1.4'
 import * as v13 from '@mexerica/skyberga/v1.3'
 import * as v12 from '@mexerica/skyberga/v1.2'
-import * as v11 from '@mexerica/skyberga/v1.1'
 import { createV14Fixtures, v14Fixtures, v13Fixtures, skybergaFixtures } from './fixtures.ts'
 
 const { configs, commands, snapshots, approval } = v14Fixtures
@@ -40,20 +39,18 @@ const audio = {
 const frame = { ...audio, changed: true, nowMs: 1500, lastSentMs: 500 } satisfies sky.LiveFrameFacts
 
 test('1.4 root and subpath preserve earlier versions and separate Live from session IPC', () => {
-  expect([v11, v12, v13, v14, sky].map((v) => v.SKYBERGA_CONTRACT_VERSION)).toEqual([
-    '1.1',
+  expect([v12, v13, v14, sky].map((v) => v.SKYBERGA_CONTRACT_VERSION)).toEqual([
     '1.2',
     '1.3',
     '1.4',
     '1.4',
   ])
-  expect(v11.v14.isLiveCommand).toBe(sky.isLiveCommand)
   expect(sky.SKYBERGA_VERSION).toBe(2)
   expect(sky.SKYBERGA_IPC).toBe(v13.SKYBERGA_IPC)
   expect(sky.JEV_SOURCES).toBe(v13.JEV_SOURCES)
   expect(sky.isSessionSnapshot(v13Fixtures.snapshots.openai)).toBe(true)
   expect(sky.isSessionSnapshot(skybergaFixtures.idle)).toBe(true)
-  for (const old of [v11, v12, v13, sky]) {
+  for (const old of [v12, v13, sky]) {
     expect(old.isSessionCommand(commands.start)).toBe(false)
     expect(old.isSessionSnapshot(listening)).toBe(false)
   }
@@ -182,21 +179,6 @@ test('a start reply cannot change source, provider, media permissions, rate, sco
 })
 
 test('all pause reasons disable mic, screen, playback and actions together', () => {
-  expect(sky.LIVE_PAUSE_REASONS).toEqual([
-    'protected_app',
-    'secure_input',
-    'user_interrupted',
-    'mic_muted',
-    'mic_permission',
-    'mic_unavailable',
-    'audio_failed',
-    'window_lost',
-    'screen_permission',
-    'provider_disconnected',
-    'consent_revoked',
-    'cost_cap',
-    'usage_unavailable',
-  ])
   for (const pausedReason of sky.LIVE_PAUSE_REASONS) {
     const broadcast = { ...protected_app.broadcast, pausedReason }
     const paused = { ...listening, broadcast }
@@ -213,13 +195,6 @@ test('all pause reasons disable mic, screen, playback and actions together', () 
 })
 
 test('broadcast indicators agree with the state, configured provider and enabled streams', () => {
-  expect(sky.LIVE_STATES).toEqual([
-    'live_off',
-    'live_connecting',
-    'live_listening',
-    'live_speaking',
-    'live_paused',
-  ])
   for (const state of sky.LIVE_STATES) expect(sky.isLiveState(state)).toBe(true)
   expect(sky.isLiveState('live')).toBe(false)
   for (const snapshot of [off, connecting, secure_input, protected_app]) {

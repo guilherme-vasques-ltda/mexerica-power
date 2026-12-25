@@ -297,14 +297,11 @@ class TaskMarkdownChartParityDeviceTest {
         assertEquals(if (dark) BrandDark else BrandLight, style?.color)
         assertEquals(null, style?.textDecoration)
 
-        // Verify code block header & copy feedback.
         compose.onNodeWithTag("markdown-code-block", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag("code-block-copy", useUnmergedTree = true).assertIsDisplayed()
 
-        // Capture full Task Markdown reply (Light/Dark).
         capture("markdown")
 
-        // Verify code block copy copies complete code and shows Copied state.
         compose.onNodeWithTag("code-block-copy", useUnmergedTree = true).performClick()
         compose.waitUntil(2_000) {
             compose.onNodeWithTag("code-block-copy", useUnmergedTree = true)
@@ -322,7 +319,6 @@ class TaskMarkdownChartParityDeviceTest {
         compose.onNodeWithTag("markdown-image-preview-close").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("markdown-image-preview").fetchSemanticsNodes().isEmpty() }
 
-        // Verify transcript scroll still works cleanly.
         compose.onNodeWithTag("transcript-list").performTouchInput { swipeUp(); swipeDown() }
         compose.onNodeWithText("Rollout summary", substring = true, useUnmergedTree = true).assertExists()
     }

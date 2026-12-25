@@ -8,12 +8,9 @@ import type { Duplex, Readable, Writable } from 'node:stream'
 // The same delay for every chunk of one direction keeps its order.
 const later = (ms: number, run: () => void) => (ms > 0 ? setTimeout(run, ms) : run())
 
-export type Held = { at: number; ms: number; path: string }
-
 export async function startLatencyProxy(target: string) {
   const { hostname, port } = new URL(target)
   let range: [number, number] = [0, 0]
-  const held: Held[] = []
   let count = 0
   // Spread evenly over the range and the same every run: the golden ratio's fractional steps.
   const roundTrip = () => range[0] + ((count++ * 0.618_034) % 1) * (range[1] - range[0])
@@ -26,7 +23,6 @@ export async function startLatencyProxy(target: string) {
   const server = createServer((req, res) => {
     const ms = roundTrip()
 
-    held.push({ at: Date.now(), ms, path: req.url ?? '' })
     const upstream = request(
       { hostname, port, path: req.url, method: req.method, headers: req.headers },
       (answer) => {
@@ -43,7 +39,6 @@ export async function startLatencyProxy(target: string) {
   server.on('upgrade', (req, socket: Duplex, head: Buffer) => {
     const ms = roundTrip()
 
-    held.push({ at: Date.now(), ms, path: req.url ?? '' })
     const upstream = connect(Number(port), hostname, () => {
       const lines = [`${req.method ?? 'GET'} ${req.url ?? '/'} HTTP/1.1`]
 
@@ -66,7 +61,6 @@ export async function startLatencyProxy(target: string) {
 
   return {
     url: `http://127.0.0.1:${String(address.port)}`,
-    held,
     latency: (min: number, max = min) => {
       range = [min, max]
     },

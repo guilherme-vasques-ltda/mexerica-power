@@ -76,10 +76,6 @@ jobs:
     permissions:
       contents: read
     steps:
-      # The base branch is the trusted copy, in base/: scripts, tools and policy
-      # come from it. The pull request is checked out beside it, in pr/, as data
-      # to judge. Neither tree is inside the other, so no config, ignore file or
-      # plugin lookup in one can reach the other.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
@@ -106,10 +102,6 @@ jobs:
     permissions:
       contents: read
     steps:
-      # The base branch is the trusted copy, in base/: scripts, tools and policy
-      # come from it. The pull request is checked out beside it, in pr/, as data
-      # to judge. Neither tree is inside the other, so no config, ignore file or
-      # plugin lookup in one can reach the other.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}

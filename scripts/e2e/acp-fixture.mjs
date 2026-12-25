@@ -10,7 +10,7 @@ import { nuphosApplyRuntimeDefaults } from '../../apps/runtime/image/runtime-def
 import { formSteps } from './acp-fixture-form.mjs'
 import { askSteps, credentialsSelected } from './fixture-ask.mjs'
 import { answerChannel } from './fixture-channel.mjs'
-import { scriptedPlan, scriptedUpdates } from './fixture-commands.mjs'
+import { scriptedUpdates } from './fixture-commands.mjs'
 import { fileLink } from './fixture-file-link.mjs'
 import { answerPermission, askPermission, titledCall } from './fixture-permission.mjs'
 import { hop, inherit, startThread } from './fixture-hop.mjs'
@@ -171,7 +171,6 @@ async function prompt({ sessionId, prompt: parts, _meta }) {
   scriptedUpdates({ send, sessionId, text })
   fileLink({ send, sessionId, text })
   visualize({ send, sessionId, text })
-  scriptedPlan({ send, sessionId, text })
   if (text.includes('E2E_CALL')) await callNamed({ log, send, sessionId, text })
   if (text.includes('E2E_ACK_WORK')) await confirmWork({ log, sessionId, marker, text })
   if (text.includes('E2E_PERSONAL_TOKEN')) await personalToken({ log, sessionId, marker, text })
