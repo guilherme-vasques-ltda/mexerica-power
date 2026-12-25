@@ -123,7 +123,7 @@ test('a refusal keeps its code and field, never its text', () => {
   assert.deepEqual(reviewRefusal(new TypeError('fetch failed')), { code: 'network' })
   assert.deepEqual(
     reviewRefusal(sentinel({ message: 'x', code: 'already_decided', details: { status: 'sent' } })),
-    { code: 'already_decided', status: 'sent' },
+    { code: 'already_decided' },
   )
 })
 

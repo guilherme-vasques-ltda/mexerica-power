@@ -15,7 +15,7 @@ final class VaultEntriesModel {
 
     init(client: EntryClient) { self.client = client }
 
-    func start(deviceIds: [String]) async {
+    func start() async {
         if !available {
             available = await client.available()
             documents = available ? await client.documents() : false
@@ -39,7 +39,6 @@ final class VaultEntriesModel {
 
 struct VaultEntriesSection: View {
     @Bindable var model: VaultEntriesModel
-    let deviceIds: [String]
     @State private var search = ""
     @State private var filter: String?
     @State private var creating: String?

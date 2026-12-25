@@ -4,26 +4,6 @@ import { api } from '../../api'
 
 import type { BoxSize, InstaboxAccount } from '../../api/device-types'
 
-/** The team's own instabox accounts; empty until read, and when the read fails. */
-export function useInstaboxAccounts(teamId: string): InstaboxAccount[] {
-  const [accounts, setAccounts] = useState<InstaboxAccount[]>([])
-
-  useEffect(() => {
-    let cancelled = false
-
-    void api.instaboxAccounts(teamId).then(
-      (next) => !cancelled && setAccounts(next),
-      () => !cancelled && setAccounts([]),
-    )
-
-    return () => {
-      cancelled = true
-    }
-  }, [teamId])
-
-  return accounts
-}
-
 /**
  * Which account a new Box goes on: Nuphos's (undefined) when this deployment offers Boxes,
  * else the team's first. A team account's sizes are its own: null while read, [] if that failed.

@@ -5,9 +5,10 @@ import { randomUUID } from 'node:crypto'
 
 import { showArchived } from './archive-popover-scenarios.ts'
 import { joinTeam } from './dashboard-scenarios.ts'
+import { laptopOnline } from './laptop-fixture.ts'
 import { listed, rest, rowOf } from './leave-helpers.ts'
 import { artifacts, until } from './processes.ts'
-import { invite, laptopOnline, myId, onLaptop, say, sharedTask } from './shared-task-helpers.ts'
+import { invite, myId, onLaptop, say, sharedTask } from './shared-task-helpers.ts'
 
 import type { Scenario } from './ui.ts'
 
@@ -23,7 +24,9 @@ export const archiveSharedTaskScenarios: Scenario[] = [
       const owner = await joinTeam(stack, 'archive-task-owner')
       const member = await joinTeam(stack, 'archive-task-member')
       const me = await myId(stack)
-      const goOffline = await laptopOnline(stack, owner.token, LAPTOP)
+      const goOffline = await laptopOnline(stack, {
+        owner: { token: owner.token, deviceId: LAPTOP, label: `E2E ${LAPTOP}` },
+      })
       const sessionId = await sharedTask(stack, owner.token, TASK)
       const posted: string[] = []
       const post = async (text: string, mentions?: string[]) => {

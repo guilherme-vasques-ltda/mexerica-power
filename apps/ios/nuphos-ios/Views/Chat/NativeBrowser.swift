@@ -35,7 +35,7 @@ struct NativeBrowser: View {
         VStack(spacing: 0) {
             addressBar
             if page.loading { ProgressView(value: page.progress).progressViewStyle(.linear).tint(Theme.brand) }
-            if page.target != nil, !bannerHidden { onMac ? AnyView(liveReloadBanner) : AnyView(signedOutBanner) }
+            if page.target != nil, !bannerHidden { if onMac { liveReloadBanner } else { signedOutBanner } }
             if onMac, let failure = page.failure { macPageFailure(failure) } else { WebPageView(page: page) }
             toolbar
         }
@@ -77,32 +77,24 @@ struct NativeBrowser: View {
     }
 
     private var signedOutBanner: some View {
-        HStack(spacing: 8) {
-            LucideIcon("user-round-search").foregroundStyle(Theme.muted)
-            Text("Uses this iPhone's sign-ins, not your Mac's.")
-                .font(Theme.Text.label)
-                .foregroundStyle(Theme.body)
-            Spacer(minLength: 4)
-            if tabId != nil { Button("Show on Mac") { showOnMac() }.font(Theme.Text.label) }
-            DesignButton("Hide", image: "lucide-x") { bannerHidden = true }
-                .labelStyle(.iconOnly)
-                .font(Theme.Text.label)
-                .foregroundStyle(Theme.muted)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(Theme.canvas)
-        .accessibilityIdentifier("browser-signed-out")
+        banner(icon: "user-round-search", text: "Uses this iPhone's sign-ins, not your Mac's.", showsOnMac: tabId != nil)
+            .accessibilityIdentifier("browser-signed-out")
     }
 
     /// A Mac-only page comes through the Mac request by request; its dev server's live updates don't.
     private var liveReloadBanner: some View {
+        banner(icon: "laptop", text: "Loaded from your Mac. Live reload doesn't update here; reload to see changes.", showsOnMac: false)
+            .accessibilityIdentifier("browser-live-reload")
+    }
+
+    private func banner(icon: String, text: LocalizedStringKey, showsOnMac: Bool) -> some View {
         HStack(spacing: 8) {
-            LucideIcon("laptop").foregroundStyle(Theme.muted)
-            Text("Loaded from your Mac. Live reload doesn't update here; reload to see changes.")
+            LucideIcon(icon).foregroundStyle(Theme.muted)
+            Text(text)
                 .font(Theme.Text.label)
                 .foregroundStyle(Theme.body)
             Spacer(minLength: 4)
+            if showsOnMac { Button("Show on Mac") { showOnMac() }.font(Theme.Text.label) }
             DesignButton("Hide", image: "lucide-x") { bannerHidden = true }
                 .labelStyle(.iconOnly)
                 .font(Theme.Text.label)
@@ -111,7 +103,6 @@ struct NativeBrowser: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(Theme.canvas)
-        .accessibilityIdentifier("browser-live-reload")
     }
 
     private func macPageFailure(_ reason: String) -> some View {

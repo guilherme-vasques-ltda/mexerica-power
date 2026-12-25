@@ -20,10 +20,7 @@ function assertScope(sessionId: unknown, teamId: unknown): { session: string; te
   return { session: encodeURIComponent(sessionId), team: encodeURIComponent(teamId) }
 }
 
-export async function openElicitationHttpsUrl(
-  rawUrl: unknown,
-  openFn: (href: string) => Promise<void> = (href) => shell.openExternal(href),
-): Promise<void> {
+export async function openElicitationHttpsUrl(rawUrl: unknown): Promise<void> {
   const checked = validateHttpsUrl(rawUrl)
 
   if (!checked.ok) {
@@ -31,7 +28,7 @@ export async function openElicitationHttpsUrl(
       'Refused to open URL: only valid https:// URLs without credentials are allowed.',
     )
   }
-  await openFn(checked.url)
+  await shell.openExternal(checked.url)
 }
 
 export async function listMcpElicitations(sessionId: string, teamId: string) {

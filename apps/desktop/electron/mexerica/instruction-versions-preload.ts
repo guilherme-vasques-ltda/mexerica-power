@@ -10,4 +10,8 @@ export const instructionVersionsPreloadApi: InstructionVersionsWindowApi = {
     ipcRenderer.invoke('mexerica:instructionVersion', request),
   mexericaRestoreInstructions: (request) =>
     ipcRenderer.invoke('mexerica:restoreInstructions', request),
+  mexericaInstructionVersionDeleteOffered: () =>
+    ipcRenderer.invoke('mexerica:instructionVersionDeleteOffered'),
+  mexericaDeleteInstructionVersion: (request) =>
+    ipcRenderer.invoke('mexerica:deleteInstructionVersion', request),
 }

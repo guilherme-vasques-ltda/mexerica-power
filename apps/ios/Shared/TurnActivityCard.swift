@@ -113,18 +113,6 @@ struct TurnCardMark: View {
     }
 }
 
-/// "2 running", or nothing: the rows below show their own status, so a check
-/// here would repeat a finished row's check right under it.
-struct TurnCardStatus: View {
-    let card: TurnActivityAttributes.ContentState
-
-    var body: some View {
-        if card.active > 0 {
-            Text("\(card.active) running").foregroundStyle(.secondary)
-        }
-    }
-}
-
 /// The running count alone, for the Dynamic Island; orange while a
 /// conversation waits for the person, since the island never expands for it.
 struct TurnCardCount: View {
@@ -136,56 +124,7 @@ struct TurnCardCount: View {
                 .font(.caption.monospacedDigit().weight(.semibold))
                 .foregroundStyle(card.needsYou > 0 ? .orange : .primary)
         } else if card.finished {
-            TurnPhaseIcon(phase: .done)
-        }
-    }
-}
-
-struct TurnPhaseIcon: View {
-    let phase: TurnActivityAttributes.Phase
-
-    var body: some View {
-        Image(systemName: phase.symbol).foregroundStyle(phase.tint)
-    }
-}
-
-extension TurnActivityAttributes.Phase {
-    var title: LocalizedStringKey {
-        switch self {
-        case .running: "Running"
-        case .approval: "Needs approval"
-        case .done: "Done"
-        case .stopped: "Stopped"
-        case .unavailable: "Unavailable"
-        }
-    }
-
-    /// Fits the expanded island's capsule.
-    var shortTitle: LocalizedStringKey {
-        switch self {
-        case .approval: "Review"
-        case .unavailable: "Offline"
-        default: title
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .running: "circle.dotted"
-        case .approval: "hand.raised.fill"
-        case .done: "checkmark.circle.fill"
-        case .stopped: "stop.circle.fill"
-        case .unavailable: "wifi.slash"
-        }
-    }
-
-    var tint: Color {
-        switch self {
-        case .running: .secondary
-        case .approval: .orange
-        case .done: .green
-        case .stopped: .secondary
-        case .unavailable: .secondary
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
         }
     }
 }

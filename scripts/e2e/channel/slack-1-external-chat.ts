@@ -1,11 +1,9 @@
 // #3702: a Slack channel is an external chat. Each person's message reaches the Bot through a
 // hidden record no listing shows, and only the owner, known by their email in this workspace,
 // speaks for them: a Slack Connect outsider with that email and an unlinked member are data.
-import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
-
 import { artifacts, until } from '../processes.ts'
 import { joinTeam } from '../dashboard-scenarios.ts'
+import { mongo } from '../database.ts'
 import { addSlackUser, sealSlackToken, sendSlackEvent, slackPosts } from '../slack-stub.ts'
 import { verifyConversationMapping } from '../slack-conversation-auth.ts'
 import { verifySlackFileShare } from '../slack-file-share.ts'
@@ -15,27 +13,8 @@ import { startMemberComputer } from '../second-computer.ts'
 import type { Stack } from '../stack.ts'
 import type { Scenario } from '../ui.ts'
 
-const BACKEND_DIR = resolve(import.meta.dirname, '../../../apps/backend')
 const WORKSPACE = 'TE2E'
 const CHANNEL = 'CE2E'
-
-/** Runs `body` with `db` (the e2e database) and `args` (the JSON given); prints what it returns. */
-function mongo(stack: Stack, body: string, args: unknown = null): unknown {
-  const script = `
-    import { MongoClient, ObjectId } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    const db = client.db('nuphos_e2e')
-    const args = JSON.parse(process.argv[2])
-    const result = await (async () => { ${body} })()
-    console.log(JSON.stringify(result ?? null))
-    await client.close()`
-  const out = execFileSync('bun', ['-e', script, stack.mongoUri, JSON.stringify(args)], {
-    cwd: BACKEND_DIR,
-    timeout: 10_000,
-  })
-
-  return JSON.parse(out.toString()) as unknown
-}
 
 let events = 0
 

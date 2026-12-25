@@ -1,7 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import clsx from 'clsx'
 import { History } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { parseAtlasError } from '../../api/errors'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -13,32 +12,9 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { LoadFailed } from '../../views/settings/shared'
 import { ModalBody, ModalEmpty, ModalFooter } from '../dialog/ModalLayout'
-import { commentDateLabel } from '../projects-area/deliverables/labels'
 import { VersionDiff } from '../text-compare/VersionDiff'
 
-import type {
-  InstructionSource,
-  InstructionVersion,
-} from '../../../shared/mexerica/instruction-versions'
-
-function sourceText(source: InstructionSource | undefined): string {
-  switch (source) {
-    case 'person':
-      return t('Edited by you')
-    case 'card':
-      return t('Asked by the Bot, approved by you')
-    case 'bot':
-      return t('Written by the Bot')
-    case 'import':
-      return t('Imported')
-    case 'restore':
-      return t('Restored by you')
-    case 'earlier':
-      return t('From before the history')
-    case undefined:
-      return ''
-  }
-}
+import { VersionList } from './VersionList'
 
 type Props = {
   teamId: string
@@ -94,7 +70,8 @@ function useVersionText(key: readonly unknown[], bot: Props, revision: number | 
 function VersionsDialog(props: Props & { onClose: () => void }) {
   const { teamId, sessionId, unsaved, onRestored, onClose } = props
   const [picked, setPicked] = useState<number>()
-  const [confirming, setConfirming] = useState(false)
+  const [confirming, setConfirming] = useState<'restore' | 'delete'>()
+  const closeButton = useRef<HTMLButtonElement>(null)
   const key = [...queryKeys.team(teamId), 'instruction-versions', sessionId]
   const versions = useQuery(
     {
@@ -119,7 +96,9 @@ function VersionsDialog(props: Props & { onClose: () => void }) {
       },
       onError: (error) => {
         if (parseAtlasError(error).code !== 'conflict') {
-          toast.apiError(t('Could not restore this version'), error)
+          toast.apiError(t('Could not restore this version'), error, {
+            fallback: t('Check your connection and try again.'),
+          })
 
           return
         }
@@ -130,9 +109,40 @@ function VersionsDialog(props: Props & { onClose: () => void }) {
     },
     queryClient,
   )
+  const deletes = useQuery(
+    {
+      queryKey: [...queryKeys.team(teamId), 'instruction-version-delete-offer'],
+      queryFn: () => window.api.mexericaInstructionVersionDeleteOffered(),
+      retry: false,
+    },
+    queryClient,
+  )
+  const erase = useMutation(
+    {
+      mutationFn: (revision: number) =>
+        window.api.mexericaDeleteInstructionVersion({ teamId, sessionId, revision }),
+      onSuccess: async (_, revision) => {
+        toast.success(t('Version {n} deleted', { n: revision }))
+        setPicked(undefined)
+        const { data } = await versions.refetch()
+
+        // The delete button leaves with the last earlier version; the focus stays in the window.
+        if (data && data.length < 2) closeButton.current?.focus()
+      },
+      onError: (error) =>
+        toast.apiError(t('Could not delete this version'), error, {
+          fallback: t('Check your connection and try again.'),
+        }),
+    },
+    queryClient,
+  )
+  const busy = restore.isPending || erase.isPending
   const same = Boolean(now.data && then.data && now.data.instructions === then.data.instructions)
-  const blocked = unsaved ? t('Save or undo your edits before restoring a version.') : undefined
-  const ready = Boolean(now.data && then.data) && !same && !unsaved && !restore.isPending
+  const blocked =
+    unsaved && earlier.length > 0
+      ? t('Save or undo your edits before restoring a version.')
+      : undefined
+  const ready = Boolean(now.data && then.data) && !same && !unsaved && !busy
   const failed = versions.isError
   const unread = now.isError || then.isError
 
@@ -142,14 +152,30 @@ function VersionsDialog(props: Props & { onClose: () => void }) {
       title={t('Instruction versions')}
       description={t('Each change keeps the text it replaced. Only you see these versions.')}
       width={760}
-      onClose={restore.isPending ? undefined : onClose}
+      onClose={busy ? undefined : onClose}
       footer={
         <ModalFooter status={blocked}>
-          <Button type="button" size="sm" variant="ghost" onClick={onClose}>
+          <Button ref={closeButton} type="button" size="sm" variant="ghost" onClick={onClose}>
             {t('Close')}
           </Button>
+          {earlier.length > 0 && deletes.data === true && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => setConfirming('delete')}
+            >
+              {t('Delete version')}
+            </Button>
+          )}
           {earlier.length > 0 && (
-            <Button type="button" size="sm" disabled={!ready} onClick={() => setConfirming(true)}>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!ready}
+              onClick={() => setConfirming('restore')}
+            >
               {t('Restore version')}
             </Button>
           )}
@@ -214,63 +240,31 @@ function VersionsDialog(props: Props & { onClose: () => void }) {
         )}
       </ModalBody>
       <ConfirmDialog
-        open={confirming}
+        open={confirming === 'restore'}
         title={t('Restore version {n}?', { n: chosen ?? '' })}
         description={t(
           'The Bot follows this text from its next message. The current text stays in the versions, and nothing else about the Bot changes.',
         )}
         confirmLabel={t('Restore')}
-        onClose={() => setConfirming(false)}
+        onClose={() => setConfirming(undefined)}
         onConfirm={() => {
           if (chosen !== undefined && current)
             restore.mutate({ revision: chosen, expectedRevision: current.revision })
         }}
       />
+      <ConfirmDialog
+        open={confirming === 'delete'}
+        destructive
+        title={t('Delete version {n}?', { n: chosen ?? '' })}
+        description={t(
+          'Its text is erased for good. The current instructions stay as they are. If another version has the same text, delete it too.',
+        )}
+        confirmLabel={t('Delete version')}
+        onClose={() => setConfirming(undefined)}
+        onConfirm={() => {
+          if (chosen !== undefined) erase.mutate(chosen)
+        }}
+      />
     </Modal>
-  )
-}
-
-function VersionList({
-  rows,
-  current,
-  chosen,
-  onPick,
-}: {
-  rows: InstructionVersion[]
-  current: number
-  chosen: number | undefined
-  onPick: (revision: number) => void
-}) {
-  return (
-    <ol
-      aria-label={t('Instruction versions')}
-      className="w-[220px] shrink-0 space-y-1 overflow-y-auto p-px scrollbar-thin"
-    >
-      {rows.map(({ revision, source, createdAt }) => (
-        <li key={revision}>
-          <button
-            type="button"
-            aria-current={revision === chosen ? 'true' : undefined}
-            disabled={revision === current}
-            onClick={() => onPick(revision)}
-            className={clsx(
-              'w-full rounded-lg px-2.5 py-2 text-left outline-none transition-colors hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus disabled:cursor-default disabled:hover:bg-transparent',
-              revision === chosen && 'bg-state-selected',
-            )}
-          >
-            <span className="block text-[12.5px] font-medium text-main">
-              {revision === current
-                ? t('Current version · v{n}', { n: revision })
-                : `v${String(revision)}`}
-            </span>
-            <span className="block text-[12px] text-tertiary">
-              {[sourceText(source), createdAt && commentDateLabel(createdAt)]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
-          </button>
-        </li>
-      ))}
-    </ol>
   )
 }

@@ -2,17 +2,6 @@ import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
 import { parseAtlasError } from '../../src/api/errors.ts'
-import { buildAtlasError } from '../atlas/error.ts'
-
-/** As in agent/http.ts: the message carries the code across IPC, for parseAtlasError. */
-class AtlasHttpError extends Error {
-  readonly status: number
-
-  constructor(message: string, status: number, code?: string) {
-    super(buildAtlasError(message, code).message)
-    this.status = status
-  }
-}
 
 const account = {
   api: 'https://server.test',
@@ -20,8 +9,10 @@ const account = {
   signal: new AbortController().signal,
 }
 
+const http = await import('../agent/http.ts')
+
 mock.module('../agent/http.ts', {
-  namedExports: { agentAccount: async () => account, AtlasHttpError },
+  namedExports: { ...http, agentAccount: async () => account },
 })
 
 const opened: string[] = []

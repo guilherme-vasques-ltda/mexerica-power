@@ -39,7 +39,6 @@ export type WorkspaceAction =
   | { type: 'openTask'; sessionId: string | null }
   | { type: 'switchTeam'; sessionKey: string; teamId: string }
   | { type: 'setDockOpen'; sessionKey: string; open: boolean }
-  | { type: 'setTabs'; sessionKey: string; tabs: WorkspaceTabState[] }
   | { type: 'openTab'; sessionKey: string; tab: WorkspaceTabState; options?: OpenTabOptions }
   | { type: 'activateTab'; sessionKey: string; tabId: string }
   | { type: 'mountTab'; sessionKey: string; tabId: string }

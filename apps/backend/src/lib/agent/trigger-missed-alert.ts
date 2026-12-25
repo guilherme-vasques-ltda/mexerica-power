@@ -15,7 +15,6 @@ function describeDueTime(expected: Date, timeZone = 'UTC'): string {
   return `${formatted} (${timeZone})`
 }
 
-/** Tells the owner a run was missed. Callers alert once per outage. */
 export function alertMissedRun(
   trigger: AgentTrigger,
   expected: Date,

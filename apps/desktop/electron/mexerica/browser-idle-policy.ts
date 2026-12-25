@@ -46,14 +46,12 @@ export type BrowserIdleReaper<TContents extends object> = {
   touch: (contents: TContents, at?: number) => void
   forget: (contents: TContents) => void
   hasPendingClose: (contents: TContents) => boolean
-  cancelPendingClose: (contents: TContents) => void
   awaitPendingClose: (contents: TContents) => Promise<void>
   beginActivity: (contents: TContents, at?: number) => () => void
   withActivity: <T>(contents: TContents, work: () => Promise<T>) => Promise<T>
   isInFlight: (contents: TContents) => boolean
   lastActivityOf: (contents: TContents) => number | undefined
   sweep: (at?: number) => Promise<number>
-  start: () => void
   resume: () => void
   stop: () => void
   isRunning: () => boolean

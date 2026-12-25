@@ -58,7 +58,7 @@ class VoiceReserveTest {
     private lateinit var token: String
     private lateinit var origin: String
     private data class Hit(val method: String, val path: String, val query: String?, val body: String)
-    private val hits = java.util.Collections.synchronizedList(mutableListOf<Hit>())
+    private val hits = java.util.concurrent.CopyOnWriteArrayList<Hit>()
     private class Answer(val status: Int, val body: String, val type: String = "application/json", val reserve: Boolean = false)
     private val answers = mutableMapOf<String, Answer>()
 

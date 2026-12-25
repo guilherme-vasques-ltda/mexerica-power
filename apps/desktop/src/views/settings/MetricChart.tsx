@@ -1,13 +1,5 @@
 import clsx from 'clsx'
-import {
-  Area,
-  AreaChart,
-  ReferenceArea,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
+import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { t } from '../../i18n'
 
@@ -24,27 +16,22 @@ export type MetricPoint = { at: number; value: number | null; capacity?: number 
 /** A stretch of time with no reading, drawn as a faint band. */
 export type MetricGap = { from: number; to: number }
 
-/** One small titled area chart: the newest value in the corner, a second dimmed line
- *  for the capacity the metric is measured against, and faint bands where nothing was
- *  read. A reading with no neighbour gets a dot, since a lone point draws no area. */
+/** One small titled area chart: the newest value in the corner, and a second dimmed line
+ *  for the capacity the metric is measured against. A reading with no neighbour gets a
+ *  dot, since a lone point draws no area. */
 export function MetricChart({
   title,
   data,
   format,
   timeLabel,
-  domain,
   max,
-  gaps = [],
 }: {
   title: string
   data: MetricPoint[]
   format: (value: number) => string
   timeLabel: (at: number) => string
-  /** The time span to draw; defaults to the first and last point. */
-  domain?: [number, number]
   /** A fixed ceiling, e.g. 100 for a percentage; otherwise the axis fits the data. */
   max?: number
-  gaps?: MetricGap[]
 }) {
   const newest = [...data].reverse()
   const latest = newest.find((p) => p.value !== null)?.value ?? null
@@ -65,25 +52,8 @@ export function MetricChart({
       <div className="mt-1 h-16 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-            <XAxis
-              dataKey="at"
-              type="number"
-              scale="time"
-              domain={domain ?? ['dataMin', 'dataMax']}
-              hide
-            />
+            <XAxis dataKey="at" type="number" scale="time" domain={['dataMin', 'dataMax']} hide />
             <YAxis hide domain={[0, max ?? 'auto']} allowDecimals={false} />
-            {gaps.map((gap) => (
-              <ReferenceArea
-                key={gap.from}
-                x1={gap.from}
-                x2={gap.to}
-                fill={GAP_FILL}
-                fillOpacity={1}
-                stroke="none"
-                ifOverflow="hidden"
-              />
-            ))}
             <Tooltip
               cursor={{ stroke: 'rgba(var(--color-data-1), 0.4)' }}
               content={({ active, payload }) => {

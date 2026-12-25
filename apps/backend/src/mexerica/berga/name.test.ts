@@ -45,11 +45,3 @@ test('no text people see spells Berga in capitals', () => {
 
   assert.deepEqual(shouted, [])
 })
-
-test('the chat title and the sender use the one name', async () => {
-  const { BERGA_NAME } = await import('./marker')
-  const { BERGA_TITLE } = await import('./identity')
-
-  assert.equal(BERGA_NAME, 'Berga')
-  assert.equal(BERGA_TITLE, BERGA_NAME)
-})

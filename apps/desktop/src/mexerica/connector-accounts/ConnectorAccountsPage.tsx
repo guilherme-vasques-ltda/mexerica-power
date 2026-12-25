@@ -1,74 +1,20 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { InlineRename } from '../../components/ui/inline-rename'
-import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
-import { AccessChoice } from '../device-apps/AccessChoice'
 
 import { SourceTag } from '../composio/SourceTag'
 import { ConnectorSkills } from '../connectors/ConnectorSkills'
 
-import { BotFace } from './BotFace'
+import { BotRow } from './BotRow'
 import { BotVerbsTable } from './BotVerbs'
+import { NewBotsSwitch } from './NewBotsSwitch'
+import { useFocusBack } from './use-focus-back'
 
 import type { CardSource } from '../composio/card-source'
 import type { AccountView, OwnBot } from './types'
 import type { ReactNode } from 'react'
-
-function BotRow({ bot, account }: { bot: OwnBot; account: Pick<AccountView, 'name' | 'access'> }) {
-  const access = account.access?.(bot)
-
-  if (!access) return null
-  const on = access.allowed === true
-
-  return (
-    <li className="flex flex-wrap items-center gap-2.5 py-1.5">
-      <BotFace bot={bot} />
-      <span className="min-w-0 flex-1 truncate text-[13px] text-main">{bot.title}</span>
-      {on && access.level && access.level.choices.length > 1 && (
-        <AccessChoice
-          value={access.level.value ?? ''}
-          choices={access.level.choices}
-          disabled={access.disabled ?? false}
-          ariaLabel={t('What {bot} may do in {name}', { bot: bot.title, name: account.name })}
-          onChange={access.level.onChange}
-        />
-      )}
-      {on && access.level?.summary && (
-        <span className="flex items-center gap-1.5 text-[12px] text-secondary">
-          {access.level.summary}
-          <Button
-            type="button"
-            size="xs"
-            variant="secondary"
-            disabled={access.disabled}
-            aria-label={t('Change what {bot} may do in {name}', {
-              bot: bot.title,
-              name: account.name,
-            })}
-            onClick={() => access.level?.onChange('custom')}
-          >
-            {t('Change actions')}
-          </Button>
-        </span>
-      )}
-      <span className={on ? 'text-[12px] text-main' : 'text-[12px] text-tertiary'}>
-        {access.waiting
-          ? t('Permission saved, not running yet')
-          : on
-            ? t('Can use')
-            : t('Cannot use')}
-      </span>
-      <Switch
-        checked={on}
-        disabled={access.disabled}
-        label={t('Allow {bot} to use {name}', { bot: bot.title, name: account.name })}
-        onChange={access.onToggle}
-      />
-    </li>
-  )
-}
 
 /** The person's Bots, each with whether it may use this account and how far. */
 export function AccountBots({
@@ -183,8 +129,9 @@ export function AccountCard({
       {account.bots ? (
         <div className="border-t border-line-control/45 pt-3">{account.bots}</div>
       ) : account.access ? (
-        <div className="border-t border-line-control/45 pt-3">
+        <div className="space-y-3 border-t border-line-control/45 pt-3">
           <AccountBots account={account} bots={bots} />
+          {account.newBots && <NewBotsSwitch name={account.name} newBots={account.newBots} />}
         </div>
       ) : (
         account.note && <p className="text-[12.5px] text-tertiary">{account.note}</p>
@@ -215,17 +162,29 @@ export function AccountsSection({
   empty,
   footnote,
 }: SectionProps) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+
+  useFocusBack(Boolean(adding), button, heading)
+
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1 basis-80 space-y-0.5">
-          <h3 className="text-[13px] font-medium text-main">{t('Connected accounts')}</h3>
+          <h3
+            ref={heading}
+            tabIndex={-1}
+            className="text-[13px] font-medium text-main outline-none"
+          >
+            {t('Connected accounts')}
+          </h3>
           {accounts.length > 0 && footnote && (
             <p className="text-[12px] text-tertiary">{footnote}</p>
           )}
         </div>
         {add && !adding && (
           <Button
+            ref={button}
             type="button"
             size="sm"
             variant={accounts.length === 0 && !add.secondary ? 'primary' : 'secondary'}
@@ -250,10 +209,7 @@ export function AccountsSection({
   )
 }
 
-/**
- * Every connector's page in Connectors: what the service is and where it comes from, a notice when
- * something is missing, the Skill it comes with, the person's accounts of it (each with its name, Bots and own disconnect) and connecting another.
- */
+/** Every connector's page: the service, what is missing, its Skill and the person's accounts. */
 export function ConnectorAccountsPage({
   logo,
   name,

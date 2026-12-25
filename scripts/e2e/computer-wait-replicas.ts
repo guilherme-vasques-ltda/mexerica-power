@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import { resolve } from 'node:path'
 
-import { inDatabase } from './agent-sign-in-scenarios.ts'
+import { inDatabase } from './database.ts'
 import {
   check,
   conversationWith,
@@ -126,7 +126,6 @@ export async function checkComputerWaitReplicas(stack: Stack) {
         },
         70_000,
       )
-      check('both replicas recovered the holds at their original positions', true)
     })
     await until(
       'all 50 holds and the ordinary message to reach the runtime',

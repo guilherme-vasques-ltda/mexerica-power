@@ -18,6 +18,9 @@ import {
 
 import type { ScopeRenderContext } from './context'
 
+type LogGroup = { region: string; name: string }
+type LogSearchOptions = Parameters<typeof api.atlasSearchAwsLogGroupEvents>[4]
+
 export function renderAwsObservabilityPages(ctx: ScopeRenderContext): React.ReactNode | undefined {
   const {
     scope,
@@ -33,6 +36,36 @@ export function renderAwsObservabilityPages(ctx: ScopeRenderContext): React.Reac
   } = ctx
 
   if (scope.kind !== 'aws-account') return undefined
+
+  // Lambda and CloudWatch Logs read a log group the same way.
+  const logLoaders = {
+    eventsLoader: (group: LogGroup) =>
+      api.atlasGetAwsLogGroupEvents(
+        scope.teamId,
+        scope.accountId,
+        group.region,
+        group.name,
+        awsRoleId,
+      ),
+    searchLoader: (group: LogGroup, options: LogSearchOptions) =>
+      api.atlasSearchAwsLogGroupEvents(
+        scope.teamId,
+        scope.accountId,
+        group.region,
+        group.name,
+        options,
+        awsRoleId,
+      ),
+    streamsLoader: (group: LogGroup, nextToken?: string) =>
+      api.atlasListAwsLogStreams(
+        scope.teamId,
+        scope.accountId,
+        group.region,
+        group.name,
+        nextToken,
+        awsRoleId,
+      ),
+  }
 
   if (active === 'aws.lambda') {
     const lambdaDetail = awsDetail?.kind === 'lambda' ? awsDetail : null
@@ -67,35 +100,7 @@ export function renderAwsObservabilityPages(ctx: ScopeRenderContext): React.Reac
             awsRoleId,
           )
         }
-        eventsLoader={(group) =>
-          api.atlasGetAwsLogGroupEvents(
-            scope.teamId,
-            scope.accountId,
-            group.region,
-            group.name,
-            awsRoleId,
-          )
-        }
-        searchLoader={(group, options) =>
-          api.atlasSearchAwsLogGroupEvents(
-            scope.teamId,
-            scope.accountId,
-            group.region,
-            group.name,
-            options,
-            awsRoleId,
-          )
-        }
-        streamsLoader={(group, nextToken) =>
-          api.atlasListAwsLogStreams(
-            scope.teamId,
-            scope.accountId,
-            group.region,
-            group.name,
-            nextToken,
-            awsRoleId,
-          )
-        }
+        {...logLoaders}
         invoker={(fn, payload) =>
           api.atlasInvokeAwsLambdaFunction(
             scope.teamId,
@@ -227,35 +232,7 @@ export function renderAwsObservabilityPages(ctx: ScopeRenderContext): React.Reac
           awsResourceListCacheKey(scope.teamId, scope.accountId, awsRoleId, 'log-groups'),
           () => api.atlasListAwsLogGroups(scope.teamId, scope.accountId, undefined, awsRoleId),
         )}
-        eventsLoader={(group) =>
-          api.atlasGetAwsLogGroupEvents(
-            scope.teamId,
-            scope.accountId,
-            group.region,
-            group.name,
-            awsRoleId,
-          )
-        }
-        searchLoader={(group, options) =>
-          api.atlasSearchAwsLogGroupEvents(
-            scope.teamId,
-            scope.accountId,
-            group.region,
-            group.name,
-            options,
-            awsRoleId,
-          )
-        }
-        streamsLoader={(group, nextToken) =>
-          api.atlasListAwsLogStreams(
-            scope.teamId,
-            scope.accountId,
-            group.region,
-            group.name,
-            nextToken,
-            awsRoleId,
-          )
-        }
+        {...logLoaders}
         setRetention={(group, retentionDays) =>
           api.atlasSetAwsLogGroupRetention(
             scope.teamId,

@@ -237,10 +237,6 @@ export function classifyComposioToolProvenance(tool: string): ComposioProvenance
   return 'block_non_direct'
 }
 
-export function isProvenanceStampedComposioTool(tool: string): boolean {
-  return ALL_STAMPED_COMPOSIO_TOOLS.has(tool)
-}
-
 /** Fail-closed schema verification before dispatching a stamped non-direct Composio write. */
 export function assertComposioProvenanceSchema(
   tool: string,

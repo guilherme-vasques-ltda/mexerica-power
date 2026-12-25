@@ -69,17 +69,9 @@ const has = (value: unknown, names: readonly string[]): value is Loose =>
   isObject(value) && names.every((name) => typeof value[name] === 'function')
 const comm = (): CommandReply => ({ ok: false, error: 'comm_error' })
 
-/**
- * A snapshot main sent, or null. A pause that does not say whether it can be resumed (as an
- * older main would send it) is kept as one that cannot: Resume stays off until main says so.
- */
+/** A snapshot main sent, or null. */
 export function readSnapshot(value: unknown): SessionSnapshot | null {
-  if (isSessionSnapshot(value)) return value
-  if (!isObject(value) || value.state !== 'paused_human' || typeof value.canResume === 'boolean')
-    return null
-  const paused = { ...value, canResume: false }
-
-  return isSessionSnapshot(paused) ? paused : null
+  return isSessionSnapshot(value) ? value : null
 }
 
 function guardSession(session: SkybergaBridge): SkybergaBridge {

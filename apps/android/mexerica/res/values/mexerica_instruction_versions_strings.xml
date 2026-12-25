@@ -22,4 +22,8 @@
     <string name="mexerica_instruction_versions_load_failed">Could not load the history</string>
     <string name="mexerica_instruction_versions_restore_failed">Could not restore this version</string>
     <string name="mexerica_instruction_versions_import">Imported</string>
+    <string name="mexerica_instruction_versions_delete">Delete version</string>
+    <string name="mexerica_instruction_versions_delete_title">Delete version %1$d?</string>
+    <string name="mexerica_instruction_versions_delete_failed">Could not delete this version</string>
+    <string name="mexerica_instruction_versions_delete_confirm">Its text is erased for good. The current instructions stay as they are. If another version has the same text, delete it too.</string>
 </resources>

@@ -32,21 +32,16 @@ function isToolPart(candidate: ToolPartLike): boolean {
   )
 }
 
-function toolPartFor(messages: UIMessage[], wait: PreviewWait): ToolPartLike | undefined {
+function toolPartFor(message: UIMessage, wait: PreviewWait): ToolPartLike | undefined {
   const toolCallId = wait.kind === 'agent-permission' ? wait.ref : wait.waitId
 
   if (!toolCallId) return undefined
-  for (let index = messages.length - 1; index >= 0; index--) {
-    const part = (messages[index]?.parts as ToolPartLike[] | undefined)?.find((candidate) => {
-      if (!isToolPart(candidate) || candidate.toolCallId !== toolCallId) return false
 
-      return wait.kind !== 'agent-permission' || candidate.approval?.id === `openab:${wait.waitId}`
-    })
+  return (message.parts as ToolPartLike[] | undefined)?.find((candidate) => {
+    if (!isToolPart(candidate) || candidate.toolCallId !== toolCallId) return false
 
-    if (part) return part
-  }
-
-  return undefined
+    return wait.kind !== 'agent-permission' || candidate.approval?.id === `openab:${wait.waitId}`
+  })
 }
 
 function approvalClick(
@@ -110,7 +105,7 @@ export async function resolvePreviewWaitFromChat(args: {
   const pending = await listPendingPreviewWaits(args.userId, args.sessionId)
 
   const wait = pending.find((candidate) => {
-    const part = toolPartFor([last], candidate)
+    const part = toolPartFor(last, candidate)
 
     if (reason === 'client-tool')
       return (
@@ -129,7 +124,7 @@ export async function resolvePreviewWaitFromChat(args: {
   })
 
   if (!wait) return null
-  const part = toolPartFor([last], wait)
+  const part = toolPartFor(last, wait)
   const clicked = args.fromAgent ? undefined : approvalClick(args.body, part, wait, args.appClick)
   const resolved = await resolvePreviewDecision({
     userId: args.userId,

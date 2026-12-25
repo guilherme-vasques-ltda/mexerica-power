@@ -11,10 +11,10 @@ import { controlRegistry } from './agent-chat-registry'
 import {
   conversationFileManifest,
   readRuntimeFile,
-  parseRuntimeFile,
   shareRuntimeFile,
   stageConversationFile,
 } from './runtime-file'
+import { parseRuntimeFile } from './runtime-file-codec'
 
 import type {
   ConversationFileEntry,

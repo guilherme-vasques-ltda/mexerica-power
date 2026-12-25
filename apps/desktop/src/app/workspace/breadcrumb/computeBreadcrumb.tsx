@@ -73,13 +73,8 @@ export function computeBreadcrumb(
     onExpand: refreshTeamsSilently,
   })
 
-  // Architecture and Connectors used to push their own crumb here, which is
-  // why they were the two Overview pages without a page picker. They now go
-  // through the shared picker below like every other Overview page; only
-  // their drill-down leaf crumbs stay special-cased there.
   // Provider scopes reached from the Connectors page (AWS roles, GCP service
-  // accounts, …) get the same root crumb; the team-scope variant above
-  // already covers the list and info pages.
+  // accounts, …) get its root crumb.
   const isOnpremConnectorResource =
     scope.kind === 'cluster' && scope.parentKind === 'onprem-cluster'
 
@@ -95,7 +90,6 @@ export function computeBreadcrumb(
       onClick: () => openConnectors(connectorDetailForScope(scope)),
     })
   }
-  // Chats belongs to the agent and is reached from its home, so the trail
   if (scope.kind === 'team' && active === 'team.repository') {
     out.push(
       repoProvider === 'gitlab'
@@ -124,6 +118,21 @@ export function computeBreadcrumb(
     }
 
     if (githubNav.view === 'repo' || githubNav.view === 'pull') {
+      const backToPrs =
+        githubNav.view === 'pull'
+          ? () =>
+              updateActiveTab((tab) => ({
+                ...tab,
+                githubNav: {
+                  view: 'repo',
+                  installation: githubNav.installation,
+                  repo: githubNav.repo,
+                  tab: 'prs',
+                  prState: githubNav.prState,
+                },
+              }))
+          : undefined
+
       out.push(
         {
           label: githubNav.installation.accountLogin,
@@ -142,37 +151,11 @@ export function computeBreadcrumb(
           label: githubNav.repo.name,
           isResource: true,
           icon: <FolderGit2 className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.8} />,
-          onClick:
-            githubNav.view === 'pull'
-              ? () =>
-                  updateActiveTab((tab) => ({
-                    ...tab,
-                    githubNav: {
-                      view: 'repo',
-                      installation: githubNav.installation,
-                      repo: githubNav.repo,
-                      tab: 'prs',
-                      prState: githubNav.prState,
-                    },
-                  }))
-              : undefined,
+          onClick: backToPrs,
         },
         {
           label: githubNav.view === 'pull' || githubNav.tab === 'prs' ? t('PRs') : t('Workflows'),
-          onClick:
-            githubNav.view === 'pull'
-              ? () =>
-                  updateActiveTab((tab) => ({
-                    ...tab,
-                    githubNav: {
-                      view: 'repo',
-                      installation: githubNav.installation,
-                      repo: githubNav.repo,
-                      tab: 'prs',
-                      prState: githubNav.prState,
-                    },
-                  }))
-              : undefined,
+          onClick: backToPrs,
           options:
             githubNav.view === 'repo'
               ? [

@@ -100,7 +100,6 @@ export function requireGitlabBinding(): MiddlewareHandler<{
         `GitLab binding ${param} is not bound to this team`,
       )
     }
-    c.set('gitlabBindingId', param)
     c.set('gitlabBinding', binding)
     await next()
   }

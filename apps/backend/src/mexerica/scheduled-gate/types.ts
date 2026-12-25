@@ -90,14 +90,11 @@ export type GateEvaluationContext = {
   execGatesEnabled?: boolean
   execCommandAllowlist?: readonly string[]
   httpGatesEnabled?: boolean
-  maxConcurrent?: number
-  childEnv?: Record<string, string>
   lookup?: HostLookup
   request?: typeof pinnedRequest
   /** One-time checks (MEP-1554): keep up to this many characters of a text answer. */
   excerptChars?: number
-  /** Reads gates (MEP-1574): the team of the Trigger or Loop, and the seams tests replace. */
-  teamId?: string
+  /** Reads gates (MEP-1574): the seams tests replace. */
   readsGatesEnabled?: boolean
   reads?: Partial<ReadsDeps>
 }

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Finds an installed macOS app by its file name, the name macOS shows in the person's language or a
-// reviewed nickname, and opens it by bundle id for Skyberga Quick. Two different matches open nothing.
+// reviewed nickname, and opens it by bundle id for Skyberga Quick. Two different matches open nothing,
+// nor does an app whose name on the screen nobody could read: it may be a protected one.
 // Never runs a shell: names only select an existing `.app` folder, and the launch takes a checked id.
 import { execFile } from 'node:child_process'
 import { readdir } from 'node:fs/promises'
@@ -147,9 +148,9 @@ export function createQuickApps(options: Options) {
 
       if (!match) return null
       const [bundleId, app] = match
-      const shown = app.shown ?? ((await infoOf(app.path, 'CFBundleDisplayName')) || app.name)
-
-      return {
+      const said = app.shown ?? (await infoOf(app.path, 'CFBundleDisplayName'))
+      const shown = said || app.name
+      const found = {
         name: app.name,
         ...(shown === app.name ? {} : { shown }),
         bundleId,
@@ -164,6 +165,9 @@ export function createQuickApps(options: Options) {
         ),
         ownApp: isOwnApp({ bundleId, name: app.name }),
       }
+      const known = said || found.sensitive || found.ownApp || bundleId.startsWith('com.apple.')
+
+      return known ? found : 'ambiguous'
     },
     /** An app named by bundle id; opening it fails later when it is not installed. */
     resolveBundle(bundleId: string): ResolvedQuickApp | null {

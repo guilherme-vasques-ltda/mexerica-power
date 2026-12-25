@@ -24,40 +24,11 @@ export type ConnectorBindingsDoc = Pick<TeamByosBindings, ConnectorKeys>
 
 export type ConnectorCredentialOptions = Pick<
   AgentCredentialOptions,
-  | 'githubInstallations'
-  | 'gitlabBindings'
-  | 'grafanaInstances'
-  | 'sonarqubeIntegrations'
-  | 'notionIntegrations'
-  | 'upstashAccounts'
-  | 'posthogIntegrations'
-  | 'plaudAccounts'
-  | 'trelloIntegrations'
-  | 'figmaIntegrations'
-  | 'supabaseIntegrations'
-  | 'vercelIntegrations'
-  | 'canvaIntegrations'
-  | 'cloudflareAccounts'
-  | 'instaboxAccounts'
+  Exclude<ConnectorKeys, 'gitlabAccounts'> | 'gitlabBindings'
 >
 
-export const emptyConnectorCredentialOptions = (): ConnectorCredentialOptions => ({
-  githubInstallations: [],
-  gitlabBindings: [],
-  grafanaInstances: [],
-  sonarqubeIntegrations: [],
-  notionIntegrations: [],
-  upstashAccounts: [],
-  posthogIntegrations: [],
-  plaudAccounts: [],
-  trelloIntegrations: [],
-  figmaIntegrations: [],
-  supabaseIntegrations: [],
-  vercelIntegrations: [],
-  canvaIntegrations: [],
-  cloudflareAccounts: [],
-  instaboxAccounts: [],
-})
+export const emptyConnectorCredentialOptions = (): ConnectorCredentialOptions =>
+  connectorCredentialOptions(null, '')
 
 export const connectorCredentialOptionsProjection = {
   githubInstallations: 1,

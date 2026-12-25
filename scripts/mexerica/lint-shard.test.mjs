@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { lintedFiles, weigh } from './lint-shard.mjs'
+import { lintedFiles, ownProjectLast, weigh } from './lint-shard.mjs'
 
 const script = fileURLToPath(new URL('lint-shard.mjs', import.meta.url))
 
@@ -24,6 +24,16 @@ test('only code that ESLint has a config for is linted', async () => {
 
 test('a test file weighs less than a source file of its size', () => {
   assert.ok(weigh('a.test.ts', 300) < weigh('a.ts', 300))
+})
+
+test('the files of a folder with its own tsconfig.json are linted last', () => {
+  assert.deepEqual(
+    ownProjectLast(
+      ['chrome/a.ts', 'src/b.ts', 'chrome/c.ts', 'chromed.ts'],
+      ['tsconfig.json', 'chrome/tsconfig.json', 'src/b.ts'],
+    ),
+    ['src/b.ts', 'chromed.ts', 'chrome/a.ts', 'chrome/c.ts'],
+  )
 })
 
 test('a rule set to error fails the part, and a rule set to warn is not run', () => {

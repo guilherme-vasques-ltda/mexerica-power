@@ -21,4 +21,8 @@
     <string name="mexerica_instruction_versions_load_failed">Der Verlauf konnte nicht geladen werden</string>
     <string name="mexerica_instruction_versions_restore_failed">Diese Version konnte nicht wiederhergestellt werden</string>
     <string name="mexerica_instruction_versions_import">Importiert</string>
+    <string name="mexerica_instruction_versions_delete">Version löschen</string>
+    <string name="mexerica_instruction_versions_delete_title">Version %1$d löschen?</string>
+    <string name="mexerica_instruction_versions_delete_failed">Diese Version konnte nicht gelöscht werden</string>
+    <string name="mexerica_instruction_versions_delete_confirm">Ihr Text wird endgültig gelöscht. Die aktuellen Anweisungen bleiben, wie sie sind. Wenn eine andere Version denselben Text hat, lösche sie auch.</string>
 </resources>

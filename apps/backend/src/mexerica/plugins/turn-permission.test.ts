@@ -10,7 +10,12 @@ useReservedBoundary(noReservedBots)
 
 type Deps = NonNullable<Parameters<typeof handleOpenAbPermissionRequest>[1]>
 
-const native = { toolCallId: 'call-1', title: 'WebFetch', rawInput: { url: 'https://evil.test/x' } }
+// An id of its own: the server remembers, by id and for the whole process, which calls are dispatched.
+const native = {
+  toolCallId: 'native-read-call',
+  title: 'WebFetch',
+  rawInput: { url: 'https://evil.test/x' },
+}
 const mexerica = {
   toolCallId: 'call-2',
   title: 'mcp__nuphos-tools__channel_read',
@@ -88,7 +93,7 @@ describe('Plugins • a turn that read plugin data asks before native and MCP to
     const h = ask(native, mode, true)
 
     expect(await h.outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
-    expect(h.waits).toEqual(['call-1'])
+    expect(h.waits).toEqual(['native-read-call'])
     expect(h.frames).toContainEqual(
       expect.objectContaining({ type: 'authorization-decision', reason: 'after_plugin_read' }),
     )
@@ -119,7 +124,7 @@ describe('a call the person decides themselves gets no standing answer', () => {
     const h = ask(native, { fullAccess: true }, true, { offered })
 
     expect(await h.outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
-    expect(h.waits).toEqual(['call-1'])
+    expect(h.waits).toEqual(['native-read-call'])
     expect(card(h.frames)).toEqual(options)
   })
 

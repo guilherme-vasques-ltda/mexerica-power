@@ -392,10 +392,8 @@ describe('searchTeamMessages', () => {
     expect(page1.nextCursor).toBeTruthy()
     const attHit = page1.hits.find((h) => h.messageId === 'm2')
 
-    if (attHit) {
-      expect(attHit.matchSource).toBe('attachment')
-      expect(attHit.attachment?.fileName).toBe('deploy-plan.pdf')
-    }
+    expect(attHit?.matchSource).toBe('attachment')
+    expect(attHit?.attachment?.fileName).toBe('deploy-plan.pdf')
 
     const page2 = await searchTeamMessages(
       {

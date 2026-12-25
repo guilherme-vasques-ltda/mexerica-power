@@ -1,10 +1,10 @@
 // #3590: a Bot chat's name opens the Bot's details beside the chat; the title bar keeps only the
 // name and status. Runs in the E2E Bot's chat, whose setup has finished, and leaves it there closed.
-import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
-
+import { updateBot } from '../bot-access-db.ts'
+import { me } from '../box-scenarios.ts'
 import { joinTeam } from '../dashboard-scenarios.ts'
 import { LAPTOP, laptopOnline } from '../laptop-fixture.ts'
+import { rest } from '../leave-helpers.ts'
 import { artifacts } from '../processes.ts'
 import {
   botDetailsToggle,
@@ -18,7 +18,6 @@ import type { Stack } from '../stack.ts'
 import type { Scenario } from '../ui.ts'
 import type { CDPSession, Locator, Page } from 'playwright-core'
 
-const BACKEND_DIR = resolve(import.meta.dirname, '../../../apps/backend')
 const SECOND = 'Details Bot'
 const RENAMED = 'Scout Bot'
 const GROUP = 'Details group'
@@ -55,32 +54,8 @@ async function openChat(page: Page, name: string) {
   await page.locator(`[aria-placeholder="Message ${name}"]`).waitFor()
 }
 
-async function call(stack: Stack, path: string, body: object, method = 'POST') {
-  const response = await fetch(`${stack.apiUrl}${path}`, {
-    method,
-    headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ teamId: stack.teamId, ...body }),
-  })
-
-  if (!response.ok) throw new Error(`${path} answered ${String(response.status)}`)
-
-  return (await response.json()) as { sessionId: string }
-}
-
-/** Hands a Bot to another member, as if they had made it. No route does this, so Mongo does. */
-function handOver(stack: Stack, botId: string, userId: string) {
-  const script = `
-    import { MongoClient } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    await client.db('nuphos_e2e').collection('agent_conversations')
-      .updateOne({ sessionId: process.argv[2] }, { $set: { userId: process.argv[3] } })
-    await client.close()`
-
-  execFileSync('bun', ['-e', script, stack.mongoUri, botId, userId], {
-    cwd: BACKEND_DIR,
-    timeout: 10_000,
-  })
-}
+const call = async (stack: Stack, path: string, body: object, method = 'POST') =>
+  rest(stack, stack.token)<{ sessionId: string }>(method, path, { teamId: stack.teamId, ...body })
 
 async function expectOpen(page: Page, open: boolean, why: string) {
   const state = await botDetailsToggle(page).getAttribute('aria-expanded')
@@ -227,7 +202,7 @@ const scenario: Scenario = {
     await shoot(page, 'group-wide')
 
     // A Bot someone else owns: no Edit Bot, and the rest as before.
-    handOver(stack, second.sessionId, mate.id)
+    updateBot(stack, second.sessionId, { $set: { userId: mate.id } })
     await page.reload()
     await openChat(page, RENAMED)
     await details(page).getByRole('region', { name: RENAMED }).waitFor()
@@ -285,13 +260,7 @@ const scenario: Scenario = {
     await setBotDetails(page, false)
     // Leave the lists as the scenarios after this one expect them: the Bot back with its
     // owner, then it, its chat and the group archived.
-    const me = (await (
-      await fetch(`${stack.apiUrl}/auth/me`, {
-        headers: { authorization: `Bearer ${stack.token}` },
-      })
-    ).json()) as { id: string }
-
-    handOver(stack, second.sessionId, me.id)
+    updateBot(stack, second.sessionId, { $set: { userId: await me(stack) } })
     for (const sessionId of [second.sessionId, group.sessionId])
       await call(stack, `/agent/conversations/${sessionId}/archive`, { archived: true }, 'PATCH')
   },

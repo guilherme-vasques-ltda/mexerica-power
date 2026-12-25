@@ -26,13 +26,6 @@ import type { AutopilotSkipReason, ClaimedSchedule, FinishClaimInput } from './a
 import type { BriefPreferences } from './brief-policy'
 import type { Scope } from './proposal-store'
 
-export {
-  CLAIM_LEASE_MS,
-  claimDueAutopilotSchedule,
-  finishScheduledClaim,
-} from './autopilot-settings'
-export type { ClaimedSchedule, FinishClaimInput } from './autopilot-settings'
-
 export const SCHEDULER_TICK_MS = 60_000
 export const MAX_ACCOUNTS_PER_TICK = 4
 export const MAX_CLAIMS_PER_TICK = 32
@@ -138,7 +131,6 @@ async function processClaimedAccount(
     await finish({
       now,
       nextScanAt: new Date(now.getTime() + intervalMs),
-      nextScansToday: usedToday,
       consumedBudget: false,
       scanned: false,
     })
@@ -151,7 +143,6 @@ async function processClaimedAccount(
     await finish({
       now,
       nextScanAt: nextSkipScanAt(skip, briefPrefs, account.intervalMinutes, now, scansDay),
-      nextScansToday: usedToday,
       consumedBudget: false,
       scanned: false,
       skipReason: skip,
@@ -182,7 +173,6 @@ async function processClaimedAccount(
     await finish({
       now: end,
       nextScanAt: new Date(end.getTime() + waitMs),
-      nextScansToday: usedToday + (runtimeDown ? 0 : 1),
       consumedBudget: !runtimeDown,
       scanned: false,
       skipReason: runtimeDown ? 'runtime_unavailable' : 'scan_error',
@@ -200,7 +190,6 @@ async function processClaimedAccount(
   await finish({
     now: end,
     nextScanAt: new Date(end.getTime() + intervalMs),
-    nextScansToday: usedToday + (consumedBudget ? 1 : 0),
     consumedBudget,
     scanned: true,
     lateDueAt: lateDueAt(account, now),

@@ -1,6 +1,8 @@
 package ai.nuphos.android.session
 
+import ai.nuphos.android.R
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.model.Words
 
 /** A server document and the monotonic time at which it was observed. */
 data class RuntimeObservation(val snapshot: JsonValue, val observedAt: Double) {
@@ -16,8 +18,8 @@ data class RuntimeObservation(val snapshot: JsonValue, val observedAt: Double) {
         return true
     }
     fun status(now: Double): String? {
-        if (!fresh(now) || snapshot["state"]?.stringValue == "disconnected") return "Runtime status unavailable — reconnecting"
-        if (snapshot["schemaVersion"]?.numberValue != 2.0) return "Runtime status unavailable — runtime update required"
+        if (!fresh(now) || snapshot["state"]?.stringValue == "disconnected") return Words(R.string.fixed_runtime_status_reconnecting)
+        if (snapshot["schemaVersion"]?.numberValue != 2.0) return Words(R.string.fixed_runtime_status_update_required)
         if (phase in setOf("idle", "dormant", "cancelled")) return null
         return snapshot["label"]?.stringValue
     }

@@ -1,6 +1,7 @@
 import { useMutation, useQueries } from '@tanstack/react-query'
 
 import { api } from '../api'
+import { atlasError, parseAtlasError } from '../api/errors'
 import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
 import { queryClient } from '../lib/query/client'
@@ -67,6 +68,27 @@ export function useConnectionNames(
   return any ? names : null
 }
 
+/** Why a rename was refused, in the app's language, for the refusals the names API has. */
+function connectionRenameText(err: unknown): string | undefined {
+  switch (connectionRenameError(err)) {
+    case 'unavailable':
+      return t('This name is already in use.')
+    case 'invalid':
+      return t('Use a name of 1 to 64 characters.')
+    case 'stale':
+      return t('This connection changed in the meantime. Try again.')
+    case undefined:
+      return undefined
+  }
+}
+
+/** A refused rename with its reason in the app's language; any other failure as it came. */
+export function connectionRenameRefusal(err: unknown): unknown {
+  const message = connectionRenameText(err)
+
+  return message ? atlasError({ ...parseAtlasError(err), message }) : err
+}
+
 export function useConnectionRename(teamId: string) {
   return useMutation(
     {
@@ -76,23 +98,12 @@ export function useConnectionRename(teamId: string) {
       }: {
         target: ConnectionNameTarget
         change: ConnectionRenameChange
-      }) => api.atlasRenameConnection(target, change),
-      onError: (err) => {
-        const reason = connectionRenameError(err)
-
-        if (reason === 'unavailable') {
-          toast.error(t('Could not rename connection'), t('This name is already in use.'))
-        } else if (reason === 'invalid') {
-          toast.error(t('Could not rename connection'), t('Use a name of 1 to 64 characters.'))
-        } else if (reason === 'stale') {
-          toast.error(
-            t('Could not rename connection'),
-            t('This connection changed in the meantime. Try again.'),
-          )
-        } else {
-          toast.apiError(t('Could not rename connection'), err)
-        }
-      },
+      }) =>
+        api.atlasRenameConnection(target, change).catch((err: unknown) => {
+          throw connectionRenameRefusal(err)
+        }),
+      // The name field on a connector's page says it too: with the same words, it is one message.
+      onError: (err) => toast.apiError(t('Could not rename connection'), err),
       onSettled: () => refreshConnectionNames(teamId),
     },
     queryClient,

@@ -52,8 +52,6 @@ import type { NuphosTeamRole } from '@/lib/identity/types'
 import type { ToolHandler } from '@/lib/mcp/protocol'
 
 export const DELIVERABLES_TOOL = 'project_deliverables'
-/** Description plus schema, as the model receives them. */
-export const TOOL_TEXT_CEILING = 900
 /** A list carries at most this many rows; filters reach the rest. */
 export const MAX_LISTED = 100
 

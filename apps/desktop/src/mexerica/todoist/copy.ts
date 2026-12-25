@@ -35,6 +35,8 @@ export function todoistErrorText(reason: TodoistError): string {
       return t('My tasks has no room for all of this. Choose a smaller project.')
     case 'unavailable':
       return t('Not available on this server yet')
+    case 'bots_changed':
+      return t('Your list of Bots changed. Check it and confirm again.')
     case 'failed':
       return t('Try again in a moment.')
   }

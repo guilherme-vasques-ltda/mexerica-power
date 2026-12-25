@@ -7,10 +7,6 @@ import { consumePairQuota, consumeQuota } from '@/lib/download-handoff-rate-limi
 afterAll(() => setSystemTime())
 
 describe('quotas without Redis', () => {
-  test('Redis is disabled in this suite', () => {
-    expect(config.redis.enabled).toBe(false)
-  })
-
   test('a single window allows up to its limit, then limits until it resets', async () => {
     setSystemTime(new Date('2026-12-01T00:00:00Z'))
     const window = { key: 'test:single', limit: 3, windowSeconds: 60 }

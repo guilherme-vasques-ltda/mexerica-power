@@ -31,7 +31,6 @@ import type { CloudSetupHandoffPart } from '../../mexerica/cloud-setup-handoff'
 
 export type TeamHomeBindFlowHandle = {
   openIntegration: (key: AddIntegrationKey, mode?: BindMode) => void
-  openAddModal?: () => void
 }
 
 export const TeamHomeBindFlow = forwardRef<
@@ -107,9 +106,6 @@ export const TeamHomeBindFlow = forwardRef<
     if (!slackBindRequested) return
     onSlackBindHandled?.()
   }, [slackBindRequested, onSlackBindHandled])
-  // Linear/Jira/Asana/Slack arrive with the aggregated connectors bundle,
-  // Linear/Jira/Trello/Slack arrive with the aggregated connectors bundle,
-  // threaded from App like every other provider — no local fetches here.
   // The "Add integration" marketplace modal. Prefer the URL-driven prop when the
   // parent supplies it; otherwise keep purely local state.
   const [localAddOpen, setLocalAddOpen] = useState(false)
@@ -202,7 +198,6 @@ export const TeamHomeBindFlow = forwardRef<
 
   useImperativeHandle(ref, () => ({
     openIntegration: handlePickIntegration,
-    openAddModal: () => setAddOpen(true),
   }))
 
   return (

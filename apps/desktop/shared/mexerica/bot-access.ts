@@ -39,6 +39,10 @@ export const allBots = ({ version, bots }: BotsToConfirm, off: string[]): BotAcc
   confirmAllActions: true,
 })
 
+/** Whether an account is open to the Bots made later; opening gives them every action. */
+export const newBotsBody = (allowed: boolean) =>
+  allowed ? { allowed, confirmAllActions: true as const } : { allowed }
+
 /** Reads the server's answer; a shape this app does not know is refused, never guessed. */
 export function parseBotAccess(value: unknown): BotAccessView {
   const { mode, revision } = (value ?? {}) as Partial<Record<keyof BotAccessView, unknown>>

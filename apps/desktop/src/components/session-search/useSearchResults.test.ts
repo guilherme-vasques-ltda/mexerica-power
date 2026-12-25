@@ -27,6 +27,13 @@ mock.module('../../lib/sessionHistory.ts', {
     forgetSessionVisits: (_user: string, _team: string, ids: string[]) => forgotten.push(...ids),
   },
 })
+let sidebar: { sessionId: string; title?: string; archivedAt?: string; triggerRun?: object }[] = []
+
+mock.module('../channels/channelShared.ts', {
+  namedExports: {
+    listedConversation: (_team: string, id: string) => sidebar.find((row) => row.sessionId === id),
+  },
+})
 mock.module('react', {
   namedExports: {
     useState: (initial: unknown) => {
@@ -73,6 +80,7 @@ const page = (ids: string[], nextCursor: string | null = null) => ({
 
 beforeEach(() => {
   visits = []
+  sidebar = []
   syncVisits = null
   forgotten = []
   slots = []
@@ -240,6 +248,59 @@ test('recent mode renders local visits immediately while sync is pending, then r
       render('', 'team-fallback', 'user-fallback').sessions.map((r) => r.conversation.sessionId),
       ['local-only'],
     )
+  } finally {
+    if (oldWindow) Object.defineProperty(globalThis, 'window', oldWindow)
+    else Reflect.deleteProperty(globalThis, 'window')
+  }
+})
+
+test('a recent chat the sidebar lists shows at once, and only the others are asked for', async () => {
+  const fetched: string[] = []
+  let answer!: () => void
+  const oldWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
+
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      api: {
+        agentGetConversation: async (sessionId: string) => {
+          fetched.push(sessionId)
+          await new Promise<void>((resolve) => {
+            answer = resolve
+          })
+
+          return { sessionId, archivedAt: sessionId === 'archived' ? '2026-12-25' : undefined }
+        },
+      },
+    },
+  })
+  const shown = (team: string) =>
+    render('', team, 'user').sessions.map((result) => result.conversation.sessionId)
+
+  try {
+    sidebar = [
+      { sessionId: 'bot', title: 'Bot' },
+      { sessionId: 'task' },
+      { sessionId: 'run', triggerRun: {} },
+    ]
+    visits = ['bot', 'task', 'run'].map((sessionId, openedAt) => ({ sessionId, openedAt }))
+    render('', 'team-listed', 'user')
+    await flush()
+    assert.deepEqual(shown('team-listed'), ['bot', 'task'])
+    assert.equal(render('', 'team-listed', 'user').loading, false)
+    assert.deepEqual(fetched, [])
+
+    // One the sidebar does not list is still asked for, and dropped once it is archived.
+    slots = []
+    dependencies = undefined
+    visits = ['bot', 'archived'].map((sessionId, openedAt) => ({ sessionId, openedAt }))
+    render('', 'team-missing', 'user')
+    await flush()
+    assert.deepEqual(fetched, ['archived'])
+    assert.equal(render('', 'team-missing', 'user').loading, true)
+    answer()
+    await flush()
+    assert.deepEqual(shown('team-missing'), ['bot'])
   } finally {
     if (oldWindow) Object.defineProperty(globalThis, 'window', oldWindow)
     else Reflect.deleteProperty(globalThis, 'window')

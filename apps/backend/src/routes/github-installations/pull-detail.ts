@@ -4,7 +4,7 @@ import { latestRuns } from '@/lib/agent/github-pull-health'
 import { GithubApiError, getInstallationToken } from '@/lib/byos/github'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
-import { handleGithubError } from '@/routes/github-installations/shared'
+import { githubJsonFor, handleGithubError } from '@/routes/github-installations/shared'
 
 import type { GithubInstallationVariables } from '@/middleware/auth'
 import type { Hono } from 'hono'
@@ -97,31 +97,6 @@ type RawChecks = {
     details_url: string | null
     app: { name: string } | null
   }[]
-}
-
-function githubJsonFor(token: string, base: string) {
-  return async <T>(path: string): Promise<T> => {
-    const res = await fetch(`${base}${path}`, {
-      headers: {
-        Authorization: `token ${token}`,
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'mexerica-backend',
-      },
-      signal: AbortSignal.timeout(30_000),
-    })
-
-    if (!res.ok) {
-      const text = await res.text().catch(() => '')
-
-      throw new GithubApiError(
-        res.status,
-        `GitHub API request failed: ${String(res.status)} ${text}`,
-      )
-    }
-
-    return (await res.json()) as T
-  }
 }
 
 type ReadChecks = (commit: string) => Promise<RawChecks>

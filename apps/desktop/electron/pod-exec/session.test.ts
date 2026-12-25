@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
 import { test } from 'node:test'
 
+import { k8sLib } from '../k8s/lib.ts'
+
 import {
+  attachExec,
   closeSessionsOutsideScope,
   createSession,
   detachPodExecSession,
@@ -144,4 +148,40 @@ test('output missed while the view was unmounted is replayed, not lost or double
     ['after'],
   )
   closeSessionsOutsideScope('tab-e1', null)
+})
+
+test('the expiry of a closed session spares the one reopened under its id', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { target } = renderer()
+  const id = key('tab-f1', 'pod-a')
+
+  createSession(target, id)
+  closeSessionsOutsideScope('tab-f1', 'pod-b')
+  closeSessionsOutsideScope('tab-f1', 'pod-a')
+  const reopened = createSession(target, id)
+  let cleaned = 0
+
+  reopened.onCleanup = () => cleaned++
+  t.mock.timers.tick(5 * 60_000)
+  assert.equal(liveSession(id), reopened)
+  closeSessionsOutsideScope('tab-f1', null)
+  assert.equal(cleaned, 1)
+})
+
+test('a socket that closes late does not end the session reopened under its id', async (t) => {
+  const { target } = renderer()
+  const id = key('tab-g1', 'pod-a')
+  const socket = Object.assign(new EventEmitter(), { close: () => {} })
+
+  t.mock.method(k8sLib.Exec.prototype, 'exec', () => Promise.resolve(socket))
+  const first = createSession(target, id)
+
+  await attachExec(target, new k8sLib.KubeConfig(), first, 'default', 'pod-a', 'app', ['sh'])
+  closeSessionsOutsideScope('tab-g1', 'pod-b')
+  closeSessionsOutsideScope('tab-g1', 'pod-a')
+  const reopened = createSession(target, id)
+
+  socket.emit('close')
+  assert.equal(liveSession(id), reopened)
+  closeSessionsOutsideScope('tab-g1', null)
 })

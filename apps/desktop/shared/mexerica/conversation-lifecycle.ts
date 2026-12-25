@@ -28,12 +28,6 @@ export type ConversationLifecycleStatus = ConversationLifecycleResponse & {
   activeAutomations: ConversationActiveAutomations
 }
 
-export const EMPTY_LIFECYCLE: ConversationLifecycle = {
-  settledAt: null,
-  snoozedUntil: null,
-  wokeReason: null,
-}
-
 /** Which list filter a conversation belongs to for the viewer. */
 export function lifecycleFilterOf(lifecycle: ConversationLifecycle): ConversationLifecycleFilter {
   if (lifecycle.settledAt) return 'settled'

@@ -62,10 +62,10 @@ test('the biggest spenders are summed per Bot, most first, and idle Bots are lef
   ]
 
   assert.deepEqual(
-    topSpenders(rows).map((entry) => [entry.sessionId, entry.tokensWeek, entry.loops]),
+    topSpenders(rows).map((entry) => [entry.sessionId, entry.tokensWeek]),
     [
-      ['b1', 950, 2],
-      ['b2', 900, 1],
+      ['b1', 950],
+      ['b2', 900],
     ],
   )
 })

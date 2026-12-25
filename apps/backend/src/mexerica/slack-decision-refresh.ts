@@ -67,7 +67,7 @@ async function tryRefreshOpenOrphan(
 ): Promise<'sent' | 'not_recorded' | 'retry_queued'> {
   const revision = args.freshOpen.revision ?? 0
 
-  if (!canApplyOpenCardUpdate(args.key, revision, { liveOpenVerified: true })) return 'not_recorded'
+  if (!canApplyOpenCardUpdate(args.key, revision)) return 'not_recorded'
   const job = orphanJobRef(args)
 
   if (!(await persistOrphanOpenRef(job, revision))) return 'not_recorded'
@@ -266,7 +266,7 @@ export async function refreshSingleSlackDecisionCard(args: {
         if (!freshOpen || !matchesRecordedSlackMessage(freshOpen.slackMessages, ref)) return
         const revision = freshOpen.revision ?? 0
 
-        if (!canApplyOpenCardUpdate(key, revision, { liveOpenVerified: true })) return
+        if (!canApplyOpenCardUpdate(key, revision)) return
         const bot = await resolveVerifiedBotForTarget({
           workspaceId: ref.workspaceId,
           channel: ref.channel,

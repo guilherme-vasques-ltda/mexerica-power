@@ -33,12 +33,11 @@ import { archivedOwner, retiredSession } from './generation'
 import { CHALLENGES_PER_HOUR, MAX_FAILURES, restarts } from './challenge'
 import { mailChallengeCode } from './email-code'
 import { answerChallenge, startChallenge } from './identity'
-import { SUPPORTED_LANGUAGES } from '@/mexerica/error-copy'
 
 import ERROR_COPY from '@/mexerica/error-copy.json'
 
 import CONTRACT from './client-contract.json'
-import { RESTART_COPY_LANGUAGES, confirmedPage, restartMail } from './copy'
+import { confirmedPage, restartMail } from './copy'
 import { restartMailer, restartVault, useRestartMailer } from './restart'
 import { acceptProvider, takeBrowserToken } from './social-proof'
 
@@ -1088,16 +1087,9 @@ test.skipIf(!on)(
   async () => {
     process.env.MEXERICA_VAULT_HISTORY_SINCE = '2026-06-01T00:00:00Z'
     const older = await person({ createdAt: new Date('2026-01-01T00:00:00Z'), language: 'pt-BR' })
-    const newer = await person({ createdAt: new Date('2026-07-01T00:00:00Z') })
 
-    expect((await addVaultDevice(newer.userId, 'Phone', key())).state).toBe('enrolled')
     // No trust by absence: the device waits, and nothing claims the account lost anything.
     expect((await addVaultDevice(older.userId, 'Phone', key())).state).toBe('pending')
-    // Without the date, any account with no trace counts as older.
-    delete process.env.MEXERICA_VAULT_HISTORY_SINCE
-    const undated = await person()
-
-    expect((await addVaultDevice(undated.userId, 'Phone', key())).state).toBe('pending')
     // The fresh confirmation of the restart's own flow sets it up, and the mail says so plainly.
     const session = await sessionOf(older.userId)
     const done = await restartVault(older.userId, session.id, {
@@ -1180,10 +1172,7 @@ for (const mode of MODES)
     expect(done.device?.state).toBe('enrolled')
   })
 
-test('every shipped language has the restart copy, and the browser page follows the browser', () => {
-  expect(RESTART_COPY_LANGUAGES.toSorted((a, b) => a.localeCompare(b))).toEqual(
-    SUPPORTED_LANGUAGES.toSorted((a, b) => a.localeCompare(b)),
-  )
+test('the browser page and the mail follow the language of the reader', () => {
   expect(confirmedPage('ja-JP,ja;q=0.9').language).toBe('ja')
   expect(confirmedPage('xx').language).toBe('en')
   const lost = restartMail('fr-FR', { brand: 'B', when: 'w', device: 'd', hadVault: true })

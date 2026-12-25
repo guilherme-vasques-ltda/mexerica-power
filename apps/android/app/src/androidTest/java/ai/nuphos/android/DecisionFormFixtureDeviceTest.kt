@@ -136,8 +136,7 @@ class DecisionFormFixtureDeviceTest {
         compose.onAllNodesWithTag("bot-question-answer").assertCountEquals(2)
         compose.onAllNodesWithTag("bot-question-answer")[0].assertTextContains("After the freeze")
         compose.onAllNodesWithTag("bot-question-answer")[1].performTextInput("Only eu-west")
-        // The bug itself first (#5257), so the parent fails here: a picked option answers its question,
-        // and the words typed under Other no longer override it.
+        // A picked option answers its question, overriding the words typed under Other (#5257).
         compose.onNodeWithText("Ship it").performScrollTo().performClick()
         compose.onNodeWithTag("bot-question-send").performScrollTo().performClick()
         assertEquals(listOf("""{"questions":[{"choices":["Ship it"]},{"text":"Only eu-west"}]}"""), sent.map { it.compact })

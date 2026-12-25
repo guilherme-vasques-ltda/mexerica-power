@@ -141,7 +141,7 @@ export function CatalogServicePage({
   busy: boolean
   addLabel?: string
   /** With `bots`, who will use the new account, confirmed by its owner. */
-  onAdd: (bots?: BotAccessChoice) => void
+  onAdd: (bots?: BotAccessChoice, onStarted?: () => void) => void
   notice?: ReactNode
 }) {
   const rows = (useCatalogConnections(teamId, true) ?? []).filter(({ toolkit }) => toolkit === slug)
@@ -179,10 +179,7 @@ export function CatalogServicePage({
             name={name}
             bots={bots}
             busy={busy || acting}
-            onConfirm={(choice) => {
-              setAsking(false)
-              onAdd(choice)
-            }}
+            onConfirm={(choice) => onAdd(choice, () => setAsking(false))}
             onCancel={() => setAsking(false)}
           />
         )

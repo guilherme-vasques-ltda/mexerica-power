@@ -2,9 +2,6 @@ import SwiftUI
 
 /// Native Personal Notes screen connected to `/teams/:teamId/personal-notes/v1`.
 struct MexericaNotesView: View {
-    let token: String
-    let teamId: String
-    let userId: String
     let onClose: () -> Void
 
     @State private var store: MexericaNotesStore
@@ -13,9 +10,6 @@ struct MexericaNotesView: View {
     @State private var loadingNoteId: String?
 
     init(token: String, teamId: String, userId: String, onClose: @escaping () -> Void) {
-        self.token = token
-        self.teamId = teamId
-        self.userId = userId
         self.onClose = onClose
         _store = State(initialValue: MexericaNotesStore(token: token, teamId: teamId, userId: userId))
     }
@@ -239,7 +233,6 @@ private struct MexericaNoteEditorSheet: View {
 
     @State private var currentNote: MexericaNote?
     @State private var draftId: String
-    @State private var draftOpId: String
     @State private var title: String
     @State private var category: String
     @State private var bodyText: String
@@ -248,17 +241,23 @@ private struct MexericaNoteEditorSheet: View {
     @State private var conflictLatest: MexericaNote?
     @State private var noteGone = false
     @State private var confirmDelete = false
+    @State private var leaving = false
 
     init(store: MexericaNotesStore, existing: MexericaNote?, onDismiss: @escaping () -> Void) {
         self.store = store
         self.onDismiss = onDismiss
         _currentNote = State(initialValue: existing)
         _draftId = State(initialValue: existing?.id ?? UUID().uuidString.lowercased())
-        _draftOpId = State(initialValue: MexericaNotesAPI.newOpId())
         _title = State(initialValue: existing?.title ?? "")
         _category = State(initialValue: existing?.category ?? "")
         _bodyText = State(initialValue: existing?.body ?? "")
         _pinned = State(initialValue: existing?.pinned ?? false)
+    }
+
+    /// A note removed elsewhere now exists only here.
+    private var changed: Bool {
+        noteGone || title.differsTrimmed(from: currentNote?.title) || category.differsTrimmed(from: currentNote?.category)
+            || bodyText != (currentNote?.body ?? "") || pinned != (currentNote?.pinned ?? false)
     }
 
     private var validationProblem: MexericaNotesLimits.Problem? {
@@ -282,7 +281,6 @@ private struct MexericaNoteEditorSheet: View {
                                         category = latest.category
                                         bodyText = latest.body
                                         pinned = latest.pinned
-                                        draftOpId = MexericaNotesAPI.newOpId()
                                         conflictLatest = nil
                                         self.editorError = nil
                                     }
@@ -291,7 +289,6 @@ private struct MexericaNoteEditorSheet: View {
 
                                     Button("Save my version") {
                                         currentNote = latest
-                                        draftOpId = MexericaNotesAPI.newOpId()
                                         conflictLatest = nil
                                         self.editorError = nil
                                         Task { await performSave() }
@@ -304,7 +301,6 @@ private struct MexericaNoteEditorSheet: View {
                                 Button("Save as new note") {
                                     currentNote = nil
                                     draftId = UUID().uuidString.lowercased()
-                                    draftOpId = MexericaNotesAPI.newOpId()
                                     noteGone = false
                                     self.editorError = nil
                                     Task { await performSave() }
@@ -355,12 +351,11 @@ private struct MexericaNoteEditorSheet: View {
                 }
             }
             .disabled(store.busy)
-            .interactiveDismissDisabled(store.busy)
             .navigationTitle(currentNote == nil ? "New note" : "Edit note")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", action: onDismiss).disabled(store.busy)
+                    Button("Cancel") { if changed { leaving = true } else { onDismiss() } }.disabled(store.busy)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
@@ -379,6 +374,7 @@ private struct MexericaNoteEditorSheet: View {
                 }
             }
         }
+        .asksBeforeDiscarding(changed, busy: store.busy, leaving: $leaving, discard: onDismiss)
     }
 
     private func performSave() async {
@@ -387,7 +383,6 @@ private struct MexericaNoteEditorSheet: View {
         let outcome = await store.save(
             existing: currentNote,
             draftId: draftId,
-            draftOpId: draftOpId,
             title: title,
             body: bodyText,
             category: category,

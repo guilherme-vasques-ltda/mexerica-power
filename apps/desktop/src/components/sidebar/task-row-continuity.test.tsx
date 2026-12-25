@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict'
 
-import { mock, test } from 'bun:test'
+import { test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement, useRef } from 'react'
 
 import type { Item, Section } from './types'
-
-mock.module('./use-inbox-badge', () => ({
-  useInboxBadge: (_team: string, sections: unknown) => sections,
-}))
 
 /** The real list and reflow in happy-dom, where a row's top is its index and `animate` is counted. */
 async function mountSidebar() {

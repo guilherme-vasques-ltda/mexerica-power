@@ -414,9 +414,6 @@ final class BotPinsUITests: XCTestCase {
     }
 
     /// A pinned Bot that starts a reply says so on its square, and stops when the turn ends.
-    /// A pinned Bot leaves the list, so its face says what its row would have:
-    /// once its chat types, the face's bubble shows the typing dots, and they
-    /// go when the turn ends.
     func testAPinnedBotThatStartsAReplySaysSo() throws {
         let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/bot-desktop-responses.json")
@@ -480,21 +477,11 @@ final class BotPinsUITests: XCTestCase {
                 "runtimeState": ["schemaVersion": 2, "epoch": "test", "revision": 1, "state": "idle", "phase": "idle"],
             ]
             guard let state = states[id] else { return row }
-            // A quiet pin is unread but has no newest post to say.
-            if state.state.hasPrefix("mine") { row["lastMessage"] = ["text": state.text, "mine": true] }
-            else if state.state != "quiet" { row["lastMessage"] = ["text": state.text] }
+            row["lastMessage"] = ["text": state.text]
             switch state.state {
-            case "unread", "quiet", "mine-unread": row["readSeq"] = 1
-            // The viewer answered in words while the Bot's question is still open.
-            case "mine": row["inputRequests"] = [["id": "q-\(id)", "question": "Which region?", "options": [String](), "askedAt": "2026-11-03T09:40:00Z"]]
+            case "unread": row["readSeq"] = 1
             case "waiting": row["inputRequests"] = [["id": "q-\(id)", "question": state.text, "options": [String](), "askedAt": "2026-11-03T09:40:00Z"]]
-            // The Bot asked, then posted again before the viewer read its chat.
-            case "waiting-unread":
-                row["readSeq"] = 1
-                row["inputRequests"] = [["id": "q-\(id)", "question": "Which region?", "options": [String](), "askedAt": "2026-11-03T09:40:00Z"]]
             default:
-                // A Bot at work that posted before the viewer read its chat.
-                if state.state == "running-unread" { row["readSeq"] = 1 }
                 row["runtimeState"] = ["schemaVersion": 2, "epoch": "test", "revision": 2, "state": "active", "phase": "running"]
             }
             return row

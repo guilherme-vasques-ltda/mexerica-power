@@ -189,6 +189,14 @@ Regras:
   consegui confirmar que parei no Chrome. Confira lá.” Se a confirmação chegar depois, volta a
   **Pausado**. A pausa se renova a cada 20 s: uma renovação que acha trabalho no Chrome, ou três
   seguidas sem resposta, também tira o **Pausado**. Continuar e Parar seguem disponíveis nos três casos.
+- **Trabalho em etapas:** a barra lê o registro das etapas, não o que o Bot disse. Na pausa, diz o que
+  falta enviar, salvar ou excluir (“Falta: Mensagem · Nota”). No fim, mostra cada um com a marca e o
+  texto do resultado da conversa: só diz enviado ou salvo quando o registro tem a prova; sem ela,
+  “Não confirmado”. Se parou em tela protegida, abre com “Preciso de você”. Com algo sem confirmação ou
+  tela protegida, a barra não encolhe até a pessoa tocar em “Entendi”, que só fecha o aviso; o que
+  falta confirmar vem primeiro. A próxima ação tira a lista, menos o
+  que ficou sem confirmação: isso volta até “Entendi”. Tudo some
+  em Parar. Nunca mostra o destino nem o texto.
 - Ao clicar em Retomar, o subtítulo vira **Retomando…** e a execução só é rearmada quando o
   ponteiro sai do HUD, ou depois de 600 ms parado. Esse intervalo impede que o próprio clique em
   Retomar seja lido como takeover. O teclado continua pausando na hora.
@@ -899,8 +907,7 @@ e o comportamento quando ela falta.
   janela precisa seguir esse tamanho: o cartão de aprovação e os avisos não cabem em 190 pt.
 - **Foco.** `onFocusRequest` traz o destino que o processo principal escolheu, e só ele recebe o
   teclado (seção 17).
-- **Retomar.** Só o `canResume` do snapshot liga o botão. Uma pausa sem esse campo (processo
-  principal antigo) aparece com **Retomar** desligado. Nada retoma sozinho.
+- **Retomar.** Só o `canResume` do snapshot liga o botão. Nada retoma sozinho.
 - **Tentar de novo.** Sem sessão, pede `start`. Com a sessão em erro, manda `resume`; quem decide é
   o processo principal.
 - **Agir.** Fica desligado até as Configurações responderem que o modo é permitido. Não saber não

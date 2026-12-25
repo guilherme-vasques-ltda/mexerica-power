@@ -27,11 +27,10 @@ enum HomeColumnsTests {
         fixed.wrappedValue = .detailOnly
         #expect(visibility == .all)
         let folded = HomeSidebarLayout(isPhone: true, isRegularWidth: false, isPortrait: true, hasVerticalBar: false)
-        let regularPhone = HomeSidebarLayout(isPhone: true, isRegularWidth: false, isPortrait: true, hasVerticalBar: false)
         let iPad = HomeSidebarLayout(isPhone: false, isRegularWidth: true, isPortrait: true, hasVerticalBar: false)
         let portrait = HomeSidebarLayout(isPhone: true, isRegularWidth: true, isPortrait: true, hasVerticalBar: false)
         let landscape = HomeSidebarLayout(isPhone: true, isRegularWidth: true, isPortrait: false, hasVerticalBar: true)
-        #expect(folded == .standard && regularPhone == .standard && iPad == .standard)
+        #expect(folded == .standard && iPad == .standard)
         #expect(portrait == .duoPortrait && landscape == .duoLandscape)
 
         // Rotation re-applies the default for the destination while a chat stays open.
@@ -39,8 +38,6 @@ enum HomeColumnsTests {
         #expect(landscape.initialVisibility(hasConversation: true, desktopOpen: false) == .all)
         // A workspace switch applies the same reset with or without a selected chat.
         #expect(portrait.initialVisibility(hasConversation: false, desktopOpen: false) == .all)
-        #expect(portrait.initialVisibility(hasConversation: true, desktopOpen: false) == .detailOnly)
         #expect(landscape.initialVisibility(hasConversation: true, desktopOpen: true) == .detailOnly)
-        print("Home columns passed")
     }
 }

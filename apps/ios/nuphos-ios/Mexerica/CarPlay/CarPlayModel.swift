@@ -41,7 +41,6 @@ nonisolated struct CarPlayList: Equatable, Sendable {
     var main: [CarPlayRow] = []
     var bots: [CarPlayRow] = []
 
-    var isEmpty: Bool { main.isEmpty && bots.isEmpty }
     /// The faces to tap at the top: Berga and the first Bots, as many as one row shows.
     var quick: [CarPlayRow] { Array((main + bots).prefix(4)) }
 

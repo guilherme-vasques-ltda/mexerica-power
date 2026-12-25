@@ -6,8 +6,6 @@ import { buildTable, thresholdColor } from './table.ts'
 
 import type { Panel } from './types.ts'
 
-// Run with: pnpm test  (node --experimental-strip-types --test; Node >= 22.6)
-
 // Shaped like the real /api/ds/query response for an instant Prometheus
 // vector (resultType: "vector"): one frame per series, labels on the value
 // field.

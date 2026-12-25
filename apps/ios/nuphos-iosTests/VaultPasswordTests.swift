@@ -360,7 +360,7 @@ import Testing
         let record = try record()
         let world = World(me: Device(id: "phone"), record: record)
         world.kept = .init(publicKey: record.publicKey, privateKey: Curve25519.KeyAgreement.PrivateKey().rawRepresentation)
-        try await world.service().sync(force: true)
+        try await world.service().sync()
         #expect(!world.calls.contains { $0.hasPrefix("sync") || $0 == "putWraps" })
         #expect(world.calls.contains("forgetKey") && world.kept == nil)
 

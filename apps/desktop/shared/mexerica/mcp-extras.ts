@@ -4,13 +4,7 @@ export {
   parseMcpPromptsResponse,
   validatePromptArgs,
 } from './mcp-prompts.ts'
-export type {
-  ExpandedMcpPrompt,
-  McpPromptArgument,
-  McpPromptDescriptor,
-  McpPromptWarning,
-  McpPromptsResponse,
-} from './mcp-prompts.ts'
+export type { ExpandedMcpPrompt, McpPromptDescriptor, McpPromptsResponse } from './mcp-prompts.ts'
 
 export const MAX_ELICITATION_URL_CHARS = 2048
 

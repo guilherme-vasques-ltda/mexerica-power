@@ -44,21 +44,6 @@ export type ParsedDatabaseConnection = {
   username: string | null
 }
 
-const URI_PATTERN = /\b(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql):\/\/[^\s"'<>]+/gi
-const KEY_VALUE_SECRET_PATTERN =
-  /\b(password|passwd|pwd|secret|token|connection[_-]?string|uri)\s*[:=]\s*([^\s,;]+)/gi
-
-export function redactDatabaseSecrets(value: string, secrets: string[] = []): string {
-  let redacted = value.replace(URI_PATTERN, '[REDACTED_DATABASE_URI]')
-
-  redacted = redacted.replace(KEY_VALUE_SECRET_PATTERN, '$1=[REDACTED]')
-  for (const secret of secrets.filter(Boolean).sort((a, b) => b.length - a.length)) {
-    redacted = redacted.split(secret).join('[REDACTED]')
-  }
-
-  return redacted
-}
-
 function decodeComponent(value: string): string {
   try {
     return decodeURIComponent(value)

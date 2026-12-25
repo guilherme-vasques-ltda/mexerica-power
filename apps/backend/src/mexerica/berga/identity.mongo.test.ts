@@ -11,6 +11,7 @@ import {
   initializeSessionBypass,
   setSessionBypass,
 } from '@/lib/agent/auto-mode/store'
+import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { idleConversationFilter } from '@/lib/agent/conversation-auto-archive'
 import { setConversationArchived } from '@/lib/agent/db/archive'
 import { getReadableConversation } from '@/lib/agent/db/conversations'
@@ -27,7 +28,6 @@ import { grantOwnerConnections, settleBergaConnections } from './connections'
 import { withBergaFullAccess } from './full-access-test-support'
 import { bergaRouteGuard, withoutBergaSessions } from './guard'
 import {
-  BERGA_SOURCE,
   findBerga,
   openBerga,
   RENAME_FILTER,
@@ -36,7 +36,7 @@ import {
   resetBergaIdentityIndexCheck,
   setupBergaIdentity,
 } from './identity'
-import { emptyBergaCredentials } from './permissions'
+import { BERGA_SOURCE } from './marker'
 
 import type { OpenBergaDeps } from './identity'
 
@@ -476,7 +476,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA identity on a real databas
       await withBergaFullAccess(true, () => settleBergaConnections(berga!.sessionId))
       await agentConversations().updateOne(
         { sessionId: berga!.sessionId },
-        { $set: { credentialAccess: emptyBergaCredentials(member.userId) } },
+        { $set: { credentialAccess: noConversationCredentials(member.userId) } },
       )
       await withBergaFullAccess(true, grantOwnerConnections)
       await withBergaFullAccess(true, grantOwnerConnections)

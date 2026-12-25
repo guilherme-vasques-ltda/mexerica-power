@@ -5,13 +5,13 @@ import { apiUrl } from '../api-endpoint.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 import { beginGet, notModified, readJson } from '../conditional-get.ts'
 import { backendFailure, tagRequest } from '../fetch-error.ts'
+import { activeLocaleCode } from '../main/i18n.ts'
 import {
   holdForLegalConsent,
   LEGAL_CONSENT_REQUIRED,
   legalConsentRefusal,
 } from '../mexerica/legal-consent-hold.ts'
 
-import { activeLocaleCode } from '../main/i18n.ts'
 import { buildAtlasError } from './error.ts'
 import { assertSafeRequestRoute } from './request-path.ts'
 
@@ -27,12 +27,26 @@ export function getApiUrl(): string {
 // a large fleet) pass a longer timeoutMs — the backend bounds itself below it.
 const DEFAULT_TIMEOUT_MS = 15_000
 
-/** Fetches `route` on the account's backend, retrying quick failures until the account changes. */
+/** Chromium's errors for a connection that was never made: the server cannot have acted. */
+const NEVER_CONNECTED = new Set([
+  'net::ERR_ADDRESS_UNREACHABLE',
+  'net::ERR_CONNECTION_REFUSED',
+  'net::ERR_CONNECTION_TIMED_OUT',
+  'net::ERR_INTERNET_DISCONNECTED',
+  'net::ERR_NAME_NOT_RESOLVED',
+  'net::ERR_PROXY_CONNECTION_FAILED',
+])
+
+/**
+ * Fetches `route` on the account's backend, retrying quick failures until the account changes. With
+ * `once`, one the server may have received is not sent again.
+ */
 export async function fetchWithRetry(
   account: SignedIn,
   route: string,
   init: RequestInit,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  once = false,
 ): Promise<Response> {
   assertSafeRequestRoute(route)
   const attempts = 3
@@ -55,6 +69,7 @@ export async function fetchWithRetry(
       // One that used up the whole timeout would most likely wait on the same
       // dead connection again, so it fails now and the caller's next poll retries.
       if (account.signal.aborted || (e instanceof Error && e.name === 'TimeoutError')) break
+      if (once && !(e instanceof Error && NEVER_CONNECTED.has(e.message))) break
       if (i < attempts - 1) await new Promise((r) => setTimeout(r, backoffMs[i]))
     }
   }
@@ -66,11 +81,41 @@ function languageHeaders(): Record<string, string> {
   return { 'accept-language': activeLocaleCode() }
 }
 
+async function errorBody(res: Response) {
+  let message = `HTTP ${String(res.status)}`
+  let code: string | undefined
+  let details: unknown
+  // Read as text first so a non-JSON body (proxy errors, plain-text 502s,
+  // …) still surfaces something useful. Only try to parse JSON if the body
+  // looks parseable; otherwise fall back to the raw text.
+  const text = await res.text().catch(() => '')
+
+  if (text) {
+    try {
+      const j = JSON.parse(text) as {
+        error?: { message?: string; code?: string; details?: unknown }
+      }
+
+      if (j.error?.message) message = j.error.message
+      code = j.error?.code
+      details = j.error?.details
+    } catch {
+      message = text
+    }
+  }
+
+  return { message, code, details }
+}
+
 export async function call<T>(
   method: string,
   route: string,
   body?: unknown,
   opts?: {
+    /**
+     * `false` never sends it again. `true` marks a POST that is safe to repeat: it only reads, or
+     * the server knows the copy by its request id or ends up the same.
+     */
     retry?: boolean
     timeoutMs?: number
     account?: SignedIn
@@ -117,7 +162,7 @@ export async function call<T>(
             ...init,
             signal: accountSignal(account, timeoutMs),
           })
-        : await fetchWithRetry(account, route, init, timeoutMs)
+        : await fetchWithRetry(account, route, init, timeoutMs, method === 'POST' && !opts?.retry)
     stillCurrent(account)
   } catch (e) {
     throw backendFailure(accountFailure(account, e), route, requestId)
@@ -127,27 +172,8 @@ export async function call<T>(
   if (unchanged) return unchanged.value as T
   if (!res.ok) {
     opts?.onHttpError?.(res.status)
-    let message = `HTTP ${String(res.status)}`
-    let code: string | undefined
-    let details: unknown
-    // Read as text first so a non-JSON body (proxy errors, plain-text 502s,
-    // …) still surfaces something useful. Only try to parse JSON if the body
-    // looks parseable; otherwise fall back to the raw text.
-    const text = await res.text().catch(() => '')
+    const { message, code, details } = await errorBody(res)
 
-    if (text) {
-      try {
-        const j = JSON.parse(text) as {
-          error?: { message?: string; code?: string; details?: unknown }
-        }
-
-        if (j.error?.message) message = j.error.message
-        code = j.error?.code
-        details = j.error?.details
-      } catch {
-        message = text
-      }
-    }
     if (code === LEGAL_CONSENT_REQUIRED) holdForLegalConsent(account, message)
     throw buildAtlasError(message, code, details)
   }
@@ -216,24 +242,8 @@ export async function callMultipart<T>(
     throw backendFailure(e, route, requestId)
   }
   if (!res.ok) {
-    let message = `HTTP ${String(res.status)}`
-    let code: string | undefined
-    let details: unknown
-    const text = await res.text().catch(() => '')
+    const { message, code, details } = await errorBody(res)
 
-    if (text) {
-      try {
-        const j = JSON.parse(text) as {
-          error?: { message?: string; code?: string; details?: unknown }
-        }
-
-        if (j.error?.message) message = j.error.message
-        code = j.error?.code
-        details = j.error?.details
-      } catch {
-        message = text
-      }
-    }
     throw buildAtlasError(message, code, details)
   }
   if (res.status === 204) return undefined as T
@@ -267,8 +277,3 @@ export const withAwsRole = (route: string, roleId?: string): string =>
 
 export const withGcpServiceAccount = (route: string, serviceAccountId?: string): string =>
   appendQuery(route, { serviceAccountId })
-
-// Defined in a leaf module so the agent HTTP client can share it; re-exported
-// here because this is where callers already import it from (buildAtlasError is
-// also used below, hence the import as well as the re-export).
-export { ATLAS_ERROR_SENTINEL, buildAtlasError } from './error.ts'

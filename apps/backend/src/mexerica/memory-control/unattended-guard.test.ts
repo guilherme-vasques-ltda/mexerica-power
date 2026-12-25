@@ -26,33 +26,27 @@ describe('who is at the turn (MEP-716)', () => {
 })
 
 describe('an unattended turn never writes memory directly', () => {
-  test('writing or deleting is refused and points to a proposal; proposing stays open', () => {
-    for (const action of ['write', 'delete'] as const) {
-      const verdict = guardMemoryChange({ turn: 'unattended', action })
+  test('writing is refused and points to a proposal', () => {
+    const verdict = guardMemoryChange({ turn: 'unattended' })
 
-      expect(verdict.allow).toBe(false)
-      if (!verdict.allow) expect(verdict.reason).toMatch(/propos/i)
-    }
-    expect(guardMemoryChange({ turn: 'unattended', action: 'propose' })).toEqual({ allow: true })
+    expect(verdict.allow).toBe(false)
+    if (!verdict.allow) expect(verdict.reason).toMatch(/propos/i)
   })
 
   test('an attended turn writes a Bot’s own memory as before', () => {
-    expect(guardMemoryChange({ turn: 'attended', action: 'write' })).toEqual({ allow: true })
-    expect(guardMemoryChange({ turn: 'attended', action: 'delete', targetOwner: 'bot' })).toEqual({
-      allow: true,
-    })
+    expect(guardMemoryChange({ turn: 'attended' })).toEqual({ allow: true })
+    expect(guardMemoryChange({ turn: 'attended', targetOwner: 'bot' })).toEqual({ allow: true })
   })
 })
 
 describe('a Bot never changes what the owner wrote', () => {
-  test('changing or deleting an owner item is refused, attended or not', () => {
-    for (const turn of ['attended', 'unattended'] as const)
-      for (const action of ['write', 'delete'] as const) {
-        const verdict = guardMemoryChange({ turn, action, targetOwner: 'user' })
+  test('changing an owner item is refused, attended or not', () => {
+    for (const turn of ['attended', 'unattended'] as const) {
+      const verdict = guardMemoryChange({ turn, targetOwner: 'user' })
 
-        expect(verdict.allow).toBe(false)
-        if (!verdict.allow) expect(verdict.reason).toMatch(/owner/i)
-      }
+      expect(verdict.allow).toBe(false)
+      if (!verdict.allow) expect(verdict.reason).toMatch(/owner/i)
+    }
   })
 
   test('the memory a save would replace is refused when it is the owner’s', () => {

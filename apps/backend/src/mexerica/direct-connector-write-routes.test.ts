@@ -21,8 +21,8 @@ import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved
 import { linearScoped } from '@/routes/agent-sessions/issue-trackers'
 import { handOutLinearToken, queryBindingGraphql } from '@/routes/linear-workspaces/graphql'
 import { personalCredentialTokenRoutes } from '@/routes/personal-credential-handouts'
+import { conversationTeamApiRoute } from '@/routes/teams/conversation-api-routes'
 import {
-  conversationTeamApiRoute,
   dispatchConversationTeamApi,
   requireUserOrConversationAuth,
 } from '@/routes/teams/conversation-auth'

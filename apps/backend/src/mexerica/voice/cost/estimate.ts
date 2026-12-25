@@ -1,13 +1,12 @@
 import {
   COST_BLOCKS,
   PRICES_CHECKED_AT,
-  VOICE_PRICES,
   googleSpeechCostUsd,
   priceFor,
   pricePerUnit,
 } from './prices'
 
-import type { CostBlock, VoicePrice } from './prices'
+import type { CostBlock } from './prices'
 
 /** One provider and model's use in a month, as the usage record summed it: counts only. */
 export type UsageRow = {
@@ -65,11 +64,7 @@ function speechEstimate(month: string, row: UsageRow) {
  * The month's use times the list prices, block by block. An estimate only: providers bill by their
  * own rules (minimums, rounding, free tiers, plans), so their invoice is the one that counts.
  */
-export function costSummary(
-  month: string,
-  rows: readonly UsageRow[],
-  prices: readonly VoicePrice[] = VOICE_PRICES,
-): CostSummary {
+export function costSummary(month: string, rows: readonly UsageRow[]): CostSummary {
   const blocks = Object.fromEntries(COST_BLOCKS.map((block) => [block, empty()])) as Record<
     CostBlock,
     BlockCost
@@ -92,7 +87,7 @@ export function costSummary(
       if (row.uses > 0 && unit !== 'uses') block.partial = true
       continue
     }
-    const price = unit === 'uses' ? null : priceFor(row.block, row.provider, row.model, prices)
+    const price = unit === 'uses' ? null : priceFor(row.block, row.provider, row.model)
 
     if (!price) {
       block.partial = true
