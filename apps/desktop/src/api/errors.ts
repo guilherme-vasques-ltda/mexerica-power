@@ -181,3 +181,18 @@ export function isNetworkError(e: unknown): boolean {
     raw.includes('socket hang up')
   )
 }
+
+const failedChanges = new WeakSet<object>()
+
+/** Every failed mutation comes through here before its own `onError` (lib/query/client.ts). */
+export function noteFailedChange(e: unknown): void {
+  if (typeof e === 'object' && e) failedChanges.add(e)
+}
+
+/** A change somebody made got no answer: they always hear it, where a read would stay quiet. */
+export const isUnansweredChange = (e: unknown): boolean =>
+  typeof e === 'object' &&
+  e !== null &&
+  failedChanges.has(e) &&
+  isNetworkError(e) &&
+  !isAccountGone(e)

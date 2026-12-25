@@ -433,7 +433,7 @@ Exceção à escala (pedido do dono, 18/12/2026): o selo de origem "Mexerica Nat
 
 ### 5.8 Toast
 
-Base UI Toast, montado uma vez em `main.tsx`. Erro vindo do servidor passa por `toast.apiError(título, erro)`; `toast.error` só para texto que você escreveu. Um toast tem título curto e, se ajudar, uma ação ("Abrir pasta").
+Base UI Toast, montado uma vez em `main.tsx`. Erro vindo do servidor passa por `toast.apiError(título, erro)`; `toast.error` só para texto que você escreveu. Sem internet, toda mudança (`useMutation`) falha na hora com “Check your connection and try again.”, mantém o que foi digitado e nunca é enviada depois sozinha; uma leitura continua esperando a conexão voltar (`lib/query/client.ts`). Só o que ninguém está esperando, como marcar um aviso como aberto, usa `networkMode: 'online'` para seguir quando ela volta. Um toast tem título curto e, se ajudar, uma ação ("Abrir pasta").
 
 Favorito de artefato (Desktop): a estrela da aba e o menu da aba gravam o artefato junto com a conversa; o clique abre a conversa e o artefato ao lado, na versão mais nova. Aba sem conversa conhecida e prévia de arquivo não têm estrela. Quando não dá para abrir, um toast de erro diz o que fazer, sem citar título; no favorito antigo, sem conversa, ele traz **Remover dos Favoritos**.
 
