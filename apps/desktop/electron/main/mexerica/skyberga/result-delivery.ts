@@ -22,10 +22,16 @@ export type ShowResult = (
 
 async function allowed(binding: Binding, messageId: string, signal: AbortSignal) {
   const timeout = AbortSignal.any([signal, AbortSignal.timeout(5000)])
-  const reply = await cloudRequest(binding, true, undefined, timeout, messageId)
+  const reply = await cloudRequest(binding, true, undefined, timeout, messageId).catch(() => null)
 
-  return reply.ok && ((await reply.json()) as { stepResult?: unknown } | null)?.stepResult === 1
+  if (!reply || reply.status === 408 || reply.status >= 500) return 'offline' as const
+  if (!reply.ok) return false
+  const permission = (await reply.json().catch(() => null)) as { stepResult?: unknown } | null
+
+  return timeout.aborted ? ('offline' as const) : permission?.stepResult === 1
 }
+
+const CHECK_PROGRESS_MS = 1500
 
 export function resultDelivery(
   host: Host,
@@ -46,26 +52,28 @@ export function resultDelivery(
     const frame = sender.mainFrame
     const stop = new AbortController()
     const signal = AbortSignal.any([session, stop.signal, ...(record ? [record.signal] : [])])
-    const current = () =>
-      !signal.aborted &&
-      source() === sender &&
-      host.active() === binding &&
-      matches(grant, binding) &&
-      matches(grant, frameOf(sender, frame, trusted(sender))) &&
-      host.controller.signalFor(grant) === session &&
-      host.current(grant)
+    const place = () => {
+      if (signal.aborted || source() !== sender || host.controller.signalFor(grant) !== session)
+        return 'ended'
+      const owner = frameOf(sender, frame, trusted(sender))
 
-    if (!current()) return false
+      if (!owner || owner.userId !== grant.userId || owner.deviceId !== grant.deviceId)
+        return 'ended'
+      if (owner.conversationId !== grant.conversationId) return 'away'
+
+      return host.active() === binding && matches(grant, binding) && host.current(grant)
+        ? 'here'
+        : 'ended'
+    }
+
+    if (place() !== 'here') return false
     close?.()
     let timer: ReturnType<typeof setTimeout>
     let visible = false
 
-    const end = () => {
-      if (close !== end) return
-      close = undefined
-      clearTimeout(timer)
-      stop.abort()
+    const hide = () => {
       if (visible && !sender.isDestroyed() && sender.mainFrame === frame) {
+        visible = false
         try {
           frame.send(STEP_RESULT_IPC, null)
         } catch {
@@ -73,11 +81,31 @@ export function resultDelivery(
         }
       }
     }
+    const end = () => {
+      if (close !== end) return
+      close = undefined
+      clearTimeout(timer)
+      stop.abort()
+      hide()
+    }
 
     close = end
     signal.addEventListener('abort', end, { once: true })
+    const wait = (ms: number) => {
+      hide()
+      timer = setTimeout(check, ms)
+    }
     const refresh = async () => {
-      if (!current() || !(await access(binding, messageId, signal)) || !current()) return end()
+      const before = place()
+
+      if (before === 'ended') return end()
+      if (before === 'away') return wait(CHECK_PROGRESS_MS)
+      const permission = await access(binding, messageId, signal)
+      const after = place()
+
+      if (after === 'ended' || permission === false) return end()
+      if (after === 'away') return wait(CHECK_PROGRESS_MS)
+      if (permission !== true) return wait(RESULT_LEASE_MS / 2)
       const latest = steps.result(request)
 
       if (latest === null) return end()
@@ -87,7 +115,10 @@ export function resultDelivery(
 
       frame.send(STEP_RESULT_IPC, { teamId, conversationId, messageId, validUntil, ...result })
       visible = true
-      timer = setTimeout(check, result.status === 'running' ? 1500 : RESULT_LEASE_MS / 2)
+      timer = setTimeout(
+        check,
+        result.status === 'running' ? CHECK_PROGRESS_MS : RESULT_LEASE_MS / 2,
+      )
     }
     const check = () => void refresh().catch(end)
 

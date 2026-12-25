@@ -81,6 +81,18 @@ test('a current request or its stored user message is necessary, not just a conv
     )
 })
 
+test('the active request does not count as access to a different message in the same chat', async () => {
+  const checked: string[] = []
+  const allowed = await mayShowResult(ctx, chat, 'another-message', (_, messageId) => {
+    checked.push(messageId)
+
+    return Promise.resolve(messageId === stamp.ownerRequestId)
+  })
+
+  expect(allowed).toBe(false)
+  expect(checked).toEqual(['another-message'])
+})
+
 const steps = [{ action: 'open_app', app: 'Notes' }]
 
 async function rig(lose: string, version: unknown = 1) {

@@ -59,8 +59,10 @@ can receive one `steps-result` notice for that work. The server binds the signed
 message at dispatch and again on loss. The notice can only show the local record in the source
 window. It cannot run a step, read the screen, or send the result to the Bot or transcript.
 The server's no-store status check with `resultFor` confirms access to the request, not its
-outcome. Each update needs this check and the same active grant, generation and work. Stop,
-replacement or revocation clears the view; the renderer also expires it without fresh updates.
+outcome. Each update needs this check and the same active grant, generation and work. Another
+conversation in the same window hides the result and suspends server checks. Returning to the
+original request or recovering from a short outage requires a fresh check before showing anything.
+Stop, pause, replacement or revocation ends delivery. The renderer also expires stale updates.
 Older peers keep the original work-ID response and no notice. The turn policy after a screen read
 still applies, including to lookups by ID. Never restart work to find out what happened.
 

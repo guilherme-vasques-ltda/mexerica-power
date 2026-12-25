@@ -42,13 +42,13 @@ function rig(t: TestContext) {
     sender: source,
     binding,
     owner,
-    access: async () => true,
+    access: (): Promise<boolean | 'offline'> => Promise.resolve(true),
     finished: false,
     missing: false,
     checks: 0,
   }
   const host = {
-    active: () => state.binding,
+    active: () => (state.owner.conversationId === binding.conversationId ? state.binding : null),
     current: () => state.ready,
     controller: { grant: () => grant, signalFor: () => session.signal },
   }
@@ -142,6 +142,97 @@ test('no record is not a failed step, and a stopped session removes the notice',
   assert.deepEqual(shown[0]?.lines, [])
   session.abort()
   assert.equal(shown[1], null)
+})
+
+test('another chat hides the result without querying it; returning checks access before showing it', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { request, state, shown } = rig(t)
+
+  state.finished = true
+  await request(notice)
+  await setImmediate()
+  assert.equal(shown[0]?.status, 'finished')
+  state.owner = { ...owner, conversationId: 'elsewhere' }
+  t.mock.timers.tick(10_000)
+  await setImmediate()
+  assert.equal(shown[1], null)
+  assert.equal(state.checks, 1)
+  state.owner = owner
+  t.mock.timers.tick(1500)
+  await setImmediate()
+  assert.equal(state.checks, 2)
+  assert.equal(shown[2]?.status, 'finished')
+  state.owner = { ...owner, conversationId: 'elsewhere' }
+  t.mock.timers.tick(10_000)
+  await setImmediate()
+  state.access = () => Promise.resolve(false)
+  state.owner = owner
+  t.mock.timers.tick(1500)
+  await setImmediate()
+  assert.equal(state.checks, 3)
+  assert.equal(shown.at(-1), null)
+  state.access = () => Promise.resolve(true)
+  t.mock.timers.tick(30_000)
+  await setImmediate()
+  assert.equal(state.checks, 3)
+  assert.equal(shown.at(-1), null)
+})
+
+test('a temporary outage clears the old result; only a fresh check can show the final state', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { request, state, shown } = rig(t)
+
+  await request(notice)
+  await setImmediate()
+  state.access = () => Promise.resolve('offline')
+  t.mock.timers.tick(1500)
+  await setImmediate()
+  assert.equal(shown[1], null)
+  state.finished = true
+  state.access = () => Promise.resolve(true)
+  t.mock.timers.tick(RESULT_LEASE_MS / 2)
+  await setImmediate()
+  assert.equal(shown[2]?.status, 'finished')
+  assert.equal(state.checks, 3)
+})
+
+test('a job replaced while another conversation is active never comes back', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { request, state, shown, job } = rig(t)
+
+  await request(notice)
+  await setImmediate()
+  state.owner = { ...owner, conversationId: 'elsewhere' }
+  t.mock.timers.tick(1500)
+  await setImmediate()
+  job.abort()
+  state.owner = owner
+  t.mock.timers.tick(30_000)
+  await setImmediate()
+  assert.equal(state.checks, 1)
+  assert.equal(shown.at(-1), null)
+})
+
+test('access granted after leaving a conversation cannot be reused on return', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { request, state, shown } = rig(t)
+  let finish!: (ok: boolean) => void
+
+  state.access = () =>
+    new Promise<boolean>((resolve) => {
+      finish = resolve
+    })
+  await request(notice)
+  state.owner = { ...owner, conversationId: 'elsewhere' }
+  finish(true)
+  await setImmediate()
+  assert.deepEqual(shown, [])
+  state.access = () => Promise.resolve(false)
+  state.owner = owner
+  t.mock.timers.tick(1500)
+  await setImmediate()
+  assert.equal(state.checks, 2)
+  assert.deepEqual(shown, [])
 })
 
 test('a changed team, target or grant, or extra command never reaches a result', async (t) => {
