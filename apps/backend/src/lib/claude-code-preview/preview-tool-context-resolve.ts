@@ -42,6 +42,7 @@ export async function resolvePreviewToolContext(args: {
     ...(context?.localTools === true ? { localTools: true } : {}),
     ...(context?.secretCard === true ? { secretCard: true } : {}),
     ...(context?.actionUndo === true ? { actionUndo: true } : {}),
+    ...(context?.taskUndo === true ? { taskUndo: true } : {}),
     ...(context?.chartTypes?.length ? { chartTypes: context.chartTypes } : {}),
     ...(context?.uiCatalog?.length ? { uiCatalog: context.uiCatalog } : {}),
     locale: conversation?.metadata?.locale ?? 'en',
