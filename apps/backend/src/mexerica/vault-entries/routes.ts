@@ -111,8 +111,9 @@ export function createVaultEntryRoutes(deps: Partial<VaultEntryDeps> = {}) {
       ...(approvalEnabled() ? { vaultApproval: 2 } : {}),
       // Starting the Vault again after losing every device in it (MEP-539).
       ...(restartEnabled() ? { vaultRestart: 1 } : {}),
-      // A new device joins with the Vault password, without another device (MEP-1017).
-      ...(vaultPasswordEnabled() ? { vaultPassword: 1 } : {}),
+      // A new device joins with the Vault password, without another device (MEP-1017); a new Vault
+      // key takes the old one's wraps with it (`wraps` in PUT /password).
+      ...(vaultPasswordEnabled() ? { vaultPassword: 1, vaultPasswordWraps: 1 } : {}),
     }),
   )
   app.route('/password', vaultPasswordRoutes(refuseRetired))

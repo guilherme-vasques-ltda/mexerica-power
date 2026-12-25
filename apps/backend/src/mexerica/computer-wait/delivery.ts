@@ -6,7 +6,7 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import { enqueuePendingUserMessage, removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { readPendingUserMessages, takeLaunched } from '@/lib/agent/pending-queue'
 import { replacePendingEntry } from '@/lib/agent/pending-replace'
-import { sessionReleased } from '@/lib/agent/session-released'
+import { computerWaitEnded, sessionReleased } from '@/lib/agent/session-released'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
@@ -113,7 +113,7 @@ export async function wakeComputerWaits(deviceOwnerUserId: string, deviceId: str
 
       if (sessions.has(key)) continue
       sessions.add(key)
-      sessionReleased(wait.ownerUserId, wait.sessionId)
+      computerWaitEnded(wait.ownerUserId, wait.sessionId)
     }
     if (sessions.size > 0)
       logEvent('info', 'agent.computer_wait.reconnect_detected', {
@@ -141,7 +141,7 @@ async function expireOverdue(wait: ComputerWait, now: Date) {
   if (!expired) return
   await removePendingUserMessage(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
   await publishComputerWaitExpiry(expired)
-  sessionReleased(wait.ownerUserId, wait.sessionId)
+  computerWaitEnded(wait.ownerUserId, wait.sessionId)
 }
 
 async function refreshRetained(wait: ComputerWait, now: Date) {
