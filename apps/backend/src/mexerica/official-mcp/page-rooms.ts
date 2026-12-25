@@ -93,16 +93,27 @@ export async function guardPageJoin(channelId: string, botId: string) {
 
 /**
  * Before messages are stored as a conversation's history: one copied from where a page was read
- * keeps its rule, and does not enter a conversation other people already read.
+ * keeps its rule, and does not enter a conversation other people already read. An append leaves
+ * what the conversation already holds as it was, so only the messages it adds count.
  */
 export async function keepCopyPrivate(
   { sessionId, userId, teamId = '' }: { sessionId: string; userId: string; teamId?: string },
   messages: { id: string }[],
+  { append = false } = {},
 ) {
   const sources = await pagesIn({ userId, _id: { $ne: sessionId } })
 
   if (!sources.size) return
-  const messageIds = messages.map(({ id }) => id)
+  let messageIds = messages.map(({ id }) => id)
+
+  if (append) {
+    const held = await agentMessages()
+      .find({ userId, sessionId, messageId: { $in: messageIds } }, { projection: { messageId: 1 } })
+      .toArray()
+    const heldIds = new Set(held.map((message) => message.messageId))
+
+    messageIds = messageIds.filter((id) => !heldIds.has(id))
+  }
   const copied = await agentMessages().findOne(
     { userId, sessionId: { $in: [...sources] }, messageId: { $in: messageIds } },
     { projection: { _id: 1 } },

@@ -103,6 +103,18 @@ async function bot(at = new Date()) {
   return { sessionId, messageId: message.messageId }
 }
 
+const send = (sessionId: string, ...ids: string[]) =>
+  persistAcceptedConversationTurn({
+    sessionId,
+    userId: owner,
+    teamId,
+    messages: ids.map((id) => ({ id, role: 'user', parts: [{ type: 'text', text: 'copied' }] })),
+    firstMessage: 'copied',
+    locale: 'en',
+    credentialAccess: undefined,
+    agentRuntime: 'claude-code',
+  })
+
 const SURFACES = {
   'the list and its preview': (token: string) => get(`/agent/conversations?limit=50&`, token),
   search: (token: string) => get(`/search/messages?q=${TEXT}&`, token),
@@ -221,17 +233,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('What else shows where a page was
   })
 
   test('history sent with a chat message keeps the rule, and does not enter a shared chat', async () => {
-    const send = (sessionId: string, id: string) =>
-      persistAcceptedConversationTurn({
-        sessionId,
-        userId: owner,
-        teamId,
-        messages: [{ id, role: 'user', parts: [{ type: 'text', text: 'copied' }] }],
-        firstMessage: 'copied',
-        locale: 'en',
-        credentialAccess: undefined,
-        agentRuntime: 'claude-code',
-      })
     const [copy, fresh, shared] = [randomUUID(), randomUUID(), randomUUID()]
 
     await send(copy, page.messageId)
@@ -241,5 +242,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('What else shows where a page was
     await agentConversations().updateOne({ sessionId: shared }, { $set: { generalAccess: 'view' } })
     await expect(send(shared, page.messageId)).rejects.toMatchObject({ code: 'plugin_private_bot' })
     expect(await agentMessages().countDocuments({ sessionId: shared })).toBe(1)
+  })
+
+  test('a copy from before the page was read goes on as it was, until something newer enters it', async () => {
+    const [source, mine, shared] = [await bot(), randomUUID(), randomUUID()]
+
+    await send(mine, source.messageId)
+    await send(shared, source.messageId)
+    await agentConversations().updateOne({ sessionId: shared }, { $set: { generalAccess: 'view' } })
+    await markPage({ teamId, userId: owner }, [source.sessionId])
+    await agentMessages().insertOne({
+      sessionId: source.sessionId,
+      userId: owner,
+      messageId: 'after-the-page',
+      index: 1,
+      role: 'assistant',
+      parts: [],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as never)
+    for (const copy of [mine, shared]) {
+      await send(copy, source.messageId, randomUUID())
+      expect(await agentMessages().countDocuments({ sessionId: copy })).toBe(2)
+    }
+    expect(await holdPage([mine, shared])).toEqual(new Set())
+    await expect(send(shared, source.messageId, 'after-the-page')).rejects.toMatchObject({
+      code: 'plugin_private_bot',
+    })
+    await send(mine, source.messageId, 'after-the-page')
+    expect(await holdPage([mine, shared])).toEqual(new Set([mine]))
+  })
+
+  test('a Bot whose older copy read a page goes on as it was', async () => {
+    const [original, copy] = [await bot(), randomUUID()]
+
+    await send(copy, original.messageId)
+    await markPage({ teamId, userId: owner }, [copy])
+    await send(original.sessionId, original.messageId, randomUUID())
+    expect(await holdPage([original.sessionId, copy])).toEqual(new Set([copy]))
   })
 })

@@ -239,7 +239,7 @@ export async function persistAcceptedConversationTurn(args: {
   const transcriptMessages = uiMessagesToTranscript(args.messages)
 
   if (transcriptMessages.length === 0) return null
-  await keepCopyPrivate(args, transcriptMessages)
+  await keepCopyPrivate(args, transcriptMessages, { append: true })
 
   return await appendTranscriptMessages({
     sessionId: args.sessionId,
