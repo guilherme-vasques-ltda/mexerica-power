@@ -1,14 +1,18 @@
 #!/usr/bin/env node
-// regrade.mjs <results dir>...: after fixing or adding a check, scores saved runs again without running the agent.
-// Checks that read the saved run are repeated. A check the run never had gets its diff applied to a fresh sandbox.
+// regrade.mjs [--judge] <results dir>...: after fixing or adding a check, scores saved runs again without running the agent.
+// Checks that read the saved run are repeated (`--judge`: also those a model decides). A check the run never had gets its diff applied to a fresh sandbox.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { grade, loadCases, runCheck, runChecks } from './lib/cases.mjs'
+import { summarize } from './lib/claude.mjs'
 import { formatReport } from './lib/report.mjs'
 import { createSandbox, EVAL_DIR, sh } from './lib/sandbox.mjs'
 
-const FROM_SAVED_RUN = /checks\/(?:has|brief|final|language|rtl)\.mjs/
+const judge = process.argv.includes('--judge')
+const FROM_SAVED_RUN = judge
+  ? /checks\/(?:has|brief|final|language|rtl|judge)\.mjs/
+  : /checks\/(?:has|brief|final|language|rtl)\.mjs/
 const cases = new Map(loadCases({}).map((testCase) => [testCase.id, testCase]))
 
 /** Runs checks added after the run was made, on its saved change. */
@@ -34,6 +38,7 @@ async function regrade(file) {
   const testCase = cases.get(record.case)
 
   if (!testCase) return record
+  if (judge) summarize(path.join(runDir, 'stream.jsonl'), runDir)
   const env = { ...process.env, EVAL_DIR, EVAL_RUN_DIR: runDir, EVAL_CASE_DIR: testCase.dir }
 
   record.checks = await Promise.all(
@@ -62,7 +67,7 @@ const inside = (dir) =>
     .filter((entry) => entry.isDirectory())
     .map((entry) => path.join(dir, entry.name))
 
-for (const dir of process.argv.slice(2)) {
+for (const dir of process.argv.slice(2).filter((arg) => arg !== '--judge')) {
   for (const runDir of inside(dir).flatMap(inside).flatMap(inside)) {
     const file = path.join(runDir, 'result.json')
 

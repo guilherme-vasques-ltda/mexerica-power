@@ -104,7 +104,7 @@ export function summarize(stream, runDir) {
 
         Object.assign(byId.get(block.tool_use_id), {
           error: Boolean(block.is_error),
-          output: text.slice(0, 4000),
+          output: clip(text, 24_000),
         })
       }
     }
@@ -121,6 +121,10 @@ export function summarize(stream, runDir) {
     seconds: Math.round((result.duration_ms ?? 0) / 1000),
   }
 }
+
+/** Keeps both ends of a long text: a command's exit code is usually at the end. */
+const clip = (text, max) =>
+  text.length <= max ? text : `${text.slice(0, max / 2)}\n[…]\n${text.slice(-max / 2)}`
 
 function parse(line) {
   try {
