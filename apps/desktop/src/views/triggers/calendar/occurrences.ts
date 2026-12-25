@@ -1,3 +1,4 @@
+import { civilOccurrences } from './civilOccurrences.ts'
 import { parseV4CronExpression } from './cron-v4.ts'
 
 import type { ScheduleEvent } from './model'
@@ -24,6 +25,22 @@ export function cronOccurrencesInRange(
   end: Date,
   timeZone = 'UTC',
 ): Date[] {
+  const stepThrough = (from: Date, to: Date) => steppedOccurrences(expression, from, to, timeZone)
+
+  try {
+    return civilOccurrences(
+      expression,
+      timeZone,
+      { start, end, limit: MAX_OCCURRENCES_PER_TRIGGER },
+      stepThrough,
+    )
+  } catch {
+    return stepThrough(start, end)
+  }
+}
+
+/** The same fires, one step of cron-parser at a time. */
+function steppedOccurrences(expression: string, start: Date, end: Date, timeZone: string): Date[] {
   const occurrences: Date[] = []
 
   try {
