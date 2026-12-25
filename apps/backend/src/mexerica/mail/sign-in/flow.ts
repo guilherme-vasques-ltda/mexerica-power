@@ -1,20 +1,17 @@
 // Signing in to a mail account with its provider, in the person's browser (MEP-1941).
 // The provider's code waits sealed until the app that started comes for it, so tokens exist only
 // once that app, that person and that team are all confirmed.
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
-import { revokeGrant } from '../../google-calendar/google-oauth'
-import { forgetGoogleRevocations } from '../../google-direct-revocations'
-import { gmailSuspended } from '../../gmail-suspension'
 import { currentEntry } from '../../official-mcp/membership'
 import {
   accountView,
   getAccount,
   mailAccounts,
-  newGmailAccount,
+  newDirectAccount,
   openFor,
   owned,
   removeAccount,
@@ -24,17 +21,11 @@ import {
 import { MAIL_ACCESS } from '../contract'
 import { mailErrors } from '../errors'
 
-import {
-  gmailAccess,
-  gmailAuthorizeUrl,
-  gmailClient,
-  gmailExchange,
-  gmailIdentity,
-  gmailSignInOffered,
-} from './gmail'
 import { giveBack, giveBackFrom } from './grants'
+import { SIDES } from './providers'
 
-import type { GoogleTokens } from '../../google-calendar/google-oauth'
+import type { SignInDeps } from './grants'
+import type { Tokens } from './providers'
 import type {
   CompleteSignInBody,
   MailAccess,
@@ -44,7 +35,6 @@ import type {
   StartSignInBody,
 } from '../contract'
 import type { MailRun, MailScope } from '../plugin'
-import type { SignInDeps, Tokens } from './grants'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { Filter } from 'mongodb'
 
@@ -102,17 +92,18 @@ export async function startSignIn(
   body: StartSignInBody,
   deps: SignInDeps = {},
 ): Promise<StartedSignIn> {
-  const client = gmailClient()
+  const side = SIDES[body.provider]
+  const client = side.client()
 
-  if (!client || !gmailSignInOffered()) throw mailErrors.gmailOff()
+  if (!client || !side.offered()) throw side.off()
   await indexes()
   const membership = await entryOf(scope)
 
-  if (await gmailSuspended(scope)) throw mailErrors.gmailOff()
+  if (await side.suspended?.(scope)) throw side.off()
   const account = body.accountId ? await getAccount(scope, body.accountId) : undefined
 
   if (account && account.provider !== body.provider) throw mailErrors.exists()
-  const already = account?.provider === 'gmail' ? (account.direct?.access ?? []) : []
+  const already = account?.direct?.access ?? []
   const access = MAIL_ACCESS.filter((each) => body.access.includes(each) || already.includes(each))
   const state = token()
   const verifier = token()
@@ -134,22 +125,24 @@ export async function startSignIn(
   })
 
   return {
-    authorizeUrl: gmailAuthorizeUrl(client, { state, verifier, access, address: account?.address }),
+    authorizeUrl: side.authorizeUrl(client, { state, verifier, access, address: account?.address }),
     expiresAt: expiresAt.toISOString(),
   }
 }
 
 /** The provider's redirect. Anyone can open this address, so it only trades one code for another. */
 export async function signInReturned(
+  provider: SignInProvider,
   query: { code?: string; state?: string; error?: string },
   deps: SignInDeps = {},
 ): Promise<{ state: string; code: string } | { error: string }> {
   const { state = '', code = '' } = query
   const expired = { error: 'mail_sign_in_expired' }
 
-  if (!gmailSignInOffered() || !state || state.length > 256) return expired
+  if (!SIDES[provider].offered() || !state || state.length > 256) return expired
   const waiting = {
     _id: sha256(state),
+    provider,
     returned: { $exists: false },
     expiresAt: { $gt: new Date(deps.now?.() ?? Date.now()) },
   }
@@ -173,11 +166,12 @@ export async function signInReturned(
 }
 
 /** Drops tokens of an account never identified, unless that could end a sign-in still in use. */
-async function drop(scope: MailScope, tokens: GoogleTokens, deps: SignInDeps) {
-  const used = { ownerUserId: scope.userId, direct: { $exists: true } }
+async function drop(provider: SignInProvider, scope: MailScope, tokens: Tokens, deps: SignInDeps) {
+  const { revocation } = SIDES[provider]
+  const used = { ownerUserId: scope.userId, provider, direct: { $exists: true } }
 
-  if (!(await mailAccounts().countDocuments(used, { limit: 1 })))
-    await revokeGrant(tokens, deps.fetch)
+  if (revocation && !(await mailAccounts().countDocuments(used, { limit: 1 })))
+    await revocation.now(tokens, deps.fetch)
 }
 
 /**
@@ -190,9 +184,6 @@ export async function completeSignIn(
   { state, code, initiator }: CompleteSignInBody,
   deps: SignInDeps = {},
 ): Promise<MailAccount> {
-  const client = gmailClient()
-
-  if (!client) throw mailErrors.gmailOff()
   const pending = await mailSignIns().findOneAndDelete({
     ...owned(scope),
     _id: sha256(state),
@@ -202,25 +193,32 @@ export async function completeSignIn(
   })
 
   if (!pending?.returned) throw mailErrors.signInExpired()
+  const { provider } = pending
+  const side = SIDES[provider]
+  const client = side.client()
+
+  if (!client) throw side.off()
   if ((await entryOf(scope)) !== pending.membership) throw mailErrors.signInExpired()
-  if (await gmailSuspended(scope)) throw mailErrors.gmailOff()
+  if (await side.suspended?.(scope)) throw side.off()
   const open = (secret: EncryptedSecret) => openFor<string>(scope, pending._id, secret)
-  const tokens = await gmailExchange(
-    client,
-    { code: open(pending.returned.code), verifier: open(pending.verifier) },
-    deps.fetch,
-  ).catch(() => {
+  const sent = {
+    code: open(pending.returned.code),
+    verifier: open(pending.verifier),
+    access: pending.access,
+  }
+  const given = await side.exchange(client, sent, deps.fetch).catch(() => {
     throw mailErrors.signInRefused()
   })
-  const access = gmailAccess(tokens, pending.access)
+  const { scopes: _, ...tokens } = given
+  const access = side.access(given, pending.access)
 
   // Without reading, the mailbox does not even say whose it is.
   if (!access.includes('read')) {
-    await drop(scope, tokens, deps)
+    await drop(provider, scope, tokens, deps)
     throw mailErrors.readNeeded()
   }
-  const { subject, address } = await gmailIdentity(tokens, deps.fetch).catch(async () => {
-    await drop(scope, tokens, deps)
+  const { subject, address } = await side.identity(given, deps.fetch).catch(async () => {
+    await drop(provider, scope, tokens, deps)
     throw mailErrors.signInRefused()
   })
 
@@ -230,20 +228,17 @@ export async function completeSignIn(
 
       if (wanted.address !== address) throw mailErrors.otherAccount()
     }
-    const row = await newGmailAccount(scope, { address, displayName: pending.displayName })
-    const kept: Tokens = {
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
-      expiresAt: tokens.expiresAt,
-    }
+    const row = await newDirectAccount(
+      scope,
+      provider,
+      { address, displayName: pending.displayName },
+      { subject, access, tokens },
+    )
 
     await guard()
     // A revocation still waiting would end this new sign-in too.
-    await forgetGoogleRevocations(subject)
-    const saved = await saveAccount({
-      ...row,
-      direct: { subject, access, version: randomUUID(), secret: sealFor(scope, row._id, kept) },
-    })
+    await side.revocation?.forget(subject)
+    const saved = await saveAccount(row)
 
     // Someone who left while this was saved: their removal did not see it.
     if ((await currentEntry(scope.teamId, scope.userId)) !== pending.membership) {
@@ -253,7 +248,7 @@ export async function completeSignIn(
 
     return accountView(saved)
   } catch (error) {
-    await giveBack(scope, subject, tokens, deps)
+    await giveBack(provider, scope, subject, tokens, deps)
     throw error
   }
 }
@@ -261,7 +256,7 @@ export async function completeSignIn(
 /** Back to the connection in Connectors. The account, its drafts and its name stay. */
 export async function leaveDirect(scope: MailScope, id: string, deps: SignInDeps = {}) {
   const before = await mailAccounts().findOneAndUpdate(
-    { ...owned(scope), _id: id, direct: { $exists: true } },
+    { ...owned(scope), _id: id, provider: 'gmail', direct: { $exists: true } },
     { $unset: { direct: '' }, $set: { status: 'connected' }, $inc: { revision: 1 } },
     { returnDocument: 'before' },
   )

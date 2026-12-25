@@ -109,7 +109,7 @@ const start = (who: MailScope, access: MailAccess[], more: Partial<StartSignInBo
   service.startSignIn(who, { provider: 'gmail', access, displayName: '', initiator: APP, ...more })
 
 async function returned(authorizeUrl: string) {
-  const back = await signInReturned(google.approve(authorizeUrl), deps())
+  const back = await signInReturned('gmail', google.approve(authorizeUrl), deps())
 
   if ('error' in back) throw new Error(back.error)
 
@@ -390,7 +390,7 @@ test('only the app, person and team that started can finish, once and in time', 
   expect(await finish(scope, 'x'.repeat(43))).toBe('mail_sign_in_expired')
   expect(await finish(scope, APP, 'guess')).toBe('mail_sign_in_expired')
   expect(google.state.urls).toEqual([])
-  expect(await signInReturned({ state: back.state, code: 'again' }, deps())).toEqual({
+  expect(await signInReturned('gmail', { state: back.state, code: 'again' }, deps())).toEqual({
     error: 'mail_sign_in_expired',
   })
   expect(await finish(scope)).toBe('ok')
@@ -399,8 +399,8 @@ test('only the app, person and team that started can finish, once and in time', 
   const late = google.approve((await start(scope, ['read'])).authorizeUrl)
 
   clock += 11 * 60_000
-  expect(await signInReturned(late, deps())).toEqual({ error: 'mail_sign_in_expired' })
-  expect(await signInReturned({ state: 'made-up', code: 'x' }, deps())).toEqual({
+  expect(await signInReturned('gmail', late, deps())).toEqual({ error: 'mail_sign_in_expired' })
+  expect(await signInReturned('gmail', { state: 'made-up', code: 'x' }, deps())).toEqual({
     error: 'mail_sign_in_expired',
   })
 })

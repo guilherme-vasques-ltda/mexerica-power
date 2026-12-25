@@ -150,13 +150,19 @@ function full(op: Extract<MailOp, { kind: 'message' }>): Message {
 
 let active = scene !== 'off'
 let linked: MailAccount[] =
-  scene === 'connect' || scene === 'google' || scene === 'gmail' || scene === 'gmail-none'
+  scene === 'connect' ||
+  scene === 'google' ||
+  scene === 'microsoft' ||
+  scene === 'gmail' ||
+  scene === 'gmail-none'
     ? []
     : scene === 'gmail-again'
       ? [{ ...accounts[0], provider: 'gmail', address: 'ana@example.com', status: 'reconnect' }]
       : scene === 'google-account'
         ? [{ ...accounts[0], provider: 'gmail', direct: ['read'] }]
-        : accounts
+        : scene === 'microsoft-account'
+          ? [{ ...accounts[0], provider: 'outlook', direct: ['read'] }]
+          : accounts
 /** A draft the server keeps back: it may have gone out, or it is going out now. */
 const kept: Draft = {
   id: 'd1',
@@ -180,7 +186,11 @@ const state = () => ({
     version: 1,
     providers: gmail ? ['imap', 'gmail'] : ['imap'],
     features: ['forward', 'search'],
-    signIn: scene?.startsWith('google') ? ['gmail'] : [],
+    signIn: scene?.startsWith('google')
+      ? ['gmail']
+      : scene?.startsWith('microsoft')
+        ? ['outlook']
+        : [],
   },
   active,
 })

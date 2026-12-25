@@ -295,7 +295,8 @@ struct MexericaMailTests {
         session.edit { $0.subject = "Second" }
         expect(await code { try await session.save() } == "mail_draft_changed" && session.fields.subject == "From Desktop" && !session.dirty, "the newer version is shown")
 
-        for refusal in ["mail_access_send", "mail_sign_in_again", "mail_gmail_reconnect", "mail_gmail_off"] {
+        for refusal in ["mail_access_send", "mail_sign_in_again", "mail_gmail_reconnect", "mail_gmail_off",
+                        "mail_access_organize", "mail_outlook_unreachable", "mail_outlook_off"] {
             fake = FakeDrafts()
             session = MailDraftSession(api: fake, accountId: "a1")
             session.edit { $0.to = "bia@example.com" }

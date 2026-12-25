@@ -2,23 +2,26 @@
 import { config } from '@/config'
 
 import { callbackUri } from '../../google-calendar/availability'
-import { defaultFetch } from '../../google-calendar/google-http'
+import { defaultFetch, GoogleCalendarError } from '../../google-calendar/google-http'
 import {
   accountOf,
   authorizeUrl,
   exchangeCode,
   refreshTokens,
+  revokeGrant,
 } from '../../google-calendar/google-oauth'
+import { gmailSuspended } from '../../gmail-suspension'
+import { forgetGoogleRevocations, queueGoogleRevocation } from '../../google-direct-revocations'
+import { mailErrors } from '../errors'
 import { GMAIL_API } from '../gmail-direct'
 
-import type { GoogleFetch } from '../../google-calendar/google-http'
-import type { GoogleClient, GoogleTokens } from '../../google-calendar/google-oauth'
 import type { MailAccess } from '../contract'
+import type { OAuthClient, SignInSide } from './providers'
 
-export const GMAIL_CALLBACK = '/mexerica-mail/oauth/gmail/callback'
+const GMAIL_CALLBACK = '/mexerica-mail/oauth/gmail/callback'
 
 /** `gmail.modify` would also let Google accept a send; E-mail still asks for `send` by name. */
-export const GMAIL_SCOPES: Record<MailAccess, string> = {
+const GMAIL_SCOPES: Record<MailAccess, string> = {
   read: 'https://www.googleapis.com/auth/gmail.readonly',
   organize: 'https://www.googleapis.com/auth/gmail.modify',
   send: 'https://www.googleapis.com/auth/gmail.send',
@@ -28,7 +31,7 @@ export const GMAIL_SCOPES: Record<MailAccess, string> = {
 const projectOf = (clientId: string) => /^\d+(?=-)/u.exec(clientId)?.[0] ?? clientId
 
 /** Not offered from the Calendar's project: ending one permission there would end the other. */
-export function gmailClient(): GoogleClient | null {
+function gmailClient(): OAuthClient | null {
   const { enabled, clientId, clientSecret } = config.mexericaMail.gmailDirect
   const { clientId: calendar, agentClientId } = config.mexericaGoogleCalendar
 
@@ -38,54 +41,58 @@ export function gmailClient(): GoogleClient | null {
   return shared ? null : { clientId, clientSecret }
 }
 
-export const gmailSignInOffered = () => !!gmailClient() && !!callbackUri(GMAIL_CALLBACK)
+export const gmailSide: SignInSide = {
+  client: gmailClient,
+  offered: () => !!gmailClient() && !!callbackUri(GMAIL_CALLBACK),
+  off: mailErrors.gmailOff,
+  suspended: (scope) => gmailSuspended(scope),
+  unreachable: mailErrors.gmailUnreachable,
 
-/** The exact permissions, never the ones granted before: Google would add other products to those. */
-export function gmailAuthorizeUrl(
-  client: GoogleClient,
-  args: { state: string; verifier: string; access: MailAccess[]; address?: string },
-): string {
-  const url = new URL(
-    authorizeUrl({
-      clientId: client.clientId,
-      redirectUri: callbackUri(GMAIL_CALLBACK)!,
-      state: args.state,
-      verifier: args.verifier,
-      scopes: ['openid', 'email', ...args.access.map((access) => GMAIL_SCOPES[access])],
-    }),
-  )
+  /** The exact permissions, never the ones granted before: Google would add other products to those. */
+  authorizeUrl(client, { state, verifier, access, address }) {
+    const url = new URL(
+      authorizeUrl({
+        clientId: client.clientId,
+        redirectUri: callbackUri(GMAIL_CALLBACK)!,
+        state,
+        verifier,
+        scopes: ['openid', 'email', ...access.map((each) => GMAIL_SCOPES[each])],
+      }),
+    )
 
-  if (args.address) url.searchParams.set('login_hint', args.address)
+    if (address) url.searchParams.set('login_hint', address)
 
-  return url.href
-}
+    return url.href
+  },
 
-export const gmailExchange = (
-  client: GoogleClient,
-  args: { code: string; verifier: string },
-  fetchImpl?: GoogleFetch,
-) => exchangeCode(client, { ...args, redirectUri: callbackUri(GMAIL_CALLBACK)! }, fetchImpl)
+  exchange: (client, { code, verifier }, fetchImpl) =>
+    exchangeCode(client, { code, verifier, redirectUri: callbackUri(GMAIL_CALLBACK)! }, fetchImpl),
+  renew: (client, { refreshToken }, fetchImpl, now) =>
+    refreshTokens(client, refreshToken, fetchImpl, now),
+  ended: (error) => error instanceof GoogleCalendarError && error.reason === 'invalid_grant',
 
-export const gmailRenew = refreshTokens
+  /** The person may have unticked some of them on Google's page. */
+  access: ({ scopes }, asked) => asked.filter((each) => scopes.includes(GMAIL_SCOPES[each])),
 
-/** The person may have unticked some of them on Google's page. */
-export const gmailAccess = ({ scopes }: GoogleTokens, asked: MailAccess[]): MailAccess[] =>
-  asked.filter((access) => scopes.includes(GMAIL_SCOPES[access]))
+  /** The mailbox's address can differ from the account's e-mail. */
+  async identity({ accessToken }, fetchImpl = defaultFetch) {
+    const { subject } = await accountOf(accessToken, fetchImpl)
+    const answer = await fetchImpl(`${GMAIL_API}/profile`, {
+      headers: { authorization: `Bearer ${accessToken}` },
+      redirect: 'error',
+      signal: AbortSignal.timeout(15_000),
+    })
+    const profile = (await answer.json().catch(() => null)) as { emailAddress?: unknown } | null
 
-/** Google's id for the account and the address of its mailbox, which can differ from its e-mail. */
-export async function gmailIdentity(
-  { accessToken }: GoogleTokens,
-  fetchImpl: GoogleFetch = defaultFetch,
-): Promise<{ subject: string; address: string }> {
-  const { subject } = await accountOf(accessToken, fetchImpl)
-  const answer = await fetchImpl(`${GMAIL_API}/profile`, {
-    headers: { authorization: `Bearer ${accessToken}` },
-    redirect: 'error',
-    signal: AbortSignal.timeout(15_000),
-  })
-  const profile = (await answer.json().catch(() => null)) as { emailAddress?: unknown } | null
+    if (!answer.ok || typeof profile?.emailAddress !== 'string') throw new Error('No Gmail mailbox')
 
-  if (!answer.ok || typeof profile?.emailAddress !== 'string') throw new Error('No Gmail mailbox')
+    return { subject, address: profile.emailAddress.toLowerCase() }
+  },
 
-  return { subject, address: profile.emailAddress.toLowerCase() }
+  revocation: {
+    now: revokeGrant,
+    later: (scope, subject, token) =>
+      queueGoogleRevocation({ ...scope, provider: 'gmail', subject, token }),
+    forget: forgetGoogleRevocations,
+  },
 }

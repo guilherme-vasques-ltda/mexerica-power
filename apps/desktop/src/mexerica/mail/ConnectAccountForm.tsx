@@ -21,7 +21,11 @@ import type { FormEvent, ReactNode } from 'react'
 
 const OTHER = 'other'
 const GMAIL = 'gmail'
-const GOOGLE = 'google'
+/** Signing in on the provider's page, apart from Gmail through Connectors. */
+const SIGN_IN = [
+  { value: 'google', label: 'Gmail', provider: 'gmail' },
+  { value: 'microsoft', label: 'Outlook, Microsoft 365', provider: 'outlook' },
+] as const
 
 const imapEndpoint = (host: string, port: string): MailEndpoint =>
   port === '143' ? { host, port: 143, security: 'starttls' } : { host, port: 993, security: 'tls' }
@@ -99,9 +103,10 @@ export function ConnectAccountForm({
 }) {
   const mail = useMailState(scope).data?.mail
   const gmailOffered = mail?.providers.includes(GMAIL) ?? false
-  const signInOffered = mail?.signIn?.includes(GMAIL) ?? false
+  const signIns = SIGN_IN.filter(({ provider }) => mail?.signIn?.includes(provider))
+  const googleOffered = signIns.some(({ provider }) => provider === GMAIL)
   const [preset, setPreset] = useState(
-    signInOffered ? GOOGLE : gmailOffered ? GMAIL : MAIL_PRESETS[0].id,
+    googleOffered || !gmailOffered ? (signIns[0]?.value ?? MAIL_PRESETS[0].id) : GMAIL,
   )
   const [address, setAddress] = useState('')
   const [displayName, setDisplayName] = useState('')
@@ -111,7 +116,7 @@ export function ConnectAccountForm({
   const [smtp, setSmtp] = useState<Server>({ host: '', port: '465' })
   const [busy, setBusy] = useState(false)
   const gmail = preset === GMAIL
-  const google = preset === GOOGLE
+  const signIn = signIns.find(({ value }) => value === preset)
   const chosen = MAIL_PRESETS.find((item) => item.id === preset)
 
   const connect = async (request: () => Promise<MailAccount>) => {
@@ -134,7 +139,7 @@ export function ConnectAccountForm({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (busy || google) return
+    if (busy || signIn) return
     const email = address.trim()
 
     if (gmail) {
@@ -179,9 +184,9 @@ export function ConnectAccountForm({
           triggerClassName="w-full"
           value={preset}
           options={[
-            ...(signInOffered ? [{ value: GOOGLE, label: 'Gmail' }] : []),
+            ...signIns.map(({ value, label }) => ({ value, label })),
             ...(gmailOffered
-              ? [{ value: GMAIL, label: signInOffered ? t('Gmail, through Connectors') : 'Gmail' }]
+              ? [{ value: GMAIL, label: googleOffered ? t('Gmail, through Connectors') : 'Gmail' }]
               : []),
             ...MAIL_PRESETS.map((item) => ({ value: item.id, label: item.label })),
             { value: OTHER, label: t('Other provider') },
@@ -192,7 +197,7 @@ export function ConnectAccountForm({
           }}
         />
       </div>
-      {google ? null : gmail ? (
+      {signIn ? null : gmail ? (
         <GmailFields scope={scope} value={address} onChange={setAddress} />
       ) : (
         <Field label={t('Email address')}>
@@ -214,7 +219,7 @@ export function ConnectAccountForm({
           onChange={(event) => setDisplayName(event.target.value.replace(/[\r\n]/gu, ' '))}
         />
       </Field>
-      {!gmail && !google && (
+      {!gmail && !signIn && (
         <>
           <Field label={t('App password')}>
             <input
@@ -233,8 +238,15 @@ export function ConnectAccountForm({
           </p>
         </>
       )}
-      {google && <SignIn scope={scope} displayName={displayName.trim()} />}
-      {!chosen && !gmail && !google && (
+      {signIn && (
+        <SignIn
+          key={signIn.provider}
+          scope={scope}
+          provider={signIn.provider}
+          displayName={displayName.trim()}
+        />
+      )}
+      {!chosen && !gmail && !signIn && (
         <>
           <ServerFields
             title={t('Incoming server (IMAP)')}
@@ -269,7 +281,7 @@ export function ConnectAccountForm({
         </>
       )}
       <div className="flex gap-2">
-        {!google && (
+        {!signIn && (
           <Button type="submit" disabled={busy || (gmail && !address)}>
             {busy ? t('Connecting…') : t('Connect account')}
           </Button>

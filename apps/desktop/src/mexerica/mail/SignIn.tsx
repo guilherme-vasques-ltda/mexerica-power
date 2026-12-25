@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Signing in to Gmail on Google's own page. Reading is all it asks unless the person allows more here.
+// Signing in to a mail account on its provider's own page. Reading is all it asks unless the person allows more here.
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -11,8 +11,13 @@ import { mailError } from './errors'
 import { MAIL_ACCESS } from '../../../shared/mexerica/mail-contract'
 
 import type { MailScope } from './client'
-import type { MailAccess, MailAccount } from '../../../shared/mexerica/mail-contract'
+import type {
+  MailAccess,
+  MailAccount,
+  SignInProvider,
+} from '../../../shared/mexerica/mail-contract'
 
+const COMPANY: Record<SignInProvider, string> = { gmail: 'Google', outlook: 'Microsoft' }
 const NAMES: Record<MailAccess, () => string> = {
   read: () => t('Read your email'),
   organize: () => t('Mark, archive and move to the trash'),
@@ -21,10 +26,12 @@ const NAMES: Record<MailAccess, () => string> = {
 
 export function SignIn({
   scope,
+  provider,
   account,
   displayName = '',
 }: {
   scope: MailScope
+  provider: SignInProvider
   account?: MailAccount
   displayName?: string
 }) {
@@ -36,7 +43,7 @@ export function SignIn({
     setBusy(true)
     try {
       await mailClient(scope).signIn({
-        provider: 'gmail',
+        provider,
         access: MAIL_ACCESS.filter((each) => access.includes(each)),
         displayName,
         ...(account ? { accountId: account.id } : {}),
@@ -70,10 +77,20 @@ export function SignIn({
         </label>
       ))}
       <p className="text-[12px] text-tertiary">
-        {t("You sign in on Google's page, in your browser. Bots get no access to this account.")}
+        {t(
+          "You sign in on {provider}'s page, in your browser. Bots get no access to this account.",
+          {
+            provider: COMPANY[provider],
+          },
+        )}
       </p>
+      {provider === 'outlook' && (
+        <p className="text-[12px] text-tertiary">
+          {t('With a work or school account, an administrator may have to approve Mexerica first.')}
+        </p>
+      )}
       <Button size="sm" disabled={busy} onClick={() => void start()}>
-        {t('Continue with Google')}
+        {t('Continue with {provider}', { provider: COMPANY[provider] })}
       </Button>
       {waiting && (
         <p className="text-[12.5px] text-secondary" role="status">

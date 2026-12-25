@@ -155,7 +155,11 @@ class MailDraftSessionTest {
     }
 
     @Test fun aRefusalFromBeforeTheSendKeepsTheDraftReady() = runTest {
-        for (code in listOf("mail_access_send", "mail_sign_in_again", "mail_gmail_reconnect", "mail_gmail_off")) {
+        val refusals = listOf(
+            "mail_access_send", "mail_sign_in_again", "mail_gmail_reconnect", "mail_gmail_off",
+            "mail_access_organize", "mail_outlook_unreachable", "mail_outlook_off",
+        )
+        for (code in refusals) {
             val fake = Fake()
             val session = MailDraftSession(fake, "a1")
             session.to()

@@ -12,7 +12,11 @@ import { PageCrumbs } from '../shell/PageCrumbs'
 
 import { mailClient } from './client'
 import { Field, inputClass } from './ConnectAccountForm'
-import { ACCOUNT_COLORS, MAIL_LIMITS } from '../../../shared/mexerica/mail-contract'
+import {
+  ACCOUNT_COLORS,
+  MAIL_LIMITS,
+  SIGN_IN_PROVIDERS,
+} from '../../../shared/mexerica/mail-contract'
 import { describeMailError, mailError } from './errors'
 import { OpenConnectors } from './GmailFields'
 import { AccountDot } from './parts'
@@ -44,9 +48,10 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
   const [removing, setRemoving] = useState(false)
   const [busy, setBusy] = useState(false)
   const gmail = account.provider === 'gmail'
+  const signIn = SIGN_IN_PROVIDERS.find((provider) => provider === account.provider)
   const refusal = refusalOf(account, {})
   const mail = useMailState(scope).data?.mail
-  const canSignIn = gmail && !account.off && (mail?.signIn?.includes('gmail') ?? false)
+  const canSignIn = !!signIn && !account.off && (mail?.signIn?.includes(signIn) ?? false)
   const lost = account.status === 'reconnect'
   const [signingIn, setSigningIn] = useState(false)
   const refresh = () => queryClient.invalidateQueries({ queryKey: mailKeys.all(scope) })
@@ -130,7 +135,7 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
           {t('Save name')}
         </Button>
       </div>
-      {changing && !gmail && (
+      {changing && !signIn && (
         <form
           className="flex flex-wrap items-end gap-2"
           onSubmit={(event) => {
@@ -155,8 +160,8 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
           </Button>
         </form>
       )}
-      {canSignIn && (signingIn || (lost && account.direct)) && (
-        <SignIn key={account.direct?.join()} scope={scope} account={account} />
+      {signIn && canSignIn && (signingIn || (lost && account.direct)) && (
+        <SignIn key={account.direct?.join()} scope={scope} provider={signIn} account={account} />
       )}
       <div className="flex flex-wrap gap-2">
         {refusal && refusal !== 'mail_sign_in_again' && <OpenConnectors teamId={scope.teamId} />}
@@ -165,12 +170,12 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
             {account.direct ? t('Allow more') : t('Sign in with Google')}
           </Button>
         )}
-        {account.direct && mail?.providers.includes('gmail') && (
+        {gmail && account.direct && mail?.providers.includes('gmail') && (
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => void leaveSignIn()}>
             {t('Use the Connectors connection')}
           </Button>
         )}
-        {!changing && !gmail && (
+        {!changing && !signIn && (
           <Button size="sm" variant="ghost" onClick={() => setChanging(true)}>
             {t('Change password')}
           </Button>
@@ -183,9 +188,18 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
         open={removing}
         destructive
         title={t('Remove {account}?', { account: account.address })}
-        description={t(
-          'Mexerica stops reading and sending with this account. Your messages stay with your email provider.',
-        )}
+        description={[
+          t(
+            'Mexerica stops reading and sending with this account. Your messages stay with your email provider.',
+          ),
+          ...(account.provider === 'outlook'
+            ? [
+                t(
+                  'To also end the permission at Microsoft, remove Mexerica from the apps in your Microsoft account.',
+                ),
+              ]
+            : []),
+        ].join(' ')}
         confirmLabel={t('Remove account')}
         onClose={() => setRemoving(false)}
         onConfirm={async () => {
