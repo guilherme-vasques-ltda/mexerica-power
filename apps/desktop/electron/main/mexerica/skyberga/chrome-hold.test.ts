@@ -25,11 +25,15 @@ type Body = { state: string; conversationId: string; pauseId: string }
 
 function rig(answer: (state: string) => Promise<unknown>, renewMs?: number) {
   const sent: string[] = []
+  const turns: number[] = []
   let grant: { conversationId: string; sessionId: string } | null = null
   let tell = () => {}
   const hold = createChromeHold(
     (async (method: string, route: string, body: Body) => {
-      assert.equal(`${method} ${route}`, 'PUT /mexerica-chrome/hold')
+      const [path, turn] = route.split('?turn=')
+
+      assert.equal(`${method} ${path}`, 'PUT /mexerica-chrome/hold')
+      turns.push(Number(turn))
       assert.deepEqual(Object.keys(body).sort(), ['conversationId', 'pauseId', 'state'])
       sent.push(`${body.state} ${body.conversationId} ${body.pauseId}`)
 
@@ -52,7 +56,7 @@ function rig(answer: (state: string) => Promise<unknown>, renewMs?: number) {
 
   session('a')
 
-  return { hold, sent, session }
+  return { hold, sent, turns, session }
 }
 
 test('a pause holds Chrome for the conversation of the session, and continuing lets it go', async () => {
@@ -101,6 +105,112 @@ test('a long pause is renewed, and a slow renewal never lands after the release'
   assert.deepEqual(landed, ['paused', 'paused', 'paused', 'paused', 'running'])
   await pass(60_000, 500)
   assert.equal(landed.length, 5)
+})
+
+test('each renewal says whether Chrome is still stopped, and so does a hold that may have lapsed', async () => {
+  let answer: () => Promise<unknown> = async () => ({ stopped: true })
+  const { hold } = rig(() => answer())
+  const said: boolean[] = []
+
+  await hold.stop((stopped) => said.push(stopped))
+  await pass(20_000, 500)
+  assert.deepEqual(said, [true])
+  answer = async () => ({ stopped: false })
+  await pass(20_000, 500)
+  assert.deepEqual(said, [true, false])
+  answer = async () => ({ stopped: true })
+  await pass(20_000, 500)
+  assert.deepEqual(said, [true, false, true])
+  answer = async () => {
+    throw new Error('offline')
+  }
+  await pass(40_000, 500)
+  assert.deepEqual(said, [true, false, true], 'the hold is still in force')
+  await pass(20_000, 500)
+  assert.deepEqual(said, [true, false, true, false])
+  answer = async () => ({ stopped: true })
+  await pass(20_000, 500)
+  assert.deepEqual(said, [true, false, true, false, true])
+})
+
+test('only renewals lost in a row put the hold in doubt', async () => {
+  let turn = 0
+  const { hold } = rig(async () => {
+    if (turn++ % 3) throw new Error('offline')
+
+    return { stopped: true }
+  })
+  const said: boolean[] = []
+
+  await hold.stop((stopped) => said.push(stopped))
+  await pass(180_000, 500)
+  assert.deepEqual(said, [true, true, true])
+})
+
+test('a renewal answered after Continue or the end says nothing', async () => {
+  for (const over of ['go', 'end'] as const) {
+    let slow = false
+    const { hold } = rig(async () => {
+      if (slow) await wait(3000)
+
+      return { stopped: false }
+    })
+    const said: boolean[] = []
+
+    await assert.rejects(hold.stop((stopped) => said.push(stopped)))
+    slow = true
+    await pass(21_000, 500)
+    hold[over]()
+    await pass(30_000, 500)
+    assert.deepEqual(said, [], over)
+  }
+})
+
+test('continuing is told again when the network fails, up to three times', async () => {
+  for (const failures of [2, 9]) {
+    let failed = 0
+    const { hold, sent, turns } = rig(async (state) => {
+      if (state === 'running' && failed++ < failures) throw new Error('offline')
+
+      return { stopped: true }
+    })
+
+    await hold.stop()
+    hold.go()
+    await pass(60_000, 500)
+    assert.deepEqual(sent, ['paused chat-a a', ...Array(3).fill('running chat-a a')])
+    assert.deepEqual(turns, [1, 2, 2, 2])
+  }
+})
+
+test('a Continue that did not get through is dropped once the person pauses or stops', async () => {
+  for (const newer of ['pause', 'stop']) {
+    // The person is quicker than the first answer, or comes between two tries.
+    for (const after of [1000, 5500]) {
+      const landed: string[] = []
+      const { hold, turns, session } = rig(async (state) => {
+        if (state === 'running') {
+          await wait(5000)
+          throw new Error('no answer')
+        }
+        landed.push(state)
+
+        return { stopped: true }
+      })
+
+      await hold.stop()
+      hold.go()
+      await pass(after, 500)
+      if (newer === 'pause') void hold.stop()
+      else {
+        session(null)
+        hold.end()
+      }
+      await pass(15_000, 500)
+      assert.deepEqual(landed, ['paused', newer === 'pause' ? 'paused' : 'ended'])
+      assert.deepEqual(turns, [1, 2, 3])
+    }
+  }
 })
 
 test('the end is told once the session is over, paused before or not, and stops the renewal', async () => {

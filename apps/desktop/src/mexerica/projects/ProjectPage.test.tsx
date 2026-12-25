@@ -218,7 +218,7 @@ test('deleting a project says first that its open workflow runs are cancelled', 
   await click('Delete project')
   assert.match(
     body.querySelector('[role="alertdialog"]')?.textContent ?? '',
-    /Its jobs and Bots stay.*Workflow runs still open are cancelled\./,
+    /that Bot and the jobs it opened are archived.*Other jobs and Bots stay.*Workflow runs still open are cancelled\./,
   )
   assert.deepEqual(sent(), [])
 })

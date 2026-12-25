@@ -149,10 +149,21 @@ test('the bar wire accepts just the proof, not another action or body text', () 
   const id = randomUUID()
   const check = randomUUID()
   const ending = { ...send, id, check, endsAt: Date.now() + HOLD_MS, seconds: 3 }
-  const frame = { step: null, needs: null, hold: false, notch: null, home: true, ending }
+  const frame = {
+    step: null,
+    needs: null,
+    hold: false,
+    missed: false,
+    notch: null,
+    home: true,
+    ending,
+    halt: 'stopped',
+  }
   const proof = { type: 'holdShown', id, check, x: 140, y: 80 }
 
   assert.equal(isBarUpdate(frame), true)
+  assert.equal(isBarUpdate({ ...frame, missed: 'yes' }), false)
+  assert.equal(isBarUpdate({ ...frame, halt: 'paused' }), false)
   assert.equal(isPanelRequest(proof), true)
   assert.equal(isPanelRequest({ type: 'holdCancel', id }), true)
   assert.equal(isPanelRequest({ type: 'holdHidden', id }), true)

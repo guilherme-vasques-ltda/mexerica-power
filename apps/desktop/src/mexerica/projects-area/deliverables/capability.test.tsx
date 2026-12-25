@@ -103,6 +103,7 @@ mock.module('../../projects/queries', () => ({
   useServerProjects: () => [project],
   useProjectsAreaEnabled: () => true,
   useProjectManagementEnabled: () => false,
+  useProjectBotEnabled: () => false,
   useProjectCategoriesEnabled: () => false,
   useProjectDriveFolderEnabled: () => false,
   useProjectNotesEnabled: () => false,
@@ -119,6 +120,7 @@ mock.module('../../projects/useProjectSections', () => ({ useFolderSection: () =
 mock.module('../../plugins/queries', () => ({
   usePlugins: () => ({ data: { destinations: [], features: [] } }),
 }))
+mock.module('../home/ProjectHome', () => ({ ProjectHome: () => null }))
 mock.module('../CaptainChat', () => ({ CaptainChat: () => null }))
 mock.module('../berga/Welcome', () => ({ BergaFace: () => null }))
 mock.module('../../lib/taskProjects', () => ({ startNextTaskIn: () => undefined }))

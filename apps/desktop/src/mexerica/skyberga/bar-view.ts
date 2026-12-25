@@ -23,6 +23,8 @@ export type BarView = {
   detail: string | null
   /** What Continue also puts back on the air. */
   back: string | null
+  /** What may still be going on during a pause, and where to look. */
+  warning: string | null
   /** The last thing said, while Live is on the air. */
   said: { who: 'user' | 'model'; text: string } | null
   /** What Live is sending right now. */
@@ -39,7 +41,9 @@ export const NO_ACTIVITY: BarUpdate = {
   step: null,
   needs: null,
   hold: false,
+  missed: false,
   ending: null,
+  halt: 'stopped',
   notch: null,
   home: true,
 }
@@ -79,6 +83,7 @@ export const liveNeedsPerson = (live: HudLive | undefined, snapshot: SessionSnap
   live !== undefined &&
   (live.question !== null ||
     live.preparingVoiceConnection ||
+    Boolean(live.capQuestion) ||
     live.setup !== null ||
     live.error !== null ||
     live.view.phase === 'unknown' ||
@@ -93,30 +98,39 @@ type Part = Pick<BarView, 'mascot' | 'tone' | 'title'> & Partial<BarView>
 
 function pausedPart(
   snapshot: Extract<SessionSnapshot, { state: 'paused_human' }>,
-  { live }: BarInput,
+  { live, update = NO_ACTIVITY }: BarInput,
   say: (key: SkyKey) => string,
 ): Part {
+  const { halt } = update
+  const unsure = halt === 'unconfirmed'
+  const stopped = unsure || halt === 'stopped'
   const { pauseReason } = snapshot
   const back = live?.view.pause?.comesBack
   const secure = pauseReason === 'secureInput'
   const lost = pauseReason === 'tapLost' || pauseReason === 'disconnected'
+  const unanswered = pauseReason === 'approvalExpired'
 
   return {
-    mascot: secure ? 'precisa-resposta' : 'dormindo',
-    tone: secure ? 'attention' : 'warning',
-    title: say(secure ? 'I need you' : 'Paused'),
+    mascot: secure || unsure ? 'precisa-resposta' : stopped ? 'dormindo' : 'livre',
+    tone: secure || unsure ? 'attention' : 'warning',
+    title: say(secure || unsure ? 'I need you' : stopped ? 'Paused' : 'Pausing…'),
     // What comes back already says that Continue goes on, so it takes the place of that line.
     detail:
-      back && !secure && !lost
+      !secure && !lost && !unanswered && (back || unsure || !stopped)
         ? null
         : say(
             secure
               ? 'Leave the password field, then choose Continue.'
               : lost
-                ? 'I stopped to be safe. Continue comes back when I can go on.'
-                : 'I stopped. Choose Continue when you want me back.',
+                ? halt === 'stopped'
+                  ? 'I stopped to be safe. Continue comes back when I can go on.'
+                  : 'Continue comes back when I can go on.'
+                : unanswered
+                  ? 'The time to answer ran out. That step was not done. Choose Continue, then ask me again.'
+                  : 'I stopped. Choose Continue when you want me back.',
           ),
     back: back ? say(COMES_BACK[back]) : null,
+    warning: unsure ? say('I could not confirm that I stopped in Chrome. Check it there.') : null,
     action: 'resume',
   }
 }
@@ -192,8 +206,13 @@ export function barView(input: BarInput): BarView {
   const { snapshot, live, refused, update = NO_ACTIVITY, language = skyLanguage() } = input
   const say = (key: SkyKey, vars?: Record<string, string>) => sky(key, vars, language)
   const part = partOf(input, say)
+  const missed = update.missed
+    ? say('I asked and nobody answered, so that step was not done. Ask me again when you are here.')
+    : null
+  const expired = snapshot?.state === 'error' && snapshot.error === 'approval_expired'
   const ending = snapshot?.state === 'idle' || snapshot?.state === 'error' ? update.ending : null
-  const needs = !ending && snapshot && snapshot.state !== 'stopped' ? update.needs : null
+  const needs =
+    !ending && snapshot && snapshot.state !== 'stopped' ? (update.needs ?? missed) : null
   const phase = live?.view.phase
   const who = phase === 'speaking' ? 'model' : 'user'
   const said = phase === 'speaking' || phase === 'listening' ? live?.captions[who] : null
@@ -213,6 +232,7 @@ export function barView(input: BarInput): BarView {
     running: false,
     detail: null,
     back: null,
+    warning: null,
     action: 'pause',
     end: 'stop',
     ...part,
@@ -221,7 +241,14 @@ export function barView(input: BarInput): BarView {
       ? ({ mascot: 'precisa-resposta', tone: 'attention', running: false, detail: null } as const)
       : {}),
     ...(goesOn && !spoken ? { detail: say('Esc twice pauses. Stop ends it.') } : {}),
-    ...(needs ? { mascot: 'precisa-resposta', tone: 'attention', detail: needs } : {}),
+    ...(needs
+      ? {
+          mascot: 'precisa-resposta',
+          tone: 'attention',
+          // Right after it ran out, the notice below says it, with the button that closes both.
+          detail: needs === missed && expired ? null : needs,
+        }
+      : {}),
     title:
       needs || ending
         ? short
@@ -239,7 +266,10 @@ export function barView(input: BarInput): BarView {
       snapshot?.state === 'awaiting_approval' ||
       snapshot?.state === 'confirming_crop' ||
       snapshot?.state === 'error' ||
-      (snapshot?.state === 'paused_human' && snapshot.pauseReason === 'secureInput') ||
+      (snapshot?.state === 'paused_human' &&
+        (snapshot.pauseReason === 'secureInput' ||
+          snapshot.pauseReason === 'approvalExpired' ||
+          update.halt === 'unconfirmed')) ||
       liveNeedsPerson(live, snapshot),
   }
 }

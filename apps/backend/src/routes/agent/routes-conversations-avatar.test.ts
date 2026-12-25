@@ -242,6 +242,8 @@ test('advertises support for role avatars', async () => {
     turnUndo: 2,
     catastropheGuard: 1,
     instructionReview: 1,
+    botInterview: 1,
+    instructionVersions: 1,
     publicBots: 1,
     ownRequest: 1,
   })
@@ -683,4 +685,17 @@ test('a Bot a task creates starts without Full Access; one the person creates ke
   const own = (await (await createBot()).json()) as { sessionId: string }
 
   expect(bypass.get(`${caller}:${own.sessionId}`)).toBe(true)
+})
+
+test.each([
+  ['the signed-in app', { sessionId: 'session' }, true],
+  ['an agent run', { sessionId: 'session', agentRun: true }, false],
+  ['an agent token', { cliToken: { id: 'k1', kind: 'agent', name: 'Deploy' } }, false],
+  ['a personal token', { cliToken: { id: 'k2', kind: 'personal', name: 'Laptop' } }, false],
+])('a Bot made from %s records whether its owner made it', async (_who, as, own) => {
+  signedInAs = as
+  expect((await createBot()).status).toBe(201)
+  const { bot } = shells[0] as { bot: { madeByOwner?: true } }
+
+  expect(bot.madeByOwner === true).toBe(own)
 })

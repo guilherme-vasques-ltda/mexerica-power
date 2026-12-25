@@ -8,6 +8,8 @@ export type Activity = {
   needs: string | null
   /** The step goes on until someone says stop, as in scrolling. */
   hold: boolean
+  /** A request nobody answered in time. Its step was not done, and the person has to ask again. */
+  missed: boolean
 }
 export type BarMove = 'start' | 'move' | 'end' | 'home'
 /** What the page draws around: the camera, and whether the bar hangs from the top edge. */
@@ -31,4 +33,7 @@ export type BarEnding = {
 export type BarProof =
   | { type: 'holdShown'; id: string; check: string; x: number; y: number }
   | { type: 'holdCancel' | 'holdHidden'; id: string }
-export type BarUpdate = Activity & BarFrame & { ending: BarEnding | null }
+/** Whether what works outside the session, such as a batch in Chrome, stopped with the pause. */
+export const HALTS = ['running', 'stopping', 'stopped', 'unconfirmed'] as const
+export type Halt = (typeof HALTS)[number]
+export type BarUpdate = Activity & BarFrame & { ending: BarEnding | null; halt: Halt }

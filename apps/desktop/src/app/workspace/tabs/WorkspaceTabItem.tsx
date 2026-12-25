@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { X as XIcon, Smartphone, Star } from 'lucide-react'
 
@@ -34,6 +35,8 @@ type WorkspaceTabItemProps = {
   dragging: boolean
   dragOffsetX: number
   previewOffset: number | undefined
+  /** The address the star saves; null when this tab cannot be starred. */
+  favoriteHref: string | null
   isFavorited: (teamId: string, appHref: string) => boolean
   toggleFavorite: (teamId: string, appHref: string, title: string) => boolean
   handleClose: (id: string) => void
@@ -56,6 +59,7 @@ export function WorkspaceTabItem({
   dragging,
   dragOffsetX,
   previewOffset,
+  favoriteHref,
   isFavorited,
   toggleFavorite,
   handleClose,
@@ -72,8 +76,8 @@ export function WorkspaceTabItem({
   // An Overview page is already a permanent sidebar row, so there is
   // nothing to pin — only tabs the sidebar can't otherwise reach
   // (chats, drill-downs, filtered pages) get the star.
-  const canFavorite = !isPermanentSidebarPage(meta.location.href)
-  const favorited = canFavorite && isFavorited(tab.scope.teamId, meta.location.href)
+  const canFavorite = favoriteHref !== null && !isPermanentSidebarPage(favoriteHref)
+  const favorited = canFavorite && isFavorited(tab.scope.teamId, favoriteHref)
   // A phone watching this tab is never silent: its glyph takes the favorite's slot, and stops it.
   const watch = useWatchedDockTab(tab.id)
   const viewedFromPhone = watch !== undefined && !watch.agent
@@ -232,7 +236,7 @@ export function WorkspaceTabItem({
             }}
             onClick={(e) => {
               e.stopPropagation()
-              toggleFavorite(tab.scope.teamId, meta.location.href, meta.title)
+              toggleFavorite(tab.scope.teamId, favoriteHref, meta.title)
             }}
             className={clsx(
               'titlebar-no-drag t-workspace-tab-action absolute top-1/2 z-10 -translate-y-1/2 w-[18px] h-[18px] rounded flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 outline-none focus-visible:outline-none hover:bg-state-hover',

@@ -11,7 +11,7 @@
     <string name="mexerica_catalog_only_me">Tylko ja</string>
     <string name="mexerica_catalog_project_confirmed">Projekt potwierdzony</string>
     <string name="mexerica_catalog_remove_title">Usunąć to połączenie?</string>
-    <string name="mexerica_catalog_remove_body">Bots natychmiast traci dostęp do %1$s, a konto zostaje odłączone w serwisie.</string>
+    <string name="mexerica_catalog_remove_body">Boty natychmiast tracą dostęp do %1$s, a konto zostaje odłączone w serwisie.</string>
     <string name="mexerica_catalog_remove_failed">Nie można usunąć połączenia</string>
     <string name="mexerica_catalog_remove_changed">Połączenie się zmieniło; lista została odświeżona. Spróbuj ponownie.</string>
     <string name="mexerica_catalog_stays_private">Konto przeniesione z bezpośredniego połączenia Google: pozostaje tylko u Ciebie.</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_berga_needs_computer">Ha bisogno di un computer per chattare</string>
-    <string name="mexerica_berga_delegates">I delegati lavorano sul tuo Bots</string>
+    <string name="mexerica_berga_delegates">Delega lavoro ai tuoi Bot</string>
     <string name="mexerica_berga_chat">Chatta con Berga</string>
     <string name="mexerica_berga_handoff_approved">Trasferimento approvato</string>
     <string name="mexerica_berga_bot_created">Bot creato</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_berga_answer_failed">Non ho potuto rispondere alla proposta</string>
     <string name="mexerica_berga_ok">Va bene</string>
     <string name="mexerica_berga_proposals">Proposte</string>
-    <string name="mexerica_berga_handoff_kind">Trasferimento tra Bots</string>
+    <string name="mexerica_berga_handoff_kind">Trasferimento tra Bot</string>
     <string name="mexerica_berga_specialist_kind">Nuovo specialista</string>
     <string name="mexerica_berga_pass_to">Passa a %1$s</string>
     <string name="mexerica_berga_approve_handoff">Approva il trasferimento</string>

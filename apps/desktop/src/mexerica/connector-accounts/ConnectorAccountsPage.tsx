@@ -1,6 +1,5 @@
 import { useState } from 'react'
 
-import { ChatIcon } from '../../components/channels/channelParts'
 import { Button } from '../../components/ui/button'
 import { InlineRename } from '../../components/ui/inline-rename'
 import { Switch } from '../../components/ui/Switch'
@@ -10,6 +9,7 @@ import { AccessChoice } from '../device-apps/AccessChoice'
 import { SourceTag } from '../composio/SourceTag'
 import { ConnectorSkills } from '../connectors/ConnectorSkills'
 
+import { BotFace } from './BotFace'
 import { BotVerbsTable } from './BotVerbs'
 
 import type { CardSource } from '../composio/card-source'
@@ -24,20 +24,7 @@ function BotRow({ bot, account }: { bot: OwnBot; account: Pick<AccountView, 'nam
 
   return (
     <li className="flex flex-wrap items-center gap-2.5 py-1.5">
-      <ChatIcon
-        size={24}
-        title={bot.title}
-        faces={[
-          {
-            id: bot.sessionId,
-            name: bot.title,
-            agent: {
-              ...(bot.avatar && { avatar: bot.avatar }),
-              ...(bot.avatarBackground && { avatarBackground: bot.avatarBackground }),
-            },
-          },
-        ]}
-      />
+      <BotFace bot={bot} />
       <span className="min-w-0 flex-1 truncate text-[13px] text-main">{bot.title}</span>
       {on && access.level && access.level.choices.length > 1 && (
         <AccessChoice
@@ -193,7 +180,9 @@ export function AccountCard({
         </span>
       </div>
       {account.extra && <div className="border-t border-line-control/45 pt-3">{account.extra}</div>}
-      {account.access ? (
+      {account.bots ? (
+        <div className="border-t border-line-control/45 pt-3">{account.bots}</div>
+      ) : account.access ? (
         <div className="border-t border-line-control/45 pt-3">
           <AccountBots account={account} bots={bots} />
         </div>
@@ -208,13 +197,24 @@ type SectionProps = {
   smallLogo: ReactNode
   accounts: AccountView[]
   bots: OwnBot[]
-  add?: { label?: string; disabled?: boolean; onClick: () => void }
+  /** `secondary`: the page's main action is another one. */
+  add?: { label?: string; disabled?: boolean; secondary?: boolean; onClick: () => void }
+  /** What is asked before another account connects, in the place of the button. */
+  adding?: ReactNode
   empty?: string
   footnote?: ReactNode
 }
 
 /** The person's accounts of one service, each a card, with connecting another on top. */
-export function AccountsSection({ smallLogo, accounts, bots, add, empty, footnote }: SectionProps) {
+export function AccountsSection({
+  smallLogo,
+  accounts,
+  bots,
+  add,
+  adding,
+  empty,
+  footnote,
+}: SectionProps) {
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -224,11 +224,11 @@ export function AccountsSection({ smallLogo, accounts, bots, add, empty, footnot
             <p className="text-[12px] text-tertiary">{footnote}</p>
           )}
         </div>
-        {add && (
+        {add && !adding && (
           <Button
             type="button"
             size="sm"
-            variant={accounts.length === 0 ? 'primary' : 'secondary'}
+            variant={accounts.length === 0 && !add.secondary ? 'primary' : 'secondary'}
             disabled={add.disabled}
             onClick={add.onClick}
           >
@@ -236,8 +236,9 @@ export function AccountsSection({ smallLogo, accounts, bots, add, empty, footnot
           </Button>
         )}
       </div>
+      {adding}
       {accounts.length === 0 ? (
-        empty && <p className="text-[12.5px] text-tertiary">{empty}</p>
+        !adding && empty && <p className="text-[12.5px] text-tertiary">{empty}</p>
       ) : (
         <ul className="space-y-3">
           {accounts.map((account) => (

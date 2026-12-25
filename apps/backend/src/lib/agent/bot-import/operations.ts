@@ -171,6 +171,7 @@ export function importOperations(
   save: ImportOperations['save'],
   /** Whether its importer may give Full Access: a person may, a task or agent token may not. */
   fullAccess: boolean,
+  madeByOwner = false,
 ): ImportOperations {
   return {
     checkAccess: async (owner) => {
@@ -190,6 +191,7 @@ export function importOperations(
           fullAccess,
           {
             source: { via: 'bot_import' },
+            madeByOwner,
             title: source.name,
             runtimeId: batch.runtimeId,
             agentRuntime: batch.agentRuntime,
@@ -198,9 +200,11 @@ export function importOperations(
         )
       else if (existing.userId !== batch.userId || existing.teamId !== batch.teamId)
         throw new Error('Destination ownership changed')
-      await updateBotSelf(item.sessionId, batch.userId, batch.teamId, {
+      const changes = {
         instructions: importedFileReferences(source.instructions, source.files, item.sessionId),
-      })
+      }
+
+      await updateBotSelf(item.sessionId, batch.userId, batch.teamId, changes, 'bot_import')
       await saveTemplateOrigin(batch, item)
       await saveAvatar(batch, item, source, archive)
       // Mexerica (MEP-1935): a package's skills and notes stay with this Bot, not with the person.

@@ -19,7 +19,7 @@
     <string name="fixed_image_prepare_failed">Nie udało się przygotować obrazu.</string>
     <string name="fixed_choose_from_files">Wybierz ten plik z Plików.</string>
     <string name="fixed_model_unavailable">Model niedostępny</string>
-    <string name="fixed_model_label">Modelka</string>
+    <string name="fixed_model_label">Model</string>
     <string name="fixed_started">Rozpoczęło się</string>
     <string name="fixed_messaged">Wiadomość</string>
     <string name="fixed_continue_in_agent">Kontynuuj w zadaniu</string>

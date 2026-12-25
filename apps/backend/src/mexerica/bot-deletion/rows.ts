@@ -42,6 +42,8 @@ export const BY_SESSION: Record<string, string> = {
   memory_runtime_ingest_events: 'conversationId',
   memory_runtime_preview_activity: 'conversationId',
   mexerica_attachment_texts: 'sessionId',
+  mexerica_bot_interviews: 'sessionId',
+  mexerica_bot_instruction_versions: 'sessionId',
   mexerica_message_search_index: 'sessionId',
   mexerica_berga_autopilot_audit: 'sessionId',
   mexerica_berga_autopilot_proposals: 'sessionId',
@@ -164,9 +166,8 @@ async function unlink(ids: Ids) {
   await rows('mexerica_image_choices').updateMany({ _id: ids.userId as never }, {
     $pull: { bots: botId },
   } as never)
-  await rows('mexerica_calendly_connections').updateMany({ 'bots.botId': botId }, {
-    $pull: { bots: { botId } },
-  } as never)
+  for (const each of ['mexerica_calendly_connections', 'mexerica_todoist_connections'])
+    await rows(each).updateMany({ 'bots.botId': botId }, { $pull: { bots: { botId } } } as never)
   await rows('mexerica_coding_connections').updateMany(
     { ...mine(ids), [`connection.grants.${botId}`]: { $exists: true } },
     {

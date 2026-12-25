@@ -781,3 +781,95 @@ test('a step not confirmed lets the next one run, except typing, whose text may 
   ])
   assert.deepEqual(await together(all), ['keys'], 'the hold ends with the steps asked together')
 })
+
+test('one yes raises the cap of this session one step, once, and puts Live back on the air', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  let clock = 0
+  const r = rig({ now: () => clock, capCents: () => 10 })
+  const raise = (capMicroUsd: number) => r.live.command({ ...scope, type: 'raiseCap', capMicroUsd })
+  const now = () => r.live.snapshot()!.broadcast
+
+  t.after(() => r.live.dispose())
+  assert.equal((await raise(100_000)).ok, false, 'nothing to raise with Live off')
+  assert.ok((await r.live.command(start)).ok)
+  clock += 3 * 60_000
+  t.mock.timers.tick(1000)
+  assert.equal(now().pausedReason, 'cost_cap', 'with no answer the cap stands')
+  assert.ok((await raise(100_000)).ok)
+  assert.deepEqual(await raise(100_000), { ok: false, error: 'live_policy_denied' })
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  assert.equal(now().state, 'live_listening')
+  assert.equal(now().capMicroUsd, 1_100_000)
+  assert.ok(now().spentMicroUsd! >= 100_000, 'what was spent still counts')
+  clock += 30 * 60_000
+  t.mock.timers.tick(1000)
+  assert.equal(now().pausedReason, 'cost_cap', 'and the new cap holds too')
+})
+
+test('raising the cap on the air does not cut Live, and never passes the highest cap', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const r = rig({ capCents: () => 1900 })
+  const raise = (capMicroUsd: number) => r.live.command({ ...scope, type: 'raiseCap', capMicroUsd })
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  const { closed } = r.calls
+
+  assert.ok((await raise(19_000_000)).ok)
+  assert.equal(r.live.snapshot()!.broadcast.state, 'live_listening')
+  assert.equal(r.calls.closed, closed)
+  assert.equal((await raise(20_000_000)).ok, false)
+  assert.equal(r.live.snapshot()!.broadcast.capMicroUsd, 20_000_000)
+})
+
+test('a cap changed in Settings takes the place of what was allowed, and is never passed', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  let cents = 100
+  const r = rig({ capCents: () => cents })
+  const raise = (capMicroUsd: number) => r.live.command({ ...scope, type: 'raiseCap', capMicroUsd })
+  const cap = () => r.live.snapshot()!.broadcast.capMicroUsd
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  assert.ok((await raise(1_000_000)).ok)
+  assert.equal(cap(), 2_000_000)
+  cents = 2000
+  assert.equal((await raise(21_000_000)).ok, false)
+  assert.equal((await raise(20_000_000)).ok, false)
+  t.mock.timers.tick(1000)
+  assert.equal(cap(), 20_000_000)
+  cents = 10
+  t.mock.timers.tick(1000)
+  assert.equal(cap(), 100_000)
+})
+
+test('raising the cap does not bring back a Live that stopped for another reason', async () => {
+  for (const reason of [
+    'user_interrupted',
+    'provider_disconnected',
+    'usage_unavailable',
+  ] as const) {
+    const r = rig({ capCents: () => 100 })
+
+    assert.ok((await r.live.command(start)).ok)
+    r.live.suspend(reason)
+    const input = r.input()
+
+    assert.ok((await r.live.command({ ...scope, type: 'raiseCap', capMicroUsd: 1_000_000 })).ok)
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    assert.equal(r.input(), input, 'nothing opened again')
+    assert.equal(r.live.snapshot()!.broadcast.pausedReason, reason)
+    r.live.dispose()
+  }
+})
+
+test('what was allowed over the cap ends with the session', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const r = rig({ capCents: () => 100 })
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  assert.ok((await r.live.command({ ...scope, type: 'raiseCap', capMicroUsd: 1_000_000 })).ok)
+  r.live.sync({ sessionId: 'another', generation: 1 })
+  assert.equal(r.live.snapshot()!.broadcast.capMicroUsd, 1_000_000)
+})

@@ -9,6 +9,7 @@ import { withTransaction } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { setSlackChannelExternalChat } from '@/lib/slack/agent-bot'
 import { guardExternalLink } from '@/mexerica/plugins/private-bots'
+import { refuseProjectBot } from '@/mexerica/projects/bot-marker'
 import { isTransientMongoError, toReconcileDbError } from '@/mexerica/slack-decision-errors'
 import {
   ensureSlackDecisionRetryIndexes,
@@ -83,6 +84,7 @@ export async function bringExternalChatBot(
   ownerId: string,
 ): Promise<boolean> {
   await assertBot(botSessionId)
+  await refuseProjectBot('share', botSessionId)
   // Mexerica: a Bot that read plugin data stays with its owner (MEP-600).
   await guardExternalLink(botSessionId)
   const chat = { sessionId: externalChatId, external: { $in: ['slack', 'telegram'] as const } }

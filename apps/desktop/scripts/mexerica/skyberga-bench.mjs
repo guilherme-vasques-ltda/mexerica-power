@@ -144,9 +144,7 @@ export function createPracticeSimulator() {
       state.inkIds = []
       return { ok: true, cleared }
     },
-    stopSession() {
-      state.pendingActions = 0
-      state.inkIds = []
+    pauseSession() {
       return { ok: true }
     },
     queueAndCorrect() {
@@ -389,7 +387,8 @@ async function runScenarioOnce(scenarioId, harness, { mode, modelDelayMs }) {
 
       marks.intentAt = mark()
       marks.dispatchAt = mark()
-      const stopped = action === 'stop' ? harness.stopSession() : { ok: false }
+      // Saying "stop" halts the work at once and keeps it, for Continue.
+      const stopped = action === 'pause' ? harness.pauseSession() : { ok: false }
 
       marks.effectAt = mark()
       ok = stopped.ok === true
