@@ -16,18 +16,33 @@ const installed: Record<string, Record<string, string>> = {
   '/System/Applications': { 'Passwords.app': 'com.apple.Passwords' },
 }
 
-function apps(platform: NodeJS.Platform = 'darwin', protectedApps: string[] = []) {
+type Installed = typeof installed
+
+function apps(
+  platform: NodeJS.Platform = 'darwin',
+  protectedApps: string[] = [],
+  disk: Installed = installed,
+  shown: Record<string, string> = {},
+) {
   const runs: [string, readonly string[]][] = []
   const quick = createQuickApps({
     platform,
     protectedApps: () => protectedApps,
-    folders: Object.keys(installed),
-    list: async (folder) => Object.keys(installed[folder] ?? {}),
+    folders: Object.keys(disk),
+    list: async (folder) => Object.keys(disk[folder] ?? {}),
     run: async (file, args) => {
       runs.push([file, args])
-      if (file !== '/usr/bin/plutil') return ''
+      if (file === '/usr/bin/osascript')
+        return JSON.stringify(
+          args.slice(4).map((path) => {
+            const entry = path.split('/').at(-1) ?? ''
+
+            return shown[entry] ?? entry
+          }),
+        )
+      if (file !== '/usr/bin/plutil' || args[1] !== 'CFBundleIdentifier') return ''
       const plist = String(args.at(-1))
-      const id = Object.entries(installed)
+      const id = Object.entries(disk)
         .flatMap(([root, entries]) =>
           Object.entries(entries).map(([entry, bundle]) => [`${root}/${entry}/`, bundle]),
         )
@@ -40,6 +55,155 @@ function apps(platform: NodeJS.Platform = 'darwin', protectedApps: string[] = []
   return { quick, runs }
 }
 
+/** The one app a name stands for: these names never fit two. */
+async function only(quick: ReturnType<typeof createQuickApps>, name: string) {
+  const app = await quick.resolve(name)
+
+  if (app === 'ambiguous') assert.fail(name + ' fits two apps')
+
+  return app
+}
+
+/** A Mac in Portuguese: English file names on the disk, Portuguese names on the screen. */
+const mac: Installed = {
+  '/Applications': {
+    'Google Chrome.app': 'com.google.Chrome',
+    'Google Chrome Canary.app': 'com.google.Chrome.canary',
+    '\u200eWhatsApp.app': 'net.whatsapp.WhatsApp',
+    'Notes Pro.app': 'com.example.notes',
+  },
+  '/System/Applications': {
+    'Notes.app': 'com.apple.Notes',
+    'Calendar.app': 'com.apple.iCal',
+    'Music.app': 'com.apple.Music',
+    'Passwords.app': 'com.apple.Passwords',
+    'Weather.app': 'com.apple.weather',
+  },
+}
+const portuguese = {
+  'Notes.app': 'Notas',
+  'Calendar.app': 'Calendário.app',
+  'Music.app': 'Música',
+  'Passwords.app': 'Senhas',
+  'Weather.app': 'Tempo',
+}
+
+test('finds an app by the name on the screen, by nickname and without accents', async () => {
+  const { quick, runs } = apps('darwin', [], mac, portuguese)
+
+  for (const [name, bundleId] of [
+    ['notas', 'com.apple.Notes'],
+    ['Notes', 'com.apple.Notes'],
+    ['calendario', 'com.apple.iCal'],
+    ['Calendário', 'com.apple.iCal'],
+    ['Calenda\u0301rio', 'com.apple.iCal'],
+    ['tempo', 'com.apple.weather'],
+    ['Chrome', 'com.google.Chrome'],
+    ['google chrome', 'com.google.Chrome'],
+    ['whatsapp', 'net.whatsapp.WhatsApp'],
+    ['Whats App', 'net.whatsapp.WhatsApp'],
+    ['zap', 'net.whatsapp.WhatsApp'],
+  ] as const) {
+    assert.equal((await only(quick, name))?.bundleId, bundleId, name)
+  }
+  assert.equal((await only(quick, 'senhas'))?.sensitive, true)
+  assert.equal(await quick.resolve('Chrome Beta'), null)
+  assert.equal(runs.filter(([file]) => file === '/usr/bin/osascript').length, 1)
+})
+
+test('Portuguese names still work on a Mac in English or when macOS does not answer', async () => {
+  const { quick } = apps('darwin', [], mac)
+
+  for (const [name, bundleId] of [
+    ['notas', 'com.apple.Notes'],
+    ['calendário', 'com.apple.iCal'],
+    ['Chrome', 'com.google.Chrome'],
+  ] as const) {
+    assert.equal((await only(quick, name))?.bundleId, bundleId, name)
+  }
+})
+
+test('two different apps with the wanted name are never guessed; the same app twice is one', async () => {
+  const twice = {
+    ...mac,
+    '/Users/fixture/Applications': { 'Google Chrome.app': 'com.google.Chrome' },
+  }
+  const clash = { ...mac, '/Users/fixture/Applications': { 'Notas.app': 'com.example.notas' } }
+  const same = apps('darwin', [], twice, portuguese).quick
+
+  assert.equal((await only(same, 'Chrome'))?.bundleId, 'com.google.Chrome')
+  assert.equal(await apps('darwin', [], clash, portuguese).quick.resolve('notas'), 'ambiguous')
+  // A nickname never competes with an app that has the name itself.
+  const named = apps('darwin', [], clash).quick
+
+  assert.equal((await only(named, 'notas'))?.bundleId, 'com.example.notas')
+})
+
+test('an installed app whose identity cannot be read is never taken for a missing one', async () => {
+  assert.equal(await apps().quick.resolve('Broken'), 'ambiguous')
+})
+
+test('a bank known only by its name on the screen is protected even when macOS does not list names', async () => {
+  const quick = createQuickApps({
+    platform: 'darwin',
+    protectedApps: () => [],
+    folders: ['/Applications'],
+    list: async () => ['Money.app'],
+    run: async (file, args) => {
+      if (file !== '/usr/bin/plutil') throw new Error('timed out')
+
+      return args[1] === 'CFBundleDisplayName' ? 'Nubank\n' : 'com.example.money\n'
+    },
+  })
+
+  assert.equal((await only(quick, 'Money'))?.sensitive, true)
+})
+
+test('without any name on the screen, only a protected app or one from Apple is told for sure', async () => {
+  const ids: Record<string, string> = {
+    Money: 'com.example.money',
+    Nubank: 'com.example.bank',
+    Safari: 'com.apple.Safari',
+    Mexerica: 'computer.mexerica.desktop',
+  }
+  const quick = createQuickApps({
+    platform: 'darwin',
+    protectedApps: () => [],
+    folders: ['/Applications'],
+    list: async () => Object.keys(ids).map((name) => name + '.app'),
+    run: async (file, args) => {
+      if (file !== '/usr/bin/plutil' || args[1] !== 'CFBundleIdentifier')
+        throw new Error('timed out')
+
+      return ids[String(args.at(-1)).split('/')[2]?.replace('.app', '') ?? ''] ?? ''
+    },
+  })
+
+  assert.equal(await quick.resolve('Money'), 'ambiguous')
+  assert.equal((await only(quick, 'Nubank'))?.sensitive, true)
+  assert.equal((await only(quick, 'Mexerica'))?.ownApp, true)
+  assert.equal((await only(quick, 'Safari'))?.bundleId, 'com.apple.Safari')
+})
+
+test('the name on the screen comes along when it differs, and a bank is known by its file name too', async () => {
+  const { quick } = apps('darwin', [], installed, {
+    'Notes Pro.app': 'Anotações',
+    'Nubank.app': 'Money',
+  })
+
+  assert.equal((await only(quick, 'Notes Pro'))?.shown, 'Anotações')
+  assert.equal((await only(quick, 'Safari'))?.shown, undefined)
+  const bank = await only(quick, 'Money')
+
+  assert.deepEqual([bank?.shown, bank?.sensitive], ['Money', true])
+})
+
+test('a protected app is recognized by its name on the screen too', async () => {
+  const { quick } = apps('darwin', ['tempo'], mac, portuguese)
+
+  assert.equal((await only(quick, 'weather'))?.sensitive, true)
+})
+
 test('resolves an installed app by exact name, ignoring case and accents, without a shell', async () => {
   const { quick, runs } = apps()
 
@@ -49,51 +213,56 @@ test('resolves an installed app by exact name, ignoring case and accents, withou
     sensitive: false,
     ownApp: false,
   })
-  assert.equal((await quick.resolve('musica nova'))?.bundleId, 'com.example.music')
-  assert.equal((await quick.resolve('Safari.app'))?.bundleId, 'com.apple.Safari')
-  assert.deepEqual(runs[0], [
-    '/usr/bin/plutil',
+  assert.equal((await only(quick, 'musica nova'))?.bundleId, 'com.example.music')
+  assert.equal((await only(quick, 'Safari.app'))?.bundleId, 'com.apple.Safari')
+  assert.deepEqual(
+    runs.find(([file]) => file === '/usr/bin/plutil'),
     [
-      '-extract',
-      'CFBundleIdentifier',
-      'raw',
-      '-o',
-      '-',
-      '/Applications/Safari.app/Contents/Info.plist',
+      '/usr/bin/plutil',
+      [
+        '-extract',
+        'CFBundleIdentifier',
+        'raw',
+        '-o',
+        '-',
+        '/Applications/Safari.app/Contents/Info.plist',
+      ],
     ],
-  ])
+  )
 })
 
 test('returns nothing for unknown apps, partial names, unsafe text or a malformed bundle id', async () => {
   const { quick, runs } = apps()
 
-  for (const name of [
-    'Chrome',
-    'Saf',
-    'Notes',
-    'Safari; rm -rf ~',
-    '$(reboot)',
-    '../Safari',
-    'Broken',
-  ]) {
+  for (const name of ['Chrome', 'Saf', 'Notes', 'Safari; rm -rf ~', '$(reboot)', '../Safari']) {
     assert.equal(await quick.resolve(name), null, name)
   }
-  assert.ok(runs.every(([file]) => file === '/usr/bin/plutil'))
+  assert.ok(
+    runs.every(
+      ([file, args]) =>
+        file === '/usr/bin/plutil' ||
+        (file === '/usr/bin/osascript' && args.slice(4).every((path) => path.startsWith('/'))),
+    ),
+  )
+  assert.equal(
+    runs.some(([, args]) => args.some((arg) => /Chrome|rm -rf|reboot|\.\./.test(arg))),
+    false,
+  )
 })
 
 test('marks password managers, banks, protected apps and Mexerica itself', async () => {
   const { quick } = apps('darwin', ['com.example.notes'])
 
-  assert.equal((await quick.resolve('Passwords'))?.sensitive, true)
-  assert.equal((await quick.resolve('Nubank'))?.sensitive, true)
-  assert.equal((await quick.resolve('Notes Pro'))?.sensitive, true)
-  assert.equal((await quick.resolve('Mexerica'))?.ownApp, true)
-  assert.equal((await quick.resolve('Safari'))?.sensitive, false)
+  assert.equal((await only(quick, 'Passwords'))?.sensitive, true)
+  assert.equal((await only(quick, 'Nubank'))?.sensitive, true)
+  assert.equal((await only(quick, 'Notes Pro'))?.sensitive, true)
+  assert.equal((await only(quick, 'Mexerica'))?.ownApp, true)
+  assert.equal((await only(quick, 'Safari'))?.sensitive, false)
 })
 
 test('opens only a safe app by bundle id and only on macOS', async () => {
   const { quick, runs } = apps()
-  const safari = await quick.resolve('Safari')
+  const safari = await only(quick, 'Safari')
 
   assert.ok(safari)
 
@@ -111,6 +280,21 @@ test('opens only a safe app by bundle id and only on macOS', async () => {
   assert.equal(await other.quick.resolve('Safari'), null)
   await assert.rejects(other.quick.open(safari))
   assert.equal(other.runs.length, 0)
+})
+
+test('an app still starting when the wait ends is open; a refusal from macOS is a failure', async () => {
+  const safari = { name: 'Safari', bundleId: 'com.apple.Safari', sensitive: false, ownApp: false }
+  const opening = (cause: { killed: boolean }) =>
+    createQuickApps({
+      platform: 'darwin',
+      protectedApps: () => [],
+      run: async () => {
+        throw new Error('App helper failed', { cause })
+      },
+    }).open(safari)
+
+  await opening({ killed: true })
+  await assert.rejects(opening({ killed: false }), /App helper failed/)
 })
 
 test('Live names an app by bundle id, keeps protection and checks it is running without a shell', async () => {

@@ -9,21 +9,38 @@ const noteKeys = () => db().collection('mexerica_project_note_keys')
 const groups = () => db().collection('mexerica_project_groups')
 const placements = () => db().collection('mexerica_project_placements')
 const folders = () => db().collection('mexerica_project_folders')
-const projects = () => db().collection<{ memberIds: string[] }>('mexerica_projects')
+const deletions = () => db().collection('mexerica_project_deletions')
+const projects = () =>
+  db().collection<{ memberIds: string[]; rules?: unknown }>('mexerica_projects')
 
 export const PROJECTS_TEAM_DATA: TeamDataEntry = {
   collection: 'mexerica_projects',
   holds:
-    "The team's projects: names, GitHub repository names and branches, instructions, who sees each",
+    "The team's projects: names, GitHub repository names and branches, instructions, its maker's rules, who sees each",
   exported: false,
   why: 'Projects need their own ZIP part first; a team imported elsewhere makes them again',
   eraseTeam: (teamId) => projects().deleteMany({ teamId: sameTeam(teamId) }),
-  // A person's own projects go with them; a project shared with the team stays, without their name on it.
+  // A person's own projects go with them; one shared with the team stays, without their name or rules.
   eraseAccount: async (userId) => {
     await projects().deleteMany({ createdBy: userId, visibility: { $ne: 'team' } })
     await projects().updateMany({ memberIds: userId }, { $pull: { memberIds: userId } })
-    await projects().updateMany({ createdBy: userId }, { $set: { createdBy: '' } })
+    await projects().updateMany(
+      { createdBy: userId },
+      { $set: { createdBy: '' }, $unset: { rules: '' } },
+    )
   },
+}
+
+/** Deletions of a project still being finished (MEP-1974). */
+export const PROJECT_DELETIONS_TEAM_DATA: TeamDataEntry = {
+  collection: 'mexerica_project_deletions',
+  holds:
+    'Projects whose deletion is not finished yet: the id of the project, who deleted it and when; each leaves with the last step',
+  exported: false,
+  why: 'Work this server still owes itself, about projects that no longer exist',
+  eraseTeam: (teamId) => deletions().deleteMany({ teamId: sameTeam(teamId) }),
+  // The rest of the project still has to go: only who asked is forgotten.
+  eraseAccount: (userId) => deletions().updateMany({ userId }, { $set: { userId: '' } }),
 }
 
 export const PROJECT_NOTE_KEYS_TEAM_DATA: TeamDataEntry = {

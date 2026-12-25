@@ -1,6 +1,7 @@
 package ai.nuphos.android.mexerica.notes
 
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.files.DiscardChangesDialog
 import ai.nuphos.android.ui.profile.PushedPage
 import ai.nuphos.android.ui.theme.LocalAttention
 import androidx.compose.foundation.BorderStroke
@@ -63,7 +64,7 @@ import kotlinx.coroutines.launch
 
 private enum class NotesPhase { Loading, Unavailable, Ready, Error }
 
-private sealed interface NoteWriteOutcome {
+internal sealed interface NoteWriteOutcome {
     data object Saved : NoteWriteOutcome
     data class Conflict(val latest: PersonalNote?) : NoteWriteOutcome
     data object Gone : NoteWriteOutcome
@@ -377,7 +378,7 @@ fun MexericaNotesPage(
 }
 
 @Composable
-private fun NoteEditorPage(
+internal fun NoteEditorPage(
     initialNote: PersonalNote?,
     extras: Boolean,
     busy: Boolean,
@@ -397,7 +398,11 @@ private fun NoteEditorPage(
     var conflictLatest by remember(initialNote?.id) { mutableStateOf<PersonalNote?>(null) }
     var noteGone by remember(initialNote?.id) { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
 
+    // A note removed elsewhere now exists only here.
+    val changed = noteGone || title.trim() != currentNote?.title.orEmpty().trim() || category.trim() != currentNote?.category.orEmpty().trim() ||
+        body != currentNote?.body.orEmpty() || pinned != (currentNote?.pinned == true)
     val problem = NotesLimits.validate(title, body, category)
     val conflictDraftText = stringResource(R.string.mexerica_notes_conflict_draft)
     val goneDraftText = stringResource(R.string.mexerica_notes_gone_draft)
@@ -431,7 +436,7 @@ private fun NoteEditorPage(
 
     PushedPage(
         title = stringResource(if (currentNote == null) R.string.mexerica_notes_new else R.string.mexerica_notes_edit),
-        onBack = { if (!busy) onBack() },
+        onBack = { if (!busy) { if (changed) leaving = true else onBack() } },
         actions = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (currentNote != null) {
@@ -552,6 +557,7 @@ private fun NoteEditorPage(
         }
     }
 
+    if (leaving) DiscardChangesDialog(onKeep = { leaving = false }, onDiscard = { leaving = false; onBack() })
     if (confirmDelete && currentNote != null) {
         val target = currentNote!!
         AlertDialog(

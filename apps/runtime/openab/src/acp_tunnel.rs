@@ -38,30 +38,8 @@ impl AcpMcpTunnel for RootAcpTunnel {
         // Clone the handle out under the lock; never hold the std mutex across `.await`.
         let handle = {
             let reg = self.registry.lock().unwrap_or_else(|e| e.into_inner());
-            if server_id.is_empty() {
-                // Fork A sentinel: the single-browser proxy/bridge doesn't know the client-
-                // declared server id, so resolve the SOLE tunnel registered for this channel.
-                // Ambiguous (0 or >1) is an error — real per-server routing arrives in P2.
-                let mut matches = reg.iter().filter(|((c, _), _)| c == channel_id);
-                match (matches.next(), matches.next()) {
-                    (Some((_, h)), None) => Some(h.clone()),
-                    (None, _) => None,
-                    (Some(_), Some(_)) => {
-                        // Redacted at construction, same as the `None` arm below and for the same
-                        // reason. This one was MISSED when that one was fixed: the fix landed on
-                        // the site a reviewer cited instead of on every site in the file, twelve
-                        // lines away.
-                        return Err(format!(
-                            "multiple MCP servers attached to session {}; a server_id is \
-                             required to disambiguate",
-                            openab_core::redact::redact_session_ids(channel_id)
-                        ));
-                    }
-                }
-            } else {
-                reg.get(&(channel_id.to_string(), server_id.to_string()))
-                    .cloned()
-            }
+            reg.get(&(channel_id.to_string(), server_id.to_string()))
+                .cloned()
         };
         match handle {
             Some(h) => h.mcp_message(method, params, self.timeout_secs).await,

@@ -1,9 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 350] -- The own-app page check sits with the other browser checks. */
+/* eslint max-lines: ["error", 390] -- The own-app page check sits with the other browser checks. */
 import {
   canCapture,
   isActionIntent,
-  isCuaGateResult,
   isSkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type {
@@ -17,17 +16,28 @@ import {
   bank,
   destructive,
   isShellSurface,
+  isSurfaceIdentity,
   isTerminal,
   matchesProtectedApp,
   normalize,
   safeExec,
   systemApps,
 } from './surface-policy.ts'
-import { isBrowserApp, isOwnSurface, isOwnWebPage } from '../../../mexerica/own-desktop.ts'
+import {
+  isBrowserApp,
+  isOwnApp,
+  isOwnSurface,
+  isOwnWebPage,
+} from '../../../mexerica/own-desktop.ts'
 import { isQuickShortcut } from './quick-input.ts'
 import { keyEffect } from './typed-guard-keys.ts'
 import type { LivePointPaste } from './point-reply.ts'
-export { isTerminal, matchesProtectedApp } from './surface-policy.ts'
+export {
+  isSurfaceIdentity,
+  isTerminal,
+  matchesProtectedApp,
+  sameSurface,
+} from './surface-policy.ts'
 
 const ALLOWED = Object.freeze({ kind: 'allowed' } as const)
 const DENIED = Object.freeze({ kind: 'policy_denied', status: 403 } as const)
@@ -47,11 +57,11 @@ export type Surface = SurfaceIdentity & {
   windowTitle: string
   /** The pages a browser window shows, as the browser itself reports them. */
   pages?: unknown
+  pageTimedOut?: boolean
   category: 'ordinary' | 'credentials' | 'finance' | 'privacy' | 'unknown'
   focused: boolean
 }
 export type GuardHealth = { tapActive: boolean; secureInput: boolean; human: boolean }
-export type CuaGate = (grant: SkybergaGrant) => CuaGateResult
 export type CaptureSurface = SurfaceIdentity & Partial<Pick<Surface, 'bundleId' | 'appName'>>
 export type CaptureAdmission =
   { kind: 'allowed'; surface: CaptureSurface } | Exclude<CuaGateResult, { kind: 'allowed' }>
@@ -63,24 +73,6 @@ export type LegacyRequest =
   | (LegacyScope & { route: 'local_exec'; operation: 'exec'; command: string })
   | (LegacyScope & { route: 'local_cua'; operation: NativeRead; intent: unknown })
   | (LegacyScope & { route: 'local_browser'; operation: 'get_browser_state'; intent: unknown })
-
-export function isSurfaceIdentity(value: unknown): value is SurfaceIdentity {
-  if (!value || typeof value !== 'object') return false
-  const { windowId, appPid, identity } = value as SurfaceIdentity
-
-  return (
-    Number.isSafeInteger(windowId) &&
-    windowId > 0 &&
-    Number.isSafeInteger(appPid) &&
-    appPid > 0 &&
-    typeof identity === 'string' &&
-    identity.trim().length > 0
-  )
-}
-
-export function sameSurface(a: SurfaceIdentity, b: SurfaceIdentity): boolean {
-  return a.windowId === b.windowId && a.appPid === b.appPid && a.identity === b.identity
-}
 
 export function isLegacyRequest(value: unknown): value is LegacyRequest {
   if (
@@ -131,6 +123,7 @@ export type SafetyDependencies = {
   currentGrant: () => SkybergaGrant | null
   health: () => GuardHealth
   surface: (target?: WindowAddress) => Surface | null
+  probe?: (signal: AbortSignal) => Promise<Surface | null>
   mandatoryApps?: () => readonly string[]
   userForbiddenApps?: () => readonly string[]
   browserAllowed: (binding: BrowserBinding, grant: SkybergaGrant, windowId: number) => boolean
@@ -197,9 +190,12 @@ export class SafetyGate {
     }
   }
 
-  /** Surface facts are trusted metadata only. Call before requesting AX, geometry or pixels. */
-  capture(grant: SkybergaGrant): CaptureAdmission {
-    const admitted = this.inspect(grant)
+  /**
+   * Surface facts are trusted metadata only. Call before requesting AX, geometry or pixels.
+   * `seen` is the window the caller has just looked at; without it, the gate looks itself.
+   */
+  capture(grant: SkybergaGrant, seen?: Surface | null): CaptureAdmission {
+    const admitted = this.inspect(grant, undefined, seen)
 
     if (admitted.kind !== 'allowed') return admitted
     const { windowId, appPid, identity, bundleId, appName } = admitted.surface
@@ -207,9 +203,47 @@ export class SafetyGate {
     return { kind: 'allowed', surface: { windowId, appPid, identity, bundleId, appName } }
   }
 
+  /**
+   * Opening an app or a site reads and drives no window, so none has to be in front, and
+   * Mexerica itself may be. Another protected window in front still refuses it.
+   */
+  open(grant: SkybergaGrant): CuaGateResult {
+    const admitted = this.inspect(grant)
+
+    if (admitted.kind === 'allowed') return ALLOWED
+    try {
+      if (!this.idle(grant)) return admitted
+      const surface = this.deps.surface()
+
+      return !surface ||
+        isOwnApp({ pid: surface.appPid, bundleId: surface.bundleId, name: surface.appName })
+        ? ALLOWED
+        : admitted
+    } catch {
+      return admitted
+    }
+  }
+
+  /** The session may act now, whatever is on the screen. */
+  private idle(grant: SkybergaGrant): boolean {
+    const current = this.deps.currentGrant()
+    const { secureInput, tapActive, human } = this.deps.health()
+
+    return (
+      this.deps.enabled() &&
+      isSkybergaGrant(grant) &&
+      current !== null &&
+      sameGrant(current, grant) &&
+      tapActive &&
+      !secureInput &&
+      !human
+    )
+  }
+
   private inspect(
     grant: SkybergaGrant,
     backgroundTarget?: WindowAddress,
+    seen?: Surface | null,
   ): { kind: 'allowed'; surface: Surface } | Exclude<CuaGateResult, { kind: 'allowed' }> {
     try {
       const current = this.deps.currentGrant()
@@ -220,9 +254,10 @@ export class SafetyGate {
 
       if (!tapActive || secureInput) return OFFLINE
       if (human) return BUSY
-      const surface = this.deps.surface(backgroundTarget)
+      const surface = seen === undefined ? this.deps.surface(backgroundTarget) : seen
 
       if (!isSurfaceIdentity(surface)) return OFFLINE
+      if (surface.pageTimedOut === true && isBrowserApp(surface)) return OFFLINE
       if (
         (!backgroundTarget && !surface.focused) ||
         !canCapture({ ...this.restricted(surface), secureInput, tapActive })
@@ -235,13 +270,27 @@ export class SafetyGate {
     }
   }
 
+  async review(value: unknown, signal: AbortSignal): Promise<CuaGateResult> {
+    if (signal.aborted || !isActionIntent(value)) return DENIED
+    if (!this.deps.probe || value.grant.mode !== 'act') return this.action(value)
+    try {
+      const seen = this.idle(value.grant) ? await this.deps.probe(signal) : null
+
+      return signal.aborted ? DENIED : this.checkAction(value, seen)
+    } catch {
+      return OFFLINE
+    }
+  }
+
   action(value: unknown): CuaGateResult {
+    return this.checkAction(value)
+  }
+
+  private checkAction(value: unknown, seen?: Surface | null): CuaGateResult {
     try {
       if (!isActionIntent(value)) return DENIED
-      const admitted = this.inspect(
-        value.grant,
-        value.grant.mode === 'background' ? value.target : undefined,
-      )
+      const target = value.grant.mode === 'background' ? value.target : undefined
+      const admitted = this.inspect(value.grant, target, seen)
 
       if (admitted.kind !== 'allowed') return admitted
       const { surface } = admitted
@@ -325,15 +374,5 @@ export class SafetyGate {
     } catch {
       return OFFLINE
     }
-  }
-}
-
-export function checkCuaGate(gate: CuaGate, grant: SkybergaGrant): CuaGateResult {
-  try {
-    const result = gate(grant)
-
-    return isCuaGateResult(result) ? result : OFFLINE
-  } catch {
-    return OFFLINE
   }
 }

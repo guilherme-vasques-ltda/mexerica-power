@@ -26,7 +26,6 @@ case "$(uname -s)" in
     ;;
 esac
 
-# Pin to a recent stable; resolve actual version at runtime.
 latest_url="$(curl -fsSL \
   --connect-timeout 10 \
   --max-time 30 \

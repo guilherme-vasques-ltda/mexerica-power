@@ -14,6 +14,7 @@ import { NAMES } from '@/lib/personal-credentials/exchange'
 import { zv } from '@/lib/validate'
 
 import { enforcePersonalConnectionPolicy } from './connection-policy-store'
+import { countConnectorCall } from './connector-usage/count'
 import { assertLegacyLinearProxyClosed, assertLegacyPersonalLinearClosed } from './linear/links'
 import { resolveProvenanceForClaims } from './connector-provenance'
 import { registerDirectConnectorReadRoutes } from './direct-connector-read-routes'
@@ -22,11 +23,14 @@ import {
   resolveTeamGithubProxyToken,
   resolveTeamLinearProxyToken,
 } from './direct-connector-team-bindings'
+import { forwardJson } from './direct-connector-write-http'
 import {
   buildRawGmailMime,
   enforceGitHubWriteProvenance,
   githubWriteUrl,
+  notConnected,
   parseStampableGmailMime,
+  refineGithubIdentity,
   stampParsedGmailMimeMessage,
   validateLinearMutation,
 } from './direct-connector-write-helpers'
@@ -36,16 +40,8 @@ import { ownerClaims } from './personal-owner-access'
 
 import type { GetDirectConnectorCredentialAccess } from './direct-connector-team-bindings'
 
-const SAFE_SEGMENT = /^[A-Za-z0-9_.-]{1,100}$/u
 /** A GitHub owner or repository name: never `.` or `..`, which the URL would resolve away. */
 const GITHUB_SEGMENT = /^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/u
-
-const notConnected = (name: string) =>
-  new AppError(
-    404,
-    'personal_credential_not_connected',
-    `This member has not connected ${name}, or must reconnect it.`,
-  )
 
 const gmailSendSchema = z
   .object({
@@ -99,46 +95,7 @@ const githubWriteSchema = z
     identity: z.enum(['personal', 'team']).optional(),
   })
   .strict()
-  .superRefine((val, ctx) => {
-    if (val.identity === 'team' && val.installationId === undefined) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['installationId'],
-        message: 'identity "team" requires installationId',
-      })
-    }
-    if (val.installationId !== undefined && val.connectionId) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['connectionId'],
-        message: 'installationId and connectionId cannot both be specified',
-      })
-    }
-  })
-
-async function forwardJson(
-  url: string,
-  init: { method: string; headers: Record<string, string>; body: string },
-  errorCode: string,
-): Promise<{ status: number; data: unknown }> {
-  const res = await fetch(url, init)
-  const text = await res.text()
-  let data: unknown = text
-
-  try {
-    data = text ? (JSON.parse(text) as unknown) : null
-  } catch {
-    // Non-JSON upstream error body preserved as string.
-  }
-  if (!res.ok) {
-    throw new AppError(502, errorCode, `Upstream provider returned ${String(res.status)}`, {
-      upstreamStatus: res.status,
-      data,
-    })
-  }
-
-  return { status: res.status, data }
-}
+  .superRefine(refineGithubIdentity)
 
 export function createDirectConnectorWriteRoutes(deps: {
   getCredentialAccess: GetDirectConnectorCredentialAccess
@@ -177,20 +134,24 @@ export function createDirectConnectorWriteRoutes(deps: {
         ? rawMime
         : stampParsedGmailMimeMessage(parseStampableGmailMime(rawMime), provenance)
     const encoded = Buffer.from(stampedMime, 'utf8').toString('base64url')
-    const { data } = await forwardJson(
-      'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${personal.token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          raw: encoded,
-          ...(input.threadId ? { threadId: input.threadId } : {}),
-        }),
-      },
-      'gmail_send_failed',
+    const { data } = await countConnectorCall(
+      { userId: claims.own, origin: 'native', connector: 'gmail' },
+      () =>
+        forwardJson(
+          'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${personal.token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              raw: encoded,
+              ...(input.threadId ? { threadId: input.threadId } : {}),
+            }),
+          },
+          'gmail_send_failed',
+        ),
     )
 
     return c.json({ ok: true, data })
@@ -226,21 +187,25 @@ export function createDirectConnectorWriteRoutes(deps: {
       provenance,
       input.operationName,
     )
-    const { data } = await forwardJson(
-      'https://api.linear.app/graphql',
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${resolved.token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          query: input.query,
-          variables,
-          ...(input.operationName ? { operationName: input.operationName } : {}),
-        }),
-      },
-      'linear_graphql_failed',
+    const { data } = await countConnectorCall(
+      { userId: resolved.claims.own, origin: 'native', connector: 'linear' },
+      () =>
+        forwardJson(
+          'https://api.linear.app/graphql',
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${resolved.token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              query: input.query,
+              variables,
+              ...(input.operationName ? { operationName: input.operationName } : {}),
+            }),
+          },
+          'linear_graphql_failed',
+        ),
     )
 
     return c.json({ ok: true, data })
@@ -276,19 +241,23 @@ export function createDirectConnectorWriteRoutes(deps: {
     const provenance = await resolveProvenanceForClaims(resolved.claims)
     const payload = enforceGitHubWriteProvenance(input.target, input.payload, provenance)
     const url = githubWriteUrl(input)
-    const { data } = await forwardJson(
-      url,
-      {
-        method: input.method,
-        headers: {
-          Authorization: `Bearer ${resolved.token}`,
-          Accept: 'application/vnd.github+json',
-          'Content-Type': 'application/json',
-          'User-Agent': 'mexerica-backend',
-        },
-        body: JSON.stringify(payload),
-      },
-      'github_write_failed',
+    const { data } = await countConnectorCall(
+      { userId: resolved.claims.own, origin: 'native', connector: 'github' },
+      () =>
+        forwardJson(
+          url,
+          {
+            method: input.method,
+            headers: {
+              Authorization: `Bearer ${resolved.token}`,
+              Accept: 'application/vnd.github+json',
+              'Content-Type': 'application/json',
+              'User-Agent': 'mexerica-backend',
+            },
+            body: JSON.stringify(payload),
+          },
+          'github_write_failed',
+        ),
     )
 
     return c.json({ ok: true, data })

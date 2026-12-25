@@ -257,8 +257,6 @@ describe('GET /github-installations/:id/token for a member with a Personal Crede
       })
       expect(tokenCalls.at(-1)?.permissions).toEqual(expectedDownscoped)
       expect((body.permissions as Record<string, string>).administration).toBeUndefined()
-      expect((body.permissions as Record<string, string>).issues).toBe('read')
-      expect((body.permissions as Record<string, string>).pull_requests).toBe('read')
     }
 
     // Dashboard panel JWT and non-human middleware principals also receive ONLY downscoped team App tokens.

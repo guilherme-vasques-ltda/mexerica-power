@@ -112,7 +112,7 @@ export async function getSessionBypass(conversationId: string, userId: string): 
   if (!doc?.bypass || (await isBergaSession(source))) return false
   // Mexerica (MEP-903): webhook-dispatched sessions never inherit Full Access from a Bot.
   if (await webhookMarked(conversationId, source)) return false
-  // Mexerica (MEP-1744): a turn that read a hidden order asks before each action until it ends.
+  // Mexerica (MEP-1744): one that read a hidden order asks before acting until its owner writes.
   if (await inSuspectTurn(conversationId, source)) return false
   if (source === conversationId) return true
 

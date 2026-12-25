@@ -64,14 +64,13 @@ async function render(props: AppRailProps) {
 const team = (calls: string[]): AppRailProps => ({
   tabs: { page: 0, onPage: (page) => calls.push(`page ${String(page)}`), counts: [2, 0, 0] },
   stats: { teamId: 't', active: 'team.agent', agentSessionId: null, onSelect: () => {} },
-  connectors: { open: false, onOpen: () => calls.push('connectors') },
-  onOpenSettings: () => calls.push('team settings'),
+  catalog: { active: false, onOpen: () => calls.push('catalog') },
   onOpenUserSettings: () => calls.push('settings'),
   user: { ...user },
   onLogout: () => {},
 })
 
-test('the rail has the three tabs, Connectors, Settings and the profile', async () => {
+test('the rail has the three tabs, Catalog and the profile', async () => {
   const calls: string[] = []
   const view = await render(team(calls))
 
@@ -88,13 +87,13 @@ test('the rail has the three tabs, Connectors, Settings and the profile', async 
     assert.equal(view.button('Stats'), undefined, 'Stats moved to the profile menu')
     assert.equal(view.button('Drive'), undefined)
     assert.equal(view.button('My tasks'), undefined)
-    const connectors = view.button('Connectors')
+    const catalog = view.button('Catalog')
 
-    assert.ok(connectors, 'a Connectors button')
-    assert.equal(connectors.getAttribute('aria-pressed'), 'false')
-    await act(() => connectors.click())
+    assert.ok(catalog, 'a Catalog button')
+    assert.equal(catalog.getAttribute('aria-pressed'), 'false')
+    await act(() => catalog.click())
     await act(() => view.button('Jobs')?.click())
-    assert.deepEqual(calls, ['connectors', 'page 1'])
+    assert.deepEqual(calls, ['catalog', 'page 1'])
     assert.ok(view.button('Example Person'), 'the profile menu')
     assert.equal(view.container.querySelector('button[aria-label$="team invitation"]'), null)
   } finally {
@@ -230,35 +229,40 @@ test('the profile menu opens Stats, between the accounts and Settings', async ()
   }
 })
 
-test('the gear opens Settings itself, with no menu in between', async () => {
+test('Settings has no button of its own: the profile menu opens it once', async () => {
   const calls: string[] = []
   const view = await render(team(calls))
 
+  Object.defineProperty(dom, 'api', {
+    configurable: true,
+    value: { authListAccounts: () => Promise.resolve([]) },
+  })
   try {
-    const gear = view.button('Settings')
+    assert.equal(view.button('Settings'), undefined)
+    await act(() => view.button('Example Person')?.click())
+    const settings = [...dom.document.querySelectorAll('[role="menuitem"]')].filter((item) =>
+      item.textContent?.trim().startsWith('Settings'),
+    )
 
-    assert.ok(gear, 'a Settings button')
-    assert.equal(gear.getAttribute('aria-haspopup'), null)
-    await act(() => gear.click())
+    assert.equal(settings.length, 1)
+    await act(() => (settings[0] as unknown as HTMLElement).click())
     assert.deepEqual(calls, ['settings'])
-    assert.equal(dom.document.querySelectorAll('[role="menuitem"]').length, 0)
   } finally {
     await view.unmount()
   }
 })
 
-test('a ready update marks the gear', async () => {
+test('a ready update marks the profile, where Settings opens', async () => {
   update = { version: '9.9.9', percent: null, install: () => {} }
   const view = await render(team([]))
 
   try {
-    const gear = view.button('Settings')
-    const dot = view.container.querySelector(
-      '[role="img"][aria-label="Update ready — version 9.9.9"]',
+    assert.ok(
+      view.container.querySelector(
+        '[data-tour-target="settings"] [role="img"][aria-label="Update ready — version 9.9.9"]',
+      ),
+      'the update dot sits on the profile',
     )
-
-    assert.ok(dot, 'the update dot sits on the gear')
-    assert.equal(gear?.getAttribute('aria-describedby'), dot.id)
   } finally {
     update = null
     await view.unmount()
@@ -274,7 +278,7 @@ test('without a team the rail keeps invitations and the profile but no empty men
 
   try {
     assert.equal(view.tabs().length, 0)
-    assert.equal(view.button('Connectors'), undefined)
+    assert.equal(view.button('Catalog'), undefined)
     assert.equal(view.button('Stats'), undefined)
     assert.ok(view.button('1 team invitation'))
     assert.ok(view.button('Example Person'))
@@ -335,40 +339,23 @@ test('Drive opens from the rail and its full-width page deselects the list tabs'
   }
 })
 
-test('Plugins has a separate entry from Connectors and deselects the list tabs', async () => {
+test('Connectors, Plugins and Marketplace share one entry, which deselects the list tabs', async () => {
   const calls: string[] = []
   const view = await render({
     ...team(calls),
-    plugins: { active: true, onOpen: () => calls.push('plugins') },
+    catalog: { active: true, onOpen: () => calls.push('catalog') },
   })
 
   try {
-    assert.ok(view.button('Connectors'))
-    const plugins = view.button('Plugins')
+    const catalog = view.button('Catalog')
 
-    assert.ok(plugins)
-    assert.equal(plugins.getAttribute('aria-pressed'), 'true')
+    assert.ok(catalog)
+    assert.equal(catalog.getAttribute('aria-pressed'), 'true')
+    assert.equal(view.button('Connectors'), undefined)
+    assert.equal(view.button('Plugins'), undefined)
     assert.equal(view.container.querySelector('[role="tab"][aria-selected="true"]'), null)
-    await act(() => plugins.click())
-    assert.deepEqual(calls, ['plugins'])
-  } finally {
-    await view.unmount()
-  }
-})
-
-test('the Connectors page marks its rail button and deselects the list tabs', async () => {
-  const calls: string[] = []
-  const view = await render({
-    ...team(calls),
-    connectors: { open: true, onOpen: () => calls.push('connectors') },
-  })
-
-  try {
-    const connectors = view.button('Connectors')
-
-    assert.ok(connectors)
-    assert.equal(connectors.getAttribute('aria-pressed'), 'true')
-    assert.equal(view.container.querySelector('[role="tab"][aria-selected="true"]'), null)
+    await act(() => catalog.click())
+    assert.deepEqual(calls, ['catalog'])
   } finally {
     await view.unmount()
   }

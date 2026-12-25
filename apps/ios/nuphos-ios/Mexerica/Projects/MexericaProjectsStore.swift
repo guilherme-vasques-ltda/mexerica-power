@@ -47,18 +47,39 @@ final class MexericaProjectsStore {
         loaded = true
     }
 
-    /// Creates a project, or saves one over the revision it was read at.
+    /// Another change to the project came first, and it changed what the draft changes.
+    struct Clash: Error { let latest: MexericaProject }
+
+    /// Creates a project, or saves one over the revision it was read at. A change that came first stays, except where the
+    /// draft changes the same thing: then nothing is saved and `Clash` says what is there.
     func save(_ draft: MexericaProjectDraft, over project: MexericaProject?) async throws -> MexericaProject {
         let team = teamId
         let saved: MexericaProject
         if let project {
-            saved = try await MexericaProjectsAPI.update(project, to: draft, token: token, teamId: team)
+            saved = try await update(project, to: draft, team: team)
         } else {
             saved = try await MexericaProjectsAPI.create(draft, token: token, teamId: team)
         }
         guard team == teamId else { return saved }
         if let i = projects.firstIndex(where: { $0.id == saved.id }) { projects[i] = saved } else { projects.append(saved) }
         return saved
+    }
+
+    private func update(_ opened: MexericaProject, to draft: MexericaProjectDraft, team: String) async throws -> MexericaProject {
+        let token = token
+        var (base, sent) = (opened, draft)
+        while true {
+            do {
+                return try await MexericaProjectsAPI.update(base, to: sent, token: token, teamId: team)
+            } catch where Self.isChanged(error) {
+                guard let list = try? await MexericaProjectsAPI.list(token: token, teamId: team), team == teamId, token == self.token,
+                      let latest = list.first(where: { $0.id == base.id }), latest.revision > base.revision else { throw error }
+                projects = list
+                guard let next = sent.over(latest.draft, from: base.draft) else { throw Clash(latest: latest) }
+                if !next.differs(from: latest.draft) { return latest }
+                (base, sent) = (latest, next)
+            }
+        }
     }
 
     func delete(_ project: MexericaProject) async throws {
@@ -74,8 +95,7 @@ final class MexericaProjectsStore {
         try await MexericaProjectsAPI.repositories(token: token, teamId: teamId)
     }
 
-    /// Whether a failed save was another change arriving first: the list is read again.
-    static func isChanged(_ error: Error) -> Bool {
+    private static func isChanged(_ error: Error) -> Bool {
         guard let conflict = error as? AgentChatAPI.Conflict, case .other(let code, _, let status) = conflict else { return false }
         return status == 409 && code == "project_changed"
     }

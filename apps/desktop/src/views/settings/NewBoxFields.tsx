@@ -17,13 +17,10 @@ export const NEW_BOX_FORM = 'new-box-form'
 export function NewBoxFields({
   box,
   className,
-  onSubmit = () => void box.create(),
   onPlanChanged,
 }: {
   box: NewBoxState
   className?: string
-  /** Makes the Box; by default only `box.create`, for a caller that does nothing after it. */
-  onSubmit?: () => void
   /** A bigger plan was bought from here: read the plan again. */
   onPlanChanged: () => void
 }) {
@@ -39,7 +36,7 @@ export function NewBoxFields({
       className={className}
       onSubmit={(event) => {
         event.preventDefault()
-        onSubmit()
+        void box.create()
       }}
     >
       <Field

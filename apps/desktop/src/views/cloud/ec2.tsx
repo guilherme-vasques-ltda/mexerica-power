@@ -28,7 +28,7 @@ export function EC2InstancesView({
   getRowLink,
 }: CommonProps & {
   loader: ResourceListLoader<AwsEc2Instance>
-  onOpenSsh?: (instance: AwsEc2Instance) => void
+  onOpenSsh: (instance: AwsEc2Instance) => void
   getRowLink?: (instance: AwsEc2Instance) => string
 }) {
   const [menu, setMenu] = useState<{ instance: AwsEc2Instance; x: number; y: number } | null>(null)
@@ -40,7 +40,7 @@ export function EC2InstancesView({
 
   function buildInstanceMenu(instance: AwsEc2Instance): ContextMenuItem[] {
     const linux = (instance.platform ?? 'linux').toLowerCase() !== 'windows'
-    const canSsh = !!onOpenSsh && instance.state === 'running' && !!instance.publicIp && linux
+    const canSsh = instance.state === 'running' && !!instance.publicIp && linux
     const hint = !linux
       ? 'windows'
       : instance.state !== 'running'
@@ -59,9 +59,7 @@ export function EC2InstancesView({
         icon: Terminal,
         disabled: !canSsh,
         hint,
-        onSelect: () => {
-          if (onOpenSsh) onOpenSsh(instance)
-        },
+        onSelect: () => onOpenSsh(instance),
       },
     ]
   }

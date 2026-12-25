@@ -1,14 +1,21 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { awsSteps, azureSteps, gcpSteps } from '../../lib/cloudBindSteps'
+import { AWS_STEPS, AZURE_STEPS, GCP_STEPS_CONSOLE } from '../../lib/cloudBindSteps'
 
 import { ALIYUN_STEPS, HUAWEI_STEPS, TENCENT_STEPS, VOLC_STEPS } from './steps'
 
+import type { Provider } from './constants'
 import type { BindState } from './use-bind-state'
+import type { Dispatch, SetStateAction } from 'react'
 
-const backButtonClass =
-  'h-8 px-3 rounded-md text-[12.5px] text-secondary hover:text-main hover:bg-state-hover disabled:opacity-50'
+type Wizard = {
+  step: number
+  setStep: Dispatch<SetStateAction<number>>
+  count: number
+  /** Back on the first step closes the dialog; the other wizards hide it there. */
+  firstCloses?: boolean
+}
 
 export function BindDialogFooter({
   st,
@@ -21,121 +28,46 @@ export function BindDialogFooter({
   onSubmit: () => void
   onCloseRequest: () => void
 }) {
-  const {
-    provider,
-    purpose,
-    submitting,
-    awsStep,
-    setAwsStep,
-    gcpStep,
-    setGcpStep,
-    volcengineStep,
-    setVolcengineStep,
-    huaweiStep,
-    setHuaweiStep,
-    aliyunStep,
-    setAliyunStep,
-    tencentStep,
-    setTencentStep,
-    azureStep,
-    setAzureStep,
-  } = st
+  const { provider, submitting } = st
+  const wizards: Partial<Record<Provider, Wizard>> = {
+    aws: { step: st.awsStep, setStep: st.setAwsStep, count: AWS_STEPS.length, firstCloses: true },
+    gcp: {
+      step: st.gcpStep,
+      setStep: st.setGcpStep,
+      count: GCP_STEPS_CONSOLE.length,
+      firstCloses: true,
+    },
+    azure: {
+      step: st.azureStep,
+      setStep: st.setAzureStep,
+      count: AZURE_STEPS.length,
+      firstCloses: true,
+    },
+    volcengine: {
+      step: st.volcengineStep,
+      setStep: st.setVolcengineStep,
+      count: VOLC_STEPS.length,
+    },
+    huawei: { step: st.huaweiStep, setStep: st.setHuaweiStep, count: HUAWEI_STEPS.length },
+    aliyun: { step: st.aliyunStep, setStep: st.setAliyunStep, count: ALIYUN_STEPS.length },
+    tencent: { step: st.tencentStep, setStep: st.setTencentStep, count: TENCENT_STEPS.length },
+  }
+  const wizard = wizards[provider]
 
   return (
     <div className="flex items-center justify-end gap-2 px-5 py-3 bg-surface-sunken/60">
       <div className="flex items-center gap-2">
-        {provider === 'aws' && (
+        {wizard && (wizard.step > 0 || wizard.firstCloses) && (
           <button
-            onClick={() => (awsStep === 0 ? onCloseRequest() : setAwsStep((s) => s - 1))}
+            onClick={() => (wizard.step > 0 ? wizard.setStep((s) => s - 1) : onCloseRequest())}
             disabled={submitting}
-            className={backButtonClass}
+            className="h-8 px-3 rounded-md text-[12.5px] text-secondary hover:text-main hover:bg-state-hover disabled:opacity-50"
           >
             {t('Back')}
           </button>
         )}
-        {provider === 'gcp' && (
-          <button
-            onClick={() => {
-              if (gcpStep > 0) setGcpStep((s) => s - 1)
-              else onCloseRequest()
-            }}
-            disabled={submitting}
-            className={backButtonClass}
-          >
-            {t('Back')}
-          </button>
-        )}
-        {provider === 'volcengine' && volcengineStep > 0 && (
-          <button
-            onClick={() => setVolcengineStep((s) => s - 1)}
-            disabled={submitting}
-            className={backButtonClass}
-          >
-            {t('Back')}
-          </button>
-        )}
-        {provider === 'huawei' && huaweiStep > 0 && (
-          <button
-            onClick={() => setHuaweiStep((s) => s - 1)}
-            disabled={submitting}
-            className={backButtonClass}
-          >
-            {t('Back')}
-          </button>
-        )}
-        {provider === 'aliyun' && aliyunStep > 0 && (
-          <button
-            onClick={() => setAliyunStep((s) => s - 1)}
-            disabled={submitting}
-            className={backButtonClass}
-          >
-            {t('Back')}
-          </button>
-        )}
-        {provider === 'tencent' && tencentStep > 0 && (
-          <button
-            onClick={() => setTencentStep((s) => s - 1)}
-            disabled={submitting}
-            className={backButtonClass}
-          >
-            {t('Back')}
-          </button>
-        )}
-        {provider === 'azure' && (
-          <button
-            onClick={() => (azureStep === 0 ? onCloseRequest() : setAzureStep((s) => s - 1))}
-            disabled={submitting}
-            className={backButtonClass}
-          >
-            {t('Back')}
-          </button>
-        )}
-        {provider === 'gcp' && gcpStep < gcpSteps(purpose).length - 1 ? (
-          <Button size="sm" onClick={() => setGcpStep((s) => s + 1)}>
-            {t('Next')}
-          </Button>
-        ) : provider === 'aws' && awsStep < awsSteps(purpose).length - 1 ? (
-          <Button size="sm" onClick={() => setAwsStep((s) => s + 1)}>
-            {t('Next')}
-          </Button>
-        ) : provider === 'volcengine' && volcengineStep < VOLC_STEPS.length - 1 ? (
-          <Button size="sm" onClick={() => setVolcengineStep((s) => s + 1)}>
-            {t('Next')}
-          </Button>
-        ) : provider === 'huawei' && huaweiStep < HUAWEI_STEPS.length - 1 ? (
-          <Button size="sm" onClick={() => setHuaweiStep((s) => s + 1)}>
-            {t('Next')}
-          </Button>
-        ) : provider === 'aliyun' && aliyunStep < ALIYUN_STEPS.length - 1 ? (
-          <Button size="sm" onClick={() => setAliyunStep((s) => s + 1)}>
-            {t('Next')}
-          </Button>
-        ) : provider === 'tencent' && tencentStep < TENCENT_STEPS.length - 1 ? (
-          <Button size="sm" onClick={() => setTencentStep((s) => s + 1)}>
-            {t('Next')}
-          </Button>
-        ) : provider === 'azure' && azureStep < azureSteps(purpose).length - 1 ? (
-          <Button size="sm" onClick={() => setAzureStep((s) => s + 1)}>
+        {wizard && wizard.step < wizard.count - 1 ? (
+          <Button size="sm" onClick={() => wizard.setStep((s) => s + 1)}>
             {t('Next')}
           </Button>
         ) : (

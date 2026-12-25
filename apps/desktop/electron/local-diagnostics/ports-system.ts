@@ -10,7 +10,7 @@ import {
 } from './ports.ts'
 import { powerShell, powerShellArgs, runSystemCommand, windowsSystem } from './system-command.ts'
 
-import type { LocalPortsSnapshot } from '../../src/api/local-diagnostics-types.ts'
+import type { LocalPortsSnapshot } from '../../shared/types/local-diagnostics-types.ts'
 import type { Listener } from './ports.ts'
 import type { ProcessTable } from './process-system.ts'
 import type { SystemCommand } from './system-command.ts'

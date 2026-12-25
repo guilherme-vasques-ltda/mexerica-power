@@ -45,6 +45,7 @@ function makeHarness(overrides: Partial<QuickRunnerDeps> = {}) {
       QuickRunnerDeps['inspectSurface']
     >,
     gridPixel: 20,
+    resumes: true,
     approval: 'approved' as 'approved' | 'cancelled' | 'expired',
     labels: [
       {
@@ -79,6 +80,11 @@ function makeHarness(overrides: Partial<QuickRunnerDeps> = {}) {
     },
     pauseSession: () => {
       calls.push('pause')
+    },
+    resumeSession: async () => {
+      calls.push('resume')
+
+      return state.resumes
     },
     stopSession: () => {
       calls.push('stop')
@@ -196,6 +202,25 @@ test('Option B: allows light navigation in Show me only when instantInShow is en
   const clearOk = await h.runner.run('limpa a tela')
 
   assert.equal(clearOk.handled && clearOk.ok, true)
+})
+
+test('stop and continue mean the same written, whatever is on, and only when they can', async () => {
+  const h = makeHarness()
+  const session = (paused: boolean) => ({ grant: grant('act'), paused, screenLocked: false })
+
+  assert.deepEqual(await h.runner.run('pare'), { handled: true, ok: true, intent: 'control' })
+  assert.equal(h.calls.at(-1), 'pause')
+  // Nothing is paused: it is an answer to the conversation.
+  assert.deepEqual(await h.runner.run('continua'), { handled: false })
+  h.state.session = session(true)
+  h.state.flags.instant = false
+  assert.deepEqual(await h.runner.run('continua'), { handled: true, ok: true, intent: 'control' })
+  assert.equal(h.calls.at(-1), 'resume')
+  assert.deepEqual(await h.runner.run('rola para baixo'), { handled: false })
+  h.state.resumes = false
+  const held = await h.runner.run('continue')
+
+  assert.equal(held.handled && !held.ok && held.error, 'quick_paused')
 })
 
 test('enforces protected app, own HUD, locked screen, paused session and missing grant', async () => {
@@ -382,8 +407,8 @@ test('repeat scroll remembers last direction in session and non-Mac OCR returns 
   assert.equal(repeated.handled && repeated.ok, true)
   assert.equal(h.calls.at(-1), 'scroll:up:page:1')
 
-  // Stop clears last scroll memory.
-  await h.runner.run('para')
+  // Ending clears last scroll memory.
+  await h.runner.run('encerrar')
   const afterStop = await h.runner.run('mais um pouco')
 
   assert.equal(afterStop.handled && !afterStop.ok && afterStop.error, 'quick_unknown')

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { toast } from '../components/ui/toast'
 import { t } from '../i18n/index.ts'
+import { pollWhileVisible } from '../lib/pollWhileVisible'
 
 import { diffDesignOps, mergeDesign } from './designOps'
 
@@ -98,7 +99,7 @@ export function useDesignSync({
 
   // --- pick up remote edits -------------------------------------------------
   useEffect(() => {
-    const poll = setInterval(() => {
+    const poll = () => {
       if (savingRef.current || busyRef.current) return
       const base = baselineRef.current
 
@@ -129,9 +130,9 @@ export function useDesignSync({
           if (merged.name !== local.name) onRenameRef.current?.(merged.name)
         })
         .catch(() => {})
-    }, POLL_MS)
+    }
 
-    return () => clearInterval(poll)
+    return pollWhileVisible(poll, POLL_MS)
   }, [teamId, initial.id, designRef, busyRef, onRenameRef, setDesign])
 
   // Direct text edits use a conditional PUT; adopting its response must not

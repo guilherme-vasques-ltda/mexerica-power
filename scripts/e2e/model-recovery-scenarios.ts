@@ -1,14 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #4261: after a move to an agent whose model discovery failed, the picker was empty and retry did not ask the computer again.
 // A dedicated computer runs the fixture as Codex, with discovery failing until let through.
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 
 import { agentLog } from './agent-log.ts'
 import { forgetComputer } from './computer-scenarios.ts'
 import { artifacts, until } from './processes.ts'
-import { DESKTOP_DIR, startSecondComputer } from './second-computer.ts'
+import { fixtureBundle, signedInAgent, startSecondComputer } from './second-computer.ts'
 import { newTask, pickInRow, send } from './ui.ts'
 
 import type { Stack } from './stack.ts'
@@ -17,71 +16,6 @@ import type { Page } from 'playwright-core'
 
 const LABEL = 'E2E Codex mini'
 const PROBE_FAILS = join(artifacts, 'model-recovery-probe-fails')
-
-/** The app's bundle with the fixture agent as the computer's own Codex. */
-function codexBundle(stack: Stack): string {
-  const real = join(DESKTOP_DIR, 'build', 'local-runtime', 'linux-x64')
-  const root = join(artifacts, 'model-recovery-bundle')
-  const adapter = join(root, 'adapters', 'codex')
-  const manifest = JSON.parse(readFileSync(join(real, 'manifest.json'), 'utf8')) as {
-    adapters: Record<string, { version: string }>
-  }
-
-  // Copies, not links: the bundle's scripts run only when started by their own path.
-  cpSync(real, root, {
-    recursive: true,
-    filter: (source) => !source.startsWith(join(real, 'adapters')) || source === real,
-  })
-  mkdirSync(adapter, { recursive: true })
-  cpSync(
-    join(real, 'adapters', 'claude-code', 'mcp-http-bridge.mjs'),
-    join(adapter, 'mcp-http-bridge.mjs'),
-  )
-  writeFileSync(
-    join(adapter, 'agent.mjs'),
-    [
-      `process.env.E2E_ACP_LOG = ${JSON.stringify(stack.acpLog)}`,
-      "process.env.E2E_AGENT = 'local-codex'",
-      `process.env.E2E_RELEASE = ${JSON.stringify(join(artifacts, 'model-recovery-release'))}`,
-      `process.env.E2E_HOLD_OPENING = ${JSON.stringify(join(artifacts, 'model-recovery-never'))}`,
-      `process.env.E2E_MODEL_PROBE_FAILS = ${JSON.stringify(PROBE_FAILS)}`,
-      `await import(${JSON.stringify(pathToFileURL(join(import.meta.dirname, 'acp-fixture.mjs')).href)})`,
-      '',
-    ].join('\n'),
-  )
-  writeFileSync(
-    join(root, 'manifest.json'),
-    JSON.stringify({
-      ...manifest,
-      adapters: { codex: { entry: 'agent.mjs', version: manifest.adapters.codex?.version } },
-    }),
-  )
-
-  return root
-}
-
-/** The computer's own `codex`, installed and signed in; never a vendor's CLI. */
-function codexHome(): string {
-  const home = join(artifacts, 'model-recovery-home')
-  const bin = join(home, '.local', 'bin')
-
-  mkdirSync(bin, { recursive: true })
-  writeFileSync(
-    join(bin, 'codex'),
-    [
-      '#!/bin/sh',
-      'case "$*" in',
-      '  *--version*) echo "codex-cli 0.169.0" ;;',
-      '  *login*status*) echo "Logged in using ChatGPT" ;;',
-      '  *) exit 0 ;;',
-      'esac',
-      '',
-    ].join('\n'),
-    { mode: 0o755 },
-  )
-
-  return home
-}
 
 const chip = (page: Page) => page.getByRole('button', { name: /^Model settings/ })
 /** How often that computer has tried to read its agent's models. */
@@ -92,7 +26,6 @@ export const modelRecoveryScenarios: Scenario[] = [
     name: 'a Task moved to a computer whose model read failed lists its models when the picker asks again',
     run: async (page, stack) => {
       writeFileSync(PROBE_FAILS, '')
-      const home = codexHome()
 
       // The computer joins while the runtime menu is open and the pointer rests on the fixture
       // agent's row, so its row slides another row under the pointer and opens that row's
@@ -104,9 +37,13 @@ export const modelRecoveryScenarios: Scenario[] = [
 
       await row('E2E fixture agent').hover()
       const computer = await startSecondComputer(stack, LABEL, {
-        runtimeDir: codexBundle(stack),
-        // Its own `codex` comes first, ahead of anything this runner has on its PATH.
-        env: { HOME: home, PATH: `${join(home, '.local', 'bin')}:${process.env.PATH ?? ''}` },
+        runtimeDir: fixtureBundle(
+          stack,
+          'model-recovery',
+          join(artifacts, 'model-recovery-release'),
+          { provider: 'codex', env: { E2E_MODEL_PROBE_FAILS: PROBE_FAILS } },
+        ),
+        ...signedInAgent('', 'codex'),
       })
 
       try {

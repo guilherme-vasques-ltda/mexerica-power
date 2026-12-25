@@ -130,10 +130,6 @@ export const deviceApi = {
     window.api.deviceAccessHistory(deviceId, teamId, before),
   localShareSet: (deviceId: string, teamId: string, input: LocalShareInput) =>
     window.api.localShareSet(deviceId, teamId, input),
-  localShareTrusts: (deviceId: string, teamId: string) =>
-    window.api.localShareTrusts(deviceId, teamId),
-  localShareUntrust: (deviceId: string, teamId: string, actorId: string) =>
-    window.api.localShareUntrust(deviceId, teamId, actorId),
   computerNotifyShared: (key: string, teamId: string, title: string, body: string) =>
     window.api.computerNotifyShared(key, teamId, title, body),
   runtimeSignInAsk: (teamId: string, runtimeId: string, sessionId: string) =>

@@ -11,34 +11,12 @@ import { clusterScopeFromSelection, connectKubernetesCluster } from '../../lib/k
 
 import { selectActiveTab } from './store/workspaceState'
 
-import type { WorkspaceAccountsResult } from './useWorkspaceAccounts'
-import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
-import type { WorkspaceAgentLinksResult } from './useWorkspaceAgentLinks'
-import type { WorkspaceInvitationsResult } from './useWorkspaceInvitations'
-import type { WorkspaceNamespacesResult } from './useWorkspaceNamespaces'
-import type { WorkspaceScopeActionsResult } from './useWorkspaceScopeActions'
-import type { WorkspaceShellStateResult } from './useWorkspaceShellState'
-import type { WorkspaceTabSyncResult } from './useWorkspaceTabSync'
-import type { WorkspaceTakeoverResult } from './useWorkspaceTakeover'
-import type { WorkspaceTeamResourcesResult } from './useWorkspaceTeamResources'
-import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
-import type { WorkspaceProps } from './workspaceProps'
+import type { WorkspaceTakeoverArgs, WorkspaceTakeoverResult } from './useWorkspaceTakeover'
 import type { KubernetesClusterSelection } from '../../lib/kubernetesCluster'
 
-type Args = WorkspaceProps &
-  WorkspaceShellStateResult &
-  WorkspaceActiveTabResult &
-  WorkspaceTabSyncResult &
-  WorkspaceTeamsResult &
-  WorkspaceInvitationsResult &
-  WorkspaceTeamResourcesResult &
-  WorkspaceNamespacesResult &
-  WorkspaceAccountsResult &
-  WorkspaceScopeActionsResult &
-  WorkspaceAgentLinksResult &
-  WorkspaceTakeoverResult
+export type WorkspaceClusterEntryArgs = WorkspaceTakeoverArgs & WorkspaceTakeoverResult
 
-export function useWorkspaceClusterEntry(a: Args) {
+export function useWorkspaceClusterEntry(a: WorkspaceClusterEntryArgs) {
   const {
     setTeams,
     tabs,

@@ -17,8 +17,7 @@ import {
   standsIn,
 } from './decision-client.ts'
 import type { DecisionAnswer, DecisionFailure, DecisionQuery } from './decision-client.ts'
-
-import { axLock } from './confirm-policy.ts'
+import { axLocks } from './confirm-policy.ts'
 import { controlIdentityOf } from './control-identity.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { AX_GEOMETRY_TTL_MS } from './geometry.ts'
@@ -50,16 +49,16 @@ export type AxSnapshot = {
   scale: number
   appName: string
   windowTitle: string
+  site?: string | null
   bundleId?: string
   nodes: readonly Node[]
 }
-export type AxTarget = {
+export type AxTarget = ReturnType<ReturnType<typeof axLocks>> & {
   target: OverlayTarget
   identity: string
   controlIdentity: ControlIdentity
   token: string
   geometryExpiresAt: number
-  lock: ReturnType<typeof axLock>
 }
 export type AxQuery = {
   grant: SkybergaGrant
@@ -106,6 +105,7 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
   const byIndex = new Map(snapshot.nodes.map((node) => [node.index, node]))
 
   if (byIndex.size !== snapshot.nodes.length) return []
+  const locks = axLocks(snapshot.nodes, snapshot)
 
   return snapshot.nodes.flatMap((node) => {
     if (
@@ -181,31 +181,18 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
           controlIdentity: controlIdentityOf(node),
           token: node.element_token,
           geometryExpiresAt: snapshot.observedAt + AX_GEOMETRY_TTL_MS,
-          lock: axLock(node, snapshot),
+          ...locks(node, ancestors),
         },
       },
     ]
   })
 }
 
-export function createAxResolver(
-  decide: Decide,
-  telemetry?: { record: (stage: 'filterMs' | 'validationMs', ms: number) => void },
-) {
-  const recent: OverlayTarget[] = []
-
-  function keep(ax: AxTarget) {
-    if (recent.length === 5) recent.shift()
-    recent.push(structuredClone(ax.target))
-
-    return ax
-  }
-
+export function createAxResolver(decide: Decide) {
   return {
     async resolve(snapshot: AxSnapshot, query: AxQuery, signal: AbortSignal): Promise<Resolution> {
       if (query.floor === 'deny') return { error: 'policy_denied' }
       if (signal.aborted) return { error: 'target_changed' }
-      const start = performance.now()
       const wanted = norm(query.label)
       const whole = standsIn(wanted)
       const ranked = members(snapshot)
@@ -235,13 +222,12 @@ export function createAxResolver(
         .sort((a, b) => b.score - a.score || a.node.index - b.node.index)
       const best = ranked[0]
 
-      telemetry?.record('filterMs', performance.now() - start)
       if (!best) return { error: 'target_changed' }
       if (
         (best.score >= 4 || (wanted === '' && best.score === 1)) &&
         best.score > (ranked[1]?.score ?? -1)
       )
-        return { target: keep(best.ax), risk: query.floor }
+        return { target: best.ax, risk: query.floor }
       if (best.score === 3) return { error: 'target_not_found' }
       if (ranked.length < 2) return { error: 'target_changed' }
       const sendable = ranked.filter(({ node }) => isExportableRole(node.role)).slice(0, 15)
@@ -271,7 +257,7 @@ export function createAxResolver(
       if (!picked || answer.risk === 'deny') return { error: 'target_changed' }
 
       return {
-        target: keep(picked.ax),
+        target: picked.ax,
         risk: query.floor === 'approval' ? 'approval' : answer.risk,
       }
     },
@@ -292,14 +278,12 @@ export function createAxResolver(
       const first = hits[0]
 
       return first && hits.slice(1).every(({ node }) => first.ancestors.includes(node))
-        ? keep(first.ax)
+        ? first.ax
         : null
     },
     reobserve(snapshot: AxSnapshot, initial: AxTarget): AxTarget | null {
-      const start = performance.now()
       const matches = members(snapshot).filter(({ ax }) => ax.identity === initial.identity)
 
-      telemetry?.record('validationMs', performance.now() - start)
       const next = matches[0]?.ax
 
       if (
@@ -310,11 +294,7 @@ export function createAxResolver(
       )
         return null
 
-      return keep(next)
-    },
-    history: () => structuredClone(recent),
-    clear: () => {
-      recent.length = 0
+      return next
     },
   }
 }

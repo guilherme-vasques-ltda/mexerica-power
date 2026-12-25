@@ -12,9 +12,6 @@ const T0 = new Date('2026-12-19T02:00:00.000Z')
 const after = (ms: number) => new Date(T0.getTime() + ms)
 
 const baseInput = () => ({
-  enabled: true,
-  provider: 'claude-code',
-  isRecurringSameSession: true,
   nextScheduledRunAt: after(60 * 60_000),
   contextTokens: DEFAULT_MIN_CONTEXT_TOKENS,
   lastTurnCompletedAt: T0,
@@ -26,14 +23,7 @@ describe('resolvePromptCacheTtlMs', () => {
     expect(resolvePromptCacheTtlMs({})).toBe(DEFAULT_PROMPT_CACHE_TTL_MS)
   })
 
-  test('uses explicit positive promptCacheTtlMs override', () => {
-    expect(resolvePromptCacheTtlMs({ promptCacheTtlMs: 120_000 })).toBe(120_000)
-  })
-
-  test('detects 1h TTL from extendedPromptCache flag or ephemeral_1h_input_tokens', () => {
-    expect(resolvePromptCacheTtlMs({ extendedPromptCache: true })).toBe(
-      EXTENDED_PROMPT_CACHE_TTL_MS,
-    )
+  test('detects 1h TTL from ephemeral_1h_input_tokens', () => {
     expect(resolvePromptCacheTtlMs({ rawUsage: { ephemeral_1h_input_tokens: 500 } })).toBe(
       EXTENDED_PROMPT_CACHE_TTL_MS,
     )
@@ -74,7 +64,7 @@ describe('evaluateIdleWarmCompaction', () => {
   test('skips when next run is within 1h extended cache TTL', () => {
     const decision = evaluateIdleWarmCompaction({
       ...baseInput(),
-      extendedPromptCache: true,
+      rawUsage: { cache_creation: { ephemeral_1h_input_tokens: 5_000 } },
       nextScheduledRunAt: after(30 * 60_000),
     })
 
@@ -94,47 +84,14 @@ describe('evaluateIdleWarmCompaction', () => {
     expect(decision.expiresAt.getTime()).toBe(T0.getTime() + EXTENDED_PROMPT_CACHE_TTL_MS)
   })
 
-  test('skips when disabled', () => {
-    expect(evaluateIdleWarmCompaction({ ...baseInput(), enabled: false })).toEqual({
-      action: 'skip',
-      reason: 'disabled',
-    })
-  })
-
-  test('skips non-Claude providers', () => {
-    expect(evaluateIdleWarmCompaction({ ...baseInput(), provider: 'codex' })).toEqual({
-      action: 'skip',
-      reason: 'unsupported_provider',
-    })
-  })
-
-  test('skips archived or deleted conversations', () => {
-    expect(evaluateIdleWarmCompaction({ ...baseInput(), archived: true })).toEqual({
-      action: 'skip',
-      reason: 'conversation_archived',
-    })
-    expect(evaluateIdleWarmCompaction({ ...baseInput(), deleted: true })).toEqual({
-      action: 'skip',
-      reason: 'conversation_archived',
-    })
-  })
-
-  test('skips when already compacted or last turn was /compact', () => {
-    expect(evaluateIdleWarmCompaction({ ...baseInput(), alreadyCompactedForTurn: true })).toEqual({
-      action: 'skip',
-      reason: 'already_compacted',
-    })
+  test('skips when last turn was /compact', () => {
     expect(evaluateIdleWarmCompaction({ ...baseInput(), lastTurnText: '  /Compact ' })).toEqual({
       action: 'skip',
       reason: 'last_turn_was_compact',
     })
   })
 
-  test('skips non-recurring or missing next run', () => {
-    expect(evaluateIdleWarmCompaction({ ...baseInput(), isRecurringSameSession: false })).toEqual({
-      action: 'skip',
-      reason: 'not_recurring_same_session',
-    })
+  test('skips a missing next run', () => {
     expect(evaluateIdleWarmCompaction({ ...baseInput(), nextScheduledRunAt: null })).toEqual({
       action: 'skip',
       reason: 'not_recurring_same_session',

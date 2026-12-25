@@ -26,6 +26,36 @@ export function TowerNotice({ children }: { children: ReactNode }) {
   )
 }
 
+export function TowerUnavailable() {
+  return (
+    <TowerNotice>
+      <TowerControl aria-hidden className="size-6 text-tertiary" />
+      {t('The Control tower is not available on this server.')}
+    </TowerNotice>
+  )
+}
+
+export function TowerLoadMore({
+  tower,
+}: {
+  tower: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown }
+}) {
+  if (!tower.hasNextPage) return null
+
+  return (
+    <div className="flex justify-center pt-3">
+      <Button
+        size="sm"
+        variant="secondary"
+        disabled={tower.isFetchingNextPage}
+        onClick={() => void tower.fetchNextPage()}
+      >
+        {t('Load more')}
+      </Button>
+    </div>
+  )
+}
+
 export function TowerHeader({
   counts,
   asOf,

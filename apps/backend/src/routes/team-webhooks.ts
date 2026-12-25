@@ -23,6 +23,7 @@ import {
 import { sealNewWebhookSigningSecret } from '@/mexerica/webhooks/signing'
 import { DEFAULT_WEBHOOK_SCOPE, WEBHOOK_SCOPES } from '@/mexerica/webhooks/subscriptions'
 import { requireTeamRole } from '@/middleware/auth'
+import { headerValue, sealHeaders, uniqueNames } from '@/routes/stored-headers'
 
 import type { TeamWebhook } from '@/lib/webhooks/store'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -46,13 +47,6 @@ const headerName = z
   .string()
   .regex(/^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}$/, 'Invalid header name')
   .refine((name) => !RESERVED_HEADER.test(name), 'This header is set by Mexerica')
-const headerValue = z
-  .string()
-  .min(1)
-  .max(4096)
-  .regex(/^[^\r\n\0]*$/, 'Invalid header value')
-const uniqueNames = (headers: { name: string }[]) =>
-  new Set(headers.map((h) => h.name.toLowerCase())).size === headers.length
 const events = z
   .array(z.enum(WEBHOOK_EVENTS))
   .min(1)
@@ -165,23 +159,6 @@ teamWebhooksRoutes.post('/', zv('json', createSchema), async (c) => {
   )
 })
 
-function resolveNextHeaders(
-  hook: TeamWebhook,
-  moved: boolean,
-  headers: { name: string; value?: string }[] | undefined,
-) {
-  const stored = new Map(moved ? [] : hook.headers.map((h) => [h.name.toLowerCase(), h.value]))
-
-  return (moved ? (headers ?? []) : headers)?.map((h) => {
-    const value =
-      h.value === undefined ? stored.get(h.name.toLowerCase()) : encryptWebhookSecret(h.value)
-
-    if (!value) throw new AppError(400, 'header_value_required', `Enter a value for ${h.name}.`)
-
-    return { name: h.name, value }
-  })
-}
-
 teamWebhooksRoutes.patch('/:id', zv('json', updateSchema), async (c) => {
   const { headers, reauthorize, ...rest } = c.req.valid('json')
   const hook = await findHook(c.get('teamId'), c.req.param('id'))
@@ -189,7 +166,10 @@ teamWebhooksRoutes.patch('/:id', zv('json', updateSchema), async (c) => {
   const scopeChanged =
     rest.scope !== undefined && rest.scope !== (hook.scope ?? DEFAULT_WEBHOOK_SCOPE)
   const updatePrincipal = Boolean(reauthorize) || moved || scopeChanged
-  const nextHeaders = resolveNextHeaders(hook, moved, headers)
+  // Stored values stay with the address they were entered for.
+  const keptHeaders = moved ? [] : hook.headers
+  const nextHeaders =
+    moved || headers ? sealHeaders(keptHeaders, headers ?? [], encryptWebhookSecret) : undefined
   const rotatedForMove = moved ? sealNewWebhookSigningSecret() : null
   const now = new Date()
   const unsetFields: Record<string, ''> = {

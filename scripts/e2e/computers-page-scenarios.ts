@@ -2,8 +2,7 @@
 // The Computers page's own toolbar: what its search searches.
 import { join } from 'node:path'
 
-import { join as joinTeam } from './agent-sign-in-scenarios.ts'
-import { client } from './binding-access-scenarios.ts'
+import { client, join as joinTeam } from './binding-access-scenarios.ts'
 import { laptopOnline } from './laptop-fixture.ts'
 import { artifacts, until } from './processes.ts'
 import { openComputers, sizeWindow } from './ui.ts'

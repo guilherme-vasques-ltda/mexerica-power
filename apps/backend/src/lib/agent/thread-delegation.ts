@@ -2,7 +2,10 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import { isBergaStep } from '@/mexerica/berga/step-key'
+import { helperReadGrants } from '@/mexerica/plugins/private-history'
+import { projectWorkOf } from '@/mexerica/projects/bot-marker'
 import { assertRoomBelow } from '@/mexerica/reserved-bots/boundary'
+import { stopPointsForJob } from '@/mexerica/stop-points/job'
 
 import { getSessionBypass, initializeSessionBypass } from './auto-mode/store'
 import { normalizeConversationTriggerRun } from './conversation-trigger-run'
@@ -12,19 +15,11 @@ import {
   setConversationArchived,
   upsertConversationShell,
 } from './db'
+import { delegationThreadId } from './delegation-thread-id'
 
 import type { AgentConversation } from './db'
 import type { ThreadActor } from './thread-bridge'
 import type { ThreadModelPick } from './thread-runtime'
-
-/** A request key identifies one delegation, never the next unrelated task. */
-export function delegationThreadId(actor: ThreadActor, requestId: string): string {
-  const digest = createHash('sha256')
-    .update(JSON.stringify([actor.userId, actor.teamId, actor.sessionId, requestId]))
-    .digest('hex')
-
-  return `${digest.slice(0, 8)}-${digest.slice(8, 12)}-5${digest.slice(13, 16)}-a${digest.slice(17, 20)}-${digest.slice(20, 32)}`
-}
 
 export async function prepareThread(
   actor: ThreadActor,
@@ -67,8 +62,12 @@ export async function prepareThread(
     parentSessionId: actor.sessionId,
     delegation,
     originChannelIds,
-    parentGrants: privateStep ? { generalAccess: 'none' } : source,
+    // Mexerica (MEP-1783): written with the job itself, so it never starts without them.
+    jobStopPoints: stopPointsForJob(source),
+    // Mexerica: a Bot that read plugin data passes none of its old readers on (MEP-1968).
+    parentGrants: privateStep ? { generalAccess: 'none' } : await helperReadGrants(source),
     workspace: source.workspace,
+    ...projectWorkOf(source),
     ...(trigger ? { trigger } : {}),
   })
 

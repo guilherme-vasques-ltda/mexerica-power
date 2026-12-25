@@ -19,7 +19,7 @@ private final class Hub {
 
     var ids: [String] { bodies.compactMap { $0["messages"]?[0]?["id"]?.stringValue } }
 
-    func sender(_ outbox: OfflineOutbox, team: String? = "team") -> OfflineSender {
+    func sender(_ outbox: OfflineOutbox) -> OfflineSender {
         let sender = OfflineSender(outbox: outbox, ports: .init(
             available: { self.offered },
             upload: { _, _ in self.uploads += 1; return .object(["type": .string("data-attachment")]) },
@@ -32,7 +32,7 @@ private final class Hub {
             delivered: { self.delivered.append($0.id) },
             now: { self.now },
             sleep: { self.pauses.append($0); await Task.yield() }))
-        sender.team = team
+        sender.team = "team"
         return sender
     }
 }

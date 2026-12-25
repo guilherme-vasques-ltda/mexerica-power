@@ -2,23 +2,18 @@
 import { open, writeFile } from 'node:fs/promises'
 
 import { dialog } from 'electron'
-import { strToU8, zipSync } from 'fflate'
 
 import { brandText } from '../../src/mexerica/brand.ts'
 import { accountSignal, stillCurrent } from '../account-request.ts'
 
 import { botTemplateBundle } from './bot-templates.ts'
 import { agentAccount, callJson } from './http.ts'
-import nubie from './nubie-onboarding.json' with { type: 'json' }
-import { starterGreeting } from './starter-greeting.ts'
-import { starterInstructions } from './starter-instructions.ts'
 
 import type {
   BotImportPreview,
   BotImportSelection,
   BotImportStart,
   BotImportTarget,
-  StarterBotOptions,
 } from '../../src/api/bot-import-types.ts'
 
 const limit = 100_000_000
@@ -68,30 +63,6 @@ export async function chooseBotImport(
   if (!bytes) return null
 
   return previewBotImport(target, bytes, newCopy)
-}
-
-export function previewStarterBot(target: BotImportTarget, options: StarterBotOptions) {
-  const [template] = nubie.bots
-  const manifest = {
-    ...nubie,
-    bots: [
-      {
-        ...template,
-        name: options.name,
-        greeting: starterGreeting(options.locale, options.connectorNames, target.agentRuntime),
-        // Decided by where it was actually placed; the screen never says.
-        instructions: starterInstructions({
-          locale: options.locale,
-          connectorNames: options.connectorNames,
-          agentRuntime: target.agentRuntime,
-          template: brandText(template.instructions),
-        }),
-      },
-    ],
-  }
-  const bytes = zipSync({ 'manifest.json': strToU8(JSON.stringify(manifest)) })
-
-  return previewBotImport(target, bytes, false)
 }
 
 async function previewBotImport(

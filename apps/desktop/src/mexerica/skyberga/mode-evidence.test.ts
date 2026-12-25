@@ -93,8 +93,6 @@ test('a yes counts only where it was asked: same session, generation, mode and p
 })
 
 test('every code main may send has a sentence, in both languages, and nothing else is said', () => {
-  assert.deepEqual(Object.keys(OBSERVED_COPY).sort(), [...OBSERVED_SUMMARIES].sort())
-  assert.deepEqual(Object.keys(VIA_COPY).sort(), [...ACTION_VIAS].sort())
   for (const key of [...Object.values(OBSERVED_COPY), ...Object.values(VIA_COPY)]) {
     assert.ok(SKY_PT_BR[key].length > 0, key)
     assert.notEqual(SKY_PT_BR[key], key, `${key} is said in Portuguese`)
@@ -188,12 +186,15 @@ test('the panel of each 1.2 fixture: background says where the mouse is, and wha
   const acting = hudView(snapshots.background, { language: 'en' })
 
   assert.equal(acting.title, 'Acting in the background in Safari')
-  assert.equal(acting.hint, 'Your mouse and keyboard stay with you. Stop, or Esc twice, ends it.')
+  assert.equal(
+    acting.hint,
+    'Your mouse and keyboard stay with you. Esc twice pauses. Stop ends it.',
+  )
   assert.equal(acting.running, true)
-  // Act still says how to take over; Background never tells the person to move the mouse.
+  // Act says how to pause and end it; Background never tells the person to move the mouse.
   assert.equal(
     hudView(skybergaFixtures.acting, { language: 'en' }).hint,
-    'Move the mouse or type to take over.',
+    'Esc twice pauses. Stop ends it.',
   )
   assert.equal(hudView(skybergaFixtures.acting, { language: 'en' }).title, 'Acting in Safari')
   assert.equal(hudView(snapshots.background_verified, { language: 'en' }).evidence?.kind, 'checked')

@@ -7,6 +7,8 @@ import { BUTTON_LABELS } from '../../../electron/main/mexerica/skyberga/button-l
 import { exportAxLabel } from '../../../electron/main/mexerica/skyberga/decision-redaction.ts'
 import { LOCALES } from '../../i18n/languages.ts'
 
+import { CARD_KEYS, CARD_LOCALES } from './copy.card.ts'
+import { CONTROL_LOCALES, CONTROL_PT_BR } from './copy.control.ts'
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
 import { LIVE_ACT_LOCALES, LIVE_ACT_PT_BR } from './copy.live-act.ts'
 import { LIVE_CAPTION_LOCALES, LIVE_CAPTION_PT_BR } from './copy.live-caption.ts'
@@ -18,8 +20,9 @@ import {
 import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
 import { OPEN_LOCALES, OPEN_PT_BR } from './copy.open.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
-import { SETTINGS_KEYS, SETTINGS_LOCALES } from './copy.settings-locales.ts'
+import { SETTINGS_LOCALES } from './copy.settings-locales.ts'
 import { sky, SKY_PT_BR, skyCount } from './copy.ts'
+import { MODE_COPY } from './mode.ts'
 
 const here = import.meta.dirname
 const sources = fs
@@ -125,7 +128,7 @@ test('the Settings page strings exist in all 21 app locales, with no internal na
     const table = SETTINGS_LOCALES[code as keyof typeof SETTINGS_LOCALES]
 
     assert.ok(table, `Missing Settings locale table for ${code}`)
-    for (const key of SETTINGS_KEYS) {
+    for (const key of Object.keys(SETTINGS_LOCALES.es) as (keyof typeof SETTINGS_LOCALES.es)[]) {
       assert.ok(table[key]?.trim(), `${code}: ${key}`)
       assert.deepEqual(placeholders(table[key]), placeholders(key), `${code}: ${key}`)
       assert.equal(
@@ -136,7 +139,7 @@ test('the Settings page strings exist in all 21 app locales, with no internal na
     }
     assert.notEqual(sky('Quick decisions (Jev)', undefined, code), 'Quick decisions (Jev)')
   }
-  for (const key of SETTINGS_KEYS) {
+  for (const key of Object.keys(SETTINGS_LOCALES.es) as (keyof typeof SETTINGS_LOCALES.es)[]) {
     assert.ok(Object.hasOwn(SKY_PT_BR, key), key)
     assert.doesNotMatch(SKY_PT_BR[key], /\bJev\b|Decisions|Realtime/, key)
   }
@@ -155,6 +158,17 @@ test('what Live and Act do on their own reads in all 21 app locales (MEP-1217)',
   }
 })
 
+test('how to pause, go on, approve and end the work reads in all 21 app locales', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
+    const table = CONTROL_LOCALES[code as keyof typeof CONTROL_LOCALES]
+
+    for (const key of Object.keys(CONTROL_PT_BR) as (keyof typeof CONTROL_PT_BR)[]) {
+      assert.ok(table[key].trim() && table[key] !== key, `${code}: ${key}`)
+      assert.equal(sky(key, undefined, code), table[key])
+    }
+  }
+})
+
 test('why the card asks at the fixed lock reads in all 21 app locales (MEP-1220)', () => {
   for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
     const table = LOCK_LOCALES[code as keyof typeof LOCK_LOCALES]
@@ -166,6 +180,38 @@ test('why the card asks at the fixed lock reads in all 21 app locales (MEP-1220)
     }
   }
   assert.equal(sky('Payment|lock', undefined, 'en'), 'Payment')
+})
+
+test('everything the request card says reads in all 21 app locales (MEP-2070)', () => {
+  // A key with no text of its own reads in English, and nothing else notices. So the keys come from
+  // the code of the card, not from the table.
+  const code = sources
+    .filter(({ file }) => file === 'ApprovalCard.tsx' || file === 'describe.ts')
+    .map((source) => source.code)
+    .join('\n')
+  const said = (Object.keys(SKY_PT_BR) as (keyof typeof SKY_PT_BR)[]).filter((key) =>
+    code.includes(`'${key}'`),
+  )
+  const lines = Object.values(MODE_COPY).map(({ line }) => line)
+  // Only holes and a dot, the same in every language.
+  const wordless = '{mode} · {what}'
+
+  assert.ok(said.includes('Expires in {n} s') && said.includes('Click') && said.includes(wordless))
+  for (const { code: language } of LOCALES) {
+    if (language === 'en' || language === 'pt-BR') continue
+    const table: Record<string, string> = {
+      ...CARD_LOCALES[language],
+      ...CONTROL_LOCALES[language],
+      ...LOCK_LOCALES[language],
+    }
+
+    for (const key of [...CARD_KEYS, ...said, ...lines]) {
+      if (key === wordless) continue
+      assert.ok(table[key]?.trim(), `${language}: ${key}`)
+      assert.deepEqual(placeholders(table[key]), placeholders(key), `${language}: ${key}`)
+      assert.equal(sky(key, undefined, language), table[key], `${language}: ${key}`)
+    }
+  }
 })
 
 test('why Skyberga did not open, and what helps, reads in all 21 app locales (MEP-1614)', () => {

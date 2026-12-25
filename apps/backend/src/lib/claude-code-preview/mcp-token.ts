@@ -13,6 +13,7 @@ import {
 import { logEvent } from '@/lib/observability'
 import { isTokenProvenance } from '@/mexerica/connector-provenance-format'
 import { validEngineTopicClaims } from '@/mexerica/engine/topic-host'
+import { redactSkillsTokens } from '@/mexerica/secrets/skills-token'
 
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { TokenProvenance } from '@/mexerica/connector-provenance-format'
@@ -219,14 +220,14 @@ export function scopedPathAllowed(
   return !claims.lim || limitedTokenPathAllowed(path)
 }
 
-const SIGNED_TOKEN = /\beyJ[\w-]*\.[\w-]+\.[\w-]+/gu
-const SKILLS_TOKEN = /\bnuphos-runtime-skills-v1\.[^\s"'\\]+/gu
+// The signature is checked, so what comes right before does not matter.
+const SIGNED_TOKEN = /eyJ[\w-]{8,512}\.[\w-]+\.[\w-]+/gu
 
 /** Replaces every token this backend signed in runtime output so tokens never reach transcripts. */
-export function redactSignedTokens(text: string): string {
-  return text
-    .replace(SIGNED_TOKEN, (token) => (signedPayload(token) ? '[redacted]' : token))
-    .replace(SKILLS_TOKEN, '[redacted]')
+export function redactSignedTokens(text: string, growing = false): string {
+  const clean = text.replace(SIGNED_TOKEN, (token) => (signedPayload(token) ? '[redacted]' : token))
+
+  return redactSkillsTokens(clean, growing)
 }
 
 /** Claims when the token is a valid, unexpired preview-MCP token; else null. */
@@ -249,9 +250,6 @@ export function verifyPreviewMcpToken(token: string, toolsPath?: string): Previe
   if (claims.prv !== undefined && !isTokenProvenance(claims.prv)) return null
   if (claims.req !== undefined && (typeof claims.req !== 'string' || !claims.req)) return null
   if (typeof claims.sub !== 'string' || !claims.sub) return null
-  // Tokens minted before the owner/actor split are same-principal tokens.
-  // Normalize them here so a rolling deploy does not strand active turns.
-  if (typeof claims.own === 'undefined') claims.own = claims.sub
   if (typeof claims.own !== 'string' || !claims.own) return null
   if (typeof claims.sid !== 'string' || !claims.sid) return null
   if (typeof claims.tid !== 'string' || !claims.tid) return null

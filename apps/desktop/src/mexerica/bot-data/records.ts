@@ -20,7 +20,6 @@ export type Usage = {
   auxiliary: number | null
   reusable: number | null
   updated: number | null
-  measured: number
 }
 
 export function summarize(items: Usage[]) {

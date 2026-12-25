@@ -11,12 +11,6 @@ import { usable } from '../../lib/agentName'
 import { usePublicBots } from '../../mexerica/guest-bot/usePublicBots'
 import { binding, newBotBinding } from '../../mexerica/engine/newBot'
 import { useBotVps } from '../../mexerica/engine/useBotVps'
-import {
-  clearConnectOnLanding,
-  clearFirstBotDraft,
-  peekFirstBotDraft,
-  wantsConnectOnLanding,
-} from '../../mexerica/first-use/firstBotDraft'
 import { FirstUseGuide } from '../../mexerica/first-use/FirstUseGuide'
 import { connectExternalBot } from '../../mexerica/bot-bridge/connectExternalBot'
 import { AgentConnectDialog } from '../../mexerica/bot-bridge/AgentConnectDialog'
@@ -58,9 +52,8 @@ export function NewChatButton({
   firstBot?: boolean
   onCreated: (sessionId: string) => void
 }) {
-  // A tour that ended without an AI lands here, on the first Bot, with "Connect your AI" open.
-  const [open, setOpen] = useState(() => empty && wantsConnectOnLanding())
-  const [connecting, setConnecting] = useState(() => empty && wantsConnectOnLanding())
+  const [open, setOpen] = useState(false)
+  const [connecting, setConnecting] = useState(false)
   // Counts the AIs that became ready while connecting, so the form goes on with the Bot it held.
   const [connected, setConnected] = useState(0)
   // Set when Back leaves "Connect your AI" with no AI: Create then explains and waits for the
@@ -76,9 +69,6 @@ export function NewChatButton({
   const [pickerOpen, setPickerOpen] = useState(false)
   const [template, setTemplate] = useState<{ id: string; version: string } | null>(null)
 
-  useEffect(() => {
-    if (empty) clearConnectOnLanding()
-  }, [empty])
   // Mexerica: no form; the new chat opens on its page with the steps in Grok.
   const connectExternal = (provider: 'grok' | 'muse' | 'dots' = 'grok') => {
     if (connectingExternal.current) return
@@ -276,6 +266,13 @@ export function NewChatButton({
               }}
             />
           }
+          packages={{
+            teamId,
+            onOpen: (sessionId) => {
+              setPickerOpen(false)
+              onCreated(sessionId)
+            },
+          }}
           onClose={() => setPickerOpen(false)}
           onPick={(picked) => {
             setPickerOpen(false)
@@ -318,11 +315,9 @@ function NewBotForm({
 }) {
   // A Mexeriquinha as the server would derive one, picked here and sent as the Bot's avatar, so
   // the face shown while the name is typed is the face the Bot has once it exists.
-  const [avatar, setAvatar] = useState(
-    () => peekFirstBotDraft()?.avatar ?? derivedMexeriquinha(crypto.randomUUID()),
-  )
+  const [avatar, setAvatar] = useState(() => derivedMexeriquinha(crypto.randomUUID()))
   const [background, setBackground] = useState<BotAvatarBackground>('none')
-  const [name, setName] = useState(() => peekFirstBotDraft()?.name ?? '')
+  const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [coordinate, setCoordinate] = useState(false)
   const [linkedEngine, setLinkedEngine] = useState<{ id: string; model?: string }>()
@@ -411,7 +406,6 @@ function NewBotForm({
       }
 
       setCreatedBot(bot)
-      clearFirstBotDraft()
       receiveAgentAvatars([bot], startedAt)
       // A Bot is talked to in its own chat: a channel with the Bot in it.
       channel.current ??= await createBotChannel(teamId, bot.sessionId)

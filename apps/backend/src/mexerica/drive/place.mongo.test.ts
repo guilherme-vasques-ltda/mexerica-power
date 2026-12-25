@@ -6,15 +6,13 @@ import { closeDb, connectDb } from '@/lib/db'
 
 import { storageContext } from '../bot-storage/context'
 import { createPendingFile, ensureSpace, receiveFile } from '../bot-storage/files'
-import { documentHosts } from '../bot-storage/device'
+import { documentHost, documentHosts } from '../bot-storage/device'
 import {
   storageConnectionHeads,
   storageConnections,
   storageFiles,
   storageSpaces,
 } from '../bot-storage/store'
-
-import { documentHost } from '../bot-storage/device'
 
 import { placeDocument } from './place'
 import { placeOf } from './place-view'
@@ -24,7 +22,7 @@ import type { DocumentHint } from './place'
 import type { DeviceDeps, HostState } from '../bot-storage/device'
 import type { BotStorageContext } from '../bot-storage/files'
 import type { DevicePlace, DeviceStorageSocket } from '../bot-storage/providers/device'
-import type { StorageConnection, StorageLocation, StorageSpace } from '../bot-storage/types'
+import type { StorageConnection, StorageSpace } from '../bot-storage/types'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)

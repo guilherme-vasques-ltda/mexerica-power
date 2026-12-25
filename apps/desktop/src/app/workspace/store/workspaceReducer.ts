@@ -180,10 +180,6 @@ function applyTabAction(state: WorkspaceState, action: TabAction): WorkspaceStat
           ? bucket
           : { ...bucket, dockOpen: action.open },
       )
-    case 'setTabs':
-      return writeBucket(state, action.sessionKey, (bucket) =>
-        bucket.tabs === action.tabs ? bucket : { ...bucket, tabs: action.tabs },
-      )
     case 'openTab':
       return writeBucket(state, action.sessionKey, (bucket) =>
         openTabIn(bucket, action.tab, action.options),

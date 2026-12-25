@@ -6,6 +6,7 @@ import { Hono } from 'hono'
 import { config } from '@/config'
 import { agentConversations, getConversation } from '@/lib/agent/db'
 import { pendingKey, localQueues } from '@/lib/agent/pending-messages'
+import { installQueuedTurnStarter } from '@/lib/agent/session-released'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { projects } from '@/mexerica/projects/store'
@@ -78,6 +79,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('confirmed Linear Task', () => {
       !/^nuphos_test(?:_|$)/u.test(config.mongoDb)
     )
       throw new Error('Use an isolated nuphos_test database')
+    // Another suite in this process may leave it on, and the queued Task would start its own turn.
+    installQueuedTurnStarter(null)
     config.redis.enabled = false
     config.migrateResourceLinks = false
     process.env.LINEAR_TOKEN_ENCRYPTION_KEY = 'b'.repeat(64)

@@ -62,20 +62,8 @@ export type ExplicitUserDecision = {
 
 export type DecisionQuestion = { question: string; options?: string[]; multiSelect?: boolean }
 
-// Slack-originated turns no longer expose an outbound reply tool: the model's
-// visible text streams to the Slack thread and its tool calls become task
-// cards automatically (see lib/slack/stream-sink.ts). This context carries the
-// remaining Slack-specific hooks.
+// Slack-specific hooks of a turn; the reply itself is posted by lib/slack/stream-sink.ts.
 export type SlackReplyToolContext = {
-  // Set when the turn was typed in the Nuphos app on a Slack-bound
-  // conversation and is being mirrored into the thread, rather than received
-  // from Slack itself. Switches the system-prompt Slack block to the
-  // dual-surface variant (routes/agent/chat-channel-messages.ts).
-  nuphosOriginated?: boolean
-  // Who sent the message that started this turn. Rendered transcripts show
-  // display names only, so the system prompt uses this to hand the model the
-  // Slack user id it needs to @-mention the sender.
-  sender?: { slackUserId: string; displayName?: string | null }
   // Adds/removes an emoji reaction on the user message that started the turn.
   // Present only for Slack, so slack_react is
   // registered only when this is defined.

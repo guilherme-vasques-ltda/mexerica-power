@@ -1,10 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 310] -- A Bot's own changes keep their versions in the same write (MEP-1792). */
 import { pruneAvatars } from '@/lib/identity/avatar-upload'
 import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { NOT_BERGA, refuseBerga } from '@/mexerica/berga/marker'
+import { refuseProjectBot } from '@/mexerica/projects/bot-marker'
 import { ENGINE } from '@/mexerica/engine/report'
 import { boundaryLeft } from '@/mexerica/reserved-bots/boundary'
+import { taskReadGrants } from '@/mexerica/plugins/private-history'
 import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
+import { keepingInstructionVersion } from '@/mexerica/instruction-versions/store'
 
 import { isBotChat } from './archive'
 import { pushTimelineEvent } from './participants'
@@ -12,6 +16,8 @@ import { agentConversations, withTeamScope } from './shared'
 
 import type { BotAvatarBackground } from '../bot-avatars'
 import type { BotChangeSource, ConversationTimelineEvent } from './timeline-events'
+import type { InstructionChange } from '@/mexerica/instruction-versions/store'
+import type { ClientSession } from 'mongodb'
 
 /** The record of a face given, changed or (null) taken away: who did it and how. */
 export function botChange(
@@ -76,7 +82,10 @@ export async function setConversationAvatar(
   background?: BotAvatarBackground,
   expectedAvatar?: string,
 ): Promise<boolean> {
+  if (avatar === null) await refuseProjectBot('convert', sessionId)
   const $push = botChanged({ actorId, via: 'avatar_route' }, avatar)
+  // Mexerica: a Bot that read plugin data stays its owner's as a Task too (MEP-1968).
+  const grants = avatar === null ? await taskReadGrants(sessionId) : {}
   const result = await agentConversations().updateOne(
     {
       sessionId,
@@ -86,7 +95,11 @@ export async function setConversationAvatar(
         : { avatar: expectedAvatar ?? { $exists: true } }),
     },
     avatar === null
-      ? { $unset: { avatar: '', avatarBackground: '' }, $push }
+      ? {
+          $unset: { avatar: '', avatarBackground: '' },
+          $set: { ...grants, wasBot: true as const },
+          $push,
+        }
       : background === 'none'
         ? { $set: { avatar }, $unset: { avatarBackground: '' }, $push }
         : { $set: { avatar, ...(background ? { avatarBackground: background } : {}) }, $push },
@@ -101,6 +114,8 @@ export async function claimBotAvatar(
   sessionId: string,
   avatar: string,
   actorId: string,
+  /** Whether its owner asked in the signed-in app; the route always says. */
+  madeByOwner?: boolean,
 ): Promise<boolean> {
   const result = await agentConversations().updateOne(
     {
@@ -112,7 +127,8 @@ export async function claimBotAvatar(
     },
     // `botGreeting`: its first chat opens with a word from it, not blank (`greetFromTask`).
     {
-      $set: { avatar, botGreeting: 'pending' },
+      $set: { avatar, botGreeting: 'pending', ...(madeByOwner ? { madeByOwner: true } : {}) },
+      ...(madeByOwner === false ? { $unset: { madeByOwner: '' } } : {}),
       $push: botChanged({ actorId, via: 'make_bot' }, avatar),
     },
   )
@@ -135,43 +151,46 @@ export async function updateBotSelf(
   teamId: string | undefined,
   update: BotSelfUpdate,
   via: 'update_self' | 'bot_import' = 'update_self',
+  change: InstructionChange = { source: via === 'bot_import' ? 'import' : 'bot' },
 ): Promise<boolean> {
   if (update.botOnboarding && !update.instructions?.trim()) return false
   await assertNoSecretInInstructions(update.instructions)
-  const bot = await agentConversations().findOneAndUpdate(
-    withTeamScope(
+  const write = (session?: ClientSession) =>
+    agentConversations().findOneAndUpdate(
+      withTeamScope(
+        {
+          sessionId,
+          userId,
+          avatar: { $exists: true },
+          ...(update.botOnboarding
+            ? {
+                botOnboarding: 'active',
+                inputRequests: { $not: { $elemMatch: { status: 'open', category: 'preference' } } },
+              }
+            : {}),
+        },
+        teamId,
+      ),
       {
-        sessionId,
-        userId,
-        avatar: { $exists: true },
-        ...(update.botOnboarding
-          ? {
-              botOnboarding: 'active',
-              inputRequests: { $not: { $elemMatch: { status: 'open', category: 'preference' } } },
-            }
+        $set: {
+          ...update,
+          ...(update.title === undefined
+            ? {}
+            : {
+                titleManuallySet: true,
+                ...(via === 'update_self' ? { titleSetByAgent: true } : {}),
+              }),
+        },
+        ...(update.title !== undefined && via === 'bot_import'
+          ? { $unset: { titleSetByAgent: '' } }
           : {}),
-      },
-      teamId,
-    ),
-    {
-      $set: {
-        ...update,
-        ...(update.title === undefined
+        ...(update.avatar === undefined
           ? {}
-          : {
-              titleManuallySet: true,
-              ...(via === 'update_self' ? { titleSetByAgent: true } : {}),
-            }),
+          : { $push: botChanged({ actorId: userId, via }, update.avatar) }),
       },
-      ...(update.title !== undefined && via === 'bot_import'
-        ? { $unset: { titleSetByAgent: '' } }
-        : {}),
-      ...(update.avatar === undefined
-        ? {}
-        : { $push: botChanged({ actorId: userId, via }, update.avatar) }),
-    },
-    { projection: { _id: 1 } },
-  )
+      { projection: { userId: 1, teamId: 1, instructions: 1 }, session },
+    )
+  const bot = await keepingInstructionVersion(sessionId, update.instructions, change, write)
 
   // A photo the Bot wore until now is no longer its face.
   if (bot && update.avatar !== undefined) await pruneAvatars(bot._id.toHexString())
@@ -190,6 +209,7 @@ export async function setConversationParent(
   const filter = withTeamScope({ sessionId, userId, botTopicOf: { $exists: false } }, teamId)
 
   if (parentSessionId !== null) await refuseBerga('reparent', sessionId, parentSessionId)
+  if (parentSessionId !== null) await refuseProjectBot('reparent', sessionId, parentSessionId)
   // Written only over the parent it was checked against; one moved meanwhile is checked again.
   for (let attempt = 0; attempt < 3; attempt++) {
     const conversation = await agentConversations().findOne(filter, {

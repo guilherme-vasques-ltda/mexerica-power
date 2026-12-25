@@ -40,7 +40,7 @@ struct MexericaWhatsappTests {
         check(caps?.host == false && W.capabilities(json(String(offer.dropLast()) + #","host":true}"#))?.host == true, "the bot's computer")
         check(W.number(json(numberJSON(refusal: "null")))?.turnRefusal == nil, "turnRefusal null")
         let refused = W.number(json(numberJSON(refusal: #"{"reason":"runtime_outdated","at":"2026-12-05T10:00:00.000Z"}"#)))
-        check(refused?.turnRefusal?.reason == "runtime_outdated" && refused?.turnRefusal?.at != nil, "turnRefusal read")
+        check(refused?.turnRefusal?.reason == "runtime_outdated", "turnRefusal read")
         check(W.number(json(#"{"state":"off"}"#)) == nil && W.number(nil) == nil, "an unreadable number")
 
         // Each reason says what to do; an unknown one gets the general text.

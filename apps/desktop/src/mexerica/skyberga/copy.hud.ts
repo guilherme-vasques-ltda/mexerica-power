@@ -7,14 +7,8 @@ export const HUD_PT_BR = {
   Mode: 'Modo',
   Stop: 'Parar',
   Close: 'Fechar',
-  Resume: 'Retomar',
-  'Resuming…': 'Retomando…',
-  'End session': 'Encerrar sessão',
   'Try again': 'Tentar de novo',
   'Open Settings': 'Abrir Configurações',
-  'Test the key': 'Testar a chave',
-  'See protected apps': 'Ver apps protegidos',
-  'Ask with text only': 'Perguntar só com texto',
 
   'Ready to help': 'Pronto para ajudar',
   'Open Skyberga': 'Abrir Skyberga',
@@ -32,15 +26,11 @@ export const HUD_PT_BR = {
   'Getting ready: {action}.': 'Preparando: {action}.',
   'Doing now: {action}.': 'Fazendo agora: {action}.',
   'Checking the result: {action}.': 'Conferindo o resultado: {action}.',
-  'Move the mouse or type to take over.': 'Mexa o mouse ou tecle para assumir.',
   'Waiting for your approval': 'Aguardando a sua aprovação',
   'Nothing happens without your yes.': 'Nada acontece sem o seu sim.',
   'Check before sending': 'Confira antes de enviar',
   'Nothing has left this Mac yet.': 'Nada saiu deste Mac ainda.',
-  'Paused by you': 'Pausado por você',
   Paused: 'Pausado',
-  'You are in control': 'O controle é seu',
-  'I never resume on my own.': 'Eu nunca retomo sozinho.',
   'Session ended': 'Sessão encerrada',
   'Nothing else will be done.': 'Nada mais será feito.',
 
@@ -112,7 +102,6 @@ export const HUD_PT_BR = {
   'To choose between similar targets I need to send screen labels to Jev. Without it, I decide only with what this Mac resolves.':
     'Para escolher entre botões parecidos, preciso enviar os nomes dos botões da tela. Sem isso, decido só com o que este Mac resolve.',
   'The approval expired': 'A aprovação expirou',
-  'Nothing was done. Ask again.': 'Nada foi feito. Peça de novo.',
   'The approval is no longer valid': 'A aprovação não vale mais',
   'The screen changed': 'A tela mudou',
   'The screen changed after the approval. Nothing was done.':
@@ -156,13 +145,9 @@ export const HUD_PT_BR = {
   Send: 'Enviar',
   'Ask or tell Skyberga what to do': 'Peça ou diga ao Skyberga o que fazer',
   'Message to Skyberga': 'Mensagem para o Skyberga',
-  'In Act mode Skyberga moves the mouse and types for you. You take over by moving the mouse, and stop everything with Esc twice.':
-    'No modo Agir o Skyberga move o mouse e digita por você. Você assume mexendo o mouse, e para tudo com Esc duas vezes.',
   'Turn Act on': 'Ligar o Agir',
   'Not now': 'Agora não',
 
-  'Approve once': 'Aprovar uma vez',
-  Decline: 'Recusar',
   'Expires in {n} s': 'Expira em {n} s',
   'Card in focus. Enter approves, Esc declines.': 'Cartão em foco. Enter aprova, Esc recusa.',
   '{keys} brings focus here. Without focus, Enter does not approve.':

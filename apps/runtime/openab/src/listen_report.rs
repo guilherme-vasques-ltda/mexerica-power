@@ -12,19 +12,7 @@
 //! Without the variable nothing changes: a fixed `GATEWAY_LISTEN` behaves as before.
 
 // Only builds with a gateway adapter bind the gateway listener.
-#![cfg_attr(
-    not(any(
-        feature = "telegram",
-        feature = "line",
-        feature = "feishu",
-        feature = "googlechat",
-        feature = "wecom",
-        feature = "teams",
-        feature = "acp",
-        feature = "lineworks",
-    )),
-    allow(dead_code)
-)]
+#![cfg_attr(not(feature = "gateway-embedded"), allow(dead_code))]
 
 use std::io::Write;
 use std::net::SocketAddr;

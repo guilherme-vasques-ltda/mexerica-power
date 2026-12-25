@@ -132,7 +132,7 @@ export function voiceModelCatalog(
       for (const model of speech.models) {
         if (tts.some((option) => option.provider === provider && option.model === model.model))
           continue
-        if (!model.voices.length && !model.accountVoices) continue
+        if (!model.voices.length) continue
         tts.push({ ...entry(provider, model.model), ...model })
       }
     }

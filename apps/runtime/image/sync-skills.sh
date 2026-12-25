@@ -4,8 +4,7 @@ set -euo pipefail
 : "${NUPHOS_RUNTIME_SKILLS_URL:?runtime skills URL is unavailable}"
 : "${NUPHOS_RUNTIME_SKILLS_TOKEN:?runtime skills credential is unavailable}"
 
-# These used to arrive only from a pod spec an operator wrote. A self-hosted runtime
-# takes them from the session instead, so they are now untrusted input to a file whose
+# A self-hosted runtime takes these from the session, so they are untrusted input to a file whose
 # syntax is line-oriented: a newline inside either value would add curl directives of
 # the caller's choosing — another `url`, an `output` path, an `upload-file`. A control
 # character, a quote or a backslash has no legitimate place in either, so refuse the
@@ -148,23 +147,37 @@ if [[ -d $claude_dir/skills && -r $revision_file && $(cat "$revision_file") == "
   exit 0
 fi
 
-# No `-e` here: it makes jq exit 4 when a filter yields nothing at all, so a team
-# that has no skills yet would fail the sync outright rather than install an empty
-# tree. A malformed `.files` still fails, because iterating a non-array is an error.
-jq -c '.files[]' "$bundle" | while IFS= read -r file; do
-  relative=$(printf '%s' "$file" | jq -er '.path | select(type == "string" and length > 0)')
-  case "$relative" in
-    /*|*..*|*//*|*\\*) printf 'unsafe runtime skill path: %s\n' "$relative" >&2; exit 1 ;;
-  esac
-  destination="$staging/$relative"
-  mkdir -p "$(dirname "$destination")"
-  printf '%s' "$file" | jq -er '.contentBase64' | base64 --decode >"$destination"
-  if [[ $(printf '%s' "$file" | jq -r '.executable == true') == true ]]; then
-    chmod 755 "$destination"
-  else
-    chmod 644 "$destination"
-  fi
-done
+# One process writes the whole tree: starting any per file would make a bundle of a few
+# hundred files outlast the time a session waits for its skills. The bundle is untrusted,
+# so a file that is not exactly what the backend writes fails the run, before the installed
+# tree is touched. `Buffer.from` skips what is not base64 instead of failing, hence the
+# comparison. The path is appended, not joined: joining turns `a/.` into `a`.
+# Somebody with no personal skills gets an empty bundle in every new conversation, which is
+# not worth starting node for.
+jq -e '.files == []' "$bundle" >/dev/null || node -e '
+  const fs = require("node:fs")
+  const path = require("node:path")
+  const [bundle, staging] = process.argv.slice(1)
+  const refuse = (message) => {
+    console.error(message)
+    process.exit(1)
+  }
+  const { files } = JSON.parse(fs.readFileSync(bundle, "utf8"))
+  if (!Array.isArray(files)) refuse("runtime skills bundle has no list of files")
+  for (const file of files) {
+    const relative = file?.path
+    if (typeof relative !== "string" || !relative) refuse("runtime skill file has no path")
+    if (/^\/|\.\.|\/\/|[\\\0]|\n$/.test(relative)) refuse(`unsafe runtime skill path: ${relative}`)
+    const encoded = file.contentBase64
+    const content = typeof encoded === "string" && Buffer.from(encoded, "base64")
+    if (!content || content.toString("base64") !== encoded)
+      refuse(`runtime skill content is not base64: ${relative}`)
+    const destination = `${staging}/${relative}`
+    fs.mkdirSync(path.dirname(destination), { recursive: true })
+    fs.writeFileSync(destination, content)
+    fs.chmodSync(destination, file.executable === true ? 0o755 : 0o644)
+  }
+' "$bundle" "$staging"
 
 # Swap the tree in through a symlink rather than `rm -rf` + `mv`. This script
 # also runs against a pod that is already serving conversations — the

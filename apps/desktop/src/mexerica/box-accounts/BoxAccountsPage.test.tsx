@@ -6,6 +6,7 @@ import { act, createElement } from 'react'
 
 import type { BoxAccount, BoxAccountsState } from '../../../shared/mexerica/box-accounts'
 
+let role: 'ADMINISTRATOR' | undefined
 const calls: { name: string; args: unknown[] }[] = []
 
 mock.module('../../components/ui/toast', () => ({
@@ -15,7 +16,7 @@ mock.module('../../components/ui/toast', () => ({
     success: (...args: unknown[]) => calls.push({ name: 'success', args }),
   },
 }))
-mock.module('../../hooks/useTeamRole', () => ({ useTeamRole: () => undefined }))
+mock.module('../../hooks/useTeamRole', () => ({ useTeamRole: () => role }))
 
 const limits = { maxRunning: 2, sizes: ['small'], autoStopHours: 8, createsPerDay: 5 }
 const account: BoxAccount = {
@@ -77,6 +78,7 @@ const wait = () => new Promise((resolve) => setTimeout(resolve, 20))
 async function render(state: BoxAccountsState, admin: boolean) {
   queryClient.clear()
   calls.length = 0
+  role = admin ? 'ADMINISTRATOR' : undefined
   const dom = setUpDom()
   const { createRoot } = await import('react-dom/client')
   const container = dom.document.createElement('div')
@@ -84,7 +86,7 @@ async function render(state: BoxAccountsState, admin: boolean) {
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
 
-  await act(() => root.render(createElement(BoxAccountsPage, { teamId: 'team', state, admin })))
+  await act(() => root.render(createElement(BoxAccountsPage, { teamId: 'team', state })))
   await act(wait)
   const type = async (selector: string, value: string) => {
     const input = dom.document.querySelector(selector) as unknown as HTMLInputElement

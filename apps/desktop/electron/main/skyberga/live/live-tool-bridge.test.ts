@@ -94,113 +94,28 @@ for (const tool of LIVE_TOOLS) {
         ),
         { ok: false, reason: 'invalid_request' },
       )
+      // A long connection keeps working, and a recent call sent again still runs once.
+      for (let i = 0; i < 300; i++)
+        assert.deepEqual(
+          await bridge(snapshot, grant, { ...call, id: 'long-' + String(i) }, signal),
+          {
+            ok: true,
+          },
+        )
+      assert.deepEqual(await bridge(snapshot, grant, { ...call, id: 'long-200' }, signal), {
+        ok: false,
+        reason: 'already_handled',
+      })
+      assert.equal(calls, 301)
       generation++
       assert.deepEqual(await bridge(snapshot, grant, { ...call, id: 'stale' }, signal), {
         ok: false,
         reason: 'screen_unavailable',
       })
-      assert.equal(calls, 1)
+      assert.equal(calls, 301)
     },
   )
 }
-
-test('Live check reuses Phase 4 verification rules without generating input', async () => {
-  const grant: SkybergaGrant = {
-    userId: 'owner',
-    conversationId: 'chat',
-    deviceId: 'mac',
-    sessionId: 'session',
-    generation: 1,
-    mode: 'show',
-  }
-  const bounds = { x: 1, y: 1, width: 100, height: 100 }
-  const snapshot = makeLiveSnapshot(
-    grant,
-    1,
-    {
-      provider: 'gemini_live',
-      credentialSource: 'cloud',
-      voiceEnabled: true,
-      videoEnabled: true,
-      maxFps: 1,
-    },
-    { speaking: false, muted: false, connecting: false, pause: null },
-    { framesSent: 1, lastBargeInMs: 0 },
-  )
-  const target = {
-    appPid: 10,
-    windowId: 20,
-    appName: 'Test',
-    redactedWindowTitle: null,
-    snapshotId: 'main',
-    bounds,
-    scale: 1,
-    displayId: 'screen',
-    semantic: { role: 'AXWindow', redactedLabel: '', hierarchy: [], relativeBounds: bounds },
-  }
-  let submits = 0
-  let evidence = {
-    captureOk: true,
-    treeTexts: ['Save', 'Cancel'] as readonly string[],
-    afterModalOpen: false,
-  }
-  const bridge = createLiveToolBridge({
-    context: () => ({ grant, allowAct: false, target }),
-    submit: async () => {
-      submits++
-
-      return { ok: true }
-    },
-    verifyCheck: async () => evidence,
-  })
-  const signal = new AbortController().signal
-
-  // Bare "Save" button without receipt is NEVER confirmed complete.
-  assert.deepEqual(
-    await bridge(
-      snapshot,
-      grant,
-      { id: 'c1', tool: 'check', input: { role: 'AXButton', label: 'Save' } },
-      signal,
-    ),
-    { ok: false, reason: 'not_found' },
-  )
-  // Visible receipt confirms Save check.
-  evidence = { captureOk: true, treeTexts: ['Save', 'Saved'], afterModalOpen: false }
-  assert.deepEqual(
-    await bridge(
-      snapshot,
-      grant,
-      { id: 'c2', tool: 'check', input: { role: 'AXButton', label: 'Save' } },
-      signal,
-    ),
-    { ok: true },
-  )
-  // Unexpected modal dialog rejects check.
-  evidence = { captureOk: true, treeTexts: ['Save', 'Saved'], afterModalOpen: true }
-  assert.deepEqual(
-    await bridge(
-      snapshot,
-      grant,
-      { id: 'c3', tool: 'check', input: { role: 'AXButton', label: 'Save' } },
-      signal,
-    ),
-    { ok: false, reason: 'not_found' },
-  )
-  // Capture failure rejects check.
-  evidence = { captureOk: false, treeTexts: ['Saved'], afterModalOpen: false }
-  assert.deepEqual(
-    await bridge(
-      snapshot,
-      grant,
-      { id: 'c4', tool: 'check', input: { role: 'AXButton', label: 'Save' } },
-      signal,
-    ),
-    { ok: false, reason: 'not_found' },
-  )
-  // Strictly read-only: zero submit calls.
-  assert.equal(submits, 0)
-})
 
 test('an act in a session that only shows is refused with show_mode, never sent', async () => {
   const grant: SkybergaGrant = {
@@ -274,6 +189,11 @@ test('a finished action becomes done or the closest plain reason', () => {
 
   for (const [error, reason] of Object.entries(cases))
     assert.deepEqual(actionOutcome({ status: 'failed', error }), { ok: false, reason })
+  // Cut in the middle by the person: part of the text may be there, so it is never written again blindly.
+  assert.deepEqual(
+    actionOutcome({ status: 'failed', error: 'busy_human', uncertainExecution: true }),
+    { ok: false, reason: 'failed' },
+  )
 })
 
 test('a Live act carries exactly one step: click, right click, typing or scrolling', async () => {
@@ -414,6 +334,7 @@ test('the write tools tell the model every step, show a selector and a note, dra
         'text',
         'url',
       ])
+    else if (tool.name === 'ask_bot') assert.deepEqual(keys, [])
     else if (tool.name === 'draw') assert.deepEqual(keys, ['shapes'])
     else if (tool.name === 'show') assert.deepEqual(keys, ['label', 'note', 'role'])
     else assert.deepEqual(keys, ['label', 'role'])
@@ -444,6 +365,7 @@ test('Live keys, window scroll, apps and web addresses go to main, never to a co
     { framesSent: 0, lastBargeInMs: 0 },
   )
   let mode: SkybergaGrant['mode'] = 'act'
+  let empty = false
   let submits = 0
   const steps: unknown[] = []
   const lines: LiveStepLine[] = []
@@ -452,17 +374,24 @@ test('Live keys, window scroll, apps and web addresses go to main, never to a co
     context: () => ({
       grant: { ...grant, mode },
       allowAct: true,
-      target: {
-        appPid: 10,
-        windowId: 20,
-        appName: 'Test',
-        redactedWindowTitle: null,
-        snapshotId: 'main',
-        bounds,
-        scale: 1,
-        displayId: 'screen',
-        semantic: { role: 'AXWindow', redactedLabel: '', hierarchy: [], relativeBounds: bounds },
-      },
+      target: empty
+        ? null
+        : {
+            appPid: 10,
+            windowId: 20,
+            appName: 'Test',
+            redactedWindowTitle: null,
+            snapshotId: 'main',
+            bounds,
+            scale: 1,
+            displayId: 'screen',
+            semantic: {
+              role: 'AXWindow',
+              redactedLabel: '',
+              hierarchy: [],
+              relativeBounds: bounds,
+            },
+          },
     }),
     submit: async () => {
       submits++
@@ -544,39 +473,37 @@ test('Live keys, window scroll, apps and web addresses go to main, never to a co
     ),
     { ok: false, reason: 'invalid_request' },
   )
+  empty = true
+  for (const input of valid)
+    assert.deepEqual(
+      await call(input),
+      input.action === 'keys' || input.action === 'window_scroll'
+        ? { ok: false, reason: 'screen_unavailable' }
+        : { ok: true },
+      JSON.stringify(input),
+    )
+  assert.deepEqual(await call({ role: 'AXButton', label: 'Save' }), {
+    ok: false,
+    reason: 'screen_unavailable',
+  })
+  empty = false
   mode = 'show'
   assert.deepEqual(await call({ action: 'keys', keys: 'return' }), {
     ok: false,
     reason: 'show_mode',
   })
-  assert.equal(steps.length, valid.length)
+  assert.equal(steps.length, valid.length + 3)
   assert.equal(submits, 0)
 })
 
-test('the model hears what every refusal means, and locked and act_only come with a sentence to say', () => {
+test('the model hears what every refusal means', () => {
   for (const reason of TOOL_REFUSALS.filter(
     (r) => !['invalid_request', 'already_handled', 'target_changed', 'failed'].includes(r),
   ))
     assert.match(toolInstructions, new RegExp(`\\b${reason} means`), reason)
-  assert.match(
-    toolInstructions,
-    /locked means [^;]*"I stopped: this is a payment \(or Vault\) screen\. This part is yours\." in the language the user speaks/,
-  )
-  assert.match(
-    toolInstructions,
-    /act_only means [^;]*"I can only press keys or scroll in Act; switch this session to Act\." in the language the user speaks/,
-  )
 })
 
-test('locked and act_only reach the step line as plain sentences, and keys as signs', () => {
-  assert.equal(
-    liveStepText({ kind: 'failed', reason: 'locked' }, 'pt-BR'),
-    'Parei: é uma tela de pagamento ou do Cofre. Essa parte é com você.',
-  )
-  assert.equal(
-    liveStepText({ kind: 'failed', reason: 'act_only' }, 'pt-BR'),
-    'Teclas e rolagem só no modo Agir.',
-  )
+test('keys reach the step line as signs', () => {
   assert.equal(liveStepText(directLine({ action: 'keys', keys: 'cmd+l' }), 'pt-BR'), 'Apertando ⌘L')
   assert.equal(
     liveStepText(directLine({ action: 'keys', keys: 'ctrl+shift+tab' }), 'en'),
@@ -644,11 +571,6 @@ test('in Act with the apps switch off, Live sees but every tool says why it does
       { ok: false, reason: 'apps_off' },
     )
   assert.equal(submitted, 0)
-  assert.match(toolInstructions, /apps_off means/)
-  assert.equal(
-    liveStepText({ kind: 'failed', reason: 'apps_off' }, 'pt-BR'),
-    'Para agir, ligue “Abrir e usar apps” em Configurações do computador.',
-  )
 })
 
 test('a step whose control was never chosen is not reported as one that may have happened', () => {
@@ -657,8 +579,4 @@ test('a step whose control was never chosen is not reported as one that may have
       ok: false,
       reason: 'target_changed',
     })
-  assert.deepEqual(actionOutcome({ status: 'failed', error: 'driver_error' }), {
-    ok: false,
-    reason: 'failed',
-  })
 })

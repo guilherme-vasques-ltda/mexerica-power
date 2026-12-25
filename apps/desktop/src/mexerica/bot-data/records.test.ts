@@ -33,7 +33,6 @@ test('counts a shared physical file once, includes sidecars but never adds reusa
     auxiliary: 100,
     reusable: 400,
     updated: 1,
-    measured: 2,
   }
 
   assert.equal(summarize([item, { ...item, bot: 'Other' }]).total, 1000)

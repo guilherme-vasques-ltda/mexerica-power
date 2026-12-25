@@ -3,6 +3,7 @@ import { t } from '../../../i18n/index.ts'
 import { runtimeStateOf } from '../../../lib/agentRuntimeStates'
 import { interruptionText } from '../../../mexerica/turn-failure/interruption'
 import { refreshOutbox } from '../../../mexerica/files/keep-send'
+import { refusedTopicSend } from '../../../mexerica/bot-topics/refusedSend'
 import { memoryRefusalToast } from '../../../mexerica/machine-memory/refusal'
 import { trackError } from '../../../lib/analytics'
 import { toast } from '../../ui/toast'
@@ -101,7 +102,6 @@ export function applyStreamEvent(
           streamId: null,
           streamStartedAt: null,
           phase: null,
-          autoResumeAttempts: 0,
           error: null,
           agentSetupRequired: null,
         }
@@ -135,6 +135,7 @@ export function applyStreamEvent(
           messages: t.messages.filter((message) => message.id !== kept?.id),
         }
       }
+      if (evType === 'topic-send-refused') return refusedTopicSend(t, dispatchedDraft(streamId), ev)
       if (evType === 'computer-wait-offer')
         return offeredComputerWait(t, dispatchedDraft(streamId), ev)
       if (evType === 'runtime-not-ready') {
@@ -161,7 +162,6 @@ export function applyStreamEvent(
           streamId: null,
           streamStartedAt: null,
           phase: null,
-          autoResumeAttempts: 0,
           error: null,
           agentSetupRequired: {
             message,
@@ -181,7 +181,6 @@ export function applyStreamEvent(
           streamId: null,
           streamStartedAt: null,
           phase: null,
-          autoResumeAttempts: 0,
           error: unconfirmedChatNotice(),
         }
       }
@@ -195,10 +194,8 @@ export function applyStreamEvent(
           streamId,
           sessionId: t.sessionId,
         })
-        // Reset transport state alongside surfacing the error. Previously
-        // `streaming: true` lingered, which left the composer disabled
-        // and the "thinking…" indicator running even though the turn had
-        // already failed.
+        // A failed turn must clear `streaming`, or the composer stays disabled
+        // and the "thinking…" indicator keeps running.
         const nextTab = {
           ...t,
           messages: stampAssistantTurnEnd(finalizeIncompleteTools(t.messages, err)),
@@ -206,7 +203,6 @@ export function applyStreamEvent(
           streamId: null,
           streamStartedAt: null,
           phase: null,
-          autoResumeAttempts: 0,
           agentSetupRequired: null,
           ...(openReplyExplainsFailure(t.messages) ? {} : latchTabError(t, err)),
         }
@@ -240,7 +236,6 @@ export function applyStreamEvent(
           streamId: null,
           streamStartedAt: null,
           phase: null,
-          autoResumeAttempts: 0,
           ...latchTabError(t, err),
         }
 
@@ -269,7 +264,6 @@ export function applyStreamEvent(
         ...(partsChanged
           ? {
               messages: msgs,
-              autoResumeAttempts: 0,
               lastErrorKey: null,
               errorStreak: 0,
               agentSetupRequired: null,

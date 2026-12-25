@@ -2,7 +2,11 @@
 // we list, at the commit the person reviews. The server announces packs on
 // /teams/:teamId/mexerica-skill-packs/capabilities; an old server answers 404
 // and the Skills page shows nothing new.
-import type { GithubSkillCandidate, GithubSkillUpdate, SkillScope } from '../../api/plan-types.ts'
+import type {
+  GithubSkillCandidate,
+  GithubSkillUpdate,
+  SkillScope,
+} from '../../../shared/types/plan-types.ts'
 
 export type SkillPackScope = SkillScope
 

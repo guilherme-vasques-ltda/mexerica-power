@@ -26,7 +26,6 @@ import type { RelayOffer } from './relay-contract.ts'
 import type { SavedKey } from './saved-keys.ts'
 
 export { MUSE_TERMS_VERSION, parseMuseTerms } from './dictation-offer.ts'
-export type { SpeechToText } from './dictation-offer.ts'
 export { VOICE_PROVIDERS }
 export { availableVoiceKeyProviders }
 export { voiceOriginIsSafe }

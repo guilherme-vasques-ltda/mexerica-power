@@ -143,6 +143,19 @@ function compactSessionPath(value: string): string {
   return value.startsWith(home) ? `~${value.slice(home.length)}` : value
 }
 
+export function objectOf(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : null
+}
+
+/** One line of a session log; null when it is not a JSON object. */
+export function jsonRecord(line: string): Record<string, unknown> | null {
+  try {
+    return objectOf(JSON.parse(line))
+  } catch {
+    return null
+  }
+}
+
 /** Null for a session nobody typed into: a sub-agent, or no prompt at all. */
 async function readSessionPreview(
   filePath: string,
@@ -161,15 +174,9 @@ async function readSessionPreview(
 
     for (const line of text.split('\n')) {
       if (!line.trim()) continue
-      let record: unknown
+      const item = jsonRecord(line)
 
-      try {
-        record = JSON.parse(line)
-      } catch {
-        continue
-      }
-      if (!record || typeof record !== 'object') continue
-      const item = record as Record<string, unknown>
+      if (!item) continue
 
       // A Claude Code sub-agent's own transcript is a side chain from its first
       // record; a main session may still carry its sub-agents' records.
@@ -177,10 +184,7 @@ async function readSessionPreview(
       if (sidechain) return null
       if (typeof item.cwd === 'string') cwd ??= compactSessionPath(item.cwd)
       if (item.type === 'session_meta') {
-        const payload =
-          item.payload && typeof item.payload === 'object'
-            ? (item.payload as Record<string, unknown>)
-            : null
+        const payload = objectOf(item.payload)
 
         // Codex records its own sub-agents (reviewers, spawned threads) as sessions.
         if (payload?.source && typeof payload.source === 'object') return null
@@ -191,19 +195,13 @@ async function readSessionPreview(
         break
       }
       if (item.type === 'user' && item.isMeta !== true && !firstUser) {
-        const message =
-          item.message && typeof item.message === 'object'
-            ? (item.message as Record<string, unknown>)
-            : null
+        const message = objectOf(item.message)
         const candidate = textFromMessageContent(message?.content)
 
         firstUser = conversationPrompt(candidate)
       }
       if (item.type === 'response_item' && !firstUser) {
-        const payload =
-          item.payload && typeof item.payload === 'object'
-            ? (item.payload as Record<string, unknown>)
-            : null
+        const payload = objectOf(item.payload)
 
         if (payload?.type === 'message' && payload.role === 'user') {
           const candidate = textFromMessageContent(payload.content)
@@ -212,10 +210,7 @@ async function readSessionPreview(
         }
       }
       if (item.type === 'event_msg' && !firstUser) {
-        const payload =
-          item.payload && typeof item.payload === 'object'
-            ? (item.payload as Record<string, unknown>)
-            : null
+        const payload = objectOf(item.payload)
 
         if (payload?.type === 'user_message' && typeof payload.message === 'string') {
           firstUser = conversationPrompt(payload.message)

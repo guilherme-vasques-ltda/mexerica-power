@@ -890,6 +890,13 @@ class AgentStore(
     /** A Bot by id: from the history, or from the Bots listing when its page isn't loaded yet. */
     fun botRow(botId: String) = conversations.firstOrNull { it.sessionId == botId } ?: bots.firstOrNull { it.sessionId == botId }
 
+    /** The server already saved these instructions: shows them without sending anything. */
+    fun instructionsRestored(botId: String, instructions: String) {
+        fun updated(rows: List<AgentConversation>) = rows.map { if (it.sessionId == botId) it.copy(instructions = instructions) else it }
+        bots = updated(bots)
+        conversations = updated(conversations)
+    }
+
     /** Saves what changed in Edit Bot; sends only modified fields and updates local state. */
     suspend fun saveBot(
         botId: String,
@@ -1110,7 +1117,11 @@ class AgentStore(
     /** Mexerica (MEP-1429): the mode new conversations start in when nobody picked one. */
     val approvalDefault = ai.nuphos.android.mexerica.approvaldefault.ApprovalDefaultModel(
         ai.nuphos.android.mexerica.approvaldefault.PrefsModeStorage(prefs),
-    ) { ai.nuphos.android.data.AgentChatApi.send("GET", ai.nuphos.android.mexerica.approvaldefault.ApprovalDefault.CAPABILITIES_PATH, token) }
+    ) {
+        ai.nuphos.android.data.AgentChatApi.send("GET", ai.nuphos.android.mexerica.approvaldefault.ApprovalDefault.CAPABILITIES_PATH, token)
+            // The first chat then opens without asking for the same answer. Nothing here is read back for the mode.
+            .also { ai.nuphos.android.mexerica.replyfailure.ReplyFailure.servers.learn(NuphosApi.baseUrl(token), it) }
+    }
     var permissionMode by mutableStateOf(approvalDefault.current())
         private set
     var pendingPrompt: ai.nuphos.android.model.ComposerSubmission? = null

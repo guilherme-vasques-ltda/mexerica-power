@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
+import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.ServerErrorText
 import java.net.ConnectException
 import java.net.SocketTimeoutException
@@ -16,6 +17,7 @@ import ai.nuphos.android.model.Team
 import ai.nuphos.android.model.TeamMember
 import ai.nuphos.android.model.TeamMembersEnvelope
 import ai.nuphos.android.model.TeamsEnvelope
+import ai.nuphos.android.model.Words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -53,7 +55,8 @@ object NuphosApi {
 
         data object InvalidResponse : Failure() {
             private fun readResolve(): Any = InvalidResponse
-            override val message = "Mexerica returned something we could not read."
+            // Read each time: this object outlives a change of language.
+            override val message get() = Words(R.string.fixed_response_unreadable)
         }
     }
 

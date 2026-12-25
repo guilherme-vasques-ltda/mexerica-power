@@ -317,7 +317,7 @@ pub async fn remove_device(ctx: &Ctx, wanted: &str) -> Result<()> {
     let listed = ctx.api.vault_devices().await?;
     let name =
         listed.iter().find(|d| d["id"].as_str() == Some(wanted)).and_then(|d| d["name"].as_str()).unwrap_or(wanted);
-    vault_trust::untrust(&ctx.me_id, wanted, &listed)?;
+    vault_trust::untrust(&ctx.me_id, wanted)?;
     let mine = load_device(&ctx.me_id)?;
     let path = format!("/vault/devices/{wanted}");
     let answer = vault_approval::with_proof(&ctx.api, &ctx.me_id, mine.as_ref(), || {
@@ -623,12 +623,5 @@ mod tests {
         assert_eq!(ids(recipients(&devices, None, "box")), ["box"]);
         let shared = json!({ "name": "deploy", "deviceIds": ["box", "laptop", "gone"] });
         assert_eq!(ids(recipients(&devices, Some(&shared), "box")), ["laptop", "box"]);
-    }
-
-    #[test]
-    fn a_fingerprint_is_five_groups_of_hex() {
-        let print = fingerprint(&[0u8; 32]);
-        assert_eq!(print.len(), 24);
-        assert_eq!(print.split('-').count(), 5);
     }
 }

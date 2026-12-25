@@ -45,7 +45,7 @@ export class Refused extends Error {
   }
 }
 
-export type Grant = { agent: string; conversation?: string }
+export type Grant = { agent: string }
 type Served = Grant & { scope: string | null }
 export type BrokerOptions = {
   store: CredentialStore
@@ -66,7 +66,6 @@ export function createCredentialBroker(options: BrokerOptions) {
   const { store, audit } = options
   const transport = options.transport ?? fetchTransport
   const now = options.now ?? Date.now
-  const open = new Set<{ close: () => void }>()
 
   const safeList = async () => {
     const bound = await Promise.all(store.list().map((item) => store.readBound(item.name)))
@@ -258,30 +257,15 @@ export function createCredentialBroker(options: BrokerOptions) {
   /** A socket for one agent process, shut by `close`, by its lifetime or when the app exits. */
   function grantAgent(grant: Grant) {
     const scope = store.scope()
-    const served = serveAgent(
+
+    return serveAgent(
       (request) => handle({ ...grant, scope }, request),
       now() + (options.lifetimeMs ?? GRANT_LIFETIME_MS),
       now,
     )
-    const entry = {
-      close: () => {
-        served.close()
-        open.delete(entry)
-      },
-    }
-
-    open.add(entry)
-
-    return { env: served.env, close: entry.close }
   }
 
-  return {
-    grantAgent,
-    list: safeList,
-    closeAll: () => {
-      for (const entry of [...open]) entry.close()
-    },
-  }
+  return { grantAgent }
 }
 
 export type CredentialBroker = ReturnType<typeof createCredentialBroker>

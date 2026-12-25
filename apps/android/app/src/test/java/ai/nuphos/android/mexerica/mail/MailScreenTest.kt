@@ -22,6 +22,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import kotlinx.coroutines.CoroutineScope
@@ -243,6 +245,46 @@ class MailScreenTest {
         compose.onNodeWithTag("mail-connect").performScrollTo().performClick()
         waitFor("mail-list")
         assertEquals("not-a-real-one", JsonValue.parse(server.sent("POST", "/accounts").last().body)!!["password"]?.stringValue)
+    }
+
+    @Test fun gmailLabelsInLight() = labels(dark = false)
+    @Test fun gmailLabelsInDark() = labels(dark = true)
+
+    /** Nested labels open branch by branch, and the short list keeps the one being read. */
+    private fun labels(dark: Boolean) {
+        val end = if (dark) "escuro" else "claro"
+        fun inSheet(text: String) = compose.onNode(hasText(text) and hasAnyAncestor(isDialog()))
+        fun choosePlace() {
+            compose.onNodeWithTag("mail-place").performClick()
+            waitFor("mail-places")
+            // The sheet starts half open; what sits under the fold shows once it is pulled up.
+            compose.onNodeWithTag("mail-places").performTouchInput { swipeUp() }
+        }
+        server.provider = "gmail"
+        server.folders = listOf("INBOX" to "inbox", "SENT" to "sent", "SPAM" to "junk", "TRASH" to "trash")
+            .map { (name, role) -> """{"path":"$name","name":"$name","role":"$role","unread":0}""" }
+            .plus(listOf("L1" to "Projetos", "L2" to "Projetos/2026", "L3" to "Projetos/2026/Recibos", "L4" to "Clientes/Ana")
+                .map { (path, name) -> """{"path":"$path","name":"$name","role":"other","unread":2}""" })
+            .joinToString(",", "[", "]")
+        open(dark)
+        waitForText("Reforma da cozinha")
+        choosePlace()
+        inSheet("2026").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Expandir Projetos").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Expandir Projetos/2026").performScrollTo().performClick()
+        inSheet("Recibos").performScrollTo().assertIsDisplayed()
+        save("marcadores-$end", dialog = true)
+        inSheet("Recibos").performClick()
+        until { server.calls.any { it.path.endsWith("/messages") && it.query.orEmpty().contains("folder=L3") } }
+
+        choosePlace()
+        compose.onNodeWithTag("mail-compact").performClick()
+        inSheet("Rascunhos").assertDoesNotExist()
+        inSheet("Projetos").assertDoesNotExist()
+        inSheet("Projetos/2026/Recibos").performScrollTo().assertIsDisplayed()
+        save("lista-curta-$end", dialog = true)
+        compose.onNodeWithTag("mail-compact").performScrollTo().performClick()
+        inSheet("Projetos").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun lightPictures() = pictures(dark = false)

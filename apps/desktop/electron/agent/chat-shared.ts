@@ -3,9 +3,8 @@ import { captureMain } from '../analytics.ts'
 
 import { agentAccount } from './http.ts'
 
-import type { AgentCredentialSelection } from './types.ts'
-import type { SessionConfigPick } from '../../src/api/session-config-types.ts'
-import type { AgentProvider } from '../../src/types/runtime.ts'
+import type { AgentStartArgs } from '../../src/api/agent-chat-types.ts'
+import type { AgentErrorContext } from './stream-errors.ts'
 
 export const CHAT_STREAM_RECONNECT_BASE_MS = 500
 export const CHAT_STREAM_RECONNECT_MAX_MS = 5_000
@@ -52,50 +51,7 @@ export const CHAT_STREAM_NO_CONTENT_TIMEOUT_MS = 40 * 60_000
 // full 20-slot transport reconnect budget (~15min).
 export const CHAT_STREAM_IDLE_MAX_ATTEMPTS = 3
 
-export type StartChatArgs = {
-  decisionReplyTo?: string
-  attachmentScope?: string
-  responsesAttachments?: { version: 1; receipt: string; turnId: string }
-  streamId: string
-  sessionId: string
-  teamId?: string
-  messages: unknown[]
-  /** Absolute transcript index of messages[0] when the tab holds only a
-   *  paginated tail; the backend hydrates the stored prefix. */
-  baseIndex?: number
-  locale?: string
-  url?: string
-  kubeContext?: string
-  canvasContext?: string
-  resume?: boolean
-  resumeFrom?: number
-  // Set by the renderer when auto-resuming a stream that ended without an
-  // atlas-turn-complete signal. Forwarded straight through to the backend so
-  // it can inject a "continue from where you left off" system message.
-  continueAfterInterruption?: boolean
-  // Why the turn is being continued. 'permission-decision' = an admin just
-  // approved/rejected an inline permission proposal via HITL; forwarded so the
-  // backend reframes the continuation nudge (clean pause, not an interruption).
-  resumeReason?: 'permission-decision' | 'approval-decision' | 'client-tool'
-  credentialAccess?: AgentCredentialSelection
-  // The authorization mode the composer was set to when this conversation was
-  // started. The backend honours it only while creating the conversation, so
-  // it is harmless on later turns — but see the renderer: it stops sending it
-  // once the session exists, rather than relying on that.
-  permissionMode?: 'auto' | 'bypass'
-  agentRuntime?: AgentProvider
-  runtimeId?: string
-  initialSessionConfig?: SessionConfigPick
-  workspace?: { kind: 'folder'; path: string }
-  mexericaProjectId?: string
-  mexericaProjectGroupId?: string
-  /** Mexerica (MEP-796): its sender chose to wait up to 24 hours for an offline computer. */
-  computerWait?: { intentId: string }
-  /** Mexerica (MEP-725): a message this device keeps and sends later if no answer comes back. */
-  keepUnsent?: 'first' | 'turn'
-  /** Offer that wait (409 `computer_wait_available`) when the computer is offline mid-send. */
-  offlineComputerPolicy?: 'ask'
-}
+export type StartChatArgs = AgentStartArgs
 
 export type ChatStreamState = {
   aborted: boolean
@@ -129,6 +85,25 @@ export type ChatStreamCtx = {
   keepBusy?: () => Promise<boolean>
 }
 
+/** Where a turn stood when it failed, for the diagnostics line of its error. */
+export function streamErrorContext(
+  { streamId, sessionId, teamId, explicitResume, state }: ChatStreamCtx,
+  phase: string,
+  shouldResume?: boolean,
+): AgentErrorContext {
+  return {
+    phase,
+    streamId,
+    sessionId,
+    teamId,
+    resumeFrom: state.resumeFrom,
+    reconnectAttempts: state.reconnectAttempts,
+    freshRetryAttempts: state.freshRetryAttempts,
+    explicitResume,
+    shouldResume,
+  }
+}
+
 export function createChatStreamState(resumeFrom: number): ChatStreamState {
   return {
     aborted: false,
@@ -141,9 +116,6 @@ export function createChatStreamState(resumeFrom: number): ChatStreamState {
     forceFreshStart: false,
     freshRetryAttempts: 0,
     initialGatewayRetryAttempts: 0,
-    // Sticky for this user turn. Once the agent has produced output, a later
-    // failure must never restart the full request: that would run the turn
-    // again, repeating its answer and any tool writes.
     rebaseBaseIndex: undefined,
   }
 }
@@ -173,10 +145,9 @@ export function reportFailure(streamId: string, payload: Record<string, unknown>
  * One breadcrumb per transition in a chat stream's life.
  *
  * This layer — the only one that actually issues the POST, retries it, and
- * times it out — had no telemetry of any kind. A turn that died here produced
- * silence in every surface at once: the backend never saw a request, and the
- * renderer only reports once it gives up, which a stuck turn never does. That
- * is how a 3m40s hang came to have no root cause.
+ * times it out — is the only place a turn that dies here can be seen: the
+ * backend never saw a request, and the renderer only reports once it gives up,
+ * which a stuck turn never does.
  *
  * Everything goes to PostHog (batched, cheap). `beacon` additionally POSTs to
  * the backend so the breadcrumb lands in the same Tempo trace as the

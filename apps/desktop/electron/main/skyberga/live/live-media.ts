@@ -40,6 +40,8 @@ export type LiveOptions = {
   ) => Promise<LiveTransport>
   openAudio: OpenAudio
   capture: (grant: SkybergaGrant, signal: AbortSignal) => Promise<MaskedFrame | null>
+  /** Every line said, whole, before it is cut for the panel. */
+  heard?: (speaker: Speaker, text: string) => void
   tool: (
     snapshot: LiveSnapshot,
     grant: SkybergaGrant,
@@ -73,6 +75,8 @@ type Options = {
   muted: () => boolean
   caption: (speaker: Speaker, text: string) => void
   duplexUsage: NonNullable<Events['duplexUsage']>
+  previous?: string
+  remember: NonNullable<Events['remember']>
   connected: () => void
   now: () => number
 }
@@ -171,6 +175,8 @@ export async function connectMedia(
     },
     caption: options.caption,
     duplexUsage: options.duplexUsage,
+    previous: options.previous,
+    remember: options.remember,
   })
 
   if (!options.check()) {

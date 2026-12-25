@@ -7,6 +7,7 @@ import { reclaimSessionHomes } from '@/lib/claude-code-preview/runtime-session-h
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
 import { NOT_BERGA } from '@/mexerica/berga/marker'
+import { NOT_PROJECT_BOT } from '@/mexerica/projects/bot-marker'
 import { recoverProtectedAutoArchives, safelyArchiveIdle } from '@/mexerica/task-completion/archive'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -30,6 +31,7 @@ export function idleConversationFilter(now: Date, idleDays: number): Filter<Agen
       { $or: [{ avatar: { $exists: false } }, { messageCount: 0 }] },
       { $or: [{ archiveRestoredAt: { $exists: false } }, { archiveRestoredAt: { $lt: cutoff } }] },
       NOT_BERGA,
+      NOT_PROJECT_BOT,
     ],
   }
 }

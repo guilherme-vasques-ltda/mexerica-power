@@ -118,5 +118,3 @@ export function connectionTarget(
 
   return { endpoint: url.origin, region }
 }
-
-/** What an app may see of a connection: never a key, only the last characters of its id. */

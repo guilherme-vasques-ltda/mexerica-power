@@ -1,11 +1,22 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { PodExecEvent, SshTerminalEvent } from '../../shared/types/aws-compute.ts'
+import type { PodPort } from '../../shared/types/k8s-core.ts'
 import type {
   LocalDiagnosticsEvent,
   LocalDiagnosticsState,
   LocalPortsSnapshot,
   LocalProcessActionRequest,
   ProcessActionResult,
-} from './local-diagnostics-types'
+} from '../../shared/types/local-diagnostics-types'
+import type { PortForwardEvent, PortForwardInfo } from '../../shared/types/navigation.ts'
+import type { Plan } from '../../shared/types/plan-types.ts'
+import type {
+  K8sWatchEvent,
+  K8sWatchKind,
+  K8sWatchSubscribeResult,
+} from '../../shared/types/watch-types.ts'
+import type { RegionShortcutAction } from '../lib/regionShortcut'
+import type { SessionShortcutAction } from '../lib/sessionShortcuts'
 import type {
   DesktopTarget,
   DockTerminalRequest,
@@ -14,13 +25,6 @@ import type {
   RuntimeDesktopEvent,
   TerminalTarget,
 } from './local-terminal-types'
-import type { Plan } from './plan-types.ts'
-import type { K8sWatchEvent, K8sWatchKind, K8sWatchSubscribeResult } from './watch-types.ts'
-import type { RegionShortcutAction } from '../lib/regionShortcut'
-import type { SessionShortcutAction } from '../lib/sessionShortcuts'
-import type { PodExecEvent, SshTerminalEvent } from '../types/aws-compute.ts'
-import type { PodPort } from '../types/k8s-core.ts'
-import type { PortForwardEvent, PortForwardInfo } from '../types/navigation.ts'
 
 /** Actions electron/main/windows.ts sends on `app:shortcut`. */
 export type AppShortcutAction =
@@ -106,7 +110,6 @@ export type WindowShellApi = {
   runtimeDesktopClose(id: string): Promise<void>
   onRuntimeDesktopEvent(callback: (event: RuntimeDesktopEvent) => void): () => void
   appOpenExternal(url: string): Promise<void>
-  appOpenSsh(url: string): Promise<void>
   sshTerminalInput(id: string, data: string): Promise<void>
   sshTerminalReplay(id: string): Promise<void>
   sshTerminalClose(id: string): Promise<void>
@@ -117,7 +120,7 @@ export type WindowShellApi = {
     namespace: string,
     pod: string,
     container: string,
-    opts?: { cols?: number; rows?: number; shell?: string },
+    opts?: { cols?: number; rows?: number },
   ): Promise<{ id: string }>
   nodeExecStart(
     id: string,
@@ -131,7 +134,6 @@ export type WindowShellApi = {
   podExecInput(id: string, data: string): Promise<void>
   podExecResize(id: string, cols: number, rows: number): Promise<void>
   podExecReplay(id: string): Promise<void>
-  podExecClose(id: string): Promise<void>
   onPodExecEvent(cb: (payload: PodExecEvent) => void): () => void
   onAgentEvent(cb: (payload: { streamId: string; event: unknown }) => void): () => void
   /** A team's conversation that changed; `sessionId` null: the push stream came up or went down. */

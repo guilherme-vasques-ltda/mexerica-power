@@ -11,10 +11,9 @@ import {
   getSkillObject,
   listSkillObjects,
   listSkillScopes,
-  MAX_SKILL_UPLOAD_BYTES,
   putSkillObject,
 } from '@/lib/agent/skill-store/service'
-import { skillUploadBodyLimit } from '@/lib/agent/skill-store/upload-body-limit'
+import { parseSkillUpload, skillUploadBodyLimit } from '@/lib/agent/skill-store/upload-body-limit'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
@@ -99,25 +98,11 @@ adminSkillsRoutes.get('/history', zv('query', skillHistoryQuerySchema), async (c
 adminSkillsRoutes.post('/object', skillUploadBodyLimit, async (c) => {
   const body = await c.req.parseBody()
   const scopeField = body.scope
-  const keyField = body.key
-  const fileField = body.file
 
   if (typeof scopeField !== 'string' || !scopeField.trim()) {
     throw new AppError(400, 'invalid_input', 'scope is required')
   }
-  if (typeof keyField !== 'string' || !keyField.trim()) {
-    throw new AppError(400, 'invalid_input', 'key is required')
-  }
-  if (!(fileField instanceof File)) {
-    throw new AppError(400, 'invalid_input', 'file is required')
-  }
-  if (fileField.size > MAX_SKILL_UPLOAD_BYTES) {
-    throw new AppError(
-      413,
-      'skill_upload_too_large',
-      `Upload exceeds ${String(MAX_SKILL_UPLOAD_BYTES)} bytes`,
-    )
-  }
+  const { key: keyField, file: fileField } = parseSkillUpload(body)
 
   const bytes = Buffer.from(await fileField.arrayBuffer())
   const saved = await putSkillObject(

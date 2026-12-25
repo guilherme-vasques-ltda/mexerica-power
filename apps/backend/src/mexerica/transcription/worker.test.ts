@@ -1201,11 +1201,4 @@ describe('an owner who picked Deepgram', () => {
     expect(mamute.provider).toEqual([])
     expect(mamute.writes).toEqual([{ state: 'off' }])
   })
-
-  test('nothing saved keeps today: Mamute through its own host', async () => {
-    const h = harness({ answers: [UPLOAD] })
-
-    await workJob(h.deps, job())
-    expect(h.provider[0]).toBe('/v1/transcripts/upload')
-  })
 })

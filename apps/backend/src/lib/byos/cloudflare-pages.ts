@@ -166,32 +166,17 @@ export async function createPagesDeployment(
   return mapDeployment(deployment)
 }
 
-export async function retryPagesDeployment(
+export async function rerunPagesDeployment(
   handle: CloudflareAccountHandle,
   projectName: string,
   deploymentId: string,
+  action: 'retry' | 'rollback',
 ): Promise<CloudflarePagesDeploymentSummary> {
   const deployment = await cloudflareRequest<PagesDeploymentRaw>(
     handle,
     `/accounts/${acct(handle)}/pages/projects/${encodeURIComponent(
       projectName,
-    )}/deployments/${encodeURIComponent(deploymentId)}/retry`,
-    { method: 'POST' },
-  )
-
-  return mapDeployment(deployment)
-}
-
-export async function rollbackPagesDeployment(
-  handle: CloudflareAccountHandle,
-  projectName: string,
-  deploymentId: string,
-): Promise<CloudflarePagesDeploymentSummary> {
-  const deployment = await cloudflareRequest<PagesDeploymentRaw>(
-    handle,
-    `/accounts/${acct(handle)}/pages/projects/${encodeURIComponent(
-      projectName,
-    )}/deployments/${encodeURIComponent(deploymentId)}/rollback`,
+    )}/deployments/${encodeURIComponent(deploymentId)}/${action}`,
     { method: 'POST' },
   )
 

@@ -89,7 +89,6 @@ const METADATA_BLOCK = /(<nuphos_message_metadata>\n.*\n<\/nuphos_message_metada
 const METADATA_JSON = /^<nuphos_message_metadata>\n(.*)\n<\/nuphos_message_metadata>$/u
 const TRAILING_HEADER =
   /<nuphos_message_metadata>\n(.*)\n<\/nuphos_message_metadata>(?:\n\n<replied-message>\n[^<]*\n<\/replied-message>\n[^\n]*)?$/u
-const AGENT_FALLBACK_NAME = 'Mexerica agent'
 // Sender names written before the rename still arrive with the old fallback.
 const LEGACY_AGENT_FALLBACK_NAME = 'Nuphos agent'
 const SERVER_PHRASES = [
@@ -124,9 +123,7 @@ function brandMetadata(json: string): string {
   const serverName =
     sender &&
     typeof sender.displayName === 'string' &&
-    (fromServer(metadata) ||
-      sender.displayName === AGENT_FALLBACK_NAME ||
-      sender.displayName === LEGACY_AGENT_FALLBACK_NAME)
+    (fromServer(metadata) || sender.displayName === LEGACY_AGENT_FALLBACK_NAME)
 
   return JSON.stringify({
     ...metadata,

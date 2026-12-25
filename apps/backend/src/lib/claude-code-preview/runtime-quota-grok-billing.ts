@@ -1,8 +1,7 @@
 // Grok keeps its credential to itself and answers its own ACP `_x.ai/billing`.
-// One program text for both callers: the cloud runtime's usage probe and a
-// Desktop or CLI-host computer reading its own agent, so the two cannot drift.
-// It defines `grokBilling(command)`, which resolves to the billing result or to
-// `{ error }`; it imports nothing beyond Node, as both run it as plain Node.
+// Desktop and the CLI host run this program as plain Node to read their own agent, so it
+// imports nothing beyond Node. It defines `grokBilling(command)`, which resolves to the
+// billing result or to `{ error }`.
 export const GROK_BILLING = String.raw`
 async function grokBilling(command) {
   const { spawn } = await import('node:child_process');

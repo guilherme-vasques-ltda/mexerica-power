@@ -226,6 +226,8 @@ struct MexericaHomeTests {
 
     static func capabilities() {
         check(MexericaHomeCapabilities(data: Data(#"{"botSections":1,"automationCalendar":1}"#.utf8)) == MexericaHomeCapabilities(botSections: true, automationCalendar: true), "version 1 turns each feature on")
+        check(MexericaHomeCapabilities(data: Data(#"{"placeAutomations":1}"#.utf8)).placeAutomations && !MexericaHomeCapabilities(data: Data(#"{"placeAutomations":2}"#.utf8)).placeAutomations,
+              "automations by place only where the server says so")
         check(MexericaHomeCapabilities(data: Data(#"{"botSections":2}"#.utf8)) == .none, "an unknown version, or a missing key, is off")
         check(MexericaHomeCapabilities(data: Data(#"{"botSections":"1","automationCalendar":1}"#.utf8)) == MexericaHomeCapabilities(automationCalendar: true), "a malformed key is off without hiding the other")
         check(MexericaHomeCapabilities(data: Data("<html>".utf8)) == .none, "an older server's answer is nothing")

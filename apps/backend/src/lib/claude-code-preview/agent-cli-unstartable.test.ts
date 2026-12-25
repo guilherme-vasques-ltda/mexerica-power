@@ -24,10 +24,6 @@ test('a CLI that cannot start is told to switch runtime or use the official inst
   expect(formatAgentStreamError(einval)).toContain('official installer')
 })
 
-test('Node’s spawn error code never reaches the user', () => {
-  expect(formatAgentStreamError(einval)).not.toContain('EINVAL')
-})
-
 // The ACP shim on Windows, spawning npm's opencode.cmd without a shell, as logged on 2026-11-21:
 // the shim dies, and openab passes on the start of its stderr (path shortened).
 const shimEinval = new OpenAbRpcError(

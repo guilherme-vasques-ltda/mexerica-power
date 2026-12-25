@@ -114,6 +114,37 @@ private struct EscapeSequence {
     }
 }
 
+/// The window an executor writes in.
+private struct Destination: Equatable {
+    let windowId: CGWindowID
+    let pid: pid_t
+
+    /// Ordinary windows from front to back. Skyberga's own drawings float above that layer.
+    private func windows() -> [[String: Any]] {
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+        return (list as? [[String: Any]] ?? []).filter { $0[kCGWindowLayer as String] as? Int == 0 }
+    }
+
+    /// Whether a key or a click of the person lands in this same window.
+    func receives(_ input: CGEvent, keyboard: Bool) -> Bool {
+        let front: [String: Any]?
+        if keyboard {
+            let named = pid_t(truncatingIfNeeded: input.getIntegerValueField(.eventTargetUnixProcessID))
+            let app = named == 0 ? NSWorkspace.shared.frontmostApplication?.processIdentifier : named
+            guard app == pid else { return false }
+            front = windows().first { $0[kCGWindowOwnerPID as String] as? pid_t == pid }
+        } else {
+            front = windows().first {
+                guard let bounds = $0[kCGWindowBounds as String] as? NSDictionary,
+                      let rect = CGRect(dictionaryRepresentation: bounds) else { return false }
+                return rect.contains(input.location)
+            }
+        }
+        return front?[kCGWindowNumber as String] as? CGWindowID == windowId &&
+            front?[kCGWindowOwnerPID as String] as? pid_t == pid
+    }
+}
+
 private final class SkybergaGuard {
     let owner = getppid()
     let helper: String
@@ -131,7 +162,11 @@ private final class SkybergaGuard {
     var lastHealth: (Bool, Bool, Bool)?
     var hadHumanEvent = false
     var personStarted = false
-    var armed: (scope: Scope, process: ProcessIdentity, eventTag: Int64?)?
+    var armed: (scope: Scope, process: ProcessIdentity, eventTag: Int64?, target: Destination?)?
+    var shared: (target: Destination, until: UInt64)?
+    /// The executor a shared key or click cut and the helper that lets its keys go. What they had
+    /// already posted can arrive late, and it is not another process taking over.
+    var retired: Set<Int64> = []
     var stopping: ProcessIdentity?
     var releasing: Process?
     var releaseDeadline: UInt64 = 0
@@ -212,6 +247,7 @@ private final class SkybergaGuard {
         do {
             try child.run()
             releasing = child
+            if shared != nil { retired.insert(Int64(child.processIdentifier)) }
             releaseDeadline = monotonicNow() + 1_500 * milliseconds
         } catch {
             finishCleanup(false)
@@ -265,7 +301,11 @@ private final class SkybergaGuard {
         guard let hud else { return false }
         let target = input.getIntegerValueField(.eventTargetUnixProcessID)
         if keyboard { return hud.keyboard && target == Int64(owner) }
-        guard (target == 0 || target == Int64(owner)), hud.bounds.contains(input.location),
+        return (target == 0 || target == Int64(owner)) && hudAt(input.location)
+    }
+
+    func hudAt(_ point: CGPoint) -> Bool {
+        guard let hud, hud.bounds.contains(point),
               let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
                                                        kCGNullWindowID) as? [[String: Any]]
         else { return false }
@@ -273,7 +313,7 @@ private final class SkybergaGuard {
         for window in windows {
             guard let bounds = window[kCGWindowBounds as String] as? NSDictionary,
                   let rect = CGRect(dictionaryRepresentation: bounds),
-                  rect.contains(input.location)
+                  rect.contains(point)
             else { continue }
             return window[kCGWindowNumber as String] as? CGWindowID == hud.windowId &&
                 window[kCGWindowOwnerPID as String] as? pid_t == owner
@@ -298,6 +338,12 @@ private final class SkybergaGuard {
             Int64(CGEventSourceStateID.hidSystemState.rawValue)
         let time = monotonicNow()
 
+        if let cut = shared {
+            if time >= cut.until {
+                shared = nil
+                retired = []
+            } else if retired.contains(pid) { return }
+        }
         if type == .keyDown && physical &&
             input.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Escape) &&
             escape.press(time, repeated: input.getIntegerValueField(.keyboardEventAutorepeat) != 0) {
@@ -320,9 +366,22 @@ private final class SkybergaGuard {
         if physical && targetsHud(input, keyboard: keyboard) { return }
         if physical && type == .mouseMoved &&
             ["pointing", "confirming_crop", "awaiting_approval"].contains(phase) { return }
-        // In a session the person opened, their own hardware input is shared, never a takeover.
-        // Input another process synthesises still is.
-        if physical && personStarted { return }
+        // In a session the person opened, their own hardware input is shared, never a takeover. Only a
+        // key or a click in the window being written in cuts that step, and the session goes on.
+        // Input another process synthesises still is a takeover.
+        if physical && personStarted {
+            let presses = [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown].contains(type)
+            // Command-Tab leaves the window, it does not type in it.
+            let leaving = keyboard && input.flags.contains(.maskCommand) &&
+                input.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Tab)
+            if presses, !leaving, let target = armed?.target ?? shared?.target,
+               target.receives(input, keyboard: keyboard) {
+                if let driver = armed { retired.insert(Int64(driver.process.pid)) }
+                shared = (target, time + 1_000 * milliseconds)
+                event("takeover", "eventTap", reason: keyboard ? "keyboard" : "mouse")
+            }
+            return
+        }
         if physical || pid != 0 { humanUntil = time + 160 * milliseconds }
         if armed == nil && (phase == "idle" || phase == "paused_human" || phase == "stopped" || phase == "error") {
             health()
@@ -370,7 +429,11 @@ private final class SkybergaGuard {
                 acknowledge(id, false)
                 return
             }
-            armed = (scope, candidate.identity, tag)
+            let window = value["targetWindow"] as? UInt32
+            let target = window.flatMap { id in
+                (value["targetPid"] as? Int32).map { Destination(windowId: id, pid: $0) }
+            }
+            armed = (scope, candidate.identity, tag, target)
             lastHeartbeat = monotonicNow()
             acknowledge(id, true)
         case "disarm":
@@ -405,6 +468,14 @@ private final class SkybergaGuard {
             } else { acknowledge(id, true) }
         case "hud":
             hud = (value["hud"] as? [String: Any]).flatMap(Hud.init)
+        case "hudAt":
+            guard Scope(value) == scope, tapHealthy, !secure,
+                  let x = value["x"] as? Double, x.isFinite,
+                  let y = value["y"] as? Double, y.isFinite else {
+                acknowledge(id, false)
+                return
+            }
+            acknowledge(id, hudAt(CGPoint(x: x, y: y)))
         case "chord":
             let known: [String: CGEventFlags] = [
                 "control": .maskControl, "shift": .maskShift, "command": .maskCommand, "option": .maskAlternate,
@@ -521,18 +592,30 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect) -> [String]? {
         var emptyAddress = false
         var queue = [window]
         var next = 0
+        let attributes = [kAXRoleAttribute, kAXIdentifierAttribute, kAXChildrenAttribute] as CFArray
         while next < queue.count {
             guard next < 600, Date() < deadline else { return nil }
             let item = queue[next]
             next += 1
-            if read(item, kAXRoleAttribute) as? String == "AXWebArea" {
+            var results: CFArray?
+            guard AXUIElementCopyMultipleAttributeValues(item, attributes, [], &results) == .success,
+                  let values = results as? [AnyObject], values.count == 3,
+                  let role = values[0] as? String else { return nil }
+            if role == "AXWebArea" {
                 guard let page = origin(read(item, kAXURLAttribute)) else { return nil }
                 found.append(page)
                 continue
             }
-            if read(item, kAXIdentifierAttribute) as? String == "WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD",
+            if values[1] as? String == "WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD",
                read(item, kAXValueAttribute) as? String == "" { emptyAddress = true }
-            queue.append(contentsOf: read(item, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+            if let children = values[2] as? [AXUIElement] {
+                queue.append(contentsOf: children)
+            } else if CFGetTypeID(values[2]) == AXValueGetTypeID() {
+                let value = unsafeBitCast(values[2], to: AXValue.self)
+                var error = AXError.success
+                guard AXValueGetValue(value, .axError, &error),
+                      error == .attributeUnsupported || error == .noValue else { return nil }
+            } else if !(values[2] is NSNull) { return nil }
         }
         // Safari's start page has no web area, and its address field is empty.
         return found.isEmpty && emptyAddress ? ["about:blank"] : found
@@ -577,20 +660,8 @@ func keyWindow(_ windows: [[String: Any]]) -> [String: Any]? {
 }
 
 // Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
-// "--pages <pattern>" at the end also reports the pages of an app whose bundle or name matches it.
-var arguments = Array(CommandLine.arguments.dropFirst())
-var pageApps: String?
-if arguments.first == "--surface", let flag = arguments.firstIndex(of: "--pages") {
-    guard flag + 2 == arguments.count else { exit(1) }
-    pageApps = arguments[flag + 1]
-    arguments.removeSubrange(flag...)
-}
-if arguments.first == "--surface" {
-    let target: (Int32, Int)?
-    if arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0 {
-        target = (pid, id)
-    } else if arguments.count == 1 { target = nil }
-    else { exit(1) }
+// `pageApps` also reports the pages of an app whose bundle or name matches it.
+func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
     guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
               kCGNullWindowID) as? [[String: Any]],
           let window = (target == nil && pageApps != nil ? keyWindow(windows) : nil) ?? windows.first(where: { row in
@@ -607,7 +678,7 @@ if arguments.first == "--surface" {
           let title = window[kCGWindowName as String] as? String,
           let bounds = window[kCGWindowBounds as String] as? [String: Double],
           let x = bounds["X"], let y = bounds["Y"], let w = bounds["Width"], let h = bounds["Height"],
-          w > 0, h > 0 else { exit(1) }
+          w > 0, h > 0 else { return nil }
     var result: [String: Any] = [
         "appPid": pid, "windowId": id, "appName": name, "bundleId": bundle,
         "windowTitle": title, "identity": "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id):\(title)",
@@ -617,7 +688,96 @@ if arguments.first == "--surface" {
     ]
     if let pageApps, [bundle, name].contains(where: {
         $0.range(of: pageApps, options: [.regularExpression, .caseInsensitive]) != nil
-    }) { result["pages"] = browserPages(pid, CGRect(x: x, y: y, width: w, height: h)) }
+    }) {
+        let started = ProcessInfo.processInfo.systemUptime
+        if let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h)) {
+            result["pages"] = pages
+        } else if ProcessInfo.processInfo.systemUptime - started >= 0.25 {
+            result["pageTimedOut"] = true
+        }
+    }
+    return result
+}
+
+// Reports the front window over and over, one line each, for Live to read without waiting. It is a
+// process of its own: reading a page can take a while, and the guard also receives the keys.
+// "at" is when the look began, so an answer never seems newer than it is. Another app coming to the
+// front is told at once, with "at" zero, before the new window is read.
+private final class SurfaceWatch {
+    let owner = getppid()
+    let pageApps: String
+
+    init(pageApps: String) { self.pageApps = pageApps }
+
+    func send(_ at: Int, _ surface: [String: Any]?) {
+        guard var line = try? JSONSerialization.data(withJSONObject: ["at": at, "surface": surface.map { $0 as Any } ?? NSNull()])
+        else { return }
+        line.append(0x0a)
+        FileHandle.standardOutput.write(line)
+    }
+
+    func look() {
+        guard getppid() == owner else { exit(0) }
+        let at = Int(Date().timeIntervalSince1970 * 1000)
+        send(at, surface(nil, pageApps))
+    }
+
+    func next() {
+        look()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [self] in next() }
+    }
+
+    func probe() {
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
+            while let line = readLine(), let id = Int(line), id > 0 {
+                DispatchQueue.main.sync {
+                    guard getppid() == self.owner else { exit(0) }
+                    self.send(id, surface(nil, self.pageApps))
+                }
+            }
+            exit(0)
+        }
+        RunLoop.main.add(Port(), forMode: .default)
+        RunLoop.main.run()
+    }
+
+    func run() {
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [self] _ in
+            send(0, nil)
+            look()
+        }
+        next()
+        RunLoop.main.run()
+    }
+}
+
+// "--pages <pattern>" at the end of either names the apps whose pages are reported too.
+var arguments = Array(CommandLine.arguments.dropFirst())
+var pageApps: String?
+if let mode = arguments.first, ["--surface", "--watch-surface", "--probe-surface"].contains(mode),
+   let flag = arguments.firstIndex(of: "--pages") {
+    guard flag + 2 == arguments.count else { exit(1) }
+    pageApps = arguments[flag + 1]
+    arguments.removeSubrange(flag...)
+}
+if arguments.first == "--probe-surface" {
+    guard arguments.count == 1, let pageApps else { exit(1) }
+    SurfaceWatch(pageApps: pageApps).probe()
+    exit(1)
+}
+if arguments.first == "--watch-surface" {
+    guard arguments.count == 1, let pageApps else { exit(1) }
+    SurfaceWatch(pageApps: pageApps).run()
+}
+if arguments.first == "--surface" {
+    let target: (Int32, Int)?
+    if arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0 {
+        target = (pid, id)
+    } else if arguments.count == 1 { target = nil }
+    else { exit(1) }
+    guard let result = surface(target, pageApps) else { exit(1) }
     FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: result))
     exit(0)
 }

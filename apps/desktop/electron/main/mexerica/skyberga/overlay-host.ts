@@ -5,24 +5,19 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { isAbsolute } from 'node:path'
 import { createInterface } from 'node:readline'
 import { isDeepStrictEqual } from 'node:util'
-import {
-  isActionIntent,
-  isOverlayTarget,
-  isSessionSnapshot,
-} from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { isActionIntent, isSessionSnapshot } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
   ActionIntent,
   OverlayTarget,
   SessionSnapshot,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { redactAxLabel } from './decision-client.ts'
-import { isFreshGeometry } from './geometry.ts'
+import { isFreshGeometry, overlayClock } from './geometry.ts'
 import type { PointOverlayGeometry } from './point-capture.ts'
 import type { InkOverlayOp } from './ink-controller.ts'
 import type { InkWindow } from './bot-ink.ts'
 import { readInkAck } from './bot-ink.ts'
 
-type Bounds = OverlayTarget['bounds']
 type Options = {
   executable: string
   deferLaunch?: boolean
@@ -47,7 +42,6 @@ type Pending = {
   sent: boolean
   finish: (confirmation: VisualConfirmation | null) => void
 }
-const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 100_000
 
 export function createOverlayHost(options: Options) {
   if (!isAbsolute(options.executable)) throw new TypeError('Expected absolute overlay helper path')
@@ -56,7 +50,7 @@ export function createOverlayHost(options: Options) {
   let child: ChildProcessWithoutNullStreams | null = null
   let ready = false
   // Sampling at receipt gives a conservative mapping to the helper's uptime.
-  let uptimeOffsetMs: number | undefined
+  const clock = overlayClock(now)
   let serial = 0
   let epoch = 0
   let latest: SessionSnapshot | null = null
@@ -71,7 +65,6 @@ export function createOverlayHost(options: Options) {
     | undefined
   let pendingClearInk: ((res: { cleared: number }) => void) | undefined
   const inkLoss = new Set<(id?: string) => void>()
-  let protectedBounds: Bounds | undefined
   let doneUntil = 0
 
   function invalidate() {
@@ -85,7 +78,7 @@ export function createOverlayHost(options: Options) {
     if (child !== current) return
     child = null
     ready = false
-    uptimeOffsetMs = undefined
+    clock.reset()
     invalidate()
     options.exclusions([])
     if (current.exitCode === null && current.signalCode === null) current.kill('SIGKILL')
@@ -115,18 +108,18 @@ export function createOverlayHost(options: Options) {
     }
   }
   const draw = (target: OverlayTarget, activity: string, expiresAt: number, extras = {}) => {
-    const time = now()
+    const offset = clock.mark()
 
     return (
-      uptimeOffsetMs !== undefined &&
-      isFreshGeometry(expiresAt, time) &&
+      offset !== undefined &&
+      isFreshGeometry(expiresAt, now()) &&
       send({
         ...extras,
         op: activity,
         displayId: target.displayId,
         rect: target.bounds,
         label: redactAxLabel(target.semantic.redactedLabel),
-        deadlineMs: expiresAt + uptimeOffsetMs,
+        deadlineMs: expiresAt + offset,
       })
     )
   }
@@ -139,7 +132,7 @@ export function createOverlayHost(options: Options) {
     if (!draw(item.target, item.command.op, item.expiresAt, item.command)) item.finish(null)
   }
   function drawPoints() {
-    const offset = uptimeOffsetMs
+    const offset = clock.points()
 
     if (offset === undefined) return
     const time = now()
@@ -200,9 +193,7 @@ export function createOverlayHost(options: Options) {
           reply.windows.every((id: unknown) => Number.isSafeInteger(id) && Number(id) > 0) &&
           new Set(reply.windows).size === reply.windows.length
         ) {
-          const offset = reply.uptimeMs - now()
-
-          uptimeOffsetMs = Math.min(uptimeOffsetMs ?? offset, offset)
+          clock.ready(reply.uptimeMs)
           if (ready) invalidate()
           options.exclusions(reply.windows)
           ready = reply.windows.length > 0
@@ -246,6 +237,7 @@ export function createOverlayHost(options: Options) {
           typeof reply.completed !== 'boolean'
         )
           return
+        clock.received(reply.uptimeMs)
         const confirmedEpoch = epoch
         const current = () =>
           !item.signal.aborted &&
@@ -383,7 +375,6 @@ export function createOverlayHost(options: Options) {
       latest = snapshot
       latestExpiresAt = expiresAt
       if (pointsChanged) drawPoints()
-      if (snapshot.state !== 'pointing') protectedBounds = undefined
       if (sameVisual || dispatching) return
       if (snapshot.state === 'awaiting_approval' && geometryFresh)
         draw(snapshot.overlay, 'approval', expiresAt, { action: snapshot.approval.action })
@@ -407,44 +398,6 @@ export function createOverlayHost(options: Options) {
       confirm(intent, signal, 'show', expiresAt),
     preclick: (intent: ActionIntent, signal: AbortSignal, expiresAt: number) =>
       confirm(intent, signal, 'preclick', expiresAt),
-    pointer(point: { x: number; y: number }, captureAllowed: boolean) {
-      if (latest?.state !== 'pointing' || !captureAllowed || !finite(point.x) || !finite(point.y))
-        return false
-      const shield = protectedBounds
-
-      if (
-        shield &&
-        point.x >= shield.x &&
-        point.x < shield.x + shield.width &&
-        point.y >= shield.y &&
-        point.y < shield.y + shield.height
-      )
-        return false
-      protectedBounds = undefined
-
-      return send({ op: 'pointer', x: point.x, y: point.y })
-    },
-    pointed(target: unknown, expiresAt: number) {
-      return (
-        latest?.state === 'pointing' &&
-        !protectedBounds &&
-        isOverlayTarget(target) &&
-        draw(target, 'pointed', expiresAt)
-      )
-    },
-    shield(displayId: string, rect: Bounds) {
-      if (
-        latest?.state !== 'pointing' ||
-        !/^[a-zA-Z0-9._:-]{1,128}$/.test(displayId) ||
-        ![rect.x, rect.y, rect.width, rect.height].every(finite) ||
-        rect.width <= 0 ||
-        rect.height <= 0
-      )
-        return false
-      protectedBounds = { ...rect }
-
-      return send({ op: 'shield', displayId, rect })
-    },
     watchInk(frameId: string, window: InkWindow) {
       return inkExchange({ op: 'watchInk', inkFrameId: frameId, inkWindow: window }).then(
         ({ ok }) => ok,

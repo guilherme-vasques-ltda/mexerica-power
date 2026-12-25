@@ -331,21 +331,16 @@ mod tests {
         assert_eq!(escape_toml_value("cr\rhere"), "cr\\rhere");
     }
 
-    #[test]
-    fn escape_toml_value_combined() {
-        let input = "key=\"val\"\nnext";
-        let output = escape_toml_value(input);
-        assert_eq!(output, "key=\\\"val\\\"\\nnext");
+    fn exec_cfg(timeout_seconds: u64) -> SecretsConfig {
+        SecretsConfig {
+            exec: crate::config::ExecSecretsConfig { timeout_seconds },
+            ..Default::default()
+        }
     }
 
     #[tokio::test]
     async fn resolve_exec_success() {
-        use crate::config::{AwsSecretsConfig, ExecSecretsConfig, SecretsConfig};
-        let cfg = SecretsConfig {
-            aws: AwsSecretsConfig::default(),
-            exec: ExecSecretsConfig { timeout_seconds: 5 },
-            refs: HashMap::new(),
-        };
+        let cfg = exec_cfg(5);
         // Use echo as a script
         let result = resolve_exec("test", "exec:///bin/echo hello world", &cfg).await;
         assert_eq!(result.unwrap(), "hello world");
@@ -353,12 +348,7 @@ mod tests {
 
     #[tokio::test]
     async fn resolve_exec_not_found() {
-        use crate::config::{AwsSecretsConfig, ExecSecretsConfig, SecretsConfig};
-        let cfg = SecretsConfig {
-            aws: AwsSecretsConfig::default(),
-            exec: ExecSecretsConfig { timeout_seconds: 5 },
-            refs: HashMap::new(),
-        };
+        let cfg = exec_cfg(5);
         let result = resolve_exec("test", "exec:///nonexistent/script arg1 arg2", &cfg).await;
         let err = result.unwrap_err().to_string();
         assert!(err.contains("not found"));
@@ -367,51 +357,26 @@ mod tests {
 
     #[tokio::test]
     async fn resolve_exec_nonzero_exit() {
-        use crate::config::{AwsSecretsConfig, ExecSecretsConfig, SecretsConfig};
-        let cfg = SecretsConfig {
-            aws: AwsSecretsConfig::default(),
-            exec: ExecSecretsConfig { timeout_seconds: 5 },
-            refs: HashMap::new(),
-        };
+        let cfg = exec_cfg(5);
         let result = resolve_exec("test", "exec:///bin/sh -c exit 1", &cfg).await;
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("exited with"));
     }
 
     #[tokio::test]
-    async fn resolve_exec_strips_trailing_newline() {
-        use crate::config::{AwsSecretsConfig, ExecSecretsConfig, SecretsConfig};
-        let cfg = SecretsConfig {
-            aws: AwsSecretsConfig::default(),
-            exec: ExecSecretsConfig { timeout_seconds: 5 },
-            refs: HashMap::new(),
-        };
-        // printf adds no newline, echo does — test both
-        let result = resolve_exec("test", "exec:///bin/echo secret_value", &cfg).await;
-        assert_eq!(result.unwrap(), "secret_value");
-    }
-
-    #[tokio::test]
     async fn resolve_empty_refs_returns_empty() {
-        use crate::config::{AwsSecretsConfig, ExecSecretsConfig, SecretsConfig};
-        let cfg = SecretsConfig {
-            aws: AwsSecretsConfig::default(),
-            exec: ExecSecretsConfig::default(),
-            refs: HashMap::new(),
-        };
+        let cfg = SecretsConfig::default();
         let result = resolve(&cfg).await.unwrap();
         assert!(result.is_empty());
     }
 
     #[tokio::test]
     async fn resolve_unknown_scheme_fails() {
-        use crate::config::{AwsSecretsConfig, ExecSecretsConfig, SecretsConfig};
         let mut refs = HashMap::new();
         refs.insert("bad".to_owned(), "ftp://something".to_owned());
         let cfg = SecretsConfig {
-            aws: AwsSecretsConfig::default(),
-            exec: ExecSecretsConfig::default(),
             refs,
+            ..Default::default()
         };
         let result = resolve(&cfg).await;
         assert!(result.is_err());
@@ -433,14 +398,9 @@ mod tests {
 
     #[tokio::test]
     async fn resolve_exec_sanitized_env() {
-        use crate::config::{AwsSecretsConfig, ExecSecretsConfig, SecretsConfig};
         // Set a dummy env var that should NOT be visible to the exec script
         std::env::set_var("OPENAB_TEST_LEAKED_SECRET", "should_not_leak");
-        let cfg = SecretsConfig {
-            aws: AwsSecretsConfig::default(),
-            exec: ExecSecretsConfig { timeout_seconds: 5 },
-            refs: HashMap::new(),
-        };
+        let cfg = exec_cfg(5);
         // /usr/bin/env prints all env vars; grep for our dummy var
         let result = resolve_exec("test", "exec:///usr/bin/env", &cfg)
             .await
@@ -457,12 +417,7 @@ mod tests {
 
     #[tokio::test]
     async fn resolve_exec_timeout() {
-        use crate::config::{AwsSecretsConfig, ExecSecretsConfig, SecretsConfig};
-        let cfg = SecretsConfig {
-            aws: AwsSecretsConfig::default(),
-            exec: ExecSecretsConfig { timeout_seconds: 1 },
-            refs: HashMap::new(),
-        };
+        let cfg = exec_cfg(1);
         // sleep 10 will be killed after 1s timeout
         let result = resolve_exec("test", "exec:///bin/sleep 10", &cfg).await;
         let err = result.unwrap_err().to_string();

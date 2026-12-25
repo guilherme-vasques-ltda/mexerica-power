@@ -1,11 +1,9 @@
 // Runtime imports stay extension-explicit and React-free so this module loads
 // under plain `node --test` (mentionNavigation.test.ts).
 import {
-  DEFAULT_GITHUB_NAV,
-  DEFAULT_KEY,
-  DEFAULT_REPO_PROVIDER,
   activeKeyForDetailKind,
   detailKindFromUrlSegment,
+  emptyNavigation,
   githubInstallationFromId,
   githubRepositoryFromPath,
   navigationFromAppPath,
@@ -16,64 +14,49 @@ import { clusterScopeFromRoute } from '../lib/kubernetesClusterRoutes.ts'
 
 import type { NavigationSnapshot } from '../lib/appRoutes.ts'
 import type { MentionTarget } from '../lib/atlasLinkMention.ts'
-import type { Scope } from '../types.ts'
 
 export function navigationFromMentionTarget(target: MentionTarget): NavigationSnapshot | null {
   const teamScope = { kind: 'team' as const, teamId: target.teamId }
-  const base = (
-    scope: Scope,
-    active = DEFAULT_KEY[scope.kind],
-    extra: Partial<NavigationSnapshot> = {},
-  ): NavigationSnapshot => ({
-    scope,
-    active,
-    target: null,
-    grafanaInstance: null,
-    dashboardTarget: null,
-    traceDatasourceTarget: null,
-    logDatasourceTarget: null,
-    githubNav: DEFAULT_GITHUB_NAV,
-    repoProvider: DEFAULT_REPO_PROVIDER,
-    agentSessionId: null,
-    s3Detail: null,
-    ...extra,
-  })
 
   switch (target.type) {
     case 'aws-account':
-      return base({ kind: 'aws-account', teamId: target.teamId, accountId: target.accountId })
+      return emptyNavigation({
+        kind: 'aws-account',
+        teamId: target.teamId,
+        accountId: target.accountId,
+      })
     case 'aws-vpc':
-      return base(
+      return emptyNavigation(
         { kind: 'aws-account', teamId: target.teamId, accountId: target.accountId },
         'aws.vpcs',
         { filter: target.vpcId },
       )
     case 'aws-nacl':
-      return base(
+      return emptyNavigation(
         { kind: 'aws-account', teamId: target.teamId, accountId: target.accountId },
         'aws.nacls',
         { filter: target.naclId },
       )
     case 'aws-ec2':
-      return base(
+      return emptyNavigation(
         { kind: 'aws-account', teamId: target.teamId, accountId: target.accountId },
         'aws.ec2',
         { filter: target.instanceId },
       )
     case 'aws-lightsail':
-      return base(
+      return emptyNavigation(
         { kind: 'aws-account', teamId: target.teamId, accountId: target.accountId },
         'aws.lightsail',
         { filter: target.name },
       )
     case 'aws-cfn':
-      return base(
+      return emptyNavigation(
         { kind: 'aws-account', teamId: target.teamId, accountId: target.accountId },
         'aws.cloudformation',
         { filter: target.stackName },
       )
     case 'aws-ecs-cluster':
-      return base({
+      return emptyNavigation({
         kind: 'aws-ecs-cluster',
         teamId: target.teamId,
         accountId: target.accountId,
@@ -88,7 +71,7 @@ export function navigationFromMentionTarget(target: MentionTarget): NavigationSn
       const objectName = lastSlash >= 0 ? key.slice(lastSlash + 1) : key
       const prefix = target.kind === 'object' ? objectPrefix : target.key
 
-      return base(
+      return emptyNavigation(
         { kind: 'aws-account', teamId: target.teamId, accountId: target.accountId },
         'aws.s3',
         {
@@ -98,27 +81,31 @@ export function navigationFromMentionTarget(target: MentionTarget): NavigationSn
       )
     }
     case 'gcp-project':
-      return base({ kind: 'gcp-project', teamId: target.teamId, projectId: target.projectId })
+      return emptyNavigation({
+        kind: 'gcp-project',
+        teamId: target.teamId,
+        projectId: target.projectId,
+      })
     case 'gcp-vpc':
-      return base(
+      return emptyNavigation(
         { kind: 'gcp-project', teamId: target.teamId, projectId: target.projectId },
         'gcp.vpcs',
         { filter: target.vpcId },
       )
     case 'gcp-firewall':
-      return base(
+      return emptyNavigation(
         { kind: 'gcp-project', teamId: target.teamId, projectId: target.projectId },
         'gcp.firewalls',
         { filter: target.name },
       )
     case 'cloudflare-account':
-      return base({
+      return emptyNavigation({
         kind: 'cloudflare-account',
         teamId: target.teamId,
         accountId: target.accountId,
       })
     case 'cloudflare-zone':
-      return base({
+      return emptyNavigation({
         kind: 'cloudflare-zone',
         teamId: target.teamId,
         accountId: target.accountId,
@@ -126,7 +113,7 @@ export function navigationFromMentionTarget(target: MentionTarget): NavigationSn
         zoneName: target.zoneId,
       })
     case 'cloudflare-dns':
-      return base(
+      return emptyNavigation(
         {
           kind: 'cloudflare-zone',
           teamId: target.teamId,
@@ -146,7 +133,7 @@ export function navigationFromMentionTarget(target: MentionTarget): NavigationSn
         clusterId: target.clusterName,
       })
 
-      return scope ? base(scope) : null
+      return scope ? emptyNavigation(scope) : null
     }
     case 'k8s-resource': {
       const scope = clusterScopeFromRoute({
@@ -160,7 +147,7 @@ export function navigationFromMentionTarget(target: MentionTarget): NavigationSn
       if (!scope) return null
 
       if (target.apiVersion && target.plural && target.resourceKind) {
-        return base(
+        return emptyNavigation(
           target.namespace === null ? scope : { ...scope, namespace: target.namespace },
           customResourceNavigationKey({
             apiVersion: target.apiVersion,
@@ -185,23 +172,23 @@ export function navigationFromMentionTarget(target: MentionTarget): NavigationSn
 
       if (!kind) return null
 
-      return base(
+      return emptyNavigation(
         target.namespace === null ? scope : { ...scope, namespace: target.namespace },
         activeKeyForDetailKind(kind),
         { target: { kind, namespace: target.namespace, name: target.name } },
       )
     }
     case 'grafana-instance':
-      return base(teamScope, 'observability.dashboards', {
+      return emptyNavigation(teamScope, 'observability.dashboards', {
         grafanaInstance: { id: target.instanceId, name: target.instanceId, url: '' },
       })
     case 'grafana-dashboard':
-      return base(teamScope, 'observability.dashboards', {
+      return emptyNavigation(teamScope, 'observability.dashboards', {
         grafanaInstance: { id: target.instanceId, name: target.instanceId, url: '' },
         dashboardTarget: { uid: target.uid, title: target.uid },
       })
     case 'grafana-datasource':
-      return base(teamScope, 'observability.datasources', {
+      return emptyNavigation(teamScope, 'observability.datasources', {
         grafanaInstance: { id: target.instanceId, name: target.instanceId, url: '' },
         ...(target.traceExplorer
           ? { traceDatasourceTarget: { uid: target.uid, name: target.uid, type: 'tempo' } }
@@ -210,23 +197,23 @@ export function navigationFromMentionTarget(target: MentionTarget): NavigationSn
             : { filter: target.uid }),
       })
     case 'grafana-alert':
-      return base(teamScope, 'observability.alerts', {
+      return emptyNavigation(teamScope, 'observability.alerts', {
         grafanaInstance: { id: target.instanceId, name: target.instanceId, url: '' },
         filter: target.uid,
       })
     case 'monitoring-item':
-      return base(teamScope, 'team.monitoring', {
+      return emptyNavigation(teamScope, 'team.monitoring', {
         filter: target.resourceId,
       })
     case 'github-installation':
-      return base(teamScope, 'team.repository', {
+      return emptyNavigation(teamScope, 'team.repository', {
         githubNav: {
           view: 'repos',
           installation: githubInstallationFromId(target.installationId),
         },
       })
     case 'github-repo':
-      return base(teamScope, 'team.repository', {
+      return emptyNavigation(teamScope, 'team.repository', {
         githubNav: {
           view: 'repo',
           installation: githubInstallationFromId(target.installationId, target.owner),
@@ -246,7 +233,7 @@ export function navigationFromMentionTarget(target: MentionTarget): NavigationSn
 
       return (
         pullNavigation ??
-        base(teamScope, 'team.repository', {
+        emptyNavigation(teamScope, 'team.repository', {
           filter: target.number,
           githubNav: {
             view: 'repo',
@@ -259,7 +246,7 @@ export function navigationFromMentionTarget(target: MentionTarget): NavigationSn
       )
     }
     case 'github-workflow-run':
-      return base(teamScope, 'team.repository', {
+      return emptyNavigation(teamScope, 'team.repository', {
         filter: target.runId,
         githubNav: {
           view: 'repo',
@@ -286,9 +273,9 @@ export function navigationFromMentionTarget(target: MentionTarget): NavigationSn
       )
     }
     case 'plan':
-      return base(teamScope, 'team.plans', { filter: target.planId })
+      return emptyNavigation(teamScope, 'team.plans', { filter: target.planId })
     case 'agent-session':
-      return base(teamScope, 'team.agent', { agentSessionId: target.sessionId })
+      return emptyNavigation(teamScope, 'team.agent', { agentSessionId: target.sessionId })
     case 'deliverable':
       return navigationFromAppPath(
         `/teams/${pathSegment(target.teamId)}/projects/${pathSegment(target.projectId)}/deliverables/${pathSegment(target.deliverableId)}`,

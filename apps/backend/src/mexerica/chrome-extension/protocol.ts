@@ -14,6 +14,7 @@ export const EXTENSION_OPS = [
   'look',
   'capture',
   'act',
+  'act_batch',
   'open_background',
   'list_tabs',
   'focus_tab',
@@ -80,6 +81,20 @@ export const extensionActionSchema = z
   })
   .strict()
 
+/** A batch names its targets by ref: a point on the screen may be something else a step later. */
+export const extensionBatchActionSchema = extensionActionSchema
+  .extend({
+    target: z
+      .object({ ref: z.string().trim().min(1).max(32) })
+      .strict()
+      .optional(),
+    id: z.string().trim().min(1).max(128).optional(),
+    label: z.string().trim().min(1).max(160).optional(),
+  })
+  .strict()
+
+export const MAX_BATCH_ACTIONS = 20
+
 export const chromeExtensionToolInputSchema = z
   .object({
     op: z.enum(EXTENSION_TOOL_OPS),
@@ -87,6 +102,7 @@ export const chromeExtensionToolInputSchema = z
     tabId: z.number().int().positive().optional(),
     url: z.string().trim().url().max(2048).optional(),
     action: extensionActionSchema.optional(),
+    actions: z.array(extensionBatchActionSchema).min(1).max(MAX_BATCH_ACTIONS).optional(),
     settle: z.boolean().optional(),
     includeScreenshot: z.boolean().optional(),
     filter: z.string().trim().max(200).optional(),

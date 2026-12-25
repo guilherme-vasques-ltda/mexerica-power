@@ -13,9 +13,6 @@ import { settingScope, settingScopeProblem } from './tools'
 import type { ProposalStore } from './store'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
-export { chatSettingsOf, chatSettingsRequest } from './request'
-export type { ChatSettingsRequest } from './request'
-
 type Flags = { mexericaChatSettings?: boolean }
 
 /** The request_user_decision field, only offered while chat settings are on. */

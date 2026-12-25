@@ -198,7 +198,7 @@ export type ConnectorOAuthReady = {
   requesterUserId: string
   binding: Record<string, unknown>
   /** The new binding's member list, decided when the provider called back. */
-  access?: BindingAccess
+  access: BindingAccess
   expiresAt: Date
 }
 

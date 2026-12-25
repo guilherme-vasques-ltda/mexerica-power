@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="storetext_connectors_load_failed">Не удалось загрузить Connectors.</string>
+    <string name="storetext_connectors_load_failed">Не удалось загрузить коннекторы.</string>
     <string name="storetext_connectors_check_fields">Проверьте выделенные поля.</string>
-    <string name="storetext_connectors_saved">Connector сохранён и проверен.</string>
-    <string name="storetext_connectors_save_unverified">Не удалось проверить ответ. Обновите Connectors.</string>
-    <string name="storetext_connectors_save_interrupted">Сохранение прервано. Обновите Connectors.</string>
+    <string name="storetext_connectors_saved">Коннектор сохранён и проверен.</string>
+    <string name="storetext_connectors_save_unverified">Не удалось проверить ответ. Обновите коннекторы.</string>
+    <string name="storetext_connectors_save_interrupted">Сохранение прервано. Обновите коннекторы.</string>
     <string name="storetext_connectors_save_unconfirmed">Сохранение не подтверждено. Форма сохранена.</string>
     <string name="storetext_connectors_save_rejected">Сервер отклонил настройки (%1$d). Проверьте поля.</string>
     <string name="storetext_connectors_start_failed">Не удалось начать авторизацию.</string>
-    <string name="storetext_connectors_auth_canceled">Авторизация отменена. Обновлённые Connectors показывают состояние.</string>
+    <string name="storetext_connectors_auth_canceled">Авторизация отменена. Обновлённые коннекторы показывают состояние.</string>
     <string name="storetext_connectors_auth_expired">Срок авторизации истёк. Обновите и начните снова.</string>
     <string name="storetext_connectors_no_pending">Нет подходящей ожидающей авторизации.</string>
     <string name="storetext_connectors_auth_other_team">Авторизация принадлежит другой команде.</string>
-    <string name="storetext_connectors_auth_missing">Ожидаемый Connector отсутствует. Обновите список.</string>
-    <string name="storetext_connectors_auth_unconfirmed">Не удалось подтвердить авторизацию. Проверьте Connectors.</string>
+    <string name="storetext_connectors_auth_missing">Ожидаемый коннектор отсутствует. Обновите список.</string>
+    <string name="storetext_connectors_auth_unconfirmed">Не удалось подтвердить авторизацию. Проверьте коннекторы.</string>
     <string name="storetext_personal_credential_no_code">Провайдер не вернул код подтверждения.</string>
     <string name="storetext_connectors_linked_slack">Связанные каналы Slack</string>
     <plurals name="storetext_connectors_linked_channels">

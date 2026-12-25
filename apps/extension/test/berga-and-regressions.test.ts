@@ -126,18 +126,15 @@ describe('BERGA end-to-end send & receive flow over real local HTTP server', () 
     try {
       const client = new MexericaClient(`http://127.0.0.1:${server.port}`, 'tok_session_1', 'pt-BR')
 
-      // 1. Open BERGA default conversation
       const berga = await client.openBergaChat(teamId)
 
       expect(berga).toEqual({ sessionId: bergaSessionId })
 
-      // 2. Load initial conversation state
       const conv = await client.getConversation(bergaSessionId, teamId)
 
       expect(conv.berga).toBe(true)
       expect(conv.messages).toEqual([])
 
-      // 3. Send a user message to BERGA and consume real SSE reply
       const userMsg = toChatWireMessage({
         id: 'u_berga_1',
         role: 'user',
@@ -160,13 +157,11 @@ describe('BERGA end-to-end send & receive flow over real local HTTP server', () 
         'Oi! Recebi sua mensagem no BERGA e já organizei os próximos passos.',
       )
 
-      // 4. Verify downloads reload after completion
       const downloads = await client.listConversationDownloads(teamId, bergaSessionId)
 
       expect(downloads).toHaveLength(1)
       expect(downloads[0]!.files[0]!.fileName).toBe('resumo-berga.pdf')
 
-      // 5. Verify exact auth & client headers sent to backend
       const bergaPost = capturedRequests.find((r) => r.path === `/teams/${teamId}/berga/chat`)
       const chatPost = capturedRequests.find((r) => r.path === '/agent/chat')
 

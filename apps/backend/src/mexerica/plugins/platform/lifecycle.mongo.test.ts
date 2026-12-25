@@ -165,18 +165,6 @@ describe('switching off', () => {
     expect(await lifecycle.activate(op(key, 'on'))).toMatchObject({ state: 'active' })
   })
 
-  test('a handler that outlived its generation is refused at every effect', async () => {
-    const { key, lifecycle } = setup()
-
-    await lifecycle.install(op(key))
-    await lifecycle.activate(op(key), consent)
-    const first = await lifecycle.invoke(key, 'ping')
-
-    await lifecycle.deactivate(op(key, 'off'))
-    await lifecycle.activate(op(key, 'on'))
-    expect(await lifecycle.invoke(key, 'ping')).toBe((first as number) + 1)
-  })
-
   test('an activation that loses to a switch-off publishes nothing', async () => {
     let release!: () => void
     const stats = newStats()

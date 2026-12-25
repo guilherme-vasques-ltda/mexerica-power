@@ -50,9 +50,8 @@ export async function accountVoice(
   key: string,
   wanted: string,
   upstream: Upstream,
-  list: typeof elevenLabsVoices = elevenLabsVoices,
 ): Promise<AccountVoice> {
-  const voices = await list(key, upstream)
+  const voices = await elevenLabsVoices(key, upstream)
   const lower = wanted.trim().toLowerCase()
   const found = !lower
     ? voices[0]

@@ -137,15 +137,15 @@ enum VoiceReserve {
         ["value": edit.wire ?? NSNull(), "ifRevision": ifRevision]
     }
 
-    /// The two marks a read or dictation carries to let the server use the backup; none unless it is in force.
-    static func marks(revision: String?, inForce: Bool) -> [String: String] {
-        guard inForce, let revision, !revision.isEmpty else { return [:] }
+    /// The two marks a read or dictation carries to let the server use the backup; none without a revision.
+    static func marks(revision: String?) -> [String: String] {
+        guard let revision, !revision.isEmpty else { return [:] }
         return ["reserveVersion": String(version), "reserveRevision": revision]
     }
 
     /// The same marks for a JSON body: the version as a number.
-    static func jsonMarks(revision: String?, inForce: Bool) -> [String: Any] {
-        guard let revision = marks(revision: revision, inForce: inForce)["reserveRevision"] else { return [:] }
+    static func jsonMarks(revision: String?) -> [String: Any] {
+        guard let revision = marks(revision: revision)["reserveRevision"] else { return [:] }
         return ["reserveVersion": version, "reserveRevision": revision]
     }
 

@@ -247,7 +247,7 @@ export async function look(claimed: Initiative, deps: LookDeps = liveLook): Prom
   const row = answered ? { ...claimed, unanswered: 0 } : claimed
   const { act } = await verdict(row, now)
 
-  if (act === 'turn_off') return await turnOff(row, now, true)
+  if (act === 'turn_off') return await turnOff(row, now)
   if (act === 'look') {
     const [running] = await getActiveAgentRunsForSessions([room.bot])
     const fact = running ? undefined : await factIn(row, room, now)

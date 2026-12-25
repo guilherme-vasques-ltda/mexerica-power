@@ -74,3 +74,23 @@ test('gives every listed source its own colour, and its events the same one', ()
 test('lists no source without automations', () => {
   assert.deepEqual(calendarSources([], conversations, isBot).sources, [])
 })
+
+test('offers Berga as an upcoming source without listing its private conversation', () => {
+  const triggers: AgentTrigger[] = [
+    { ...trigger('briefing', 'private-berga-chat'), targetBerga: true },
+    trigger('another-briefing', 'missing-chat'),
+    trigger('channel-briefing', 'sales'),
+    trigger('bot-briefing', 'ana'),
+  ]
+  const { sources, sourceOf } = calendarSources(triggers, conversations, isBot)
+  const upcoming = new Map(
+    sources.filter(({ kind }) => kind === 'bot').map((source) => [source.key, source]),
+  )
+
+  assert.equal(conversations.has('private-berga-chat'), false)
+  assert.equal(upcoming.get(sourceOf(triggers[0]))?.name, 'Berga')
+  assert.equal(upcoming.get(sourceOf(triggers[0]))?.berga, true)
+  assert.equal(upcoming.get(sourceOf(triggers[1])), undefined)
+  assert.equal(upcoming.get(sourceOf(triggers[2])), undefined)
+  assert.equal(upcoming.get(sourceOf(triggers[3]))?.name, 'Ana')
+})

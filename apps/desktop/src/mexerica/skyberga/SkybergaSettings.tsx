@@ -115,7 +115,7 @@ function Shortcuts({
         }
       />
       <SettingsRow
-        label={sky('Stop everything')}
+        label={sky('Pause everything')}
         description={sky('Esc twice, from any app. This one is fixed.')}
         muted={off}
         control={

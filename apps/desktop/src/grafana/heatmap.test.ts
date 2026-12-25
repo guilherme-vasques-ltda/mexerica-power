@@ -4,8 +4,6 @@ import { test } from 'node:test'
 import { buildHeatmap } from './heatmap.ts'
 import { normalizeFrame } from './model.ts'
 
-// Run with: pnpm test  (node --experimental-strip-types --test; Node >= 22.6)
-
 // Shaped like the real /api/ds/query response for a `format: "heatmap"`
 // Prometheus range query: one frame per cumulative `le` bucket.
 function leFrame(le: string, times: number[], values: number[]) {

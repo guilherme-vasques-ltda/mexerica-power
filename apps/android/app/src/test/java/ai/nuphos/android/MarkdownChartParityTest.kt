@@ -10,7 +10,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Unit tests for Task Markdown image segmentation and Chart Y-axis scaling (#6603). */
 class MarkdownChartParityTest {
     private val imgA = "https://example.com/a.png"
     private val imgB = "https://example.com/b.png"

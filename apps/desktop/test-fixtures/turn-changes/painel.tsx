@@ -7,7 +7,6 @@ const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'light' ? 'light' : 'dark'
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
-localStorage.setItem('nuphos.theme', theme)
 localStorage.setItem(
   'mexerica.turnChanges.layout',
   params.get('layout') === 'split' ? 'side-by-side' : 'stacked',

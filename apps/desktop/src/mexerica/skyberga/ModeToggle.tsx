@@ -14,8 +14,6 @@ import { MODE_COPY } from './mode.ts'
 
 import type { SkybergaMode } from './mode.ts'
 
-export type { SkybergaMode }
-
 const ICONS = { show: Eye, background: AppWindow, act: MousePointerClick }
 // Sized by its words, never cut: the three fit side by side in a panel 320 pt wide.
 const ITEM =
