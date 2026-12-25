@@ -233,7 +233,6 @@ private struct MexericaNoteEditorSheet: View {
 
     @State private var currentNote: MexericaNote?
     @State private var draftId: String
-    @State private var draftOpId: String
     @State private var title: String
     @State private var category: String
     @State private var bodyText: String
@@ -249,7 +248,6 @@ private struct MexericaNoteEditorSheet: View {
         self.onDismiss = onDismiss
         _currentNote = State(initialValue: existing)
         _draftId = State(initialValue: existing?.id ?? UUID().uuidString.lowercased())
-        _draftOpId = State(initialValue: MexericaNotesAPI.newOpId())
         _title = State(initialValue: existing?.title ?? "")
         _category = State(initialValue: existing?.category ?? "")
         _bodyText = State(initialValue: existing?.body ?? "")
@@ -283,7 +281,6 @@ private struct MexericaNoteEditorSheet: View {
                                         category = latest.category
                                         bodyText = latest.body
                                         pinned = latest.pinned
-                                        draftOpId = MexericaNotesAPI.newOpId()
                                         conflictLatest = nil
                                         self.editorError = nil
                                     }
@@ -292,7 +289,6 @@ private struct MexericaNoteEditorSheet: View {
 
                                     Button("Save my version") {
                                         currentNote = latest
-                                        draftOpId = MexericaNotesAPI.newOpId()
                                         conflictLatest = nil
                                         self.editorError = nil
                                         Task { await performSave() }
@@ -305,7 +301,6 @@ private struct MexericaNoteEditorSheet: View {
                                 Button("Save as new note") {
                                     currentNote = nil
                                     draftId = UUID().uuidString.lowercased()
-                                    draftOpId = MexericaNotesAPI.newOpId()
                                     noteGone = false
                                     self.editorError = nil
                                     Task { await performSave() }
@@ -388,7 +383,6 @@ private struct MexericaNoteEditorSheet: View {
         let outcome = await store.save(
             existing: currentNote,
             draftId: draftId,
-            draftOpId: draftOpId,
             title: title,
             body: bodyText,
             category: category,
