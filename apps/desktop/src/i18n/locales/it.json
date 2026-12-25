@@ -9708,6 +9708,7 @@
   "Some files look like secrets and were not saved: {files}. Add them to .gitignore and try again.": "Alcuni file sembrano segreti e non sono stati salvati: {files}. Aggiungili a .gitignore e riprova.",
   "Some items could not be loaded.": "Impossibile caricare alcuni elementi.",
   "Some items did not fit and were left out.": "Alcuni articoli non si adattavano e sono stati lasciati fuori.",
+  "Some items in your vault have not reached this device yet, so the password was not changed. Try again in a few minutes, or change it on a device that opens them.": "Alcuni elementi del tuo vault non sono ancora arrivati su questo dispositivo, quindi la password non è stata cambiata. Riprova tra qualche minuto o cambiala su un dispositivo che li apre già.",
   "Some local listeners or process details may be missing.": "Alcuni ascoltatori locali o dettagli del processo potrebbero mancare.",
   "Some of its models have no list price": "Alcuni dei suoi modelli non hanno prezzo di listino",
   "Some people were kept": "Alcune persone sono rimaste",

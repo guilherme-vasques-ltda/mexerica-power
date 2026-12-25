@@ -9708,6 +9708,7 @@
   "Some files look like secrets and were not saved: {files}. Add them to .gitignore and try again.": "有些檔案看起來像密鑰，未被儲存：{files}。請將它們加入 .gitignore 後再試一次。",
   "Some items could not be loaded.": "無法載入部分項目。",
   "Some items did not fit and were left out.": "部分項目放不下，已被略過。",
+  "Some items in your vault have not reached this device yet, so the password was not changed. Try again in a few minutes, or change it on a device that opens them.": "你的保險庫中有些項目還沒有同步到這台裝置，因此密碼沒有變更。請過幾分鐘再試，或在能開啟這些項目的裝置上變更。",
   "Some local listeners or process details may be missing.": "部分本機接聽程序或程序詳細資料可能未顯示。",
   "Some of its models have no list price": "其中有模型沒有定價",
   "Some people were kept": "有些人被保留",

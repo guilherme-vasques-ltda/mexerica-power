@@ -100,6 +100,8 @@ export function createWakeWordGate(
     now?: () => number
     /** The wake word was said alone, and no request began in time. */
     onMissed?: () => void
+    /** Whether these words are taken now without the wake word. */
+    alone?: (text: string) => boolean
   } = {},
 ) {
   const now = options.now ?? (() => performance.now())
@@ -137,7 +139,7 @@ export function createWakeWordGate(
 
       if (hit.matched) return hit.stripped
 
-      return now() <= armedUntil ? text.trim() : null
+      return now() <= armedUntil || options.alone?.(text) ? text.trim() : null
     },
     isArmed() {
       return now() <= armedUntil
@@ -180,6 +182,8 @@ export function createWakeWordGate(
 
         return { allowed: true, armedOnly: false, stripped: cleaned }
       }
+
+      if (options.alone?.(text)) return { allowed: true, armedOnly: false, stripped: text.trim() }
 
       return { allowed: false, error: 'voice_wake_required', stripped: '' }
     },

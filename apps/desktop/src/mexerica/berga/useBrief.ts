@@ -18,6 +18,7 @@ import { bergaKeys, briefQuery } from './queries'
 
 import type { BriefChange, BriefScope } from './brief-model'
 import type { Brief } from './contract'
+import type { UseMutationOptions } from '@tanstack/react-query'
 
 /** The person's notices and their writes; the first read sends this computer's time zone once. */
 export function useBrief({ teamId, userId }: BriefScope, syncZone = false) {
@@ -28,59 +29,58 @@ export function useBrief({ teamId, userId }: BriefScope, syncZone = false) {
     id.startsWith('digest.') && brief.data?.learned
       ? brief.data.later.map((item) => item.id)
       : undefined
-  const write = useMutation(
-    {
-      mutationFn: (change: BriefChange) => {
-        if (change.kind === 'dismiss') return dismissBrief(teamId, change.id, told(change.id))
-        if (change.kind === 'opened') return openedBrief(teamId, change.id, told(change.id))
-        if (change.kind === 'answer') return answerBrief(teamId, change.id, change.answer)
-        if (change.kind === 'undoRule') return undoBriefRule(teamId, change.id)
-        if (change.kind === 'zone')
-          return saveBriefPreferences(teamId, { timeZone: change.timeZone })
+  const change: UseMutationOptions<Brief, Error, BriefChange> = {
+    mutationFn: (change: BriefChange) => {
+      if (change.kind === 'dismiss') return dismissBrief(teamId, change.id, told(change.id))
+      if (change.kind === 'opened') return openedBrief(teamId, change.id, told(change.id))
+      if (change.kind === 'answer') return answerBrief(teamId, change.id, change.answer)
+      if (change.kind === 'undoRule') return undoBriefRule(teamId, change.id)
+      if (change.kind === 'zone') return saveBriefPreferences(teamId, { timeZone: change.timeZone })
 
-        return saveBriefPreferences(teamId, change.prefs)
-      },
-      onSuccess: (next: Brief) => {
-        queryClient.setQueryData(key, next)
-        const rule = next.learned?.find(({ id }) => id === next.ruleCreated)
-
-        if (rule)
-          toast.success(
-            t('Berga learned from your answers'),
-            `${ruleSubject(rule)}: ${ruleEffect(rule)}`,
-            {
-              action: {
-                label: t('Undo'),
-                onClick: () => write.mutate({ kind: 'undoRule', id: rule.id }),
-              },
-            },
-          )
-      },
-      onError: (error, change) => {
-        // The notice or the rule already left, here or on another device: show what is there now.
-        if (
-          (change.kind === 'answer' || change.kind === 'undoRule') &&
-          error instanceof BergaError &&
-          error.status === 404
-        ) {
-          void queryClient.invalidateQueries({ queryKey: key })
-
-          return
-        }
-        if (error instanceof BergaError && error.code === 'berga_rules_full') {
-          toast.info(t('You reached the limit of rules. Undo one in What Berga learned.'))
-
-          return
-        }
-        // Nobody pressed anything for these two.
-        if (change.kind !== 'opened' && change.kind !== 'zone')
-          toast.apiError(t('Could not save'), error)
-      },
+      return saveBriefPreferences(teamId, change.prefs)
     },
-    queryClient,
-  )
+    onSuccess: (next: Brief) => {
+      queryClient.setQueryData(key, next)
+      const rule = next.learned?.find(({ id }) => id === next.ruleCreated)
+
+      if (rule)
+        toast.success(
+          t('Berga learned from your answers'),
+          `${ruleSubject(rule)}: ${ruleEffect(rule)}`,
+          {
+            action: {
+              label: t('Undo'),
+              onClick: () => write.mutate({ kind: 'undoRule', id: rule.id }),
+            },
+          },
+        )
+    },
+    onError: (error, change) => {
+      // The notice or the rule already left, here or on another device: show what is there now.
+      if (
+        (change.kind === 'answer' || change.kind === 'undoRule') &&
+        error instanceof BergaError &&
+        error.status === 404
+      ) {
+        void queryClient.invalidateQueries({ queryKey: key })
+
+        return
+      }
+      if (error instanceof BergaError && error.code === 'berga_rules_full') {
+        toast.info(t('You reached the limit of rules. Undo one in What Berga learned.'))
+
+        return
+      }
+      // Nobody pressed anything for these two.
+      if (change.kind !== 'opened' && change.kind !== 'zone')
+        toast.apiError(t('Could not save'), error)
+    },
+  }
+  const write = useMutation(change, queryClient)
+  // Nobody waits for these two: without a connection they go when it returns.
+  const note = useMutation({ ...change, networkMode: 'online' }, queryClient)
   const zoneSent = useRef(false)
-  const { mutate } = write
+  const { mutate } = note
 
   useEffect(() => {
     const data = brief.data
@@ -91,5 +91,5 @@ export function useBrief({ teamId, userId }: BriefScope, syncZone = false) {
     if (zone !== data.preferences.timeZone) mutate({ kind: 'zone', timeZone: zone })
   }, [brief.data, mutate, syncZone])
 
-  return { brief, write }
+  return { brief, write, note }
 }
