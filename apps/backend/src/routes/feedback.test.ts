@@ -3,6 +3,8 @@ import { Hono } from 'hono'
 
 import { config } from '@/config'
 import { errorHandler } from '@/lib/errors'
+import { consumeFeedbackRateLimit } from '@/lib/feedback'
+import { resetLocalQuota } from '@/lib/local-quota'
 import * as outbound from '@/lib/net/safe-outbound'
 import { peerEnv } from '@/lib/test/client-peer'
 import { createFeedbackRoutes } from '@/routes/feedback'
@@ -194,5 +196,25 @@ describe('feedback notifications', () => {
     expect((await setup('limited').post(REPORT)).status).toBe(429)
     expect((await setup().post({})).status).toBe(400)
     expect(send).not.toHaveBeenCalled()
+  })
+})
+
+describe('feedback quota on a server without Redis', () => {
+  const redis = config.redis.enabled
+
+  beforeEach(() => {
+    config.redis.enabled = false
+    resetLocalQuota()
+  })
+  afterEach(() => {
+    config.redis.enabled = redis
+    resetLocalQuota()
+  })
+
+  test('reports are accepted up to the limit of each client', async () => {
+    for (let sent = 0; sent < 5; sent += 1)
+      expect(await consumeFeedbackRateLimit('203.0.113.7')).toBe('allowed')
+    expect(await consumeFeedbackRateLimit('203.0.113.7')).toBe('limited')
+    expect(await consumeFeedbackRateLimit('203.0.113.8')).toBe('allowed')
   })
 })

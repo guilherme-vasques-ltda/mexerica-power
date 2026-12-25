@@ -23,8 +23,11 @@ function tokenFor(origin: string): string {
   return `header.${payload}.signature`
 }
 
-async function run(path: string, env: Record<string, string> = {}) {
-  const process = Bun.spawn(['bash', import.meta.dir + '/nuphos-api.sh', 'GET', path], {
+const run = (path: string, env: Record<string, string> = {}) =>
+  runScript(['nuphos-api.sh', 'GET', path], env)
+
+async function runScript([script, ...args]: string[], env: Record<string, string> = {}) {
+  const process = Bun.spawn(['bash', `${import.meta.dir}/${script}`, ...args], {
     env: {
       ...Bun.env,
       NUPHOS_BACKEND_URL: server.url.origin,
@@ -60,4 +63,22 @@ describe('nuphos-api helper origin binding', () => {
     expect(result.stderr).toContain('must not contain control characters')
     expect(requests).toHaveLength(count)
   })
+})
+
+test.each([
+  ['../../nuphos-boards/scripts/boards-api.sh', 'boards'],
+  ['../../nuphos-dashboards/scripts/dashboards-api.sh', 'dashboards'],
+])('%s keeps a bare query on the collection path', async (script, collection) => {
+  const result = await runScript([script, 'team-1', 'GET', '?limit=1'])
+
+  expect(result).toMatchObject({ exitCode: 0, stderr: '' })
+  expect(requests.at(-1)?.url).toBe(`${server.url.origin}/teams/team-1/${collection}?limit=1`)
+})
+
+test('boards-api.sh keeps a bare query on the board folders path', async () => {
+  const script = '../../nuphos-boards/scripts/boards-api.sh'
+  const result = await runScript([script, 'team-1', 'GET', '/board-folders?limit=1'])
+
+  expect(result).toMatchObject({ exitCode: 0, stderr: '' })
+  expect(requests.at(-1)?.url).toBe(`${server.url.origin}/teams/team-1/board-folders?limit=1`)
 })

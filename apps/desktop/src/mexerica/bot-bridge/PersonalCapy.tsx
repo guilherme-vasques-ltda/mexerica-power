@@ -17,7 +17,9 @@ import {
 import { CapyConnection } from './PersonalCapyConnection'
 import { CapyCrew } from './PersonalCapyCrew'
 import { CaptainPicker } from './PersonalCapyPicker'
+import { CapyProjectLinks } from './PersonalCapyProjects'
 import { CapyAvatar, QueryState } from './PersonalCapyStates'
+import { useCapyTree } from './useCapyTree'
 import { useChosenCaptains, usePersonalCapyScope } from './usePersonalCapy'
 
 import type { Catalog, Scope } from './personal-capy-queries'
@@ -153,16 +155,22 @@ function ConnectedCapy({
 }) {
   const { session, ids, pins, visible } = useChosenCaptains(scope, data.revision)
   const opened = useSyncExternalStore(subscribeCapyConnection, () => openedCaptain(session))
+  const tree = useCapyTree(scope.teamId)
 
-  if (tasks)
-    return visible.length ? (
+  if (tasks) {
+    // A Captain shown inside a team project is not repeated here.
+    const placed = new Set(tree.captains.map((captain) => captain.id))
+    const loose = tree.pending ? [] : visible.filter((captain) => !placed.has(captain.id))
+
+    return loose.length ? (
       <div data-capy-item="" className="space-y-1">
         <h3 className={SIDEBAR_GROUP_TITLE_CLASS}>{t('Capy Captains')}</h3>
-        {visible.map((captain) => (
+        {loose.map((captain) => (
           <CapyCrew key={captain.id} scope={scope} captain={captain} revision={data.revision} />
         ))}
       </div>
     ) : null
+  }
 
   return (
     <>
@@ -209,6 +217,7 @@ function ConnectedCapy({
               choose={(captain, selected) => selectCaptain(session, captain, selected)}
             />
             {pins.isError && <QueryState query={pins} />}
+            <CapyProjectLinks scope={scope} />
             <CapyConnection scope={scope} connected />
             <div className="flex justify-end">
               <Button size="sm" onClick={close}>

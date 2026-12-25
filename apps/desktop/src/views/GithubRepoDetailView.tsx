@@ -150,7 +150,7 @@ export function GithubRepoDetailView({
       {tab === 'prs' && (
         <>
           {prsError ? (
-            <CenteredError message={prsError} />
+            <CenteredError message={prsError} surface="github_repo_pulls_error" />
           ) : prs === null ? (
             <CenteredLoading />
           ) : (
@@ -181,7 +181,7 @@ export function GithubRepoDetailView({
       {tab === 'actions' && (
         <>
           {runsError ? (
-            <CenteredError message={runsError} />
+            <CenteredError message={runsError} surface="github_repo_runs_error" />
           ) : runs === null ? (
             <CenteredLoading />
           ) : (
