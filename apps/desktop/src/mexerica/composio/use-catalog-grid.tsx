@@ -10,8 +10,8 @@ import { credentialsFor } from '../../views/settings/personalAccounts'
 import { nameOf } from '../../views/settings/personalCredentials'
 import { hiddenNatives, useNativeNotReady } from '../native-readiness'
 import { useAgendasCard } from '../agendas/use-agendas-card'
-import { useCalendly } from '../calendly/use-calendly'
 import { useMintlifySearchCard } from '../mintlify-search/use-mintlify-search-card'
+import { useCalendly } from '../calendly/use-calendly'
 import { useOfficialMcpCards } from '../official-mcp/use-official-mcp-cards'
 import { useBoxAccountsCard } from '../box-accounts/use-box-accounts-card'
 import { useOttoCard } from '../otto/use-otto-card'
@@ -107,8 +107,8 @@ export function useCatalogGrid({
   const boxAccounts = useBoxAccountsCard(teamId, matches)
   const official = useOfficialMcpCards(teamId, matches, otto.offered ? ['otto'] : [], query !== '')
   const agendas = useAgendasCard(teamId, matches)
-  const calendly = useCalendly(teamId).data
   const mintlify = useMintlifySearchCard(caps, rows, matches)
+  const calendly = useCalendly(teamId).data
   const nativeKeys = new Set(catalog.flatMap(({ items }) => items.map(({ key }) => key as string)))
   const offered = new Set([
     ...nativeKeys,
