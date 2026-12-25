@@ -1,6 +1,6 @@
-// One part of an app's `eslint .`, to lint on several machines at once. From the app's directory:
-// node ../../scripts/mexerica/lint-shard.mjs <part> <parts>. Every tracked file `eslint .` lints is
-// in exactly one part, under the app's own ESLint and config, so together they report the same.
+// One part of an app's `eslint .`, to lint on several machines at once: node lint-shard.mjs <part>
+// <parts>, from the app's directory. Every file is in exactly one part, under the app's own config,
+// so together the parts find the same errors. Rules set to warn never fail the check: not run.
 import { execFileSync } from 'node:child_process'
 import { statSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -37,7 +37,7 @@ async function main([part, parts]) {
   const cwd = process.cwd()
   const entry = createRequire(join(cwd, 'package.json')).resolve('eslint')
   const { ESLint } = await import(pathToFileURL(entry).href)
-  const eslint = new ESLint({ cwd })
+  const eslint = new ESLint({ cwd, ruleFilter: ({ severity }) => severity === 2 })
   const tracked = execFileSync('git', ['ls-files', '-z'], { cwd, maxBuffer: 1 << 28 })
     .toString('utf8')
     .split('\0')
