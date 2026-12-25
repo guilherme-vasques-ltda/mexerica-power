@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getTeamMembers } from '@/lib/identity'
 import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
+import { NOT_PROJECT_BOT } from '@/mexerica/projects/bot-marker'
 import { isPublicBot } from '@/mexerica/public-bots'
 
 import { agentConversations } from './db/shared'
@@ -37,6 +38,7 @@ export async function teamDirectory(
         userId: { $in: members.map((member) => member.id) },
         kind: { $ne: 'channel' },
         avatar: { $exists: true },
+        ...NOT_PROJECT_BOT,
         archivedAt: { $exists: false },
         $or: [{ public: true }, ...(onlyPublic ? [] : [{ userId: viewerId }])],
       },

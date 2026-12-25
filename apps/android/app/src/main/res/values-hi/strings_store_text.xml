@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="storetext_connectors_load_failed">Connectors लोड नहीं हो सके।</string>
+    <string name="storetext_connectors_load_failed">कनेक्टर्स लोड नहीं हो सके।</string>
     <string name="storetext_connectors_check_fields">चिह्नित फ़ील्ड जाँचें।</string>
-    <string name="storetext_connectors_saved">Connector सहेजा और सत्यापित हुआ।</string>
+    <string name="storetext_connectors_saved">कनेक्टर सहेजा और सत्यापित हुआ।</string>
     <string name="storetext_connectors_save_unverified">उत्तर सत्यापित नहीं हो सका।</string>
     <string name="storetext_connectors_save_interrupted">सहेजना बाधित हुआ।</string>
     <string name="storetext_connectors_save_unconfirmed">सहेजना पक्का नहीं हुआ।</string>
@@ -12,7 +12,7 @@
     <string name="storetext_connectors_auth_expired">अनुमति समाप्त हो गई। ताज़ा करें।</string>
     <string name="storetext_connectors_no_pending">कोई लंबित अनुमति मेल नहीं खाती।</string>
     <string name="storetext_connectors_auth_other_team">अनुमति किसी अन्य टीम की है।</string>
-    <string name="storetext_connectors_auth_missing">अपेक्षित Connector नहीं मिला।</string>
+    <string name="storetext_connectors_auth_missing">अपेक्षित कनेक्टर नहीं मिला।</string>
     <string name="storetext_connectors_auth_unconfirmed">अनुमति पक्की नहीं हो सकी।</string>
     <string name="storetext_personal_credential_no_code">प्रदाता ने पुष्टि कोड नहीं भेजा।</string>
     <string name="storetext_connectors_linked_slack">जुड़े Slack चैनल</string>

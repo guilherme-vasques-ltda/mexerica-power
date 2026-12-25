@@ -2,8 +2,10 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
+import { BERGA_SOURCE } from '@/mexerica/berga/marker'
 
 import { agentTriggers } from '../trigger-db'
 
@@ -14,6 +16,7 @@ const MEMBER = new ObjectId()
 const teamId = TEAM.toHexString()
 const userId = MEMBER.toHexString()
 const OLDEST = new ObjectId()
+const destinations = Array.from({ length: 4 }, () => new ObjectId().toHexString())
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('a member’s Trigger list', () => {
   beforeAll(async () => {
@@ -44,6 +47,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a member’s Trigger list', () =
   afterAll(async () => {
     await teams().deleteOne({ _id: TEAM })
     await agentTriggers().deleteMany({ teamId })
+    await agentConversations().deleteMany({ sessionId: { $in: destinations } })
     await closeDb()
   })
 
@@ -52,5 +56,47 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a member’s Trigger list', () =
 
     expect(listed).toHaveLength(101)
     expect(listed.some((trigger) => trigger.id === OLDEST.toHexString())).toBe(true)
+  })
+
+  test('only marks a destination with the viewer’s Berga identity in the active team', async () => {
+    const [theirs, lookalike, teammate, otherTeam] = destinations
+
+    await agentConversations().insertMany([
+      { sessionId: theirs, teamId, userId, metadata: { source: BERGA_SOURCE } },
+      { sessionId: lookalike, teamId, userId, title: 'Berga' },
+      {
+        sessionId: teammate,
+        teamId,
+        userId: new ObjectId().toHexString(),
+        metadata: { source: BERGA_SOURCE },
+      },
+      {
+        sessionId: otherTeam,
+        teamId: new ObjectId().toHexString(),
+        userId,
+        metadata: { source: BERGA_SOURCE },
+      },
+    ] as never)
+    await agentTriggers().insertMany(
+      destinations.map((targetSessionId) => ({
+        teamId,
+        userId,
+        targetSessionId,
+        name: targetSessionId,
+        triggerType: 'cron',
+        cronExpression: '30 7 * * *',
+        enabled: true,
+        createdAt: new Date(),
+      })) as never,
+    )
+
+    const listed = (await listTriggers({ userId, teamId })).filter(({ targetSessionId }) =>
+      destinations.includes(targetSessionId ?? ''),
+    )
+
+    expect(listed).toHaveLength(destinations.length)
+    expect(
+      listed.filter(({ targetBerga }) => targetBerga).map(({ targetSessionId }) => targetSessionId),
+    ).toEqual([theirs])
   })
 })

@@ -20,12 +20,6 @@ export type TempCredentials = {
 
 export type AssumeOptions = {
   /**
-   * Inline IAM session policy. AWS computes effective permissions as the
-   * intersection of (role's identity policy) ∩ (session policy). Use null/omit
-   * to inherit the role's full permissions (legacy behavior).
-   */
-  sessionPolicy?: string | null
-  /**
    * Custom RoleSessionName — surfaces in CloudTrail. Use to encode agent /
    * member / grant provenance for audit. Must match `[\w+=,.@-]{2,64}`; we
    * sanitize automatically.
@@ -94,7 +88,6 @@ export async function assumeRoleWithWebIdentityForTeam(
     RoleSessionName: sessionName,
     WebIdentityToken: mintAwsWebIdentityToken(teamId),
     DurationSeconds: opts.durationSec ?? config.byos.aws.sessionDurationSec,
-    ...(opts.sessionPolicy ? { Policy: opts.sessionPolicy } : {}),
   })
   const out = await sts.send(cmd)
 

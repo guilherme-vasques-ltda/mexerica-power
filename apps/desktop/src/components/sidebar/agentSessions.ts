@@ -1,33 +1,53 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { hashKey, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 
 import { api } from '../../api.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
+import { readConversationLifecycleEnabled } from '../../mexerica/conversation-lifecycle/preference.ts'
 
 import { loadSidebarChats } from './load-sidebar-chats.ts'
 import { AGENT_SESSIONS_POLL_MS } from './state.ts'
 
 import type { AgentConversation } from '../../api/agent-types.ts'
 import type { ConversationLifecycleFilter } from '../../mexerica/conversation-lifecycle/contract.ts'
-import type { QueryClient } from '@tanstack/react-query'
+import type { SharedListing } from '../../mexerica/conversation-lifecycle/sharedListing.ts'
+import type { QueryClient, QueryKey } from '@tanstack/react-query'
 
 type Rows = AgentConversation[]
+
+const TASK_COMPLETION = 'task-completion'
+
+/** Whether two keys list the same Chats: same team and filter, with or without automatic completion. */
+const sameChats = (a: QueryKey, b: QueryKey) => {
+  const [first, second] = [a, b].map((key) =>
+    hashKey(key.filter((part) => part !== TASK_COMPLETION)),
+  )
+
+  return first === second
+}
 
 /** The team's Chats, newest activity first; an optional lifecycle filter is asked of the server. */
 export const agentSessionsQuery = (
   teamId: string,
   lifecycle?: ConversationLifecycleFilter,
   taskCompletion = false,
-) =>
-  queryOptions({
-    queryKey: lifecycle
-      ? [
-          ...queryKeys.agentSessions(teamId),
-          'lifecycle',
-          lifecycle,
-          ...(taskCompletion ? ['task-completion'] : []),
-        ]
-      : queryKeys.agentSessions(teamId),
+) => {
+  const listKey = lifecycle
+    ? [
+        ...queryKeys.agentSessions(teamId),
+        'lifecycle',
+        lifecycle,
+        ...(taskCompletion ? [TASK_COMPLETION] : []),
+      ]
+    : queryKeys.agentSessions(teamId)
+
+  return queryOptions({
+    queryKey: listKey,
+    // The server may announce automatic completion after the rows load: they stay while the same
+    // list loads again, but never another team's or another filter's.
+    placeholderData: (rows: Rows | undefined, previous) =>
+      previous && sameChats(previous.queryKey, listKey) ? rows : undefined,
     queryFn: async ({ client, queryKey, signal }) => {
       // The poll reads first pages only; a first listing or an invalidated one reads them all.
       const state = client.getQueryState<Rows>(queryKey)
@@ -40,7 +60,11 @@ export const agentSessionsQuery = (
               teamId,
               filter
                 ? { ...options, lifecycle: filter, ...(taskCompletion && { taskCompletion }) }
-                : options,
+                : // The sidebar's filtered list is taken from this one (sharedListing).
+                  {
+                    ...options,
+                    ...(readConversationLifecycleEnabled() && { listedLifecycle: true }),
+                  },
             ),
           () => !signal.aborted,
           listed,
@@ -58,15 +82,36 @@ export const agentSessionsQuery = (
       return (rows ?? []).filter((row) => !row.archivedAt)
     },
   })
+}
 
-/** {@link agentSessionsQuery}, polled; undefined until listed once. */
+/**
+ * {@link agentSessionsQuery}, polled; undefined until listed once. Given the rows another list
+ * `shared`, it holds those and asks for nothing itself while they are complete.
+ */
 export function useAgentSessions(
   teamId: string,
   lifecycle?: ConversationLifecycleFilter,
   taskCompletion?: boolean,
+  shared?: SharedListing,
 ) {
+  const client = useQueryClient()
+  const sharing = useRef(false)
+
+  useEffect(() => {
+    // The rows that end the sharing are taken too: they show until this list's own answer.
+    // Never fresh, so that this list asks at once when it has to ask for itself again.
+    if (shared && (shared.complete || sharing.current))
+      client.setQueryData<Rows>(
+        agentSessionsQuery(teamId, lifecycle, taskCompletion).queryKey,
+        shared.rows,
+        { updatedAt: 0 },
+      )
+    sharing.current = shared?.complete ?? false
+  }, [client, teamId, lifecycle, taskCompletion, shared])
+
   return useQuery({
     ...agentSessionsQuery(teamId, lifecycle, taskCompletion),
+    enabled: !shared?.complete,
     refetchInterval: AGENT_SESSIONS_POLL_MS,
   })
 }

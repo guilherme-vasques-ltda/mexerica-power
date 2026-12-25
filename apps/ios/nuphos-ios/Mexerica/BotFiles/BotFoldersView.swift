@@ -1,11 +1,16 @@
 import SwiftUI
 
-/// The sentence for a refused change of a folder or a file.
-private func botFolderProblem(_ error: Error) -> String {
+/// The sentence for a refused change, or [otherwise].
+func botFolderProblem(_ error: Error, otherwise: String = String(localized: "Could not change the file")) -> String {
     switch (error as? BotStorageAPI.Failed)?.code {
     case "storage_folder_exists": String(localized: "A folder with this name already exists here.")
     case "drive_forbidden", "storage_read_only": String(localized: "You do not have permission to change everything in here.")
-    default: String(localized: "Could not change the file")
+    case "drive_version_conflict": String(localized: "Someone changed this at the same time. Try again.")
+    case "drive_no_place": String(localized: "Connect your own storage or open Mexerica on a computer to keep documents.")
+    case "drive_host_offline": String(localized: "The computer that keeps this document is off. Try again when it is on.")
+    case "drive_host_outdated": String(localized: "Update Mexerica on the computer that keeps the documents.")
+    case "drive_choose_host": String(localized: "Choose which of your computers keeps your documents.")
+    default: otherwise
     }
 }
 
@@ -42,6 +47,8 @@ struct MexericaFolderSheet: View {
     let api: BotStorageAPI
     let ask: BotFolderAsk
     let siblings: [String]
+    /// Folders only documents are in, which the list of files does not name.
+    var known: [String] = []
     let onDone: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var typed = ""
@@ -52,12 +59,17 @@ struct MexericaFolderSheet: View {
 
     private var moves: Bool {
         switch ask {
-        case .moveFile, .moveFolder: true
+        case .moveFile, .moveFolder, .moveDocument: true
         default: false
         }
     }
-    private var top: String? { if case .moveFolder = ask { botFolderRoot } else { nil } }
-    private var name: String? { botValidName(typed) }
+    private var drive: Bool { api.drive != nil }
+    private var top: String? {
+        if drive { return "" }
+        if case .moveFolder = ask { return botFolderRoot }
+        return nil
+    }
+    private var name: String? { if case .renameDocument = ask { driveValidTitle(typed) } else { botValidName(typed) } }
     private var taken: Bool { name.map { $0 != ask.name && siblings.contains($0) } ?? false }
 
     var body: some View {
@@ -66,7 +78,9 @@ struct MexericaFolderSheet: View {
                 switch ask {
                 case .deleteFolder:
                     Section { Text("Its files go to the trash and its documents are archived. You can restore both. Pages published from it leave the Wiki.") }
-                case .moveFile, .moveFolder: destinations
+                case .trashFile: Section { Text("You can restore it from the trash until it is deleted for good.") }
+                case .archiveDocument(let document): Section { Text(document.title); Text("Editing will be disabled until you restore the document.") }
+                case .moveFile, .moveFolder, .moveDocument: destinations
                 default:
                     Section {
                         TextField("Name", text: $typed).accessibilityIdentifier("mexerica-folders-name")
@@ -97,8 +111,10 @@ struct MexericaFolderSheet: View {
     private var title: Text {
         switch ask {
         case .create: Text("New folder")
-        case .renameFolder, .renameFile: Text("Rename")
-        case .moveFolder, .moveFile: Text("Move \(ask.name)")
+        case .renameFolder, .renameFile, .renameDocument: Text("Rename")
+        case .moveFolder, .moveFile, .moveDocument: Text("Move \(ask.name)")
+        case .trashFile: Text("Move “\(ask.name)” to the trash?")
+        case .archiveDocument: Text("Archive document?")
         case .deleteFolder: Text("Delete the folder “\(ask.name)”?")
         }
     }
@@ -106,7 +122,9 @@ struct MexericaFolderSheet: View {
     @ViewBuilder private var confirm: some View {
         switch ask {
         case .deleteFolder: Button("Delete", role: .destructive) { run() }
-        case .moveFile, .moveFolder: Button("Move here") { run() }.disabled(!ask.canMove(to: here))
+        case .trashFile: Button("Move to trash", role: .destructive) { run() }
+        case .archiveDocument: Button("Archive") { run() }
+        case .moveFile, .moveFolder, .moveDocument: Button("Move here") { run() }.disabled(!ask.canMove(to: here, drive: drive))
         case .create: Button("Create") { run() }.disabled(name == nil || taken)
         default: Button("Save") { if name == ask.name { dismiss() } else { run() } }.disabled(name == nil || taken)
         }
@@ -115,9 +133,9 @@ struct MexericaFolderSheet: View {
     private var destinations: some View {
         Section {
             if let here {
-                Text(BotFilesFormat.path(here)).font(.caption)
+                Text(drive ? driveFolderPath(here) : BotFilesFormat.path(here)).font(.caption)
                 if here != top {
-                    Button { let up = botPathParent(here); self.here = up.isEmpty ? nil : up } label: {
+                    Button { let up = botPathParent(here); self.here = up.isEmpty ? top : up } label: {
                         Label { Text("Back") } icon: { Image(systemName: "chevron.left") }
                     }
                 }
@@ -125,7 +143,7 @@ struct MexericaFolderSheet: View {
             if let folders {
                 ForEach(folders.filter { ask != .moveFolder($0) }, id: \.self) { path in
                     Button { here = path } label: {
-                        Label { Text(path.contains("/") ? botPathName(path) : BotFilesFormat.folder(path)) } icon: { Image(systemName: "folder") }
+                        Label { Text(drive || path.contains("/") ? botPathName(path) : BotFilesFormat.folder(path)) } icon: { Image(systemName: "folder") }
                     }
                 }
             } else {
@@ -138,7 +156,8 @@ struct MexericaFolderSheet: View {
         guard let at = here ?? top else { folders = botFolders; return }
         folders = nil
         do {
-            let found = try await api.list(at).folders.map { "\(at)/\($0)" }
+            let inside = try await api.list(at).folders
+            let found = (inside + driveFolders(in: known, at: at).filter { !inside.contains($0) }).map { botPathIn(at, $0) }
             if !Task.isCancelled { folders = found }
         } catch {
             guard !Task.isCancelled else { return }

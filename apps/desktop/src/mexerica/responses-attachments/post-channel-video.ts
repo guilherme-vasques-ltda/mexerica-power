@@ -25,7 +25,9 @@ export async function postChannelVideo(
     if (outcome.ok) return true
     toast.error(consentCopy().failed, prepareIssueText(outcome.issue))
   } catch (error) {
-    toast.apiError(t('Could not send the message'), error)
+    toast.apiError(t('Could not send the message'), error, {
+      fallback: t('Check your connection and try again.'),
+    })
   }
 
   return false

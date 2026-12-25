@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
-import { HOST_IPC } from './host-wire.ts'
+import { HOST_IPC, isPanelVoiceUpdate } from './host-wire.ts'
 
 test('registerPanelHost intercepts HUD text when onQuickText handles it and passes through otherwise', async () => {
   const handlers = new Map<string, (...args: unknown[]) => unknown>()
@@ -26,7 +26,11 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
 
   const { registerPanelHost } = await import('./host-ipc.ts')
   const { createSkybergaPreloadApi } = await import('../../../preload-parts/skyberga.ts')
-  const hudFrame = { url: 'app://./skyberga-hud.html' }
+  const shown: unknown[] = []
+  const hudFrame = {
+    url: 'app://./skyberga-hud.html',
+    send: (_ch: string, payload: unknown) => void shown.push(payload),
+  }
   const sourceFrame = {
     url: 'app://./index.html',
     send(_ch: string, payload: unknown) {
@@ -36,6 +40,7 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
   const hudContents = { mainFrame: hudFrame, isDestroyed: () => false }
   const sourceContents = { mainFrame: sourceFrame, isDestroyed: () => false }
   let generation = 1
+  const cropReady = '0f8fad5b-d9cb-469f-a165-70867728950e'
   const state = {
     closed: false,
     source: { webContents: sourceContents },
@@ -62,7 +67,8 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
       snapshot: () => null,
     },
     stop: () => {},
-    crops: { ack: () => {} },
+    work: { onActivity: () => () => {}, halt: () => 'stopped', onHaltChange: () => () => {} },
+    crops: { ack: (id: string, accepted: boolean) => accepted && id === cropReady },
     ink: {
       subscribe: () => () => {},
       clear: async () => {
@@ -78,9 +84,18 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
           approvalFocused: () => false,
           permit: async () => true,
         }
-      : undefined
+      : sender === sourceContents
+        ? {
+            url: sourceFrame.url,
+            owner: () => ({ userId: 'u', deviceId: 'd', conversationId: 'c' }),
+          }
+        : undefined
 
+  let crops = 0
   const dispose = registerPanelHost(state as never, core as never, trusted as never, {
+    onCropSent: () => {
+      crops++
+    },
     onQuickText: async (text) => {
       if (text === 'pergunta antiga') {
         await Promise.resolve()
@@ -111,6 +126,34 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
 
     // Unhandled natural language -> forwarded to source/model unchanged.
     await handler(hudEvent, { type: 'send', text: 'explique esta página' })
+    assert.equal(forwarded.length, 1)
+
+    // The voice of the conversation: heard to the end it acts or is sent, and the rest is shown.
+    const sourceEvent = { sender: sourceContents, senderFrame: sourceFrame }
+    const id = cropReady
+    const cropCheck = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
+
+    await handler(sourceEvent, { type: 'cropAck', id, accepted: false }, 's1')
+    await handler(hudEvent, { type: 'cropAck', id, accepted: true }, 's1')
+    await handler(sourceEvent, { type: 'cropAck', id: cropCheck, accepted: true }, 's1')
+    assert.equal(crops, 0)
+    await handler(sourceEvent, { type: 'cropAck', id, accepted: true }, 's1')
+    assert.equal(crops, 1)
+    assert.ok(isPanelVoiceUpdate({ type: 'notice', code: 'quick_not_repeated' }))
+    const spoken = (text: string, send?: true) =>
+      handler(sourceEvent, { type: 'transcript', text, ...(send ? { send } : {}) }, 's1')
+
+    await spoken('rola para baixo', true)
+    assert.deepEqual(shown, [{ type: 'notice', code: 'quick_unsupported' }])
+    await spoken('resume esta página', true)
+    assert.deepEqual((forwarded.pop() as { request: unknown }).request, {
+      type: 'send',
+      text: 'resume esta página',
+    })
+    await spoken('rola para baixo')
+    assert.deepEqual(shown.at(-1), { type: 'transcript', text: 'rola para baixo' })
+    await handler(sourceEvent, { type: 'transcript', text: 'de outra', send: true }, 's0')
+    assert.equal(shown.length, 2)
     assert.equal(forwarded.length, 1)
 
     // Flag off -> instant phrase also forwards unchanged.

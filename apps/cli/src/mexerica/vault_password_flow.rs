@@ -163,10 +163,8 @@ pub(crate) async fn sync_now<H: Host>(h: &H, record: &Record, key: &VaultKey) ->
     if me["state"] != "enrolled" {
         return Ok(None);
     }
-    let trusted = trust_endorsed(h, record, key, &device.id, &listed).await?;
-    let mut synced = sync_wraps(h, &device, key, &record.public_key, h.wraps().await?).await?;
-    synced.trusted = trusted;
-    Ok(Some(synced))
+    trust_endorsed(h, record, key, &device.id, &listed).await?;
+    Ok(Some(sync_wraps(h, &device, key, &record.public_key, h.wraps().await?).await?))
 }
 
 #[derive(Debug, PartialEq, Eq)]

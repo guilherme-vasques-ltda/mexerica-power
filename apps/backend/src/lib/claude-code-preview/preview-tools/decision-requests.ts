@@ -64,7 +64,6 @@ async function closedNotice(ctx: PreviewToolContext, requestId: string) {
     : toolResult({ requestId, status: 'closed', notice, note: CLOSED })
 }
 
-/** The agent lists, corrects or withdraws the questions it asked while the user has not answered them. */
 const requestFollowUps = {
   update_user_decision: async (ctx: PreviewToolContext, input: RequestFollowUp) => {
     const { requestId, label: _label, ...patch } = input

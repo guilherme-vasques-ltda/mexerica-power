@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { announcesChecks, canCancel, checkInput, orderChecks, parseChecks } from './contract.ts'
+import {
+  announcesChecks,
+  canCancel,
+  checkInput,
+  orderChecks,
+  parseChecks,
+  suggestedTime,
+} from './contract.ts'
 
 import type { CheckDraft, CheckRow } from './contract.ts'
 
@@ -91,4 +98,15 @@ test('the form asks for a name, a safe address, a future time and the consent', 
   for (const at of ['2026-12-22T09:00', 'T11:00'])
     assert.deepEqual(problem({ at }), { problem: 'time' })
   assert.deepEqual(problem({ consent: false }), { problem: 'consent' })
+})
+
+test('the suggested time is a full hour that is still ahead once the form is filled in', () => {
+  const suggested = (hour: number, minute: number, second = 0) =>
+    suggestedTime(new Date(2026, 11, 31, hour, minute, second))
+
+  assert.equal(suggested(9, 0), '2026-12-31T10:00')
+  assert.equal(suggested(9, 54, 59), '2026-12-31T10:00')
+  assert.equal(suggested(9, 55), '2026-12-31T11:00')
+  assert.equal(suggested(9, 59, 58), '2026-12-31T11:00')
+  assert.equal(suggested(22, 59, 58), '2027-01-01T00:00')
 })

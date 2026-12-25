@@ -17,6 +17,7 @@ import { ActivePaneSidebar } from './SidebarSlotHost'
 import { usePaletteCommand } from './usePaletteCommand'
 import { useWorkspaceController } from './useWorkspaceController'
 import { useWorkspaceTabMigrations } from './useWorkspaceTabMigrations'
+import { useEarlyTeams } from './useWorkspaceTeams'
 import { WorkspaceBindDialogs } from './WorkspaceBindDialogs'
 import { WorkspaceConversationSurface } from './WorkspaceConversationSurface'
 import {
@@ -34,7 +35,7 @@ import { WorkspaceSplits } from './WorkspaceSplits'
 import type { WorkspaceProps } from './workspaceProps'
 
 export function Workspace(props: WorkspaceProps) {
-  return <WorkspaceSplits {...props} Pane={IsolatedWorkspacePane} />
+  return <WorkspaceSplits {...useEarlyTeams(props)} Pane={IsolatedWorkspacePane} />
 }
 
 function IsolatedWorkspacePane(props: WorkspaceProps) {

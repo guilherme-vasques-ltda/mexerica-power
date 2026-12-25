@@ -10,11 +10,9 @@ import type {
 } from '../../../shared/mexerica/voice/model-catalog.ts'
 import type { SavedKey } from './saved-keys.ts'
 
-export { parseModelSelection } from '../../../shared/mexerica/voice/model-catalog.ts'
 export type {
   ModelSelection,
   ReadingModelSelection,
-  VoiceModelSelection,
 } from '../../../shared/mexerica/voice/model-catalog.ts'
 export type ModelKey = SavedKey<VoiceModelProvider>
 

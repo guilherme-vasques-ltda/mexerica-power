@@ -11,9 +11,7 @@ import { agentMessages } from './db'
 import { agentConversations } from './db/shared'
 import { deliverDueReminders } from './reminder-delivery'
 import { CONFIRM_WAIT_MS, confirmTask, taskPrompt } from './reminder-task'
-import { reminderNoticeId } from './reminder-notice'
-import { reminderMessageId } from './reminder-transcript'
-import { cancelReminder, createReminder, reminders, setupReminderIndexes } from './reminders'
+import { createReminder, reminders, setupReminderIndexes } from './reminders'
 
 const userId = new ObjectId().toHexString()
 const teamId = new ObjectId()
@@ -23,8 +21,6 @@ const T0 = new Date('2026-11-21T08:00:00.000Z')
 const minutes = (n: number) => new Date(T0.getTime() + n * 60_000)
 
 const notify = () => undefined
-const delivered = (id: ObjectId) =>
-  agentMessages().countDocuments({ sessionId, messageId: reminderMessageId(id) })
 const make = (dueAt: Date, extra: Record<string, string> = {}) =>
   createReminder(
     {

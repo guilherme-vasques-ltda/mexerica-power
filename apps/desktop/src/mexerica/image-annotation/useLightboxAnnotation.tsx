@@ -12,7 +12,6 @@ export function useLightboxAnnotation({
   visitId,
   still,
   naturalSize,
-  initialAnnotating,
   onAnnotateImage,
   loadOriginalImage,
   resetZoom,
@@ -22,7 +21,6 @@ export function useLightboxAnnotation({
   visitId: number
   still: { url: string; fileName: string } | undefined
   naturalSize: Size
-  initialAnnotating: boolean
   onAnnotateImage?: (index: number, file: File) => Promise<void>
   loadOriginalImage?: (index: number) => Promise<Blob | null>
   resetZoom: () => void
@@ -36,24 +34,16 @@ export function useLightboxAnnotation({
   ) => ReactNode
 } {
   const [annotatingKey, setAnnotatingKey] = useState<string | null>(null)
-  const [dismissedInitKey, setDismissedInitKey] = useState<string | null>(null)
   const viewKey = index !== null && still ? `${String(visitId)}:${String(i)}:${still.url}` : null
   const canAnnotate = Boolean(
     still && onAnnotateImage && naturalSize.width > 0 && naturalSize.height > 0,
   )
-  const active =
-    canAnnotate &&
-    viewKey !== null &&
-    (annotatingKey === viewKey || (initialAnnotating && dismissedInitKey !== viewKey))
+  const active = canAnnotate && viewKey !== null && annotatingKey === viewKey
 
-  const exit = () => {
-    setAnnotatingKey(null)
-    setDismissedInitKey(viewKey)
-  }
+  const exit = () => setAnnotatingKey(null)
 
   const start = () => {
     resetZoom()
-    setDismissedInitKey(null)
     setAnnotatingKey(viewKey)
   }
 

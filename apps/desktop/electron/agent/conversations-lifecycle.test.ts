@@ -114,6 +114,19 @@ test('automatic completion only changes an opted-in list or status read', async 
   )
 })
 
+test('a list asks where the lifecycle filter puts its rows only when told to', async () => {
+  await listConversations('team-a', { listedLifecycle: true })
+  await listConversations('team-a', { listedLifecycle: false })
+
+  assert.deepEqual(
+    calls.map(({ path }) => path),
+    [
+      '/agent/conversations?teamId=team-a&listedLifecycle=true',
+      '/agent/conversations?teamId=team-a',
+    ],
+  )
+})
+
 test('only opted-in archive reads request storage', async () => {
   await listConversations('team-a', { scope: 'mine', sort: 'archived', archivedStorage: true })
   await listConversations('team-a', { scope: 'mine', sort: 'archived' })

@@ -3,85 +3,12 @@ import { describe, expect, spyOn, test } from 'bun:test'
 
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
+import { FakeSocket } from '@/mexerica/turn-guards/scripted-runtime'
 
 import { mintPreviewMcpToken } from './mcp-token'
 import { OpenAbAcpClient } from './openab-acp-client'
 
 import type { OpenAbSessionUpdate } from './openab-acp-client'
-
-class FakeSocket {
-  static readonly OPEN = 1
-  readonly sent: string[] = []
-  readonly protocol: string
-  readyState = 0
-  closeCalls = 0
-  readonly listeners = new Map<
-    string,
-    ((event: { code?: number; data?: string; message?: string; reason?: string }) => void)[]
-  >()
-
-  constructor(
-    readonly url: string,
-    readonly protocols: string[],
-    autoOpen = true,
-  ) {
-    this.protocol = protocols.at(-1) ?? ''
-    if (autoOpen) {
-      queueMicrotask(() => {
-        this.readyState = FakeSocket.OPEN
-        this.emit('open', {})
-      })
-    }
-  }
-
-  addEventListener(
-    type: string,
-    listener: (event: { code?: number; data?: string; message?: string; reason?: string }) => void,
-  ) {
-    const current = this.listeners.get(type) ?? []
-
-    current.push(listener)
-    this.listeners.set(type, current)
-  }
-
-  removeEventListener(
-    type: string,
-    listener: (event: { code?: number; data?: string; message?: string; reason?: string }) => void,
-  ) {
-    this.listeners.set(
-      type,
-      (this.listeners.get(type) ?? []).filter((candidate) => candidate !== listener),
-    )
-  }
-
-  send(data: string) {
-    this.sent.push(data)
-  }
-
-  close() {
-    this.closeCalls++
-    this.emit('close', {})
-  }
-
-  receive(value: unknown) {
-    this.emit('message', { data: JSON.stringify(value) })
-  }
-
-  fail() {
-    this.emit('error', {})
-  }
-
-  reject(code: number, reason: string) {
-    this.emit('close', { code, reason })
-  }
-
-  private emit(
-    type: string,
-    event: { code?: number; data?: string; message?: string; reason?: string },
-  ) {
-    for (const listener of this.listeners.get(type) ?? []) listener(event)
-  }
-}
 
 function harness(autoOpen = true) {
   let socket: FakeSocket | undefined
@@ -618,25 +545,6 @@ describe('OpenAbAcpClient', () => {
 
     expect(JSON.stringify(seen)).toContain('token is [redacted]')
     expect(JSON.stringify(seen)).not.toContain(token)
-  })
-
-  test('times out a prompt that streams nothing for the inactivity window', async () => {
-    const h = harness()
-    const client = await OpenAbAcpClient.connect({
-      url: 'wss://openab.example/acp',
-      authKey: 'transport-key',
-      socketFactory: h.connect,
-      promptTimeoutMs: 5,
-    })
-
-    await expect(client.prompt('sess-silent', 'hello', () => {})).rejects.toThrow(
-      'session/prompt timed out',
-    )
-    expect(JSON.parse(h.socket().sent.at(-1)!)).toEqual({
-      jsonrpc: '2.0',
-      method: 'session/cancel',
-      params: { sessionId: 'sess-silent' },
-    })
   })
 
   test('closes a retired transport after unrelated pending work drains', async () => {

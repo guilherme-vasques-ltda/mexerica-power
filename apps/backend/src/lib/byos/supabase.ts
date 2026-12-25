@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
-import { config } from '@/config'
-import { composioAuthConfigId, composioRequest } from '@/lib/composio'
+import { composioConnector, composioTokenRevoked } from '@/lib/byos/composio-connector'
+import { composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 import { teamByosBindings } from '@/models'
 
@@ -81,88 +81,8 @@ export function supabaseToolArguments(tool: string, args: Record<string, unknown
   return parsed.data
 }
 
-function supabaseAuthConfig(): Promise<string> {
-  if (!config.byos.composio.apiKey) {
-    throw new AppError(
-      503,
-      'supabase_not_configured',
-      'Supabase connection is not configured on this server',
-    )
-  }
-
-  return composioAuthConfigId('supabase')
-}
-
-export async function supabaseConnectLink(userId: string, callbackUrl: string) {
-  const link = await composioRequest<{ redirect_url: string; connected_account_id: string }>(
-    'POST',
-    '/connected_accounts/link',
-    { auth_config_id: await supabaseAuthConfig(), user_id: userId, callback_url: callbackUrl },
-  )
-
-  if (
-    typeof link.connected_account_id !== 'string' ||
-    !/^ca_[A-Za-z0-9_-]+$/u.test(link.connected_account_id)
-  )
-    throw new AppError(502, 'supabase_invalid_account', 'Invalid Supabase connected account')
-  let redirect: URL
-
-  try {
-    redirect = new URL(link.redirect_url)
-  } catch {
-    throw new AppError(502, 'supabase_invalid_link', 'Invalid Supabase connection link')
-  }
-
-  if (
-    redirect.protocol !== 'https:' ||
-    redirect.hostname !== 'connect.composio.dev' ||
-    redirect.port ||
-    redirect.username ||
-    redirect.password
-  ) {
-    throw new AppError(502, 'supabase_invalid_link', 'Invalid Supabase connection link')
-  }
-
-  return { authorizeUrl: redirect.href, accountId: link.connected_account_id }
-}
-
-export async function verifySupabaseConnection(accountId: string, userId: string) {
-  const account = await composioRequest<{
-    user_id?: string
-    status?: string
-    toolkit?: { slug?: string }
-    auth_config?: { id?: string }
-  }>('GET', `/connected_accounts/${encodeURIComponent(accountId)}`)
-
-  if (
-    account.status !== 'ACTIVE' ||
-    account.user_id !== userId ||
-    account.toolkit?.slug !== 'supabase' ||
-    account.auth_config?.id !== (await supabaseAuthConfig())
-  ) {
-    throw new AppError(
-      403,
-      'supabase_reconnect_required',
-      'Supabase connection is inactive or does not match this authorization',
-    )
-  }
-}
-
-/** A tool error carrying HTTP 401: the upstream token was revoked or expired. */
-export function supabaseTokenRevoked(error: unknown): boolean {
-  if (typeof error !== 'string') return false
-  try {
-    const parsed: unknown = JSON.parse(error)
-
-    return (
-      typeof parsed === 'object' &&
-      parsed !== null &&
-      (parsed as { status?: unknown }).status === 401
-    )
-  } catch {
-    return false
-  }
-}
+export const { connectLink: supabaseConnectLink, verifyConnection: verifySupabaseConnection } =
+  composioConnector('supabase', 'Supabase')
 
 export async function executeSupabaseTool(
   accountId: string,
@@ -189,7 +109,7 @@ export async function executeSupabaseTool(
 
   // A revoked or expired Supabase token comes back as a 401 tool error while
   // Composio still reports the account ACTIVE. Only reconnecting recovers from that.
-  if (!result.successful && supabaseTokenRevoked(result.error))
+  if (!result.successful && composioTokenRevoked(result.error))
     throw new AppError(
       403,
       'supabase_reconnect_required',

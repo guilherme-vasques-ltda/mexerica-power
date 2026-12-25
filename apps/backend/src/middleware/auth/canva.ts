@@ -11,7 +11,6 @@ import type { MiddlewareHandler } from 'hono'
 
 export type CanvaIntegrationVariables = TeamAuthVariables & {
   canvaIntegrationId: string
-  canvaIntegrationLabel: string
   canvaAccess?: BindingAccess
   /** The binding used for server-side requests through Composio. */
   canvaBinding: CanvaIntegrationBinding
@@ -41,7 +40,6 @@ export function requireCanvaIntegration(): MiddlewareHandler<{
       )
     }
     c.set('canvaIntegrationId', param)
-    c.set('canvaIntegrationLabel', binding.label)
     c.set('canvaAccess', binding.access)
     c.set('canvaBinding', binding)
     await next()

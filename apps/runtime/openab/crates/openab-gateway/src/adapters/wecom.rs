@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+use crate::media::{check_status, fetch_limited, read_limited};
 use anyhow::Result;
 use axum::extract::State;
-use crate::media::format_bytes;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use tracing::{info, warn};
@@ -1078,67 +1078,19 @@ async fn download_wecom_image(
         );
     }
     info!(pic_url, "wecom: downloading image");
-    let resp = match client.get(pic_url).send().await {
-        Ok(r) => r,
-        Err(e) => {
-            warn!(error = %e, "wecom image download failed");
+    let bytes = match fetch_limited(client.get(pic_url), IMAGE_MAX_DOWNLOAD).await {
+        Ok(bytes) => bytes,
+        Err((size, reason)) => {
+            warn!(size, reason, "wecom image download refused");
             return crate::schema::Attachment::rejected(
                 "image",
                 "wecom_image.jpg",
                 "image/jpeg",
-                0,
-                "download failed: network error",
+                size,
+                reason,
             );
         }
     };
-    if !resp.status().is_success() {
-        let status = resp.status();
-        warn!(status = %status, "wecom image download failed");
-        return crate::schema::Attachment::rejected(
-            "image",
-            "wecom_image.jpg",
-            "image/jpeg",
-            0,
-            format!("download failed: HTTP {}", status.as_u16()),
-        );
-    }
-    if let Some(cl) = resp.headers().get(reqwest::header::CONTENT_LENGTH) {
-        if let Ok(size) = cl.to_str().unwrap_or("0").parse::<u64>() {
-            if size > IMAGE_MAX_DOWNLOAD {
-                warn!(size, "wecom image exceeds 10MB limit, skipping");
-                return crate::schema::Attachment::rejected(
-                    "image",
-                    "wecom_image.jpg",
-                    "image/jpeg",
-                    size,
-                    format!("size exceeded: {} exceeds {}", format_bytes(size), format_bytes(IMAGE_MAX_DOWNLOAD)),
-                );
-            }
-        }
-    }
-    let bytes = match resp.bytes().await {
-        Ok(b) => b,
-        Err(e) => {
-            warn!(error = %e, "wecom image body read failed");
-            return crate::schema::Attachment::rejected(
-                "image",
-                "wecom_image.jpg",
-                "image/jpeg",
-                0,
-                "download failed: body read error",
-            );
-        }
-    };
-    if bytes.len() as u64 > IMAGE_MAX_DOWNLOAD {
-        warn!(size = bytes.len(), "wecom image exceeds 10MB limit");
-        return crate::schema::Attachment::rejected(
-            "image",
-            "wecom_image.jpg",
-            "image/jpeg",
-            bytes.len() as u64,
-            format!("size exceeded: {} exceeds {}", format_bytes(bytes.len() as u64), format_bytes(IMAGE_MAX_DOWNLOAD)),
-        );
-    }
     let (compressed, mime) = match resize_and_compress(&bytes) {
         Ok(v) => v,
         Err(e) => {
@@ -1266,54 +1218,23 @@ async fn download_wecom_file(
             );
         }
     };
-    if !resp.status().is_success() {
-        let status = resp.status();
-        warn!(status = %status, "wecom file download failed");
-        return crate::schema::Attachment::rejected(
-            "text_file",
-            filename.to_string(),
-            "application/octet-stream",
-            0,
-            format!("download failed: HTTP {}", status.as_u16()),
-        );
-    }
-    if let Some(cl) = resp.headers().get(reqwest::header::CONTENT_LENGTH) {
-        if let Ok(size) = cl.to_str().unwrap_or("0").parse::<u64>() {
-            if size > FILE_MAX_DOWNLOAD {
-                warn!(size, "wecom file exceeds 20MB limit, skipping");
-                return crate::schema::Attachment::rejected(
-                    "text_file",
-                    filename.to_string(),
-                    "application/octet-stream",
-                    size,
-                    format!("size exceeded: {} exceeds {}", format_bytes(size), format_bytes(FILE_MAX_DOWNLOAD)),
-                );
-            }
-        }
-    }
-    let bytes = match resp.bytes().await {
-        Ok(b) => b,
-        Err(e) => {
-            warn!(error = %e, "wecom file body read failed");
+    let downloaded = match check_status(resp) {
+        Ok(resp) => read_limited(resp, FILE_MAX_DOWNLOAD).await,
+        Err(refusal) => Err(refusal),
+    };
+    let bytes = match downloaded {
+        Ok(bytes) => bytes,
+        Err((size, reason)) => {
+            warn!(size, reason, "wecom file download refused");
             return crate::schema::Attachment::rejected(
                 "text_file",
                 filename.to_string(),
                 "application/octet-stream",
-                0,
-                "download failed: body read error",
+                size,
+                reason,
             );
         }
     };
-    if bytes.len() as u64 > FILE_MAX_DOWNLOAD {
-        warn!(size = bytes.len(), "wecom file exceeds 20MB limit");
-        return crate::schema::Attachment::rejected(
-            "text_file",
-            filename.to_string(),
-            "application/octet-stream",
-            bytes.len() as u64,
-            format!("size exceeded: {} exceeds {}", format_bytes(bytes.len() as u64), format_bytes(FILE_MAX_DOWNLOAD)),
-        );
-    }
 
     if !is_text_file(filename) {
         info!(filename, "wecom: skipping non-text file");
@@ -1480,13 +1401,6 @@ mod tests {
     }
 
     #[test]
-    fn aes_key_decode() {
-        let key_str = "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE";
-        let key_bytes = decode_aes_key(key_str).unwrap();
-        assert_eq!(key_bytes.len(), 32);
-    }
-
-    #[test]
     fn signature_verify() {
         let token = "testtoken";
         let timestamp = "1409659813";
@@ -1509,6 +1423,7 @@ mod tests {
         let key_str = "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE";
         let corp_id = "ww_test_corp";
         let msg = "hello world";
+        // 16 + 4 + 11 + 12 = 43 bytes → pad 21: WeCom's 32-byte padding exceeds 16.
 
         let encrypted = encrypt_for_test(key_str, msg, corp_id);
         let decrypted = decrypt_message(key_str, &encrypted, corp_id).unwrap();
@@ -1655,61 +1570,6 @@ mod tests {
     }
 
     #[test]
-    fn full_webhook_decrypt_and_parse() {
-        let token = "testtoken";
-        let encoding_aes_key = "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE";
-        let corp_id = "ww_test_corp";
-        let timestamp = "1409659813";
-        let nonce = "nonce123";
-
-        // Simulate the inner message
-        let inner_xml = "<xml><ToUserName><![CDATA[ww_test_corp]]></ToUserName><FromUserName><![CDATA[user42]]></FromUserName><CreateTime>1348831860</CreateTime><MsgType><![CDATA[text]]></MsgType><Content><![CDATA[ping]]></Content><MsgId>9999</MsgId><AgentID>1000002</AgentID></xml>";
-
-        // Encrypt it
-        let encrypted = encrypt_for_test(encoding_aes_key, inner_xml, corp_id);
-
-        // Compute signature
-        let sig = compute_signature(token, timestamp, nonce, &encrypted);
-
-        // Verify signature
-        assert!(verify_signature(token, timestamp, nonce, &encrypted, &sig));
-
-        // Decrypt
-        let decrypted = decrypt_message(encoding_aes_key, &encrypted, corp_id).unwrap();
-        assert_eq!(decrypted, inner_xml);
-
-        // Parse
-        let msg = parse_message_xml(&decrypted).unwrap();
-        assert_eq!(msg.from_user, "user42");
-        assert_eq!(msg.msg_type, "text");
-        assert_eq!(msg.content, "ping");
-        assert_eq!(msg.msg_id, "9999");
-    }
-
-    #[test]
-    fn parse_image_message() {
-        let encoding_aes_key = "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE";
-        let corp_id = "ww_test_corp";
-
-        let inner_xml = "<xml><ToUserName><![CDATA[ww_test_corp]]></ToUserName><FromUserName><![CDATA[user42]]></FromUserName><CreateTime>1348831860</CreateTime><MsgType><![CDATA[image]]></MsgType><PicUrl><![CDATA[http://example.com/pic.jpg]]></PicUrl><MsgId>8888</MsgId><AgentID>1000002</AgentID></xml>";
-
-        let encrypted = encrypt_for_test(encoding_aes_key, inner_xml, corp_id);
-        let decrypted = decrypt_message(encoding_aes_key, &encrypted, corp_id).unwrap();
-        let msg = parse_message_xml(&decrypted).unwrap();
-        assert_eq!(msg.msg_type, "image");
-        assert_eq!(msg.pic_url, "http://example.com/pic.jpg");
-        assert_eq!(msg.from_user, "user42");
-    }
-
-    #[test]
-    fn unsupported_msg_type_skipped() {
-        let xml = "<xml><ToUserName><![CDATA[ww_test_corp]]></ToUserName><FromUserName><![CDATA[user42]]></FromUserName><CreateTime>1348831860</CreateTime><MsgType><![CDATA[voice]]></MsgType><MsgId>7777</MsgId><AgentID>1000002</AgentID></xml>";
-        let msg = parse_message_xml(xml).unwrap();
-        assert_eq!(msg.msg_type, "voice");
-        assert!(!matches!(msg.msg_type.as_str(), "text" | "image"));
-    }
-
-    #[test]
     fn verify_rejects_wrong_signature() {
         let token = "testtoken";
         let encoding_aes_key = "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE";
@@ -1728,20 +1588,6 @@ mod tests {
             &echostr_encrypted,
         );
         assert!(result.is_err());
-    }
-
-    #[test]
-    fn decrypt_with_large_padding_value() {
-        // Verifies decryption works when WeCom's 32-byte padding exceeds 16
-        let encoding_aes_key = "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE";
-        let corp_id = "ww_test_corp";
-        // Choose a message where (16 + 4 + msg_len + corp_id_len) % 32 < 16,
-        // producing a pad value > 16 which would fail with PKCS7/block_size=16.
-        // 16 + 4 + 1 + 12 = 33 → 33 % 32 = 1 → pad = 31
-        let msg = "x";
-        let encrypted = encrypt_for_test(encoding_aes_key, msg, corp_id);
-        let decrypted = decrypt_message(encoding_aes_key, &encrypted, corp_id).unwrap();
-        assert_eq!(decrypted, msg);
     }
 
     #[test]

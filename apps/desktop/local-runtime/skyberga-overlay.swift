@@ -383,7 +383,6 @@ private final class Display {
         canvas.sublayers?.forEach { $0.removeAllAnimations() }
         dismiss?.cancel()
         dismiss = nil
-        canvas.removeAnimation(forKey: "visibility")
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         canvas.sublayers = nil
@@ -1033,7 +1032,7 @@ private final class Overlay {
            let requestId = command.requestId, let action = command.action {
             completion = { [weak self] finished in
                 self?.send(["ack": id, "sessionId": sessionId, "generation": generation, "requestId": requestId,
-                            "action": action, "completed": finished])
+                            "action": action, "completed": finished, "uptimeMs": uptimeMilliseconds()])
             }
         } else {
             completion = nil
@@ -1119,7 +1118,6 @@ private let testSmall = labelPlacement(CGRect(x: 300, y: 610, width: 50, height:
 precondition(!testSmall.below && testSmall.box.maxY == 598)
 let title = middleEllipsis(String(repeating: "あ", count: 40) + "EndOfLabel")
 precondition(title.count == 44 && title.contains("…") && title.hasSuffix("EndOfLabel"))
-precondition(Motion.pulse == 1.8 && Motion.pulseLimit == 8)
 let regularPreclick = preclickAnimation(reduced: false)
 let reducedPreclick = preclickAnimation(reduced: true) as! CAKeyframeAnimation
 precondition(regularPreclick.duration == 0.45 && reducedPreclick.duration == 0.45 && Motion.fade == 0.12)

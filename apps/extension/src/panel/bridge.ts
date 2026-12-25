@@ -15,6 +15,16 @@ export type PanelBridgeCallbacks = {
   onStatus: (status: BridgeStatus) => void
 }
 
+type ChromeLinkMeta = {
+  teamId: string
+  sessionId?: string
+  tabId?: number
+  driverMode: DriverMode
+  backgroundMode: BackgroundMode
+  pageUrl?: string
+  pageTitle?: string
+}
+
 /** Keeps the tab's Side Panel registered with `/mexerica-chrome` and streams incoming tool calls. */
 export class ExtensionServerBridge {
   readonly linkId: string
@@ -22,15 +32,7 @@ export class ExtensionServerBridge {
   private abort: AbortController | null = null
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private running = false
-  private meta: {
-    teamId: string
-    sessionId?: string
-    tabId?: number
-    driverMode: DriverMode
-    backgroundMode: BackgroundMode
-    pageUrl?: string
-    pageTitle?: string
-  } | null = null
+  private meta: ChromeLinkMeta | null = null
 
   private readonly callbacks: PanelBridgeCallbacks
 
@@ -39,18 +41,7 @@ export class ExtensionServerBridge {
     this.callbacks = callbacks
   }
 
-  start(
-    client: MexericaClient,
-    meta: {
-      teamId: string
-      sessionId?: string
-      tabId?: number
-      driverMode: DriverMode
-      backgroundMode: BackgroundMode
-      pageUrl?: string
-      pageTitle?: string
-    },
-  ): void {
+  start(client: MexericaClient, meta: ChromeLinkMeta): void {
     const clientChanged = this.client !== client
 
     this.client = client
@@ -68,17 +59,7 @@ export class ExtensionServerBridge {
     void this.loop()
   }
 
-  async syncMeta(
-    patch?: Partial<{
-      teamId: string
-      sessionId?: string
-      tabId?: number
-      driverMode: DriverMode
-      backgroundMode: BackgroundMode
-      pageUrl?: string
-      pageTitle?: string
-    }>,
-  ): Promise<void> {
+  async syncMeta(patch?: Partial<ChromeLinkMeta>): Promise<void> {
     if (!this.client || !this.meta) return
     if (patch) this.meta = { ...this.meta, ...patch }
     await this.client

@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page.ts'
+import { DEVICE_APPS_PAGE } from '../../mexerica/device-apps/page.ts'
 import { MAIL_PAGE } from '../../mexerica/mail/page.ts'
+import { MARKETPLACE_PAGE } from '../../mexerica/marketplace/page.ts'
 import { PERSONAL_NOTES_PAGE } from '../../mexerica/personal-notes/contract.ts'
 import { PERSONAL_PEOPLE_PAGE } from '../../mexerica/personal-people/contract.ts'
 import { CAPY_CAPTAIN_PAGE } from '../../mexerica/bot-bridge/capy-page.ts'
@@ -230,6 +232,10 @@ export function teamPageLocation(
   if (active === SHARED_TASKS_PAGE)
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/shared-tasks`)
   if (active === 'team.plugins') return pageLocation(`/teams/${pathSegment(scope.teamId)}/plugins`)
+  if (active === DEVICE_APPS_PAGE)
+    return pageLocation(`/teams/${pathSegment(scope.teamId)}/device-apps`)
+  if (active === MARKETPLACE_PAGE)
+    return pageLocation(`/teams/${pathSegment(scope.teamId)}/marketplace`)
   if (active === 'team.projects') {
     const base = `/teams/${pathSegment(scope.teamId)}/projects`
 

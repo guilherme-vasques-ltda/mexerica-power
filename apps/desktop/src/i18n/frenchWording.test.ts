@@ -57,12 +57,6 @@ test('sentences name the Runtimes page by its French title', () => {
     assert.ok(desktop[key]?.includes(page), key)
     assert.ok(iosFr(key)?.includes(`la page ${iosFr('Runtimes') ?? ''}`), key)
   }
-  for (const key of [
-    'You can connect more runtimes later on the Runtimes page.',
-    'You can manage runtimes any time on the Runtimes page.',
-  ]) {
-    assert.ok(desktop[key]?.includes(page), key)
-  }
   assert.ok(
     desktop[
       'Or use your own gateway or a compatible API. You can change this later in Runtime details.'
@@ -78,7 +72,6 @@ test('a runtime is a "moteur" in Desktop sentences', () => {
     'No fallback runtime could take over',
     'No matching runtimes.',
     'No other runtime can take over.',
-    'Runtime setup skipped',
     '{item} is no longer shared with {computer}, so this runtime can’t sign in. Choose another token or sign in with Claude.',
   ]) {
     assert.match(desktop[key] ?? '', /moteurs?/iu, key)

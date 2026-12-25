@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
+  streamErrorContext,
   CHAT_INITIAL_GATEWAY_RETRY_BASE_MS,
   CHAT_INITIAL_GATEWAY_RETRY_MAX_ATTEMPTS,
   CHAT_INITIAL_GATEWAY_RETRY_MAX_MS,
@@ -15,7 +16,7 @@ import {
 import { storedMessageCountFromDetails } from './transcript-window.ts'
 
 import type { ChatStreamCtx } from './chat-shared'
-import type { AgentErrorContext, AgentHttpErrorPayload } from './stream-errors'
+import type { AgentHttpErrorPayload } from './stream-errors'
 
 // The tail did not line up with the stored transcript: retry it once claiming
 // the server's stored count as baseIndex. The backend omits the count only
@@ -53,7 +54,7 @@ export async function handleChatHttpFailure(
   res: Response,
   shouldResume: boolean,
 ): Promise<'retry' | 'stop'> {
-  const { streamId, sessionId, teamId, explicitResume, state, emit } = ctx
+  const { streamId, sessionId, state, emit } = ctx
   const httpError = await readAgentHttpError(res)
 
   if (ctx.signal.aborted) return 'stop'
@@ -62,17 +63,21 @@ export async function handleChatHttpFailure(
 
     return 'stop'
   }
-  const errorContext: AgentErrorContext = {
-    phase: 'http_response',
-    streamId,
-    sessionId,
-    teamId,
-    resumeFrom: state.resumeFrom,
-    reconnectAttempts: state.reconnectAttempts,
-    freshRetryAttempts: state.freshRetryAttempts,
+  // Mexerica (MEP-1539): nothing was stored, so the text goes back to the message box.
+  if (
+    !shouldResume &&
+    res.status === 409 &&
+    (httpError.code === 'model_unavailable' || httpError.code === 'topic_runtime_outdated')
+  ) {
+    const reason = httpError.code === 'model_unavailable' ? 'model' : 'update'
+
+    emit({ type: 'topic-send-refused', reason, message: httpError.message })
+
+    return 'stop'
+  }
+  const errorContext = {
+    ...streamErrorContext(ctx, 'http_response', shouldResume),
     initialGatewayRetryAttempts: state.initialGatewayRetryAttempts,
-    explicitResume,
-    shouldResume,
   }
   const productEvent = agentHttpProductEvent(httpError)
 

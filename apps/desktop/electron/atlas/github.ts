@@ -1,112 +1,15 @@
-import type { BindingShare } from '../../src/lib/bindingShare'
 import { call } from './client'
 
-export type GithubInstallation = {
-  id: string
-  installationId: number
-  accountLogin: string
-  accountType: 'User' | 'Organization'
-  accountId: number
-  targetType: 'all' | 'selected'
-  createdAt?: string
-}
+import type { GithubPRDetail } from '../../shared/types/github-pr-detail.ts'
+import type {
+  GithubInstallation,
+  GithubPR,
+  GithubRepository,
+  GithubWorkflowRun,
+} from '../../shared/types/onprem-git.ts'
+import type { BindingShare } from '../../src/lib/bindingShare'
 
-export type GithubRepository = {
-  id: number
-  name: string
-  fullName: string
-  private: boolean
-  htmlUrl: string
-  description: string | null
-  defaultBranch: string | null
-  archived: boolean
-  visibility: string | null
-  pushedAt: string | null
-}
-
-export type GithubPR = {
-  number: number
-  title: string
-  state: 'open' | 'closed'
-  draft: boolean
-  author: string
-  authorAvatarUrl: string
-  labels: { name: string; color: string }[]
-  createdAt: string
-  updatedAt: string
-  htmlUrl: string
-  headRef: string
-  baseRef: string
-}
-
-export type GithubPRDetail = GithubPR & {
-  body: string | null
-  merged: boolean
-  mergeable: boolean | null
-  mergeableState: string
-  headSha: string
-  baseSha: string
-  additions: number
-  deletions: number
-  changedFiles: number
-  commits: number
-  comments: number
-  reviewComments: number
-  requestedReviewers: { login: string; avatarUrl: string }[]
-  assignees: { login: string; avatarUrl: string }[]
-  milestone: string | null
-  reviews: {
-    id: number
-    author: string
-    authorAvatarUrl: string
-    state: string
-    body: string | null
-    submittedAt: string | null
-    htmlUrl: string
-  }[]
-  conversation: {
-    id: number
-    author: string
-    authorAvatarUrl: string
-    body: string
-    createdAt: string
-    updatedAt: string
-    htmlUrl: string
-    path?: string
-    line?: number | null
-    diffHunk?: string
-  }[]
-  checks: {
-    id: number
-    name: string
-    status: string
-    conclusion: string | null
-    detailsUrl: string | null
-    appName: string | null
-  }[]
-  files: {
-    filename: string
-    status: string
-    additions: number
-    deletions: number
-    changes: number
-    patch: string | null
-    previousFilename: string | null
-  }[]
-}
-
-export type GithubWorkflowRun = {
-  id: number
-  name: string
-  status: string
-  conclusion: string | null
-  event: string
-  headBranch: string
-  headSha: string
-  createdAt: string
-  updatedAt: string
-  htmlUrl: string
-}
+export type { GithubInstallation } from '../../shared/types/onprem-git.ts'
 
 export async function listGithubInstallations(teamId: string): Promise<GithubInstallation[]> {
   const data = await call<{ installations?: GithubInstallation[] } | GithubInstallation[]>(

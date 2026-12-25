@@ -395,6 +395,14 @@ test('a native task carries only the kind it waits for, and drops it once resolv
   assert.deepEqual(kind({}, approval), ['waiting', 'approval'])
   assert.deepEqual(kind({ inputRequests: [question] }, approval), ['waiting', undefined])
   assert.deepEqual(kind({}), ['done', undefined])
+  // Stopped by its person, it did not finish; kept from before a reload, it still did not.
+  assert.deepEqual(kind({}, { state: 'idle', phase: 'cancelled' }), ['stopped', undefined])
+  assert.deepEqual(kind({ runtimeState: { state: 'idle', phase: 'cancelled' } }), [
+    'stopped',
+    undefined,
+  ])
+  assert.deepEqual(kind({}, { state: 'active', phase: 'cancelled' }), ['working', undefined])
+  assert.deepEqual(kind({}, { state: 'idle', phase: 'failed' }), ['failed', undefined])
   // Only the kind: never the question, the tool or its arguments.
   assert.doesNotMatch(
     JSON.stringify(nativeTask({ ...base, inputRequests: [question] }, approval)),

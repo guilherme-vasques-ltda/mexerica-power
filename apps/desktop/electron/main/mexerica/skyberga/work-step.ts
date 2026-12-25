@@ -1,0 +1,187 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// One step of a longer job, as the Bot writes it: the same fields as a Live `act`, plus whether
+// it sends or deletes for good.
+import { readCall } from '../../skyberga/live/live-tools-schema.ts'
+import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
+
+import { careOf } from './careful-labels.ts'
+import { savesWith } from './step-evidence.ts'
+import { afterStep, hasDraft, NO_DRAFTS } from './recipient.ts'
+
+import type { EndingKind } from './hold.ts'
+import type { Drafts } from './recipient.ts'
+import type { LiveDirectStep } from './live-actions.ts'
+import type { Place } from './step-place.ts'
+import type { LiveStep } from '../../skyberga/live/live-tools-schema.ts'
+
+export const MAX_WORK_STEPS = 20
+
+export type WorkKind = (typeof WORK_KINDS)[number]
+/** What a step that matters to the person does, and where, as the Bot says it: never proof. */
+export type WorkMark = { ends: EndingKind | null; what: WorkKind; to: string | null }
+
+type Selector = { role: string; redactedLabel: string }
+export type WorkStep = (
+  | { direct: LiveDirectStep; selector: null; step: null }
+  | { direct: null; selector: Selector; step: LiveStep }
+) & {
+  /** It cannot be taken back, so the three seconds come first. */
+  ends: EndingKind | null
+  /** The step as the Bot wrote it. */
+  said: Record<string, unknown>
+  /** Who it goes to, as the Bot said it. Null when it did not say. */
+  recipient: string | null
+  /** The step is a send even without a draft, so the Bot has to say to whom. */
+  marked: boolean
+  /** For the person to read. Null for a step on the way. */
+  mark: WorkMark | null
+  /** Scrolls on until the person pauses it or the page ends. */
+  keepsGoing: boolean
+}
+
+const record = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype
+
+function placeOf(direct: LiveDirectStep): string | null {
+  if (direct.action === 'open_url') return new URL(direct.url).hostname
+  const app = direct.action === 'open_app' || direct.action === 'switch_app' ? direct.app : null
+
+  return isBarDestination(app) ? app : null
+}
+
+/** The key that saves a document. */
+export const saves = ({ direct }: Pick<WorkStep, 'direct'>) =>
+  direct?.action === 'keys' && savesWith(direct.keys)
+
+const returns = (direct: LiveDirectStep | null) =>
+  direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys)
+
+const MAIL_SEND = ['cmd+shift+d', 'shift+cmd+d']
+const MOVE_TO_TRASH = ['cmd+delete', 'cmd+backspace']
+const EDIT_TEXT = [
+  ...MOVE_TO_TRASH,
+  'shift+delete',
+  'shift+backspace',
+  'cmd+forwarddelete',
+  'shift+forwarddelete',
+]
+
+export const DRAFT_SHORTCUTS = [...MAIL_SEND, ...EDIT_TEXT]
+
+/** A shortcut or a button's own name can also identify a step that must wait. */
+function endingOf(
+  { direct, step, selector }: NonNullable<ReturnType<typeof readCall>>,
+  said: unknown,
+): EndingKind | null {
+  if (direct?.action === 'keys') {
+    const parts = direct.keys.split('+')
+    const key = parts.at(-1)
+    const cmd = parts.includes('cmd')
+    const shift = parts.includes('shift')
+
+    if (returns(direct) && (cmd || parts.includes('ctrl'))) return 'send'
+    if (MAIL_SEND.includes(direct.keys)) return 'send'
+    if ((cmd || shift) && (key === 'delete' || key === 'backspace' || key === 'forwarddelete'))
+      return 'delete'
+  }
+  if (said === 'send' || said === 'delete') return said
+  if (step?.action !== 'click') return null
+  const care = careOf(selector.redactedLabel.normalize('NFKC').toLowerCase())
+
+  if (care.denies || care.undoes) return null
+  if (care.deletes) return 'delete'
+
+  return care.sends ? 'send' : null
+}
+
+export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
+  const { direct, said, mark } = step
+
+  if (
+    direct?.action !== 'keys' ||
+    said.ends !== undefined ||
+    !DRAFT_SHORTCUTS.includes(direct.keys)
+  )
+    return step
+  const place = bind()
+  const finder = place?.window.bundleId === 'com.apple.finder'
+  const ordinary =
+    finder && (MAIL_SEND.includes(direct.keys) || MOVE_TO_TRASH.includes(direct.keys))
+  const draft = EDIT_TEXT.includes(direct.keys) && place?.content && place.draft
+
+  if (!ordinary && !draft) return step
+
+  return {
+    ...step,
+    direct: draft ? { ...direct, draft } : direct,
+    selector: null,
+    step: null,
+    ends: null,
+    marked: false,
+    mark: mark && said.what ? { ...mark, ends: null } : null,
+  }
+}
+
+function readStep(value: unknown, place: string | null): WorkStep | null {
+  if (!record(value)) return null
+  const { ends: said, until_stopped: until, what, to, ...input } = value
+  const call = readCall('act', input)
+
+  if (
+    !call ||
+    (said !== undefined && said !== 'send' && said !== 'delete') ||
+    (until !== undefined && typeof until !== 'boolean') ||
+    (what !== undefined && !WORK_KINDS.some((kind) => kind === what)) ||
+    (to !== undefined && !isBarDestination(to))
+  )
+    return null
+  const { direct, step, selector } = call
+  const keepsGoing = until === true
+
+  if (keepsGoing && direct?.action !== 'window_scroll') return null
+  const ends = endingOf(call, said)
+  const recipient = to?.trim() ?? null
+  const marked = ends === 'send' && (said === 'send' || direct?.action === 'keys')
+  const mark =
+    ends || what
+      ? { ends, what: (what as WorkKind | undefined) ?? 'other', to: recipient ?? place }
+      : null
+
+  const rest = { said: value, ends, recipient, marked, mark, keepsGoing }
+
+  if (direct) return { direct, selector: null, step: null, ...rest }
+
+  return step ? { direct: null, selector, step, ...rest } : null
+}
+
+/** Null when any step is malformed: nothing runs from a list only half understood. */
+export function readWorkSteps(value: unknown): WorkStep[] | null {
+  if (!Array.isArray(value) || value.length > MAX_WORK_STEPS) return null
+  const steps: WorkStep[] = []
+  let place: string | null = null
+
+  for (const item of value) {
+    const step = readStep(item, place)
+
+    if (!step) return null
+    if (step.direct) place = placeOf(step.direct) ?? place
+    steps.push(step)
+  }
+
+  return sendsOnReturn(steps, NO_DRAFTS)
+}
+
+/** Return after a text may send it, also a text from the call before. Only a search box does not. */
+export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts): WorkStep[] {
+  let now = drafts
+
+  return steps.map((said) => {
+    const sends = said.direct && !said.ends && returns(said.direct) && hasDraft(now)
+    const mark: WorkMark = { what: 'other', to: said.recipient, ...said.mark, ends: 'send' }
+    const step: WorkStep = sends ? { ...said, ends: 'send', mark } : said
+
+    now = afterStep(now, step)
+
+    return step
+  })
+}

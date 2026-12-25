@@ -34,7 +34,6 @@ export type JobsDeps = {
   activity?: ActivitySink
   now?: () => number
   owner?: string
-  concurrent?: number
 }
 
 export const teamKey = (row: Pick<JobRow, 'teamId' | 'pluginId' | 'instanceId'>): InstanceKey => ({

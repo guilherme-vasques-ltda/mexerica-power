@@ -245,7 +245,9 @@ fun MexericaAtalhosDrawer(
                         DrawerTile(R.drawable.mexerica_home_mcp, "MCP", false, 0, enabled = actions.onMcp != null) {
                             onDismiss(); actions.onMcp?.invoke()
                         },
-                    ) + listOfNotNull(actions.onMail?.let { open ->
+                    ) + listOfNotNull(actions.onDrive?.let { open ->
+                        DrawerTile(R.drawable.mexerica_home_drive, stringResource(R.string.mexerica_drive_title), false, 0) { onDismiss(); open() }
+                    }, actions.onMail?.let { open ->
                         DrawerTile(R.drawable.mexerica_home_mail, stringResource(R.string.mexerica_mail_title), false, 0) { onDismiss(); open() }
                     })
 

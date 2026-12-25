@@ -5,6 +5,7 @@ import { t } from '../../i18n'
 import { refreshInputRequests } from '../../lib/inputRequestRefresh'
 
 import { returnTime } from './snooze'
+import { dropUnsent } from './unsentAnswers'
 
 import type { DecisionCardRef, ReplyQuestion } from '../../components/agent/panel/replyTarget'
 
@@ -22,6 +23,7 @@ export async function dismissQuestion(
 ): Promise<boolean> {
   try {
     await api.agentResolveDecision(sessionId, requestId, teamId, 'dismissed', reason || undefined)
+    dropUnsent(requestId)
 
     return true
   } catch (error) {

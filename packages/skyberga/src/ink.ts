@@ -25,8 +25,6 @@ export const INK_LIMITS = Object.freeze({
   maxSpeed: 4000,
   defaultTtlMs: 6000,
   answerTtlMs: 15000,
-  maxIdLength: 32,
-  maxTargetIdLength: 64,
   maxFrameDimension: 16384,
 } as const)
 
@@ -59,7 +57,6 @@ export const INK_COLORS = Object.freeze([
   'white',
   'black',
 ] as const)
-export type InkNamedColor = (typeof INK_COLORS)[number]
 
 export const INK_ICONS = Object.freeze([
   'arrow.right',
@@ -221,14 +218,6 @@ export type InkOp =
       h?: number
     }
   | { op: 'clear' }
-
-export type InkRequestInput = {
-  frameId?: string
-  frameSize?: InkFrameSize
-  windowId?: number
-  ops?: unknown[]
-  lines?: string[]
-}
 
 export type NormalizedInkRequest = {
   frameId?: string
@@ -875,7 +864,7 @@ export function validateInkRequest(raw: unknown): InkValidationResult {
       continue
     }
 
-    if (verb === 'box' || verb === 'ellipse') {
+    if (verb === 'box' || verb === 'ellipse' || verb === 'circle') {
       const icon = optionalIcon()
 
       if (icon === null) return { ok: false, error: 'ink_invalid_op', detail: 'Unsupported icon' }
@@ -888,7 +877,8 @@ export function validateInkRequest(raw: unknown): InkValidationResult {
           entry.x !== undefined ||
           entry.y !== undefined ||
           entry.w !== undefined ||
-          entry.h !== undefined
+          entry.h !== undefined ||
+          entry.r !== undefined
         ) {
           return { ok: false, error: 'ink_invalid_op', detail: `Invalid target on ${verb}` }
         }
@@ -899,60 +889,7 @@ export function validateInkRequest(raw: unknown): InkValidationResult {
           ...(lbl.label !== undefined ? { label: lbl.label } : {}),
           ...(icon !== undefined ? { icon } : {}),
         })
-      } else {
-        const frame = requireFrame()
-
-        if (!frame)
-          return { ok: false, error: 'ink_invalid_op', detail: 'frameId and frameSize required' }
-        if (
-          !isFiniteNum(entry.x) ||
-          !isFiniteNum(entry.y) ||
-          !isFiniteNum(entry.w) ||
-          !isFiniteNum(entry.h)
-        ) {
-          return { ok: false, error: 'ink_invalid_op', detail: `Invalid ${verb} geometry` }
-        }
-        if (!inBoundsRect(entry.x, entry.y, entry.w, entry.h, frame)) {
-          return { ok: false, error: 'ink_out_of_bounds', detail: `${verb} outside frame` }
-        }
-        normalized.push({
-          op: verb,
-          ...common,
-          x: entry.x,
-          y: entry.y,
-          w: entry.w,
-          h: entry.h,
-          ...(lbl.label !== undefined ? { label: lbl.label } : {}),
-          ...(icon !== undefined ? { icon } : {}),
-        })
-      }
-      continue
-    }
-
-    if (verb === 'circle') {
-      const icon = optionalIcon()
-
-      if (icon === null) return { ok: false, error: 'ink_invalid_op', detail: 'Unsupported icon' }
-      const lbl = optionalLabel()
-
-      if (!lbl.ok) return lbl
-      if (entry.target !== undefined) {
-        if (
-          !isInkTargetRef(entry.target) ||
-          entry.x !== undefined ||
-          entry.y !== undefined ||
-          entry.r !== undefined
-        ) {
-          return { ok: false, error: 'ink_invalid_op', detail: 'Invalid target on circle' }
-        }
-        normalized.push({
-          op: 'circle',
-          ...common,
-          target: entry.target,
-          ...(lbl.label !== undefined ? { label: lbl.label } : {}),
-          ...(icon !== undefined ? { icon } : {}),
-        })
-      } else {
+      } else if (verb === 'circle') {
         const frame = requireFrame()
 
         if (!frame)
@@ -979,6 +916,32 @@ export function validateInkRequest(raw: unknown): InkValidationResult {
           x: entry.x,
           y: entry.y,
           r: entry.r,
+          ...(lbl.label !== undefined ? { label: lbl.label } : {}),
+          ...(icon !== undefined ? { icon } : {}),
+        })
+      } else {
+        const frame = requireFrame()
+
+        if (!frame)
+          return { ok: false, error: 'ink_invalid_op', detail: 'frameId and frameSize required' }
+        if (
+          !isFiniteNum(entry.x) ||
+          !isFiniteNum(entry.y) ||
+          !isFiniteNum(entry.w) ||
+          !isFiniteNum(entry.h)
+        ) {
+          return { ok: false, error: 'ink_invalid_op', detail: `Invalid ${verb} geometry` }
+        }
+        if (!inBoundsRect(entry.x, entry.y, entry.w, entry.h, frame)) {
+          return { ok: false, error: 'ink_out_of_bounds', detail: `${verb} outside frame` }
+        }
+        normalized.push({
+          op: verb,
+          ...common,
+          x: entry.x,
+          y: entry.y,
+          w: entry.w,
+          h: entry.h,
           ...(lbl.label !== undefined ? { label: lbl.label } : {}),
           ...(icon !== undefined ? { icon } : {}),
         })
@@ -1355,19 +1318,6 @@ export function validateInkRequest(raw: unknown): InkValidationResult {
       ops: normalized,
     },
   }
-}
-
-export function isInkRequest(value: unknown): value is NormalizedInkRequest {
-  return validateInkRequest(value).ok
-}
-
-export function isInkOp(value: unknown): value is InkOp {
-  if (!isPlainRecord(value) || !isInkVerb(value.op)) return false
-  return validateInkRequest({
-    frameId: 'check-frame',
-    frameSize: { width: INK_LIMITS.maxFrameDimension, height: INK_LIMITS.maxFrameDimension },
-    ops: [value],
-  }).ok
 }
 
 /** Verifies simultaneous `keep` (<= 32) and total visible (<= 48) annotation budgets. */

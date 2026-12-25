@@ -144,6 +144,15 @@ enum Command {
         #[arg(long)]
         session: String,
     },
+    /// Compact the AI's memory of a job or chat; its messages stay as they are.
+    Compact {
+        #[arg(long)]
+        session: String,
+        /// Where no way to compact the AI was found, start a new session with only the recent
+        /// messages. The AI loses the older details, and this cannot be undone.
+        #[arg(long)]
+        new_session: bool,
+    },
     /// Run this computer's Claude Code and Codex as local runtimes, as the desktop app does.
     /// On Linux with systemd it installs and starts the user service `nuphos-agent`, which
     /// starts again after a reboot; elsewhere it runs in the foreground.
@@ -197,6 +206,11 @@ enum Command {
     Files {
         #[command(subcommand)]
         command: FilesCommand,
+    },
+    /// Install the official wacli on this computer, to run by hand. Needs no sign-in.
+    Wacli {
+        #[command(subcommand)]
+        command: mexerica::wacli::WacliCommand,
     },
     /// Your own storage (Cloudflare R2, Amazon S3, Backblaze B2 or Bunny): where to connect it.
     Storage,
@@ -420,6 +434,7 @@ async fn run(args: Args) -> Result<i32> {
             return Ok(0);
         }
         Some(Command::Update) => return update::update().await,
+        Some(Command::Wacli { command }) => return mexerica::wacli::command(*command, args.json).await,
         Some(Command::Voice { command: None }) => {
             println!("{}", voice::answer(args.json));
             return Ok(0);
@@ -547,6 +562,9 @@ async fn run(args: Args) -> Result<i32> {
             cli::model(&mut ctx, value, effort, session).await.map(|_| 0)
         }
         Some(Command::Stop { session }) => cli::stop(&ctx, &session).await.map(|_| 0),
+        Some(Command::Compact { session, new_session }) => {
+            mexerica::compact::command(&ctx, Some(&session), new_session).await
+        }
         Some(Command::Files { command }) => {
             use mexerica::files::Op;
             let (bot, op) = match command {
@@ -572,6 +590,7 @@ async fn run(args: Args) -> Result<i32> {
             | Command::Logout
             | Command::Auth { .. }
             | Command::Update
+            | Command::Wacli { .. }
             | Command::Voice { .. }
             | Command::Transcription { .. }
             | Command::Resume { .. },

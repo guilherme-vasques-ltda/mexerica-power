@@ -1,9 +1,7 @@
 // #2928: Discord reaches a real turn. A workspace admin enables a channel with a signed slash
 // command; a linked member's mention there opens a thread, runs the agent and gets its answer;
 // an unlinked member's mention is told to link first and starts nothing.
-import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
-
+import { mongo } from '../database.ts'
 import {
   DISCORD_BOT,
   DISCORD_CHANNEL,
@@ -18,26 +16,6 @@ import { until } from '../processes.ts'
 
 import type { Stack } from '../stack.ts'
 import type { Scenario } from '../ui.ts'
-
-const BACKEND_DIR = resolve(import.meta.dirname, '../../../apps/backend')
-
-/** Runs `body` with `db` (the e2e database) and `args` (the JSON given); prints what it returns. */
-function mongo(stack: Stack, body: string, args: unknown = null): unknown {
-  const script = `
-    import { MongoClient, ObjectId } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    const db = client.db('nuphos_e2e')
-    const args = JSON.parse(process.argv[2])
-    const result = await (async () => { ${body} })()
-    console.log(JSON.stringify(result ?? null))
-    await client.close()`
-  const out = execFileSync('bun', ['-e', script, stack.mongoUri, JSON.stringify(args)], {
-    cwd: BACKEND_DIR,
-    timeout: 10_000,
-  })
-
-  return JSON.parse(out.toString()) as unknown
-}
 
 /** Waits for a post in `channelId` (any, when not given) that has `text`. */
 const posted = (text: string, channelId?: string) =>

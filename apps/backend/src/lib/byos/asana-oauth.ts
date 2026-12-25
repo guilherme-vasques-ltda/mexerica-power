@@ -1,4 +1,5 @@
 import { config } from '@/config'
+import { providerFetch } from '@/lib/byos/provider-fetch'
 import { decryptAsanaSecret } from '@/lib/byos/secrets'
 
 import type { AsanaAccountBinding } from '@/models'
@@ -15,7 +16,6 @@ const ASANA_REVOKE_URL = 'https://app.asana.com/-/oauth_revoke'
 
 export const ASANA_API_BASE_URL = 'https://app.asana.com/api/1.0'
 const USER_AGENT = 'mexerica-backend'
-const ASANA_FETCH_TIMEOUT_MS = 30_000
 
 export class AsanaApiError extends Error {
   constructor(
@@ -32,26 +32,7 @@ export class AsanaOAuthNotConfigured extends Error {
   }
 }
 
-async function asanaFetch(url: string, init: RequestInit): Promise<Response> {
-  try {
-    return await fetch(url, {
-      ...init,
-      signal: init.signal ?? AbortSignal.timeout(ASANA_FETCH_TIMEOUT_MS),
-    })
-  } catch (e) {
-    const name = (e as { name?: string }).name
-
-    if (name === 'TimeoutError' || name === 'AbortError') {
-      throw new AsanaApiError(
-        504,
-        `Asana request timed out after ${String(ASANA_FETCH_TIMEOUT_MS)}ms`,
-      )
-    }
-    const message = e instanceof Error ? e.message : 'unknown transport error'
-
-    throw new AsanaApiError(502, `Asana request failed: ${message}`)
-  }
-}
+const asanaFetch = providerFetch('Asana', AsanaApiError)
 
 export function getDefaultClientCredentials(): { clientId: string; clientSecret: string } | null {
   const { clientId, clientSecret } = config.byos.asana

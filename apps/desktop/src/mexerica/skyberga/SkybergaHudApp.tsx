@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { flushSync } from 'react-dom'
+
+import { barView } from './bar-view.ts'
+import { HoldNotice } from './HoldNotice'
 import { scopeOf } from './bridge.ts'
 import { sky } from './copy.ts'
 import { useHudVoice, useNoDictation } from './dictation.ts'
@@ -7,14 +11,19 @@ import { useContentSize, useHudSettings } from './hud-shell-hooks.ts'
 import { HudPoint } from './HudPoint'
 import { PointAndAskCard } from './PointAndAskCard'
 import { resolveSkybergaPreloadApi } from './preload-adapter.ts'
+import { CloseJob } from './JobResults'
+import { useEndedJobs } from './useEndedJobs.ts'
+import { SkybergaBar } from './SkybergaBar'
 import { SkybergaHudView } from './SkybergaHud'
 import { SkybergaUnavailable } from './SkybergaUnavailable'
+import { useBarShape } from './useBarShape.ts'
 import { useHudCrop } from './useHudCrop.ts'
 import { useHudLive } from './useHudLive.ts'
 import { useHudSession } from './useHudSession.ts'
 import { useHudTheme } from './useHudTheme.ts'
 import { usePointExtras } from './usePointExtras.ts'
 
+import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { ExecutionMode } from './bridge.ts'
 import type { UseSkybergaDictation } from './dictation.ts'
 import type { HudAction } from './hud-copy.ts'
@@ -29,8 +38,8 @@ export type SkybergaHudAppProps = {
   conversationId: string
   /** Ask main for a session when the panel opens and there is none. Off by default. */
   autoStart?: boolean
-  /** What was written in the panel goes to the conversation. Skyberga has no channel for it. */
-  onSend: (text: string) => void
+  /** What was written goes to the conversation; `back` returns it to the box when nothing was done. */
+  onSend: (text: string, back: () => void) => void
   /** Hide the panel. */
   onClose: () => void
   /** Open Settings › Skyberga at the Jev source or at the protected apps. */
@@ -49,6 +58,8 @@ export type SkybergaHudAppProps = {
   inkCount?: number
   onClearInk?: () => void
   localNotice?: string
+  /** Draws the panel as the bar at the top of the screen. Left out, it is the panel alone. */
+  bar?: { update: BarUpdate; onMove: (move: BarMove) => void; onProof?: (proof: BarProof) => void }
 }
 
 type ShellProps = Omit<SkybergaHudAppProps, 'api'> & { api: SkybergaPreloadApi }
@@ -60,13 +71,16 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
   const [draft, setDraft] = useState('')
   // The modes that act whose first-time explanation was accepted in this window, each its own.
   const [acknowledged, setAcknowledged] = useState<readonly ExecutionMode[]>([])
+  const [dictated, setDictated] = useState(0)
   const [focusAsked, setFocusAsked] = useState(0)
   const handle = useRef<SkybergaHudHandle>(null)
   const cropRef = useRef<HTMLDivElement>(null)
   const root = useContentSize(props.onContentSize)
   const settings = useHudSettings(api, focusAsked)
   const theme = useHudTheme(props.theme)
-  const crop = useHudCrop({ api, hud, now, onSend, setDraft })
+  // Nothing typed since is ever written over.
+  const send = (text: string) => onSend(text, () => setDraft((kept) => (kept.trim() ? kept : text)))
+  const crop = useHudCrop({ api, hud, now, onSend: send, setDraft })
   const { selection, preview } = crop
   const scene = snapshot
     ? `${snapshot.sessionId}/${String(snapshot.generation)}/${snapshot.state}`
@@ -79,14 +93,20 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
     cropNow.current = selection?.selectionId ?? null
   }, [selection])
   const dictation = useDictation({
-    // What was said only ever fills a box. Sending it is the person's own Enter or click.
-    onText: useCallback((text: string, options?: { pointing?: boolean }) => {
-      const said = text.trim()
+    // Main sends what was heard to the end. What arrives here waits in a box for the person.
+    onText: useCallback(
+      (text: string, options?: { pointing?: boolean }) => {
+        const said = text.trim()
 
-      if (!said) return
-      if (options?.pointing && cropNow.current) setAsked({ of: cropNow.current, text: said })
-      else setDraft((kept) => (kept.trim() ? `${kept.trimEnd()} ${said}` : said))
-    }, []),
+        if (!said) return
+        if (options?.pointing && cropNow.current) setAsked({ of: cropNow.current, text: said })
+        else {
+          setDraft((kept) => (kept.trim() ? `${kept.trimEnd()} ${said}` : said))
+          setDictated((count) => count + 1)
+        }
+      },
+      [setDraft],
+    ),
   })
   const voice = useHudVoice(dictation, scene)
   const point = usePointExtras(api, snapshot)
@@ -104,6 +124,21 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
     now,
   })
 
+  const { bar } = props
+  const job = useEndedJobs(bar?.update, snapshot?.sessionId ?? null)
+  const barState = barView({
+    snapshot,
+    refused: hud.refused,
+    live,
+    recording: voice?.recording,
+    update: job.update,
+  })
+  const { open, small, setOpen, hover } = useBarShape(
+    barState.attention || Boolean(props.localNotice) || crop.unsent,
+    `${snapshot?.state === 'paused_human' ? 'paused' : ''}/${String(bar?.update.home)}/${barState.results.map(({ text }) => text).join()}`,
+    dictated,
+  )
+
   // Main asks for the keyboard and names the place. `approval` lands on the approval card and
   // starts its 250 ms again, or does nothing when there is no card. `composer` lands on the
   // place to write: the question of the crop being checked, or else the composer. Neither ever
@@ -113,29 +148,102 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
       api.onFocusRequest((target) => {
         const question = target === 'composer' ? cropRef.current?.querySelector('input') : null
 
+        // The place to write is only on the page while the bar is open.
+        if (bar && target === 'composer' && !question) flushSync(() => setOpen(true))
         if (question) question.focus()
         else handle.current?.focus(target)
         setFocusAsked((count) => count + 1)
       }),
-    [api],
+    [api, bar, setOpen],
   )
+
+  // One Stop for everything: Live goes off the air first, then the session ends.
+  function stop() {
+    if (live?.entry.on) live.onEnd()
+    hud.stop()
+  }
 
   function onAction(action: HudAction) {
     if (action === 'retry') {
       // With no session there is nothing to retry but the start itself.
       if (snapshot) hud.resume()
       else void hud.start()
-    } else if (action === 'protectedApps') onOpenSettings('protectedApps')
+    } else if (action === 'dismiss') hud.resume()
+    else if (action === 'protectedApps') onOpenSettings('protectedApps')
     else if (action === 'openSettings' || action === 'testKey') onOpenSettings('jev')
   }
+
+  const view = (
+    <SkybergaHudView
+      cornerStatus={props.cornerStatus}
+      inkCount={props.inkCount}
+      onClearInk={props.onClearInk}
+      snapshot={snapshot}
+      refused={hud.refused}
+      resuming={hud.resuming}
+      shortcuts={settings.shortcuts}
+      actAllowed={settings.actAllowed}
+      acknowledged={acknowledged}
+      onAcknowledged={(mode) =>
+        setAcknowledged((kept) => (kept.includes(mode) ? kept : [...kept, mode]))
+      }
+      voice={voice}
+      draft={draft}
+      onDraftChange={setDraft}
+      now={now}
+      handle={handle}
+      fill
+      inBar={bar && { open, small }}
+      live={live}
+      onStop={stop}
+      onClose={props.onClose}
+      onResume={hud.resume}
+      onModeChange={hud.setMode}
+      onApproval={hud.answerApproval}
+      onSend={(text) => {
+        crop.forgetUnsent()
+        send(text)
+      }}
+      onAction={onAction}
+      onReleaseFocus={() => {
+        setOpen(false)
+        props.onReleaseFocus?.()
+      }}
+    />
+  )
 
   return (
     <div
       ref={root}
+      {...(bar && hover)}
       data-skyberga-hud
       data-theme={theme ?? undefined}
-      className="flex max-h-screen w-full max-w-[444px] flex-col items-stretch gap-2 overflow-y-auto overflow-x-hidden"
+      className={
+        bar
+          ? 'flex w-max flex-col items-stretch gap-2'
+          : 'flex max-h-screen w-full max-w-[444px] flex-col items-stretch gap-2 overflow-y-auto overflow-x-hidden'
+      }
     >
+      {bar && (
+        <SkybergaBar
+          view={barState}
+          small={small}
+          open={open}
+          frame={bar.update}
+          resuming={hud.resuming}
+          onPause={hud.pause}
+          onResume={hud.resume}
+          onEnd={barState.end === 'stop' ? stop : props.onClose}
+          onOpen={setOpen}
+          onMove={bar.onMove}
+        >
+          {barState.toClose && <CloseJob onClose={job.close} />}
+          {barState.ending && bar.onProof && (
+            <HoldNotice ending={barState.ending} answer={bar.onProof} />
+          )}
+          {view}
+        </SkybergaBar>
+      )}
       {selection && (
         <div ref={cropRef} className="min-w-0">
           <PointAndAskCard
@@ -170,42 +278,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
           )}
         </p>
       )}
-      <SkybergaHudView
-        cornerStatus={props.cornerStatus}
-        inkCount={props.inkCount}
-        onClearInk={props.onClearInk}
-        snapshot={snapshot}
-        refused={hud.refused}
-        resuming={hud.resuming}
-        shortcuts={settings.shortcuts}
-        actAllowed={settings.actAllowed}
-        acknowledged={acknowledged}
-        onAcknowledged={(mode) =>
-          setAcknowledged((kept) => (kept.includes(mode) ? kept : [...kept, mode]))
-        }
-        voice={voice}
-        draft={draft}
-        onDraftChange={setDraft}
-        now={now}
-        handle={handle}
-        fill
-        live={live}
-        // One Stop for everything: Live goes off the air first, then the session ends.
-        onStop={() => {
-          if (live?.entry.on) live.onEnd()
-          hud.stop()
-        }}
-        onClose={props.onClose}
-        onResume={hud.resume}
-        onModeChange={hud.setMode}
-        onApproval={hud.answerApproval}
-        onSend={(text) => {
-          crop.forgetUnsent()
-          onSend(text)
-        }}
-        onAction={onAction}
-        onReleaseFocus={props.onReleaseFocus}
-      />
+      {!bar && view}
     </div>
   )
 }

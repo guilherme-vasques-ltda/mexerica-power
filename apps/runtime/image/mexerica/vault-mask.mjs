@@ -120,13 +120,6 @@ function squeeze(text) {
   return { flat, from }
 }
 
-/** `text` with every Vault value the masks know swapped for [vault:NAME]. */
-export function maskWith(masks, text) {
-  if (!masks || typeof text !== 'string' || text.length < MIN_MASKED) return text
-
-  return applySpans(text, maskSpans(masks, text))
-}
-
 /** Where `text` holds a Vault value: each span's start and end, and the item's name. */
 export function maskSpans(masks, text) {
   if (!masks || text.length < MIN_MASKED) return []
@@ -175,9 +168,9 @@ export function applySpans(text, spans) {
   return masked + text.slice(copied)
 }
 
-/** Masks in the shape `maskWith` reads, from the file's contents; null when there is none. */
+/** Masks in the shape `maskSpans` reads, from the file's contents; null when there is none. */
 export function loadMasks(raw) {
-  const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
+  const parsed = JSON.parse(raw)
   const byLength = new Map()
 
   for (const [name, prints] of Object.entries(parsed?.items ?? {}))

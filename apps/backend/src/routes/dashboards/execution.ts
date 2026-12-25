@@ -12,10 +12,6 @@ import { dashboardForView, dashboardViewSchema } from './view-range'
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Hono } from 'hono'
 
-// ---------------------------------------------------------------------------
-// Execution
-// ---------------------------------------------------------------------------
-
 // `force=1`/`true` bypasses dedupe; absent or anything else reuses. (Not
 // z.coerce.boolean() — that coerces the strings "0"/"false" to true.)
 const forceSchema = z

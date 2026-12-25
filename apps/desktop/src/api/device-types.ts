@@ -3,6 +3,7 @@
 import type { BoxStatus } from './box-types.ts'
 import type { CustomProviderAgent, CustomProviderSaved } from './custom-provider-types.ts'
 import type { CustomAgentInput, LocalAgentProvider } from './local-agent-providers.ts'
+
 export type { CustomAgentInput, LocalAgentProvider }
 export type * from './custom-provider-types.ts'
 
@@ -157,9 +158,6 @@ export type LocalAgentShareState = {
   managerIds?: string[]
 }
 
-/** A teammate the owner trusts on their computer; `expiresAt` null until taken back. */
-export type LocalShareTrust = { actorId: string; expiresAt: string | null }
-
 /** Who was asked to sign an agent in, or reminded to approve; a repeat notifies nobody. */
 export type SignInAsk = { askedName: string; notified: boolean }
 
@@ -231,7 +229,7 @@ export type AgentDeviceList = {
 
 export type BoxSize = { vcpus: number; memMiB: number }
 
-export type { InstaboxAccount } from '../types/provider-accounts.ts'
+export type { InstaboxAccount } from '../../shared/types/provider-accounts.ts'
 
 /** The team's Box vCPU limit and use, from the backend. */
 export type BoxUsage = {
@@ -280,7 +278,7 @@ export type BillingSummary = {
 export type SshHost = { alias: string; hostName?: string; user?: string }
 
 /** Why Desktop could not set up a computer over SSH. */
-export type SshJoinProblem = 'no-ssh' | 'host-key' | 'auth' | 'unreachable' | 'failed'
+export type SshJoinProblem = 'no-ssh' | 'host-key' | 'auth' | 'unreachable' | 'blocked' | 'failed'
 
 /** On success, the joined computer's id when the machine reported it. */
 export type SshJoinResult =

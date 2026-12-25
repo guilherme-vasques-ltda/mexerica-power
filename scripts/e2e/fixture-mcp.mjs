@@ -1,5 +1,7 @@
 // The fixture's Nuphos tools client: the streamable-HTTP MCP server each session was given.
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 // The Nuphos tools server each session was given, when the backend offers one.
 const tools = new Map()
@@ -7,12 +9,27 @@ const tools = new Map()
 export const toolsServer = (sessionId) => tools.get(sessionId)
 export const setToolsServer = (sessionId, server) => tools.set(sessionId, server)
 
+/** The conversation token OpenAB keeps current, read on every request as the runtime's own MCP bridge does. */
+function currentToken() {
+  const dir = process.env.OPENAB_CREDENTIALS_DIR
+
+  if (!dir) return {}
+  try {
+    const token = readFileSync(join(dir, 'NUPHOS_TOKEN'), 'utf8').trim()
+
+    return token ? { Authorization: `Bearer ${token}` } : {}
+  } catch {
+    return {}
+  }
+}
+
 /** One JSON-RPC call to a streamable-HTTP MCP server; the reply is JSON or a one-event stream. */
 async function mcp(server, sessionHeader, method, params) {
   const response = await fetch(server.url, {
     method: 'POST',
     headers: {
       ...Object.fromEntries(server.headers.map(({ name, value }) => [name, value])),
+      ...currentToken(),
       ...sessionHeader,
       'content-type': 'application/json',
       accept: 'application/json, text/event-stream',
@@ -97,7 +114,7 @@ export async function callNamed({ log, send, sessionId, text }) {
 }
 
 /** Calls a Nuphos tool and reports the call as a runtime does, so the transcript stores it. */
-async function shownCall(send, sessionId, name, args) {
+export async function shownCall(send, sessionId, name, args) {
   const toolCallId = randomUUID()
   const update = (fields) =>
     send({ method: 'session/update', params: { sessionId, update: { toolCallId, ...fields } } })

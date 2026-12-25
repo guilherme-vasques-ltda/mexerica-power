@@ -89,6 +89,12 @@ Object.assign(window, {
 
       return { text: transcript }
     },
+    // Nothing an earlier try sent ever arrived.
+    mexericaPersonalNotes: async () => ({
+      ok: false,
+      status: 409,
+      code: 'personal_notes_gone',
+    }),
     globalDictationMic: async (action: string, kind: string) => {
       if (action === 'release') {
         micHeld.splice(micHeld.indexOf(kind), 1)

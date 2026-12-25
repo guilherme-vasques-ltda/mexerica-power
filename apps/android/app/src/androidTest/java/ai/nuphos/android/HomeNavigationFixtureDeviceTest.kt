@@ -1152,7 +1152,6 @@ class HomeNavigationFixtureDeviceTest {
 
         signedInAgain = true
         signIn()
-        // Captured either way: the screen this sign-in lands on is the change under review.
         try { waitText("Turn on") } finally { evidence("two-factor-after-sign-in") }
         compose.onNodeWithText("Turn on").performClick()
         waitText("JBSW Y3DP EHPK 3PXP")

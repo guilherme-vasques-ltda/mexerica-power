@@ -8,8 +8,6 @@ import { by, parent, pending, expires, kept, none } from './fates'
 import type { Fate } from './fates'
 import type { Kind } from './types'
 
-export type { Fate } from './fates'
-
 /**
  * Collections the origin stopped using (backend 0.185 and 0.186: the runtime registry and the
  * legacy computer share approvals). Their rows stay in a database that ran an older version, so
@@ -48,11 +46,8 @@ export const ORIGIN_CATALOG: Record<string, [team: Fate, account: Fate]> = {
     pending('purgeConversationAttribution(C) and D(T)'),
     pending('Personal rows of U'),
   ],
-  memory_runtime_ingest_events: [pending('purgeConversationIngestEvents(C)'), pending('By C')],
-  memory_runtime_preview_activity: [
-    pending('purgeConversationPreviewMemoryActivity(C)'),
-    pending('By C'),
-  ],
+  memory_runtime_ingest_events: [pending('By C'), pending('By C')],
+  memory_runtime_preview_activity: [pending('By C'), pending('By C')],
   memory_runtime_scores: [by('team-content'), none('An aggregate by team and lineage')],
   memory_runtime_turns: [
     pending('purgeConversationAttribution(C) and D(T)'),

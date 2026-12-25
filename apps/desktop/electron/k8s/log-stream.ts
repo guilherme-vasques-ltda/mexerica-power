@@ -8,7 +8,11 @@ import { followPodLog, lineSink, skipReplayed } from './follow-log.ts'
 import { podLogContainers } from './log-containers.ts'
 import { podMatchesSelector } from './rows-workloads.ts'
 
+import type { LogQuery } from '../../shared/types/k8s-workloads.ts'
+import type { WorkloadLogEvent } from '../../shared/types/watch-types.ts'
 import type * as k8s from '@kubernetes/client-node'
+
+export type { LogQuery } from '../../shared/types/k8s-workloads.ts'
 
 // Read just the selector of a workload — the Pods + Logs tabs in the
 // workload detail view need this to client-side filter the live pod
@@ -50,41 +54,13 @@ export function getWorkloadSelector(
 // `startWorkloadLogStream` resolves the workload's selector + matched pods,
 // then opens a `follow:true` log stream per (pod, container) using the
 // kubernetes SDK's Log helper. Each line is parsed off the stream and
-// pushed to the renderer via `k8s:workloadlog:event`. The renderer keeps
-// the same shape as the previous one-shot `WorkloadLogLine`, so the same
-// merge / display logic works for tail backfill *and* live tail.
+// pushed to the renderer via `k8s:workloadlog:event`.
 //
 // One session can serve one log view. Stopping a session aborts every
 // underlying connection and clears state — the destroy listener on the
 // webContents covers the case where the window closes mid-stream.
 
-export type WorkloadLogLine = {
-  timestamp: string | null
-  pod: string
-  container: string
-  message: string
-}
-
-// One options bag for every log read so adding a knob (sinceSeconds today;
-// follow / grep / container filter later) never has to thread a new positional
-// arg through the renderer → preload → main → k8s chain. Each function uses the
-// fields that apply to it: getPodLogs uses all three; startWorkloadLogStream
-// ignores `previous` (it always follows the live instance); getWorkloadPrevious-
-// Logs ignores `sinceSeconds` (a previous instance is historical).
-export type LogQuery = {
-  tailLines?: number
-  previous?: boolean
-  sinceSeconds?: number
-}
-
-export type WorkloadLogEvent =
-  | { sessionId: string; type: 'lines'; lines: WorkloadLogLine[] }
-  | { sessionId: string; type: 'error'; message: string }
-  | { sessionId: string; type: 'warning'; message: string }
-  | { sessionId: string; type: 'ready' }
-
 type LogStreamSession = {
-  sessionId: string
   webContents: import('electron').WebContents
   controllers: AbortController[]
   followedKeys: Set<string>
@@ -119,7 +95,6 @@ export function startWorkloadLogStream(
   const { tailLines, sinceSeconds } = query
   const sessionId = randomUUID()
   const session: LogStreamSession = {
-    sessionId,
     webContents,
     controllers: [],
     followedKeys: new Set(),

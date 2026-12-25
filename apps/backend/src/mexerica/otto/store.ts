@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto'
-
 import { db } from '@/lib/db'
 
 import type { EncryptedSecret } from '@/lib/byos/secrets/shared'
@@ -23,8 +21,6 @@ export type OttoConnection = {
   membership: number
   name: string
   key: EncryptedSecret
-  /** sha256 of the key, to refuse the same key twice; never any part of the key itself. */
-  keyHash: string
   /** Otto's own account id, from whoami. */
   accountId: string
   accountName: string | null
@@ -35,6 +31,8 @@ export type OttoConnection = {
   /** `reconnect`: Otto refused the key; the person pastes a new one. */
   status: 'active' | 'reconnect'
   botIds: string[]
+  /** Each Bot the person makes later in the app is added to `botIds` when it is made. */
+  newBots?: true
   createdAt: Date
   updatedAt: Date
 }
@@ -55,5 +53,3 @@ export function ready(): Promise<unknown> {
 
   return indexes
 }
-
-export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')

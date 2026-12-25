@@ -32,4 +32,15 @@
     <string name="mexerica_tool_linear_link_pr">เชื่อม pull request กับ Linear</string>
     <string name="mexerica_tool_linear_relate_issues">เชื่อมโยง issue ของ Linear</string>
     <string name="mexerica_tool_linear_link_conversation">เชื่อม issue ของ Linear กับบทสนทนา</string>
+    <string name="mexerica_tool_todoist_projects">ดูโปรเจกต์ Todoist</string>
+    <string name="mexerica_tool_todoist_sections">ดูส่วนต่าง ๆ ใน Todoist</string>
+    <string name="mexerica_tool_todoist_tasks">อ่านงานใน Todoist</string>
+    <string name="mexerica_tool_todoist_task">อ่านงานหนึ่งรายการใน Todoist</string>
+    <string name="mexerica_tool_todoist_completed">ดูงานที่เสร็จแล้วใน Todoist</string>
+    <string name="mexerica_tool_todoist_create_task">สร้างงานใน Todoist</string>
+    <string name="mexerica_tool_todoist_edit_task">แก้ไขงานใน Todoist</string>
+    <string name="mexerica_tool_todoist_complete_task">ทำงานใน Todoist ให้เสร็จ</string>
+    <string name="mexerica_tool_todoist_reopen_task">เปิดงานใน Todoist อีกครั้ง</string>
+    <string name="mexerica_tool_todoist_move_task">ย้ายงานใน Todoist</string>
+    <string name="mexerica_tool_todoist_delete_task">ลบงานใน Todoist</string>
 </resources>

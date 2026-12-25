@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1810] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 1870] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -23,7 +23,6 @@ import {
   isActionIntent,
   isCuaGateResult,
   DECISION_ERRORS,
-  decisionErrorFor,
   isDecisionConfig,
   isErrorForSource,
   isGuardEvent,
@@ -62,10 +61,23 @@ import { withinPointWindow } from './point-capture.ts'
 import type { PointBounds, PointOverlayGeometry, PointPinCapture } from './point-capture.ts'
 import { pointReplyFailure } from './point-reply.ts'
 import type { PointReplyActions, PointWindow } from './point-reply.ts'
+import { createSharedInput } from './shared-input.ts'
+import {
+  blockerError,
+  gateError,
+  pauseError,
+  resolutionError,
+  sameIntent,
+} from './session-admission.ts'
+import type { Admission } from './session-admission.ts'
+import type { DraftCheck, StepBinding } from './step-draft.ts'
 
 export type SessionOwner = Pick<SkybergaGrant, 'deviceId' | 'userId' | 'conversationId'>
 export type PauseReason = Extract<SessionSnapshot, { state: 'paused_human' }>['pauseReason']
 type Summary = Extract<SessionSnapshot, { state: 'stopped' }>['summary']
+/** Requests in a row nobody answered, from which the session waits for Continue. */
+const MAX_UNANSWERED = 2
+
 type Mode = SkybergaGrant['mode']
 type Timer = ReturnType<typeof setTimeout> | number
 type Recipient = { id: string; name: string }
@@ -79,11 +91,13 @@ type StoredPin = {
   expiresAt: number
   timer?: Timer
 }
-type Job = {
+type Job = StepBinding & {
   intent: ActionIntent
   finish: (result: ActionResult) => void
   dispatched: boolean
   done: boolean
+  /** The person typed or clicked in the same window, so this step was cut. */
+  shared?: boolean
 }
 type Approval = {
   challenge: ApprovalChallenge
@@ -93,12 +107,17 @@ type Approval = {
 
 export type Observation = {
   intent: ActionIntent
+  draft?: DraftCheck
   /** Unredacted, local-only identity from the trusted locator. */
   identity: string
   geometryExpiresAt: number
   /** Native capability, private to main and obtained again after approval. */
   elementToken?: string
   redactedSummary?: string
+  /** What the whole window showed in the reading this control came from. */
+  place?: () => string
+  /** Whether the window kept its title since that reading. Asked right before the write. */
+  still?: () => boolean
   lock?: ApprovalChallenge['lock'] | null
 }
 export type DriverResult =
@@ -119,6 +138,7 @@ export type SessionDependencies = {
   enabled: () => boolean
   blockingReason: () => PauseReason | null
   actionGate: (intent: ActionIntent) => CuaGateResult
+  reviewAction?: (intent: ActionIntent, signal: AbortSignal) => Promise<CuaGateResult>
   onActionDispatched?: (intent: ActionIntent) => void
   captureGate: (grant: SkybergaGrant) => CaptureAdmission
   resolve?: (
@@ -180,33 +200,13 @@ const emptySummary = (): Summary => ({
   cancelled: 0,
   uncertain: 0,
 })
-/** Each blocker keeps its own cause, so a missing signal never reads as "you are using the Mac". */
-const blockerError = (reason: PauseReason): SkybergaErrorCode =>
-  reason === 'secureInput'
-    ? 'secure_input'
-    : reason === 'tapLost'
-      ? 'tap_lost'
-      : reason === 'disconnected'
-        ? 'comm_error'
-        : 'busy_human'
-/** Only a pause the person caused reads as "you are using the Mac". */
-const pauseError = (reason: PauseReason): SkybergaErrorCode =>
-  reason === 'approvalExpired'
-    ? 'approval_expired'
-    : reason === 'approvalDeclined'
-      ? 'cancelled'
-      : blockerError(reason)
-
-/** A gate answer, or a blocker on this Mac named by its own cause. */
-type Admission = CuaGateResult | { kind: 'blocked'; error: SkybergaErrorCode }
-const gateError = (gate: Exclude<Admission, { kind: 'allowed' }>): SkybergaErrorCode =>
-  gate.kind === 'blocked' ? gate.error : gate.kind
 
 export class SkybergaSessionController {
   private readonly deps: SessionDependencies
   private readonly slot: ReturnType<typeof createApprovalSlot>
   private readonly now: () => number
   private readonly monotonicNow: () => number
+  readonly sharedInput: ReturnType<typeof createSharedInput>
   private overlayExpiresAt?: number
   private readonly setTimer: NonNullable<SessionDependencies['setTimer']>
   private readonly clearTimer: NonNullable<SessionDependencies['clearTimer']>
@@ -237,6 +237,7 @@ export class SkybergaSessionController {
   private lastGrant: SkybergaGrant | null = null
   private approval?: Approval
   private approvalTimer?: Timer
+  private unanswered = 0
   private cropTimer?: Timer
   private readonly pins: StoredPin[] = []
   private pendingPin?: PendingCapture
@@ -252,6 +253,7 @@ export class SkybergaSessionController {
     this.deps = deps
     this.now = deps.now ?? Date.now
     this.monotonicNow = deps.monotonicNow ?? (() => performance.now())
+    this.sharedInput = createSharedInput(this.monotonicNow)
     this.setTimer = deps.setTimer ?? setTimeout
     this.clearTimer = deps.clearTimer ?? clearTimeout
     this.slot = createApprovalSlot(this.now)
@@ -336,7 +338,10 @@ export class SkybergaSessionController {
     }
   }
 
-  /** The person opened this session from the app, so their own mouse and keys never pause it. */
+  /**
+   * The person opened this session from the app, so their own mouse and keys never pause it. In the
+   * window being written in, a key or a click cuts that step alone.
+   */
   personStarted(): boolean {
     return this.openedByPerson && this.grant() !== null
   }
@@ -347,8 +352,12 @@ export class SkybergaSessionController {
       event.type === 'takeover' &&
       (classification === 'mouse' || classification === 'keyboard') &&
       this.personStarted()
-    )
+    ) {
+      this.sharedInput.touch()
+      if (this.active) this.active.shared = true
+
       return
+    }
     const reason = event.type === 'takeover' ? (classification ?? 'takeover') : event.type
 
     this.pause(reason)
@@ -813,6 +822,7 @@ export class SkybergaSessionController {
       this.openedByPerson = true
       this.decision = { ...settings }
       this.summary = emptySummary()
+      this.unanswered = 0
       this.recipient = undefined
       this.pointAnswer = undefined
       this.advance()
@@ -852,6 +862,7 @@ export class SkybergaSessionController {
 
           return denied(blocked ?? 'busy_human')
         }
+        this.unanswered = 0
         this.advance()
         this.publish('idle', 'none')
         break
@@ -912,7 +923,14 @@ export class SkybergaSessionController {
     return this.reply()
   }
 
-  run(intent: ActionIntent): Promise<ActionResult> {
+  /**
+   * `signal` drops the action while nothing was sent, with its approval card. With `place` it only
+   * goes to a window that still shows exactly that.
+   */
+  run(
+    intent: ActionIntent,
+    { signal, place, draft }: StepBinding & { signal?: AbortSignal } = {},
+  ): Promise<ActionResult> {
     if (!isActionIntent(intent)) throw new TypeError('Invalid Skyberga intent')
     const grant = this.grant()
 
@@ -937,8 +955,23 @@ export class SkybergaSessionController {
     if (this.queue.length >= 32)
       return Promise.resolve(this.actionFailure(intent, 'busy_human', false))
 
-    return new Promise((finish) => {
-      this.queue.push({ intent: structuredClone(intent), finish, dispatched: false, done: false })
+    return new Promise((resolve) => {
+      const drop = () => this.dropJob(job)
+      const job: Job = {
+        intent: structuredClone(intent),
+        finish: (result) => {
+          signal?.removeEventListener('abort', drop)
+          resolve(result)
+        },
+        dispatched: false,
+        done: false,
+        ...(place !== undefined && { place }),
+        ...(draft && { draft }),
+      }
+
+      this.queue.push(job)
+      if (signal?.aborted) return drop()
+      signal?.addEventListener('abort', drop, { once: true })
       this.pump()
     })
   }
@@ -1358,8 +1391,8 @@ export class SkybergaSessionController {
     if (!approval || this.state?.state !== 'awaiting_approval') return denied('approval_invalid')
     const result = this.slot.respond(input)
 
+    if (result === 'denied' || result === 'reobserve') this.unanswered = 0
     if (result === 'denied') this.pause('approvalDeclined')
-    else if (result === 'approval_expired') this.pause('approvalExpired')
     else if (result === 'reobserve') {
       this.summary.approved++
       this.publish('observing', 'resolving')
@@ -1416,7 +1449,7 @@ export class SkybergaSessionController {
     return null
   }
 
-  private admit(intent: ActionIntent): Admission {
+  private admit(intent: ActionIntent, checked?: CuaGateResult): Admission {
     try {
       const grant = this.grant()
 
@@ -1426,12 +1459,25 @@ export class SkybergaSessionController {
       const blocker = this.reason()
 
       if (blocker) return { kind: 'blocked', error: blockerError(blocker) }
-      const result = this.deps.actionGate(intent)
+      const result = checked ?? this.deps.actionGate(intent)
 
       return isCuaGateResult(result) ? result : { kind: 'comm_error' }
     } catch {
       return { kind: 'comm_error' }
     }
+  }
+
+  /** What already left for the window is followed to its end; anything before that is not sent. */
+  private dropJob(job: Job): void {
+    if (job.done || job.dispatched) return
+    const waiting = this.queue.indexOf(job)
+
+    if (waiting >= 0) this.queue.splice(waiting, 1)
+    this.finishInterrupted(job)
+    if (this.active !== job) return
+    this.slot.revoke()
+    this.clearApproval()
+    this.publish('idle', 'none')
   }
 
   private pump(): void {
@@ -1459,11 +1505,18 @@ export class SkybergaSessionController {
     const read = request.action === 'show' || request.action === 'get_browser_state'
 
     this.publish('observing', 'resolving')
-    if (signal.aborted) return
-    const gate = this.admit(request)
+    // This step was planned before the person was done, so it ends here and the next one looks again.
+    if (!read && this.sharedInput.active() && (await this.sharedInput.waited(signal))) {
+      if (job.done || signal.aborted) return
+      job.shared = true
 
-    if (gate.kind !== 'allowed') return this.failJob(job, gateError(gate))
+      return this.failJob(job, 'busy_human')
+    }
     if (signal.aborted) return
+    const gate = this.admit(request, await this.deps.reviewAction?.(request, signal))
+
+    if (signal.aborted || job.done) return
+    if (gate.kind !== 'allowed') return this.failJob(job, gateError(gate))
     const consentRevision = this.consentRevision
     const observed = await (this.deps.resolve ?? this.deps.observe)(request, signal)
 
@@ -1472,17 +1525,24 @@ export class SkybergaSessionController {
     if (observed && !('intent' in observed)) {
       const error = 'error' in observed ? observed.error : observed.decisionFailure
 
-      return this.failJob(job, this.resolutionError(error))
+      return this.failJob(job, resolutionError(this.decision.source, error))
     }
     if (
       !observed ||
       !isFreshGeometry(observed.geometryExpiresAt, this.monotonicNow()) ||
-      !this.sameIntent(request, observed.intent, !!this.deps.resolve)
+      !sameIntent(request, observed.intent, !!this.deps.resolve)
     )
       return this.failJob(job, 'target_changed')
+    if (job.place !== undefined && observed.place?.() !== job.place)
+      return this.failJob(job, 'target_changed')
     const initial = { ...observed, intent: structuredClone(observed.intent) }
-    const observedGate = this.admit(initial.intent)
+    const observedGate = this.admit(
+      initial.intent,
+      await this.deps.reviewAction?.(initial.intent, signal),
+    )
 
+    if (signal.aborted || job.done) return
+    if (consentRevision !== this.consentRevision) return this.failJob(job, 'cancelled')
     if (observedGate.kind !== 'allowed') return this.failJob(job, gateError(observedGate))
     if (request.action === 'show') {
       this.publish(
@@ -1516,7 +1576,10 @@ export class SkybergaSessionController {
 
     this.approvalTimer = this.setTimer(
       () => {
-        if (this.approval?.challenge.ticketId === challenge.ticketId) this.pause('approvalExpired')
+        if (this.approval?.challenge.ticketId !== challenge.ticketId) return
+        if (this.state?.state === 'awaiting_approval') this.approval.wake('approval_expired')
+        // Approved, and its executor is still getting ready: only a pause cuts that.
+        else this.pause('approvalExpired')
       },
       Math.max(0, challenge.expiresAt - this.now()),
     )
@@ -1529,7 +1592,18 @@ export class SkybergaSessionController {
       },
       initial.geometryExpiresAt,
     )
-    if ((await answer) !== 'reobserve' || job.done || signal.aborted) return
+    const decision = await answer
+
+    if (job.done || signal.aborted) return
+    if (decision === 'approval_expired') {
+      // Nobody answered: only this step ends, with nothing sent. Other work goes on, until nobody
+      // answers again: then it waits for the person instead of asking on and on.
+      this.failJob(job, decision)
+      if (++this.unanswered === MAX_UNANSWERED) this.pause('approvalExpired')
+
+      return
+    }
+    if (decision !== 'reobserve') return
     const reobserveGate = this.admit(initial.intent)
 
     if (reobserveGate.kind !== 'allowed') return this.failJob(job, gateError(reobserveGate))
@@ -1540,7 +1614,8 @@ export class SkybergaSessionController {
     if (
       !fresh ||
       !isFreshGeometry(fresh.geometryExpiresAt, this.monotonicNow()) ||
-      !this.sameIntent(initial.intent, fresh.intent) ||
+      (job.place !== undefined && fresh.place?.() !== job.place) ||
+      !sameIntent(initial.intent, fresh.intent) ||
       fresh.identity !== initial.identity ||
       (initial.intent.browser === null &&
         (!fresh.elementToken || fresh.elementToken === initial.elementToken))
@@ -1550,23 +1625,6 @@ export class SkybergaSessionController {
 
     if (freshGate.kind !== 'allowed') return this.failJob(job, gateError(freshGate))
     await this.dispatch(job, fresh, signal, challenge.ticketId)
-  }
-
-  private sameIntent(a: ActionIntent, b: unknown, resolve = false): b is ActionIntent {
-    if (!isActionIntent(b)) return false
-    const { snapshotId: _a, ...first } = a.target
-    const { snapshotId: _b, ...second } = b.target
-
-    return (
-      a.action === b.action &&
-      a.requestId === b.requestId &&
-      isDeepStrictEqual(a.grant, b.grant) &&
-      isDeepStrictEqual(a.args, b.args) &&
-      isDeepStrictEqual(a.browser, b.browser) &&
-      (resolve
-        ? first.windowId === second.windowId && first.appPid === second.appPid
-        : isDeepStrictEqual(first, second))
-    )
   }
 
   private async dispatch(
@@ -1583,11 +1641,16 @@ export class SkybergaSessionController {
     if (!observing)
       this.publish('acting', 'preparing', { action, overlay: target }, observed.geometryExpiresAt)
     if (signal.aborted || job.done) return
-    const gate = this.admit(observed.intent)
+    const gate = this.admit(
+      observed.intent,
+      await this.deps.reviewAction?.(observed.intent, signal),
+    )
 
+    if (signal.aborted || job.done) return
     if (gate.kind !== 'allowed') return this.failJob(job, gateError(gate))
     let rejection: SkybergaErrorCode | undefined
-    const answer = await this.deps.dispatch(observed, signal, (stillReady) => {
+    const bound = job.draft ? { ...observed, draft: job.draft } : observed
+    const answer = await this.deps.dispatch(bound, signal, (stillReady) => {
       if (signal.aborted || job.done || job.dispatched || rejection) return false
       const currentGate = this.admit(observed.intent)
 
@@ -1596,8 +1659,14 @@ export class SkybergaSessionController {
 
         return false
       }
-      if (!fresh()) {
+      if (!fresh() || (job.place !== undefined && observed.still?.() === false)) {
         rejection = 'target_changed'
+
+        return false
+      }
+      if (!observing && this.sharedInput.active()) {
+        job.shared = true
+        rejection = 'busy_human'
 
         return false
       }
@@ -1635,6 +1704,12 @@ export class SkybergaSessionController {
     if (signal.aborted || job.done) return
     if (!job.dispatched)
       return this.failJob(job, rejection ?? (fresh() ? 'driver_error' : 'target_changed'))
+    if (answer === 'not_dispatched') {
+      // The executor looked again, did not find the control as it was and wrote nothing.
+      const result = this.actionFailure(job.intent, 'target_changed', false)
+
+      return this.endUncertain(job, result, 'target_changed')
+    }
     let verification = typeof answer === 'string' ? answer : answer.verification
     let evidence = typeof answer === 'object' && !observing ? answer.evidence : {}
 
@@ -1687,19 +1762,6 @@ export class SkybergaSessionController {
     )
   }
 
-  private resolutionError(error: SkybergaErrorCode | DecisionFailure): SkybergaErrorCode {
-    const source = this.decision.source
-    const reason =
-      (error === 'budget_exhausted' ||
-        error === 'cloud_unavailable' ||
-        error === 'byok_unavailable') &&
-      !isErrorForSource(source, error)
-        ? 'offline'
-        : error
-
-    return decisionErrorFor(source, reason)
-  }
-
   /** A step that failed ends alone. The session keeps its generation, so the next one can run. */
   private endFailed(
     job: Job,
@@ -1712,7 +1774,9 @@ export class SkybergaSessionController {
     this.complete(job, result)
     // Steps already waiting were planned on the screen before this failure.
     for (const queued of this.queue.splice(0)) this.finishInterrupted(queued)
-    this.publish('error', 'none', { error, ...evidence })
+    // The person's own key or click is no fault: the session is ready for the next step.
+    if (job.shared) this.publish('idle', 'none')
+    else this.publish('error', 'none', { error, ...evidence })
   }
 
   /** The write left this process, so its executor must be gone before another step runs. */
@@ -1725,6 +1789,9 @@ export class SkybergaSessionController {
     const released = await (this.deps.settle?.().catch(() => false) ?? true)
 
     if (job.done) return
+    // The guard's event may come after the executor is gone, but always before `settle` answers.
+    if (released && job.shared)
+      return this.endFailed(job, this.actionFailure(job.intent, 'busy_human', true), 'busy_human')
     if (released) return this.endFailed(job, result, error, evidence)
     this.complete(job, result)
     this.cleanupFailed = true
@@ -1737,10 +1804,7 @@ export class SkybergaSessionController {
 
     const result = this.actionFailure(job.intent, reported, false)
 
-    if (error === 'approval_expired') {
-      this.complete(job, result)
-      this.pause('approvalExpired')
-    } else this.endFailed(job, result, error)
+    this.endFailed(job, result, error)
   }
 
   private resultFields(intent: ActionIntent) {

@@ -1,8 +1,6 @@
 package ai.nuphos.android.mexerica.files
 
 import ai.nuphos.android.R
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -52,11 +51,15 @@ internal sealed interface FolderAsk {
     data class DeleteFolder(val path: String) : FolderAsk
     data class RenameFile(val file: StoredFile) : FolderAsk
     data class MoveFile(val file: StoredFile) : FolderAsk
+    data class RenameDocument(val document: DriveEntry) : FolderAsk
+    data class MoveDocument(val document: DriveEntry) : FolderAsk
+    data class ArchiveDocument(val document: DriveEntry) : FolderAsk
+    data class TrashFile(val file: StoredFile) : FolderAsk
 }
 
-/** Where a folder can be made or changed: only on a server that says so, and only under "gerados". */
-fun canHoldFolders(place: String?, canWrite: Boolean, capabilities: StorageCapabilities): Boolean =
-    capabilities.folders && canWrite && place != null && place.split('/').let { it.first() == FOLDER_ROOT && it.size < MAX_DEPTH }
+/** Where a folder can be made or changed: only on a server that says so, and in a Bot's files only under "gerados". */
+fun canHoldFolders(place: String?, canWrite: Boolean, capabilities: StorageCapabilities, drive: Boolean = false): Boolean =
+    capabilities.folders && canWrite && place != null && place.split('/').let { (drive || it.first() == FOLDER_ROOT) && it.size < MAX_DEPTH }
 
 /** One folder or file name as the server takes it, or null. */
 fun validName(typed: String): String? {
@@ -67,12 +70,15 @@ fun validName(typed: String): String? {
 
 fun parentOf(path: String): String = path.substringBeforeLast('/', "")
 fun nameOf(path: String): String = path.substringAfterLast('/')
+/** [name] inside [folder], where "" is the top of the Drive. */
+fun pathIn(folder: String, name: String): String = if (folder.isEmpty()) name else "$folder/$name"
 
 /** Where something may be moved to; null as [to] is the list of the Bot's folders, which holds nothing itself. */
-internal fun canMoveTo(ask: FolderAsk, to: String?): Boolean = when {
+internal fun canMoveTo(ask: FolderAsk, to: String?, drive: Boolean = false): Boolean = when {
     to == null -> false
-    ask is FolderAsk.MoveFile -> to != ask.file.folder && canUpload(to, canWrite = true)
-    ask is FolderAsk.MoveFolder -> to.substringBefore('/') == FOLDER_ROOT && to != parentOf(ask.path) && !"$to/".startsWith("${ask.path}/")
+    ask is FolderAsk.MoveFile -> to != ask.file.folder && canUpload(to, canWrite = true, drive)
+    ask is FolderAsk.MoveDocument -> to != ask.document.folder
+    ask is FolderAsk.MoveFolder -> (drive || to.substringBefore('/') == FOLDER_ROOT) && to != parentOf(ask.path) && !"$to/".startsWith("${ask.path}/")
     else -> false
 }
 
@@ -80,6 +86,11 @@ internal fun canMoveTo(ask: FolderAsk, to: String?): Boolean = when {
 internal fun folderRefusal(failure: Throwable): Int? = when ((failure as? BotStorageApi.Failed)?.code) {
     "storage_folder_exists" -> R.string.mexerica_folders_taken
     "drive_forbidden", "storage_read_only" -> R.string.mexerica_folders_forbidden
+    "drive_version_conflict" -> R.string.mexerica_drive_conflict
+    "drive_no_place" -> R.string.mexerica_drive_no_place
+    "drive_host_offline" -> R.string.mexerica_drive_host_offline
+    "drive_host_outdated" -> R.string.mexerica_drive_host_outdated
+    "drive_choose_host" -> R.string.mexerica_drive_choose_host
     else -> null
 }
 
@@ -91,23 +102,20 @@ internal fun NewFolderButton(enabled: Boolean, onClick: () -> Unit) = OutlinedBu
 }
 
 /** An inner folder, with what can be done to it when [onAsk] is there. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun FolderRow(path: String, enabled: Boolean, onOpen: () -> Unit, onAsk: ((FolderAsk) -> Unit)?) =
-    Column(Modifier.fillMaxWidth().testTag("mexerica-folders-row")) {
-        Text("📁 ${nameOf(path)}", Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 8.dp))
-        if (onAsk != null) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = { onAsk(FolderAsk.RenameFolder(path)) }, enabled = enabled) { Text(stringResource(R.string.mexerica_home_rename)) }
-            TextButton(onClick = { onAsk(FolderAsk.MoveFolder(path)) }, enabled = enabled) { Text(stringResource(R.string.composer_move)) }
-            TextButton(onClick = { onAsk(FolderAsk.DeleteFolder(path)) }, enabled = enabled) {
-                Text(stringResource(R.string.mexerica_home_delete), color = MaterialTheme.colorScheme.error)
-            }
-        }
-    }
+    ItemRow(Icons.Outlined.Folder, nameOf(path), null, enabled, modifier = Modifier.testTag("mexerica-folders-row"), onOpen = onOpen,
+        actions = if (onAsk == null) emptyList() else listOf(
+            ItemAction(R.string.mexerica_home_rename) { onAsk(FolderAsk.RenameFolder(path)) },
+            ItemAction(R.string.composer_move) { onAsk(FolderAsk.MoveFolder(path)) },
+            ItemAction(R.string.mexerica_home_delete, danger = true) { onAsk(FolderAsk.DeleteFolder(path)) },
+        ))
 
-/** The dialog of one [ask]. It stays open with the reason when the server refuses. */
+/** The dialog of one [ask]. It stays open with the reason when the server refuses. [known] are folders only documents are in. */
 @Composable
-internal fun FolderDialog(api: BotStorageApi, ask: FolderAsk, siblings: List<String>, onDone: () -> Unit, onDismiss: () -> Unit) {
+internal fun FolderDialog(
+    api: BotStorageApi, ask: FolderAsk, siblings: List<String>, onDone: () -> Unit, onDismiss: () -> Unit, known: List<String> = emptyList(),
+) {
     val scope = rememberCoroutineScope()
     var busy by remember(ask) { mutableStateOf(false) }
     var problem by remember(ask) { mutableStateOf<Int?>(null) }
@@ -124,18 +132,45 @@ internal fun FolderDialog(api: BotStorageApi, ask: FolderAsk, siblings: List<Str
     }
     when (ask) {
         is FolderAsk.Create -> NameDialog(R.string.mexerica_folders_new, R.string.mexerica_home_create, "", siblings, busy, problem, onDismiss) {
-            run { api.createFolder("${ask.inside}/$it") }
+            run { api.createFolder(pathIn(ask.inside, it)) }
         }
         is FolderAsk.RenameFolder -> NameDialog(R.string.mexerica_home_rename, R.string.mexerica_home_save, nameOf(ask.path), siblings, busy, problem, onDismiss) {
-            run { api.renameFolder(ask.path, "${parentOf(ask.path)}/$it") }
+            run { api.renameFolder(ask.path, pathIn(parentOf(ask.path), it)) }
         }
         is FolderAsk.RenameFile -> NameDialog(R.string.mexerica_home_rename, R.string.mexerica_home_save, ask.file.name, emptyList(), busy, problem, onDismiss) {
             run { api.changeFile(ask.file.id, name = it) }
         }
-        is FolderAsk.MoveFile -> MoveDialog(api, ask, ask.file.name, busy, problem, onDismiss) { run { api.changeFile(ask.file.id, folder = it) } }
-        is FolderAsk.MoveFolder -> MoveDialog(api, ask, nameOf(ask.path), busy, problem, onDismiss) {
-            run { api.renameFolder(ask.path, "$it/${nameOf(ask.path)}") }
+        is FolderAsk.MoveFile -> MoveDialog(api, ask, ask.file.name, known, busy, problem, onDismiss) { run { api.changeFile(ask.file.id, folder = it) } }
+        is FolderAsk.MoveFolder -> MoveDialog(api, ask, nameOf(ask.path), known, busy, problem, onDismiss) {
+            run { api.renameFolder(ask.path, pathIn(it, nameOf(ask.path))) }
         }
+        is FolderAsk.RenameDocument -> NameDialog(R.string.mexerica_home_rename, R.string.mexerica_home_save, ask.document.title, emptyList(), busy,
+            problem, onDismiss, valid = ::validTitle) { run { api.changeDocument(ask.document.id, title = it) } }
+        is FolderAsk.MoveDocument -> MoveDialog(api, ask, ask.document.title, known, busy, problem, onDismiss) {
+            run { api.changeDocument(ask.document.id, folder = it) }
+        }
+        is FolderAsk.TrashFile -> AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.mexerica_drive_trash_title, ask.file.name)) },
+            text = { Column { Text(stringResource(R.string.mexerica_drive_trash_body)); Problem(problem) } },
+            confirmButton = {
+                Button(onClick = { run { api.trash(ask.file.id) } }, enabled = !busy, modifier = Modifier.testTag("mexerica-folders-confirm"),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+                    Text(stringResource(R.string.mexerica_files_move_to_trash))
+                }
+            },
+            dismissButton = { Cancel(onDismiss) },
+        )
+        is FolderAsk.ArchiveDocument -> AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.mexerica_drive_archive_title)) },
+            text = { Column { Text(ask.document.title); Text(stringResource(R.string.mexerica_drive_archive_body)); Problem(problem) } },
+            confirmButton = {
+                Button(onClick = { run { api.setArchived(ask.document.id, true) } }, enabled = !busy,
+                    modifier = Modifier.testTag("mexerica-folders-confirm")) { Text(stringResource(R.string.mexerica_drive_archive)) }
+            },
+            dismissButton = { Cancel(onDismiss) },
+        )
         is FolderAsk.DeleteFolder -> AlertDialog(
             onDismissRequest = onDismiss,
             title = { Text(stringResource(R.string.mexerica_folders_delete_title, nameOf(ask.path))) },
@@ -152,10 +187,10 @@ internal fun FolderDialog(api: BotStorageApi, ask: FolderAsk, siblings: List<Str
 @Composable
 private fun NameDialog(
     title: Int, confirm: Int, initial: String, siblings: List<String>, busy: Boolean, refused: Int?,
-    onDismiss: () -> Unit, onName: (String) -> Unit,
+    onDismiss: () -> Unit, valid: (String) -> String? = ::validName, onName: (String) -> Unit,
 ) {
     var typed by remember { mutableStateOf(initial) }
-    val name = validName(typed)
+    val name = valid(typed)
     val problem = when {
         name != null && name != initial && name in siblings -> R.string.mexerica_folders_taken
         name == null && typed.isNotBlank() -> R.string.mexerica_folders_invalid
@@ -181,10 +216,12 @@ private fun NameDialog(
 
 @Composable
 private fun MoveDialog(
-    api: BotStorageApi, ask: FolderAsk, name: String, busy: Boolean, refused: Int?, onDismiss: () -> Unit, onMove: (String) -> Unit,
+    api: BotStorageApi, ask: FolderAsk, name: String, known: List<String>, busy: Boolean, refused: Int?, onDismiss: () -> Unit, onMove: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    val top = if (ask is FolderAsk.MoveFolder) FOLDER_ROOT else null
+    val drive = api.drive != null
+    val top = if (drive) "" else if (ask is FolderAsk.MoveFolder) FOLDER_ROOT else null
+    val path = { at: String -> if (drive) drivePath(context, at) else folderPath(context, at) }
     var here by remember { mutableStateOf(top) }
     var folders by remember { mutableStateOf<List<String>?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -192,7 +229,8 @@ private fun MoveDialog(
         folders = null
         failed = false
         val at = here
-        folders = if (at == null) BOT_FOLDERS else runCatching { api.list(at).folders.map { "$at/$it" } }.onFailure { failed = true }.getOrDefault(emptyList())
+        folders = if (at == null) BOT_FOLDERS else runCatching { (api.list(at).folders + foldersIn(known, at)).distinct().map { pathIn(at, it) } }
+            .onFailure { failed = true }.getOrDefault(emptyList())
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -201,20 +239,21 @@ private fun MoveDialog(
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 here?.let { at ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (at != top) TextButton(onClick = { here = parentOf(at).ifEmpty { null } }) { Text(stringResource(R.string.mexerica_files_back)) }
-                        Text(folderPath(context, at), style = MaterialTheme.typography.bodySmall)
+                        if (at != top) TextButton(onClick = { here = parentOf(at).ifEmpty { top } }) { Text(stringResource(R.string.mexerica_files_back)) }
+                        Text(path(at), style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 if (folders == null) CircularProgressIndicator(Modifier.size(24.dp))
                 folders.orEmpty().filter { ask !is FolderAsk.MoveFolder || it != ask.path }.forEach { path ->
-                    Text("📁 " + if ('/' in path) nameOf(path) else folderPath(context, path),
-                        Modifier.fillMaxWidth().clickable { here = path }.padding(vertical = 12.dp))
+                    ItemRow(Icons.Outlined.Folder, if (drive || '/' in path) nameOf(path) else folderPath(context, path), null, !busy, emptyList()) {
+                        here = path
+                    }
                 }
                 Problem(if (failed) R.string.mexerica_files_failed_load else refused)
             }
         },
         confirmButton = {
-            Button(onClick = { here?.let(onMove) }, enabled = !busy && canMoveTo(ask, here), modifier = Modifier.testTag("mexerica-folders-confirm")) {
+            Button(onClick = { here?.let(onMove) }, enabled = !busy && canMoveTo(ask, here, drive), modifier = Modifier.testTag("mexerica-folders-confirm")) {
                 Text(stringResource(R.string.mexerica_folders_move_here))
             }
         },
@@ -223,10 +262,10 @@ private fun MoveDialog(
 }
 
 @Composable
-private fun Cancel(onDismiss: () -> Unit) = TextButton(onClick = onDismiss) { Text(stringResource(R.string.mexerica_files_cancel)) }
+internal fun Cancel(onDismiss: () -> Unit) = TextButton(onClick = onDismiss) { Text(stringResource(R.string.mexerica_files_cancel)) }
 
 @Composable
-private fun Problem(message: Int?) {
+internal fun Problem(message: Int?) {
     if (message != null) Text(stringResource(message), Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodySmall)
 }

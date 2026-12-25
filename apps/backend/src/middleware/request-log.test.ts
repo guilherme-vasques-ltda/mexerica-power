@@ -1,9 +1,10 @@
-import { expect, test } from 'bun:test'
+import { expect, setSystemTime, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { requestLog } from './request-log'
 
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
+import { startEventLoopStallLog } from '@/lib/event-loop-stall'
 
 import type { MiddlewareHandler } from 'hono'
 
@@ -104,4 +105,77 @@ test('an MCP tool call logs which tool it was', async () => {
   await app.request('/ok')
   expect(lines[0]).toMatchObject({ path: '/mcp-tools', tool_name: 'meeting_join' })
   expect(lines[1]?.tool_name).toBeUndefined()
+})
+
+test('a healthy, fast probe logs nothing', async () => {
+  const lines: Record<string, unknown>[] = []
+  const app = buildApp(lines)
+
+  app.get('/health', (c) => c.json({ status: 'ok' }))
+  app.get('/health/ready', (c) => c.json({ status: 'ok' }))
+  expect((await app.request('/health')).status).toBe(200)
+  expect((await app.request('/health/ready')).status).toBe(200)
+  expect(lines).toEqual([])
+})
+
+test('a failed or slow probe, and any other path, still logs one line', async () => {
+  const lines: Record<string, unknown>[] = []
+  const app = buildApp(lines)
+
+  app.get('/health/ready', (c) => c.json({ status: 'db_unavailable' }, 503))
+  app.get('/health/db', (c) => {
+    setSystemTime(Date.now() + 1_000)
+
+    return c.json({ status: 'ok' })
+  })
+  app.get('/healthy-x', (c) => c.json({ ok: true }))
+
+  try {
+    await app.request('/health/ready')
+    setSystemTime(new Date())
+    await app.request('/health/db')
+  } finally {
+    setSystemTime()
+  }
+  await app.request('/health/missing')
+  await app.request('/healthy-x')
+  await app.request('/ok')
+
+  expect(lines.map((line) => [line.path, line.status])).toEqual([
+    ['/health/ready', 503],
+    ['/health/db', 200],
+    ['/health/missing', 404],
+    ['/healthy-x', 200],
+    ['/ok', 200],
+  ])
+  expect(lines[1]?.duration_ms).toBeGreaterThanOrEqual(1_000)
+})
+
+test('a probe is in flight while served and released when done, logged or not', async () => {
+  const app = buildApp([])
+  const stalls: Record<string, unknown>[] = []
+  const tick = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+  const stallOnce = async () => {
+    const stop = startEventLoopStallLog((_level, _event, properties) => {
+      stalls.push(properties ?? {})
+    })
+
+    await tick(150)
+    Bun.sleepSync(700)
+    await tick(150)
+    stop()
+  }
+
+  app.get('/health', async (c) => {
+    await stallOnce()
+
+    return c.json({ status: 'ok' })
+  })
+  app.get('/health/ready', (c) => c.json({ status: 'ok' }))
+  await app.request('/health')
+  await app.request('/health/ready')
+  await stallOnce()
+
+  expect(String(stalls[0]?.in_flight)).toContain('GET /health')
+  expect(stalls[1]?.in_flight_count).toBe(0)
 })

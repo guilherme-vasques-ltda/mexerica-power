@@ -9,7 +9,6 @@ import { bool } from '@/config/env'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 import { MAX_DEVICES } from '@/lib/vault'
-import { refuseRetiredWrites } from '@/mexerica/vault-restart/generation'
 
 import { challengeVaultKey, enrollWithVaultKey } from './enroll'
 import { challengeHolder, proveHolder } from './holder'
@@ -116,7 +115,7 @@ export function askerOf(c: Context<Caller>): Asker & { sessionId?: string } {
   return { userId, key: sessionId ?? `cli-token:${userId}`, sessionId }
 }
 
-export function vaultPasswordRoutes(refuseRetired: MiddlewareHandler = refuseRetiredWrites) {
+export function vaultPasswordRoutes(refuseRetired: MiddlewareHandler) {
   return new Hono<Caller>()
     .use('*', async (c, next) => {
       askerOf(c)

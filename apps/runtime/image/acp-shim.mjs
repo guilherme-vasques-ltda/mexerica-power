@@ -1298,8 +1298,11 @@ export function runShim({
     heard.set(sessionId, Date.now())
     if (spec.refusal) watchRefusal(message.id, sessionId)
     write(sessionState(sessionId, 'active'))
-    const text = pendingInstructions.get(sessionId)
-    pendingInstructions.delete(sessionId)
+    // Mexerica (MEP-1981): a compaction goes alone, or the agent reads its command as text.
+    const { prompt } = message.params
+    const compaction = prompt?.length === 1 && /^\/comp(?:act|ress)$/u.test(prompt[0].text ?? '')
+    const text = compaction ? undefined : pendingInstructions.get(sessionId)
+    if (!compaction) pendingInstructions.delete(sessionId)
     send(
       text
         ? {

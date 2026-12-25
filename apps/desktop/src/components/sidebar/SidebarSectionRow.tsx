@@ -13,6 +13,7 @@ import { Kbd } from '../ui/kbd'
 
 import { foldKey } from './chat-sections'
 import { FavoriteToggle } from './favorite-toggle'
+import { foldedStatus } from './folded-status'
 import { NestedRowBody } from './nest-guides'
 import { RowDetail } from './row-detail'
 import { SessionRowSurface } from './SessionRowSurface'
@@ -89,7 +90,7 @@ export const SidebarSectionRow = memo(function SidebarSectionRow({
   const bot = twoLine || Boolean(item.botNested)
   const pin = item.bot || item.botChannelOf ? 'bot' : item.channel ? 'chat' : undefined
   const dot = gutterDot(item, hidden)
-  const firstFoldedStatus = hidden.find((row) => row.foldedStatus != null)?.foldedStatus ?? null
+  const hiddenStatus = foldedStatus(hidden)
   const handleToggleFavorite = useStableCallback(() => onToggleFavorite(item))
   const handleToggleFold = useStableCallback(() =>
     onToggleGroup({ title: foldKey({ title: sectionTitle }, item.key) }),
@@ -156,15 +157,15 @@ export const SidebarSectionRow = memo(function SidebarSectionRow({
   )
   const trailing = useMemo(
     () =>
-      firstFoldedStatus != null ? (
+      hiddenStatus != null ? (
         <>
           {item.trailing}
-          {firstFoldedStatus}
+          {hiddenStatus}
         </>
       ) : (
         item.trailing
       ),
-    [item.trailing, firstFoldedStatus],
+    [item.trailing, hiddenStatus],
   )
   const hoverActions = useMemo(
     () =>

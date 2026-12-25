@@ -77,7 +77,7 @@ until the running turn releases.
 
 ### Model
 
-`TriggerType` is `cron` or `webhook` (`lib/agent/trigger-db-types.ts`). A
+`TriggerType` is `cron`, `webhook` or `composio` (`lib/agent/trigger-db-types.ts`). A
 trigger (`CreateTriggerInput` in `lib/agent/trigger-service/shared.ts`) has a
 name, a cron expression and time zone (for cron), a **target conversation**
 every fire is delivered into, a message template, optional expiry
@@ -133,8 +133,8 @@ flowchart LR
 - Stale cron schedules whose trigger is gone or no longer an enabled cron are
   dropped. A job whose runtime is gone fails at once instead of retrying.
 - The executor (`trigger-executor.ts`) hands the fire to the bound conversation
-  and resolves once it is accepted — started, or parked behind the running turn;
-  identical parked fires coalesce. A fire is attributed to the Trigger, never to
+  and resolves once it is accepted — started, or parked behind the running turn.
+  A fire is attributed to the Trigger, never to
   the owner. Templates get a stable context: `trigger.*` always, and `payload.*`
   for a webhook body, so `{{payload.foo}}` works without special cases.
 - Executor authorization re-checks the owner's access and the trigger's
@@ -158,10 +158,10 @@ legacy marker and the history describe the same occurrence, it appears once.
 
 ### Webhooks
 
-`POST /webhooks/:triggerId` (`routes/webhooks.ts`) is public; authentication is a
-shared secret in the `X-Webhook-Secret` header compared in constant time. A
-static header was chosen over HMAC body signing so senders that cannot sign
-(Grafana, Linear, Vercel, plain `curl`) work.
+`POST /webhooks/:triggerId` (`routes/webhooks.ts`) is public. The trigger decides how
+it is authenticated: a provider HMAC signature (GitHub, Stripe, Linear, Sentry,
+Standard Webhooks or generic HMAC), a GitLab token, a Bearer token, or the legacy
+shared secret in the `X-Webhook-Secret` header or the `?secret=` query.
 
 - **Payload filters** (`trigger-payload-filter.ts`): a webhook fires only when
   every rule holds — string values only, exact `in` / `notIn` matches, no

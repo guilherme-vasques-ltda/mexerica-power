@@ -15,7 +15,6 @@ export function ResourcePreview({
   state,
   review,
   loading,
-  actionable = true,
   actions,
   onOpen,
   children,
@@ -27,8 +26,7 @@ export function ResourcePreview({
   review?: ReactNode
   loading?: boolean
   actions?: ReactNode
-  actionable?: boolean
-  /** Turns the "Open in browser tab" hint into a button. */
+  /** Shows the "Open in browser tab" button. */
   onOpen?: (event: MouseEvent) => void
   children: ReactNode
 }) {
@@ -65,21 +63,18 @@ export function ResourcePreview({
                 {review && <span>{review}</span>}
               </div>
             )}
-            {(actionable || actions) && (
+            {(onOpen || actions) && (
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-line-control/60 pt-2 text-[11px] text-tertiary">
-                {actionable &&
-                  (onOpen ? (
-                    <button
-                      type="button"
-                      onClick={onOpen}
-                      className="-ml-1.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors hover:bg-state-hover hover:text-main focus-visible:outline focus-visible:outline-1 focus-visible:outline-current"
-                    >
-                      <ExternalLink className="size-3" />
-                      {t('Open in browser tab')}
-                    </button>
-                  ) : (
-                    <span>{t('Open in browser tab')}</span>
-                  ))}
+                {onOpen && (
+                  <button
+                    type="button"
+                    onClick={onOpen}
+                    className="-ml-1.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors hover:bg-state-hover hover:text-main focus-visible:outline focus-visible:outline-1 focus-visible:outline-current"
+                  >
+                    <ExternalLink className="size-3" />
+                    {t('Open in browser tab')}
+                  </button>
+                )}
                 {actions}
               </div>
             )}

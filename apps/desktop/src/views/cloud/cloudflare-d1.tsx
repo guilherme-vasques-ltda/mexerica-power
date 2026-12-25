@@ -18,7 +18,7 @@ import { CloudflareD1DatabaseDetailView } from './cloudflare-d1-detail'
 import { ErrorBlock } from './ErrorBlock'
 import { applyFilter, formatBytes } from './shared'
 
-import type { CfDetailRef, CfDrillProps, CfViewProps } from './cf-shared'
+import type { CfDrillProps, CfViewProps } from './cf-shared'
 import type { ResourceListLoader } from '../../lib/resourceListCache'
 import type { CloudflareD1Database } from '../../types'
 
@@ -29,13 +29,10 @@ export function CloudflareD1View({
   refreshKey,
   onCount,
   onLoading,
-  detail: propDetail,
-  setDetail: propSetDetail,
+  detail,
+  setDetail,
 }: CfViewProps & CfDrillProps) {
   const { pollTick, isActive } = useWorkspaceTab()
-  const [localDetail, setLocalDetail] = useState<CfDetailRef | null>(null)
-  const detail = propDetail !== undefined ? propDetail : localDetail
-  const setDetail = propSetDetail ?? setLocalDetail
   const [creating, setCreating] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<CloudflareD1Database | null>(null)
   const loader = useMemo<ResourceListLoader<CloudflareD1Database>>(

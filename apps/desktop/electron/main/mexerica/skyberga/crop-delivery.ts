@@ -18,7 +18,7 @@ const unavailable = () => new Error('Crop delivery unavailable')
 
 // Only the conversation attachment ID crosses IPC. A preview is never an upload.
 export function createCropDelivery({ host, transport, put = fetch }: Options) {
-  const pending = new Map<string, (ok: boolean) => void>()
+  const pending = new Map<string, { type: CropOffer['type']; finish: (ok: boolean) => void }>()
 
   function ask(
     frame: Host['frame'],
@@ -28,7 +28,7 @@ export function createCropDelivery({ host, transport, put = fetch }: Options) {
     signal.throwIfAborted()
 
     return new Promise<void>((resolve, reject) => {
-      const { id } = event.request
+      const { id, type } = event.request
       const finish = (ok: boolean) => {
         pending.delete(id)
         signal.removeEventListener('abort', cancel)
@@ -37,7 +37,7 @@ export function createCropDelivery({ host, transport, put = fetch }: Options) {
       }
       const cancel = () => finish(false)
 
-      pending.set(id, finish)
+      pending.set(id, { type, finish })
       signal.addEventListener('abort', cancel, { once: true })
       try {
         frame.send(HOST_IPC, event)
@@ -148,5 +148,14 @@ export function createCropDelivery({ host, transport, put = fetch }: Options) {
     }
   }
 
-  return { send, ack: (id: string, accepted: boolean) => pending.get(id)?.(accepted) }
+  /** True when the conversation has just taken the crop itself, and not only agreed to receive it. */
+  function ack(id: string, accepted: boolean) {
+    const offer = pending.get(id)
+
+    offer?.finish(accepted)
+
+    return accepted && offer?.type === 'cropReady'
+  }
+
+  return { send, ack }
 }

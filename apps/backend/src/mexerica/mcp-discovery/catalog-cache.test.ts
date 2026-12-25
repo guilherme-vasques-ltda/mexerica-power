@@ -12,20 +12,14 @@ const audience = {
 const server = {
   id: 'fixture-library',
   revision: 'version-a',
-  selected: true,
-  overflow: true,
   tools: [{ server: 'Library', tool: 'lookup', description: 'Find a book', args: ['query'] }],
 }
 const live = () => Promise.resolve(new Map([[server.id, server.revision]]))
 
-test('catalog contains only selected overflow, isolated by team, conversation, actor and execution', async () => {
+test('catalog is isolated by team, conversation, actor and execution', async () => {
   const catalog = createCatalogCache()
 
-  catalog.put(audience, [
-    server,
-    { ...server, id: 'not-overflow', overflow: false },
-    { ...server, id: 'not-selected', selected: false },
-  ])
+  catalog.put(audience, [server])
   for (const key of ['teamId', 'sessionId', 'actorId', 'turnId', 'executionId'] as const) {
     expect(
       await catalog.read({ ...audience, [key]: `${audience[key]}-other` }, () =>
@@ -33,17 +27,7 @@ test('catalog contains only selected overflow, isolated by team, conversation, a
       ),
     ).toEqual([])
   }
-  expect(
-    await catalog.read(audience, () =>
-      Promise.resolve(
-        new Map([
-          [server.id, server.revision],
-          ['not-overflow', server.revision],
-          ['not-selected', server.revision],
-        ]),
-      ),
-    ),
-  ).toEqual(server.tools)
+  expect(await catalog.read(audience, live)).toEqual(server.tools)
 })
 
 test('does not expose entries whose selection, credential or revision changed within the TTL', async () => {

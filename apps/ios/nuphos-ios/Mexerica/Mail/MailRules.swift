@@ -1,5 +1,16 @@
 import Foundation
 
+/// A row of the person's own folders. `folder` is nil for a parent that is no label of its own, or one hidden in Gmail.
+nonisolated struct MailFolderNode: Equatable, Sendable {
+    /// The names from the top down, so equal names on two branches stay apart.
+    let key: String
+    let label: String
+    var folder: MailFolder?
+    var children: [MailFolderNode] = []
+
+    func holds(_ path: String) -> Bool { children.contains { $0.folder?.path == path || $0.holds(path) } }
+}
+
 /// The rules of E-mail that need no screen, the same as Desktop's `mexerica/mail/model.ts`.
 nonisolated enum MailRules {
     /// The same shapes the server accepts for an address and for a mail server's name.
@@ -153,6 +164,44 @@ nonisolated enum MailRules {
     static func ordered(_ folders: [MailFolder]) -> [MailFolder] {
         let rank = { (folder: MailFolder) in roles.firstIndex(of: folder.role) ?? roles.count }
         return folders.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
+    }
+
+    /// What the short list keeps.
+    static func inCompactList(_ folder: MailFolder) -> Bool { ["inbox", "sent", "junk"].contains(folder.role) }
+
+    /// Gmail writes a nested label as "Parent/Child" in its name. This turns those names into a tree for the screen
+    /// only: every label keeps its own id, and nothing changes in the mailbox. Any other provider keeps the server's
+    /// flat list and order. Desktop's `folder-tree.ts`, same cases.
+    static func folderTree(_ folders: [MailFolder], nested: Bool, locale: Locale = .current) -> [MailFolderNode] {
+        let own = folders.filter { $0.role == "other" }
+        guard nested else { return own.map { MailFolderNode(key: $0.path, label: $0.name, folder: $0) } }
+        var top: [MailFolderNode] = []
+        for folder in own {
+            let split = folder.name.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+            let names = split.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ? split : [folder.name]
+            place(folder, names[...], under: nil, in: &top)
+        }
+        return alphabetical(top, locale)
+    }
+
+    private static func place(_ folder: MailFolder, _ names: ArraySlice<String>, under parent: String?, in level: inout [MailFolderNode]) {
+        guard let label = names.first else { return }
+        let key = parent.map { "\($0)/\(label)" } ?? label
+        let known = level.firstIndex { $0.key == key }
+        let at = known ?? level.count
+        if known == nil { level.append(MailFolderNode(key: key, label: label)) }
+        if names.count == 1 { level[at].folder = folder } else { place(folder, names.dropFirst(), under: key, in: &level[at].children) }
+    }
+
+    private static func alphabetical(_ nodes: [MailFolderNode], _ locale: Locale) -> [MailFolderNode] {
+        nodes.enumerated().sorted { one, other in
+            let order = one.element.label.compare(other.element.label, options: [.caseInsensitive, .diacriticInsensitive], range: nil, locale: locale)
+            return order == .orderedSame ? one.offset < other.offset : order == .orderedAscending
+        }.map { pair in
+            var node = pair.element
+            node.children = alphabetical(node.children, locale)
+            return node
+        }
     }
 
     static func inboxPath(_ folders: [MailFolder]) -> String { folders.first { $0.role == "inbox" }?.path ?? "INBOX" }

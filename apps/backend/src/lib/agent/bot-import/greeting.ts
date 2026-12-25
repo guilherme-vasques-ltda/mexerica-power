@@ -24,7 +24,6 @@ export function greetingPost(
   agentRuntime: string,
   text: string,
   createdTriggers: CreatedTrigger[] = [],
-  now = new Date(),
 ): { id: string; text: string; metadata: MessageMetadata } {
   return {
     id: stableId(`bot-greeting:${item.privateChatId}`),
@@ -34,7 +33,7 @@ export function greetingPost(
       sender: { type: 'agent', id: item.sessionId, displayName: name, agentRuntime },
       source: 'agent.thread',
       sourceSessionId: item.sessionId,
-      sentAt: now.toISOString(),
+      sentAt: new Date().toISOString(),
       ...(createdTriggers.length > 0 ? { createdTriggers } : {}),
     },
   }

@@ -51,7 +51,7 @@ export function useChatNavKeys(
     const getActiveKey = () =>
       activeChatRowKey(latest.current.sections, latest.current.isGroupCollapsed)
 
-    return registerNextPendingConversation(planNext, undefined, getActiveKey)
+    return registerNextPendingConversation(planNext, getActiveKey)
   }, [])
 
   useEffect(() => {

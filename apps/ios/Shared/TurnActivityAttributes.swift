@@ -32,7 +32,7 @@ nonisolated struct TurnActivityAttributes: TurnActivityBase {
 
     /// Matches the backend's `liveActivityCard`.
     struct ContentState: Codable, Hashable, Sendable {
-        /// The most recently updated first, at most `rows` of them.
+        /// The most recently updated first, at most three of them.
         var sessions: [Session]
         /// Conversations past those.
         var more: Int
@@ -42,24 +42,11 @@ nonisolated struct TurnActivityAttributes: TurnActivityBase {
         /// card's mark. Backends from before it leave it out.
         var icon: String? = nil
 
-        static let rows = 3
-
         /// Shown rows waiting for approval. Rows past them are not known.
         var needsYou: Int { sessions.filter { $0.phase == .approval }.count }
 
         /// Every row finished, so the card can show its check. With rows past
         /// the shown ones it cannot tell, so it does not claim it.
         var finished: Bool { more == 0 && sessions.allSatisfy(\.phase.isFinished) }
-
-        /// Moves `session` to the top, as the backend orders it.
-        mutating func put(_ session: Session) {
-            let old = sessions.firstIndex { $0.id == session.id }.map { sessions.remove(at: $0) }
-            active += (session.phase.isActive ? 1 : 0) - (old?.phase.isActive == true ? 1 : 0)
-            sessions.insert(session, at: 0)
-            if sessions.count > Self.rows {
-                sessions.removeLast()
-                more += 1
-            }
-        }
     }
 }

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { engineChat } from '@/mexerica/engine/chat'
 import { useEnabledEngine } from '@/mexerica/engine/test-enabled'
 
-import { DELIVERABLES_TOOL, TOOL_TEXT_CEILING, projectDeliverablesToolModule } from './tool'
+import { DELIVERABLES_TOOL, projectDeliverablesToolModule } from './tool'
 
 import type { ProjectDoc } from '../schema'
 import type { ProjectStore } from '../store'
@@ -524,7 +524,6 @@ describe('what the tool does', () => {
       [4, 5, 6, 7, 8].map((n) => `resposta ${String(n)}`),
     )
     expect(data.comments[0]?.repliesOmitted).toBe(3)
-    expect(BOT_COMMENTS).toEqual({ replies: 5, chars: 30_000 })
     expect(data.comments.length).toBeLessThan(many.length)
     expect(data.comments).toHaveLength(7)
     expect(data.more).toBe(true)
@@ -731,8 +730,7 @@ describe('what the tool does', () => {
   test('the description and schema stay within their own ceiling', async () => {
     const [definition] = (await projectDeliverablesToolModule(ctx, deps())).definitions
 
-    expect(JSON.stringify(definition).length).toBeLessThanOrEqual(TOOL_TEXT_CEILING)
-    expect(TOOL_TEXT_CEILING).toBe(900)
+    expect(JSON.stringify(definition).length).toBeLessThanOrEqual(900)
     expect(JSON.stringify(definition)).not.toMatch(/nuphos|mcp__|projectId/iu)
   })
 

@@ -6,7 +6,7 @@ import { podLogContainers } from './log-containers'
 import { getWorkloadSelector } from './log-stream'
 import { podMatchesSelector } from './rows-workloads'
 
-import type { LogQuery, WorkloadLogLine } from './log-stream'
+import type { LogQuery, WorkloadLogLine } from '../../shared/types/k8s-workloads.ts'
 
 // One-shot pod logs, returned as structured lines (same shape as the workload
 // stream's WorkloadLogLine) so the Logs UI can render/search/export uniformly.

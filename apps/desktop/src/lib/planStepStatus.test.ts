@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { rollupPlanStatus, isPlanStatusActive, resolveStepStatuses } from './planStepStatus.ts'
+import { rollupPlanStatus, resolveStepStatuses } from './planStepStatus.ts'
 
 test('a step with no commands has no status of its own', () => {
   assert.equal(rollupPlanStatus(undefined), null)
@@ -11,7 +11,7 @@ test('a step with no commands has no status of its own', () => {
 test('only a literal running command makes a step active', () => {
   assert.equal(rollupPlanStatus(['running', 'pending']), 'running')
   assert.equal(rollupPlanStatus(['done', 'running']), 'running')
-  assert.equal(isPlanStatusActive(rollupPlanStatus(['running'])), true)
+  assert.equal(rollupPlanStatus(['running']), 'running')
 })
 
 test('a half-finished step is partial, not running', () => {
@@ -19,17 +19,6 @@ test('a half-finished step is partial, not running', () => {
   // every step the agent had touched spun forever, several at once.
   assert.equal(rollupPlanStatus(['done', 'pending']), 'partial')
   assert.equal(rollupPlanStatus(['done', 'done', 'pending']), 'partial')
-  assert.equal(isPlanStatusActive(rollupPlanStatus(['done', 'pending'])), false)
-})
-
-test('two half-finished steps are never both active', () => {
-  const steps = [
-    ['done', 'done', 'pending'],
-    ['done', 'pending', 'pending'],
-  ] as const
-  const active = steps.filter((s) => isPlanStatusActive(rollupPlanStatus(s)))
-
-  assert.equal(active.length, 0)
 })
 
 test('failure wins over everything, including work still in flight', () => {
@@ -58,7 +47,6 @@ test('a stale running marker never makes a second step active', () => {
   ])
 
   assert.deepEqual(resolved, ['partial', 'done', 'running'])
-  assert.equal(resolved.filter(isPlanStatusActive).length, 1)
 })
 
 test('resolution leaves a well-behaved plan untouched', () => {
@@ -73,7 +61,6 @@ test('resolution never invents activity where the plan records none', () => {
   const resolved = resolveStepStatuses([['done', 'pending'], ['pending'], undefined])
 
   assert.deepEqual(resolved, ['partial', 'pending', null])
-  assert.equal(resolved.filter(isPlanStatusActive).length, 0)
 })
 
 test('a failed step still reads as failed even with a later running step', () => {

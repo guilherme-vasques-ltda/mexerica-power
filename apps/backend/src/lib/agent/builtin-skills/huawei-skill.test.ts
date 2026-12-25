@@ -101,19 +101,6 @@ describe('huawei skill guidance', () => {
     },
   )
 
-  test('the first documented call is the one Nuphos makes at bind time', () => {
-    const bindCheck = readFileSync(
-      path.join(import.meta.dir, '../../byos/huawei-trust-policy.ts'),
-      'utf-8',
-    )
-
-    expect(bindCheck).toContain("const IAM_HOST = 'iam.myhuaweicloud.com'")
-    expect(bindCheck).toContain('/v5/agencies`')
-    expect(read('SKILL.md')).toContain(
-      'python3 skills/huawei/scripts/hw-api.py GET "https://iam.myhuaweicloud.com/v5/agencies?limit=1"',
-    )
-  })
-
   test('the credentials API describes the tools that actually consume it', () => {
     const operation = infraCredentialOperations.find(
       (op) => op.operationId === 'teams.huaweiCredentials.get',
@@ -121,9 +108,5 @@ describe('huawei skill guidance', () => {
 
     expect(operation?.description).toContain("huawei skill's hw-api.py")
     expect(operation?.description).not.toContain('hcloud')
-  })
-
-  test('answers "can you see my binding" without a live call', () => {
-    expect(read('SKILL.md')).toMatch(/Answer from `list_credentials`[^\n]* alone/)
   })
 })

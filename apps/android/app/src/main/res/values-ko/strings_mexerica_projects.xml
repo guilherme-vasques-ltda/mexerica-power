@@ -33,7 +33,7 @@
     <string name="mexerica_projects_create">프로젝트 만들기</string>
     <string name="mexerica_projects_save">저장</string>
     <string name="mexerica_projects_delete_title">%1$s을(를) 삭제할까요?</string>
-    <string name="mexerica_projects_delete_body">작업과 Bot은 프로젝트 없이 유지됩니다. 컴퓨터에 이미 있는 클론은 삭제되지 않습니다. 아직 열려 있는 워크플로 실행은 취소됩니다.</string>
+    <string name="mexerica_projects_delete_body">프로젝트 전용 Bot이 있으면 그 Bot과 Bot이 연 작업은 진행 중이어도 보관됩니다. 다른 작업과 Bot은 프로젝트 없이 유지됩니다. 컴퓨터에 이미 있는 클론은 삭제되지 않습니다. 아직 열려 있는 워크플로 실행은 취소됩니다.</string>
     <string name="mexerica_projects_bot_menu">프로젝트</string>
     <string name="mexerica_projects_bot_title">%1$s의 프로젝트</string>
     <string name="mexerica_projects_none">프로젝트 없음</string>

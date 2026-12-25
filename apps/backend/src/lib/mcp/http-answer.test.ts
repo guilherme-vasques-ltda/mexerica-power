@@ -25,18 +25,22 @@ test('a quick call answers as plain JSON', async () => {
 // #3156: a proxy drops a request that stays silent past its read timeout, so a long call
 // sends whitespace while it works; JSON readers skip it.
 test('a long call sends whitespace before its JSON, and the body still parses', async () => {
-  const response = await app(() => after(90)).request('/mcp', { method: 'POST' })
+  const work = Promise.withResolvers<{ status: 200; body: JsonRpcResponse }>()
+  const response = await app(() => work.promise).request('/mcp', { method: 'POST' })
   const reader = response.body!.getReader()
   const first = await reader.read()
+  const second = await reader.read()
+
+  work.resolve({ status: 200, body: result })
 
   expect(response.status).toBe(200)
   expect(response.headers.get('content-type')).toContain('application/json')
-  expect(new TextDecoder().decode(first.value).trim()).toBe('')
-  let text = new TextDecoder().decode(first.value)
+  let text = new TextDecoder().decode(first.value) + new TextDecoder().decode(second.value)
+
+  expect(text).toMatch(/^ {2,}$/)
 
   for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read())
     text += new TextDecoder().decode(chunk.value)
-  expect(text.length).toBeGreaterThan(JSON.stringify(result).length + 1)
   expect(JSON.parse(text)).toEqual(result)
 })
 

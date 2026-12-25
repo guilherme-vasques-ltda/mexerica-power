@@ -36,8 +36,6 @@ export const cloudflareChannels = {
   // --- Cloudflare Workers ---
   'atlas:listCloudflareWorkers': (_e: unknown, teamId: string, accountId: string) =>
     atlas.listCloudflareWorkers(teamId, accountId),
-  'atlas:listCloudflareWorkerDomains': (_e: unknown, teamId: string, accountId: string) =>
-    atlas.listCloudflareWorkerDomains(teamId, accountId),
   'atlas:getCloudflareWorkerSettings': (
     _e: unknown,
     teamId: string,
@@ -84,8 +82,6 @@ export const cloudflareChannels = {
     accountId: string,
     input: { accessKeyId: string; secretAccessKey: string },
   ) => atlas.bindCloudflareR2Credentials(teamId, accountId, input),
-  'atlas:unbindCloudflareR2Credentials': (_e: unknown, teamId: string, accountId: string) =>
-    atlas.unbindCloudflareR2Credentials(teamId, accountId),
   'atlas:listCloudflareR2Buckets': (_e: unknown, teamId: string, accountId: string) =>
     atlas.listCloudflareR2Buckets(teamId, accountId),
   'atlas:createCloudflareR2Bucket': (
@@ -100,45 +96,6 @@ export const cloudflareChannels = {
     accountId: string,
     bucketName: string,
   ) => atlas.deleteCloudflareR2Bucket(teamId, accountId, bucketName),
-  'atlas:getCloudflareR2BucketUsage': (
-    _e: unknown,
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-  ) => atlas.getCloudflareR2BucketUsage(teamId, accountId, bucketName),
-  'atlas:getCloudflareR2ManagedDomain': (
-    _e: unknown,
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-  ) => atlas.getCloudflareR2ManagedDomain(teamId, accountId, bucketName),
-  'atlas:setCloudflareR2ManagedDomain': (
-    _e: unknown,
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-    enabled: boolean,
-  ) => atlas.setCloudflareR2ManagedDomain(teamId, accountId, bucketName, enabled),
-  'atlas:listCloudflareR2CustomDomains': (
-    _e: unknown,
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-  ) => atlas.listCloudflareR2CustomDomains(teamId, accountId, bucketName),
-  'atlas:addCloudflareR2CustomDomain': (
-    _e: unknown,
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-    input: { domain: string; zoneId: string; enabled?: boolean },
-  ) => atlas.addCloudflareR2CustomDomain(teamId, accountId, bucketName, input),
-  'atlas:deleteCloudflareR2CustomDomain': (
-    _e: unknown,
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-    domain: string,
-  ) => atlas.deleteCloudflareR2CustomDomain(teamId, accountId, bucketName, domain),
   'atlas:listCloudflareR2Objects': (
     _e: unknown,
     teamId: string,

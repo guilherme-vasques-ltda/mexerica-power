@@ -15,13 +15,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { after, before, describe, it } from 'node:test'
 
-import {
-  listLocalSkills,
-  localSkillEntries,
-  matchesReview,
-  readSkillFile,
-  walkSkill,
-} from './local-skills.ts'
+import { listLocalSkills, matchesReview, readSkillFile, walkSkill } from './local-skills.ts'
 import { skillDescription } from './skill-description.ts'
 
 const originalHome = process.env.HOME
@@ -43,7 +37,7 @@ function skillDir(name: string) {
 }
 
 async function relPaths(root: string) {
-  return (await localSkillEntries(root)).map((entry) => entry.relPath)
+  return (await walkSkill(root)).entries.map((entry) => entry.relPath)
 }
 
 before(() => {
@@ -154,7 +148,7 @@ describe('listLocalSkills', () => {
   })
 })
 
-describe('localSkillEntries', () => {
+describe('walkSkill', () => {
   it('returns SKILL.md first, ignores node_modules, follows links anywhere and drops dangling ones', async () => {
     assert.deepEqual(await relPaths(skillDir('deploy')), [
       'SKILL.md',
@@ -167,7 +161,7 @@ describe('localSkillEntries', () => {
   })
 
   it('walks a skill root that links into a Nix-style store, reporting where each file is', async () => {
-    const entries = await localSkillEntries(skillDir('review'))
+    const { entries } = await walkSkill(skillDir('review'))
 
     assert.deepEqual(
       entries.map((entry) => [entry.relPath, path.relative(store, entry.realPath)]),
@@ -192,7 +186,7 @@ describe('localSkillEntries', () => {
   })
 })
 
-describe('localSkillEntries fan-out', () => {
+describe('walkSkill fan-out', () => {
   it('bounds the work when directory aliases branch', { timeout: 10_000 }, async () => {
     const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'fan-out-')))
 
@@ -257,7 +251,7 @@ describe('matchesReview', () => {
   })
 })
 
-describe('localSkillEntries wide aliases', () => {
+describe('walkSkill wide aliases', () => {
   it('reads no more directories once the entry cap is reached', async () => {
     const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'wide-')))
     const big = path.join(root, 'big')
@@ -289,7 +283,7 @@ describe('readSkillFile size', () => {
     const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'grow-skill-')))
 
     writeSkill(root, { 'SKILL.md': 'x' })
-    const [entry] = await localSkillEntries(root)
+    const [entry] = (await walkSkill(root)).entries
 
     assert.ok(entry)
     appendFileSync(entry.realPath, Buffer.alloc(10_000_000))
@@ -306,7 +300,7 @@ describe('readSkillFile procfs', () => {
 
       writeSkill(root, { 'SKILL.md': 'x' })
       symlinkSync('/proc/version', path.join(root, 'kernel.txt'))
-      const entry = (await localSkillEntries(root)).find((e) => e.relPath === 'kernel.txt')
+      const entry = (await walkSkill(root)).entries.find((e) => e.relPath === 'kernel.txt')
 
       assert.ok(entry)
       assert.ok((await readSkillFile(entry)).length > 0)
@@ -319,7 +313,7 @@ describe('readSkillFile', () => {
     const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'read-skill-')))
 
     writeSkill(root, { 'SKILL.md': 'mine', 'other.md': 'other' })
-    const [entry] = await localSkillEntries(root)
+    const [entry] = (await walkSkill(root)).entries
 
     assert.ok(entry)
     assert.equal((await readSkillFile(entry)).toString(), 'mine')

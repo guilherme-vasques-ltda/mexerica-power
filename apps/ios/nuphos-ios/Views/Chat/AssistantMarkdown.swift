@@ -4,9 +4,7 @@ import MarkdownParser
 // re-exports — no separate product to link.
 import MarkdownView
 import SwiftUI
-#if canImport(UIKit)
 import UIKit
-#endif
 
 extension EnvironmentValues {
     /// Set where a message's text can take a reaction: its selection menu offers
@@ -73,11 +71,7 @@ struct AssistantMarkdown: View {
 
     /// A finished page runs in a sandboxed web view; where it cannot, or fails, it stays the code it was.
     @ViewBuilder private func visualization(_ html: String) -> some View {
-        #if canImport(UIKit)
         VisualizeBlock(html: html) { markdown(Self.fenced(html), selectionRequest: 0) }
-        #else
-        markdown(Self.fenced(html), selectionRequest: 0)
-        #endif
     }
 
     /// `html` as a code fence that no backtick run inside it can close.
@@ -156,7 +150,6 @@ struct AssistantMarkdown: View {
 
     static var theme: MarkdownTheme {
         var theme = MarkdownTheme.default
-        #if canImport(UIKit)
         theme.colors.body = .label
         theme.colors.code = .label
         theme.fonts.body = Theme.Text.uiFont(.body)
@@ -167,7 +160,6 @@ struct AssistantMarkdown: View {
         theme.fonts.largeTitle = Theme.Text.uiFont(.title3, weight: .bold)
         theme.fonts.title = Theme.Text.uiFont(.body, weight: .semibold)
         theme.fonts.footnote = Theme.Text.uiFont(.footnote)
-        #endif
         theme.spacings.paragraph = 22
         theme.spacings.headingBefore = 24
         theme.spacings.list = 12
@@ -278,13 +270,10 @@ private struct MarkdownImage: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        #if os(iOS)
         .fullScreenCover(isPresented: $previewing) { MediaPager(urls: [url], current: url, redirects: redirects) }
-        #endif
     }
 }
 
-#if canImport(UIKit)
 private struct MarkdownTextRepresentable: UIViewRepresentable {
     let text: String
     let theme: MarkdownTheme
@@ -549,20 +538,6 @@ private final class ReactionMenuMarkdownTextView: MarkdownTextView {
         return UIMenu(children: items)
     }
 }
-#else
-private struct MarkdownTextRepresentable: View {
-    let text: String
-    let theme: MarkdownTheme
-    let typeSize: DynamicTypeSize
-    let plain: Bool
-    let keepsLineBreaks: Bool
-    let selectable: Bool
-    let onLink: ((URL) -> Void)?
-    var body: some View {
-        if plain { Text(text) } else { MarkdownView(SingleTilde.escaped(text), theme: theme) }
-    }
-}
-#endif
 
 /// The package's renderer joins a soft break (a single newline) into a space
 /// and has no option to keep it, so the parsed tree turns each soft break into

@@ -1,34 +1,10 @@
 import { call, withAwsRole } from './client'
 
-export type AwsS3Bucket = {
-  name: string
-  region: string
-  createdAt: string | null
-}
-
-export type AwsS3Object = {
-  key: string
-  size: number
-  lastModified: string | null
-  storageClass: string | null
-  etag: string | null
-}
-
-export type AwsS3ObjectListing = {
-  prefix: string
-  delimiter: string
-  prefixes: string[]
-  objects: AwsS3Object[]
-  isTruncated: boolean
-  nextContinuationToken: string | null
-}
-
-export type AwsS3ObjectPreview = {
-  text: string
-  truncated: boolean
-  size: number
-  contentType: string | null
-}
+import type {
+  AwsS3Bucket,
+  AwsS3ObjectListing,
+  AwsS3ObjectPreview,
+} from '../../shared/types/aws-compute.ts'
 
 export async function listAwsS3Buckets(
   teamId: string,

@@ -6,7 +6,7 @@ import { ContextMenu } from '../components/ContextMenu'
 import { useRequiredKubeContext } from '../hooks/useKubeContext'
 import { t } from '../i18n'
 
-import { useRowLinkActions } from './workspaceRowLink'
+import { useRowLinkActions, useWorkspaceRowLink } from './workspaceRowLink'
 
 import type { ContextMenuItem } from '../components/ContextMenu'
 import type { ReactNode } from 'react'
@@ -100,4 +100,22 @@ export function useK8sResourceRowMenu<T>(
     ) : null
 
   return { onRowContextMenu, menu }
+}
+
+/** The same menu for a list whose rows are all of one kind. */
+export function useK8sKindRowMenu<T extends { name: string; namespace?: string | null }>(
+  kind: string,
+  getExtraActions?: (row: T, context: string) => ContextMenuItem[],
+) {
+  const { linkForRow } = useWorkspaceRowLink()
+  const getTarget = useCallback(
+    (r: T) => ({ kind, namespace: r.namespace ?? null, name: r.name }),
+    [kind],
+  )
+  const getRowLink = useCallback(
+    (r: T) => linkForRow({ target: getTarget(r) }),
+    [linkForRow, getTarget],
+  )
+
+  return useK8sResourceRowMenu(getRowLink, getTarget, getExtraActions)
 }

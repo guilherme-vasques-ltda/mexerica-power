@@ -39,7 +39,7 @@ function guideStops(): readonly GuideStop[] {
     },
     {
       target: 'connectors',
-      railLabel: t('Connectors'),
+      railLabel: t('Catalog'),
       title: t('Connectors, Bot by Bot'),
       description: t(
         'Link WhatsApp, Gmail, Calendar, or other tools here — and decide individually what each Bot can reach.',

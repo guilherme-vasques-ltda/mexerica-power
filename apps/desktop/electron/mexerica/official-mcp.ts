@@ -1,3 +1,5 @@
+/* eslint-disable max-lines -- the file was at the limit; the Bots chosen at connection add their lines */
+import { newBotsBody } from '../../shared/mexerica/bot-access.ts'
 import { LOOPBACK_IDS } from '../../shared/mexerica/official-mcp-loopback.ts'
 import {
   isAuthorizeUrl,
@@ -14,6 +16,7 @@ import { atlasErrorInfo, buildAtlasError } from '../atlas/error.ts'
 import { appCallbackUrl } from './app-callback.ts'
 import { officialMcpLoopback } from './official-mcp-loopback.ts'
 
+import type { BotAccessChoice } from '../../shared/mexerica/bot-access.ts'
 import type {
   OfficialMcpId,
   OfficialMcpProvider,
@@ -79,7 +82,8 @@ export async function listOfficialMcp(teamId: string): Promise<OfficialMcpProvid
 }
 
 /** Which account a sign-in is for: another one, or one of the person's again (by id). */
-export type OfficialMcpSignInTarget = { add: true } | { connection: string; privateMedia?: true }
+export type OfficialMcpSignInTarget =
+  { add: true; bots?: BotAccessChoice } | { connection: string; privateMedia?: true }
 
 const ACCOUNT_ID = /^[a-f0-9]{24}$/u
 
@@ -91,7 +95,11 @@ function accountId(value: unknown): string {
 
 function signInTarget(target: unknown): OfficialMcpSignInTarget | Record<string, never> {
   if (!target || typeof target !== 'object') return {}
-  if ('add' in target && target.add === true) return { add: true }
+  if ('add' in target && target.add === true)
+    return {
+      add: true,
+      ...('bots' in target && target.bots ? { bots: target.bots as BotAccessChoice } : {}),
+    }
   if ('connection' in target)
     return {
       connection: accountId(target.connection),
@@ -269,6 +277,23 @@ export async function renameOfficialMcpAccount(
 ) {
   return accountView(
     await call('PATCH', accountPath(teamId, provider, connection), { name }, options),
+  )
+}
+
+/** Whether the Bots made later get this account. */
+export async function setOfficialMcpNewBots(
+  teamId: string,
+  provider: string,
+  connection: string,
+  allowed: boolean,
+) {
+  return accountView(
+    await call(
+      'PUT',
+      `${accountPath(teamId, provider, connection)}/new-bots`,
+      newBotsBody(allowed),
+      options,
+    ),
   )
 }
 

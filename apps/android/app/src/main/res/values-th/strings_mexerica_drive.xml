@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_drive_actions">การดำเนินการสำหรับ %1$s</string>
+    <string name="mexerica_drive_title">Drive</string>
+    <string name="mexerica_drive_personal">ส่วนตัว</string>
+    <string name="mexerica_drive_team">ทีม</string>
+    <string name="mexerica_drive_active">กำลังทำงาน</string>
+    <string name="mexerica_drive_archived">เก็บถาวรแล้ว</string>
+    <string name="mexerica_drive_shared">แชร์กับฉัน</string>
+    <string name="mexerica_drive_new_document">เอกสารใหม่</string>
+    <string name="mexerica_drive_document_title">ชื่อ</string>
+    <string name="mexerica_drive_document_content">เนื้อหา</string>
+    <string name="mexerica_drive_write">เขียนด้วย Markdown…</string>
+    <string name="mexerica_drive_edit">แก้ไข</string>
+    <string name="mexerica_drive_archive">เก็บถาวร</string>
+    <string name="mexerica_drive_archive_title">เก็บเอกสารนี้ถาวรหรือไม่</string>
+    <string name="mexerica_drive_archive_body">คุณจะแก้ไขเอกสารนี้ไม่ได้จนกว่าจะกู้คืนเอกสาร</string>
+    <string name="mexerica_drive_trash_title">ย้าย “%1$s” ไปถังขยะหรือไม่</string>
+    <string name="mexerica_drive_trash_body">คุณกู้คืนจากถังขยะได้จนกว่าจะถูกลบถาวร</string>
+    <string name="mexerica_drive_conflict">มีคนเปลี่ยนสิ่งนี้ในเวลาเดียวกัน ลองอีกครั้ง</string>
+    <string name="mexerica_drive_changed">เอกสารมีการเปลี่ยนแปลง โปรดตรวจสอบเวอร์ชันล่าสุด</string>
+    <string name="mexerica_drive_current_version">เวอร์ชันปัจจุบัน</string>
+    <string name="mexerica_drive_save_mine">บันทึกเวอร์ชันของฉัน</string>
+    <string name="mexerica_drive_discard">ทิ้ง</string>
+    <string name="mexerica_drive_discard_title">ละทิ้งการเปลี่ยนแปลงหรือไม่</string>
+    <string name="mexerica_drive_keep_editing">แก้ไขต่อ</string>
+    <string name="mexerica_drive_failed_load">โหลดบางรายการไม่ได้</string>
+    <string name="mexerica_drive_failed_open">เปิดเอกสารนี้ไม่ได้</string>
+    <string name="mexerica_drive_failed_create">สร้างเอกสารไม่ได้ ตรวจสอบโฟลเดอร์และสิทธิ์เข้าถึงของคุณ</string>
+    <string name="mexerica_drive_failed_change">ไม่สามารถบันทึกการเปลี่ยนแปลงได้ ลองอีกครั้ง</string>
+    <string name="mexerica_drive_no_place">เชื่อมต่อพื้นที่จัดเก็บของคุณเอง หรือเปิด Mexerica บนคอมพิวเตอร์เพื่อเก็บเอกสาร</string>
+    <string name="mexerica_drive_host_offline">คอมพิวเตอร์ที่เก็บเอกสารนี้ปิดอยู่ ลองอีกครั้งเมื่อเปิดเครื่องแล้ว</string>
+    <string name="mexerica_drive_host_outdated">อัปเดต Mexerica บนคอมพิวเตอร์ที่เก็บเอกสาร</string>
+    <string name="mexerica_drive_choose_host">เลือกคอมพิวเตอร์ของคุณที่จะเก็บเอกสาร</string>
+    <string name="mexerica_drive_host_needs_update">%1$s · ต้องอัปเดต</string>
+    <string name="mexerica_drive_host_off">%1$s · ปิดอยู่</string>
+</resources>

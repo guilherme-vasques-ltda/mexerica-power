@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { currentPick } from '@/lib/agent/thread-runtime'
 import { usedUp } from '@/lib/claude-code-preview/runtime-quota-shape'
+import { isProjectBot } from '@/mexerica/projects/bot-marker'
 
 import { isBerga } from './marker'
 import { routingSources } from './routing-candidates'
@@ -56,6 +57,7 @@ const BOT_FIELDS = {
   runtimeId: 1,
   claudeCodePreview: 1,
   initialSessionConfig: 1,
+  projectBotOf: 1,
 } as const
 
 /** The Bot as stored now: the caller's copy may be stale or not the person's at all. */
@@ -69,7 +71,13 @@ async function liveBot(scope: BergaScope, botId: string, locale: RouteLocale) {
   if (!bot) throw refuse('not_a_bot', t.not_a_bot())
   if (bot.userId !== scope.userId || bot.teamId !== scope.teamId)
     throw refuse('not_own_bot', t.not_own_bot())
-  if (bot.kind === 'channel' || bot.external || bot.avatar == null || isBerga(bot))
+  if (
+    bot.kind === 'channel' ||
+    bot.external ||
+    bot.avatar == null ||
+    isBerga(bot) ||
+    isProjectBot(bot)
+  )
     throw refuse('not_a_bot', t.not_a_bot())
   if (bot.archivedAt) throw refuse('bot_archived', t.bot_archived(bot.title))
 

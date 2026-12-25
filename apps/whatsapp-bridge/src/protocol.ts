@@ -148,11 +148,6 @@ export class FrameReader {
   }
 }
 
-/** The byte length a frame takes on the wire. */
-export function frameBytes(frame: Frame): number {
-  return Buffer.byteLength(encodeFrame(frame))
-}
-
 function parseFrame(line: string): Frame {
   let value: unknown
 

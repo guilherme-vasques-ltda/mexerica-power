@@ -233,10 +233,6 @@ test('a recoverable failed attempt never replaces a successful follow with Turn 
   if (success.kind !== 'read') throw new Error('expected read')
   assert.equal(await resolveStreamOutcome(ctx, success, true, Date.now(), true), 'completed')
   assert.equal(
-    emitted.some((e) => e.type === 'reset-partial'),
-    false,
-  )
-  assert.equal(
     emitted.some((e) => e.data?.type === 'turn-interrupted'),
     false,
   )
@@ -257,10 +253,6 @@ test('an interruption is retained when an exhausted replay budget forbids retry'
   assert.equal(
     emitted.some((e) => e.data?.type === 'turn-interrupted'),
     true,
-  )
-  assert.equal(
-    emitted.some((e) => e.type === 'reset-partial'),
-    false,
   )
 })
 
@@ -283,10 +275,6 @@ test('a provider out of usage stops at once instead of resending the turn', asyn
   if (read.kind !== 'read') throw new Error('expected read')
   assert.equal(await resolveStreamOutcome(ctx, read, false, Date.now(), true), 'stop')
   assert.equal(
-    emitted.some((e) => e.type === 'reset-partial'),
-    false,
-  )
-  assert.equal(
     emitted.some((e) => e.data?.type === 'turn-interrupted'),
     true,
   )
@@ -301,15 +289,11 @@ test('a resume whose run stream expired stops at once instead of resuming again'
 
   if (read.kind !== 'read') throw new Error('expected read')
   assert.equal(await resolveStreamOutcome(ctx, read, true, Date.now(), true), 'stop')
-  assert.equal(
-    emitted.some((e) => e.type === 'reset-partial'),
-    false,
-  )
   assert.deepEqual(emitted, [{ type: 'chat-unconfirmed' }])
 })
 
 test('a message over the runtime frame limit stops at once instead of resending it', async () => {
-  const { ctx, emitted } = retryContext()
+  const { ctx } = retryContext()
   const read = await consumeChatStream(
     ctx,
     sse(
@@ -326,14 +310,10 @@ test('a message over the runtime frame limit stops at once instead of resending 
 
   if (read.kind !== 'read') throw new Error('expected read')
   assert.equal(await resolveStreamOutcome(ctx, read, false, Date.now(), true), 'stop')
-  assert.equal(
-    emitted.some((e) => e.type === 'reset-partial'),
-    false,
-  )
 })
 
 test('a runtime out of disk space stops at once instead of resending the turn', async () => {
-  const { ctx, emitted } = retryContext()
+  const { ctx } = retryContext()
   const read = await consumeChatStream(
     ctx,
     sse(
@@ -350,17 +330,13 @@ test('a runtime out of disk space stops at once instead of resending the turn', 
 
   if (read.kind !== 'read') throw new Error('expected read')
   assert.equal(await resolveStreamOutcome(ctx, read, false, Date.now(), true), 'stop')
-  assert.equal(
-    emitted.some((e) => e.type === 'reset-partial'),
-    false,
-  )
 })
 
 test('a turn that failed after streaming text ends there instead of running again', async () => {
   // The agent's process died mid-answer: the backend ends the turn with an
   // error frame. Restarting from message zero would answer the prompt again
   // with no message from the person, so the attempt re-attaches instead.
-  const { ctx, emitted } = retryContext()
+  const { ctx } = retryContext()
   const read = await consumeChatStream(
     ctx,
     sse(
@@ -380,10 +356,6 @@ test('a turn that failed after streaming text ends there instead of running agai
   )
   assert.equal(ctx.state.forceFreshStart, false)
   assert.notEqual(ctx.state.resumeFrom, 0)
-  assert.equal(
-    emitted.some((e) => e.type === 'reset-partial'),
-    false,
-  )
 })
 
 test('an error frame after tool execution resumes the live run instead of failing the turn', async () => {
@@ -409,10 +381,6 @@ test('an error frame after tool execution resumes the live run instead of failin
     assert.equal(ctx.state.forceFreshStart, false)
     assert.equal(
       emitted.some((e) => e.type === 'error'),
-      false,
-    )
-    assert.equal(
-      emitted.some((e) => e.type === 'reset-partial'),
       false,
     )
     assert.equal(
@@ -479,4 +447,38 @@ test('an explicit stopped turn without a retryable error preserves its interrupt
     emitted.some((e) => e.data?.type === 'turn-interrupted'),
     true,
   )
+})
+
+// Mexerica (MEP-1539): what the backend says when a send was not stored after its response opened.
+test('a send that was not stored goes back to its author, never to a retry', async () => {
+  const opened = [
+    { type: 'atlas-turn-start', messages: [] },
+    { type: 'phase', phase: 'request-accepted' },
+  ]
+  const read = async (refusal: Record<string, unknown>) => {
+    const emitted: Record<string, unknown>[] = []
+    const result = await consumeChatStream(
+      {
+        streamId: 'stream-1',
+        sessionId: 'session-1',
+        explicitResume: false,
+        signal: new AbortController().signal,
+        state: createChatStreamState(0),
+        emit: (event) => emitted.push(event as Record<string, unknown>),
+        noteFirstFrame: () => {},
+      },
+      sse(...opened, { ...refusal, notStored: true }, { type: 'atlas-stream-done' }),
+      false,
+    )
+
+    assert.deepEqual(result, { kind: 'stop' })
+
+    return emitted.slice(opened.length).map(({ type, reason }) => [type, reason])
+  }
+  const error = (errorCode: string) => ({ type: 'error', errorCode, errorText: 'refused' })
+
+  assert.deepEqual(await read(error('model_unavailable')), [['topic-send-refused', 'model']])
+  assert.deepEqual(await read(error('topic_runtime_outdated')), [['topic-send-refused', 'update']])
+  // Stopped while the model was being checked: a done frame.
+  assert.deepEqual(await read({ type: 'atlas-stream-done' }), [['topic-send-refused', 'stopped']])
 })

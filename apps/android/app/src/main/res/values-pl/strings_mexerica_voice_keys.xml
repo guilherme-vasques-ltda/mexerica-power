@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_keys_title">Twoje klawisze głosowe</string>
-    <string name="mexerica_voice_keys_help">Połączenia na żywo i głosy operatora korzystają z Twojego własnego klucza, naliczanego przez dostawcę. Klucz jest sprawdzany, a następnie przechowywany w postaci zaszyfrowanej na serwerze; nigdy więcej nie zostanie wyświetlony i nigdy nie dotrze do Twojego Bots ani czatu.</string>
+    <string name="mexerica_voice_keys_help">Połączenia na żywo i głosy operatora korzystają z Twojego własnego klucza, naliczanego przez dostawcę. Klucz jest sprawdzany, a następnie przechowywany w postaci zaszyfrowanej na serwerze; nigdy więcej nie zostanie wyświetlony i nigdy nie dotrze do Twoich Botów ani czatu.</string>
     <string name="mexerica_voice_key_none">Brak klucza</string>
     <string name="mexerica_voice_key_ending">Klucz kończący się na %1$s</string>
     <string name="mexerica_voice_key_broken">Klucz kończący się na %1$s przestał działać</string>

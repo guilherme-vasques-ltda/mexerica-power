@@ -395,6 +395,10 @@ class ChatSession(
         remove = { AgentChatApi.unqueue(token, teamId, sessionId, it) },
         steer = { RuntimeApi.steerQueued(token, teamId, sessionId, it.text, it.id); reloadFromServer() },
     )
+    /** What in the transcript can move the queue: a message that comes or goes, or one steered into the reply. Not each word of a reply. */
+    internal val queueMarks: List<Any> get() = if (!isStreaming) messages else messages.map { message ->
+        message.id to message.parts.count { it is ChatPart.Data && it.name == "steering" }
+    }
     internal fun activateQueue(current: () -> Boolean) { serverQueue.invalidate(); queueCurrent = current }
     internal fun deactivateQueue() { queueCurrent = { false }; serverQueue.invalidate() }
     /** A message the server rejected waits for Retry or Edit first, as on iOS: sending something else would lose it. */
@@ -1583,6 +1587,7 @@ class ChatSession(
         "serverQueue" to JsonValue.Bool(true),
         "secretCard" to JsonValue.Bool(true),
         "actionUndo" to JsonValue.Bool(true),
+        "taskUndo" to JsonValue.Bool(true),
         "chartTypes" to JsonValue.Arr(listOf("area", "bar", "line", "pie", "donut").map(JsonValue::Str)),
         "uiCatalog" to JsonValue.Arr(MexericaUiCatalog.announced.map(JsonValue::Str)),
         TurnPauses.ANNOUNCED,

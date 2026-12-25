@@ -76,8 +76,8 @@ export function ChatEngineRail({
   /** What the middle column shows: favorites, or an engine by key. */
   view: string
   onView: (view: string) => void
-  /** Opens the screen that connects another engine; absent, no "+". */
-  onConnect?: () => void
+  /** Opens the screen that connects another engine. */
+  onConnect: () => void
 }) {
   return (
     <div
@@ -116,11 +116,9 @@ export function ChatEngineRail({
           </RailButton>
         ))}
       </div>
-      {onConnect && (
-        <RailButton label={t('Connect another engine')} onClick={onConnect}>
-          <Plus aria-hidden className="size-4" />
-        </RailButton>
-      )}
+      <RailButton label={t('Connect another engine')} onClick={onConnect}>
+        <Plus aria-hidden className="size-4" />
+      </RailButton>
     </div>
   )
 }
