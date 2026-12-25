@@ -43,6 +43,7 @@ import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-s
 import { chatTools } from '@/mexerica/engine/chat'
 import { ENGINE, engineReport } from '@/mexerica/engine/report'
 import { nativeChatGrant } from '@/mexerica/engine/topic-turn'
+import { ERROR_COPY } from '@/mexerica/error-copy'
 import { agent } from '@/routes/agent'
 import { agentRuns, createAgentRun, registerAgentRun } from '@/routes/agent/run-registry'
 import { launchQueuedChatTurn } from '@/routes/agent/session-queue-turn'
@@ -107,6 +108,19 @@ function call(path: string, init: { method?: string; body?: unknown; token?: str
     },
     ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
   })
+}
+
+/**
+ * What Desktop 0.180.0 shows of a `box_unavailable` message: its chat (normalizeAgentError in
+ * panel/stall.ts) and its /sidechat (parseAtlasError in api/errors.ts). Kept as that release reads.
+ */
+function shownBy0180(message: string) {
+  const sentinel = '__ATLAS_API_ERROR__'
+
+  return {
+    chat: message.split('\ncontext=')[0]!.trim(),
+    sidechat: JSON.parse(message.slice(message.indexOf(sentinel) + sentinel.length)) as unknown,
+  }
 }
 
 /** For what the route does without being awaited. */
@@ -1599,10 +1613,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
       return sessionId
     }
     // `live` is the desktop's own send, which reads a refusal from the stream.
-    const post = (sessionId: string, messageId: string, extra: object = {}, live = true) =>
+    const post = (
+      sessionId: string,
+      messageId: string,
+      extra: object = {},
+      live = true,
+      headers: Record<string, string> = {},
+    ) =>
       app.request('/agent/chat', {
         method: 'POST',
-        headers: { authorization: `Bearer ${ownerToken}`, 'content-type': 'application/json' },
+        headers: {
+          authorization: `Bearer ${ownerToken}`,
+          'content-type': 'application/json',
+          ...headers,
+        },
         body: JSON.stringify({
           id: sessionId,
           teamId,
@@ -1759,6 +1783,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
 
       bRuntime.outdate()
       await refused(old, 'kept', 'topic_runtime_outdated')
+      // The desktop up to 0.180.0 is told in the words it shows, in its person's language: the one
+      // on the account, taken from the app when nobody picked one (MEP-2017).
+      const older = { 'x-atlas-client': 'nuphos-desktop/0.180.0', 'x-atlas-locale': 'ur-PK' }
+
+      for (const [saved, language] of [
+        ['en-US', 'ur'],
+        ['pt-BR', 'pt-BR'],
+        ['en', 'en'],
+      ] as const) {
+        await users().updateOne({ _id: new ObjectId(userId) }, { $set: { language: saved } })
+        const notice = ERROR_COPY.topic_runtime_outdated![language]
+        const told = await post(old, 'kept', {}, false, older)
+        const { error } = (await told.json()) as { error: { code: string; message: string } }
+
+        expect({ status: told.status, code: error.code }).toEqual({
+          status: 409,
+          code: 'box_unavailable',
+        })
+        expect(shownBy0180(error.message)).toEqual({
+          chat: notice,
+          sidechat: { message: notice, code: 'topic_runtime_outdated' },
+        })
+      }
+      // The same release number with `notStored` is a newer app, told by its own code.
+      expect(notStored(await frames(await post(old, 'kept', {}, true, older)))).toMatchObject([
+        { errorCode: 'topic_runtime_outdated' },
+      ])
+      const phone = await post(old, 'kept', {}, false, { 'x-atlas-client': 'nuphos-ios/0.180.0' })
+
+      expect(await phone.json()).toMatchObject({
+        error: {
+          code: 'topic_runtime_outdated',
+          message: ERROR_COPY.topic_runtime_outdated!.en,
+        },
+      })
+      expect(await stored(old)).toBe(0)
+      expect(await load(old)).toMatchObject({ botTopicModel: { modelId: 'model-b' } })
       expect(await load(old)).not.toHaveProperty('claudeCodePreview')
       expect(bRuntime.prompts).toHaveLength(0)
 

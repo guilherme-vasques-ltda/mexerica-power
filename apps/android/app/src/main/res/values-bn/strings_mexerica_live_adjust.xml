@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_live_voice_and_pace">কণ্ঠ ও গতি</string>
+    <string name="mexerica_live_pace">কথা বলার গতি</string>
+    <string name="mexerica_live_pace_gemini">Gemini-তে কথা বলার গতি বদলায় না।</string>
+    <string name="mexerica_live_pace_changing">কথা বলার গতি বদলানো হচ্ছে…</string>
+    <string name="mexerica_live_pace_refused">গতি বদলায়নি। কল চলছে।</string>
+    <string name="mexerica_live_pace_not_kept">এই কলে গতি বদলেছে, কিন্তু পরের কলগুলোর জন্য সংরক্ষণ হয়নি।</string>
+    <string name="mexerica_live_pace_kept">এই Bot এর সাথে পরের কলগুলোর জন্যও থাকবে।</string>
+    <string name="mexerica_live_pace_once">শুধু এই কলের জন্য।</string>
+    <string name="mexerica_live_voice_next_bot">এই Bot-এর সঙ্গে পরের কল থেকে কার্যকর হবে।</string>
+    <string name="mexerica_live_voice_next_usual">পরের কল থেকে কার্যকর হবে। এটি আপনার সাধারণ কণ্ঠ, তাই যেসব Bot-এর নিজের কণ্ঠ নেই সেগুলোতেও বদলাবে।</string>
+    <string name="mexerica_live_voice_not_saved">ভয়েস বাঁচাতে পারেনি</string>
+    <string name="mexerica_live_voices_failed">ভয়েস লোড করা যায়নি</string>
+</resources>

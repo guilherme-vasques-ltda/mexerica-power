@@ -29,6 +29,23 @@ function locateReveal(root: HTMLElement | null, { messageId, toolCallId }: Messa
   )
 }
 
+const SETTLE_MS = 3000
+
+/**
+ * Rows off screen have a guessed height until they are painted, so a long way to the message ends
+ * beside it: it is centered again each time the scroll stops, unless the person takes over.
+ */
+function centerOnceStill(root: HTMLElement | null, reveal: MessageRevealTarget): void {
+  if (!root) return
+  const over = new AbortController()
+  const { signal } = over
+
+  for (const taken of ['wheel', 'touchstart', 'pointerdown', 'keydown'])
+    window.addEventListener(taken, () => over.abort(), { signal, capture: true, passive: true })
+  root.addEventListener('scrollend', () => locateReveal(root, reveal), { signal, capture: true })
+  setTimeout(() => over.abort(), SETTLE_MS)
+}
+
 export function useSearchMessageReveal(acc: {
   activeTab: Tab | null | undefined
   tabsRef: RefObject<Tab[]>
@@ -60,6 +77,7 @@ export function useSearchMessageReveal(acc: {
 
       if (cancelled) return
       if (outcome === 'located') {
+        centerOnceStill(panelRootRef.current, reveal)
         clearPendingMessageReveal(reveal.sessionId, reveal.messageId)
 
         return
@@ -70,6 +88,7 @@ export function useSearchMessageReveal(acc: {
         if (cancelled) return
 
         if (locateReveal(panelRootRef.current, reveal)) {
+          centerOnceStill(panelRootRef.current, reveal)
           clearPendingMessageReveal(reveal.sessionId, reveal.messageId)
 
           return

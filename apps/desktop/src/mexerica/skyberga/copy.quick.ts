@@ -30,6 +30,8 @@ export const QUICK_PT_BR = {
   'Say “Skyberga” and what you want.': 'Diga “Skyberga” e o que você quer.',
   'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
     'Seu pedido passou de 15 segundos, então o Skyberga não enviou. Confira o texto na caixa e envie você mesmo.',
+  'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+    'O Skyberga pode não ter ouvido tudo, então não enviou. Confira o texto na caixa e envie você mesmo.',
   'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
     'O Skyberga ouviu o nome, mas nenhum pedido. Diga “Skyberga” de novo e o que você quer.',
   'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -127,6 +129,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': 'Di “Skyberga” y lo que quieres.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Tu petición pasó de 15 segundos, así que Skyberga no la envió. Revisa el texto del cuadro y envíalo tú.',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'Puede que Skyberga no lo haya oído todo, así que no lo envió. Revisa el texto del cuadro y envíalo tú.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga oyó su nombre, pero ninguna petición. Di “Skyberga” otra vez y lo que quieres.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -219,6 +223,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': 'Dites « Skyberga » et ce que vous voulez.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Votre demande a dépassé 15 secondes, Skyberga ne l’a donc pas envoyée. Vérifiez le texte dans la zone de saisie et envoyez-le vous-même.',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'Skyberga n’a peut-être pas tout entendu, il n’a donc rien envoyé. Vérifiez le texte dans la zone de saisie et envoyez-le vous-même.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga a entendu son nom, mais aucune demande. Dites à nouveau « Skyberga » et ce que vous voulez.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -311,6 +317,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': 'Ucapkan “Skyberga” dan apa yang Anda inginkan.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Permintaan Anda lebih dari 15 detik, jadi Skyberga tidak mengirimnya. Periksa teks di kotak, lalu kirim sendiri.',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'Skyberga mungkin tidak mendengar semuanya, jadi tidak mengirimnya. Periksa teks di kotak, lalu kirim sendiri.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga mendengar namanya, tetapi tidak ada permintaan. Ucapkan “Skyberga” lagi dan apa yang Anda inginkan.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -402,6 +410,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': '「Skyberga」に続けて、してほしいことを話してください。',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'お願いが15秒を超えたため、Skybergaは送信しませんでした。入力欄の文章を確認して、ご自分で送信してください。',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      '最後まで聞き取れなかった可能性があるため、Skybergaは送信しませんでした。入力欄の文章を確認して、ご自分で送信してください。',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       '名前は聞こえましたが、お願いは聞こえませんでした。もう一度「Skyberga」に続けて、してほしいことを話してください。',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -494,6 +504,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': '“Skyberga”라고 말한 다음 원하는 것을 말하세요.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       '요청이 15초를 넘어서 Skyberga가 보내지 않았습니다. 입력란의 글을 확인하고 직접 보내세요.',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'Skyberga가 끝까지 듣지 못했을 수 있어 보내지 않았습니다. 입력란의 글을 확인하고 직접 보내세요.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga가 이름은 들었지만 요청은 듣지 못했습니다. “Skyberga”라고 다시 말한 다음 원하는 것을 말하세요.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -585,6 +597,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': 'พูดว่า “Skyberga” แล้วบอกสิ่งที่คุณต้องการ',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'คำขอของคุณยาวเกิน 15 วินาที Skyberga จึงไม่ได้ส่ง ตรวจข้อความในช่องแล้วส่งด้วยตัวเอง',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'Skyberga อาจได้ยินไม่ครบ จึงไม่ได้ส่ง ตรวจข้อความในช่องแล้วส่งด้วยตัวเอง',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga ได้ยินชื่อ แต่ไม่ได้ยินคำขอ พูดว่า “Skyberga” อีกครั้งแล้วบอกสิ่งที่คุณต้องการ',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -674,6 +688,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': '说“Skyberga”，再说你想做什么。',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       '你的请求超过了 15 秒，所以 Skyberga 没有发送。请检查输入框中的文字，然后自己发送。',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'Skyberga 可能没有听全，所以没有发送。请检查输入框中的文字，然后自己发送。',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga 听到了名字，但没有听到请求。请再说一次“Skyberga”，再说你想做什么。',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -759,6 +775,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': '說「Skyberga」，再說你想做什麼。',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       '你的請求超過了 15 秒，所以 Skyberga 沒有傳送。請檢查輸入框中的文字，然後自己傳送。',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'Skyberga 可能沒有聽完整，所以沒有傳送。請檢查輸入框中的文字，然後自己傳送。',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga 聽到了名字，但沒有聽到請求。請再說一次「Skyberga」，再說你想做什麼。',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -844,6 +862,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': 'Decí “Skyberga” y lo que querés.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Tu pedido pasó los 15 segundos, así que Skyberga no lo envió. Revisá el texto del cuadro y envialo vos.',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'Puede que Skyberga no haya oído todo, así que no lo envió. Revisá el texto del cuadro y envialo vos.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga oyó su nombre, pero ningún pedido. Decí “Skyberga” otra vez y lo que querés.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -936,6 +956,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': 'Diga “Skyberga” e o que quer.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'O seu pedido passou de 15 segundos, por isso o Skyberga não o enviou. Verifique o texto na caixa e envie-o.',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'O Skyberga pode não ter ouvido tudo, por isso não enviou. Verifique o texto na caixa e envie-o.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'O Skyberga ouviu o nome, mas nenhum pedido. Diga “Skyberga” outra vez e o que quer.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1028,6 +1050,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': '“Skyberga” कहें और बताएं कि आप क्या चाहते हैं।',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'आपका अनुरोध 15 सेकंड से लंबा था, इसलिए Skyberga ने उसे नहीं भेजा। बॉक्स में लिखा टेक्स्ट देखें और खुद भेजें।',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'हो सकता है कि Skyberga ने पूरी बात न सुनी हो, इसलिए उसने उसे नहीं भेजा। बॉक्स में लिखा टेक्स्ट देखें और खुद भेजें।',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga ने अपना नाम सुना, लेकिन कोई अनुरोध नहीं सुना। फिर से “Skyberga” कहें और बताएं कि आप क्या चाहते हैं।',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1118,6 +1142,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': 'Di’ “Skyberga” e cosa vuoi.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'La tua richiesta ha superato i 15 secondi, quindi Skyberga non l’ha inviata. Controlla il testo nella casella e invialo tu.',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'Skyberga potrebbe non aver sentito tutto, quindi non l’ha inviato. Controlla il testo nella casella e invialo tu.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga ha sentito il suo nome, ma nessuna richiesta. Di’ di nuovo “Skyberga” e cosa vuoi.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1211,6 +1237,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': '“Skyberga” বলুন, তারপর কী চান বলুন।',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'আপনার অনুরোধ ১৫ সেকেন্ডের বেশি হয়েছে, তাই Skyberga তা পাঠায়নি। বক্সের লেখাটি দেখে নিজেই পাঠান।',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'Skyberga হয়তো সবটা শোনেনি, তাই তা পাঠায়নি। বক্সের লেখাটি দেখে নিজেই পাঠান।',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga নিজের নাম শুনেছে, কিন্তু কোনো অনুরোধ শোনেনি। আবার “Skyberga” বলুন, তারপর কী চান বলুন।',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1302,6 +1330,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': 'Скажите «Skyberga» и что вам нужно.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Ваш запрос длился больше 15 секунд, поэтому Skyberga его не отправил. Проверьте текст в поле и отправьте его сами.',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'Возможно, Skyberga услышал не всё, поэтому ничего не отправил. Проверьте текст в поле и отправьте его сами.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga услышал своё имя, но не услышал запроса. Ещё раз скажите «Skyberga» и что вам нужно.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1394,6 +1424,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': '“Skyberga” کہیں اور بتائیں کہ آپ کیا چاہتے ہیں۔',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'آپ کی درخواست 15 سیکنڈ سے لمبی تھی، اس لیے Skyberga نے اسے نہیں بھیجا۔ باکس میں لکھا متن دیکھیں اور خود بھیجیں۔',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'ہو سکتا ہے Skyberga نے پوری بات نہ سنی ہو، اس لیے اس نے اسے نہیں بھیجا۔ باکس میں لکھا متن دیکھیں اور خود بھیجیں۔',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga نے اپنا نام سنا، لیکن کوئی درخواست نہیں سنی۔ دوبارہ “Skyberga” کہیں اور بتائیں کہ آپ کیا چاہتے ہیں۔',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1484,6 +1516,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': 'Ere “Skyberga” ha pe reipotáva.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Ne mba’ejerure ohasa 15 segundo, upévare Skyberga nomondói. Ehecha pe jehaipyre oĩva kahápe ha emondo nde voi.',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'Ikatu Skyberga nohendupái, upévare nomondói. Ehecha pe jehaipyre oĩva kahápe ha emondo nde voi.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga ohendu héra, ha katu nohendúi mba’ejerure. Ere jey “Skyberga” ha pe reipotáva.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1574,6 +1608,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': 'Sag „Skyberga“ und was du möchtest.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Deine Anfrage war länger als 15 Sekunden, deshalb hat Skyberga sie nicht gesendet. Prüfe den Text im Feld und sende ihn selbst.',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'Skyberga hat vielleicht nicht alles gehört und deshalb nichts gesendet. Prüfe den Text im Feld und sende ihn selbst.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga hat seinen Namen gehört, aber keine Anfrage. Sag noch einmal „Skyberga“ und was du möchtest.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1667,6 +1703,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': 'Powiedz „Skyberga” i czego chcesz.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Twoja prośba trwała ponad 15 sekund, więc Skyberga jej nie wysłał. Sprawdź tekst w polu i wyślij go samodzielnie.',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'Skyberga mógł nie usłyszeć wszystkiego, więc tego nie wysłał. Sprawdź tekst w polu i wyślij go samodzielnie.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga usłyszał swoje imię, ale nie usłyszał prośby. Powiedz jeszcze raz „Skyberga” i czego chcesz.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1759,6 +1797,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Say “Skyberga” and what you want.': 'Скажіть «Skyberga» і що вам потрібно.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Ваш запит тривав понад 15 секунд, тому Skyberga його не надіслав. Перевірте текст у полі й надішліть його самі.',
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
+      'Можливо, Skyberga почув не все, тому не надіслав. Перевірте текст у полі й надішліть його самі.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga почув своє ім’я, але не почув запиту. Ще раз скажіть «Skyberga» і що вам потрібно.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
