@@ -6,7 +6,7 @@ import { componentName, hasUpdate } from '../../../shared/mexerica/plugin-compon
 import { t } from '../../i18n'
 import { CopyButton } from '../bot-bridge/steps'
 
-import { PluginTile } from './PluginTile'
+import { PluginMark, PluginTile } from './PluginTile'
 import { PluginLogo } from './ProviderMark'
 import { problemText } from './use-plugin-components'
 
@@ -125,10 +125,13 @@ export function ComponentTile({
   status,
   onAction,
   onOpen,
+  catalog = false,
 }: {
   status: ComponentStatus
   onAction: (action: ComponentAction) => void
   onOpen: () => void
+  /** In the whole catalog an installed one is only marked; updating it stays where it was. */
+  catalog?: boolean
 }) {
   return (
     <PluginTile
@@ -136,7 +139,13 @@ export function ComponentTile({
       name={componentName(status.id)}
       description={LINES[status.id]()}
       meta={versionText(status)}
-      action={<MainAction status={status} onAction={onAction} />}
+      action={
+        catalog && status.installed && !status.busy ? (
+          <PluginMark label={t('Installed')} onClick={onOpen} />
+        ) : (
+          <MainAction status={status} onAction={onAction} />
+        )
+      }
       onOpen={onOpen}
     />
   )

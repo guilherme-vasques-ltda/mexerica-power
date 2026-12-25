@@ -98,13 +98,16 @@ export function platformCards(plugins: readonly CatalogPlugin[]) {
   return cards
 }
 
-/** Active ones are installed; turned off or unavailable ones are what could still be added. */
-export const cardsOnTab = (cards: readonly Card[], tab: string): Card[] =>
-  tab === 'installed'
-    ? cards.filter((card) => card.status === 'active')
-    : tab === 'available'
-      ? cards.filter((card) => card.status !== 'active')
-      : []
+/** Active ones are installed; the whole catalog lists the others first, then those. */
+export const cardsOnTab = (cards: readonly Card[], tab: string): Card[] => {
+  const installed = cards.filter((card) => card.status === 'active')
+
+  if (tab === 'installed') return installed
+
+  return tab === 'available'
+    ? [...cards.filter((card) => card.status !== 'active'), ...installed]
+    : []
+}
 
 export const statusText = (status: CardStatus) =>
   status === 'active' ? t('Active') : status === 'off' ? t('Turned off') : t('Unavailable')

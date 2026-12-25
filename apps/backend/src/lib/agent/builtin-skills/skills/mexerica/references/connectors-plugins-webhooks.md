@@ -135,7 +135,7 @@ When a Bot answers a Gmail thread on its own (an automation, a webhook, a teamma
 
 ## Sidebar Plugins Page
 
-The **Plugins** page (`Installed`, `Available`, `Updates`) groups three things:
+The **Plugins** page (`Installed`, `Available`, `Updates`; Desktop) lists, in `Available`, the whole catalog: in each section what is still missing comes first, and what is already in shows **Installed** (services: **Connected**) instead of the button and opens the same management as in `Installed` (a personal area leads to its switch there). On iPhone and Android, **Plugins** opens the Connectors list, which shows connected and not connected together. The page groups three things:
 
 1. **Personal areas:** toggle My tasks, People, Notes, and Automation calendar.
 2. **On-demand Desktop components:** **WhatsApp** (`whatsapp-bridge`, installed/updated/uninstalled from signed checksummed releases) and **wacli**, a tool you run yourself (next item).

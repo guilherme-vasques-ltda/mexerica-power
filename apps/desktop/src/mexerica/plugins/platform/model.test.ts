@@ -70,7 +70,7 @@ test('server states become active, turned off and unavailable, each on its own t
   )
   assert.deepEqual(
     cardsOnTab(cards, 'available').map((card) => card.name),
-    ['B', 'C'],
+    ['B', 'C', 'A'],
   )
   assert.deepEqual(cardsOnTab(cards, 'updates'), [])
 })

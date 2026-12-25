@@ -35,7 +35,7 @@ let catalog: CatalogQuery = {
   isError: false,
   refetch: async () => {},
 }
-const snapshot: Snapshot = { destinations: [], plans: [], providers: ['capy'] }
+let snapshot: Snapshot = { destinations: [], plans: [], providers: ['capy'] }
 const opened: string[] = []
 const selected: string[] = []
 
@@ -415,5 +415,46 @@ test('Back from the E-mail page the card opened returns to Plugins', async () =>
     forgetMailAsk()
     await act(() => root.unmount())
     container.remove()
+  }
+})
+
+test('Available lists the whole catalog: missing first, the rest marked and opening the same panel', async () => {
+  snapshot = {
+    destinations: [
+      {
+        id: 'd1',
+        name: 'Website',
+        target: { provider: 'capy' },
+        grants: {},
+        detail: '',
+        actions: [],
+      } as unknown as Snapshot['destinations'][number],
+    ],
+    plans: [],
+    providers: ['capy', 'devin'],
+  }
+  catalog = ready(email('available'), plugin({ state: 'unavailable' }))
+  queryClient.clear()
+  const view = await render()
+
+  try {
+    const count = (name: string) =>
+      Number(tab(view.container, name).querySelector('.plugin-tab-count')?.textContent)
+    const tiles = (label: string) =>
+      Array.from(
+        view.container.querySelectorAll(`section[aria-label="${label}"] .plugin-tile-name`),
+      ).map((item) => item.textContent)
+
+    await act(() => tab(view.container, 'Available').click())
+    assert.deepEqual(tiles('Services'), ['Devin', 'Capy'])
+    assert.deepEqual(tiles('Mexerica Plugins'), ['Gmail', 'Email'])
+    assert.equal(count('Available'), view.container.querySelectorAll('.plugin-tile').length)
+    assert.ok(count('Available') > count('Installed'))
+    assert.equal(view.container.querySelector('[role="switch"]'), null)
+    await act(() => action('Connected')!.click())
+    assert.match(dialogText(), /Capy · Website/)
+  } finally {
+    snapshot = { destinations: [], plans: [], providers: ['capy'] }
+    await view.close()
   }
 })
