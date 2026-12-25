@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import {
   existsSync,
   lstatSync,
@@ -132,6 +132,180 @@ test('rejects a bundle that points outside the skills tree', async () => {
     assert.ok(stderr.includes('unsafe runtime skill path: ../escaped/SKILL.md'))
     assert.equal(existsSync(join(env.NUPHOS_RUNTIME_WORKSPACE, '.claude/skills')), false)
     assert.equal(existsSync(join(env.NUPHOS_RUNTIME_WORKSPACE, '.claude/escaped')), false)
+  } finally {
+    await server.close()
+  }
+})
+
+const file = (path, content = '# Skill', executable = false) => ({
+  path,
+  contentBase64: encode(content),
+  executable,
+})
+
+test('starts the same number of processes however many files the bundle has', async () => {
+  // Starting any per file makes a bundle of a few hundred files outlast the time a session
+  // waits for it, and that session then runs without the team's skills.
+  const tools = mkdtempSync(join(tmpdir(), 'nuphos-runtime-tools-'))
+  const log = join(tools, 'calls')
+
+  for (const tool of ['base64', 'chmod', 'dirname', 'jq', 'mkdir', 'node']) {
+    const real = execFileSync('bash', ['-c', `type -P ${tool}`], {
+      env: workspaceEnv(''),
+      encoding: 'utf8',
+    }).trim()
+
+    writeFileSync(join(tools, tool), `#!/bin/sh\necho ${tool} >>'${log}'\nexec '${real}' "$@"\n`, {
+      mode: 0o755,
+    })
+  }
+  const calls = async (count) => {
+    const server = await serveBundles(() => ({
+      revision: 'rev-1',
+      files: Array.from({ length: count }, (_, index) => file(`skill-${index}/SKILL.md`)),
+    }))
+
+    try {
+      const env = workspaceEnv(server.url)
+
+      writeFileSync(log, '')
+      assert.deepEqual(await sync({ ...env, PATH: `${tools}:${env.PATH}` }), {
+        code: 0,
+        stderr: '',
+      })
+      assert.equal(readdirSync(join(env.NUPHOS_RUNTIME_WORKSPACE, '.claude/skills')).length, count)
+
+      return readFileSync(log, 'utf8').trim().split('\n').sort()
+    } finally {
+      await server.close()
+    }
+  }
+
+  assert.deepEqual(await calls(40), await calls(1))
+  // What every new conversation gets when its member has no personal skills.
+  const nodes = async (count) => (await calls(count)).filter((tool) => tool === 'node').length
+
+  assert.equal(await nodes(0), (await nodes(1)) - 1)
+})
+
+test('a bundle with one bad file installs nothing and keeps the installed tree', async () => {
+  const good = { revision: 'rev-good', files: [file('kept/SKILL.md', '# Kept')] }
+  const raw = (path, contentBase64) => ({ path, contentBase64, executable: false })
+  const unsafe = [
+    '/etc/escaped',
+    '../escaped',
+    'a/../../escaped',
+    'a/..',
+    '..',
+    'a..b',
+    'a//b',
+    '//a',
+    'a\\b',
+    '..\\escaped',
+    'a\n/../../escaped',
+    // A shell drops a NUL and a last newline, so the name written is not the name checked.
+    '.\0./escaped',
+    'a\0b',
+    'a\n',
+    '\n',
+  ].map((path) => [JSON.stringify(path), [file(path)], /unsafe runtime skill path: /u])
+  const broken = [
+    ['an empty path', [file('')]],
+    ['no path', [{ contentBase64: encode('x') }]],
+    ['a path that is not text', [file(7)]],
+    ['a path inside a list', [file(['a'])]],
+    ['a directory as the path', [file('a/')]],
+    ['a dot as the path', [file('.')]],
+    ['a dot at the end of the path', [file('a/.')]],
+    ['a file that is also a directory', [file('a'), file('a/b')]],
+    ['a directory that is also a file', [file('a/b'), file('a')]],
+    ['a name longer than a disk takes', [file('n'.repeat(300))]],
+    ['no content', [{ path: 'a' }]],
+    ['null content', [raw('a', null)]],
+    ['content that is not text', [raw('a', { b: 1 })]],
+    ['content that is not base64', [raw('a', '!!!!')]],
+    ['base64 with a stray character', [raw('a', 'YW Jj')]],
+    ['base64 cut short', [raw('a', 'YWJjZ')]],
+    ['base64url content', [raw('a', '-_-_')]],
+    ['a null file', [null]],
+    ['a file that is text', ['a']],
+    ['a file that is a list', [['a']]],
+    ['a list of files that is null', null],
+    ['a list of files that is text', 'a'],
+    ['a list of files that is a number', 3],
+  ].map(([name, files]) => [name, files, /./u])
+  let bundle = good
+  const server = await serveBundles(() => bundle)
+
+  try {
+    const env = workspaceEnv(server.url)
+    const workspace = env.NUPHOS_RUNTIME_WORKSPACE
+    const claude = join(workspace, '.claude')
+
+    assert.deepEqual(await sync(env), { code: 0, stderr: '' })
+    const installed = readlinkSync(join(claude, 'skills'))
+    const entries = readdirSync(claude).sort()
+
+    for (const [name, files, message] of [...unsafe, ...broken]) {
+      // The good file first: a run that stops halfway must not leave what it had written.
+      bundle = {
+        revision: 'rev-bad',
+        files: Array.isArray(files) ? [file('fine/SKILL.md'), ...files] : files,
+      }
+      const { code, stderr } = await sync(env)
+
+      assert.notEqual(code, 0, name)
+      assert.match(stderr, message, name)
+      assert.equal(readlinkSync(join(claude, 'skills')), installed, name)
+      assert.equal(readFileSync(join(claude, 'skills/kept/SKILL.md'), 'utf8'), '# Kept', name)
+      assert.equal(readFileSync(join(claude, '.skills-revision'), 'utf8'), 'rev-good', name)
+      assert.deepEqual(readdirSync(claude).sort(), entries, name)
+      assert.deepEqual(readdirSync(workspace), ['.claude'], name)
+    }
+  } finally {
+    await server.close()
+  }
+})
+
+test('writes names, contents and modes exactly as the bundle says', async () => {
+  const bytes = Buffer.from([0, 255, 10, 13, 128])
+  const server = await serveBundles(() => ({
+    revision: 'rev-1',
+    files: [
+      file('açaí 🍊/لیموں.md', 'á'),
+      file('spaces and\nnewline/$(touch x) \'"*.md'),
+      file('-rf/--help'),
+      file('./dot/./SKILL.md'),
+      file('.hidden/.md'),
+      file('empty/__init__.py', ''),
+      { path: 'binary/a.bin', contentBase64: bytes.toString('base64') },
+      file('twice/run.sh', 'first and longer', true),
+      file('twice/run.sh', 'second'),
+      { ...file('truthy/run.sh'), executable: 'true' },
+      file('exec/run.sh', '#!/bin/sh\n', true),
+    ],
+  }))
+
+  try {
+    const env = workspaceEnv(server.url)
+    const skills = join(env.NUPHOS_RUNTIME_WORKSPACE, '.claude/skills')
+    const read = (path) => readFileSync(join(skills, path), 'utf8')
+    const mode = (path) => statSync(join(skills, path)).mode & 0o777
+
+    assert.deepEqual(await sync(env), { code: 0, stderr: '' })
+    assert.equal(read('açaí 🍊/لیموں.md'), 'á')
+    assert.equal(read('spaces and\nnewline/$(touch x) \'"*.md'), '# Skill')
+    assert.equal(read('-rf/--help'), '# Skill')
+    assert.equal(read('dot/SKILL.md'), '# Skill')
+    assert.equal(read('.hidden/.md'), '# Skill')
+    assert.equal(read('empty/__init__.py'), '')
+    assert.deepEqual(readFileSync(join(skills, 'binary/a.bin')), bytes)
+    assert.equal(read('twice/run.sh'), 'second')
+    assert.equal(mode('twice/run.sh'), 0o644)
+    assert.equal(mode('truthy/run.sh'), 0o644)
+    assert.equal(mode('exec/run.sh'), 0o755)
+    assert.equal(mode('exec'), 0o700)
+    assert.equal(mode('.'), 0o700)
   } finally {
     await server.close()
   }

@@ -444,6 +444,7 @@
   "POST /admin/mexerica/x-bot/connect": "user",
   "POST /admin/mexerica/x-bot/connect-ticket": "user",
   "POST /mexerica-chrome/links/:linkId/results/:callId": "user",
+  "PUT /mexerica-chrome/hold": "user",
   "GET /mexerica-areas": "user",
   "PUT /mexerica-areas": "user",
   "GET /mexerica-chat-summary": "user",

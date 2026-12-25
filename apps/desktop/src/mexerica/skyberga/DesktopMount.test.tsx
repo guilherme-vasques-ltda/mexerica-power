@@ -205,6 +205,9 @@ test('a request that was cut or never came is said in the panel until the name i
   assert.ok(says('Say “Skyberga” and what you want.'))
   await tell({ type: 'notice', code: 'request_missed' })
   assert.ok(says('Skyberga heard its name but no request.'))
+  await tell({ type: 'notice', code: 'request_unsure' })
+  assert.ok(says('Skyberga may not have heard all of it'))
+  await tell({ type: 'notice', code: 'request_missed' })
   await tell({ type: 'notice', code: 'anything_else' })
   assert.ok(says('Skyberga heard its name but no request.'))
 })
@@ -212,6 +215,9 @@ test('a request that was cut or never came is said in the panel until the name i
 test('only the selected conversation receives HUD text, settings and voice events', async () => {
   const actions: string[] = []
   const messages: string[] = []
+
+  type Land = (text: string, options: { send: boolean }) => void
+  const takes: Land[] = []
   const calls: unknown[][] = []
   const listeners = new Map<string, (event: unknown, value: unknown) => void>()
   const ipc = {
@@ -227,12 +233,16 @@ test('only the selected conversation receives HUD text, settings and voice event
   }
 
   mock.module('../../components/agent/panel/useVoiceDictation', () => ({
-    useVoiceDictation: () => ({
-      phase: { kind: 'idle' },
-      start: () => actions.push('start'),
-      stop: () => actions.push('stop'),
-      cancel: () => actions.push('cancel'),
-    }),
+    useVoiceDictation: (options: { onText: Land }) => {
+      takes.push(options.onText)
+
+      return {
+        phase: { kind: 'idle' },
+        start: () => actions.push('start'),
+        stop: (how?: { send?: boolean }) => actions.push(how?.send ? 'stop and send' : 'stop'),
+        cancel: () => actions.push('cancel'),
+      }
+    },
   }))
   const { ConversationControl } = await import('./ConversationControl')
   const Control = () =>
@@ -266,7 +276,13 @@ test('only the selected conversation receives HUD text, settings and voice event
     ask({ type: 'stopVoice' })
     ask({ type: 'settings', part: 'jev' })
   })
-  assert.deepEqual(actions, ['start', 'stop'])
+  assert.deepEqual(actions, ['start', 'stop and send'])
+  takes.at(-1)?.('said to the end', { send: true })
+  takes.at(-1)?.('ended on its own', { send: false })
+  assert.deepEqual(calls.slice(-2), [
+    [HOST_IPC, { type: 'transcript', text: 'said to the end', send: true }, 'session'],
+    [HOST_IPC, { type: 'transcript', text: 'ended on its own' }, 'session'],
+  ])
   assert.deepEqual(messages, ['message'])
   assert.deepEqual(opened, [SKYBERGA_SECTION])
 })

@@ -361,7 +361,7 @@ private fun tuningLabel(key: String) = when (key) {
     else -> R.string.mexerica_bot_voice_pace
 }
 
-private fun wordLabel(word: String) = when (word) {
+internal fun wordLabel(word: String) = when (word) {
     "calm" -> R.string.mexerica_bot_voice_tone_calm
     "animated" -> R.string.mexerica_bot_voice_tone_animated
     "formal" -> R.string.mexerica_bot_voice_tone_formal

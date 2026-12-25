@@ -5,6 +5,8 @@ import { transcriptTailFrame } from './errors'
 
 // Messages read back before a turn's own, to find the input it answered.
 const TAIL_FRAME_WINDOW = 200
+// Read first: the input is nearly always this close, and messages with tool output are large.
+const FIRST_TAIL_FRAME_WINDOW = 10
 
 /**
  * The `atlas-transcript-tail` frame for a turn that just stored `added` messages,
@@ -20,13 +22,19 @@ export async function storedTranscriptTail(
   { count, lastIndex }: { count: number; lastIndex: number },
   added: number,
 ): Promise<Record<string, unknown>> {
-  const stored = await withCurrentAgentNames(
-    await getConversationMessages(sessionId, userId, {
-      tail: added + TAIL_FRAME_WINDOW,
+  const read = (window: number) =>
+    getConversationMessages(sessionId, userId, {
+      tail: added + window,
       beforeIndex: lastIndex + 1,
-    }),
-    teamId,
+    })
+  let recent = await read(FIRST_TAIL_FRAME_WINDOW)
+
+  if (
+    recent.length === added + FIRST_TAIL_FRAME_WINDOW &&
+    !recent.slice(0, FIRST_TAIL_FRAME_WINDOW).some((message) => message.role === 'user')
   )
+    recent = await read(TAIL_FRAME_WINDOW)
+  const stored = await withCurrentAgentNames(recent, teamId)
 
   return transcriptTailFrame(stored, count - added, count - stored.length)
 }

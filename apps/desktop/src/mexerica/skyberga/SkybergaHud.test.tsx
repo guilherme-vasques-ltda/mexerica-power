@@ -809,12 +809,13 @@ test('on a bridge, another bridge starts from nothing and hears nothing of the o
 })
 
 test('on a bridge, clicks become commands of the live session and generation', async () => {
-  const bridge = createMemoryBridge(fixtures.awaiting_approval, { now: () => FIXTURE_NOW + 1000 })
+  let at = FIXTURE_NOW
+  const bridge = createMemoryBridge(fixtures.awaiting_approval, { now: () => at })
   const { container, button, click } = await render(
     createElement(SkybergaHud, {
       bridge,
       conversationId: 'conversation-demo',
-      now: () => FIXTURE_NOW + 1000,
+      now: () => at,
       autoCloseMs: 0,
       onClose: noop,
       onSend: noop,
@@ -823,6 +824,7 @@ test('on a bridge, clicks become commands of the live session and generation', a
   const state = () => container.querySelector('section')?.getAttribute('data-state')
 
   assert.equal(state(), 'awaiting_approval')
+  at += 1000
   await click(button('Approve once'))
   assert.deepEqual(bridge.commands, [
     {
