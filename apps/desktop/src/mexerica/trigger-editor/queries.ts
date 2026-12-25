@@ -101,6 +101,9 @@ export function useUpdateTrigger(teamId: string) {
       )
       void client.invalidateQueries({ queryKey: queryKeys.triggers(teamId) })
     },
-    onError: (error) => toast.apiError(t('Could not update triggers. Try again.'), error),
+    onError: (error) =>
+      toast.apiError(t('Could not update triggers. Try again.'), error, {
+        fallback: t('Check your connection and try again.'),
+      }),
   })
 }

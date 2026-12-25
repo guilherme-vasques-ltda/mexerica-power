@@ -55,7 +55,10 @@ export function NewCheckDialog({
   const save = useMutation({
     mutationFn: (check: NewCheck) => createCheck(teamId, check),
     onSuccess: onCreated,
-    onError: (error) => toast.apiError(t('Could not schedule the check'), error),
+    onError: (error) =>
+      toast.apiError(t('Could not schedule the check'), error, {
+        fallback: t('Check your connection and try again.'),
+      }),
   })
   const [day, time] = draft.at.split('T')
   const change = (next: Partial<CheckDraft>) => {
