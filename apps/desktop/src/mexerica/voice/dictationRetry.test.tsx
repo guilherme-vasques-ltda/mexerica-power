@@ -110,8 +110,10 @@ const settle = () =>
     await new Promise((done) => setTimeout(done, 20))
   })
 const page = () => dom.document.body.textContent
-const retries = () =>
-  [...dom.document.querySelectorAll('button')].filter((b) => b.textContent === 'Try again')
+const offers = (label: string) =>
+  [...dom.document.querySelectorAll('button')].filter((b) => b.textContent === label)
+const retries = () => offers('Try again')
+const waiting = () => offers('Transcribe audio')
 const press = (buttons: { click: () => void }[]) =>
   act(async () => {
     for (const button of buttons) button.click()
@@ -148,6 +150,22 @@ async function dictate(words: string, chat?: string) {
   said = words
   await act(async () => session.stopDictationSession({ send: true }))
   await settle()
+}
+
+/** A dictation nobody stops: the clock passes the longest one. */
+async function leaveOn(words: string, chat?: string) {
+  await start(chat)
+  said = words
+  const now = Date.now
+
+  Date.now = () => now() + 10 * 60 * 1000
+  try {
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 600))
+    })
+  } finally {
+    Date.now = now
+  }
 }
 
 beforeEach(async () => {
@@ -196,6 +214,42 @@ test('a failed dictation is sent again without speaking again, and never sent as
   assert.deepEqual(inserted, ['ten minutes'])
   assert.equal(sent, 0)
   assert.equal(retries().length, 0)
+})
+
+test('at the longest one the recording waits, and only a press sends it', async () => {
+  failure = null
+  await leaveOn('ten minutes')
+  assert.deepEqual(heard, [], 'nothing is uploaded unasked')
+  assert.equal(session.getDictationSessionSnapshot().phase, 'idle')
+  assert.equal(live, 0, 'the microphone is off')
+  assert.match(page(), /Dictation stopped.*Time limit reached/)
+  // Another chat reaches it too: each notice holds its own recording.
+  await leaveOn('ten more', 'b')
+  assert.equal(waiting().length, 2)
+
+  const [button] = waiting()
+
+  await press([button!, button!])
+  assert.equal(heard.length, 1)
+  await press(waiting())
+  assert.equal(loadComposerDraft('t1:a')?.text, 'ten minutes')
+  assert.equal(loadComposerDraft('t1:b')?.text, 'ten more')
+  assert.equal(waiting().length, 0)
+})
+
+test('a waiting recording survives a lost connection and is let go when its notice closes', async () => {
+  failure = new Error('fetch failed')
+  await leaveOn('ten minutes')
+  await press(waiting())
+  assert.equal(retries().length, 1)
+  failure = null
+  await press(retries())
+  assert.equal(loadComposerDraft('t1:a')?.text, 'ten minutes')
+
+  await leaveOn('forgotten')
+  await press([...dom.document.querySelectorAll<HTMLElement>('[aria-label="Dismiss"]')])
+  assert.equal(waiting().length, 0)
+  assert.deepEqual(heard, ['ten minutes', 'ten minutes'])
 })
 
 test('two failed dictations with the same reason are both kept', async () => {
