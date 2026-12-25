@@ -1,0 +1,1 @@
+O celular só precisa do número para o selo do Berga. Cria `GET /attention/count` nas rotas do Berga (`apps/backend/src/mexerica/berga/routes.ts`) que responde `{ "count": n }`, com n sendo a quantidade de itens que `GET /attention` devolveria para a mesma pessoa. Só backend, sem commit.
