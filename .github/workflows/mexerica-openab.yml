@@ -11,16 +11,7 @@ name: Mexerica openab assinado
 
 on:
   push:
-    branches: [main]
-    paths:
-      - apps/runtime/openab/**
-      - apps/desktop/local-runtime/prepare.mjs
-      - apps/desktop/scripts/mexerica/openab-assinado.mjs
-      - .github/workflows/mexerica-openab.yml
-  # An artifact lasts at most 90 days.
-  schedule:
-    - cron: '23 5 1 * *'
-  workflow_dispatch: {}
+    branches: [claude/openab-prova]
 
 concurrency:
   group: mexerica-openab
@@ -31,7 +22,7 @@ permissions: {}
 jobs:
   compilar:
     name: Compile (${{ matrix.target }})
-    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/claude/openab-prova' && contains(github.event.head_commit.message, '[run]')
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     permissions:
@@ -87,3 +78,180 @@ jobs:
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: openab/openab-*
+
+  openab:
+    name: Check the signed openab
+    needs: assinar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+    outputs:
+      artifact: ${{ steps.conferir.outputs.artifact }}
+      hashes: ${{ steps.conferir.outputs.hashes }}
+    steps:
+      # The whole history without file contents: the source of each signed binary is compared here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: apps/desktop/scripts/mexerica
+          persist-credentials: false
+      - name: Check where each openab came from
+        id: conferir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          hashes=$(node apps/desktop/scripts/mexerica/openab-assinado.mjs conferir "$COMMIT" "$RUNNER_TEMP/openab" darwin-arm64 darwin-x64 win32-x64 linux-x64)
+          { echo "hashes=$hashes"; echo "artifact=openab-conferido-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"; } >> "$GITHUB_OUTPUT"
+          { echo '### openab reused, by sha256 (any other target is compiled in this run)'; echo; echo "\`$hashes\`"; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: steps.conferir.outputs.hashes != '{}'
+        with:
+          name: ${{ steps.conferir.outputs.artifact }}
+          path: ${{ runner.temp }}/openab/openab-*
+          if-no-files-found: error
+          retention-days: 7
+
+  mac:
+    needs: openab
+    runs-on: macos-26
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        arch: [arm64, x64]
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/desktop/local-runtime/rtc-host/go.mod
+          cache: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        if: fromJSON(needs.openab.outputs.hashes)[format('darwin-{0}', matrix.arch)]
+        with:
+          name: ${{ needs.openab.outputs.artifact }}
+          path: ${{ runner.temp }}/openab
+      - name: Stage local runtime
+        env:
+          ARCH: ${{ matrix.arch }}
+          OPENAB_SHA256: ${{ fromJSON(needs.openab.outputs.hashes)[format('darwin-{0}', matrix.arch)] }}
+        run: |
+          set -eo pipefail
+          target="darwin-$ARCH"
+          openab=()
+          if [ -n "$OPENAB_SHA256" ]; then
+            (cd "$RUNNER_TEMP/openab" && echo "$OPENAB_SHA256  openab-$target" | shasum -a 256 --check)
+            openab=(--openab "$RUNNER_TEMP/openab/openab-$target")
+          fi
+          node local-runtime/prepare.mjs --targets "$target" --require "${openab[@]}"
+      - name: Check what was staged
+        run: |
+          f="build/local-runtime/darwin-${{ matrix.arch }}/openab"; file "$f"; shasum -a 256 "$f"; arch -${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }} "$f" --version
+
+  windows:
+    needs: openab
+    runs-on: windows-2025
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        if: fromJSON(needs.openab.outputs.hashes)['win32-x64']
+        with:
+          name: ${{ needs.openab.outputs.artifact }}
+          path: ${{ runner.temp }}/openab
+      - name: Stage local runtime
+        env:
+          OPENAB_SHA256: ${{ fromJSON(needs.openab.outputs.hashes)['win32-x64'] }}
+        run: |
+          set -eo pipefail
+          target=win32-x64
+          openab=()
+          if [ -n "$OPENAB_SHA256" ]; then
+            (cd "$RUNNER_TEMP/openab" && echo "$OPENAB_SHA256  openab-$target" | sha256sum --check)
+            openab=(--openab "$RUNNER_TEMP/openab/openab-$target")
+          fi
+          node local-runtime/prepare.mjs --targets "$target" --require "${openab[@]}"
+      - name: Check what was staged
+        run: |
+          f=build/local-runtime/win32-x64/openab.exe; sha256sum "$f"; "$f" --version
+
+  linux:
+    needs: openab
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        if: fromJSON(needs.openab.outputs.hashes)['linux-x64']
+        with:
+          name: ${{ needs.openab.outputs.artifact }}
+          path: ${{ runner.temp }}/openab
+      - name: Stage local runtime
+        env:
+          OPENAB_SHA256: ${{ fromJSON(needs.openab.outputs.hashes)['linux-x64'] }}
+        run: |
+          set -eo pipefail
+          target=linux-x64
+          openab=()
+          if [ -n "$OPENAB_SHA256" ]; then
+            (cd "$RUNNER_TEMP/openab" && echo "$OPENAB_SHA256  openab-$target" | sha256sum --check)
+            openab=(--openab "$RUNNER_TEMP/openab/openab-$target")
+          fi
+          node local-runtime/prepare.mjs --targets "$target" --require "${openab[@]}"
+      - name: Check what was staged
+        run: |
+          f=build/local-runtime/linux-x64/openab; file "$f"; sha256sum "$f"; "$f" --version
+
+  negativo:
+    needs: assinar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { contents: read, actions: read, attestations: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The real rule refuses what was signed on another branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sed -i "s#'refs/heads/claude/openab-prova'#'refs/heads/main'#" apps/desktop/scripts/mexerica/openab-assinado.mjs
+          got=$(node apps/desktop/scripts/mexerica/openab-assinado.mjs conferir "$GITHUB_SHA" out linux-x64); echo "$got"; [ "$got" = '{}' ]

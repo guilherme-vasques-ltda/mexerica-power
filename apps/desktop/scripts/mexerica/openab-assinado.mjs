@@ -53,7 +53,7 @@ function verified(target, { repo, sources, work, run, warn }) {
   const candidates = artifacts
     .filter(
       ({ expired, workflow_run: from }) =>
-        !expired && from?.head_branch === 'main' && from.head_repository_id === from.repository_id,
+        !expired && from?.head_branch === 'claude/openab-prova' && from.head_repository_id === from.repository_id,
     )
     .sort((a, b) => b.id - a.id)
     .slice(0, 3)
@@ -79,7 +79,7 @@ function verified(target, { repo, sources, work, run, warn }) {
           '--signer-workflow',
           `${repo}/${WORKFLOW}`,
           '--source-ref',
-          'refs/heads/main',
+          'refs/heads/claude/openab-prova',
           '--deny-self-hosted-runners',
           '--format',
           'json',
