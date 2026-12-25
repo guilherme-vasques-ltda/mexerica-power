@@ -47,6 +47,7 @@ function rig() {
     },
   }
   const shows: string[] = []
+  const mic = { hearsStop: false }
   const hud = { mainFrame: frame, isDestroyed: () => false }
   const source = { mainFrame: chat, isDestroyed: () => false }
   const condition = { visible: true, top: true, away: false, clickThrough: false, moved: 0 }
@@ -96,6 +97,7 @@ function rig() {
   const dispose = registerPanelHost(state as never, core as never, trusted as never, {
     away: () => condition.away,
     onShow: () => shows.push('show'),
+    hearsStop: () => mic.hearsStop,
   })
   const handler = handlers.get(HOST_IPC)!
   const request = (value: unknown, sender = hud, senderFrame = sender.mainFrame) =>
@@ -123,6 +125,7 @@ function rig() {
     sent,
     icon,
     shows,
+    mic,
     outside,
     dispose,
   }
@@ -143,6 +146,18 @@ test('the bar hears of each change in whether the work outside stopped', async (
   r.dispose()
   r.outside.changed()
   assert.equal(r.sent.length, 3, 'a closed panel hears no more')
+})
+
+test('the bar hears when "stop" said alone starts and ends being a way to pause', () => {
+  const r = rig()
+  const told = () => (r.sent.at(-1)![1] as { hearsStop: boolean }).hearsStop
+
+  for (const hears of [false, true, false]) {
+    r.mic.hearsStop = hears
+    ;(r.state as { barMoved?: () => void }).barMoved!()
+    assert.equal(told(), hears)
+  }
+  r.dispose()
 })
 
 test('the icon in the app hears how it goes, with no countdown, and only the app can ask to show the bar', async () => {

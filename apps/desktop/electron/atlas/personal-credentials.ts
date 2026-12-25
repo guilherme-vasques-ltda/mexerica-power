@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { call } from './client'
+import { call } from './client.ts'
 
 import type {
   PersonalCredential,
@@ -61,14 +61,21 @@ export async function deletePersonalCredential(
   provider: PersonalCredentialProvider,
   teamId?: string,
   connectionId?: string,
-): Promise<void> {
+): Promise<{ revoked: boolean }> {
   const params = new URLSearchParams()
 
   if (teamId) params.set('teamId', teamId)
   if (connectionId) params.set('connectionId', connectionId)
   const query = params.size ? `?${params.toString()}` : ''
 
-  await call('DELETE', `/personal-credentials/${provider}${query}`, undefined, { retry: false })
+  const answer = await call<{ revoked?: boolean } | undefined>(
+    'DELETE',
+    `/personal-credentials/${provider}${query}`,
+    undefined,
+    { retry: false },
+  )
+
+  return { revoked: answer?.revoked !== false }
 }
 
 export function completePersonalCredential(

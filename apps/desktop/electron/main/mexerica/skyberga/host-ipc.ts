@@ -27,6 +27,8 @@ export type PanelHostHooks = {
   onShow?: () => void
   /** Hears each change of Live, to say on the icon that it listens or needs the person. */
   onLive?: (listener: (snapshot: LiveSnapshot) => void) => () => void
+  /** Whether "stop" said alone would pause right now. */
+  hearsStop?: () => boolean
   /** The panel's microphone on this Mac. False leaves it to the voice of the conversation. */
   onVoice?: (type: 'startVoice' | 'stopVoice' | 'cancelVoice') => boolean
 }
@@ -113,6 +115,7 @@ export function registerPanelHost(
     ...work.activity(),
     ending: hold.current(),
     halt: work.halt(),
+    hearsStop: hooks?.hearsStop?.() ?? false,
     live: heard && heard.sessionId === controller.grant()?.sessionId ? heard.now : null,
     ...(state.hud?.frame() ?? { notch: null, home: true }),
   })

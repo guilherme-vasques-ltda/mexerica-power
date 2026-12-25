@@ -10,7 +10,7 @@ import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth'
 import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
-import { endTeamGoogleGrants } from '@/mexerica/google-direct-revocations'
+import { endTeamGoogleGrants } from '@/mexerica/google-team-grants'
 import { teamByosBindings } from '@/models'
 
 import type { TeamAuthVariables } from '@/middleware/auth'

@@ -72,7 +72,7 @@ type Deps = {
   ) => Promise<QuickInputOutcome>
   apps: {
     resolve: (name: string) => Promise<ResolvedQuickApp | 'ambiguous' | null>
-    resolveBundle: (bundleId: string) => ResolvedQuickApp | null
+    resolveBundle: (bundleId: string) => Promise<ResolvedQuickApp | 'ambiguous' | null>
     running: (app: ResolvedQuickApp) => Promise<boolean>
     open: (app: ResolvedQuickApp) => Promise<void>
   }
@@ -197,7 +197,7 @@ export function createLiveDirect(deps: Deps) {
     if (admitted.kind !== 'allowed') return refusal(admitted.kind)
     const wanted = name.trim()
     const resolved = BUNDLE_LIKE.test(wanted)
-      ? deps.apps.resolveBundle(wanted)
+      ? await deps.apps.resolveBundle(wanted)
       : await deps.apps.resolve(wanted)
 
     if (resolved === 'ambiguous') return 'app_unsure'
