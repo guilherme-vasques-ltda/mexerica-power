@@ -24,6 +24,7 @@ export function NewBotsSwitch({ name, newBots }: { name: string; newBots: NewBot
       <Switch
         checked={newBots.on}
         disabled={newBots.disabled ?? false}
+        saving={newBots.saving ?? false}
         label={label}
         onChange={(on) => (on ? setAsking(true) : newBots.onChange(false))}
       />

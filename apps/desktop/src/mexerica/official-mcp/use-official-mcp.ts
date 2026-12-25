@@ -9,6 +9,7 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { announce } from '../a11y/announce'
+import { withCurrentBots } from '../composio/use-catalog'
 
 import { officialMcpErrorText } from './copy'
 
@@ -57,7 +58,11 @@ export function useStartOfficialMcp(teamId: string) {
         id: OfficialMcpId
         acceptBroad?: boolean
         target?: OfficialMcpSignInTarget
-      }) => window.api.mexericaStartOfficialMcp(teamId, id, acceptBroad, target),
+      }) =>
+        withCurrentBots(
+          teamId,
+          window.api.mexericaStartOfficialMcp(teamId, id, acceptBroad, target),
+        ),
       onMutate: ({ id }) => {
         if (id === 'keepa') announce(t('Connecting…'))
       },

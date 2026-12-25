@@ -38,7 +38,13 @@ export type BotAccess = {
 }
 
 /** Whether the Bots made later get an account, for the services that keep it on the account. */
-export type NewBots = { on: boolean; disabled?: boolean; onChange: (on: boolean) => void }
+export type NewBots = {
+  on: boolean
+  disabled?: boolean
+  /** The last change is being saved: another press waits, and focus stays. */
+  saving?: boolean
+  onChange: (on: boolean) => void
+}
 
 /** One account of a service, as the page shows it. */
 export type AccountView = {

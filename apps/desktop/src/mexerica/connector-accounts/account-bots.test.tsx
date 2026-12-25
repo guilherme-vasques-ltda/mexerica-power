@@ -15,6 +15,8 @@ import type { ReactElement } from 'react'
 
 const calls: unknown[][] = []
 const signIns: unknown[] = []
+let refusals = 0
+let version = 'v1'
 const toConfirm = [
   { sessionId: 'ana', title: 'Ana', madeByOwner: true },
   { sessionId: 'bia', title: 'Bia', madeByOwner: false },
@@ -23,10 +25,17 @@ const note =
   (name: string) =>
   async (...args: unknown[]) => {
     calls.push([name, ...args])
+    if (refusals > 0) {
+      refusals--
+      version = 'v2'
+      throw new Error('x __ATLAS_API_ERROR__{"message":"x","code":"connection_policy_changed"}')
+    }
+
+    return { name: 'Otto' }
   }
 
 mock.module('../../api', () => ({
-  api: { mexericaBotsToConfirm: async () => ({ version: 'v1', bots: toConfirm }) },
+  api: { mexericaBotsToConfirm: async () => ({ version, bots: toConfirm }) },
 }))
 mock.module('../../components/ui/toast', () => ({
   toast: { error: () => undefined, apiError: () => undefined, success: () => undefined },
@@ -113,6 +122,8 @@ async function render(page: ReactElement) {
   queryClient.clear()
   calls.length = 0
   signIns.length = 0
+  refusals = 0
+  version = 'v1'
   const dom = new Window()
 
   for (const [key, value] of Object.entries({
@@ -146,6 +157,9 @@ async function render(page: ReactElement) {
 
   return {
     find,
+    focused: () =>
+      dom.document.activeElement?.getAttribute('aria-label') ??
+      dom.document.activeElement?.textContent,
     text: () => dom.document.body.textContent ?? '',
     click: async (label: string) => {
       for (let tries = 0; tries < 20 && !find(label); tries++) await act(wait)
@@ -310,3 +324,54 @@ for (const [name, page, on, off] of [
     await older.unmount()
   })
 }
+
+for (const [name, page, bia] of [
+  ['Otto', () => otto(), 'Allow Bia to use Otto'],
+  ['Todoist', () => todoist(), 'Allow Bia to use Todoist'],
+] as const) {
+  test(`${name}: a list that changed keeps the question open, with what was turned off still off`, async () => {
+    const view = await render(page())
+
+    if (name === 'Otto') await view.paste(key)
+    await view.click('Connect')
+    await view.click(bia)
+    refusals = 1
+    await view.click('Allow and connect')
+    assert.equal(view.find(bia)?.getAttribute('aria-checked'), 'false')
+    await view.click('Allow and connect')
+    assert.deepEqual(
+      calls.map((call) => call.at(-1)),
+      ['v1', 'v2'].map((listVersion) => ({ ...everyBot, botIds: ['ana'], listVersion })),
+    )
+    assert.equal(view.find('Allow and connect'), undefined)
+    await view.unmount()
+  })
+}
+
+test('an official connector closes the question only once its sign-in started', async () => {
+  const view = await render(official())
+
+  await view.click('Connect')
+  await view.click('Allow and connect')
+  assert.ok(view.find('Allow and connect'))
+  await act(async () => (signIns[0] as [unknown, unknown, () => void])[2]())
+  assert.equal(view.find('Allow and connect'), undefined)
+  assert.equal(view.focused(), 'Connect')
+  await view.unmount()
+})
+
+test('canceling gives focus back to what opened the question', async () => {
+  const provider = await render(official())
+
+  await provider.click('Connect')
+  await provider.click('Cancel')
+  assert.equal(provider.focused(), 'Connect')
+  await provider.unmount()
+  const page = await render(otto())
+
+  await page.paste(key)
+  await page.click('Connect')
+  await page.click('Cancel')
+  assert.equal(page.focused(), 'Otto key')
+  await page.unmount()
+})

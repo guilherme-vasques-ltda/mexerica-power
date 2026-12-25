@@ -114,7 +114,8 @@ export function OttoPage({ teamId, state }: { teamId: string; state: OttoState }
     ...(account.newBots !== undefined && {
       newBots: {
         on: account.newBots,
-        disabled: newBots.isPending || (account.status !== 'active' && !account.newBots),
+        disabled: account.status !== 'active' && !account.newBots,
+        saving: newBots.isPending,
         onChange: (allowed) => newBots.mutate({ id: account.id, allowed }),
       },
     }),

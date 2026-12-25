@@ -4,11 +4,11 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { createBot } from '@/lib/agent/bots'
-import { agentConversations } from '@/lib/agent/db'
+import { agentConversations, claimBotAvatar, setConversationAvatar } from '@/lib/agent/db'
 import { closeDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 
-import { MAX_ACCOUNT_BOTS } from './account-bots'
+import { MAX_ACCOUNT_BOTS, openAccountsToNewBot } from './account-bots'
 import { botsToConfirm } from './connection-bot-access'
 import { fakeProvider } from './official-mcp/provider.fixture'
 import { OFFICIAL_MCP_PROVIDERS } from './official-mcp/providers'
@@ -316,6 +316,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('which Bots use a new account', (
 
       test('a Bot turned off in the list stays out', async () => {
         expect((await connect(await all([bia]))).bots).toEqual([ana])
+      })
+
+      test('a Bot that becomes a Job and a Bot again keeps the access it had', async () => {
+        const kept = await connect(await all([bia]))
+
+        for (const bot of [ana, bia]) {
+          expect(await setConversationAvatar(bot, null, userId)).toBe(true)
+          expect(await claimBotAvatar(bot, '07-ada', userId, true)).toBe(true)
+          await openAccountsToNewBot(userId, teamId, bot)
+        }
+        expect(kept).toEqual({ bots: [ana], newBots: true })
+        expect(await service.account()).toEqual(kept)
+        expect((await service.allow(bia)).status).toBe(200)
+        expect(new Set((await service.account())!.bots)).toEqual(new Set([ana, bia]))
       })
 
       test('a list that changed is refused before anything opens at the service', async () => {

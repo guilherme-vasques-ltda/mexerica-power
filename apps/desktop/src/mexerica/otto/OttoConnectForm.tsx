@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { ExternalLink } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { OTTO_KEY_PAGE } from '../../../shared/mexerica/otto'
 import { Button } from '../../components/ui/button'
@@ -8,6 +8,7 @@ import { t } from '../../i18n'
 import { inputClasses } from '../../views/settings/styles'
 
 import { NewAccountBots } from '../composio/NewAccountBots'
+import { useFocusBack } from '../connector-accounts/use-focus-back'
 
 import { useConnectOtto } from './use-otto'
 
@@ -43,7 +44,18 @@ export function ConnectForm({
   const [help, setHelp] = useState(first)
   const [asking, setAsking] = useState(false)
   const send = (choice?: BotAccessChoice) =>
-    connect.mutate({ key, ...(choice && { bots: choice }) }, { onSuccess: () => setKey('') })
+    connect.mutate(
+      { key, ...(choice && { bots: choice }) },
+      {
+        onSuccess: () => {
+          setKey('')
+          setAsking(false)
+        },
+      },
+    )
+  const field = useRef<HTMLInputElement>(null)
+
+  useFocusBack(asking, field)
 
   if (asking && bots) {
     return (
@@ -52,10 +64,7 @@ export function ConnectForm({
         name="Otto"
         bots={bots}
         busy={connect.isPending}
-        onConfirm={(choice) => {
-          setAsking(false)
-          send(choice)
-        }}
+        onConfirm={send}
         onCancel={() => setAsking(false)}
       />
     )
@@ -95,6 +104,7 @@ export function ConnectForm({
       </a>
       <div className="flex flex-wrap gap-2">
         <input
+          ref={field}
           type="password"
           autoComplete="off"
           spellCheck={false}

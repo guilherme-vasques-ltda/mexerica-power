@@ -113,7 +113,8 @@ function useAccountViews(
             ...(account.newBots !== undefined && {
               newBots: {
                 on: account.newBots,
-                disabled: newBots.isPending || (!usable && !account.newBots),
+                disabled: !usable && !account.newBots,
+                saving: newBots.isPending,
                 onChange: (allowed) => newBots.mutate({ id: provider.id, connection: id, allowed }),
               },
             }),
@@ -186,8 +187,7 @@ export function OfficialMcpDetail({
             bots={bots}
             busy={state.busy}
             onConfirm={(choice) => {
-              setAsking(false)
-              state.signIn(provider, { add: true, bots: choice })
+              state.signIn(provider, { add: true, bots: choice }, () => setAsking(false))
             }}
             onCancel={() => setAsking(false)}
           />

@@ -6,6 +6,8 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
+import { withCurrentBots } from '../composio/use-catalog'
+
 import { ottoErrorText } from './copy'
 
 import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
@@ -41,7 +43,7 @@ export function useConnectOtto(teamId: string) {
     {
       mutationFn: ({ key, bots }: { key: string; bots?: BotAccessChoice }) =>
         bots
-          ? window.api.mexericaOttoConnect(teamId, key, undefined, bots)
+          ? withCurrentBots(teamId, window.api.mexericaOttoConnect(teamId, key, undefined, bots))
           : window.api.mexericaOttoConnect(teamId, key),
       onSuccess: (account) => toast.success(t('{name} connected', { name: account.name })),
       onError: failed(t('Could not connect Otto')),

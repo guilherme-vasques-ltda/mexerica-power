@@ -8,6 +8,8 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
+import { withCurrentBots } from '../composio/use-catalog'
+
 import { todoistErrorText } from './copy'
 
 import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
@@ -91,7 +93,7 @@ export const useStartTodoist = (teamId: string) =>
     () => t('Could not start the sign-in'),
     ({ purpose, bots }: { purpose: TodoistPurpose; bots?: BotAccessChoice }) =>
       bots
-        ? window.api.mexericaTodoistStart(teamId, purpose, bots)
+        ? withCurrentBots(teamId, window.api.mexericaTodoistStart(teamId, purpose, bots))
         : window.api.mexericaTodoistStart(teamId, purpose),
   )
 

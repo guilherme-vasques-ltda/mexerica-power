@@ -92,7 +92,8 @@ export function TodoistPage({
       ...(account.newBots !== undefined && {
         newBots: {
           on: account.newBots,
-          disabled: newBots.isPending || (reconnect && !account.newBots),
+          disabled: reconnect && !account.newBots,
+          saving: newBots.isPending,
           onChange: (allowed) => newBots.mutate(allowed),
         },
       }),
@@ -145,8 +146,7 @@ export function TodoistPage({
             bots={bots}
             busy={start.isPending}
             onConfirm={(choice) => {
-              setAsking(false)
-              start.mutate({ purpose: 'bots', bots: choice })
+              start.mutate({ purpose: 'bots', bots: choice }, { onSuccess: () => setAsking(false) })
             }}
             onCancel={() => setAsking(false)}
           />

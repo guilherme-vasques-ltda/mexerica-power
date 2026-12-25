@@ -4,6 +4,7 @@
 // here it is written on the account's own list, which stays the only place that is read.
 import { z } from 'zod'
 
+import { agentConversations } from '@/lib/agent/db/shared'
 import { logError } from '@/lib/observability'
 
 import { takesAccountsOf } from './account-bot'
@@ -57,7 +58,9 @@ export async function accountBotsAtConnect(
 
 /**
  * Lets a Bot its owner just made in the signed-in app into the accounts they opened to all their
- * Bots. One made any other way, a project's own Bot included, never comes here. A failure leaves it out, never the Bot unmade.
+ * Bots. One made any other way, a project's own Bot included, never comes here. One that was a Bot
+ * before keeps the accounts it had: what its owner turned off stays off. A failure leaves it out,
+ * never the Bot unmade.
  */
 export async function openAccountsToNewBot(
   userId: string,
@@ -68,6 +71,7 @@ export async function openAccountsToNewBot(
   const updatedAt = new Date()
 
   try {
+    if (await agentConversations().findOne({ sessionId: botId, wasBot: true })) return
     await officialMcpConnections().updateMany(
       { ...mine, status: { $ne: 'closing' }, ...roomForBot('botIds') },
       { $addToSet: { botIds: botId }, $set: { updatedAt } },
