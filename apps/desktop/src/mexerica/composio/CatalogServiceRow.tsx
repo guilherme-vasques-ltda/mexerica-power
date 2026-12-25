@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { CatalogConnector } from '../../views/cloud/CatalogConnector'
+import { useFocusBack } from '../connector-accounts/use-focus-back'
 import { useOwnBots } from '../connector-accounts/use-own-bots'
 
 import { catalogCardState } from './catalog-card'
@@ -70,11 +71,14 @@ export function CatalogServiceAccounts({
   keyed: boolean
   addLabel?: string
   logoUrl?: string | null
-  onAdd: (bots?: BotAccessChoice) => void
+  onAdd: (bots?: BotAccessChoice, onStarted?: () => void) => void
   busy: boolean
 }) {
   const bots = useOwnBots(teamId)
   const [asking, setAsking] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+
+  useFocusBack(asking, button)
   const rows = (useCatalogConnections(teamId, true) ?? []).filter(({ toolkit }) => toolkit === slug)
 
   return (
@@ -93,14 +97,12 @@ export function CatalogServiceAccounts({
           name={name}
           bots={bots}
           busy={busy}
-          onConfirm={(choice) => {
-            setAsking(false)
-            onAdd(choice)
-          }}
+          onConfirm={(choice) => onAdd(choice, () => setAsking(false))}
           onCancel={() => setAsking(false)}
         />
       ) : (
         <Button
+          ref={button}
           type="button"
           size="sm"
           variant="secondary"
