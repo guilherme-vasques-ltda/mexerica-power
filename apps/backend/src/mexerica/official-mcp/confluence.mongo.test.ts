@@ -42,23 +42,27 @@ const LINK = 'https://acme.atlassian.net/wiki/spaces/DOCS/pages/123456/Plano'
 type Rpc = { id?: number; method: string; params?: Record<string, unknown> }
 type Sent = Rpc & { bearer: string; session: string | null }
 
+/** As Atlassian answered a real account on 2026-12-25, with invented values. */
 const pageAnswer = (change: object = {}) => ({
-  id: '123456',
-  type: 'page',
-  title: 'Plano',
-  externalUrl: LINK,
-  spaceId: '77',
-  snapshotToken: 'v:3',
-  metadata: { author: { displayName: 'Pessoa Fictícia' } },
-  body: {
-    format: 'markdown',
-    value: '# Plano\nTexto <b>fictício</b>.',
-    lostFeatures: ['ac:image'],
+  data: {
+    id: '123456',
+    type: 'page',
+    title: 'Plano',
+    status: 'current',
+    spaceId: '77',
+    snapshotToken: 'v:3',
+    detail: 'full',
+    metadata: { authorId: 'Pessoa Fictícia', version: { number: 3 } },
+    body: {
+      format: 'markdown',
+      value: '# Plano\nTexto <b>fictício</b>.',
+      lostFeatures: ['ac:image'],
+    },
+    ...change,
   },
-  ...change,
 })
 
-/** Atlassian's server, invented from its documentation: a session, then answers as events. */
+/** Atlassian's server, with invented pages: a session, then answers as events. */
 function atlassian() {
   const base = fakeProvider(provider)
   const state = {
@@ -382,7 +386,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
         name: 'getConfluenceContent',
         arguments: {
           cloudId: 'https://acme.atlassian.net',
-          content_id: '123456',
+          contentId: '123456',
           detail: 'full',
           content_format: 'markdown',
         },
@@ -681,7 +685,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
       { id: '999' },
       { externalUrl: LINK.replace('DOCS', 'RH') },
       { externalUrl: LINK.replace('acme', 'outra') },
-      { externalUrl: undefined },
+      { externalUrl: 'https://acme.atlassian.net/wiki/x/4_sXAQ' },
+      { id: undefined },
       { body: undefined },
     ]) {
       fake.state.page = pageAnswer({ title: 'Salários', ...change })
@@ -689,6 +694,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
 
       expect(answer.isError).toBe(true)
       expect(answer.text).not.toContain('Salários')
+    }
+  })
+
+  test('an answer that names no address is the page of the number asked, wrapped or not', async () => {
+    const { id } = await connect()
+    const { data } = pageAnswer()
+
+    await say(LINK)
+    for (const page of [{ data }, data, { data: { ...data, externalUrl: LINK } }]) {
+      fake.state.page = page
+      const answer = await read(id)
+
+      expect(answer.isError).toBe(false)
+      expect(answer.text).toContain('# Plano')
+      expect(answer.text).toContain('https://acme.atlassian.net/wiki/spaces/DOCS/pages/123456')
     }
   })
 

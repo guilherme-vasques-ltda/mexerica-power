@@ -56,12 +56,14 @@ const result = z.object({
 const document = z.object({
   id: z.union([z.string(), z.number()]).transform(String),
   title: z.string(),
-  externalUrl: z.string(),
+  // Not in the answers seen from Atlassian (2026-12-25); one that brings it has to agree.
+  externalUrl: z.string().optional(),
   body: z.object({
     value: z.string(),
     lostFeatures: z.array(z.string()).optional(),
   }),
 })
+const wrapped = z.object({ data: z.record(z.string(), z.unknown()) })
 
 type Input = {
   provider: OfficialMcpProvider
@@ -165,7 +167,7 @@ async function readPage(input: Input, page: ConfluencePage) {
       name: TOOL,
       arguments: {
         cloudId: `https://${page.site}`,
-        content_id: page.id,
+        contentId: page.id,
         // `ai_summary` and drafts are never asked for.
         detail: 'full',
         content_format: format,
@@ -183,17 +185,24 @@ async function readPage(input: Input, page: ConfluencePage) {
   // Live docs have no markdown reading, and Atlassian answers which format to ask for.
   if (answer.isError && answer.text.includes('content_format=html')) answer = await read('html')
   if (answer.isError) throw new Notice(REFUSED_NOTE)
-  const found = document.safeParse(answer.structuredContent ?? parse(answer.text))
+  const given = answer.structuredContent ?? parse(answer.text)
+  const inner = wrapped.safeParse(given)
+  const found = document.safeParse(inner.success ? inner.data.data : given)
 
   if (!found.success) throw new Notice(MOVED_NOTE)
   const { id, title, externalUrl, body } = found.data
-  const opened = confluencePage(externalUrl)
 
-  if (id !== page.id || !opened || !samePage(opened, page)) throw new Notice(MOVED_NOTE)
+  // The site was fixed in the request, and a page's number is its own in the whole site.
+  if (id !== page.id) throw new Notice(MOVED_NOTE)
+  if (externalUrl !== undefined) {
+    const opened = confluencePage(externalUrl)
+
+    if (!opened || !samePage(opened, page)) throw new Notice(MOVED_NOTE)
+  }
 
   return JSON.stringify({
     title,
-    url: externalUrl,
+    url: externalUrl ?? `https://${page.site}/wiki/spaces/${page.space}/pages/${page.id}`,
     content: body.value.slice(0, MAX_BODY_CHARS),
     lostFeatures: body.lostFeatures ?? [],
     truncated: body.value.length > MAX_BODY_CHARS,
