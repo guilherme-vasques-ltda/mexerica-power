@@ -8,8 +8,18 @@ import { openWhatsappPane } from './pane-state'
 import { refusalText, stateText, waText } from './texts'
 import { useWhatsappCapabilities, useWhatsappContacts, useWhatsappNumber } from './use-whatsapp'
 
+import type { PaneTab } from './pane-state'
+
 /** "Conversations": opens the bot's WhatsApp chats beside its chat, with the unread count. */
-function ConversationsRow({ teamId, bot }: { teamId: string; bot: string }) {
+function ConversationsRow({
+  teamId,
+  bot,
+  onOpen,
+}: {
+  teamId: string
+  bot: string
+  onOpen: (tab: 'conversations') => void
+}) {
   const pages = useWhatsappContacts(teamId, bot).data?.pages ?? []
 
   if (pages[0] === null) return null
@@ -22,7 +32,7 @@ function ConversationsRow({ teamId, bot }: { teamId: string; bot: string }) {
       icon={<MessagesSquare className="size-3.5" strokeWidth={1.8} />}
       label={waText.conversations()}
       note={unread ? waText.unreadCount(unread) : undefined}
-      onClick={() => openWhatsappPane(bot, 'conversations')}
+      onClick={() => onOpen('conversations')}
     />
   )
 }
@@ -36,10 +46,13 @@ export function BotWhatsappSection({
   teamId,
   bot,
   owned,
+  onShowChat,
 }: {
   teamId: string
   bot: string
   owned: boolean
+  /** Brings the Bot's chat to view, where the panel opens; absent when it already is. */
+  onShowChat?: () => void
 }) {
   const installed = useComponentInstalled('whatsapp-bridge')
   const capabilities = useWhatsappCapabilities()
@@ -47,6 +60,10 @@ export function BotWhatsappSection({
 
   if (!owned || !installed || !capabilities) return null
   const refusal = number?.turnRefusal
+  const open = (tab: PaneTab) => {
+    openWhatsappPane(bot, tab)
+    onShowChat?.()
+  }
 
   return (
     <SummarySection title={waText.title()}>
@@ -54,16 +71,16 @@ export function BotWhatsappSection({
         icon={<MessageCircle className="size-3.5" strokeWidth={1.8} />}
         label={waText.title()}
         note={number?.maskedNumber ?? (number ? stateText[number.state]() : undefined)}
-        onClick={() => openWhatsappPane(bot, 'settings')}
+        onClick={() => open('settings')}
       />
       {capabilities.contacts && number && number.state !== 'off' && (
-        <ConversationsRow teamId={teamId} bot={bot} />
+        <ConversationsRow teamId={teamId} bot={bot} onOpen={open} />
       )}
       {refusal && (
         <SummaryRow
           icon={<AlertTriangle className="size-3.5 text-warning" strokeWidth={1.8} />}
           label={refusalText[refusal.reason]()}
-          onClick={() => openWhatsappPane(bot, 'settings')}
+          onClick={() => open('settings')}
         />
       )}
     </SummarySection>

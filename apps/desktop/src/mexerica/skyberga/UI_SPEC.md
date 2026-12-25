@@ -176,6 +176,8 @@ Regras:
 - **Parar** fica sempre na barra, ao lado de Pausar ou Continuar, em todos os estados com sessão viva.
   Mesmo lugar, mesmo tamanho (30 pt de altura), quadrado `status.danger` + “Parar”. Um clique para
   tudo, sem confirmação. **[congelada]**
+- **Continuar** aparece no lugar de Pausar e só vale 500 ms depois de poder ser usado, num clique novo: o
+  segundo clique de um clique duplo e a tecla mantida apertada não contam. Pausar e Parar valem na hora.
 - **`Esc` `Esc`** (duas vezes em 400 ms) para tudo de qualquer app. É fixo, não configurável.
 - **Retomar** só existe em `paused_human`, como botão primário dentro do aviso. O Skyberga **nunca**
   retoma sozinho: nem por tempo, nem quando o mouse para, nem ao soltar o atalho de apontar.
@@ -266,7 +268,8 @@ Enquanto o cartão espera, o overlay mostra o anel de pré-clique **parado** no 
 - O cartão **não recebe foco ao aparecer.** A pessoa pode estar digitando em outro app, e nenhum
   Enter dela chega aqui.
 - **Sem foco:** borda `line.control`, botões sem dica de tecla, e a nota “`⌃⇧Espaço` traz o foco.
-  Sem foco, Enter não aprova.” O clique do mouse nos botões funciona sempre.
+  Sem foco, Enter não aprova.” O clique do mouse funciona sem foco: em
+  Recusar, na hora; em Aprovar, 500 ms depois de o cartão aparecer.
 - **Em foco** (clique no cartão ou `⌃⇧Espaço`): borda de 2 px em `action.primary`, subtítulo
   “Cartão em foco. Enter aprova, Esc recusa.”, e os botões ganham `↵` e `esc`.
 - O foco pousa no **contêiner do cartão**, não em um botão.

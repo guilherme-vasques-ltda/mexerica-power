@@ -89,7 +89,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
     cropNow.current = selection?.selectionId ?? null
   }, [selection])
   const dictation = useDictation({
-    // What was said only ever fills a box. Sending it is the person's own Enter or click.
+    // Main sends what was heard to the end. What arrives here waits in a box for the person.
     onText: useCallback(
       (text: string, options?: { pointing?: boolean }) => {
         const said = text.trim()

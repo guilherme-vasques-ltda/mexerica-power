@@ -17,6 +17,7 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const { ApprovalCard, APPROVAL_FOCUS_GUARD_MS } = await import('./ApprovalCard')
+const { CLICK_GUARD_MS } = await import('./useClickGuard.ts')
 const { skybergaFixtures, FIXTURE_NOW } =
   await import('../../../../../packages/skyberga/src/fixtures.ts')
 const { createRoot } = await import('react-dom/client')
@@ -224,12 +225,32 @@ test('Esc declines from the card, at once', async () => {
 test('a click on a button works without focus', async () => {
   const approve = await mount()
 
+  approve.clock.now += CLICK_GUARD_MS
   await act(() => approve.button('Approve once').click())
   assert.deepEqual(approve.decisions, ['approve'])
   const decline = await mount()
 
   await act(() => decline.button('Decline').click())
   assert.deepEqual(decline.decisions, ['deny'])
+})
+
+test('a click approves only after the card has been there for a moment', async () => {
+  const { button, clock, decisions } = await mount('payment')
+  const approve = () => act(() => button('Approve once').click())
+
+  await approve()
+  clock.now += CLICK_GUARD_MS - 1
+  await approve()
+  assert.deepEqual(decisions, [])
+  clock.now += 1
+  await act(() =>
+    button('Approve once').dispatchEvent(
+      new dom.MouseEvent('click', { bubbles: true, detail: 2 }) as unknown as Event,
+    ),
+  )
+  assert.deepEqual(decisions, [], 'the second click of a slow double click')
+  await approve()
+  assert.deepEqual(decisions, ['approve'])
 })
 
 test('the countdown runs on the clock and turns urgent in the last 5 seconds', async () => {

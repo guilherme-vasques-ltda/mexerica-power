@@ -7,6 +7,7 @@ import { LAST_TEAM_STORAGE_KEY } from '../../app/workspaceTabState'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { stepNavigation } from '../../lib/navHistory'
+import { takeBackStep } from '../../mexerica/connectors/back-step'
 
 import { selectHistoryStep, selectScope } from './store/workspaceState'
 
@@ -41,6 +42,7 @@ export function useWorkspaceTeams(a: Args) {
     (direction: -1 | 1) => {
       const target = selectHistoryStep(workspaceStore.getState(), direction)
 
+      if (target !== 'tab' && direction === -1 && takeBackStep(workspaceStore)) return
       if (target === 'surface') workspaceActions.stepSurface(direction)
       if (target !== 'tab') return
       updateActiveTab(

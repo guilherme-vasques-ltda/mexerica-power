@@ -21,6 +21,7 @@ const { SkybergaHudApp } = await import('./SkybergaHudApp')
 const { SkybergaBar } = await import('./SkybergaBar')
 const { HudErrorBoundary } = await import('./HudErrorBoundary')
 const { BAR_SHRINK_MS } = await import('./useBarShape.ts')
+const { CLICK_GUARD_MS } = await import('./useClickGuard.ts')
 const { NO_ACTIVITY, barView } = await import('./bar-view.ts')
 const { BAR_LOCALES, BAR_PT_BR } = await import('./copy.bar.ts')
 const { createMemoryBridge } = await import('./memory-bridge.ts')
@@ -121,6 +122,11 @@ async function mount(snapshot: Snapshot | null, update: Partial<Update> = {}) {
         ;(on() as Element).dispatchEvent(
           new dom.PointerEvent(type, { bubbles: true, button: 0, ...more }) as unknown as Event,
         )
+        await settle()
+      }),
+    push: (next: Snapshot) =>
+      act(async () => {
+        session.push(next)
         await settle()
       }),
     ask: (target: string) =>
@@ -373,9 +379,62 @@ test('one click pauses and one click continues, small or in full', async () => {
   assert.deepEqual(r.commands, ['pause'])
   assert.match(r.bar().textContent, /Paused/)
   assert.equal(r.shape(), 'full', 'a pause shows itself in full')
+  await r.wait(CLICK_GUARD_MS)
   await r.click('Continue')
   assert.deepEqual(r.commands, ['pause', 'resume'])
   assert.ok(r.button('Pause'))
+})
+
+test('only a new press, once Continue has been there for a moment, continues', async () => {
+  jest.useFakeTimers()
+  const r = await mount(fixtures.acting!)
+  const press = (detail: number) =>
+    r.fire('click', { detail }, () => r.button('Pause') ?? r.button('Continue'))
+
+  await press(1)
+  await press(1)
+  await r.wait(CLICK_GUARD_MS - 1)
+  await press(1)
+  assert.deepEqual(r.commands, ['pause'])
+  await r.wait(1)
+  await press(2)
+  assert.deepEqual(r.commands, ['pause'], 'the second click of a slow double click')
+  const held = new dom.KeyboardEvent('keydown', {
+    key: 'Enter',
+    repeat: true,
+    bubbles: true,
+    cancelable: true,
+  })
+
+  r.button('Continue')!.dispatchEvent(held as unknown as Event)
+  assert.equal(held.defaultPrevented, true, 'a key held down does not press again')
+  await press(1)
+  assert.deepEqual(r.commands, ['pause', 'resume'])
+})
+
+test('Continue counts its moment from when it can be used', async () => {
+  jest.useFakeTimers()
+  const r = await mount({ ...paused('secureInput'), canResume: false } as Snapshot)
+
+  await r.wait(CLICK_GUARD_MS * 2)
+  await r.push({ ...paused('secureInput'), canResume: true, revision: 99 } as Snapshot)
+  await r.click('Continue')
+  assert.deepEqual(r.commands, [])
+  await r.wait(CLICK_GUARD_MS)
+  await r.click('Continue')
+  assert.deepEqual(r.commands, ['resume'])
+})
+
+test('a bar that grows under the pointer does not make Continue wait again', async () => {
+  jest.useFakeTimers()
+  const r = await mount(paused('manual'))
+
+  await r.wait(BAR_SHRINK_MS)
+  assert.equal(r.shape(), 'small')
+  await r.fire('pointerover')
+  assert.equal(r.shape(), 'full')
+  await r.click('Continue')
+  assert.deepEqual(r.commands, ['resume'])
 })
 
 test('Stop ends the session', async () => {
