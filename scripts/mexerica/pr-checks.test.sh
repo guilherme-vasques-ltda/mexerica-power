@@ -264,6 +264,13 @@ printf 'b\n' >scripts/mexerica/lint-shard.mjs
 git add . && git commit --quiet -s -m "lint shard"
 areas_case "the script both lints run through selects both areas" "backend=true desktop=true "
 
+for check in apps/runtime/image/runtime-defaults.mjs apps/desktop/local-runtime/skills-plugin.mjs; do
+  mkdir -p "$(dirname "$check")"
+  printf 'b\n' >"$check"
+  git add . && git commit --quiet -s -m "skills check"
+  areas_case "$check selects the backend test that runs it" "backend=true desktop=true "
+done
+
 expect 128 "areas: a revision Git cannot read is an error" bash "$areas" "$work/repo" "$base" no-such-revision
 
 # ---- verdict -----------------------------------------------------------------

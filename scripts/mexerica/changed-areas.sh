@@ -18,7 +18,7 @@ trap 'rm -f "$list"' EXIT
 git -C "$repo" diff -z --name-only --no-renames "$base" "$head" >"$list"
 
 shared='^(\.github/workflows/mexerica-pr-checks\.yml$|scripts/mexerica/lint-shard\.mjs$|eslint\.config\.mjs$|eslint-rules/|\.bun-version$)'
-backend_re='^(apps/backend/|apps/desktop/electron/|apps/desktop/src/api/|apps/desktop/src/types/|apps/runtime/image/antigravity-status\.mjs$)'
+backend_re='^(apps/backend/|apps/desktop/electron/|apps/desktop/src/api/|apps/desktop/src/types/|apps/runtime/image/(antigravity-status|runtime-defaults)\.mjs$|apps/desktop/local-runtime/skills-plugin\.mjs$)'
 desktop_re='^(apps/desktop/|apps/backend/src/lib/claude-code-preview/runtime-file-program\.ts$|apps/backend/src/lib/claude-code-preview/runtime-quota-grok-billing\.ts$|apps/backend/src/mexerica/opencode-usage-program\.ts$|apps/runtime/image/|brand/assets/)'
 
 backend=false

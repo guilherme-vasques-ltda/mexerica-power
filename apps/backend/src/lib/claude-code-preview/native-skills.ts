@@ -55,10 +55,16 @@ export function nativeSkillFiles(files: { relPath: string; content: Buffer }[]):
   }))
 }
 
+/**
+ * Runtimes rebuild this from the files on disk to tell whether a tree is still the one
+ * delivered (`intact` in runtime-defaults.mjs, `nuphosSkillsTreeIntact` in
+ * skills-plugin.mjs), so it covers only what they hold: anything else in it makes every
+ * session reinstall every skill. A new scan policy needs no place here, because each
+ * request decides again which files are approved.
+ */
 function revisionOf(files: NativeSkillFile[]): string {
   const hash = createHash('sha256')
 
-  hash.update(`${SKILL_SCAN_POLICY}\0`)
   for (const file of files) {
     hash.update(file.path)
     hash.update('\0')
