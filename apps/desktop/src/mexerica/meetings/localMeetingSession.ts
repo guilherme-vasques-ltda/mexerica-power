@@ -8,7 +8,6 @@ import { t } from '../../i18n'
 import { activeTeam } from '../../lib/analytics'
 
 import {
-  bindUnloadGuard,
   buildMeetingRecovery,
   copyMeetingBody,
   IDLE_LOCAL_MEETING_UI,
@@ -20,6 +19,7 @@ import {
 } from './localMeetingSave'
 import { openClaimedMicrophone } from '../voice/micClaim'
 
+import { bindUnloadGuard } from './localMeetingUnload'
 import { announceMeetingStarting } from './meetingStartSignal'
 import { summarizeMeetingNote } from './meetingSummaryStore'
 
@@ -133,7 +133,7 @@ export async function startLocalMeeting(input: MeetingInput): Promise<boolean> {
 
     return false
   }
-  bindUnloadGuard(() => uiState.phase !== 'idle')
+  bindUnloadGuard(getLocalMeetingSnapshot, subscribeLocalMeeting)
   const mine = ++attempt
   const title = input.title.trim() || t('Local meeting')
 

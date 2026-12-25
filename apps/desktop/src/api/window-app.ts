@@ -290,6 +290,8 @@ export type WindowAppApi = MexericaWindowApi &
       action: 'claim' | 'release',
       kind: 'chat' | 'global' | 'meeting',
     ): Promise<{ ok: boolean }>
+    /** Whether this window has a meeting no note holds yet; automatic updates wait for it. */
+    meetingUnsaved?(unsaved: boolean): Promise<void>
     globalDictationCopy?(text: string): Promise<{ ok: boolean }>
     onGlobalDictationTriggered?(
       listener: (payload: { pausedForMeeting: boolean }) => void,
