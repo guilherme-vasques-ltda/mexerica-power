@@ -145,6 +145,39 @@ class PeopleApi(
         call("POST", "apply", encodeEdit(existing, opId, name, relation, contact, notes, caps))
     }
 
+    /** What was sent and got no answer, by the contact and the version it was written from. It may have landed. */
+    private val unanswered = mutableMapOf<String, MutableSet<JsonValue>>()
+
+    /**
+     * Saves over [current], or creates [draftId], each time as a new request: the server takes one for 24 hours. A text this
+     * phone sent from the same version, whose answer was lost, is not a change made elsewhere: the save goes on over it.
+     */
+    suspend fun save(current: PersonalPerson?, draftId: String, name: String, relation: String, contact: String, notes: String, caps: PeopleCapabilities) {
+        val id = current?.id ?: draftId
+        val start = "$id ${current?.rev ?: 0}"
+        val fields = fieldsJson(name, relation, contact, notes, current?.dates.orEmpty(), current?.routines.orEmpty(), current?.log.orEmpty(), caps)
+        var base = current
+        while (true) {
+            try {
+                base?.let { edit(it, newOpId(), name, relation, contact, notes, caps) }
+                    ?: create(draftId, newOpId(), name, relation, contact, notes, caps)
+            } catch (e: PeopleError.Conflict) {
+                val latest = snapshot().firstOrNull { it.id == id } ?: throw e
+                val held = fieldsJson(latest.name, latest.relation, latest.contact.orEmpty(), latest.notes, latest.dates, latest.routines, latest.log, caps)
+                if (held != fields) {
+                    if (held !in unanswered[start].orEmpty() || latest.rev == base?.rev) throw e
+                    base = latest
+                    continue
+                }
+            } catch (e: PeopleError.Failed) {
+                unanswered.getOrPut(start, ::mutableSetOf) += fields
+                throw e
+            }
+            unanswered -= start
+            return
+        }
+    }
+
     suspend fun addHistory(existing: PersonalPerson, draft: HistoryDraft, caps: PeopleCapabilities) {
         // The newest line is the last one, as the server, the computer and the Bots keep it.
         val updatedLog = (existing.log + draft.entry).takeLast(PeopleLimits.MAX_LOG_ENTRIES)
