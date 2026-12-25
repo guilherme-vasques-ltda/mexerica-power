@@ -89,7 +89,7 @@ final class MexericaHome {
 
     var showsSections: Bool { capabilities.botSections && sectionsLoaded }
     var showsAgenda: Bool { capabilities.automationCalendar }
-    var showsMail: Bool { mail?.state != nil }
+    var showsMail: Bool { mail?.offered == true }
 
     /// Asks the server what it offers and reads the Sessions: on a team change and on coming back to the app.
     func refresh(token: String, teamId: String) async {
