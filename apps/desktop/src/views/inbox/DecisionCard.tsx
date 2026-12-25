@@ -83,6 +83,8 @@ export function DecisionCard({
   const failure = useAnswerFailure(request.id)
   const [other, setOther] = useState(false)
   const [dismissing, setDismissing] = useState(false)
+  // ↵ and esc act only in the field that has the caret.
+  const [typing, setTyping] = useState(false)
 
   const digitKeysLive = keys && !other && !dismissing
   const taskSubject =
@@ -118,6 +120,8 @@ export function DecisionCard({
       <article
         data-inbox-card={request.id}
         tabIndex={-1}
+        onFocus={(event) => setTyping(event.target instanceof HTMLInputElement)}
+        onBlur={() => setTyping(false)}
         className="mx-auto flex w-full max-w-[640px] flex-col px-6 pb-10 pt-12 outline-none"
       >
         <QuestionSource
@@ -219,7 +223,7 @@ export function DecisionCard({
           </div>
         )}
         <footer className="mt-4 flex items-center gap-3 text-[11.5px] text-tertiary">
-          {other || dismissing ? (
+          {(other || dismissing) && typing ? (
             <>
               <KeyHint keys={['↵']} label={dismissing ? t('Dismiss') : t('Send')} />
               <KeyHint keys={['esc']} label={t('Close')} />
@@ -227,7 +231,7 @@ export function DecisionCard({
           ) : (
             <>
               <KeyHint keys={['↑', '↓']} label={t('Navigate')} />
-              {page?.keyOptions && (
+              {page?.keyOptions && !other && !dismissing && (
                 <KeyHint
                   keys={page.keyOptions.slice(0, 2).map((_, index) => String(index + 1))}
                   label={t('Choose')}

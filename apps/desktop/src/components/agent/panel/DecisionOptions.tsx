@@ -14,6 +14,7 @@ import {
   toggleOther,
   unanswered,
 } from './decisionFormModel'
+import { QuestionChanged } from './QuestionChanged'
 import { QuestionMarker } from './QuestionMarker'
 import { useUnsentForm } from './useUnsentForm'
 
@@ -66,6 +67,8 @@ function ClickRow({
   disabled,
   typeable,
   box,
+  changed,
+  setDictating,
   asked,
   first,
   states,
@@ -91,6 +94,7 @@ function ClickRow({
 
   return (
     <div ref={box} className="flex flex-col gap-3 pt-3">
+      {changed && <QuestionChanged />}
       <fieldset className="flex flex-col gap-2">
         {q.options.length > 0 && (
           <div role="group" className="flex flex-col gap-1.5">
@@ -143,6 +147,7 @@ function ClickRow({
               // Words that come back leave the caret where it is.
               autoFocus={states !== first}
               asked={asked}
+              onDictating={(on) => setDictating(on ? 0 : undefined)}
               voiceTeamId={voiceTeamId}
             />
           </div>
@@ -155,7 +160,7 @@ function ClickRow({
 /** A multi-select, or several questions: picked, then sent with the footer's one Send. */
 function Form(props: FormProps) {
   const { questions, disabled, typeable, hint, onSubmit, voiceTeamId, children } = props
-  const { box, asked, first, states, setStates } = props
+  const { box, changed, setDictating, asked, first, states, setStates } = props
   const update = (index: number, state: QuestionState) => setStates(replaceAt(states, index, state))
   const left = unanswered(states)
   const several = questions.length > 1
@@ -166,6 +171,7 @@ function Form(props: FormProps) {
 
   return (
     <div ref={box} className="flex flex-col gap-3.5 pt-3">
+      {changed && <QuestionChanged />}
       {questions.map((q, index) => {
         const state = states[index] ?? { picked: [], other: false, words: '' }
         const reply = q.options.length === 0
@@ -221,6 +227,7 @@ function Form(props: FormProps) {
                   // A field shown from the start leaves the caret where it is.
                   autoFocus={states !== first}
                   asked={asked}
+                  onDictating={(on) => setDictating(on ? index : undefined)}
                   voiceTeamId={voiceTeamId}
                 />
               </div>
@@ -283,17 +290,5 @@ function Pick({
       {on && <Check aria-hidden className="size-3.5 shrink-0" />}
       <span className="min-w-0 flex-1 text-left">{children}</span>
     </Button>
-  )
-}
-
-/** Select-only question notice: where to make the selection, then Snooze and Dismiss. */
-export function SelectToAnswer({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center gap-2 pt-3">
-      <span className="text-[12px] text-tertiary">
-        {t('Select what it asks for in the credential picker to answer.')}
-      </span>
-      {children}
-    </div>
   )
 }

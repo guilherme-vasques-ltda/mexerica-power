@@ -10318,6 +10318,7 @@
   "The Bot can do everything this account allows, including actions added later.": "Bot 可以執行此帳戶允許的所有操作，包括之後新增的操作。",
   "The Bot can read titles, states and the latest reply of every conversation in this project in the service, including ones you did not send through it. It works only while nobody else is in the Bot’s chats, and it sends nothing without your confirmation.": "Bot 可以讀取服務中此專案所有對話的標題、狀態和最新回覆，包括你沒有透過它傳送的對話。僅在 Bot 的聊天中沒有其他人時才可用，未經你確認它不會傳送任何內容。",
   "The Bot can see {name}": "Bot 可查看 {name}",
+  "The Bot changed this question. Read it again before you answer.": "Bot 更改了這個問題。請重新閱讀後再回答。",
   "The Bot changed this suggestion. Check the rules before you answer.": "Bot 變更了此建議。請先查看規則再回答。",
   "The Bot comes without any account or key. You connect your own and choose what this Bot may use.": "Bot 不附帶任何帳號或金鑰。你連接自己的帳號，並選擇此 Bot 可以使用什麼。",
   "The Bot conversation of this step is no longer available.": "此步驟的 Bot 對話已無法使用。",

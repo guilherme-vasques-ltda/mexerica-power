@@ -9,6 +9,7 @@ import { secretFieldsSavedReply, secretSavedReply } from './connectCardModel'
 import { AgentQuote } from './ConnectCardRows'
 import { DecisionAnswersContext } from './decisionAnswers'
 import { DismissReason } from './DismissReason'
+import { QuestionChanged } from './QuestionChanged'
 import { secretSaveFailure } from './secretCardModel'
 import { useQuestionChange } from './useQuestionChange'
 
@@ -48,8 +49,6 @@ export function SecretCard({
   const [values, setValues] = useState<string[]>(() => (fields ?? [name]).map(() => ''))
   const [revealed, setRevealed] = useState(false)
   const value = values[0] ?? ''
-  const setValue = (next: string, index = 0) =>
-    setValues((current) => current.map((old, at) => (at === index ? next : old)))
   const complete = values.every(Boolean)
   const [phase, setPhase] = useState<'idle' | 'saving' | 'sent' | 'outdated' | 'error'>('idle')
   const interactive = Boolean(ctx?.saveSecret) && state === 'open'
@@ -57,9 +56,16 @@ export function SecretCard({
   const [asking, setAsking] = useState(false)
 
   // What was typed was for the question as it read then.
-  useQuestionChange(ctx, { toolCallId, requestId, question: reason, secretName: name }, () =>
-    setValues((current) => current.map(() => '')),
+  const { box, changed, onAnswering } = useQuestionChange<HTMLDivElement>(
+    ctx,
+    { toolCallId, requestId, question: reason, secretName: name },
+    values.some(Boolean),
+    () => setValues((current) => current.map(() => '')),
   )
+  const setValue = (next: string, index = 0) => {
+    onAnswering()
+    setValues((current) => current.map((old, at) => (at === index ? next : old)))
+  }
   const submit = async () => {
     if (!ctx?.saveSecret || !complete || dismissed !== 'no') return
     setPhase('saving')
@@ -105,6 +111,7 @@ export function SecretCard({
 
   return (
     <div
+      ref={box}
       data-tool-call-id={toolCallId}
       data-decision-question={reason || undefined}
       className="overflow-hidden rounded-xl surface-raised bg-surface-raised"
@@ -122,6 +129,7 @@ export function SecretCard({
         {reason && <AgentQuote text={reason} />}
       </div>
       <div className="border-t border-line-control/60 px-4 py-2.5">
+        {changed && <QuestionChanged className="mb-2" />}
         {phase === 'outdated' && (
           <div className="mt-1.5 text-[12px] text-status-warning">
             {t(

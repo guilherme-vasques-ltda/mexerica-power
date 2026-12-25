@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 
+import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
 import { isMac } from '../../../lib/platform'
 import { Button } from '../../ui/button'
@@ -31,6 +32,7 @@ export function AnswerField({
   voiceTeamId,
   autoFocus = true,
   asked,
+  onDictating,
 }: {
   text: string
   onText: (text: string) => void
@@ -50,6 +52,8 @@ export function AnswerField({
   autoFocus?: boolean
   /** Which question it answers: ↑ pressed for an earlier one leaves its transcript in the field. */
   asked?: number
+  /** Words started, or stopped, being dictated in it. */
+  onDictating?: (on: boolean) => void
 }) {
   const field = useRef<HTMLInputElement>(null)
   const sendFor = useRef(asked)
@@ -74,6 +78,15 @@ export function AnswerField({
     if (!idle) focusNext.current = true
     else if (focusNext.current) field.current?.focus()
   }, [idle])
+
+  const dictating = useStableCallback((on: boolean) => onDictating?.(on))
+
+  useEffect(() => {
+    if (idle) return
+    dictating(true)
+
+    return () => dictating(false)
+  }, [idle, dictating])
 
   if (!idle)
     return (

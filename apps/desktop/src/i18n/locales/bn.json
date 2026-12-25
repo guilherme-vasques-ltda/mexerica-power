@@ -10318,6 +10318,7 @@
   "The Bot can do everything this account allows, including actions added later.": "এই অ্যাকাউন্ট যা অনুমতি দেয় Bot তার সবই করতে পারে, পরে যোগ হওয়া কাজও।",
   "The Bot can read titles, states and the latest reply of every conversation in this project in the service, including ones you did not send through it. It works only while nobody else is in the Bot’s chats, and it sends nothing without your confirmation.": "Bot পরিষেবাতে এই প্রকল্পের প্রতিটি কথোপকথনের শিরোনাম, রাজ্য এবং সর্বশেষ উত্তর পড়তে পারে, যার মধ্যে আপনি এটির মাধ্যমে পাঠাননি। এটি শুধুমাত্র তখনই কাজ করে যখন অন্য কেউ Bot এর চ্যাটে না থাকে এবং এটি আপনার নিশ্চিতকরণ ছাড়া কিছুই পাঠায় না।",
   "The Bot can see {name}": "Bot {name} দেখতে পারে",
+  "The Bot changed this question. Read it again before you answer.": "Bot এই প্রশ্নটি বদলে দিয়েছে। উত্তর দেওয়ার আগে আবার পড়ুন।",
   "The Bot changed this suggestion. Check the rules before you answer.": "Bot এই পরামর্শটি বদলেছে। উত্তর দেওয়ার আগে নিয়মগুলো দেখে নিন।",
   "The Bot comes without any account or key. You connect your own and choose what this Bot may use.": "Bot কোনো অ্যাকাউন্ট বা কী ছাড়াই আসে। আপনি নিজেরগুলো সংযুক্ত করেন এবং এই Bot কী ব্যবহার করতে পারবে তা বেছে নেন।",
   "The Bot conversation of this step is no longer available.": "এই ধাপের Bot কথোপকথন আর উপলব্ধ নেই।",

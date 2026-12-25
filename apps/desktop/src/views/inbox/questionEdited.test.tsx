@@ -53,7 +53,26 @@ for (const [key, value] of Object.entries({
   IS_REACT_ACT_ENVIRONMENT: true,
 }))
   Object.defineProperty(globalThis, key, { configurable: true, value })
-Object.assign(dom, { api: { onAgentEvent: () => () => {} } })
+// The secrets saved, on the Bot's computer or in the Vault.
+const saved: string[] = []
+
+Object.assign(dom, {
+  api: {
+    onAgentEvent: () => () => {},
+    agentStart: async () => {},
+    agentSaveSecret: async (_session: string, _name: string, value: string) => {
+      saved.push(value)
+
+      return { path: '/run/secret' }
+    },
+    vaultStatus: async () => ({
+      thisDeviceId: 'mac',
+      devices: [{ id: 'mac', state: 'enrolled' }],
+    }),
+    vaultItems: async () => [],
+    vaultSet: async (_name: string, value: string) => void saved.push(value),
+  },
+})
 
 const { createRoot } = await import('react-dom/client')
 const { QueryClientProvider } = await import('@tanstack/react-query')
@@ -100,7 +119,11 @@ const inChat = (request: AgentInputRequest, open = [requestQuestion(request)]) =
       value: {
         send: () => true,
         answer: (answer, card) => void sent.push(atRevision(answer, matchInputRequest(card, open))),
-        saveSecret: async () => '/run/secret',
+        saveSecret: async (_name, value) => {
+          saved.push(value)
+
+          return '/run/secret'
+        },
         openQuestions: open,
       },
     },
@@ -166,6 +189,33 @@ const picked = () =>
     .filter((b) => b.getAttribute('aria-checked') === 'true')
     .map((b) => b.textContent)
 const words = () => fields().map((field) => field.value)
+/** Types on where the caret is, as keys do; with no caret in a field they go nowhere. */
+const typeOn = async (more: string) => {
+  const at = fields().findIndex((field) => field === dom.document.activeElement)
+
+  if (at >= 0) await type(fields()[at]!.value + more, at)
+}
+/** Return pressed where the caret is: in a field, it sends the field's own form. */
+const pressReturn = () =>
+  act(async () => {
+    const caret = dom.document.activeElement
+    const key = new dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+
+    caret?.dispatchEvent(key)
+    if (!key.defaultPrevented && caret instanceof dom.HTMLInputElement)
+      caret.form?.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }))
+    await Bun.sleep(5)
+  })
+const CHANGED = 'The Bot changed this question. Read it again before you answer.'
+/** What the card says about the change, and what a screen reader heard since the last look. */
+const told = () => {
+  const region = dom.document.querySelector('.sr-only[role=status]')
+  const heard = region?.textContent ?? ''
+
+  if (region) region.textContent = ''
+
+  return [box.querySelector('[data-question-changed]')?.textContent ?? '', heard]
+}
 const canSend = () => buttons().some((b) => b.textContent === 'Send' && !b.disabled)
 
 beforeEach(async () => {
@@ -173,6 +223,7 @@ beforeEach(async () => {
   phase = { kind: 'idle' }
   asked = undefined
   await show(null)
+  told()
 })
 
 for (const [name, surface] of Object.entries(surfaces))
@@ -184,15 +235,18 @@ for (const [name, surface] of Object.entries(surfaces))
       // The same question read again keeps what was picked.
       await show(surface(ask({ category })))
       assert.deepEqual(picked(), ['Site'])
+      assert.deepEqual(told(), ['', ''])
 
       const next = ask({ category, question: 'What do we delete?', revision: 1 })
 
       await show(surface(next))
       assert.match(box.textContent ?? '', /What do we delete\?/)
       assert.deepEqual(picked(), [])
+      assert.deepEqual(told(), [CHANGED, CHANGED])
       await tap('Send')
       assert.deepEqual(sent, [])
       await tap('Newsletter')
+      assert.deepEqual(told(), ['', ''])
       await tap('Send')
       assert.deepEqual(sent, [{ choices: ['Newsletter'], revision: 1 }])
     })
@@ -212,7 +266,9 @@ for (const [name, surface] of Object.entries(surfaces))
         assert.deepEqual(words(), ['Only the part about Pomar'])
         // Return or a digit pressed for the old question finds no field and no option.
         assert.ok(dom.document.activeElement === dom.document.body)
+        assert.deepEqual(told(), [CHANGED, CHANGED])
         await press('1')
+        await pressReturn()
         assert.deepEqual(sent, [])
         await tap('Send')
         assert.deepEqual(sent, [{ text: 'Only the part about Pomar', revision: 1 }])
@@ -242,6 +298,63 @@ test('the words of a form stay with their question, and a pick beside them goes'
   assert.deepEqual(sent, [])
   await tap('Send')
   assert.deepEqual(sent, [{ text: 'Pomar in spring', revision: 3 }])
+})
+
+test('a card where nothing was picked, typed or under way changes without a word', async () => {
+  for (const surface of Object.values(surfaces))
+    for (const multiSelect of [true, false]) {
+      await show(null)
+      stored = ask({ multiSelect })
+      await show(surface(stored))
+      await show(surface(ask({ multiSelect, question: 'What do we delete?', revision: 1 })))
+      assert.match(box.textContent ?? '', /What do we delete/)
+      assert.deepEqual(told(), ['', ''])
+    }
+})
+
+test('a question that gets options shows them alone, unless it was being answered in words', async () => {
+  const cover: [string, string[]] = ['Which cover?', ['Square', 'Stalls']]
+  const title: [string, string[]] = ['Which title?', []]
+  const now = [cover, ['Which title?', ['Fair', 'Market']]] as [string, string[]][]
+
+  await show(inInbox(several([cover, title])))
+  assert.equal(fields().length, 1)
+  await show(inInbox(several(now, { revision: 1 })))
+  assert.equal(fields().length, 0)
+  assert.deepEqual(told(), ['', ''])
+  // Alone on its card, its keys choose.
+  await show(inInbox(several([now[1]!], { revision: 2 })))
+  await press('1')
+  assert.deepEqual(sent, [{ choices: ['Fair'], revision: 2 }])
+
+  await show(null)
+  await show(inInbox(several([cover, title])))
+  await type('Pomar in spring')
+  await show(inInbox(several(now, { revision: 1 })))
+  assert.deepEqual(words(), ['Pomar in spring'])
+
+  await show(null)
+  await show(inInbox(several([cover, title])))
+  phase = { kind: 'recording', startedAt: 0 }
+  await show(inInbox(several([cover, title])))
+  await show(inInbox(several(now, { revision: 1 })))
+  phase = { kind: 'idle' }
+  await act(async () => land?.('Pomar in autumn', { send: false }))
+  assert.deepEqual(words(), ['Pomar in autumn'])
+})
+
+test('the Inbox names the keys of a field only while it has the caret', async () => {
+  const hints = () => box.querySelector('footer')?.textContent ?? ''
+
+  await show(inInbox(ask({ multiSelect: false })))
+  assert.match(hints(), /Choose/)
+  await tap('Other…')
+  assert.match(hints(), /Send.*Close/)
+  await type('Only one')
+  await show(inInbox(ask({ multiSelect: false, question: 'What do we delete?', revision: 1 })))
+  assert.doesNotMatch(hints(), /Send|Close|Choose/)
+  await act(async () => fields()[0]?.focus())
+  assert.match(hints(), /Send.*Close/)
 })
 
 test('a question that closes, or is not listed for a moment, changes nothing typed', async () => {
@@ -302,11 +415,23 @@ test('a secret typed for the question as it was is not kept', async () => {
       await show(null)
       stored = secret({ secretDestination } as Partial<AgentInputRequest>)
       await show(surface(stored))
-      await type('hunter2')
+      await type('hunt')
       await show(surface({ ...stored }))
-      assert.deepEqual(words(), ['hunter2'])
+      assert.deepEqual(words(), ['hunt'])
+      assert.deepEqual(told(), ['', ''])
       await show(surface({ ...stored, question: 'The key of the newsletter', revision: 1 }))
       assert.deepEqual(words(), [''])
+      assert.deepEqual(told(), [CHANGED, CHANGED])
+      // The rest of it, and Return, still on their way.
+      await typeOn('er2')
+      await pressReturn()
+      assert.deepEqual(words(), [''])
+      assert.deepEqual(saved, [])
+      await type('hunter3')
+      assert.deepEqual(told(), ['', ''])
+      await pressReturn()
+      assert.deepEqual(saved.splice(0), ['hunter3'])
+      sent.length = 0
       assert.deepEqual(sent, [])
     }
 })
