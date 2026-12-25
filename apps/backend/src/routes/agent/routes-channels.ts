@@ -32,6 +32,7 @@ import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { ownerTopicReply } from '@/mexerica/bot-topics/human-answer'
 import { appDirectory, assertGuestNoticed } from '@/mexerica/guest-turn/add'
+import { refuseMakingOutsideProject } from '@/mexerica/reserved-bots/caller'
 import { announcesTurnPause } from '@/mexerica/turn-pause/chat'
 
 import { buildConversationOwnerMap } from './conversation-view'
@@ -90,6 +91,8 @@ async function agentsResponse(channel: AgentConversation | null) {
 channelRoutes.post('/channels', async (c) => {
   const body = await readBody(c)
   const teamId = await requireTeam(c, body)
+
+  await refuseMakingOutsideProject(c)
   // A chat may go unnamed: each member then sees it called by the others in it.
   const title = typeof body.title === 'string' ? body.title.trim() : ''
 

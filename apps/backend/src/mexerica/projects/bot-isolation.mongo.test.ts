@@ -365,9 +365,15 @@ describe.skipIf(!mongoEnabled)('a project’s Bot reaches its project alone (MEP
       )
 
       expect(made).toEqual({ error: expect.stringContaining('create_thread') })
-      expect(
-        (await call(runOf(observer), '/agent/bots', 'POST', { teamId: team })).status,
-      ).toBeGreaterThanOrEqual(400)
+      for (const path of ['/agent/bots', '/agent/channels']) {
+        const answer = await call(runOf(observer), path, 'POST', {
+          teamId: team,
+          title: 'Ajudante',
+        })
+
+        expect(answer.status).toBe(403)
+        expect(JSON.parse(answer.text).error.code).toBe('project_bot_stays')
+      }
       const asked = await nuphosAsk({ team_id: team, prompt: 'faça', wait: false }, {
         userId: ana,
         teamId: team,
@@ -378,6 +384,10 @@ describe.skipIf(!mongoEnabled)('a project’s Bot reaches its project alone (MEP
       expect(JSON.stringify(asked)).toContain('create_thread')
     }
     expect(await count()).toBe(before)
+    for (const bearer of [person, runOf(ordinary)])
+      expect(
+        (await call(bearer, '/agent/channels', 'POST', { teamId: team, title: 'Equipe' })).status,
+      ).toBe(201)
   })
 
   test('once its project is gone it reaches what was of the project, and nothing loose', async () => {
