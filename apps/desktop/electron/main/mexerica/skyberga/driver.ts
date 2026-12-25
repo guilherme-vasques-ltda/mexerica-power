@@ -19,6 +19,7 @@ import { createBrowserHost } from './browser-host.ts'
 import {
   checkNativeDraft,
   prepareNativeExecution,
+  spareExecutor,
   verifyNativeAction,
 } from './execution-adapter.ts'
 import type { DriverResult } from './session-controller.ts'
@@ -28,6 +29,8 @@ import { ordinaryOrigin } from './browser-page.ts'
 import type { AxFacts } from './confirm-policy.ts'
 import type { WindowInput } from './live-keys.ts'
 import type { createActionRunner } from './action-runner.ts'
+import { toElectron } from './windows-places.ts'
+import { namedAsMac } from './windows-ax.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
 
@@ -82,18 +85,18 @@ export function desktopDriver(
       host = instance
     }
 
-    return driverRecord(
-      await host.run(
-        { session: live.sessionId, turn: live.sessionId, tool, arguments: args },
-        signal,
-        async () => false,
-        () => current(live),
-      ),
+    const reply = await host.run(
+      { session: live.sessionId, turn: live.sessionId, tool, arguments: args },
+      signal,
+      async () => false,
+      () => current(live),
     )
+
+    return namedAsMac(driverRecord(reply))
   }
   const describe = (target: WindowAddress, live: Sample | null) => {
     if (!live || live.windowId !== target.windowId || live.appPid !== target.appPid) return null
-    const display = screen.getDisplayMatching(live.windowFrame)
+    const display = screen.getDisplayMatching(toElectron(live.windowFrame))
 
     return {
       ...live,
@@ -288,6 +291,7 @@ export function desktopDriver(
       const old = host
 
       host = undefined
+      spareExecutor.drop()
       probe.close()
       await Promise.allSettled([old?.close(), browser.interrupt()])
     },

@@ -79,6 +79,7 @@ export function usePrototype(
 
   return {
     saved: typeof version === 'number',
+    version: version ?? null,
     /** The Drive answered and does not hold this page. */
     missing: version === null,
     saving: save.isPending,

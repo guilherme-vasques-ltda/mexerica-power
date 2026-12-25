@@ -28,6 +28,7 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
     session: { id: 's1', pointing: false } as { id: string; pointing: boolean } | null,
     live: false,
     step: null as string | null,
+    goesOn: false,
     paused: false,
     locale: 'pt-BR',
     listen: true,
@@ -103,7 +104,13 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
     show: (update) => void shown.push(update),
     used: () => {},
     work: {
-      activity: () => ({ step: state.step, needs: null, hold: false, missed: false, job: null }),
+      activity: () => ({
+        step: state.step,
+        needs: null,
+        hold: state.goesOn,
+        missed: false,
+        job: null,
+      }),
       paused: () => state.paused,
       onActivity(listener) {
         activity.add(listener)
@@ -406,6 +413,24 @@ test('while Skyberga works, "pare" alone pauses it, and nothing else said withou
   f.say({ type: 'final', text: 'stop' })
   await settle()
   assert.deepEqual([f.controls, f.sent], [['pause', 'pause'], []])
+  f.voice.dispose()
+})
+
+test('"mais rápido" alone counts only while the page goes on scrolling', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.step('Digitando')
+  f.say({ type: 'final', text: 'mais rápido' })
+  await settle()
+  assert.deepEqual([f.ran, f.sent], [[], []])
+  f.state.goesOn = true
+  f.step('Rolando')
+  f.say({ type: 'final', text: 'mais rápido' })
+  await settle()
+  assert.deepEqual(f.ran, ['mais rápido'])
   f.voice.dispose()
 })
 

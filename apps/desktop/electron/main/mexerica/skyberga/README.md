@@ -1,5 +1,22 @@
 # Skyberga main integration
 
+## Windows
+
+Off by default until it is proven with the installed app. `MEXERICA_SKYBERGA_ENABLED=1` starts it.
+
+- `local-runtime/mexerica/skyberga-windows.cs` is the guard, the window in front and the executor in one
+  program, with the messages of `skyberga-guard.swift` and `skyberga-executor.swift`. `prepare.mjs` builds it
+  with the C# compiler that Windows carries, so it stays within C# 5.
+- `windows-ax.ts` gives the controls the names the rules already read (`Edit` is `AXTextField`). A field that
+  Windows marks as a password is `AXSecureTextField`, and the helper refuses it again by itself.
+- Shortcuts travel in the words of the Mac: `cmd` is Ctrl and `opt` is Alt.
+- `windows-apps.ts` opens the apps of the Start menu. Settings, Windows Security and the password and
+  permission prompts are protected, and the guard pauses when Windows shows its own secure screen.
+- Places are physical pixels in the helper and the driver, and `windows-places.ts` converts them for Electron.
+- An executor waits ready (`spareExecutor`), because Windows takes long to start a program.
+- Not there yet: pointing, drawing on the screen, the window picture, reading text in pictures, the voice on
+  this computer, the sound of Live, volume and choosing a protected app.
+
 ## Desktop host integration for contract 1.2
 
 The active session reads Jev settings on start and publishes a new revision on source or consent changes.
@@ -104,7 +121,7 @@ An old item gaining a status, an incoming echo, a cleared field or a status else
 Without that evidence do not claim success or retry the send.
 
 An executor outside the session, such as a batch in Chrome, registers with
-`core.work.onHalt({ stop, go, end })`. Only Continue calls `go`; pointing during a pause keeps it
+`core.work.onHalt({ stop, go, end })`. Only Continue, or `work.comeBack()`, calls `go`; pointing during a pause keeps it
 stopped. Stop, 30 minutes unused and closing the app call `end`, paused or not: end the work of this
 session and never take it up again. What already went out is not undone, so never say it was.
 `BarUpdate.halt` carries `work.halt()` to the page, which says "Paused" only for `stopped`.
@@ -141,6 +158,10 @@ rechecks the window and starts a new wait. The fixed approval lock still applies
 
 Call `disconnect()` on transport loss and `reconnect()` after the authenticated transport
 returns. Keep `connected()` current. A reconnect cannot authorize a terminated grant.
+Then call `work.comeBack()`: a session that only the lost connection paused goes on as with Continue,
+in a new generation. Any other pause, before or during the loss, still waits for the person. Server
+requests that arrive meanwhile wait in `desktopRequest` and fail if it takes too long, so the
+server asks again; they are never refused for it.
 Only main publishes `paused_human.canResume`. Health changes and local cleanup completion
 refresh it immediately. While paused, main also checks shared cleanup and retries guard
 recovery once a second. Recovery never sends a command or starts another generation.
