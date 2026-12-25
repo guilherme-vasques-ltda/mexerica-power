@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 
 import { isBotAvatar } from '@/lib/agent/bot-avatars'
 import { db } from '@/lib/db'
+import { AppError } from '@/lib/errors'
 
 import type { ThreadActor } from '@/lib/agent/thread-bridge'
 import type { LoopStatus } from '@/mexerica/loops/policy'
@@ -39,6 +40,8 @@ export type Proposal = Scope & {
   originChannelId?: string
   turnKey?: string
   ownerEvent?: string
+  /** The owner's stop points the proposing turn was under, for the job a handoff opens. */
+  stopPoints?: string[]
   automatic?: boolean
   action: Action
   name: string
@@ -55,6 +58,27 @@ export const proposals = () => db().collection<Proposal>('mexerica_berga_proposa
 export async function setupBergaProposals() {
   await proposals().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
   await proposals().createIndex({ teamId: 1, userId: 1, createdAt: -1 })
+}
+
+export async function assertBotProposalAllowed(
+  filter: { teamId: string; userId: string; originSessionId: string },
+  _id: string,
+  turnKey: string,
+) {
+  if (await proposals().findOne({ _id, ...filter })) return
+  const turnCount = await proposals().countDocuments({
+    ...filter,
+    turnKey,
+    'action.kind': 'bot',
+  })
+
+  if (turnCount >= MAX_BOT_PROPOSALS_PER_TURN) {
+    throw new AppError(
+      409,
+      'berga_proposal_limit',
+      `You can propose at most ${String(MAX_BOT_PROPOSALS_PER_TURN)} Bots per turn.`,
+    )
+  }
 }
 
 const turnLocks = new Map<string, Promise<void>>()
