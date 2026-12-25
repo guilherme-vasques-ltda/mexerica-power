@@ -85,7 +85,12 @@ export function LibraryRows(props: Props) {
     <div
       className="flex min-w-0 flex-col gap-4 @3xl:flex-row"
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && current && !event.defaultPrevented) {
+        if (
+          event.key === 'Escape' &&
+          current &&
+          event.currentTarget.contains(event.target as Node) &&
+          !event.defaultPrevented
+        ) {
           event.stopPropagation()
           close()
         }

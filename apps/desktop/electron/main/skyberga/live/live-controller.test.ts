@@ -380,6 +380,92 @@ test('local audio failures stop before connecting GPT-Live and diagnose the Mac 
   }
 })
 
+test('leaving a protected app or a password field brings Live back with no click', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  for (const place of ['protected_app', 'secure_input'] as const) {
+    let here: LivePauseReason | null = null
+    let opened = 0
+    const r = rig({
+      blocked: () => here,
+      openAudio: async () => {
+        opened++
+
+        return { play: () => true, interrupt: async () => {}, mute() {}, close() {} }
+      },
+    })
+    const settle = () => new Promise<void>((resolve) => setImmediate(resolve))
+
+    t.after(r.live.dispose)
+    assert.ok((await r.live.command(start)).ok)
+    here = place
+    t.mock.timers.tick(100)
+    assert.equal(r.live.snapshot()?.broadcast.pausedReason, place)
+    t.mock.timers.tick(5000)
+    here = null
+    t.mock.timers.tick(500)
+    here = place
+    t.mock.timers.tick(250)
+    here = null
+    t.mock.timers.tick(750)
+    await settle()
+    assert.equal(opened, 1, 'passing through another window opens nothing')
+    t.mock.timers.tick(250)
+    await settle()
+    assert.equal(opened, 2)
+    assert.equal(r.live.snapshot()?.broadcast.active, true)
+  }
+})
+
+test('after a protected app Live stays off when the person ended it, paused it or took consent back', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  for (const undo of ['end', 'pause', 'consent'] as const) {
+    let here: LivePauseReason | null = null
+    let allowed = true
+    const r = rig({ blocked: () => here, consent: () => allowed })
+
+    t.after(r.live.dispose)
+    assert.ok((await r.live.command(start)).ok)
+    here = 'protected_app'
+    t.mock.timers.tick(100)
+    if (undo === 'end') await r.live.command({ ...scope, type: 'stopLive' })
+    if (undo === 'consent') allowed = false
+    // The session paused by the person holds Live wherever they go.
+    here = undo === 'pause' ? 'user_interrupted' : null
+    t.mock.timers.tick(10_000)
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    assert.equal(r.live.snapshot()?.broadcast.active, false, undo)
+  }
+})
+
+test('a step from before a protected app is not taken up by itself', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const previous: (string | undefined)[] = []
+  let here: LivePauseReason | null = null
+  let events!: Events
+  const r = rig({
+    blocked: () => here,
+    connect: async (_, __, next) => {
+      events = next
+      previous.push(next.previous)
+
+      return { audio: () => true, frame: () => true, mute() {}, interrupt() {}, close() {} }
+    },
+  })
+
+  t.after(r.live.dispose)
+  assert.ok((await r.live.command(start)).ok)
+  for (const acts of [false, true]) {
+    events.remember!('talk')
+    if (acts) await events.tool({ id: 'step', tool: 'act', input: { action: 'click' } })
+    here = 'protected_app'
+    t.mock.timers.tick(100)
+    here = null
+    t.mock.timers.tick(1000)
+    await new Promise<void>((resolve) => setImmediate(resolve))
+  }
+  assert.deepEqual(previous, [undefined, 'talk', undefined])
+})
+
 test('a mic failure closes transport and late media cannot leak when explicitly continuing', async (t) => {
   const r = rig()
 

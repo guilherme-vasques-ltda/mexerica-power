@@ -113,6 +113,7 @@ test('only the trusted app sees progress and the final answer; loss of access cl
     cloudConsent: false,
     steps: true,
     recipients: true,
+    pointer: true,
     stepResult: 1,
   })
   assert.equal(await request(notice), true)

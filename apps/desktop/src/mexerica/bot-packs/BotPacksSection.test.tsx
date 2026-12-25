@@ -4,9 +4,11 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
-import type { BotPack } from './client'
+import type { BotPack, PacksView } from './client'
 
 let offered = true
+let rejected = false
+let onlyServers = false
 let stored: BotPack[] | null = []
 let others: BotPack[] = []
 const reads: string[] = []
@@ -16,6 +18,7 @@ Object.defineProperty(dom.HTMLElement.prototype, 'animate', { value: undefined }
 Object.defineProperty(dom, 'api', {
   value: {
     mexericaBotPacksRequest: async (method: string, path: string, body?: unknown) => {
+      if (rejected) return { ok: false, status: 500 }
       if (path.endsWith('/capabilities'))
         return offered
           ? { ok: true, body: { botPacks: { version: 1 } } }
@@ -26,7 +29,7 @@ Object.defineProperty(dom, 'api', {
       reads.push(path.split('/')[4] ?? '')
 
       return stored
-        ? { ok: true, body: { packs: stored, otherPacks: others } }
+        ? { ok: true, body: { packs: stored, otherPacks: onlyServers ? undefined : others } }
         : { ok: false, status: 404 }
     },
   },
@@ -66,7 +69,7 @@ const pack = (name: string, state: BotPack['state']): BotPack => ({
   state,
 })
 
-async function render(owned = true) {
+async function render(owned = true, view: PacksView = 'all') {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -75,7 +78,7 @@ async function render(owned = true) {
   await act(async () =>
     root.render(
       <CurrentUserContext value={viewer}>
-        <BotPacksSection teamId="team" bot="bot" owned={owned} />
+        <BotPacksSection teamId="team" bot="bot" owned={owned} view={view} />
       </CurrentUserContext>,
     ),
   )
@@ -89,6 +92,8 @@ async function render(owned = true) {
       queryClient.clear()
       reads.length = 0
       offered = true
+      rejected = false
+      onlyServers = false
       stored = []
       others = []
     },
@@ -175,4 +180,70 @@ test('search matches name or description', () => {
   assert.equal(matchesPack(pack('deploy', 'always'), 'helps'), true)
   assert.equal(matchesPack(pack('deploy', 'always'), 'zzz'), false)
   assert.equal(matchesPack(pack('deploy', 'always'), '  '), true)
+})
+
+test('the Skills tab shows only team skills with descriptions, counts and their actual states', async () => {
+  stored = [pack('drive', 'always')]
+  others = ['always', 'catalog', 'off'].map((state, i) => ({
+    ...pack('skill-' + i, state as BotPack['state']),
+    id: 'skill:' + i,
+    kind: 'skill',
+  }))
+  const view = await render(true, 'skills')
+
+  try {
+    const text = view.container.textContent ?? ''
+
+    for (const expected of [
+      'Team skills',
+      'skill-0 helps',
+      'skill-1 helps',
+      'skill-2 helps',
+      'Always · 1',
+      'On request · 1',
+      'Off · 1',
+    ])
+      assert.ok(text.includes(expected), expected)
+    assert.ok(!text.includes('drive'))
+    assert.equal(view.container.querySelectorAll('[role="combobox"]').length, 3)
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('the Connections tab leaves team skills to the Skills tab', async () => {
+  stored = [pack('crm', 'off')]
+  others = [{ ...pack('notes', 'always'), kind: 'skill', id: 'skill:notes' }]
+  const view = await render(true, 'connections')
+
+  try {
+    assert.ok(view.container.textContent.includes('crm'))
+    assert.ok(!view.container.textContent.includes('notes'))
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('a missing offer or old server, an error and an empty team list are different', async () => {
+  for (const state of ['not offered', 'legacy', 'failed', 'empty']) {
+    offered = state !== 'not offered'
+    onlyServers = state === 'legacy'
+    rejected = state === 'failed'
+    const view = await render(true, 'skills')
+
+    try {
+      const text = view.container.textContent
+      const expected =
+        state === 'empty'
+          ? 'No team skills available for this Bot.'
+          : state === 'failed'
+            ? 'Could not load skills.'
+            : 'Not available'
+
+      assert.ok(text.includes(expected), state + text)
+      if (!offered) assert.deepEqual(reads, [])
+    } finally {
+      await view.unmount()
+    }
+  }
 })

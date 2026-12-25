@@ -136,7 +136,8 @@ export function DriveLibrary(props: Props) {
         if (
           event.key === 'Escape' &&
           moves.selected.length &&
-          !moves.picking &&
+          // A dialog opened from here is not inside it, and Escape is the dialog's.
+          event.currentTarget.contains(event.target as Node) &&
           !event.defaultPrevented
         ) {
           event.stopPropagation()

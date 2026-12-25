@@ -80,6 +80,22 @@ export const LIVE_BLOCKED = Object.freeze([
 ])
 
 export type LiveKeysInput = { action: 'live_keys'; keys: string; draft?: DraftCheck }
+/** One item of the menus of the app in front, by the names on the way to it: `File > New Note`. */
+export type MenuInput = { action: 'menu'; menu: string }
+export type WindowInput = QuickInput | LiveKeysInput | MenuInput
+
+export const menuPath = (menu: string) => menu.split('>').map((part) => part.trim())
+
+export function isMenuPath(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 200) return false
+  const parts = menuPath(value)
+
+  return parts.length >= 2 && parts.length <= 4 && parts.every((part) => /^[^\p{Cc}]+$/u.test(part))
+}
+
+/** An item may paste into the window, so the rules for typed text take it as that. */
+export const keyOf = (input: WindowInput) =>
+  input.action === 'window_scroll' ? null : input.action === 'menu' ? 'cmd+v' : input.keys
 
 export function isLiveShortcut(value: unknown): value is string {
   if (typeof value !== 'string') return false
@@ -95,7 +111,9 @@ export function isLiveShortcut(value: unknown): value is string {
   )
 }
 
-/** What the executor may receive for the front window: Quick's closed inputs or Live keys. */
-export function isWindowInput(input: QuickInput | LiveKeysInput): boolean {
+/** What the executor may receive for the front window. */
+export function isWindowInput(input: WindowInput): boolean {
+  if (input.action === 'menu') return isMenuPath(input.menu)
+
   return input.action === 'live_keys' ? isLiveShortcut(input.keys) : isQuickInput(input)
 }

@@ -97,6 +97,11 @@ Reflect.set(dom, 'api', {
         packageId: 'reviewer',
         version: '1.0.0',
         revision: 1,
+        skills: [{ key: 'writing', description: 'Proofread drafts', needs: ['gmail', 'drive'] }],
+        requirements: [
+          { provider: 'gmail', state: 'missing' },
+          { provider: 'drive', state: 'ready' },
+        ],
         commands: [{ key: 'proofread', description: 'Reads a draft', needs: [] }],
       },
     }
@@ -116,6 +121,7 @@ const { publishRuntimeStates } = await import('../../lib/agentRuntimeStates')
 const { queryClient } = await import('../../lib/query/client')
 const { leaveSettings } = await import('../settings-link/leaveGuard')
 const { BotEditor } = await import('./BotEditor')
+const { BotSkills } = await import('./BotSkills')
 
 type Props = Parameters<typeof BotEditor>[0]
 
@@ -421,4 +427,165 @@ test('restoring an earlier text keeps the other edits and leaves no old text to 
     'only the name was left to save',
   )
   await editor.unmount()
+})
+
+const copySource = {
+  sessionId: 'other',
+  teamId: 'team-1',
+  isOwner: true,
+  avatar: '07-ada',
+  title: 'Tuco',
+  instructions: 'Review drafts.',
+  firstMessage: 'Private',
+  messageCount: 0,
+  createdAt: '',
+  lastActiveAt: '',
+}
+
+test('copy shows only my other Bots in this team and edits the destination draft before Save', async () => {
+  const excluded = [
+    { sessionId: 'bot-1' },
+    { isOwner: false },
+    { isOwner: undefined },
+    { group: true },
+    { teamId: 'elsewhere' },
+    { kind: 'channel' },
+    { avatar: undefined },
+    { archivedAt: '2024' },
+    { instructions: '  ' },
+    { berga: true },
+    { readOnly: true },
+    { credentialSource: { sessionId: 'other' } },
+  ] as const
+  const editor = await render({
+    initialTab: 'instructions',
+    rows: [
+      copySource,
+      ...excluded.map((change, i) => ({
+        ...copySource,
+        sessionId: 'skip' + i,
+        title: 'Excluded',
+        ...change,
+      })),
+    ],
+  })
+  const preview = async () => {
+    await editor.press('Copy from another Bot')
+    const list = editor.container.querySelector('[aria-label="Choose a Bot"]')
+
+    assert.ok(list)
+    assert.equal(list.querySelectorAll('button').length, 1)
+    assert.ok(list.textContent.includes('Tuco'))
+    assert.equal(list.textContent.includes('Private'), false)
+    await act(async () => list.querySelector('button')?.click())
+  }
+
+  try {
+    await editor.type(editor.text(), 'Keep this draft.')
+    await preview()
+    await editor.press('Add at the end')
+    assert.equal(editor.text().value, 'Keep this draft.\n\nReview drafts.')
+    await editor.press('Undo')
+    assert.equal(editor.text().value, 'Keep this draft.')
+    await preview()
+    await editor.press('Replace')
+    assert.equal(editor.text().value, copySource.instructions)
+    await editor.tab('Skills')
+    await editor.tab('Instructions')
+    assert.equal(editor.text().value, 'Review drafts.')
+    assert.deepEqual(calls, [])
+    await editor.type(editor.text(), 'Review drafts weekly.')
+    await editor.press('Save')
+    assert.deepEqual(calls, [['instructions', 'bot-1', 'Review drafts weekly.', 'team-1']])
+    assert.equal(copySource.instructions, 'Review drafts.')
+  } finally {
+    await editor.unmount()
+  }
+})
+
+test('copy into blank instructions can be cancelled, and append never truncates long drafts', async () => {
+  const editor = await render({ initialTab: 'instructions', rows: [copySource], instructions: '' })
+  const pick = async () => {
+    await editor.press('Copy from another Bot')
+    await act(async () =>
+      editor.container.querySelector('[aria-label="Choose a Bot"] button')?.click(),
+    )
+  }
+
+  try {
+    await pick()
+    await editor.press('Copy')
+    assert.equal(editor.text().value, copySource.instructions)
+    await editor.press('Cancel')
+    assert.equal(editor.text().value, '')
+    await editor.type(editor.text(), 'x'.repeat(7999))
+    await pick()
+    assert.equal(editor.button('Add at the end')?.disabled, true)
+    assert.equal(editor.text().value.length, 7999)
+    await editor.show({ rows: [] })
+    assert.equal(editor.button('Replace'), undefined)
+    assert.ok(
+      editor.container.textContent.includes('No other Bot of yours has saved instructions.'),
+    )
+    assert.deepEqual(calls, [])
+  } finally {
+    await editor.unmount()
+  }
+})
+
+test('Skills lists the installed package, its dependencies and the limitation of the built-in AI', async () => {
+  fromPackage = true
+  const editor = await render({
+    initialTab: 'skills',
+    sections: (tab) =>
+      tab === 'skills' ? <BotSkills teamId="team-1" bot="bot-1" builtIn /> : null,
+  })
+
+  try {
+    const text = editor.container.textContent
+
+    for (const label of [
+      'The built-in AI does not load these skills.',
+      'Bot package',
+      'writing',
+      'Proofread drafts',
+      'Gmail · Unavailable',
+      'Ready',
+      'Manage skills',
+    ])
+      assert.ok(text.includes(label), label + ' ' + text)
+    assert.ok(!text.includes('Reads a draft'))
+    let opened = ''
+
+    dom.addEventListener(
+      'mexerica:open-settings',
+      (event) => {
+        opened = (event as unknown as CustomEvent<string>).detail
+      },
+      { once: true },
+    )
+    await editor.press('Manage skills')
+    assert.equal(opened, 'workspace.skills')
+  } finally {
+    fromPackage = false
+    await editor.unmount()
+  }
+})
+
+test('the editor switch restores the earlier tabs without changing the Bot', async () => {
+  const { botSkillsAndCopy } = await import('./editorOptions')
+
+  botSkillsAndCopy.set(false)
+  const editor = await render({ initialTab: 'skills' })
+
+  try {
+    assert.equal(editor.button('Skills'), undefined)
+    assert.equal(editor.button('Connections')?.getAttribute('aria-selected'), 'true')
+    await editor.tab('Instructions')
+    assert.equal(editor.button('Copy from another Bot'), undefined)
+    assert.deepEqual(calls, [])
+  } finally {
+    await editor.unmount()
+    botSkillsAndCopy.set(true)
+  }
 })

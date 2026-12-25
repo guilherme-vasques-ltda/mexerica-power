@@ -10,7 +10,7 @@ import { isOwnApp } from '../../../mexerica/own-desktop.ts'
 import { axLock, confirmReason } from './confirm-policy.ts'
 import { createQuickApps } from './quick-app.ts'
 import { validateInstantUrl } from './instant.ts'
-import { isLiveShortcut } from './live-keys.ts'
+import { isLiveShortcut, isMenuPath, keyOf, menuPath } from './live-keys.ts'
 import { sameSurface } from './safety-gate.ts'
 import { pauseFor, savesWith, showsSaved, watchFor, windowTrace } from './step-evidence.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
@@ -18,32 +18,14 @@ import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import type { AxFacts } from './confirm-policy.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { createDesktopSession } from './desktop-session.ts'
-import type { LiveKeysInput } from './live-keys.ts'
+import type { LiveDirectResult, LiveDirectStep } from './live-direct-step.ts'
+import type { LiveKeysInput, WindowInput } from './live-keys.ts'
 import type { PointWindow } from './point-reply.ts'
-import type { QuickInput, QuickInputOutcome } from './quick-input.ts'
+import type { QuickInputOutcome } from './quick-input.ts'
 import type { ResolvedQuickApp } from './quick-runner-types.ts'
 import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
-export type LiveDirectStep =
-  | { action: 'keys'; keys: string; draft?: LiveKeysInput['draft'] }
-  | { action: 'window_scroll'; direction: 'up' | 'down'; amount: number }
-  | { action: 'open_app'; app: string }
-  | { action: 'switch_app'; app: string }
-  | { action: 'open_url'; url: string }
-
-export type LiveDirectResult =
-  | 'done'
-  | 'act_only'
-  | 'locked'
-  | 'protected_app'
-  | 'person_busy'
-  | 'target_changed'
-  | 'not_found'
-  | 'app_unsure'
-  | 'invalid_request'
-  | 'live_paused'
-  | 'unconfirmed'
-  | 'failed'
+export type { LiveDirectResult, LiveDirectStep }
 
 type Deps = {
   platform: NodeJS.Platform
@@ -66,7 +48,7 @@ type Deps = {
   waited: (signal: AbortSignal) => Promise<boolean>
   sendWindow: (
     grant: SkybergaGrant,
-    input: QuickInput | LiveKeysInput,
+    input: WindowInput,
     target: PointWindow,
     signal: AbortSignal,
   ) => Promise<QuickInputOutcome>
@@ -106,18 +88,18 @@ export function createLiveDirect(deps: Deps) {
     const page = deps.page(surface)
 
     if (page && (!page.url || confirmReason({ url: page.url }))) return true
-    const focus = deps.focus(surface)
+    // A slow Mac may not answer the first time, and no answer locks.
+    const focus = deps.focus(surface) ?? deps.focus(surface)
 
     return !focus || Boolean(axLock(focus, place))
   }
 
   async function frontWindow(
     grant: SkybergaGrant,
-    input: QuickInput | LiveKeysInput,
+    input: WindowInput,
     signal: AbortSignal,
     there?: StillThere,
   ): Promise<LiveDirectResult> {
-    if (grant.mode !== 'act') return 'act_only'
     // This key was chosen before the person was done, so the model looks again first.
     if (await deps.waited(signal)) return signal.aborted ? 'live_paused' : 'person_busy'
     const admitted = deps.checkCapture(grant)
@@ -154,8 +136,15 @@ export function createLiveDirect(deps: Deps) {
     if (!now || !sameSurface(now, again.surface) || !sameSurface(now, surface))
       return 'target_changed'
     if (lockedPlace(now, again.surface.bundleId ?? now.bundleId)) return 'locked'
-    if (input.action === 'live_keys') {
-      const key = deps.checkKey(grant, input.keys, target)
+    if (
+      input.action === 'menu' &&
+      confirmReason({ label: menuPath(input.menu), role: 'AXMenuItem' })
+    )
+      return 'locked'
+    const keys = keyOf(input)
+
+    if (keys) {
+      const key = deps.checkKey(grant, keys, target)
 
       if (key.kind !== 'allowed') return refusal(key.kind)
     }
@@ -163,7 +152,7 @@ export function createLiveDirect(deps: Deps) {
       front.appPid === now.appPid && front.windowId === now.windowId
     const outcome = await deps.sendWindow(grant, input, target, signal)
 
-    if (outcome === 'refused') return 'target_changed'
+    if (outcome === 'refused') return input.action === 'menu' ? 'not_found' : 'target_changed'
     if (outcome === 'unknown') return 'failed'
     const seen = await watchFor(async () => {
       const front = deps.surface()
@@ -270,6 +259,10 @@ export function createLiveDirect(deps: Deps) {
 
         return frontWindow(grant, input, signal, there)
       }
+      case 'menu':
+        if (!isMenuPath(step.menu)) return 'invalid_request'
+
+        return frontWindow(grant, step, signal, there)
       case 'window_scroll':
         return frontWindow(grant, step, signal, there)
       case 'open_app':

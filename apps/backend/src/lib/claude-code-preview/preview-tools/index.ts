@@ -51,6 +51,7 @@ import { botDataToolModule } from '@/mexerica/bot-data/tool'
 import { personalAreasToolModule } from '@/mexerica/personal-areas-tools'
 import { projectDeliverablesToolModule } from '@/mexerica/projects/deliverables/tool'
 import { pluginTools } from '@/mexerica/plugins/tools'
+import { keepPrototype } from '@/mexerica/prototypes/save'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
 import { botPackageToolModule } from '@/mexerica/bot-packages/tools'
@@ -203,7 +204,7 @@ export async function previewAiSdkToolSets(
     }),
     chart: { render_chart: createChartTool({ allowedTypes: ctx.chartTypes }) },
     ui: renderUiTools({ ...ctx, uiCatalog: await teamUiCatalog(ctx.teamId, ctx.uiCatalog) }),
-    artifact: { render_artifact: createArtifactTool() },
+    artifact: { render_artifact: createArtifactTool((page) => keepPrototype(ctx, page)) },
     sessions: withRenameUndo(createSessionTools(ctx.userId, ctx.sessionId, ctx.teamId), ctx),
     todos: createTodoTools(ctx.conversationOwnerUserId ?? ctx.userId, ctx.sessionId, ctx.teamId),
   }

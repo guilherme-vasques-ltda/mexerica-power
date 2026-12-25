@@ -18,7 +18,8 @@ type Request = {
   startTime: string
   windowId: number
   mode: SessionMode
-  action: 'click' | 'type_text' | 'scroll' | 'paste' | 'keys' | 'live_keys' | 'window_scroll'
+  action:
+    'click' | 'type_text' | 'scroll' | 'paste' | 'keys' | 'live_keys' | 'window_scroll' | 'menu'
   role: string
   controlIdentity?: ControlIdentity
   draft?: DraftCheck
@@ -28,6 +29,9 @@ type Request = {
   direction?: string
   amount?: number
   keys?: string
+  menu?: string
+  /** Where a drag ends. */
+  drop?: Bounds
 }
 
 export async function checkNativeDraft(
