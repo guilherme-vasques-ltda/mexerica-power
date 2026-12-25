@@ -48,7 +48,7 @@ const project: ServerProject = {
 }
 let folder: FolderState = 'default'
 let failThis = false
-let cloneResult: 'cloning' | 'ready' = 'cloning'
+let cloneResult: 'cloning' | 'ready' | 'refused' = 'cloning'
 let cloneStates: RepoCloneState[] = []
 let localReposList: LocalRepo[] = []
 const cloned = new Set<string>()
@@ -128,6 +128,8 @@ Object.assign(dom, {
       if (op.kind === 'cloneRepo') {
         const fullName = op.fullName as string
 
+        if (cloneResult === 'refused')
+          return { ok: false, status: 400, message: 'Could not clone the repository' }
         if (cloneResult === 'ready') {
           cloned.add(fullName)
           cloneStates = [{ fullName, state: 'ready' }]
@@ -164,7 +166,12 @@ mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 
 const notify = (text: string) => messages.push(text)
 
 mock.module('../../components/ui/toast', () => ({
-  toast: { success: notify, error: notify, apiError: notify },
+  toast: {
+    success: notify,
+    error: notify,
+    apiError: (title: string, _error: unknown, opts?: { fallback?: string }) =>
+      messages.push(opts?.fallback ? `${title} / ${opts.fallback}` : title),
+  },
 }))
 
 const { createRoot } = await import('react-dom/client')
@@ -424,6 +431,17 @@ test('Clone by link for a repository already in the project only starts the clon
     false,
   )
   assert.equal(calls.find((item) => item.kind === 'cloneRepo')?.fullName, 'acme/api')
+})
+
+test('Clone by link says why when the clone of a repository already in the project cannot start', async () => {
+  cloneResult = 'refused'
+  await render()
+  await type('input[placeholder="github.com/owner/repo"]', 'https://github.com/acme/api.git')
+  await act(async () => button('Clone by link').click())
+  await settle()
+  assert.deepEqual(messages, [
+    "Could not add the repository to the project / Couldn't clone this repository. Try again.",
+  ])
 })
 
 test('turning Git from the app off hides Clone now, Clone by link and Publish to GitHub', async () => {
