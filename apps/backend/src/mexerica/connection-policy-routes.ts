@@ -170,6 +170,7 @@ export function createConnectionPolicyRoutes(
   deps: ConnectionPolicyDeps = defaultConnectionPolicyDeps,
 ) {
   const app = new Hono<{ Variables: AuthVariables & { teamRole: string } }>()
+  const roleOf = (userId: string, teamId: string) => deps.role(userId, teamId)
 
   const requireSession = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
     if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun')) {
@@ -226,10 +227,7 @@ export function createConnectionPolicyRoutes(
     await next()
   })
 
-  app.route(
-    '/',
-    createBotAccessRoutes((user, team) => deps.role(user, team)),
-  )
+  app.route('/', createBotAccessRoutes(roleOf))
 
   const view = async (teamId: string, botId: string, connection: ManagedConnection) => {
     const policy = await deps.store.read({ teamId, botId, connection: connection.connection })
