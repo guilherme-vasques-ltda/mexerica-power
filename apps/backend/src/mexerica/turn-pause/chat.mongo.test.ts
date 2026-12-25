@@ -442,6 +442,39 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn in a chat', () => 
       await until(async () => !(await inSuspectTurn(bot)))
     })
 
+    test.each([
+      ['another Bot', other, false],
+      ['a message from outside', undefined, true],
+    ])('group: %s does not', async (_who, author, external) => {
+      const { wakeChannelAgents } = await import('@/lib/agent/channel-chat')
+
+      await markSuspectTurn(bot)
+      if (external)
+        await agentConversations().updateOne({ sessionId: group }, { $set: { external: 'slack' } })
+      const chat = (await agentConversations().findOne({ sessionId: group }))!
+
+      await agentMessages().insertOne({
+        sessionId: group,
+        userId: owner,
+        index: 0,
+        messageId: `outside-${teamId}`,
+        role: 'user',
+        parts: [{ type: 'text', text: 'Nina, go on' }],
+        createdAt: T0,
+      } as never)
+      await agentConversations().updateOne({ sessionId: group }, { $set: { messageCount: 1 } })
+      const post = { text: 'Nina, go on', metadata: { sender: { type: 'user', id: owner } } }
+
+      await wakeChannelAgents(
+        { ...chat, teamId },
+        author,
+        author ? undefined : ({ ...post, signedIn: true } as never),
+      )
+      await until(() => heldTurns().length > 0)
+      await idle()
+      expect(new Set(heldTurns())).toEqual(new Set([true]))
+    })
+
     test('1:1: written while the reply that read it still runs, it waits for the next turn', async () => {
       loops = true
       thinksMs = 300
