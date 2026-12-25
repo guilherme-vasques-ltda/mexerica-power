@@ -7,6 +7,7 @@ import { errorHandler } from '@/lib/errors'
 import { setupTeamMcpServerIndexes } from '@/lib/mcp/team-servers'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { queryServerBoundary } from '@/mexerica/mcp-query-profile'
 
 import { createTeamMcpServersRoutes } from './team-mcp-servers'
 
@@ -68,6 +69,8 @@ function collection(name: string) {
 
       return row
     },
+    // What the edit closes for Bots is checked against a database in team-mcp-servers.mongo.test.ts.
+    updateMany: () => {},
     deleteOne: (filter: Doc) => {
       const index = rows.findIndex((row) => matches(row, filter))
 
@@ -79,7 +82,7 @@ function collection(name: string) {
   }
 }
 
-useDb({ db: () => ({ collection }) })
+useDb({ db: () => ({ collection }), withTransaction: (body) => body({} as never) })
 
 let role: NuphosTeamRole = 'ADMINISTRATOR'
 
@@ -437,6 +440,54 @@ describe('team MCP server routes', () => {
       expect(table('team_mcp_servers')).toHaveLength(0)
     },
   )
+
+  test('a Mintlify server edited to another service is the team’s own server again', async () => {
+    const url = 'https://www.mintlify.com/docs/mcp'
+    const other = 'https://docs.example.com/mcp'
+    const connection = () => {
+      const boundary = queryServerBoundary(stored())
+
+      return boundary.kind === 'query' ? boundary.connection : boundary.kind
+    }
+    const { id } = await create({ name: 'Docs', url, headers: [] })
+
+    // As a server registered before the search existed: nothing but what the team typed.
+    delete stored().mexericaMintlifyRevision
+    const list = async () =>
+      ((await (await call('GET', '')).json()) as { mcpServers: { mintlifySearch?: string }[] })
+        .mcpServers[0]?.mintlifySearch
+
+    expect(await list()).toBe('ready')
+    const first = connection()
+
+    expect((await call('PATCH', `/${id}`, { url: other })).status).toBe(200)
+    expect(connection()).toBe('legacy')
+    expect(await list()).toBeUndefined()
+    expect((await call('PATCH', `/${id}`, { url })).status).toBe(200)
+    const second = connection()
+
+    expect(second).toStartWith('mcp:')
+    expect(second).not.toBe(first)
+    expect((await call('PATCH', `/${id}`, { url: other, headers: [] })).status).toBe(200)
+    expect(connection()).toBe('legacy')
+    expect((await call('PATCH', `/${id}`, { url, headers: valid.headers })).status).toBe(200)
+    expect(await list()).toBe('header')
+    expect((await call('PATCH', `/${id}`, { headers: [] })).status).toBe(200)
+    expect(await list()).toBe('ready')
+    expect([first, second]).not.toContain(connection())
+  })
+
+  test('passing through Mintlify does not lift the rule of another query provider', async () => {
+    const { id } = await create({
+      name: 'Docs',
+      url: 'https://mcp.firecrawl.dev/v2/mcp',
+      headers: [],
+    })
+
+    for (const url of ['https://www.mintlify.com/docs/mcp', 'https://docs.example.com/mcp'])
+      expect((await call('PATCH', `/${id}`, { url })).status).toBe(200)
+    expect(queryServerBoundary(stored()).kind).toBe('blocked')
+  })
 
   test('enforces case-insensitive unique server names per team and registers unique index', async () => {
     await setupTeamMcpServerIndexes()
