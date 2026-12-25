@@ -22,10 +22,12 @@ import ai.nuphos.android.data.NativeLogin
 import ai.nuphos.android.data.SavedAccount
 import ai.nuphos.android.data.SavedAccounts
 import ai.nuphos.android.data.TokenStore
+import ai.nuphos.android.model.AIConsent
 import ai.nuphos.android.model.NuphosUser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
@@ -236,7 +238,9 @@ class AuthSession(
     private fun matches(expected: Long, expectedToken: String) =
         generation == expected && token == expectedToken && state is State.SignedIn
 
-    fun loadAIConsent() {
+    fun loadAIConsent() = loadAIConsent { AccountApi(it).consent() }
+
+    private fun loadAIConsent(read: suspend (String) -> AIConsent) {
         val current = token ?: return
         val expected = generation
         val request = ++consentRequest
@@ -245,7 +249,7 @@ class AuthSession(
         consentError = null
         scope.launch {
             try {
-                val result = AccountApi(current).consent()
+                val result = read(current)
                 if (!matches(expected, current) || request != consentRequest) return@launch
                 if (AiAccess.revision != revision) {
                     consentVersion = null
@@ -288,7 +292,9 @@ class AuthSession(
         }
     }
 
-    fun loadLegalConsent() {
+    fun loadLegalConsent() = loadLegalConsent { LegalConsentApi(it).read() }
+
+    private fun loadLegalConsent(read: suspend (String) -> LegalConsentStatus?) {
         val current = token ?: return
         val expected = generation
         val request = ++legalConsentRequest
@@ -296,7 +302,7 @@ class AuthSession(
         legalConsentError = null
         scope.launch {
             try {
-                val result = LegalConsentApi(current).read()
+                val result = read(current)
                 if (!matches(expected, current) || request != legalConsentRequest) return@launch
                 if (result == null) {
                     legalConsentSupported = false
@@ -486,6 +492,13 @@ class AuthSession(
     /** Checks a Home opened from the saved account. Only a refused token or another user signs out. */
     private fun verify(expected: Long, saved: String, userId: String) {
         scope.launch {
+            // Both consents are asked beside the user, and told only once the user is confirmed:
+            // until then neither an answer nor a failure of theirs decides anything.
+            val aiRequest = consentRequest
+            val legalRequest = legalConsentRequest
+            val revision = AiAccess.revision
+            val ai = async { runCatching { AccountApi(saved).consent() } }
+            val legal = async { runCatching { LegalConsentApi(saved).read() } }
             try {
                 val confirmed = NuphosApi.currentUser(saved)
                 if (!matches(expected, saved)) return@launch
@@ -494,8 +507,11 @@ class AuthSession(
                 saveAccounts(SavedAccounts.remember(savedAccounts, BackendOrigin.forToken(saved), confirmed, saved))
                 unverified = false
                 state = State.SignedIn(confirmed)
-                loadAIConsent()
-                loadLegalConsent()
+                // A consent asked, saved or revoked since then is newer than these answers: ask again.
+                if (aiRequest == consentRequest && revision == AiAccess.revision) loadAIConsent { ai.await().getOrThrow() }
+                else loadAIConsent()
+                if (legalRequest == legalConsentRequest) loadLegalConsent { legal.await().getOrThrow() }
+                else loadLegalConsent()
             } catch (_: NuphosApi.Failure.Unauthorized) {
                 if (!matches(expected, saved)) return@launch
                 // As before Home opened early: the refused token is dropped, and its account asks to sign in again.
