@@ -231,6 +231,12 @@ try {
 } catch (error) {
   console.error(error)
   shot('failure')
+  // Where the sound helper is standing, when it is what stopped answering.
+  const [helper] = spawnSync('pgrep', ['-f', 'skyberga-live-audio'], {
+    encoding: 'utf8',
+  }).stdout.split('\n')
+
+  if (helper) spawnSync('sample', [helper, '2', '-file', join(artifacts, 'audio-helper.txt')])
   failed = true
 } finally {
   spawnSync('pkill', ['-KILL', '-f', executable])
