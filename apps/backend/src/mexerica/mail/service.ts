@@ -38,6 +38,7 @@ import type { GmailPost } from './gmail-connection'
 import type { MailDial } from './network'
 import type { MailRun, MailScope } from './plugin'
 import type { Sender } from './smtp'
+import type { GmailSuspension } from '../gmail-suspension'
 
 const SIGN_INS = { limit: 20, windowSeconds: 15 * 60 }
 
@@ -50,10 +51,14 @@ async function allowSignIn({ userId }: MailScope) {
     throw mailErrors.busy()
 }
 
-export function createMailService(dial: MailDial = dialPublic, post?: GmailPost) {
+export function createMailService(
+  dial: MailDial = dialPublic,
+  post?: GmailPost,
+  suspended?: GmailSuspension,
+) {
   const pool = createImapPool(dial)
   const smtp = createSmtp(dial)
-  const connection = createGmailConnection(post)
+  const connection = createGmailConnection(post, suspended)
   const gmail = createGmailMailbox(connection)
   const mailbox = byProvider(createMailbox(pool), gmail.mailbox)
   const direct: Sender<ImapRow> = {
@@ -62,16 +67,22 @@ export function createMailService(dial: MailDial = dialPublic, post?: GmailPost)
   }
   const sender = byProvider(direct, gmail.sender)
 
-  /** A Gmail account works only while its connection does. */
+  /** A Gmail account works only while its connection does, and while it is not switched off. */
   const views = async (scope: MailScope, rows: AccountRow[]): Promise<MailAccount[]> => {
-    const live = rows.some((row) => row.provider === 'gmail') ? await gmailAddresses(scope) : []
+    const linked = rows.some((row) => row.provider === 'gmail')
+      ? await connection.linked(scope)
+      : new Map<string, boolean>()
 
-    return rows.map((row) => ({
-      ...accountView(row),
-      ...(row.provider === 'gmail' && !live.includes(row.address)
-        ? { status: 'reconnect' as const }
-        : {}),
-    }))
+    return rows.map((row): MailAccount => {
+      const view = accountView(row)
+
+      if (row.provider !== 'gmail') return view
+      const off = linked.get(row.address)
+
+      if (off === undefined) return { ...view, status: 'reconnect' }
+
+      return off ? { ...view, off: true } : view
+    })
   }
 
   /** Runs `work` on one of the person's own accounts while the plugin is on. */

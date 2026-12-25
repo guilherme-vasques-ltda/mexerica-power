@@ -15,6 +15,7 @@ import { SidebarInvitations } from '../../components/sidebar/parts'
 import { SidebarPageTabs } from '../../components/sidebar/SidebarPageTabs'
 import { t } from '../../i18n'
 import { BERGA_TOWER_PAGE } from '../berga/page'
+import { MailFailedMark } from '../mail/MailFailedMark'
 
 import { RailButton } from './RailButton'
 import { ProfileNews } from './ProfileNews'
@@ -58,7 +59,8 @@ export type AppRailProps = Pick<
   personalTasks?: { active: boolean; onOpen: () => void }
   people?: { active: boolean; onOpen: () => void }
   notes?: { active: boolean; onOpen: () => void }
-  mail?: { active: boolean; onOpen: () => void }
+  /** `failed`: the server could not be asked about E-mail, which the page offers to try again. */
+  mail?: { active: boolean; failed?: boolean; onOpen: () => void }
   resourceMonitor?: { active: boolean; onOpen: () => void }
   /** Connectors, Plugins and Marketplace: whether one is shown, and opening Connectors. */
   catalog?: { active: boolean; onOpen: () => void }
@@ -163,8 +165,9 @@ export function AppRail({
       )}
       {mail && (
         <RailButton
-          label={t('Email')}
+          label={mail.failed ? t("Email didn't load.") : t('Email')}
           icon={<Mail strokeWidth={1.8} aria-hidden />}
+          badge={mail.failed && <MailFailedMark />}
           aria-pressed={mail.active}
           onClick={mail.onOpen}
         />
