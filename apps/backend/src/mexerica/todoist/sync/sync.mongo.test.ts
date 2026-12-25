@@ -481,6 +481,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist and My tasks in sync', (
       expect(await round()).toMatchObject({ problem: 'project_shared', state: 'paused' })
     })
 
+    test('a team project anyone can join by its link is refused, and one whose link goes on stops', async () => {
+      const project = ana.projects.find(({ id }) => id === PROJECT)!
+
+      project.is_link_sharing_enabled = true
+      await expect(
+        previewSync(owner(), { projectId: PROJECT, listId: LIST }, deps()),
+      ).rejects.toMatchObject({ code: 'todoist_project_shared' })
+      project.is_link_sharing_enabled = false
+      await pair()
+      project.is_link_sharing_enabled = true
+      expect(await round()).toMatchObject({ problem: 'project_shared', state: 'paused' })
+    })
+
     test('a project that does not say it is private is refused, and one that stops saying it stops', async () => {
       const project = ana.projects.find(({ id }) => id === PROJECT)!
       const silent: Partial<TodoistProject>[] = [
