@@ -89,6 +89,14 @@ describe('agent tokens and runs leave a connection’s sharing to its person', (
     })
   }
 
+  test('neither changes whether new connections start shared; a personal token does', async () => {
+    const path = `/teams/${TEAM}/binding-share-default`
+
+    expect(await call('PUT', path, 'agent')).toEqual(refused)
+    expect(await call('PUT', path, 'run')).toEqual(refused)
+    expect((await call('PUT', path, 'personal')).code).not.toBe('cli_token_forbidden')
+  })
+
   test.each(accessRoutes)('a personal token still reaches PUT %s', async (route) => {
     expect((await call('PUT', pathOf(route), 'personal')).code).not.toBe('cli_token_forbidden')
   })

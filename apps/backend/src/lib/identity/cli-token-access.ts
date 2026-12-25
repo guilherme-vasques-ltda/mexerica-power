@@ -83,6 +83,8 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   // Switching a connection between its owner's own and shared with the whole team. On-prem
   // clusters serve it at /member-access, as their /access reports what the cluster allows.
   [/^PUT$/, /^\/teams\/[^/]+\/[^/]+\/[^/]+\/(member-)?access\/?$/],
+  // So is whether new connections start shared.
+  [/^PUT$/, /^\/teams\/[^/]+\/binding-share-default\/?$/],
   // Connecting a Slack or Lark channel routes its messages to the team and lets the team post
   // there, and disconnecting it deletes what it held: a team admin's call, in the app. A
   // conversation still manages its team's Slack channels through its own scoped routes.
