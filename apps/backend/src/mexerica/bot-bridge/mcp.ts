@@ -13,12 +13,12 @@ const input = z
     params: z.unknown().optional(),
   })
   .strict()
-const roomId = z.string().uuid().optional()
+const roomId = z.guid().optional()
 const pull = z.object({ room_id: roomId }).strict()
 const reply = z
   .object({
     room_id: roomId,
-    request_id: z.string().uuid(),
+    request_id: z.guid(),
     text: z.string().trim().min(1).max(8000),
   })
   .strict()

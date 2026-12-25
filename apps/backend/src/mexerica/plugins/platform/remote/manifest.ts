@@ -55,13 +55,13 @@ const binding = z
     tool: z.string().max(80),
     destination: z.string().regex(localName),
     /** Payload field -> the kind of data it carries. Nothing outside this map is ever sent. */
-    fields: z.record(z.enum(DATA_SCOPES)),
+    fields: z.record(z.string(), z.enum(DATA_SCOPES)),
   })
   .strict()
 
 export const remotePackageSchema = z
   .object({
-    manifest: z.unknown(),
+    manifest: z.unknown().optional(),
     remote: z
       .object({
         destinations: z.array(destination).min(1).max(REMOTE_LIMITS.destinations),

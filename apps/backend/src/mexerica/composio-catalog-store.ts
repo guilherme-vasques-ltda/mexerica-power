@@ -31,7 +31,7 @@ export const catalogRowSchema = z.object({
       .string()
       .nullish()
       .transform((value) => value ?? ''),
-    categories: z.unknown(),
+    categories: z.unknown().optional(),
   }),
 })
 export type CatalogRow = z.infer<typeof catalogRowSchema>

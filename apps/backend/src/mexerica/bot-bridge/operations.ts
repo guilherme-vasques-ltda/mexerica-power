@@ -11,7 +11,7 @@ import {
 } from './personal-capy-schema'
 import { bridgeProviderIds } from './providers'
 
-const id = z.string().uuid()
+const id = z.guid()
 const capyTarget = {
   revision: capyRevision,
   captain: capyId,

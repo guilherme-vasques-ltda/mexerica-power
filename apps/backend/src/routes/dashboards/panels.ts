@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
@@ -41,10 +42,10 @@ const createPanelSchema = z.object({
   code: z.string().min(1).max(200_000),
   // Panel-specific non-time config (provider, accountId, filters…). The time
   // window is NOT settable here — it always comes from the dashboard.
-  staticParams: z.record(z.unknown()).optional(),
+  staticParams: z.record(z.string(), z.unknown()).optional(),
   /** Sets the dashboard's schedule; accepted for desktops that still edit it per panel. */
   cadence: cadenceSchema.optional(),
-  credentialAccess: z.record(z.unknown()).optional(),
+  credentialAccess: z.record(z.string(), z.unknown()).optional(),
 })
 
 /** Selections are checked against the member's allow lists and, for a
@@ -85,11 +86,11 @@ const updatePanelSchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
   kind: panelKindSchema.optional(),
   code: z.string().min(1).max(200_000).optional(),
-  staticParams: z.record(z.unknown()).nullable().optional(),
+  staticParams: z.record(z.string(), z.unknown()).nullable().optional(),
   /** Sets the dashboard's schedule; accepted for desktops that still edit it per panel. */
   cadence: cadenceSchema.nullable().optional(),
   /** null restores the default: what a new conversation starts with. */
-  credentialAccess: z.record(z.unknown()).nullable().optional(),
+  credentialAccess: z.record(z.string(), z.unknown()).nullable().optional(),
 })
 
 const snapshotListSchema = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) })

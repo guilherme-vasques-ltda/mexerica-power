@@ -25,8 +25,8 @@ import type { AuthVariables } from '@/middleware/auth'
 const HEARTBEAT_MS = 20_000
 const MAX_RESULT_BYTES = 5 * 1024 * 1024
 
-const linkIdParam = z.object({ linkId: z.string().uuid() })
-const resultParams = z.object({ linkId: z.string().uuid(), callId: z.string().uuid() })
+const linkIdParam = z.object({ linkId: z.guid() })
+const resultParams = z.object({ linkId: z.guid(), callId: z.guid() })
 const teamIdSchema = z.string().regex(/^[0-9a-f]{24}$/i)
 const listQuery = z.object({ teamId: teamIdSchema.optional() })
 const holdSchema = z
@@ -34,7 +34,7 @@ const holdSchema = z
     conversationId: z.string().trim().min(1).max(128),
     state: z.enum(['paused', 'running', 'ended']),
     /** One per session of the app: its pauses, its Continue and its end all name it. */
-    pauseId: z.string().uuid(),
+    pauseId: z.guid(),
   })
   .strict()
 

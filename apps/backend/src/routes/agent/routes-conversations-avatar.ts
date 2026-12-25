@@ -313,7 +313,7 @@ agent.post('/conversations/:sessionId/bot', async (c) => {
   return c.json({ avatar })
 })
 
-const onboardingBody = z.object({ channelId: z.string().uuid() }).strict()
+const onboardingBody = z.object({ channelId: z.guid() }).strict()
 
 agent.post('/conversations/:sessionId/bot-onboarding', async (c) => {
   const body = onboardingBody.safeParse(await c.req.json().catch(() => ({})))

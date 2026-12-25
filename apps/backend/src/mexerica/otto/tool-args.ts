@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const postId = z.string().uuid()
+export const postId = z.guid()
 export const base = z.object({ accountId: z.string().max(64).optional() })
 export const createArgs = base
   .extend({

@@ -35,7 +35,7 @@ const draft = z
     maxCostMicros: z.number().int().positive().max(DIRECT_SEARCH_MAX_COST_MICROS),
   })
   .strict()
-const acceptance = draft.extend({ offerId: z.string().uuid() }).strict()
+const acceptance = draft.extend({ offerId: z.guid() }).strict()
 
 async function signedInScope(c: Context<{ Variables: AuthVariables }>) {
   const userId = c.get('userId')

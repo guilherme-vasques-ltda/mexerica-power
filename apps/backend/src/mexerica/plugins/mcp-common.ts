@@ -8,8 +8,8 @@ import type { Remote, Target } from './adapter'
 import type { McpTransport } from './mcp-transport'
 
 export const idSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_:-]{0,199}$/)
-export const uuidSchema = z.string().uuid()
-export function parse<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, value: unknown): T {
+export const uuidSchema = z.guid()
+export function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const parsed = schema.safeParse(value)
 
   if (!parsed.success) throw new Error('Invalid MCP response')

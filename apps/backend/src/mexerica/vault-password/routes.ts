@@ -49,7 +49,7 @@ const base64 = (bytes: number) =>
     })
 const key = base64(32)
 const mac = base64(32)
-const id = z.string().uuid()
+const id = z.guid()
 const kdf = z
   .object({
     name: z.literal('argon2id'),

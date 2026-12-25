@@ -99,14 +99,8 @@ export function withChatSettings<T extends Record<string, unknown>>(
   const request = tools.request_user_decision as { inputSchema?: unknown } | undefined
   const schema = request?.inputSchema
 
-  if (!chatSettingsAvailable(flags) || !(schema instanceof z.ZodEffects)) return tools
-  const inner: unknown = schema.innerType()
-
-  if (!(inner instanceof z.ZodObject)) return tools
-  const extended = new z.ZodEffects({
-    ...schema._def,
-    schema: inner.extend(chatSettingsSchema(flags)),
-  })
+  if (!chatSettingsAvailable(flags) || !(schema instanceof z.ZodObject)) return tools
+  const extended = schema.safeExtend(chatSettingsSchema(flags))
 
   return { ...tools, request_user_decision: { ...request, inputSchema: extended } }
 }

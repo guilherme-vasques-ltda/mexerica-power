@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import crypto from 'node:crypto'
 
 import { Hono } from 'hono'
@@ -49,7 +50,7 @@ const startSchema = z
       .string()
       .regex(/^[a-f0-9]{24}$/i)
       .optional(),
-    permissions: z.record(z.enum(['none', 'read', 'write'])).optional(),
+    permissions: z.record(z.string(), z.enum(['none', 'read', 'write'])).optional(),
     share: bindingShareSchema.optional(),
   })
   .strict()

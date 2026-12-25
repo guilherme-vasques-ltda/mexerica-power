@@ -58,10 +58,7 @@ const base64 = (max: number) =>
     .regex(/^[A-Za-z0-9+/]+={0,2}$/)
 // Lowercase only: every client seals with the id as the server keeps it (vectors in
 // seal-vectors.json), so a UUID in capitals is refused, never folded.
-const entryId = z
-  .string()
-  .uuid()
-  .regex(/^[0-9a-f-]+$/)
+const entryId = z.guid().regex(/^[0-9a-f-]+$/)
 const writeBody = z
   .object({
     // A summary holds a type and a title of at most 80 code points; the body 64 KiB, as a
@@ -69,7 +66,7 @@ const writeBody = z
     summary: base64(2048),
     body: base64(90_000),
     keys: z
-      .array(z.object({ deviceId: z.string().uuid(), wrapped: base64(256) }).strict())
+      .array(z.object({ deviceId: z.guid(), wrapped: base64(256) }).strict())
       .min(1)
       .max(MAX_DEVICES),
     /** The revision the writer read, null for a new entry. */

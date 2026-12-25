@@ -47,7 +47,7 @@ export type ExtensionActionKind = (typeof EXTENSION_ACTION_KINDS)[number]
 
 export const registerLinkSchema = z
   .object({
-    linkId: z.string().uuid(),
+    linkId: z.guid(),
     teamId: z.string().regex(/^[0-9a-f]{24}$/i, 'teamId must be a 24-hex id'),
     sessionId: z.string().trim().min(1).max(128).optional(),
     tabId: z.number().int().positive().optional(),
@@ -98,7 +98,7 @@ export const MAX_BATCH_ACTIONS = 20
 export const chromeExtensionToolInputSchema = z
   .object({
     op: z.enum(EXTENSION_TOOL_OPS),
-    linkId: z.string().uuid().optional(),
+    linkId: z.guid().optional(),
     tabId: z.number().int().positive().optional(),
     url: z.string().trim().url().max(2048).optional(),
     action: extensionActionSchema.optional(),

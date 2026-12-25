@@ -51,9 +51,9 @@ export function isSafeUrl(raw: unknown, options?: { allowMailto?: boolean }): ra
 export function isSafeHttpsUrl(raw: unknown): raw is string
 export function isIsoDateOrDateTime(raw: unknown): raw is string
 
-export const safeUrlSchema: z.ZodEffects<z.ZodString, string, string>
-export const safeHttpsUrlSchema: z.ZodEffects<z.ZodString, string, string>
-export const isoDateOrDateTimeSchema: z.ZodEffects<z.ZodString, string, string>
+export const safeUrlSchema: z.ZodString
+export const safeHttpsUrlSchema: z.ZodString
+export const isoDateOrDateTimeSchema: z.ZodString
 
 export type CalloutTone = 'note' | 'tip' | 'important' | 'warning' | 'caution' | 'success'
 

@@ -118,7 +118,7 @@ botImportRoutes.post('/bot-imports/preview', (c) =>
     if (!bytes) throw new AppError(413, 'import_size_limit', 'Choose a ZIP smaller than 100 MB')
     const copy = c.req.query('copyId') ?? ''
 
-    if (copy && !z.string().uuid().safeParse(copy).success)
+    if (copy && !z.guid().safeParse(copy).success)
       throw new AppError(400, 'invalid_request', 'copyId must identify an explicit new copy')
     try {
       const staged = await stageBotBundle(owner, bytes, copy)

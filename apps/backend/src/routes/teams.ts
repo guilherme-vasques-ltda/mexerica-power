@@ -170,7 +170,7 @@ const usageQuerySchema = z
     to: z.coerce.date(),
     bucket: z.enum(USAGE_BUCKETS).optional(),
     timeZone: z.string().max(64).refine(isTimeZone, 'Unknown time zone').optional(),
-    groupBy: csv.pipe(z.array(z.enum(USAGE_DIMENSIONS)).max(3)).default(''),
+    groupBy: csv.pipe(z.array(z.enum(USAGE_DIMENSIONS)).max(3)).default([]),
     ...Object.fromEntries(USAGE_DIMENSIONS.map((dimension) => [dimension, csv.optional()])),
   })
   .refine(({ from, to }) => from < to && to.getTime() - from.getTime() <= 400 * 86_400_000, {

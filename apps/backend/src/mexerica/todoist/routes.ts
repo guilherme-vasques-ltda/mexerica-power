@@ -54,13 +54,13 @@ const projectsBody = z
   .object({ allProjects: z.boolean(), projectIds: z.array(todoistId).max(MAX_PROJECTS) })
   .strict()
 const botBody = z.object({ effects: z.array(z.enum(CONNECTION_EFFECTS)).max(4) }).strict()
-const choice = { projectId: todoistId, listId: z.union([z.literal(INBOX), z.string().uuid()]) }
+const choice = { projectId: todoistId, listId: z.union([z.literal(INBOX), z.guid()]) }
 const previewBody = z.object(choice).strict()
 const syncBody = z.object({ ...choice, token: z.string().min(1).max(128) }).strict()
 const pausedBody = z.object({ paused: z.boolean() }).strict()
 const resolveBody = z
   .object({
-    pairId: z.string().uuid(),
+    pairId: z.guid(),
     field: z.enum(SYNC_FIELDS),
     token: z.string().min(1).max(128),
     keep: z.enum(['mexerica', 'todoist']),

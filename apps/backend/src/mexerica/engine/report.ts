@@ -51,8 +51,8 @@ export const engineReport = z
             label: z.string().trim().min(1).max(200),
             model: z.string().trim().min(1).max(200),
             models: z.array(z.string().trim().min(1).max(200)).max(1000).optional(),
-            sourceInstanceId: z.union([z.string().uuid(), z.literal('default')]).optional(),
-            publicSearchRevision: z.string().uuid().optional(),
+            sourceInstanceId: z.union([z.guid(), z.literal('default')]).optional(),
+            publicSearchRevision: z.guid().optional(),
             kind: z.enum(['card', 'managed']),
             ready: z.boolean(),
             botTopicRelay: z

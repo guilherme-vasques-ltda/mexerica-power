@@ -29,7 +29,7 @@ const body = z
   .object({
     decision: z.enum(['allow', 'reject']),
     waitId: z.string().min(1).max(128).optional(),
-    resolutionId: z.string().uuid().optional(),
+    resolutionId: z.guid().optional(),
     duration: z.literal('sevenDays').optional(),
   })
   .strict()

@@ -113,7 +113,7 @@ const localAgentStatusSchema = z.object({
 export type LocalAgentStatus = z.infer<typeof localAgentStatusSchema>
 
 export const agentInstanceSchema = z.object({
-  instanceId: z.string().uuid(),
+  instanceId: z.guid(),
   provider: z.enum(LOCAL_AGENT_PROVIDERS),
   label: z.string().trim().min(1).max(200),
   /** Pending until its first sign-in; only ready agents are listed. Absent from older hosts. */
