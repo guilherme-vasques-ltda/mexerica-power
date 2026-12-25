@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 350] -- One place decides who holds the microphone. */
+/* eslint max-lines: ["error", 355] -- One place decides who holds the microphone. */
 // Main-process orchestrator for Skyberga Quick local voice, continuous wake word, mute,
 // barge-in, single microphone ownership with Live, and honest correction reconciliation.
 import { isClosedCommand } from './voice/closed.ts'
 import { withoutFillers } from './voice/fillers.ts'
+import { parseWhere } from './where.ts'
 import { evaluateVoiceUtterance, reconcileVoiceCorrection } from './voice/veto.ts'
 import { createWakeWordGate } from './voice/wake.ts'
 
@@ -198,20 +199,22 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
 
       return
     }
-    if (decision.kind === 'vetoed') {
+    // "Onde está Salvar?" is a question this Mac may answer by pointing.
+    if (decision.kind === 'vetoed' && !parseWhere(text)) {
       await deps.onForwardText(text, { correction: false })
       log(text.length, 'vetoed', earlyUsed)
 
       return
     }
-    const instant = await deps.onInstant(decision.text)
+    const said = decision.kind === 'direct' ? decision.text : text
+    const instant = await deps.onInstant(said)
 
     if (instant.handled) {
       log(text.length, 'instant', earlyUsed)
 
       return
     }
-    await deps.onForwardText(decision.text, { correction: false })
+    await deps.onForwardText(said, { correction: false })
     log(text.length, 'forward', earlyUsed)
   }
 

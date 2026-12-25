@@ -22,6 +22,8 @@ export type QuickRunError =
 export type QuickRunResult =
   | { handled: false }
   | { handled: true; ok: true; intent: InstantIntent['kind']; preview?: string }
+  /** The words were found in the window and are being pointed at. */
+  | { handled: true; ok: true; intent: 'point'; preview?: undefined }
   | {
       handled: true
       ok: false
