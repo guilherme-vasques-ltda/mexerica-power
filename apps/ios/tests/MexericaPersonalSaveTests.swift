@@ -170,13 +170,61 @@ struct MexericaPersonalSaveTests {
     static func history() async {
         func line(_ n: Int) -> [String: Any] { ["id": "l\(n)", "at": "2026-12-01T10:00:00Z", "text": "\(n)"] }
         func texts() -> [String] { (Server.row!["log"] as! [[String: Any]]).map { $0["text"] as! String } }
-        func add(over log: [[String: Any]]) async -> MexericaPeopleStore.WriteOutcome {
-            Server.reset(["name": "Ana", "relation": "", "notes": "", "contact": "", "dates": [Any](), "routines": [Any](), "log": log])
+        func contact(_ log: [[String: Any]], relation: String = "") -> [String: Any] {
+            ["name": "Ana", "relation": relation, "notes": "", "contact": "", "dates": [Any](), "routines": [Any](), "log": log]
+        }
+        func open(_ log: [[String: Any]] = []) async -> MexericaPeopleStore {
+            Server.reset(contact(log))
             let store = MexericaPeopleStore(token: "t", teamId: "t", userId: "u")
             await store.load()
-            return await store.addHistoryEntry(to: store.person(id: "x")!, draft: MexericaHistoryDraft(text: "new"))
+            return store
         }
+        func add(_ store: MexericaPeopleStore, _ text: String) async -> MexericaPeopleStore.WriteOutcome {
+            await store.addHistoryEntry(to: store.person(id: "x")!, text: text)
+        }
+        func add(over log: [[String: Any]]) async -> MexericaPeopleStore.WriteOutcome { await add(await open(log), "new") }
         check(await add(over: [line(1), line(2)]) == .saved && texts() == ["1", "2", "new"], "a history line goes after the ones there")
         check(await add(over: (1...30).map(line)) == .saved && texts() == (2...30).map(String.init) + ["new"], "past 30 lines the oldest goes")
+
+        func lose(_ store: MexericaPeopleStore, _ text: String) async {
+            Server.lost = true
+            _ = await add(store, text)
+            Server.lost = false
+        }
+        var store = await open()
+        await lose(store, "A")
+        check(await add(store, " A ") == .saved && texts() == ["A"], "the same line after a lost answer is there once")
+        store = await open()
+        await lose(store, "A")
+        check(await add(store, "AB") == .saved && texts() == ["AB"], "newer text after a lost answer takes the line's place")
+        store = await open()
+        await lose(store, "A")
+        await lose(store, "AB")
+        check(await add(store, "AB") == .saved && texts() == ["AB"], "so does the text after two lost answers")
+        store = await open()
+        Server.down = true
+        _ = await add(store, "A")
+        Server.down = false
+        check(await add(store, "AB") == .saved && texts() == ["AB"], "a line that never arrived is not sent before the newer text")
+        store = await open()
+        await lose(store, "A")
+        await store.load()
+        check(await add(store, "A") == .saved && texts() == ["A"], "a line already read back is not added again")
+        store = await open()
+        await lose(store, "A")
+        await store.load()
+        check(await add(store, "C") == .saved && texts() == ["A", "C"], "a line already on the page stays when another is added")
+        store = await open()
+        await lose(store, "A")
+        await lose(store, "AB")
+        await store.load()
+        check(texts() == ["AB"] && store.person(id: "x")?.log.map(\.text) == ["AB"], "the page shows the line once")
+        store = await open([line(1)])
+        Server.put(rev: 2, contact([line(1), line(2)], relation: "Client"))
+        check(await add(store, "new") == .saved && texts() == ["1", "2", "new"] && Server.row!["relation"] as? String == "Client",
+              "a change made elsewhere stays, and the line goes after it")
+        store = await open()
+        Server.row = nil
+        check(await add(store, "new") == .conflict(latest: nil) && Server.writes.isEmpty, "a contact removed elsewhere is not brought back")
     }
 }
