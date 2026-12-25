@@ -161,10 +161,13 @@ export abstract class OpenAbAcpLifecycle {
   getSessionConfigOptions(
     sessionId: string,
     restore?: Record<string, unknown>,
+    /** Mexerica: `prepare` starts the agent as a prompt would, also when nothing is saved yet. */
+    { prepare }: { prepare?: boolean } = {},
   ): Promise<Record<string, unknown>> {
     return this.call('_openab/session/config_options', {
       sessionId,
       ...(restore ? { restore } : {}),
+      ...(restore && prepare ? { prepare: true } : {}),
     })
   }
   /** What a new session would offer, read from an agent the runtime starts and stops. */

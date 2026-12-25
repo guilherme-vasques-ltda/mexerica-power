@@ -2,6 +2,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import { isBergaStep } from '@/mexerica/berga/step-key'
+import { helperReadGrants } from '@/mexerica/plugins/private-history'
 import { projectWorkOf } from '@/mexerica/projects/bot-marker'
 import { assertRoomBelow } from '@/mexerica/reserved-bots/boundary'
 
@@ -68,7 +69,8 @@ export async function prepareThread(
     parentSessionId: actor.sessionId,
     delegation,
     originChannelIds,
-    parentGrants: privateStep ? { generalAccess: 'none' } : source,
+    // Mexerica: a Bot that read plugin data passes none of its old readers on (MEP-1968).
+    parentGrants: privateStep ? { generalAccess: 'none' } : await helperReadGrants(source),
     workspace: source.workspace,
     ...projectWorkOf(source),
     ...(trigger ? { trigger } : {}),

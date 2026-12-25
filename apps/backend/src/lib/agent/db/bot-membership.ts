@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { guardBotJoin } from '@/mexerica/plugins/private-bots'
+import { keepChatPrivate } from '@/mexerica/plugins/private-history'
 import { refuseProjectBot } from '@/mexerica/projects/bot-marker'
 import {
   guardReservedJoin,
@@ -92,6 +93,8 @@ export async function removeChannelAgent(
   channelId: string,
   agentSessionId: string,
 ): Promise<AgentConversation | null> {
+  // Mexerica: what a Bot that read plugin data said stays with its owner (MEP-1968).
+  await keepChatPrivate(channelId, agentSessionId)
   await closeGuestSpan(channelId, agentSessionId)
 
   return await agentConversations().findOneAndUpdate(
@@ -149,6 +152,8 @@ export async function setBotPublic(
 
 /** Takes an agent out of one chat it is in. */
 async function leaveChat(chat: AgentConversation, agentSessionId: string) {
+  // Mexerica: as in `removeChannelAgent` (MEP-1968).
+  await keepChatPrivate(chat.sessionId, agentSessionId)
   await closeGuestSpan(chat.sessionId, agentSessionId)
   await agentConversations().updateOne(
     { sessionId: chat.sessionId },

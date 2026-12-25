@@ -5,7 +5,6 @@ import clsx from 'clsx'
 import { LoaderCircle, Plus } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 
-import { AgentAvatar } from '../../components/agent/AgentAvatar'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
@@ -71,7 +70,6 @@ function StripItem({
 export function BotTopicStrip({
   teamId,
   bot,
-  botName,
   current,
   mainChatId,
   onOpen,
@@ -79,7 +77,6 @@ export function BotTopicStrip({
   teamId: string
   /** The Bot's session; undefined hides the strip, as for any chat that is not an own Bot's. */
   bot: string | undefined
-  botName?: string
   /** The conversation on screen: the main chat or one of the topics. */
   current: string
   /** The Bot's main chat when it is the one on screen; found on demand from a topic. */
@@ -93,8 +90,10 @@ export function BotTopicStrip({
     mayHaveTopics(row) ? bot : undefined,
   )
   const describedBy = useId()
-  // The server takes a model or a rule for the topic: + asks for them first.
-  const [choosing, setChoosing] = useState(false)
+  // A server that changes an untouched topic's model: + opens at once, and the chat's own picker
+  // changes it. An older one takes it only when the topic is made, so + asks first. A model that
+  // can no longer be used is asked for on either.
+  const [choosing, setChoosing] = useState<'first' | 'refused' | null>(null)
   // Where the person is now; an answer that arrives after they moved on must not pull them back.
   const here = useRef<{ bot: string | undefined; current: string } | null>(null)
 
@@ -111,15 +110,17 @@ export function BotTopicStrip({
     here.current?.bot === from.bot && here.current.current === from.current
 
   const create = useCreateBotTopic(teamId, (made) => {
-    setChoosing(false)
+    setChoosing(null)
     if (!stillHere({ bot: made.bot, current: made.from })) return
     onOpen(made.sessionId)
     announce(t('Blank conversation opened'))
   })
 
   if (!bot || !supported) return null
-  const name = [row?.title, botName].map((text) => text?.trim()).find(Boolean) ?? t('Bot')
   const onMain = current === mainChatId || !topics.some((topic) => topic.sessionId === current)
+  const direct = capabilities.includes('repick_model')
+  const asksFirst =
+    !direct && (capabilities.includes('model') || capabilities.includes('instructions'))
 
   const start = (options?: NewBotTopic) =>
     create.mutate(
@@ -127,9 +128,11 @@ export function BotTopicStrip({
       {
         onError: (error) => {
           // A refused model leaves the choice open for another pick.
-          if (parseAtlasError(error).code === TOPIC_MODEL_UNAVAILABLE)
+          if (parseAtlasError(error).code !== TOPIC_MODEL_UNAVAILABLE)
+            toast.apiError(t('Could not open the blank conversation'), error)
+          else if (choosing || !direct)
             toast.error(t('That model can no longer be used here. Choose another.'))
-          else toast.apiError(t('Could not open the blank conversation'), error)
+          else setChoosing('refused')
         },
       },
     )
@@ -155,16 +158,9 @@ export function BotTopicStrip({
       aria-label={t('Conversations with this Bot')}
       className="flex h-10 shrink-0 items-center gap-1 overflow-x-auto px-3 scrollbar-none"
     >
-      <StripItem current={onMain} label={`${name} · ${t('Main conversation')}`} onClick={openMain}>
-        <AgentAvatar
-          agentId={bot}
-          avatar={row?.avatar}
-          avatarBackground={row?.avatarBackground}
-          size={18}
-          showBadge={false}
-        />
-        <span className="truncate">{name}</span>
-        <span className="sr-only">{t('Main conversation')}</span>
+      {/* The header above already shows the Bot's name and face. */}
+      <StripItem current={onMain} label={t('Main conversation')} onClick={openMain}>
+        <span className="truncate">{t('Main|topic tab')}</span>
       </StripItem>
       {topics.map((topic, index) => {
         const title = topicTitle(topic, index)
@@ -192,20 +188,21 @@ export function BotTopicStrip({
             <Plus />
           )
         }
-        onClick={() =>
-          capabilities.includes('model') || capabilities.includes('instructions')
-            ? setChoosing(true)
-            : start()
-        }
+        onClick={() => {
+          if (asksFirst) setChoosing('first')
+          // The main chat runs on the Bot's own model, which the server takes by default.
+          else start(direct && !onMain ? { from: current } : undefined)
+        }}
       />
       {choosing && (
         <StartTopicDialog
           teamId={teamId}
           capabilities={capabilities}
           nativeRuntimeId={nativeRuntimeId}
+          refused={choosing === 'refused'}
           busy={create.isPending}
           onStart={start}
-          onClose={() => setChoosing(false)}
+          onClose={() => setChoosing(null)}
         />
       )}
       <span id={describedBy} className="sr-only">
