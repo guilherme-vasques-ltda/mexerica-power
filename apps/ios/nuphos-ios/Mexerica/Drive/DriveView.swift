@@ -252,7 +252,7 @@ struct MexericaDriveView: View {
     @ViewBuilder private var bottomBar: some View {
         if let picked {
             HStack {
-                Text("\(picked.count) selected")
+                (picked.count == 1 ? Text("1 selected") : Text("\(picked.count) selected"))
                 Spacer()
                 Button("Move") {
                     let asks = items.filter { picked.contains($0.id) }.compactMap { move($0) }

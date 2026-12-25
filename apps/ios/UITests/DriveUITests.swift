@@ -136,7 +136,7 @@ final class DriveUITests: XCTestCase {
             let failure = item("mexerica-drive-failure", in: app)
             XCTAssertTrue(failure.waitForExistence(timeout: 10), "A refused item is not named")
             XCTAssertTrue(failure.label.hasPrefix("Clientes:"), failure.label)
-            XCTAssertTrue(app.staticTexts["1 selecionados"].exists, "Only what failed stays picked")
+            XCTAssertTrue(app.staticTexts["1 selecionado"].exists, "Only what failed stays picked")
             shot("drive-move-partial-\(style)")
         }
     }

@@ -23,6 +23,12 @@ struct DriveDetailsView: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
+                if let onPrimary {
+                    Section {
+                        Button(action: onPrimary) { primaryTitle.frame(maxWidth: .infinity, minHeight: 32) }
+                            .accessibilityIdentifier("mexerica-drive-details-action")
+                    }
+                }
                 Section {
                     let fields = fields
                     ForEach(fields.indices, id: \.self) { index in
@@ -30,12 +36,6 @@ struct DriveDetailsView: View {
                     }
                 }
                 if case .folder = item { preview }
-                if let onPrimary {
-                    Section {
-                        Button(action: onPrimary) { primaryTitle.frame(maxWidth: .infinity, minHeight: 32) }
-                            .accessibilityIdentifier("mexerica-drive-details-action")
-                    }
-                }
             }
             .navigationTitle("Details")
             .navigationBarTitleDisplayMode(.inline)
