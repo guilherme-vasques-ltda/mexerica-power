@@ -4,7 +4,8 @@ import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-
 import { logEvent } from '@/lib/observability'
 
 import { askedByOwner } from './asker'
-import { dispatchExtensionCall, listExtensionLinks } from './hub'
+import { callChrome } from './hold'
+import { listExtensionLinks } from './hub'
 import {
   chromeExtensionToolInputSchema,
   neutralizeUntrustedText,
@@ -91,7 +92,7 @@ export async function chromeExtTurnLine(args: {
 
 function formatExtensionResult(
   op: string,
-  result: Awaited<ReturnType<typeof dispatchExtensionCall>>,
+  result: Awaited<ReturnType<typeof callChrome>>,
 ): ToolResult {
   if (!result.ok) {
     const codeSuffix = result.code ? ` (${result.code})` : ''
@@ -186,7 +187,7 @@ export function chromeExtensionToolModule(ctx: PreviewToolContext): PreviewToolM
           ...(input.label ? { label: input.label } : {}),
         }
 
-        const result = await dispatchExtensionCall({
+        const result = await callChrome({
           userId: ctx.userId,
           teamId: ctx.teamId,
           sessionId: ctx.sessionId,

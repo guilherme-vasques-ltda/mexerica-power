@@ -7,9 +7,10 @@ import { WorkspaceTabContext } from '../../hooks/useWorkspaceTab.ts'
 import { useChatSwitchShown } from '../../lib/chatSwitchTiming.ts'
 import { onChatTitleChanged } from '../../lib/chatTitleEvents.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
+import { readAgain } from '../../lib/query/readAgain.ts'
 import { prefetchTask } from '../agent/panel/taskTranscript.ts'
 
-import { pushed, useAgentChanges, usePushed } from './agentChanges.ts'
+import { markBehind, pushed, useAgentChanges, usePushed } from './agentChanges.ts'
 import { channelRevision } from './channelRevision.ts'
 import { listedConversation } from './channelShared.ts'
 
@@ -98,9 +99,9 @@ export function usePrefetchRecentChannels(teamId: string, listed: AgentConversat
 export function refreshChannel(client: QueryClient, teamId: string, channelId: string) {
   const queryKey = queryKeys.channel(teamId, channelId)
 
-  client.setQueryData<Channel>(queryKey, (last) => last && { ...last, revision: '' })
+  markBehind(client, queryKey)
 
-  return client.invalidateQueries({ queryKey, exact: true })
+  return readAgain(client, { queryKey, exact: true }, () => markBehind(client, queryKey))
 }
 
 /** While failing, wait longer the longer it has failed: by how long since the last success,
