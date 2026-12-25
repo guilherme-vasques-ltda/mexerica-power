@@ -6,7 +6,49 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
 export const SESSAO = 'prova'
-const PREPARE = fileURLToPath(new URL('../../../local-runtime/prepare.mjs', import.meta.url))
+export const VERSAO = process.env.MOTOR_VERSAO ?? '0.76.7'
+/** From 0.86.0 on, shortcuts and special clicks are arguments of press_key and click. */
+export const NOVO = VERSAO !== '0.76.7'
+const SOMAS = {
+  '0.76.7': {
+    'darwin-universal': '8cd60adefe259bae9145709963b19c743b867523fa043c1d24bc59347ab8c2bd',
+    'windows-x86_64': '72659ae081c8d0bdbd907992b40b4618d459b19f9fe0bd894ce24ba3065e5d31',
+  },
+  '0.86.0': {
+    'darwin-universal': '0464fca702b31f3d894ad81ef5b4d54b70a1efd0ecb63a9cd75602a8ad7eaec6',
+    'windows-x86_64': '26f2ff7ec32917113cbc72bdd3f85c5a62890df053a17a8e760c2bdd371a87f1',
+  },
+}
+const ARGUMENTOS = [
+  ...['mcp', '--direct'],
+  ...(process.platform === 'darwin' ? ['--embedded'] : []),
+  ...(NOVO && process.platform === 'win32' ? ['--legacy-mcp'] : []),
+]
+
+/** The same action in the words of the driver under proof. */
+function traduzir(name, args) {
+  if (!NOVO) return [name, args]
+  if (name === 'hotkey') {
+    const { keys, ...resto } = args
+
+    return ['press_key', { ...resto, key: keys.at(-1), modifiers: keys.slice(0, -1) }]
+  }
+  if (name === 'run_steps' && Array.isArray(args.steps))
+    return [
+      name,
+      {
+        ...args,
+        steps: args.steps.map((passo) => {
+          if (!passo.tool) return passo
+          const [tool, traduzidos] = traduzir(passo.tool, passo.args)
+
+          return { tool, args: traduzidos }
+        }),
+      },
+    ]
+
+  return [name, args]
+}
 
 /** Downloads the driver prepare.mjs pins for this system, with the same digest check. */
 export function baixarMotor(destino) {
@@ -14,9 +56,8 @@ export function baixarMotor(destino) {
   const sabor = win
     ? `windows-${process.arch === 'arm64' ? 'arm64' : 'x86_64'}`
     : 'darwin-universal'
-  const fonte = readFileSync(PREPARE, 'utf8')
-  const versao = /const CUA_DRIVER = \{\s*version: '([^']+)'/.exec(fonte)?.[1]
-  const digest = new RegExp(`'${sabor}': \\{[^}]*sha256: '([0-9a-f]{64})'`).exec(fonte)?.[1]
+  const versao = VERSAO
+  const digest = SOMAS[versao]?.[sabor]
 
   if (!versao || !digest) throw new Error(`no pinned driver for ${sabor}`)
   const nome = `cua-driver-rs-${versao}-${sabor}`
@@ -45,18 +86,19 @@ export function baixarMotor(destino) {
 }
 
 const ENTRADA = [
-  ...['click', 'double_click', 'right_click', 'type_text', 'press_key'],
-  ...['hotkey', 'scroll', 'drag'],
+  ...['click', 'type_text', 'press_key', 'scroll', 'drag'],
+  ...(NOVO ? [] : ['double_click', 'right_click', 'hotkey']),
 ]
 const LIVRES = [
   ...['start_session', 'end_session', 'launch_app', 'list_windows', 'get_window_state'],
-  ...['set_value', 'run_steps', 'run_script', 'verify_state', 'zoom', 'invoke_menu'],
+  ...['set_value', 'run_steps', 'run_script', 'verify_state', 'invoke_menu'],
   ...['clipboard_read', 'clipboard_write'],
 ]
 export const NAVEGADOR = [
   ...['start_session', 'end_session', 'list_windows', 'browser_prepare', 'get_browser_state'],
-  ...['browser_navigate', 'browser_click', 'browser_type', 'browser_select'],
-  ...['browser_pointer', 'browser_dialog', 'browser_download'],
+  ...(NOVO
+    ? ['browser_cdp']
+    : ['browser_navigate', 'browser_click', 'browser_type', 'browser_select']),
 ]
 const lista = (itens, recuo) => itens.map((item) => `${recuo}- ${item}\n`).join('')
 
@@ -138,7 +180,7 @@ export class Motor {
     // As the Desktop starts it: on a Mac, embedded, so macOS answers for the process that spawned it.
     const embutido = process.platform === 'darwin'
 
-    this.processo = spawn(programa, ['mcp', '--direct', ...(embutido ? ['--embedded'] : [])], {
+    this.processo = spawn(programa, ARGUMENTOS, {
       env: {
         ...process.env,
         ...(embutido ? { CUA_DRIVER_EMBEDDED: '1' } : {}),
@@ -192,7 +234,8 @@ export class Motor {
     })
   }
 
-  async chamar(name, args = {}) {
+  async chamar(nome, argumentos = {}) {
+    const [name, args] = traduzir(nome, argumentos)
     const inicio = performance.now()
     const resposta = await this.pedir('tools/call', {
       name,
