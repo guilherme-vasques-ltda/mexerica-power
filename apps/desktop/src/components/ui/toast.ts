@@ -189,8 +189,12 @@ export const toast = {
   info: (
     title: ReactNode,
     description?: ReactNode,
-    opts?: { action?: ToastAction; timeoutMs?: number },
-  ) => emit('info', title, description, opts?.action, { timeoutMs: opts?.timeoutMs }),
+    opts?: { action?: ToastAction; timeoutMs?: number; dedupe?: boolean },
+  ) =>
+    emit('info', title, description, opts?.action, {
+      timeoutMs: opts?.timeoutMs,
+      dedupe: opts?.dedupe,
+    }),
 }
 
 // Dev convenience: trigger toasts straight from the devtools console, e.g.
