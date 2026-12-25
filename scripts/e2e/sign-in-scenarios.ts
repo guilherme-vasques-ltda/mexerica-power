@@ -1,5 +1,5 @@
 // Signing in to a fresh Desktop, the first thing every run does.
-import { artifacts } from './processes.ts'
+import { artifacts, until } from './processes.ts'
 
 import type { Scenario } from './ui.ts'
 
@@ -36,6 +36,17 @@ export const signInScenarios: Scenario[] = [
       await page.getByText('Enter the 6-digit code').waitFor()
       // Entering the sixth digit submits the form.
       await page.locator('input[placeholder="000000"]').fill(stack.signInCode(stack.email) ?? '')
+      // A new account accepts both documents first.
+      const accept = page.getByRole('button', { name: 'Accept and continue' })
+
+      await accept.waitFor()
+      // The screen starts over when the server asks again while it is open.
+      await until('both documents to be ticked', async () => {
+        for (const box of await page.getByRole('checkbox').all()) await box.check({ timeout: 2000 })
+
+        return accept.isEnabled()
+      })
+      await accept.click()
       await page.getByText('Start with your first Bot').waitFor()
     },
   },

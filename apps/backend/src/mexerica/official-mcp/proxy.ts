@@ -10,6 +10,7 @@ import { logEvent } from '@/lib/observability'
 import { assertConnectorAllowed } from '../bot-packs/call-guard'
 import { botSourceOf } from '../bot-topics/bot-source'
 import { enforceConfiguredConnectionPolicy } from '../connection-policy-store'
+import { countConnectorCall } from '../connector-usage/count'
 import { catalogFetch } from '../mcp-discovery/forward-scope'
 
 import { providerAvailable } from './availability'
@@ -195,15 +196,31 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       await assertConnectorAllowed(c.get('agent'), teamId, account, deps.packs)
     })
 
+    const until = () =>
+      AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)])
+    const counted = (run: () => Promise<Response>) =>
+      countConnectorCall(
+        {
+          userId: usable.connection.userId,
+          origin: 'mcp',
+          connector: provider.id,
+          calls: check?.calls ?? 0,
+        },
+        run,
+        (answer) => answer.ok,
+      )
+
     if (provider.id === 'rankagents') {
-      return rankAgentsReply({
-        provider,
-        connection: usable.connection,
-        body,
-        send,
-        signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
-        deps,
-      })
+      return counted(() =>
+        rankAgentsReply({
+          provider,
+          connection: usable.connection,
+          body,
+          send,
+          signal: until(),
+          deps,
+        }),
+      )
     }
     const headers = new Headers()
 
@@ -243,12 +260,9 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     let response: Response
 
     try {
-      response = await send(provider.resource, {
-        method,
-        headers,
-        body,
-        signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
-      })
+      response = await counted(() =>
+        send(provider.resource, { method, headers, body, signal: until() }),
+      )
     } catch (error) {
       if (error instanceof OutboundBlockedError) {
         throw new AppError(error.status, 'outbound_blocked', error.message)

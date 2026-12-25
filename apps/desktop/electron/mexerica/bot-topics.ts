@@ -1,7 +1,11 @@
 // Blank conversations with a Bot (MEP-1539): main asks the server, which holds who owns what.
 import { callJson, teamQuery } from '../agent/http.ts'
 
-import type { NewBotTopic, TopicDecisionAnswer } from '../../shared/mexerica/bot-topics.ts'
+import type {
+  NewBotTopic,
+  TopicDecisionAnswer,
+  TopicModel,
+} from '../../shared/mexerica/bot-topics.ts'
 
 export const BOT_TOPICS_TIMEOUT_MS = 12_000
 // The server asks the connection for its models before it opens one with a model: that can take
@@ -20,13 +24,16 @@ export function listBotTopics(teamId: string, botSessionId: string): Promise<unk
   )
 }
 
-/** Only what the person chose travels: the connection and model, and the topic's own rule. */
+/**
+ * Only what the person chose travels: the connection and model, the topic it starts like, and the
+ * topic's own rule.
+ */
 export function createBotTopic(
   teamId: string,
   botSessionId: string,
   options: NewBotTopic = {},
 ): Promise<unknown> {
-  const { model } = options
+  const { model, from } = options
   const instructions = options.instructions?.trim()
 
   return callJson(
@@ -35,9 +42,25 @@ export function createBotTopic(
     {
       teamId,
       ...(model ? { model: { runtimeId: model.runtimeId, modelId: model.modelId } } : {}),
+      ...(from ? { from } : {}),
       ...(instructions ? { instructions } : {}),
     },
-    model ? BOT_TOPIC_WITH_MODEL_TIMEOUT_MS : BOT_TOPICS_TIMEOUT_MS,
+    model || from ? BOT_TOPIC_WITH_MODEL_TIMEOUT_MS : BOT_TOPICS_TIMEOUT_MS,
+  )
+}
+
+/** Moves a topic that has not started to another connection and model. */
+export function setBotTopicModel(
+  teamId: string,
+  botSessionId: string,
+  topicSessionId: string,
+  model: TopicModel,
+): Promise<unknown> {
+  return callJson(
+    'PATCH',
+    `${route(botSessionId)}/${encodeURIComponent(topicSessionId)}`,
+    { teamId, model: { runtimeId: model.runtimeId, modelId: model.modelId } },
+    BOT_TOPIC_WITH_MODEL_TIMEOUT_MS,
   )
 }
 
@@ -73,6 +96,13 @@ export const botTopicsChannels = {
     botSessionId: string,
     options?: NewBotTopic,
   ) => createBotTopic(teamId, botSessionId, options),
+  'agent:mexericaSetBotTopicModel': (
+    _e: unknown,
+    teamId: string,
+    botSessionId: string,
+    topicSessionId: string,
+    model: TopicModel,
+  ) => setBotTopicModel(teamId, botSessionId, topicSessionId, model),
   'agent:mexericaAnswerTopicDecision': (
     _e: unknown,
     teamId: string,

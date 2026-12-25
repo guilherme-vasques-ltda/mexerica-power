@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { AgendasPanel } from '../agendas/AgendasPanel'
 import { BoxAccountsPage } from '../box-accounts/BoxAccountsPage'
 import { CalendlyScreen } from '../calendly/CalendlyPage'
@@ -6,10 +7,27 @@ import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
 import { OfficialMcpDetail } from '../official-mcp/OfficialMcpDetail'
 import { OttoPage } from '../otto/OttoPage'
 
-import { CatalogReturn } from './CatalogConnections'
+import { CatalogConnectionList, CatalogReturn } from './CatalogConnections'
 import { CatalogServiceDetail } from './CatalogGrid'
+import { useCatalogConnections } from './use-catalog'
 
 import type { CatalogGridState } from './use-catalog-grid'
+
+/** The Calendly accounts connected through Mexerica Plugins, managed from Calendly's page. */
+function CalendlyPluginAccounts({ grid }: { grid: CatalogGridState }) {
+  const rows = (useCatalogConnections(grid.teamId, grid.enabled) ?? []).filter(
+    ({ toolkit }) => toolkit === 'calendly',
+  )
+
+  if (!grid.caps || rows.length === 0) return null
+
+  return (
+    <section className="space-y-2 px-6 pb-8">
+      <h3 className="text-[13px] font-medium text-main">{t('Mexerica Plugins')}</h3>
+      <CatalogConnectionList teamId={grid.teamId} capabilities={grid.caps} rows={rows} />
+    </section>
+  )
+}
 
 /** The open connector's page, in the place of the list. */
 export function ConnectorDetailPage({ grid }: { grid: CatalogGridState }) {
@@ -31,7 +49,10 @@ export function ConnectorDetailPage({ grid }: { grid: CatalogGridState }) {
       ) : grid.mintlify.open ? (
         <MintlifySearchPage added={grid.mintlify.added} problem={grid.mintlify.problem} />
       ) : grid.agendas.calendly ? (
-        <CalendlyScreen teamId={grid.agendas.teamId} />
+        <>
+          <CalendlyScreen teamId={grid.agendas.teamId} />
+          <CalendlyPluginAccounts grid={grid} />
+        </>
       ) : grid.agendas.open && grid.agendas.state ? (
         <AgendasPanel
           teamId={grid.agendas.teamId}

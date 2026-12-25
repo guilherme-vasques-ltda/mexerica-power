@@ -100,7 +100,7 @@ export const OUTSIDE_TOOLS: ReadonlySet<string> = new Set([
   ...['update_box', 'request_user_decision', 'update_user_decision', 'withdraw_user_decision'],
   ...['port_forward_start', 'port_forward_stop', 'get_kubeconfig', 'slack_list_destinations'],
   ...['slack_post', 'slack_read', 'slack_members', 'lark_list_destinations', 'lark_post'],
-  ...['skyberga_show', 'skyberga_act', 'skyberga_browser', 'skyberga_ink'],
+  ...['skyberga_show', 'skyberga_act', 'skyberga_browser', 'skyberga_ink', 'skyberga_steps'],
   ...['personal_tasks_list', 'personal_task_create', 'personal_people_find'],
   ...['personal_person_create', 'personal_notes_find', 'personal_note_create'],
   ...['personal_person_update', 'personal_note_update', 'local_data'],

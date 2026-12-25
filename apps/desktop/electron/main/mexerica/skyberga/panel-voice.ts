@@ -185,13 +185,14 @@ export function createPanelVoice(options: PanelVoiceOptions) {
   function refresh() {
     if (disposed) return
     const session = options.session()
-    const { quick, listenWhilePointing } = settings()
     const free = session !== null && allowed() && !options.liveOn()
 
     if (!session || session.id !== wakeless) wakeless = null
     if (take && (!free || take.session !== session.id)) close()
-    if (take?.mode === 'wake' && !quick.voiceContinuous) close()
     if (!free) return
+    const { quick, listenWhilePointing } = settings()
+
+    if (take?.mode === 'wake' && !quick.voiceContinuous) close()
     if (!session.pointing) {
       pointed = false
       if (take?.mode === 'point') return void end()

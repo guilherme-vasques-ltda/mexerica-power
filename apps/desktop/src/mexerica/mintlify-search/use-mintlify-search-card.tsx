@@ -46,6 +46,7 @@ export function mintlifySearchCards(card: MintlifySearchCardState, category: str
     {
       key: 'mexerica-mintlify',
       name: 'Mintlify',
+      source: 'native',
       connected: card.added,
       shared: card.added,
       node: (
@@ -60,7 +61,6 @@ export function mintlifySearchCards(card: MintlifySearchCardState, category: str
           installed={[]}
           connectedSummary={card.added ? { text: t('Connected'), attention: false } : null}
           logo={<MintlifyLogo />}
-          actionLabel={card.added ? t('Manage') : t('Open')}
           onActivate={show}
           onAdd={show}
           onOpen={show}

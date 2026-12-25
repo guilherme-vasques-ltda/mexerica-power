@@ -75,6 +75,7 @@ import { setupOpenAIAsyncIndexes } from '@/mexerica/openai-async/store'
 import { setupPersonalTasksIndexes } from '@/mexerica/personal-tasks/store'
 import { setupPersonalNotesIndexes } from '@/mexerica/personal-notes/store'
 import { setupPersonalPeopleIndexes } from '@/mexerica/personal-people/store'
+import { setupConnectorUsageIndexes } from '@/mexerica/connector-usage/store'
 import { setupMcpCallAuditIndexes } from '@/mexerica/mcp-call-audit/store'
 import { setupMcpElicitationIndexes } from '@/mexerica/mcp-extras/elicitation-store'
 import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
@@ -173,6 +174,7 @@ export async function setupIndexes(): Promise<void> {
     ['webhook-replay', setupWebhookReplayIndexes],
     ['openai-async', setupOpenAIAsyncIndexes],
     ['mcp-call-audit', setupMcpCallAuditIndexes],
+    ['connector-usage', setupConnectorUsageIndexes],
     ['external-mcp', setupExternalMcpIndexes],
     ['reminders', setupReminderIndexes],
     ['computer-waits', setupComputerWaitIndexes],
