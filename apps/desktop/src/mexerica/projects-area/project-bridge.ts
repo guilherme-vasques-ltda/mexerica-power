@@ -44,17 +44,3 @@ export async function projectRequest(teamId: string, op: ProjectOperation): Prom
 
   return response.value
 }
-
-/** Whether this server offers every one of these; an older one, or a failed check, says no. */
-export async function projectsOffer(teamId: string, ...keys: string[]): Promise<boolean> {
-  try {
-    const response = await projectsApi().mexericaProjects(teamId, { kind: 'capabilities' })
-
-    if (!response.ok) return false
-    const value = response.value as Record<string, unknown> | null
-
-    return keys.every((key) => value?.[key] === 1)
-  } catch {
-    return false
-  }
-}

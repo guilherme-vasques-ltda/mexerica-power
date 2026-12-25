@@ -1,12 +1,7 @@
 // Deliverables (MEP-1296) as the app calls them: the same project bridge `projects/client.ts`
 // uses, with operations main turns into the deliverables routes. Read failures keep the HTTP
 // status and the server code so the page says what happened in words.
-import {
-  ProjectBridgeError,
-  projectRequest as request,
-  projectsApi,
-  projectsOffer,
-} from '../project-bridge.ts'
+import { ProjectBridgeError, projectRequest as request, projectsApi } from '../project-bridge.ts'
 
 import { parseDeliverableAnswer, parseDeliverableList } from './parse.ts'
 
@@ -17,13 +12,6 @@ import type {
   DeliverableFilter,
   DeliverableSummary,
 } from './contract.ts'
-
-/** Whether this server offers project deliverables; an older one says no. */
-export const deliverablesEnabled = (teamId: string) => projectsOffer(teamId, 'deliverables')
-
-/** Whether this server reads a cited deliverable with the citer's access (MEP-1308). */
-export const deliverableMentionsEnabled = (teamId: string) =>
-  projectsOffer(teamId, 'deliverables', 'deliverableMentions')
 
 export function deliverableAnswer(value: unknown): Deliverable {
   const item = parseDeliverableAnswer(value)

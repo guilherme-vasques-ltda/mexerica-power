@@ -1,6 +1,6 @@
 // The versions and the trash of a project's deliverables (MEP-1307), as the server sends them and
 // as the app calls them through the same project bridge the deliverables use.
-import { ProjectBridgeError, projectRequest as request, projectsOffer } from '../project-bridge.ts'
+import { ProjectBridgeError, projectRequest as request } from '../project-bridge.ts'
 
 import { deliverableAnswer } from './client.ts'
 import { isDeliverableKind, isDeliverableStatus } from './contract.ts'
@@ -89,10 +89,6 @@ export function parseTrashed(value: unknown): TrashedDeliverable | null {
     purgeAfter: row.purgeAfter,
   }
 }
-
-/** Whether this server keeps versions and a trash; an older one says no. */
-export const deliverableHistoryEnabled = (teamId: string) =>
-  projectsOffer(teamId, 'deliverables', 'deliverableHistory')
 
 export const listVersions = async (teamId: string, projectId: string, deliverableId: string) =>
   items(await request(teamId, { kind: 'deliverableVersions', projectId, deliverableId })).flatMap(

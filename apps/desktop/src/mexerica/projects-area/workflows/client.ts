@@ -1,7 +1,7 @@
 // Workflows (MEP-1389) as the app calls them: the same project bridge `projects/client.ts`
 // uses, with operations main turns into workflow routes. Failures keep the HTTP status and the
 // server code so the page says what happened in words.
-import { ProjectBridgeError, projectRequest as request, projectsOffer } from '../project-bridge.ts'
+import { ProjectBridgeError, projectRequest as request } from '../project-bridge.ts'
 
 import { isWorkflowId } from './contract.ts'
 import { parseStoppedAutomations } from './parse-repair.ts'
@@ -22,9 +22,6 @@ import type {
   WorkflowRun,
   WorkflowTemplate,
 } from './contract.ts'
-
-/** Whether this server offers project workflows; an older one says no. */
-export const workflowsEnabled = (teamId: string) => projectsOffer(teamId, 'projectWorkflows')
 
 export async function listWorkflows(teamId: string, projectId: string): Promise<WorkflowList> {
   return parseWorkflowList(await request(teamId, { kind: 'workflows', projectId }))

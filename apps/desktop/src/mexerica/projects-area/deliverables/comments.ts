@@ -1,7 +1,7 @@
 // Comments held by a passage of a deliverable (MEP-1306), as the server sends them and as the app
 // calls them through the same project bridge the deliverables use. Unknown fields are dropped.
 import { t } from '../../../i18n/index.ts'
-import { ProjectBridgeError, projectRequest as request, projectsOffer } from '../project-bridge.ts'
+import { ProjectBridgeError, projectRequest as request } from '../project-bridge.ts'
 
 import { parseSource } from './parse.ts'
 import { sendToBot } from './summary.ts'
@@ -113,10 +113,6 @@ const parseAnswer = (value: unknown): DeliverableComment => {
 
   return item
 }
-
-/** Whether this server keeps comments on deliverables; an older one says no. */
-export const deliverableCommentsEnabled = (teamId: string) =>
-  projectsOffer(teamId, 'deliverables', 'deliverableComments')
 
 export async function listComments(
   teamId: string,

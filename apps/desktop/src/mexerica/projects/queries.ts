@@ -33,8 +33,11 @@ export const projectCapabilitiesQuery = (teamId: string, userId: string) =>
     retry: false,
   })
 
-/** One thing this team's server announces; an older server, a signed-out window or a failure say no. */
-function useCapability(teamId: string | undefined, key: keyof ProjectCapabilities): boolean {
+/**
+ * One thing this team's server announces. An older server and a signed-out window say no, and so
+ * does a check that never got an answer; one that fails later keeps the last answer.
+ */
+export function useCapability(teamId: string | undefined, key: keyof ProjectCapabilities): boolean {
   const userId = useCurrentUser()?.id ?? ''
   const check = useQuery(
     { ...projectCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },

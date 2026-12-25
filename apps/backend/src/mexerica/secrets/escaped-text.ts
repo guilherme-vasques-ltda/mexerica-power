@@ -4,6 +4,11 @@
 // them can end in a letter, which glues itself to the token that comes right after.
 const ESCAPE = /(?:[^\P{Cc}\s]|\\u001[Bb])\[[\d;?]{0,32}[A-Za-z]|\\(?:[bfnrt]|u[\dA-Fa-f]{4})/gu
 
+const PERCENT_ESCAPE = /%[0-9a-f]{2}/gi
+
+/** `text` with each percent escape of a URL (`%3D`) as spaces, for the same reason and as long. */
+export const percentAsSpace = (text: string) => text.replace(PERCENT_ESCAPE, '   ')
+
 /** `text` with each escape as blank space of the same length, so every offset still holds. */
 export function escapesAsSpace(text: string): string {
   return text.replace(ESCAPE, (escape) => (escape === '\\t' ? '\t' : '\n').repeat(escape.length))

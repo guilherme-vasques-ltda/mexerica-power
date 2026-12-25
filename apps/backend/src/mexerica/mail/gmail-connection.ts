@@ -12,7 +12,7 @@ import { NETWORK_TIMEOUT_MS } from './network'
 
 import type { GmailRow } from './accounts'
 import type { MailRun, MailScope } from './plugin'
-import type { GmailOperation } from '../gmail-suspension'
+import type { GmailOperation, GmailSuspension } from '../gmail-suspension'
 
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me'
 
@@ -68,7 +68,28 @@ function parsed(data: unknown): unknown {
   }
 }
 
-export function createGmailConnection(post: GmailPost = composioPostOnce) {
+export function createGmailConnection(
+  post: GmailPost = composioPostOnce,
+  suspended: GmailSuspension = gmailSuspended,
+) {
+  /** Each connected address and whether it is switched off, from our own records alone. */
+  async function linked(scope: MailScope): Promise<Map<string, boolean>> {
+    // The first connection of an address is the one a request would use.
+    const found = new Map<string, string>()
+
+    for (const { id, address } of await connections(scope))
+      if (!found.has(address)) found.set(address, id)
+
+    return new Map(
+      await Promise.all(
+        [...found].map(
+          async ([address, accountId]) =>
+            [address, await suspended({ ...scope, accountId }, 'read')] as const,
+        ),
+      ),
+    )
+  }
+
   /**
    * One request, never repeated. The connection is looked up each time, so one removed, or switched
    * off for the person, stops here at once.
@@ -84,7 +105,7 @@ export function createGmailConnection(post: GmailPost = composioPostOnce) {
     const connection = (await connections(scope)).find(({ address }) => address === row.address)
 
     if (!connection) throw mailErrors.gmailReconnect()
-    if (await gmailSuspended({ ...scope, accountId: connection.id }, operation))
+    if (await suspended({ ...scope, accountId: connection.id }, operation))
       throw mailErrors.gmailOff()
     const { status, json } = await post(
       '/tools/execute/proxy',
@@ -146,7 +167,7 @@ export function createGmailConnection(post: GmailPost = composioPostOnce) {
       throw mailErrors.gmailReconnect()
   }
 
-  return { request, ask, verify }
+  return { request, ask, verify, linked }
 }
 
 export type GmailConnection = ReturnType<typeof createGmailConnection>

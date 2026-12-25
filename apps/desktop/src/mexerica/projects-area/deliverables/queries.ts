@@ -1,20 +1,17 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { queryOptions } from '@tanstack/react-query'
 
-import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { queryClient } from '../../../lib/query/client'
 import { queryKeys } from '../../../lib/query/keys'
+import { useCapability } from '../../projects/queries'
 
-import { deliverablesEnabled, listDeliverables, readDeliverable } from './client'
-import { deliverableCommentsEnabled, listComments } from './comments'
-import { deliverableHistoryEnabled } from './history'
+import { listDeliverables, readDeliverable } from './client'
+import { listComments } from './comments'
 
 import type { DeliverableFilter } from './contract'
 
 export const deliverableKeys = {
   all: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'mexerica-deliverables', userId] as const,
-  capabilities: (teamId: string, userId: string) =>
-    [...deliverableKeys.all(teamId, userId), 'capabilities'] as const,
   list: (teamId: string, userId: string, projectId: string, filter?: DeliverableFilter) =>
     [
       ...deliverableKeys.all(teamId, userId),
@@ -24,12 +21,8 @@ export const deliverableKeys = {
     ] as const,
   one: (teamId: string, userId: string, projectId: string, deliverableId: string) =>
     [...deliverableKeys.all(teamId, userId), 'item', projectId, deliverableId] as const,
-  commentsCapability: (teamId: string, userId: string) =>
-    [...deliverableKeys.all(teamId, userId), 'comments-capability'] as const,
   comments: (teamId: string, userId: string, projectId: string, deliverableId: string) =>
     [...deliverableKeys.all(teamId, userId), 'comments', projectId, deliverableId] as const,
-  historyCapability: (teamId: string, userId: string) =>
-    [...deliverableKeys.all(teamId, userId), 'history-capability'] as const,
   versions: (teamId: string, userId: string, projectId: string, deliverableId: string) =>
     [...deliverableKeys.all(teamId, userId), 'versions', projectId, deliverableId] as const,
   trash: (teamId: string, userId: string, projectId: string) =>
@@ -71,41 +64,21 @@ export const deliverableCommentsQuery = (
     refetchInterval: 60_000,
   })
 
-/** What the server offers barely changes: one check every five minutes, and a failed one says no. */
-function useDeliverableOffer(
-  teamId: string | undefined,
-  key: (teamId: string, userId: string) => readonly unknown[],
-  offered: (teamId: string) => Promise<boolean>,
-): boolean {
-  const userId = useCurrentUser()?.id ?? ''
-  const ready = Boolean(teamId && userId)
-  const check = useQuery(
-    {
-      queryKey: key(teamId ?? '', userId),
-      queryFn: () => offered(teamId ?? ''),
-      staleTime: 300_000,
-      refetchInterval: 300_000,
-      retry: false,
-      enabled: ready,
-    },
-    queryClient,
-  )
-
-  return ready && check.data === true
-}
-
 /** Whether this server keeps comments on deliverables (MEP-1306); an older one says no. */
-export const useDeliverableCommentsEnabled = (teamId: string | undefined) =>
-  useDeliverableOffer(teamId, deliverableKeys.commentsCapability, deliverableCommentsEnabled)
+export function useDeliverableCommentsEnabled(teamId: string | undefined): boolean {
+  return useCapability(teamId, 'deliverableComments')
+}
 
 /** Whether this server keeps versions and a trash for deliverables (MEP-1307); an older one says
  *  no, and a deletion there is for good. */
-export const useDeliverableHistoryEnabled = (teamId: string | undefined) =>
-  useDeliverableOffer(teamId, deliverableKeys.historyCapability, deliverableHistoryEnabled)
+export function useDeliverableHistoryEnabled(teamId: string | undefined): boolean {
+  return useCapability(teamId, 'deliverableHistory')
+}
 
 /** Whether this server offers project deliverables (MEP-1296); an older one says no. */
-export const useDeliverablesEnabled = (teamId: string | undefined) =>
-  useDeliverableOffer(teamId, deliverableKeys.capabilities, deliverablesEnabled)
+export function useDeliverablesEnabled(teamId: string | undefined): boolean {
+  return useCapability(teamId, 'deliverables')
+}
 
 export function refreshDeliverables(teamId: string, userId: string, projectId?: string) {
   return queryClient.invalidateQueries({
