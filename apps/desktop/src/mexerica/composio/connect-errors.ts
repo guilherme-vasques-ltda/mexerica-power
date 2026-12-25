@@ -5,6 +5,9 @@ const CONNECT_ERRORS = {
   composio_connection_pending_limit: 'pending_limit',
   composio_service_needs_setup: 'needs_setup',
   composio_connections_not_configured: 'not_configured',
+  // The browser came back to an app that did not start this sign-in, or came back too late.
+  composio_connection_not_found: 'expired',
+  composio_request_failed: 'service',
 } as const
 
 const SETUP_REQUEST_ERRORS = {
@@ -22,7 +25,8 @@ export function setupRequestError(code: string | undefined): SetupRequestError {
     : 'failed'
 }
 
-export type CatalogConnectError = (typeof CONNECT_ERRORS)[keyof typeof CONNECT_ERRORS] | 'failed'
+export type CatalogConnectError =
+  (typeof CONNECT_ERRORS)[keyof typeof CONNECT_ERRORS] | 'server' | 'failed'
 
 export function catalogConnectError(code: string | undefined): CatalogConnectError {
   return code && Object.hasOwn(CONNECT_ERRORS, code)

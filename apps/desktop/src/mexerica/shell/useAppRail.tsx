@@ -12,6 +12,7 @@ import { BERGA_TOWER_PAGE } from '../berga/page'
 import { useBergaAttention, useBergaEnabled, useBergaPending } from '../berga/queries'
 import { useBergaSession } from '../berga/shell'
 import { useHiddenAreas } from '../areas/visibility'
+import { catalogTabOf } from '../catalog-hub/tabs'
 import { useDriveBrowser } from '../drive/browser'
 import { DRIVE_BROWSER } from '../drive/contract'
 import { usePersonalNotesEnabled } from '../personal-notes/client'
@@ -65,7 +66,6 @@ export type RailSidebarProps = Pick<
   | 'chatShown'
   | 'connectorsOpen'
   | 'onOpenMyPreferences'
-  | 'onOpenSettings'
   | 'onOpenComputers'
   | 'onOpenShortcutsHelp'
   | 'user'
@@ -180,11 +180,6 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
           ? { active: active === MAIL_PAGE, onOpen: () => onSelect(MAIL_PAGE) }
           : undefined
       }
-      plugins={
-        teamId
-          ? { active: active === 'team.plugins', onOpen: () => onSelect('team.plugins') }
-          : undefined
-      }
       resourceMonitor={
         teamId && resourceMonitor.data
           ? {
@@ -193,11 +188,10 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
             }
           : undefined
       }
-      connectors={{
-        open: props.connectorsOpen ?? false,
+      catalog={{
+        active: Boolean(props.connectorsOpen) || catalogTabOf(active) !== null,
         onOpen: () => onSelect('team.integrations'),
       }}
-      onOpenSettings={props.onOpenSettings}
       user={props.user}
       onOpenUserSettings={props.onOpenUserSettings}
       onLogout={props.onLogout}
