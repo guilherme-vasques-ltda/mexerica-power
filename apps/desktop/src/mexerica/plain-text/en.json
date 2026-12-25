@@ -465,6 +465,7 @@
   "Could not change the Task": "Could not change the Job",
   "Could not check stalled tasks.": "Could not check stalled jobs.",
   "Could not check the tasks.": "Could not check the jobs.",
+  "Could not confirm that the task reached the topic": "Could not confirm that the job reached the topic",
   "Could not confirm the task is idle right now. Try again in a moment.": "Could not confirm the job is idle right now. Try again in a moment.",
   "Could not gather the tasks": "Could not gather the jobs",
   "Could not leave task": "Could not leave job",

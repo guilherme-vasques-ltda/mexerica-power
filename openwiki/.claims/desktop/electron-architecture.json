@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8771349e6a6f9b05b6c752691e9f43a86d1e3804774e0162cf76df69369650a6",
+  "pageVersion": "sha256:7aee1d81071ed6599339e78474a7d4a97a86e906e93dff033dabf21b1aa228f5",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -8,11 +8,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:57acb8076cfa66a0504cd272e02e0b9b9516eedad5af4446f29b79a97b1738b4"
+          "version": "repo-file-v1:sha256:9a280b174d75a9563e39dcc96abdcebf3e9d63b3c52827fd533ea68abaed0492"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
-          "version": "repo-file-v1:sha256:11390fc2d272a70953bd9a21db134088f3ad71a9d6822ca9786af0a2e59bc242"
+          "version": "repo-file-v1:sha256:31dea00d75d44331cf1fd1b0646f804ad0b511c5b4c1e9cd7458726fe3f3b091"
         }
       ]
     },
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:be8bfdad34ad737288978fb94b6be934dce75046981fe9b0fc818fd2eecbe2b7"
+          "version": "repo-file-v1:sha256:a45675f415717ea03c14d57635b3894bdd01a334d5674557778c1d09a2e9e51b"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:ba9b663d0dc561dd42c3c88e70ae7991964df31bf593de2da733d2c2813253c2"
+          "version": "repo-file-v1:sha256:0d2632634c6ef05a88750c320a3e297df6375660d75d420025d787347564e5a1"
         }
       ]
     },
@@ -42,17 +42,17 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/app-paths.ts",
-          "version": "repo-file-v1:sha256:6906f5dacde2864b7709963e14e7f70a36319bc9eb2276e6ad8bbe2f9cea1526"
+          "version": "repo-file-v1:sha256:5c9cba1b86bec4c9249a67f4d561206ba63b869830efd09800ce2d50a35502f5"
         }
       ]
     },
     {
       "id": "claim_8306b99366b043dda0bb16cdcd737a5d",
-      "statement": "Desktop takes a single-instance lock so deep-link relaunches reach the running window via second-instance, handles open-url on macOS, registers the nuphos:// protocol only in packaged builds unless opted in, and opens a CDP port only when ATLAS_DEV_CDP_PORT is set.",
+      "statement": "Desktop takes a single-instance lock so deep-link relaunches reach the running window via second-instance, handles open-url on macOS, registers the mexerica:// protocol only in packaged builds unless opted in, and opens a CDP port only when ATLAS_DEV_CDP_PORT is set.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:ba9b663d0dc561dd42c3c88e70ae7991964df31bf593de2da733d2c2813253c2"
+          "version": "repo-file-v1:sha256:0d2632634c6ef05a88750c320a3e297df6375660d75d420025d787347564e5a1"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:ba9b663d0dc561dd42c3c88e70ae7991964df31bf593de2da733d2c2813253c2"
+          "version": "repo-file-v1:sha256:0d2632634c6ef05a88750c320a3e297df6375660d75d420025d787347564e5a1"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:ba9b663d0dc561dd42c3c88e70ae7991964df31bf593de2da733d2c2813253c2"
+          "version": "repo-file-v1:sha256:0d2632634c6ef05a88750c320a3e297df6375660d75d420025d787347564e5a1"
         }
       ]
     },
@@ -145,8 +145,8 @@
       "statement": "Desktop loads Workspace lazily and preloads it after startup authentication confirms a session. A test checks the static import graph.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/App.tsx#L32-L43",
-          "version": "repo-lines-v1:sha256:16a7e3295a41ec883262258e3548d7f9f01ee66cea6b35862b11777818df4c43:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYzU2OTJhYzc0YjE0NGM0YTQ1MTM2ZjNjM2E3NjlhMzgyMzVjYThjMjhjOTBiMGZjOWFkZThmMmVlNDEzYjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlOWQ4YTRmOTc1MThlYTVhMzJhY2YwODcwN2JkZDM4OGViNjVhY2MyOTc0ZjNhNWYzMmViMDEwYzIxOGNjY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjMTEwNDExMDMwNzYzYzMxNGQ2NmMzMzIwMDBmMzBjOTVlYTE3MzIzNzk5ZjQ2MTY3YjBiYzExOGY4NGU5ZTYifQ"
+          "resource": "repo://apps/desktop/src/App.tsx#L34-L45",
+          "version": "repo-lines-v1:sha256:562c7d689bdf081d6b2c1e5466544283a00ca0482aab927192083830c0564d5b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyODAxNWZmNGE2NDg1Zjk1NGE2YzkzODAxZWY3N2NkNjA5YzI0OGFlNjljYjY5ODhhMDdhYjM2M2I5MmMxY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjZjMzODBiYzFjMjEwNzlkNDlkODdiYjE3NGZkMDQwZjEyMzRlZmY4NTFmODNlMzk1MWExZDY4NjQxY2NkMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjODBlODAwMTQ3YmE0YjYyMDc5ODZiM2Q4MGRhNTVhOTYyNWZkZTk5ZmZiNjkwMDYyYmJkZTQyNDBiMGIxYTcifQ"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/startup-chunk.test.ts",
@@ -200,7 +200,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/voice/relay-contract.test.ts",
-          "version": "repo-file-v1:sha256:4964dbe0d803baa2376f57af37ca89f72b50c50207095ce31d38c59dd9891ed2"
+          "version": "repo-file-v1:sha256:523c179b9885f73528913605f5bd7d08d12201686b0c9db3bfca36fa615ef8d6"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/voice-relay.test.ts",
@@ -238,19 +238,19 @@
     },
     {
       "id": "claim_4605ec5d4269469d9e0cc3d0622d0c2c",
-      "statement": "The attachment and offline-draft bridge is also restricted to the app main frame. File progress events carry no presigned destination. Local draft commands are bound to the signed-in hub and account, and refuse persistence when operating-system encryption is unavailable.",
+      "statement": "The attachment and offline-draft bridge is also restricted to the app main frame. Local draft commands are bound to the signed-in hub and account, and refuse persistence when operating-system encryption is unavailable.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:be8bfdad34ad737288978fb94b6be934dce75046981fe9b0fc818fd2eecbe2b7"
+          "version": "repo-file-v1:sha256:a45675f415717ea03c14d57635b3894bdd01a334d5674557778c1d09a2e9e51b"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",
-          "version": "repo-file-v1:sha256:162239c99de0d38c0b7e12e15c930e3552502ab0acbf61d42468fd59db4a0cda"
+          "version": "repo-file-v1:sha256:16a08a97f9e18a01f41396c58f7a44a1750dbb808f47002f807565fe7d8739cd"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
-          "version": "repo-file-v1:sha256:eea592449988a1c38cbaa9652ce6b54f4c09d1de4b8a3a64517965c268f98d6e"
+          "version": "repo-file-v1:sha256:2c740fd13ee2f26f25357f257defd1f6431fc51c795c033f72bb7d964fa6d5e0"
         }
       ]
     },
@@ -310,7 +310,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/app-paths.ts",
-          "version": "repo-file-v1:sha256:6906f5dacde2864b7709963e14e7f70a36319bc9eb2276e6ad8bbe2f9cea1526"
+          "version": "repo-file-v1:sha256:5c9cba1b86bec4c9249a67f4d561206ba63b869830efd09800ce2d50a35502f5"
         },
         {
           "resource": "repo://apps/desktop/electron/main/updater.test.ts",
@@ -340,21 +340,21 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/project-workspace-ipc.test.ts",
-          "version": "repo-file-v1:sha256:752960d846c9250d1d1157cff0b324df5c7cac43d9846aff9f94b3a56d2012a6"
+          "version": "repo-file-v1:sha256:9d0c257d02f7101337c9725bf79dce489c435e93d06fa167bcd871746e432d91"
         }
       ]
     },
     {
       "id": "claim_c3c150c5511147965da56e1e12be506d",
-      "statement": "The local storage prototype uses SQLite and snapshot filters. Storage totals deduplicate physical files and include sidecars.",
+      "statement": "The local Bot records store uses SQLite and snapshot filters.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/test-fixtures/projects/dados.tsx",
-          "version": "repo-file-v1:sha256:dedc5b39c1e8ffc21f66068fdc549a71f1b52aa7b0ee7d1572327d4c755d9ff2"
+          "version": "repo-file-v1:sha256:cbeb60f79a96e224fc5162907e15ca41115b857acf864b761430e0dee659fb18"
         },
         {
           "resource": "repo://apps/desktop/test-fixtures/projects/storage-snapshot.ts",
-          "version": "repo-file-v1:sha256:bb8da2de769bf9037cf4ae49dd38ec949b576e99f34973bbed98df9ca05d20b0"
+          "version": "repo-file-v1:sha256:f98cbda8f647fd5f503c21ef9ba67ab90a432d972a08b985357fc6ac5c6d4ffa"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-data/records.test.ts",
@@ -362,13 +362,13 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/bot-data/local.ts",
-          "version": "repo-file-v1:sha256:464caef0f76a2cc056bdc8b4911dc0c0d227dbd519c27a6e19933880e33a54b0"
+          "version": "repo-file-v1:sha256:02adc96be5dfef7029d7d7f228d1c7d69af4fefc423a28262424b27407d53633"
         }
       ]
     },
     {
       "id": "claim_65cc374d4dbb841936c25102358071ea",
-      "statement": "Local cleanup revalidates a current preview and permission in an exclusive transaction. File removal requires separate confirmation and signing out preserves records.",
+      "statement": "Local cleanup revalidates a current preview and permission in an exclusive transaction. File removal requires separate confirmation.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/bot-data/disposal.test.ts",
@@ -380,7 +380,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-data/StorageActions.tsx",
-          "version": "repo-file-v1:sha256:074d462457a35ac14bd00ae278feef4fa9a9d43947d82dc2e24d1dd6f16bcae3"
+          "version": "repo-file-v1:sha256:a6d2de2d263a2915e17d6c93fd6db51af440ee3b843ef71e61f665d0802f824a"
         }
       ]
     },
@@ -412,11 +412,11 @@
       "evidence": [
         {
           "resource": "repo://packages/skyberga/README.md",
-          "version": "repo-file-v1:sha256:6ca71843f7cd9415c9c3d97ae8ee6fb9440962f2aba6fa0f5fa87dcff9fb318c"
+          "version": "repo-file-v1:sha256:94fd711e5027738475b0d3220c73147ad6cdf3ef1f13e941ce0b236717418a7a"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:b60b49468bb6b2dbc31a95fff24cefcddf33f87d6d7ffb739528c2d8066a2281"
+          "version": "repo-file-v1:sha256:36693c2b4a7a30fa7c05a978234c08b51eeb2e5cb7123b683c7217a0cccb4d5f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/tools.test.ts",
@@ -434,7 +434,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/session-controller.test.ts",
-          "version": "repo-file-v1:sha256:9a84be1687ac36becd8f27d07407510378a922b645bbba5036cc7912cf7297f7"
+          "version": "repo-file-v1:sha256:297076366fb95799a63536f83840a6ad031c1fea8f06bc806c99854b283dc2cd"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/decision-credentials.test.ts",
@@ -442,7 +442,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.test.tsx",
-          "version": "repo-file-v1:sha256:ecb52eaeff8b92ce2c7157dff0d7b33a64f402f48d4614cf54d88b312772e553"
+          "version": "repo-file-v1:sha256:07e989850e341af224b21bf967ec8bb18109f3a4f7cffcbab493d81fca45c697"
         },
         {
           "resource": "repo://packages/skyberga/src/providers.test.ts",
@@ -456,25 +456,25 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:57acb8076cfa66a0504cd272e02e0b9b9516eedad5af4446f29b79a97b1738b4"
+          "version": "repo-file-v1:sha256:9a280b174d75a9563e39dcc96abdcebf3e9d63b3c52827fd533ea68abaed0492"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
-          "version": "repo-file-v1:sha256:11390fc2d272a70953bd9a21db134088f3ad71a9d6822ca9786af0a2e59bc242"
+          "version": "repo-file-v1:sha256:31dea00d75d44331cf1fd1b0646f804ad0b511c5b4c1e9cd7458726fe3f3b091"
         }
       ]
     },
     {
       "id": "claim_5b7b3b453190bf932d7a21f523b2d82a",
-      "statement": "Desktop groups voice settings into five blocks, and the deployment passes the voice settings version through the recipe.",
+      "statement": "The deployment passes the voice settings version (MEXERICA_VOICE_SETTINGS_V2) through the recipe.",
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:f65e39a2579f8f03e015ecbca377960569329c5e9c324d01b27b40343854f044"
+          "version": "repo-file-v1:sha256:c3282457810c1f10858096369199dab9bfa52794507238c770d554c49460e9d5"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:b604471bbe68b2bebc64433ffd2543e9f1e4cf44416ea27a9b62bdcd0e2eb9cf"
+          "version": "repo-file-v1:sha256:e767dce8d3e5ef67d18687f459802f02b0869612fdeff42c03f910cbffbaf72f"
         }
       ]
     },
@@ -484,17 +484,17 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:ba9b663d0dc561dd42c3c88e70ae7991964df31bf593de2da733d2c2813253c2"
+          "version": "repo-file-v1:sha256:0d2632634c6ef05a88750c320a3e297df6375660d75d420025d787347564e5a1"
         }
       ]
     },
     {
       "id": "claim_035b69151568b912034a226e0933eaf7",
-      "statement": "Desktop takes a single-instance lock so deep-link relaunches reach the running window via second-instance, handles open-url on macOS, registers the nuphos:// protocol only in packaged builds unless opted in, and opens a CDP port only when ATLAS_DEV_CDP_PORT is set.",
+      "statement": "Desktop takes a single-instance lock so deep-link relaunches reach the running window via second-instance, handles open-url on macOS, registers the mexerica:// protocol only in packaged builds unless opted in, and opens a CDP port only when ATLAS_DEV_CDP_PORT is set.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:ba9b663d0dc561dd42c3c88e70ae7991964df31bf593de2da733d2c2813253c2"
+          "version": "repo-file-v1:sha256:0d2632634c6ef05a88750c320a3e297df6375660d75d420025d787347564e5a1"
         }
       ]
     },
@@ -504,7 +504,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:ba9b663d0dc561dd42c3c88e70ae7991964df31bf593de2da733d2c2813253c2"
+          "version": "repo-file-v1:sha256:0d2632634c6ef05a88750c320a3e297df6375660d75d420025d787347564e5a1"
         }
       ]
     },
@@ -514,7 +514,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:ba9b663d0dc561dd42c3c88e70ae7991964df31bf593de2da733d2c2813253c2"
+          "version": "repo-file-v1:sha256:0d2632634c6ef05a88750c320a3e297df6375660d75d420025d787347564e5a1"
         }
       ]
     },
@@ -524,25 +524,25 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:be8bfdad34ad737288978fb94b6be934dce75046981fe9b0fc818fd2eecbe2b7"
+          "version": "repo-file-v1:sha256:a45675f415717ea03c14d57635b3894bdd01a334d5674557778c1d09a2e9e51b"
         }
       ]
     },
     {
       "id": "claim_f21ef39c469a6537bbbecbdf1a50fc2f",
-      "statement": "The attachment and offline-draft bridge is also restricted to the app main frame. File progress events carry no presigned destination. Local draft commands are bound to the signed-in hub and account, and refuse persistence when operating-system encryption is unavailable.",
+      "statement": "The attachment and offline-draft bridge is also restricted to the app main frame. Local draft commands are bound to the signed-in hub and account, and refuse persistence when operating-system encryption is unavailable.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:be8bfdad34ad737288978fb94b6be934dce75046981fe9b0fc818fd2eecbe2b7"
+          "version": "repo-file-v1:sha256:a45675f415717ea03c14d57635b3894bdd01a334d5674557778c1d09a2e9e51b"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",
-          "version": "repo-file-v1:sha256:162239c99de0d38c0b7e12e15c930e3552502ab0acbf61d42468fd59db4a0cda"
+          "version": "repo-file-v1:sha256:16a08a97f9e18a01f41396c58f7a44a1750dbb808f47002f807565fe7d8739cd"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
-          "version": "repo-file-v1:sha256:eea592449988a1c38cbaa9652ce6b54f4c09d1de4b8a3a64517965c268f98d6e"
+          "version": "repo-file-v1:sha256:2c740fd13ee2f26f25357f257defd1f6431fc51c795c033f72bb7d964fa6d5e0"
         }
       ]
     }

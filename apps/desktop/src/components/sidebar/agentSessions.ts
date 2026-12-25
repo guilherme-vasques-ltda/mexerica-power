@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { hashKey, queryOptions, useQuery } from '@tanstack/react-query'
 
 import { api } from '../../api.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
@@ -9,25 +9,42 @@ import { AGENT_SESSIONS_POLL_MS } from './state.ts'
 
 import type { AgentConversation } from '../../api/agent-types.ts'
 import type { ConversationLifecycleFilter } from '../../mexerica/conversation-lifecycle/contract.ts'
-import type { QueryClient } from '@tanstack/react-query'
+import type { QueryClient, QueryKey } from '@tanstack/react-query'
 
 type Rows = AgentConversation[]
+
+const TASK_COMPLETION = 'task-completion'
+
+/** Whether two keys list the same Chats: same team and filter, with or without automatic completion. */
+const sameChats = (a: QueryKey, b: QueryKey) => {
+  const [first, second] = [a, b].map((key) =>
+    hashKey(key.filter((part) => part !== TASK_COMPLETION)),
+  )
+
+  return first === second
+}
 
 /** The team's Chats, newest activity first; an optional lifecycle filter is asked of the server. */
 export const agentSessionsQuery = (
   teamId: string,
   lifecycle?: ConversationLifecycleFilter,
   taskCompletion = false,
-) =>
-  queryOptions({
-    queryKey: lifecycle
-      ? [
-          ...queryKeys.agentSessions(teamId),
-          'lifecycle',
-          lifecycle,
-          ...(taskCompletion ? ['task-completion'] : []),
-        ]
-      : queryKeys.agentSessions(teamId),
+) => {
+  const listKey = lifecycle
+    ? [
+        ...queryKeys.agentSessions(teamId),
+        'lifecycle',
+        lifecycle,
+        ...(taskCompletion ? [TASK_COMPLETION] : []),
+      ]
+    : queryKeys.agentSessions(teamId)
+
+  return queryOptions({
+    queryKey: listKey,
+    // The server may announce automatic completion after the rows load: they stay while the same
+    // list loads again, but never another team's or another filter's.
+    placeholderData: (rows: Rows | undefined, previous) =>
+      previous && sameChats(previous.queryKey, listKey) ? rows : undefined,
     queryFn: async ({ client, queryKey, signal }) => {
       // The poll reads first pages only; a first listing or an invalidated one reads them all.
       const state = client.getQueryState<Rows>(queryKey)
@@ -58,6 +75,7 @@ export const agentSessionsQuery = (
       return (rows ?? []).filter((row) => !row.archivedAt)
     },
   })
+}
 
 /** {@link agentSessionsQuery}, polled; undefined until listed once. */
 export function useAgentSessions(

@@ -33,6 +33,8 @@ export type ConversationShellInput = {
   webhookId?: string
   delegation?: { requestId: string; promptHash: string }
   originChannelIds?: string[]
+  /** Mexerica (MEP-1783): the stop points a job keeps from the run that opened it. */
+  jobStopPoints?: string[]
   /** A thread's parent, whose readers it copies in place of what its source starts with. */
   parentGrants?: ReadGrants
   kind?: 'channel'

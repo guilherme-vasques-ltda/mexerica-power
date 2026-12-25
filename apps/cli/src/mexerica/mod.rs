@@ -2,9 +2,11 @@
 
 pub mod acted;
 pub mod approval_default;
+pub mod bot_package;
 pub mod callouts;
 pub mod chart_fallback;
 pub mod checklist;
+pub mod compact;
 pub mod engine;
 pub mod files;
 pub mod files_upload;

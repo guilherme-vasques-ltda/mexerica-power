@@ -9,15 +9,12 @@ mock.module('../agent/AgentAvatar', () => ({
   AgentAvatar: ({ size }: { size: number }) =>
     createElement('span', { 'data-avatar-size': String(size) }),
 }))
-mock.module('../agent/EditBotDialog', () => ({
-  EditBotDialog: ({ runtime }: { runtime?: { value: { label: string } | null } }) =>
-    createElement('div', { role: 'dialog' }, 'Edit Bot dialog', runtime?.value?.label),
-}))
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
   window: dom,
   navigator: dom.navigator,
+  CustomEvent: dom.CustomEvent,
   IS_REACT_ACT_ENVIRONMENT: true,
 }
 
@@ -46,7 +43,6 @@ async function render(props: Partial<Props>) {
         agent: { provider: 'claude-code' },
         owned: true,
         canOpenDesktop: false,
-        onEdited: () => null,
         ...props,
       }),
     )
@@ -63,6 +59,11 @@ async function render(props: Partial<Props>) {
 }
 
 test("the card shows the Bot's face and name, with Edit Bot for its owner", async () => {
+  const asked: unknown[] = []
+
+  dom.addEventListener('mexerica:open-settings', (event) =>
+    asked.push((event as unknown as CustomEvent).detail),
+  )
   const card = await render({ onOpenTask: () => null, canOpenDesktop: true })
 
   assert.ok(card.container.querySelector('[data-avatar-size="56"]'))
@@ -75,17 +76,8 @@ test("the card shows the Bot's face and name, with Edit Bot for its owner", asyn
 
   assert.ok(edit)
   await act(async () => edit.click())
-  assert.match(card.container.textContent, /Edit Bot dialog/)
-  await card.unmount()
-})
-
-test("the owner's runtime control reaches Edit Bot, where the runtime is changed", async () => {
-  const card = await render({
-    runtime: { value: { id: 'r1', provider: 'claude-code', label: 'Studio Mac' } },
-  })
-
-  await act(async () => card.button('Edit Bot')?.click())
-  assert.match(card.container.textContent, /Edit Bot dialogStudio Mac/)
+  // The one editor, in Settings, on this same Bot; where it runs is there too.
+  assert.deepEqual(asked, ['bots.list#general/bot'])
   await card.unmount()
 })
 

@@ -64,6 +64,7 @@ export type AgentTrigger = {
   timeZone?: string
   /** Every fire is delivered into this conversation instead of a new one. */
   targetSessionId?: string
+  targetBerga?: true
   messageTemplate: string
   enabled: boolean
   source?: AgentTriggerSource
@@ -74,6 +75,8 @@ export type AgentTrigger = {
   timeoutEditable?: false
   /** MEP-1782: where the owner asked the Bot to stop and ask first. Absent from older servers. */
   stopPoints?: string[]
+  /** MEP-1783: each run opens one job per item and skips what it handled. Absent from older servers. */
+  itemJobs?: boolean
   /** MEP-1768: `news` tells the person only when a run found something. Absent from older servers. */
   notifyMode?: AgentTriggerNotifyMode
   /** MEP-1768: how the latest runs in `news` mode ended, oldest first. */
@@ -157,6 +160,8 @@ export type UpdateAgentTriggerInput = {
   timeoutSeconds?: number | null
   /** An empty list removes them; only sent when the server gave `stopPoints`. */
   stopPoints?: string[]
+  /** Only sent when the server gave `itemJobs`. */
+  itemJobs?: boolean
   notifyMode?: AgentTriggerNotifyMode
   /** `null` takes the check away; only sent when a server announced `gateReads`. */
   scheduledGate?: AgentTriggerReadsGateInput | AgentTriggerReadsRevokeInput | null
@@ -177,7 +182,37 @@ export type CreateAgentTriggerInput = {
   dedupeKey: string
 }
 
+/** One item an automation follows; `again`: the person asked, and the next run that finds it obeys. */
+export type AgentTriggerItem = {
+  id: string
+  key: string
+  status: 'handled' | 'failed' | 'waiting' | 'again'
+  handledAt?: string
+  job?: { sessionId: string; title: string }
+}
+
+export type AgentTriggerItems = {
+  total: number
+  lastRun?: {
+    at: string
+    new: number
+    redone: number
+    already: number
+    failed: number
+    left: number
+  }
+  /** The latest ones, up to 100. */
+  items: AgentTriggerItem[]
+}
+
 export type AgentTriggerActionsApi = {
+  agentTriggerItems(triggerId: string, teamId?: string): Promise<AgentTriggerItems>
+  agentTriggerItemAgain(
+    triggerId: string,
+    itemId: string,
+    again: boolean,
+    teamId?: string,
+  ): Promise<AgentTriggerItems>
   agentCreateTrigger(input: CreateAgentTriggerInput, teamId: string): Promise<AgentTrigger>
   agentRunTrigger(
     triggerId: string,

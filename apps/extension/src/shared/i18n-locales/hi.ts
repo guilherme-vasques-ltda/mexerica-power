@@ -199,4 +199,23 @@ export const HI: Record<MessageKey, string> = {
   aboutLinkArtLicense: 'आर्ट लाइसेंस',
   aboutLinkDesktopDownload: 'Mac, Windows और Linux के लिए ऐप',
   aboutLinkIosBeta: 'iPhone और iPad बीटा',
+  compactRunning: 'बातचीत संक्षिप्त हो रही है…',
+  compactDone: 'बातचीत संक्षिप्त हो गई। आपके संदेश नहीं बदले।',
+  compactRenewed:
+    'AI ने हाल के संदेशों के साथ नया सत्र शुरू किया। पुराने विवरण इसकी मेमोरी से हट गए।',
+  compactNothing: 'अभी संक्षिप्त करने के लिए कुछ नहीं है।',
+  compactBusy: 'AI व्यस्त है या आपका इंतज़ार कर रहा है। उसके पूरा होने पर फिर कोशिश करें।',
+  compactOffline: 'AI ऑफ़लाइन है। उसके लौटने पर फिर कोशिश करें।',
+  compactUnconfirmed: 'AI ने संक्षिप्त करने की पुष्टि नहीं की।',
+  compactFailed: 'बातचीत संक्षिप्त नहीं हो सकी। फिर कोशिश करें।',
+  compactNoAi: 'इस चैट में कोई AI जवाब नहीं देता।',
+  compactNotOwner: 'केवल मालिक इस बातचीत को संक्षिप्त कर सकता है।',
+  compactOldServer: 'बातचीत संक्षिप्त करने के लिए सर्वर अपडेट करें।',
+  compactAlone: '/compact अकेला भेजें, बिना टेक्स्ट या फ़ाइलों के।',
+  compactConnection: 'अपना कनेक्शन जांचें और पुनः प्रयास करें।',
+  compactConfirmTitle: 'AI का नया सत्र शुरू करें?',
+  compactConfirmBody:
+    'Mexerica को इस AI को संक्षिप्त करने का तरीका नहीं मिला। नया सत्र इसका संदर्भ केवल हाल के संदेशों से फिर शुरू करता है। आपके संदेश चैट में रहते हैं, लेकिन AI पुराने विवरण खो देता है, और इसे वापस नहीं किया जा सकता।',
+  compactConfirm: 'नया सत्र शुरू करें',
+  compactUnchanged: 'कुछ नहीं बदला। बातचीत संक्षिप्त नहीं की गई।',
 }

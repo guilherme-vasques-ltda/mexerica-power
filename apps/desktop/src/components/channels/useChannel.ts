@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useContext, useEffect } from 'react'
 
@@ -6,9 +7,10 @@ import { WorkspaceTabContext } from '../../hooks/useWorkspaceTab.ts'
 import { useChatSwitchShown } from '../../lib/chatSwitchTiming.ts'
 import { onChatTitleChanged } from '../../lib/chatTitleEvents.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
+import { readAgain } from '../../lib/query/readAgain.ts'
 import { prefetchTask } from '../agent/panel/taskTranscript.ts'
 
-import { pushed, useAgentChanges, usePushed } from './agentChanges.ts'
+import { markBehind, pushed, useAgentChanges, usePushed } from './agentChanges.ts'
 import { channelRevision } from './channelRevision.ts'
 import { listedConversation } from './channelShared.ts'
 
@@ -97,9 +99,9 @@ export function usePrefetchRecentChannels(teamId: string, listed: AgentConversat
 export function refreshChannel(client: QueryClient, teamId: string, channelId: string) {
   const queryKey = queryKeys.channel(teamId, channelId)
 
-  client.setQueryData<Channel>(queryKey, (last) => last && { ...last, revision: '' })
+  markBehind(client, queryKey)
 
-  return client.invalidateQueries({ queryKey, exact: true })
+  return readAgain(client, { queryKey, exact: true }, () => markBehind(client, queryKey))
 }
 
 /** While failing, wait longer the longer it has failed: by how long since the last success,
@@ -148,13 +150,20 @@ export function useChannel(teamId: string, channelId: string) {
     [client, teamId, channelId],
   )
 
-  // Renamed from its header or its sidebar row: read again for the new name.
+  const agents = data?.agents
+
+  // This chat or a Bot in it was renamed, wherever that was done: read again for the new name.
   useEffect(
     () =>
       onChatTitleChanged((change) => {
-        if (change.teamId === teamId && change.sessionId === channelId) refresh()
+        if (change.teamId !== teamId) return
+        if (
+          change.sessionId === channelId ||
+          agents?.some((agent) => agent.sessionId === change.sessionId)
+        )
+          refresh()
       }),
-    [teamId, channelId, refresh],
+    [teamId, channelId, agents, refresh],
   )
 
   const detail = data?.detail ?? null
@@ -166,7 +175,7 @@ export function useChannel(teamId: string, channelId: string) {
   return {
     detail,
     chat: detail ?? listedConversation(teamId, channelId),
-    agents: data?.agents ?? [],
+    agents: agents ?? [],
     refresh,
   }
 }

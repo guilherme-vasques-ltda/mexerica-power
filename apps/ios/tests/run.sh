@@ -3,7 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 test_dir=$(mktemp -d)
-trap 'rm -rf "$test_dir"' EXIT
+source tests/support/suites.sh
+trap 'status=$?; finish_suites "$status" || status=1; rm -rf "$test_dir"; exit "$status"' EXIT
 swiftc -parse-as-library nuphos-ios/Mexerica/About/*.swift tests/MexericaAboutTests.swift -o "$test_dir/mexerica-about-tests"
 "$test_dir/mexerica-about-tests"
 # Suites that build against the app alone run in the nuphos-iosTests target (xcodebuild test).
@@ -25,6 +26,9 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
 # Rewind to here: who is offered it, what is asked first, the refusals and Undo (MEP-1851).
 swiftc -parse-as-library -default-isolation MainActor tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Rewind/Rewind.swift tests/RewindTests.swift -o "$test_dir/rewind-tests"
 "$test_dir/rewind-tests"
+# /compact: what counts as the command, one request at a time and what each answer says (MEP-1981).
+swiftc -parse-as-library -default-isolation MainActor tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Compact/Compact.swift tests/CompactTests.swift -o "$test_dir/compact-tests"
+"$test_dir/compact-tests"
 # A Bot's failed reply in its chat: the capability and the reasons, with and without it (MEP-430).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift tests/MexericaReplyFailureTests.swift -o "$test_dir/reply-failure-tests"
 "$test_dir/reply-failure-tests"

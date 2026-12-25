@@ -9,6 +9,7 @@ mock.module('../../api.ts', { namedExports: { api: {} } })
 const { loopOccurrences, loopSourceId, loopSourceItems } = await import('./calendarLoops.ts')
 const { byStart, eventName, eventSessionId, isLoopEvent, isRecord, occurrenceLabel } =
   await import('./calendarData.ts')
+const { groupUpcoming } = await import('./upcoming.ts')
 
 const loop = (id: string, patch: Partial<LoopRow> = {}): LoopRow => ({
   id,
@@ -62,6 +63,24 @@ test('a loop check reads as one: its reason, its conversation and the check it w
   assert.equal(eventSessionId(row), 'ana')
   assert.equal(isRecord(row), false)
   assert.match(occurrenceLabel(row, 'Ana'), /Wait for merge · Ana · Loop check 3 of 10/)
+})
+
+test('upcoming keeps just the next future check of an active loop', () => {
+  const rows = loopOccurrences(
+    [
+      loop('merge'),
+      loop('passed', { nextCheckAt: '2026-12-18T08:00:00Z' }),
+      loop('paused', { status: 'paused' }),
+    ],
+    day,
+    next,
+  )
+  const groups = groupUpcoming(rows, new Date('2026-12-18T10:00:00Z'))
+
+  assert.deepEqual(
+    groups.map(({ row, count }) => [row.key, count]),
+    [['loop:merge', 1]],
+  )
 })
 
 test('loop checks sort with the other events by time, then by name', () => {
