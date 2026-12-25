@@ -1859,9 +1859,10 @@ test.each(['access ended', 'the task was deleted'])(
         assert.equal(quickInput(container).value, '')
       } else {
         assert.match(container.textContent, taskGone)
-        assert.equal(page.input.value, 'Buy milk Call Ana')
+        assert.equal(page.input.value, 'Buy milk')
         await pressEnter(page.input)
-        assert.equal(page.titles().at(-1), 'Buy milk Call Ana')
+        assert.equal(page.titles().at(-1), 'Buy milk')
+        assert.equal(page.input.value, 'Call Ana')
       }
     } finally {
       await page.view.close()
