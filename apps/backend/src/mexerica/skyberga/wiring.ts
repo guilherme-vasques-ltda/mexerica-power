@@ -61,6 +61,12 @@ export const connect: Link = async (ctx, device) => {
   const devices = async () =>
     (await resolveAvailableLocalExecDevices(ctx)).filter((d) => !d.box && d.ownerUserId === userId)
   const list = await devices()
+
+  {
+    const { getAgentCredentialAccess } = await import('@/routes/agent-sessions/shared')
+    const access = await getAgentCredentialAccess({ userId, sessionId: conversationId }, teamId)
+    console.error('DEBUG-SKY', JSON.stringify({ conversationId, device, list, access: { all: access.allDevices, ids: access.deviceIds } }))
+  }
   const deviceId = device ?? (list.length === 1 ? list[0]?.deviceId : undefined)
 
   if (!deviceId || !list.some((d) => d.deviceId === deviceId)) return null
@@ -160,6 +166,7 @@ export function registerSkybergaRoutes(app: App, on = enabled, open: Link = conn
         true
         ? c.json({ stepResult: 1 })
         : c.body(null, 403)
+    if (link) console.error('DEBUG-SKY locked', JSON.stringify(await link.request('locked').catch((e: unknown) => String(e))))
     if (!link || typeof (await link.request('locked')) !== 'boolean') return c.body(null, 403)
 
     return c.json({
