@@ -9,14 +9,14 @@ import type { UpstreamListener } from './upstream/types'
 export type GeminiCallOptions = {
   ticket: CallTicket
   key: string
-  who: string[]
+  who: string[] | Promise<string[]>
   open: OpenProviderSocket | undefined
   onEvent: UpstreamListener
   signal: AbortSignal
 }
 
 /** Gemini Live for one call, with its functions only when the person let it reach their Bot. */
-export const startGeminiCall = ({ ticket, who, ...session }: GeminiCallOptions) =>
+export const startGeminiCall = async ({ ticket, who, ...session }: GeminiCallOptions) =>
   startGeminiLive({
     ...session,
     model: ticket.model,
@@ -24,7 +24,7 @@ export const startGeminiCall = ({ ticket, who, ...session }: GeminiCallOptions) 
     languageCode: ticket.language,
     inputRate: RELAY_RATE,
     instruction: ticket.bot
-      ? geminiOperatorInstructions(ticket.language, who, ticket.places)
+      ? geminiOperatorInstructions(ticket.language, await who, ticket.places)
       : instructions(ticket.language),
     functions: ticket.bot,
     places: ticket.places,

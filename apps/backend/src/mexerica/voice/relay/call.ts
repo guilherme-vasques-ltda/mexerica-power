@@ -33,6 +33,7 @@ export class RelayCall {
   private opening: AbortController | undefined
   private ended: EndReason | undefined
   private live = false
+  private openMs: number | undefined
   private muted = false
   private seq = 0
   private readonly audio = new CallAudio()
@@ -97,6 +98,7 @@ export class RelayCall {
 
     this.limitAt = this.now() + seconds * 1000
     this.live = true
+    this.openMs = this.now() - this.startedAt
     this.send({
       type: 'ready',
       protocol: RELAY_PROTOCOL,
@@ -143,12 +145,10 @@ export class RelayCall {
       if (this.options.answer) this.options.answer(message.card, message.allow)
       else this.end('protocol')
     } else if (message.type === 'pace') this.pace.ask(message.value, this.upstream, this.now())
-    else if (message.type !== 'played') {
-      if (!this.options.place?.(message)) this.end('protocol')
-    } else {
+    else if (message.type === 'played') {
       this.audio.played(message.seq)
       this.options.watch?.played(message.seq)
-    }
+    } else if (!this.options.place?.(message)) this.end('protocol')
   }
 
   /** The app's socket closed or failed without hanging up. */
@@ -270,6 +270,7 @@ export class RelayCall {
       droppedOut: this.audio.droppedOut,
       ...(this.reopened > 0 ? { reopened: this.reopened } : {}),
       unknown: this.unknown,
+      ...(this.openMs === undefined ? {} : { openMs: this.openMs }),
     }
 
     this.options.onEnd(summary, this.audio.evidence)

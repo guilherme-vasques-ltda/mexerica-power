@@ -34,6 +34,8 @@ export type CallTicket = {
   places?: true
   /** A call from the car: an approval takes a tap (car.ts). */
   car?: true
+  /** Who the voice speaks as, looked up since the call was asked for. */
+  who?: Promise<string[]>
 }
 
 type Place = CallTicket & { connected: boolean; expiresAt: number }
@@ -79,6 +81,13 @@ export class RelaySlots {
     const { connected: _connected, expiresAt: _expiresAt, ...ticket } = place
 
     return ticket
+  }
+
+  /** Keeps what the call will need, on its way while the app connects. */
+  prepare(id: string, who: Promise<string[]>) {
+    const place = this.places.get(id)
+
+    if (place) place.who = who
   }
 
   release(id: string) {

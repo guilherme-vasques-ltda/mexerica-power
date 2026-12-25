@@ -131,13 +131,13 @@ export const voiceRouter: Router = (ask) => {
 }
 
 /** The request body, built only from the person's words and the card id. */
-export function routerRequest(ask: RouterAsk, places = false) {
+export function routerRequest(ask: RouterAsk, effort: 'none' | 'low' = 'low', places = false) {
   const card = ask.card ? `Announced card: ${ask.card}.` : 'No card is announced.'
 
   return {
     model: ROUTER_MODEL,
     store: false,
-    reasoning: { effort: 'low' },
+    reasoning: { effort },
     instructions: places ? `${INSTRUCTIONS}${PLACE_INSTRUCTIONS}` : INSTRUCTIONS,
     input: [
       { role: 'developer', content: card },
@@ -218,14 +218,19 @@ function argumentsOf(value: unknown) {
   }
 }
 
-/** The router on the person's key. Its errors are codes only; the key is in the header alone. */
+/**
+ * The router on the person's key. Its errors are codes only; the key is in the header alone. With
+ * no card announced it is first asked without reasoning, and a request for the Bot is taken from
+ * that at once; anything else, an answer to a card included, is decided with reasoning. So is
+ * everything where an automation by place may be asked for: taken for a request, it would run now.
+ */
 export function openAIRouter(key: string, fetcher: Fetcher, places = false): Router {
-  return async (ask, signal) => {
+  const propose = async (ask: RouterAsk, effort: 'none' | 'low', signal?: AbortSignal) => {
     const timeout = AbortSignal.timeout(ROUTER_TIMEOUT_MS)
     const response = await fetcher(ROUTER_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(routerRequest(ask, places)),
+      body: JSON.stringify(routerRequest(ask, effort, places)),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     }).catch(() => {
       throw new AppError(502, 'voice_router_failed', 'The router did not answer')
@@ -237,5 +242,11 @@ export function openAIRouter(key: string, fetcher: Fetcher, places = false): Rou
     }
 
     return proposalOf(await response.json().catch(() => null), places)
+  }
+
+  return async (ask, signal) => {
+    const quick = ask.card || places ? null : await propose(ask, 'none', signal)
+
+    return quick?.name === 'send_to_bot' ? quick : propose(ask, 'low', signal)
   }
 }

@@ -279,7 +279,7 @@ describe('what the models and the app may send', () => {
     const ask = { said: [SAID_IT as Redacted], card: null }
 
     expect(JSON.stringify(routerRequest(ask))).not.toContain('place_automation')
-    expect(JSON.stringify(routerRequest(ask, true))).toContain('place_automation')
+    expect(JSON.stringify(routerRequest(ask, 'low', true))).toContain('place_automation')
     expect(proposalOf(call(WORDS))).toBeNull()
     expect(proposalOf(call(WORDS), true)).toEqual({ name: 'place_automation', ...WORDS })
     expect(proposalOf(call({ ...WORDS, event: 'near' }), true)).toBeNull()
