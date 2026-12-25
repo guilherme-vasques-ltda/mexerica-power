@@ -10,6 +10,7 @@ import { unstoreRequeuedMessages } from '@/lib/agent/db'
 import { takePendingUserMessages } from '@/lib/agent/pending-queue'
 import { usageResetsAtOf } from '@/lib/agent/reply-failed'
 import { requeueTurnQueue } from '@/lib/agent/session-released'
+import { approvalButtons } from '@/lib/claude-code-preview/approval-buttons'
 import { bindPreviewRunFrameBridge } from '@/lib/claude-code-preview/run-frame-bridge'
 import { outOfUsageUntilReset } from '@/lib/claude-code-preview/runtime-refusal'
 import { deliverHeld } from '@/mexerica/queue-delivery/deliver'
@@ -243,8 +244,17 @@ export function createPreviewRunState(args: {
   let current = args.run
   let handedOff = false
   let frameConsumer: PreviewFrameConsumer | undefined
+  // Cards this turn showed that have no buttons yet, and those it gave buttons itself (onPause).
+  const bareCards = new Set<unknown>()
+  const earlyButtons = new Set<unknown>()
   const bindCurrent = () =>
     bindPreviewRunFrameBridge(current, args.userId, args.sessionId, (frame) => {
+      if (frame.type === 'tool-input-available') bareCards.add(frame.toolCallId)
+      if (frame.type === 'tool-approval-request') {
+        // Late: the card may be answered by now, and must not open again.
+        if (earlyButtons.has(frame.toolCallId)) return true
+        bareCards.delete(frame.toolCallId)
+      }
       args.observeFrame?.(frame)
 
       return frameConsumer ? frameConsumer(frame) : false
@@ -288,6 +298,12 @@ export function createPreviewRunState(args: {
     },
     onPause: (wait) => {
       if (current.done) return
+      // A tool registers its wait before it sends its buttons. A look in between closes the only
+      // stream they could reach, so they go out first.
+      if (wait.kind === 'authorization-rule' && bareCards.delete(wait.waitId)) {
+        earlyButtons.add(wait.waitId)
+        emit(approvalButtons(wait))
+      }
       // The desktop reads the parked card from the last assistant message once
       // the stream ends; client tools additionally report the classic finish.
       current.lastFinishReason = wait.kind === 'client-tool' ? 'tool-calls' : 'stop'

@@ -12,6 +12,7 @@ import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
 import { nativeCuaApprovalSummary, safeCuaInput } from '@/mexerica/computer-use/native-cua'
 import { toolError } from '@/lib/mcp/protocol'
 
+import { approvalButtons } from '../approval-buttons'
 import { previewToolCall, registerPreviewWait } from '../decision-waiter'
 import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '../openab-permission-bridge'
 import { askableInOwnerBotChat } from '../owner-bot-chat'
@@ -84,12 +85,7 @@ function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps, toolName: 
       ...(toolCall ? { toolCall } : {}),
       ...(summary ? { nativeCuaSummary: summary } : {}),
     })
-    await publish({
-      type: 'tool-approval-request',
-      approvalId: toolCallId,
-      explainable: true,
-      ...(summary ? { hasNativeCuaSummary: true } : {}),
-    })
+    await publish(approvalButtons({ waitId: toolCallId, nativeCuaSummary: summary }))
     const outcome = await deps.await({
       userId: ctx.userId,
       sessionId: ctx.sessionId,

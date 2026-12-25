@@ -3,6 +3,7 @@
 // Full Access path here: a switch or a real "yes" in the chat is the only way through.
 import { randomUUID } from 'node:crypto'
 
+import { approvalButtons } from '@/lib/claude-code-preview/approval-buttons'
 import { registerPreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '@/lib/claude-code-preview/openab-permission-bridge'
 import { awaitDecisionOnce } from '@/lib/claude-code-preview/preview-tools/decision-wait'
@@ -150,12 +151,7 @@ export async function askChatCardOutcome(
           explainable: true,
           options: COMMAND_OPTIONS,
         }
-      : {
-          type: 'tool-approval-request',
-          toolCallId: waitId,
-          approvalId: waitId,
-          explainable: true,
-        },
+      : approvalButtons({ waitId }),
   )
   const outcome = await deps.awaitDecision({
     userId: ctx.userId,
