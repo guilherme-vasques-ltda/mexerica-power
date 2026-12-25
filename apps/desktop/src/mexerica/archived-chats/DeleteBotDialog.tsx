@@ -137,7 +137,7 @@ export function DeleteBotDialog({
               <Collapsible.Trigger className="group flex items-center gap-1 text-[12.5px] text-tertiary hover:text-secondary">
                 <ChevronRight
                   aria-hidden
-                  className="h-3.5 w-3.5 shrink-0 transition-transform group-data-[panel-open]:rotate-90 motion-reduce:transition-none"
+                  className="h-3.5 w-3.5 shrink-0 transition-transform group-data-[panel-open]:rotate-90 motion-reduce:transition-none rtl:-scale-x-100 rtl:group-data-[panel-open]:-rotate-90"
                 />
                 {t('View details')}
               </Collapsible.Trigger>
