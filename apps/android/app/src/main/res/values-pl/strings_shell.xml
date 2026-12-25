@@ -7,7 +7,7 @@
     <string name="shell_profile">Profil</string>
     <string name="shell_page_bots">Bots</string>
     <string name="shell_page_inbox">Skrzynka odbiorcza</string>
-    <string name="shell_page_connectors">Złącza</string>
+    <string name="shell_page_connectors">Konektory</string>
     <string name="shell_page_unavailable">Strona niedostępna</string>
     <string name="shell_page_gone">Ta strona nie jest już dostępna w aplikacji mobilnej.</string>
     <string name="shell_back_to_tasks">Powrót do Zleceń</string>
