@@ -162,7 +162,7 @@ export async function dispatchBerga(
     bots.set(botId, await eligibleBot(scope, botId, origin.sessionId))
   await assertDelegatedModels(scope, actor.locale, parsed, (botId) => bots.get(botId)?.title)
   const repeats = await openRepeats(parsed, bots)
-  const { delegationThreadId } = await import('@/lib/agent/thread-delegation')
+  const { delegationThreadId } = await import('@/lib/agent/delegation-thread-id')
   const nonce = randomBytes(12).toString('hex')
   const now = new Date()
   const stored: StoredStep[] = parsed.map((step, index) => {

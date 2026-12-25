@@ -30,6 +30,7 @@ import { BotTopicPromptUnavailable } from '@/lib/instructions/prompt'
 import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
 import { personsOwnTurn } from '@/mexerica/turn-human'
 import { inTurnLanguage } from '@/mexerica/transfer-conversation'
+import { withItemJobs } from '@/mexerica/item-jobs/run'
 import { withStopPoints } from '@/mexerica/stop-points/prompt'
 import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
 import { withPackageCommand } from '@/mexerica/bot-packages/context'
@@ -462,12 +463,21 @@ export async function preparePreviewTurn(
         await withPageContext(
           withSpokenRequest(
             withUnattendedRun(
-              await withStopPoints(args.turnContext, delivered, {
-                sessionId,
-                teamId,
-                turnKey: requestId,
-                decisionReplyTo: args.decisionReplyTo,
-              }),
+              await withStopPoints(
+                await withItemJobs(
+                  args.turnContext,
+                  { sessionId, teamId, turnKey: requestId },
+                  args.origin,
+                  delivered,
+                ),
+                delivered,
+                {
+                  sessionId,
+                  teamId,
+                  turnKey: requestId,
+                  decisionReplyTo: args.decisionReplyTo,
+                },
+              ),
               args.origin,
               delivered,
               newsTurn,

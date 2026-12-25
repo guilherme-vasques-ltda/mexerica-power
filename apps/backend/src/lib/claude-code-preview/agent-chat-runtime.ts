@@ -83,7 +83,8 @@ export {
 export const runClaudeCodePreviewPrompt = (args: Parameters<typeof promptTurn>[0]) =>
   noteTurnSignIn(args.teamId, args.endpoint.runtimeId, promptTurn(args))
 
-async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
+/** `reopened`: an earlier pass of this turn made the session and lost its connection. */
+async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<PreviewPromptResult> {
   if (args.conversationId.length > MAX_PREVIEW_CONVERSATION_ID_LENGTH) {
     throw new Error('Conversation id is invalid.')
   }
@@ -101,11 +102,17 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
   const { compaction, captureCompletionSnapshot: capture } = args
   const compactionTarget = compaction?.target
 
-  if (compactionTarget && currentAttachment?.openabSessionId !== compactionTarget.sessionId)
+  // Mexerica (MEP-1981): with no session there is nothing to compact, and opening one here would
+  // leave the next message without the history a new session starts on.
+  if (
+    (compaction && !currentAttachment) ||
+    (compactionTarget && currentAttachment?.openabSessionId !== compactionTarget.sessionId)
+  )
     return { stopReason: 'cancelled', unsent: true }
   if (currentAttachment && !sameRuntimeUrl(currentAttachment.runtimeUrl, args.endpoint.url))
     throw new Error('Conversation runtime changed. Retry this message.')
-  let fresh = false
+  let fresh = reopened
+  let created: boolean | undefined
   const open = () =>
     openConversationSession(
       args.teamId,
@@ -116,26 +123,31 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
       args.mcpServers ?? [],
       args.systemPrompt,
       args.runtime,
-      () => {
+      (made) => {
         fresh = true
+        created = made
       },
       args.conversationOwnerUserId ?? args.userId,
     )
   // Ask admission before resuming the session here: its output goes to the last replica
   // to resume it, so a refused message must not take a running turn away (#4540).
-  const observe = () =>
-    probeExecutionState({
-      teamId: args.teamId,
-      sessionId: args.conversationId,
-      userId: args.conversationOwnerUserId ?? args.userId,
-      agentRuntime: args.endpoint.provider ?? 'claude-code',
-      runtimeId: args.endpoint.runtimeId,
-      claudeCodePreview: { runtimeUrl: args.endpoint.url, openabSessionId },
-    }).catch(async (cause: unknown) => {
+  const observe = (justCreated?: boolean) =>
+    probeExecutionState(
+      {
+        teamId: args.teamId,
+        sessionId: args.conversationId,
+        userId: args.conversationOwnerUserId ?? args.userId,
+        agentRuntime: args.endpoint.provider ?? 'claude-code',
+        runtimeId: args.endpoint.runtimeId,
+        claudeCodePreview: { runtimeUrl: args.endpoint.url, openabSessionId },
+      },
+      undefined,
+      { created: justCreated },
+    ).catch(async (cause: unknown) => {
       throw await probeFailure(cause, args.conversationId, args.endpoint)
     })
   const openabSessionId = currentAttachment?.openabSessionId ?? (await open()).openabSessionId
-  const observed = await observe()
+  const observed = await observe(created)
 
   if (compactionTarget && !matchesCompactionTarget(compactionTarget, observed))
     return { stopReason: 'cancelled', unsent: true }
@@ -256,21 +268,35 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
         mint: args.renewRuntimeEnv,
         push: (expected, next) => pushSessionCredentials(target, expected, next),
       })
-    let personal = (await args.personalMemory?.(session).catch(() => {})) ?? undefined
+    let personal = compaction
+      ? undefined
+      : ((await args.personalMemory?.(session).catch(() => {})) ?? undefined)
     const projectMemory = (await args.projectMemory?.(session).catch(() => {})) ?? undefined
 
     if (args.projectMemory && session.runtime?.workingDirectory && !projectMemory)
       personal = undefined
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
+    // Nothing asked the runtime about a session this turn made, so a connection lost since shows
+    // only here. The prompt was not sent yet: start over, now asking as for any other session.
+    if (created && (await registry.acquire(session.teamId, session.endpoint)) !== client) {
+      renewal?.stop()
+
+      return await promptTurn(args, true)
+    }
     const computerWaitDelivery = args.authorizeComputerWait
       ? await computerWaitDeliveryFor(client.supportsComputerWait, args.authorizeComputerWait)
       : undefined
 
+    if (compaction && fresh) {
+      await markBackgroundWorkLost(session, 'session_lost')
+
+      return { stopReason: 'cancelled', unsent: true }
+    }
     if (compaction && (await compactionBlocksPrompt(args, session.openabSessionId, fresh)))
       return { stopReason: 'cancelled', unsent: true }
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    if (!args.publicSearchRevision)
+    if (!args.publicSearchRevision && !compaction)
       fileTouch = prepareFileTouchTurn(session, args, activeTurn, fresh)
     const fileTouchLead = await fileTouch?.lead()
 

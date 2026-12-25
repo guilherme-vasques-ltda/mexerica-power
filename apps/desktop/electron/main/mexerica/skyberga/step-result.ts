@@ -1,0 +1,107 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { finalAction, saving, sending } from '../../../../shared/mexerica/skyberga-result.ts'
+
+import { sameGrant } from './safety-gate.ts'
+import { saves } from './work-step.ts'
+
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { ResultLine, StepResult } from '../../../../shared/mexerica/skyberga-result.ts'
+import type { WorkReport, StepReport } from './step-left.ts'
+import type { WorkStep } from './work-step.ts'
+
+export type ResultRequest = {
+  grant: SkybergaGrant
+  turnId: string
+  messageId: string
+  work: string
+}
+type RecordOfWork = {
+  grant: SkybergaGrant
+  turnId: string
+  messageId?: string
+  id: string
+  steps: readonly WorkStep[]
+  report: WorkReport
+  abort: AbortController
+}
+
+function actionOf(step: WorkStep): ResultLine['action'] {
+  const item = step.mark?.what
+
+  if (step.ends === 'delete') return 'delete'
+  if (step.ends === 'send') {
+    if (item === 'form') return 'submit'
+
+    return item === 'message' ? 'message' : 'send'
+  }
+  if (saves(step)) return item === 'file' || item === 'note' ? item : 'save'
+  if (step.direct?.action === 'keys') return 'key'
+  if (step.direct?.action === 'window_scroll' || step.step?.action === 'scroll') return 'scroll'
+  if (step.step?.action === 'type_text') return 'type'
+
+  return step.direct ? 'open' : 'click'
+}
+
+function outcomeOf(action: ResultLine['action'], step: StepReport): ResultLine['outcome'] {
+  if (step.sentItem && step.saved) return 'uncertain'
+  if (step.status === 'cancelled')
+    return step.reason === 'notice_unavailable' ? 'noNotice' : 'cancelled'
+  if (step.status === 'failed') return step.reason === 'already_handled' ? 'uncertain' : 'skipped'
+  if (step.status !== 'done') return 'uncertain'
+  if (step.sentItem === true && sending(action)) return 'sent'
+  if (step.saved === true && saving(action)) return 'saved'
+
+  return finalAction(action) ? 'uncertain' : 'changed'
+}
+
+export function summarize(
+  steps: readonly WorkStep[],
+  report: WorkReport,
+): Pick<StepResult, 'status' | 'lines'> {
+  const running = report.status === 'running'
+  const last = report.steps.at(-1)
+  const interrupted =
+    report.status === 'uncertain' && last?.status !== 'uncertain' && last?.status !== 'failed'
+  const lines: ResultLine[] = []
+
+  if (
+    report.total !== steps.length ||
+    report.steps.length > steps.length ||
+    (report.status === 'done' && report.steps.length !== steps.length) ||
+    report.steps.some((item, index) => item.index !== index)
+  )
+    return { status: 'unknown', lines }
+
+  for (const [index, step] of steps.entries()) {
+    const over = report.steps.at(index)
+
+    if (!over && running) break
+    const action = actionOf(step)
+    const unseen = interrupted && index === report.steps.length ? 'uncertain' : 'skipped'
+    const outcome = over ? outcomeOf(action, over) : unseen
+
+    lines.push({ action, outcome })
+  }
+
+  return { status: running ? 'running' : 'finished', lines }
+}
+
+export function resultRecord(job: RecordOfWork | null, request: ResultRequest) {
+  if (!job) return
+  if (
+    job.id !== request.work ||
+    job.report.work !== request.work ||
+    job.messageId !== request.messageId ||
+    job.turnId !== request.turnId ||
+    !sameGrant(job.grant, request.grant) ||
+    job.abort.signal.aborted ||
+    job.report.status === 'stopped' ||
+    job.report.status === 'paused'
+  )
+    return null
+
+  return {
+    signal: job.abort.signal,
+    read: () => summarize(job.steps, job.report),
+  }
+}
