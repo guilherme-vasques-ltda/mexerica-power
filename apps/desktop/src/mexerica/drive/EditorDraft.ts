@@ -109,6 +109,14 @@ export function backUp(key: string, work: Work) {
   }
 }
 
+export function backedUp(key: string) {
+  try {
+    return window.sessionStorage.getItem(key) !== null
+  } catch {
+    return false
+  }
+}
+
 // Only replace the buffer when it still matches what was sent. Typing (even
 // reverting to the old head) while a request is running belongs to the next save.
 export function receive(work: Work, head: DriveDoc, sent?: Draft): Work {

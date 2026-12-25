@@ -43,7 +43,8 @@ struct BotQuestionCard: View {
         self.onAnswer = onAnswer
         self.onDismiss = onDismiss
         self.onLink = onLink
-        _form = State(initialValue: QuestionForm(question.choices ?? [], typed: question.typed))
+        _form = State(initialValue: QuestionForm(question.choices ?? [], typed: question.typed,
+                                                 unsent: questions.unsentAnswer(to: question)))
     }
 
     var body: some View {
@@ -215,7 +216,7 @@ struct QuestionOptions<Trailing: View>: View {
             if form.other[index] {
                 // Focused only when "Other…" opened it; a question with nothing to pick shows it from the
                 // start, unfocused. A form's words have no send of their own: Return sends a complete card.
-                OtherField(words: $form.words[index], focus: !options.isEmpty, arrow: form.instant) {
+                OtherField(words: $form.words[index], focus: !options.isEmpty && !form.back, arrow: form.instant) {
                     if form.left == 0 { onSubmit(form.answer) }
                 }
                 .padding(.top, 10)

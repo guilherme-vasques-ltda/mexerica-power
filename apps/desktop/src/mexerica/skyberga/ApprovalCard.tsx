@@ -36,7 +36,8 @@ export type ApprovalCardProps = {
   approval: ApprovalChallenge
   /** The redacted target the ticket is bound to: app, window title and label. */
   target: OverlayTarget
-  onDecide: (decision: 'approve' | 'deny') => void
+  /** Resolves to false when main did not take the answer: the card then takes another. */
+  onDecide: (decision: 'approve' | 'deny') => unknown
   /** The mode the action would be done in, named so the person knows what a yes means. */
   mode?: ExecutionMode
   /** The combo that brings focus to the card, to name it in the hint. */
@@ -151,6 +152,7 @@ export function ApprovalCard({
   const root = useRef<HTMLDivElement>(null)
   const focusedAt = useRef<number | null>(null)
   const decided = useRef<string | null>(null)
+  const [refused, setRefused] = useState(false)
   const clickCounts = useClickGuard(approval.ticketId, now)
   const remainingMs = Math.max(0, approval.expiresAt - useClock(now))
   const expired = remainingMs === 0
@@ -178,7 +180,12 @@ export function ApprovalCard({
     if (decided.current === approval.ticketId) return
     if (decision === 'approve' && now() >= approval.expiresAt) return
     decided.current = approval.ticketId
-    onDecide(decision)
+    setRefused(false)
+    void Promise.resolve(onDecide(decision)).then((taken) => {
+      if (taken !== false) return
+      decided.current = null
+      setRefused(true)
+    })
   }
 
   function onFocus(event: FocusEvent<HTMLDivElement>) {
@@ -260,6 +267,13 @@ export function ApprovalCard({
           })}
         </span>
       </p>
+      {refused && !expired && (
+        <p role="alert" className="mt-2 text-[12px] font-semibold text-status-danger">
+          {sky('Your answer did not go through. Try again, or press {keys} first.', {
+            keys: shortcutText(focusShortcut),
+          })}
+        </p>
+      )}
       <div className="mt-2.5 flex gap-2">
         <Button size="sm" disabled={expired} onClick={() => clickCounts() && decide('approve')}>
           {sky('Approve once')}
