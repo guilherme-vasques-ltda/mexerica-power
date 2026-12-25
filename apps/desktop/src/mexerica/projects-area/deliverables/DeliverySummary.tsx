@@ -18,6 +18,7 @@ import {
   conversationCanAskDeliverables,
   newestWalkthrough,
   requestDeliverySummary,
+  sendFailure,
 } from './summary'
 
 import type { ButtonProps } from '../../../components/ui/button'
@@ -68,8 +69,11 @@ function DeliverySummary({
     requestDeliverySummary(teamId, sessionId)
       .then(
         () => toast.success(t('Walkthrough requested from the Bot.')),
-        (error: unknown) =>
-          toast.apiError(t('Could not ask for the walkthrough. Try again.'), error),
+        (error: unknown) => {
+          const title = sendFailure(error, t('Could not ask for the walkthrough. Try again.'))
+
+          toast.apiError(title, error, { fallback: '' })
+        },
       )
       .finally(() => {
         busy.current = false
