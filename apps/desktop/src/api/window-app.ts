@@ -84,7 +84,7 @@ export type WindowAppApi = MexericaWindowApi &
       provider: PersonalCredentialProvider,
       teamId?: string,
       connectionId?: string,
-    ): Promise<void>
+    ): Promise<{ revoked: boolean }>
     atlasListSignInSessions(): Promise<SignInSession[]>
     atlasSignOutSession(id: string): Promise<void>
     atlasSignOutOtherSessions(): Promise<number>
