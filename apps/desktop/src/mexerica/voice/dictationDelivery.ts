@@ -16,6 +16,7 @@ import { locale, t } from '../../i18n'
 
 import { keepSelectedText, saveAudioDraft, saveTranscriptDraft } from './dictationSessionHelpers'
 import { saveNativeAudioRecording } from './nativeAudio'
+import { dictationMayWorkAgain } from './voice-to-text'
 
 import type { Takes } from '../../components/agent/panel/voiceTakes'
 import type {
@@ -104,18 +105,28 @@ export function deliverAudioAttachment(
   notifySavedDraft(target)
 }
 
-type FinishedRecording = {
-  id: number
-  mode: DictationAudioMode
+/** What sending a recording again needs. */
+type KeptRecording = {
   target: DictationTarget
   chunks: Blob[]
   type: string
   seconds?: number
-  takes: Takes
   presenters: Map<string, DictationPresenter>
   transcribe: DictationStartOptions['transcribe']
   canSubscribe: boolean
   getCurrentUserId?: () => string | undefined
+  /** The answer field it was dictated in, which takes the text instead of a chat. */
+  field?: {
+    insertText: (text: string) => void
+    /** Aborted when the field closes or its team or person changes: the recording goes with it. */
+    gone: AbortSignal
+  }
+}
+
+type FinishedRecording = KeptRecording & {
+  id: number
+  mode: DictationAudioMode
+  takes: Takes
   onDone: () => void
   /** Sent again from the failure notice. */
   again?: boolean
@@ -125,22 +136,26 @@ type FinishedRecording = {
  * Sends the same recording again, apart from the microphone: it never disturbs a recording made
  * meanwhile, in a chat, a meeting or another app. The text goes to its chat and is never sent.
  */
-function sendAgain(recording: FinishedRecording): void {
+function sendAgain(recording: KeptRecording): void {
   const takes = createTakes()
-  const stop = () => takes.discard()
+  const gone = recording.field?.gone
   const working = toast.info(t('Transcribing…'), recording.target.label, { timeoutMs: 0 })
+  const end = () => {
+    takes.discard()
+    window.removeEventListener('pagehide', end)
+    gone?.removeEventListener('abort', end)
+    toastManager.close(working)
+  }
 
-  window.addEventListener('pagehide', stop)
+  window.addEventListener('pagehide', end)
+  gone?.addEventListener('abort', end)
   void finalizeDictationRecording({
     ...recording,
     id: takes.begin(),
     mode: 'transcribe',
     takes,
     again: true,
-    onDone: () => {
-      window.removeEventListener('pagehide', stop)
-      toastManager.close(working)
-    },
+    onDone: end,
   })
 }
 
@@ -148,29 +163,40 @@ function sendAgain(recording: FinishedRecording): void {
  * The recording is kept only by this notice, in memory, for one press: closing it, or the app,
  * lets it go. A second failure makes a new notice.
  */
-function offerRetry(recording: FinishedRecording, err: unknown): void {
-  let kept: FinishedRecording | undefined = recording
+export function offerRetry(recording: KeptRecording, err: unknown): void {
+  const gone = recording.field?.gone
+  // An answer is offered again only when the same recording may still work.
+  const again = !recording.field || dictationMayWorkAgain(err)
+  let kept: KeptRecording | undefined = again ? recording : undefined
   const take = () => {
     const taken = kept
 
     kept = undefined
+    gone?.removeEventListener('abort', drop)
 
     return taken
   }
   const notice = toast.apiError(t('Voice input failed'), err, {
     fallback: isNetworkError(err) ? t('Check your connection and try again.') : t('Try again.'),
-    action: {
-      label: t('Try again'),
-      onClick: () => {
-        const taken = take()
+    action: again
+      ? {
+          label: t('Try again'),
+          onClick: () => {
+            const taken = take()
 
-        if (taken) sendAgain(taken)
-      },
-    },
+            if (taken) sendAgain(taken)
+          },
+        }
+      : undefined,
     dedupe: false,
   })
+  const drop = () => {
+    if (notice) toastManager.close(notice)
+  }
 
-  if (notice) toastManager.update(notice, { onClose: take })
+  if (!notice) return
+  toastManager.update(notice, { onClose: take })
+  gone?.addEventListener('abort', drop)
 }
 
 export async function finalizeDictationRecording(finished: FinishedRecording): Promise<void> {
@@ -188,6 +214,7 @@ export async function finalizeDictationRecording(finished: FinishedRecording): P
     getCurrentUserId,
     onDone,
     again,
+    field,
   } = finished
   // Once handed over, sending the recording again would put the text in twice.
   let delivered = false
@@ -231,7 +258,8 @@ export async function finalizeDictationRecording(finished: FinishedRecording): P
 
     if (landing) {
       delivered = true
-      deliverTranscript(presenters, target, text, landing.send, again)
+      if (field) field.insertText(text)
+      else deliverTranscript(presenters, target, text, landing.send, again)
     } else if (takes.isCurrent(id) && !text.trim())
       toast.info(t('No speech was heard'), t('Try again closer to the microphone.'))
   } catch (err: unknown) {
