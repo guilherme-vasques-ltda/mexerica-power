@@ -70,19 +70,20 @@ export function sealedForAll(
 }
 
 /** A fixed name for a device, so the screenshots never show the host's. */
-export function nameDevice(mongoUri: string, id: string, name: string) {
+export function nameDevice(mongoUri: string, db: string, id: string, name: string) {
   execFileSync(
     'bun',
     [
       '-e',
       `import { MongoClient } from 'mongodb'
       const client = await new MongoClient(process.argv[1]).connect()
-      await client.db('nuphos_e2e_vault_entries').collection('vault_devices')
+      await client.db(process.argv[4]).collection('vault_devices')
         .updateOne({ _id: process.argv[2] }, { $set: { name: process.argv[3] } })
       await client.close()`,
       mongoUri,
       id,
       name,
+      db,
     ],
     { cwd: resolve(import.meta.dirname, '../../apps/backend'), timeout: 10_000 },
   )

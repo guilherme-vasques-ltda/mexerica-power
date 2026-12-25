@@ -31,9 +31,10 @@ import type {
   ForgottenChat,
   ForgottenTranscript,
   MessageDoc,
-  WakeRequest,
+  ReceiveOptions,
 } from './inbox-docs'
 import type { BotView } from './inbox-history'
+import type { SentReply } from './inbox-sent'
 import type { ContactView, MessageView } from './inbox-views'
 import type { MessageMedia } from './transcript-field'
 
@@ -52,13 +53,6 @@ export type MessageNotice = {
   history?: boolean
 }
 
-export type NoticeOptions = {
-  stillLive?: () => Promise<boolean>
-  generation?: number
-  wake?: WakeRequest
-  history?: true
-}
-
 /** Content read back from the bot computer for some notices, keyed by WhatsApp id. */
 export type HostMessageContent = {
   text?: string
@@ -72,15 +66,6 @@ export type HostContentReader = (
   chatKey: string,
   waIds: string[],
 ) => Promise<Map<string, HostMessageContent>>
-
-/** A reply the bot sent, kept as a notice; its text lives on the bot computer. */
-export type NoticeSentReply = {
-  id?: string
-  text: string
-  media?: MessageMedia
-  at: Date
-  stillLive: () => Promise<boolean>
-}
 
 /**
  * The notice inbox over the same collections as the sealed inbox. Contacts are keyed by the
@@ -108,7 +93,7 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       botId: string,
       notice: MessageNotice,
       now: Date,
-      options: NoticeOptions = {},
+      options: ReceiveOptions = {},
     ): Promise<boolean> {
       if (!/^[a-f0-9]{64}$/.test(notice.chatKey)) return false
       const at = new Date(Math.min(notice.timestamp * 1000, now.getTime()))
@@ -301,7 +286,7 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       }
     },
 
-    async keepSent(botId: string, contactId: string, sent: NoticeSentReply): Promise<boolean> {
+    async keepSent(botId: string, contactId: string, sent: SentReply): Promise<boolean> {
       const _id = parseObjectId(contactId)
       const inboxId = _id ? await liveIdOf(botId) : null
       const contact = _id && inboxId ? await inboxContacts().findOne({ _id, inboxId, botId }) : null

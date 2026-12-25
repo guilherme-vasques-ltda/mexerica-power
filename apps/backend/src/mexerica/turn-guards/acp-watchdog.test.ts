@@ -3,12 +3,12 @@ import { describe, expect, test } from 'bun:test'
 
 import { connect, promptId, update } from './scripted-runtime'
 
-import type { ScriptedSocket } from './scripted-runtime'
+import type { FakeSocket } from './scripted-runtime'
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/openab-acp-client'
 
 const heartbeat = (sessionId: string) => update(sessionId, { sessionUpdate: 'session_info_update' })
 
-function heartbeats(socket: ScriptedSocket, sessionId: string) {
+function heartbeats(socket: FakeSocket, sessionId: string) {
   const timer = setInterval(() => {
     socket.receive(heartbeat(sessionId))
   }, 10)

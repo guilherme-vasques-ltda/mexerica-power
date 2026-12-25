@@ -1,4 +1,4 @@
-import { POLL_MS, shapeUsage } from './k8s-metrics-shared.ts'
+import { createMetricsPoller, shapeUsage } from './k8s-metrics-shared.ts'
 import {
   aggregatePodCountsByNode,
   aggregatePodRequestsByNode,
@@ -8,7 +8,8 @@ import {
   withAuthRetry,
 } from './k8s.ts'
 
-import type { MetricsUpdate, Subscriber } from './k8s-metrics-shared.ts'
+import type { K8sWatchMetricsUpdate } from '../shared/types/watch-types.ts'
+import type { Subscriber } from './k8s-metrics-shared.ts'
 
 // Node metrics live in a separate scope (cluster-wide, no namespace). Same
 // shape and retention rules as the pod metrics poller above: the latest values
@@ -20,13 +21,7 @@ type NodeSubscriber = Subscriber & {
   podCounts: Map<string, number>
 }
 
-const nodeSubscribers = new Map<string, NodeSubscriber>()
-const nodeTimers = new Map<string, NodeJS.Timeout>()
-
-async function pollNodeOnce(scopeKey: string) {
-  const sub = nodeSubscribers.get(scopeKey)
-
-  if (!sub) return
+async function pollNodeOnce(sub: NodeSubscriber) {
   // Fetch usage (metrics-server) and per-node requested totals (pod specs) in
   // parallel. Either side may fail independently — metrics-server is
   // optional, and pod-list can be RBAC-gated — so we treat them separately
@@ -67,7 +62,7 @@ async function pollNodeOnce(scopeKey: string) {
     for (const name of sub.podCounts.keys()) touched.add(name)
   }
 
-  const updates: MetricsUpdate[] = []
+  const updates: K8sWatchMetricsUpdate[] = []
 
   for (const name of touched) {
     let dirty = false
@@ -120,12 +115,14 @@ async function pollNodeOnce(scopeKey: string) {
   if (updates.length > 0) sub.onUpdates(updates)
 }
 
+const nodePoller = createMetricsPoller(pollNodeOnce)
+
 export function attachNodeMetricsSubscriber(
   context: string,
   scopeKey: string,
-  onUpdates: (updates: MetricsUpdate[]) => void,
+  onUpdates: (updates: K8sWatchMetricsUpdate[]) => void,
 ) {
-  nodeSubscribers.set(scopeKey, {
+  nodePoller.attach(scopeKey, {
     context,
     namespace: null,
     onUpdates,
@@ -133,31 +130,18 @@ export function attachNodeMetricsSubscriber(
     requests: new Map(),
     podCounts: new Map(),
   })
-  if (nodeTimers.has(scopeKey)) return
-  void pollNodeOnce(scopeKey)
-  const t = setInterval(() => void pollNodeOnce(scopeKey), POLL_MS)
-
-  nodeTimers.set(scopeKey, t)
 }
 
-export function detachNodeMetricsSubscriber(scopeKey: string) {
-  nodeSubscribers.delete(scopeKey)
-  const t = nodeTimers.get(scopeKey)
-
-  if (t) {
-    clearInterval(t)
-    nodeTimers.delete(scopeKey)
-  }
-}
+export const detachNodeMetricsSubscriber = nodePoller.detach
 
 export function getNodeUsageFor(scopeKey: string, name: string): Usage | null {
-  return nodeSubscribers.get(scopeKey)?.usage.get(name) ?? null
+  return nodePoller.get(scopeKey)?.usage.get(name) ?? null
 }
 
 export function getNodeRequestsFor(scopeKey: string, name: string): Usage | null {
-  return nodeSubscribers.get(scopeKey)?.requests.get(name) ?? null
+  return nodePoller.get(scopeKey)?.requests.get(name) ?? null
 }
 
 export function getNodePodCountFor(scopeKey: string, name: string): number | null {
-  return nodeSubscribers.get(scopeKey)?.podCounts.get(name) ?? null
+  return nodePoller.get(scopeKey)?.podCounts.get(name) ?? null
 }

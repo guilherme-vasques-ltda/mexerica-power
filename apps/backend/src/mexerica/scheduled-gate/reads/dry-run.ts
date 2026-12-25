@@ -5,7 +5,7 @@ import { config } from '@/config'
 
 import { releaseGateSlot, tryAcquireGateSlot } from '../concurrency'
 
-import { ReadsFailure } from './failure'
+import { ReadsFailure, withTimeout } from './failure'
 import { gateStateKey, readsConfigHash } from './state'
 import { evaluateSteps, WAKE_NOTE } from './steps'
 import { READS_DEFAULT_TIMEOUT_MS } from './types'
@@ -59,7 +59,6 @@ export async function testReadsGate(input: ReadsTestInput): Promise<ReadsTestRes
 
   if (!input.enabled) return result('skip', 'reads_gates_disabled')
   if (!tryAcquireGateSlot(config.mexericaScheduledGate.maxConcurrent)) return result('skip', 'busy')
-  let timer: ReturnType<typeof setTimeout> | undefined
 
   try {
     const work = (async () => {
@@ -71,15 +70,10 @@ export async function testReadsGate(input: ReadsTestInput): Promise<ReadsTestRes
 
       return await evaluateSteps(gate, prev, { userId, teamId }, deps.port, deps.now())
     })()
-    const limit = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(
-        () => {
-          reject(new ReadsFailure('timeout'))
-        },
-        deps.timeoutMs ?? gate.timeoutMs ?? READS_DEFAULT_TIMEOUT_MS,
-      )
-    })
-    const evaluated = await Promise.race([work, limit])
+    const evaluated = await withTimeout(
+      work,
+      deps.timeoutMs ?? gate.timeoutMs ?? READS_DEFAULT_TIMEOUT_MS,
+    )
     const steps = evaluated.outcomes.map(({ matched, count, status }) => ({
       matched,
       ...(count !== undefined ? { count } : {}),
@@ -93,7 +87,6 @@ export async function testReadsGate(input: ReadsTestInput): Promise<ReadsTestRes
   } catch (error) {
     return result('skip', error instanceof ReadsFailure ? error.reason : 'read_failed')
   } finally {
-    clearTimeout(timer)
     releaseGateSlot()
   }
 }

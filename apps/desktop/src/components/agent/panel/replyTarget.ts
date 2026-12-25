@@ -71,26 +71,7 @@ export function requestQuestion({
   revision,
 }: Pick<
   AgentInputRequest,
-  | 'id'
-  | 'question'
-  | 'body'
-  | 'options'
-  | 'multiSelect'
-  | 'questions'
-  | 'files'
-  | 'category'
-  | 'secretName'
-  | 'secretDestination'
-  | 'fields'
-  | 'site'
-  | 'providers'
-  | 'credentials'
-  | 'desktop'
-  | 'mexericaConnect'
-  | 'mexericaSettings'
-  | 'snoozedUntil'
-  | 'explain'
-  | 'revision'
+  'category' | (keyof ReplyQuestion & keyof AgentInputRequest)
 >): ReplyQuestion {
   return {
     id,

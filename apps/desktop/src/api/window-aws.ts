@@ -11,7 +11,7 @@ import type {
   AwsS3Bucket,
   AwsS3ObjectListing,
   AwsS3ObjectPreview,
-} from '../types/aws-compute.ts'
+} from '../../shared/types/aws-compute.ts'
 import type {
   AwsCfnStack,
   AwsCloudWatchAlarm,
@@ -25,15 +25,15 @@ import type {
   AwsLogSearchOptions,
   AwsLogSearchResult,
   AwsLogStreamListing,
-} from '../types/aws-observability.ts'
-import type { AwsEc2Instance, Firewall, Nacl, Vpc } from '../types/compute.ts'
+} from '../../shared/types/aws-observability.ts'
+import type { AwsEc2Instance, Firewall, Nacl, Vpc } from '../../shared/types/compute.ts'
 import type {
   AwsIamPermissions,
   CloudflareIamInfo,
   GcpIamPermissions,
   PermissionGrantProposalView,
-} from '../types/iam.ts'
-import type { AtlasCluster } from '../types/provider-accounts.ts'
+} from '../../shared/types/iam.ts'
+import type { AtlasCluster } from '../../shared/types/provider-accounts.ts'
 
 export type WindowAwsApi = {
   atlasListAwsVpcs(

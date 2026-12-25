@@ -10,13 +10,13 @@ import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
 import type { WorkspaceProps } from './workspaceProps'
 import type { TeamInvitation } from '../../types'
 
-type Args = WorkspaceProps &
+export type WorkspaceTeamsSyncArgs = WorkspaceProps &
   WorkspaceShellStateResult &
   WorkspaceActiveTabResult &
   WorkspaceTabSyncResult &
   WorkspaceTeamsResult
 
-export function useWorkspaceTeamsSync(a: Args) {
+export function useWorkspaceTeamsSync(a: WorkspaceTeamsSyncArgs) {
   const {
     teams,
     setTeams,

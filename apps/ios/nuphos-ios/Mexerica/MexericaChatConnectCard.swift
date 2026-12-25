@@ -27,27 +27,12 @@ struct MexericaChatConnectOr<Fallback: View>: View {
         Group {
             switch MexericaChatConnect.display(card, sameTeam: questions.teamId == teamId, decision: decision) {
             case .plain: MexericaChatSettingsOr(question: question, teamId: teamId, sameTeam: questions.teamId == teamId, page: page, fallback: fallback)
-            case .loading: onPage(ProgressView().frame(maxWidth: .infinity).accessibilityIdentifier("mexericaConnect.loading"))
+            case .loading: onInboxPage(ProgressView().frame(maxWidth: .infinity).accessibilityIdentifier("mexericaConnect.loading"), page: page, sizeClass: sizeClass)
             case .card(let mode):
-                onPage(MexericaChatConnectCard(question: question, teamId: teamId, mode: mode, onDismiss: onDismiss).id(question.id))
+                onInboxPage(MexericaChatConnectCard(question: question, teamId: teamId, mode: mode, onDismiss: onDismiss).id(question.id), page: page, sizeClass: sizeClass)
             }
         }
         .task(id: question.id) { await load() }
-    }
-
-    /// In the Inbox the card stands where the question's page was, on the same canvas and margins.
-    @ViewBuilder private func onPage(_ content: some View) -> some View {
-        if page {
-            ScrollView {
-                content
-                    .padding(.horizontal, sizeClass == .regular ? 56 : 20)
-                    .padding(.vertical, sizeClass == .regular ? 25 : 12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .background(Theme.canvas.ignoresSafeArea())
-        } else {
-            content
-        }
     }
 
     private func load() async {
@@ -550,5 +535,21 @@ struct MexericaChatConnectCard: View {
         } catch {
             notice = (title, error.localizedDescription)
         }
+    }
+}
+
+/// In the Inbox a card stands where the question's page was, on the same canvas and margins.
+@MainActor @ViewBuilder
+func onInboxPage(_ content: some View, page: Bool, sizeClass: UserInterfaceSizeClass?) -> some View {
+    if page {
+        ScrollView {
+            content
+                .padding(.horizontal, sizeClass == .regular ? 56 : 20)
+                .padding(.vertical, sizeClass == .regular ? 25 : 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(Theme.canvas.ignoresSafeArea())
+    } else {
+        content
     }
 }

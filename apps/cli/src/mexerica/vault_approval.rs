@@ -13,13 +13,9 @@ use serde_json::{json, Value};
 use crate::api::{Api, ApiError};
 use crate::vault::Device;
 
-const LABEL: &str = "mexerica-vault-proof-v1";
+use super::vault_password::field;
 
-fn field(bytes: &[u8]) -> Vec<u8> {
-    let mut out = (bytes.len() as u32).to_be_bytes().to_vec();
-    out.extend_from_slice(bytes);
-    out
-}
+const LABEL: &str = "mexerica-vault-proof-v1";
 
 /// The answer to a challenge: HMAC-SHA256 keyed by X25519 between this device and the challenge.
 pub(crate) fn proof_answer(

@@ -1,6 +1,9 @@
+import type {
+  UptimeKumaInstance,
+  UptimeKumaMonitor,
+} from '../../shared/types/infra-integrations.ts'
 import type { BindingShare } from '../lib/bindingShare.ts'
 import type { FileTransferGroup, MonitoringOverview } from '../types/app-misc.ts'
-import type { UptimeKumaInstance, UptimeKumaMonitor } from '../types/infra-integrations.ts'
 
 export type WindowMonitoringApi = {
   atlasBindUptimeKumaInstance(

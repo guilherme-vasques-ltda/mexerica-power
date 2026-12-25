@@ -5,20 +5,14 @@ import {
   AZURE_ENTRA_OVERVIEW_URL,
   AZURE_SUBSCRIPTIONS_URL,
 } from './azure-console'
-import { StepList, ConsoleLink, CopyableValue, Field, Fill } from './shared'
+import { ConsoleLink, CopyableValue, Field, Fill, StepList, TextInput } from './shared'
 
 // The subscription half of the Azure setup: the role assignment that decides
 // what the app can see, and the fields that bind it. Split from the Entra ID
 // half because they are two different consoles.
 
 const inputField = (value: string, onChange: (v: string) => void, placeholder: string) => (
-  <input
-    type="text"
-    value={value}
-    onChange={(e) => onChange(e.target.value)}
-    placeholder={placeholder}
-    className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
-  />
+  <TextInput value={value} onChange={onChange} placeholder={placeholder} />
 )
 
 export function AzureRoleAssignmentStep({

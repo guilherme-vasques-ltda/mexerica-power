@@ -121,9 +121,9 @@ export async function runFetchChain(
       deps: ctx.fetchDeps,
     })
 
-    if (!res.ok) {
+    if (!res.ok || res.status < 200 || res.status >= 300) {
       reserve.reservation.release()
-      if (res.sentNetworkRequest) {
+      if (res.ok || res.sentNetworkRequest) {
         await emitSearchMeter({
           meter: ctx.meter,
           recipe,
@@ -135,27 +135,11 @@ export async function runFetchChain(
         })
       }
       attempts.push(
-        failedAttempt({ recipe, started, nowMs: ctx.now(), reason: res.code, status: res.status }),
-      )
-      continue
-    }
-    if (res.status < 200 || res.status >= 300) {
-      reserve.reservation.release()
-      await emitSearchMeter({
-        meter: ctx.meter,
-        recipe,
-        scope,
-        keySource: 'ours',
-        estimatedCostUsd: 0,
-        ok: false,
-        nowMs: ctx.now(),
-      })
-      attempts.push(
         failedAttempt({
           recipe,
           started,
           nowMs: ctx.now(),
-          reason: classifyHttpStatus(res.status),
+          reason: res.ok ? classifyHttpStatus(res.status) : res.code,
           status: res.status,
         }),
       )

@@ -1,3 +1,4 @@
+import { mapPoolResults } from '@/lib/concurrency'
 import { fitMetadataItems } from '@/lib/database-catalog/metadata'
 import { databaseMongoClient } from '@/lib/database-mongo-client'
 
@@ -15,26 +16,16 @@ const MAX_COLLECTION_CATALOG_BYTES = 512 * 1024
 export const OPERATION_TIMEOUT_MS = 8_000
 export const COLLECTION_STATS_TIMEOUT_MS = 2_500
 
-function clientFor(uri: string, network: MongoNetworkOptions): MongoClient {
-  return databaseMongoClient(
-    uri,
-    {
-      serverSelectionTimeoutMS: CONNECT_TIMEOUT_MS,
-      connectTimeoutMS: CONNECT_TIMEOUT_MS,
-      socketTimeoutMS: OPERATION_TIMEOUT_MS,
-      maxPoolSize: 4,
-      minPoolSize: 0,
-    },
-    network,
-  )
-}
-
 export async function withMongo<T>(
   uri: string,
   network: MongoNetworkOptions,
   operation: (client: MongoClient) => Promise<T>,
 ): Promise<T> {
-  const client = clientFor(uri, network)
+  const client = databaseMongoClient(
+    uri,
+    { connectTimeoutMS: CONNECT_TIMEOUT_MS, socketTimeoutMS: OPERATION_TIMEOUT_MS, maxPoolSize: 4 },
+    network,
+  )
 
   try {
     await client.connect()
@@ -119,28 +110,6 @@ export async function collectionStats(
   }
 }
 
-async function mapWithConcurrency<T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const results = new Array<R>(items.length)
-  let cursor = 0
-
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, async () => {
-      while (cursor < items.length) {
-        const index = cursor
-
-        cursor += 1
-        results[index] = await fn(items[index]!)
-      }
-    }),
-  )
-
-  return results
-}
-
 export async function listMongoCollections(
   uri: string,
   databaseName: string,
@@ -164,7 +133,7 @@ export async function listMongoCollections(
       .toArray()
     const selected = all.slice(0, MAX_COLLECTIONS)
     const statsDeadline = Date.now() + COLLECTION_STATS_BUDGET_MS
-    const collections = await mapWithConcurrency(selected, 6, async (info) => {
+    const collections = await mapPoolResults(selected, 6, async (info) => {
       const stats =
         Date.now() < statsDeadline
           ? await collectionStats(database, info.name)

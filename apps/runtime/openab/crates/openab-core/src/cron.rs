@@ -1408,18 +1408,7 @@ disable_on_success = "echo SUCCESS"
     fn validate_cronjobs_rejects_baseline_disable_on_success() {
         let jobs = vec![CronJobConfig {
             id: Some("baseline-goal".into()),
-            enabled: true,
-            schedule: "* * * * *".into(),
-            channel: "123".into(),
-            message: "hi".into(),
-            platform: "discord".into(),
-            sender_name: "test".into(),
-            thread_id: None,
-            timezone: "UTC".into(),
-            disable_on_success: Some("echo SUCCESS".into()),
-            disable_on_success_match: Some("SUCCESS".into()),
-            disable_on_success_timeout_secs: 60,
-            disable_on_success_working_dir: None,
+            ..test_cron_job()
         }];
         let err = validate_cronjobs(&jobs, &["discord"]).unwrap_err();
         assert!(err.to_string().contains("only supported in usercron"));
@@ -1664,18 +1653,10 @@ message = "a"
     fn validate_cronjobs_valid_passes() {
         let jobs = vec![CronJobConfig {
             id: None,
-            enabled: true,
             schedule: "0 9 * * 1-5".into(),
-            channel: "123".into(),
-            message: "hi".into(),
-            platform: "discord".into(),
-            sender_name: "test".into(),
-            thread_id: None,
-            timezone: "UTC".into(),
             disable_on_success: None,
             disable_on_success_match: None,
-            disable_on_success_timeout_secs: 60,
-            disable_on_success_working_dir: None,
+            ..test_cron_job()
         }];
         assert!(validate_cronjobs(&jobs, &["discord"]).is_ok());
     }
@@ -1695,18 +1676,10 @@ message = "a"
     fn validate_cronjobs_invalid_cron_fails() {
         let jobs = vec![CronJobConfig {
             id: None,
-            enabled: true,
             schedule: "bad".into(),
-            channel: "123".into(),
-            message: "hi".into(),
-            platform: "discord".into(),
-            sender_name: "test".into(),
-            thread_id: None,
-            timezone: "UTC".into(),
             disable_on_success: None,
             disable_on_success_match: None,
-            disable_on_success_timeout_secs: 60,
-            disable_on_success_working_dir: None,
+            ..test_cron_job()
         }];
         let err = validate_cronjobs(&jobs, &["discord"]).unwrap_err();
         assert!(err.to_string().contains("invalid cron expression"));
@@ -1716,18 +1689,10 @@ message = "a"
     fn validate_cronjobs_invalid_timezone_fails() {
         let jobs = vec![CronJobConfig {
             id: None,
-            enabled: true,
-            schedule: "* * * * *".into(),
-            channel: "123".into(),
-            message: "hi".into(),
-            platform: "discord".into(),
-            sender_name: "test".into(),
-            thread_id: None,
             timezone: "Mars/Olympus".into(),
             disable_on_success: None,
             disable_on_success_match: None,
-            disable_on_success_timeout_secs: 60,
-            disable_on_success_working_dir: None,
+            ..test_cron_job()
         }];
         let err = validate_cronjobs(&jobs, &["discord"]).unwrap_err();
         assert!(err.to_string().contains("invalid timezone"));
@@ -1737,18 +1702,10 @@ message = "a"
     fn validate_cronjobs_unknown_platform_fails() {
         let jobs = vec![CronJobConfig {
             id: None,
-            enabled: true,
-            schedule: "* * * * *".into(),
-            channel: "123".into(),
-            message: "hi".into(),
             platform: "matrix".into(),
-            sender_name: "test".into(),
-            thread_id: None,
-            timezone: "UTC".into(),
             disable_on_success: None,
             disable_on_success_match: None,
-            disable_on_success_timeout_secs: 60,
-            disable_on_success_working_dir: None,
+            ..test_cron_job()
         }];
         let err = validate_cronjobs(&jobs, &["discord"]).unwrap_err();
         assert!(err.to_string().contains("unknown platform"));
@@ -1758,18 +1715,10 @@ message = "a"
     fn validate_cronjobs_unconfigured_platform_fails() {
         let jobs = vec![CronJobConfig {
             id: None,
-            enabled: true,
-            schedule: "* * * * *".into(),
-            channel: "123".into(),
-            message: "hi".into(),
             platform: "slack".into(),
-            sender_name: "test".into(),
-            thread_id: None,
-            timezone: "UTC".into(),
             disable_on_success: None,
             disable_on_success_match: None,
-            disable_on_success_timeout_secs: 60,
-            disable_on_success_working_dir: None,
+            ..test_cron_job()
         }];
         let err = validate_cronjobs(&jobs, &["discord"]).unwrap_err();
         assert!(err.to_string().contains("not configured"));
@@ -1781,16 +1730,9 @@ message = "a"
             id: None,
             enabled: false,
             schedule: "bad".into(),
-            channel: "123".into(),
-            message: "hi".into(),
-            platform: "discord".into(),
-            sender_name: "test".into(),
-            thread_id: None,
-            timezone: "UTC".into(),
             disable_on_success: None,
             disable_on_success_match: None,
-            disable_on_success_timeout_secs: 60,
-            disable_on_success_working_dir: None,
+            ..test_cron_job()
         }];
         assert!(validate_cronjobs(&jobs, &["discord"]).is_ok());
     }

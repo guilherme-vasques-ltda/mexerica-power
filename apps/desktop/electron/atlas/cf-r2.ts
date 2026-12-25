@@ -1,46 +1,13 @@
 import { cfBase } from './cf-dns'
 import { call } from './client'
 
-export type CloudflareR2Bucket = {
-  name: string
-  creationDate: string | null
-  location: string | null
-  storageClass: string | null
-}
+import type {
+  CloudflareR2Bucket,
+  CloudflareR2BucketInput,
+  CloudflareR2CredentialsStatus,
+} from '../../shared/types/cloudflare.ts'
 
-export type CloudflareR2Object = {
-  key: string
-  size: number
-  lastModified: string | null
-  etag: string | null
-}
-
-export type CloudflareR2ObjectListing = {
-  prefix: string
-  prefixes: string[]
-  objects: CloudflareR2Object[]
-  isTruncated: boolean
-  nextContinuationToken: string | null
-}
-
-export type CloudflareR2ObjectPreview = {
-  text: string
-  truncated: boolean
-  size: number
-  contentType: string | null
-}
-
-export type CloudflareR2CredentialsStatus = {
-  bound: boolean
-  accessKeyId: string | null
-  createdAt: string | null
-}
-
-export type CloudflareR2BucketInput = {
-  name: string
-  locationHint?: string
-  storageClass?: string
-}
+export type { CloudflareR2BucketInput } from '../../shared/types/cloudflare.ts'
 
 export async function getCloudflareR2Credentials(
   teamId: string,

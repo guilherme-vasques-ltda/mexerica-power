@@ -31,6 +31,28 @@ export function Field({
   )
 }
 
+export function TextInput({
+  type = 'text',
+  value,
+  onChange,
+  placeholder,
+}: {
+  type?: 'text' | 'password' | 'url' | 'email'
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+}) {
+  return (
+    <input
+      type={type}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
+    />
+  )
+}
+
 /** Puts styled nodes into a translated sentence where its `{placeholders}` are,
  *  so each language keeps its own word order. */
 export function Fill({ text, ...nodes }: { text: string } & Record<string, React.ReactNode>) {
@@ -77,6 +99,28 @@ export function CopyableValue({ value, label }: { value: string; label?: string 
         className={clsx('w-4 h-4 flex-shrink-0', copied ? 'text-primary' : 'text-tertiary')}
       />
     </button>
+  )
+}
+
+/** The value the backend sent, or a placeholder until it loads. Never fall back to a
+ *  hard-coded issuer/audience/subject: it would guide the user to a mismatched setup. */
+export function OidcValue({ value }: { value: string | undefined }) {
+  return value ? (
+    <CopyableValue value={value} />
+  ) : (
+    <span className="text-tertiary italic">{t('loading…')}</span>
+  )
+}
+
+export function OidcNotConfigured({ oidc }: { oidc: { configured: boolean } | null }) {
+  if (!oidc || oidc.configured) return null
+
+  return (
+    <div className="text-[11.5px] text-status-attention">
+      {t(
+        "Nuphos's OIDC connector isn't configured on this backend yet — binding will fail until it is.",
+      )}
+    </div>
   )
 }
 

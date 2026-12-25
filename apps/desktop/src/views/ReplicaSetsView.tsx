@@ -1,19 +1,17 @@
-import { ReplicaCount } from '../components/K8sHealth'
-import { useCallback, useEffect, useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 
-import { Age } from '../components/Age'
+import { ReplicaCount } from '../components/K8sHealth'
 import { Table } from '../components/Table'
-import { UsageBar } from '../components/UsageBar'
 import { useReportLoading } from '../components/useReportLoading'
 import { useRequiredKubeContext } from '../hooks/useKubeContext'
 import { useWatchedList } from '../hooks/useWatchedList'
 import { t } from '../i18n'
 import { makeFilterMatcher } from '../lib/filterQuery'
-import { useK8sResourceRowMenu } from '../lib/k8sResourceActions'
+import { useK8sKindRowMenu } from '../lib/k8sResourceActions'
 import { AGE_DESC_SORT } from '../lib/tableSort'
 import { replicaSetPhase } from '../lib/workloadStatus'
-import { useWorkspaceRowLink } from '../lib/workspaceRowLink'
-import { formatCpu, formatMemory } from '../utils'
+
+import { ageColumn, cpuColumn, memoryColumn, nameColumn, namespaceColumn } from './k8sColumns'
 
 import type { ReplicaSetItem } from '../types'
 
@@ -59,19 +57,7 @@ export function ReplicaSetsView({
     onCount(filtered.length)
   }, [filtered.length, onCount])
 
-  const { linkForRow } = useWorkspaceRowLink()
-  const getRowLink = useCallback(
-    (r: ReplicaSetItem) =>
-      linkForRow({
-        target: { kind: 'ReplicaSet', namespace: r.namespace, name: r.name },
-      }),
-    [linkForRow],
-  )
-  const getDeleteTarget = useCallback(
-    (r: ReplicaSetItem) => ({ kind: 'ReplicaSet', namespace: r.namespace, name: r.name }),
-    [],
-  )
-  const { onRowContextMenu, menu } = useK8sResourceRowMenu(getRowLink, getDeleteTarget)
+  const { onRowContextMenu, menu } = useK8sKindRowMenu<ReplicaSetItem>('ReplicaSet')
 
   if (error) {
     return (
@@ -94,20 +80,8 @@ export function ReplicaSetsView({
         defaultSort={AGE_DESC_SORT}
         changedCells={changedCells}
         columns={[
-          {
-            key: 'namespace',
-            header: t('Namespace'),
-            width: 160,
-            sortAccessor: (r) => r.namespace,
-            render: (r) => <span className="text-secondary">{r.namespace}</span>,
-          },
-          {
-            key: 'name',
-            header: t('Name'),
-            width: 280,
-            sortAccessor: (r) => r.name,
-            render: (r) => <span className="text-primary">{r.name}</span>,
-          },
+          namespaceColumn,
+          nameColumn,
           {
             key: 'desired',
             header: t('Desired'),
@@ -129,46 +103,9 @@ export function ReplicaSetsView({
             sortAccessor: (r) => r.ready,
             render: (r) => <ReplicaCount value={r.ready} desired={r.desired} />,
           },
-          {
-            key: 'cpu',
-            header: t('CPU'),
-            width: 170,
-            sortAccessor: (r) => r.cpu,
-            render: (r) => (
-              <UsageBar
-                used={r.cpu}
-                requested={r.cpu_request}
-                capacity={r.cpu_limit}
-                format={formatCpu}
-              />
-            ),
-          },
-          {
-            key: 'memory',
-            header: t('Memory'),
-            width: 180,
-            sortAccessor: (r) => r.memory,
-            render: (r) => (
-              <UsageBar
-                resource="memory"
-                used={r.memory}
-                requested={r.memory_request}
-                capacity={r.memory_limit}
-                format={formatMemory}
-              />
-            ),
-          },
-          {
-            key: 'age',
-            header: t('Age'),
-            width: 100,
-            sortAccessor: (r) => r.age ?? '',
-            render: (r) => (
-              <span className="text-tertiary">
-                <Age value={r.age} />
-              </span>
-            ),
-          },
+          cpuColumn,
+          memoryColumn,
+          ageColumn,
         ]}
       />
     </>

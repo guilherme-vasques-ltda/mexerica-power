@@ -7,10 +7,10 @@ import { MongoServerError, ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { countedUpsert } from '@/mexerica/counted-upsert'
 import { accountDeletionRequested, mongoVoiceKeyStore } from '@/mexerica/voice/key-store'
 
 import type { ImageChoiceStore, ImageOrder, ImageOrderStore, ImageUsageStore } from './types'
-import type { StorageBot } from '@/mexerica/bot-storage/bots'
 import type { voiceKeyCollection } from '@/mexerica/voice/key-store'
 
 type ChoiceDoc = { _id: string; bots: string[]; updatedAt: Date }
@@ -209,40 +209,24 @@ export function mongoImageOrderStore(
 }
 
 export function mongoImageUsageStore(): ImageUsageStore {
-  const reserve = async (
-    bot: StorageBot,
-    day: string,
-    limit: number,
-    again = true,
-  ): Promise<boolean> => {
-    try {
-      await imageUsageCollection().updateOne(
-        { _id: `${bot.sessionId}:${day}`, count: { $lt: limit } },
-        {
-          $inc: { count: 1 },
-          $setOnInsert: {
-            teamId: bot.teamId,
-            payerUserId: bot.userId,
-            expiresAt: new Date(Date.now() + USAGE_KEPT_MS),
-          },
-        },
-        { upsert: true },
-      )
-
-      return true
-    } catch (error) {
-      // The day's row is full, or another first call just added it: then this one may still fit.
-      if (!duplicate(error)) throw error
-
-      return again && reserve(bot, day, limit, false)
-    }
-  }
-
   return {
     async reserve(bot, day, limit) {
       await ready()
 
-      return reserve(bot, day, limit)
+      return countedUpsert(() =>
+        imageUsageCollection().updateOne(
+          { _id: `${bot.sessionId}:${day}`, count: { $lt: limit } },
+          {
+            $inc: { count: 1 },
+            $setOnInsert: {
+              teamId: bot.teamId,
+              payerUserId: bot.userId,
+              expiresAt: new Date(Date.now() + USAGE_KEPT_MS),
+            },
+          },
+          { upsert: true },
+        ),
+      )
     },
     async release(bot, day) {
       await imageUsageCollection().updateOne(

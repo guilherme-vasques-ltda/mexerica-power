@@ -8,9 +8,9 @@ import { AppError } from '@/lib/errors'
 import { isMfaEnabled } from '@/lib/identity/mfa'
 import { createMfaChallenge, verifyMfaChallenge } from '@/lib/identity/mfa-challenge'
 import { FIRST_TOUCH_COOKIE, recordSignupSource } from '@/lib/identity/signup-source'
-import { clientIp, signInSource } from '@/lib/request-origin'
-import { getClient, issueAuthCode } from '@/lib/oauth/store'
+import { issueAuthCode } from '@/lib/oauth/store'
 import { signConsentToken, verifyConsentToken } from '@/lib/oauth/tokens'
+import { clientIp, signInSource } from '@/lib/request-origin'
 import { browserCopy } from '@/mexerica/browser-brand'
 import { DISPOSABLE_EMAIL_CODE, isMexericaDisposableEmail } from '@/mexerica/disposable-email'
 import { redirectBackWithError, validateAuthorize } from '@/routes/oauth/authorize-validate'
@@ -23,7 +23,24 @@ import {
 import { CONSENT_TOKEN_TTL_SEC, consentPageHeaders } from '@/routes/oauth/shared'
 
 import type { NuphosUser } from '@/lib/identity/types'
-import type { Hono } from 'hono'
+import type { AuthorizeValidation } from '@/routes/oauth/authorize-validate'
+import type { Context, Hono } from 'hono'
+
+/** Bounces a refused request back to its app when its redirect was verified. */
+function refuseAuthorize(
+  c: Context,
+  refusal: Extract<AuthorizeValidation, { ok: false }>,
+  redirectUri: string | undefined,
+  state: string | undefined,
+) {
+  if (refusal.safe && redirectUri) {
+    return c.redirect(
+      redirectBackWithError(redirectUri, state ?? '', refusal.error, refusal.description),
+    )
+  }
+
+  return c.html(invalidConsentPage(), 400)
+}
 
 export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
   // GET /oauth/authorize — render consent + login.
@@ -41,22 +58,7 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
     })
 
     consentPageHeaders(c, validation.ok ? validation.params.redirectUri : undefined)
-    if (!validation.ok) {
-      if (validation.safe && q.redirect_uri) {
-        return c.redirect(
-          redirectBackWithError(
-            q.redirect_uri,
-            q.state ?? '',
-            validation.error,
-            validation.description,
-          ),
-        )
-      }
-
-      return c.html(invalidConsentPage(), 400)
-    }
-
-    const client = await getClient(validation.params.clientId)
+    if (!validation.ok) return refuseAuthorize(c, validation, q.redirect_uri, q.state)
 
     // A browser that already carries a valid Nuphos session skips the OTP and
     // gets a one-click Authorize button. `prompt=login` forces the login form.
@@ -66,7 +68,7 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
       if (cookieUser) {
         return c.html(
           oneClickConsentPage(validation.params, {
-            clientName: client?.clientName ?? null,
+            clientName: validation.clientName,
             email: cookieUser.email,
             consentToken: signConsentToken({
               userId: cookieUser.id,
@@ -78,7 +80,7 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
       }
     }
 
-    return c.html(consentPage(validation.params, { clientName: client?.clientName ?? null }))
+    return c.html(consentPage(validation.params, { clientName: validation.clientName }))
   })
 
   // POST /oauth/authorize/email — send the OTP to the entered address.
@@ -115,20 +117,7 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
     })
 
     consentPageHeaders(c, validation.ok ? validation.params.redirectUri : undefined)
-    if (!validation.ok) {
-      if (validation.safe && get('redirect_uri')) {
-        return c.redirect(
-          redirectBackWithError(
-            get('redirect_uri'),
-            get('state'),
-            validation.error,
-            validation.description,
-          ),
-        )
-      }
-
-      return c.html(invalidConsentPage(), 400)
-    }
+    if (!validation.ok) return refuseAuthorize(c, validation, get('redirect_uri'), get('state'))
 
     let userId: string
     const consentToken = get('consent_token')
@@ -142,11 +131,9 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
         !cookieUser ||
         !verifyConsentToken(consentToken, cookieUser.id, validation.params.clientId)
       ) {
-        const client = await getClient(validation.params.clientId)
-
         return c.html(
           consentPage(validation.params, {
-            clientName: client?.clientName ?? null,
+            clientName: validation.clientName,
             error: browserCopy.oauth.sessionError,
           }),
           400,
@@ -161,11 +148,10 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
         userId = (await verifyMfaChallenge(mfaToken, get('mfa_code'))).userId
       } catch (err) {
         if (!(err instanceof AppError)) throw err
-        const client = await getClient(validation.params.clientId)
 
         return c.html(
           mfaPage(validation.params, {
-            clientName: client?.clientName ?? null,
+            clientName: validation.clientName,
             mfaToken,
             error: browserCopy.oauth.mfaError(err.code),
           }),
@@ -182,11 +168,9 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
         // A first-time email gets its account here.
         await recordSignupSource(user, 'oauth', getCookie(c, FIRST_TOUCH_COOKIE))
       } catch {
-        const client = await getClient(validation.params.clientId)
-
         return c.html(
           consentPage(validation.params, {
-            clientName: client?.clientName ?? null,
+            clientName: validation.clientName,
             error: browserCopy.oauth.codeError,
           }),
           400,
@@ -195,11 +179,9 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
       // As in startSession: with two-factor authentication on, the email code
       // earns only a challenge, and the grant waits for the second factor.
       if (await isMfaEnabled(user.id)) {
-        const client = await getClient(validation.params.clientId)
-
         return c.html(
           mfaPage(validation.params, {
-            clientName: client?.clientName ?? null,
+            clientName: validation.clientName,
             mfaToken: await createMfaChallenge(user.id),
           }),
         )

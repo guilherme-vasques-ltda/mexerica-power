@@ -1,9 +1,8 @@
-import type { SessionConfigPick } from './session-config-types.ts'
+import type { LarkBindInput } from '../../shared/types/messaging.ts'
 import type {
   SaveTeamRecallAccountInput,
   TestTeamRecallAccountInput,
 } from '../mexerica/meetings/recall-byok-types'
-import type { LarkBindInput } from '../types/messaging.ts'
 import type { RuntimeQuotaHistoryRange, UpdateRuntimeInput } from '../types/runtime'
 import type {
   AgentStatsQuery,
@@ -13,6 +12,7 @@ import type {
   TeamRole,
 } from '../types/team.ts'
 import type { TeamUsageQuery } from '../types/usage.ts'
+import type { SessionConfigPick } from './session-config-types.ts'
 
 export const teamApi = {
   atlasPreviewTeamImport: () => window.api.atlasPreviewTeamImport(),

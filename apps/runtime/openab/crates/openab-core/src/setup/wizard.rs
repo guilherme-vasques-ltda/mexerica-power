@@ -282,6 +282,19 @@ fn section_discord_guide() {
 
 // Section 2: Channel Selection
 
+fn prompt_channel_ids() -> anyhow::Result<Vec<String>> {
+    let input = prompt("  Channel ID(s), comma-separated");
+    let ids: Vec<String> = input
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    for id in &ids {
+        validate_channel_id(id)?;
+    }
+    Ok(ids)
+}
+
 fn section_channels(client: &DiscordClient) -> anyhow::Result<Vec<String>> {
     println!();
     cprintln!(C.bold, "--- Step 2: Allowed Channels ---");
@@ -295,16 +308,7 @@ fn section_channels(client: &DiscordClient) -> anyhow::Result<Vec<String>> {
 
     if guilds.is_empty() {
         cprintln!(C.yellow, "  No servers found. Enter channel IDs manually.");
-        let input = prompt("  Channel ID(s), comma-separated");
-        let ids: Vec<String> = input
-            .split(',')
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-            .collect();
-        for id in &ids {
-            validate_channel_id(id)?;
-        }
-        return Ok(ids);
+        return prompt_channel_ids();
     }
 
     let guild_names: Vec<&str> = guilds.iter().map(|(_, n)| n.as_str()).collect();
@@ -322,16 +326,7 @@ fn section_channels(client: &DiscordClient) -> anyhow::Result<Vec<String>> {
             C.yellow,
             "  No text channels found. Enter channel IDs manually."
         );
-        let input = prompt("  Channel ID(s), comma-separated");
-        let ids: Vec<String> = input
-            .split(',')
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-            .collect();
-        for id in &ids {
-            validate_channel_id(id)?;
-        }
-        return Ok(ids);
+        return prompt_channel_ids();
     }
 
     let channel_names: Vec<String> = channels.iter().map(|(_, n)| format!("#{}", n)).collect();
@@ -605,16 +600,7 @@ pub fn run_setup(output_path: Option<PathBuf>) -> anyhow::Result<()> {
         }
         Err(e) => {
             cprintln!(C.yellow, "  Channel fetch failed: {}. Enter manually.", e);
-            let input = prompt("  Channel ID(s), comma-separated");
-            let ids: Vec<String> = input
-                .split(',')
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-                .collect();
-            for id in &ids {
-                validate_channel_id(id).map_err(|e| anyhow::anyhow!("{}", e))?;
-            }
-            ids
+            prompt_channel_ids()?
         }
     };
 

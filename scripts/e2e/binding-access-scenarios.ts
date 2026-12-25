@@ -83,16 +83,23 @@ export type Flow = Pick<Stack, 'apiUrl' | 'token' | 'teamId' | 'signInCode'>
 
 export type Client = ReturnType<typeof client>
 
-/** Signs a second member in and makes them an admin: admins may use shared bindings, never a private one. */
-export async function joinAsAdmin(
+export async function userId(as: Client): Promise<string> {
+  const me = (await as('GET', '/auth/me')).body as { user?: { id: string }; id?: string }
+
+  return me.user?.id ?? me.id ?? ''
+}
+
+/** Signs another person in; accepting an invitation, they join as an Editor. */
+export async function join(
   stack: Flow,
   owner: Client,
-): Promise<{ member: Client; memberId: string; token: string }> {
-  const email = `e2e-member-${String(Date.now())}@example.com`
+  name: string,
+  email = `e2e-${name}-${String(Date.now())}@example.com`,
+) {
   const anonymous = client(stack.apiUrl, '')
 
   await anonymous('POST', '/auth/email/request-code', { email })
-  await until('the member sign-in code to be logged', async () => stack.signInCode(email))
+  await until(`the ${name} sign-in code to be logged`, async () => stack.signInCode(email))
   const verified = await anonymous('POST', '/auth/email/verify-code', {
     email,
     code: stack.signInCode(email),
@@ -104,10 +111,19 @@ export async function joinAsAdmin(
 
   must(
     (await member('POST', `/invitations/${invitationId}/accept`)).status === 200,
-    'the invitation to be accepted',
+    `the ${name} to accept the invitation`,
   )
-  const me = (await member('GET', '/auth/me')).body as { user?: { id: string }; id?: string }
-  const memberId = me.user?.id ?? me.id ?? ''
+
+  return { member, id: await userId(member), token }
+}
+
+/** Signs a second member in and makes them an admin: admins may use shared bindings, never a private one. */
+export async function joinAsAdmin(
+  stack: Flow,
+  owner: Client,
+  email?: string,
+): Promise<{ member: Client; memberId: string; token: string }> {
+  const { member, id: memberId, token } = await join(stack, owner, 'member', email)
   const promoted = await owner('PATCH', `/teams/${stack.teamId}/members/${memberId}`, {
     role: 'ADMINISTRATOR',
   })

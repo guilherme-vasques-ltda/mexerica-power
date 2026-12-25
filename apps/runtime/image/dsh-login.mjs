@@ -18,7 +18,7 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
-import { pastedAddress } from './opencode-login.mjs'
+import { loginPrompts, pastedAddress } from './opencode-login.mjs'
 import { networkEnv } from './network-env.mjs'
 
 // A computer running DSH as a local agent names its own CLI and the home it runs with.
@@ -166,11 +166,7 @@ export async function runDshLogin({
   fetchImpl = fetch,
   dshHome = DSH_HOME,
 }) {
-  const answer = async () => {
-    const { value, done } = await lines.next()
-    if (done) throw new LoginError('No answer')
-    return value.trim()
-  }
+  const { answer } = loginPrompts({ lines, emit })
   emit({ type: 'choose', message: 'Sign in to DeepSeek Harness', options: METHODS })
   const method = await answer()
   if (!METHODS.some((option) => option.value === method)) throw new LoginError('Unknown choice')

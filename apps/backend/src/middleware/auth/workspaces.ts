@@ -9,7 +9,7 @@ import {
 } from '@/lib/byos/account'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
-import { canRequestUseBinding } from '@/middleware/auth/binding-access'
+import { requireBindingMemberAccess } from '@/middleware/auth/binding-access'
 
 import type {
   AsanaAccountVariables,
@@ -53,20 +53,12 @@ export function requireTailscaleClient(): MiddlewareHandler<{
   }
 }
 
-export function requireTailscaleMemberAccess(): MiddlewareHandler<{
-  Variables: TailscaleClientVariables
-}> {
-  return async (c, next) => {
-    if (!canRequestUseBinding(c, c.get('tailscaleAccess'))) {
-      throw new AppError(
-        403,
-        'tailscale_client_access_denied',
-        'You are not allowed to use this Tailscale OAuth client binding',
-      )
-    }
-    await next()
-  }
-}
+export const requireTailscaleMemberAccess = () =>
+  requireBindingMemberAccess<{ Variables: TailscaleClientVariables }>(
+    (c) => c.get('tailscaleAccess'),
+    'tailscale_client_access_denied',
+    'You are not allowed to use this Tailscale OAuth client binding',
+  )
 
 export function requireLinearWorkspace(): MiddlewareHandler<{
   Variables: LinearWorkspaceVariables
@@ -94,20 +86,12 @@ export function requireLinearWorkspace(): MiddlewareHandler<{
   }
 }
 
-export function requireLinearMemberAccess(): MiddlewareHandler<{
-  Variables: LinearWorkspaceVariables
-}> {
-  return async (c, next) => {
-    if (!canRequestUseBinding(c, c.get('linearAccess'))) {
-      throw new AppError(
-        403,
-        'linear_workspace_access_denied',
-        'You are not allowed to use this Linear workspace binding',
-      )
-    }
-    await next()
-  }
-}
+export const requireLinearMemberAccess = () =>
+  requireBindingMemberAccess<{ Variables: LinearWorkspaceVariables }>(
+    (c) => c.get('linearAccess'),
+    'linear_workspace_access_denied',
+    'You are not allowed to use this Linear workspace binding',
+  )
 
 export function requireJiraSite(): MiddlewareHandler<{
   Variables: JiraSiteVariables
@@ -131,20 +115,12 @@ export function requireJiraSite(): MiddlewareHandler<{
   }
 }
 
-export function requireJiraMemberAccess(): MiddlewareHandler<{
-  Variables: JiraSiteVariables
-}> {
-  return async (c, next) => {
-    if (!canRequestUseBinding(c, c.get('jiraAccess'))) {
-      throw new AppError(
-        403,
-        'jira_site_access_denied',
-        'You are not allowed to use this Jira site binding',
-      )
-    }
-    await next()
-  }
-}
+export const requireJiraMemberAccess = () =>
+  requireBindingMemberAccess<{ Variables: JiraSiteVariables }>(
+    (c) => c.get('jiraAccess'),
+    'jira_site_access_denied',
+    'You are not allowed to use this Jira site binding',
+  )
 
 export function requireAsanaAccount(): MiddlewareHandler<{
   Variables: AsanaAccountVariables
@@ -172,20 +148,12 @@ export function requireAsanaAccount(): MiddlewareHandler<{
   }
 }
 
-export function requireAsanaMemberAccess(): MiddlewareHandler<{
-  Variables: AsanaAccountVariables
-}> {
-  return async (c, next) => {
-    if (!canRequestUseBinding(c, c.get('asanaAccess'))) {
-      throw new AppError(
-        403,
-        'asana_account_access_denied',
-        'You are not allowed to use this Asana account binding',
-      )
-    }
-    await next()
-  }
-}
+export const requireAsanaMemberAccess = () =>
+  requireBindingMemberAccess<{ Variables: AsanaAccountVariables }>(
+    (c) => c.get('asanaAccess'),
+    'asana_account_access_denied',
+    'You are not allowed to use this Asana account binding',
+  )
 
 export function requireSentryAccount(): MiddlewareHandler<{
   Variables: SentryAccountVariables
@@ -213,17 +181,9 @@ export function requireSentryAccount(): MiddlewareHandler<{
   }
 }
 
-export function requireSentryMemberAccess(): MiddlewareHandler<{
-  Variables: SentryAccountVariables
-}> {
-  return async (c, next) => {
-    if (!canRequestUseBinding(c, c.get('sentryAccess'))) {
-      throw new AppError(
-        403,
-        'sentry_account_access_denied',
-        'You are not allowed to use this Sentry account binding',
-      )
-    }
-    await next()
-  }
-}
+export const requireSentryMemberAccess = () =>
+  requireBindingMemberAccess<{ Variables: SentryAccountVariables }>(
+    (c) => c.get('sentryAccess'),
+    'sentry_account_access_denied',
+    'You are not allowed to use this Sentry account binding',
+  )

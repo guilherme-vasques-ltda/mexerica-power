@@ -50,8 +50,8 @@ export function conversationCanAskDeliverables(
 export const deliverySummaryRequest = () =>
   t("Create the walkthrough of what changed in this delivery, in the project's Deliverables area.")
 
-/** Sends the request as the person's own message in the conversation, as the chat does. */
-export async function requestDeliverySummary(teamId: string, sessionId: string): Promise<void> {
+/** Sends a request as the person's own message in the conversation, as the chat does. */
+export async function sendToBot(teamId: string, sessionId: string, text: string): Promise<void> {
   const api =
     typeof window === 'undefined'
       ? undefined
@@ -68,8 +68,11 @@ export async function requestDeliverySummary(teamId: string, sessionId: string):
       {
         id: crypto.randomUUID(),
         role: 'user',
-        parts: [{ type: 'text', text: deliverySummaryRequest() }],
+        parts: [{ type: 'text', text }],
       },
     ],
   })
 }
+
+export const requestDeliverySummary = (teamId: string, sessionId: string) =>
+  sendToBot(teamId, sessionId, deliverySummaryRequest())

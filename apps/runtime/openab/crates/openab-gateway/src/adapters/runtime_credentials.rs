@@ -154,7 +154,8 @@ fn legacy_control_key(password: &str) -> String {
     hex(&mac.finalize().into_bytes())
 }
 
-fn ct_eq(a: &str, b: &str) -> bool {
+/// Timing-safe string comparison to prevent side-channel attacks on tokens.
+pub(super) fn ct_eq(a: &str, b: &str) -> bool {
     bool::from(a.as_bytes().ct_eq(b.as_bytes()))
 }
 
@@ -574,6 +575,13 @@ pub(crate) fn temp_dir(tag: &str) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ct_eq_matches_only_equal_strings() {
+        assert!(ct_eq("abc123", "abc123"));
+        assert!(!ct_eq("abc123", "abc124"));
+        assert!(!ct_eq("short", "longer_string"));
+    }
 
     #[test]
     fn issued_keys_authenticate_with_their_own_role() {

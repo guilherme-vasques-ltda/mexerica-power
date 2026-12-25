@@ -9,6 +9,8 @@ import { queryKeys } from '../../lib/query/keys'
 import { useRefreshKey } from '../../lib/query/tabQuery'
 
 import { alarmConditionLabel, alarmStateClass, cloudWatchAlarmUrl } from './cloudwatch-alarm-format'
+import { datapointFields } from './cloudwatch-explorer-format'
+import { DetailTerm } from './DetailTerm'
 import { formatLogTimestamp } from './metrics-explorer-shared'
 import { RangeButtons } from './metrics-explorer-widgets'
 
@@ -95,18 +97,7 @@ export function CloudWatchAlarmDetailView({
     return {
       refId: 'alarm-metric',
       name: `${String(alarm.metricName)} (${metricData.stat})`,
-      fields: [
-        {
-          name: 'time',
-          type: 'time',
-          values: metricData.datapoints.map((p) => Date.parse(p.timestamp)),
-        },
-        {
-          name: alarm.metricName ?? 'value',
-          type: 'number',
-          values: metricData.datapoints.map((p) => p.value),
-        },
-      ],
+      fields: datapointFields(alarm.metricName ?? 'value', metricData.datapoints),
     }
   }, [metricData, alarm.metricName])
 
@@ -187,23 +178,15 @@ export function CloudWatchAlarmDetailView({
           )}
 
           <dl className="grid grid-cols-[140px,1fr] gap-x-4 gap-y-1.5 text-[12px]">
-            <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-              {t('State reason')}
-            </dt>
+            <DetailTerm>{t('State reason')}</DetailTerm>
             <dd className="text-secondary">{alarm.stateReason ?? '—'}</dd>
-            <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-              {t('State changed')}
-            </dt>
+            <DetailTerm>{t('State changed')}</DetailTerm>
             <dd className="text-secondary">{alarm.stateUpdatedAt ?? '—'}</dd>
-            <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-              {t('Condition')}
-            </dt>
+            <DetailTerm>{t('Condition')}</DetailTerm>
             <dd className="font-mono text-secondary">{alarmConditionLabel(alarm)}</dd>
             {dimensionEntries.length > 0 && (
               <>
-                <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-                  {t('Dimensions')}
-                </dt>
+                <DetailTerm>{t('Dimensions')}</DetailTerm>
                 <dd className="font-mono text-secondary">
                   {dimensionEntries.map(([k, v]) => (
                     <div key={k}>
@@ -213,23 +196,17 @@ export function CloudWatchAlarmDetailView({
                 </dd>
               </>
             )}
-            <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-              {t('Actions')}
-            </dt>
+            <DetailTerm>{t('Actions')}</DetailTerm>
             <dd className="text-secondary">
               {alarm.actionsEnabled ? t('Enabled') : t('Disabled')}
             </dd>
             {alarm.description && (
               <>
-                <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-                  {t('Description')}
-                </dt>
+                <DetailTerm>{t('Description')}</DetailTerm>
                 <dd className="text-secondary">{alarm.description}</dd>
               </>
             )}
-            <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-              ARN
-            </dt>
+            <DetailTerm>ARN</DetailTerm>
             <dd className="font-mono text-secondary break-all">{alarm.arn}</dd>
           </dl>
 

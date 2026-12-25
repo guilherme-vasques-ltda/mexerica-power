@@ -5,16 +5,7 @@ mod acp_tunnel;
 mod acp_tunnel_source;
 mod ctl;
 mod listen_report;
-#[cfg(any(
-    feature = "telegram",
-    feature = "line",
-    feature = "feishu",
-    feature = "googlechat",
-    feature = "wecom",
-    feature = "teams",
-    feature = "acp",
-    feature = "lineworks",
-))]
+#[cfg(feature = "gateway-embedded")]
 mod unified_adapter;
 use openab_core::acp;
 use openab_core::adapter::{self, AdapterRouter};
@@ -269,8 +260,8 @@ fn gateway_section_trust(gw: &config::GatewayConfig) -> openab_core::trust::Trus
 /// platform is active but still trust-driven by the deprecated uniform
 /// `GATEWAY_ALLOW_ALL_USERS`/`GATEWAY_ALLOWED_USERS` env — log the Phase 1
 /// deprecation warning (#1356). Shared by the `[wecom]`/`[googlechat]`/`[teams]`/
-/// `[feishu]`/`[lineworks]` overrides; same override shape as the bespoke
-/// `[telegram]`/`[line]` blocks.
+/// `[feishu]`/`[lineworks]`/`[line]` overrides; same override shape as the
+/// bespoke `[telegram]` block.
 ///
 /// L2 (channels) stays on the shared gateway values passed in; L3 mirrors the
 /// resolved section (config → `{env_prefix}_*` env → deny-all).
@@ -522,16 +513,7 @@ async fn main() -> anyhow::Result<()> {
     // values are non-empty, so this recompute is the authoritative one).
     // cfg-gated like the unified block that consumes it, else unused under
     // default features.
-    #[cfg(any(
-        feature = "telegram",
-        feature = "line",
-        feature = "feishu",
-        feature = "googlechat",
-        feature = "wecom",
-        feature = "teams",
-        feature = "acp",
-        feature = "lineworks",
-    ))]
+    #[cfg(feature = "gateway-embedded")]
     let unified_platform_enabled = has_unified_platform(&cfg);
 
     let shutdown_hook = cfg.hooks.pre_shutdown.clone();
@@ -789,55 +771,15 @@ async fn main() -> anyhow::Result<()> {
         // (channels) has no LINE-specific concept distinct from the generic
         // gateway model yet (group policy is a follow-up), so it stays on the
         // shared GATEWAY_* values set above.
-        //
-        // NOTE: deliberately NOT routed through platform_trust_override —
-        // LineConfig is a bespoke type that grows group-policy fields next
-        // (#1355 follow-up), unlike the shared PlatformTrustConfig used by
-        // wecom/googlechat/teams below.
-        //
-        // Also resolves when running env-only (no [line] section but
-        // LINE_ALLOW_ALL_USERS / LINE_ALLOWED_USERS set), matching the
-        // Telegram pattern.
-        let line_resolved = if let Some(l) = &cfg.line {
-            Some(l.resolve())
-        } else if config::LineConfig::env_trust_present() {
-            Some(config::LineConfig::default().resolve())
-        } else {
-            None
-        };
-        match line_resolved {
-            Some(r) => {
-                reg.insert(
-                    "line",
-                    TrustConfig::new(
-                        Some(allow_all_channels),
-                        allowed_channels.clone(),
-                        None,
-                        Some(r.allow_all_users),
-                        r.allowed_users,
-                    ),
-                );
-            }
-            None => {
-                // Phase 1 deprecation (#1355/#1356): LINE trust still rides on
-                // the uniform GATEWAY_* seed. Warn when the unified LINE
-                // adapter is active and the legacy env is what admits users,
-                // so operators migrate before Phase 2 turns this into an error.
-                let line_active =
-                    cfg!(feature = "line") && std::env::var("LINE_CHANNEL_SECRET").is_ok();
-                let legacy_env_set = std::env::var("GATEWAY_ALLOW_ALL_USERS").is_ok()
-                    || std::env::var("GATEWAY_ALLOWED_USERS").is_ok();
-                if line_active && legacy_env_set {
-                    warn!(
-                        "LINE trust is driven by deprecated GATEWAY_ALLOW_ALL_USERS/\
-                         GATEWAY_ALLOWED_USERS env vars — migrate to a [line] section \
-                         (allow_all_users/allowed_users) or LINE_ALLOW_ALL_USERS/\
-                         LINE_ALLOWED_USERS; the uniform GATEWAY_* fallback will \
-                         become a startup error in Phase 2 (#1356)"
-                    );
-                }
-            }
-        }
+        platform_trust_override(
+            &mut reg,
+            "line",
+            &cfg.line.as_ref().map(|l| l.trust_config()),
+            "LINE",
+            cfg!(feature = "line") && std::env::var("LINE_CHANNEL_SECRET").is_ok(),
+            allow_all_channels,
+            &allowed_channels,
+        );
 
         // WeCom / Google Chat / MS Teams: same first-class override shape as
         // LINE above, via the shared [wecom]/[googlechat]/[teams] trust
@@ -1168,16 +1110,7 @@ async fn main() -> anyhow::Result<()> {
     #[cfg(feature = "feishu")]
     let mut unified_feishu_handle: Option<tokio::task::JoinHandle<()>> = None;
 
-    #[cfg(any(
-        feature = "telegram",
-        feature = "line",
-        feature = "feishu",
-        feature = "googlechat",
-        feature = "wecom",
-        feature = "teams",
-        feature = "acp",
-        feature = "lineworks",
-    ))]
+    #[cfg(feature = "gateway-embedded")]
     let (_unified_handle, shared_unified_adapter) = {
         use openab_core::gateway::{process_gateway_event, GatewayEventContext};
 
@@ -2329,16 +2262,7 @@ agent_id = "1000002"
 /// Minimal machine-readable status for the ACP sandbox consumer (uptime,
 /// live ACP connections, running claude-agent-acp child processes). Read-only
 /// and unauthenticated like /health — expose it only on trusted networks.
-#[cfg(any(
-    feature = "telegram",
-    feature = "line",
-    feature = "feishu",
-    feature = "googlechat",
-    feature = "wecom",
-    feature = "teams",
-    feature = "acp",
-    feature = "lineworks",
-))]
+#[cfg(feature = "gateway-embedded")]
 async fn statusz() -> axum::Json<serde_json::Value> {
     let started = *PROCESS_STARTED.get_or_init(std::time::Instant::now);
 

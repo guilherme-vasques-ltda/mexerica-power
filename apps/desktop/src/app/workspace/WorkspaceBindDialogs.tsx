@@ -157,51 +157,35 @@ export function WorkspaceBindDialogs({ ws }: { ws: WorkspaceController }) {
             />
           </PanelErrorBoundary>
         )}
-        {bindGithubTarget && (
-          <PanelErrorBoundary
-            panel="bind-github-dialog"
-            variant="modal"
-            resetKey={`${bindGithubTarget.teamId}:${bindGithubTarget.tabId}`}
-            onClose={() => setBindGithubTarget(null)}
-          >
-            <BindGithubDialog
-              open
-              teamId={bindGithubTarget.teamId}
-              onClose={() => setBindGithubTarget(null)}
-              onBound={() => {
-                const target = bindGithubTarget
-
-                setBindGithubTarget(null)
-                updateTab(target.tabId, (tab) => ({
-                  ...tab,
-                  refreshKey: tab.refreshKey + 1,
-                }))
-              }}
-            />
-          </PanelErrorBoundary>
-        )}
-        {bindGitlabTarget && (
-          <PanelErrorBoundary
-            panel="bind-gitlab-dialog"
-            variant="modal"
-            resetKey={`${bindGitlabTarget.teamId}:${bindGitlabTarget.tabId}`}
-            onClose={() => setBindGitlabTarget(null)}
-          >
-            <BindGitlabDialog
-              open
-              teamId={bindGitlabTarget.teamId}
-              onClose={() => setBindGitlabTarget(null)}
-              onBound={() => {
-                const target = bindGitlabTarget
-
-                setBindGitlabTarget(null)
-                updateTab(target.tabId, (tab) => ({
-                  ...tab,
-                  refreshKey: tab.refreshKey + 1,
-                }))
-              }}
-            />
-          </PanelErrorBoundary>
+        {(
+          [
+            ['bind-github-dialog', bindGithubTarget, setBindGithubTarget, BindGithubDialog],
+            ['bind-gitlab-dialog', bindGitlabTarget, setBindGitlabTarget, BindGitlabDialog],
+          ] as const
+        ).map(
+          ([panel, target, setTarget, BindDialog]) =>
+            target && (
+              <PanelErrorBoundary
+                key={panel}
+                panel={panel}
+                variant="modal"
+                resetKey={`${target.teamId}:${target.tabId}`}
+                onClose={() => setTarget(null)}
+              >
+                <BindDialog
+                  open
+                  teamId={target.teamId}
+                  onClose={() => setTarget(null)}
+                  onBound={() => {
+                    setTarget(null)
+                    updateTab(target.tabId, (tab) => ({
+                      ...tab,
+                      refreshKey: tab.refreshKey + 1,
+                    }))
+                  }}
+                />
+              </PanelErrorBoundary>
+            ),
         )}
       </Suspense>
     </>

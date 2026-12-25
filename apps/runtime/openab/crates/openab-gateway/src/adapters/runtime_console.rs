@@ -501,7 +501,8 @@ pub fn from_env(env_password: Option<&String>) -> Option<Arc<RuntimeConsole>> {
     }
 }
 
-fn no_store(mut response: Response) -> Response {
+/// Console responses are uncacheable and unframeable.
+pub(super) fn no_store(mut response: Response) -> Response {
     let headers = response.headers_mut();
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     headers.insert(
@@ -975,6 +976,11 @@ mod tests {
             }
         }
 
+        async fn setup(&mut self) -> Reply {
+            let password = json!({"password": "correct-horse-battery"});
+            self.call("POST", "/_openab/console/setup", password).await
+        }
+
         async fn refresh_csrf(&mut self) -> Value {
             let state = self
                 .call("GET", "/_openab/console/state", Value::Null)
@@ -1102,13 +1108,7 @@ mod tests {
             new_console(temp_dir("csrf"), Duration::from_secs(60)),
             store,
         ));
-        client
-            .call(
-                "POST",
-                "/_openab/console/setup",
-                json!({"password": "correct-horse-battery"}),
-            )
-            .await;
+        client.setup().await;
 
         let no_csrf = client
             .call("POST", "/_openab/console/public-url", json!({}))
@@ -1140,13 +1140,7 @@ mod tests {
         let console = new_console(temp_dir("login"), Duration::from_secs(60));
         let app = new_app(console, store);
         let mut owner = Client::new(app.clone());
-        owner
-            .call(
-                "POST",
-                "/_openab/console/setup",
-                json!({"password": "correct-horse-battery"}),
-            )
-            .await;
+        owner.setup().await;
 
         let mut visitor = Client::new(app);
         visitor.https = true;
@@ -1173,13 +1167,7 @@ mod tests {
         let console = new_console(temp_dir("login2"), Duration::from_secs(60));
         let mut secure = Client::new(new_app(console, store));
         secure.https = true;
-        let setup = secure
-            .call(
-                "POST",
-                "/_openab/console/setup",
-                json!({"password": "correct-horse-battery"}),
-            )
-            .await;
+        let setup = secure.setup().await;
         let cookie = setup.headers[header::SET_COOKIE].to_str().unwrap();
         assert!(cookie.starts_with("__Host-nuphos_console=") && cookie.contains("; Secure"));
         let login = secure
@@ -1198,13 +1186,7 @@ mod tests {
         let console = new_console(temp_dir("logout"), Duration::from_secs(60));
         let app = new_app(console, store);
         let mut plain = Client::new(app.clone());
-        plain
-            .call(
-                "POST",
-                "/_openab/console/setup",
-                json!({"password": "correct-horse-battery"}),
-            )
-            .await;
+        plain.setup().await;
         let plain_cookie = plain.cookie.clone().unwrap();
         let mut secure = Client::new(app.clone());
         secure.https = true;

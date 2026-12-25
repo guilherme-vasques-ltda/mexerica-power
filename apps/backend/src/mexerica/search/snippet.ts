@@ -24,14 +24,6 @@ function isWhitespaceCode(code: number): boolean {
   )
 }
 
-function isCombiningDiacritic(code: number): boolean {
-  return (
-    (code >= 0x0300 && code <= 0x036f) ||
-    (code >= 0x1ab0 && code <= 0x1aff) ||
-    (code >= 0xfe20 && code <= 0xfe2f)
-  )
-}
-
 export function normalizePlainText(raw: string): string {
   let out = ''
   let pendingSpace = false
@@ -65,13 +57,8 @@ export function foldTextWithMap(text: string): {
   for (let i = 0; i < text.length;) {
     const cp = text.codePointAt(i) ?? 0
     const step = cp > 0xffff ? 2 : 1
-    const rawSlice = text.slice(i, i + step)
-    const decomposed = rawSlice.normalize('NFD').toLowerCase()
 
-    for (const ch of decomposed) {
-      const code = ch.charCodeAt(0)
-
-      if (isCombiningDiacritic(code)) continue
+    for (const ch of foldToken(text.slice(i, i + step))) {
       folded += ch
       startMap.push(i)
       endMap.push(i + step)

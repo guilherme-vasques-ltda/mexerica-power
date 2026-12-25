@@ -255,20 +255,11 @@ async function runWithToken<T>(
   try {
     return await work(token)
   } catch (error) {
-    if (error instanceof AppError) throw error
-    const failure = failureOf(error)
+    const answer = translate(error)
 
-    if (error instanceof LinearApiError && error.alreadyExists) throw conflict()
-    if (isPlanLimit(error)) throw planLimit()
-    if (error instanceof LinearApiError && error.notFound) throw notFound()
-    if (failure?.status === 401) {
-      await onUnauthorized()
-      throw reconnect()
-    }
-    if (failure?.status === 429) throw rateLimited(failure.retryAfter)
-    if (failure?.status === 404) throw notFound()
-    if (failure && failure.status >= 500) throw uncertainFailed()
-    throw failed()
+    // Only an answer read as a refused key: a plan limit sent with status 401 keeps the account.
+    if (failureOf(error)?.status === 401 && answer.code === reconnect().code) await onUnauthorized()
+    throw answer
   }
 }
 

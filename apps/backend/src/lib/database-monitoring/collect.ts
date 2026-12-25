@@ -24,11 +24,9 @@ export async function collectMongoMonitoringSnapshot(
   const client = databaseMongoClient(
     connectionUri,
     {
-      serverSelectionTimeoutMS: MONGO_MONITOR_TIMEOUT_MS,
       connectTimeoutMS: MONGO_MONITOR_TIMEOUT_MS,
       socketTimeoutMS: MONGO_MONITOR_TIMEOUT_MS,
       maxPoolSize: 1,
-      minPoolSize: 0,
     },
     network,
   )

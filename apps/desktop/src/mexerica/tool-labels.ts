@@ -283,16 +283,7 @@ function replaceWord(text: string, word: string, by: string): string {
   return out + text.slice(at)
 }
 
-function containsWord(text: string, word: string): boolean {
-  for (let at = text.indexOf(word); at !== -1; at = text.indexOf(word, at + 1)) {
-    const before = text.charAt(at - 1)
-    const after = text.charAt(at + word.length)
-
-    if (!WORD_CHAR.test(before) && !WORD_CHAR.test(after)) return true
-  }
-
-  return false
-}
+const containsWord = (text: string, word: string) => replaceWord(text, word, '') !== text
 
 /**
  * A label the call brought with it, unless it shows an identifier (the tool's own name, an

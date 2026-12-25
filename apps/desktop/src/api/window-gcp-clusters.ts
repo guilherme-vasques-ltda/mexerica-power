@@ -1,5 +1,5 @@
-import type { AwsLightsailInstance, SshSessionStart } from '../types/aws-compute.ts'
-import type { GcpComputeInstance } from '../types/compute.ts'
+import type { AwsLightsailInstance, SshSessionStart } from '../../shared/types/aws-compute.ts'
+import type { GcpComputeInstance } from '../../shared/types/compute.ts'
 import type {
   GcpCloudRunService,
   GcpMetricDescriptor,
@@ -9,14 +9,14 @@ import type {
   GcpMonitoringDashboardQueryResult,
   GcpMonitoringDashboardSummary,
   GcpMonitoringDashboardWidgetQuery,
-} from '../types/gcp.ts'
+} from '../../shared/types/gcp.ts'
 import type {
   GrafanaInstance,
   OnpremCluster,
   OnpremClusterAccess,
   OnpremClusterConnection,
   OnpremClusterInstall,
-} from '../types/onprem-git.ts'
+} from '../../shared/types/onprem-git.ts'
 
 export type WindowGcpClustersApi = {
   atlasGetFirebaseProject(

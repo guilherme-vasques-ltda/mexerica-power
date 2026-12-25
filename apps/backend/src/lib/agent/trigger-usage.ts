@@ -1,6 +1,11 @@
 import { knownProviderCostUsd } from './model-pricing'
 import { agentTokenUsage } from './token-usage-db'
-import { KIND_TOKEN_SUMS, MODEL_CALL_COST_FIELDS, MODEL_CALL_COST_SUMS } from './usage-aggregation'
+import {
+  KIND_TOKEN_FIELDS,
+  KIND_TOKEN_SUMS,
+  MODEL_CALL_COST_FIELDS,
+  MODEL_CALL_COST_SUMS,
+} from './usage-aggregation'
 
 import type { UsageTokenRow } from './usage-aggregation'
 import type { Document } from 'mongodb'
@@ -89,11 +94,7 @@ export function triggerUsagePipeline(match: Document): Document[] {
         turnAts: 1,
         firstRecordedAt: 1,
         lastRecordedAt: 1,
-        inputTokens: 1,
-        cachedInputTokens: 1,
-        cacheWriteTokens: 1,
-        outputTokens: 1,
-        totalTokens: 1,
+        ...KIND_TOKEN_FIELDS,
         ...MODEL_CALL_COST_FIELDS,
       },
     },
