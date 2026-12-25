@@ -24,6 +24,7 @@ export function installSessionModules(target) {
   for (const file of [
     'runtime-defaults.mjs',
     'session-home.mjs',
+    'team-skills.mjs',
     'reply-images.mjs',
     'reply-image-stream.mjs',
   ])

@@ -93,6 +93,11 @@ function customArgs(json) {
   }
 }
 
+// For an agent not known to look in `~/.agents/skills` by itself.
+const teamSkillsNote = (names) =>
+  `The team's own skills are in \`~/.agents/skills\`, not in the workspace: ${names.join(', ')}. ` +
+  'Read `~/.agents/skills/<name>/SKILL.md` before a task one of them covers.'
+
 export const PROVIDERS = {
   grok: {
     name: 'Grok Build',
@@ -129,6 +134,7 @@ export const PROVIDERS = {
     // Forward OpenAB `_session/steering` as an overlapping `session/prompt`, swallowing the
     // superseded prompt response as injection acknowledgement and handing the turn id forward.
     promptSteering: true,
+    teamSkillsNote: true,
   },
   opencode: {
     name: 'OpenCode',
@@ -194,6 +200,7 @@ export const PROVIDERS = {
     serialPrompts: true,
     // Its first session/new in a process waits seconds on Cursor's backend, the next ones do not.
     warm: true,
+    teamSkillsNote: true,
   },
   codebuddy: {
     name: 'CodeBuddy',
@@ -230,6 +237,7 @@ export const PROVIDERS = {
     home: () => ({}),
     instruct: null,
     serialPrompts: true,
+    teamSkillsNote: true,
   },
   pi: {
     name: 'Pi',
@@ -1070,6 +1078,8 @@ export function runShim({
     const { [SPAWN_ENV_META]: spawnEnv, ...openMeta } = message.params?._meta ?? {}
     // This process's own, which its credential bridge and skill sync read.
     if (spawnEnv) Object.assign(runtimeEnv, spawnEnv)
+    // Before the agent starts under this session's home: some read their skills only then.
+    const { skills: teamSkills } = await nuphosSyncRuntimeSkills(message.params)
     const env = context?.env || spawnEnv ? agentEnv(provider, context, runtimeEnv) : undefined
     const cwd = typeof message.params?.cwd === 'string' ? message.params.cwd : process.cwd()
     const bound = `${env?.NUPHOS_SESSION_HOME ?? ''}\n${spec.boundTo?.(context?.env) ?? ''}`
@@ -1090,9 +1100,13 @@ export function runShim({
     } else if (validateCompatible) {
       await validateCompatible(cwd)
     }
-    await nuphosSyncRuntimeSkills(message.params)
     let meta = openMeta
-    const text = typeof context?.systemPrompt === 'string' ? context.systemPrompt : ''
+    const text = [
+      typeof context?.systemPrompt === 'string' ? context.systemPrompt : '',
+      spec.teamSkillsNote && teamSkills?.length ? teamSkillsNote(teamSkills) : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n')
     if (text && spec.instruct) meta = spec.instruct(meta, text)
     const params = {
       ...message.params,
@@ -1296,6 +1310,8 @@ export function runShim({
         queuedSteers: [],
       })
     heard.set(sessionId, Date.now())
+    // Not waited for: a stop must not wait behind it. The agent reads its skills from disk.
+    void globalThis.nuphosRefreshSkills?.()
     if (spec.refusal) watchRefusal(message.id, sessionId)
     write(sessionState(sessionId, 'active'))
     // Mexerica (MEP-1981): a compaction goes alone, or the agent reads its command as text.

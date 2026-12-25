@@ -1,11 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Serialized into the adapter with `.toString()`, so it must stay self-contained:
-// no top-level imports and no references outside its own body.
+import { nuphosOpenTeamSkills } from '../../runtime/image/team-skills.mjs'
+import { nuphosReloadSkillPlugins } from './skills-reload.mjs'
+
+// Serialized into the adapter with `.toString()`, so it must stay self-contained: beside
+// its own body it may name only what the adapter patch puts there (adapter-patches.mjs).
 //
 // A session waits for both fetches, bounded by their timeout, so its first turn already
 // has them. Later turns re-sync before each prompt, and the running agent reads the
-// change from disk. A runtime that already holds the current bundle is
-// answered 304 without a file being read (#1923), so the wait is one round trip.
+// change from disk. A session that already holds the current bundle is
+// answered 304 without a file being read (#1923), so that wait is one round trip.
 export async function nuphosLocalSyncSkills(params, options = {}) {
   const env =
     params?._meta?.claudeCode?.options?.env ??
@@ -24,15 +27,56 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
   const fs = await import('node:fs/promises')
   const path = await import('node:path')
   const { randomUUID } = await import('node:crypto')
-  // The owner's personal skills go to this conversation's own home and are offered to
-  // Claude Code as an additional directory, so no other conversation loads them.
+  // The team's skills go to a directory of this session's own (team-skills.mjs). The owner's
+  // personal skills go to this conversation's own home and are offered to Claude Code as an
+  // additional directory, so no other conversation loads them.
   const claudeOptions = params?._meta?.claudeCode?.options
-  const sessionHome = !claudeOptions
-    ? undefined
-    : (options.sessionHome ??
-      (typeof nuphosSessionHomeEnv === 'function' ? nuphosSessionHomeEnv(env).HOME : undefined))
-  const personal = sessionHome && path.join(sessionHome, 'personal-skills')
-  const install = async (claudeDir, bundleUrl, shared, bearer = token, timeoutMs) => {
+  const sessionHome =
+    options.sessionHome ??
+    (typeof nuphosSessionHomeEnv === 'function' ? nuphosSessionHomeEnv(env).HOME : undefined)
+  const personal = claudeOptions && sessionHome && path.join(sessionHome, 'personal-skills')
+  const safeRevision = /^[A-Za-z0-9._-]{1,128}$/u
+  // Resolves to undefined when the backend confirms `installed` (304).
+  const fetchBundle = async (bundleUrl, bearer, installed, timeoutMs) => {
+    const headers = { authorization: `Bearer ${bearer}` }
+
+    if (safeRevision.test(installed)) headers['if-none-match'] = `"${installed}"`
+    const response = await fetch(bundleUrl, {
+      headers,
+      signal: AbortSignal.timeout(timeoutMs ?? options.timeoutMs ?? 20_000),
+    })
+
+    if (response.status === 304) return undefined
+    if (!response.ok) throw new Error(`the server answered ${String(response.status)}`)
+    const bundle = await response.json()
+
+    if (!safeRevision.test(bundle?.revision ?? '') || !Array.isArray(bundle.files))
+      throw new Error('not a skills bundle')
+
+    return bundle
+  }
+  const writeFiles = async (files, staging) => {
+    for (const file of files) {
+      const relative = file?.path
+
+      if (
+        typeof relative !== 'string' ||
+        !relative ||
+        relative.startsWith('/') ||
+        relative.includes('..') ||
+        relative.includes('//') ||
+        relative.includes('\\')
+      )
+        throw new Error(`unsafe runtime skill path: ${String(relative)}`)
+      const destination = path.join(staging, relative)
+
+      await fs.mkdir(path.dirname(destination), { recursive: true, mode: 0o700 })
+      await fs.writeFile(destination, Buffer.from(String(file.contentBase64 ?? ''), 'base64'), {
+        mode: file.executable === true ? 0o700 : 0o600,
+      })
+    }
+  }
+  const installPersonal = async (claudeDir, bearer, timeoutMs) => {
     const skillsDir = path.join(claudeDir, 'skills')
     const revisionFile = path.join(claudeDir, '.skills-revision')
     const lockDir = path.join(claudeDir, '.skills-sync.lock')
@@ -46,51 +90,24 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
         () => true,
         () => false,
       )
-    const safeRevision = /^[A-Za-z0-9._-]{1,128}$/u
 
     try {
       await fs.mkdir(claudeDir, { recursive: true, mode: 0o700 })
-      const installed = await readRevision()
-      const headers = { authorization: `Bearer ${bearer}` }
+      const bundle = await fetchBundle(
+        `${url}?scope=personal`,
+        bearer,
+        (await exists(skillsDir)) ? await readRevision() : '',
+        timeoutMs,
+      )
 
-      if ((await exists(skillsDir)) && safeRevision.test(installed))
-        headers['if-none-match'] = `"${installed}"`
-      const response = await fetch(bundleUrl, {
-        headers,
-        signal: AbortSignal.timeout(timeoutMs ?? options.timeoutMs ?? 20_000),
-      })
-
-      if (response.status === 304) return true
-      if (!response.ok) return false
-      const bundle = await response.json()
-
-      if (!safeRevision.test(bundle?.revision ?? '') || !Array.isArray(bundle.files)) return false
+      if (!bundle) return true
       // A backend that predates personal skills answers with the team bundle.
-      if (!shared && bundle.scope !== 'personal') return true
+      if (bundle.scope !== 'personal') return true
       const staging = path.join(claudeDir, `.skills-sync.${randomUUID()}`)
 
       await fs.mkdir(staging, { mode: 0o700 })
       try {
-        for (const file of bundle.files) {
-          const relative = file?.path
-
-          if (
-            typeof relative !== 'string' ||
-            !relative ||
-            relative.startsWith('/') ||
-            relative.includes('..') ||
-            relative.includes('//') ||
-            relative.includes('\\')
-          )
-            throw new Error(`unsafe runtime skill path: ${String(relative)}`)
-          const destination = path.join(staging, relative)
-
-          await fs.mkdir(path.dirname(destination), { recursive: true, mode: 0o700 })
-          await fs.writeFile(destination, Buffer.from(String(file.contentBase64 ?? ''), 'base64'), {
-            mode: file.executable === true ? 0o700 : 0o600,
-          })
-        }
-
+        await writeFiles(bundle.files, staging)
         const deadline = Date.now() + 30_000
 
         for (;;) {
@@ -112,60 +129,18 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
           if ((await exists(skillsDir)) && (await readRevision()) === bundle.revision) return true
           // Personal skills are replaced in place: a running Claude Code session watches
           // the directory it resolved at start and never follows a swapped symlink.
-          if (!shared) {
-            if ((await fs.lstat(skillsDir).catch(() => null))?.isSymbolicLink())
-              await fs.rm(skillsDir, { force: true })
-            await fs.mkdir(skillsDir, { recursive: true, mode: 0o700 })
-            // The marker goes first: a run cut off halfway must not leave a partial
-            // tree that later runs take for the complete one.
-            await fs.rm(revisionFile, { force: true })
-            for (const entry of await fs.readdir(skillsDir))
-              await fs.rm(path.join(skillsDir, entry), { recursive: true, force: true })
-            for (const entry of await fs.readdir(staging))
-              await fs.rename(path.join(staging, entry), path.join(skillsDir, entry))
-            await fs.writeFile(`${revisionFile}.incoming`, bundle.revision, { mode: 0o600 })
-            await fs.rename(`${revisionFile}.incoming`, revisionFile)
-
-            return true
-          }
-          const tree = path.join(claudeDir, `skills.${bundle.revision}.${randomUUID().slice(0, 8)}`)
-
-          await fs.rename(staging, tree)
-          const current = await fs.lstat(skillsDir).catch(() => null)
-
-          if (process.platform === 'win32' || (current && !current.isSymbolicLink())) {
-            await fs.rm(skillsDir, { recursive: true, force: true })
-          }
-          if (process.platform === 'win32') await fs.rename(tree, skillsDir)
-          else {
-            const link = path.join(claudeDir, `.skills-link.${randomUUID()}`)
-
-            await fs.symlink(path.basename(tree), link)
-            await fs.rename(link, skillsDir)
-          }
-          if (process.platform !== 'win32') {
-            const agentsDir = path.join(workspace, '.agents')
-
-            await fs.mkdir(agentsDir, { recursive: true, mode: 0o700 })
-            if (!(await exists(path.join(agentsDir, 'skills'))))
-              await fs.symlink(path.join('..', '.claude', 'skills'), path.join(agentsDir, 'skills'))
-          }
-          const settings = path.join(skillsDir, '_runtime', 'settings.json')
-
-          // Only the team bundle reaches this point, so a personal skill cannot
-          // become agent settings.
-          if (await exists(settings)) {
-            const incoming = path.join(claudeDir, '.settings.json.incoming')
-
-            await fs.writeFile(incoming, await fs.readFile(settings), { mode: 0o600 })
-            await fs.rename(incoming, path.join(claudeDir, 'settings.json'))
-          }
+          if ((await fs.lstat(skillsDir).catch(() => null))?.isSymbolicLink())
+            await fs.rm(skillsDir, { force: true })
+          await fs.mkdir(skillsDir, { recursive: true, mode: 0o700 })
+          // The marker goes first: a run cut off halfway must not leave a partial
+          // tree that later runs take for the complete one.
+          await fs.rm(revisionFile, { force: true })
+          for (const entry of await fs.readdir(skillsDir))
+            await fs.rm(path.join(skillsDir, entry), { recursive: true, force: true })
+          for (const entry of await fs.readdir(staging))
+            await fs.rename(path.join(staging, entry), path.join(skillsDir, entry))
           await fs.writeFile(`${revisionFile}.incoming`, bundle.revision, { mode: 0o600 })
           await fs.rename(`${revisionFile}.incoming`, revisionFile)
-          for (const entry of await fs.readdir(claudeDir)) {
-            if (entry.startsWith('skills.') && entry !== path.basename(tree))
-              await fs.rm(path.join(claudeDir, entry), { recursive: true, force: true })
-          }
         } finally {
           await fs.rm(lockDir, { recursive: true, force: true })
         }
@@ -179,16 +154,31 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
     }
   }
 
-  const teamClaude = path.join(workspace, '.claude')
+  const openTeam = () =>
+    nuphosOpenTeamSkills({
+      workspace,
+      home: claudeOptions ? undefined : sessionHome,
+      claudeOptions,
+      hiddenSkills: env.NUPHOS_HIDDEN_SKILLS,
+      download: async ({ into, revision, timeoutMs }) => {
+        const bundle = await fetchBundle(url, token, revision, timeoutMs)
 
-  // A live session reads skill files as they change on disk, so a prompt re-syncs the
-  // team bundle too (#3365): one round trip, answered 304 when nothing changed.
-  const syncTeam = (timeoutMs) => install(teamClaude, url, true, token, timeoutMs)
+        if (!bundle) return { unchanged: true }
+        await fs.mkdir(path.join(into, 'skills'))
+        await writeFiles(bundle.files, path.join(into, 'skills'))
 
+        return bundle
+      },
+    })
+
+  // A prompt re-syncs the team bundle too (#3365): one round trip, answered 304 when
+  // nothing changed.
   if (!personal) {
-    globalThis.nuphosRefreshSkills = () => syncTeam(5_000).catch(() => {})
+    const team = await openTeam()
 
-    return { synced: Promise.resolve(await syncTeam()) }
+    globalThis.nuphosRefreshSkills = (agent) => team.sync(5_000, agent)
+
+    return { synced: Promise.resolve(team.synced), skills: team.names() }
   }
   const personalClaude = path.join(personal, '.claude')
   const personalSkills = path.join(personalClaude, 'skills')
@@ -231,12 +221,19 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
     const credential = await credentialFor(atPrompt)
 
     if (!credential) await empty()
-    else if (await install(personalClaude, `${url}?scope=personal`, false, credential, timeoutMs))
+    else if (await installPersonal(personalClaude, credential, timeoutMs))
       await fs.writeFile(holderFile, holder(credential), { mode: 0o600 })
     // A failed sync must not leave another member's skills in place. For the same
     // member it changes nothing: what is installed stays.
     else if (holder(credential) !== (await owner())) await empty()
   }
+
+  // A session reads its skills when it starts, and the fetch runs behind it. So skills
+  // left here for anyone but the member opening it are cleared first; that is local.
+  const opener = holder(await credentialFor(false))
+
+  if (!opener || opener !== (await owner())) await empty()
+  const [team] = await Promise.all([openTeam(), syncPersonal().catch(() => false)])
 
   // A prompt only syncs the skills on disk. The running session picks a change up
   // through its own file watcher (the personal tree is replaced in place for that), and
@@ -245,27 +242,16 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
   // the turn failed with -32002 and every later one with "Session not found". The
   // runtime image dropped the same rebuild in #2618.
   // A team skill that changed reaches the session too (nuphosReloadSkillPlugins).
-  let plugin
   globalThis.nuphosRefreshSkills = (agent, params, afterTurn) =>
-    Promise.all([syncTeam(5_000), syncPersonal(5_000, true)])
-      .then(([team]) =>
-        team
-          ? nuphosReloadSkillPlugins(agent, params?.sessionId, plugin, {
+    Promise.all([team.sync(5_000), syncPersonal(5_000, true)])
+      .then(([synced]) =>
+        synced
+          ? nuphosReloadSkillPlugins(agent, params?.sessionId, team, {
               attempts: afterTurn ? 5 : 1,
             })
           : false,
       )
       .catch(() => {})
-  // A session reads its skills when it starts, and the fetch runs behind it. So skills
-  // left here for anyone but the member opening it are cleared first; that is local.
-  const opener = holder(await credentialFor(false))
-
-  if (!opener || opener !== (await owner())) await empty()
-  const checked = await nuphosSkillsTreeIntact(teamClaude)
-
-  // A tree that fails the check is fetched in full, not confirmed by its revision.
-  if (!checked) await fs.rm(path.join(teamClaude, '.skills-revision'), { force: true })
-  const [synced] = await Promise.all([syncTeam(), syncPersonal().catch(() => false)])
 
   // Present even when empty, so a skill synced for a later turn is picked up.
   await fs.mkdir(personalSkills, { recursive: true, mode: 0o700 })
@@ -273,13 +259,6 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
     ...(claudeOptions.additionalDirectories ?? []).filter((dir) => dir !== personal),
     personal,
   ]
-  // The team's skills, as a plugin of this session's own (skills-plugin.mjs).
-  plugin = await nuphosOfferTeamSkills(
-    claudeOptions,
-    teamClaude,
-    checked || synced,
-    env.NUPHOS_HIDDEN_SKILLS,
-  )
 
-  return { synced: Promise.resolve(synced) }
+  return { synced: Promise.resolve(team.synced) }
 }

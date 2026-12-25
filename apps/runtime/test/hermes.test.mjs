@@ -70,6 +70,20 @@ test('a profile still starts before anyone has signed in', () => {
   }
 })
 
+test("a profile reads the team's own skills from the conversation's home, there before Hermes is", () => {
+  const home = mkdtempSync(join(tmpdir(), 'hermes-runtime-'))
+  try {
+    const conversation = join(home, 'conversation')
+    const skills = join(conversation, '.agents/skills')
+    const config = join(hermesProfile(home, conversation, '/workspace'), 'config.yaml')
+    const dirs = /external_dirs: (.*)/u.exec(readFileSync(config, 'utf8'))[1]
+    assert.deepEqual(JSON.parse(dirs), ['/workspace/.agents/skills', skills])
+    assert.ok(statSync(skills).isDirectory())
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
 test("a profile reads the provider keys the user keeps in the root's .env", () => {
   const home = mkdtempSync(join(tmpdir(), 'hermes-runtime-'))
   try {

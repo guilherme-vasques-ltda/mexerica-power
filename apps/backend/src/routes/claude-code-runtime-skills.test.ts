@@ -124,9 +124,13 @@ describe('Claude runtime skills route', () => {
     try {
       const first = await app.request(`/skills/${teamId}`, { headers })
       const etag = first.headers.get('ETag') ?? ''
-      const paths = ((await first.json()) as { files: { path: string }[] }).files.map((f) => f.path)
+      const body = (await first.json()) as { files: { path: string }[]; builtin: string[] }
+      const paths = body.files.map((f) => f.path)
 
       expect(paths).toContain('cold/SKILL.md')
+      // A runtime other teams share puts only the built-in ones where they can read them.
+      expect(body.builtin).toContain('aws')
+      expect(body.builtin).not.toContain('cold')
       expect(paths).not.toContain('opaque/SKILL.md')
       directoryReads.mockClear()
       fileOpens.mockClear()

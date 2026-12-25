@@ -201,7 +201,6 @@ apps/desktop/electron/terminal.ts
 apps/desktop/electron/trello-install.ts
 apps/desktop/electron/vault/vault.ts
 apps/desktop/electron/vercel-install.ts
-apps/desktop/local-runtime/skills-plugin.mjs
 apps/desktop/local-runtime/skills-sync.mjs
 apps/desktop/local-runtime/skills-sync.test.mjs
 apps/desktop/package.json
@@ -264,6 +263,7 @@ apps/runtime/image/dsh-login.mjs
 apps/runtime/image/runtime-defaults.mjs
 apps/runtime/image/seed-codex-auth.sh
 apps/runtime/image/session-home.mjs
+apps/runtime/image/team-skills.mjs
 apps/runtime/openab/crates/openab-core/tests/cursor_prewarm_e2e.rs
 apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_terminal.rs
 apps/runtime/test/acp-shim.test.mjs
