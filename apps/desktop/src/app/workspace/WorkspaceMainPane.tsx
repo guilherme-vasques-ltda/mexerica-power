@@ -67,6 +67,7 @@ export function WorkspaceMainPane({
     setActiveFilter,
     setToolbarPrimaryAction,
     toolbarSlots,
+    stableOpenNuphosLinkFromChat,
     stableOpenNodeLink,
     stableOpenPlanInChat,
     stableOpenConversationHere,
@@ -178,6 +179,7 @@ export function WorkspaceMainPane({
                               scopeChipForPath={scopeChipForPath}
                               onOpenPath={onSidebarOpenPath}
                               onOpenKey={onSidebarOpenKey}
+                              onOpenNuphosLink={stableOpenNuphosLinkFromChat}
                               onOpenNodeLink={stableOpenNodeLink}
                               onOpenPlanInChat={stableOpenPlanInChat}
                               onOpenConversation={stableOpenConversationHere}

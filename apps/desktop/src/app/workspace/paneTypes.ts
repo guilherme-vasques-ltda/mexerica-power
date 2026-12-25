@@ -38,6 +38,7 @@ export type WorkspaceTabPaneProps = {
   scopeChipForPath: (href: string) => { label: string; icon: React.ReactNode } | null
   onOpenPath: (href: string, label: string, newTab: boolean) => void
   onOpenKey: (key: string, favoriteLabel: string | null, newTab: boolean) => void
+  onOpenNuphosLink: (href: string, beside?: boolean) => boolean
   onOpenNodeLink: (url: string) => void
   onOpenPlanInChat: (planId: string) => void
   onOpenConversation: (sessionId: string) => void
