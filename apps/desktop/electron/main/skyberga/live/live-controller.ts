@@ -396,7 +396,7 @@ export function createLiveController(options: LiveOptions) {
 
   return {
     sync,
-    recheck() {
+    recheck: () => {
       if (stream && config) check(stream, config)
       else if (config && options.consent?.(config) === false) conversation = null
     },
