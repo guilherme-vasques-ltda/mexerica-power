@@ -1093,6 +1093,28 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect((await look(back)).textExcerpt).not.toContain('Saved')
   }, 20_000)
 
+  for (const op of ['look', 'capture', 'handoff'] as const) {
+    test(`a stop reaches a ${op} still waiting for its tab`, async () => {
+      await setAccess(true)
+      await fresh()
+      const running = batch([
+        [null, { kind: 'wait', ms: 3000 }],
+        [null, { kind: 'wait', ms: 3000 }],
+      ])
+
+      await Bun.sleep(300)
+      const waiting = call(op, { tabId: back })
+
+      await Bun.sleep(200)
+      await inExtension(`port.postMessage({ type: 'stop-session' })`)
+      expect(await running).toMatchObject({ status: 'stopped', reason: 'person' })
+      expect(await Promise.race([waiting, Bun.sleep(3000)])).toEqual({
+        ok: false,
+        error: 'Stopped by the person.',
+      })
+    }, 20_000)
+  }
+
   test('a double click on one card of the page does not approve the next one', async () => {
     await fresh(front)
     await setAccess(true, 'ask')
