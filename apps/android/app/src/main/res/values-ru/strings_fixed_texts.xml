@@ -26,6 +26,9 @@
     <string name="fixed_open_agent">Открыть задачу</string>
     <string name="fixed_schedule">Расписание: %1$s (UTC)</string>
     <string name="fixed_webhook_when">Когда приходит webhook</string>
+    <string name="fixed_place_arrive">Когда вы приезжаете в место</string>
+    <string name="fixed_place_leave">Когда вы покидаете место</string>
+    <string name="fixed_place_run_body">Это настоящий запуск с разрешениями этой автоматизации.</string>
     <string name="fixed_starting_computer">Запуск компьютера…</string>
     <string name="fixed_you">ты</string>
     <string name="fixed_for_ios">Mexerica для iOS</string>

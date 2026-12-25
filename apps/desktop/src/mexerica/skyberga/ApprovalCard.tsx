@@ -248,21 +248,26 @@ export function ApprovalCard({
       ) : (
         <Countdown remainingMs={remainingMs} />
       )}
-      <p id={hintId} className="mt-1 text-[11.5px] text-tertiary">
-        {focused
-          ? sky('Card in focus. Enter approves, Esc declines.')
-          : sky('{keys} brings focus here. Without focus, Enter does not approve.', {
-              keys: shortcutText(focusShortcut),
-            })}
+      {/* Pressing a button focuses the card, so what focus shows already has its place: nothing
+          moves between the press and the click. */}
+      <p id={hintId} className="mt-1 grid text-[11.5px] text-tertiary">
+        <span className={clsx('col-start-1 row-start-1', !focused && 'invisible')}>
+          {sky('Card in focus. Enter approves, Esc declines.')}
+        </span>
+        <span className={clsx('col-start-1 row-start-1', focused && 'invisible')}>
+          {sky('{keys} brings focus here. Without focus, Enter does not approve.', {
+            keys: shortcutText(focusShortcut),
+          })}
+        </span>
       </p>
       <div className="mt-2.5 flex gap-2">
         <Button size="sm" disabled={expired} onClick={() => clickCounts() && decide('approve')}>
           {sky('Approve once')}
-          {focused && <Kbd combo="enter" className={KEY_ON_FILL} />}
+          <Kbd combo="enter" className={clsx(KEY_ON_FILL, !focused && 'invisible')} />
         </Button>
         <Button variant="secondary" size="sm" disabled={expired} onClick={() => decide('deny')}>
           {sky('Decline')}
-          {focused && <Kbd combo="esc" />}
+          <Kbd combo="esc" className={clsx(!focused && 'invisible')} />
         </Button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isValidTimeZone } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
 
@@ -15,7 +16,7 @@ export function validateCreateTriggerShape(input: CreateTriggerInput): void {
     throw new AppError(
       400,
       'invalid_request',
-      'triggerType must be "cron", "webhook" or "composio"',
+      'triggerType must be "cron", "webhook", "composio" or "place"',
     )
   }
   if ((input.triggerType === 'composio') !== (input.composio !== undefined))

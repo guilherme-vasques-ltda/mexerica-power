@@ -20,6 +20,7 @@ final class LiveCallVoices {
     private let userID: String?
     private var live: BotLive?
     private var usual: String?
+    private let turns = SaveTurns()
     private struct ChangedElsewhere: Error {}
 
     init(botId: String?, teamId: String, token: String, provider: String, userID: String?) {
@@ -81,13 +82,15 @@ final class LiveCallVoices {
     }
 
     /// Over the choice as it is saved now; a save made in between is refused by its revision, never overwritten.
-    private func change(_ botId: String, _ edit: (inout BotLiveChoice) -> Void) async throws {
-        let now = try await read(botId)
-        guard let next = now.live.picking(on: provider, edit) else { throw ChangedElsewhere() }
-        if next != now.live {
-            _ = try await BotVoiceAPI.change(.live, botId: botId, value: .live(next), ifRevision: now.revision, teamId: teamId, token: token)
+    private func change(_ botId: String, _ edit: @escaping (inout BotLiveChoice) -> Void) async throws {
+        try await turns.run { [self] in
+            let now = try await read(botId)
+            guard let next = now.live.picking(on: provider, edit) else { throw ChangedElsewhere() }
+            if next != now.live {
+                _ = try await BotVoiceAPI.change(.live, botId: botId, value: .live(next), ifRevision: now.revision, teamId: teamId, token: token)
+            }
+            live = next
         }
-        live = next
     }
 }
 
@@ -115,6 +118,7 @@ struct LiveCallVoiceSheet: View {
                     } footer: {
                         // Always two lines tall, so the voice below does not move under the finger.
                         Text(status(pace)).lineLimit(2, reservesSpace: true).accessibilityAddTraits(.updatesFrequently)
+                            .foregroundStyle(pace.asked == nil && (pace.refused || voices.paceNotKept) ? Theme.attention : Color.secondary)
                     }
                     .listRowBackground(Theme.surface)
                 } else if voices.provider == "google" {
