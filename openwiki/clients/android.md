@@ -13,8 +13,6 @@ sources:
     resource: repo://apps/android/app/build.gradle.kts
   - id: openwiki-source-e4e27a34fda606b0abc3471d
     resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/ConversationLinksFixtureDeviceTest.kt
-  - id: openwiki-source-a3a047cd4c268cad03582d3c
-    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/HomeNavigationFixtureDeviceTest.kt
   - id: openwiki-source-b5a8fe984c1d788d02591e5e
     resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/RemovedTeamFixtureDeviceTest.kt
   - id: openwiki-source-df5693628a5ff04cd72247b4
@@ -209,9 +207,6 @@ servers. The team-member UI describes the existing roles without changing
 server-side access. The first Bot is imported under the name picked before
 its initial conversation starts.
 
-Home opens on Bots, even before the first Bot is created. Tasks remain a
-separate tab, and loading chats does not switch the tab under the reader.
-
 ## Berga in the Bots list
 
 Android shows Berga at the top of Bots only when the server announces
@@ -289,7 +284,7 @@ Android labels a spoken request separately from work forwarded by another
 conversation. It shows no label for a missing or malformed mark. When
 [Full Access is suspended](../backend/conversations-and-turns.md#explaining-a-suspended-switch),
 the switch still shows the saved preference but sends use Auto Mode.
-The owner can turn the switch off; readers cannot. The app explains when a
+The app explains when a
 voice request did not run and suggests typing only if the server says it helps.
 
 Before applying a change to a suspended switch, Android reads its state

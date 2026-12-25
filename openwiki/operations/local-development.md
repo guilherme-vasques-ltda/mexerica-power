@@ -134,16 +134,16 @@ without starting the development stack.
 
 From the root `package.json` (`scripts/dev-stack-cli.ts`):
 
-| Command                             | Purpose                                  |
-| ----------------------------------- | ---------------------------------------- |
-| `bun run dev`                       | start everything for this checkout       |
-| `bun run dev:stop`                  | stop the shared stack (volumes kept)     |
-| `bun run dev:reset`                 | wipe the shared stack and its volumes    |
-| `bun run dev:logs [service]`        | follow compose logs                      |
-| `bun run dev:ps`                    | list stack containers                    |
-| `bun run dev:login`                 | sign the dev runtime in                  |
-| `bun run dev:runtime-password`      | print the dev runtime's console password |
-| `bun run dev:instances [rm <name>]` | list or remove instances                 |
+| Command                             | Purpose                               |
+| ----------------------------------- | ------------------------------------- |
+| `bun run dev`                       | start everything for this checkout    |
+| `bun run dev:stop`                  | stop the shared stack (volumes kept)  |
+| `bun run dev:reset`                 | wipe the shared stack and its volumes |
+| `bun run dev:logs [service]`        | follow compose logs                   |
+| `bun run dev:ps`                    | list stack containers                 |
+| `bun run dev:login`                 | sign the dev runtime in               |
+| `bun run dev:join <token> <port>`   | join a runtime to the shared stack    |
+| `bun run dev:instances [rm <name>]` | list or remove instances              |
 
 The launcher scripts have their own tests (`scripts/dev-*.test.ts`) run by the
 root `bun run test` and the inherited development scripts job. For the scripted end-to-end suite
