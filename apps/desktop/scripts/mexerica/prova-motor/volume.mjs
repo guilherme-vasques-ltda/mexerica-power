@@ -7,6 +7,7 @@ const vol = () => osa('output volume of (get volume settings)')
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const reach = async (f, t0) => { while (!f(vol()) && Date.now() - t0 < 8000) await wait(20); return Date.now() - t0 }
 const say = (...a) => console.log('[volume]', ...a)
+setInterval(() => {}, 1000)
 let bad = 0
 const check = (name, ok, ...more) => { if (!ok) bad++; say(ok ? 'ok' : 'FALHOU', name, ...more) }
 say('inicio', osa('get volume settings'))
