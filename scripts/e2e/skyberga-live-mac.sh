@@ -69,5 +69,6 @@ curl -fsS --cacert "$LIVE_STUB_CA" -X POST "https://$name/v1beta/auth_tokens" > 
 
 step scenario
 sudo xattr -dr com.apple.quarantine '/Applications/Google Chrome.app' || true
+mkdir -p "$HOME/Library/Application Support/Google/Chrome" && touch "$HOME/Library/Application Support/Google/Chrome/First Run"
 cd "$repo"
 node --experimental-strip-types scripts/e2e/run-skyberga-panel.ts "$app"

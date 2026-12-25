@@ -257,6 +257,8 @@ type Linha = { sessionId?: string; event: string; marker?: string; name?: string
 const agente = (stack: Stack) => readFileSync(stack.acpLog, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Linha)
 const naFrente = () => spawnSync('lsappinfo', ['info', '-only', 'name', String(spawnSync('lsappinfo', ['front']).stdout).trim()]).stdout.toString()
 const vivo = (nome: string) => spawnSync('pgrep', ['-x', nome]).status === 0
+const guarda = String(spawnSync('find', [app, '-name', 'skyberga-guard', '-type', 'f']).stdout).trim().split('\n')[0] ?? ''
+const janela = () => spawnSync(guarda, ['--surface', '--pages', 'Google Chrome|Safari'], { timeout: 3000 }).stdout?.toString().trim().slice(0, 500)
 const dorme = (ms: number) => new Promise((r) => setTimeout(r, ms))
 async function espera(ms: number, ok: () => unknown) { const t = Date.now(); while (Date.now() - t < ms) { if (await ok()) return Date.now() - t; await dorme(50) } return -1 }
 const estados = (page: Page) => page.evaluate(() => (window as unknown as { __s?: unknown[] }).__s ?? []).catch(() => [])
@@ -340,6 +342,7 @@ try {
   spawnSync('open', ['-a', 'TextEdit']); await dorme(2500)
   await parte('o que tem nesta tela', () => comando(stack, panel, 'o que tem nesta tela', 'E2E_DELIVERY:tela', 'o que tem nesta tela? E2E_CALL skyberga_steps {"steps":[]} E2E_DELIVERY:tela', true))
   spawnSync('pkill', ['-x', 'TextEdit']); await dorme(1500)
+  say('janela antes dos passos ' + String(janela()))
   await parte('tres passos em dois apps', () => comando(stack, panel, 'tres passos em dois apps', 'E2E_DELIVERY:dois-apps', 'faz a conta e abre o editor E2E_CALL skyberga_steps {"steps":[{"action":"open_app","app":"Calculator"},{"action":"click","role":"AXButton","label":"7"},{"action":"open_app","app":"TextEdit"}]} E2E_DELIVERY:dois-apps', true, () => vivo('Calculator') && vivo('TextEdit')))
   const depois = await page.evaluate(() => document.body.innerText)
   nota('nada do painel na conversa do Bot', !/Chrome pra mim|nesta tela|abre o editor|E2E_DELIVERY:(tela|dois-apps)/.test(depois), depois.replace(antes, '(igual) ').slice(-500))
@@ -363,7 +366,16 @@ try {
   await parte('reaberto e agindo', async () => {
     await pede(panel, 'abre a Calculadora pra mim')
     const ms = await espera(30_000, () => vivo('Calculator'))
-    nota('reaberto e agindo', ms >= 0, { ms, painel: (await textOf(panel)).slice(0, 400) })
+    nota('reaberto e agindo', ms >= 0, { ms, janela: janela(), painel: (await textOf(panel)).slice(0, 400) })
+  })
+  await parte('diagnostico navegador sem pagina comum', async () => {
+    spawnSync('open', ['-a', 'Google Chrome', 'chrome://settings']); await dorme(4000)
+    spawnSync('pkill', ['-x', 'Calculator']); await dorme(800)
+    say('DIAG antes ' + String(janela()))
+    await pede(panel, 'abre a Calculadora pra mim')
+    const ms = await espera(8_000, () => vivo('Calculator'))
+    say('DIAG com configuracoes do Chrome na frente: ' + JSON.stringify({ ms, painel: (await textOf(panel)).slice(-160) }))
+    spawnSync('pkill', ['-x', 'Google Chrome']); await dorme(1000)
   })
   for (const escolha of ['background', 'show', 'act']) {
     await parte('modo lembrado ' + escolha, async () => {
