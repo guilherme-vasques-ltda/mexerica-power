@@ -15,6 +15,7 @@ import { validDraft } from './EditorDraft'
 import { scopeOptions, targetKey } from './library'
 import { CHOOSE_HOST, hostOption, placeErrorOf } from './place'
 import { useDriveOwnPlace } from './useDriveEnabled'
+import { unanswered } from './useDriveUpload'
 
 import type { DriveChoices, DriveDoc, DriveEntry, DriveInput, DriveTarget } from './contract'
 
@@ -176,7 +177,9 @@ export function CreateDocument({
         {failure !== undefined && (
           <p role="alert" className="text-error">
             {placeErrorOf(failure) ??
-              t('Could not create the document. Check the folder and your access.')}
+              (unanswered(failure)
+                ? t('Check your connection and try again.')
+                : t('Could not create the document. Check the folder and your access.'))}
           </p>
         )}
         <div className="flex justify-end gap-2">
