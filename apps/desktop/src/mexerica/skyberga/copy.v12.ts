@@ -6,7 +6,6 @@ export const V12_PT_BR = {
   'Acts in the chosen window without touching your mouse.':
     'Age na janela escolhida sem mexer no seu mouse.',
   'Moves the mouse and types for you.': 'Mexe o mouse e digita por você.',
-  'Turn Background on': 'Ligar o Segundo plano',
   'Acting in the background in {app}': 'Agindo em segundo plano no {app}',
   '{mode} · {what}': '{mode} · {what}',
   'In Background mode I do not paste into the app. Copy it, or switch to Act.':

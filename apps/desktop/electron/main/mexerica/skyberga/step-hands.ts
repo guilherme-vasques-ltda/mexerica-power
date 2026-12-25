@@ -104,12 +104,21 @@ export function createStepHands(deps: Deps) {
     }
 
     if (!isActionIntent(intent)) return nothing('invalid_request')
+    let locked = false
+
     try {
       const result = await deps.submit(intent, turnId, {
         signal,
+        counted: ends !== null,
+        goesOn: ends === null,
+        onLocked: () => {
+          locked = true
+        },
         ...(place?.content && { place: place.content }),
         ...(place?.draft && ends === 'send' && { draft: place.draft }),
       })
+
+      if (locked) return nothing('locked')
 
       return { outcome: actionOutcome(result), sent: result.verification !== 'not_dispatched' }
     } finally {

@@ -144,7 +144,6 @@ export const HUD_PT_BR = {
   Send: 'Enviar',
   'Ask or tell Skyberga what to do': 'Peça ou diga ao Skyberga o que fazer',
   'Message to Skyberga': 'Mensagem para o Skyberga',
-  'Turn Act on': 'Ligar o Agir',
   'Not now': 'Agora não',
 
   'Expires in {n} s': 'Expira em {n} s',

@@ -337,7 +337,11 @@ for (const variant of ['snapshot', 'semantic', 'identity', 'expiry'] as const) {
 
     assert.equal(reply.verification, 'not_dispatched')
     assert.equal(reply.uncertainExecution, false)
-    assert.equal(r.controller.snapshot(owner)?.state, 'error', 'the session is not paused')
+    assert.equal(
+      r.controller.snapshot(owner)?.state,
+      variant === 'semantic' || variant === 'identity' ? 'idle' : 'error',
+      'the session is not paused, and a screen that moved on is no error',
+    )
     const stop = await r.command('stop')
 
     assert.ok(stop.ok && stop.snapshot.state === 'stopped')
@@ -1532,20 +1536,24 @@ test('a blocker that appears while a step is under way keeps its own cause', asy
   }
 })
 
-test('a session opens in the start mode main allows: Act when acting is allowed, else Show me', async () => {
-  const acting = rig({ startMode: () => 'act' })
+test('a session opens in the mode main remembers, else Show me, and a choice is told to main', async () => {
+  const chosen: string[] = []
+  const acting = rig({ startMode: () => 'act', modeChosen: (mode) => void chosen.push(mode) })
   const opened = await acting.start()
 
   assert.ok(opened.ok)
   assert.equal(opened.snapshot.mode, 'act')
   assert.equal(acting.controller.grant()?.mode, 'act')
 
-  for (const startMode of [undefined, () => 'show' as const, () => 'background' as const]) {
-    const showing = rig(startMode ? { startMode } : {})
+  await acting.command('setMode', { mode: 'background' })
+  assert.deepEqual(chosen, ['background'])
+
+  for (const mode of [undefined, 'show', 'background'] as const) {
+    const showing = rig(mode ? { startMode: () => mode } : {})
     const shown = await showing.start()
 
     assert.ok(shown.ok)
-    assert.equal(shown.snapshot.mode, 'show')
+    assert.equal(shown.snapshot.mode, mode ?? 'show')
   }
 })
 

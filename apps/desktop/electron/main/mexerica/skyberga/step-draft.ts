@@ -17,7 +17,16 @@ export type DraftCheck = {
   identity: ControlIdentity
 }
 
-export type StepBinding = { place?: string; draft?: DraftCheck }
+export type StepBinding = {
+  place?: string
+  draft?: DraftCheck
+  /** The three seconds to cancel this step were already counted. */
+  counted?: boolean
+  /** The work goes on after this step even when its effect was not seen. */
+  goesOn?: boolean
+  /** The step was left to the person: a password, the Vault or a purchase nobody asked for. */
+  onLocked?: () => void
+}
 
 const plain = (text?: string) => text?.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim()
 

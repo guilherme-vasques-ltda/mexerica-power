@@ -5,6 +5,7 @@ import { createActionRunner } from './action-runner.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import { createLiveDirect } from './live-actions.ts'
 import { createHold } from './hold.ts'
+import { createPurchase } from './purchase.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 import { readDisplayMessage } from './step-draft.ts'
 import { createStepHands } from './step-hands.ts'
@@ -276,7 +277,11 @@ export async function fakeSession(
       }
     },
   })
-  const controller = new SkybergaSessionController({
+  const purchase = createPurchase(
+    () => controller.grant()?.sessionId,
+    () => hold,
+  )
+  const controller: SkybergaSessionController = new SkybergaSessionController({
     enabled: () => true,
     show: async () => () => true,
     blockingReason: () => null,
@@ -310,6 +315,7 @@ export async function fakeSession(
     capturePointing: async () => null,
     confirmCrop: () => {},
     startMode: () => 'act',
+    atLock: purchase.atLock,
     ...overrides,
   })
 
@@ -406,5 +412,5 @@ export async function fakeSession(
     },
   })
 
-  return { owner, controller, surface, snapshot, direct, checkCapture, work, hold, steps }
+  return { owner, controller, surface, snapshot, direct, checkCapture, work, hold, steps, purchase }
 }

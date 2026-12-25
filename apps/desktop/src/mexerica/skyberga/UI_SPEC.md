@@ -1273,8 +1273,7 @@ seções anteriores mudou de regra.
 - `bridge.ts` contém os tipos 1.2 compartilhados pela UI, pelo preload e por `settings-wire.ts`.
   O Main mantém cada chave em uma conta própria do Keychain. O prompt sem argumento usa
   TypeSafe. Para OpenRouter o preload envia `openKeyPrompt('openrouter')`.
-- `SkybergaHud` trocou `actAcknowledged`/`onActAcknowledged` por `acknowledged: ExecutionMode[]`
-  e `onAcknowledged(mode)`. `SkybergaHudApp` cuida disso sozinho.
+- Escolher um modo que age liga na hora, sem pergunta. O Main guarda a última escolha.
 - O processo principal continua sendo quem decide: a página só evita o pedido. Ele precisa
   recusar `setMode` sem `allowAct`, `paste_to_target` em Segundo plano e teste sem consentimento.
 

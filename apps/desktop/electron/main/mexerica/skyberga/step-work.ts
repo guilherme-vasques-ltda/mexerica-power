@@ -27,7 +27,7 @@ type Deps = ReturnType<typeof createStepHands> & {
   work: Pick<SkybergaWork, 'checkpoint' | 'signal' | 'paused'>
   activity?: (line: ReturnType<typeof activityOf> | null, continuous: boolean) => void
   /** Tells when the session pauses or goes on. */
-  sessions: Pick<SkybergaSessionController, 'subscribe'>
+  sessions: Pick<SkybergaSessionController, 'subscribe' | 'notFound'>
   hold: Pick<SkybergaHold, 'wait'>
 }
 
@@ -298,7 +298,10 @@ export function createStepWork(deps: Deps) {
       shown = { turnId: current.turnId, place: { window, content } }
     }
     const { report } = current
+    const { reason } = report.steps.at(-1) ?? {}
 
+    if (go && ending === 'failed' && (reason === 'target_changed' || reason === 'not_found'))
+      deps.sessions.notFound(go.grant)
     report.status = ending ?? (signal.aborted ? 'stopped' : 'done')
     report.left = stepsLeft(current.steps, report.steps, report.status)
     tell(current)
