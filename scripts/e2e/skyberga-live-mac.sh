@@ -36,7 +36,11 @@ cd apps/desktop
 pnpm install --frozen-lockfile
 
 step app
-node local-runtime/prepare.mjs --targets darwin-arm64 --require
+# The published app's own openab, since compiling it takes longer than everything else here.
+feed=https://download.mexerica.app/desktop/stable
+curl -fsSL -o "$work/app.zip" "$feed/$(curl -fsSL "$feed/latest-mac.yml" | awk '/url: .*arm64.zip/ { print $3; exit }')"
+unzip -q -j "$work/app.zip" 'Mexerica.app/Contents/Resources/local-runtime/openab' -d "$work"
+node local-runtime/prepare.mjs --targets darwin-arm64 --require --openab "$work/openab"
 pnpm exec vite build
 pnpm exec electron-builder --mac dir --arm64 --publish never -c.mac.identity=null -c.mac.notarize=false
 app=$(find "$PWD/release" -maxdepth 2 -name Mexerica.app | head -1)

@@ -184,6 +184,38 @@ async function startLive(cdp: string): Promise<Panel> {
 
 const textOf = (panel: Panel) => panel.evaluate<string>('document.body.innerText')
 
+/** The server offers Skyberga once it has seen this Mac, which follows the sign-in by a moment. */
+async function openSkyberga(page: Page) {
+  let last = ''
+
+  await until(
+    'Skyberga to open',
+    async () => {
+      await page.locator('[data-skyberga-entry]').click()
+      await page.waitForTimeout(4_000)
+      const now = await page.evaluate(async () => {
+        const { session, host } = (
+          window as unknown as {
+            mexericaSkyberga: {
+              session: { getSnapshot: () => Promise<{ state: string } | null> }
+              host: { availability: () => Promise<string> }
+            }
+          }
+        ).mexericaSkyberga
+        const snapshot = await session.getSnapshot()
+
+        return snapshot && snapshot.state !== 'stopped' ? 'open' : host.availability()
+      })
+
+      if (now !== last) say(`Skyberga: ${now}`)
+      last = now
+
+      return now === 'open'
+    },
+    120_000,
+  )
+}
+
 async function createBot(page: Page) {
   await page.getByRole('button', { name: /^Criar do zero/ }).click()
   await page.getByRole('textbox', { name: 'Nome do Bot' }).fill('Bot fictício')
@@ -215,7 +247,7 @@ try {
   )) as Settings
 
   if (saved.liveConsent !== true) throw new Error('Choosing the provider did not allow Live')
-  await page.locator('[data-skyberga-entry]').click()
+  await openSkyberga(page)
   const panel = await startLive(cdp)
 
   try {
