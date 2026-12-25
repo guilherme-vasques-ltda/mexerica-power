@@ -530,10 +530,7 @@ export function createSkybergaRuntime(options: Options) {
       throw error
     }
 
-    if (
-      typeof result === 'object' &&
-      /^(?:pid-events|ax-press|hid-events)$/.test(result.evidence.via)
-    ) {
+    if (typeof result === 'object' && result.evidence.via) {
       record(true)
       await release()
 
