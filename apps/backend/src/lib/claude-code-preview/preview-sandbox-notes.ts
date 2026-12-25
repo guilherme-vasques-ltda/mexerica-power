@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Sandbox rules that apply to a managed runtime pod regardless of provider,
 // plus the few lines that are true only for one of them.
 
@@ -23,7 +24,7 @@ export const CREDENTIAL_HANDLING_NOTE = [
 export const MEMORY_SCOPE_NOTE = [
   '## Memory scope',
   '',
-  'When calling `save_memory`, always pass `scope` explicitly. In a team conversation, shared infrastructure state or changes, operational decisions, and reusable investigation findings belong to `scope: "team"`. Use `scope: "personal"` only for preferences or context specific to the current user. Never let omission silently turn shared team knowledge into personal memory.',
+  'Only when saving is permitted for this role and audience, always pass `scope` explicitly. Berga can only use personal memory. When team scope is allowed, shared infrastructure state or changes, operational decisions, and reusable investigation findings belong to `scope: "team"`. Use `scope: "personal"` only for preferences or context specific to the current user. Never let omission silently turn shared team knowledge into personal memory.',
   'For team facts, changes, or decisions, provide a self-contained `text`, `title`, and retrieval `keywords`; for a reusable team procedure, provide the required `gene` Playbook. Save only concrete, verified evidence from completed work.',
 ].join('\n')
 

@@ -24,6 +24,7 @@ import {
   ENGINES_SECTION,
   FILES_SECTION,
   HELP_SECTION,
+  INSTRUCTIONS_SECTION,
   NOTICES_SECTION,
   PROJECTS_SECTION,
   resolveSection,
@@ -91,6 +92,10 @@ test('what moved: preferences into You, AI for Bots with voice, the computers to
   const groupOf = (key: string) => groups.find((g) => g.items.some((i) => i.key === key))?.title
 
   assert.equal(groupOf('workspace.memories'), 'You')
+  assert.equal(groupOf(INSTRUCTIONS_SECTION), 'Bots')
+  for (const term of ['global rules', 'group chats', 'team wiki', 'project instructions']) {
+    assert.ok(keysOf(filterSettingsNavGroups(groups, term)).includes(INSTRUCTIONS_SECTION))
+  }
   assert.equal(groupOf('preferences.instructions'), undefined)
   assert.equal(groupOf('workspace.instructions'), undefined)
   assert.equal(groupOf(APPEARANCE_SECTION), 'You')
@@ -300,7 +305,7 @@ test('both approvals are under Privacy and security, with the same routes, searc
 
     assert.deepEqual(
       bots?.items.map(({ key }) => key),
-      [BOTS_SECTION],
+      [INSTRUCTIONS_SECTION, BOTS_SECTION],
     )
     assert.deepEqual(
       security?.items.map(({ key }) => key),

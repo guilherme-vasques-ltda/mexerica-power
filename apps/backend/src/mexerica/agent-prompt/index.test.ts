@@ -10,7 +10,7 @@ import { getSystemPrompt, loadTemplate } from '@/lib/agent/system-prompt'
 import { renderInstructionsBlock } from '@/lib/instructions/prompt'
 
 import { BRAND_NAME } from '../brand'
-import { brandSystemPrompt } from '../model-brand'
+import { brandForModel, brandSystemPrompt } from '../model-brand'
 
 import {
   UPSTREAM_OPENING,
@@ -124,7 +124,12 @@ describe('agentBasePrompt', () => {
     expect(branded).toContain('# Reporting Mexerica problems')
     expect(branded).toContain('(`<nuphos_bot_identity>`)')
     expect(branded).toContain('starting with `nuphos`')
-    expect(branded).toContain('`nuphos-agent-skills-prod`')
+    expect(brandForModel('`nuphos-agent-skills-prod`')).toBe('`nuphos-agent-skills-prod`')
+    expect(branded).toContain('`mexerica-capacidades`')
+    expect(branded).toContain('`wiki_search`')
+    expect(branded).toContain('credentials:[{provider:"personal",id:"gmail"}]')
+    expect(branded).toContain('honor the requested path')
+    expect(branded).not.toContain('Save it the moment')
     expect(branded).toContain(`You are the ${BRAND_NAME} Agent.`)
   })
 

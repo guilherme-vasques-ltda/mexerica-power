@@ -26,6 +26,10 @@
 
 Running several conversation reads as one batch is not available to people or Bots. Use the existing conversation reads individually.
 
+## Commands on Desktop
+
+Type `/` in the message box to see the actions offered here. `/new` starts a job. `/fork` branches a saved Bot or job. `/model` opens model selection where available. `/mapa` opens Architecture for a process map, `/tela` opens Designs for a clickable prototype and `/memories` opens team memories. Where supported, `/compact` shortens the conversation context and `/auto-compact` controls automatic compaction. Menu actions and connected accounts depend on this conversation.
+
 ## Sending with no internet
 
 When there is no internet, or it drops before the server has your message, press **Send** as usual in a job, in your conversation with Berga or in a Bot's topic (Desktop). The message and its attachments leave the message box and wait just above it under **Queued on this device**. This works for the first message of a new job and for the ones after it.

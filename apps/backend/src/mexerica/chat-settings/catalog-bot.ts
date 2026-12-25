@@ -1,3 +1,4 @@
+import { isSetupScript } from '@/lib/agent/bot-starters'
 import { mexeriquinhaRole } from '@/lib/agent/mexeriquinhas'
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 
@@ -139,7 +140,7 @@ export const botInstructionsSetting: Editable = {
 
     if (typeof bot === 'string') return bot
     if (!bot.avatar) return 'This conversation has no Bot of yours to change.'
-    const instructions = bot.instructions ?? ''
+    const instructions = isSetupScript(bot.instructions) ? '' : (bot.instructions ?? '')
 
     if (instructions.length > INSTRUCTIONS_MAX)
       return 'These instructions are longer than the card can show: the person changes them in Bot details.'

@@ -27,10 +27,12 @@ import { ProjectManagement } from '../projects/ProjectManagement'
 import { SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 import { DesktopSettings } from '../skyberga/DesktopSettings'
 
+import { InstructionSettings } from './InstructionSettings'
 import { AppearanceWithParts } from './AppearanceParts'
 import {
   APPROVALS_SECTION,
   BOTS_SECTION,
+  INSTRUCTIONS_SECTION,
   CONNECTED_APPS_SECTION,
   ENGINES_SECTION,
   FILES_SECTION,
@@ -227,6 +229,8 @@ export function MexericaSettingsSection({
   if (teamId && section === FILES_SECTION)
     return <FilesSection teamId={teamId} anchor={context.anchor} />
   if (teamId && section === PROJECTS_SECTION) return <ProjectManagement teamId={teamId} embedded />
+  if (teamId && section === INSTRUCTIONS_SECTION)
+    return <InstructionSettings key={`${teamId}:${context.userId}`} {...context} teamId={teamId} />
   if (teamId && section === BOTS_SECTION)
     return (
       <BotsSettings

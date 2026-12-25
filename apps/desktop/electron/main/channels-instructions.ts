@@ -1,8 +1,16 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import * as atlas from '../atlas'
 
-import type { CreateInstructionInput, UpdateInstructionInput } from '../../src/types/instructions'
+import type {
+  CreateInstructionInput,
+  InstructionContextEdit,
+  UpdateInstructionInput,
+} from '../../src/types/instructions'
 
 export const instructionsChannels = {
+  'atlas:instructionContext': (_e: unknown, teamId: string) => atlas.instructionContext(teamId),
+  'atlas:saveInstructionContext': (_e: unknown, teamId: string, input: InstructionContextEdit) =>
+    atlas.saveInstructionContext(teamId, input),
   'atlas:listInstructions': (_e: unknown, teamId: string) => atlas.listInstructions(teamId),
   'atlas:createInstruction': (_e: unknown, teamId: string, input: CreateInstructionInput) =>
     atlas.createInstruction(teamId, input),

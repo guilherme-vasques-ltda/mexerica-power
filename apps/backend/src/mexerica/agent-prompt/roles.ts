@@ -47,15 +47,14 @@ type Conversation =
   | null
   | undefined
 
-/**
- * The role block for a Task or a Bot that is not Berga, or nothing. A Task is a conversation
- * a delegation created (its source is set once, on creation) and still has a parent; a Bot only
- * grouped under another conversation stays a Bot.
- */
+/** Delegation sets a durable source. Grouping under another conversation only sets a parent. */
+export function isDelegatedTask(conversation: Conversation) {
+  return Boolean(conversation?.parentSessionId && conversation.metadata?.source === 'agent.thread')
+}
+
 export function conversationRole(conversation: Conversation): string {
   if (!config.mexericaAgentCorePrompt || !conversation) return ''
-  if (conversation.parentSessionId && conversation.metadata?.source === 'agent.thread')
-    return `\n\n${taskRole()}`
+  if (isDelegatedTask(conversation)) return `\n\n${taskRole()}`
   if (isBot(conversation)) return `\n\n${botRole()}`
 
   return ''

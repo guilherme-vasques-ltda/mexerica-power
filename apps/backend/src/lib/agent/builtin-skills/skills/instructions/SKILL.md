@@ -27,7 +27,7 @@ All routes start with `/teams/{teamId}/instructions`:
 
 `personal` snippets apply only to the current user. `team` snippets apply to
 every member and can only be changed when `canManageTeam` is true
-(administrators). A title is at most 120 characters and content at most 8,000;
+(administrators and editors). A title is at most 120 characters and content at most 8,000;
 each scope holds at most 20 snippets totalling 24,000 characters.
 
 Always list first, then confirm the exact wording and scope with the user

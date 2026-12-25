@@ -85,6 +85,7 @@ export async function upsertConversationShell(
         }
       : {}),
     ...(data.instructions ? { instructions: data.instructions } : {}),
+    ...(data.botStarter ? { botStarter: data.botStarter } : {}),
     ...(data.botOnboarding ? { botOnboarding: data.botOnboarding } : {}),
     ...(data.workspace ? { workspace: data.workspace } : {}),
     ...(data.projectWork

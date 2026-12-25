@@ -3,6 +3,7 @@ import {
   Accessibility,
   Bell,
   Bot,
+  BookOpenText,
   FolderGit2,
   FolderOpen,
   LifeBuoy,
@@ -28,6 +29,7 @@ import { CHAT_SETTINGS_ENTRY, teamChatKeywords } from './chat-settings-entry.ts'
 import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/settingsNav'
 
 export { BOTS_SECTION }
+export const INSTRUCTIONS_SECTION = 'bots.instructions'
 export const NOTICES_SECTION = 'you.notices'
 export const FILES_SECTION = 'you.files'
 export const APPROVALS_SECTION = 'bots.approvals'
@@ -100,7 +102,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
       'workspace.audit',
     ],
   },
-  { title: t('Bots'), keys: [BOTS_SECTION] },
+  { title: t('Bots'), keys: [INSTRUCTIONS_SECTION, BOTS_SECTION] },
   {
     title: t('AI and voice'),
     keys: ['device.connectAi', 'account.voice', 'account.research', 'account.images'],
@@ -174,6 +176,15 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
   'workspace.billing': [t('Team settings')],
   'workspace.archived': [t('Archive')],
   [PROJECTS_SECTION]: [t('Repositories'), 'GitHub', t('New project')],
+  [INSTRUCTIONS_SECTION]: [
+    t('Global rules'),
+    t('Personal instructions'),
+    t('Team instructions'),
+    t('Group chats'),
+    BERGA_NAME,
+    t('Project instructions'),
+    t('Team Wiki'),
+  ],
   [BOTS_SECTION]: [t('Bot details'), t('Access'), t('Credentials'), t('Auto Mode'), 'WhatsApp'],
   [CONNECTED_APPS_SECTION]: ['MCP', 'ChatGPT', 'Claude', t('Connect an app'), t('Revoke access')],
   [APPROVALS_SECTION]: [
@@ -288,6 +299,7 @@ function ownItems(offers: SettingsOffers): SettingsNavItem[] {
     ...(offers.connectedApps
       ? [{ key: CONNECTED_APPS_SECTION, label: t('Connected apps'), icon: Plug }]
       : []),
+    { key: INSTRUCTIONS_SECTION, label: t('Instructions'), icon: BookOpenText },
     { key: BOTS_SECTION, label: t('Bot settings'), icon: Bot },
     { key: ACTION_APPROVAL_SECTION, label: t('Action approval'), icon: ListChecks },
     { key: HELP_SECTION, label: t('Help'), icon: LifeBuoy },

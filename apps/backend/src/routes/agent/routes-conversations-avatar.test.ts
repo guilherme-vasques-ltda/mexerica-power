@@ -644,7 +644,7 @@ test('a visual-only mascot changes neither the name nor the discovery instructio
   expect((await createBot({ ...draft, visualOnlyAvatar: 'true' })).status).toBe(400)
 })
 
-test('coordination starter saves durable instructions without a primary role', async () => {
+test('coordination starter keeps its role outside the editable mission', async () => {
   const response = await createBot({
     title: 'Coordinator',
     starter: 'coordinate',
@@ -652,20 +652,19 @@ test('coordination starter saves durable instructions without a primary role', a
   })
 
   expect(response.status).toBe(201)
-  expect(shells[0]?.instructions).toContain('list_tasks')
-  expect(shells[0]?.instructions).toContain('never grants human approval')
+  expect(shells[0]?.botStarter).toBe('coordinate')
+  expect(shells[0]?.instructions).toBeUndefined()
   expect(shells[0]?.botOnboarding).toBe('pending')
   expect(shells[0]).not.toHaveProperty('primary')
   expect(turns).toHaveLength(0)
 })
 
-test('ordinary onboarding learns purpose and persists it', async () => {
+test('ordinary onboarding leaves the mission empty until the owner defines it', async () => {
   const response = await createBot({ title: 'Research Expert', onboarding: true })
 
   expect(response.status).toBe(201)
-  expect(shells[0]?.instructions).toContain('one focused question')
-  expect(shells[0]?.instructions).toContain('never as a question at the end of a chat post')
-  expect(shells[0]?.instructions).toContain('update_self')
+  expect(shells[0]?.botOnboarding).toBe('pending')
+  expect(shells[0]?.instructions).toBeUndefined()
 })
 
 test('unknown starters and invalid onboarding values are rejected', async () => {
