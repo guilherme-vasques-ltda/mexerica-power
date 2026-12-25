@@ -40,11 +40,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -53,6 +55,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import okhttp3.OkHttpClient
@@ -61,6 +65,7 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -297,6 +302,26 @@ class NewLookScreenTest {
         compose.onNodeWithTag("mexerica-live-voice-and-pace").performClick()
         assertEquals(1 to 1, muted to closed)
         assertEquals(1, adjusted)
+    }
+
+    /** At 320 dp and 200% the words of who speaks pushed "Voice and pace" off the screen. */
+    @Test @Config(qualifiers = "pt-rBR-w320dp-h640dp-xhdpi") fun stripWithTheLargestTextOnANarrowPhone() {
+        compose.mainClock.autoAdvance = false
+        page(false) {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                Column {
+                    LiveCallStripBody("Loja está falando", failed = false, ended = false, moving = true, muted = false, seconds = 42, note = null,
+                        onMute = {}, onClose = {}, onAdjust = {})
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(500)
+        shot("voz-letra-200-estreito", false)
+        fun bounds(tag: String) = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+        assertTrue(bounds("mexerica-live-call-strip").bottom <= 640.dp)
+        assertTrue(bounds("mexerica-live-mute").top >= bounds("mexerica-live-call-status").bottom)
+        assertTrue(bounds("mexerica-live-hang-up").right <= 320.dp)
+        compose.onNodeWithTag("mexerica-live-voice-and-pace").assertIsDisplayed()
     }
 
     @Test fun stripLight() = strip(false)
