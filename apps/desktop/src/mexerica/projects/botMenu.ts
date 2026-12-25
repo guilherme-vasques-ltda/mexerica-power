@@ -24,8 +24,9 @@ function move(teamId: string, sessionId: string, projectId: string | null) {
 
 /**
  * "Project" in a Bot's menu: each project the person sees and "No project". Nothing when the
- * server keeps no projects, and for a row that is no Bot of its own. It reads what Tasks already
- * holds, so a menu opened on a row has what that list shows.
+ * server keeps no projects, and for a row that is no Bot of its own. Only its owner moves a Bot, so
+ * a teammate's names the project it is in and offers no other. It reads what Tasks already holds,
+ * so a menu opened on a row has what that list shows.
  */
 export function botProjectItems(teamId: string, userId: string, item: Item): ContextMenuItem[] {
   const projects = queryClient.getQueryData<ServerProject[]>(projectKeys.list(teamId, userId))
@@ -35,21 +36,30 @@ export function botProjectItems(teamId: string, userId: string, item: Item): Con
 
   if (!projects?.length || !sessionId || !item.bot || item.task || item.botNested) return []
   const current = item.mexericaProjectId ?? null
+  const theirs = item.readOnlyChat === true
+  const listed = theirs ? projects.filter((project) => project.id === current) : projects
+
+  if (!listed.length) return []
 
   return [
     { key: 'project', header: true, label: t('Project') },
-    ...projects.map((project) => ({
+    ...listed.map((project) => ({
       key: `project:${project.id}`,
       label: project.name,
       hint: current === project.id ? here : undefined,
+      disabled: theirs,
       onSelect: () => move(teamId, sessionId, project.id),
     })),
-    {
-      key: 'project:none',
-      label: t('No project'),
-      hint: current === null ? here : undefined,
-      onSelect: () => move(teamId, sessionId, null),
-    },
+    ...(theirs
+      ? []
+      : [
+          {
+            key: 'project:none',
+            label: t('No project'),
+            hint: current === null ? here : undefined,
+            onSelect: () => move(teamId, sessionId, null),
+          },
+        ]),
     { key: 'project:end', separator: true as const },
   ]
 }
