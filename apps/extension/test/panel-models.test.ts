@@ -17,6 +17,7 @@ const CORS = {
   'access-control-allow-headers': '*',
   'access-control-allow-methods': '*',
 }
+const LIVE_MS = 3000
 const CHATS = ['berga', 'A', 'B', 'C']
 
 type Reply = { id?: number; result?: unknown; error?: { message: string } }
@@ -28,8 +29,11 @@ type PanelState = {
   model?: string
   modelValue?: string
   modelOff?: boolean
+  send?: string
   error?: string
 }
+/** One read of a chat: the whole of it, or its status only. */
+type Read = { chat: string; status: boolean; live: boolean }
 
 const modelConfig = (current: string) => ({
   status: 'ready',
@@ -59,6 +63,14 @@ describe.skipIf(!chromePath)('the side panel while the model list loads', () => 
   let hasChats = true
   let modelStatus = 200
   let finishedTurns = 0
+  let reads: Read[] = []
+  let queued = false
+  /** The reply breaks off after its first frame, and the server knows of no run. */
+  let broken = false
+  let modelReads = 0
+  /** A legacy chat with no computer stored: only a live read assigns it one, after its answer. */
+  let unplaced = ''
+  let placed = false
   let held: { promise: Promise<void>; resolve: () => void } | undefined
   let delay: (pathname: string) => number = () => 0
 
@@ -118,6 +130,7 @@ describe.skipIf(!chromePath)('the side panel while the model list loads', () => 
         model: chosen('sel-model'),
         modelValue: model?.value,
         modelOff: model?.disabled,
+        send: document.getElementById('btn-send')?.title,
         error: document.getElementById('error-banner')?.textContent,
       };`,
     )
@@ -136,6 +149,17 @@ describe.skipIf(!chromePath)('the side panel while the model list loads', () => 
     return now
   }
 
+  const pick = (bot: string) =>
+    evaluate(
+      panel,
+      `[...document.querySelectorAll('.conv-opt')].find((o) => o.textContent.includes('Bot ${bot}')).click()`,
+    )
+  const ask = (text: string) =>
+    evaluate(
+      panel,
+      `document.getElementById('composer-input').value = '${text}';
+      document.getElementById('btn-send').click();`,
+    )
   const holdModels = () => {
     held = Promise.withResolvers<void>()
   }
@@ -170,7 +194,11 @@ describe.skipIf(!chromePath)('the side panel while the model list loads', () => 
       return json({ runtimes })
     }
     if (pathname.endsWith('/model-config')) {
+      modelReads += 1
       await held?.promise
+      if (unplaced && pathname.includes(`/${unplaced}/`) && !placed) {
+        return json({ status: 'ready', options: [] })
+      }
       if (modelStatus !== 200) {
         return json({ error: { code: 'x', message: 'model list failed' } }, modelStatus)
       }
@@ -192,10 +220,19 @@ describe.skipIf(!chromePath)('the side panel while the model list loads', () => 
       const turnEnded = searchParams.get('messages') === 'omit'
 
       if (turnEnded) finishedTurns += 1
+      const live = searchParams.get('runtimeState') !== 'omit'
+      const stored = chat !== unplaced || placed
+
+      reads.push({ chat, status: turnEnded, live })
+      // The server asks a computer that is asleep, and gives up after 3 s.
+      if (live) {
+        await Bun.sleep(LIVE_MS)
+        placed = true
+      }
 
       return json({
         title: chat,
-        runtimeId: `rt-${chat}`,
+        ...(stored ? { runtimeId: `rt-${chat}` } : {}),
         messages: turnEnded ? [] : [history],
         activeRun: null,
       })
@@ -210,12 +247,14 @@ describe.skipIf(!chromePath)('the side panel while the model list loads', () => 
       )
     }
     if (pathname === '/agent/chat') {
+      if (queued) return json({ status: 'queued', streamId: 'q1' }, 202)
+
       return stream(
         new ReadableStream({
           start(controller) {
             for (const frame of [
               { type: 'text-delta', delta: 'the-reply' },
-              { type: 'atlas-turn-complete' },
+              ...(broken ? [] : [{ type: 'atlas-turn-complete' }]),
             ]) {
               controller.enqueue(`data: ${JSON.stringify(frame)}\n\n`)
             }
@@ -297,6 +336,11 @@ describe.skipIf(!chromePath)('the side panel while the model list loads', () => 
     hasChats = true
     modelStatus = 200
     finishedTurns = 0
+    reads = []
+    queued = false
+    broken = false
+    unplaced = ''
+    placed = false
     delay = () => 0
     await evaluate(
       blank,
@@ -354,11 +398,7 @@ describe.skipIf(!chromePath)('the side panel while the model list loads', () => 
     holdModels()
     await openPanel()
     expect(await waitFor((now) => now.shell)).toMatchObject({ shell: true })
-    await evaluate(
-      panel,
-      `document.getElementById('composer-input').value = 'my-question';
-      document.getElementById('btn-send').click();`,
-    )
+    await ask('my-question')
     expect((await waitFor((now) => now.chat.length === 3)).chat).toEqual(conversation)
     // The turn asks for the models again when it ends, so the first answer is out of date.
     while (finishedTurns < 1) await Bun.sleep(20)
@@ -392,15 +432,101 @@ describe.skipIf(!chromePath)('the side panel while the model list loads', () => 
       (path.includes('/A') ? 400 : path.includes('/B') ? 200 : 60) +
       (path.endsWith('/model-config') ? 100 : 0)
     for (const bot of ['A', 'B', 'A', 'C']) {
-      await evaluate(
-        panel,
-        `[...document.querySelectorAll('.conv-opt')].find((o) => o.textContent.includes('Bot ${bot}')).click()`,
-      )
+      await pick(bot)
       await Bun.sleep(35)
     }
     expect(await waitFor((now) => now.model === 'Model C')).toMatchObject(last)
     // The late answers of the other chats must change nothing.
     await Bun.sleep(1200)
     expect(await state()).toMatchObject(last)
+  }, 20_000)
+
+  test('a computer that is asleep holds back neither the chat nor the next message', async () => {
+    let start = Date.now()
+
+    await openPanel()
+    const opened = await waitFor((now) => now.chat.length > 0)
+
+    expect(Date.now() - start).toBeLessThan(LIVE_MS / 2)
+    expect(opened).toMatchObject({ chat: ['history-berga'], runtime: 'Runtime berga' })
+    await waitFor((now) => now.modelOff === false)
+    start = Date.now()
+
+    await ask('my-question')
+    // The button is back to its first label once the reply is over.
+    const ended = await waitFor((now) => now.chat.length === 3 && now.send === opened.send)
+
+    expect(ended).toMatchObject({
+      chat: ['history-berga', 'my-question', 'the-reply'],
+      send: opened.send,
+    })
+    expect(Date.now() - start).toBeLessThan(LIVE_MS / 2)
+    expect(reads).toEqual([
+      { chat: 'berga', status: false, live: false },
+      { chat: 'berga', status: true, live: false },
+    ])
+  }, 20_000)
+
+  test('a reply that breaks off is read again without asking the computer', async () => {
+    broken = true
+    await openPanel()
+    await waitFor((now) => now.modelOff === false)
+    await ask('my-question')
+    // The status, the whole chat, then the end of the turn.
+    while (reads.length < 4) await Bun.sleep(20)
+    expect(reads).toEqual([
+      { chat: 'berga', status: false, live: false },
+      { chat: 'berga', status: true, live: false },
+      { chat: 'berga', status: false, live: false },
+      { chat: 'berga', status: true, live: false },
+    ])
+  }, 20_000)
+
+  test('a legacy chat with no computer shows first, then one live read fills its models', async () => {
+    unplaced = 'berga'
+    await openPanel()
+    const waiting = await waitFor((now) => now.chat.length > 0)
+
+    expect(waiting).toMatchObject({ chat: ['history-berga'], modelOff: true })
+    expect(placed).toBe(false)
+    expect(await waitFor((now) => now.modelOff === false)).toMatchObject({
+      chat: ['history-berga'],
+      model: 'Model berga',
+    })
+    expect(reads).toEqual([
+      { chat: 'berga', status: false, live: false },
+      { chat: 'berga', status: true, live: true },
+    ])
+  }, 20_000)
+
+  test('the live read of a chat left behind changes nothing in the next one', async () => {
+    const next = { title: 'Bot B', chat: ['history-B'], runtime: 'Runtime B', model: 'Model B' }
+
+    unplaced = 'A'
+    await openPanel()
+    await waitFor((now) => now.modelOff === false)
+    await pick('A')
+    while (!reads.some((read) => read.live)) await Bun.sleep(20)
+    await pick('B')
+    expect(await waitFor((now) => now.model === 'Model B')).toMatchObject(next)
+    while (!placed) await Bun.sleep(20)
+    modelReads = 0
+    await Bun.sleep(300)
+    expect(await state()).toMatchObject(next)
+    expect(modelReads).toBe(0)
+    expect(reads.filter((read) => read.live)).toEqual([{ chat: 'A', status: true, live: true }])
+  }, 20_000)
+
+  test('a queued message still asks the computer while it waits', async () => {
+    queued = true
+    await openPanel()
+    await waitFor((now) => now.modelOff === false)
+    reads = []
+    await ask('my-question')
+    while (reads.length < 2) await Bun.sleep(20)
+    expect(reads).toEqual([
+      { chat: 'berga', status: true, live: true },
+      { chat: 'berga', status: false, live: true },
+    ])
   }, 20_000)
 })
