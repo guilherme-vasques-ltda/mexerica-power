@@ -33,7 +33,7 @@ export class OfficialMcpOAuthError extends Error {
   /** For `overreach`. Not enumerable, so a log of the error leaves the tokens out. */
   declare readonly refused?: OfficialMcpGrant
 
-  static overreach(refused: OfficialMcpGrant) {
+  static overreach(refused?: OfficialMcpGrant) {
     return Object.defineProperty(new OfficialMcpOAuthError('overreach'), 'refused', {
       value: refused,
       enumerable: false,

@@ -6,10 +6,24 @@ import type { OfficialMcpGrant } from './store'
 
 const TOKEN = /^[A-Za-z0-9\-._~+/]+=*$/u
 
+/** The tokens that can still be read in an answer outside the contract, to be revoked. */
+function readable(access: unknown, refresh: unknown): OfficialMcpGrant | undefined {
+  if (typeof access !== 'string' || !TOKEN.test(access) || access.length > 16_384) return undefined
+
+  return {
+    accessToken: access,
+    refreshToken:
+      typeof refresh === 'string' && refresh && refresh.length <= 16_384 ? refresh : null,
+    expiresAt: null,
+    scopes: [],
+  }
+}
+
 /**
  * The grant in a token response, checked against the contract: a bearer token of sane shape and
  * no scope beyond what was asked. A response that names no scope was granted what was asked, except
- * under `exactGrant`, where the refused grant is also handed on to be revoked.
+ * under `exactGrant`, where the refused grant, or what can be read of it, is also handed on to be
+ * revoked.
  */
 export function grantOf(
   body: Record<string, unknown> | null,
@@ -34,8 +48,10 @@ export function grantOf(
       (typeof refresh !== 'string' || !refresh || refresh.length > 16_384)) ||
     (expiresIn !== undefined && (typeof expiresIn !== 'number' || expiresIn <= 0)) ||
     (scope !== undefined && typeof scope !== 'string')
-  )
-    throw new OfficialMcpOAuthError('rejected')
+  ) {
+    if (!exactGrant) throw new OfficialMcpOAuthError('rejected')
+    throw OfficialMcpOAuthError.overreach(readable(access, refresh))
+  }
   const scopes =
     typeof scope === 'string'
       ? scope.split(' ').filter(Boolean)

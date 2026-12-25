@@ -376,6 +376,32 @@ describe('Treg grants', () => {
     })
   }
 
+  for (const [name, body, refused] of [
+    [
+      'an unreadable scope',
+      { access_token: 'at', refresh_token: 'rt', token_type: 'Bearer', scope: null },
+      { accessToken: 'at', refreshToken: 'rt' },
+    ],
+    [
+      'a refresh token of another shape',
+      { access_token: 'at', refresh_token: 7, token_type: 'Bearer', scope: 'treg:read' },
+      { accessToken: 'at', refreshToken: null },
+    ],
+    ['no readable token', { access_token: 7, token_type: 'Bearer', scope: 'treg:read' }, undefined],
+  ] as const) {
+    test(`refuses ${name}, keeping what can be revoked`, async () => {
+      const error = (await refreshGrant(
+        treg,
+        { clientId: 'c', grant },
+        sent(() => json(body)),
+      ).catch((caught: unknown) => caught)) as OfficialMcpOAuthError
+
+      expect(error.kind).toBe('overreach')
+      if (refused) expect(error.refused).toMatchObject(refused)
+      else expect(error.refused).toBeUndefined()
+    })
+  }
+
   test('a refused grant is kept for revocation only, out of what a log would print', async () => {
     const error = (await exchangeCode(treg, code, answer('treg:call')).catch(
       (caught: unknown) => caught,

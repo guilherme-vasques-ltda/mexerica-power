@@ -211,6 +211,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         'junglescout',
         'rankagents',
         'clerk',
+        'treg',
         'conty',
         'himetrica',
         'dinzo',
@@ -226,11 +227,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       expect(officialMcpProviders()).toEqual(['monid'])
     })
 
-    test('Treg is offered only when the server names it', () => {
+    test('Treg is offered by default, and left out by a list without it', () => {
       config.mexericaOfficialMcp.providers = []
-      expect(officialMcpProviders()).not.toContain('treg')
-      config.mexericaOfficialMcp.providers = ['treg']
-      expect(officialMcpProviders()).toEqual(['treg'])
+      expect(officialMcpProviders()).toContain('treg')
+      config.mexericaOfficialMcp.providers = ['titanos']
+      expect(officialMcpProviders()).toEqual(['titanos'])
     })
 
     test('a provider nobody can turn on is left out of the list', async () => {
@@ -621,6 +622,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       }
       expect(fake.state.revoked).toEqual([])
       expect(await officialMcpConnections().findOne({ _id: row._id })).toEqual(row)
+    })
+
+    test('Treg: an unreadable renewal stops the account, and a refusal page does not', async () => {
+      config.mexericaOfficialMcp.providers = ['treg']
+      const upstream = newProviders.get(treg.issuer)!
+      const { id } = await connect(treg)
+      const row = await officialMcpConnections().findOne({ _id: new ObjectId(id) })
+      const renew = () => accessTokenFor(row!._id, { fetch: fetchAll, ...later })
+
+      upstream.state.refreshAnswer = new Response('<html></html>', { status: 403 })
+      await expect(renew()).rejects.toMatchObject({ code: 'official_mcp_busy' })
+      expect((await officialMcpConnections().findOne({ _id: row!._id }))?.status).toBe('active')
+
+      upstream.state.refreshAnswer = new Response('<html></html>', { status: 200 })
+      await expect(renew()).rejects.toMatchObject({ code: 'official_mcp_reconnect' })
+      expect(upstream.state.revoked).toEqual([])
+      const after = await officialMcpConnections().findOne({ _id: row!._id })
+
+      expect(after?.status).toBe('reconnect')
+      expect(after?.grant).toBeUndefined()
     })
 
     for (const [name, scope] of [
