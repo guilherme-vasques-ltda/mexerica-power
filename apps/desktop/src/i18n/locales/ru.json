@@ -9705,6 +9705,7 @@
   "Some files look like secrets and were not saved: {files}. Add them to .gitignore and try again.": "Некоторые файлы похожи на секреты и не были сохранены: {files}. Добавьте их в .gitignore и попробуйте снова.",
   "Some items could not be loaded.": "Некоторые элементы не удалось загрузить.",
   "Some items did not fit and were left out.": "Некоторые предметы не подошли и были исключены.",
+  "Some items in your vault have not reached this device yet, so the password was not changed. Try again in a few minutes, or change it on a device that opens them.": "Некоторые записи из хранилища ещё не дошли до этого устройства, поэтому пароль не изменён. Попробуйте снова через несколько минут или смените его на устройстве, которое их уже открывает.",
   "Some local listeners or process details may be missing.": "Некоторые локальные прослушиватели или детали процесса могут отсутствовать.",
   "Some of its models have no list price": "На некоторые модели нет прейскурантной цены.",
   "Some people were kept": "Некоторые люди остались",

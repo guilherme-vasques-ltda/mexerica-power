@@ -1,4 +1,10 @@
-import { createPublicKey, diffieHellman, generateKeyPairSync, randomBytes } from 'node:crypto'
+import {
+  createPublicKey,
+  diffieHellman,
+  generateKeyPairSync,
+  randomBytes,
+  randomUUID,
+} from 'node:crypto'
 
 import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
@@ -8,6 +14,7 @@ import { createUserSession, findLiveSession } from '@/lib/identity/sessions'
 import { addVaultDevice, approveVaultDevice, putVaultItem } from '@/lib/vault'
 import { tieAddedDevice } from '@/mexerica/vault-approval/approval'
 import { proofAnswer } from '@/mexerica/vault-approval/proof'
+import { putVaultEntry } from '@/mexerica/vault-entries/store'
 import { eraseVaultRestarts } from '@/mexerica/vault-restart/restart'
 
 import { challengeVaultKey, enrollWithVaultKey } from './enroll'
@@ -411,6 +418,164 @@ test.skipIf(!on)('a new Vault key drops the wraps for the old one', async () => 
     endorsements: [{ deviceId: v.laptop.id, mac: b64(32) }],
   })
   expect(await recoveryWraps().countDocuments({ userId: v.userId })).toBe(0)
+})
+
+/** A phone that joined `v` with the password and has not read anything yet. */
+async function joined(v: Awaited<ReturnType<typeof vault>>) {
+  const asker = { userId: v.userId, key: v.phoneSession }
+  const challenge = await challengeVaultKey(asker, v.phone.id)
+
+  await enrollWithVaultKey(
+    asker,
+    challenge.challengeId,
+    answer(v.vaultKey, { userId: v.userId, deviceId: v.phone.id }, challenge),
+    b64(32),
+  )
+}
+
+/** Two items and an entry only the laptop reads, wrapped for the Vault key as well. */
+async function threeWrapped(v: Awaited<ReturnType<typeof vault>>) {
+  const laptop = [{ deviceId: v.laptop.id, wrapped: b64(80) }]
+  const entryId = randomUUID()
+  const [one, two] = [
+    await putVaultItem(v.userId, 'ONE', b64(60), laptop, null),
+    await putVaultItem(v.userId, 'TWO', b64(60), laptop, null),
+  ]
+  const entry = await putVaultEntry(v.userId, entryId, {
+    summary: b64(60),
+    body: b64(60),
+    keys: laptop,
+    revision: null,
+  })
+  const wraps = [
+    { target: 'item' as const, ref: 'ONE', revision: one.updatedAt, wrapped: b64(80) },
+    { target: 'item' as const, ref: 'TWO', revision: two.updatedAt, wrapped: b64(80) },
+    {
+      target: 'entry' as const,
+      ref: entryId,
+      revision: String(entry.revision),
+      wrapped: b64(80),
+    },
+  ]
+
+  await putRecoveryWraps(v.userId, v.laptopSession, v.vaultKey.publicKey, wraps)
+
+  return wraps
+}
+
+const byRef = <T extends { ref: string }>(all: T[]) =>
+  all.toSorted((a, b) => a.ref.localeCompare(b.ref))
+
+const newKey = (v: Awaited<ReturnType<typeof vault>>, deviceId: string) => ({
+  kind: 'password' as const,
+  kdf: KDF,
+  salt: b64(16),
+  publicKey: keyPair().publicKey,
+  sealed: b64(60),
+  previous: v.password.id,
+  endorsements: [{ deviceId, mac: b64(32) }],
+})
+
+test.skipIf(!on)(
+  'a new Vault key waits while the old one still opens what this device does not',
+  async () => {
+    const v = await vault()
+    const wraps = await threeWrapped(v)
+
+    await joined(v)
+    const write = newKey(v, v.phone.id)
+
+    await expect(putVaultPassword(v.userId, v.phoneSession, write)).rejects.toMatchObject({
+      status: 422,
+      code: 'vault_password_items_left',
+    })
+    // Nothing moved: the password and every wrap are as they were.
+    expect((await getVaultPassword(v.userId))?.id).toBe(v.password.id)
+    expect((await listRecoveryWraps(v.userId)).wraps).toHaveLength(3)
+    // One left out is enough, and one given at another revision is not that wrap.
+    for (const given of [
+      wraps.slice(0, 2),
+      [...wraps.slice(0, 2), { ...wraps[2]!, revision: '9' }],
+    ])
+      await expect(
+        putVaultPassword(v.userId, v.phoneSession, { ...write, wraps: given }),
+      ).rejects.toMatchObject({ code: 'vault_password_items_left' })
+    // The same Vault key sealed again never waits.
+    const again = await putVaultPassword(v.userId, v.phoneSession, {
+      ...write,
+      publicKey: v.vaultKey.publicKey,
+    })
+
+    expect((await listRecoveryWraps(v.userId)).wraps).toHaveLength(3)
+    // The laptop reads all three itself, so an older app there changes the key as before.
+    await putVaultPassword(v.userId, v.laptopSession, {
+      ...newKey(v, v.laptop.id),
+      previous: again.id,
+    })
+    expect(await recoveryWraps().countDocuments({ userId: v.userId })).toBe(0)
+  },
+)
+
+test.skipIf(!on)('wraps sent with a new Vault key take the place of the old ones', async () => {
+  const v = await vault()
+  const wraps = await threeWrapped(v)
+
+  await joined(v)
+  // ONE is written again meanwhile: its wrap stays, stale as it was.
+  await putVaultItem(
+    v.userId,
+    'ONE',
+    b64(60),
+    [{ deviceId: v.laptop.id, wrapped: b64(80) }],
+    wraps[0]!.revision,
+  )
+  const write = {
+    ...newKey(v, v.phone.id),
+    wraps: [
+      ...wraps.map((one) => ({ ...one, wrapped: b64(80) })),
+      // Never wrapped for the old key: the server takes no new wrap this way.
+      { target: 'item' as const, ref: 'OTHER', revision: wraps[0]!.revision, wrapped: b64(80) },
+    ],
+  }
+
+  await putVaultPassword(v.userId, v.phoneSession, write)
+  const listed = await listRecoveryWraps(v.userId)
+
+  expect(listed.publicKey).toBe(write.publicKey)
+  expect(byRef(listed.wraps)).toEqual(
+    byRef(write.wraps.slice(0, 3).map((one) => ({ ...one, stale: one.ref === 'ONE' }))),
+  )
+  expect(await recoveryWraps().countDocuments({ userId: v.userId })).toBe(3)
+})
+
+test.skipIf(!on)('a wrap the Vault key does not open never holds a new key back', async () => {
+  const v = await vault()
+  const [damaged, two, entry] = await threeWrapped(v)
+
+  await joined(v)
+  const { wrapped: _wrapped, ...tried } = damaged!
+  const write = newKey(v, v.phone.id)
+
+  // Written again since the phone tried it: that one it did not try.
+  await expect(
+    putVaultPassword(v.userId, v.phoneSession, {
+      ...write,
+      wraps: [two!, entry!],
+      unopened: [{ ...tried, revision: '2020-01-01T00:00:00.000Z' }],
+    }),
+  ).rejects.toMatchObject({ code: 'vault_password_items_left' })
+  await putVaultPassword(v.userId, v.phoneSession, {
+    ...write,
+    wraps: [two!, entry!],
+    unopened: [tried],
+  })
+  expect(byRef((await listRecoveryWraps(v.userId)).wraps)).toEqual(
+    byRef([two!, entry!].map((one) => ({ ...one, stale: false }))),
+  )
+  // The item itself is untouched: the laptop still reads it.
+  expect(
+    await db().collection('vault_items').countDocuments({ userId: v.userId, name: 'ONE' }),
+  ).toBe(1)
 })
 
 test.skipIf(!on)('a Box never joins with the password, and erasure takes everything', async () => {
