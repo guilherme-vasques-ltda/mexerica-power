@@ -27,8 +27,10 @@ function rig(haltMs?: number) {
   const calls: string[] = []
   const hook = (name: string) => {
     const answers: { resolve: () => void; reject: (error: Error) => void }[] = []
+    const reports: ((stopped: boolean) => void)[] = []
     const off = halt.onHalt({
-      stop: () => {
+      stop: (report) => {
+        reports.push(report)
         calls.push(name + ' stop')
 
         return new Promise<void>((resolve, reject) => {
@@ -43,7 +45,7 @@ function rig(haltMs?: number) {
       },
     })
 
-    return { answers, off }
+    return { answers, reports, off }
   }
 
   return { halt, state, calls, hook }
@@ -143,6 +145,49 @@ test('an executor that arrives during a pause is stopped too, and one that left 
   a.off()
   r.state('idle')
   assert.deepEqual(r.calls, ['a stop'])
+})
+
+test('an executor that leaves during a pause no longer holds it back, and that is told', async () => {
+  const r = rig()
+  const a = r.hook('a')
+  const seen: string[] = []
+
+  r.state('paused_human')
+  r.halt.onHaltChange(() => seen.push(r.halt.halt()))
+  assert.equal(r.halt.halt(), 'stopping')
+  a.off()
+  assert.deepEqual(seen, ['stopped'])
+  a.answers[0].resolve()
+  await tick()
+  assert.deepEqual(seen, ['stopped'])
+})
+
+test('what an executor finds later in the pause is told, and only in that pause', async () => {
+  const r = rig()
+  const a = r.hook('a')
+  const seen: string[] = []
+
+  r.state('paused_human')
+  r.halt.onHaltChange(() => seen.push(r.halt.halt()))
+  a.reports[0](true)
+  assert.equal(r.halt.halt(), 'stopping', 'the stop itself answers first')
+  a.answers[0].resolve()
+  await tick()
+  a.reports[0](false)
+  a.reports[0](true)
+  assert.deepEqual(seen, ['stopped', 'unconfirmed', 'stopped'])
+  assert.deepEqual(r.calls, ['a stop'], 'nothing is asked again nor let go')
+  r.state('idle')
+  a.reports[0](false)
+  assert.equal(r.halt.halt(), 'running')
+  r.state('paused_human')
+  a.answers[1].resolve()
+  await tick()
+  a.reports[0](false)
+  assert.equal(r.halt.halt(), 'stopped', 'an older pause says nothing about this one')
+  r.state('stopped')
+  a.reports[1](false)
+  assert.equal(r.halt.halt(), 'running')
 })
 
 test('only Continue lets a paused executor go: pointing keeps it stopped', async () => {

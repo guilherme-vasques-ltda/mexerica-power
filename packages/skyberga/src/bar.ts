@@ -8,6 +8,8 @@ export type Activity = {
   needs: string | null
   /** The step goes on until someone says stop, as in scrolling. */
   hold: boolean
+  /** A request nobody answered in time. Its step was not done, and the person has to ask again. */
+  missed: boolean
 }
 export type BarMove = 'start' | 'move' | 'end' | 'home'
 /** What the page draws around: the camera, and whether the bar hangs from the top edge. */

@@ -45,7 +45,8 @@ async function rig(t: TestContext, selected = config) {
   const live = createLiveController({
     grant: () => session.grant(),
     consent: () => consent,
-    blocked: () => null,
+    blocked: () =>
+      session.snapshot(owner)?.state === 'paused_human' ? ('user_interrupted' as const) : null,
     connect: async (_config, _signal, events) => {
       calls.opened++
       calls.previous.push(events.previous)
@@ -163,6 +164,21 @@ test('Continue does not turn on a Live that was off or had stopped for its own r
   assert.equal(await capped.work.resume(), true)
   await settle()
   assert.equal(capped.calls.opened, 1)
+})
+
+test('a cap raised during the pause opens nothing, and Continue does what the bar says', async (t) => {
+  const r = await rig(t)
+
+  r.live.suspend('cost_cap')
+  r.work.pause()
+  assert.equal(r.comesBack(), null)
+  assert.ok((await r.live.command({ ...r.scope(), type: 'raiseCap', capMicroUsd: 1_000_000 })).ok)
+  await settle()
+  assert.equal(r.calls.opened, 1, 'the session is still paused')
+  assert.notEqual(r.comesBack(), null, 'the bar says that Continue brings Live back')
+  assert.equal(await r.work.resume(), true)
+  await settle()
+  assert.equal(r.calls.opened, 2)
 })
 
 test('a Live turned off during the pause stays off', async (t) => {

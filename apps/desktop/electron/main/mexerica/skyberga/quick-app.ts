@@ -35,7 +35,8 @@ const SHOWN_NAMES = `function run(paths) {
   return JSON.stringify(paths.map((path) => ObjC.unwrap(files.displayNameAtPath(path))))
 }`
 
-type InstalledApp = { path: string; name: string; shown: string }
+/** `shown` is missing when macOS did not say it. */
+type InstalledApp = { path: string; name: string; shown?: string }
 
 const withoutSuffix = (name: string) => name.replace(/\.app$/i, '')
 
@@ -101,14 +102,16 @@ export function createQuickApps(options: Options) {
     const apps = found.flat()
     const names = apps.length ? await shownNames(apps.map(({ path }) => path)) : []
 
-    return apps.map((app, index) => ({ ...app, shown: names[index] ?? app.name }))
+    return apps.map((app, index) => ({ ...app, shown: names[index] }))
   }
 
   /** The name itself decides; a nickname counts only when no app has that name. */
   async function find(name: string): Promise<InstalledApp[]> {
     const apps = await installed()
     const key = nameKey(name)
-    const named = apps.filter((app) => nameKey(app.name) === key || nameKey(app.shown) === key)
+    const named = apps.filter(({ name: file, shown = file }) =>
+      [file, shown].some((of) => nameKey(of) === key),
+    )
 
     if (named.length) return named
     const files = new Set(appFileNames(name).map(nameKey))
@@ -116,21 +119,17 @@ export function createQuickApps(options: Options) {
     return apps.filter((app) => files.has(nameKey(app.name)))
   }
 
-  async function bundleOf(path: string): Promise<string | null> {
-    const id = await run('/usr/bin/plutil', [
-      '-extract',
-      'CFBundleIdentifier',
-      'raw',
-      '-o',
-      '-',
-      join(path, 'Contents', 'Info.plist'),
-    ]).catch(() => '')
+  async function infoOf(path: string, key: 'CFBundleIdentifier' | 'CFBundleDisplayName') {
+    const plist = join(path, 'Contents', 'Info.plist')
+    const value = await run('/usr/bin/plutil', ['-extract', key, 'raw', '-o', '-', plist]).catch(
+      () => '',
+    )
 
-    return BUNDLE_ID.test(id.trim()) ? id.trim() : null
+    return value.trim()
   }
 
   return {
-    /** `ambiguous` when the name fits two different apps: guessing could open the wrong one. */
+    /** `ambiguous` when the name fits two apps, or one that cannot be told: nothing is guessed. */
     async resolve(name: string): Promise<ResolvedQuickApp | 'ambiguous' | null> {
       const wanted = withoutSuffix(name.normalize('NFC').trim())
 
@@ -138,20 +137,23 @@ export function createQuickApps(options: Options) {
       const matches = new Map<string, InstalledApp>()
 
       for (const app of await find(wanted)) {
-        const bundleId = await bundleOf(app.path)
+        const bundleId = await infoOf(app.path, 'CFBundleIdentifier')
 
-        if (bundleId && !matches.has(bundleId)) matches.set(bundleId, app)
+        if (!BUNDLE_ID.test(bundleId)) return 'ambiguous'
+        if (!matches.has(bundleId)) matches.set(bundleId, app)
       }
       if (matches.size > 1) return 'ambiguous'
       const [match] = matches
 
       if (!match) return null
       const [bundleId, app] = match
+      const shown = app.shown ?? ((await infoOf(app.path, 'CFBundleDisplayName')) || app.name)
 
       return {
         name: app.name,
+        ...(shown === app.name ? {} : { shown }),
         bundleId,
-        sensitive: [app.name, app.shown].some(
+        sensitive: [app.name, shown].some(
           (appName) =>
             matchesProtectedApp([...systemApps, ...options.protectedApps()], {
               bundleId,

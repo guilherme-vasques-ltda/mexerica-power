@@ -163,7 +163,8 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
       // With no session there is nothing to retry but the start itself.
       if (snapshot) hud.resume()
       else void hud.start()
-    } else if (action === 'protectedApps') onOpenSettings('protectedApps')
+    } else if (action === 'dismiss') hud.resume()
+    else if (action === 'protectedApps') onOpenSettings('protectedApps')
     else if (action === 'openSettings' || action === 'testKey') onOpenSettings('jev')
   }
 
