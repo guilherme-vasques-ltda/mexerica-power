@@ -15,6 +15,8 @@ import type {
   MailOp,
   Message,
   MessageSummary,
+  SignInInput,
+  SignInReturn,
 } from '../../../shared/mexerica/mail-contract'
 
 const dom = new Window({ settings: { disableIframePageLoading: true } })
@@ -81,17 +83,23 @@ type Server = {
   gmail?: string[]
   features?: string[]
   folders?: MailFolder[]
+  signIn?: string[]
+  /** Why every read of a mailbox is refused. */
+  refuse?: string
   /** Accounts that refuse every search. */
   noSearch?: string[]
 }
 let server: Server
 let ops: MailOp[]
+let signIns: SignInInput[]
+const browserReturns = new Set<(result: SignInReturn) => void>()
 
 const state = () => ({
   mail: {
     version: 1,
     providers: server.gmail ? ['imap', 'gmail'] : ['imap'],
     features: server.features,
+    signIn: server.signIn,
   },
   active: server.active,
 })
@@ -139,7 +147,13 @@ function answer(op: MailOp): unknown {
 
       return { account: added }
     }
+    case 'leaveSignIn':
+      server.accounts = server.accounts.map(({ direct: _direct, ...item }) => item)
+
+      return { account: server.accounts[0] }
     case 'folders':
+      if (server.refuse) throw buildAtlasError('No', server.refuse)
+
       return {
         folders: server.folders ?? [{ path: 'INBOX', name: 'INBOX', role: 'inbox', unread: 0 }],
       }
@@ -182,6 +196,14 @@ function answer(op: MailOp): unknown {
 
 Object.assign(dom, {
   api: {
+    mexericaMailSignIn: async (_userId: string, _teamId: string, input: SignInInput) => {
+      signIns.push(input)
+    },
+    onMailSignIn: (cb: (result: SignInReturn) => void) => {
+      browserReturns.add(cb)
+
+      return () => browserReturns.delete(cb)
+    },
     mexericaMail: async (_userId: string, _teamId: string, op: MailOp) => {
       ops.push(op)
 
@@ -203,6 +225,7 @@ beforeEach(() => {
   queryClient.clear()
   dom.localStorage.removeItem('mexerica.mail.compact-folders')
   ops = []
+  signIns = []
   server = { present: true, active: true, accounts: [], messages: {}, drafts: [] }
 })
 
@@ -507,6 +530,138 @@ test('Gmail connects with the connection already made, and asks for no password'
   assert.deepEqual(
     ops.find((op) => op.kind === 'connectGmail'),
     { kind: 'connectGmail', body: { address: 'ana@gmail.com', displayName: '' } },
+  )
+})
+
+const allow = async (label: string) =>
+  click(await until(() => all<HTMLElement>('label').find((item) => item.textContent === label)))
+const come = async (result: SignInReturn) => {
+  // Like the preload: each return is handed over once, to whoever listened first.
+  await act(() => [...browserReturns][0]?.(result))
+  await tick()
+}
+
+test('signing in to Gmail asks to read only, and more just when the person allows it', async () => {
+  server.signIn = ['gmail']
+  await render()
+
+  await click(await button('Continue with Google'))
+  await until(() => text().includes('Finish signing in in your browser'))
+  assert.deepEqual(signIns, [{ provider: 'gmail', access: ['read'], displayName: '' }])
+  assert.equal(all('input[type="password"]').length, 0)
+  await allow('Send the emails you confirm')
+  await click(await button('Continue with Google'))
+  assert.deepEqual(signIns[1].access, ['read', 'send'])
+
+  const added: MailAccount = {
+    ...account('g', 'ana@gmail.com'),
+    provider: 'gmail',
+    direct: ['read'],
+  }
+
+  await come({ userId: 'ana', teamId: 'team', error: 'access_denied' })
+  await button('Continue with Google')
+  assert.equal(text().includes('Finish signing in in your browser'), false)
+  server.accounts = [added]
+  server.messages.g = []
+  await come({ userId: 'ana', teamId: 'team', account: added })
+  await until(() => text().includes('No messages here.'))
+})
+
+test('an account signed in to can allow more, sign in again or go back to Connectors', async () => {
+  server.signIn = ['gmail']
+  server.gmail = []
+  server.accounts = [{ ...account('g', 'ana@gmail.com'), provider: 'gmail', direct: ['read'] }]
+  server.messages.g = []
+  await render()
+  await click(await button('Accounts'))
+  await click(await button('Allow more'))
+  await allow('Mark, archive and move to the trash')
+  await click(await button('Continue with Google'))
+  assert.deepEqual(signIns, [
+    { provider: 'gmail', access: ['read', 'organize'], displayName: '', accountId: 'g' },
+  ])
+
+  server.accounts = [{ ...server.accounts[0], direct: ['read', 'organize'] }]
+  await come({ userId: 'ana', teamId: 'team', account: server.accounts[0] })
+  await button('Allow more')
+  assert.ok(text().includes('Email accounts'))
+  assert.equal(
+    all('button').some((item) => item.textContent === 'Continue with Google'),
+    false,
+  )
+
+  server.accounts = [{ ...server.accounts[0], status: 'reconnect' }]
+  await come({ userId: 'ana', teamId: 'team', error: 'mail_sign_in_expired' })
+  await until(() => text().includes('Google no longer accepts this sign-in.'))
+  assert.equal(text().includes('Connect it again in Connectors.'), false)
+  await click(await button('Use Connectors'))
+  await until(() => text().includes('Use Connectors for ana@gmail.com?'))
+  assert.equal(
+    ops.some((op) => op.kind === 'leaveSignIn'),
+    false,
+  )
+  await click(
+    await until(() =>
+      all<HTMLElement>('[role="alertdialog"] button').find(
+        (item) => item.textContent === 'Use Connectors',
+      ),
+    ),
+  )
+  await until(() => text().includes('Connect it again in Connectors.'))
+  assert.ok(ops.some((op) => op.kind === 'leaveSignIn' && op.accountId === 'g'))
+})
+
+test('a sign-in Google refuses while reading says so, and signing in again shows the mail', async () => {
+  const direct: MailAccount = {
+    ...account('g', 'ana@gmail.com'),
+    provider: 'gmail',
+    direct: ['read'],
+  }
+
+  server.signIn = ['gmail']
+  server.gmail = []
+  server.accounts = [direct]
+  server.messages.g = []
+  server.refuse = 'mail_sign_in_again'
+  await render()
+  await until(() => text().includes('Google no longer accepts this sign-in.'))
+  assert.equal(text().includes('Connectors'), false)
+  // Its card says so at once, before the account list is read again.
+  await click(await button('Accounts'))
+  await until(() => text().includes('Google no longer accepts this sign-in.'))
+  await button('Continue with Google')
+  await click(await button('Email'))
+  server.refuse = undefined
+  await come({ userId: 'ana', teamId: 'team', account: direct })
+  await until(() => text().includes('No messages here.'))
+})
+
+test('a direct Gmail turned off for the person offers no sign-in until it is on', async () => {
+  server.signIn = ['gmail']
+  server.gmail = []
+  server.accounts = [
+    { ...account('g', 'ana@gmail.com'), provider: 'gmail', direct: ['read'], off: true },
+  ]
+  await render()
+  await click(await button('Accounts'))
+  await until(() => text().includes('Gmail is turned off for you in this team.'))
+  assert.equal(
+    all('button').some((item) => item.textContent === 'Allow more'),
+    false,
+  )
+})
+
+test('an older server offers no sign-in with Google', async () => {
+  server.gmail = []
+  server.accounts = [{ ...account('g', 'ana@gmail.com'), provider: 'gmail' }]
+  server.messages.g = []
+  await render()
+  await click(await button('Accounts'))
+  await button('Remove account')
+  assert.equal(
+    all('button').some((item) => /Google/u.test(item.textContent ?? '')),
+    false,
   )
 })
 

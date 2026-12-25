@@ -268,7 +268,8 @@ final class MailDraftSession {
 
     /// The refusals that say for certain the message did not leave.
     nonisolated static let notSent: Set<String> = [
-        "mail_sign_in_failed", "mail_unreachable", "mail_gmail_unreachable", "mail_host_not_allowed",
+        "mail_sign_in_failed", "mail_unreachable", "mail_gmail_unreachable", "mail_gmail_reconnect", "mail_gmail_off",
+        "mail_sign_in_again", "mail_access_send", "mail_host_not_allowed",
         "mail_account_limit", "mail_inactive", "mail_not_found", changed, "mail_send_refused", "mail_too_large", "mail_busy",
     ]
 }

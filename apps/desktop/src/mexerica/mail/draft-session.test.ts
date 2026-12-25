@@ -271,6 +271,32 @@ test('a delete refused because the draft started to go out shows it as it is', a
   assert.equal(writing.snapshot().draft?.state, 'sending')
 })
 
+test('a refusal from before the send says it was not sent, and keeps the draft ready', async () => {
+  for (const code of [
+    'mail_access_send',
+    'mail_sign_in_again',
+    'mail_gmail_reconnect',
+    'mail_gmail_off',
+  ]) {
+    let refused = true
+    const fake = server({
+      send: () =>
+        refused
+          ? Promise.reject(refusal(code))
+          : Promise.resolve({ state: 'sent', rejected: [], savedToSent: true }),
+    })
+    const writing = session(fake.api)
+
+    writing.edit({ to: 'ana@example.com', subject: 'Plan' })
+    await assert.rejects(writing.send())
+    assert.equal(writing.snapshot().unconfirmed, false, code)
+    assert.equal(writing.snapshot().draft?.state, 'draft')
+    assert.equal(writing.snapshot().fields.subject, 'Plan')
+    refused = false
+    assert.equal((await writing.send()).state, 'sent')
+  }
+})
+
 test('no clear answer holds the next send until the person says they checked', async () => {
   const fake = server({ send: () => Promise.reject(new Error('fetch failed')) })
   const writing = session(fake.api)
