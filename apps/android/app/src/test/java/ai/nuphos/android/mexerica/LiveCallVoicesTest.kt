@@ -341,8 +341,11 @@ class LiveCallVoicesTest {
             val lines = mutableListOf<TextLayoutResult>()
             compose.onNode(hasText(text(wordLabel(word))) and hasAnyAncestor(hasTestTag("mexerica-live-pace-$word")), useUnmergedTree = true)
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(lines) }
-            assertFalse("$word is cut", lines.single().hasVisualOverflow)
-            assertEquals("$word breaks in the middle", 1, lines.single().lineCount)
+            // Not hasVisualOverflow: this layout is measured again over the whole line, and says true for a whole word.
+            val name = lines.single()
+            assertFalse("$word is cut", name.didOverflowHeight)
+            assertEquals("$word breaks in the middle", 1, name.lineCount)
+            assertTrue("$word is wider than its place", name.getLineRight(0) - name.getLineLeft(0) <= name.size.width + 1f)
         }
         assertTrue(top("slow") < top("normal") && top("normal") < top("fast"))
         compose.onNodeWithTag("mexerica-live-pace-normal").assertIsSelected()
