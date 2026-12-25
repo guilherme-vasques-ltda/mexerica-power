@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
@@ -103,7 +103,6 @@ let close = () => Promise.resolve()
 afterEach(async () => {
   await close()
   queryClient.clear()
-  onlineManager.setOnline(true)
   changes.length = 0
   shown.length = 0
   asked = 0
@@ -278,14 +277,6 @@ test('an answer without a reason does not blame the connection', async () => {
     buildAtlasError('Route POST /calendar not found', 'route_not_found'),
   ])
     assert.deepEqual(await pressEach(answer), each('Try again in a moment.'), answer.message)
-})
-
-test('with the Wi-Fi off a change says so at once and is not sent later', async () => {
-  onlineManager.setOnline(false)
-  assert.deepEqual(await pressEach(refused), each('Check your connection and try again.'))
-  onlineManager.setOnline(true)
-  await settle()
-  assert.equal(asked, actions.length)
 })
 
 test('the reason of the server wins, once', async () => {
