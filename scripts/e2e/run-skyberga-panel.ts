@@ -275,7 +275,7 @@ async function abre(panel: Panel) {
 }
 async function calma() {
   const t = Date.now()
-  await espera(120_000, async () => { await dorme(3000); return Number(carga().split(' ')[1]) < 6 })
+  await espera(180_000, async () => { await dorme(3000); return Number(carga().split(' ')[1]) < 5 })
   say('carga ' + carga() + ' depois de ' + String(Date.now() - t) + ' ms')
 }
 async function pede(panel: Panel, texto: string) {
@@ -339,9 +339,11 @@ try {
     nota('abre o Chrome pra mim', ms >= 0, { chromeNaFrenteMs: ms < 0 ? -1 : Date.now() - t, frente: naFrente(), painel: (await textOf(panel)).slice(0, 400), semIA: agente(stack).filter((l) => l.event === 'start').length })
     shot('chrome')
   })
+  await calma()
   spawnSync('open', ['-a', 'TextEdit']); await dorme(2500)
   await parte('o que tem nesta tela', () => comando(stack, panel, 'o que tem nesta tela', 'E2E_DELIVERY:tela', 'o que tem nesta tela? E2E_CALL skyberga_steps {"steps":[]} E2E_DELIVERY:tela', true))
   spawnSync('pkill', ['-x', 'TextEdit']); await dorme(1500)
+  await calma()
   say('janela antes dos passos ' + String(janela()))
   await parte('tres passos em dois apps', () => comando(stack, panel, 'tres passos em dois apps', 'E2E_DELIVERY:dois-apps', 'faz a conta e abre o editor E2E_CALL skyberga_steps {"steps":[{"action":"open_app","app":"Calculator"},{"action":"click","role":"AXButton","label":"7"},{"action":"open_app","app":"TextEdit"}]} E2E_DELIVERY:dois-apps', true, () => vivo('Calculator') && vivo('TextEdit')))
   const depois = await page.evaluate(() => document.body.innerText)
