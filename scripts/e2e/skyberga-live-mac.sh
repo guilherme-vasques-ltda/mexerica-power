@@ -37,8 +37,8 @@ pnpm install --frozen-lockfile
 
 step app
 # The published app's own openab, since compiling it takes longer than everything else here.
-feed=https://download.mexerica.app/desktop/stable
-curl -fsSL -o "$work/app.zip" "$feed/$(curl -fsSL "$feed/latest-mac.yml" | awk '/url: .*arm64.zip/ { print $3; exit }')"
+release=desktop-v0.180.0
+curl -fsSL -o "$work/app.zip" "https://github.com/guilherme-vasques-ltda/mexerica-power/releases/download/$release/Mexerica-${release#desktop-v}-arm64.zip"
 unzip -q -j "$work/app.zip" 'Mexerica.app/Contents/Resources/local-runtime/openab' -d "$work"
 node local-runtime/prepare.mjs --targets darwin-arm64 --require --openab "$work/openab"
 pnpm exec vite build
