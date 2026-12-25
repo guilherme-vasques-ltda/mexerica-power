@@ -1,4 +1,5 @@
-import { Loader2 } from 'lucide-react'
+import { Collapsible } from '@base-ui/react/collapsible'
+import { ChevronRight, Loader2 } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { parseAtlasError } from '../../api/errors'
@@ -128,23 +129,37 @@ export function DeleteBotDialog({
               if (ready) confirm.mutate(typed, { onSuccess: onClose })
             }}
           >
-            <Lines title={t('Will be deleted')} lines={deletedLines(preview)} />
-            <Lines title={t('Will stay')} lines={keptLines(preview)} />
-            {preview.files.onComputer + preview.documents.onComputer > 0 && (
-              <p className="text-[12.5px] text-secondary">
-                {t('Files kept on your computer are deleted when it is on.')}
-              </p>
-            )}
-            {preview.files.count + preview.documents.count > 0 && (
-              <p className="text-[12.5px] text-secondary">
-                {t(
-                  'If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.',
-                )}
-              </p>
-            )}
             <p className="text-main">
-              {t('This cannot be undone, and the Bot can no longer be unarchived.')}
+              {t('The conversation, files and settings are deleted for good. There is no undo.')}
             </p>
+            <p className="text-secondary">{t('Tasks, groups and shared files stay.')}</p>
+            <Collapsible.Root>
+              <Collapsible.Trigger className="group flex items-center gap-1 text-[12.5px] text-tertiary hover:text-secondary">
+                <ChevronRight
+                  aria-hidden
+                  className="h-3.5 w-3.5 shrink-0 transition-transform group-data-[panel-open]:rotate-90 motion-reduce:transition-none rtl:-scale-x-100 rtl:group-data-[panel-open]:-rotate-90"
+                />
+                {t('View details')}
+              </Collapsible.Trigger>
+              <Collapsible.Panel className="t-acc-collapsible">
+                <div className="space-y-2.5 pt-2">
+                  <Lines title={t('Will be deleted')} lines={deletedLines(preview)} />
+                  <Lines title={t('Will stay')} lines={keptLines(preview)} />
+                  {preview.files.onComputer + preview.documents.onComputer > 0 && (
+                    <p className="text-[12.5px] text-secondary">
+                      {t('Files kept on your computer are deleted when it is on.')}
+                    </p>
+                  )}
+                  {preview.files.count + preview.documents.count > 0 && (
+                    <p className="text-[12.5px] text-secondary">
+                      {t(
+                        'If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.',
+                      )}
+                    </p>
+                  )}
+                </div>
+              </Collapsible.Panel>
+            </Collapsible.Root>
             {preview.busy ? (
               <div className="flex flex-wrap items-center gap-2" role="status">
                 <span>{t('This Bot is still working. Try again when it stops.')}</span>

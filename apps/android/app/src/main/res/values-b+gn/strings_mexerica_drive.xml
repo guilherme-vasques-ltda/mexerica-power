@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_drive_actions">%1$s rembiaporã</string>
-    <string name="mexerica_drive_title">Omboguata</string>
+    <string name="mexerica_drive_title">Drive</string>
     <string name="mexerica_drive_personal">Personal</string>
     <string name="mexerica_drive_team">Equipo rehegua</string>
     <string name="mexerica_drive_active">Activo</string>

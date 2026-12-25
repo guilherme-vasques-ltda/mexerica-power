@@ -114,7 +114,7 @@ O app fala com quem não programa: frase curta, voz ativa, uma frase de explica�
 ### 7.4 Idiomas
 
 - Todo texto visível sai nos 21 idiomas no mesmo PR, natural em cada um; confira com `node scripts/i18n-check.mjs`.
-- Não traduza `Skills`, `MCP`, `API`, `CLI`, `prompt`, `token`, `webhook`, `OAuth`, `SDK`, `URL`, `Bot`, `Berga` nem nome de marca. Em `pt-BR`, "token" de acesso é "chave".
+- Não traduza `Skills`, `MCP`, `API`, `CLI`, `prompt`, `token`, `webhook`, `OAuth`, `SDK`, `URL`, `Bot`, `Berga`, `Drive` nem nome de marca. Em `pt-BR`, "token" de acesso é "chave".
 - Preserve variáveis (`{var}`, `%@`, `%1$s`). O layout aguenta texto 30% maior e o Urdu da direita para a esquerda.
 
 ## 13. Checklist de revisão de UI para PR

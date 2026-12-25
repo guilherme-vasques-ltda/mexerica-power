@@ -359,9 +359,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       state.closed = true
       stopLive?.()
       bar.dispose()
-      detach()
-      offAuth()
-      offAccess()
+      for (const off of [detach, offAuth, offAccess]) off()
       offLive?.()
       screenAway.dispose()
       voice.dispose()

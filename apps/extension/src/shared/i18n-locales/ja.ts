@@ -59,6 +59,7 @@ export const JA: Record<MessageKey, string> = {
   dropFilesHint: 'ここに最大 {n} 個のファイルをドロップ',
   dropFilesSub: '画像・動画・PDF・文書 — @img1、@arq1… で指定できます',
   maxFilesReached: '1 つのメッセージに添付できるファイルは最大 {n} 個です。',
+  unsentElsewhere: 'メッセージは送信されていません。「{name}」を開くと入力欄に戻ります。',
   insertTagHint: 'クリックして {tag} をメッセージに挿入',
   downloadsTitle: 'アシスタントのファイル',
   downloadFile: 'ダウンロード',

@@ -3,16 +3,10 @@ import { logError } from '@/lib/observability'
 
 import { findActivePlanForConversation } from '../plans'
 
-import {
-  captureClientToolResults,
-  captureToolIntent,
-  captureToolResult,
-  captureTranscriptMessages,
-} from './events'
-import { getJournalCollection, summarizeCredentialAccess } from './helpers'
+import { captureToolIntent, captureToolResult } from './events'
+import { getJournalCollection } from './helpers'
 
 import type { JournalContext } from './events'
-import type { TranscriptMessageLike } from './helpers'
 import type { AgentJournalInit, ToolAuthorization } from './types'
 import type { AuditEventType, JournalDoc, JsonValue } from '@/lib/journal'
 import type { Collection } from 'mongodb'
@@ -100,40 +94,28 @@ export class AgentJournal {
     }
   }
 
-  private async append(
-    type: AuditEventType,
-    payload: JsonValue,
-    idParts: { toolCallId?: string; messageId?: string; qualifier?: string },
-    contentHot?: JsonValue,
-  ) {
-    const eventId = deriveEventId(type, {
-      conversationId: this.base.conversationId,
-      requestId: this.base.requestId,
-      toolCallId: idParts.toolCallId ?? null,
-      messageId: idParts.messageId ?? null,
-      qualifier: idParts.qualifier ?? null,
-    })
-    const writer = await this.writer()
-
-    return writer.append({
-      eventId,
-      type,
-      actor: this.actor,
-      session: this.session(idParts.toolCallId ?? null),
-      payload,
-      contentHot,
-    })
-  }
-
-  /** Fail-open append: never throws; failures are logged for alerting. */
+  /** The call already happened or was decided, so a failed write is logged and never thrown. */
   private async appendOpen(
     type: AuditEventType,
     payload: JsonValue,
-    idParts: { toolCallId?: string; messageId?: string; qualifier?: string } = {},
-    contentHot?: JsonValue,
+    idParts: { toolCallId?: string } = {},
   ): Promise<void> {
     try {
-      await this.append(type, payload, idParts, contentHot)
+      const writer = await this.writer()
+
+      await writer.append({
+        eventId: deriveEventId(type, {
+          conversationId: this.base.conversationId,
+          requestId: this.base.requestId,
+          toolCallId: idParts.toolCallId ?? null,
+          messageId: null,
+          qualifier: null,
+        }),
+        type,
+        actor: this.actor,
+        session: this.session(idParts.toolCallId ?? null),
+        payload,
+      })
     } catch (err) {
       logError('journal.append_failed', err, {
         journal_event_type: type,
@@ -146,33 +128,9 @@ export class AgentJournal {
 
   private context(): JournalContext {
     return {
-      actor: this.actor,
-      base: this.base,
-      collection: () => this.collection(),
-      append: (type, payload, idParts, contentHot) =>
-        this.append(type, payload, idParts, contentHot),
-      appendOpen: (type, payload, idParts, contentHot) =>
-        this.appendOpen(type, payload, idParts, contentHot),
+      appendOpen: (type, payload, idParts) => this.appendOpen(type, payload, idParts),
       authorization: () => this.authorization(),
     }
-  }
-
-  async turnStart(meta: { messageCount: number; localToolsEnabled: boolean }): Promise<void> {
-    await this.appendOpen('turn_start', {
-      messageCount: meta.messageCount,
-      localToolsEnabled: meta.localToolsEnabled,
-    })
-  }
-
-  async turnEnd(meta: { finishReason?: string | null; messageCount?: number }): Promise<void> {
-    await this.appendOpen('turn_end', {
-      finishReason: meta.finishReason ?? null,
-      messageCount: meta.messageCount ?? null,
-    })
-  }
-
-  async credentialGrant(access: Record<string, unknown>): Promise<void> {
-    await this.appendOpen('credential_grant', { access: summarizeCredentialAccess(access) })
   }
 
   /**
@@ -200,30 +158,6 @@ export class AgentJournal {
     )
   }
 
-  /**
-   * Journal content hashes for transcript messages of one role. Payloads hold
-   * hashes + sizes, never content: the journal proves the hot copy in
-   * agent_messages is (or is not) what the agent actually saw/produced.
-   * Dedupe is by eventId, so re-syncing old messages is a no-op; the batched
-   * existence pre-check keeps that no-op cheap for long conversations.
-   */
-  async transcriptMessages(
-    messages: TranscriptMessageLike[],
-    role: 'user' | 'assistant',
-  ): Promise<void> {
-    await captureTranscriptMessages(this.context(), messages, role)
-  }
-
-  /** Desktop-executed tool results are self-reported — journaled with an explicit low-trust marker. */
-  async clientToolResults(messages: TranscriptMessageLike[]): Promise<void> {
-    await captureClientToolResults(this.context(), messages)
-  }
-
-  /**
-   * tool_call_intent MUST be durably recorded before a fail-closed tool runs.
-   * Throws for fail-closed tools when the append fails; the thrown error
-   * reaches the model as a failed tool call ("do not execute").
-   */
   async toolIntent(input: { toolName: string; toolCallId: string; input: unknown }): Promise<void> {
     await captureToolIntent(this.context(), input)
   }
