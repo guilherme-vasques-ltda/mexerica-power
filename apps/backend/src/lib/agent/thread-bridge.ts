@@ -13,7 +13,7 @@ import { logError } from '@/lib/observability'
 import { bergaProtected, isBerga } from '@/mexerica/berga/marker'
 import { insideProjectWall, reservedRootOf, sameBoundary } from '@/mexerica/reserved-bots/boundary'
 import { nestInProject } from '@/mexerica/projects/nesting'
-import { holdPage } from '@/mexerica/official-mcp/page-rooms'
+import { holdPage, mayReachPage } from '@/mexerica/official-mcp/page-rooms'
 
 import { getConversationBySessionId, recordAgentEvent, setConversationArchived } from './db'
 import { isChannel } from './db/channels'
@@ -307,7 +307,11 @@ export async function setAgentThreadParent(
   if (
     (await reservedRootOf(actor.sessionId)) ||
     !(await sameBoundary(actor.sessionId, threadId)) ||
-    (parentThreadId && !(await sameBoundary(actor.sessionId, parentThreadId)))
+    (parentThreadId &&
+      !(
+        (await sameBoundary(actor.sessionId, parentThreadId)) &&
+        (await mayReachPage(actor.sessionId, parentThreadId))
+      ))
   )
     throw new Error('Thread must be a conversation you own in this team.')
   const result = await nestInProject(actor, threadId, parentThreadId)

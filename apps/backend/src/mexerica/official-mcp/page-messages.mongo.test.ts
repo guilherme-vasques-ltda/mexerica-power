@@ -5,7 +5,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
-import { authorizeThreadDelivery } from '@/lib/agent/thread-bridge'
+import { authorizeThreadDelivery, setAgentThreadParent } from '@/lib/agent/thread-bridge'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 
@@ -107,5 +107,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Messages between Bots and the pa
     expect(await delivers(helper, page)).toBe(true)
     expect(await delivers(page, helper)).toBe(false)
     expect(await delivers(stranger, page)).toBe(false)
+  })
+
+  test('another Bot nests nothing under a Bot that read a page', async () => {
+    const [page, plain, other] = [await conversation(), await conversation(), await conversation()]
+    const task = await conversation({})
+    const nest = (sessionId: string, threadId: string, parent: string) =>
+      setAgentThreadParent({ userId: owner, teamId, sessionId, locale: 'en' }, threadId, parent)
+
+    await markPage({ teamId, userId: owner }, [page])
+    await expect(nest(plain, task, page)).rejects.toThrow(
+      'Thread must be a conversation you own in this team.',
+    )
+    expect(await delivers(task, page)).toBe(false)
+    expect(await nest(plain, task, other)).toEqual({ threadId: task, parentThreadId: other })
+    expect(await nest(page, task, page)).toEqual({ threadId: task, parentThreadId: page })
   })
 })
