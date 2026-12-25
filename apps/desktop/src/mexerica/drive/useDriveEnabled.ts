@@ -60,7 +60,7 @@ export function useDriveFolders(enabled = true) {
 export function useDriveEnabled(enabled = true) {
   const check = useDriveAvailability(enabled)
 
-  return enabled && !check.isError && check.data === true
+  return enabled && check.data === true
 }
 
 /** Whether to say where documents are kept and to offer a computer; an old server never says. */
