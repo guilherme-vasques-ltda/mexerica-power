@@ -117,7 +117,7 @@ export async function keepCopyPrivate(
 
 /** Before a conversation where a page was read opens a helper job: it is held to the same rule. */
 export async function keepHelperPrivate(from: Scope & { sessionId: string }, helperId: string) {
-  if ((await holdPage([from.sessionId])).size)
+  if (await marks().findOne({ _id: from.sessionId, page: true }, { projection: { _id: 1 } }))
     await markPage({ teamId: from.teamId, userId: from.userId }, [helperId])
 }
 
