@@ -259,7 +259,7 @@ agent.post('/bots', async (c) => {
 const MAKE_BOT_PROMPT =
   'This conversation is now a Bot: a persistent agent with its own name, face and standing instructions. ' +
   'From the conversation so far, choose a short name for yourself and write the instructions you should keep following, ' +
-  'then save both with the `update_self` tool. Reply with one line saying who you are now.'
+  'then propose each through the current Bot settings flow. Use `update_self` for edits only when direct edits are enabled. Confirm only saved changes.'
 
 // "Make this a Bot": a top-level Task gets the face its id derives, so it is a Bot at
 // once, and is asked to name and describe itself with `update_self`.

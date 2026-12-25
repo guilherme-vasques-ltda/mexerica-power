@@ -54,6 +54,17 @@ let readFails = false
 let moveEnabled = true
 const moves: { sequence: number; confirm: boolean }[] = []
 
+const copied: string[] = []
+
+mock.module('../../lib/workspaceRowLink', () => ({
+  useWorkspaceRowLink: () => ({
+    linkForRow: ({ filter }: { filter: string }) => filter,
+    copyLink: async (href: string) => {
+      copied.push(href)
+    },
+  }),
+}))
+
 mock.module('./client', () => ({
   changeDocument: async (_team: string, _id: string, version: number, action: DriveAction) => {
     actions.push({ version, action })
@@ -389,6 +400,16 @@ test('edit rejects backend-invalid folders and accepts normalized valid ones', a
   write = async () => ({ ...doc, scope: 'team', version: 2, folder: 'Café' })
   await click('Save')
   assert.equal((actions[0].action as { folder: string }).folder, 'Café')
+})
+
+test('copying the document link does not update grants', async () => {
+  await open(doc)
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>('[aria-label="Share document"]')!.click(),
+  )
+  await click('Copy link')
+  assert.deepEqual(copied, ['browse:doc'])
+  assert.deepEqual(actions, [])
 })
 
 test('a rejected Share cannot reinstate grants removed by someone else', async () => {

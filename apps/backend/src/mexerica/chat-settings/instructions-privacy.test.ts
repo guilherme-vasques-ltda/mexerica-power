@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test'
 
+import { BOT_DISCOVERY_INSTRUCTIONS } from '@/lib/agent/bot-starters'
+import { renderBot } from '@/mexerica/agent-prompt/identity'
+import { instructionsShownTo } from './instructions-privacy'
 import { serializeConversationForViewer } from '@/routes/agent/conversation-view'
 
 import type { NuphosUser } from '@/lib/identity'
@@ -35,4 +38,15 @@ test('a chat that is not a group keeps its instructions from other readers', () 
   const chat = { userId: 'owner', teamId, kind: 'channel', instructions: brief }
 
   expect(JSON.parse(JSON.stringify(view(chat, 'member')))).not.toHaveProperty('instructions')
+})
+
+test('only the untouched setup script stays outside the mission editor and Bot identity', () => {
+  const original = { userId: 'owner', name: 'Lia', instructions: BOT_DISCOVERY_INSTRUCTIONS }
+  const changed = { ...original, instructions: original.instructions + ' Review releases.' }
+
+  expect(instructionsShownTo(original, 'owner')).toBeUndefined()
+  expect(renderBot(original)).not.toContain(original.instructions)
+  expect(instructionsShownTo(changed, 'owner')).toBe(changed.instructions)
+  expect(renderBot(changed)).toContain('Review releases.')
+  expect(instructionsShownTo({ ...original, group: true }, 'owner')).toBe(original.instructions)
 })

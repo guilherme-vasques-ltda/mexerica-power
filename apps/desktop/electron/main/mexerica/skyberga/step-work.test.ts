@@ -1601,51 +1601,130 @@ test('stopping while the click is still being prepared sends nothing', async () 
   assert.ok((await Promise.all(sweep)).includes(0))
 })
 
-test('stopping closes the payment card and the session goes on', async () => {
-  const { begin, all, steps, controller, owner, mac } = await rig((mac) => {
-    mac.windows.Safari!.controls.push({
-      role: 'AXButton',
-      label: 'Buy now',
-      press: (now) => {
-        now.sent.push('paid')
-      },
-    })
-  })
-  const { id } = begin([site, click('Buy now')])
-  const state = () => controller.snapshot(owner)
+const shop = (mac: FakeMac) => {
+  const { controls } = mac.windows.Safari!
+  const paid = (now: FakeMac) => {
+    now.sent.push('paid')
+    now.windows.Safari!.controls.push({ role: 'AXStaticText', label: 'Thanks' })
+  }
 
-  await until(() => state()?.state === 'awaiting_approval')
-  const ticket = state()?.approval
+  controls.push({ role: 'AXButton', label: 'Buy now', press: paid })
+  controls.push({ role: 'AXGroup', label: 'Total', row: controls.length - 1, press: paid })
+  controls.push({ role: 'AXTextField', label: 'Password' })
+}
 
-  steps.drop()
-  assert.equal((await steps.wait(id, 5000))?.status, 'stopped')
-  assert.equal(state()?.approval, null)
-  assert.ok(ticket)
-  assert.equal((await all(note, 'next'))?.status, 'done')
-  assert.deepEqual(mac.sent, [])
+test('a purchase nobody asked for and a password are left to the person, with no card', async () => {
+  for (const asked of [null, 'fill in my name', 'do not buy it yet'])
+    for (const step of [
+      click('Buy now'),
+      { action: 'click', role: 'AXGroup', label: 'Total' },
+      type('Password', 'secret'),
+    ]) {
+      const { all, controller, purchase, mac } = await rig(shop)
+      const states: string[] = []
+
+      controller.subscribe(({ state }) => void states.push(state))
+      if (asked) purchase.asked(asked)
+      const report = await all([site, step])
+
+      assert.equal(report?.steps.at(-1)?.reason, 'locked', JSON.stringify([asked, step]))
+      assert.ok(!states.includes('awaiting_approval'))
+      assert.deepEqual(mac.sent, [])
+      assert.ok(!mac.acted.some((what) => what.includes('type_text')))
+    }
 })
 
-test('a click on a group drawn around a payment button waits for the person', async () => {
-  const { begin, steps, controller, owner, mac } = await rig((mac) => {
-    const { controls } = mac.windows.Safari!
+test('a purchase the person asked for is made once, after the three seconds to cancel', async () => {
+  const { all, purchase, hold, mac } = await rig(shop)
+  let counted = 0
 
-    controls.push({ role: 'AXButton', label: 'Buy now' })
-    controls.push({
-      role: 'AXGroup',
-      label: 'Total',
-      row: controls.length - 1,
-      press: (now) => {
-        now.sent.push('paid')
-      },
-    })
+  hold.subscribe((value) => {
+    if (value) counted++
   })
-  const { id } = begin([site, { action: 'click', role: 'AXGroup', label: 'Total' }])
-  const state = () => controller.snapshot(owner)?.state
+  purchase.asked('compre esse livro pra mim')
+  assert.equal((await all([site, click('Buy now')]))?.status, 'done')
+  assert.ok(counted > 0)
+  assert.deepEqual(mac.sent, ['paid'])
+  assert.equal(
+    (await all([{ action: 'click', role: 'AXGroup', label: 'Total' }], 'next'))?.steps[0]?.reason,
+    'locked',
+  )
+  assert.deepEqual(mac.sent, ['paid'])
+})
 
-  await until(() => state() === 'awaiting_approval' || mac.sent.length > 0)
-  assert.equal(state(), 'awaiting_approval')
-  steps.drop()
-  await steps.wait(id, 5000)
+test('a password stays with the person even in a purchase they asked for', async () => {
+  const { all, purchase, mac } = await rig(shop)
+
+  purchase.asked('buy this book')
+  assert.equal((await all([site, type('Password', 'secret')]))?.steps.at(-1)?.reason, 'locked')
+  assert.ok(!mac.acted.some((what) => what.includes('type_text')))
+})
+
+test('a screen that changes because of the step before is no error: the work goes on', async () => {
+  const next = {
+    role: 'AXButton',
+    label: 'Next',
+    press: (mac: FakeMac) => void mac.sent.push('next'),
+  }
+  const changes: Record<string, (mac: FakeMac) => void> = {
+    'the page went on to the next one': (mac) => {
+      mac.windows.Safari!.title = 'Page two'
+    },
+    'another window of the app opened': (mac) => {
+      mac.front = 'Second'
+    },
+    'the button came late': ({ windows }) => {
+      const { controls } = windows.Safari!
+      const [late] = controls.splice(
+        controls.findIndex(({ label }) => label === 'Next'),
+        1,
+      )
+
+      setTimeout(() => controls.push(late!), 1200)
+    },
+    'the window could not be read for an instant': (mac) => {
+      mac.windows.Safari!.title = 'Page two'
+      mac.empty = 3
+    },
+    'the screen was still being drawn': (mac) => {
+      mac.windows.Safari!.controls.push({ role: 'AXStaticText', label: 'Loading' })
+      mac.unready = 2
+    },
+  }
+
+  for (const [why, press] of Object.entries(changes)) {
+    const { all, controller, mac } = await rig((mac) => {
+      const { Safari } = mac.windows
+
+      Safari!.controls.push({ role: 'AXLink', label: 'Go', press }, next)
+      mac.windows.Second = { ...Safari!, id: 101, title: 'Second', controls: [next] }
+    })
+    const errors: string[] = []
+
+    controller.subscribe((snapshot) => {
+      if (snapshot.state === 'error') errors.push(snapshot.error)
+    })
+    const report = await all([
+      { action: 'open_app', app: 'Safari' },
+      { action: 'click', role: 'AXLink', label: 'Go' },
+      click('Next'),
+    ])
+
+    assert.equal(report?.status, 'done', why)
+    assert.deepEqual(mac.sent, ['next'], why)
+    assert.deepEqual(errors, [], why)
+  }
+})
+
+test('work that gives up says once, at the end, that it did not find what it needed', async () => {
+  const { all, controller, mac } = await rig()
+  const errors: string[] = []
+
+  controller.subscribe((snapshot) => {
+    if (snapshot.state === 'error') errors.push(snapshot.error)
+  })
+  assert.equal((await all([site, click('Nowhere')]))?.status, 'failed')
+  assert.deepEqual([...new Set(errors)], ['target_not_found'])
   assert.deepEqual(mac.sent, [])
 })
 

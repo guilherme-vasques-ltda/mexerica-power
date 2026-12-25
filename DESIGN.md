@@ -26,7 +26,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - E-mail: [design/email.md](design/email.md)
 - Arquivos, Drive, armazenamento: [design/arquivos.md](design/arquivos.md)
 - Computadores, pastas isoladas, navegador: [design/computadores.md](design/computadores.md)
-- Configurações, conta, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
+- Configurações, instruções dos Bots, conta, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
 - Avisos, recados, Não perturbe: [design/avisos.md](design/avisos.md)
 - Voz, ditado, ligação ao vivo: [design/voz.md](design/voz.md)
 - Skyberga e Live: [design/skyberga.md](design/skyberga.md)

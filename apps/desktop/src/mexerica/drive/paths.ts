@@ -119,6 +119,8 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
       }
     case 'files':
       return { method: 'GET', path: spacePath(team, op.target, 'files', { folder: op.folder }) }
+    case 'fileInfo':
+      return { method: 'GET', path: spacePath(team, op.target, `files/${safeId(op.id)}`) }
     case 'download':
       return { method: 'GET', path: spacePath(team, op.target, `files/${safeId(op.id)}/download`) }
     case 'trash':

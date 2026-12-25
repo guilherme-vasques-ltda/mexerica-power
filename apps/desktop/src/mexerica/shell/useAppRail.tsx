@@ -132,6 +132,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
         ) : undefined
       }
       tabs={{ page: context.page, onPage: pickTab, counts, panels: teamView }}
+      skybergaTeam={teamId ?? undefined}
       stats={{ teamId, active, agentSessionId: props.agentSessionId ?? null, onSelect }}
       drive={
         driveAvailable && teamId && props.onOpenPath

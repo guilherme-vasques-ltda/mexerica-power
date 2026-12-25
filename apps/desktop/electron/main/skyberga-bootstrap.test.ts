@@ -16,7 +16,7 @@ import { SKYBERGA_LIVE_IPC } from '../../../../packages/skyberga/src/v1.4.ts'
 import { createSkybergaPreloadApi } from '../preload-parts/skyberga.ts'
 import { resolveSkybergaPreloadApi } from '../../src/mexerica/skyberga/preload-adapter.ts'
 import * as entry from './mexerica/skyberga/entry.ts'
-import { AVAILABILITY_IPC, HOST_IPC } from './mexerica/skyberga/host-wire.ts'
+import { AVAILABILITY_IPC, CHAT_IPC, HOST_IPC } from './mexerica/skyberga/host-wire.ts'
 import { HUD_URL } from './mexerica/skyberga/hud-window.ts'
 import { isSettingsState, SETTINGS_IPC } from './mexerica/skyberga/settings-wire.ts'
 import * as liveAudio from './skyberga/live/live-audio.ts'
@@ -84,6 +84,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   const screens = new EventEmitter()
 
   stub('electron', {
+    shell: {},
     protocol,
     net: {},
     app: { getPath: () => root },
@@ -130,7 +131,8 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   const chrome: { conversationId: string; state: string }[] = []
 
   stub('../atlas/client.ts', {
-    call: async (_method: string, _route: string, body: (typeof chrome)[number]) => {
+    call: async (_method: string, route: string, body: (typeof chrome)[number]) => {
+      if (route === '/teams/team/skyberga/chat') return { conversationId: 'chat' }
       await new Promise((resolve) => setTimeout(resolve, 20))
       chrome.push(body)
 
@@ -144,7 +146,18 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     secureStorageEnabled: () => false,
   })
   stub('./env.ts', { isDev: false })
-  stub('./window-session.ts', { activeWindowPane: () => ({ sessionId: 'chat', teamId: 'team' }) })
+  // The window shows a Bot's conversation all along, and Skyberga's own is another one.
+  stub('./window-session.ts', { activeWindowPane: () => ({ sessionId: 'bot', teamId: 'team' }) })
+  const asked: { sessionId: string; teamId?: string; words: string }[] = []
+
+  stub('../agent/chat-abort.ts', { abortChat: async () => ({ status: 'local' }) })
+  stub('../agent/chat.ts', {
+    startChat: async (args: { sessionId: string; teamId?: string; messages: unknown[] }) => {
+      const { sessionId, teamId, messages } = args
+
+      asked.push({ sessionId, teamId, words: JSON.stringify(messages) })
+    },
+  })
   stub('./local-runtime/index.ts', {
     localProviderCredentials: { get: async () => null, has: async () => false },
     bundleRoot: () => root,
@@ -153,7 +166,10 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   stub('./local-runtime/cua-stream.ts', {
     cuaDriverConfig: () => ({ releaseInputOnInterrupt: () => {} }),
   })
-  stub('./local-runtime/mac-screen-app.ts', { computerGate: () => () => true })
+  stub('./local-runtime/mac-screen-app.ts', {
+    computerGate: () => () => true,
+    askAccessibility: () => {},
+  })
   stub('./local-runtime/computer-access.ts', { onComputerAccessRevoked: () => () => {} })
   stub('../window-raise.ts', { raiseWindow: () => {} })
   stub('./skyberga/live/live-provider.ts', {
@@ -284,11 +300,14 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     for (const listener of listeners) listener(event)
   }
 
+  let cropTaken: (place: unknown, part: unknown) => void = () => {}
+
   stub('./mexerica/skyberga/crop-delivery.ts', {
-    createCropDelivery: () => ({
-      send: async () => {},
-      ack: (_id: string, accepted: boolean) => accepted,
-    }),
+    createCropDelivery: (options: { accept: typeof cropTaken }) => {
+      cropTaken = options.accept
+
+      return { send: async () => {} }
+    },
   })
   stub('./mexerica/skyberga/voice/asr.ts', {
     createAppleSpeechAsrEngine: (): AsrEngine => ({
@@ -331,7 +350,17 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
 
     const availability = () => handlers.get(AVAILABILITY_IPC)!(event)
 
+    const chat = (team: unknown, from: unknown = event) =>
+      (handlers.get(CHAT_IPC) as (...args: unknown[]) => Promise<unknown>)(from, team)
+
     assert.equal((await load()).enabled, true)
+    assert.equal(await availability(), 'failed', 'its conversation was not opened yet')
+    assert.deepEqual(await start(), { ok: false, error: 'policy_denied' })
+    assert.deepEqual(await chat('team', { sender, senderFrame: { ...frame } }), {
+      refused: 'failed',
+    })
+    assert.deepEqual(await chat('../other'), { refused: 'failed' })
+    assert.deepEqual(await chat('team'), { conversationId: 'chat' })
     assert.equal(guards + panels + liveStarts, 0, 'on opens nothing by itself')
     await update({ enabled: false })
     assert.equal(await availability(), 'off')
@@ -344,10 +373,10 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     )
     serverStatus = 403
     assert.deepEqual(await start(), { ok: false, error: 'policy_denied' })
-    const asked = statusReads
+    const reads = statusReads
 
     assert.equal(await availability(), 'not_seen')
-    assert.equal(statusReads, asked, 'the refusal just read is not asked for again')
+    assert.equal(statusReads, reads, 'the refusal just read is not asked for again')
     serverStatus = 200
     assert.equal(await availability(), 'ready')
     assert.equal(guards + panels, 0, 'checking opens nothing')
@@ -507,31 +536,36 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     await host(hudEvent, { ...message, token: 'extra' })
     await host(event, { type: 'transcript', text: 'stale' }, 'old-session')
     assert.deepEqual(sent, [])
+    assert.equal(asked.length, 0)
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 10))
+
     await host(hudEvent, message)
+    await settle()
+    assert.equal(asked.length, 1)
+    assert.equal(asked[0]?.sessionId, 'chat')
+    assert.equal(asked[0].teamId, 'team')
+    assert.match(asked[0].words, /"text":"Question"/)
     await host(event, { type: 'transcript', text: 'voice' }, sessionId)
-    assert.deepEqual(sent, [
-      { teamId: 'team', conversationId: 'chat', sessionId, request: message },
-      { type: 'transcript', text: 'voice' },
-    ])
+    assert.deepEqual(sent, [{ type: 'transcript', text: 'voice' }], 'no window hears the request')
     // "Again" is about the last quick command only until something goes to the conversation.
     const again = async () => {
-      sent.length = 0
+      asked.length = 0
       await host(hudEvent, { type: 'send', text: 'de novo' })
+      await settle()
 
-      return sent.length > 0
+      return asked.length > 0
     }
-    const id = '0f8fad5b-d9cb-469f-a165-70867728950e'
 
     await host(hudEvent, { type: 'send', text: 'desce' })
     assert.equal(await again(), false)
-    await host(event, { type: 'cropAck', id, accepted: true }, sessionId)
+    cropTaken({ teamId: 'team', conversationId: 'chat' }, { groupId: 'crop' })
     assert.equal(await again(), true, 'after pointing at something')
     await host(hudEvent, { type: 'send', text: 'desce' })
-    sent.length = 0
+    asked.length = 0
     await host(hudEvent, { type: 'startVoice' })
     await host(hudEvent, { type: 'stopVoice' })
-    await new Promise((resolve) => setTimeout(resolve, 10))
-    assert.ok(JSON.stringify(sent).includes('não envia isso para a Ana?'))
+    await settle()
+    assert.ok(JSON.stringify(asked).includes('não envia isso para a Ana?'))
     assert.equal(await again(), true, 'after a request by voice')
     const resize = handlers.get(SETTINGS_IPC.resize)!
 

@@ -19,6 +19,7 @@ useDb({
   db: () =>
     ({
       collection: () => ({
+        findOne: async () => null,
         updateOne: async () => ({ modifiedCount: 1 }),
         findOneAndUpdate: async () => ({ userId: OWNER }),
       }),

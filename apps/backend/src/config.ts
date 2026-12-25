@@ -136,6 +136,7 @@ export const config = {
   mexericaComputerUse: mexericaComputerUseConfig(),
   mexericaWebrtc: mexericaWebrtcConfig(),
   mexericaDeviceApps: mexericaDeviceAppsConfig(),
+  mexericaInstructionContext: bool('MEXERICA_INSTRUCTION_CONTEXT', true),
   mexericaAgentCorePrompt: bool('MEXERICA_AGENT_CORE_PROMPT', true),
   mexericaOutsideContentNotes: bool('MEXERICA_OUTSIDE_CONTENT_NOTES', true),
   mexericaTriggerEventValues: bool('MEXERICA_TRIGGER_EVENT_VALUES', true),

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import clsx from 'clsx'
+import { UserRound, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -44,6 +45,8 @@ function MemoryNavigation({
       )}
       onClick={() => onSelect(id)}
     >
+      {id === 'personal' && <UserRound aria-hidden className="size-4 text-action-primary" />}
+      {id === 'team' && <UsersRound aria-hidden className="size-4 text-status-success" />}
       {label}
     </Button>
   )
@@ -64,6 +67,13 @@ function MemoryNavigation({
         >
           {(scope === 'personal' ? personal : shared).map((id) => renderRoute(id, id === tab))}
         </nav>
+      )}
+      {tab === 'personal-instructions' && (
+        <p className="mt-1 max-w-prose text-[12.5px] text-secondary">
+          {t(
+            'Use your profile for facts about you and personal instructions for how Bots should help you in this team.',
+          )}
+        </p>
       )}
       {(tab === 'personal' || tab === 'team') && (
         <p className="mt-1 max-w-prose text-[12.5px] text-secondary">

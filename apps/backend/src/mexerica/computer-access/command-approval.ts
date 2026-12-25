@@ -1,3 +1,4 @@
+/* eslint max-lines: ["error", 305] -- Every reason a command may not run is decided in one place. */
 // Commands that reach a computer through a Mexerica tool (local_exec, the dock terminal,
 // file transfers) skip the agent's own shell, so its permission rules never see them.
 // An agent that asks before each tool call is answered by the permission bridge; for
@@ -25,6 +26,8 @@ import {
   commandReflection,
   tryCommandReflection,
 } from '@/mexerica/command-guard/reflection'
+
+import { commandInSkybergaChat, skybergaChatSession } from '@/mexerica/skyberga/session-permission'
 
 import { askChatCardOutcome, defaultAccessCardDeps } from './access-card'
 import { askedUnanswered, keepUnanswered } from './unanswered-commands'
@@ -56,6 +59,7 @@ export type CommandApprovalDeps = {
   ask: typeof askChatCardOutcome
   reflect?: typeof commandReflection
   delegated?: typeof inDelegatedTask
+  skybergaChat?: typeof skybergaChatSession
   /**
    * When the running turn answers its owner's own chat with this Bot: null otherwise, and
    * the schedule's name when a scheduled Trigger's post in that chat woke it.
@@ -121,6 +125,7 @@ export const defaultCommandApprovalDeps: CommandApprovalDeps = {
   bypass: getSessionBypass,
   reflect: commandReflection,
   delegated: inDelegatedTask,
+  skybergaChat: skybergaChatSession,
   ask: (ctx, card) =>
     askChatCardOutcome(ctx, card, { ...defaultAccessCardDeps, timeoutMs: COMMAND_CARD_WAIT_MS }),
   ownerBotChat: (conversationId, ownerUserId) => runInOwnerBotChat(conversationId, ownerUserId),
@@ -168,6 +173,11 @@ export function commandApproval(
       (await deps.bypass(turn.sessionId, owner).catch(() => false))
 
     if (bypass && !reflect) return null
+    const ownChat = await deps.skybergaChat?.(turn.sessionId)
+
+    const held = protectedCard || catastrophic || reflect || asksOutward
+
+    if (ownChat) return commandInSkybergaChat(ownChat, turn.human === true && !held)
     if (action.length > SHOWN_COMMAND_CHARS) return TOO_LONG(action.length)
     if (bypass && reflect?.canRetry) {
       const result = await tryCommandReflection(

@@ -6,7 +6,12 @@
 import { randomUUID } from 'node:crypto'
 
 import { skybergaEnabled } from '@/mexerica/skyberga/legacy'
-import { USE_SKYBERGA, skybergaAnswer } from '@/mexerica/skyberga/session-permission'
+import {
+  NOT_IN_SKYBERGA,
+  USE_SKYBERGA,
+  skybergaAnswer,
+  skybergaChatSession,
+} from '@/mexerica/skyberga/session-permission'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { getLocalActiveAgentRun, runChannels } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
@@ -41,6 +46,7 @@ export type AppApprovalDeps = {
   timeoutMs: number
   ownerBotChat: (ctx: PreviewToolContext) => Promise<boolean>
   skyberga?: typeof skybergaAnswer
+  skybergaChat?: typeof skybergaChatSession
 }
 
 /** The channels the conversation's running turn answers. */
@@ -60,6 +66,7 @@ const defaultDeps: AppApprovalDeps = {
   await: awaitDecisionOnce,
   timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
   skyberga: skybergaAnswer,
+  skybergaChat: skybergaChatSession,
   ownerBotChat: async (ctx) =>
     askableInOwnerBotChat({
       ...ctx,
@@ -152,6 +159,13 @@ export async function approveAppForComputerUse(
     return true
   }
 
+  // Skyberga's own chat shows no card, and its own steps already reach every app.
+  if (await deps.skybergaChat?.(ctx.sessionId)) {
+    await card.publish({ type: 'tool-output-error', errorText: NOT_IN_SKYBERGA })
+
+    return false
+  }
+
   return card.ask(undefined, { title: request.message })
 }
 
@@ -189,6 +203,7 @@ async function refusal(
   const skyberga = alwaysAsk ? null : await deps.skyberga?.(ctx, { name, input: args })
 
   if (skyberga) return skyberga === 'allow' ? undefined : USE_SKYBERGA
+  if (await deps.skybergaChat?.(ctx.sessionId)) return NOT_IN_SKYBERGA
   const title = APPROVAL_TITLES[name] ?? 'This action'
   const shown = name === 'local_cua' ? safeCuaInput(args) : args
 

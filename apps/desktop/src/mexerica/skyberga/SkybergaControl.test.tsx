@@ -28,28 +28,30 @@ mock.module('../../components/agent/panel/useVoiceDictation', () => ({
 const { createRoot } = await import('react-dom/client')
 const { createSkybergaPreloadApi } = await import('../../../electron/preload-parts/skyberga.ts')
 const { SETTINGS_IPC } = await import('../../../electron/main/mexerica/skyberga/settings-wire.ts')
-const { AVAILABILITY_IPC } = await import('../../../electron/main/mexerica/skyberga/host-wire.ts')
+const { AVAILABILITY_IPC, CHAT_IPC } =
+  await import('../../../electron/main/mexerica/skyberga/host-wire.ts')
 const { SKYBERGA_IPC } = await import('../../../../../packages/skyberga/src/v1.3.ts')
 const { skybergaFixtures } = await import('../../../../../packages/skyberga/src/fixtures.ts')
 const { DEFAULT_SETTINGS } = await import('./memory-settings.ts')
-const { ConversationControl } = await import('./ConversationControl')
+const { SkybergaControl } = await import('./SkybergaControl')
 const { openHere } = await import('./opener.ts')
 
 let state: string
+let chat: { refused: string } | undefined
 let bridgeUp: boolean
 let grants: { screen: boolean; accessibility: boolean }
 let runtime: (() => void) | undefined
 const starts: unknown[] = []
-const sent: string[] = []
 const app: string[] = []
 const roots: ReturnType<typeof createRoot>[] = []
 
 beforeEach(() => {
   state = 'ready'
+  chat = undefined
   bridgeUp = true
   grants = { screen: true, accessibility: true }
   runtime = undefined
-  for (const list of [starts, sent, app]) list.length = 0
+  for (const list of [starts, app]) list.length = 0
   Object.assign(dom, {
     mexericaSkyberga: createSkybergaPreloadApi(
       {
@@ -57,6 +59,7 @@ beforeEach(() => {
           if (!bridgeUp) throw new Error('No handler registered')
           if (channel === SETTINGS_IPC.load) return { ...DEFAULT_SETTINGS, enabled: true }
           if (channel === AVAILABILITY_IPC) return state
+          if (channel === CHAT_IPC) return chat ?? { conversationId: 'own' }
           if (channel !== SKYBERGA_IPC.command) return null
           starts.push(command)
           if (state === 'ready') return { ok: true, snapshot: skybergaFixtures.idle }
@@ -99,18 +102,10 @@ async function open() {
   const root = createRoot(el as unknown as HTMLElement)
 
   roots.push(root)
-  await act(async () =>
-    root.render(
-      createElement(ConversationControl, {
-        conversationId: 'chat',
-        teamId: 'team',
-        send: (text: string) => Boolean(sent.push(text)),
-      }),
-    ),
-  )
+  await act(async () => root.render(createElement(SkybergaControl, { teamId: 'team' })))
   const press = () => act(async () => el.querySelector('button')?.click())
 
-  assert.equal(el.innerHTML, '', 'the conversation has no button of its own')
+  assert.equal(el.innerHTML, '', 'there is nothing to see until something is in the way')
   await act(async () => openHere()?.())
 
   return {
@@ -171,7 +166,6 @@ test('the network drops and comes back: the notice clears itself and nothing is 
     assert.equal(view.button(), undefined)
     assert.equal(runtime, undefined, 'nothing keeps checking once it is clear')
     assert.equal(starts.length, 1, 'only the click opened')
-    assert.deepEqual(sent, [])
   }
 })
 
@@ -198,7 +192,6 @@ test('Reconnect, Try again and Close do what they say', async () => {
   await gone.press()
   assert.equal(gone.notice(), null)
   assert.equal(starts.length, 4)
-  assert.deepEqual(sent, [])
 })
 
 test('the first time it opens without what macOS has to allow, it says which one', async () => {
@@ -212,7 +205,15 @@ test('the first time it opens without what macOS has to allow, it says which one
   assert.match(dialog() ?? '', /Mexerica needs Accessibility/)
 })
 
-test('only the conversation on the screen can be opened from the icon', async () => {
+test('the server is asked for the conversation first, and its answer is what is said', async () => {
+  chat = { refused: 'not_offered' }
+  const view = await open()
+
+  assert.match(view.notice() ?? '', /turned off on this server/)
+  assert.deepEqual(starts, [])
+})
+
+test('the icon opens it only while the app is there to answer', async () => {
   await open()
   assert.ok(openHere())
   await act(() => roots.splice(0).forEach((root) => root.unmount()))

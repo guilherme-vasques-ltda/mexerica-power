@@ -22,7 +22,7 @@ for (const [key, value] of Object.entries(browser))
 const { createRoot } = await import('react-dom/client')
 const { createSkybergaPreloadApi } = await import('../../../electron/preload-parts/skyberga.ts')
 const { SETTINGS_IPC } = await import('../../../electron/main/mexerica/skyberga/settings-wire.ts')
-const { HOST_IPC, INK_STATE_IPC } =
+const { CHAT_IPC, HOST_IPC, INK_STATE_IPC, REPLY_IPC } =
   await import('../../../electron/main/mexerica/skyberga/host-wire.ts')
 const { SKYBERGA_IPC } = await import('../../../../../packages/skyberga/src/v1.3.ts')
 const { skybergaFixtures } = await import('../../../../../packages/skyberga/src/fixtures.ts')
@@ -300,10 +300,8 @@ test('a command that was not done returns to the box, unless something else was 
   assert.equal(box().value, 'outra coisa um pedido longo')
 })
 
-test('only the selected conversation receives HUD text, settings and voice events', async () => {
+test('the app opens Skyberga in its own conversation and lends it Settings and the voice', async () => {
   const actions: string[] = []
-  const messages: string[] = []
-  let answer: () => boolean | Promise<boolean> = () => true
 
   type Land = (text: string, options: { send: boolean }) => void
   const takes: Land[] = []
@@ -314,6 +312,7 @@ test('only the selected conversation receives HUD text, settings and voice event
       calls.push([channel, ...args])
       if (channel === SETTINGS_IPC.load) return { ...DEFAULT_SETTINGS, enabled: true }
       if (channel === SKYBERGA_IPC.command) return { ok: true, snapshot: skybergaFixtures.idle }
+      if (channel === CHAT_IPC) return { conversationId: 'own' }
 
       return null
     },
@@ -333,18 +332,9 @@ test('only the selected conversation receives HUD text, settings and voice event
       }
     },
   }))
-  const { ConversationControl } = await import('./ConversationControl')
+  const { SkybergaControl } = await import('./SkybergaControl')
   const { openHere } = await import('./opener.ts')
-  const Control = () =>
-    createElement(ConversationControl, {
-      conversationId: 'chat',
-      teamId: 'team',
-      send: (text: string) => {
-        messages.push(text)
-
-        return answer()
-      },
-    })
+  const Control = () => createElement(SkybergaControl, { teamId: 'team' })
 
   assert.equal((await mount(Control)).innerHTML, '')
   Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc, true) })
@@ -352,9 +342,15 @@ test('only the selected conversation receives HUD text, settings and voice event
 
   assert.equal(el.innerHTML, '')
   await act(async () => openHere()?.())
-  assert.deepEqual(calls.at(-1), [SKYBERGA_IPC.command, { type: 'start', conversationId: 'chat' }])
-  const ask = (request: unknown, conversationId = 'chat') =>
-    listeners.get(HOST_IPC)?.({}, { teamId: 'team', conversationId, sessionId: 'session', request })
+  assert.deepEqual(calls.slice(-2), [
+    [CHAT_IPC, 'team'],
+    [SKYBERGA_IPC.command, { type: 'start', conversationId: 'own' }],
+  ])
+  const ask = (request: unknown) =>
+    listeners.get(HOST_IPC)?.(
+      {},
+      { teamId: 'team', conversationId: 'own', sessionId: 'session', request },
+    )
   const opened: string[] = []
 
   dom.addEventListener(
@@ -363,8 +359,6 @@ test('only the selected conversation receives HUD text, settings and voice event
     { once: true },
   )
   await act(() => {
-    ask({ type: 'send', text: 'wrong' }, 'another')
-    ask({ type: 'send', text: 'message' })
     ask({ type: 'startVoice' })
     ask({ type: 'stopVoice' })
     ask({ type: 'settings', part: 'jev' })
@@ -376,19 +370,39 @@ test('only the selected conversation receives HUD text, settings and voice event
     [HOST_IPC, { type: 'transcript', text: 'said to the end', send: true }, 'session'],
     [HOST_IPC, { type: 'transcript', text: 'ended on its own' }, 'session'],
   ])
-  assert.deepEqual(messages, ['message'])
   assert.deepEqual(opened, [SKYBERGA_SECTION])
+})
 
-  // What the conversation refused returns to the panel's box, never sent again by itself.
-  for (const refuse of [
-    () => false,
-    () => Promise.resolve(false),
-    () => Promise.reject(new Error('gone')),
-  ]) {
-    calls.length = 0
-    answer = refuse
-    await act(async () => ask({ type: 'send', text: 'a long request' }))
-    assert.deepEqual(calls, [[HOST_IPC, { type: 'transcript', text: 'a long request' }, 'session']])
-    assert.ok((el.textContent ?? '').includes('Nothing was done.'))
+test('the answer is said in the panel, with what waits, and closes only when it is over', async () => {
+  const listeners = new Map<string, (event: unknown, value: unknown) => void>()
+  const ipc = {
+    invoke: async (channel: string) => {
+      if (channel === HOST_IPC) return 'conversation'
+
+      return channel === SKYBERGA_IPC.getSnapshot ? skybergaFixtures.idle : null
+    },
+    on: (ch: string, fn: (event: unknown, value: unknown) => void) => listeners.set(ch, fn),
+    removeListener: (ch: string) => listeners.delete(ch),
   }
+
+  Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc as never, true) })
+  const hud = await mount(DesktopHud)
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e'
+  const tell = (reply: unknown) => act(async () => listeners.get(REPLY_IPC)?.({}, reply))
+  const card = () => hud.querySelector('[data-skyberga-reply]')
+  const close = () => card()?.querySelector('button')
+
+  assert.equal(card(), null)
+  await tell({ id, status: 'working', text: '', waiting: 1 })
+  assert.match(card()?.textContent ?? '', /Thinking/)
+  assert.match(card()?.textContent ?? '', /Your next request starts when this one ends/)
+  assert.equal(close(), null)
+  await tell({ id, status: 'done', text: 'Abri o Chrome.', waiting: 0 })
+  assert.equal(card()?.textContent, 'Abri o Chrome.')
+  await tell({ id, status: 'done', text: 'x', waiting: 0, more: 'unknown field' })
+  assert.equal(card()?.textContent, 'Abri o Chrome.')
+  await act(async () => close()?.click())
+  assert.equal(card(), null)
+  await tell({ id, status: 'failed', text: '', waiting: 0 })
+  assert.match(card()?.textContent ?? '', /could not finish this request/)
 })

@@ -29,8 +29,10 @@ import {
   liveVoiceConnectionText,
 } from './copy.live-voice-connection.ts'
 import { ANSWER_LOCALES, ANSWER_PT_BR } from './copy.answer.ts'
+import { REPLY_LOCALES, REPLY_PT_BR } from './copy.reply.ts'
 import { OPEN_LOCALES, OPEN_PT_BR } from './copy.open.ts'
 import { POINT_PT_BR } from './copy.point.ts'
+import { POINT_HELP_LOCALES, POINT_HELP_PT_BR } from './copy.point-help.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { RESULT_ACTION_LOCALES, RESULT_ACTION_PT_BR } from './copy.result-action.ts'
 import { RESULT_LOCALES, RESULT_PT_BR } from './copy.result.ts'
@@ -45,6 +47,7 @@ import type { QuickKey } from './copy.quick.ts'
 export const SKY_PT_BR = {
   ...HUD_PT_BR,
   ...POINT_PT_BR,
+  ...POINT_HELP_PT_BR,
   ...SETTINGS_PT_BR,
   ...V12_PT_BR,
   ...V13_PT_BR,
@@ -54,6 +57,7 @@ export const SKY_PT_BR = {
   ...LOCK_PT_BR,
   ...OPEN_PT_BR,
   ...ANSWER_PT_BR,
+  ...REPLY_PT_BR,
   ...LIVE_COST_PT_BR,
   ...LIVE_PAUSE_PT_BR,
   ...LIVE_PROVIDERS_PT_BR,
@@ -99,6 +103,7 @@ export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLang
     LOCK_LOCALES[language],
     OPEN_LOCALES[language],
     ANSWER_LOCALES[language],
+    REPLY_LOCALES[language],
     LIVE_COST_LOCALES[language],
     LIVE_PAUSE_LOCALES[language],
     LIVE_PROVIDERS_LOCALES[language],
@@ -109,6 +114,7 @@ export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLang
     DECISION_PROVIDERS_LOCALES[language],
     language === 'pt-BR' ? {} : SETTINGS_LOCALES[language],
     BAR_LOCALES[language],
+    POINT_HELP_LOCALES[language],
     CONTROL_LOCALES[language],
     RESULT_ACTION_LOCALES[language],
     RESULT_LOCALES[language],
