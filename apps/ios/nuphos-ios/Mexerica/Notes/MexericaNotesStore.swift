@@ -24,6 +24,8 @@ final class MexericaNotesStore {
     var notice: String?
 
     private let api: MexericaNotesAPI
+    /// What was sent and got no answer, by the note and the version it was written from. It may have landed.
+    private var unanswered: [String: [MexericaNoteFields]] = [:]
 
     init(token: String, teamId: String, userId: String) {
         self.api = MexericaNotesAPI(token: token, teamId: teamId, userId: userId)
@@ -100,10 +102,11 @@ final class MexericaNotesStore {
         }
     }
 
+    /// Each save is a new request, since the server takes one for 24 hours. A text this phone sent from the same version,
+    /// whose answer was lost, is not a change made elsewhere: the save goes on over it.
     func save(
         existing: MexericaNote?,
         draftId: String,
-        draftOpId: String,
         title: String,
         body: String,
         category: String,
@@ -126,23 +129,32 @@ final class MexericaNotesStore {
             pinned: extras ? pinned : nil,
             archived: extras ? archived : nil
         )
+        let id = existing?.id ?? draftId
+        let start = "\(id) \(existing?.rev ?? 0)"
+        var baseRev = existing?.rev
         do {
-            if let existing {
-                try await api.edit(id: existing.id, opId: draftOpId, baseRev: existing.rev, fields: fields)
-            } else {
-                try await api.create(id: draftId, opId: draftOpId, fields: fields)
+            while true {
+                do {
+                    if let baseRev {
+                        try await api.edit(id: id, opId: MexericaNotesAPI.newOpId(), baseRev: baseRev, fields: fields)
+                    } else {
+                        try await api.create(id: id, opId: MexericaNotesAPI.newOpId(), fields: fields)
+                    }
+                    break
+                } catch MexericaNotesError.conflict {
+                    let latest = try await api.read(id: id)
+                    let held = MexericaNoteFields(
+                        title: latest.title, body: latest.body, category: latest.category, color: extras ? latest.color : nil,
+                        pinned: extras ? latest.pinned : nil, archived: extras ? latest.archived : nil)
+                    if held == fields { break }
+                    guard unanswered[start]?.contains(held) == true, latest.rev != baseRev else {
+                        await refreshListQuietly()
+                        return .conflict(latest: latest)
+                    }
+                    baseRev = latest.rev
+                }
             }
-        } catch MexericaNotesError.conflict {
-            let latest: MexericaNote
-            do {
-                latest = try await api.read(id: existing?.id ?? draftId)
-            } catch MexericaNotesError.gone {
-                return .gone
-            } catch {
-                return .failed(String(localized: "Couldn't save this note. Try again."))
-            }
-            await refreshListQuietly()
-            return .conflict(latest: latest)
+            unanswered[start] = nil
         } catch MexericaNotesError.gone {
             if let existing {
                 notes.removeAll { $0.id == existing.id }
@@ -150,6 +162,7 @@ final class MexericaNotesStore {
             }
             return .gone
         } catch {
+            unanswered[start, default: []].append(fields)
             return .failed(String(localized: "Couldn't save this note. Try again."))
         }
 

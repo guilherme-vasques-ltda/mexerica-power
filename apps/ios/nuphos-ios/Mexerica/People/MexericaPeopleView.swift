@@ -420,7 +420,6 @@ private struct MexericaPersonEditorSheet: View {
 
     @State private var currentPerson: MexericaPerson?
     @State private var draftId: String
-    @State private var draftOpId: String
     @State private var name: String
     @State private var relation: String
     @State private var contact: String
@@ -434,7 +433,6 @@ private struct MexericaPersonEditorSheet: View {
         self.onDismiss = onDismiss
         _currentPerson = State(initialValue: existing)
         _draftId = State(initialValue: existing?.id ?? UUID().uuidString.lowercased())
-        _draftOpId = State(initialValue: MexericaPeopleAPI.newOpId())
         _name = State(initialValue: existing?.name ?? "")
         _relation = State(initialValue: existing?.relation ?? "")
         _contact = State(initialValue: existing?.contact ?? "")
@@ -462,7 +460,6 @@ private struct MexericaPersonEditorSheet: View {
                                         relation = latest.relation
                                         contact = latest.contact ?? ""
                                         notes = latest.notes
-                                        draftOpId = MexericaPeopleAPI.newOpId()
                                         conflictLatest = nil
                                         self.editorError = nil
                                     }
@@ -471,7 +468,6 @@ private struct MexericaPersonEditorSheet: View {
 
                                     Button("Save my version") {
                                         currentPerson = latest
-                                        draftOpId = MexericaPeopleAPI.newOpId()
                                         conflictLatest = nil
                                         self.editorError = nil
                                         Task { await performSave() }
@@ -484,7 +480,6 @@ private struct MexericaPersonEditorSheet: View {
                                 Button("Save as new contact") {
                                     currentPerson = nil
                                     draftId = UUID().uuidString.lowercased()
-                                    draftOpId = MexericaPeopleAPI.newOpId()
                                     removedElsewhere = false
                                     self.editorError = nil
                                     Task { await performSave() }
@@ -553,7 +548,6 @@ private struct MexericaPersonEditorSheet: View {
         let outcome = await store.save(
             existing: currentPerson,
             draftId: draftId,
-            draftOpId: draftOpId,
             name: name,
             relation: relation,
             contact: contact,
