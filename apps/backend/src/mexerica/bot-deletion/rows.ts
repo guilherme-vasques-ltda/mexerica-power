@@ -67,6 +67,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_scheduled_checks: 'sessionId',
   mexerica_slack_decision_reconcile_jobs: 'sessionId',
   mexerica_turn_pauses: 'sessionId',
+  mexerica_trigger_items: 'sessionId',
   permission_grant_proposals: 'sessionId',
   slack_agent_threads: 'sessionId',
   slack_reply_feedback: 'sessionId',
@@ -82,6 +83,7 @@ export const BY_SESSION: Record<string, string> = {
 export const BY_BOT: Record<string, string> = {
   mexerica_bot_voice: '_id',
   mexerica_bot_initiative: 'botId',
+  mexerica_bot_packages: '_id',
   mexerica_bot_packs: '_id',
   mexerica_bot_pack_sessions: 'botId',
   mexerica_image_orders: 'botId',

@@ -14,7 +14,7 @@ import type { SlackAgentThreadSummary } from '@/lib/slack/agent-bot'
 import { botPresence, botRuntimes } from '@/lib/agent/bot-presence'
 import { channelFacesField } from '@/lib/agent/channel-faces'
 import { liveAttachment } from '@/lib/agent/db/shared'
-import { lastMessage } from '@/lib/agent/last-message'
+import { lastMessagesOf } from '@/lib/agent/last-message'
 import { usageHeld } from '@/lib/agent/pending-message-types'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { runChannels } from '@/lib/agent/run-admission'
@@ -186,9 +186,7 @@ export async function serializeConversationList<T extends ListedConversation>(
         answeringIds(conversation as unknown as AgentConversation),
       ),
     ),
-    Promise.all(
-      conversations.map((conversation) => lastMessage(conversation, viewer.id).catch(() => null)),
-    ),
+    lastMessagesOf(conversations, viewer.id),
     teamId && bots.length
       ? botRuntimes(teamId, bots as unknown as Parameters<typeof botRuntimes>[1]).catch(
           (err: unknown) => {

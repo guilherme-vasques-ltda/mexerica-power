@@ -8,38 +8,28 @@ import { AppSelect } from '../../components/ui/select'
 import { locale, t } from '../../i18n'
 
 import { ReadStatus } from './Controls'
+import { kindLabel, removalPrompt } from './notebook-text'
 import { NotebookEditor } from './NotebookEditor'
 import { useCenterRead, useCenterWrite } from './queries'
 
-import type {
-  CenterCommand,
-  NotebookInput,
-  NotebookItem,
-  NotebookState,
-  NotebookTarget,
-} from './contract'
+import type { CenterCommand, NotebookItem, NotebookState, NotebookTarget } from './contract'
 import type { Owner } from './queries'
 
-type Props = { owner: Owner; filter: string; onCount?: (count: number) => void }
-type Write = Extract<CenterCommand, { op: 'add' | 'edit' | 'remove' | 'share' }>
-type Kind = NotebookInput['kind']
-
-function kindLabel(kind: Kind) {
-  return {
-    note: t('Note'),
-    decision: t('Decision'),
-    summary: t('Summary'),
-    deadline: t('Deadline'),
-    responsibility: t('Responsibility'),
-    pending: t('Pending item'),
-  }[kind]
+type Props = {
+  owner: Owner
+  filter: string
+  onCount?: (count: number) => void
+  /** Inside another section: entries are its rows, and its own action is not the main one. */
+  inset?: boolean
 }
+type Write = Extract<CenterCommand, { op: 'add' | 'edit' | 'remove' | 'share' }>
 
 function Entries({
   owner,
   target,
   filter,
   onCount,
+  inset,
   state,
 }: Props & { target: NotebookTarget; state: NotebookState }) {
   const { sessionId } = target
@@ -54,16 +44,16 @@ function Entries({
     return <p role="alert">{t('Search with up to 256 characters.')}</p>
   if (!ready || entries.isError || !entries.data) return <ReadStatus query={entries} />
 
-  return <EntryList owner={owner} items={items} target={target} state={state} />
+  return <EntryList owner={owner} items={items} target={target} state={state} inset={inset} />
 }
 
-type ListProps = Pick<Props, 'owner'> & {
+type ListProps = Pick<Props, 'owner' | 'inset'> & {
   items: NotebookItem[]
   target: NotebookTarget
   state: NotebookState
 }
 
-function EntryList({ owner, items, target, state }: ListProps) {
+function EntryList({ owner, items, target, state, inset }: ListProps) {
   const { sessionId, canWrite } = target
   const write = useCenterWrite<Write>(owner)
   const [edit, setEdit] = useState<NotebookItem | 'new' | null>(null)
@@ -109,7 +99,12 @@ function EntryList({ owner, items, target, state }: ListProps) {
             : t('Shared with eligible channel members. Only people can add entries.')}
         </p>
         {canWrite && active && !edit && (
-          <Button size="sm" disabled={busy} onClick={() => setEdit('new')}>
+          <Button
+            size="sm"
+            variant={inset ? 'secondary' : undefined}
+            disabled={busy}
+            onClick={() => setEdit('new')}
+          >
             {t('Add entry')}
           </Button>
         )}
@@ -131,7 +126,11 @@ function EntryList({ owner, items, target, state }: ListProps) {
         return (
           <article
             key={item.id}
-            className="space-y-2 rounded-xl border border-line-control/60 px-4 py-3"
+            className={
+              inset
+                ? 'space-y-2 border-t border-line-control/60 pt-3'
+                : 'space-y-2 rounded-xl border border-line-control/60 px-4 py-3'
+            }
           >
             <div className="flex flex-wrap items-center gap-2">
               <h4 className="font-semibold">{kindLabel(item.kind)}</h4>
@@ -219,7 +218,8 @@ function EntryList({ owner, items, target, state }: ListProps) {
   )
 }
 
-function Notebook({ target, ...props }: Props & { target: NotebookTarget }) {
+/** One notebook, open on its active entries. */
+export function Notebook({ target, ...props }: Props & { target: NotebookTarget }) {
   const [state, setState] = useState<NotebookState>('active')
   const states = [
     { value: 'active', label: t('Active') },
@@ -285,14 +285,4 @@ export function Notebooks(props: Props) {
       )}
     </>
   )
-}
-
-function removalPrompt(purge: boolean) {
-  return {
-    title: purge ? t('Erase permanently') : t('Forget entry'),
-    description: purge
-      ? t('This entry will be erased permanently. You cannot undo this.')
-      : t('You can restore this entry from Forgotten.'),
-    confirmLabel: purge ? t('Erase permanently') : t('Forget'),
-  }
 }

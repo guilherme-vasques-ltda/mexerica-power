@@ -7,8 +7,19 @@ name: Mexerica Windows teste
 # error for ~20 s, like abrir-app.mjs proves on macOS/Linux. Nothing is
 # published and nothing is signed; the installer and logs are kept as artifacts.
 # Manual dispatch (also from a PR branch) or a PR that touches the desktop.
+#
+# openab takes 11 to 18 minutes to compile here and almost no PR changes it, so its
+# binary is kept in a cache under a key that names everything it is built from. A PR
+# can only read main's caches and its own, so a push to main that changes openab fills
+# main's. Only this test reads that cache: a release never ships a binary from it.
 on:
   workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - 'apps/runtime/openab/**'
+      - 'apps/desktop/local-runtime/prepare.mjs'
+      - '.github/workflows/mexerica-windows-teste.yml'
   pull_request:
     branches: [main]
     paths:
@@ -48,6 +59,13 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      # prepare.mjs pins the Rust toolchain and the cargo flags, and takes a binary that is
+      # already in this folder under the git tree of apps/runtime/openab as final.
+      - name: Restore openab, or save it after the job
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/nuphos/openab-*/target/*/release/openab.exe
+          key: openab-teste-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/desktop/local-runtime/prepare.mjs', 'apps/runtime/openab/**') }}
       - name: Stage local runtime (openab required)
         run: node local-runtime/prepare.mjs --targets win32-x64 --require
       - name: Build application

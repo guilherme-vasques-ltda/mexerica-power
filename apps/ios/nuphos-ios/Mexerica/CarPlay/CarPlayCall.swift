@@ -32,8 +32,22 @@ final class CarPlayCall {
     /// Set in a call that reads what waits.
     private var ask: CarPlayAsk?
     private var live: LiveCall?
+    /// What the call needs from the server, asked while the voice screen opens.
+    private var finding: Task<Result<Found, Stop>, Never>?
     private var opening: Task<Void, Never>?
     private var over = false
+
+    private struct Found {
+        let teamId: String, sessionId: String, provider: String
+        let silence: Int?
+        let readsBot: Bool
+    }
+
+    /// Why there is no call, held until the voice screen is there to close.
+    private struct Stop: Error {
+        let failure: CarPlayFailure
+        let reason: LiveCallAttempt.Failure
+    }
 
     init(account: CarPlayAccount, row: CarPlayRow, attempt: LiveCallAttempt,
          changed: @escaping (CarPlayScreen, CarPlayFailure?) -> Void) {
@@ -44,8 +58,18 @@ final class CarPlayCall {
         self.changed = changed
     }
 
+    /// Asks the server for what the call needs. Opens no microphone and shows nothing.
+    func prepare() {
+        guard finding == nil, !over else { return }
+        finding = Task {
+            do throws(Stop) { return .success(try await find()) } catch { return .failure(error) }
+        }
+    }
+
+    /// The voice screen is shown: the call may open.
     func start() {
         guard opening == nil, !over else { return }
+        prepare()
         opening = Task { await open() }
     }
 
@@ -64,6 +88,7 @@ final class CarPlayCall {
         case .screenUnavailable: attempt.finish(.failed(.screenUnavailable))
         }
         over = true
+        finding?.cancel()
         opening?.cancel()
         live?.hangUp()
         live = nil
@@ -72,26 +97,25 @@ final class CarPlayCall {
     /// The sign-in this call was opened with is still the active one on the iPhone, read again now.
     private var holds: Bool { CarPlayGate.holds(account.signIn, active: CarPlayAccount.current()?.signIn) }
 
-    private func open() async {
+    private func find() async throws(Stop) -> Found {
         let token = account.token
         let asked = Date()
         var toBerga = false
         if case .berga = row.target { toBerga = true }
         // Berga is called on an offer read for this call, never on one kept from before.
         await VoiceOffer.shared.refresh(token: token, consent: true, force: toBerga)
-        guard !Task.isCancelled else { return }
-        guard holds else { return finish(.signedOut, reason: .signedOut) }
+        guard holds else { throw Stop(failure: .signedOut, reason: .signedOut) }
         let offer = VoiceOffer.shared.capabilities(for: token, consent: true)
         let keys = VoiceOffer.shared.keysRead(for: token, consent: true)
         switch LiveCallModel.blocker(offer: offer, keys: keys) {
-        case .insecure, .off: return finish(.unavailable, reason: .unavailable)
-        case .keysLoading, .keysFailed: return finish(.offline, reason: .transport)
-        case .key: return finish(.notSetUp, reason: .notSetUp)
+        case .insecure, .off: throw Stop(failure: .unavailable, reason: .unavailable)
+        case .keysLoading, .keysFailed: throw Stop(failure: .offline, reason: .transport)
+        case .key: throw Stop(failure: .notSetUp, reason: .notSetUp)
         case nil: break
         }
         let providers = LiveCallModel.providers(offer: offer, keys: keys.keys ?? [])
         guard let provider = LiveCallChoice.provider(for: account.userID, offered: providers)
-        else { return finish(.notSetUp, reason: .notSetUp) }
+        else { throw Stop(failure: .notSetUp, reason: .notSetUp) }
 
         let teamId: String, sessionId: String
         switch row.target {
@@ -104,28 +128,38 @@ final class CarPlayCall {
         case .berga(let team):
             // A server that does not offer a call with the Berga is never asked for one.
             guard CarPlayGate.bergaOffered(offer?.relay?.berga, readAt: VoiceOffer.shared.readAt(for: token), asked: asked)
-            else { return finish(.noComputer, reason: .noComputer) }
+            else { throw Stop(failure: .noComputer, reason: .noComputer) }
             do {
                 sessionId = try await MexericaBergaAPI(token: token, teamId: team).openChat(locale: Locale.current.identifier(.bcp47))
                 teamId = team
             } catch BergaSourceError.needsComputer {
-                return finish(.noComputer, reason: .noComputer)
+                throw Stop(failure: .noComputer, reason: .noComputer)
             } catch BergaSourceError.unavailable {
-                return finish(.unavailable, reason: .unavailable)
+                throw Stop(failure: .unavailable, reason: .unavailable)
             } catch NuphosAPI.Failure.unauthorized {
-                return finish(.signedOut, reason: .signedOut)
+                throw Stop(failure: .signedOut, reason: .signedOut)
             } catch {
-                return finish(.offline, reason: .transport)
+                throw Stop(failure: .offline, reason: .transport)
             }
         }
-        guard !Task.isCancelled else { return }
+        return Found(teamId: teamId, sessionId: sessionId, provider: provider,
+                     silence: LiveCallModel.silence(saved: LiveCallChoice.silence(for: account.userID), offer: offer?.relay),
+                     readsBot: LiveCallModel.readsGeminiBot(provider: provider, offer: offer?.relay))
+    }
+
+    private func open() async {
+        guard let answer = await finding?.value, !Task.isCancelled else { return }
+        let found: Found
+        switch answer {
+        case .failure(let stop): return finish(stop.failure, reason: stop.reason)
+        case .success(let place): found = place
+        }
+        // Read again: the iPhone may have changed account since the row was tapped.
         guard holds else { return finish(.signedOut, reason: .signedOut) }
-        let chat = ChatSession(token: token, teamId: teamId, sessionId: sessionId, title: row.title)
+        let chat = ChatSession(token: account.token, teamId: found.teamId, sessionId: found.sessionId, title: row.title)
         chat.userId = account.userID
         Task { await chat.load() }
-        let silence = LiveCallModel.silence(saved: LiveCallChoice.silence(for: account.userID), offer: offer?.relay)
-        let call = place(chat, provider: provider, silence: silence,
-                         readsBot: LiveCallModel.readsGeminiBot(provider: provider, offer: offer?.relay))
+        let call = place(chat, provider: found.provider, silence: found.silence, readsBot: found.readsBot)
         live = call
         if ask != nil { call.onCard = { [weak self, weak call] in self?.heard($0, from: call) } }
         call.start()
