@@ -10,6 +10,7 @@ import { credentialsFor } from '../../views/settings/personalAccounts'
 import { nameOf } from '../../views/settings/personalCredentials'
 import { hiddenNatives, useNativeNotReady } from '../native-readiness'
 import { useAgendasCard } from '../agendas/use-agendas-card'
+import { useMintlifySearchCard } from '../mintlify-search/use-mintlify-search-card'
 import { useCalendly } from '../calendly/use-calendly'
 import { useOfficialMcpCards } from '../official-mcp/use-official-mcp-cards'
 import { useBoxAccountsCard } from '../box-accounts/use-box-accounts-card'
@@ -109,6 +110,7 @@ export function useCatalogGrid({
   const official = useOfficialMcpCards(teamId, matches, otto.offered ? ['otto'] : [], query !== '')
   const agendas = useAgendasCard(teamId, matches)
   const todoist = useTodoistCard(teamId, matches)
+  const mintlify = useMintlifySearchCard(caps, rows, matches)
   const calendly = useCalendly(teamId).data
   const nativeKeys = new Set(catalog.flatMap(({ items }) => items.map(({ key }) => key as string)))
   const offered = new Set([
@@ -351,6 +353,8 @@ export function useCatalogGrid({
         : undefined,
     /** The computer accounts card: the team's provider accounts and their limits (MEP-1413). */
     boxAccounts,
+    /** The Mintlify card: search of its public documentation, with no account (MEP-1955). */
+    mintlify,
     searching,
     waitingToSearch,
     detail,
@@ -382,7 +386,8 @@ export function useCatalogGrid({
           agendas.inCategory(id).length > 0 ||
           otto.inCategory(id).length > 0 ||
           todoist.inCategory(id).length > 0 ||
-          boxAccounts.inCategory(id).length > 0
+          boxAccounts.inCategory(id).length > 0 ||
+          mintlify.inCategory(id)
           ? [{ id, title, items: [], personalItems: [] }]
           : []
       })

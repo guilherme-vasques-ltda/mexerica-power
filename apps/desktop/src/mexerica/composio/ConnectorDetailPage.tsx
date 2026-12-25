@@ -2,6 +2,7 @@ import { t } from '../../i18n'
 import { AgendasPanel } from '../agendas/AgendasPanel'
 import { BoxAccountsPage } from '../box-accounts/BoxAccountsPage'
 import { CalendlyScreen } from '../calendly/CalendlyPage'
+import { MintlifySearchPage } from '../mintlify-search/MintlifySearchPage'
 import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
 import { OfficialMcpDetail } from '../official-mcp/OfficialMcpDetail'
 import { OttoPage } from '../otto/OttoPage'
@@ -48,6 +49,8 @@ export function ConnectorDetailPage({ grid }: { grid: CatalogGridState }) {
         <TodoistScreen teamId={grid.todoist.teamId} onOpenPlugin={grid.openTodoistPlugin} />
       ) : grid.boxAccounts.open && grid.boxAccounts.state ? (
         <BoxAccountsPage teamId={grid.boxAccounts.teamId} state={grid.boxAccounts.state} />
+      ) : grid.mintlify.open ? (
+        <MintlifySearchPage added={grid.mintlify.added} problem={grid.mintlify.problem} />
       ) : grid.agendas.calendly ? (
         <>
           <CalendlyScreen teamId={grid.agendas.teamId} />

@@ -37,6 +37,41 @@ const queryRequest = z.discriminatedUnion('method', [
   }),
 ])
 
+/** What Claude Code and Codex add to the messages above: a tag per call and a self-description. */
+const clientDetails = z
+  .object({
+    params: z
+      .object({
+        _meta: z.record(z.string(), z.unknown()).optional(),
+        clientInfo: z
+          .object({
+            description: z.string().max(1000).optional(),
+            websiteUrl: z.string().max(1000).optional(),
+          })
+          .passthrough()
+          .optional(),
+      })
+      .passthrough(),
+  })
+  .passthrough()
+
+/**
+ * Mintlify gets none of those details, which in Codex carry session ids: they are dropped here
+ * instead of refusing the client. Any other field, or another format, is still refused.
+ */
+function withoutClientDetails(profile: McpQueryProfile, message: unknown) {
+  if (profile !== 'mintlify_search') return message
+  const parsed = clientDetails.safeParse(message)
+
+  if (!parsed.success) return message
+  const { _meta, clientInfo, ...params } = parsed.data.params
+
+  if (!clientInfo) return { ...parsed.data, params }
+  const { description, websiteUrl, ...client } = clientInfo
+
+  return { ...parsed.data, params: { ...params, clientInfo: client } }
+}
+
 export function parseQueryRpc(profile: McpQueryProfile, body: Uint8Array) {
   const envelope = readUniqueMcpMessages(body)
 
@@ -46,7 +81,7 @@ export function parseQueryRpc(profile: McpQueryProfile, body: Uint8Array) {
   const checked = []
 
   for (const message of messages) {
-    const parsed = queryRequest.safeParse(message)
+    const parsed = queryRequest.safeParse(withoutClientDetails(profile, message))
 
     if (!parsed.success) return null
     const row = parsed.data

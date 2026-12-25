@@ -14,6 +14,7 @@ const grid = (open: {
   otto?: boolean
   todoist?: boolean
   boxAccounts?: boolean
+  mintlify?: boolean
 }) =>
   ({
     official: { detail: open.official ?? null, closeDetail: () => closed.push('official') },
@@ -23,6 +24,7 @@ const grid = (open: {
     otto: { open: open.otto === true, setOpen: () => closed.push('otto') },
     todoist: { open: open.todoist === true, setOpen: () => closed.push('todoist') },
     boxAccounts: { open: open.boxAccounts === true, setOpen: () => closed.push('box-accounts') },
+    mintlify: { open: open.mintlify === true, setOpen: () => closed.push('mintlify') },
   }) as unknown as CatalogGridState
 
 test('with nothing open, the list stays', () => {
@@ -83,4 +85,13 @@ test('Todoist opens as a page and goes back to the list', () => {
   assert.deepEqual([page?.key, page?.title], ['todoist', 'Todoist'])
   page?.back()
   assert.deepEqual(closed, ['todoist'])
+})
+
+test('Mintlify opens as a page and goes back to the list', () => {
+  closed.length = 0
+  const page = connectorPage(grid({ mintlify: true }))
+
+  assert.deepEqual([page?.key, page?.title], ['mintlify', 'Mintlify'])
+  page?.back()
+  assert.deepEqual(closed, ['mintlify'])
 })

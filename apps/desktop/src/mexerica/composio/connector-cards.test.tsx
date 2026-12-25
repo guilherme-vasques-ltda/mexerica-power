@@ -457,6 +457,7 @@ test('Calendly accounts through Mexerica Plugins are listed on its own page', as
     otto: { open: false },
     todoist: { open: false },
     boxAccounts: { open: false },
+    mintlify: { open: false },
     agendas: { teamId: 'team', calendly: true },
   } as unknown as CatalogGridState
 
