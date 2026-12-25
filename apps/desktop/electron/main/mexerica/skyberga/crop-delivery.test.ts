@@ -30,6 +30,7 @@ for (const scenario of [
   'declined',
   'revoked',
   'changed frame',
+  'failed upload',
   'bad receipt',
   'no acknowledgement',
 ]) {
@@ -37,6 +38,7 @@ for (const scenario of [
     const job = new AbortController()
     const bytes = Uint8Array.of(11, 22, 33)
     const calls: string[] = []
+    const taken: string[] = []
     const frame = {
       send(_ch: string, event: unknown) {
         assert.ok(isHostEvent(event))
@@ -52,7 +54,8 @@ for (const scenario of [
           !(scenario === 'no acknowledgement' && offer.type === 'cropReady')
 
         assert.ok(isPanelRequest({ type: 'cropAck', id: offer.id, accepted }))
-        delivery.ack(offer.id, accepted)
+        if (delivery.ack(offer.id, accepted)) taken.push(offer.type)
+        assert.equal(delivery.ack(offer.id, true), false, 'an answer counts once')
       },
     }
     let live = frame
@@ -80,6 +83,7 @@ for (const scenario of [
         assert.equal(request?.body, bytes)
         assert.equal(request?.redirect, 'error')
         calls.push('put')
+        if (scenario === 'failed upload') throw new Error('offline')
 
         return new Response()
       },
@@ -98,9 +102,10 @@ for (const scenario of [
       assert.deepEqual(calls, ['cropCheck', 'create', 'put', 'finalize', 'cropReady'])
     } else {
       await assert.rejects(result)
-      if (!['bad receipt', 'no acknowledgement'].includes(scenario))
+      if (!['failed upload', 'bad receipt', 'no acknowledgement'].includes(scenario))
         assert.ok(!calls.includes('put'))
     }
+    assert.deepEqual(taken, scenario === 'accepted' ? ['cropReady'] : [])
     assert.deepEqual(bytes, new Uint8Array(3))
   })
 }

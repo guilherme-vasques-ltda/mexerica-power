@@ -124,6 +124,7 @@
   "Host ID or cloud": "Host code or cloud",
   "Host offline": "Computer offline",
   "How this runtime appears on the computer and when choosing a runtime for a Bot or task.": "How this AI appears on the computer and when choosing an AI for a Bot or job.",
+  "If the project has its own Bot, that Bot and the tasks it opened are archived, even if still running. Other tasks and Bots stay, without the project. Clones already on computers are not deleted.": "If the project has its own Bot, that Bot and the jobs it opened are archived, even if still running. Other jobs and Bots stay, without the project. Clones already on computers are not deleted.",
   "Install this runtime to get started": "Install this AI to get started",
   "Invalid API endpoint": "Invalid server address",
   "Invalid or expired session. Sign in again.": "You were signed out. Sign in again.",
@@ -464,6 +465,7 @@
   "Could not change the Task": "Could not change the Job",
   "Could not check stalled tasks.": "Could not check stalled jobs.",
   "Could not check the tasks.": "Could not check the jobs.",
+  "Could not confirm that the task reached the topic": "Could not confirm that the job reached the topic",
   "Could not confirm the task is idle right now. Try again in a moment.": "Could not confirm the job is idle right now. Try again in a moment.",
   "Could not gather the tasks": "Could not gather the jobs",
   "Could not leave task": "Could not leave job",
@@ -518,7 +520,6 @@
   "It looks at tasks that have been still for at least 3 minutes and at most 7 days.": "It looks at jobs that have been still for at least 3 minutes and at most 7 days.",
   "It tells you what needs attention without changing any task.": "It tells you what needs attention without changing any job.",
   "Its Bots and Tasks use the fallback, {name}, until the reset.": "Its Bots and Jobs use the fallback, {name}, until the reset.",
-  "Its tasks and Bots stay, without the project. Clones already on computers are not deleted.": "Its jobs and Bots stay, without the project. Clones already on computers are not deleted.",
   "Keep this computer and its display awake for local tasks. Closing the lid or choosing Sleep can still put your Mac to sleep.": "Keep this computer and its display awake for local jobs. Closing the lid or choosing Sleep can still put your Mac to sleep.",
   "Keep this computer available for local tasks. The display can turn off and the screen can lock. Closing the lid or choosing Sleep can still put your Mac to sleep.": "Keep this computer available for local jobs. The display can turn off and the screen can lock. Closing the lid or choosing Sleep can still put your Mac to sleep.",
   "Keep your Bots and tasks running in the cloud": "Keep your Bots and jobs running in the cloud",
@@ -785,5 +786,7 @@
   "{login} is disconnected. Bots and tasks that used it lose access.": "{login} is disconnected. Bots and jobs that used it lose access.",
   "{name} is online. Removing it disconnects it now and stops any task running on it. Tasks it ran stay in Nuphos. To add it back, open Nuphos on that computer.": "{name} is online. Removing it disconnects it now and stops any job running on it. Jobs it ran stay in Nuphos. To add it back, open Nuphos on that computer.",
   "{name} signs out. Bots and tasks that use it stop until you sign in again, with an account or a new key.": "{name} signs out. Bots and jobs that use it stop until you sign in again, with an account or a new key.",
-  "{n} linked to tasks": "{n} linked to jobs"
+  "{n} linked to tasks": "{n} linked to jobs",
+  "Task of {project}": "Job of {project}",
+  "Search tasks": "Search jobs"
 }

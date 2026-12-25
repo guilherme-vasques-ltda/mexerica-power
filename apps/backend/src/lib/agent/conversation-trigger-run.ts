@@ -1,12 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /**
  * How a trigger came to fire. Recorded per run because the same trigger fires
  * on its schedule, from a provider webhook, on an email or calendar event of a
  * connected account, and from the Trigger page's own Run-now button, and a run
  * list that cannot tell those apart reads as if the schedule ran twice.
  */
-export type ConversationTriggerRunKind = 'scheduled' | 'webhook' | 'event' | 'manual'
+export type ConversationTriggerRunKind = 'scheduled' | 'webhook' | 'event' | 'manual' | 'place'
 
-const RUN_KINDS = new Set<string>(['scheduled', 'webhook', 'event', 'manual'])
+const RUN_KINDS = new Set<string>(['scheduled', 'webhook', 'event', 'manual', 'place'])
 
 /** A delivery to a Trigger: an account event (email, calendar) reads as one, not as a webhook. */
 export const deliveryRunKind = (triggerType: string): ConversationTriggerRunKind =>

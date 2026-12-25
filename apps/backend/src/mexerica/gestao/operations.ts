@@ -4,6 +4,7 @@
 import { createHmac, hkdfSync } from 'node:crypto'
 
 import { decodeCursor, findGestaoAccount, listGestaoAccounts } from './accounts'
+import { connectorReport, REPORT_DAYS } from './connector-report'
 import { gestaoMe } from './contract'
 import { cachedGestaoOverview } from './overview'
 import { accessOf } from './access'
@@ -71,6 +72,9 @@ export function termHmacFor(channelKey: Buffer) {
 export function createOperations(deps: {
   endSession: typeof endGestaoSession
   termHmac: (term: string) => string
+  /** Turns an account into its code in the connector report; null while there is no key for it. */
+  accountCode?: () => ((userId: string) => string) | null
+  connectors?: typeof connectorReport
   overview?: typeof cachedGestaoOverview
   list?: typeof listGestaoAccounts
   find?: typeof findGestaoAccount
@@ -88,6 +92,7 @@ export function createOperations(deps: {
   const usage = deps.usage ?? usageOf
   const access = deps.access ?? accessOf
   const audit = deps.audit ?? readGestaoAudit
+  const connectors = deps.connectors ?? connectorReport
 
   return {
     'GET /v1/me': {
@@ -182,6 +187,18 @@ export function createOperations(deps: {
         if (!subject) return BAD('invalid_subject')
 
         return { body: await usage(subject, now), target: subject }
+      },
+    },
+    'POST /v1/connectors/read': {
+      action: 'connectors.read',
+      capability: 'connectors.read',
+      limit: 'read',
+      run: async ({ body, now }) => {
+        const days = REPORT_DAYS.find((option) => option === (body.days ?? 30))
+
+        if (!days) return BAD('invalid_period')
+
+        return { body: await connectors(days, now, deps.accountCode?.() ?? null) }
       },
     },
     'POST /v1/access/read': {

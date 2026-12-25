@@ -63,6 +63,7 @@ import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
 import { setupConversationFileMoveIndexes } from '@/mexerica/conversation-move/store'
 import { setupExternalMcpIndexes } from '@/mexerica/external-mcp/store'
 import { setupIdleCompactionIndexes } from '@/mexerica/idle-compaction/store'
+import { setupTriggerItemIndexes } from '@/mexerica/item-jobs/store'
 import { setupTurnPauseIndexes } from '@/mexerica/turn-pause/store'
 import { setupHeldMessageIndexes } from '@/mexerica/held-messages/store'
 import { setupInitiativeIndexes } from '@/mexerica/bot-initiative/store'
@@ -75,6 +76,7 @@ import { setupOpenAIAsyncIndexes } from '@/mexerica/openai-async/store'
 import { setupPersonalTasksIndexes } from '@/mexerica/personal-tasks/store'
 import { setupPersonalNotesIndexes } from '@/mexerica/personal-notes/store'
 import { setupPersonalPeopleIndexes } from '@/mexerica/personal-people/store'
+import { setupConnectorUsageIndexes } from '@/mexerica/connector-usage/store'
 import { setupMcpCallAuditIndexes } from '@/mexerica/mcp-call-audit/store'
 import { setupMcpElicitationIndexes } from '@/mexerica/mcp-extras/elicitation-store'
 import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
@@ -134,6 +136,7 @@ export async function setupIndexes(): Promise<void> {
     ['bot-dispatch', setupBotDispatchIndexes],
     ['mexerica-idle-compactions', setupIdleCompactionIndexes],
     ['mexerica-turn-pauses', setupTurnPauseIndexes],
+    ['mexerica-trigger-items', setupTriggerItemIndexes],
     ['mexerica-loops', setupLoopIndexes],
     ['mexerica-bot-initiative', setupInitiativeIndexes],
     ['mexerica-held-messages', setupHeldMessageIndexes],
@@ -173,6 +176,7 @@ export async function setupIndexes(): Promise<void> {
     ['webhook-replay', setupWebhookReplayIndexes],
     ['openai-async', setupOpenAIAsyncIndexes],
     ['mcp-call-audit', setupMcpCallAuditIndexes],
+    ['connector-usage', setupConnectorUsageIndexes],
     ['external-mcp', setupExternalMcpIndexes],
     ['reminders', setupReminderIndexes],
     ['computer-waits', setupComputerWaitIndexes],

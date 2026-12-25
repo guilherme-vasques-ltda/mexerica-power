@@ -15,6 +15,15 @@ export type LinkUpdate = {
   executables: string[]
 }
 
+/** What a comparison was made from: the same values give the same answer again. */
+export type CheckedFor = {
+  /** `COMPARE_RULES` of the server that compared. */
+  rules: number
+  commit: string
+  path: string
+  contentHash: string
+}
+
 export type SkillLink = {
   /** The skill's origin id: `<scope>/skills/<name>`. */
   _id: string
@@ -29,6 +38,8 @@ export type SkillLink = {
   /** The source folder is gone at the newest commit. */
   missing?: boolean
   checkedAt?: Date
+  /** What `update` and `missing` came from; absent or null when no files were compared. */
+  checkedFor?: CheckedFor | null
 }
 
 export const skillLinks = () => db().collection<SkillLink>('mexerica_skill_links')

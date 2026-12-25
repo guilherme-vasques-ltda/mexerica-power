@@ -26,6 +26,9 @@
     <string name="fixed_open_agent">작업 열기</string>
     <string name="fixed_schedule">일정: %1$s (UTC)</string>
     <string name="fixed_webhook_when">Webhook이 도착하면</string>
+    <string name="fixed_place_arrive">장소에 도착하면</string>
+    <string name="fixed_place_leave">장소를 떠나면</string>
+    <string name="fixed_place_run_body">이 자동화의 권한으로 실제로 실행됩니다.</string>
     <string name="fixed_starting_computer">컴퓨터를 시작하는 중…</string>
     <string name="fixed_you">나</string>
     <string name="fixed_for_ios">iOS용 Mexerica</string>

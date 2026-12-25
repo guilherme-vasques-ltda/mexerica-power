@@ -26,9 +26,13 @@ import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
 import { modelCatalogPreloadApi } from './model-catalog-preload'
+import { chatSummaryPreloadApi } from './chat-summary-preload'
 import { replySuggestionsPreloadApi } from './reply-suggestions-preload'
 import { responseStylePreloadApi } from './response-style-preload'
+import { botInterviewPreloadApi } from './bot-interview-preload'
+import { teamNoticePreloadApi } from './team-notice-preload'
 import { instructionReviewPreloadApi } from './instruction-review-preload'
+import { instructionVersionsPreloadApi } from './instruction-versions-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
 import { boxIdlePreloadApi } from './box-idle-preload'
@@ -51,6 +55,7 @@ import { imagesPreloadApi } from './images-preload'
 import { publicBotsPreloadApi } from './public-bots-preload'
 import { researchPreloadApi } from './research-preload'
 import { markUnreadPreloadApi } from './mark-unread-preload'
+import { compactPreloadApi } from './compact-preload'
 import { rewindPreloadApi } from './rewind-preload'
 import { searchPreloadApi } from './search-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
@@ -96,10 +101,14 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...equivalentModelPreloadApi,
     ...modelCatalogPreloadApi,
     ...autoCompactionPreloadApi,
+    ...chatSummaryPreloadApi,
     ...replySuggestionsPreloadApi,
     ...usageSpikePreloadApi,
     ...responseStylePreloadApi,
+    ...teamNoticePreloadApi,
     ...instructionReviewPreloadApi,
+    ...botInterviewPreloadApi,
+    ...instructionVersionsPreloadApi,
     ...approvalDefaultPreloadApi,
     ...agentCredentialsPreloadApi,
     ...memoryPreloadApi,
@@ -177,6 +186,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       subscribeDeepLink('deep-link:official-mcp', cb),
     onGoogleCalendarDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:google-calendar', cb),
+    onTodoistDeepLink: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:todoist', cb),
     onGoogleCalendarAgentDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:google-calendar-agent', cb),
     atlasConnectionNames: (target: ConnectionNameTarget) =>
@@ -380,6 +391,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...mcpCallAuditPreloadApi,
     ...publicBotsPreloadApi,
     ...connectedAppsPreloadApi,
+    ...compactPreloadApi,
     ...rewindPreloadApi,
     ...markUnreadPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
@@ -451,7 +463,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaDeviceAppsPersonalComputers', teamId, userId),
     mexericaDeviceAppsAccountDevices: (teamId: string, userId: string) =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsAccountDevices', teamId, userId),
-    mexericaDeviceAppsGrants: (botId: string) =>
+    mexericaDeviceAppsGrants: (botId?: string) =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsGrants', botId),
     mexericaDeviceAppsSetGrant: (input: unknown) =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsSetGrant', input),

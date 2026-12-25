@@ -23,9 +23,11 @@ import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
 import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpToMessage'
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
 import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
+import { ChatSummaryButton } from '../../mexerica/chat-summary/ChatSummaryButton'
 import { ChatRewindScope } from '../../mexerica/chat/rewind/ChatRewind'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
+import { useRememberBotCommands } from '../../mexerica/bot-settings/useBotCommands'
 import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
 import { useReplySuggestions } from '../../mexerica/next-prompt/replies'
@@ -60,7 +62,6 @@ import { BotDetailsPanel } from './BotDetails'
 import { ChannelEmptyState } from './ChannelEmptyState'
 import { ChannelMessages } from './ChannelMessages'
 import { ReplyingBanner } from './channelParts'
-import { consumeChannelSeed, useChannelSeed } from './channelSeed'
 import { ChannelTitlebar } from './ChannelTitlebar'
 import { GroupBotDetails } from './GroupBotDetails'
 import { OnboardingConnectorActions } from './OnboardingConnectorActions'
@@ -74,6 +75,7 @@ import { useBotDesktops } from './useBotDesktops'
 import { useBotTaskEntry } from './useBotTaskEntry'
 import { useBotChatFallback, useBotChatReconcile } from './useBotWork'
 import { useChannel } from './useChannel'
+import { useChannelViewSeed } from './useChannelViewSeed'
 import { useNamedBot } from './useNamedBot'
 import { useStickToBottom } from './useStickToBottom'
 
@@ -81,7 +83,6 @@ import type { AgentMessageReply, AgentPersistedMessage, AgentTimelineEvent } fro
 import type { ComposerQuote, QuoteSelectionTarget } from '../../mexerica/chat-quote/contract'
 import type { UserInfo } from '../../types'
 import type { ComposerSend } from '../agent/panel/composerMentionChips'
-import type { AgentPromptSeed } from '../agent/panel/model'
 import type { TimelineRow } from './ChannelMessages'
 import type { ReactNode } from 'react'
 
@@ -158,7 +159,6 @@ export function ChannelPane({
   const unsent = useRef<{ key: string; id: string } | null>(null)
   const externalPending = useRef(false)
   const externalRequest = useRef<{ stamp: string; id: string } | undefined>(undefined)
-  const [restore, setRestore] = useState<AgentPromptSeed | null>(null)
   const [sending, setSending] = useState<AgentPersistedMessage[]>([])
   const [replying, setReplying] = useState<ComposerQuote | null>(null)
   const [composer, setComposer] = useState<HTMLDivElement | null>(null)
@@ -176,16 +176,26 @@ export function ChannelPane({
   const controls = useBotComposerControls([teamId, bot, botOwned, user, refresh, lent], openBot)
   // An agent's visualizations and follow-up chips seed this chat's composer.
   // So does a page that opens this chat to ask something, such as a dashboard panel.
-  const asked = useChannelSeed(channelId)
+  // And a message that failed comes back to it, also after the chat was left.
+  const { seed, consume, giveBack } = useChannelViewSeed(channelId)
   const prompt = useLocalPromptSeed(
-    restore ?? asked,
-    () => (restore ? setRestore(null) : consumeChannelSeed(channelId)),
+    seed,
+    () => {
+      const post = seed?.unsent
+
+      if (post) {
+        unsent.current = post
+        setReplying((current) => current ?? post.reply ?? null)
+      }
+      consume()
+    },
     Boolean(detail && !detail.readOnly),
     JSON.stringify([teamId, channelId]),
   )
-  const { canOpenTask, earlier } = useBotTaskEntry(teamId, bot, botOwned)
+  const { access, canOpenTask, earlier } = useBotTaskEntry(teamId, bot, botOwned)
 
   useBotDesktops(teamId, channelId, bot, botState, botOwned)
+  useRememberBotCommands(controls.runtimeControl?.value?.id, botState?.commands)
   const stored = detail?.messages ?? EMPTY_MESSAGES
   const pending = stillSending(stored, sending)
 
@@ -207,7 +217,15 @@ export function ChannelPane({
   )
   const listedBot = useAgentSessions(teamId).data?.find((session) => session.sessionId === bot)
   const approvals = toolApprovalRows(teamId, bot, botOwned, botState, listedBot?.approvalCards)
-  const cards = useBotChatCards(teamId, channelId, bot, canOpenTask, onOpenNuphosLink)
+  const readable = detail ? access : undefined
+  const cards = useBotChatCards(
+    teamId,
+    channelId,
+    bot,
+    readable,
+    onOpenNuphosLink,
+    preparingFirstReply,
+  )
   const topicQuestions = useTopicDecisionRows(teamId, bot && botOwned ? bot : undefined)
   const fallbackBot = useBotChatFallback(teamId, channelId, bot, detail && agents, messages)
   const events = detail?.timelineEvents ?? EMPTY_EVENTS
@@ -259,7 +277,7 @@ export function ChannelPane({
     owned: botOwned,
     channelId,
     onOpenSession,
-    restore: (text) => setRestore({ text, filePaths: [], nonce: Date.now() }),
+    restore: giveBack,
   })
   // Mexerica (MEP-1539): /sidechat goes to a new topic of the Bot, never to the Bot.
   const send: ComposerSend = (text, filePaths, mentions, options) =>
@@ -377,7 +395,8 @@ export function ChannelPane({
     } catch (error) {
       setSending((posts) => posts.filter((post) => post.id !== id))
       toast.apiError(t('Could not send the message'), error)
-      if (!options?.confirm) setRestore({ text, filePaths: paths, nonce: Date.now() })
+      if (!options?.confirm)
+        giveBack(text, { filePaths: paths, mentions, unsent: { key, id, reply } })
       setReplying((current) => current ?? reply ?? null)
 
       return false
@@ -486,7 +505,17 @@ export function ChannelPane({
             )}
           </>
         }
-        actions={bot && botOwned && <IncognitoToggle bot={bot} />}
+        actions={
+          <>
+            <ChatSummaryButton
+              teamId={teamId}
+              sessionId={channelId}
+              kind="channel"
+              visible={visible}
+            />
+            {bot && botOwned && <IncognitoToggle bot={bot} />}
+          </>
+        }
         className={titlebarClassName}
         scrollRef={scrollRef}
         onOpenTask={canOpenTask ? (onOpenTask ?? onOpenSession) : undefined}
@@ -497,7 +526,6 @@ export function ChannelPane({
         <BotTopicStrip
           teamId={teamId}
           bot={bot}
-          botName={title}
           current={channelId}
           mainChatId={channelId}
           onOpen={onOpenSession}
@@ -675,7 +703,6 @@ export function ChannelPane({
                 owned={botOwned}
                 botState={botState}
                 onOpenTask={canOpenTask ? (onOpenTask ?? onOpenSession) : undefined}
-                onEdited={refresh}
                 onOpenSession={onOpenSession}
                 onOpenLink={onOpenNuphosLink}
                 credentials={questions.credentials}

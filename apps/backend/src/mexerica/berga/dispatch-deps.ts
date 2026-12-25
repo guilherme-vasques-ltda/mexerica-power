@@ -89,14 +89,17 @@ export const botActor = (doc: BergaRequestDoc, botId: string): ThreadActor => ({
   locale: doc.locale,
 })
 
-/** On what a request sends once a report not only the owner asked for is in it (own-request/mark.ts). */
-export async function reportedForOthers(doc: BergaRequestDoc): Promise<{ askedByOthers?: true }> {
+/** On what a request sends: where it was asked, and whether a report in it is not only the owner's (own-request/mark.ts). */
+export async function requestMarks(doc: BergaRequestDoc) {
   const report = await taskReports().findOne(
     { sessionId: { $in: doc.steps.map((step) => step.sessionId) }, askedByOthers: true },
     { projection: { _id: 1 } },
   )
 
-  return report ? { askedByOthers: true } : {}
+  return {
+    askedFrom: { sessionId: doc.originSessionId, at: doc.createdAt.toISOString() },
+    ...(report ? { askedByOthers: true as const } : {}),
+  }
 }
 
 export async function stopTask(doc: BergaRequestDoc, step: StoredStep) {

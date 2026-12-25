@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_compact_hint">Liberta a memória da IA sem alterar as suas mensagens</string>
+    <string name="mexerica_compact_running">A compactar a conversa…</string>
+    <string name="mexerica_compact_done">Conversa compactada. As suas mensagens não mudaram.</string>
+    <string name="mexerica_compact_renewed">A IA iniciou uma sessão nova com as mensagens recentes. Os detalhes mais antigos saíram da memória dela.</string>
+    <string name="mexerica_compact_nothing">Ainda não há nada para compactar.</string>
+    <string name="mexerica_compact_busy">A IA está ocupada ou à sua espera. Tente novamente quando terminar.</string>
+    <string name="mexerica_compact_offline">A IA está offline. Tente novamente quando voltar.</string>
+    <string name="mexerica_compact_failed">Não foi possível compactar a conversa. Tente novamente.</string>
+    <string name="mexerica_compact_unconfirmed">A IA não confirmou a compactação.</string>
+    <string name="mexerica_compact_not_owner">Só o proprietário pode compactar esta conversa.</string>
+    <string name="mexerica_compact_old_server">Atualize o servidor para compactar conversas.</string>
+    <string name="mexerica_compact_alone">Envie /compact sozinho, sem texto nem ficheiros.</string>
+    <string name="mexerica_compact_private">No modo incógnito cada mensagem começa do zero, por isso não há nada para compactar.</string>
+    <string name="mexerica_compact_no_ai">Nenhuma IA responde neste chat.</string>
+    <string name="mexerica_compact_connection">Verifique sua ligação e tente de novo.</string>
+    <string name="mexerica_compact_confirm_title">Iniciar uma sessão nova da IA?</string>
+    <string name="mexerica_compact_confirm_body">O Mexerica não encontrou como compactar esta IA. Uma sessão nova reinicia o contexto dela só com as mensagens recentes. As suas mensagens continuam no chat, mas a IA perde os detalhes mais antigos, e isto não pode ser anulado.</string>
+    <string name="mexerica_compact_confirm">Iniciar sessão nova</string>
+    <string name="mexerica_compact_unchanged">Nada mudou. A conversa não foi compactada.</string>
+</resources>

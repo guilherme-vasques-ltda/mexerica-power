@@ -20,8 +20,11 @@ import { ActivityDetailMenu } from '../../mexerica/activity-detail/ActivityDetai
 import { BergaFace, bergaSummary, bergaTitle } from '../../mexerica/berga/summary'
 import { TowerSidePanel, TowerToggle } from '../../mexerica/berga/TowerSide'
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
+import { InterviewMenuItem } from '../../mexerica/bot-interview/InterviewEntry'
+import { TopicHeadingBot } from '../../mexerica/bot-topics/TopicHeadingBot'
 import { useBotTopicOf } from '../../mexerica/bot-topics/topicOf'
 import { useBotTopicName } from '../../mexerica/bot-topics/topics'
+import { ChatSummaryButton } from '../../mexerica/chat-summary/ChatSummaryButton'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
 import { ProjectCommandsDock } from '../../mexerica/project-workspaces/commands-dock.ts'
 
@@ -170,7 +173,8 @@ export function WorkspaceAgentPane({
             className="titlebar-drag flex min-w-0 flex-1 self-stretch items-center gap-2 overflow-hidden text-[13px] font-medium text-secondary"
           >
             {berga && <BergaFace />}
-            {selectedSessionId && !berga && (
+            {topicBot && <TopicHeadingBot teamId={teamId} bot={topicBot} />}
+            {selectedSessionId && !berga && !topicBot && (
               <AgentAvatar
                 agentId={selectedSessionId}
                 provider={currentHeading.runtime}
@@ -179,23 +183,26 @@ export function WorkspaceAgentPane({
                 animated
               />
             )}
-            <EditableConversationTitle
-              key={`title-${selectedSessionId ?? 'home'}`}
-              sessionId={selectedSessionId}
-              teamId={teamId}
-              title={
-                selectedSessionId
-                  ? (topicName ?? bergaTitle(berga, currentHeading.title))
-                  : t('New Task')
-              }
-              canRename={mayRename}
-              editing={renamingSessionId === selectedSessionId}
-              onEditingChange={(editing) =>
-                setRenamingSessionId((current) =>
-                  editing ? selectedSessionId : current === selectedSessionId ? null : current,
-                )
-              }
-            />
+            {/* In a topic the title is where the person is, as strong as a group chat's name. */}
+            <span className={clsx(topicBot ? 'flex min-w-0 text-main' : 'contents')}>
+              <EditableConversationTitle
+                key={`title-${selectedSessionId ?? 'home'}`}
+                sessionId={selectedSessionId}
+                teamId={teamId}
+                title={
+                  selectedSessionId
+                    ? (topicName ?? bergaTitle(berga, currentHeading.title))
+                    : t('New Task')
+                }
+                canRename={mayRename}
+                editing={renamingSessionId === selectedSessionId}
+                onEditingChange={(editing) =>
+                  setRenamingSessionId((current) =>
+                    editing ? selectedSessionId : current === selectedSessionId ? null : current,
+                  )
+                }
+              />
+            </span>
             {!berga && project.badge}
             {savedSessionId && !berga && (
               <SessionTitlebarResources
@@ -218,6 +225,14 @@ export function WorkspaceAgentPane({
               onOpenComputers={() => openSettingsSection('workspace.computers')}
             />
           )}
+          {savedSessionId && (
+            <ChatSummaryButton
+              teamId={teamId}
+              sessionId={savedSessionId}
+              kind="agent"
+              visible={foreground && !ws.mainPageOpen && !workspaceExpanded}
+            />
+          )}
           {selectedSessionId && <ActivityDetailMenu />}
           {savedSessionId && !berga && !topicBot && (
             <SessionHeaderMenu
@@ -232,7 +247,18 @@ export function WorkspaceAgentPane({
               onRename={() => setRenamingSessionId(savedSessionId)}
               onFork={() => setAgentSidebarPendingFork(savedSessionId)}
               canFork={!selectedSessionReadOnly && !project.managed}
-              projectMenu={project.menu}
+              projectMenu={
+                <>
+                  {mayRename && (
+                    <InterviewMenuItem
+                      teamId={teamId}
+                      sessionId={savedSessionId}
+                      name={currentHeading.title}
+                    />
+                  )}
+                  {project.menu}
+                </>
+              }
               onClosePane={pane?.split ? pane.closePane : undefined}
               summaryInMenu={tight}
             />

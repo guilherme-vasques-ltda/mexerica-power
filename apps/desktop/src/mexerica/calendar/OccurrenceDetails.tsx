@@ -1,5 +1,6 @@
 import { t } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
+import { scheduleSummary } from '../../views/triggers/cron'
 import { zoneLabel } from '../../views/triggers/cronTime'
 import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { WebhookDeliveryStatus } from '../WebhookDeliveryStatus'
@@ -50,8 +51,12 @@ export function OccurrenceDetails({
       {row.trigger.triggerType === 'webhook' && row.trigger.lastWebhookDelivery && (
         <WebhookDeliveryStatus delivery={row.trigger.lastWebhookDelivery} />
       )}
-      {row.trigger.scheduleDescription && (
-        <p className="break-words">{row.trigger.scheduleDescription}</p>
+      {row.trigger.triggerType === 'place' ? (
+        <p className="break-words">{scheduleSummary(row.trigger)}</p>
+      ) : (
+        row.trigger.scheduleDescription && (
+          <p className="break-words">{row.trigger.scheduleDescription}</p>
+        )
       )}
       {row.trigger.canManage && (
         <div className="flex flex-wrap gap-2">

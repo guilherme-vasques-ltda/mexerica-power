@@ -16,12 +16,15 @@ export const checkKeys = {
   list: (teamId: string, userId: string) => [...checkKeys.all(teamId, userId), 'list'] as const,
 }
 
-/** Whether this team's server has them on. An old server (404) or any refusal says no. */
+/**
+ * Whether this team's server has them on. An old one (404) says no; any other failure throws, so the
+ * last answer stays.
+ */
 async function checksSupported(teamId: string): Promise<boolean> {
   try {
     return announcesChecks(await askHome(teamId, { kind: 'capabilities' }))
   } catch (error) {
-    if (error instanceof HomeError) return false
+    if (error instanceof HomeError && error.status === 404) return false
     throw error
   }
 }

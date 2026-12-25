@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/middleware/auth/core.ts",
-          "version": "repo-file-v1:sha256:a4ca777ac1a2156df6f6a017200016c0303436af406d791a935134ebcbf58845"
+          "version": "repo-file-v1:sha256:2ecd32fb88f01a0a4f4369ee8d6d9f1b40f211c5eaf9c741593c7cf87167ce28"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/identity/sessions.ts",
-          "version": "repo-file-v1:sha256:41642025fe8414e913e993a76a8f70ea7788753f44ad254936e409efc5542df8"
+          "version": "repo-file-v1:sha256:7ccf2868981239f340911b95992da8a37aad5c9e4d149a89ed595a881eada1e8"
         }
       ]
     },
@@ -38,17 +38,17 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/identity/token.ts#L18-L86",
-          "version": "repo-lines-v1:sha256:98c70fe20c0178d1c1ccf11d14e7f370c7436f23f5d8d63cf71e068a32a8ac77:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNzZkODg3NDcwMGNmOGE3MmM2NDcyZGJmY2U5ZmQ2YTUxMTMzNDEzNjA1ZGEzNzdiYWJlZjNjOGE2MzZlMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlNzU5YjU2YzgzMTYzYmQxOGMwZDMzODc4MWVhMGNkZDFjMjZmYWY5MmZlNGYyOWIzODk4MWQ3ZjAxYTE3NTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2ZjVlZTQ1MTY5MTdiZGYwZmVlMjUyNTZiMTE4YjRkNDllZTgzMzZiYTc0Y2NmNTc4ZDU1YTc0Njk0NmZmN2QifQ"
+          "version": "repo-lines-v1:sha256:98721efb5c0987c716ae9ec50c237828f1a712b06aab14d24cb50968a84c3574:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiZjE4NDkxN2QwMjM1ZGRmNjEzM2Q2ZDRhMDNiMmJkYTA3NGU2ZjRlOThiMDkyMDBhMWQ1MDM0MmRjMWY0NDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1NWFjMWJlMmE5MDU1ZDJjZjBkMDJiNmY1MjU5YTBjNzE3ZDZlYjNiZjQzOTE3YTI2YmI0ZmRlZDY1YmJhMmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5MWFmYTZkNWEyZTk5NDU5ZDA5OTVkNDczNDEyZTE5NjBjZGVhMGI0YjFhYzRkYmZkNjBmZTliZDdiMTgxOTgifQ"
         }
       ]
     },
     {
       "id": "claim_b95b54bd29cc4e209b9a7492c6087e75",
-      "statement": "authenticateToken checks a live session first, then a run JWT, and loads the user relative to the credential's issue time; JWT-authenticated requests are flagged as agent runs.",
+      "statement": "authenticateToken checks a live session first, then a run JWT; JWT-authenticated requests are flagged as agent runs.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/identity/auth.ts",
-          "version": "repo-file-v1:sha256:3fae4a60a5c9ee1b9b7e824a3779b445dd99892a8103a88dcb80d9fdb3ea82d4"
+          "version": "repo-file-v1:sha256:e9ad476c7a6aece80064e880d9764e08f49054a1255d068c1c8911da6147e4d7"
         }
       ]
     },
@@ -61,12 +61,8 @@
           "version": "repo-file-v1:sha256:fa225ccf161b4e9f517d5027a1115fadfff1aff3df02c688db900d29161b0ee0"
         },
         {
-          "resource": "repo://apps/backend/src/middleware/auth/core.ts",
-          "version": "repo-file-v1:sha256:a4ca777ac1a2156df6f6a017200016c0303436af406d791a935134ebcbf58845"
-        },
-        {
           "resource": "repo://apps/backend/src/routes/team-mcp-step-up.test.ts",
-          "version": "repo-file-v1:sha256:5a75e5cdb016323a0a8f14c4593b5815e570749dc1eb03a3890dac11c65adb62"
+          "version": "repo-file-v1:sha256:e1f4b58e838fe12214d98645939a31621de446692345e385646b045de4e404c8"
         }
       ]
     },
@@ -93,8 +89,8 @@
           "version": "repo-lines-v1:sha256:66d38cca4a3b4bc3f35e4417242f70bb2fa27a32c59fdb72c5f280d311130646:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMzhjY2E0YTNiNGJjM2YzNWU0NDE3MjQyZjcwYmIyZmEyN2EzMmM1OWZkYjcyYzVmMjgwZDMxMTEzMDY0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMzhjY2E0YTNiNGJjM2YzNWU0NDE3MjQyZjcwYmIyZmEyN2EzMmM1OWZkYjcyYzVmMjgwZDMxMTEzMDY0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTNkODNkMWJkY2E1MjNkYmU0NWViMTE4NjA2NDM0Nzg0OGFhMDgyYTFhYjVhYTdhMDM3NTc0MDY0NmVjOWZmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDZkMTBjMjliZWUzMTVkZWQ0NjhkOWUxYjVhYzRlOWJmNDY0ZDE0MTYyZmYxNDE2ODc0ZWQ0ZjFkNTI1YjU5ZiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L118-L159",
-          "version": "repo-lines-v1:sha256:53df5c72ab5b8672f8d8a4c2b0d42125e900b72fc7dcb86f2342599a875933a7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0OTRlZWZlZmFlYWM4YWFlYTAxYzhjNTNlMzUyN2E3OGU0MDE1YzNlNzk5ZDUxMzg3OTZlNWJjYzkxODM4NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlMmNmODNmMjU1NDIwODc3NTQ2MDAwZTdiOGQwODY2Y2ZkZjhiYWI4ODBjYWM5M2M0NjY1Y2EwZTUxNTRiYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyOWYzYzM0ZDk2NWFkNTVhYTQxNWQyYTI4NGMwMTZjNGRlZDNjMmZhZjNlYzdjOWE3NDNhODcwYzE1ZDhmMTYifQ"
+          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L152-L193",
+          "version": "repo-lines-v1:sha256:3af9d7333eb1117b4066564df368f3cda5ef8e7368ebc73a2c61636ecaae9af5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4MDllYzlmNTIyNDlmOWUxOGVjYmJjYzQ1NzkxNWI3NDU5MTY4OWRlYjg1MzVmNGE2NzUyYTY5OWRiZjA3ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzNGU4ZmQxZjIwN2E3ZDQ4MDg4YjBlOGExZWNkMTM0ODU1NTA1NzYyOTU2OGUzYjM1MWIwZjRjYThjNWI1MzAifQ"
         }
       ]
     },
@@ -200,7 +196,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/identity/password.ts",
-          "version": "repo-file-v1:sha256:b80000a0b460614cefb1942fc81b16469e539c62f3b2b1dd38847f89cb0ff429"
+          "version": "repo-file-v1:sha256:dc151495bbc264af820377fddad984e758f250e209a56f19a7e1237131c918d6"
         },
         {
           "resource": "repo://apps/backend/src/lib/identity/password.test.ts",
@@ -218,7 +214,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/middleware/auth/core.ts",
-          "version": "repo-file-v1:sha256:a4ca777ac1a2156df6f6a017200016c0303436af406d791a935134ebcbf58845"
+          "version": "repo-file-v1:sha256:2ecd32fb88f01a0a4f4369ee8d6d9f1b40f211c5eaf9c741593c7cf87167ce28"
         }
       ]
     },
@@ -231,12 +227,8 @@
           "version": "repo-file-v1:sha256:fa225ccf161b4e9f517d5027a1115fadfff1aff3df02c688db900d29161b0ee0"
         },
         {
-          "resource": "repo://apps/backend/src/middleware/auth/core.ts",
-          "version": "repo-file-v1:sha256:a4ca777ac1a2156df6f6a017200016c0303436af406d791a935134ebcbf58845"
-        },
-        {
           "resource": "repo://apps/backend/src/routes/team-mcp-step-up.test.ts",
-          "version": "repo-file-v1:sha256:5a75e5cdb016323a0a8f14c4593b5815e570749dc1eb03a3890dac11c65adb62"
+          "version": "repo-file-v1:sha256:e1f4b58e838fe12214d98645939a31621de446692345e385646b045de4e404c8"
         }
       ]
     },
@@ -249,8 +241,8 @@
           "version": "repo-lines-v1:sha256:66d38cca4a3b4bc3f35e4417242f70bb2fa27a32c59fdb72c5f280d311130646:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMzhjY2E0YTNiNGJjM2YzNWU0NDE3MjQyZjcwYmIyZmEyN2EzMmM1OWZkYjcyYzVmMjgwZDMxMTEzMDY0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMzhjY2E0YTNiNGJjM2YzNWU0NDE3MjQyZjcwYmIyZmEyN2EzMmM1OWZkYjcyYzVmMjgwZDMxMTEzMDY0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTNkODNkMWJkY2E1MjNkYmU0NWViMTE4NjA2NDM0Nzg0OGFhMDgyYTFhYjVhYTdhMDM3NTc0MDY0NmVjOWZmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDZkMTBjMjliZWUzMTVkZWQ0NjhkOWUxYjVhYzRlOWJmNDY0ZDE0MTYyZmYxNDE2ODc0ZWQ0ZjFkNTI1YjU5ZiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L118-L159",
-          "version": "repo-lines-v1:sha256:53df5c72ab5b8672f8d8a4c2b0d42125e900b72fc7dcb86f2342599a875933a7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0OTRlZWZlZmFlYWM4YWFlYTAxYzhjNTNlMzUyN2E3OGU0MDE1YzNlNzk5ZDUxMzg3OTZlNWJjYzkxODM4NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlMmNmODNmMjU1NDIwODc3NTQ2MDAwZTdiOGQwODY2Y2ZkZjhiYWI4ODBjYWM5M2M0NjY1Y2EwZTUxNTRiYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyOWYzYzM0ZDk2NWFkNTVhYTQxNWQyYTI4NGMwMTZjNGRlZDNjMmZhZjNlYzdjOWE3NDNhODcwYzE1ZDhmMTYifQ"
+          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L152-L193",
+          "version": "repo-lines-v1:sha256:3af9d7333eb1117b4066564df368f3cda5ef8e7368ebc73a2c61636ecaae9af5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4MDllYzlmNTIyNDlmOWUxOGVjYmJjYzQ1NzkxNWI3NDU5MTY4OWRlYjg1MzVmNGE2NzUyYTY5OWRiZjA3ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzNGU4ZmQxZjIwN2E3ZDQ4MDg4YjBlOGExZWNkMTM0ODU1NTA1NzYyOTU2OGUzYjM1MWIwZjRjYThjNWI1MzAifQ"
         }
       ]
     }

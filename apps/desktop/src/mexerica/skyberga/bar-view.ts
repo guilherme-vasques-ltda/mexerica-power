@@ -1,0 +1,265 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// What the bar at the top of the screen says, in a few words. Pure, like `hud-view.ts`.
+import { canResumeSession } from './bridge.ts'
+import { COMES_BACK } from './live-view.ts'
+import { captionTail } from './useLiveCaptions.ts'
+import { sky, skyLanguage } from './copy.ts'
+
+import type { BarEnding, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
+import type { MexeriquinhaState } from '../mexeriquinhaState.ts'
+import type { CommandError, SessionSnapshot } from './bridge.ts'
+import type { BarKey } from './copy.bar.ts'
+import type { SkyKey, SkyLanguage } from './copy.ts'
+import type { HudTone } from './hud-view.ts'
+import type { HudLive } from './useHudLive.ts'
+
+export type BarView = {
+  mascot: MexeriquinhaState
+  tone: HudTone
+  running: boolean
+  title: string
+  /** The title of the bar when it is small: the state alone. */
+  short: string
+  detail: string | null
+  /** What Continue also puts back on the air. */
+  back: string | null
+  /** What may still be going on during a pause, and where to look. */
+  warning: string | null
+  /** The last thing said, while Live is on the air. */
+  said: { who: 'user' | 'model'; text: string } | null
+  /** What Live is sending right now. */
+  onAir: { mic: boolean; screen: boolean }
+  action: 'pause' | 'resume' | null
+  canResume: boolean
+  end: 'stop' | 'close'
+  /** The person has something to answer, or something failed: the bar opens by itself. */
+  attention: boolean
+  ending: BarEnding | null
+}
+
+export const NO_ACTIVITY: BarUpdate = {
+  step: null,
+  needs: null,
+  hold: false,
+  ending: null,
+  halt: 'stopped',
+  notch: null,
+  home: true,
+}
+
+type Acting = Extract<SessionSnapshot, { state: 'acting' }>['action']
+const THING: Record<BarEnding['what'], BarKey> = {
+  form: 'Form',
+  message: 'Message',
+  note: 'Note',
+  file: 'File',
+  other: 'Item',
+}
+
+const DOING: Record<Acting, BarKey> = {
+  show: 'Showing',
+  click: 'Clicking',
+  type_text: 'Typing',
+  scroll: 'Scrolling',
+  get_browser_state: 'Reading',
+  browser_click: 'Clicking',
+  browser_type: 'Typing',
+  browser_navigate: 'Opening',
+}
+
+export type BarInput = {
+  snapshot: SessionSnapshot | null
+  refused?: CommandError | null
+  live?: HudLive
+  /** The person is talking to the microphone of the panel. */
+  recording?: boolean
+  update?: BarUpdate
+  language?: SkyLanguage
+}
+
+/** Live has a question or a problem of its own, not the pause it shares with the session. */
+export const liveNeedsPerson = (live: HudLive | undefined, snapshot: SessionSnapshot | null) =>
+  live !== undefined &&
+  (live.question !== null ||
+    live.preparingVoiceConnection ||
+    live.setup !== null ||
+    live.error !== null ||
+    live.view.phase === 'unknown' ||
+    (live.view.phase === 'paused' &&
+      snapshot?.state !== 'paused_human' &&
+      live.view.pause?.reason !== 'user_interrupted'))
+
+const sending = (live: HudLive | undefined, medium: 'mic' | 'screen') =>
+  live?.view.media.some(({ kind, state }) => kind === medium && state === 'live') ?? false
+
+type Part = Pick<BarView, 'mascot' | 'tone' | 'title'> & Partial<BarView>
+
+function pausedPart(
+  snapshot: Extract<SessionSnapshot, { state: 'paused_human' }>,
+  { live, update = NO_ACTIVITY }: BarInput,
+  say: (key: SkyKey) => string,
+): Part {
+  const { halt } = update
+  const unsure = halt === 'unconfirmed'
+  const stopped = unsure || halt === 'stopped'
+  const { pauseReason } = snapshot
+  const back = live?.view.pause?.comesBack
+  const secure = pauseReason === 'secureInput'
+  const lost = pauseReason === 'tapLost' || pauseReason === 'disconnected'
+
+  return {
+    mascot: secure || unsure ? 'precisa-resposta' : stopped ? 'dormindo' : 'livre',
+    tone: secure || unsure ? 'attention' : 'warning',
+    title: say(secure || unsure ? 'I need you' : stopped ? 'Paused' : 'Pausing…'),
+    // What comes back already says that Continue goes on, so it takes the place of that line.
+    detail:
+      !secure && !lost && (back || unsure || !stopped)
+        ? null
+        : say(
+            secure
+              ? 'Leave the password field, then choose Continue.'
+              : lost
+                ? halt === 'stopped'
+                  ? 'I stopped to be safe. Continue comes back when I can go on.'
+                  : 'Continue comes back when I can go on.'
+                : 'I stopped. Choose Continue when you want me back.',
+          ),
+    back: back ? say(COMES_BACK[back]) : null,
+    warning: unsure ? say('I could not confirm that I stopped in Chrome. Check it there.') : null,
+    action: 'resume',
+  }
+}
+
+function idlePart(
+  { live, recording }: BarInput,
+  step: string | null,
+  say: (key: SkyKey) => string,
+): Part {
+  const phase = live?.view.phase
+
+  // Between two steps of the same work it is still working.
+  if (step) return { mascot: 'trabalhando', tone: 'brand', running: true, title: step }
+  if (phase === 'connecting')
+    return { mascot: 'livre', tone: 'neutral', title: say('Getting ready') }
+  if (phase === 'speaking')
+    return { mascot: 'livre', tone: 'brand', running: true, title: say('Speaking') }
+  if (recording || (phase === 'listening' && sending(live, 'mic')))
+    return { mascot: 'livre', tone: 'brand', running: true, title: say('Listening') }
+
+  return {
+    mascot: 'livre',
+    tone: 'neutral',
+    title: say('Ready'),
+    detail: say('Tell me what to do.'),
+  }
+}
+
+function partOf(input: BarInput, say: (key: SkyKey) => string): Part {
+  const { snapshot, refused, update = NO_ACTIVITY } = input
+  const asking = {
+    mascot: 'precisa-resposta',
+    tone: 'attention',
+    title: say('I need you'),
+  } as const
+  const working = { mascot: 'trabalhando', tone: 'brand', running: true } as const
+  const failed = { mascot: 'erro', tone: 'danger', title: say('It did not work') } as const
+
+  if (!snapshot)
+    return { ...(refused ? failed : idlePart(input, null, say)), action: null, end: 'close' }
+  switch (snapshot.state) {
+    case 'pointing':
+      return { ...working, title: say('Pointing') }
+    case 'observing':
+      return { ...working, title: say('Looking'), detail: update.step }
+    case 'acting':
+      return {
+        ...working,
+        title: say(DOING[snapshot.action]),
+        detail: update.step ?? snapshot.overlay.appName,
+      }
+    case 'awaiting_approval':
+    case 'confirming_crop':
+      return { ...asking, detail: say('Answer below.') }
+    case 'paused_human':
+      return pausedPart(snapshot, input, say)
+    case 'error':
+      return failed
+    case 'stopped':
+      return {
+        mascot: 'dormindo',
+        tone: 'neutral',
+        title: say('Finished'),
+        action: null,
+        end: 'close',
+      }
+    case 'idle':
+      return idlePart(input, update.step, say)
+  }
+}
+
+export function barView(input: BarInput): BarView {
+  const { snapshot, live, refused, update = NO_ACTIVITY, language = skyLanguage() } = input
+  const say = (key: SkyKey, vars?: Record<string, string>) => sky(key, vars, language)
+  const part = partOf(input, say)
+  const ending = snapshot?.state === 'idle' || snapshot?.state === 'error' ? update.ending : null
+  const needs = !ending && snapshot && snapshot.state !== 'stopped' ? update.needs : null
+  const phase = live?.view.phase
+  const who = phase === 'speaking' ? 'model' : 'user'
+  const said = phase === 'speaking' || phase === 'listening' ? live?.captions[who] : null
+  const onAir = { mic: sending(live, 'mic'), screen: sending(live, 'screen') }
+  // It goes on until told to stop, and “say stop” only holds while something is listening.
+  const goesOn = part.running === true && update.hold
+  const spoken = goesOn && onAir.mic
+  const short = ending
+    ? ending.count > 1
+      ? say('Items: {count}', { count: String(ending.count) })
+      : say(THING[ending.what])
+    : needs
+      ? say('I need you')
+      : (part.short ?? part.title)
+
+  return {
+    running: false,
+    detail: null,
+    back: null,
+    warning: null,
+    action: 'pause',
+    end: 'stop',
+    ...part,
+    ending,
+    ...(ending
+      ? ({ mascot: 'precisa-resposta', tone: 'attention', running: false, detail: null } as const)
+      : {}),
+    ...(goesOn && !spoken ? { detail: say('Esc twice pauses. Stop ends it.') } : {}),
+    ...(needs ? { mascot: 'precisa-resposta', tone: 'attention', detail: needs } : {}),
+    title:
+      needs || ending
+        ? short
+        : spoken
+          ? say('{action}… say “stop”', { action: part.title })
+          : part.title,
+    short,
+    onAir,
+    said: said ? { who, text: captionTail(said) } : null,
+    canResume: canResumeSession(snapshot),
+    attention:
+      Boolean(ending) ||
+      needs !== null ||
+      Boolean(refused) ||
+      snapshot?.state === 'awaiting_approval' ||
+      snapshot?.state === 'confirming_crop' ||
+      snapshot?.state === 'error' ||
+      (snapshot?.state === 'paused_human' &&
+        (snapshot.pauseReason === 'secureInput' || update.halt === 'unconfirmed')) ||
+      liveNeedsPerson(live, snapshot),
+  }
+}
+
+/** The bar already says the state, so its body keeps only failures, and hints only while open. */
+export function barBodyView<V extends { notice: { kind: string } | null }>(view: V, open: boolean) {
+  return {
+    ...view,
+    notice: view.notice?.kind === 'error' ? view.notice : null,
+    ...(open ? {} : { hint: null, summary: null, evidence: null }),
+  }
+}

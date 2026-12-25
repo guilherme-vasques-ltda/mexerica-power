@@ -19,13 +19,16 @@
     <string name="fixed_image_prepare_failed">Nie udało się przygotować obrazu.</string>
     <string name="fixed_choose_from_files">Wybierz ten plik z Plików.</string>
     <string name="fixed_model_unavailable">Model niedostępny</string>
-    <string name="fixed_model_label">Modelka</string>
+    <string name="fixed_model_label">Model</string>
     <string name="fixed_started">Rozpoczęło się</string>
     <string name="fixed_messaged">Wiadomość</string>
     <string name="fixed_continue_in_agent">Kontynuuj w zadaniu</string>
     <string name="fixed_open_agent">Otwórz zadanie</string>
     <string name="fixed_schedule">Harmonogram: %1$s (UTC)</string>
     <string name="fixed_webhook_when">Gdy nadejdzie webhook</string>
+    <string name="fixed_place_arrive">Gdy dotrzesz do miejsca</string>
+    <string name="fixed_place_leave">Gdy opuścisz miejsce</string>
+    <string name="fixed_place_run_body">Uruchomi się naprawdę, z uprawnieniami tej automatyzacji.</string>
     <string name="fixed_starting_computer">Uruchamianie komputera…</string>
     <string name="fixed_you">Ty</string>
     <string name="fixed_for_ios">Mexerica dla iOS</string>

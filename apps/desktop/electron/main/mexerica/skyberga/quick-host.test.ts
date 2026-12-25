@@ -434,3 +434,169 @@ test('find with a term reports the real refusal when find could not open', async
   assert.ok(result?.handled && !result.ok)
   assert.equal(result.error, 'quick_protected_app')
 })
+
+test('stop, continue and end do the same said and written, and "continue" alone is conversation', async () => {
+  const calls: string[] = []
+  let paused = false
+  const grant = { sessionId: 's', generation: 1, mode: 'act' }
+  const hooks = createQuickHostHooks(
+    coreType({
+      values: () => ({ enabled: true, quick: { enabled: true, instant: false }, userApps: [] }),
+      active: () => grant,
+      controller: {
+        grant: () => grant,
+        snapshot: () => ({ state: paused ? 'paused_human' : 'idle' }),
+      },
+      work: {
+        paused: () => paused,
+        pause: () => {
+          paused = true
+          calls.push('pause')
+        },
+        resume: async () => {
+          paused = false
+          calls.push('resume')
+
+          return true
+        },
+      },
+      stop: () => void calls.push('stop'),
+    }),
+  )
+  const done = { handled: true, ok: true, intent: 'control' }
+
+  assert.equal(await hooks.control('resume'), false)
+  assert.deepEqual(await hooks.onQuickText('continua'), { handled: false })
+  assert.deepEqual(calls, [])
+  assert.equal(await hooks.control('pause'), true)
+  assert.equal(await hooks.control('resume'), true)
+  assert.deepEqual(await hooks.onQuickText('pare'), done)
+  assert.deepEqual(await hooks.onQuickText('continue'), done)
+  assert.deepEqual(await hooks.onQuickText('encerrar'), done)
+  assert.deepEqual(calls, ['pause', 'resume', 'pause', 'resume', 'stop'])
+})
+
+test('volume needs no window in front, and "again" repeats only the command just before it', async () => {
+  const volume: string[] = []
+  let sessionId = 's1'
+  let mode = 'act'
+  let works: boolean | 'throws' = true
+  let paused = false
+  let instant = true
+  const grant = () => ({ sessionId, generation: 1, mode })
+  const hooks = createQuickHostHooks(
+    coreType({
+      values: () => ({
+        enabled: true,
+        quick: { enabled: true, instant, instantInShow: true },
+        userApps: [],
+      }),
+      active: grant,
+      controller: { grant, snapshot: () => ({ state: 'idle' }) },
+      driver: { surface: () => assert.fail('the volume reads no window') },
+      ink: { clear: async () => ({ cleared: 0 }) },
+      work: {
+        pause: () => {
+          paused = true
+        },
+        paused: () => paused,
+        resume: async () => {
+          paused = false
+
+          return true
+        },
+      },
+    }),
+    undefined,
+    undefined,
+    'darwin',
+    async (action) => {
+      volume.push(action)
+      if (works === 'throws') throw new Error('broken')
+
+      return works
+    },
+  )
+  const done = { handled: true, ok: true, intent: 'volume' }
+
+  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  assert.deepEqual(await hooks.onQuickText('aumenta o volume'), done)
+  assert.deepEqual(await hooks.onQuickText('De novo.'), done)
+  assert.deepEqual(await hooks.onQuickText('again'), done)
+  assert.deepEqual(volume, ['up', 'up', 'up'])
+  // Something else came in between, or it is another session.
+  await hooks.onQuickText('explica esta tela')
+  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  await hooks.onQuickText('turn it down')
+  sessionId = 's2'
+  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  works = false
+  const refused = await hooks.onQuickText('mute')
+
+  assert.equal(refused.handled && !refused.ok && refused.error, 'quick_unsupported')
+  // The Bot never gets "again" after a command that failed: it would repeat its own last task.
+  const refusal = { handled: true, ok: false, intent: 'control', error: 'quick_not_repeated' }
+
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  assert.deepEqual(await hooks.onQuickText('again'), refusal)
+  mode = 'show'
+  // Also with light navigation allowed in Show me.
+  const show = await hooks.onQuickText('mute')
+
+  assert.equal(show.handled && !show.ok && show.error, 'quick_not_allowed')
+  assert.deepEqual(volume, ['up', 'up', 'up', 'down', 'mute'])
+  mode = 'act'
+  volume.length = 0
+  // Pausing and continuing, by voice or in writing, leaves nothing to repeat.
+  works = true
+  for (const words of [null, 'para']) {
+    await hooks.onQuickText('mute')
+    if (words) await hooks.onQuickText(words)
+    else await hooks.control('pause')
+    await hooks.control('resume')
+    assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  }
+  assert.deepEqual(volume, ['mute', 'mute'])
+  // One that breaks, or is still going, is not repeated either.
+  works = 'throws'
+  await assert.rejects(hooks.onQuickText('unmute'))
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  works = true
+  const going = hooks.onQuickText('turn it up')
+
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  await going
+  assert.deepEqual(volume.splice(0), ['mute', 'mute', 'unmute', 'up'])
+  // Pausing while one is still going: its late answer is nothing to repeat.
+  const late = hooks.onQuickText('mute')
+
+  await hooks.control('pause')
+  await hooks.control('resume')
+  await late
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  // A message to the conversation, written or sent by voice, takes the place of the command.
+  for (const message of ['explica esta tela', null]) {
+    await hooks.onQuickText('mute')
+    if (message) await hooks.onQuickText(message)
+    else hooks.forget()
+    assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  }
+  const forgotten = hooks.onQuickText('mute')
+
+  hooks.forget()
+  await forgotten
+  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  // A pause alone, without continuing, already ends what could be repeated.
+  await hooks.onQuickText('mute')
+  await hooks.onQuickText('para')
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  await hooks.control('resume')
+  // A repetition that nothing here takes is refused, never handed to the Bot.
+  await hooks.onQuickText('mute')
+  instant = false
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  instant = true
+  for (const words of ['mudo', 'sem som', 'tá sem som', 'mais alto', 'mais baixo'])
+    assert.deepEqual(await hooks.onQuickText(words), { handled: false }, words)
+  assert.deepEqual(volume, Array(6).fill('mute'))
+})

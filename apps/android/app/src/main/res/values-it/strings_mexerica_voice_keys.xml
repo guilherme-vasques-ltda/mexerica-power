@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_keys_title">I tuoi tasti vocali</string>
-    <string name="mexerica_voice_keys_help">Le chiamate in tempo reale e le voci del fornitore utilizzano la tua chiave, fatturata dal fornitore. La chiave viene controllata, quindi archiviata crittografata sul server; non verrà mai più mostrato e non raggiungerà mai il tuo Bots o la chat.</string>
+    <string name="mexerica_voice_keys_help">Le chiamate in tempo reale e le voci del fornitore utilizzano la tua chiave, fatturata dal fornitore. La chiave viene controllata, quindi archiviata crittografata sul server; non verrà mai più mostrato e non raggiungerà mai i tuoi Bot o la chat.</string>
     <string name="mexerica_voice_key_none">Nessuna chiave</string>
     <string name="mexerica_voice_key_ending">Chiave che termina con %1$s</string>
     <string name="mexerica_voice_key_broken">La chiave che termina con %1$s ha smesso di funzionare</string>

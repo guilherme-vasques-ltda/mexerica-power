@@ -27,15 +27,18 @@ import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
 import { teamUiCatalog } from '@/mexerica/chat-ui/previews-routes'
 import { renderUiTools } from '@/mexerica/chat-ui/render-ui-tool'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
+import { countNativeTools } from '@/mexerica/connector-usage/count'
 import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
 import { gatedBoxToolModule } from '@/mexerica/command-guard/box-gate'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { calendarToolModule } from '@/mexerica/google-calendar/tools'
 import { ottoToolModuleFor } from '@/mexerica/otto/tools'
 import { calendlyToolModule } from '@/mexerica/calendly/tools'
+import { todoistToolModule } from '@/mexerica/todoist/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { checkOwnReads } from '@/mexerica/outside-check/own-tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
+import { itemJobToolModule } from '@/mexerica/item-jobs/tool'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { linearToolModuleFor } from '@/mexerica/linear/tools'
 import { inReservedBoundary, reservedToolModules } from '@/mexerica/reserved-bots/tools'
@@ -49,6 +52,7 @@ import { projectDeliverablesToolModule } from '@/mexerica/projects/deliverables/
 import { pluginTools } from '@/mexerica/plugins/tools'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
+import { botPackageToolModule } from '@/mexerica/bot-packages/tools'
 import { botPacksToolModule } from '@/mexerica/bot-packs/tools'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
 import { voiceAudioToolModule } from '@/mexerica/voice/audio-tools/wiring'
@@ -210,7 +214,8 @@ type ModuleFactory = (ctx: PreviewToolContext) => Promise<PreviewToolModule>
 // AI SDK adaptation above.
 export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(sessionResourceToolModule()),
-  () => Promise.resolve(threadToolModule()),
+  // Mexerica: where an automation opens one job per item, create_thread also takes the item (MEP-1783).
+  (ctx) => itemJobToolModule(ctx, threadToolModule()),
   async (ctx) => channelToolModule((await channelsOf(ctx.sessionId)).length > 0),
   () => Promise.resolve(reactionToolModule()),
   () => Promise.resolve(channelInviteToolModule()),
@@ -224,6 +229,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(calendarToolModule()),
   (ctx) => ottoToolModuleFor(ctx),
   () => Promise.resolve(calendlyToolModule()),
+  () => Promise.resolve(todoistToolModule()),
   (ctx) => linearToolModuleFor(ctx),
   (ctx) => whatsappBotTools(ctx),
   () => Promise.resolve(kubeconfigToolModule()),
@@ -241,6 +247,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => pluginTools(ctx),
   (ctx) => transcriptionToolModule(ctx),
   (ctx) => botPacksToolModule(ctx),
+  (ctx) => botPackageToolModule(ctx),
   () => Promise.resolve(sessionCheckpointToolModule()),
   (ctx) => voiceAudioToolModule(ctx),
   (ctx) => personalAreasToolModule(ctx),
@@ -294,7 +301,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
   }
   const [sets, extras] = await Promise.all([
     previewAiSdkToolSets(ctx),
-    Promise.all(EXTRA_MODULES.map((factory) => factory(ctx))),
+    Promise.all(EXTRA_MODULES.map((factory) => factory(ctx))).then((all) => countNativeTools(all)),
   ])
   // Mexerica (MEP-1574): a reserved Bot, and what runs below it, is offered an allow-list only.
   const reserved = await inReservedBoundary(ctx.sessionId)

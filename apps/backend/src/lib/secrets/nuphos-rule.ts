@@ -11,6 +11,8 @@
 // a part that can restart at each position of a long run (a key-name suffix,
 // a URL scheme) is bounded, and the values, which only consume, are not.
 
+import { percentAsSpace } from '@/mexerica/secrets/escaped-text'
+
 import type { SecretLintRuleCreator, SecretLintSourceCode } from '@secretlint/types'
 
 export const NUPHOS_RULE_ID = '@nuphos/secretlint-rule-nuphos'
@@ -89,8 +91,16 @@ const TOKEN_SHAPES: Shape[] = [
   // Trailing -/_ segments belong to the key; stopping at the first one would
   // leave a suffix too short for the entropy sweep to catch.
   { kind: 'api-key', pattern: /\bsk-[A-Za-z0-9]{20,}(?:[-_][A-Za-z0-9]+)*/dg },
-  // Mexerica: OpenAI project keys, Google API keys and a pasted Bearer value.
-  { kind: 'openai', pattern: /\bsk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{32,}/dg },
+  // Keys that name their kind after `sk-`, under the names the preset gives them. A capital and a
+  // digit, or a versioned kind, tell a key from a hyphenated name. The lookaheads are bounded.
+  {
+    kind: 'openai',
+    pattern: /\bsk-(?:proj|svcacct|admin|None)-(?=[\w-]{0,128}[A-Z])(?=[\w-]{0,128}\d)[\w-]{20,}/dg,
+  },
+  { kind: 'openai', pattern: /\bsk-(?:proj|svcacct|admin|None)-[A-Za-z0-9]{32,}/dg },
+  { kind: 'anthropic', pattern: /\bsk-ant-[a-z]{2,12}\d{2}-[\w-]{20,}/dg },
+  { kind: 'api-key', pattern: /\bsk-or-v\d-[\w-]{20,}/dg },
+  // Mexerica: Google API keys and a pasted Bearer value.
   { kind: 'google-api-key', pattern: /\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/dg },
   {
     kind: 'bearer-token',
@@ -221,6 +231,14 @@ export type NuphosFinding = { kind: string; range: Range }
  * every pair, which a dense input would make quadratic.
  */
 export function findNuphosSecrets(text: string, options: NuphosRuleOptions): NuphosFinding[] {
+  const findings = scan(text, options)
+  // The length, and so every range, stays the same.
+  const spaced = percentAsSpace(text)
+
+  return spaced === text ? findings : [...findings, ...scan(spaced, options)]
+}
+
+function scan(text: string, options: NuphosRuleOptions): NuphosFinding[] {
   const shapes = [
     ...TOKEN_SHAPES,
     ...(options.pemHeaders ? [PEM_HEADER] : []),

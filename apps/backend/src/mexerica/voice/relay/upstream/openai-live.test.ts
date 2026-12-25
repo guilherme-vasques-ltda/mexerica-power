@@ -87,7 +87,7 @@ test('one fixed session.start with store off, the key only in the Authorization 
         model: 'gpt-live-1.1',
         instructions: 'Fixed server text.',
         audio: { format: { type: 'audio/pcm', rate: 24000 }, output: { voice: 'marin' } },
-        delegation: { type: 'client', acknowledgement_delay_ms: 800 },
+        delegation: { type: 'client', acknowledgement_delay_ms: 300 },
         store: false,
       },
     },
@@ -273,4 +273,45 @@ test('a slow connection that still moves is not a stalled one', async () => {
     setSystemTime()
   }
   expect(events).toEqual([])
+})
+
+test('the socket opens while the instructions are put together, and the session starts once they are there', async () => {
+  const { open, peer } = fakeGptLive()
+  let give: (text: string) => void = () => {}
+  const opening = startOpenAILive({
+    key: KEY,
+    model: 'gpt-live-1.1',
+    voice: 'marin',
+    instructions: new Promise<string>((resolve) => {
+      give = resolve
+    }),
+    onEvent: () => {},
+    open,
+    timeoutMs: 200,
+  })
+
+  await Bun.sleep(5)
+  expect(peer.url).not.toBe('')
+  expect(peer.sent).toEqual([])
+  give('Fixed server text.')
+  await opening
+  expect(peer.sent[0]).toMatchObject({ session: { instructions: 'Fixed server text.' } })
+})
+
+test('a socket lost while the instructions are put together ends the opening', async () => {
+  const { open, peer } = fakeGptLive()
+  const opening = startOpenAILive({
+    key: KEY,
+    model: 'gpt-live-1.1',
+    voice: 'marin',
+    instructions: new Promise<string>(() => {}),
+    onEvent: () => {},
+    open,
+    timeoutMs: 200,
+  }).catch((error: unknown) => error)
+
+  await Bun.sleep(5)
+  peer.hangUp()
+  expect(await opening).toMatchObject({ code: 'voice_provider_unreachable' })
+  expect(peer.sent).toEqual([])
 })

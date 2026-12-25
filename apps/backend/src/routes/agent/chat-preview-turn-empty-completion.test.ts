@@ -141,6 +141,35 @@ describe('runClaudeCodePreviewChatTurn empty completion', () => {
     expect(seen.finishes.at(-1)?.compaction).toBeUndefined()
   })
 
+  test('a compaction the person asked for reports its evidence and leaves no message or frame', async () => {
+    promptBehavior = (args) => {
+      args.onTextDelta('Compaction completed.')
+      args.onAgentUpdate?.({
+        kind: 'tool',
+        toolCallId: 'compaction-1',
+        title: 'Context compacted',
+        status: 'completed',
+      })
+    }
+    const args = turnArgs('stream-manual-compaction')
+    const onManualCompaction = mock(() => {})
+
+    await runClaudeCodePreviewChatTurn({
+      ...args,
+      turnSource: IDLE_COMPACTION_SOURCE,
+      onManualCompaction,
+    })
+    expect(onManualCompaction).toHaveBeenCalledWith({
+      text: 'Compaction completed.',
+      step: { status: 'completed', detail: '' },
+      usage: undefined,
+    })
+    expect(seen.finishes).toEqual([])
+    expect(seen.interruptions).toEqual([])
+    expect(args.run.frames.join('')).not.toMatch(/Compaction completed|Context compacted/)
+    expect(args.run.done).toBe(true)
+  })
+
   test('does not replace the next suggestion or persist a synthetic user message after compaction', async () => {
     promptBehavior = (args) => args.onTextDelta('Conversation summarized.')
     const args = turnArgs('stream-compaction-synthetic')

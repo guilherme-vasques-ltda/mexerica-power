@@ -8,6 +8,7 @@ import {
   mcpServerUrlReason,
   reservedMcpServerName,
 } from '@/lib/mcp/team-servers'
+import { mintlifySearchState } from '@/mexerica/mcp-query-profile'
 
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
@@ -86,6 +87,7 @@ export function view(server: TeamMcpServer) {
     name: server.name,
     url: server.url,
     headers: server.headers.map((header) => header.name),
+    mintlifySearch: mintlifySearchState(server),
     createdAt: server.createdAt,
     updatedAt: server.updatedAt,
   }

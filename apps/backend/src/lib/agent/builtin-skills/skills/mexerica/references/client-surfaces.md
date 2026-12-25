@@ -8,6 +8,7 @@ After signing in, review the Terms of Service and the Privacy Policy separately.
 
 On desktop, open **Settings → Help → About Mexerica**, or the **?** button at the bottom of the sidebar and then **About Mexerica**. On iPhone, iPad and Android, open **Areas → Settings** and tap **About Mexerica**. In Chrome, open the extension's settings and scroll to **About Mexerica**. About shows the installed app version. **Copy version** copies only that version, not account or workspace details; if copying is blocked, the version stays on screen so you can select it and copy it by hand. If the app cannot read the version, it says **Version unavailable** and you can still open every link. About does not depend on the server your app is connected to.
 
+- **Talk to the people who make Mexerica** (desktop, **Settings → Help**) opens a box to write to the Mexerica team at `support@mexerica.app`. **Open in email** opens your own email app with your text ready; nothing is sent until you send it there, and **Cancel** discards it. You can also use **Copy message**, which is the way for a long text on Windows or when no email app opens. Mexerica adds no screenshots, files, logs or details about the computer; the team sees the address you send from. The email does not go through the server you use, so it works the same on a self-hosted server, where problems reported through a Bot stay with whoever runs that server.
 - **Check for updates** on desktop opens the existing update settings, where you can check for a release or restart to install it. On iPhone and iPad it opens the TestFlight beta section of the download page. In Chrome it opens the extension's Chrome Web Store listing; Chrome installs extension updates by itself. Android is in internal testing, so its About has no update button.
 - **Downloads** takes you to the [official download page](https://mexerica.app/download/) for Mac (Apple Silicon), Windows and Linux, the public iPhone/iPad TestFlight beta, and Mexerica for Chrome. TestFlight places are limited. There is no public Mexerica listing in the App Store or Google Play yet, and there is no public Android installer.
 - **Documentation**, the **website**, **Terms**, the **Privacy Policy**, **Security**, the **Subprocessors** list and the **licenses and notices** link to published pages. If a page is not published in your language, it opens in a published language.
@@ -19,7 +20,7 @@ The full workspace app. Runs both the UI and your local computer host for Bots.
 
 ### Main workspace areas
 
-Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at the top), **Jobs**, **Inbox**, **Control tower**, **Connectors** (opens as its own page), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Plugins**, **Stats**, **Archived**, and **Settings**.
+Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at the top), **Jobs**, **Inbox**, **Control tower**, **Catalog** (tabs for **Connectors**, **Plugins**, **Device apps** and **Marketplace**), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Stats**, **Archived**, and **Settings**. On the computer, open **Settings** from your profile picture at the bottom of the sidebar, or with `⌘,` (`Ctrl+,` on Windows and Linux); there is no separate gear.
 
 ### Team status at the top of Stats
 
@@ -31,6 +32,7 @@ At the top of **Stats**, **Summary of Bot conversations** shows one or two short
 - A number that could not be read is left out, never shown as zero. With no questions and nothing else to say, it says so; if nothing could be read, the line is hidden. If you lose access to the team, the line disappears the next time the app checks (it is not notified in real time). Older self-hosted servers without this feature do not show it.
 
 ### Tips while you wait
+
 On the computer, when a reply takes more than 10 seconds, a short line under the working line can teach one thing the app does, for example a keyboard shortcut or how to quote part of a message. There is one tip per reply, only about something that conversation has, and it goes away when the reply ends, fails or the Bot needs you. Press **Close tip** to never see that tip again on this computer. To turn all tips off, open **Settings → Appearance → Tips while you wait**. Zen mode shows no tips. Phones do not have this.
 
 ### Analyze an image
@@ -52,6 +54,8 @@ Opening a **New tab** alongside a Bot or Job chat gives access to:
 - **Maps** (_Mapas_ / Architecture): interactive process & architecture flow diagrams (including 3D isometric mode; older servers open read-only).
 - **Screens** (_Telas_ / Designs): clickable UI screen prototypes.
 - **Monitoring** (_Monitoramento_): uptime and health checks from connected providers (Better Stack, Grafana, etc.).
+
+**Favorite an artifact (panel).** The star on an artifact's tab, or **Add to Favorites** in the tab menu, saves it with the conversation where it was made. Clicking the favorite, also after a restart, opens that conversation with the latest version beside it. File previews cannot be favorited. A favorite saved by an older version does not name its conversation: open that conversation, show the artifact and click the favorite again, or remove it.
 
 ### When the computer notifies
 
@@ -104,6 +108,14 @@ If one part of the window cannot be shown (a chat, a side panel, the sidebar, th
 - **iOS extras:** supports **Device apps** (Calendar, Reminders, Contacts, Location — not Notes), home screen Widgets, Live Activities, and Share Extension. **Android** cannot connect Device apps; where the server supports it, **Settings → Computers → Device apps** lists your devices and what each one can connect, read-only.
 - **Mobile onboarding status:** signed-out Cloud builds show an animated Welcome screen with language selection before sign-in (self-hosted goes straight to sign-in). The post-login free-computer Cloud Tour is currently disabled in mobile builds.
 
+### Places (iPhone and iPad)
+
+In **Settings → Places**, save where you work, study or live, up to 20 places: search for an address, use your current location or move the map. A place is watched only while an automation that is on uses it (see **Automations by place** in the automations guide); Mexerica then notices when you come within about 200 meters and when you leave, and the page shows the last arrival or departure.
+
+- **Permission:** iOS is asked for **Always** location only when you create an automation by place, never for saving a place.
+- **Privacy:** places stay on that device. Addresses and coordinates are not sent to Mexerica or to your Bots, and they are not in backups. Signing out erases them. The map and the address search are from Apple.
+- **Android** does not have Places yet.
+
 ## Mexerica for Chrome (Extension, Manifest V3)
 
 Requires Chrome 120+ on desktop. Connects to Mexerica Cloud or self-hosted servers.
@@ -112,7 +124,8 @@ Requires Chrome 120+ on desktop. Connects to Mexerica Cloud or self-hosted serve
 - **Visual annotations (`#1..#10`):** drop up to 10 numbered pins on page elements with notes and read-only React/Vue/Svelte tree inspection.
 - **Browser control (CDP):** opens background tabs in colored Tab Groups or a background window with **Ask before**, **Automatic**, or **Read-only** modes. Top overlay (`Approve` / `Decline` / `Stop` / `Continue`) automatically blocks password, card, and OTP fields, redacts credentials in DevTools, and detaches immediately when closed.
 - **Use my Chrome:** the side panel asks once whether Mexerica may use this Chrome. After **Use my Chrome**, the Bot can work in every open tab with the accounts already signed in there, without asking at each step: open sites, switch tabs, fill in and send forms, and download files. It works in tabs behind the one on screen, and what it does goes out in the person's name. Incognito tabs stay out of reach. Chrome may also ask about downloads; refusing only means the Bot does not learn the folder of a saved file.
-- **What still asks:** passwords, the vault or security codes, and payments wait for the person's **Approve**, or for the person to fill them in, in every mode. Parts of a page the extension cannot read, such as some embedded frames, ask too.
+- **Several steps at once:** when the next steps are already clear, such as filling in a form and sending it, the Bot sends them together (up to 20) and gets back what each one changed. The batch ends at the first step that fails, that shows no effect, that the person refuses or that leads to another page, and the person's **Stop** ends it before the next step. It needs an updated extension; with an older one the Bot goes one step at a time.
+- **What still asks:** passwords, the vault or security codes, and payments wait for the person's **Approve**, or for the person to fill them in, in every mode. Parts of a page the extension cannot read, such as some embedded frames, ask too. The card for a payment shows its total, and a new card comes when an amount on the page changes. When the extension cannot confirm the total, the person finishes the payment on the page.
 - **Who can ask:** only the Bot's owner. In a group chat, a Slack or Discord thread or a shared conversation, the Bot uses the owner's Chrome only when the owner is the one asking. If a teammate, a teammate's Bot or an outside event such as a GitHub comment is part of the same turn, the Bot says that only its owner can ask to use the owner's Chrome and answers the rest normally. That includes a teammate who writes while the Bot is still working. The owner can ask again in a new message once that turn ends. Work the Bot hands to a helper or schedules for later follows whoever asked for it. In a workflow, once a teammate starts the run or moves it on (approves, asks for changes, tries again, skips or resumes), its next steps do not use the owner's Chrome. An automation uses it on its schedule or when its owner runs it, not when a webhook or an event of a connected account fires it. The direct conversation with the owner works as before, with no extra question.
 - **Taking it back:** open the extension's **Settings → Use of your Chrome → Turn off**. Work stops at once and the Bot goes back to the side panel's tab and the tabs it opens. Signing out also removes the permission.
 - **X (`@mexericabot`):** optional helper on `x.com`/`twitter.com` to draft replies to mentions — you always publish replies yourself; the extension never posts on its own.
@@ -122,6 +135,6 @@ Requires Chrome 120+ on desktop. Connects to Mexerica Cloud or self-hosted serve
 Talks to the same API as Desktop for interactive terminal use and scripting.
 
 - In a terminal, run `mexerica --version` to see the installed CLI version. `mexerica update` is the CLI's update command; the app's About screen shows the version of that app, not the CLI.
-- Main commands: `login`, `logout`, `auth` (`status`, `list`, `switch`), `token`, `team`, `exec`, `resume`, `conversations`, `bots`, `agents` (the AIs available to Bots), `model`, `stop`, `triggers` (`usage`), `projects`, `files` (`list`, `usage`, `download`, `trash`, `restore`), `vault` (`enroll`, `devices`, `approve`, `confirm`, `remove-device`, `restart`, `password`, `set`, `get`, `list`, `rm`, `keygen`), `voice`, `transcription`, `private` (Incognito E2E chat over stdin/stdout, never written to disk), `agent`, `agent-profile`, `update`, and Linux-only `vps`.
+- Main commands: `login`, `logout`, `auth` (`status`, `list`, `switch`), `token`, `team`, `exec`, `resume`, `conversations`, `bots`, `agents` (the AIs available to Bots), `model`, `stop`, `triggers` (`usage`), `projects`, `files` (`list`, `usage`, `download`, `trash`, `restore`), `vault` (`enroll`, `devices`, `approve`, `confirm`, `remove-device`, `restart`, `password`, `set`, `get`, `list`, `rm`, `keygen`), `voice`, `transcription`, `wacli` (`install`, `status`, `uninstall`: the official wacli on this computer, to run by hand; no sign-in), `private` (Incognito E2E chat over stdin/stdout, never written to disk), `agent`, `agent-profile`, `update`, and Linux-only `vps`.
 - In the interactive terminal, the once-a-day notice of unusual use appears below a reply that just ended, when no other device told it first.
 - Prebuilt CLI binaries are not yet published for general download; currently compiled from source (`apps/cli`).

@@ -24,6 +24,7 @@ import { listRuntimeInstances } from '@/lib/claude-code-preview/runtime-catalog'
 import { isOpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { assertRuntimeFileImportSupported } from '@/lib/claude-code-preview/runtime-file-import-capability'
 import { AppError } from '@/lib/errors'
+import { fromSignedInApp } from '@/mexerica/berga/guard'
 import { brandForModel } from '@/mexerica/model-brand'
 import { requireAuth } from '@/middleware/auth'
 
@@ -177,7 +178,13 @@ botImportRoutes.post('/bot-imports/:batchId/apply', (c) =>
       // A task or agent token is refused before this (`cli-token-access`); were one let
       // through, its Bots would still start without Full Access.
       const fullAccess = !c.get('agentRun') && c.get('cliToken')?.kind !== 'agent'
-      const operations = importOperations(claimed.batch, archive, claimed.save, fullAccess)
+      const operations = importOperations(
+        claimed.batch,
+        archive,
+        claimed.save,
+        fullAccess,
+        fromSignedInApp(c),
+      )
 
       await applyImportBatch(claimed.batch, owner, parsed.data, operations)
 

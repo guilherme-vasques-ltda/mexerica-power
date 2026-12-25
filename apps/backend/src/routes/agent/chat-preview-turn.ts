@@ -40,6 +40,7 @@ import {
   settleComputerWait,
 } from '@/mexerica/computer-wait/transitions'
 import { CUT_STOP_REASON } from '@/mexerica/cut-reply/cut'
+import { pauseWhenShown } from '@/mexerica/decision-cards/pause-when-shown'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
@@ -49,6 +50,7 @@ import {
 } from '@/lib/claude-code-preview/openab-acp-errors'
 import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
 import { IDLE_COMPACTION_SOURCE, isCompactCommandText } from '@/mexerica/idle-compaction/policy'
+import { compactionStep } from '@/mexerica/manual-compaction/outcome'
 import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-registry'
 import { noNewsReason } from '@/mexerica/news-only/turn'
 import { observeRunProof } from '@/mexerica/run-proof/observe'
@@ -58,6 +60,7 @@ import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
 import { admitTurnToPause, startedByPerson } from '@/mexerica/turn-pause/admission'
 import { turnPausing } from '@/mexerica/turn-pause/turn-wiring'
+import { restartedToolText } from '@/mexerica/turn-restart/tool-text'
 import { runTurnKey } from '@/mexerica/turn-undo/reply-key'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
@@ -67,7 +70,6 @@ import { installPreviewFrameConsumer } from './chat-preview-frame-consumer'
 import {
   CONNECTION_LOST_TOOL_ERROR,
   HANDED_OFF,
-  HANDED_OFF_TOOL_ERROR,
   handedOff,
   lostToReattach,
 } from './chat-preview-handoff'
@@ -84,6 +86,7 @@ import { turnSnapshots } from './turn-snapshots'
 import type { PreviewChatTurnArgs, TurnEnd } from './chat-preview-run'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { PreviewDecision } from '@/lib/claude-code-preview/decision-waiter'
+import type { CompactionEvidence } from '@/mexerica/manual-compaction/outcome'
 import type { UIMessage } from 'ai'
 
 export type { PreviewChatTurnArgs } from './chat-preview-run'
@@ -119,9 +122,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     source: args.turnSource,
     input: args.messages.at(-1),
   })
+  const compact = args.turnSource === IDLE_COMPACTION_SOURCE
   const requestId = run.trace?.requestId ?? randomUUID()
   // Cryptographic server-generated execution id per turn (never derived from X-Request-Id; MEP-900).
-  const executionId = randomUUID()
+  // Mexerica (MEP-2052): the run's own, so its record, session and lease all name the same turn.
+  const executionId = run.executionId ?? randomUUID()
   const startedAt = Date.now()
   const acc = { text: '', reasoning: '' }
   const orderedParts = createPreviewAssistantPartAccumulator()
@@ -145,6 +150,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     clientCanDecide: args.turnPauseClient === true,
     state: () => state,
   })
+  const cards = pauseWhenShown((wait) => {
+    state.onPause(wait)
+  })
   const state = createPreviewRunState({
     run,
     userId,
@@ -155,8 +163,13 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         observeElicitationTurnFrame(teamId, sessionId, frame)
       }
       pausing.frame(frame)
+      cards.frame(frame)
     },
   })
+
+  // Mexerica (MEP-1981): the app says how it ended; what the agent writes meanwhile is no reply.
+  if (args.onManualCompaction) state.emit = () => {}
+  let compacting: CompactionEvidence['step']
 
   state.signal.addEventListener('abort', repeats.stopFailures, { once: true })
   const tracking = turnSnapshots(run, { sessionId, runtimeId: args.endpoint.runtimeId })
@@ -197,7 +210,6 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
   const access = await previewTurnAccess(args, prepared, () => state.unbind(), executionId)
   const isolated = Boolean(prepared.publicSearchRevision)
-  const compact = args.turnSource === IDLE_COMPACTION_SOURCE
 
   if (isolated || compact || isCompactCommandText(prepared.text)) pausing.dispose()
   const todoAdoption =
@@ -228,10 +240,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     onPause: (wait) => {
       repeats.stopFailures()
       pausing.decision(wait.waitId, false)
-      state.onPause(wait)
+      cards.waiting(wait)
     },
     onResume: (wait, decision) => {
       pausing.decision(wait.waitId, true)
+      cards.answered(wait)
       adopt(decision)
     },
   })
@@ -282,7 +295,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       conversationId: sessionId,
       userId: actorUserId,
       conversationOwnerUserId: userId,
-      turnKey: requestId,
+      turnKey: executionId,
       turnOrigin: args.origin,
       undoKey: runTurnKey(run),
       ownRequest: prepared.ownRequest,
@@ -326,7 +339,16 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
               return delivery
             }
           : undefined,
-      beforePrompt: handOff.deliver,
+      beforePrompt: args.onManualCompaction
+        ? async () => {
+            const delivered = await handOff.deliver()
+
+            // From here on the agent may compact, whatever becomes of its answer.
+            if (delivered) args.onManualCompaction?.({ text: '' })
+
+            return delivered
+          }
+        : handOff.deliver,
       onPromptAccepted: wait
         ? () => {
             if (!receipt.deliveryId) return
@@ -355,6 +377,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         state.emit({ type: 'text-delta', delta })
       },
       onAgentUpdate: (update) => {
+        compacting = compactionStep(update) ?? compacting
         if (update.kind === 'turn-quiet') {
           // A paused turn's stream already ended; its card owns the wait.
           if (!state.current().done) state.emit(turnQuietFrame(update))
@@ -412,7 +435,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         handleTool(update)
       },
       onPermissionRequest: pausing.permission(
-        turnPermissions(args, state, access.mcpServers, toolLog, {
+        turnPermissions(args, state, access.mcpServers, executionId, toolLog, {
           handleTool,
           onDecision: adopt,
           ...(automation ? { automation } : {}),
@@ -420,7 +443,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       ),
     })
 
+  // Mexerica (MEP-1981): a compaction's command and output are no messages, however it ends.
   const persistInterrupted = async (error: unknown) =>
+    !compact &&
     persistInterruptedPreviewTurn({
       ...args,
       run: state.current(),
@@ -442,6 +467,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     toolError: string,
     extra: { onLocalDisconnect?: (frame: Record<string, unknown>) => void } = {},
   ) =>
+    !compact &&
     persistHandedOffPreviewTurn({
       ...args,
       ...extra,
@@ -465,7 +491,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       // The turn runs on here until shutdown hands it on with this replica's connection.
       prompt.catch(() => {})
       await receipt.accepted
-      if (!wait || receipt.accepted) await persistHandedOff(HANDED_OFF_TOOL_ERROR)
+      if (!wait || receipt.accepted) await persistHandedOff(restartedToolText(args.locale))
       await clearActiveTurn({ preserveHandoff: true })
 
       return
@@ -512,7 +538,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) }))
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
 
-    if (!compact && !resent && (!wait || receipt.accepted)) await persistInterrupted(err)
+    if (!resent && (!wait || receipt.accepted)) await persistInterrupted(err)
 
     state.unbind()
     await clearActiveTurn()
@@ -555,6 +581,16 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     state.finish()
 
     return 'cancelled'
+  }
+  if (args.onManualCompaction) {
+    const usage = (await completed.completionSnapshot)?.contextUsage
+
+    await clearActiveTurn()
+    state.finish()
+    if (completed.stopReason === 'end_turn')
+      args.onManualCompaction({ text: acc.text, step: compacting, usage })
+
+    return
   }
   await todoAdoption?.flush()
   const cut = completed.stopReason === CUT_STOP_REASON && !compact

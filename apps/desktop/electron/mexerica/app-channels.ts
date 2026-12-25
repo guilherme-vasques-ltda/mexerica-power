@@ -31,10 +31,14 @@ import { engineUpdatesChannels } from './engine-updates-electron'
 import { equivalentModelChannels } from './equivalent-models'
 import { modelCatalogChannels } from './model-catalog'
 import { autoCompactionChannels } from './auto-compaction'
+import { chatSummaryChannels } from './chat-summary'
 import { replySuggestionChannels } from './reply-suggestions'
 import { usageSpikeChannels } from './usage-spike'
 import { responseStyleChannels } from './response-style'
+import { botInterviewChannels } from './bot-interview'
+import { teamNoticeChannels } from './team-notice'
 import { instructionReviewChannels } from './instruction-review'
+import { instructionVersionsChannels } from './instruction-versions'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
@@ -77,6 +81,7 @@ import { connectedAppsChannels } from './connected-apps'
 import { mcpCallAuditChannels } from './mcp-call-audit'
 import { publicBotsChannels } from './public-bots'
 import { markUnreadChannels } from './mark-unread'
+import { compactChannels } from './compact'
 import { rewindChannels } from './rewind'
 import { searchChannels } from './search'
 import { selectedVideoHistoryChannels } from './video-attachments/history'
@@ -87,6 +92,7 @@ import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
+import type { BotAccessChoice } from '../../shared/mexerica/bot-access'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
 import type { ModelScope, TeamDefaultModel } from '../../shared/mexerica/team-default-model'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
@@ -100,10 +106,14 @@ export const mexericaAppChannels = {
   ...equivalentModelChannels,
   ...modelCatalogChannels,
   ...autoCompactionChannels,
+  ...chatSummaryChannels,
   ...replySuggestionChannels,
   ...usageSpikeChannels,
   ...responseStyleChannels,
+  ...teamNoticeChannels,
   ...instructionReviewChannels,
+  ...botInterviewChannels,
+  ...instructionVersionsChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
   ...projectMemoryChannels,
@@ -131,6 +141,7 @@ export const mexericaAppChannels = {
   ...mcpCallAuditChannels,
   ...publicBotsChannels,
   ...connectedAppsChannels,
+  ...compactChannels,
   ...rewindChannels,
   ...markUnreadChannels,
   ...privateRoomChannels,
@@ -159,8 +170,16 @@ export const mexericaAppChannels = {
     readCatalogCounts(query),
   'atlas:catalogConnections': (_e: unknown, teamId: string) =>
     catalog.listCatalogConnections(teamId),
-  'atlas:startCatalogConnection': (_e: unknown, teamId: string, toolkit: string, again?: string) =>
-    catalog.startCatalogConnection(teamId, toolkit, again).then(openExternal),
+  'atlas:startCatalogConnection': (
+    _e: unknown,
+    teamId: string,
+    toolkit: string,
+    again?: string,
+    bots?: BotAccessChoice,
+  ) =>
+    catalog
+      .startCatalogConnection(teamId, toolkit, again, undefined, undefined, undefined, bots)
+      .then(openExternal),
   ...chatConnectChannels,
   ...gmailReviewChannels,
   ...mcpExtrasChannels,
