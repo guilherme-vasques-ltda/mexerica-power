@@ -236,6 +236,34 @@ test('mode changes, takeover, Secure Input and tap loss require explicit healthy
   }
 })
 
+test('a key of the person right before the write ends the step with nothing sent, and nothing pauses', async () => {
+  let sent = 0
+  const r: ReturnType<typeof rig> = rig({
+    dispatch: async (_observation, _signal, beforeWrite) => {
+      r.controller.sharedInput.touch()
+      if (!beforeWrite()) return 'not_dispatched'
+      sent++
+
+      return 'verified'
+    },
+  })
+
+  await r.start()
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  const result = r.controller.run(r.intent())
+
+  await flush()
+  assert.ok((await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })).ok)
+  const reply = await result
+
+  assert.ok(isActionResult(reply) && reply.status === 'failed')
+  assert.equal(reply.error, 'busy_human')
+  assert.equal(reply.uncertainExecution, false)
+  assert.equal(sent, 0)
+  assert.notEqual(r.controller.snapshot(owner)?.state, 'paused_human')
+})
+
 test('post-approval reobservation uses a new AX token and never exposes it to the HUD', async () => {
   const sent: string[] = []
   const r = rig({
