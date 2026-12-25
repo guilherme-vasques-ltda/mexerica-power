@@ -93,7 +93,6 @@ export const BY_BOT: Record<string, string> = {
   mexerica_bot_dispatch_sessions: 'botId',
   mexerica_connection_policies: 'botId',
   mexerica_linear_grants: 'botId',
-  mexerica_mcp_device_grants: 'botId',
   mexerica_plugin_work: 'binding.botId',
   mexerica_device_app_calls: 'botId',
   mexerica_device_app_cards: 'botId',
