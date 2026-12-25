@@ -3,7 +3,9 @@ package ai.nuphos.android.session
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import ai.nuphos.android.R
 import ai.nuphos.android.data.AgentChatApi
+import ai.nuphos.android.model.Words
 import kotlinx.coroutines.CancellationException
 
 /** A projection of the server queue, never a second dispatch queue. */
@@ -51,7 +53,7 @@ internal class ServerQueueStore(
             val result = read()
             if (newest()) { answered = turn; items = result.messages.filter { it.mine }.distinctBy { it.id }; held = result.held; error = null }
         } catch (e: CancellationException) { throw e }
-        catch (_: Exception) { if (newest()) error = "Could not refresh queued messages. Retry to check their current state." }
+        catch (_: Exception) { if (newest()) error = Words(R.string.fixed_queue_refresh_failed) }
     }
 
     suspend fun take(id: String, restore: ((AgentChatApi.QueueRecall) -> Boolean)? = null) {
@@ -72,8 +74,8 @@ internal class ServerQueueStore(
             if (current() && epoch == revision) {
                 if (e is AgentChatApi.Conflict.Other && e.status == 404) {
                     items = items.filterNot { it.id == id }
-                    error = "This message is no longer waiting. It may already be running."
-                } else error = "Could not confirm the take-back. Refresh the queue before trying again."
+                    error = Words(R.string.fixed_queue_message_gone)
+                } else error = Words(R.string.fixed_queue_take_back_unconfirmed)
             }
         } finally { if (epoch == revision) busy = busy - id }
     }
@@ -89,7 +91,7 @@ internal class ServerQueueStore(
             if (current() && epoch == revision) { items = items.filterNot { it.id == id }; error = null }
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) {
-            if (current() && epoch == revision) error = "Could not confirm steering. Refresh the queue before trying again."
+            if (current() && epoch == revision) error = Words(R.string.fixed_queue_steering_unconfirmed)
         } finally { if (epoch == revision) { busy = busy - id; steering = steering - id } }
     }
 }

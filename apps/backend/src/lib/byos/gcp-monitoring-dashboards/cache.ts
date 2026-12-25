@@ -11,10 +11,6 @@ export class BoundedTtlCache<V> {
     return this.entries.size
   }
 
-  clear(): void {
-    this.entries.clear()
-  }
-
   get(key: string): V | undefined {
     const entry = this.entries.get(key)
 

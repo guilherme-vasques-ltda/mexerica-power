@@ -1,14 +1,14 @@
-import { useCallback, useEffect } from 'react'
+import { useEffect } from 'react'
 
-import { Age } from '../components/Age'
 import { Table } from '../components/Table'
 import { useReportLoading } from '../components/useReportLoading'
 import { useRequiredKubeContext } from '../hooks/useKubeContext'
 import { useWatchedList } from '../hooks/useWatchedList'
 import { t } from '../i18n'
-import { useK8sResourceRowMenu } from '../lib/k8sResourceActions'
+import { useK8sKindRowMenu } from '../lib/k8sResourceActions'
 import { AGE_DESC_SORT } from '../lib/tableSort'
-import { useWorkspaceRowLink } from '../lib/workspaceRowLink'
+
+import { ageColumn, nameColumn, namespaceColumn } from './k8sColumns'
 
 import type { EndpointSliceItem } from '../types'
 
@@ -35,7 +35,6 @@ export function EndpointSlicesView({
     kind: 'EndpointSlice',
     namespace: namespace || null,
     rowKey: (r) => `${r.namespace}/${r.name}`,
-    scopeKey: `endpointslices:${namespace}`,
     refreshKey,
   })
 
@@ -52,23 +51,7 @@ export function EndpointSlicesView({
     onCount(filtered.length)
   }, [filtered.length, onCount])
 
-  const { linkForRow } = useWorkspaceRowLink()
-  const getRowLink = useCallback(
-    (r: EndpointSliceItem) =>
-      linkForRow({
-        target: {
-          kind: 'EndpointSlice',
-          namespace: r.namespace,
-          name: r.name,
-        },
-      }),
-    [linkForRow],
-  )
-  const getDeleteTarget = useCallback(
-    (r: EndpointSliceItem) => ({ kind: 'EndpointSlice', namespace: r.namespace, name: r.name }),
-    [],
-  )
-  const { onRowContextMenu, menu } = useK8sResourceRowMenu(getRowLink, getDeleteTarget)
+  const { onRowContextMenu, menu } = useK8sKindRowMenu<EndpointSliceItem>('EndpointSlice')
 
   if (error) {
     return (
@@ -91,20 +74,8 @@ export function EndpointSlicesView({
         defaultSort={AGE_DESC_SORT}
         changedCells={changedCells}
         columns={[
-          {
-            key: 'namespace',
-            header: t('Namespace'),
-            width: 160,
-            sortAccessor: (r) => r.namespace,
-            render: (r) => <span className="text-secondary">{r.namespace}</span>,
-          },
-          {
-            key: 'name',
-            header: t('Name'),
-            width: 280,
-            sortAccessor: (r) => r.name,
-            render: (r) => <span className="text-primary">{r.name}</span>,
-          },
+          namespaceColumn,
+          nameColumn,
           {
             key: 'address_type',
             header: t('Address Type'),
@@ -137,17 +108,7 @@ export function EndpointSlicesView({
             sortAccessor: (r) => r.ready,
             render: (r) => <span className="text-success">{r.ready}</span>,
           },
-          {
-            key: 'age',
-            header: t('Age'),
-            width: 100,
-            sortAccessor: (r) => r.age ?? '',
-            render: (r) => (
-              <span className="text-tertiary">
-                <Age value={r.age} />
-              </span>
-            ),
-          },
+          ageColumn,
         ]}
       />
     </>

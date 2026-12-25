@@ -37,7 +37,6 @@ enum GroupPhotoTests {
         #expect(ChatIcon.photo(webp)?.size == CGSize(width: 2, height: 2))
         #expect(ChatIcon.photo(nil) == nil)
         #expect(ChatIcon.photo("AAAA") == nil)
-        print("Group photo decoding and icon passed")
     }
 
     /// Long-pressing a group chat's row previews it with the same photo the row shows.
@@ -50,6 +49,5 @@ enum GroupPhotoTests {
         let withPhoto = render(row(#","groupPhoto":"\#(webp)""#))
         #expect(withPhoto != nil)
         #expect(withPhoto != render(row("")))
-        print("Group photo preview passed")
     }
 }

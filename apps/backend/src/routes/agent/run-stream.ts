@@ -174,11 +174,3 @@ export function agentCancelReason(reason: unknown): string {
     return Object.prototype.toString.call(reason)
   }
 }
-
-export function isClosedReadableStreamControllerError(error: unknown): boolean {
-  return error instanceof TypeError && error.message.includes('Controller is already closed')
-}
-
-// Per-phase silence windows. Classification (StreamStallPhase /
-// stallPhaseForFrame) lives in agent-stream-watchdog.ts; the concrete millisecond
-// budgets stay here because STALL_WINDOW_TOOL_EXECUTION_MS is derived from the

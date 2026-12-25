@@ -2,51 +2,9 @@ import { cfBase } from './cf-dns'
 import { call } from './client'
 
 import type {
-  CloudflareR2CustomDomain,
   CloudflareR2ObjectListing,
   CloudflareR2ObjectPreview,
-} from './cf-r2'
-
-export async function listCloudflareR2CustomDomains(
-  teamId: string,
-  accountId: string,
-  bucketName: string,
-): Promise<CloudflareR2CustomDomain[]> {
-  const data = await call<{ domains: CloudflareR2CustomDomain[] }>(
-    'GET',
-    `${cfBase(teamId, accountId)}/r2/buckets/${encodeURIComponent(bucketName)}/custom-domains`,
-  )
-
-  return data.domains ?? []
-}
-
-export async function addCloudflareR2CustomDomain(
-  teamId: string,
-  accountId: string,
-  bucketName: string,
-  input: { domain: string; zoneId: string; enabled?: boolean },
-): Promise<void> {
-  await call<void>(
-    'POST',
-    `${cfBase(teamId, accountId)}/r2/buckets/${encodeURIComponent(bucketName)}/custom-domains`,
-    input,
-    { retry: false },
-  )
-}
-
-export async function deleteCloudflareR2CustomDomain(
-  teamId: string,
-  accountId: string,
-  bucketName: string,
-  domain: string,
-): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `${cfBase(teamId, accountId)}/r2/buckets/${encodeURIComponent(
-      bucketName,
-    )}/custom-domains/${encodeURIComponent(domain)}`,
-  )
-}
+} from '../../shared/types/cloudflare.ts'
 
 export async function listCloudflareR2Objects(
   teamId: string,
@@ -125,5 +83,3 @@ export async function deleteCloudflareR2Object(
     )}/objects?key=${encodeURIComponent(key)}`,
   )
 }
-
-// --- Pages -----------------------------------------------------------------

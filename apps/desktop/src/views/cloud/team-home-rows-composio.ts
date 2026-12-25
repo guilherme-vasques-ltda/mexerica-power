@@ -1,13 +1,15 @@
 import { api } from '../../api'
 import { t } from '../../i18n/index.ts'
 
-import type { IntegrationPlatformRow, OpenConnectorInfo } from './team-home-bind'
+import { connectorRow } from './team-home-bind'
+
 import type {
   CanvaIntegration,
   FigmaIntegration,
   SupabaseIntegration,
   VercelIntegration,
 } from '../../types'
+import type { IntegrationPlatformRow, OpenConnectorInfo } from './team-home-bind'
 
 type ComposioProvider = 'figma' | 'supabase' | 'vercel' | 'canva'
 
@@ -33,16 +35,13 @@ export function buildComposioRows({
     integrations: (FigmaIntegration | SupabaseIntegration | VercelIntegration | CanvaIntegration)[],
     unbind: (teamId: string, integrationId: string) => Promise<void>,
   ) =>
-    integrations.map((integration) => ({
-      key: `${provider}:${integration.id}`,
-      provider,
-      account: integration.label,
-      principal: integration.email || integration.handle || fallback,
-      status: fallback,
-      onAction: () =>
-        onOpenConnectorInfo({ provider, connectorId: integration.id, name: integration.label }),
-      onDelete: () => unbind(teamId, integration.id),
-    }))
+    integrations.map((integration) =>
+      connectorRow(onOpenConnectorInfo, provider, integration.id, integration.label, {
+        principal: integration.email || integration.handle || fallback,
+        status: fallback,
+        onDelete: () => unbind(teamId, integration.id),
+      }),
+    )
 
   return [
     ...rows('figma', t('Figma account'), figmaIntegrations, api.atlasUnbindFigmaIntegration),

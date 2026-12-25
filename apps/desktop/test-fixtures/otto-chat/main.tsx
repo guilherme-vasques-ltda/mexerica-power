@@ -6,13 +6,7 @@ import type { ToolPart } from '../../src/components/agent/panel/parts'
 const params = new URLSearchParams(location.search)
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
-if (params.get('theme') === 'light') {
-  localStorage.setItem('nuphos.theme', 'light')
-  document.documentElement.classList.add('light')
-} else {
-  localStorage.setItem('nuphos.theme', 'dark')
-  document.documentElement.classList.add('dark')
-}
+if (params.get('theme') === 'light') document.documentElement.classList.add('light')
 
 const { ToolPartView } = await import('../../src/components/agent/panel/ToolPartView')
 const { AuthorizationActionContext } = await import('../../src/components/agent/panel/parts')

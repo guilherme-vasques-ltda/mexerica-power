@@ -11,13 +11,11 @@ export function createScreenPermission(options: {
   probe: () => Promise<boolean>
   /** The grant came back while Live waited for it. */
   granted: () => void
-  failedFrames?: number
   waitMs?: number
   /** Least time between two questions that failed frames ask. */
   gapMs?: number
   now?: () => number
 }) {
-  const failedFrames = options.failedFrames ?? FAILED_FRAMES
   const now = options.now ?? Date.now
   let missing = false
   let failures = 0
@@ -52,7 +50,7 @@ export function createScreenPermission(options: {
     ask,
     frameFailed() {
       failures++
-      if (failures < failedFrames) return
+      if (failures < FAILED_FRAMES) return
       failures = 0
       if (now() - askedAt >= (options.gapMs ?? GAP_MS)) void ask()
     },

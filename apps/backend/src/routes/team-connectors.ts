@@ -19,10 +19,7 @@ import { awsAccountsView } from '@/routes/aws-accounts'
 import { azureAccountsView } from '@/routes/azure-accounts'
 import { publicView as betterStackIntegrationView } from '@/routes/betterstack-integrations'
 import { publicView as cloudflareAccountView } from '@/routes/cloudflare-accounts'
-import { publicView as figmaIntegrationView } from '@/routes/figma-integrations'
-import { publicView as supabaseIntegrationView } from '@/routes/supabase-integrations'
-import { publicView as vercelIntegrationView } from '@/routes/vercel-integrations'
-import { publicView as canvaIntegrationView } from '@/routes/canva-integrations'
+import { composioIntegrationView } from '@/routes/connector-oauth-shared'
 import { gcpProjectsView } from '@/routes/gcp-projects'
 import { publicView as githubInstallationView } from '@/routes/github-installations'
 import { publicView as gitlabBindingView } from '@/routes/gitlab-bindings'
@@ -72,10 +69,6 @@ export function connectorViews<T, V>(
   })
 }
 
-// Zeabur identities are refreshed opportunistically on list; keep the same
-// throttle as the dedicated /zeabur-providers route.
-const ZEABUR_IDENTITY_SYNC_INTERVAL_MS = 5 * 60 * 1000
-
 // Aggregated connector inventory: everything the Connectors page shows, in one
 // round trip. Each field carries exactly the same shape (and member-visibility
 // rules) as the corresponding per-provider list endpoint — the mapping is the
@@ -89,11 +82,8 @@ teamConnectorsRoutes.get('/', async (c) => {
   const [aws, gcp, zeaburBindings, slackBinding, slackMappings, larkBinding, discord] =
     await Promise.all([
       awsAccountsView(doc?.awsRoles, userId, teamRole),
-      gcpProjectsView(doc?.gcpServiceAccounts, userId, teamRole, teamId.toHexString()),
-      syncZeaburProviderBindings(teamId, {
-        minIntervalMs: ZEABUR_IDENTITY_SYNC_INTERVAL_MS,
-        fallbackOnError: true,
-      }),
+      gcpProjectsView(doc?.gcpServiceAccounts, userId, teamRole),
+      syncZeaburProviderBindings(teamId),
       getSlackBindingForTeam(teamId),
       listSlackChannelMappings(teamId.toHexString()),
       getLarkBindingForTeam(teamId),
@@ -129,10 +119,10 @@ teamConnectorsRoutes.get('/', async (c) => {
     notion: connectorViews('notion', doc?.notionIntegrations, notionIntegrationView),
     onprem: connectorViews('onprem', doc?.onpremClusters, onpremClusterView),
     upstash: connectorViews('upstash', doc?.upstashAccounts, upstashAccountView),
-    figma: connectorViews('figma', doc?.figmaIntegrations, figmaIntegrationView),
-    supabase: connectorViews('supabase', doc?.supabaseIntegrations, supabaseIntegrationView),
-    vercel: connectorViews('vercel', doc?.vercelIntegrations, vercelIntegrationView),
-    canva: connectorViews('canva', doc?.canvaIntegrations, canvaIntegrationView),
+    figma: connectorViews('figma', doc?.figmaIntegrations, composioIntegrationView),
+    supabase: connectorViews('supabase', doc?.supabaseIntegrations, composioIntegrationView),
+    vercel: connectorViews('vercel', doc?.vercelIntegrations, composioIntegrationView),
+    canva: connectorViews('canva', doc?.canvaIntegrations, composioIntegrationView),
     resend: connectorViews('resend', doc?.resendIntegrations, resendIntegrationView),
     trello: connectorViews('trello', doc?.trelloIntegrations, trelloIntegrationView),
     posthog: connectorViews('posthog', doc?.posthogIntegrations, posthogPublicView),

@@ -1,7 +1,6 @@
 // Workflows (MEP-1389): queries keyed by team and person, polled only while a run is open.
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { queryOptions } from '@tanstack/react-query'
 
-import { agentSessionsQuery } from '../../../components/sidebar/agentSessions.ts'
 import { queryClient } from '../../../lib/query/client.ts'
 import { queryKeys } from '../../../lib/query/keys.ts'
 import { useCapability } from '../../projects/queries.ts'
@@ -56,20 +55,6 @@ export const stoppedAutomationsQuery = (teamId: string, userId: string, projectI
 /** Whether this server offers project workflows (MEP-1389); an older one says no. */
 export function useWorkflowsEnabled(teamId: string | undefined): boolean {
   return useCapability(teamId, 'workflows')
-}
-
-/** The team's conversations, shared with the sidebar's listing; undefined until read. */
-export function useWorkflowSessions(teamId: string | undefined, active: boolean) {
-  const available =
-    typeof window !== 'undefined' &&
-    typeof (window.api as { agentListConversations?: unknown } | undefined)
-      ?.agentListConversations === 'function'
-  const query = useQuery(
-    { ...agentSessionsQuery(teamId ?? ''), enabled: active && Boolean(teamId) && available },
-    queryClient,
-  )
-
-  return query.data
 }
 
 /** The project's Bot conversations the person can run a workflow in. */

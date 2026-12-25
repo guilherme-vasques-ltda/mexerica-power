@@ -22,12 +22,6 @@ use crate::vault::{fingerprint, unwrap, wrap, Device, PublicKey};
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Synced {
-    /// Devices trusted here because the Vault key endorses them.
-    pub(crate) trusted: usize,
-    /// Items and entries taken into this device through the Vault key.
-    pub(crate) healed: usize,
-    /// Wraps written for the Vault key.
-    pub(crate) wrapped: usize,
     /// The server refused the wraps because something changed: the next sync takes them again.
     pub(crate) conflict: bool,
 }
@@ -41,9 +35,8 @@ pub(crate) async fn trust_endorsed<H: Host>(
     key: &VaultKey,
     own_id: &str,
     listed: &[Value],
-) -> Result<usize> {
+) -> Result<()> {
     let trusted = h.trusted()?;
-    let mut added = 0;
     for one in &record.endorsements {
         let Some(device) =
             listed.iter().find(|d| d["id"].as_str() == Some(one.device_id.as_str()) && d["state"] == "enrolled")
@@ -64,9 +57,8 @@ pub(crate) async fn trust_endorsed<H: Host>(
             continue;
         }
         h.trust(&print, id)?;
-        added += 1;
     }
-    Ok(added)
+    Ok(())
 }
 
 /// The backend's item name rule, so a name never changes the URL path.
@@ -101,9 +93,8 @@ impl<H: Host> Pass<'_, H> {
         self.known.get(key).filter(|w| !w.stale)
     }
 
-    async fn items(&self) -> Result<(Vec<Wrap>, usize)> {
+    async fn items(&self) -> Result<Vec<Wrap>> {
         let mut out = Vec::new();
-        let mut healed = 0;
         let vault_public = PublicKey::from_bytes(&self.vault.public())?;
         let vault_private = self.vault.hpke()?;
         let own_public = X25519HkdfSha256::sk_to_pk(&self.own.key);
@@ -120,11 +111,10 @@ impl<H: Host> Pass<'_, H> {
             if (mine && fresh) || (!mine && held.is_none()) {
                 continue;
             }
-            let taken: Result<(Wrap, bool)> = async {
+            let taken: Result<Wrap> = async {
                 let item = self.h.item(name).await?;
                 let keys = keys_of(&item);
                 let mut revision = item["updatedAt"].as_str().unwrap_or_default().to_string();
-                let mut took = false;
                 let item_key = match own_wrapped(&keys, &self.own.id) {
                     Some(wrapped) => unwrap(wrapped, name, &self.own.key)?,
                     None => {
@@ -136,31 +126,27 @@ impl<H: Host> Pass<'_, H> {
                             json!({ "ciphertext": item["ciphertext"], "keys": keys, "updatedAt": item["updatedAt"] });
                         let saved = self.h.put_item(name, &body).await?;
                         revision = saved["updatedAt"].as_str().unwrap_or_default().to_string();
-                        took = true;
                         item_key
                     }
                 };
-                let one = Wrap {
+                Ok(Wrap {
                     target: "item".into(),
                     reference: name.to_string(),
                     revision,
                     wrapped: wrap(&item_key, name, &vault_public)?,
-                };
-                Ok((one, took))
+                })
             }
             .await;
             // Changed or unreadable meanwhile: the next pass takes it again.
-            if let Ok((one, took)) = taken {
-                healed += usize::from(took);
+            if let Ok(one) = taken {
                 out.push(one);
             }
         }
-        Ok((out, healed))
+        Ok(out)
     }
 
-    async fn entries(&self) -> Result<(Vec<Wrap>, usize)> {
+    async fn entries(&self) -> Result<Vec<Wrap>> {
         let mut out = Vec::new();
-        let mut healed = 0;
         let user = self.h.user_id().to_string();
         let vault_private = self.vault.hpke()?;
         let own_public = X25519HkdfSha256::sk_to_pk(&self.own.key).to_bytes();
@@ -238,13 +224,10 @@ impl<H: Host> Pass<'_, H> {
             .await;
             // Changed or unreadable meanwhile: the next pass takes it again.
             if let Ok(one) = taken {
-                if own_key.is_none() {
-                    healed += 1;
-                }
                 out.push(one);
             }
         }
-        Ok((out, healed))
+        Ok(out)
     }
 }
 
@@ -259,19 +242,15 @@ pub(crate) async fn sync_wraps<H: Host>(
 ) -> Result<Synced> {
     let known = known.into_iter().map(|w| (format!("{}:{}", w.wrap.target, w.wrap.reference), w)).collect();
     let pass = Pass { h, own, vault, known };
-    let (mut wraps, from_items) = pass.items().await?;
-    let (from_entries, healed_entries) = pass.entries().await?;
-    wraps.extend(from_entries);
-    let mut synced = Synced { healed: from_items + healed_entries, wrapped: wraps.len(), ..Synced::default() };
+    let mut wraps = pass.items().await?;
+    wraps.extend(pass.entries().await?);
     if !wraps.is_empty() {
         if let Err(error) = h.put_wraps(public_key, &wraps).await {
             if error.downcast_ref::<ApiError>().is_some_and(|e| e.status == 409) {
-                synced.conflict = true;
-                synced.wrapped = 0;
-                return Ok(synced);
+                return Ok(Synced { conflict: true });
             }
             return Err(error);
         }
     }
-    Ok(synced)
+    Ok(Synced::default())
 }

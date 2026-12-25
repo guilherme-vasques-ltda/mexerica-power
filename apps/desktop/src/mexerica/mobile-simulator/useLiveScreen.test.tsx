@@ -27,10 +27,7 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
-async function mountHook(
-  reply: () => Promise<ScreenshotReply>,
-  props: { visible?: boolean; enabled?: boolean } = {},
-) {
+async function mountHook(reply: () => Promise<ScreenshotReply>, props: { visible?: boolean } = {}) {
   const dom = new Window()
   let hidden = false
 
@@ -87,7 +84,6 @@ async function mountHook(
     current = useLiveScreen({
       teamId: 'team-1',
       deviceId: 'android:emulator-5554',
-      enabled: props.enabled ?? true,
       visible: props.visible ?? true,
       onError: (code) => errors.push(code),
     })
@@ -105,7 +101,7 @@ async function mountHook(
     })
     await flush()
   }
-  const render = async (next: { visible?: boolean; enabled?: boolean } = {}) => {
+  const render = async (next: { visible?: boolean } = {}) => {
     props = { ...props, ...next }
     await act(async () => {
       root.render(createElement(View))

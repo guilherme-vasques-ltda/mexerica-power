@@ -1,43 +1,14 @@
-import type { BindingShare } from '../../src/lib/bindingShare'
 import { withShare } from './binding-access'
 import { call } from './client'
 
-export type CloudflareZone = {
-  id: string
-  name: string
-  status: string | null
-  paused: boolean
-  type: string | null
-  nameServers: string[]
-  originalNameServers: string[]
-  createdAt: string | null
-  modifiedAt: string | null
-}
+import type {
+  CloudflareDnsRecord,
+  CloudflareDnsRecordInput,
+  CloudflareZone,
+} from '../../shared/types/iam.ts'
+import type { BindingShare } from '../../src/lib/bindingShare'
 
-export type CloudflareDnsRecord = {
-  id: string
-  type: string
-  name: string
-  content: string
-  ttl: number
-  proxied: boolean | null
-  proxiable: boolean
-  priority: number | null
-  comment: string | null
-  tags: string[]
-  createdAt: string | null
-  modifiedAt: string | null
-}
-
-export type CloudflareDnsRecordInput = {
-  type: string
-  name: string
-  content: string
-  ttl?: number
-  proxied?: boolean
-  priority?: number
-  comment?: string
-}
+export type { CloudflareDnsRecordInput } from '../../shared/types/iam.ts'
 
 export async function listCloudflareZones(
   teamId: string,
@@ -103,15 +74,9 @@ export async function deleteCloudflareDnsRecord(
   )
 }
 
-// ===========================================================================
-// Cloudflare Workers / R2 / Pages / D1 / KV
-// ===========================================================================
-
 export function cfBase(teamId: string, accountId: string): string {
   return `/teams/${teamId}/cloudflare-accounts/${accountId}`
 }
-
-// --- Workers ---------------------------------------------------------------
 
 export type CloudflareOAuthStart = {
   authorizeUrl: string

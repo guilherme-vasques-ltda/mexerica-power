@@ -1,4 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { LocalSessionImportResult, LocalSessionSource } from '../../shared/types/app-types.ts'
+import type { Plan } from '../../shared/types/plan-types.ts'
+import type { CloudCliProvider, CloudCliProbe } from '../lib/cloudCli.ts'
+import type { ComputerWaitRecovery, ComputerWaitRef } from '../mexerica/computer-wait/contract.ts'
+import type { AgentProvider } from '../types/runtime.ts'
 import type {
   AgentAuditConversationsPage,
   AgentAuditEventsPage,
@@ -12,12 +17,7 @@ import type {
   AgentMemoryScorecard,
 } from './agent-audit-types.ts'
 import type { AgentDecisionApi, AgentStartArgs } from './agent-chat-types.ts'
-import type { ComputerWaitRecovery, ComputerWaitRef } from '../mexerica/computer-wait/contract.ts'
-import type {
-  AgentTrigger,
-  DeleteAgentTriggerResult,
-  UpdateAgentTriggerInput,
-} from './agent-trigger-types.ts'
+import type { AgentTrigger, UpdateAgentTriggerInput } from './agent-trigger-types.ts'
 import type {
   AgentConversationCredentialsResponse,
   AgentConversationDetail,
@@ -31,11 +31,7 @@ import type {
   ConversationMoveFilesStatusView,
   ConversationMoveFilesSummary,
 } from './agent-types.ts'
-import type { LocalSessionImportResult, LocalSessionSource } from './app-types.ts'
-import type { Plan, PlansPage } from './plan-types.ts'
 import type { SessionConfigSelection, SessionConfigState } from './session-config-types'
-import type { CloudCliProvider, CloudCliProbe } from '../lib/cloudCli.ts'
-import type { AgentProvider } from '../types/runtime.ts'
 
 /** What one archive or restore moved: a Bot goes with its chats. Absent from older servers. */
 export type ArchiveResult = {
@@ -278,12 +274,6 @@ export type WindowAgentApi = AgentDecisionApi & {
     sessionId: string,
     bypass: boolean,
   ): Promise<{ ok: boolean; bypass: boolean }>
-  agentListPlans(args: {
-    teamId?: string
-    mine?: boolean
-    cursor?: string
-    limit?: number
-  }): Promise<PlansPage>
   agentGetPlan(planId: string, teamId?: string): Promise<Plan>
   agentListTriggers(teamId?: string, targetSessionId?: string): Promise<AgentTrigger[]>
   agentGetTrigger(triggerId: string, teamId?: string): Promise<AgentTrigger>
@@ -292,5 +282,4 @@ export type WindowAgentApi = AgentDecisionApi & {
     patch: UpdateAgentTriggerInput,
     teamId?: string,
   ): Promise<AgentTrigger>
-  agentDeleteTrigger(triggerId: string, teamId?: string): Promise<DeleteAgentTriggerResult>
 }

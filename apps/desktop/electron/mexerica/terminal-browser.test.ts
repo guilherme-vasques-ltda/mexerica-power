@@ -14,6 +14,10 @@ import os from 'node:os'
 import path from 'node:path'
 import { after, mock, test } from 'node:test'
 
+import { terminalBrowserUrl } from '../../shared/mexerica/terminal-links.ts'
+
+import { startTerminalBrowserServer } from './terminal-browser-server.ts'
+
 const userData = mkdtempSync(path.join(os.tmpdir(), 'mexerica-terminal-links-'))
 
 mock.module('electron', {
@@ -23,13 +27,8 @@ mock.module('electron', {
   },
 })
 
-const {
-  readTerminalLinksEnabled,
-  startTerminalBrowserServer,
-  terminalBrowserEnv,
-  terminalBrowserUrl,
-  writeTerminalLinksEnabled,
-} = await import('./terminal-browser.ts')
+const { readTerminalLinksEnabled, terminalBrowserEnv, writeTerminalLinksEnabled } =
+  await import('./terminal-browser.ts')
 const { terminalBrowserChannels, terminalBrowserSupported } =
   await import('./terminal-browser-channels.ts')
 

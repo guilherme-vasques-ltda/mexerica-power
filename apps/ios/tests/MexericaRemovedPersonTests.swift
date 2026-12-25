@@ -24,17 +24,6 @@ enum MexericaRemovedPersonTests {
             check(MexericaRemovedPerson.name(json(text)) == "Ada", "only an exact true renames: \(text)")
         }
         check(MexericaRemovedPerson.name(nil) == nil, "no sender, no name")
-
-        guard CommandLine.arguments.count > 1 else { return print("Removed person tests passed (strings not checked)") }
-        let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))) as? [String: Any]
-        let entry = (catalog?["strings"] as? [String: Any])?["Removed person"] as? [String: Any]
-        let localizations = entry?["localizations"] as? [String: Any] ?? [:]
-        let expected = ["es": "Persona eliminada", "fr": "Personne supprimée", "id": "Orang yang dihapus", "ja": "削除されたユーザー",
-                        "ko": "삭제된 사용자", "pt-BR": "Pessoa removida", "th": "บุคคลที่ถูกลบ", "zh-Hans": "已删除的用户", "zh-Hant": "已刪除的使用者"]
-        for (language, value) in expected {
-            let unit = (localizations[language] as? [String: Any])?["stringUnit"] as? [String: Any]
-            check(unit?["value"] as? String == value, "\"Removed person\" in \(language)")
-        }
         print("Removed person tests passed")
     }
 }

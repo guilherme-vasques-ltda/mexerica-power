@@ -72,18 +72,6 @@ impl SessionOperations {
             steering: false,
         }
     }
-    pub fn steering(self: &Arc<Self>, channel: String) -> PromptGuard {
-        let mut all = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        let operation = all.entry(channel.clone()).or_default();
-        operation.pending += 1;
-        operation.steering += 1;
-        PromptGuard {
-            operations: self.clone(),
-            channel,
-            configuring: false,
-            steering: true,
-        }
-    }
     /// Atomically verifies `expected_execution_id` (when provided) against the active prompt's
     /// execution id before reserving a steering guard, returning the bound generation and
     /// confirmed active execution id.
@@ -345,8 +333,8 @@ mod tests {
     async fn steering_receipt_must_precede_prompt_release() {
         let operations = Arc::new(SessionOperations::default());
         let prompt = operations.prompt("s".into());
-        let steer = operations.steering("s".into());
-        let other = operations.steering("other".into());
+        let steer = operations.try_steering("s".into(), None).unwrap().0;
+        let other = operations.try_steering("other".into(), None).unwrap().0;
         assert_eq!(operations.snapshot("s")["steering"], 1);
         assert!(tokio::time::timeout(
             std::time::Duration::from_millis(10),

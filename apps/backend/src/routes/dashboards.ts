@@ -7,13 +7,6 @@ import { registerDashboardPanelRoutes } from '@/routes/dashboards/panels'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 
-export {
-  appendScriptVersion,
-  serializeDashboard,
-  serializePanel,
-  serializeSnapshot,
-} from '@/routes/dashboards/serialize'
-
 export const nuphosDashboardsRoutes = new Hono<{ Variables: TeamAuthVariables }>()
 
 registerDashboardRoutes(nuphosDashboardsRoutes)

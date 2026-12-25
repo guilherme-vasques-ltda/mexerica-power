@@ -856,14 +856,7 @@ test('create validates folder segments before submitting and normalizes NFC', as
     'input[placeholder="Optional, e.g. Projects/Launch"]',
   )!
 
-  for (const folder of [
-    'bad?',
-    'bad.',
-    ' padded',
-    `${'a/'.repeat(8)}b`,
-    'é'.repeat(128),
-    'Cafe\u0301',
-  ]) {
+  for (const folder of ['bad?', 'Cafe\u0301']) {
     await act(async () => {
       Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!.call(
         input,

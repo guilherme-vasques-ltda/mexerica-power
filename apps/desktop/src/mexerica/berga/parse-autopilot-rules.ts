@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { isRaw, list, present, text } from './parse-raw.ts'
+import { isRaw, list, nonEmpty, nonNegativeInt, present, text } from './parse-raw.ts'
 import { AUTOPILOT_PROPOSAL_ID, AUTOPILOT_RULE_KINDS, AUTOPILOT_RULE_STATUSES } from './types.ts'
 
 import type { Raw } from './parse-raw.ts'
@@ -10,18 +10,6 @@ import type {
   AutopilotRulesList,
   AutopilotRulesSuggestResult,
 } from './types.ts'
-
-function nonEmpty(value: unknown): string | null {
-  const s = text(value)?.trim()
-
-  if (!s) return null
-
-  return s
-}
-
-function nonNegativeInt(value: unknown): number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0
-}
 
 function positiveInt(value: unknown): number | null {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null
@@ -73,14 +61,10 @@ export function parseAutopilotRule(raw: Raw): AutopilotRule | null {
 
 export function parseAutopilotRules(raw: unknown): AutopilotRulesList {
   if (!isRaw(raw) || !Array.isArray(raw.rules)) throw new Error('Invalid autopilot rules')
-  const maxEnabled =
-    typeof raw.maxEnabled === 'number' && Number.isSafeInteger(raw.maxEnabled) && raw.maxEnabled > 0
-      ? raw.maxEnabled
-      : 12
 
   return {
     rules: list(raw.rules).map(parseAutopilotRule).filter(present),
-    maxEnabled,
+    maxEnabled: positiveInt(raw.maxEnabled) ?? 12,
     memoryPaused: raw.memoryPaused === true,
   }
 }

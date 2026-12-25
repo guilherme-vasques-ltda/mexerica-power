@@ -4,6 +4,42 @@
 
 Read the "Working Guidelines" section of `README.md` before changing code. It is the single source of repository rules.
 
+## Working with the person
+
+- **Write in the language they wrote in, every time you write**, also in the one-line notes between tool calls. To someone writing in Portuguese, "Agora a rota e a tabela de acesso." is right and "Now add the route." is wrong, even with English code and guides all around you. Commit and PR titles follow the repository's convention.
+- **Finish the whole order.** "Commit and open the PR" ends with a pushed branch and an open PR. A review, skill or subagent report in the middle is a step, not your answer: continue in the same turn. Do not go past the order either: commit, push, merge and deploy only when asked.
+- **Uncommitted changes you did not make are someone else's.** Never stage, revert, stash or format them. Stage your files by name, never `git add -A` or `commit -a`, and mention what you left out.
+- **Before committing work that was already in the tree**, run `bun run check:changed` on it like on your own.
+- **Commits:** `git commit -s`, always.
+- **Pull requests:** read `.github/pull_request_template.md` and fill in every heading and checklist item (`n/a` is an answer). A screen change also pastes the checklist from `DESIGN.md` §13. Open it ready for review, not as a draft.
+- **Final answer:** under 100 words. The result first, then one line naming each check that did not run or did not finish: lint, typecheck, the rest of the suite, a screen nobody opened. Claim only what a command showed you after your last edit. Skip the file-by-file list; the diff has it.
+
+## Before you call it done
+
+Run `bun run check:changed --fix` from the repository root. It lints, formats, and runs only the guards your change can break and the tests that import the changed files, in about a minute, and it is what CI will run on those files. CI fails most often on these, and nothing else warns you:
+
+- **300 lines per file, blank lines and comments included** (`max-lines`, tests exempt). Many files sit at 295 to 300 already: check `wc -l` before you add to one, and move a cohesive part to a new file beside it instead of squeezing lines.
+- **Blank line** after a block of `const`/`let` and before every `return`.
+- **New route:** add it to `apps/backend/src/routes/route-access.json` with the role its gate enforces.
+- **New `bool('FLAG', …)`:** also in `apps/backend/.env.example`, `deploy/mexerica/docker-compose.override.yml` and `deploy/mexerica/env.exemplo`.
+- **Locale files:** all 21 languages, keys sorted (`node apps/desktop/scripts/sort-locales.mjs`).
+- **Layer ceilings** in `scripts/layer-imports.baseline.json` only go down; never raise one.
+  - Backend: a router under `src/mexerica/` does not import `@/middleware/*` or `@/routes/*`. Take `TeamAuthVariables` from `@/lib/identity/request-variables`, receive the role gate as an argument, and mount it in `src/routes/teams.ts`: `teamScoped.route('/x', createXRoutes(requireTeamRole('ADMINISTRATOR')))`.
+  - Desktop: `electron/` does not import from `src/`. A type both use lives in `apps/desktop/shared/`.
+- **User-facing change** (a button, label, limit or flag a person notices): update the matching guide in `apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/` too, however small the change.
+
+Desktop has two test runners. `*.test.tsx` uses `bun:test`, one file per process (`bun test src/x/Y.test.tsx`); a whole folder at once fails for reasons that are not yours. `*.test.ts` uses `node:test` and cannot import `bun:test`. A new import in a component breaks every test that mocks that module without the new name: `check:changed` runs those.
+
+**"It already failed before" needs a run without your change.** `bun run on:main <folder> <command…>` runs any command on untouched `main` in a throwaway checkout, for example `bun run on:main apps/backend bun test src/x.test.ts`. `git stash` leaves your new files in place, so it proves nothing. Without that run, say the test fails and that you do not know since when.
+
+If a check could not run (memory, time, missing service), say so. Do not read a result through `| tail` or `| grep` alone: the pipe hides the exit code.
+
+## Desktop screens that load data
+
+- Loading, failed and empty are three different states. A failed read says it could not load and offers a retry; it never falls through to the empty text or to nothing.
+- Urdu reads right to left: use `ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`, `text-start`/`text-end`, never the left/right forms.
+- Font sizes come from the scale in `DESIGN.md` §3; do not invent one.
+
 ## Design system
 
 Every agent that touches UI on any surface (Desktop, iOS, Android, CLI, Chrome extension, server pages, emails) reads [`DESIGN.md`](DESIGN.md) first and follows it: tokens, components, states, copy and i18n, accessibility, light and dark, icons and the anti-slop list.

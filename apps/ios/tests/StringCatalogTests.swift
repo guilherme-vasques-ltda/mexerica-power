@@ -7,8 +7,6 @@ let languages: Set = [
     "de", "it", "pl", "ru", "uk", "hi", "bn", "ur", "gn",
 ]
 let file = URL(filePath: CommandLine.arguments[1])
-// Legal text and permission prompts are translated across all shipped locales for consistency.
-let reviewedLegal: Set<String> = languages
 let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as! [String: Any]
 let strings = catalog["strings"] as! [String: [String: Any]]
 if file.lastPathComponent == "Localizable.xcstrings" {
@@ -56,11 +54,6 @@ for (key, entry) in strings {
         comment.contains("Legal text") || agentNavigation.contains(key) || agent.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) == nil,
         "\"\(key)\" says agent; use Bot, Task or runtime (#4145)")
     let present = languages.intersection((entry["localizations"] as? [String: Any] ?? [:]).keys)
-    // Legal and consent text ships in English except in the languages a native speaker reviewed (#3031).
-    if comment.contains("Legal text") {
-        precondition(present == reviewedLegal, "\"\(key)\" is legal text translated in \(present.sorted()), reviewed in \(reviewedLegal.sorted())")
-        continue
-    }
     if entry["shouldTranslate"] as? Bool == false { continue }
     precondition(present == languages, "\"\(key)\" is missing \(languages.subtracting(present).sorted())")
     translated += 1

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { databaseChangeStatusSchema } from './change-schemas'
 import { objectIdSchema } from './shared'
 
 const catalogRefreshSchema = z
@@ -133,19 +134,7 @@ export const databaseChangeRequestUpdateSchema = z
   )
 export const databaseChangeRequestListSchema = z
   .object({
-    status: z
-      .enum([
-        'draft',
-        'pending_approval',
-        'approved',
-        'executing',
-        'succeeded',
-        'failed',
-        'rejected',
-        'canceled',
-        'expired',
-      ])
-      .optional(),
+    status: databaseChangeStatusSchema.optional(),
     limit: z.coerce.number().int().min(1).max(200).default(100),
   })
   .strict()

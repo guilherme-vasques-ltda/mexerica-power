@@ -6,16 +6,15 @@
 //   POST /oauth/register   — Dynamic Client Registration (RFC 7591). Clients
 //                            self-register a client_id + redirect_uris; no
 //                            client secret (public client, PKCE-protected).
-//   GET  /oauth/authorize  — Consent + login page. The user proves identity via
-//                            email OTP (reusing the existing sign-in path), then
+//   GET  /oauth/authorize  — Consent + login page. A signed-in browser consents in
+//                            one click; otherwise the user proves identity via
+//                            email OTP (reusing the existing sign-in path). Then
 //                            we mint a PKCE-bound authorization code and redirect
 //                            back to the client's loopback redirect_uri.
 //   POST /oauth/authorize/email — Sends the email OTP (called by the page).
 //   POST /oauth/authorize  — Completes: verifies OTP, issues the code, redirects.
 //   POST /oauth/token      — authorization_code (+ PKCE) and refresh_token grants.
-//
-// User authentication on the consent page is email OTP only for the MVP; Google
-// can be added as a second button later without changing the OAuth surface.
+//   POST /oauth/revoke     — Revokes a token.
 
 import { Hono } from 'hono'
 

@@ -26,8 +26,6 @@ impl fmt::Display for TableMode {
     }
 }
 
-// ── IR types ────────────────────────────────────────────────────────
-
 /// A parsed table: header row + data rows, each cell is plain text.
 struct Table {
     headers: Vec<String>,
@@ -39,8 +37,6 @@ enum Segment {
     Text(String),
     Table(Table),
 }
-
-// ── Public API ──────────────────────────────────────────────────────
 
 /// Parse markdown, detect tables via pulldown-cmark, and render them
 /// according to `mode`. Non-table content passes through unchanged.
@@ -64,8 +60,6 @@ pub fn convert_tables(markdown: &str, mode: TableMode) -> String {
     }
     out
 }
-
-// ── Parser ──────────────────────────────────────────────────────────
 
 /// Walk the markdown source with pulldown-cmark and split it into
 /// text segments and parsed Table segments.
@@ -142,17 +136,7 @@ fn parse_segments(markdown: &str) -> Vec<Segment> {
             Event::HardBreak if in_table => {
                 cell_buf.push(' ');
             }
-            // Start/End of inline tags (bold, italic, link, etc.) — skip the
-            // tag markers but keep processing their child text events above.
-            Event::Start(Tag::Emphasis)
-            | Event::Start(Tag::Strong)
-            | Event::Start(Tag::Strikethrough)
-            | Event::Start(Tag::Link { .. })
-            | Event::End(TagEnd::Emphasis)
-            | Event::End(TagEnd::Strong)
-            | Event::End(TagEnd::Strikethrough)
-            | Event::End(TagEnd::Link)
-                if in_table => {}
+            // Inline tags (bold, italic, link, ...) fall through: their text events are collected above.
             _ => {}
         }
     }
@@ -175,8 +159,6 @@ fn push_text(segments: &mut Vec<Segment>, text: &str) {
         segments.push(Segment::Text(text.to_string()));
     }
 }
-
-// ── Renderers ───────────────────────────────────────────────────────
 
 /// Render table as a fenced code block with aligned columns.
 fn render_table_code(table: &Table, out: &mut String) {
@@ -275,8 +257,6 @@ fn render_table_bullets(table: &Table, out: &mut String) {
         }
     }
 }
-
-// ── Tests ───────────────────────────────────────────────────────────
 
 #[cfg(test)]
 mod tests {

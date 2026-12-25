@@ -50,7 +50,7 @@ class RuntimeDetailStore(
                     if (e is NuphosApi.Failure.Unauthorized) expired()
                     else error = when {
                         e is RuntimeHttpFailure && e.status == 403 -> Words(R.string.storetext_runtime_admin_required)
-                        else -> "Could not confirm the result. Refresh this runtime before continuing."
+                        else -> Words(R.string.fixed_runtime_result_unconfirmed)
                     }
                 }
             } finally { if (current(ticket)) busy = false }
@@ -75,7 +75,7 @@ class RuntimeDetailStore(
         if (!current(ticket) || !canManage) return@launch
         if (result.id != runtimeId || result.kind != runtime?.kind || result.provider != runtime?.provider) throw NuphosApi.Failure.InvalidResponse
         selection.saveCatalog(selection.catalog.map { if (it.id == runtimeId) result else it })
-        selection.managementReview.remove(runtimeId); reconciled = true; message = "Runtime updated."
+        selection.managementReview.remove(runtimeId); reconciled = true; message = Words(R.string.fixed_runtime_updated)
     }
     /** Only invoked by the UI's explicit destructive confirmation. Never retried automatically. */
     fun remove() = launch(true) { ticket ->
@@ -86,6 +86,6 @@ class RuntimeDetailStore(
         selection.saveCatalog(if (deleting) selection.catalog.map { if (it.id == runtimeId) it.copy(deleting = true) else it }
             else selection.catalog.filterNot { it.id == runtimeId })
         removed = !deleting; selection.managementReview.remove(runtimeId); reconciled = true
-        message = if (deleting) "Removal requested. The runtime is being deleted; job history stays in Mexerica." else "Runtime disconnected. Job history stays in Mexerica."
+        message = Words(if (deleting) R.string.fixed_runtime_removal_requested else R.string.fixed_runtime_disconnected)
     }
 }

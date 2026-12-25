@@ -4,8 +4,6 @@ import { db } from '@/lib/db'
 
 import { SCOPE_KINDS } from '@mexerica/plugin-sdk'
 
-import type { PluginManifest } from '@mexerica/plugin-sdk'
-
 export const COLLECTION = 'mexerica_plugin_instances'
 export const MAX_ENTRIES = 64
 export const MAX_CONSENTS = 16
@@ -20,7 +18,6 @@ export const EFFECTIVE = [
   'incompatible',
 ] as const
 type ScopeKind = (typeof SCOPE_KINDS)[number]
-export type Permission = PluginManifest['permissions'][number]
 
 export type Desired = (typeof DESIRED)[number]
 export type Effective = (typeof EFFECTIVE)[number]

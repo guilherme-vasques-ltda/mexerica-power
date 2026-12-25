@@ -118,8 +118,7 @@ export function languageFromAcceptLanguage(
 /**
  * The language a request's answers are written in: the account's saved
  * language when the caller is signed in, else the client-sent locale
- * (X-Atlas-Locale, then Accept-Language), else English — the copy the server
- * used before this existed.
+ * (X-Atlas-Locale, then Accept-Language), else English.
  */
 export function resolveLanguage(input: {
   accountLanguage?: string | null
@@ -148,9 +147,6 @@ const catalog = errorCopyJson as {
 }
 
 export const ERROR_COPY: Record<string, ErrorCopy> = catalog.codes
-
-/** Every error code this catalog localizes (the client-side roadmap, MEP-402). */
-export const LOCALIZED_ERROR_CODES = Object.keys(ERROR_COPY)
 
 /**
  * The message to send for `code`: the localized copy when the catalog covers

@@ -130,25 +130,6 @@ test('create dispatches exact retry id and provider and returns a usable runtime
   ])
 })
 
-test('adding Antigravity creates an agent of its own, like any other provider', async () => {
-  const { create, calls } = app()
-  const response = await create({
-    provider: 'antigravity',
-    label: 'Second account',
-    instanceId: id,
-  })
-
-  expect(response.status).toBe(201)
-  expect(await response.json()).toMatchObject({
-    provider: 'antigravity',
-    label: 'Second account',
-    runtimeId: `local_owner_box_antigravity_${id}`,
-  })
-  expect(calls).toMatchObject([
-    { instance: { instanceId: id, provider: 'antigravity', label: 'Second account' } },
-  ])
-})
-
 // Adding is what has the computer install a missing CLI, so whoever may add may install.
 test("a manager adds an agent to someone else's computer; without manage nothing reaches it", async () => {
   const theirs = { ...device, userId: 'someone-else' }

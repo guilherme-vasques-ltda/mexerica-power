@@ -2,7 +2,8 @@ import { afterEach, expect, test } from 'bun:test'
 
 import { keyInDoubt } from '../../provider-socket'
 
-import { geminiCloseError, startGeminiLive } from './gemini-live'
+import { startGeminiLive } from './gemini-live'
+import { geminiCloseError } from './gemini-live-messages'
 
 import type { UpstreamEvent } from './types'
 import type { ServerWebSocket } from 'bun'

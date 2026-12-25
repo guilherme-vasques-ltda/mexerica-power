@@ -22,12 +22,11 @@ export function sharedTaskRequestPath(op: TaskOperation) {
     case 'list':
     case 'create':
       return ''
-    case 'detail':
     case 'change':
     case 'seen':
       if (typeof op.id !== 'string' || !objectId.test(op.id)) break
 
-      return op.kind === 'detail' ? `/${op.id}` : `/${op.id}/${op.kind}`
+      return `/${op.id}/${op.kind}`
   }
 
   throw new Error('Invalid shared task request')

@@ -4,453 +4,248 @@
 /* eslint-disable max-lines, sonarjs/no-hardcoded-passwords */
 import type { Locale } from '../../i18n/languages.ts'
 
-export const SETTINGS_KEYS = [
-  'Use Skyberga on this Mac',
-  'Turns on the floating panel and the pointing shortcut.',
-  'Allow the modes that act',
-  'Listen while you point',
-  'With the shortcut held, what you say becomes the text of the question. Nothing is sent before you check it.',
-  'Skyberga',
-  'Shows on your screen where to click and, if you allow it, acts for you on this Mac. You are always in control.',
-  'Point and Ask',
-  'Bring focus to Skyberga',
-  'Shortcuts',
-  'Combinations with Control + Option are not accepted: they belong to VoiceOver.',
-  'Hold the keys, point, and release.',
-  'Puts the keyboard in the panel: on the approval card, if there is one.',
-  'Esc twice, from any app. This one is fixed.',
-  'I could not load these settings.',
-  'I could not save that. Nothing changed.',
-  'Loading…',
-  'General',
-  'Protected apps',
-  'In these apps Skyberga does not read the screen, point or act, in any mode.',
-  'Quick decisions (Jev)',
-  'Helps Skyberga choose between similar buttons on the screen.',
-  'TypeSafe key',
-  'Add the TypeSafe key',
-  'Replace the TypeSafe key',
-  'OpenRouter key',
-  'Add the OpenRouter key',
-  'Replace the OpenRouter key',
-  'Gemini key',
-  'Add the Gemini key',
-  'Replace the Gemini key',
-  'OpenAI key',
-  'Add the OpenAI key',
-  'Replace the OpenAI key',
-  'Saved in the macOS Keychain. It is never shown again.',
-  'Using the key already saved in Mexerica.',
-  'The key saved in Mexerica is no longer there. No other key is used in its place.',
-  'No key saved.',
-  'Button “Send to Ana Souza”',
-  'Button “Send to ▮▮▮▮”',
-  'Button “Export PDF”',
-  'Link “Contract 123.456.789-00”',
-  'Link “▮▮▮▮”',
-  'On this Mac',
-  'What is sent',
-  'Send screen labels to Jev',
-  'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.',
-  'Chosen source: {source}. The labels go to {receiver}.',
-  'Allow sending screen labels to Jev?',
-  'Allow',
-  'Not now',
-  'Hide the example',
-  'See an example of what is sent',
-  'No answer',
-  'Key refused',
-  'Key missing',
-  'Monthly limit reached',
-  'Your permission is missing',
-  'Connection working · {model} answered in {ms} ms',
-  'Gemini Decision 2',
-  'Connection working · answered in {ms} ms',
-  '{reason} · {code}',
-  'Testing…',
-  'Test connection',
-  'Always protected',
-  'They come with Mexerica and cannot be removed.',
-  'The list of always protected apps did not arrive from Mexerica. Close Settings and open it again.',
-  'Always protected, cannot be removed',
-  'Show fewer',
-  'See all {n} apps',
-  'It also applies to any password field, in any app.',
-  'Learn more',
-  'Show less',
-  'Mexerica Cloud',
-  'Mexerica Cloud|to',
-  'TypeSafe',
-  'TypeSafe|to',
-  'OpenRouter',
-  'OpenRouter|to',
-  'Gemini Decisions',
-  'Gemini',
-  'Google|to',
-  'OpenAI Decisions',
-  'OpenAI',
-  'OpenAI|to',
-  'Only on this Mac',
-  'Jev source: {source}, off. Only on this Mac.',
-  'Mexerica already has a Gemini key saved.',
-  'The Antigravity subscription sign-in does not include the Decisions API.',
-  'Mexerica already has an OpenAI key saved.',
-  'The Codex subscription sign-in does not include the Decisions API.',
-  'no key is saved',
-  'the key saved in Mexerica is no longer there',
-  'the key was refused',
-  'the monthly limit was reached',
-  'there was no answer',
-  'In use now: only this Mac',
-  'Jev is off until you allow sending screen labels. You chose {source} for when you do.',
-  'You chose {source}, but {reason}. No other source steps in.',
-  'In use now: {source}',
-  'Missing: {missing}.',
-  'The key is missing. Live does not start without it, and no other credential is used.',
-  'Chosen, without permission: {provider} {source}, with {media}.',
-  'Ready: {provider} {source}, with {media}.',
-  'Space',
-  'Control + Option belongs to VoiceOver. Choose another combination.',
-  'Use at least two modifiers, or one modifier and a key.',
-  'That key is reserved.',
-  'macOS already uses that combination.',
-  'Already in use by “{name}”.',
-  'Nothing was changed.',
-  'Try again',
-  'Skyberga settings are not available here',
-  'Skyberga is not available here',
-  'This window is not connected to Mexerica on this Mac. Nothing is running.',
-  'Close',
-  'Shortcut for {name}: {keys}',
-  'Change',
-  'Protected by you',
-  'You have not added any app yet.',
-  'Add app',
-  'I could not read this month’s spending.',
-  'No silent switching.',
-  'If the chosen source fails, Skyberga says so in the panel and carries on without Jev, stopping when in doubt. It never uses another source on its own.',
-  'Jev only breaks ties between similar targets. It can ask for more care or abstain, but never allow what is forbidden. Without your permission above, Skyberga decides only with what this Mac resolves.',
-  'Jev source',
-  'Included in your plan, with a spending limit per person.',
-  'Your TypeSafe key',
-  'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.',
-  'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.',
-  'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.',
-  'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.',
-  'Chosen, not in use',
-  'the provider',
-  'where the credential comes from',
-  'voice or screen',
-  'Live mode',
-  'Voice and screen in real time, with one provider you choose. Protected apps and password fields pause everything.',
-  'If the chosen provider fails, Live stops and says so. Skyberga never switches providers or credentials on its own, and never uses a subscription sign-in.',
-  'Voice|live',
-  'Your microphone goes live while Live mode is on, and the answer is spoken.',
-  'Screen|live',
-  'Your screen goes at up to 1 frame per second, only when it changes.',
-  'Live provider',
-  'Gemini Live',
-  'Voice conversation by Google, with the screen at up to 1 frame per second.',
-  'OpenAI Realtime',
-  'Voice conversation by OpenAI, with the screen at up to 1 frame per second.',
-  'Live credential',
-  'Mexerica Cloud|live',
-  'Mexerica Cloud issues a temporary credential. You need no key.',
-  'Own key|live',
-  'Your own key for the chosen provider, kept in the macOS Keychain. The provider bills you.',
-  'Allow Live mode',
-  'Choose the provider, the credential and what goes live first.',
-  'In use now',
-  'Recording the shortcut for {name}. Press the new combination, or Esc to cancel.',
-  'Press the new combination…',
-  'Save',
-  'Cancel',
-  'Remove {app}',
-  '{app} is already on your list.',
-  '{app} is no longer protected by you.',
-  'Undo',
-  '{app} is already always protected.',
-  'The key is missing. Until then Skyberga decides only with what this Mac resolves.',
-  'Add key',
-  'Mexerica opens a window of its own for the key. It goes straight to the Keychain and never passes through this page.',
-  'Model',
-  'Type the key in the Mexerica window that opened.',
-  'Replace',
-  '{spent} of {cap} this month',
-  'Spending this month',
-  'OpenRouter model',
-  'Jev (TypeSafe)',
-  'Use the key already saved in Mexerica',
-  'Stop using the key saved in Mexerica',
-  'Stop using it',
-  'Give the permission below first.',
-  'It is used only while the permission below is on.',
-  'Add a key of your own, or use Mexerica Cloud.',
-  'Use Mexerica Cloud',
-  'through Mexerica Cloud',
-  'microphone only',
-  'At least one of the two stays on.',
-  'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.',
-  'microphone and screen',
-  'Choose the provider to see its key.',
-  'with your own key',
-  'screen only',
-  'Allow sending live to {provider}?',
-  'Goes live: {media}. To: {provider}, {source}.',
-  'Protected apps and password fields pause everything.',
-  'Jev source: {source}',
-] as const
+const ES = {
+  'Use Skyberga on this Mac': 'Usar Skyberga en este Mac',
+  'Turns on the floating panel and the pointing shortcut.':
+    'Activa el panel flotante y el atajo para señalar.',
+  'Allow the modes that act': 'Permitir los modos que actúan',
+  'Listen while you point': 'Escuchar mientras señalas',
+  'With the shortcut held, what you say becomes the text of the question. Nothing is sent before you check it.':
+    'Con el atajo pulsado, lo que dices se convierte en el texto de la pregunta. No se envía nada antes de que lo revises.',
+  Skyberga: 'Skyberga',
+  'Shows on your screen where to click and, if you allow it, acts for you on this Mac. You are always in control.':
+    'Te muestra en la pantalla dónde hacer clic y, si lo permites, actúa por ti en este Mac. El control siempre es tuyo.',
+  'Point and Ask': 'Señalar y Pedir',
+  'Bring focus to Skyberga': 'Llevar el foco a Skyberga',
+  Shortcuts: 'Atajos',
+  'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
+    'No se aceptan combinaciones con Control + Opción: pertenecen a VoiceOver.',
+  'Hold the keys, point, and release.': 'Mantén las teclas, señala y suelta.',
+  'Puts the keyboard in the panel: on the approval card, if there is one.':
+    'Lleva el teclado al panel: a la tarjeta de aprobación, si hay una.',
+  'Esc twice, from any app. This one is fixed.':
+    'Esc dos veces, desde cualquier app. Este es fijo.',
+  'I could not load these settings.': 'No pude cargar estos ajustes.',
+  'I could not save that. Nothing changed.': 'No pude guardarlo. No cambió nada.',
+  'Loading…': 'Cargando…',
+  General: 'General',
+  'Protected apps': 'Apps protegidas',
+  'In these apps Skyberga does not read the screen, point or act, in any mode.':
+    'En estas apps Skyberga no lee la pantalla, no señala ni actúa, en ningún modo.',
+  'Quick decisions (Jev)': 'Decisiones rápidas',
+  'Helps Skyberga choose between similar buttons on the screen.':
+    'Ayuda a Skyberga a elegir entre botones parecidos en la pantalla.',
+  'TypeSafe key': 'Clave de TypeSafe',
+  'Add the TypeSafe key': 'Añadir la clave de TypeSafe',
+  'Replace the TypeSafe key': 'Cambiar la clave de TypeSafe',
+  'OpenRouter key': 'Clave de OpenRouter',
+  'Add the OpenRouter key': 'Añadir la clave de OpenRouter',
+  'Replace the OpenRouter key': 'Cambiar la clave de OpenRouter',
+  'Gemini key': 'Clave de Google',
+  'Add the Gemini key': 'Añadir la clave de Google',
+  'Replace the Gemini key': 'Cambiar la clave de Google',
+  'OpenAI key': 'Clave de OpenAI',
+  'Add the OpenAI key': 'Añadir la clave de OpenAI',
+  'Replace the OpenAI key': 'Cambiar la clave de OpenAI',
+  'Saved in the macOS Keychain. It is never shown again.': 'Guardada en el Llavero de este Mac.',
+  'Using the key already saved in Mexerica.': 'Usando la clave ya guardada en Conecta tu IA.',
+  'The key saved in Mexerica is no longer there. No other key is used in its place.':
+    'La clave guardada en Mexerica ya no está. No se usa ninguna otra en su lugar.',
+  'No key saved.': 'No hay ninguna clave guardada.',
+  'Button “Send to Ana Souza”': 'Botón “Enviar a Ana Souza”',
+  'Button “Send to ▮▮▮▮”': 'Botón “Enviar a ▮▮▮▮”',
+  'Button “Export PDF”': 'Botón “Exportar PDF”',
+  'Link “Contract 123.456.789-00”': 'Enlace “Contrato 123.456.789-00”',
+  'Link “▮▮▮▮”': 'Enlace “▮▮▮▮”',
+  'On this Mac': 'En este Mac',
+  'What is sent': 'Lo que se envía',
+  'Send screen labels to Jev': 'Enviar los nombres de los botones de la pantalla',
+  'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
+    'Solo salen palabras comunes de botones y menús de una lista fija de Mexerica, con el tipo de cada control y la acción pedida. Cualquier otro texto, como nombres, números y títulos, se tapa antes.',
+  'Allow sending screen labels to Jev?':
+    '¿Permitir el envío de los nombres de los botones de la pantalla?',
+  Allow: 'Permitir',
+  'Not now': 'Ahora no',
+  'Hide the example': 'Ocultar el ejemplo',
+  'See an example of what is sent': 'Ver un ejemplo de lo que se envía',
+  'No answer': 'Sin respuesta',
+  'Key refused': 'Clave rechazada',
+  'Key missing': 'Falta la clave',
+  'Monthly limit reached': 'Límite del mes alcanzado',
+  'Your permission is missing': 'Falta tu permiso',
+  'Connection working · {model} answered in {ms} ms':
+    'Conexión funcionando · {model} respondió en {ms} ms',
+  'Gemini Decision 2': 'Gemini Decision 2',
+  'Connection working · answered in {ms} ms': 'Conexión funcionando · respondió en {ms} ms',
+  '{reason} · {code}': '{reason} · {code}',
+  'Testing…': 'Probando…',
+  'Test connection': 'Probar conexión',
+  'Always protected': 'Siempre protegidas',
+  'They come with Mexerica and cannot be removed.': 'Vienen con Mexerica y no se pueden quitar.',
+  'The list of always protected apps did not arrive from Mexerica. Close Settings and open it again.':
+    'La lista de apps siempre protegidas no llegó de Mexerica. Cierra Ajustes y ábrelos de nuevo.',
+  'Always protected, cannot be removed': 'Siempre protegida, no se puede quitar',
+  'Show fewer': 'Mostrar menos',
+  'See all {n} apps': 'Ver las {n} apps',
+  'It also applies to any password field, in any app.':
+    'También vale para cualquier campo de contraseña, en cualquier app.',
+  'Learn more': 'Más información',
+  'Show less': 'Mostrar menos',
+  'Mexerica Cloud': 'Mexerica Cloud',
+  TypeSafe: 'TypeSafe',
+  OpenRouter: 'OpenRouter',
+  'Gemini Decisions': 'Google Gemini',
+  Gemini: 'Gemini',
+  'OpenAI Decisions': 'OpenAI',
+  OpenAI: 'OpenAI',
+  'Only on this Mac': 'Solo en este Mac',
+  'Jev source: {source}, off. Only on this Mac.':
+    'Decisiones rápidas: {source}, desactivadas. Solo en este Mac.',
+  'Mexerica already has a Gemini key saved.': 'Ya guardaste una clave de Google en Conecta tu IA.',
+  'The Antigravity subscription sign-in does not include the Decisions API.':
+    'El inicio de sesión de la suscripción de Antigravity no sirve aquí.',
+  'Mexerica already has an OpenAI key saved.': 'Ya guardaste una clave de OpenAI en Conecta tu IA.',
+  'The Codex subscription sign-in does not include the Decisions API.':
+    'El inicio de sesión de la suscripción de Codex no sirve aquí.',
+  'no key is saved': 'no hay ninguna clave guardada',
+  'the key saved in Mexerica is no longer there': 'la clave guardada en Mexerica ya no está',
+  'the key was refused': 'la clave fue rechazada',
+  'the monthly limit was reached': 'se alcanzó el límite del mes',
+  'there was no answer': 'no hubo respuesta',
+  'In use now: only this Mac': 'En uso ahora: solo este Mac',
+  'Jev is off until you allow sending screen labels. You chose {source} for when you do.':
+    'Las decisiones rápidas están desactivadas hasta que permitas enviar los nombres de los botones. Elegiste {source} para cuando lo permitas.',
+  'You chose {source}, but {reason}. No other source steps in.':
+    'Elegiste {source}, pero {reason}. Ninguna otra opción entra en su lugar.',
+  'In use now: {source}': 'En uso ahora: {source}',
+  'Missing: {missing}.': 'Falta: {missing}.',
+  'The key is missing. Live does not start without it, and no other credential is used.':
+    'Falta la clave. Añade una para usar el Modo Live.',
+  'Chosen, without permission: {provider} {source}, with {media}.':
+    'Elegido, sin permiso: {provider} {source}, con {media}.',
+  'Ready: {provider} {source}, with {media}.': 'Listo: {provider} {source}, con {media}.',
+  Space: 'Espacio',
+  'Control + Option belongs to VoiceOver. Choose another combination.':
+    'Control + Opción pertenece a VoiceOver. Elige otra combinación.',
+  'Use at least two modifiers, or one modifier and a key.':
+    'Usa al menos dos modificadores, o un modificador y una tecla.',
+  'That key is reserved.': 'Esa tecla está reservada.',
+  'macOS already uses that combination.': 'macOS ya usa esa combinación.',
+  'Already in use by “{name}”.': 'Ya la usa “{name}”.',
+  'Nothing was changed.': 'No se cambió nada.',
+  'Try again': 'Intentar de nuevo',
+  'Skyberga settings are not available here': 'Los ajustes de Skyberga no están disponibles aquí',
+  'Skyberga is not available here': 'Skyberga no está disponible aquí',
+  'This window is not connected to Mexerica on this Mac. Nothing is running.':
+    'Esta ventana no está conectada a Mexerica en este Mac. No hay nada en marcha.',
+  Close: 'Cerrar',
+  'Shortcut for {name}: {keys}': 'Atajo de {name}: {keys}',
+  Change: 'Cambiar',
+  'Protected by you': 'Protegidas por ti',
+  'You have not added any app yet.': 'Todavía no añadiste ninguna app.',
+  'Add app': 'Añadir app',
+  'I could not read this month’s spending.': 'No pude leer el gasto de este mes.',
+  'No silent switching.': 'Nada cambia solo.',
+  'If the chosen source fails, Skyberga says so in the panel and carries on without Jev, stopping when in doubt. It never uses another source on its own.':
+    'Si la opción elegida falla, Skyberga lo avisa en el panel y sigue sin esa ayuda, deteniéndose si tiene dudas. Nunca cambia de opción por su cuenta.',
+  'Jev only breaks ties between similar targets. It can ask for more care or abstain, but never allow what is forbidden. Without your permission above, Skyberga decides only with what this Mac resolves.':
+    'Esta ayuda solo elige entre botones parecidos. Puede pedir más cuidado o no opinar, pero nunca permite lo que está prohibido. Sin tu permiso, Skyberga decide solo con lo que resuelve este Mac.',
+  'Jev source': 'Quién ayuda a decidir',
+  'Included in your plan, with a spending limit per person.':
+    'Incluido en tu plan, con límite de gasto por persona.',
+  'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Tu clave de TypeSafe. Se queda solo en el Llavero de este Mac, y TypeSafe te cobra a ti.',
+  'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Tu clave de OpenRouter. Se queda solo en el Llavero de este Mac, y OpenRouter te cobra a ti.',
+  'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Tu clave de Google AI Studio. Tiene uso gratuito y responde rápido.',
+  'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Tu clave de OpenAI. OpenAI te cobra a ti.',
+  'Chosen, not in use': 'Elegida, sin usar',
+  'the provider': 'el proveedor',
+  'where the credential comes from': 'de dónde viene la clave',
+  'voice or screen': 'voz o pantalla',
+  'Live mode': 'Modo Live',
+  'Voice and screen in real time, with one provider you choose. Protected apps and password fields pause everything.':
+    'Voz y pantalla en tiempo real, con un proveedor que tú eliges. Las apps protegidas y los campos de contraseña lo pausan todo.',
+  'If the chosen provider fails, Live stops and says so. Skyberga never switches providers or credentials on its own, and never uses a subscription sign-in.':
+    'Si el proveedor falla, Live se detiene y avisa. Skyberga nunca cambia de proveedor ni de clave por su cuenta.',
+  'Voice|live': 'Voz',
+  'Your microphone goes live while Live mode is on, and the answer is spoken.':
+    'Tu micrófono va en directo mientras el Modo Live está activado, y la respuesta llega hablada.',
+  'Screen|live': 'Pantalla',
+  'Your screen goes at up to 1 frame per second, only when it changes.':
+    'Tu pantalla va a hasta 1 fotograma por segundo, solo cuando cambia.',
+  'Live provider': 'Proveedor de Live',
+  'Gemini Live': 'Gemini Live',
+  'Voice conversation by Google, with the screen at up to 1 frame per second.':
+    'Conversación por voz de Google, con la pantalla a hasta 1 fotograma por segundo.',
+  'OpenAI Realtime': 'OpenAI',
+  'Voice conversation by OpenAI, with the screen at up to 1 frame per second.':
+    'Conversación por voz de OpenAI, con la pantalla a hasta 1 fotograma por segundo.',
+  'Live credential': 'Clave usada',
+  'Mexerica Cloud|live': 'Mexerica Cloud',
+  'Mexerica Cloud issues a temporary credential. You need no key.':
+    'Incluido en Mexerica Cloud. No necesitas clave.',
+  'Own key|live': 'Clave propia',
+  'Your own key for the chosen provider, kept in the macOS Keychain. The provider bills you.':
+    'Tu clave del proveedor elegido, guardada en el Llavero de macOS. El proveedor te cobra a ti.',
+  'Allow Live mode': 'Permitir el Modo Live',
+  'Choose the provider, the credential and what goes live first.':
+    'Elige primero el proveedor, la clave y lo que va en directo.',
+  'In use now': 'En uso ahora',
+  'Recording the shortcut for {name}. Press the new combination, or Esc to cancel.':
+    'Grabando el atajo de {name}. Pulsa la nueva combinación, o Esc para cancelar.',
+  'Press the new combination…': 'Pulsa la nueva combinación…',
+  Save: 'Guardar',
+  Cancel: 'Cancelar',
+  'Remove {app}': 'Quitar {app}',
+  '{app} is already on your list.': '{app} ya está en tu lista.',
+  '{app} is no longer protected by you.': '{app} ya no está protegida por ti.',
+  Undo: 'Deshacer',
+  '{app} is already always protected.': '{app} ya está siempre protegida.',
+  'The key is missing. Until then Skyberga decides only with what this Mac resolves.':
+    'Falta la clave. Hasta entonces Skyberga decide solo con lo que resuelve este Mac.',
+  'Add key': 'Añadir clave',
+  'Mexerica opens a window of its own for the key. It goes straight to the Keychain and never passes through this page.':
+    'La clave se pega en una ventana aparte y va directa al Llavero de este Mac, sin pasar por esta pantalla.',
+  Model: 'Modelo',
+  'Type the key in the Mexerica window that opened.': 'Pega la clave en la ventana que se abrió.',
+  Replace: 'Cambiar',
+  '{spent} of {cap} this month': '{spent} de {cap} este mes',
+  'Spending this month': 'Gasto de este mes',
+  'OpenRouter model': 'Modelo de OpenRouter',
+  'Jev (TypeSafe)': 'TypeSafe',
+  'Use the key already saved in Mexerica': 'Usar la clave ya guardada',
+  'Stop using the key saved in Mexerica': 'Dejar de usar la clave guardada en Mexerica',
+  'Stop using it': 'Dejar de usarla',
+  'Give the permission below first.': 'Da primero el permiso de abajo.',
+  'It is used only while the permission below is on.':
+    'Solo se usa mientras el permiso de abajo esté activado.',
+  'Add a key of your own, or use Mexerica Cloud.': 'Añade una clave propia, o usa Mexerica Cloud.',
+  'Use Mexerica Cloud': 'Usar Mexerica Cloud',
+  'through Mexerica Cloud': 'a través de Mexerica Cloud',
+  'microphone only': 'solo micrófono',
+  'At least one of the two stays on.': 'Al menos uno de los dos sigue activado.',
+  'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
+    'Vale solo para lo elegido arriba. Si algo cambia, te lo vuelvo a pedir.',
+  'microphone and screen': 'micrófono y pantalla',
+  'Choose the provider to see its key.': 'Elige el proveedor para ver su clave.',
+  'with your own key': 'con tu propia clave',
+  'screen only': 'solo pantalla',
+  'Allow sending live to {provider}?': '¿Permitir enviar en directo a {provider}?',
+  'Goes live: {media}. To: {provider}, {source}.':
+    'Va en directo: {media}. A: {provider}, {source}.',
+  'Protected apps and password fields pause everything.':
+    'Las apps protegidas y los campos de contraseña lo pausan todo.',
+  'Jev source: {source}': 'Decisiones rápidas: {source}',
+}
 
-type SettingsTable = Record<(typeof SETTINGS_KEYS)[number], string>
-
-export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsTable> = {
-  es: {
-    'Use Skyberga on this Mac': 'Usar Skyberga en este Mac',
-    'Turns on the floating panel and the pointing shortcut.':
-      'Activa el panel flotante y el atajo para señalar.',
-    'Allow the modes that act': 'Permitir los modos que actúan',
-    'Listen while you point': 'Escuchar mientras señalas',
-    'With the shortcut held, what you say becomes the text of the question. Nothing is sent before you check it.':
-      'Con el atajo pulsado, lo que dices se convierte en el texto de la pregunta. No se envía nada antes de que lo revises.',
-    Skyberga: 'Skyberga',
-    'Shows on your screen where to click and, if you allow it, acts for you on this Mac. You are always in control.':
-      'Te muestra en la pantalla dónde hacer clic y, si lo permites, actúa por ti en este Mac. El control siempre es tuyo.',
-    'Point and Ask': 'Señalar y Pedir',
-    'Bring focus to Skyberga': 'Llevar el foco a Skyberga',
-    Shortcuts: 'Atajos',
-    'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
-      'No se aceptan combinaciones con Control + Opción: pertenecen a VoiceOver.',
-    'Hold the keys, point, and release.': 'Mantén las teclas, señala y suelta.',
-    'Puts the keyboard in the panel: on the approval card, if there is one.':
-      'Lleva el teclado al panel: a la tarjeta de aprobación, si hay una.',
-    'Esc twice, from any app. This one is fixed.':
-      'Esc dos veces, desde cualquier app. Este es fijo.',
-    'I could not load these settings.': 'No pude cargar estos ajustes.',
-    'I could not save that. Nothing changed.': 'No pude guardarlo. No cambió nada.',
-    'Loading…': 'Cargando…',
-    General: 'General',
-    'Protected apps': 'Apps protegidas',
-    'In these apps Skyberga does not read the screen, point or act, in any mode.':
-      'En estas apps Skyberga no lee la pantalla, no señala ni actúa, en ningún modo.',
-    'Quick decisions (Jev)': 'Decisiones rápidas',
-    'Helps Skyberga choose between similar buttons on the screen.':
-      'Ayuda a Skyberga a elegir entre botones parecidos en la pantalla.',
-    'TypeSafe key': 'Clave de TypeSafe',
-    'Add the TypeSafe key': 'Añadir la clave de TypeSafe',
-    'Replace the TypeSafe key': 'Cambiar la clave de TypeSafe',
-    'OpenRouter key': 'Clave de OpenRouter',
-    'Add the OpenRouter key': 'Añadir la clave de OpenRouter',
-    'Replace the OpenRouter key': 'Cambiar la clave de OpenRouter',
-    'Gemini key': 'Clave de Google',
-    'Add the Gemini key': 'Añadir la clave de Google',
-    'Replace the Gemini key': 'Cambiar la clave de Google',
-    'OpenAI key': 'Clave de OpenAI',
-    'Add the OpenAI key': 'Añadir la clave de OpenAI',
-    'Replace the OpenAI key': 'Cambiar la clave de OpenAI',
-    'Saved in the macOS Keychain. It is never shown again.': 'Guardada en el Llavero de este Mac.',
-    'Using the key already saved in Mexerica.': 'Usando la clave ya guardada en Conecta tu IA.',
-    'The key saved in Mexerica is no longer there. No other key is used in its place.':
-      'La clave guardada en Mexerica ya no está. No se usa ninguna otra en su lugar.',
-    'No key saved.': 'No hay ninguna clave guardada.',
-    'Button “Send to Ana Souza”': 'Botón “Enviar a Ana Souza”',
-    'Button “Send to ▮▮▮▮”': 'Botón “Enviar a ▮▮▮▮”',
-    'Button “Export PDF”': 'Botón “Exportar PDF”',
-    'Link “Contract 123.456.789-00”': 'Enlace “Contrato 123.456.789-00”',
-    'Link “▮▮▮▮”': 'Enlace “▮▮▮▮”',
-    'On this Mac': 'En este Mac',
-    'What is sent': 'Lo que se envía',
-    'Send screen labels to Jev': 'Enviar los nombres de los botones de la pantalla',
-    'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
-      'Solo salen palabras comunes de botones y menús de una lista fija de Mexerica, con el tipo de cada control y la acción pedida. Cualquier otro texto, como nombres, números y títulos, se tapa antes.',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      'Elegiste {source}. Los nombres de los botones van a {receiver}.',
-    'Allow sending screen labels to Jev?':
-      '¿Permitir el envío de los nombres de los botones de la pantalla?',
-    Allow: 'Permitir',
-    'Not now': 'Ahora no',
-    'Hide the example': 'Ocultar el ejemplo',
-    'See an example of what is sent': 'Ver un ejemplo de lo que se envía',
-    'No answer': 'Sin respuesta',
-    'Key refused': 'Clave rechazada',
-    'Key missing': 'Falta la clave',
-    'Monthly limit reached': 'Límite del mes alcanzado',
-    'Your permission is missing': 'Falta tu permiso',
-    'Connection working · {model} answered in {ms} ms':
-      'Conexión funcionando · {model} respondió en {ms} ms',
-    'Gemini Decision 2': 'Gemini Decision 2',
-    'Connection working · answered in {ms} ms': 'Conexión funcionando · respondió en {ms} ms',
-    '{reason} · {code}': '{reason} · {code}',
-    'Testing…': 'Probando…',
-    'Test connection': 'Probar conexión',
-    'Always protected': 'Siempre protegidas',
-    'They come with Mexerica and cannot be removed.': 'Vienen con Mexerica y no se pueden quitar.',
-    'The list of always protected apps did not arrive from Mexerica. Close Settings and open it again.':
-      'La lista de apps siempre protegidas no llegó de Mexerica. Cierra Ajustes y ábrelos de nuevo.',
-    'Always protected, cannot be removed': 'Siempre protegida, no se puede quitar',
-    'Show fewer': 'Mostrar menos',
-    'See all {n} apps': 'Ver las {n} apps',
-    'It also applies to any password field, in any app.':
-      'También vale para cualquier campo de contraseña, en cualquier app.',
-    'Learn more': 'Más información',
-    'Show less': 'Mostrar menos',
-    'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
-    TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
-    OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
-    'Gemini Decisions': 'Google Gemini',
-    Gemini: 'Gemini',
-    'Google|to': 'Google',
-    'OpenAI Decisions': 'OpenAI',
-    OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
-    'Only on this Mac': 'Solo en este Mac',
-    'Jev source: {source}, off. Only on this Mac.':
-      'Decisiones rápidas: {source}, desactivadas. Solo en este Mac.',
-    'Mexerica already has a Gemini key saved.':
-      'Ya guardaste una clave de Google en Conecta tu IA.',
-    'The Antigravity subscription sign-in does not include the Decisions API.':
-      'El inicio de sesión de la suscripción de Antigravity no sirve aquí.',
-    'Mexerica already has an OpenAI key saved.':
-      'Ya guardaste una clave de OpenAI en Conecta tu IA.',
-    'The Codex subscription sign-in does not include the Decisions API.':
-      'El inicio de sesión de la suscripción de Codex no sirve aquí.',
-    'no key is saved': 'no hay ninguna clave guardada',
-    'the key saved in Mexerica is no longer there': 'la clave guardada en Mexerica ya no está',
-    'the key was refused': 'la clave fue rechazada',
-    'the monthly limit was reached': 'se alcanzó el límite del mes',
-    'there was no answer': 'no hubo respuesta',
-    'In use now: only this Mac': 'En uso ahora: solo este Mac',
-    'Jev is off until you allow sending screen labels. You chose {source} for when you do.':
-      'Las decisiones rápidas están desactivadas hasta que permitas enviar los nombres de los botones. Elegiste {source} para cuando lo permitas.',
-    'You chose {source}, but {reason}. No other source steps in.':
-      'Elegiste {source}, pero {reason}. Ninguna otra opción entra en su lugar.',
-    'In use now: {source}': 'En uso ahora: {source}',
-    'Missing: {missing}.': 'Falta: {missing}.',
-    'The key is missing. Live does not start without it, and no other credential is used.':
-      'Falta la clave. Añade una para usar el Modo Live.',
-    'Chosen, without permission: {provider} {source}, with {media}.':
-      'Elegido, sin permiso: {provider} {source}, con {media}.',
-    'Ready: {provider} {source}, with {media}.': 'Listo: {provider} {source}, con {media}.',
-    Space: 'Espacio',
-    'Control + Option belongs to VoiceOver. Choose another combination.':
-      'Control + Opción pertenece a VoiceOver. Elige otra combinación.',
-    'Use at least two modifiers, or one modifier and a key.':
-      'Usa al menos dos modificadores, o un modificador y una tecla.',
-    'That key is reserved.': 'Esa tecla está reservada.',
-    'macOS already uses that combination.': 'macOS ya usa esa combinación.',
-    'Already in use by “{name}”.': 'Ya la usa “{name}”.',
-    'Nothing was changed.': 'No se cambió nada.',
-    'Try again': 'Intentar de nuevo',
-    'Skyberga settings are not available here': 'Los ajustes de Skyberga no están disponibles aquí',
-    'Skyberga is not available here': 'Skyberga no está disponible aquí',
-    'This window is not connected to Mexerica on this Mac. Nothing is running.':
-      'Esta ventana no está conectada a Mexerica en este Mac. No hay nada en marcha.',
-    Close: 'Cerrar',
-    'Shortcut for {name}: {keys}': 'Atajo de {name}: {keys}',
-    Change: 'Cambiar',
-    'Protected by you': 'Protegidas por ti',
-    'You have not added any app yet.': 'Todavía no añadiste ninguna app.',
-    'Add app': 'Añadir app',
-    'I could not read this month’s spending.': 'No pude leer el gasto de este mes.',
-    'No silent switching.': 'Nada cambia solo.',
-    'If the chosen source fails, Skyberga says so in the panel and carries on without Jev, stopping when in doubt. It never uses another source on its own.':
-      'Si la opción elegida falla, Skyberga lo avisa en el panel y sigue sin esa ayuda, deteniéndose si tiene dudas. Nunca cambia de opción por su cuenta.',
-    'Jev only breaks ties between similar targets. It can ask for more care or abstain, but never allow what is forbidden. Without your permission above, Skyberga decides only with what this Mac resolves.':
-      'Esta ayuda solo elige entre botones parecidos. Puede pedir más cuidado o no opinar, pero nunca permite lo que está prohibido. Sin tu permiso, Skyberga decide solo con lo que resuelve este Mac.',
-    'Jev source': 'Quién ayuda a decidir',
-    'Included in your plan, with a spending limit per person.':
-      'Incluido en tu plan, con límite de gasto por persona.',
-    'Your TypeSafe key': 'Tu clave de TypeSafe',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
-      'Tu clave de TypeSafe. Se queda solo en el Llavero de este Mac, y TypeSafe te cobra a ti.',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
-      'Tu clave de OpenRouter. Se queda solo en el Llavero de este Mac, y OpenRouter te cobra a ti.',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
-      'Tu clave de Google AI Studio. Tiene uso gratuito y responde rápido.',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
-      'Tu clave de OpenAI. OpenAI te cobra a ti.',
-    'Chosen, not in use': 'Elegida, sin usar',
-    'the provider': 'el proveedor',
-    'where the credential comes from': 'de dónde viene la clave',
-    'voice or screen': 'voz o pantalla',
-    'Live mode': 'Modo Live',
-    'Voice and screen in real time, with one provider you choose. Protected apps and password fields pause everything.':
-      'Voz y pantalla en tiempo real, con un proveedor que tú eliges. Las apps protegidas y los campos de contraseña lo pausan todo.',
-    'If the chosen provider fails, Live stops and says so. Skyberga never switches providers or credentials on its own, and never uses a subscription sign-in.':
-      'Si el proveedor falla, Live se detiene y avisa. Skyberga nunca cambia de proveedor ni de clave por su cuenta.',
-    'Voice|live': 'Voz',
-    'Your microphone goes live while Live mode is on, and the answer is spoken.':
-      'Tu micrófono va en directo mientras el Modo Live está activado, y la respuesta llega hablada.',
-    'Screen|live': 'Pantalla',
-    'Your screen goes at up to 1 frame per second, only when it changes.':
-      'Tu pantalla va a hasta 1 fotograma por segundo, solo cuando cambia.',
-    'Live provider': 'Proveedor de Live',
-    'Gemini Live': 'Gemini Live',
-    'Voice conversation by Google, with the screen at up to 1 frame per second.':
-      'Conversación por voz de Google, con la pantalla a hasta 1 fotograma por segundo.',
-    'OpenAI Realtime': 'OpenAI',
-    'Voice conversation by OpenAI, with the screen at up to 1 frame per second.':
-      'Conversación por voz de OpenAI, con la pantalla a hasta 1 fotograma por segundo.',
-    'Live credential': 'Clave usada',
-    'Mexerica Cloud|live': 'Mexerica Cloud',
-    'Mexerica Cloud issues a temporary credential. You need no key.':
-      'Incluido en Mexerica Cloud. No necesitas clave.',
-    'Own key|live': 'Clave propia',
-    'Your own key for the chosen provider, kept in the macOS Keychain. The provider bills you.':
-      'Tu clave del proveedor elegido, guardada en el Llavero de macOS. El proveedor te cobra a ti.',
-    'Allow Live mode': 'Permitir el Modo Live',
-    'Choose the provider, the credential and what goes live first.':
-      'Elige primero el proveedor, la clave y lo que va en directo.',
-    'In use now': 'En uso ahora',
-    'Recording the shortcut for {name}. Press the new combination, or Esc to cancel.':
-      'Grabando el atajo de {name}. Pulsa la nueva combinación, o Esc para cancelar.',
-    'Press the new combination…': 'Pulsa la nueva combinación…',
-    Save: 'Guardar',
-    Cancel: 'Cancelar',
-    'Remove {app}': 'Quitar {app}',
-    '{app} is already on your list.': '{app} ya está en tu lista.',
-    '{app} is no longer protected by you.': '{app} ya no está protegida por ti.',
-    Undo: 'Deshacer',
-    '{app} is already always protected.': '{app} ya está siempre protegida.',
-    'The key is missing. Until then Skyberga decides only with what this Mac resolves.':
-      'Falta la clave. Hasta entonces Skyberga decide solo con lo que resuelve este Mac.',
-    'Add key': 'Añadir clave',
-    'Mexerica opens a window of its own for the key. It goes straight to the Keychain and never passes through this page.':
-      'La clave se pega en una ventana aparte y va directa al Llavero de este Mac, sin pasar por esta pantalla.',
-    Model: 'Modelo',
-    'Type the key in the Mexerica window that opened.': 'Pega la clave en la ventana que se abrió.',
-    Replace: 'Cambiar',
-    '{spent} of {cap} this month': '{spent} de {cap} este mes',
-    'Spending this month': 'Gasto de este mes',
-    'OpenRouter model': 'Modelo de OpenRouter',
-    'Jev (TypeSafe)': 'TypeSafe',
-    'Use the key already saved in Mexerica': 'Usar la clave ya guardada',
-    'Stop using the key saved in Mexerica': 'Dejar de usar la clave guardada en Mexerica',
-    'Stop using it': 'Dejar de usarla',
-    'Give the permission below first.': 'Da primero el permiso de abajo.',
-    'It is used only while the permission below is on.':
-      'Solo se usa mientras el permiso de abajo esté activado.',
-    'Add a key of your own, or use Mexerica Cloud.':
-      'Añade una clave propia, o usa Mexerica Cloud.',
-    'Use Mexerica Cloud': 'Usar Mexerica Cloud',
-    'through Mexerica Cloud': 'a través de Mexerica Cloud',
-    'microphone only': 'solo micrófono',
-    'At least one of the two stays on.': 'Al menos uno de los dos sigue activado.',
-    'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-      'Vale solo para lo elegido arriba. Si algo cambia, te lo vuelvo a pedir.',
-    'microphone and screen': 'micrófono y pantalla',
-    'Choose the provider to see its key.': 'Elige el proveedor para ver su clave.',
-    'with your own key': 'con tu propia clave',
-    'screen only': 'solo pantalla',
-    'Allow sending live to {provider}?': '¿Permitir enviar en directo a {provider}?',
-    'Goes live: {media}. To: {provider}, {source}.':
-      'Va en directo: {media}. A: {provider}, {source}.',
-    'Protected apps and password fields pause everything.':
-      'Las apps protegidas y los campos de contraseña lo pausan todo.',
-    'Jev source: {source}': 'Decisiones rápidas: {source}',
-  },
+export const SETTINGS_LOCALES: Record<
+  Exclude<Locale, 'en' | 'pt-BR'>,
+  Record<keyof typeof ES, string>
+> = {
+  es: ES,
   fr: {
     'Use Skyberga on this Mac': 'Utiliser Skyberga sur ce Mac',
     'Turns on the floating panel and the pointing shortcut.':
@@ -511,8 +306,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': 'Envoyer les noms des boutons de l’écran',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       'Seuls partent des mots courants de boutons et de menus, tirés d’une liste fixe de Mexerica, avec le type de chaque élément et l’action demandée. Tout autre texte, comme les noms, les nombres et les titres, est masqué avant.',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      'Vous avez choisi {source}. Les noms des boutons vont à {receiver}.',
     'Allow sending screen labels to Jev?': 'Autoriser l’envoi des noms des boutons de l’écran ?',
     Allow: 'Autoriser',
     'Not now': 'Pas maintenant',
@@ -543,17 +336,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': 'En savoir plus',
     'Show less': 'Afficher moins',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': 'Uniquement sur ce Mac',
     'Jev source: {source}, off. Only on this Mac.':
       'Décisions rapides : {source}, désactivées. Uniquement sur ce Mac.',
@@ -613,7 +401,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': 'Qui aide à décider',
     'Included in your plan, with a spending limit per person.':
       'Inclus dans votre offre, avec un plafond de dépense par personne.',
-    'Your TypeSafe key': 'Votre clé TypeSafe',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       'Votre clé TypeSafe. Elle reste uniquement dans le trousseau de ce Mac, et TypeSafe vous la facture.',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -763,8 +550,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': 'Kirim nama tombol di layar',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       'Hanya kata umum pada tombol dan menu dari daftar tetap Mexerica yang dikirim, beserta jenis setiap kontrol dan tindakan yang diminta. Teks lain apa pun, seperti nama, angka, dan judul, ditutup lebih dulu.',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      'Anda memilih {source}. Nama tombol dikirim ke {receiver}.',
     'Allow sending screen labels to Jev?': 'Izinkan pengiriman nama tombol di layar?',
     Allow: 'Izinkan',
     'Not now': 'Jangan sekarang',
@@ -795,17 +580,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': 'Pelajari lebih lanjut',
     'Show less': 'Tampilkan lebih sedikit',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': 'Hanya di Mac ini',
     'Jev source: {source}, off. Only on this Mac.':
       'Keputusan cepat: {source}, mati. Hanya di Mac ini.',
@@ -864,7 +644,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': 'Siapa yang membantu memutuskan',
     'Included in your plan, with a spending limit per person.':
       'Termasuk dalam paket Anda, dengan batas pengeluaran per orang.',
-    'Your TypeSafe key': 'Kunci TypeSafe Anda',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       'Kunci TypeSafe Anda. Hanya disimpan di Keychain Mac ini, dan TypeSafe menagih Anda.',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -1011,8 +790,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': '画面のボタン名を送信',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       '送信されるのは、Mexerica の固定リストにある一般的なボタンやメニューの言葉と、各コントロールの種類、依頼された操作だけです。名前、数字、タイトルなど、それ以外の文字は先に隠されます。',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      '{source} を選びました。ボタン名は {receiver} に送られます。',
     'Allow sending screen labels to Jev?': '画面のボタン名の送信を許可しますか？',
     Allow: '許可',
     'Not now': '今はしない',
@@ -1041,17 +818,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': '詳しく見る',
     'Show less': '表示を減らす',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': 'この Mac のみ',
     'Jev source: {source}, off. Only on this Mac.': 'クイック判断: {source}、オフ。この Mac のみ。',
     'Mexerica already has a Gemini key saved.':
@@ -1108,7 +880,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': '判断を手伝う相手',
     'Included in your plan, with a spending limit per person.':
       'プランに含まれ、1 人あたりの利用上限があります。',
-    'Your TypeSafe key': '自分の TypeSafe のキー',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       '自分の TypeSafe のキー。この Mac のキーチェーンにだけ保存され、料金は TypeSafe から請求されます。',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -1255,8 +1026,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': '화면의 버튼 이름 보내기',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       'Mexerica의 고정 목록에 있는 일반적인 버튼 및 메뉴 단어와 각 컨트롤의 유형, 요청한 동작만 보냅니다. 이름, 숫자, 제목 등 그 밖의 모든 텍스트는 먼저 가립니다.',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      '{source}을(를) 선택했습니다. 버튼 이름은 {receiver}(으)로 갑니다.',
     'Allow sending screen labels to Jev?': '화면의 버튼 이름을 보내도록 허용할까요?',
     Allow: '허용',
     'Not now': '나중에',
@@ -1286,17 +1055,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': '자세히 알아보기',
     'Show less': '간략히 보기',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': '이 Mac에서만',
     'Jev source: {source}, off. Only on this Mac.': '빠른 판단: {source}, 꺼짐. 이 Mac에서만.',
     'Mexerica already has a Gemini key saved.': 'AI 연결에 이미 Google 키를 저장했습니다.',
@@ -1351,7 +1115,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': '판단을 돕는 곳',
     'Included in your plan, with a spending limit per person.':
       '요금제에 포함되며, 사람마다 사용 한도가 있습니다.',
-    'Your TypeSafe key': '내 TypeSafe 키',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       '내 TypeSafe 키. 이 Mac의 키체인에만 저장되며, 요금은 TypeSafe가 청구합니다.',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -1499,8 +1262,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': 'ส่งชื่อปุ่มบนหน้าจอ',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       'ส่งเฉพาะคำทั่วไปบนปุ่มและเมนูจากรายการคงที่ของ Mexerica พร้อมประเภทของตัวควบคุมแต่ละรายการและการกระทำที่ขอ ข้อความอื่นทั้งหมด เช่น ชื่อ ตัวเลข และชื่อเรื่อง จะถูกปิดไว้ก่อน',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      'คุณเลือก {source} ชื่อปุ่มจะส่งไปที่ {receiver}',
     'Allow sending screen labels to Jev?': 'อนุญาตให้ส่งชื่อปุ่มบนหน้าจอไหม',
     Allow: 'อนุญาต',
     'Not now': 'ไว้ทีหลัง',
@@ -1529,17 +1290,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': 'ดูข้อมูลเพิ่มเติม',
     'Show less': 'แสดงน้อยลง',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': 'บน Mac เครื่องนี้เท่านั้น',
     'Jev source: {source}, off. Only on this Mac.':
       'การตัดสินใจด่วน: {source} ปิดอยู่ บน Mac เครื่องนี้เท่านั้น',
@@ -1597,7 +1353,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': 'ใครช่วยตัดสินใจ',
     'Included in your plan, with a spending limit per person.':
       'รวมอยู่ในแผนของคุณ มีขีดจำกัดค่าใช้จ่ายต่อคน',
-    'Your TypeSafe key': 'คีย์ TypeSafe ของคุณ',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       'คีย์ TypeSafe ของคุณ เก็บไว้ในพวงกุญแจของ Mac เครื่องนี้เท่านั้น และ TypeSafe เรียกเก็บเงินจากคุณ',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -1740,8 +1495,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': '发送屏幕上的按钮名称',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       '只发送 Mexerica 固定列表中的常见按钮和菜单字词，以及各控件的类型和所请求的操作。其他任何文字，例如姓名、数字和标题，都会先被遮盖。',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      '你选择了 {source}。按钮名称会发送到 {receiver}。',
     'Allow sending screen labels to Jev?': '允许发送屏幕上的按钮名称吗？',
     Allow: '允许',
     'Not now': '以后再说',
@@ -1769,17 +1522,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': '了解更多',
     'Show less': '收起',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': '仅在这台 Mac 上',
     'Jev source: {source}, off. Only on this Mac.': '快速决策：{source}，已关闭。仅在这台 Mac 上。',
     'Mexerica already has a Gemini key saved.': '你已在“连接你的 AI”中保存了 Google 密钥。',
@@ -1834,7 +1582,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': '由谁帮助决策',
     'Included in your plan, with a spending limit per person.':
       '包含在你的方案中，每人有花费上限。',
-    'Your TypeSafe key': '你的 TypeSafe 密钥',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       '你的 TypeSafe 密钥。只保存在这台 Mac 的钥匙串中，由 TypeSafe 向你收费。',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -1976,8 +1723,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': '傳送螢幕上的按鈕名稱',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       '只傳送 Mexerica 固定清單中的常見按鈕與選單字詞，以及各控制項的類型和所要求的動作。其他任何文字，例如姓名、數字和標題，都會先被遮蓋。',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      '你選擇了 {source}。按鈕名稱會發送到 {receiver}。',
     'Allow sending screen labels to Jev?': '允許傳送螢幕上的按鈕名稱嗎？',
     Allow: '允許',
     'Not now': '以後再說',
@@ -2005,17 +1750,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': '了解更多',
     'Show less': '收合',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': '僅在這台 Mac 上',
     'Jev source: {source}, off. Only on this Mac.': '快速決策：{source}，已關閉。僅在這台 Mac 上。',
     'Mexerica already has a Gemini key saved.': '你已在「連接你的 AI」中儲存了 Google 金鑰。',
@@ -2070,7 +1810,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': '由誰幫助決策',
     'Included in your plan, with a spending limit per person.':
       '包含在你的方案中，每人有花費上限。',
-    'Your TypeSafe key': '你的 TypeSafe 金鑰',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       '你的 TypeSafe 金鑰。只儲存在這台 Mac 的鑰匙串中，由 TypeSafe 向你收費。',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -2214,8 +1953,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': 'Enviar los nombres de los botones de la pantalla',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       'Solo salen palabras comunes de botones y menús de una lista fija de Mexerica, con el tipo de cada control y la acción pedida. Cualquier otro texto, como nombres, números y títulos, se tapa antes.',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      'Elegiste {source}. Los nombres de los botones van a {receiver}.',
     'Allow sending screen labels to Jev?':
       '¿Permitir el envío de los nombres de los botones de la pantalla?',
     Allow: 'Permitir',
@@ -2246,17 +1983,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': 'Más información',
     'Show less': 'Mostrar menos',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': 'Solo en este Mac',
     'Jev source: {source}, off. Only on this Mac.':
       'Decisiones rápidas: {source}, desactivadas. Solo en este Mac.',
@@ -2314,7 +2046,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': 'Quién ayuda a decidir',
     'Included in your plan, with a spending limit per person.':
       'Incluido en tu plan, con límite de gasto por persona.',
-    'Your TypeSafe key': 'Tu clave de TypeSafe',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       'Tu clave de TypeSafe. Se queda solo en el Llavero de este Mac, y TypeSafe te cobra a vos.',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -2463,8 +2194,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': 'Enviar nomes dos botões do ecrã',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       'Só saem palavras comuns de botões e menus de uma lista fixa do Mexerica, com o tipo de cada controlo e a ação pedida. Qualquer outro texto, como nomes, números e títulos, é tapado antes.',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      'Opção escolhida: {source}. Os nomes vão para {receiver}.',
     'Allow sending screen labels to Jev?': 'Permitir enviar os nomes dos botões do ecrã?',
     Allow: 'Permitir',
     'Not now': 'Agora não',
@@ -2495,17 +2224,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': 'Saber mais',
     'Show less': 'Mostrar menos',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': 'Apenas neste Mac',
     'Jev source: {source}, off. Only on this Mac.':
       'Decisões rápidas: {source}, desligado. Apenas neste Mac.',
@@ -2562,7 +2286,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': 'Quem ajuda a decidir',
     'Included in your plan, with a spending limit per person.':
       'Incluído no seu plano, com limite de gasto por pessoa.',
-    'Your TypeSafe key': 'A sua chave TypeSafe',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       'A sua chave TypeSafe, guardada nas Chaves do macOS. A TypeSafe cobra-lhe diretamente.',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -2711,8 +2434,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': 'स्क्रीन बटन के नाम भेजें',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       'केवल Mexerica की तय सूची के आम बटन और मेनू शब्द, हर कंट्रोल का प्रकार और माँगी गई क्रिया भेजी जाती है। नाम, संख्या और शीर्षक जैसा बाकी सारा टेक्स्ट पहले छिपा दिया जाता है।',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      'चुना गया: {source}। नाम {receiver} को जाते हैं।',
     'Allow sending screen labels to Jev?': 'स्क्रीन बटन के नाम भेजने की अनुमति दें?',
     Allow: 'अनुमति दें',
     'Not now': 'अभी नहीं',
@@ -2743,17 +2464,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': 'और जानें',
     'Show less': 'कम दिखाएँ',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': 'केवल इस Mac पर',
     'Jev source: {source}, off. Only on this Mac.': 'तेज़ निर्णय: {source}, बंद। केवल इस Mac पर।',
     'Mexerica already has a Gemini key saved.': 'Mexerica में पहले से Gemini कुंजी सहेजी है।',
@@ -2808,7 +2524,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': 'निर्णय स्रोत',
     'Included in your plan, with a spending limit per person.':
       'आपके प्लान में शामिल, प्रति व्यक्ति खर्च सीमा के साथ।',
-    'Your TypeSafe key': 'आपकी TypeSafe कुंजी',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       'आपकी TypeSafe कुंजी macOS कीचेन में। बिल TypeSafe से आता है।',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -2957,8 +2672,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': 'Invia i nomi dei pulsanti sullo schermo',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       'Escono solo parole comuni di pulsanti e menu da un elenco fisso di Mexerica, con il tipo di ogni controllo e l’azione richiesta. Qualsiasi altro testo, come nomi, numeri e titoli, viene prima coperto.',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      'Opzione scelta: {source}. I nomi vanno a {receiver}.',
     'Allow sending screen labels to Jev?':
       'Consentire l’invio dei nomi dei pulsanti sullo schermo?',
     Allow: 'Consenti',
@@ -2990,17 +2703,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': 'Scopri di più',
     'Show less': 'Mostra meno',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': 'Solo su questo Mac',
     'Jev source: {source}, off. Only on this Mac.':
       'Decisioni rapide: {source}, disattivate. Solo su questo Mac.',
@@ -3057,7 +2765,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': 'Chi aiuta a decidere',
     'Included in your plan, with a spending limit per person.':
       'Incluso nel piano, con limite di spesa per persona.',
-    'Your TypeSafe key': 'La tua chiave TypeSafe',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       'La tua chiave TypeSafe nel Portachiavi di macOS. TypeSafe ti fattura direttamente.',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -3205,8 +2912,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': 'স্ক্রিন বাটনের নাম পাঠান',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       'শুধু Mexerica-র নির্দিষ্ট তালিকার সাধারণ বাটন ও মেনুর শব্দ, প্রতিটি কন্ট্রোলের ধরন এবং অনুরোধ করা কাজ পাঠানো হয়। নাম, সংখ্যা ও শিরোনামের মতো বাকি সব লেখা আগে ঢেকে দেওয়া হয়।',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      'বেছে নেওয়া হয়েছে: {source}। নামগুলো যাবে {receiver}-এ।',
     'Allow sending screen labels to Jev?': 'স্ক্রিন বাটনের নাম পাঠানোর অনুমতি দেবেন?',
     Allow: 'অনুমতি দিন',
     'Not now': 'এখন নয়',
@@ -3237,17 +2942,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': 'আরও জানুন',
     'Show less': 'কম দেখান',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': 'শুধু এই Mac-এ',
     'Jev source: {source}, off. Only on this Mac.':
       'দ্রুত সিদ্ধান্ত: {source}, বন্ধ। শুধু এই Mac-এ।',
@@ -3303,7 +3003,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': 'সিদ্ধান্তের উৎস',
     'Included in your plan, with a spending limit per person.':
       'আপনার প্ল্যানে অন্তর্ভুক্ত, জনপ্রতি খরচের সীমাসহ।',
-    'Your TypeSafe key': 'আপনার TypeSafe কী',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       'macOS কীচেইনে রাখা আপনার TypeSafe কী। বিল TypeSafe করে।',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -3451,8 +3150,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': 'Отправлять названия кнопок с экрана',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       'Отправляются только обычные слова кнопок и меню из постоянного списка Mexerica, тип каждого элемента и запрошенное действие. Любой другой текст, например имена, числа и заголовки, сначала скрывается.',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      'Выбрано: {source}. Названия уходят в {receiver}.',
     'Allow sending screen labels to Jev?': 'Разрешить отправку названий кнопок?',
     Allow: 'Разрешить',
     'Not now': 'Не сейчас',
@@ -3482,17 +3179,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': 'Подробнее',
     'Show less': 'Свернуть',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': 'Только на этом Mac',
     'Jev source: {source}, off. Only on this Mac.':
       'Быстрые решения: {source}, выкл. Только на этом Mac.',
@@ -3548,7 +3240,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': 'Источник решений',
     'Included in your plan, with a spending limit per person.':
       'Включено в ваш план, с лимитом расходов на человека.',
-    'Your TypeSafe key': 'Ваш ключ TypeSafe',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       'Ваш ключ TypeSafe в Связке ключей macOS. Счёт выставляет TypeSafe.',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -3696,8 +3387,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': 'اسکرین بٹن کے نام بھیجیں',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       'صرف Mexerica کی مقررہ فہرست میں موجود بٹنوں اور مینو کے عام الفاظ، ہر کنٹرول کی قسم اور مانگا گیا عمل بھیجا جاتا ہے۔ نام، نمبر اور عنوان جیسا باقی تمام متن پہلے چھپا دیا جاتا ہے۔',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      'منتخب کردہ: {source}۔ نام {receiver} کو جاتے ہیں۔',
     'Allow sending screen labels to Jev?': 'اسکرین بٹن کے نام بھیجنے کی اجازت دیں؟',
     Allow: 'اجازت دیں',
     'Not now': 'ابھی نہیں',
@@ -3728,17 +3417,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': 'مزید جانیں',
     'Show less': 'کم دکھائیں',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': 'صرف اس Mac پر',
     'Jev source: {source}, off. Only on this Mac.': 'فوری فیصلے: {source}، بند۔ صرف اس Mac پر۔',
     'Mexerica already has a Gemini key saved.': 'Mexerica میں پہلے سے Gemini کلید محفوظ ہے۔',
@@ -3793,7 +3477,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': 'فیصلہ ذریعہ',
     'Included in your plan, with a spending limit per person.':
       'آپ کے پلان میں شامل، فی فرد خرچ کی حد کے ساتھ۔',
-    'Your TypeSafe key': 'آپ کی TypeSafe کلید',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       'macOS کی چین میں آپ کی TypeSafe کلید۔ بل TypeSafe سے آتا ہے۔',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -3941,8 +3624,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': 'Emondo botón réra pantállagui',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       'Osẽ añoite umi ñe’ẽ jepigua botón ha menú pegua, peteĩ lista fija Mexerica mba’évagui, mba’eichagua control ha pe acción ojejeruréva ndive. Opa ambue jehaipyre, téra, papapy ha título-icha, oñemo’ã raẽ.',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      'Eiporavo: {source}. Réra oho {receiver}-pe.',
     'Allow sending screen labels to Jev?': 'Emoneĩ oñemondo botón réra?',
     Allow: 'Emoneĩ',
     'Not now': 'Ko’ágã nahániri',
@@ -3970,17 +3651,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': 'Eikuaave',
     'Show less': 'Ehechauka sa’ive',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': 'Ko Mac-pe añoite',
     'Jev source: {source}, off. Only on this Mac.':
       'Jehovasa pya’e: {source}, ogue. Ko Mac-pe añoite.',
@@ -4035,7 +3711,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
       'Oipytyvõ botón ojoguávape añoite. Ñemoneĩ’ỹre ko Mac añoite.',
     'Jev source': 'Mba’épa oipytyvõ',
     'Included in your plan, with a spending limit per person.': 'Oĩ ne plánpe, gásto límite ndive.',
-    'Your TypeSafe key': 'Ne TypeSafe llave',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       'Ne TypeSafe llave macOS Keychain-pe. TypeSafe okovra ndéve.',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -4182,8 +3857,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': 'Bildschirmbeschriftungen senden',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       'Gesendet werden nur gängige Wörter von Schaltflächen und Menüs aus einer festen Mexerica-Liste, dazu die Art jedes Elements und die gewünschte Aktion. Jeder andere Text, etwa Namen, Zahlen und Titel, wird vorher verdeckt.',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      'Gewählt: {source}. Die Namen gehen an {receiver}.',
     'Allow sending screen labels to Jev?': 'Senden von Bildschirmbeschriftungen erlauben?',
     Allow: 'Erlauben',
     'Not now': 'Nicht jetzt',
@@ -4214,17 +3887,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': 'Mehr erfahren',
     'Show less': 'Weniger anzeigen',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': 'Nur auf diesem Mac',
     'Jev source: {source}, off. Only on this Mac.':
       'Schnellentscheidungen: {source}, aus. Nur auf diesem Mac.',
@@ -4283,7 +3951,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': 'Entscheidungshilfe',
     'Included in your plan, with a spending limit per person.':
       'In deinem Tarif enthalten, mit Ausgabenlimit pro Person.',
-    'Your TypeSafe key': 'Dein TypeSafe-Schlüssel',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       'Dein TypeSafe-Schlüssel im macOS-Schlüsselbund. TypeSafe rechnet direkt mit dir ab.',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -4432,8 +4099,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': 'Wysyłaj nazwy przycisków z ekranu',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       'Wysyłane są tylko typowe słowa z przycisków i menu ze stałej listy Mexerica, rodzaj każdego elementu i żądana czynność. Każdy inny tekst, na przykład imiona, liczby i tytuły, jest najpierw zakrywany.',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      'Wybrano: {source}. Nazwy trafiają do {receiver}.',
     'Allow sending screen labels to Jev?': 'Zezwolić na wysyłanie nazw przycisków?',
     Allow: 'Zezwól',
     'Not now': 'Nie teraz',
@@ -4463,17 +4128,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': 'Dowiedz się więcej',
     'Show less': 'Pokaż mniej',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': 'Tylko na tym Macu',
     'Jev source: {source}, off. Only on this Mac.':
       'Szybkie decyzje: {source}, wył. Tylko na tym Macu.',
@@ -4529,7 +4189,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': 'Źródło decyzji',
     'Included in your plan, with a spending limit per person.':
       'Wliczone w twój plan, z limitem wydatków na osobę.',
-    'Your TypeSafe key': 'Twój klucz TypeSafe',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       'Twój klucz TypeSafe w pęku kluczy macOS. TypeSafe rozlicza się bezpośrednio z tobą.',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
@@ -4675,8 +4334,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Send screen labels to Jev': 'Надсилати назви кнопок з екрана',
     'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
       'Надсилаються лише звичайні слова кнопок і меню зі сталого списку Mexerica, тип кожного елемента та запитана дія. Будь-який інший текст, як-от імена, числа й заголовки, спершу приховується.',
-    'Chosen source: {source}. The labels go to {receiver}.':
-      'Вибрано: {source}. Назви йдуть до {receiver}.',
     'Allow sending screen labels to Jev?': 'Дозволити надсилання назв кнопок?',
     Allow: 'Дозволити',
     'Not now': 'Не зараз',
@@ -4707,17 +4364,12 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Learn more': 'Докладніше',
     'Show less': 'Згорнути',
     'Mexerica Cloud': 'Mexerica Cloud',
-    'Mexerica Cloud|to': 'Mexerica Cloud',
     TypeSafe: 'TypeSafe',
-    'TypeSafe|to': 'TypeSafe',
     OpenRouter: 'OpenRouter',
-    'OpenRouter|to': 'OpenRouter',
     'Gemini Decisions': 'Google Gemini',
     Gemini: 'Gemini',
-    'Google|to': 'Google',
     'OpenAI Decisions': 'OpenAI',
     OpenAI: 'OpenAI',
-    'OpenAI|to': 'OpenAI',
     'Only on this Mac': 'Лише на цьому Mac',
     'Jev source: {source}, off. Only on this Mac.':
       'Швидкі рішення: {source}, вимк. Лише на цьому Mac.',
@@ -4773,7 +4425,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Jev source': 'Джерело рішень',
     'Included in your plan, with a spending limit per person.':
       'Включено у ваш план, з лімітом витрат на людину.',
-    'Your TypeSafe key': 'Ваш ключ TypeSafe',
     'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
       'Ваш ключ TypeSafe у В’язці ключів macOS. Рахунок виставляє TypeSafe.',
     'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':

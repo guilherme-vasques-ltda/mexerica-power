@@ -61,11 +61,9 @@ import org.junit.runner.RunWith
 /**
  * Verifies Android Bots tab UI parity with iOS (`AgentPage.swift`, `PinShelf.swift`,
  * `BotConversationPreview.swift`, `ConversationRow.swift`):
- * - `PinBubble` text/attachment/typing bubbles & `mine` suppression
  * - `12sp` pinned Bot labels without mid-word truncation
  * - Pull-to-refresh on both populated list and empty state
- * - Uniform 2-line preview height on empty-message Bot rows
- * - Empty state on `Theme.canvas`
+ * - Uniform preview height on empty-message Bot rows
  */
 @RunWith(AndroidJUnit4::class)
 class BotsParityFixtureDeviceTest {

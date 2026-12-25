@@ -41,7 +41,6 @@ async function stopPausedTurn(
 export const livePauseActions = (
   stop: (conversation: AgentConversation, who: StopOfPause) => Promise<unknown>,
 ): PauseActionDeps => ({
-  now: () => new Date(),
   readTarget,
   candidates: reassignCandidates,
   released: (conversation) => {

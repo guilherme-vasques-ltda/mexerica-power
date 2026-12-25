@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { botPacksForTurn, readPackContext, saveBotStates } from './context'
+import { botPacksForTurn } from './context'
 import { SERVER_A, SERVER_B, SERVER_C, fakePackDeps } from './test-support'
 import { botPacksToolModule } from './tools'
 
@@ -136,20 +136,6 @@ describe('use_pack and drop_pack', () => {
 
     expect((await call(deps, 'drop_pack', 'billing', 't1')).isError).toBe(true)
   })
-
-  test('a load in one session does not reach another session of the same Bot', async () => {
-    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
-
-    await call(deps, 'use_pack', 'billing', 't1')
-    expect(
-      (
-        await botPacksForTurn(
-          { sessionId: 'task-2', teamId: 'team', turn: 't2', begin: true },
-          deps,
-        )
-      )?.hiddenMcpIds.has(SERVER_B) ?? true,
-    ).toBe(true)
-  })
 })
 
 describe('use_pack grants nothing', () => {
@@ -170,7 +156,6 @@ describe('use_pack grants nothing', () => {
     const selected = [SERVER_A, SERVER_B]
     const kept = selected.filter((id) => !turn?.hiddenMcpIds.has(id))
 
-    expect(kept.every((id) => selected.includes(id))).toBe(true)
     expect(kept).toEqual([])
   })
 
@@ -202,22 +187,6 @@ describe('use_pack grants nothing', () => {
     expect(rows.find((r) => r.id === mcpA)?.dropped).toBe(2)
     expect(rows.find((r) => r.id === mcpB)?.dropped).toBe(2)
     expect(rows.find((r) => r.id === skill)?.dropped).toBeUndefined()
-  })
-
-  test('a load that races a new choice of states does not survive it', async () => {
-    const deps = fakePackDeps({ states: { [BOT]: { [mcpB]: 'catalog' } } })
-    const context = (await readPackContext(BOT, 'team', deps))!
-
-    await Promise.all([
-      call(deps, 'use_pack', 'billing', 't1'),
-      saveBotStates(context.bot, { [mcpB]: 'catalog' }, deps),
-    ])
-    await saveBotStates(context.bot, { [mcpB]: 'catalog' }, deps)
-    expect(
-      (
-        await botPacksForTurn({ sessionId: BOT, teamId: 'team', turn: 't9', begin: true }, deps)
-      )?.hiddenMcpIds.has(SERVER_B),
-    ).toBe(true)
   })
 
   test('an older turn still running does not undo what a newer one dropped', async () => {

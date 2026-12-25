@@ -45,12 +45,8 @@ services:
       RUSTFS_ADDRESS: 0.0.0.0:9000
       S3_ENDPOINT: http://127.0.0.1:9000
       # Bucket names stay nuphos-* here on purpose: transfer records store the
-      # bucket name, so renaming without copying first loses the files. The
-      # production override (deploy/mexerica) also defaults to nuphos-* and
-      # only takes mexerica-* from an explicit .env choice after a copy-first
-      # procedure in arquivos-r2.md; a local stack can equally set
-      # MEXERICA_FILE_TRANSFER_S3_BUCKET / MEXERICA_SKILLS_BUCKET (Lote 2) once
-      # the buckets exist with those names. See MEP-395 Lote 3.
+      # bucket name, so renaming without copying first loses the files
+      # (deploy/mexerica/arquivos-r2.md has the copy-first procedure).
       BUCKETS: nuphos-file-transfers nuphos-skills nuphos-journal
     entrypoint: ['/bin/sh', '-ec']
     command:
@@ -206,11 +202,10 @@ networks:
   data:
     internal: true
 
-# Explicit physical names (MEP-395 Lote 2): the project above was renamed
+# Explicit physical names: the project above was renamed
 # nuphos-local -> mexerica-local, which would otherwise orphan the volumes an
 # existing install created under the old project prefix. Pinning `name:` keeps
 # every existing volume mounted as-is; fresh installs get the same names.
-# Rollback: restore `name: nuphos-local` — volumes are untouched either way.
 volumes:
   mongo-data:
     name: nuphos-local_mongo-data

@@ -18,7 +18,6 @@ import type { ChatImageSelectedOutput } from '../../../../shared/mexerica/chat-i
 import type { ChatImageFailure } from '../../../../shared/mexerica/chat-images.ts'
 import type { ChatImageAdapter, ImageProgress, ImageProviderRequest } from './provider-contract.ts'
 
-export { MAX_CHAT_IMAGE_BYTES } from './provider-contract.ts'
 const MAX_REPLY = Math.ceil(MAX_CHAT_IMAGE_BYTES / 3) * 4 + 4096
 const SIZE = 1024
 

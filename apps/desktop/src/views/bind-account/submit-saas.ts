@@ -2,13 +2,13 @@ import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n/index.ts'
 
-import { errorMessage } from './constants'
+import { runBind } from './submit-env'
 
 import type { SubmitEnv } from './submit-env'
 import type { BindState } from './use-bind-state'
 
 export async function submitVanta(st: BindState, env: SubmitEnv) {
-  const { setError, setSubmitting, reset } = st
+  const { setError } = st
   const label = st.vantaLabel.trim()
   const clientId = st.vantaClientId.trim()
   const clientSecret = st.vantaClientSecret.trim()
@@ -23,20 +23,13 @@ export async function submitVanta(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindVantaIntegration(env.teamId, label, clientId, clientSecret, env.share)
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    setError(errorMessage(e))
-    setSubmitting(false)
-  }
+  await runBind(st, env, () =>
+    api.atlasBindVantaIntegration(env.teamId, label, clientId, clientSecret, env.share),
+  )
 }
 
 export async function submitSecureframe(st: BindState, env: SubmitEnv) {
-  const { secureframeRegion, setError, setSubmitting, reset } = st
+  const { secureframeRegion, setError } = st
   const label = st.secureframeLabel.trim()
   const apiKey = st.secureframeApiKey.trim()
   const apiSecret = st.secureframeApiSecret.trim()
@@ -51,27 +44,20 @@ export async function submitSecureframe(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindSecureframeIntegration(
+  await runBind(st, env, () =>
+    api.atlasBindSecureframeIntegration(
       env.teamId,
       label,
       secureframeRegion,
       apiKey,
       apiSecret,
       env.share,
-    )
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    setError(errorMessage(e))
-    setSubmitting(false)
-  }
+    ),
+  )
 }
 
 export async function submitNotion(st: BindState, env: SubmitEnv) {
-  const { setError, setSubmitting, reset } = st
+  const { setError } = st
   const label = st.notionLabel.trim()
   const token = st.notionToken.trim()
 
@@ -85,20 +71,10 @@ export async function submitNotion(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindNotionIntegration(env.teamId, label, token, env.share)
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    setError(errorMessage(e))
-    setSubmitting(false)
-  }
+  await runBind(st, env, () => api.atlasBindNotionIntegration(env.teamId, label, token, env.share))
 }
 
 export async function submitUpstash(st: BindState, env: SubmitEnv) {
-  const { setSubmitting, reset } = st
   const label = st.upstashLabel.trim()
   const email = st.upstashEmail.trim()
   const apiKey = st.upstashApiKey.trim()
@@ -118,22 +94,19 @@ export async function submitUpstash(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindUpstashAccount(env.teamId, label, email, apiKey, env.share)
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    toast.apiError(t('Could not connect {name}', { name: 'Upstash' }), e, {
-      fallback: t('Check your connection and try again.'),
-    })
-    setSubmitting(false)
-  }
+  await runBind(
+    st,
+    env,
+    () => api.atlasBindUpstashAccount(env.teamId, label, email, apiKey, env.share),
+    (e) =>
+      toast.apiError(t('Could not connect {name}', { name: 'Upstash' }), e, {
+        fallback: t('Check your connection and try again.'),
+      }),
+  )
 }
 
 export async function submitResend(st: BindState, env: SubmitEnv) {
-  const { setError, setSubmitting, reset } = st
+  const { setError } = st
   const label = st.resendLabel.trim()
   const apiKey = st.resendApiKey.trim()
 
@@ -147,20 +120,11 @@ export async function submitResend(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindResendIntegration(env.teamId, label, apiKey, env.share)
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    setError(errorMessage(e))
-    setSubmitting(false)
-  }
+  await runBind(st, env, () => api.atlasBindResendIntegration(env.teamId, label, apiKey, env.share))
 }
 
 export async function submitInstabox(st: BindState, env: SubmitEnv) {
-  const { setError, setSubmitting, reset } = st
+  const { setError } = st
   const label = st.instaboxLabel.trim()
   const apiKey = st.instaboxApiKey.trim()
 
@@ -169,20 +133,11 @@ export async function submitInstabox(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.bindInstaboxAccount(env.teamId, label, apiKey)
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    setError(errorMessage(e))
-    setSubmitting(false)
-  }
+  await runBind(st, env, () => api.bindInstaboxAccount(env.teamId, label, apiKey))
 }
 
 export async function submitZeabur(st: BindState, env: SubmitEnv) {
-  const { setError, setSubmitting, reset } = st
+  const { setError } = st
   const token = st.zeaburToken.trim()
 
   if (!token) {
@@ -190,14 +145,5 @@ export async function submitZeabur(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindZeaburProvider(env.teamId, token)
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    setError(errorMessage(e))
-    setSubmitting(false)
-  }
+  await runBind(st, env, () => api.atlasBindZeaburProvider(env.teamId, token))
 }

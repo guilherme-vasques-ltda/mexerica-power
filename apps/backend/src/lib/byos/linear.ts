@@ -9,7 +9,6 @@ export {
   exchangeCodeForTokens,
   parseTokenResponse,
 } from '@/lib/byos/linear-oauth'
-export type { AuthorizeUrlInput, ExchangedTokens } from '@/lib/byos/linear-oauth'
 export {
   getAccessToken,
   getAccessTokenWithExpiry,

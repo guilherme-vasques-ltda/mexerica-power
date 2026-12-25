@@ -9,5 +9,8 @@ export function projectSaveFailed(error: unknown) {
     toast.error(
       t('Someone else changed this project. Open it again to see the changes before saving.'),
     )
-  else toast.apiError(t('Could not save the project'), error)
+  else
+    toast.apiError(t('Could not save the project'), error, {
+      fallback: t('Try again in a moment.'),
+    })
 }

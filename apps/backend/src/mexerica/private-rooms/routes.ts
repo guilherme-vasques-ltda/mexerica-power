@@ -14,6 +14,8 @@ import { listVaultDevices } from '@/lib/vault'
 import { botLike } from '@/mexerica/berga/full-access'
 import { requireAuth } from '@/middleware/auth/core'
 
+import { json, parsed } from '../bot-storage/http'
+
 import { dispatchPrivatePacket } from './dispatch'
 import {
   appendPacket,
@@ -55,22 +57,6 @@ const negative = () => {
 
 const unavailable = (): never => {
   throw new AppError(404, 'mexerica_private_rooms_disabled', 'This server does not support this')
-}
-
-async function json(c: Context): Promise<unknown> {
-  try {
-    return (await c.req.json()) as unknown
-  } catch {
-    throw new AppError(400, 'invalid_request', 'Invalid request')
-  }
-}
-
-function parsed<T>(schema: z.ZodType<T>, value: unknown): T {
-  const result = schema.safeParse(value)
-
-  if (!result.success) throw new AppError(400, 'invalid_request', 'Invalid request')
-
-  return result.data
 }
 
 /**

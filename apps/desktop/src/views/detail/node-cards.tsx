@@ -81,21 +81,21 @@ function NodeSubMeter({ label, value, pct }: { label: string; value: string; pct
   )
 }
 
-// Labels/Annotations as chips, collapsed past `limit` with a show-more toggle.
+const CHIP_LIMIT = 6
+
+// Labels/Annotations as chips, collapsed past CHIP_LIMIT with a show-more toggle.
 // `keyOnly` renders just the key (annotations can be huge values).
 export function CollapsibleChips({
   entries,
   keyOnly = false,
-  limit = 6,
 }: {
   entries: [string, string][]
   keyOnly?: boolean
-  limit?: number
 }) {
   const [expanded, setExpanded] = useState(false)
 
   if (entries.length === 0) return <span className="text-tertiary">-</span>
-  const shown = expanded ? entries : entries.slice(0, limit)
+  const shown = expanded ? entries : entries.slice(0, CHIP_LIMIT)
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -108,7 +108,7 @@ export function CollapsibleChips({
           {keyOnly ? k : `${k}: ${v}`}
         </span>
       ))}
-      {entries.length > limit && (
+      {entries.length > CHIP_LIMIT && (
         <button
           type="button"
           onClick={() => setExpanded((e) => !e)}
@@ -116,11 +116,13 @@ export function CollapsibleChips({
           aria-label={
             expanded
               ? t('Show fewer items')
-              : t('Show {count} more items', { count: entries.length - limit })
+              : t('Show {count} more items', { count: entries.length - CHIP_LIMIT })
           }
           className="text-[11px] text-primary hover:opacity-80"
         >
-          {expanded ? t('show less') : t('show more (+{count})', { count: entries.length - limit })}
+          {expanded
+            ? t('show less')
+            : t('show more (+{count})', { count: entries.length - CHIP_LIMIT })}
         </button>
       )}
     </div>

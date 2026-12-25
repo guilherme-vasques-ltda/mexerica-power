@@ -8,6 +8,45 @@ import { traceAgentChatEvent } from './trace'
 
 import type { AgentRun, ResumeParams } from './types'
 
+function resumeTraceContext(params: ResumeParams, chatSpan: ReturnType<typeof startTraceSpan>) {
+  return {
+    requestId: params.requestId,
+    userId: params.runOwnerUserId,
+    sessionId: params.sessionId,
+    teamId: params.teamId,
+    streamId: params.streamId,
+    route: '/agent/chat',
+    method: 'POST',
+    chatSpan,
+  }
+}
+
+function startLocalResumeSpan(
+  params: ResumeParams,
+  run: AgentRun,
+  resumeFrom: ResumeParams['body']['resumeFrom'],
+  coerced?: { requestedResumeFrom: ResumeParams['body']['resumeFrom']; coercedFreshStart: true },
+) {
+  return startTraceSpan({
+    name: 'agent.chat.resume.local',
+    type: 'function',
+    metadata: {
+      route: '/agent/chat',
+      method: 'POST',
+      requestId: params.requestId,
+      userId: params.runOwnerUserId,
+      viewerUserId: params.userId,
+      sessionId: params.sessionId,
+      teamId: params.teamId,
+      streamId: params.streamId,
+      resumeFrom,
+      existingRunDone: run.done,
+      existingRunFrameCount: run.frames.length,
+      ...coerced,
+    },
+  })
+}
+
 /**
  * Handle a /chat request whose (user, streamId) already has a local run.
  * Returns the SSE response to attach to, or null when the completed run was
@@ -72,39 +111,15 @@ export function handleExistingRun(existingRun: AgentRun, params: ResumeParams): 
         requestedResumeFrom > 0
           ? requestedResumeFrom
           : existingRun.frames.length
-      const localResumeSpan = startTraceSpan({
-        name: 'agent.chat.resume.local',
-        type: 'function',
-        metadata: {
-          route: '/agent/chat',
-          method: 'POST',
-          requestId,
-          userId: runOwnerUserId,
-          viewerUserId: userId,
-          sessionId: id,
-          teamId,
-          streamId,
-          resumeFrom: coercedResumeFrom,
-          requestedResumeFrom,
-          existingRunDone: existingRun.done,
-          existingRunFrameCount: existingRun.frames.length,
-          coercedFreshStart: true,
-        },
+      const localResumeSpan = startLocalResumeSpan(params, existingRun, coercedResumeFrom, {
+        requestedResumeFrom,
+        coercedFreshStart: true,
       })
 
       traceAgentChatEvent(
         'warn',
         'agent.chat.preflight.fresh_start_coerced_to_resume',
-        {
-          requestId,
-          userId: runOwnerUserId,
-          sessionId: id,
-          teamId,
-          streamId,
-          route: '/agent/chat',
-          method: 'POST',
-          chatSpan: localResumeSpan,
-        },
+        resumeTraceContext(params, localResumeSpan),
         {
           viewer_user_id: userId,
           read_only_resume: params.readOnlyResume,
@@ -126,37 +141,12 @@ export function handleExistingRun(existingRun: AgentRun, params: ResumeParams): 
 
     return null
   }
-  const localResumeSpan = startTraceSpan({
-    name: 'agent.chat.resume.local',
-    type: 'function',
-    metadata: {
-      route: '/agent/chat',
-      method: 'POST',
-      requestId,
-      userId: runOwnerUserId,
-      viewerUserId: userId,
-      sessionId: id,
-      teamId,
-      streamId,
-      resumeFrom: body.resumeFrom,
-      existingRunDone: existingRun.done,
-      existingRunFrameCount: existingRun.frames.length,
-    },
-  })
+  const localResumeSpan = startLocalResumeSpan(params, existingRun, body.resumeFrom)
 
   traceAgentChatEvent(
     'info',
     'agent.chat.resume.local_run_found',
-    {
-      requestId,
-      userId: runOwnerUserId,
-      sessionId: id,
-      teamId,
-      streamId,
-      route: '/agent/chat',
-      method: 'POST',
-      chatSpan: localResumeSpan,
-    },
+    resumeTraceContext(params, localResumeSpan),
     {
       viewer_user_id: userId,
       read_only_resume: params.readOnlyResume,
@@ -202,16 +192,7 @@ export async function resumeFromRedisOrThrow(params: ResumeParams): Promise<Resp
   traceAgentChatEvent(
     'info',
     'agent.chat.resume.redis_attempt',
-    {
-      requestId,
-      userId: runOwnerUserId,
-      sessionId: id,
-      teamId,
-      streamId,
-      route: '/agent/chat',
-      method: 'POST',
-      chatSpan: resumeSpan,
-    },
+    resumeTraceContext(params, resumeSpan),
     {
       viewer_user_id: userId,
       read_only_resume: params.readOnlyResume,
@@ -251,16 +232,7 @@ export async function resumeFromRedisOrThrow(params: ResumeParams): Promise<Resp
   traceAgentChatEvent(
     'warn',
     'agent.chat.resume.redis_not_resumable',
-    {
-      requestId,
-      userId: runOwnerUserId,
-      sessionId: id,
-      teamId,
-      streamId,
-      route: '/agent/chat',
-      method: 'POST',
-      chatSpan: resumeSpan,
-    },
+    resumeTraceContext(params, resumeSpan),
     {
       viewer_user_id: userId,
       read_only_resume: params.readOnlyResume,

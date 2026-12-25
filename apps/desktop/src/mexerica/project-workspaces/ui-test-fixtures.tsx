@@ -86,6 +86,7 @@ export async function renderUi<T>(
     await act(async () => {
       root.render(node)
       await Promise.resolve()
+      await Promise.resolve()
     })
   }
 
@@ -103,6 +104,7 @@ export async function renderUi<T>(
         assert.ok(button, label)
         await act(async () => {
           button.click()
+          await Promise.resolve()
           await Promise.resolve()
         })
       },

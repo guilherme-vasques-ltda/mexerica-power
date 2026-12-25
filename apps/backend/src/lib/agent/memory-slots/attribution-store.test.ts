@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { LIVE_RECORD_FILTER, memoryRecordAccessFilter } from '@/lib/agent/memory-native/store'
@@ -17,7 +17,6 @@ import {
 } from './attribution-store'
 
 import type { MemoryAttributionEvent, AttributionSignalEntry } from './attribution-types'
-import type * as dbActual from '@/lib/db'
 
 // Name-keyed, upsert-capable stand-in ($setOnInsert + upsert + deleteMany),
 // which the memory-native FakeCollection does not model.
@@ -225,7 +224,6 @@ describe('computeTurnScorecard (Track A 2.3)', () => {
       userId: 'u1',
       conversationId: 'c1',
       turnKey: 'k',
-      deliveryMode: 'automatic',
       recalledCount: 0,
       fetchedCount: 0,
       judge: 'skipped_disabled',
@@ -346,8 +344,6 @@ describe('computeRetentionScores (Track A 2.2)', () => {
   })
 })
 
-// ── Scorecard reads moved out of routes/agent.ts (Phase 2 PR 2) ─────────────
-// The GET /memories/scorecard route no longer imports memory-native/store;
 // The legacy ownership checks must also enforce current visibility.
 const visibleRecords = {
   restrictedToSessionId: { $exists: false },

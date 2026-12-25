@@ -3,7 +3,7 @@ import { ipcRenderer } from 'electron'
 import type {
   LocalDiagnosticsEvent,
   LocalProcessActionRequest,
-} from '../../src/api/local-diagnostics-types'
+} from '../../shared/types/local-diagnostics-types'
 
 const listeners = new Set<(event: LocalDiagnosticsEvent) => void>()
 const dispatch = (_event: unknown, payload: LocalDiagnosticsEvent) => {

@@ -17,10 +17,6 @@ import type { NuphosRuleOptions } from './nuphos-rule'
 import type { SecretFinding } from './scan-merge'
 import type { SecretLintCoreConfig, SecretLintRuleCreator } from '@secretlint/types'
 
-export { shannonEntropy } from './nuphos-rule'
-
-export type { SecretFinding } from './scan-merge'
-
 // On by default, it leaves about a hundred performance marks per scan that are never cleared.
 secretLintProfiler.setEnabled(false)
 

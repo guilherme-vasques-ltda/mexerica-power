@@ -2,9 +2,6 @@ import SwiftUI
 
 /// Native Personal People screen connected to `/teams/:teamId/personal-people/v1`.
 struct MexericaPeopleView: View {
-    let token: String
-    let teamId: String
-    let userId: String
     let openConversation: (String) -> Void
     let onClose: () -> Void
 
@@ -18,9 +15,6 @@ struct MexericaPeopleView: View {
         openConversation: @escaping (String) -> Void,
         onClose: @escaping () -> Void
     ) {
-        self.token = token
-        self.teamId = teamId
-        self.userId = userId
         self.openConversation = openConversation
         self.onClose = onClose
         _store = State(initialValue: MexericaPeopleStore(token: token, teamId: teamId, userId: userId))

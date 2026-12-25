@@ -22,12 +22,10 @@ export { BUNDLED_DOCS } from './docs-catalog'
 
 import { BUNDLED_DOCS } from './docs-catalog'
 
-export type BundledDoc = (typeof BUNDLED_DOCS)[number]
-
 const BUNDLED_SET = new Set<string>(BUNDLED_DOCS)
 const SAFE_SITE_PATH = /^(?:pt-br|en)\/[a-z0-9/_-]+(?:\.md)?$/u
 
-type CacheEntry = { text: string; truncated: boolean; url: string; expiresAt: number }
+type CacheEntry = { text: string; truncated: boolean; expiresAt: number }
 const siteCache = new Map<string, CacheEntry>()
 
 export function clearDocsSiteCache() {
@@ -187,7 +185,7 @@ async function fetchAllowlistedDoc(
 
       if (oldest) siteCache.delete(oldest)
     }
-    siteCache.set(url, { text, truncated, url: target, expiresAt: now + CACHE_TTL_MS })
+    siteCache.set(url, { text, truncated, expiresAt: now + CACHE_TTL_MS })
 
     return { text, truncated }
   }

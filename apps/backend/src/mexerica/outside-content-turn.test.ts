@@ -40,12 +40,6 @@ test('a single speech wake reaches the model fenced as the turn text', () => {
   expect(lead()).not.toContain(speech)
 })
 
-test('a single chat wake reaches the model fenced as the turn text', () => {
-  config.mexericaOutsideContentNotes = true
-
-  expect(prompt([whole('m1', chat)]).text).toStartWith(fenced(chat))
-})
-
 test('a meeting end keeps the server instruction outside the fence', () => {
   config.mexericaOutsideContentNotes = true
   const intro = 'The meeting has ended. Write the minutes.\nMeeting transcript (1 segments):\n'

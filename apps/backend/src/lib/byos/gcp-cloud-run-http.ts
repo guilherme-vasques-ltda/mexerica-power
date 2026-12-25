@@ -16,7 +16,6 @@ export type GcpUpstreamError = Error & {
   permission?: string
   /** Full resource name the call targeted, when GCP reports it. */
   resource?: string
-  rawBody: string
 }
 
 type GcpErrorDetail = {
@@ -79,8 +78,6 @@ function parseGcpError(status: number, body: string): GcpUpstreamError {
     message = project
       ? `Permission denied when calling the Cloud Run API in project ${project}${perm}.`
       : `Permission denied when calling the Cloud Run API${perm}.`
-  } else if (status === 404) {
-    message = upstreamMessage
   }
 
   return Object.assign(new Error(message), {
@@ -93,7 +90,6 @@ function parseGcpError(status: number, body: string): GcpUpstreamError {
     project,
     permission,
     resource,
-    rawBody: body,
   })
 }
 

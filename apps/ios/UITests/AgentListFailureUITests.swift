@@ -192,12 +192,11 @@ final class AgentListFailureUITests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/channel-responses.json")
         let original = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
-        var entry = try XCTUnwrap(original[list] as? [String: Any])
+        let entry = try XCTUnwrap(original[list] as? [String: Any])
         var body = try XCTUnwrap(entry["body"] as? [String: Any])
         body["conversations"] = try XCTUnwrap(body["conversations"] as? [[String: Any]]).map {
             $0["sessionId"] as? String == "agent-ops" ? $0.merging(["watching": true]) { $1 } : $0
         }
-        entry["body"] = body
         return body
     }
 

@@ -13,50 +13,44 @@ type PlanHeaderProps = {
   status?: PlanLifecycleStatus
   totalJobs: number
   totalCommands: number
-  floating: boolean
   foldable: boolean
   folded: boolean
   onToggleFold: () => void
   headerAction?: React.ReactNode
 }
 
-// Shared header content. In floating mode the plan icon rides inline at the
-// left of the title (matching Decisions / Cost / Risk), with the #/status/
-// counts as a small eyebrow above and the overview below. The header action
-// and fold toggle sit at the end of the eyebrow row, so the title and
-// overview keep the full width.
+// The header action and fold toggle sit at the end of the eyebrow row, so the
+// title and overview keep the full width.
 export function PlanHeader({
   payload,
   status,
   totalJobs,
   totalCommands,
-  floating,
   foldable,
   folded,
   onToggleFold,
   headerAction,
 }: PlanHeaderProps) {
-  const foldButton =
-    !floating && foldable ? (
-      <button
-        type="button"
-        onClick={onToggleFold}
-        className="flex h-6 w-6 items-center justify-center rounded-md text-tertiary hover:bg-state-hover hover:text-main"
-        title={folded ? t('Expand plan') : t('Collapse plan')}
-        aria-label={folded ? t('Expand plan') : t('Collapse plan')}
-        aria-expanded={!folded}
-      >
-        {/* icon-swap: cross-fade the expand/collapse chevrons */}
-        <span className="t-icon-swap" data-state={folded ? 'b' : 'a'}>
-          <span className="t-icon" data-icon="a">
-            <ChevronDown className="h-3.5 w-3.5" strokeWidth={2} />
-          </span>
-          <span className="t-icon" data-icon="b">
-            <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
-          </span>
+  const foldButton = foldable ? (
+    <button
+      type="button"
+      onClick={onToggleFold}
+      className="flex h-6 w-6 items-center justify-center rounded-md text-tertiary hover:bg-state-hover hover:text-main"
+      title={folded ? t('Expand plan') : t('Collapse plan')}
+      aria-label={folded ? t('Expand plan') : t('Collapse plan')}
+      aria-expanded={!folded}
+    >
+      {/* icon-swap: cross-fade the expand/collapse chevrons */}
+      <span className="t-icon-swap" data-state={folded ? 'b' : 'a'}>
+        <span className="t-icon" data-icon="a">
+          <ChevronDown className="h-3.5 w-3.5" strokeWidth={2} />
         </span>
-      </button>
-    ) : null
+        <span className="t-icon" data-icon="b">
+          <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
+        </span>
+      </span>
+    </button>
+  ) : null
 
   const headerInner = (
     <>
@@ -92,9 +86,6 @@ export function PlanHeader({
         )}
       </div>
       <div className="mt-0.5 flex items-center gap-2">
-        {floating && (
-          <ClipboardList className="h-3.5 w-3.5 flex-shrink-0 text-secondary" strokeWidth={2} />
-        )}
         <span className="text-[14px] font-semibold leading-relaxed text-main">{payload.title}</span>
       </div>
       {payload.overview && (
@@ -102,10 +93,6 @@ export function PlanHeader({
       )}
     </>
   )
-
-  if (floating) {
-    return <div className="px-4 py-3.5">{headerInner}</div>
-  }
 
   return (
     <div

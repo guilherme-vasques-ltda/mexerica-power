@@ -9,7 +9,7 @@ import { steeringHistoryText } from '../steering-history'
 import { getReadableConversation } from './conversations'
 import { agentMessages } from './shared'
 import { transcriptTurnDiagnostics } from './transcript-diagnostics'
-import { withoutStoredInstructions } from './transcript-tool-output'
+import { toolNameOf, withoutStoredInstructions } from './transcript-tool-output'
 
 import type { AgentMessage } from './shared'
 import type { LiveTurn } from '../live-turn'
@@ -19,27 +19,6 @@ const TRANSCRIPT_MESSAGE_MAX_CHARS = 4_000
 const TOOL_DETAIL_MAX_CHARS = 1_500
 
 type ToolPart = { name: string; input?: unknown; output?: unknown }
-
-function messageToolParts(parts: unknown[]): ToolPart[] {
-  const out: ToolPart[] = []
-
-  for (const part of parts) {
-    if (!part || typeof part !== 'object') continue
-    const { type, toolName, input, output } = part as {
-      type?: unknown
-      toolName?: unknown
-      input?: unknown
-      output?: unknown
-    }
-
-    if (typeof toolName === 'string') out.push({ name: toolName, input, output })
-    else if (typeof type === 'string' && type.startsWith('tool-')) {
-      out.push({ name: type.slice(5), input, output })
-    }
-  }
-
-  return out
-}
 
 function clip(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max)}… [truncated]` : value
@@ -70,9 +49,11 @@ function historyPart(part: unknown, includeDetails: boolean, asStored = false): 
     return asStored ? value.text : value.text.trim()
   if (value.type === 'data-steering') return steeringHistoryText(value.data) ?? ''
   if (isReportedPlanPart(part)) return reportedPlanText(part)
-  const tool = messageToolParts([part])[0]
+  const name = toolNameOf(value)
 
-  return tool ? toolLine(tool, includeDetails) : ''
+  return name === null
+    ? ''
+    : toolLine({ name, input: value.input, output: value.output }, includeDetails)
 }
 
 export function compactTranscriptLine(

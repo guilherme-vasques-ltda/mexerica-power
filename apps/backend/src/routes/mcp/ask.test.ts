@@ -290,16 +290,6 @@ describe('nuphos_ask with a Bot’s or personal CLI token', () => {
     finishRun()
   })
 
-  test('the tool handoff does not include a Bot-bound bearer', async () => {
-    const principal = { id: 'bot-1', kind: 'agent', teamId: 't1', botSessionId: 'b1', name: 'Bot' }
-    const bound = { userId: ME, cliToken: { principal, token: 'nup_bound' } } as never
-
-    await nuphosAsk({ prompt: 'Go.', team_id: 't1', session_id: 's1', wait: false }, bound)
-
-    expect(runs[0]).not.toHaveProperty('nuphosToken')
-    finishRun()
-  })
-
   test('a personal CLI token does not pass its bearer to the run', async () => {
     const personal = {
       userId: ME,

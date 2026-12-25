@@ -240,13 +240,12 @@ enum AgentChatAPI {
     /// `POST /agent/conversations/:id/bot` makes a Task a Bot and asks it to
     /// name itself; `PATCH …/avatar` with null turns a Bot back into a Task.
     static func setBot(_ bot: Bool, token: String, teamId: String, sessionId: String) async throws {
-        struct NoFace: Encodable { let avatar: String? = nil }
         let query = [URLQueryItem(name: "teamId", value: teamId)]
         if bot {
             _ = try await send("POST", "agent/conversations/\(sessionId)/bot", query: query, token: token, body: [String: String]())
         } else {
             _ = try await send(
-                "PATCH", "agent/conversations/\(sessionId)/avatar", query: query, token: token, body: NoFace(), encodeNulls: true
+                "PATCH", "agent/conversations/\(sessionId)/avatar", query: query, token: token, body: ["avatar": JSONValue.null]
             )
         }
     }
@@ -461,11 +460,12 @@ enum AgentChatAPI {
 
     /// `POST …/messages/:id/feedback`.
     static func feedback(token: String, teamId: String, sessionId: String, messageId: String, rating: String?, comment: String? = nil) async throws {
-        struct Body: Encodable { var rating: String?; var comment: String?; var teamId: String }
+        // A null `rating` takes the vote back; the server refuses a missing one.
+        struct Body: Encodable { var rating: JSONValue; var comment: String?; var teamId: String }
         _ = try await send(
             "POST", "agent/conversations/\(sessionId)/messages/\(messageId)/feedback",
             query: [URLQueryItem(name: "teamId", value: teamId)], token: token,
-            body: Body(rating: rating, comment: comment, teamId: teamId), encodeNulls: true
+            body: Body(rating: rating.map(JSONValue.string) ?? .null, comment: comment, teamId: teamId)
         )
     }
 
@@ -605,7 +605,7 @@ enum AgentChatAPI {
 
     @discardableResult
     static func send<B: Encodable>(
-        _ method: String, _ path: String, query: [URLQueryItem] = [], token: String, body: B?, encodeNulls: Bool = false,
+        _ method: String, _ path: String, query: [URLQueryItem] = [], token: String, body: B?,
         timeout: TimeInterval = 30, zipBody: Data? = nil, headers: [String: String] = [:]
     ) async throws -> Data {
         try await StepUp.retrying(token: token) {

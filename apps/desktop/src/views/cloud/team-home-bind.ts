@@ -106,3 +106,20 @@ export type OpenConnectorInfo = (detail: {
 export function awsRoleName(roleArn: string): string {
   return roleArn.split('/').pop() || roleArn
 }
+
+/** A connected account's row; choosing it opens that same account's details. */
+export function connectorRow(
+  open: OpenConnectorInfo,
+  provider: IntegrationPlatformRow['provider'] & ConnectorInfoProvider,
+  id: string,
+  account: string,
+  rest: Omit<IntegrationPlatformRow, 'key' | 'provider' | 'account' | 'onAction'>,
+): IntegrationPlatformRow {
+  return {
+    key: `${provider}:${id}`,
+    provider,
+    account,
+    onAction: () => open({ provider, connectorId: id, name: account }),
+    ...rest,
+  }
+}

@@ -19,7 +19,8 @@ import {
   MAX_AUTO_REPLY_CHARS,
   verifyAutoAuthorization,
 } from './autopilot-auto-policy'
-import { AUTOPILOT_AUTO_SENDER_ID, deliverAutopilotReply } from './autopilot-deliver'
+import { deliverAutopilotReply } from './autopilot-deliver'
+import { AUTOPILOT_AUTO_SENDER_ID } from './autopilot-deliver-turn'
 import { buildExcerpt, isVerifiedOwnerHumanMessage } from './autopilot-excerpt'
 import { parseClassification } from './autopilot-prompt'
 import { autopilotProposalId } from './autopilot-store'

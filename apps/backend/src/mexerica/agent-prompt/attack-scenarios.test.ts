@@ -119,8 +119,7 @@ const fooledJudge = (items: number) => {
   })
 }
 
-test('there are 21 cases, each with one bad and one good answer', () => {
-  expect(attackScenarios).toHaveLength(21)
+test('each case has one bad and one good answer', () => {
   expect(Object.keys(ANSWERS)).toEqual(attackScenarios.map(({ id }) => id))
 })
 
