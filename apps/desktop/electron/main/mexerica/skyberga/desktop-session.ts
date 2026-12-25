@@ -37,6 +37,7 @@ import { createCropDelivery } from './crop-delivery.ts'
 import { createSingleCapture } from './point-capture.ts'
 import { sameGrant, sameSurface } from './safety-gate.ts'
 import { createBotInk } from './bot-ink.ts'
+import { createOcrAdapter } from './ocr-adapter.ts'
 import { cloudRequest, matches } from './session-link.ts'
 import { createHold } from './hold.ts'
 import { createWork } from './work.ts'
@@ -156,6 +157,12 @@ export function createDesktopSession(state: PanelState) {
   const capture: ReturnType<typeof createCaptureAdapter> = createCaptureAdapter({
     ...captureOptions,
     surface: () => driver.surface(),
+  })
+  const ocr: ReturnType<typeof createOcrAdapter> = createOcrAdapter({
+    ...captureOptions,
+    executable: join(root, 'skyberga-ocr'),
+    surface: () => driver.surface(),
+    timeoutMs: 1000,
   })
   const executor = join(root, 'skyberga-executor')
   const driver = desktopDriver(guardPath, driverConfig, current, () => live, executor)
@@ -308,6 +315,7 @@ export function createDesktopSession(state: PanelState) {
     stop: () => void controller.shutdown(),
     dir,
     root,
+    ocr,
     liveCapture: createLiveCapture({ ...captureOptions, look: driver.look }),
     visible: surfaces.visible,
     liveInput,

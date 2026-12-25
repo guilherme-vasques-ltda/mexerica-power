@@ -2,15 +2,19 @@
 // Desktop main-process hooks wiring HUD `clearInk` and Quick instant-command interception.
 import { createQuickApps } from './quick-app.ts'
 import { isQuickShortcut, quickScrollInput } from './quick-input.ts'
+import { asksAgain, repeats } from './again.ts'
+import { pointAtText } from './point-text.ts'
 import { createQuickRunner } from './quick-runner.ts'
 import { sameSurface } from './safety-gate.ts'
 import { effectiveQuickSettings } from './settings-wire.ts'
+import { withoutFillers } from './voice/fillers.ts'
+import { setVolume } from './volume.ts'
 
 import type { CuaGateResult } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { createDesktopSession } from './desktop-session.ts'
 import type { LocalVoiceControlAction } from './voice/control.ts'
 import type { QuickInput } from './quick-input.ts'
-import type { QuickRunError } from './quick-runner-types.ts'
+import type { QuickRunError, QuickRunResult } from './quick-runner-types.ts'
 import type { Surface } from './safety-gate.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { Shell } from 'electron'
@@ -21,6 +25,20 @@ function refusal(kind: CuaGateResult['kind']): QuickRunError {
 
   return 'quick_protected_app'
 }
+
+/** The quick command just given. Without `text` there is nothing sure to repeat. */
+type Last = {
+  /** Null while the command is still going, or when it broke. */
+  sessionId: string | null
+  text: string | null
+}
+
+const NOT_REPEATED = {
+  handled: true,
+  ok: false,
+  intent: 'control',
+  error: 'quick_not_repeated',
+} as const
 
 /**
  * Builds main-process panel hooks for Quick mode. When `quick.enabled` or `quick.instant` is off,
@@ -34,8 +52,11 @@ export function createQuickHostHooks(
     protectedApps: () => core.values().userApps.map(({ bundleId }) => bundleId),
   }),
   platform: NodeJS.Platform = process.platform,
+  volume: typeof setVolume = setVolume,
 ) {
   const quick = () => effectiveQuickSettings(core.values())
+  let last: Last | null = null
+  let turn = 0
   let pendingUrl: AbortController | undefined
   const unsupported = { ok: false, error: 'quick_unsupported' } as const
 
@@ -67,16 +88,6 @@ export function createQuickHostHooks(
 
     return outcome === 'sent' ? { ok: true } : unsupported
   }
-  function pauseSession() {
-    const grant = core.controller.grant()
-    const ctx = core.active()
-
-    if (!grant || !ctx) return
-    void core.controller.command(
-      { userId: ctx.userId, deviceId: ctx.deviceId, conversationId: ctx.conversationId },
-      { type: 'pause', sessionId: grant.sessionId, generation: grant.generation },
-    )
-  }
   const runner = createQuickRunner({
     platform,
     supports: (kind) =>
@@ -88,6 +99,7 @@ export function createQuickHostHooks(
       kind === 'scroll' ||
       kind === 'tab' ||
       kind === 'zoom' ||
+      (kind === 'volume' && platform === 'darwin') ||
       kind === 'history' ||
       kind === 'find',
     flags: () => {
@@ -117,11 +129,13 @@ export function createQuickHostHooks(
     },
     safetyCheck: (_intent, grant) => core.runtime.checkCapture(grant),
     clearInk: () => core.ink.clear('user'),
-    pauseSession,
+    pauseSession: () => core.work.pause(),
+    resumeSession: () => core.work.resume(),
     stopSession: () => core.stop(),
     cancelPending: () => {
       pendingUrl?.abort()
     },
+    setVolume: (action) => volume(action),
     scroll: async ({ surface, grant, signal, ...scroll }) => {
       const input = quickScrollInput(scroll)
 
@@ -201,14 +215,66 @@ export function createQuickHostHooks(
     clickLabel: async () => ({ ok: false, error: 'quick_unsupported' }),
   })
 
+  /** What "again" may do after this: the same once more, or refuse. Null leaves it to the Bot. */
+  function remember(sessionId: string, text: string, result: QuickRunResult, before: Last | null) {
+    if (!result.handled) return null
+    // Pausing or clearing in between is no command to repeat, and what came before is over.
+    if (result.intent === 'control' || result.intent === 'clear')
+      return before && { sessionId, text: null }
+
+    return {
+      sessionId,
+      text: result.ok && result.intent !== 'point' && repeats(result.intent) ? text : null,
+    }
+  }
+
+  async function onQuickText(asked: string): Promise<QuickRunResult> {
+    const said = withoutFillers(asked)
+    const again = asksAgain(said)
+    const session = () => core.controller.grant()?.sessionId
+    const before = last && (last.sessionId === null || last.sessionId === session()) ? last : null
+
+    if (again && !before) return { handled: false }
+    // The Bot would take "again" for its own last task, and send something twice.
+    if (again && !before?.text) return NOT_REPEATED
+    const text = (again && before?.text) || said
+    const mine = ++turn
+
+    // Until this one is over, and if it breaks, there is nothing sure to repeat.
+    last = { sessionId: null, text: null }
+    const result: QuickRunResult = (await pointAtText(core, text))
+      ? { handled: true, ok: true, intent: 'point' }
+      : await runner.run(text)
+
+    if (mine === turn) {
+      const sessionId = result.handled ? session() : undefined
+
+      last = sessionId ? remember(sessionId, text, result, before) : null
+    }
+
+    return again && !result.handled ? NOT_REPEATED : result
+  }
+
   return {
-    onQuickText: (text: string) => runner.run(text),
-    /** Stopping by voice works even with instant commands off. */
-    async control(action: LocalVoiceControlAction) {
+    onQuickText,
+    /** Something went to the conversation: "again" is about that now. */
+    forget() {
+      turn++
+      last = null
+    },
+    /** Works even with instant commands off. False when there is nothing paused to continue. */
+    async control(action: LocalVoiceControlAction): Promise<boolean> {
+      turn++
+      if (last) last = { ...last, text: null }
       if (action === 'clear') await core.ink.clear('user')
-      else if (action === 'pause') pauseSession()
-      else if (action === 'stop') core.stop()
+      else if (action === 'pause') core.work.pause()
+      else if (action === 'resume') {
+        if (!core.work.paused()) return false
+        await core.work.resume()
+      } else if (action === 'stop') core.stop()
       else pendingUrl?.abort()
+
+      return true
     },
   }
 }
