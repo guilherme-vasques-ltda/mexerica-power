@@ -11,6 +11,8 @@ export const PROJECT_LIMITS = {
   members: 100,
   folder: 48,
   driveFolder: 1_024,
+  rules: 30,
+  rule: 400,
 } as const
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
@@ -47,6 +49,9 @@ type ProjectCategory = z.infer<typeof category>
 /** `useWithBots: false` keeps a repository linked while its tasks and Bots stop getting it. */
 export type ProjectRepo = { fullName: string; branch: string; useWithBots?: false }
 
+/** One rule of a project (MEP-1974). Only an active one reaches its tasks and Bots; a draft never does. */
+export type ProjectRule = { id: string; text: string; active: boolean }
+
 /** One project of one team. `folder` is fixed when it is made, so a rename never moves a clone. */
 export type ProjectDoc = {
   _id: string
@@ -58,6 +63,7 @@ export type ProjectDoc = {
   driveFolder?: string
   repos: ProjectRepo[]
   instructions: string
+  rules?: ProjectRule[]
   visibility: ProjectVisibility
   memberIds: string[]
   createdBy: string
@@ -107,6 +113,18 @@ const name = z.string().trim().min(1).max(PROJECT_LIMITS.name)
 const visibility = z.enum(['team', 'private', 'members'])
 const memberIds = z.array(z.string().regex(ID)).max(PROJECT_LIMITS.members)
 const instructions = z.string().max(PROJECT_LIMITS.instructions)
+const rules = z
+  .array(
+    z
+      .object({
+        id: z.string().uuid(),
+        text: z.string().trim().min(1).max(PROJECT_LIMITS.rule),
+        active: z.boolean(),
+      })
+      .strict(),
+  )
+  .max(PROJECT_LIMITS.rules)
+  .refine((list) => new Set(list.map((item) => item.id)).size === list.length, 'Repeated rule')
 const driveFolder = z
   .string()
   .min(1)
@@ -140,6 +158,8 @@ export const updateProjectSchema = z
     driveFolder: driveFolder.nullable().optional(),
     repos: repos.optional(),
     instructions: instructions.optional(),
+    /** Every rule at once. An app that does not know rules leaves them out, and they stay. */
+    rules: rules.optional(),
     visibility: visibility.optional(),
     memberIds: memberIds.optional(),
   })

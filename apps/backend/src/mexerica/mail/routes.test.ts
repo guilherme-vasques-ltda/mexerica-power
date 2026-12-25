@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
@@ -23,6 +23,7 @@ useIdentity({
 })
 
 const { createMailRoutes, stateView } = await import('./routes')
+const flow = await import('./sign-in/flow')
 const { requirePerson } = await import('../plugins/routes')
 const { requireAuth, requireTeamMember } = await import('@/middleware/auth/core')
 const calls: string[] = []
@@ -91,6 +92,23 @@ describe('mail routes', () => {
     expect(answer.headers.get('referrer-policy')).toBe('no-referrer')
     expect(page).toContain('mail-sign-in-callback?error=mail_sign_in_expired')
     expect(page).not.toContain('secret-code')
+  })
+
+  test('a return the server could not finish is never told as a wrong password', async () => {
+    const back = spyOn(flow, 'signInReturned').mockRejectedValue(new Error('down'))
+
+    try {
+      const app = createMailRoutes<AuthVariables>(
+        { guards: [requireAuth, requireTeamMember()], person: requirePerson },
+        service,
+        () => true,
+      )
+      const answer = await app.request('/oauth/gmail/callback?state=made-up&code=secret-code')
+
+      expect(await answer.text()).toContain('mail-sign-in-callback?error=mail_sign_in_refused')
+    } finally {
+      back.mockRestore()
+    }
   })
 
   test('are offered by default, but not on a server without its credential key', async () => {

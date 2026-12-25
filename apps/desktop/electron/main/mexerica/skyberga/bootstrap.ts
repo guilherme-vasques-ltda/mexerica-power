@@ -234,6 +234,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const removeHost = registerPanelHost(state, core, trusted, {
     away: screenAway.away,
     onQuickText: quickHost.onQuickText,
+    onCropSent: () => quickHost.forget(),
     onVoice: (...args) => voice.request(...args),
   })
   const offLive = live.onPhase?.(voice.refresh)

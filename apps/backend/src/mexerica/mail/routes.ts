@@ -89,7 +89,7 @@ export function createMailRoutes<V extends { userId: string }>(
       c.header('Referrer-Policy', 'no-referrer')
       const { code, state, error } = c.req.query()
       const result = await signInReturned(provider, { code, state, error }).catch(() => ({
-        error: 'mail_sign_in_failed',
+        error: 'mail_sign_in_refused',
       }))
 
       return desktopCallbackResponse(c, SIGN_IN_RETURN, result)

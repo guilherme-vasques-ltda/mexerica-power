@@ -244,6 +244,7 @@ export function ConnectAccountForm({
           scope={scope}
           provider={signIn.provider}
           displayName={displayName.trim()}
+          onCancel={onCancel}
         />
       )}
       {!chosen && !gmail && !signIn && (
@@ -280,18 +281,18 @@ export function ConnectAccountForm({
           </Field>
         </>
       )}
-      <div className="flex gap-2">
-        {!signIn && (
+      {!signIn && (
+        <div className="flex gap-2">
           <Button type="submit" disabled={busy || (gmail && !address)}>
             {busy ? t('Connecting…') : t('Connect account')}
           </Button>
-        )}
-        {onCancel && (
-          <Button variant="ghost" onClick={onCancel}>
-            {t('Cancel')}
-          </Button>
-        )}
-      </div>
+          {onCancel && (
+            <Button variant="ghost" onClick={onCancel}>
+              {t('Cancel')}
+            </Button>
+          )}
+        </div>
+      )}
     </form>
   )
 }

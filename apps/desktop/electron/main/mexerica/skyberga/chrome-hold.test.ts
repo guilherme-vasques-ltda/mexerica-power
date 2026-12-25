@@ -107,6 +107,65 @@ test('a long pause is renewed, and a slow renewal never lands after the release'
   assert.equal(landed.length, 5)
 })
 
+test('each renewal says whether Chrome is still stopped, and so does a hold that may have lapsed', async () => {
+  let answer: () => Promise<unknown> = async () => ({ stopped: true })
+  const { hold } = rig(() => answer())
+  const said: boolean[] = []
+
+  await hold.stop((stopped) => said.push(stopped))
+  await pass(20_000, 500)
+  assert.deepEqual(said, [true])
+  answer = async () => ({ stopped: false })
+  await pass(20_000, 500)
+  assert.deepEqual(said, [true, false])
+  answer = async () => ({ stopped: true })
+  await pass(20_000, 500)
+  assert.deepEqual(said, [true, false, true])
+  answer = async () => {
+    throw new Error('offline')
+  }
+  await pass(40_000, 500)
+  assert.deepEqual(said, [true, false, true], 'the hold is still in force')
+  await pass(20_000, 500)
+  assert.deepEqual(said, [true, false, true, false])
+  answer = async () => ({ stopped: true })
+  await pass(20_000, 500)
+  assert.deepEqual(said, [true, false, true, false, true])
+})
+
+test('only renewals lost in a row put the hold in doubt', async () => {
+  let turn = 0
+  const { hold } = rig(async () => {
+    if (turn++ % 3) throw new Error('offline')
+
+    return { stopped: true }
+  })
+  const said: boolean[] = []
+
+  await hold.stop((stopped) => said.push(stopped))
+  await pass(180_000, 500)
+  assert.deepEqual(said, [true, true, true])
+})
+
+test('a renewal answered after Continue or the end says nothing', async () => {
+  for (const over of ['go', 'end'] as const) {
+    let slow = false
+    const { hold } = rig(async () => {
+      if (slow) await wait(3000)
+
+      return { stopped: false }
+    })
+    const said: boolean[] = []
+
+    await assert.rejects(hold.stop((stopped) => said.push(stopped)))
+    slow = true
+    await pass(21_000, 500)
+    hold[over]()
+    await pass(30_000, 500)
+    assert.deepEqual(said, [], over)
+  }
+})
+
 test('continuing is told again when the network fails, up to three times', async () => {
   for (const failures of [2, 9]) {
     let failed = 0

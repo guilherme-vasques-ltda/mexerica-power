@@ -129,6 +129,8 @@ function setup(t: { after: (done: () => void) => void }) {
     consumeExecApproval: () => false,
   })
   const look = async () => ({ ...desk.found })
+  const input: { event?: (event: object, reason?: string) => void } = {}
+  const person = { started: true }
   const core = {
     runtime: {
       checkSight: gate.capture.bind(gate),
@@ -141,6 +143,7 @@ function setup(t: { after: (done: () => void) => void }) {
       snapshot: () => ({ state: 'idle' }),
       subscribe: () => () => {},
       signalFor: () => null,
+      personStarted: () => person.started,
     },
     liveCapture: createLiveCapture({
       executable: '/helper',
@@ -171,7 +174,7 @@ function setup(t: { after: (done: () => void) => void }) {
     appsAllowed: () => true,
     keychain: { get: () => null },
     values: () => ({ enabled: true, liveConsent: true, liveConfig: config, liveCapCents: 1000 }),
-    liveInput: {},
+    liveInput: input,
     root: '/helper',
   }
 
@@ -188,6 +191,8 @@ function setup(t: { after: (done: () => void) => void }) {
 
   return {
     desk,
+    input,
+    person,
     start: () => live.command({ ...scope, type: 'startLive', config }),
     paused: () => {
       microphone.audio(new Uint8Array(320))
@@ -235,4 +240,22 @@ test('a window of Mexerica in front is never pictured, and Live goes on', async 
   await pictures()
   assert.equal(paused(), null)
   assert.deepEqual(sent, [])
+})
+
+test('a key or a click of the person cuts the step alone and never interrupts Live', async (t) => {
+  const { input, person, start } = setup(t)
+  const takeover = { ...scope, timestamp: 1, type: 'takeover', source: 'eventTap' }
+
+  assert.equal((await start()).ok, true)
+  const interrupt = t.mock.method(live, 'interrupt', async () => {})
+
+  for (const reason of ['keyboard', 'mouse']) input.event!(takeover, reason)
+  assert.equal(interrupt.mock.callCount(), 0)
+  input.event!(takeover, 'pointing')
+  assert.equal(interrupt.mock.callCount(), 1)
+  input.event!({ ...takeover, type: 'escape' })
+  assert.equal(interrupt.mock.callCount(), 2)
+  person.started = false
+  input.event!(takeover, 'keyboard')
+  assert.equal(interrupt.mock.callCount(), 3)
 })
