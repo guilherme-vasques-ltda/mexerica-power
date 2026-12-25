@@ -59,6 +59,17 @@ const signs = { personalTasks: true, version: 1, features: ['blocks'] }
 /** The status each read answers with; none when it works. */
 let failing: { capability?: number; snapshot?: number; reminders?: number } = {}
 const asked: string[] = []
+/** The time set aside that the server keeps, and each change it took. */
+let reserved: object[] = []
+const changes: string[] = []
+const reservation = {
+  id: 'block-1',
+  rev: 1,
+  taskId: 'task-1',
+  instant: lateToday.toISOString(),
+  minutes: 60,
+  status: 'open',
+}
 const api: Record<string, unknown> = {
   apiUrlSync: () => 'https://server.test',
   mexericaHome: async (_teamId: string, op: HomeOperation): Promise<HomeResponse> => {
@@ -71,13 +82,22 @@ const api: Record<string, unknown> = {
   },
   mexericaPersonalTasks: async (scope: { teamId: string }, op: Request): Promise<Reply> => {
     asked.push(op.kind)
+    if (op.kind === 'apply') {
+      changes.push(op.operation.kind)
+      reserved = op.operation.kind === 'block.create' ? [...reserved, reservation] : []
+
+      return { ok: true, value: {} }
+    }
     const status = op.kind === 'capability' ? failing.capability : failing.snapshot
 
     if (status !== undefined) return { ok: false, status }
 
     return {
       ok: true,
-      value: op.kind === 'capability' ? signs : { items: [task(scope.teamId)], lists: [] },
+      value:
+        op.kind === 'capability'
+          ? signs
+          : { items: [task(scope.teamId)], lists: [], blocks: reserved },
     }
   },
   agentListTriggers: async () => {
@@ -171,6 +191,8 @@ afterEach(async () => {
   queryClient.clear()
   failing = {}
   asked.length = 0
+  reserved = []
+  changes.length = 0
   errors.length = 0
   ahead = 0
 })
@@ -206,6 +228,52 @@ for (const failed of [{ capability: 0 }, { snapshot: 0 }])
     failing = failed
     await readAgain()
     assert.ok(button('Cancel'), 'the form is still open')
+  })
+
+const labelled = (label: string) =>
+  [...dom.document.querySelectorAll('[role="dialog"] button')].filter(
+    (entry) => (entry.getAttribute('aria-label') ?? entry.textContent) === label,
+  ) as unknown as HTMLButtonElement[]
+const press = async (label: string) => {
+  await act(async () => labelled(label)[0]!.click())
+  await pause()
+}
+const outOfDate = () => page().includes('This list may be out of date. Refresh it before saving.')
+
+for (const [name, before, change, after] of [
+  ['set aside', [], 'block.create', 1],
+  ['removed', [reservation], 'block.delete', 0],
+] as const)
+  test(`time ${name} while the next read fails says so, and nothing else is saved until it is read`, async () => {
+    reserved = [...before]
+    await mount()
+    await act(async () =>
+      [...dom.document.querySelectorAll('button')]
+        .find((entry) => entry.textContent?.includes('Buy flowers team-a'))!
+        .click(),
+    )
+    await pause()
+    assert.equal(labelled('Remove reserved time').length, before.length)
+    assert.equal(outOfDate(), false)
+    if (change === 'block.create') await press('Reserve time')
+    failing = { snapshot: 503 }
+    await press(change === 'block.create' ? 'Reserve time' : 'Remove reserved time')
+    assert.deepEqual(changes, [change])
+    assert.ok(outOfDate())
+    assert.equal(labelled('Reserve time')[0]?.disabled, true)
+    for (const button of labelled('Remove reserved time')) assert.equal(button.disabled, true)
+
+    // Still failing: it stays blocked.
+    await press('Try again')
+    assert.ok(outOfDate())
+    assert.equal(labelled('Reserve time')[0]?.disabled, true)
+
+    failing = {}
+    await press('Try again')
+    assert.equal(outOfDate(), false)
+    assert.equal(labelled('Reserve time')[0]?.disabled, false)
+    assert.equal(labelled('Remove reserved time').length, after)
+    assert.deepEqual(changes, [change])
   })
 
 for (const status of [401, 403, 404])
