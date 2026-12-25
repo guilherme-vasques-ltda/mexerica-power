@@ -89,13 +89,16 @@ function Action({ view, small, resuming, onPause, onResume, clickCounts }: Actio
       aria-label={label}
       title={label}
       disabled={resume && (!view.canResume || resuming)}
-      // Pause and Continue share the place: only a new press, once Continue is there, goes on.
+      // Pause and Continue share the place: Pause counts at once, Continue after a moment.
       onKeyDown={(event) => {
         if (event.repeat) event.preventDefault()
       }}
       onClick={(event) => {
-        if (!resume) onPause()
-        else if (event.detail < 2 && clickCounts()) onResume()
+        // The second click of a double click, which began on the button that was here before.
+        const second = event.detail > 1 && !clickCounts()
+
+        if (!resume && !second) onPause()
+        if (resume && clickCounts()) onResume()
       }}
     >
       <Icon aria-hidden size={14} />
@@ -152,7 +155,7 @@ export function SkybergaBar(props: SkybergaBarProps) {
   const { view, small, open, frame, onEnd, onOpen, children } = props
   const drag = useDrag(props.onMove)
   // Kept here, not in the button, which is drawn again when the bar changes size.
-  const clickCounts = useClickGuard(view.action ?? '')
+  const clickCounts = useClickGuard(`${view.action ?? ''}/${String(view.canResume)}`)
   const action = <Action {...props} clickCounts={clickCounts} />
   const { notch, home } = frame
   const end = sky(view.end === 'stop' ? 'Stop' : 'Close')

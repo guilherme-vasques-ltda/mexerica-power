@@ -124,6 +124,11 @@ async function mount(snapshot: Snapshot | null, update: Partial<Update> = {}) {
         )
         await settle()
       }),
+    push: (next: Snapshot) =>
+      act(async () => {
+        session.push(next)
+        await settle()
+      }),
     ask: (target: string) =>
       act(async () => {
         focus.forEach((listener) => listener(target))
@@ -380,7 +385,7 @@ test('one click pauses and one click continues, small or in full', async () => {
   assert.ok(r.button('Pause'))
 })
 
-test('only a new press, once Continue has been there for a moment, continues', async () => {
+test('Continue counts once it has been there for a moment, however often it is pressed', async () => {
   jest.useFakeTimers()
   const r = await mount(fixtures.acting!)
   const press = (detail: number) =>
@@ -392,8 +397,6 @@ test('only a new press, once Continue has been there for a moment, continues', a
   await press(1)
   assert.deepEqual(r.commands, ['pause'])
   await r.wait(1)
-  await press(2)
-  assert.deepEqual(r.commands, ['pause'], 'the second click of a slow double click')
   const held = new dom.KeyboardEvent('keydown', {
     key: 'Enter',
     repeat: true,
@@ -403,8 +406,36 @@ test('only a new press, once Continue has been there for a moment, continues', a
 
   r.button('Continue')!.dispatchEvent(held as unknown as Event)
   assert.equal(held.defaultPrevented, true, 'a key held down does not press again')
-  await press(1)
-  assert.deepEqual(r.commands, ['pause', 'resume'])
+  await press(4)
+  assert.deepEqual(r.commands, ['pause', 'resume'], 'the clicks before it do not hold it back')
+})
+
+test('a double click on Continue does not pause again, and one click on Pause counts at once', async () => {
+  jest.useFakeTimers()
+  for (const [detail, commands] of [
+    [2, ['resume']],
+    [1, ['resume', 'pause']],
+  ] as const) {
+    const r = await mount(paused('manual'))
+
+    await r.wait(CLICK_GUARD_MS)
+    await r.click('Continue')
+    await r.fire('click', { detail }, () => r.button('Pause'))
+    assert.deepEqual(r.commands, commands)
+  }
+})
+
+test('Continue counts its moment from when it can be used', async () => {
+  jest.useFakeTimers()
+  const r = await mount({ ...paused('secureInput'), canResume: false } as Snapshot)
+
+  await r.wait(CLICK_GUARD_MS * 2)
+  await r.push({ ...paused('secureInput'), canResume: true, revision: 99 } as Snapshot)
+  await r.click('Continue')
+  assert.deepEqual(r.commands, [])
+  await r.wait(CLICK_GUARD_MS)
+  await r.click('Continue')
+  assert.deepEqual(r.commands, ['resume'])
 })
 
 test('a bar that grows under the pointer does not make Continue wait again', async () => {
