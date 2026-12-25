@@ -46,6 +46,25 @@ export function mcpToolTitle(call: object, title: string): string | undefined {
   return title.startsWith('mcp__') && !titledByItsText(call) ? title : undefined
 }
 
+type Named = { mcpToolId?: string; rawInput?: unknown; acpCall?: { stated?: true } }
+
+/**
+ * Whether the update only puts a new title on a call already known, with its input, as another
+ * tool. OpenCode ends a shell call this way, titled by the description the agent wrote.
+ */
+export function onlyRetitles(
+  update: Named,
+  known: { mcpToolId?: string; input?: unknown } | undefined,
+): boolean {
+  return (
+    update.mcpToolId !== undefined &&
+    update.rawInput === undefined &&
+    !update.acpCall?.stated &&
+    known?.input !== undefined &&
+    known.mcpToolId === undefined
+  )
+}
+
 /**
  * The call's tool. `stated`: the runtime itself gave this MCP tool's name, so it was not read from
  * a title the agent can write.
