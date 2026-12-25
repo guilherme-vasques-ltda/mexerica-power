@@ -161,6 +161,12 @@ test('each pause has its own words, and never shows anything as live', () => {
   // A privacy pause never offers to unmute its way out.
   for (const reason of ['protected_app', 'secure_input'])
     assert.deepEqual(liveView(paused(reason), false, pt).pause?.actions, ['continue', 'end'])
+  for (const [reason, leaves] of [
+    ['protected_app', true],
+    ['secure_input', true],
+    ['user_interrupted', false],
+  ] as const)
+    assert.equal(liveView(paused(reason), false, pt).pause?.leaves, leaves, reason)
   assert.match(
     liveView(paused('provider_disconnected'), false, pt).pause?.line ?? '',
     /A conexão com o Gemini Live caiu\. Não troquei de provedor\./,

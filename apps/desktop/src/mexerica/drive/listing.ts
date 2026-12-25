@@ -1,4 +1,3 @@
-import names from '../../../../../packages/personal-areas/src/drive-folders.json' with { type: 'json' }
 import { locale, t } from '../../i18n'
 import { extension } from '../files/fileKind'
 import { folderLabel, folderPath } from '../files/labels'
@@ -27,14 +26,10 @@ export type Row = {
   locked?: boolean
 }
 
-// Old listings have no per-space record of which roots were seeded.
-const initialNames = new Set(Object.values(names).flat())
-
-export function lockedRoots(location: Location, lockedFolders?: string[]) {
-  const locked = lockedFolders ? new Set(lockedFolders) : initialNames
-
+/** Only the server knows which roots it made; one that does not say locks none of them. */
+export function lockedRoots(location: Location, lockedFolders: string[] = []) {
   return (name: string) =>
-    location.target?.scope === 'bot' || (!location.folder && locked.has(name))
+    location.target?.scope === 'bot' || (!location.folder && lockedFolders.includes(name))
 }
 
 export const itemCount = (count: number) =>

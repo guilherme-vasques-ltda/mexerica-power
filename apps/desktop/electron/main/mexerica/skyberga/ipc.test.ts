@@ -18,6 +18,8 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { createSkybergaBridge, createSkybergaPreloadApi } from '../../../preload-parts/skyberga.ts'
 
+import { setActiveLocale } from '../../i18n.ts'
+
 import { createSkybergaHudWindow } from './hud-window.ts'
 import { registerSkybergaIpc } from './ipc.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
@@ -278,6 +280,22 @@ class HudPanelFixture extends EventEmitter {
     this.bounds = bounds
   }
 }
+
+test('HUD opens in the language picked in the app', () => {
+  setActiveLocale('pt-BR')
+  const hud = createSkybergaHudWindow(HudPanelFixture as unknown as typeof BrowserWindow, {
+    document: '/app/hud.html',
+    preload: '/app/preload.js',
+    onInputScope() {},
+    cursor: () => ({ x: 2, y: 3 }),
+  })
+
+  setActiveLocale('en')
+  const { config } = hud.win as unknown as HudPanelFixture
+
+  assert.ok(config.webPreferences?.additionalArguments?.includes('--mexerica-locale=pt-BR'))
+  hud.win.destroy()
+})
 
 test('HUD stays passive until explicit focus, protects capture, and binds approval to a ticket', async () => {
   const scopes: unknown[] = []
