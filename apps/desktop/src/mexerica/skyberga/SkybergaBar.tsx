@@ -7,9 +7,11 @@ import { Button } from '../../components/ui/button'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
 import { sky } from './copy.ts'
+import { OutcomeMark } from './OutcomeMark'
 import { useClickGuard } from './useClickGuard.ts'
 
 import type { BarFrame, BarMove } from '../../../../../packages/skyberga/src/bar.ts'
+import type { BarResult } from './bar-job.ts'
 import type { BarView } from './bar-view.ts'
 import type { HudTone } from './hud-view.ts'
 import type { PointerEvent, ReactNode, RefObject } from 'react'
@@ -127,6 +129,21 @@ function OnAir({ icon: Icon, label }: { icon: typeof Mic; label: string }) {
   )
 }
 
+function Results({ results }: { results: BarResult[] }) {
+  return (
+    <ul data-bar-results className="mt-0.5 max-h-24 space-y-0.5 overflow-y-auto">
+      {results.map(({ text, outcome }) => (
+        <li key={text} className="flex items-start gap-1 text-[12px] leading-4 text-secondary">
+          <span className="flex h-4 shrink-0 items-center">
+            <OutcomeMark outcome={outcome} size="size-3" />
+          </span>
+          <span className="min-w-0 break-words">{text}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function Words({ view, small }: Pick<SkybergaBarProps, 'view' | 'small'>) {
   return (
     <div role="status" aria-live="polite" className="min-w-0 flex-1">
@@ -154,6 +171,12 @@ function Words({ view, small }: Pick<SkybergaBarProps, 'view' | 'small'>) {
           )}
         >
           {view.detail}
+        </p>
+      )}
+      {!small && view.results.length > 0 && <Results results={view.results} />}
+      {!small && view.left && (
+        <p data-bar-left className="break-words text-[12px] leading-4 text-main">
+          {view.left}
         </p>
       )}
       {!small && view.warning && (

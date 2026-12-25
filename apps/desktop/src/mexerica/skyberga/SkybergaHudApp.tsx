@@ -130,7 +130,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
   })
   const { open, small, setOpen, hover } = useBarShape(
     barState.attention || Boolean(props.localNotice) || crop.unsent,
-    `${snapshot?.state === 'paused_human' ? 'paused' : ''}/${String(bar?.update.home)}`,
+    `${snapshot?.state === 'paused_human' ? 'paused' : ''}/${String(bar?.update.home)}/${barState.results.map(({ text }) => text).join()}`,
     dictated,
   )
 

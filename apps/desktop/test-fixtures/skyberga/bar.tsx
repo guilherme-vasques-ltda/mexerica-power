@@ -159,6 +159,40 @@ createRoot(root).render(
     <Screen name="Password field">
       <Bar of={f.secure_input} />
     </Screen>
+    <Screen name="Paused, with what is left">
+      <Bar
+        of={paused('manual')}
+        job={{
+          over: false,
+          goals: [
+            { action: 'submit', outcome: 'uncertain' },
+            { action: 'message', outcome: 'waiting' },
+            { action: 'note', outcome: 'waiting' },
+          ],
+          yours: false,
+        }}
+      />
+    </Screen>
+    <Screen name="How the request ended">
+      <Bar
+        of={f.idle}
+        job={{
+          over: true,
+          goals: [
+            { action: 'submit', outcome: 'uncertain' },
+            { action: 'message', outcome: 'sent' },
+            { action: 'note', outcome: 'saved' },
+          ],
+          yours: false,
+        }}
+      />
+    </Screen>
+    <Screen name="Ended at a protected screen">
+      <Bar
+        of={f.idle}
+        job={{ over: true, goals: [{ action: 'submit', outcome: 'skipped' }], yours: true }}
+      />
+    </Screen>
     <Screen name="Small">
       <Bar of={acting('scroll')} small onAir />
     </Screen>

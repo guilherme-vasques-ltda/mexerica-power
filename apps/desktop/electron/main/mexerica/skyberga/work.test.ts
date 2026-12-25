@@ -282,6 +282,37 @@ test('a request nobody answered stays on the bar while other work goes on', asyn
   r.work.stop()
 })
 
+test('how a request ended stays through a pause and goes away with the next action', async () => {
+  const r = await rig()
+  const over = {
+    over: true,
+    goals: [{ action: 'message' as const, outcome: 'uncertain' as const }],
+    yours: false,
+  }
+  const run = (requestId: string) =>
+    r.controller.run({
+      requestId,
+      action: 'click',
+      grant: r.controller.grant()!,
+      target,
+      args: { button: 'left' },
+      browser: null,
+    })
+
+  r.work.job({ ...over, over: false })
+  await run('its-own-step')
+  assert.equal(r.work.activity().job?.over, false)
+  r.work.job(over)
+  r.work.pause()
+  assert.equal(await r.work.resume(), true)
+  assert.deepEqual(r.work.activity().job, over)
+  await run('another-request')
+  assert.equal(r.work.activity().job, null)
+  r.work.job(over)
+  r.work.stop()
+  assert.equal(r.work.activity().job, null)
+})
+
 test('a step that gave up while paused does not run after Continue', async () => {
   const r = await rig()
   const gaveUp = new AbortController()
@@ -306,11 +337,18 @@ test('the bar hears the step and what is needed, also across a pause', async () 
     needs: null,
     hold: true,
     missed: false,
+    job: null,
   })
   assert.equal(await r.work.resume(), true)
   r.work.needs('Type the password')
   r.work.stop()
-  assert.deepEqual(r.work.activity(), { step: null, needs: null, hold: false, missed: false })
+  assert.deepEqual(r.work.activity(), {
+    step: null,
+    needs: null,
+    hold: false,
+    missed: false,
+    job: null,
+  })
   assert.equal(seen.length, 3)
 })
 

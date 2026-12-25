@@ -427,6 +427,55 @@ test('an unconfirmed stop is written on the bar, and Continue and Stop still wor
   }
 })
 
+test('a pause says what is left, and the end says only what was confirmed', async () => {
+  const goal = (action: string, outcome: string) =>
+    ({ action, outcome }) as NonNullable<Update['job']>['goals'][number]
+  const view = (snapshot: Snapshot, update: Partial<Update>) =>
+    barView({ snapshot, update: { ...NO_ACTIVITY, ...update }, language: 'pt-BR' })
+  const half = {
+    over: false,
+    goals: [
+      goal('submit', 'uncertain'),
+      goal('message', 'waiting'),
+      goal('message', 'waiting'),
+      goal('note', 'waiting'),
+    ],
+    yours: false,
+  }
+
+  assert.equal(view(paused('manual'), { job: half }).left, 'Falta: Mensagem × 2 · Nota')
+  assert.deepEqual(view(fixtures.idle!, { job: half }).results, [])
+  const over = {
+    over: true,
+    goals: [goal('submit', 'uncertain'), goal('message', 'sent'), goal('note', 'skipped')],
+    yours: false,
+  }
+  const ended = view(fixtures.idle!, { job: over })
+
+  assert.deepEqual(
+    ended.results.map(({ outcome }) => outcome),
+    ['uncertain', 'sent', 'skipped'],
+  )
+  assert.match(ended.results[0]!.text, /Sem confirmação/)
+  assert.equal(ended.detail, null)
+  assert.equal(ended.attention, false)
+  assert.equal(view(paused('manual'), { job: over }).left, null)
+  assert.deepEqual(view(fixtures.idle!, { job: over, step: 'Digitando' }).results, [])
+  const yours = view(fixtures.idle!, { job: { ...over, yours: true } })
+
+  assert.equal(yours.title, 'Preciso de você')
+  assert.equal(yours.attention, true)
+  assert.match(yours.detail!, /protegida/)
+  const h = await mount(fixtures.idle!, { job: over })
+
+  assert.equal(h.container.querySelectorAll('[data-bar-results] li').length, 3)
+  await h.render({ job: half })
+  assert.equal(h.container.querySelector('[data-bar-results]'), null)
+  const held = await mount(paused('manual'), { job: half })
+
+  assert.ok(held.container.querySelector('[data-bar-left]'))
+})
+
 test('a pause reads the same wherever it came from', () => {
   for (const reason of ['manual', 'escape', 'keyboard', 'mouse'])
     assert.equal(barView({ snapshot: paused(reason), language: 'pt-BR' }).title, 'Pausado')
