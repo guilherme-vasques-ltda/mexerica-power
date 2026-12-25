@@ -78,6 +78,9 @@ type Summary = Extract<SessionSnapshot, { state: 'stopped' }>['summary']
 /** Requests in a row nobody answered, from which the session waits for Continue. */
 const MAX_UNANSWERED = 2
 
+/** A window in the middle of a change cannot be read for an instant. */
+const MAY_RECOVER: ReadonlySet<SkybergaErrorCode> = new Set(['comm_error', 'driver_error'])
+
 type Mode = SkybergaGrant['mode']
 type Timer = ReturnType<typeof setTimeout> | number
 type Recipient = { id: string; name: string }
@@ -100,6 +103,7 @@ type Job = StepBinding & {
   shared?: boolean
   counted?: boolean
   goesOn?: boolean
+  retried?: boolean
   onLocked?: () => void
   /** Ends with the job, so a countdown never outlives it. */
   over: AbortController
@@ -953,6 +957,7 @@ export class SkybergaSessionController {
       draft,
       counted,
       goesOn,
+      retried,
       onLocked,
     }: StepBinding & { signal?: AbortSignal } = {},
   ): Promise<ActionResult> {
@@ -994,6 +999,7 @@ export class SkybergaSessionController {
         ...(draft && { draft }),
         ...(counted && { counted }),
         ...(goesOn && { goesOn }),
+        ...(retried && { retried }),
         ...(onLocked && { onLocked }),
         over: new AbortController(),
       }
@@ -1835,17 +1841,18 @@ export class SkybergaSessionController {
     // Nor is a screen that moved on before anything was written: who asked looks again and goes on.
     if (
       job.shared ||
-      (error === 'target_changed' && !result.uncertainExecution) ||
+      (!result.uncertainExecution &&
+        (error === 'target_changed' || (job.retried && MAY_RECOVER.has(error)))) ||
       (error === 'verification_failed' && job.goesOn)
     )
       this.publish('idle', 'none')
     else this.publish('error', 'none', { error, ...evidence })
   }
 
-  /** Work gave up after looking again: the panel says what it could not find. */
-  notFound(grant: SkybergaGrant): void {
+  /** Work gave up after trying again: the panel says once what was missing. */
+  gaveUp(grant: SkybergaGrant, error: SkybergaErrorCode): void {
     if (this.current(grant) && !this.active && this.state?.state === 'idle')
-      this.publish('error', 'none', { error: 'target_not_found' })
+      this.publish('error', 'none', { error })
   }
 
   /** The write left this process, so its executor must be gone before another step runs. */

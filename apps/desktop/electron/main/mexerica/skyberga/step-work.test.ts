@@ -1682,6 +1682,10 @@ test('a screen that changes because of the step before is no error: the work goe
 
       setTimeout(() => controls.push(late!), 1200)
     },
+    'the window could not be read for an instant': (mac) => {
+      mac.windows.Safari!.title = 'Page two'
+      mac.empty = 3
+    },
     'the screen was still being drawn': (mac) => {
       mac.windows.Safari!.controls.push({ role: 'AXStaticText', label: 'Loading' })
       mac.unready = 2

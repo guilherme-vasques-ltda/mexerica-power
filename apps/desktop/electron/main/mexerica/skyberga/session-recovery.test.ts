@@ -64,7 +64,7 @@ async function rig(overrides: Partial<SessionDependencies> = {}) {
   })
 
   await controller.command(owner, { type: 'start', conversationId: owner.conversationId })
-  const click = (requestId: string, place?: string) =>
+  const click = (requestId: string, place?: string, retried = false) =>
     controller.run(
       {
         requestId,
@@ -74,7 +74,7 @@ async function rig(overrides: Partial<SessionDependencies> = {}) {
         args: { button: 'left' },
         browser: null,
       } satisfies ActionIntent,
-      { place },
+      { place, retried },
     )
 
   return { controller, click, state: () => controller.snapshot(owner)?.state }
@@ -168,6 +168,25 @@ test('a control that is not found does not stop the next one', async () => {
   assert.equal((await resolved.click('present')).status, 'completed')
   assert.equal(resolved.state(), 'idle')
   assert.equal((await r.click('plain')).status, 'completed')
+})
+
+test('a window that cannot be read while its page changes is an error only when nobody tries again', async () => {
+  for (const retried of [true, false]) {
+    let changing = true
+    const r = await rig({
+      reviewAction: async () => (changing ? { kind: 'comm_error' } : { kind: 'allowed' }),
+    })
+    const states: (string | undefined)[] = []
+
+    r.controller.subscribe(({ state }) => void states.push(state))
+    const first = await r.click('first', undefined, retried)
+
+    assert.equal(first.status === 'failed' && first.error, 'comm_error')
+    assert.equal(first.uncertainExecution, false)
+    assert.equal(states.includes('error'), !retried)
+    changing = false
+    assert.equal((await r.click('again', undefined, retried)).status, 'completed')
+  }
 })
 
 test('steps waiting behind a failure do not run on a screen they were not planned for', async () => {

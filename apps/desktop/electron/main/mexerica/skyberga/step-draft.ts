@@ -24,6 +24,8 @@ export type StepBinding = {
   counted?: boolean
   /** The work goes on after this step even when its effect was not seen. */
   goesOn?: boolean
+  /** Who asked tries again by itself when nothing was sent, and says it when it gives up. */
+  retried?: boolean
   /** The step was left to the person: a password, the Vault or a purchase nobody asked for. */
   onLocked?: () => void
 }
