@@ -180,10 +180,13 @@ export function BriefPanel({
   userId,
   onOpenSession,
 }: BriefScope & { onOpenSession: (sessionId: string) => void }) {
-  const { brief, write } = useBrief({ teamId, userId }, true)
+  const { brief, write, note } = useBrief({ teamId, userId }, true)
   const [settings, setSettings] = useState(false)
   const data = brief.data
-  const writer: Write = { pending: write.isPending, mutate: write.mutate }
+  const writer: Write = {
+    pending: write.isPending,
+    mutate: (change) => (change.kind === 'opened' ? note : write).mutate(change),
+  }
 
   return (
     <section aria-labelledby="berga-brief-title" className="flex flex-col gap-2">
@@ -232,13 +235,13 @@ export function UrgentNotices({
   userId,
   onOpenSession,
 }: BriefScope & { onOpenSession: (sessionId: string) => void }) {
-  const { brief, write } = useBrief({ teamId, userId })
+  const { brief, note } = useBrief({ teamId, userId })
   const urgent = (brief.data?.items ?? []).filter((item) => item.urgent)
 
   if (!urgent.length) return null
 
   function open(id: string, sessionId: string) {
-    write.mutate({ kind: 'opened', id })
+    note.mutate({ kind: 'opened', id })
     onOpenSession(sessionId)
   }
 

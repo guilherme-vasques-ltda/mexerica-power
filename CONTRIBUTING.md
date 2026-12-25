@@ -60,11 +60,11 @@ weekly) via
 Inherited upstream workflows (`ci.yml`, `ios-ui.yml`, etc.) are repository-gated
 and do not run on `guilherme-vasques-ltda/mexerica-power`.
 
-Because the default PR check workflow runs typecheck, lint, format, and script
-checks without full component unit test suites, run the local checks for every
-workspace your change touches before opening a pull request. While you work,
-`bun run check:changed --fix` lints, formats and runs only the guards that the
-files you changed can break, in about a minute. The full commands:
+Before opening a pull request, run `bun run check:changed --fix`: it lints,
+formats and runs only the guards and tests that the files you changed can
+break, in about a minute. CI runs the rest. Use the full commands below only
+for a part CI does not cover (runtime, WhatsApp bridge, CLI, or backend tests
+that need a database), or to investigate a failure:
 
 ```sh
 bun run test                                                         # root tests (brand, scripts, eslint-rules, packages)
@@ -117,37 +117,32 @@ see "Localization (i18n)" in `README.md`.
 Tests for behaviour, not for coverage. A test that would have caught the bug is
 worth more than three that restate the implementation.
 
-Pull requests get an automated review in addition to a human one. It will
-sometimes be wrong; say so and explain why rather than changing code you believe
-is correct.
+The author checks their own diff once, and green CI is enough to merge. A
+second review, human or automated, happens only when a maintainer asks for it.
+Pull requests from outside the team are read by a maintainer before merging.
 
 ## Verification before merge
 
-A change is merged when it has been shown to work in the product, not when its
-unit tests pass. Most regressions here sit between two components (the Desktop
-app and the backend, the backend and a runtime), where each side's tests run
-against a stand-in for the other and stay green.
+Check what changed, once, in proportion to what could go wrong. Most mistakes
+are undone by reverting a small pull request, so do not chase certainty. Look
+closer only at what a revert does not undo: deleting or migrating data, exposing
+a key or personal data, charging money, or bypassing a permission.
 
-Every pull request fills in **How this was verified** in its description:
+**How this was verified** in the template can be short, with `n/a` where a line
+does not apply. What matters is:
 
-- **The flow you exercised**, as the steps a person takes, on the real app or
-  service the change runs in. A component harness or fixture counts only for
-  what it renders; say so, and name what it does not cover.
-- **The build and environment**: local stack, packaged app, simulator or
-  device, and the operating system when it matters.
-- **The result you observed**, with a screenshot or recording when the change
-  is visible.
-- **What you did not verify.** An honest gap is fine. A gap nobody mentioned is
-  how a fix ships that does not fix the report.
+- **Checked:** what you ran or opened, and what you saw. Add a screenshot when
+  the change is visible.
+- **Not verified:** an honest gap is fine and does not hold the merge. A gap
+  nobody mentioned is how a fix ships that does not fix the report.
 
 Two rules on tests:
 
-- **A bug fix comes with a test that fails without the fix.** If no test can
-  express it, say why in the description, and describe the manual check instead.
-- **A flow that broke after merge gets an automated end-to-end scenario** in the
-  pull request that repairs it, in the cheapest harness that can express it.
+- **A bug fix comes with a test that fails without the fix** when a small test
+  can express it. Otherwise describe the manual check.
+- **A flow that breaks a second time gets an automated scenario**, in the
+  cheapest harness that can express it.
 
-A reviewer will ask for the missing piece rather than approve without it.
 Changes with no behaviour to exercise (documentation, comments, renames,
 dependency bumps covered by CI) can write "not applicable" and one line of why.
 

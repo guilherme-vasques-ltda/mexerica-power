@@ -76,7 +76,7 @@ async function probe(
   const response = await fetch(trimmed(azure ? azureOrigin(baseUrl) : baseUrl) + route, {
     method,
     headers,
-    ...(compatible ? { redirect: 'manual' } : {}),
+    redirect: 'manual',
     ...(method === 'POST' ? { body: '{}' } : {}),
     signal: AbortSignal.timeout(10_000),
   }).catch(() => null)

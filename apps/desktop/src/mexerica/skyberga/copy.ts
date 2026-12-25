@@ -28,6 +28,7 @@ import {
   LIVE_VOICE_CONNECTION_STATE_EN,
   liveVoiceConnectionText,
 } from './copy.live-voice-connection.ts'
+import { ANSWER_LOCALES, ANSWER_PT_BR } from './copy.answer.ts'
 import { OPEN_LOCALES, OPEN_PT_BR } from './copy.open.ts'
 import { POINT_PT_BR } from './copy.point.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
@@ -52,6 +53,7 @@ export const SKY_PT_BR = {
   ...LIVE_AUDIO_PT_BR,
   ...LOCK_PT_BR,
   ...OPEN_PT_BR,
+  ...ANSWER_PT_BR,
   ...LIVE_COST_PT_BR,
   ...LIVE_PAUSE_PT_BR,
   ...LIVE_PROVIDERS_PT_BR,
@@ -96,6 +98,7 @@ export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLang
     LIVE_AUDIO_LOCALES[language],
     LOCK_LOCALES[language],
     OPEN_LOCALES[language],
+    ANSWER_LOCALES[language],
     LIVE_COST_LOCALES[language],
     LIVE_PAUSE_LOCALES[language],
     LIVE_PROVIDERS_LOCALES[language],

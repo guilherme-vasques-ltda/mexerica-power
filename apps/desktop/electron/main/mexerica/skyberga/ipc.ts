@@ -28,6 +28,8 @@ export type TrustedFrame = {
   url: string
   owner: () => SessionOwner | null
   approvalFocused: (ticketId: string) => boolean
+  /** Without that focus: whether the person has just clicked on the panel with a real button. */
+  personPressed?: (ticketId: string) => Promise<boolean>
   /** Optional check for account changes, navigation and window disposal. */
   active?: () => boolean
   permit?: (command: SessionCommand, owner: SessionOwner) => boolean | Promise<boolean>
@@ -113,7 +115,9 @@ export function registerSkybergaIpc(
       if (
         command.type === 'respondApproval' &&
         command.decision === 'approve' &&
-        !info.trusted.approvalFocused(command.ticketId)
+        !info.trusted.approvalFocused(command.ticketId) &&
+        (!(await info.trusted.personPressed?.(command.ticketId)) ||
+          !stillAuthorized(event, info.owner))
       )
         return refuse('policy_denied')
       const reply = await controller.command(info.owner, command)

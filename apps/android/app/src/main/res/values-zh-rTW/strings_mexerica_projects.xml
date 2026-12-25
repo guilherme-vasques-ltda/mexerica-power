@@ -4,6 +4,7 @@
     <string name="mexerica_projects_title">專案</string>
     <string name="mexerica_projects_leave">移出專案</string>
     <string name="mexerica_projects_failed">無法儲存，請再試一次。</string>
+    <string name="mexerica_projects_changed">其他人修改了這個專案。請重新開啟查看變更後再儲存。</string>
     <string name="mexerica_projects_empty">還沒有專案。專案會把團隊的 GitHub 儲存庫（各自一個分支）和適用於每個工作的說明放在一起。</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d 個儲存庫</item>

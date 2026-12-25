@@ -78,6 +78,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         return { userId, deviceId, conversationId }
       },
       approvalFocused: (id) => panel && Boolean(state.hud?.approvalFocused(id)),
+      personPressed: async (id) => panel && runtime.guard.press.take(id),
       permit: async (command, previous) => {
         const next = owner()
 
