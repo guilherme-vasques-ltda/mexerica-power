@@ -639,4 +639,67 @@ describe('the pause of Skyberga in Chrome', () => {
       'end a sess-1',
     ])
   })
+
+  test('a Continue that lands late never lifts a newer pause', async () => {
+    const kept: string[] = []
+    const database = { answer: Promise.resolve() }
+    const keep = (what: string) => () => {
+      kept.push(what)
+
+      return Promise.resolve()
+    }
+    const app = new Hono().onError(errorHandler).route(
+      '/mexerica-chrome',
+      createChromeExtensionRoutes({
+        savePause: keep('pause'),
+        saveContinue: async () => {
+          await database.answer
+          kept.push('continue')
+        },
+        saveEnd: keep('end'),
+      }),
+    )
+    const ask = async (state: string, turn?: number) => {
+      const query = turn === undefined ? '' : `?turn=${turn}`
+      const response = await app.request(`/mexerica-chrome/hold${query}`, {
+        method: 'PUT',
+        headers: { authorization: 'Bearer token-a', 'content-type': 'application/json' },
+        body: JSON.stringify({ state, pauseId: PAUSE, conversationId: 'sess-1' }),
+      })
+
+      return response.json()
+    }
+    const paused = { ok: false, code: 'stopped' }
+
+    connect(() => {})
+    await ask('paused', 1)
+    await ask('paused', 3)
+    // The first pause renewed late does not make the second one older.
+    await ask('paused', 1)
+    kept.length = 0
+    expect(await ask('running', 2)).toEqual({ state: 'paused' })
+    expect(kept).toEqual([])
+    expect(await act()).toMatchObject(paused)
+
+    // Already being kept when the person pauses again.
+    const { promise, resolve } = Promise.withResolvers<void>()
+
+    database.answer = promise
+    const late = ask('running', 4)
+
+    await goneOut()
+    await ask('paused', 5)
+    resolve()
+    expect(await late).toEqual({ state: 'paused' })
+    expect(kept).toEqual(['pause', 'continue', 'pause'])
+    expect(await act()).toMatchObject(paused)
+
+    expect(await ask('running', 6)).toEqual({ state: 'running' })
+    // An app from before the numbers still pauses and continues.
+    await ask('paused')
+    expect(await act()).toMatchObject(paused)
+    expect(await ask('running')).toEqual({ state: 'running' })
+    await ask('ended', 7)
+    expect(await ask('paused', 5)).toEqual({ state: 'ended', stopped: false })
+  })
 })
