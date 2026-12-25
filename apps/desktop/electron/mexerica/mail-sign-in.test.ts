@@ -81,6 +81,25 @@ test('a page of another account, or a link that is not Google, starts nothing', 
   })
 })
 
+test('Outlook opens only the page of Microsoft', async () => {
+  const outlook = () =>
+    startMailSignIn('ana', 'team', { ...input, provider: 'outlook', access: [] })
+  const page = 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize?state=s'
+
+  reply = () => ({ authorizeUrl: page })
+  assert.equal(await outlook(), page)
+  await assert.rejects(start())
+  for (const other of [
+    GOOGLE,
+    'http://login.microsoftonline.com/x',
+    'https://login.microsoftonline.com.evil.example/x',
+    'https://u:p@login.microsoftonline.com/x',
+  ]) {
+    reply = () => ({ authorizeUrl: other })
+    await assert.rejects(outlook())
+  }
+})
+
 test('a refusal keeps only its code, and signing out drops the sign-in', async () => {
   await start()
   assert.deepEqual(await completeMailSignIn(back('error=access_denied')), {

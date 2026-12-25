@@ -21,6 +21,9 @@ import { createGmailMailbox } from './gmail-mailbox'
 import { createImapPool } from './imap-pool'
 import { createMailbox } from './messages'
 import { dialPublic } from './network'
+import { createOutlookConnection } from './outlook-direct'
+import { createOutlookMailbox } from './outlook-mailbox'
+import { createOutlookSender } from './outlook-sender'
 import { runMail } from './plugin'
 import { completeSignIn, leaveDirect, startSignIn } from './sign-in/flow'
 import { giveBackFrom } from './sign-in/grants'
@@ -41,6 +44,7 @@ import type {
 } from './contract'
 import type { GmailPost } from './gmail-connection'
 import type { MailDial } from './network'
+import type { UploadPart } from './outlook-sender'
 import type { MailRun, MailScope } from './plugin'
 import type { SignInDeps } from './sign-in/grants'
 import type { Sender } from './smtp'
@@ -62,17 +66,25 @@ export function createMailService(
   post?: GmailPost,
   suspended?: GmailSuspension,
   signIn: SignInDeps = {},
+  upload?: UploadPart,
 ) {
   const pool = createImapPool(dial)
   const smtp = createSmtp(dial)
   const connection = createGmailConnection(post, suspended, signIn)
   const gmail = createGmailMailbox(connection)
-  const mailbox = byProvider(createMailbox(pool), gmail.mailbox)
+  const outlook = createOutlookConnection(signIn)
+  const mailbox = byProvider(createMailbox(pool), {
+    gmail: gmail.mailbox,
+    outlook: createOutlookMailbox(outlook),
+  })
   const direct: Sender<ImapRow> = {
     ready: async () => {},
     send: (row, raw, to, signal) => smtp.send(row, raw, to, signal),
   }
-  const sender = byProvider(direct, gmail.sender)
+  const sender = byProvider(direct, {
+    gmail: gmail.sender,
+    outlook: createOutlookSender(outlook, upload),
+  })
 
   /** A Gmail account works while its connection, or its own sign-in, does and it is not switched off. */
   const views = async (scope: MailScope, rows: AccountRow[]): Promise<MailAccount[]> => {

@@ -26,6 +26,7 @@ const calls: string[] = []
 const sent: { channel: string; payload: unknown }[] = []
 let links: typeof import('../main/deep-links.ts')
 let signIn: typeof import('./mail-sign-in.ts')
+let page: string
 
 class AtlasHttpError extends Error {}
 
@@ -65,9 +66,7 @@ before(async () => {
       callJson: async (_method: string, path: string) => {
         calls.push(path)
 
-        return path.endsWith('/complete')
-          ? { account: { id: 'g' } }
-          : { authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth?state=s' }
+        return path.endsWith('/complete') ? { account: { id: 'g' } } : { authorizeUrl: page }
       },
     },
   })
@@ -106,26 +105,29 @@ test('Windows and Linux find the link among the arguments', () => {
     assert.equal(links.findDeepLinkInArgv(['app', other]), null)
 })
 
+const PAGES = {
+  gmail: 'https://accounts.google.com/o/oauth2/v2/auth?state=s',
+  outlook: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize?state=s',
+}
+
 for (const [system, open] of [
   ['Windows and Linux', (url: string) => links.findDeepLinkInArgv(['app', url])],
   ['macOS', (url: string) => url],
 ] as const)
-  test(`${system}: the link finishes the sign-in and the page hears of it`, async () => {
-    await signIn.startMailSignIn('ana', 'team', {
-      provider: 'gmail',
-      access: ['read'],
-      displayName: '',
-    })
-    const url = open(LINK)
+  for (const provider of ['gmail', 'outlook'] as const)
+    test(`${system}: the link finishes the ${provider} sign-in and the page hears of it`, async () => {
+      page = PAGES[provider]
+      await signIn.startMailSignIn('ana', 'team', { provider, access: ['read'], displayName: '' })
+      const url = open(LINK)
 
-    assert.ok(url)
-    links.handleDeepLink(url)
-    assert.deepEqual(await finished(), {
-      channel: 'deep-link:mail-sign-in',
-      payload: { userId: 'ana', teamId: 'team', account: { id: 'g' } },
+      assert.ok(url)
+      links.handleDeepLink(url)
+      assert.deepEqual(await finished(), {
+        channel: 'deep-link:mail-sign-in',
+        payload: { userId: 'ana', teamId: 'team', account: { id: 'g' } },
+      })
+      assert.deepEqual(calls, [
+        '/mexerica-mail/v1/team/sign-in',
+        '/mexerica-mail/v1/team/sign-in/complete',
+      ])
     })
-    assert.deepEqual(calls, [
-      '/mexerica-mail/v1/team/sign-in',
-      '/mexerica-mail/v1/team/sign-in/complete',
-    ])
-  })

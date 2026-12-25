@@ -72,7 +72,7 @@ function parsed(data: unknown): unknown {
   }
 }
 
-type Row = Pick<GmailRow, '_id' | 'teamId' | 'ownerUserId' | 'address' | 'direct'>
+type Row = Pick<GmailRow, '_id' | 'provider' | 'teamId' | 'ownerUserId' | 'address' | 'direct'>
 
 export function createGmailConnection(
   post: GmailPost = composioPostOnce,

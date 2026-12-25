@@ -598,6 +598,7 @@
   "POST /mexerica-mail/v1/:teamId/sign-in/complete": "member",
   "DELETE /mexerica-mail/v1/:teamId/accounts/:id/sign-in": "member",
   "GET /mexerica-mail/oauth/gmail/callback": "public",
+  "GET /mexerica-mail/oauth/outlook/callback": "public",
   "PATCH /mexerica-mail/v1/:teamId/accounts/:id": "member",
   "DELETE /mexerica-mail/v1/:teamId/accounts/:id": "member",
   "GET /mexerica-mail/v1/:teamId/accounts/:id/folders": "member",

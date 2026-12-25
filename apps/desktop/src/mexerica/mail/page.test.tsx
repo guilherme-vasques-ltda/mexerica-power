@@ -593,7 +593,7 @@ test('an account signed in to can allow more, sign in again or go back to Connec
 
   server.accounts = [{ ...server.accounts[0], status: 'reconnect' }]
   await come({ userId: 'ana', teamId: 'team', error: 'mail_sign_in_expired' })
-  await until(() => text().includes('Google no longer accepts this sign-in.'))
+  await until(() => text().includes('This sign-in is no longer accepted.'))
   assert.equal(text().includes('Connect it again in Connectors.'), false)
   await click(await button('Use Connectors'))
   await until(() => text().includes('Use Connectors for ana@gmail.com?'))
@@ -625,11 +625,11 @@ test('a sign-in Google refuses while reading says so, and signing in again shows
   server.messages.g = []
   server.refuse = 'mail_sign_in_again'
   await render()
-  await until(() => text().includes('Google no longer accepts this sign-in.'))
+  await until(() => text().includes('This sign-in is no longer accepted.'))
   assert.equal(text().includes('Connectors'), false)
   // Its card says so at once, before the account list is read again.
   await click(await button('Accounts'))
-  await until(() => text().includes('Google no longer accepts this sign-in.'))
+  await until(() => text().includes('This sign-in is no longer accepted.'))
   await button('Continue with Google')
   await click(await button('Email'))
   server.refuse = undefined
@@ -650,6 +650,57 @@ test('a direct Gmail turned off for the person offers no sign-in until it is on'
     all('button').some((item) => item.textContent === 'Allow more'),
     false,
   )
+})
+
+test('Outlook asks to read only, warns about an administrator, and says where its permission ends', async () => {
+  server.signIn = ['outlook']
+  await render()
+  await until(() => text().includes('an administrator may have to approve Mexerica first'))
+  await click(await button('Continue with Microsoft'))
+  assert.deepEqual(signIns, [{ provider: 'outlook', access: ['read'], displayName: '' }])
+
+  const added: MailAccount = {
+    ...account('o', 'ana@outlook.com'),
+    provider: 'outlook',
+    status: 'reconnect',
+    direct: ['read'],
+  }
+
+  server.accounts = [added]
+  server.messages.o = []
+  await come({ userId: 'ana', teamId: 'team', account: added })
+  await click(await button('Accounts'))
+  await until(() => text().includes('This sign-in is no longer accepted.'))
+  await button('Continue with Microsoft')
+  assert.equal(all('input[type="password"]').length, 0)
+  assert.equal(
+    all('button').some((item) => /password|Connectors/u.test(item.textContent ?? '')),
+    false,
+  )
+  await click(await button('Remove account'))
+  await until(() => text().includes('remove Mexerica from the apps in your Microsoft account'))
+})
+
+test('an Outlook refused or switched off while reading says so, and never points to Connectors', async () => {
+  const direct: MailAccount = {
+    ...account('o', 'ana@outlook.com'),
+    provider: 'outlook',
+    direct: ['read'],
+  }
+
+  server.signIn = ['outlook']
+  server.accounts = [direct]
+  server.messages.o = []
+  server.refuse = 'mail_outlook_off'
+  await render()
+  await until(() => text().includes('Outlook is turned off here.'))
+  server.refuse = 'mail_sign_in_again'
+  await click(await button('Try again'))
+  await until(() => text().includes('This sign-in is no longer accepted.'))
+  assert.equal(text().includes('Connectors'), false)
+  server.refuse = undefined
+  await come({ userId: 'ana', teamId: 'team', account: direct })
+  await until(() => text().includes('No messages here.'))
 })
 
 test('an older server offers no sign-in with Google', async () => {

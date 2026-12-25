@@ -16,6 +16,8 @@ export const MAIL_LIMITS = {
   /** All the files in the drafts of one person in one team. */
   draftFilesBytes: 200 * 1024 * 1024,
   downloadBytes: 25 * 1024 * 1024,
+  /** Where the next page of a folder or search starts, as the server gave it. */
+  cursorChars: 2048,
 } as const
 
 export const ACCOUNT_COLORS = [
@@ -39,7 +41,7 @@ export const FOLDER_ROLES = [
 export const MESSAGE_ACTIONS = ['read', 'unread', 'star', 'unstar', 'archive', 'trash'] as const
 
 /** Providers a person signs in to straight from E-mail, and what they may allow there. */
-export const SIGN_IN_PROVIDERS = ['gmail'] as const
+export const SIGN_IN_PROVIDERS = ['gmail', 'outlook'] as const
 export const MAIL_ACCESS = ['read', 'organize', 'send'] as const
 
 export type SignInProvider = (typeof SIGN_IN_PROVIDERS)[number]

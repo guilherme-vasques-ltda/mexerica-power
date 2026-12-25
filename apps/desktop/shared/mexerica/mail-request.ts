@@ -137,7 +137,7 @@ const REQUESTS: { [K in MailOp['kind']]: Builder<K> } = {
     const query = new URLSearchParams({ folder: text(op.folder, 512, 1) })
 
     if (op.q) query.set('q', text(op.q, 300))
-    if (op.cursor) query.set('cursor', text(op.cursor, 512))
+    if (op.cursor) query.set('cursor', text(op.cursor, MAIL_LIMITS.cursorChars))
 
     return read(`${account(base, op.accountId)}/messages?${query.toString()}`)
   },

@@ -3,21 +3,18 @@ import { randomUUID } from 'node:crypto'
 
 import { logEvent } from '@/lib/observability'
 
-import { GoogleCalendarError } from '../../google-calendar/google-http'
-import { revokeGrant } from '../../google-calendar/google-oauth'
-import { queueGoogleRevocation } from '../../google-direct-revocations'
 import { eraseMailAccounts, mailAccounts, openFor, owned, sealFor } from '../accounts'
 import { mailErrors } from '../errors'
 
-import { gmailClient, gmailRenew } from './gmail'
+import { SIDES } from './providers'
 
+import type { Tokens } from './providers'
 import type { GoogleFetch } from '../../google-calendar/google-http'
-import type { AccountRow, DirectGrant, GmailRow } from '../accounts'
-import type { MailAccess } from '../contract'
+import type { AccountRow, DirectGrant } from '../accounts'
+import type { MailAccess, SignInProvider } from '../contract'
 import type { MailScope } from '../plugin'
 import type { Filter } from 'mongodb'
 
-export type Tokens = { accessToken: string; refreshToken: string | null; expiresAt: number | null }
 export type SignInDeps = {
   fetch?: GoogleFetch
   now?: () => number
@@ -36,7 +33,7 @@ const scopeOf = (row: Pick<AccountRow, 'teamId' | 'ownerUserId'>): MailScope => 
 })
 
 /** Refuses the tokens it holds, unless something newer was written. */
-const refuse = (row: GmailRow, { version }: DirectGrant) =>
+const refuse = (row: AccountRow, { version }: DirectGrant) =>
   mailAccounts().updateOne(
     { _id: row._id, 'direct.version': version },
     {
@@ -51,7 +48,7 @@ const refuse = (row: GmailRow, { version }: DirectGrant) =>
  * `rejected` is a token the provider no longer takes, whatever its date says.
  */
 export async function tokenFor(
-  account: Pick<AccountRow, '_id' | 'teamId' | 'ownerUserId'>,
+  account: Pick<AccountRow, '_id' | 'teamId' | 'ownerUserId'> & { provider: SignInProvider },
   access: MailAccess,
   deps: SignInDeps = {},
   rejected?: string,
@@ -59,16 +56,17 @@ export async function tokenFor(
   const now = deps.now ?? Date.now
   const sleep = deps.sleep ?? ((ms: number) => new Promise((done) => setTimeout(done, ms)))
   const scope = scopeOf(account)
+  const side = SIDES[account.provider]
   const waitUntil = now() + WAIT_TOTAL_MS
 
   for (;;) {
-    const client = gmailClient()
+    const client = side.client()
 
-    if (!client) throw mailErrors.gmailOff()
+    if (!client) throw side.off()
     const row = await mailAccounts().findOne({ ...owned(scope), _id: account._id })
-    const direct = row?.provider === 'gmail' ? row.direct : undefined
+    const direct = row?.provider === account.provider ? row.direct : undefined
 
-    if (!row || row.provider !== 'gmail' || !direct?.secret) throw mailErrors.signInAgain()
+    if (!row || !direct?.secret) throw mailErrors.signInAgain()
     if (access !== 'read' && !direct.access.includes(access)) throw mailErrors.accessNeeded(access)
     const tokens = openFor<Tokens>(scope, row._id, direct.secret)
     const fresh = tokens.expiresAt === null || tokens.expiresAt - SKEW_MS > now()
@@ -100,21 +98,26 @@ export async function tokenFor(
     let next: Tokens
 
     try {
-      const given = await gmailRenew(client, tokens.refreshToken, deps.fetch, now())
+      const given = await side.renew(
+        client,
+        { refreshToken: tokens.refreshToken, access: direct.access },
+        deps.fetch,
+        now(),
+      )
 
       next = {
         accessToken: given.accessToken,
-        // Google sends a new one only when it replaces it.
+        // It comes only when it replaces the one used: rarely from Google, always from Microsoft.
         refreshToken: given.refreshToken ?? tokens.refreshToken,
         expiresAt: given.expiresAt,
       }
     } catch (error) {
-      if (error instanceof GoogleCalendarError && error.reason === 'invalid_grant') {
+      if (side.ended(error)) {
         await refuse(row, direct)
         throw mailErrors.signInAgain()
       }
       await mailAccounts().updateOne(held, { $unset: { 'direct.lease': '' } })
-      throw mailErrors.gmailUnreachable()
+      throw side.unreachable()
     }
     const kept = await mailAccounts().updateOne(held, {
       $set: { 'direct.secret': sealFor(scope, row._id, next), 'direct.version': randomUUID() },
@@ -127,39 +130,37 @@ export async function tokenFor(
 }
 
 /**
- * Gives a sign-in back to Google. Google ends every token the person gave this app at once, so it
- * is only asked when no other account here still uses the same Google account.
+ * Gives a sign-in back to the provider. It ends every token the person gave this app at once, so it
+ * is only asked when no other account here still uses the same one. Microsoft has no such request:
+ * there the tokens are only forgotten, and the person takes the app out of their account.
  */
 export async function giveBack(
+  provider: SignInProvider,
   scope: MailScope,
   subject: string,
   tokens: Pick<Tokens, 'accessToken' | 'refreshToken'>,
   { fetch }: SignInDeps = {},
   later = true,
 ): Promise<void> {
-  const used = { 'direct.subject': subject, 'direct.secret': { $exists: true } }
+  const { revocation } = SIDES[provider]
+
+  if (!revocation) return
+  const used = { provider, 'direct.subject': subject, 'direct.secret': { $exists: true } }
 
   if (await mailAccounts().countDocuments(used, { limit: 1 })) return
-  if (await revokeGrant(tokens, fetch)) return
+  if (await revocation.now(tokens, fetch)) return
   logEvent('warn', 'mail.sign_in.revoke_failed', { queued: later })
-  if (later) {
-    await queueGoogleRevocation({
-      ...scope,
-      provider: 'gmail',
-      subject,
-      token: tokens.refreshToken ?? tokens.accessToken,
-    })
-  }
+  if (later) await revocation.later(scope, subject, tokens.refreshToken ?? tokens.accessToken)
 }
 
 /** After its row is gone or no longer has it: a failure here cannot bring the access back. */
 export async function giveBackFrom(row: AccountRow, deps?: SignInDeps, later = true) {
-  if (row.provider !== 'gmail' || !row.direct?.secret) return
+  if (row.provider === 'imap' || !row.direct?.secret) return
   try {
     const scope = scopeOf(row)
     const tokens = openFor<Tokens>(scope, row._id, row.direct.secret)
 
-    await giveBack(scope, row.direct.subject, tokens, deps, later)
+    await giveBack(row.provider, scope, row.direct.subject, tokens, deps, later)
   } catch (error) {
     logEvent('error', 'mail.sign_in.revoke_dropped', {
       errorName: error instanceof Error ? error.name : 'unknown',

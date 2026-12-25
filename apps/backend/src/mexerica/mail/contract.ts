@@ -17,6 +17,7 @@ export const LIMITS = {
   /** All the files in the drafts of one person in one team. */
   draftFilesBytes: 200 * 1024 * 1024,
   downloadBytes: 25 * 1024 * 1024,
+  cursorChars: 2048,
 } as const
 
 export const ACCOUNT_COLORS = [
@@ -40,7 +41,7 @@ export const FOLDER_ROLES = [
 /** What an app has to ask about before it offers it; an older server names none. */
 export const MAIL_FEATURES = ['forward', 'search'] as const
 /** Providers a person signs in to straight from E-mail, one entry each. */
-export const SIGN_IN_PROVIDERS = ['gmail'] as const
+export const SIGN_IN_PROVIDERS = ['gmail', 'outlook'] as const
 /** What a person lets E-mail do with an account they signed in to. Each is asked for by name. */
 export const MAIL_ACCESS = ['read', 'organize', 'send'] as const
 export const MESSAGE_ACTIONS = ['read', 'unread', 'star', 'unstar', 'archive', 'trash'] as const
@@ -109,7 +110,7 @@ export const messagesQuery = z
     folder: z.string().min(1).max(512).default('INBOX'),
     q: z.string().max(300).optional(),
     /** The `nextCursor` of the page before. */
-    cursor: z.string().max(512).optional(),
+    cursor: z.string().max(LIMITS.cursorChars).optional(),
   })
   .strict()
 export const actionBody = z
@@ -186,7 +187,7 @@ export type MailState = {
   }
   active: boolean
 }
-export type MailProvider = 'imap' | 'gmail'
+export type MailProvider = 'imap' | 'gmail' | 'outlook'
 
 export type MailAccount = {
   id: string
