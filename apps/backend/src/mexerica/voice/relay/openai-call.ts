@@ -15,7 +15,7 @@ const REOPEN_TIMEOUT_MS = 6_000
 export type OpenAICallOptions = {
   ticket: CallTicket
   key: string
-  who: string[]
+  who: string[] | Promise<string[]>
   open: OpenProviderSocket | undefined
   /** The pace in use now, which a new session starts with. */
   pace: () => Pace | undefined
@@ -48,9 +48,11 @@ export const startOpenAICall = ({
         key,
         model: ticket.model,
         voice: ticket.voice,
-        instructions: withDelivery(
-          operatorInstructions(ticket.language, who),
-          now ? { ...ticket.delivery, pace: now } : ticket.delivery,
+        instructions: Promise.resolve(who).then((lines) =>
+          withDelivery(
+            operatorInstructions(ticket.language, lines),
+            now ? { ...ticket.delivery, pace: now } : ticket.delivery,
+          ),
         ),
         onEvent: listener,
         open,

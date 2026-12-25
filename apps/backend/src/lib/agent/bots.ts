@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { resolveNewConversationRuntime } from '@/lib/claude-code-preview/conversation-chat-route'
+import { openAccountsToNewBot } from '@/mexerica/account-bots'
 import { assertBotPlacement } from '@/mexerica/engine/choice'
 import { gmailAccountsEnabled, legacyGmailAccount } from '@/mexerica/gmail-accounts'
 import { publicBotsEnabled } from '@/mexerica/public-bots'
@@ -34,6 +35,10 @@ export type NewBot = {
   public?: boolean
   /** Mexerica (MEP-1574): reserved from other Bots from its first write; never public. */
   reserved?: true
+  /** Mexerica (MEP-1974): born as this project's own Bot; never public. */
+  projectBotOf?: string
+  /** Mexerica (MEP-1954): its owner makes it in the signed-in app, never an agent or a token. */
+  madeByOwner?: boolean
   agentRuntime?: NonNullable<AgentConversation['agentRuntime']>
   runtimeId?: string
   runtimeLabel?: string
@@ -63,7 +68,7 @@ export async function createBot(
   const avatar = bot.avatar ?? derivedAvatar(sessionId)
   const title = bot.title ?? 'New Bot'
   const { source } = bot
-  const isPublic = Boolean(bot.public) && !bot.reserved && publicBotsEnabled()
+  const isPublic = Boolean(bot.public) && !bot.reserved && !bot.projectBotOf && publicBotsEnabled()
   // Stored on its runtime before its first turn, so every list shows the right mark.
   const { agentRuntime, runtimeId, runtimeLabel } = bot.agentRuntime
     ? bot
@@ -95,6 +100,8 @@ export async function createBot(
       ...(background ? { background } : {}),
       ...(isPublic ? { public: true } : {}),
       ...(bot.reserved ? { reserved: true as const } : {}),
+      ...(bot.projectBotOf ? { projectBotOf: bot.projectBotOf } : {}),
+      ...(bot.madeByOwner ? { madeByOwner: true as const } : {}),
       change: botChange({ actorId: userId, ...source }, avatar),
     },
     ...(bot.instructions
@@ -116,6 +123,7 @@ export async function createBot(
     ...(runtimeId ? { runtimeId, ...(runtimeLabel ? { runtimeLabel } : {}) } : {}),
   })
   await initializeSessionBypass(sessionId, userId, bypass)
+  if (bot.madeByOwner && !bot.projectBotOf) await openAccountsToNewBot(userId, teamId, sessionId)
 
   return {
     sessionId,

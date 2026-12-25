@@ -114,7 +114,7 @@ export function toPersistedMessages(messages: Message[]): AgentPersistedMessage[
       id: message.id,
       ...(message.metadata ? { metadata: message.metadata } : {}),
       role: message.role,
-      parts: message.parts.flatMap((part) => {
+      parts: message.parts.flatMap((part): Message['parts'] => {
         if (part.type === 'memory-ingest' && isHiddenMemoryIngestPart(part)) return []
         if (part.type !== 'tool' || part.liveOutput === undefined) return [part]
         // Running stdout/stderr is replayable transport state, not transcript

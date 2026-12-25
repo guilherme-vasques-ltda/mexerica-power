@@ -74,6 +74,8 @@ export type ConversationPreviewContext = {
   activeTurnCompaction?: true
   botTopicAnswerOnly?: true
   activeScheduledTriggerId?: string
+  /** Mexerica (MEP-1783): the runs in this turn that open one job per item. */
+  itemRuns?: import('@/mexerica/item-jobs/run').ItemRun[]
   /** Mexerica (MEP-1768): that turn may end without telling anyone; `noNews` once its agent said so. */
   newsTurn?: { noNews?: string }
   /** Mexerica (MEP-1782): the owner's stop points that turn runs under. */
@@ -86,6 +88,7 @@ export type ConversationPreviewContext = {
   localTools?: boolean
   secretCard?: boolean
   actionUndo?: boolean
+  taskUndo?: boolean
   chartTypes?: string[]
   uiCatalog?: string[]
   /** The runtime's guess at the next user prompt; '' while the ended turn awaits one. */
@@ -114,6 +117,13 @@ export type AgentConversation = ConversationTaskState & {
   avatarBackground?: string
   /** A Bot any teammate may find and bring into a chat. Absent = private, as Bots made before #5683 are. */
   public?: boolean
+  /**
+   * Mexerica (MEP-1954): its owner made this Bot in the signed-in app. Absent when an agent, an
+   * automation or a token made it, and on Bots older than this: then nobody can tell.
+   */
+  madeByOwner?: true
+  /** Mexerica (MEP-1954): it was a Bot and became a Task. As a Bot again it keeps the accounts it had, and joins no other by itself. */
+  wasBot?: true
   /** Mexerica (MEP-1574): no other Bot reads, messages or joins this Bot. Only its owner sets it, never a tool. */
   reservedFromBots?: true
   /**
@@ -176,11 +186,15 @@ export type AgentConversation = ConversationTaskState & {
   /** Mexerica (MEP-1551): every cut not undone, whose messages are kept apart (rewind/store.ts). */
   /** Mexerica: who asked for its last turns, for the owner's Chrome (chrome-extension/asker.ts). */
   mexericaChromeAsks?: import('@/mexerica/chrome-extension/asker').ChromeAsk[]
+  /** Mexerica: the last stop of each person in their Chrome (chrome-extension/stop-store.ts). */
+  mexericaChromeStops?: Record<string, import('@/mexerica/chrome-extension/stop-store').ChromeStop>
   mexericaRewinds?: import('@/mexerica/rewind/store').RewindMark[]
   /** Mexerica (MEP-1551): when a rewind, or its undo, last ended the agent's session here. */
   mexericaRewoundAt?: Date
   /** Mexerica (MEP-1787): the last position a rewind took a message from; none after it is used again. */
   mexericaIndexFloor?: number
+  /** Mexerica (MEP-1783): the owner's stop points of the run that opened this job, for all its turns. */
+  jobStopPoints?: string[]
   parentSessionId?: string // The managing conversation: create_thread's opener or set_thread_parent's choice.
   botTopicOf?: string
   botTopicInstructions?: string
@@ -218,6 +232,12 @@ export type AgentConversation = ConversationTaskState & {
   workspace?: { kind: 'folder'; path: string; runtimeId: string }
   /** The Mexerica project a task opened in, or a Bot was moved into (MEP-500). */
   mexericaProjectId?: string
+  /** Mexerica (MEP-1974): the project this Bot is the own one of. Set on insert, by the server alone. */
+  projectBotOf?: string
+  /** Mexerica (MEP-1974): the project's Bot that opened this work, at any depth. Set on insert. */
+  projectBotId?: string
+  /** Mexerica (MEP-1974): the deleted project this Bot was the own one of. Set when it is let go. */
+  projectBotFrom?: string
   /** Mexerica (MEP-1353): files carried from the previous computer, relative to the workspace. */
   mexericaMovedFiles?: { folder: string; at: Date }
   mexericaTaskPlan?: TaskPlan

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_drive_actions">%1$s rembiaporã</string>
+    <string name="mexerica_drive_title">Omboguata</string>
+    <string name="mexerica_drive_personal">Personal</string>
+    <string name="mexerica_drive_team">Equipo rehegua</string>
+    <string name="mexerica_drive_active">Activo</string>
+    <string name="mexerica_drive_archived">Ojearchiva</string>
+    <string name="mexerica_drive_shared">Okomparti chendive</string>
+    <string name="mexerica_drive_new_document">Kuatia pyahu</string>
+    <string name="mexerica_drive_document_title">Título</string>
+    <string name="mexerica_drive_document_content">Contenido rehegua</string>
+    <string name="mexerica_drive_write">Ehai Markdown-pe...</string>
+    <string name="mexerica_drive_edit">Omohenda</string>
+    <string name="mexerica_drive_archive">Archivo rehegua</string>
+    <string name="mexerica_drive_archive_title">Kuatia archivo rehegua?</string>
+    <string name="mexerica_drive_archive_body">Edición oñemboykéta remoĩjey peve kuatia.</string>
+    <string name="mexerica_drive_trash_title">Emongu’e “%1$s” basurero-pe?</string>
+    <string name="mexerica_drive_trash_body">Ikatu emoĩjey basurero guive oñembogue mboyve opaite ára g̃uarã.</string>
+    <string name="mexerica_drive_conflict">Oĩ omoambuéva ko mba’e upe jave avei. Eñeha’ã jey.</string>
+    <string name="mexerica_drive_changed">Pe kuatia iñambuéma. Ehecháke pe versión ipyahuvéva.</string>
+    <string name="mexerica_drive_current_version">Versión ko’áĝagua</string>
+    <string name="mexerica_drive_save_mine">Eñongatu che versión</string>
+    <string name="mexerica_drive_discard">Omboyke</string>
+    <string name="mexerica_drive_discard_title">¿Omboyke umi kámbio?</string>
+    <string name="mexerica_drive_keep_editing">Esegíkena emohenda</string>
+    <string name="mexerica_drive_failed_load">Oĩ umi mbaʼe ndaikatúiva ojekarga.</string>
+    <string name="mexerica_drive_failed_open">Ndaikatúi ojeipe’a ko kuatia.</string>
+    <string name="mexerica_drive_failed_create">Ndaikatúi ojejapo kuatia. Ehecháke pe kundaha ha nde jeike.</string>
+    <string name="mexerica_drive_failed_change">Ndaikatúi oñeñongatu ñemoambue. Eñeha’ã jey.</string>
+    <string name="mexerica_drive_no_place">Embojoaju ne ñeñongatuha térã eipe’a Mexerica peteĩ komputadórape eñongatu hag̃ua kuatiakuéra.</string>
+    <string name="mexerica_drive_host_offline">Pe komputadóra oñongatúva ko kuatia oñembogue. Eñeha’ã jey oĩ jave.</string>
+    <string name="mexerica_drive_host_outdated">Embopyahu Mexerica komputadórape oñongatúva kuatiakuéra.</string>
+    <string name="mexerica_drive_choose_host">Eiporavo mávapa ne komputadóra apytégui oñongatu ne kuatiakuéra.</string>
+    <string name="mexerica_drive_host_needs_update">%1$s · oikotevẽ ñembohekopyahu</string>
+    <string name="mexerica_drive_host_off">%1$s · ogue</string>
+</resources>

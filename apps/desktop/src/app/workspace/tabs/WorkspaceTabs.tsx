@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Plus as PlusIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -8,6 +9,7 @@ import { Tooltip } from '../../../components/ui/tooltip'
 import { UiIcon } from '../../../components/ui/ui-icon'
 import { t } from '../../../i18n'
 import { logNewTabRequested, logTabActivated } from '../../../lib/tabSwitchLog'
+import { useTabFavoriteHref } from '../../../mexerica/favorite-panel/useTabFavoriteHref'
 import { isPermanentSidebarPage } from '../../navItems'
 
 import { useClosingTab } from './useClosingTab'
@@ -35,6 +37,7 @@ export function WorkspaceTabs({
   onReorder,
   onCopyPageUrl,
   pageWindowUrl,
+  conversationId,
   sidebarCollapsed,
   onToggleSidebarCollapse,
   leading,
@@ -58,6 +61,7 @@ export function WorkspaceTabs({
     .sort((a, b) => a.localeCompare(b))
     .join('\0')
   const { isFavorited, toggleFavorite } = useTabStripFavorites(userId, favoriteTeamKey)
+  const favoriteHrefForTab = useTabFavoriteHref(tabs, conversationId, isFavorited)
 
   // Tabs share the available strip width before the strip scrolls. Reveal the
   // active tab whenever it changes; if the active tab is the last tab, keep the
@@ -142,6 +146,7 @@ export function WorkspaceTabs({
       dragging={!ghost && draggingTabId === tab.id}
       dragOffsetX={dragOffsetX}
       previewOffset={ghost ? undefined : tabPreviewOffsets.get(tab.id)}
+      favoriteHref={favoriteHrefForTab(tab)}
       isFavorited={isFavorited}
       toggleFavorite={toggleFavorite}
       handleClose={onClose}
@@ -175,12 +180,14 @@ export function WorkspaceTabs({
     )
   }
 
-  const contextMenuCanFavorite = tabContextMenu
-    ? !isPermanentSidebarPage(tabContextMenu.appHref)
-    : false
+  // The menu stars the same address as the tab's own star.
+  const contextMenuTab = tabs.find((tab) => tab.id === tabContextMenu?.tabId)
+  const contextMenuFavoriteHref = contextMenuTab ? favoriteHrefForTab(contextMenuTab) : null
+  const contextMenuCanFavorite =
+    contextMenuFavoriteHref !== null && !isPermanentSidebarPage(contextMenuFavoriteHref)
   const contextMenuFavorited =
     contextMenuCanFavorite && tabContextMenu
-      ? isFavorited(tabContextMenu.teamId, tabContextMenu.appHref)
+      ? isFavorited(tabContextMenu.teamId, contextMenuFavoriteHref)
       : false
 
   return (
@@ -237,7 +244,10 @@ export function WorkspaceTabs({
       {trailing}
       {tabContextMenu && (
         <WorkspaceTabsContextMenu
-          menu={tabContextMenu}
+          menu={{
+            ...tabContextMenu,
+            appHref: contextMenuFavoriteHref ?? tabContextMenu.appHref,
+          }}
           tabCount={tabs.length}
           canFavorite={contextMenuCanFavorite}
           favorited={contextMenuFavorited}

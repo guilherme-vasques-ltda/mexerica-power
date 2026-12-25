@@ -8,6 +8,9 @@ import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '@/lib/claude-code-preview
 import { awaitDecisionOnce } from '@/lib/claude-code-preview/preview-tools/decision-wait'
 import { publishPreviewFrame } from '@/lib/claude-code-preview/run-frame-bridge'
 
+import { cardTitleFor } from './card-title'
+
+import type { CardTitle } from './card-title'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { PreviewToolCall, PreviewWaitKind } from '@/lib/claude-code-preview/decision-waiter'
 
@@ -53,17 +56,11 @@ export const defaultAccessCardDeps: AccessCardDeps = {
   timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
 }
 
-/** What the owner is asked, in the chat: the access, on this computer. */
-export function accessCardTitle(kind: AccessKind, label: string, toolLabel: string): string {
-  const what =
-    kind === 'terminal'
-      ? 'use the terminal on'
-      : kind === 'screen'
-        ? 'see the screen of'
-        : 'operate apps on'
-
-  return `Can I ${what} ${label}? (${toolLabel})`
-}
+const TITLES = {
+  screen: 'seeScreen',
+  apps: 'operateApps',
+  terminal: 'terminal',
+} as const satisfies Record<AccessKind, CardTitle>
 
 export function notGrantedText(kind: string, toolLabel: string): string {
   return kind === 'terminal'
@@ -72,10 +69,9 @@ export function notGrantedText(kind: string, toolLabel: string): string {
 }
 
 export type AccessCardArgs = {
-  ctx: PreviewToolContext
+  ctx: CardCtx
   deviceId: string
   kind: AccessKind
-  toolLabel: string
   label: string
 }
 
@@ -184,7 +180,7 @@ export async function askChatCardOutcome(
 }
 
 /** The standing-access question: one card per access kind and computer. */
-export function askAccessCard(
+export async function askAccessCard(
   args: AccessCardArgs,
   deps: AccessCardDeps = defaultAccessCardDeps,
 ): Promise<boolean> {
@@ -192,7 +188,7 @@ export function askAccessCard(
     args.ctx,
     {
       toolName: args.kind === 'terminal' ? 'local_terminal' : 'local_cua',
-      line: accessCardTitle(args.kind, args.label, args.toolLabel),
+      line: await cardTitleFor(args.ctx.userId, TITLES[args.kind], args.label),
       deviceId: args.deviceId,
       access: args.kind,
     },

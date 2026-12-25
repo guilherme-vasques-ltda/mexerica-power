@@ -39,9 +39,17 @@ struct TransferCard: View {
 
     private let given: [TransferDownloadGroup.File]?
     @State private var fetched: [TransferDownloadGroup.File] = []
-    @State private var fetchFailed = false
+    /// Why this card's own read has no files: the server said they are gone, or it could not be read.
+    @State private var failure: Failure?
+    private enum Failure { case gone, unread }
+    /// Retry reads the files again.
+    @State private var tries = 0
     private var files: [TransferDownloadGroup.File] { given ?? fetched }
-    private var unavailable: Bool { given.map(\.isEmpty) ?? fetchFailed }
+    /// A read that fails after an earlier one worked keeps the files that one showed.
+    private var shownFailure: Failure? {
+        if let given { return given.isEmpty ? .gone : nil }
+        return fetched.isEmpty ? failure : nil
+    }
 
     @State private var opening: String?
     @State private var preview: URL?
@@ -64,21 +72,26 @@ struct TransferCard: View {
                 .fixedSize()
             }
             ForEach(others) { file in openButton(file) }
-            if unavailable {
+            if let shownFailure {
                 ForEach(names, id: \.self) { name in chip(name, icon: "doc") }
-                if names.isEmpty { HintRow(text: "File expired — no longer available.", isError: false) }
+                if shownFailure == .unread {
+                    HintRow(text: String(localized: "Could not load the files"), isError: true, onRetry: {
+                        failure = nil
+                        tries += 1
+                    })
+                } else if names.isEmpty {
+                    HintRow(text: String(localized: "File expired — no longer available."), isError: false)
+                }
             }
             if failed {
-                HintRow(text: "Couldn't open the file. Try again.", isError: true)
+                HintRow(text: String(localized: "Couldn't open the file. Try again."), isError: true)
             }
         }
-        .task {
+        .task(id: tries) {
             guard given == nil else { return }
-            guard let groups = try? await fetch() else {
-                fetchFailed = true
-                return
-            }
+            guard let groups = await TransferFiles.retrying(failed: { failure = TransferFiles.isGone($0) ? .gone : .unread }, fetch) else { return }
             fetched = groups.flatMap(\.readyFiles)
+            failure = nil
         }
         .quickLookPreview($preview, in: previewItems)
         #if os(iOS)
@@ -220,12 +233,14 @@ struct TransferCard: View {
         }
     }
 
-    /// Every group; one that is gone drops out, and only all of them gone fails.
+    /// Every group; one that can't be read drops out, and only all of them fail: as gone when every one is.
     private func fetch() async throws -> [TransferDownloadGroup] {
         var groups: [TransferDownloadGroup] = []
         var failure: Error?
         for id in groupIds {
-            do { groups.append(try await resolve(id)) } catch { failure = error }
+            do { groups.append(try await resolve(id)) } catch {
+                if failure.map(TransferFiles.isGone) ?? true { failure = error }
+            }
         }
         if groups.isEmpty, let failure { throw failure }
         return groups
@@ -258,6 +273,12 @@ private struct CopiedImage<Content: View, Placeholder: View>: View {
         AsyncImage(url: copy) { phase in
             if let image = phase.image { content(image) } else { placeholder() }
         }
-        .task(id: file.id) { copy = try? await TransferFiles.localCopies(of: [file], tapped: file) { [file] }[file.id] }
+        // Again when the card reads a new link: the old one may have run out before it worked.
+        .task(id: file) {
+            guard let locals = await TransferFiles.retrying({
+                try await TransferFiles.localCopies(of: [file], tapped: file) { [file] }
+            }) else { return }
+            copy = locals[file.id]
+        }
     }
 }

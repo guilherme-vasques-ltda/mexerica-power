@@ -334,6 +334,35 @@ export async function withLinearAccount<T>(
 }
 
 /**
+ * Whether usableLinearAccounts could return anything: one read per source it lists accounts from,
+ * each with only its owner filter, so every row it may use is seen here too. It never allows an
+ * account. When a read fails the answer is yes, and the full calculation decides as always.
+ */
+export async function mayHaveLinearAccount({
+  teamId,
+  userId,
+}: Pick<PreviewToolContext, 'teamId' | 'userId'>): Promise<boolean> {
+  const projection = { _id: 1 }
+
+  try {
+    const found = await Promise.all([
+      linearKeys().findOne({ teamId, userId }, { projection }),
+      personalCredentials().findOne({ userId, provider: 'linear' }, { projection }),
+      ObjectId.isValid(teamId)
+        ? teamByosBindings().findOne(
+            { _id: new ObjectId(teamId), 'linearWorkspaces.0': { $exists: true } },
+            { projection },
+          )
+        : null,
+    ])
+
+    return found.some((row) => row !== null)
+  } catch {
+    return true
+  }
+}
+
+/**
  * Every Linear account this turn may use for `verb`, in the agreed order. The token is never opened
  * here: each account carries a handle that withLinearAccount opens only for its call.
  */

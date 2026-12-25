@@ -11,10 +11,19 @@ import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 import { teams } from '@/lib/identity/shared'
+import {
+  hiddenProjectBots,
+  insideProjectWall,
+  projectBotOfSession,
+  projectLine,
+} from '@/mexerica/projects/bot-wall'
 
 import { mayReachPage, pagesHiddenFrom } from '../official-mcp/page-rooms'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
+
+/** The line around a project's own Bot (MEP-1974), asked here with the rest of the boundary. */
+export { hiddenProjectBots, insideProjectWall, projectBotOfSession, projectLine }
 
 const MAX_DEPTH = 24
 
@@ -161,6 +170,7 @@ export async function assertRoomBelow(sessionId: string): Promise<void> {
 export async function observerMayReach(observer: string | null, target: string): Promise<boolean> {
   if (observer === null || observer === target) return true
   if (!(await mayReachPage(observer, target))) return false
+  if (!(await insideProjectWall(observer, target))) return false
   const root = await reservedRootOf(target)
 
   if (!root) return true
@@ -168,9 +178,13 @@ export async function observerMayReach(observer: string | null, target: string):
   return (await reservedRootOf(observer)) === root
 }
 
-/** Whether two sessions sit in the same boundary, or both in none: the bar for acting on another thread. */
+/**
+ * Whether two sessions sit in the same boundary, or both in none: the bar for `a` acting on `b`. The
+ * line around a project's own Bot is part of it, seen from `a`.
+ */
 export async function sameBoundary(a: string, b: string): Promise<boolean> {
   if (a === b) return true
+  if (!(await insideProjectWall(a, b))) return false
   const [first, second] = await Promise.all([reservedRootOf(a), reservedRootOf(b)])
 
   return first === second

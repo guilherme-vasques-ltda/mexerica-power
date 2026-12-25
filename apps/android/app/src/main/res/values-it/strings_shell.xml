@@ -5,7 +5,7 @@
     <string name="shell_save">Salva</string>
     <string name="shell_retry">Riprova</string>
     <string name="shell_profile">Profilo</string>
-    <string name="shell_page_bots">Bots</string>
+    <string name="shell_page_bots">Bot</string>
     <string name="shell_page_inbox">Posta in arrivo</string>
     <string name="shell_page_connectors">Connettori</string>
     <string name="shell_page_unavailable">Pagina non disponibile</string>

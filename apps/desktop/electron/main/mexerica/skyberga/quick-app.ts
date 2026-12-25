@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Finds an installed macOS app by its file name, the name macOS shows in the person's language or a
-// reviewed nickname, and opens it by bundle id for Skyberga Quick. Two different matches open nothing.
+// reviewed nickname, and opens it by bundle id for Skyberga Quick. Two different matches open nothing,
+// nor does an app whose name on the screen nobody could read: it may be a protected one.
 // Never runs a shell: names only select an existing `.app` folder, and the launch takes a checked id.
 import { execFile } from 'node:child_process'
 import { readdir } from 'node:fs/promises'
@@ -35,7 +36,8 @@ const SHOWN_NAMES = `function run(paths) {
   return JSON.stringify(paths.map((path) => ObjC.unwrap(files.displayNameAtPath(path))))
 }`
 
-type InstalledApp = { path: string; name: string; shown: string }
+/** `shown` is missing when macOS did not say it. */
+type InstalledApp = { path: string; name: string; shown?: string }
 
 const withoutSuffix = (name: string) => name.replace(/\.app$/i, '')
 
@@ -101,14 +103,16 @@ export function createQuickApps(options: Options) {
     const apps = found.flat()
     const names = apps.length ? await shownNames(apps.map(({ path }) => path)) : []
 
-    return apps.map((app, index) => ({ ...app, shown: names[index] ?? app.name }))
+    return apps.map((app, index) => ({ ...app, shown: names[index] }))
   }
 
   /** The name itself decides; a nickname counts only when no app has that name. */
   async function find(name: string): Promise<InstalledApp[]> {
     const apps = await installed()
     const key = nameKey(name)
-    const named = apps.filter((app) => nameKey(app.name) === key || nameKey(app.shown) === key)
+    const named = apps.filter(({ name: file, shown = file }) =>
+      [file, shown].some((of) => nameKey(of) === key),
+    )
 
     if (named.length) return named
     const files = new Set(appFileNames(name).map(nameKey))
@@ -116,21 +120,17 @@ export function createQuickApps(options: Options) {
     return apps.filter((app) => files.has(nameKey(app.name)))
   }
 
-  async function bundleOf(path: string): Promise<string | null> {
-    const id = await run('/usr/bin/plutil', [
-      '-extract',
-      'CFBundleIdentifier',
-      'raw',
-      '-o',
-      '-',
-      join(path, 'Contents', 'Info.plist'),
-    ]).catch(() => '')
+  async function infoOf(path: string, key: 'CFBundleIdentifier' | 'CFBundleDisplayName') {
+    const plist = join(path, 'Contents', 'Info.plist')
+    const value = await run('/usr/bin/plutil', ['-extract', key, 'raw', '-o', '-', plist]).catch(
+      () => '',
+    )
 
-    return BUNDLE_ID.test(id.trim()) ? id.trim() : null
+    return value.trim()
   }
 
   return {
-    /** `ambiguous` when the name fits two different apps: guessing could open the wrong one. */
+    /** `ambiguous` when the name fits two apps, or one that cannot be told: nothing is guessed. */
     async resolve(name: string): Promise<ResolvedQuickApp | 'ambiguous' | null> {
       const wanted = withoutSuffix(name.normalize('NFC').trim())
 
@@ -138,20 +138,23 @@ export function createQuickApps(options: Options) {
       const matches = new Map<string, InstalledApp>()
 
       for (const app of await find(wanted)) {
-        const bundleId = await bundleOf(app.path)
+        const bundleId = await infoOf(app.path, 'CFBundleIdentifier')
 
-        if (bundleId && !matches.has(bundleId)) matches.set(bundleId, app)
+        if (!BUNDLE_ID.test(bundleId)) return 'ambiguous'
+        if (!matches.has(bundleId)) matches.set(bundleId, app)
       }
       if (matches.size > 1) return 'ambiguous'
       const [match] = matches
 
       if (!match) return null
       const [bundleId, app] = match
-
-      return {
+      const said = app.shown ?? (await infoOf(app.path, 'CFBundleDisplayName'))
+      const shown = said || app.name
+      const found = {
         name: app.name,
+        ...(shown === app.name ? {} : { shown }),
         bundleId,
-        sensitive: [app.name, app.shown].some(
+        sensitive: [app.name, shown].some(
           (appName) =>
             matchesProtectedApp([...systemApps, ...options.protectedApps()], {
               bundleId,
@@ -162,6 +165,9 @@ export function createQuickApps(options: Options) {
         ),
         ownApp: isOwnApp({ bundleId, name: app.name }),
       }
+      const known = said || found.sensitive || found.ownApp || bundleId.startsWith('com.apple.')
+
+      return known ? found : 'ambiguous'
     },
     /** An app named by bundle id; opening it fails later when it is not installed. */
     resolveBundle(bundleId: string): ResolvedQuickApp | null {

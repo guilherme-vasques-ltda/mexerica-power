@@ -59,9 +59,9 @@ private func localizedKeys(_ source: String) -> [String] {
 enum MexericaOfficialMcpTests {
     static func main() async {
         // The cards, by the contract.
-        check(Mcp.known.map(\.id) == ["titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "confluence", "rankagents", "bling", "monid"], "the providers in order")
-        check(Mcp.known.map(\.name) == ["Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Confluence", "Rank Agents", "Bling", "Monid"], "their names")
-        check(Mcp.known.map(\.category) == ["sales", "social", "finance", "media", "sales", "sales", "social", "research", "finance", "document", "research", "sales", "research"], "their categories")
+        check(Mcp.known.map(\.id) == ["titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "confluence", "rankagents", "bling", "monid", "clerk"], "the providers in order")
+        check(Mcp.known.map(\.name) == ["Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Confluence", "Rank Agents", "Bling", "Monid", "Clerk"], "their names")
+        check(Mcp.known.map(\.category) == ["sales", "social", "finance", "media", "sales", "sales", "social", "research", "finance", "document", "research", "sales", "research", "infrastructure"], "their categories")
         check(Mcp.known.allSatisfy { !Mcp.text($0.id).isEmpty }, "each has its line")
         check(Mcp.known.allSatisfy { FileManager.default.fileExists(atPath: "nuphos-ios/Assets.xcassets/Logos/\($0.logo).imageset/Contents.json") },
               "each has its own logo in the app")
@@ -105,6 +105,8 @@ enum MexericaOfficialMcpTests {
         check(Mcp.isAuthorizeLink("confluence", URL(string: "https://auth.atlassian.com/authorize")!), "Confluence opens")
         check(!Mcp.isAuthorizeLink("confluence", URL(string: "https://acme.atlassian.net/authorize")!), "only on the sign-in host of Atlassian")
         check(Mcp.isAuthorizeLink("rankagents", URL(string: "https://rankagents.app/oauth/authorize")!), "Rank Agents opens")
+        check(Mcp.isAuthorizeLink("clerk", URL(string: "https://clerk.clerk.com/oauth/authorize")!), "Clerk opens")
+        check(!Mcp.isAuthorizeLink("clerk", URL(string: "https://dashboard.clerk.com/oauth/authorize")!), "Clerk's dashboard is not its sign-in")
         check(!Mcp.isAuthorizeLink("himetrica", URL(string: "https://api.dinzo.com.br/oauth/authorize")!), "providers cannot swap sign-in hosts")
 
         // The return.

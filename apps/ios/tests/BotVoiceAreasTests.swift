@@ -14,12 +14,14 @@ private func wire(_ object: Any) -> String {
 /// and without it and answers this app does not know.
 @main
 enum BotVoiceAreasTests {
-    static func main() {
+    static func main() async {
         offer()
         values()
         views()
         saves()
         batches()
+        picking()
+        await turns()
         words()
         print("bot voice areas: ok")
     }
@@ -186,6 +188,40 @@ enum BotVoiceAreasTests {
         check(groups[0].value == before1 && groups[0].bots.map(\.botId) == ["a", "c"] && groups[0].bots.map(\.ifRevision) == ["a2", "c2"],
               "each at the revision its save answered")
         check(groups[1].value == nil && groups[1].bots.map(\.botId) == ["b"], "a Bot with no setting before goes back to none")
+    }
+
+    /// Something picked on an open call goes over the choice as it is saved now, and never over one made elsewhere.
+    static func picking() {
+        let live = BotLive(enabled: true, choice: BotLiveChoice(provider: "openai", model: "gpt-live-1.2", voice: "marin", tone: .calm, pace: .slow), silenceSeconds: 120)
+        check(live.picking(on: "openai") { $0.voice = "cedar" }
+              == BotLive(enabled: true, choice: BotLiveChoice(provider: "openai", model: "gpt-live-1.2", voice: "cedar", tone: .calm, pace: .slow), silenceSeconds: 120),
+              "only the voice changes")
+        check(live.picking(on: "openai") { $0.pace = .fast }?.choice?.voice == "marin", "a pace leaves the voice")
+        check(live.picking(on: "google") { $0.voice = "Kore" } == nil, "a Bot now on another provider is left alone")
+        check(BotLive(enabled: false, choice: live.choice, silenceSeconds: nil).picking(on: "openai") { $0.voice = "cedar" } == nil, "a Bot whose calls went off is left alone")
+        check(BotLive(enabled: true, choice: nil, silenceSeconds: nil).picking(on: "openai") { $0.voice = "cedar" } == nil, "a Bot with no voice of its own gets none")
+    }
+
+    /// A pace and a voice picked in a row, over a server that refuses an old version and answers late.
+    @MainActor static func turns() async {
+        var version = 1
+        var kept: [String] = []
+        var refused = 0
+        let turns = SaveTurns()
+        let save: @MainActor (String) async throws -> Void = { value in
+            try await turns.run {
+                let read = version
+                try await Task.sleep(nanoseconds: 5_000_000)
+                guard value != "bad", read == version else { refused += 1; throw CancellationError() }
+                version += 1
+                kept.append(value)
+            }
+        }
+        let bad = Task { @MainActor in try await save("bad") }
+        let pace = Task { @MainActor in try await save("pace") }
+        let voice = Task { @MainActor in try await save("voice") }
+        _ = await (bad.result, pace.result, voice.result)
+        check(refused == 1 && Set(kept) == ["pace", "voice"], "saves in a row are all kept, and one that failed holds none back")
     }
 
     static func words() {

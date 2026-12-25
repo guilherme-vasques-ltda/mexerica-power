@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { liveAttachment } from '@/lib/agent/db/shared'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
@@ -7,6 +8,7 @@ import { recordSteerSender, takeSteerSender } from '@/lib/agent/steer-senders'
 import { AppError } from '@/lib/errors'
 import { deliverFencedSteer } from '@/mexerica/connector-provenance-steer'
 import { ownSteer } from '@/mexerica/own-request/own-request'
+import { sharedSessionState } from '@/mexerica/shared-control/session-state'
 import { withZipContents } from '@/mexerica/zip/attached-zips'
 
 import { resolveConversationChatRuntime } from './conversation-chat-route'
@@ -70,10 +72,13 @@ export async function conversationExecutionState(
  * slow to answer the first call after it reconnects, and admission failing loses the turn
  * (a scheduled one is not retried). The prompt that follows waits that long anyway. Only the
  * polled status read, which falls back to 'disconnected', passes a short one.
+ * `created`: this turn just made the session. Nothing was ever sent to it, so its answer is
+ * known, but who may use its computer is still checked.
  */
 export async function probeExecutionState(
   conversation: ExecutionStateConversation,
   timeoutMs?: number,
+  { created }: { created?: boolean } = {},
 ): Promise<SessionExecutionState> {
   const attachment = liveAttachment(conversation)
 
@@ -96,17 +101,21 @@ export async function probeExecutionState(
 
     if (!endpoint || (attachment && !sameRuntimeUrl(endpoint.url, attachment.runtimeUrl)))
       return { state: 'disconnected' }
-    client = await OpenAbAcpClient.connect({
-      ...endpoint,
-      connectTimeoutMs: timeoutMs,
-      callTimeoutMs: timeoutMs,
-    })
-    await client.initialize()
-    const state = parseSessionExecutionState(
-      await client.getSessionExecutionState(
-        attachment?.openabSessionId ?? 'sess_00000000-0000-0000-0000-000000000000',
-      ),
-    )
+    if (created) return READY_FOR_NEXT_MESSAGE
+    const nativeSessionId =
+      attachment?.openabSessionId ?? 'sess_00000000-0000-0000-0000-000000000000'
+    let snapshot = await sharedSessionState(conversation.teamId, endpoint, nativeSessionId)
+
+    if (!snapshot) {
+      client = await OpenAbAcpClient.connect({
+        ...endpoint,
+        connectTimeoutMs: timeoutMs,
+        callTimeoutMs: timeoutMs,
+      })
+      await client.initialize()
+      snapshot = await client.getSessionExecutionState(nativeSessionId)
+    }
+    const state = parseSessionExecutionState(snapshot)
 
     if (attachment)
       rememberRuntimeState(

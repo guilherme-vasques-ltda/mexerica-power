@@ -19,7 +19,7 @@ import { eventInput } from './input'
 
 import type { DirectChatDeps } from './direct-chat'
 import type { CalendarReadDeps } from './events'
-import type { CalendarDeps, Owner } from './events-model'
+import type { CalendarActor, CalendarDeps, Owner } from './events-model'
 import type {
   PreviewToolContext,
   PreviewToolModule,
@@ -147,9 +147,12 @@ const explain = (error: unknown): ToolResult => {
   return toolError('google_calendar_failed: Google Calendar did not answer. Nothing was changed.')
 }
 
+const PROJECT_BOT =
+  'A project’s Bot uses none of the person’s connections, their calendars included. Nothing was read or changed. Tell the person, in their language, that they can ask one of their other Bots.'
+
 type Run = (
   owner: Owner,
-  botId: string,
+  bot: CalendarActor,
   args: Record<string, unknown>,
   calendar: CalendarReadDeps,
 ) => Promise<unknown>
@@ -165,6 +168,7 @@ export function calendarHandler(
     const direct = await directChat(ctx, deps.direct)
 
     if ('problem' in direct) return toolError(direct.problem)
+    if (direct.project === 'own') return toolError(PROJECT_BOT)
     const membership = await deps.membership(ctx.teamId, ctx.userId)
 
     if (membership === null) return toolError('This person is no longer in the team.')
@@ -189,7 +193,11 @@ export function calendarHandler(
           : undefined
       const data = await run(
         { teamId: ctx.teamId, userId: ctx.userId, membership },
-        direct.botId,
+        {
+          kind: 'bot',
+          botId: direct.botId,
+          ...(direct.project ? { needsChoice: true as const } : {}),
+        },
         args,
         { ...deps.calendar, confirmRead },
       )
@@ -221,19 +229,18 @@ export function calendarToolModule(deps: CalendarToolDeps = defaults()): Preview
         )
       : calendarToolDefinitions,
     handlers: (ctx) => {
-      const bot = (botId: string) => ({ kind: 'bot' as const, botId })
       const tool = (name: string, run: Run) => calendarHandler(ctx, deps, name, run)
 
       const reads = {
         [CALENDAR_TOOLS.sources]: tool(
           CALENDAR_TOOLS.sources,
-          async (owner, botId, _raw, calendar) => ({
-            accounts: await sourcesFor(owner, bot(botId), calendar),
-            linkedCalendars: await linkedSourcesFor(owner, bot(botId)),
+          async (owner, bot, _raw, calendar) => ({
+            accounts: await sourcesFor(owner, bot, calendar),
+            linkedCalendars: await linkedSourcesFor(owner, bot),
           }),
         ),
-        [CALENDAR_TOOLS.events]: tool(CALENDAR_TOOLS.events, async (owner, botId, raw, calendar) =>
-          eventsFor(owner, windowArgs.parse(raw), bot(botId), calendar),
+        [CALENDAR_TOOLS.events]: tool(CALENDAR_TOOLS.events, async (owner, bot, raw, calendar) =>
+          eventsFor(owner, windowArgs.parse(raw), bot, calendar),
         ),
       }
 
@@ -241,7 +248,7 @@ export function calendarToolModule(deps: CalendarToolDeps = defaults()): Preview
 
       return {
         ...reads,
-        [CALENDAR_TOOLS.create]: tool(CALENDAR_TOOLS.create, async (owner, botId, raw) => {
+        [CALENDAR_TOOLS.create]: tool(CALENDAR_TOOLS.create, async (owner, bot, raw) => {
           const { accountId, calendarId, ...input } = createArgs.parse(raw)
 
           return {
@@ -249,12 +256,12 @@ export function calendarToolModule(deps: CalendarToolDeps = defaults()): Preview
               owner,
               { accountId, calendarId },
               input,
-              bot(botId),
+              bot,
               deps.calendar,
             ),
           }
         }),
-        [CALENDAR_TOOLS.update]: tool(CALENDAR_TOOLS.update, async (owner, botId, raw) => {
+        [CALENDAR_TOOLS.update]: tool(CALENDAR_TOOLS.update, async (owner, bot, raw) => {
           const { accountId, calendarId, eventId, ...input } = updateArgs.parse(raw)
 
           return {
@@ -262,13 +269,13 @@ export function calendarToolModule(deps: CalendarToolDeps = defaults()): Preview
               owner,
               { accountId, calendarId, eventId },
               input,
-              bot(botId),
+              bot,
               deps.calendar,
             ),
           }
         }),
-        [CALENDAR_TOOLS.delete]: tool(CALENDAR_TOOLS.delete, async (owner, botId, raw) =>
-          deleteEventFor(owner, deleteArgs.parse(raw), bot(botId), deps.calendar),
+        [CALENDAR_TOOLS.delete]: tool(CALENDAR_TOOLS.delete, async (owner, bot, raw) =>
+          deleteEventFor(owner, deleteArgs.parse(raw), bot, deps.calendar),
         ),
       }
     },

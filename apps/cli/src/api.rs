@@ -285,6 +285,11 @@ impl Api {
         self.call(Method::GET, "/mexerica-voice/keys", &[], None).await
     }
 
+    /// Whether the hidden order check is on, and the last four characters of the keys it uses.
+    pub async fn outside_check(&self) -> Result<Value, ApiError> {
+        self.call(Method::GET, "/mexerica-outside-check", &[], None).await
+    }
+
     pub async fn voice_remove_key(&self, provider: &str) -> Result<(), ApiError> {
         self.remove(&format!("/mexerica-voice/keys/{}", provider)).await
     }
@@ -430,6 +435,35 @@ impl Api {
     pub async fn cancel_runtime(&self, team: &str, session: &str) -> Result<Value, ApiError> {
         self.call(Method::POST, &format!("/agent/conversations/{session}/cancel-runtime"), &[("teamId", team)], None)
             .await
+    }
+
+    /// Mexerica (MEP-1981): a summary can take minutes, so only silence ends the wait; the server
+    /// writes a blank every few seconds until the answer.
+    /// `renew` holds the `renewal` of each session the person agreed to restart, which nothing undoes.
+    pub async fn compact(&self, team: &str, session: &str, renew: &[String]) -> Result<Value, ApiError> {
+        let path = format!("/agent/conversations/{session}/compact");
+        if !is_safe_request_path(&path) {
+            return Err(ApiError::invalid_path());
+        }
+        let quiet = |_| ApiError { status: 0, code: None, message: "The connection went quiet for too long.".into() };
+        let request = self
+            .request(Method::POST, &path)
+            .query(&[("teamId", team)])
+            .json(&if renew.is_empty() { serde_json::json!({}) } else { serde_json::json!({ "renew": renew }) })
+            .timeout(Duration::from_secs(3600));
+        let response =
+            tokio::time::timeout(IDLE_TIMEOUT, request.send()).await.map_err(quiet)?.map_err(ApiError::network)?;
+        let status = response.status();
+        let mut bytes = response.bytes_stream();
+        let mut body: Vec<u8> = Vec::new();
+        while let Some(chunk) = tokio::time::timeout(IDLE_TIMEOUT, bytes.next()).await.map_err(quiet)? {
+            body.extend_from_slice(&chunk.map_err(ApiError::network)?);
+        }
+        let text = String::from_utf8_lossy(&body);
+        if !status.is_success() {
+            return Err(ApiError::from_body(status, &text));
+        }
+        Ok(serde_json::from_str(&text).unwrap_or(Value::Null))
     }
 
     /// Opens `POST /agent/chat` and forwards every event to `tx` until the

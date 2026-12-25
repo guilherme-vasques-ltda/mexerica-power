@@ -153,7 +153,6 @@ export function BotDetailsPanel({
   owned,
   botState,
   onOpenTask,
-  onEdited,
   onOpenSession,
   onOpenLink,
   credentials,
@@ -173,7 +172,6 @@ export function BotDetailsPanel({
   owned: boolean
   botState: RuntimeExecution | undefined
   onOpenTask?: (sessionId: string) => void
-  onEdited: () => void
   onOpenSession: (sessionId: string) => void
   onOpenLink?: (href: string) => void
   /** Starts this message to the Bot in the chat's composer. */
@@ -246,6 +244,7 @@ export function BotDetailsPanel({
             owned={owned}
             teamId={teamId}
             botId={bot}
+            compact
           />
         }
         lead={
@@ -262,8 +261,6 @@ export function BotDetailsPanel({
                 sessionDesktopsOf(teamId, { runtimeState: botState, foreign: !owned }).canOpen ===
                 true
               }
-              onEdited={onEdited}
-              runtime={runtime}
               onClose={() => setBotDetailsOpen(bot, false)}
             />
             <BotSettingsSections

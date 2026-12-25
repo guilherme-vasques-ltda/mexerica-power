@@ -34,7 +34,10 @@ Object.defineProperty(globalThis, 'window', {
   value: Object.assign(new EventTarget(), {
     setInterval: () => 0,
     clearInterval: () => {},
+    setTimeout: () => 0,
+    clearTimeout: () => {},
     api: {
+      onAgentChanges: () => () => {},
       agentGetConversation: async () => {
         writes.credentials++
         writes.slack++

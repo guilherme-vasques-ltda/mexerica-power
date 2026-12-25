@@ -35,4 +35,12 @@
     <string name="mexerica_alone_load_more">مزید لوڈ کریں</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">آج</string>
+    <string name="mexerica_alone_my_tasks">میرے کام</string>
+    <string name="mexerica_alone_field_priority">ترجیح</string>
+    <string name="mexerica_alone_field_date">تاریخ</string>
+    <string name="mexerica_alone_priority_none">کوئی ترجیح نہیں</string>
+    <string name="mexerica_alone_priority_low">کم</string>
+    <string name="mexerica_alone_priority_normal">نارمل</string>
+    <string name="mexerica_alone_priority_high">اعلی</string>
+    <string name="mexerica_alone_task_updated">کام اپ ڈیٹ کیا گیا: %1$s</string>
 </resources>

@@ -48,7 +48,7 @@
     <string name="mexerica_berga_result">Відновити для отримання результату.</string>
     <string name="mexerica_berga_sent">Усі кроки вже розіслано.</string>
     <string name="mexerica_berga_pause">Призупинити наступні дії</string>
-    <string name="mexerica_berga_resume">Запит на відновлення</string>
+    <string name="mexerica_berga_resume">Відновити запит</string>
     <string name="mexerica_berga_stop">Скасувати запит</string>
     <string name="mexerica_berga_back">Назад</string>
     <string name="mexerica_berga_update_failed">Не вдалося оновити запит</string>

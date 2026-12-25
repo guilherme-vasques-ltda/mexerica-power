@@ -2,12 +2,16 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { setTimeout as pause } from 'node:timers/promises'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { HOLD_MS } from './hold.ts'
 import { readWorkSteps } from './work-step.ts'
+import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
+
 import type { Hold } from './hold.ts'
 import type { DraftCheck } from './step-draft.ts'
+
+jumpClock()
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const hash = (text: string) => createHash('sha256').update(text).digest('hex')
 const text = 'Seu número é 482134967120'

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import {
@@ -128,4 +128,57 @@ test('the phones name every Bot role in English as the shared catalog does', () 
 
     assert.equal(text?.replaceAll('&amp;', '&').replaceAll("\\'", "'"), en, `Android ${id}`)
   }
+})
+
+// A bare "…" in a place that takes a String is shown in English in every language. Only places
+// whose text always reaches a person are listed, so other strings raise no alarm.
+const SWIFT_BARE_TEXT =
+  /(?:\bHintRow\(text:|\bFailure\(errorDescription:|\.http\(\d+, message:|\.accessibilityLabel =|\berrorDescription: String\? \{)\s*"((?:[^"\\\n]|\\.)*)"/g
+// Without a value inside: with one, the key in the catalog has a placeholder instead.
+const SWIFT_LOCALIZED = /String\(localized: "((?:[^"\\\n]|\\["n])*)"/g
+const bareTexts = (swift) => [...swift.matchAll(SWIFT_BARE_TEXT)].map((match) => match[1])
+
+test('bareTexts finds a text that cannot be translated and nothing else', () => {
+  assert.deepEqual(bareTexts('HintRow(text: "Try again.", isError: true)'), ['Try again.'])
+  assert.deepEqual(bareTexts('Failure(errorDescription: "Try again.")'), ['Try again.'])
+  assert.deepEqual(bareTexts('var errorDescription: String? {\n    "Try again."\n}'), [
+    'Try again.',
+  ])
+  assert.deepEqual(bareTexts('HintRow(text: String(localized: "Try again."), isError: true)'), [])
+  assert.deepEqual(
+    bareTexts('Failure(errorDescription: text ?? String(localized: "Try again."))'),
+    [],
+  )
+  assert.deepEqual(bareTexts('HintRow(text: message, copyText: "raw")'), [])
+})
+
+test('iPhone texts go through the catalog', () => {
+  const ios = new URL('../apps/ios/', import.meta.url)
+  const { strings } = JSON.parse(readFileSync(new URL('Shared/Localizable.xcstrings', ios), 'utf8'))
+  const problems = []
+
+  for (const folder of ['nuphos-ios/', 'Shared/', 'NuphosShare/', 'ShareSupport/']) {
+    const files = readdirSync(new URL(folder, ios), { recursive: true })
+
+    for (const file of files.filter((name) => name.endsWith('.swift'))) {
+      const swift = readFileSync(new URL(folder + file, ios), 'utf8')
+
+      for (const text of bareTexts(swift))
+        problems.push(`${file}: wrap in String(localized:): ${text}`)
+      for (const [, text] of swift.matchAll(SWIFT_LOCALIZED)) {
+        const key = text.replaceAll('\\"', '"').replaceAll('\\n', '\n')
+
+        if (!(key in strings) && /[A-Za-z]{2}/.test(key))
+          problems.push(`${file}: not in Localizable.xcstrings: ${key}`)
+      }
+    }
+  }
+
+  // Never shown: the app offers Archive only to someone who can use it.
+  const unreachable = 'Only someone in the task can archive it.'
+
+  assert.deepEqual(
+    problems.filter((problem) => !problem.endsWith(unreachable)),
+    [],
+  )
 })

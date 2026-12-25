@@ -11,6 +11,8 @@ import { useContentSize, useHudSettings } from './hud-shell-hooks.ts'
 import { HudPoint } from './HudPoint'
 import { PointAndAskCard } from './PointAndAskCard'
 import { resolveSkybergaPreloadApi } from './preload-adapter.ts'
+import { CloseJob } from './JobResults'
+import { useEndedJobs } from './useEndedJobs.ts'
 import { SkybergaBar } from './SkybergaBar'
 import { SkybergaHudView } from './SkybergaHud'
 import { SkybergaUnavailable } from './SkybergaUnavailable'
@@ -89,7 +91,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
     cropNow.current = selection?.selectionId ?? null
   }, [selection])
   const dictation = useDictation({
-    // What was said only ever fills a box. Sending it is the person's own Enter or click.
+    // Main sends what was heard to the end. What arrives here waits in a box for the person.
     onText: useCallback(
       (text: string, options?: { pointing?: boolean }) => {
         const said = text.trim()
@@ -121,16 +123,17 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
   })
 
   const { bar } = props
+  const job = useEndedJobs(bar?.update, snapshot?.sessionId ?? null)
   const barState = barView({
     snapshot,
     refused: hud.refused,
     live,
     recording: voice?.recording,
-    update: bar?.update,
+    update: job.update,
   })
   const { open, small, setOpen, hover } = useBarShape(
     barState.attention || Boolean(props.localNotice) || crop.unsent,
-    `${snapshot?.state === 'paused_human' ? 'paused' : ''}/${String(bar?.update.home)}`,
+    `${snapshot?.state === 'paused_human' ? 'paused' : ''}/${String(bar?.update.home)}/${barState.results.map(({ text }) => text).join()}`,
     dictated,
   )
 
@@ -163,7 +166,8 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
       // With no session there is nothing to retry but the start itself.
       if (snapshot) hud.resume()
       else void hud.start()
-    } else if (action === 'protectedApps') onOpenSettings('protectedApps')
+    } else if (action === 'dismiss') hud.resume()
+    else if (action === 'protectedApps') onOpenSettings('protectedApps')
     else if (action === 'openSettings' || action === 'testKey') onOpenSettings('jev')
   }
 
@@ -231,6 +235,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
           onOpen={setOpen}
           onMove={bar.onMove}
         >
+          {barState.toClose && <CloseJob onClose={job.close} />}
           {barState.ending && bar.onProof && (
             <HoldNotice ending={barState.ending} answer={bar.onProof} />
           )}

@@ -26,6 +26,9 @@
     <string name="fixed_open_agent">Buka tugas</string>
     <string name="fixed_schedule">Jadwal: %1$s (UTC)</string>
     <string name="fixed_webhook_when">Saat webhook masuk</string>
+    <string name="fixed_place_arrive">Saat Anda tiba di suatu tempat</string>
+    <string name="fixed_place_leave">Saat Anda meninggalkan suatu tempat</string>
+    <string name="fixed_place_run_body">Ini benar-benar dijalankan, dengan izin otomatisasi ini.</string>
     <string name="fixed_starting_computer">Memulai komputer…</string>
     <string name="fixed_you">Anda</string>
     <string name="fixed_for_ios">Mexerica untuk iOS</string>

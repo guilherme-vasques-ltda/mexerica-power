@@ -35,6 +35,8 @@ export type OttoConnection = {
   /** `reconnect`: Otto refused the key; the person pastes a new one. */
   status: 'active' | 'reconnect'
   botIds: string[]
+  /** Each Bot the person makes later in the app is added to `botIds` when it is made. */
+  newBots?: true
   createdAt: Date
   updatedAt: Date
 }

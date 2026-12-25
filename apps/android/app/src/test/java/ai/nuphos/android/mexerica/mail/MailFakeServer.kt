@@ -10,18 +10,22 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** The `/mexerica-mail/v1` routes with made-up mail. Answers are written as the server's contract writes them. */
 internal class MailFakeServer(var accounts: Int = 1) {
     class Call(val method: String, val path: String, val query: String?, val body: String)
 
-    val calls: MutableList<Call> = Collections.synchronizedList(mutableListOf())
+    val calls: MutableList<Call> = CopyOnWriteArrayList()
     var offered = true
     var active = true
     var features = emptyList<String>()
     /** Accounts that refuse every search. */
     var noSearch = emptySet<String>()
     var refuse: Pair<String, String>? = null
+    var folders = """[{"path":"INBOX","name":"INBOX","role":"inbox","unread":1},{"path":"Sent","name":"Sent","role":"sent","unread":0},{"path":"Projects","name":"Projects","role":"other","unread":0}]"""
+    /** Gmail's labels are a tree on screen; another provider's folders are a flat list. */
+    var provider = "imap"
     val gone: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
     @Volatile var draft: String? = null
     private var revision = 0
@@ -49,9 +53,9 @@ internal class MailFakeServer(var accounts: Int = 1) {
             if (path != "/state") active = path == "/activate"
             """{"mail":{"version":1,"providers":["imap"]${if (features.isEmpty()) "" else features.joinToString(",", ",\"features\":[", "]") { "\"$it\"" }}},"active":$active}"""
         }
-        path == "/accounts" && request.method == "GET" -> """{"accounts":[${ACCOUNTS.take(accounts).joinToString(",")}]}"""
+        path == "/accounts" && request.method == "GET" -> """{"accounts":[${ACCOUNTS.take(accounts).joinToString(",")}]}""".replace("\"provider\":\"imap\"", "\"provider\":\"$provider\"")
         path == "/accounts" -> { accounts = 1; """{"account":${ACCOUNTS[0]}}""" }
-        path.endsWith("/folders") -> """{"folders":[{"path":"INBOX","name":"INBOX","role":"inbox","unread":1},{"path":"Sent","name":"Sent","role":"sent","unread":0},{"path":"Projects","name":"Projects","role":"other","unread":0}]}"""
+        path.endsWith("/folders") -> """{"folders":$folders}"""
         path.endsWith("/messages") -> {
             val account = path.split("/")[2]
             val rows = if (account == "a1") listOf(row("m1", "Bia Souza", "Reforma da cozinha", "2026-12-22T13:05:00.000Z", false), row("m2", "Caio Lima", "Almoço na quinta?", "2026-12-21T15:20:00.000Z", true))

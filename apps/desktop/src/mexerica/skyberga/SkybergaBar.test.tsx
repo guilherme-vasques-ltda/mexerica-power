@@ -21,6 +21,7 @@ const { SkybergaHudApp } = await import('./SkybergaHudApp')
 const { SkybergaBar } = await import('./SkybergaBar')
 const { HudErrorBoundary } = await import('./HudErrorBoundary')
 const { BAR_SHRINK_MS } = await import('./useBarShape.ts')
+const { CLICK_GUARD_MS } = await import('./useClickGuard.ts')
 const { NO_ACTIVITY, barView } = await import('./bar-view.ts')
 const { BAR_LOCALES, BAR_PT_BR } = await import('./copy.bar.ts')
 const { createMemoryBridge } = await import('./memory-bridge.ts')
@@ -121,6 +122,11 @@ async function mount(snapshot: Snapshot | null, update: Partial<Update> = {}) {
         ;(on() as Element).dispatchEvent(
           new dom.PointerEvent(type, { bubbles: true, button: 0, ...more }) as unknown as Event,
         )
+        await settle()
+      }),
+    push: (next: Snapshot) =>
+      act(async () => {
+        session.push(next)
         await settle()
       }),
     ask: (target: string) =>
@@ -323,7 +329,7 @@ test('it shows what Live is sending whatever Skyberga is doing', () => {
   assert.deepEqual(onAir('live', 'live'), { mic: true, screen: true })
   assert.deepEqual(onAir('muted', 'live'), { mic: false, screen: true })
   assert.deepEqual(barView({ snapshot: fixtures.acting! }).onAir, { mic: false, screen: false })
-  // “Say stop” is only offered while something is listening.
+  // What is said to Live does not pause, so the bar never offers it as a way to stop.
   const scrolling = (mic: string) =>
     barView({
       snapshot: { ...fixtures.acting!, action: 'scroll' } as typeof fixtures.acting,
@@ -332,9 +338,10 @@ test('it shows what Live is sending whatever Skyberga is doing', () => {
       language: 'pt-BR',
     })
 
-  assert.equal(scrolling('live').title, 'Rolando… diga “pare”')
-  assert.equal(scrolling('muted').title, 'Rolando')
-  assert.equal(scrolling('muted').detail, 'Esc duas vezes pausa. Parar encerra.')
+  for (const mic of ['live', 'muted']) {
+    assert.equal(scrolling(mic).title, 'Rolando')
+    assert.equal(scrolling(mic).detail, 'Esc duas vezes pausa. Parar encerra.')
+  }
 })
 
 test('a pause says what Continue also puts back on the air', () => {
@@ -358,6 +365,146 @@ test('a pause says what Continue also puts back on the air', () => {
   assert.equal(barView({ snapshot: paused('manual') }).back, null)
 })
 
+test('a pause is only called one once what works outside the session stopped', () => {
+  const view = (halt: Update['halt'], reason = 'manual') =>
+    barView({
+      snapshot: paused(reason),
+      update: { ...NO_ACTIVITY, halt },
+      language: 'pt-BR',
+    })
+
+  assert.equal(view('stopped').title, 'Pausado')
+  assert.equal(view('stopped').warning, null)
+  // A pause the page heard of before main told how it went.
+  for (const halt of ['running', 'stopping'] as const) {
+    assert.equal(view(halt).title, 'Pausando…')
+    assert.equal(view(halt).detail, null)
+    assert.equal(view(halt).attention, false)
+  }
+  const unsure = view('unconfirmed')
+
+  assert.equal(unsure.title, 'Preciso de você')
+  assert.equal(unsure.warning, 'Não consegui confirmar que parei no Chrome. Confira lá.')
+  assert.equal(unsure.detail, null, 'it does not say that it stopped')
+  assert.equal(unsure.attention, true)
+  assert.equal(
+    view('unconfirmed', 'secureInput').detail,
+    'Saia do campo de senha e toque em Continuar.',
+    'the way out of a password field stays',
+  )
+  for (const reason of ['tapLost', 'disconnected']) {
+    for (const halt of ['running', 'stopping', 'unconfirmed'] as const)
+      assert.equal(view(halt, reason).detail, 'Continuar volta quando eu puder seguir.')
+    assert.match(view('stopped', reason).detail ?? '', /^Parei por segurança\. /)
+  }
+  for (const halt of ['running', 'stopping', 'unconfirmed'] as const) {
+    assert.equal(view(halt).action, 'resume')
+    assert.equal(view(halt).canResume, true)
+    assert.equal(view(halt).end, 'stop')
+  }
+  assert.equal(
+    barView({ snapshot: fixtures.acting!, update: { ...NO_ACTIVITY, halt: 'unconfirmed' } })
+      .warning,
+    null,
+  )
+})
+
+test('an unconfirmed stop is written on the bar, and Continue and Stop still work', async () => {
+  jest.useFakeTimers()
+  for (const [button, command] of [
+    ['Continue', 'resume'],
+    ['Stop', 'stop'],
+  ] as const) {
+    const r = await mount(paused('manual'), { halt: 'unconfirmed' })
+    const warning = () => r.container.querySelector('[data-bar-warning]')?.textContent
+
+    await r.wait(BAR_SHRINK_MS)
+    assert.notEqual(r.shape(), 'small', 'it does not shrink over something to check')
+    assert.equal(warning(), 'I could not confirm that I stopped in Chrome. Check it there.')
+    await r.click(button)
+    assert.deepEqual(r.commands, [command])
+    await r.render({ halt: 'stopped' })
+    assert.equal(warning(), undefined)
+  }
+})
+
+test('a pause says what is left, and the end says only what was confirmed', async () => {
+  const goal = (action: string, outcome: string) =>
+    ({ action, outcome }) as NonNullable<Update['job']>['goals'][number]
+  const view = (snapshot: Snapshot, update: Partial<Update>) =>
+    barView({ snapshot, update: { ...NO_ACTIVITY, ...update }, language: 'pt-BR' })
+  const half = {
+    over: false,
+    goals: [
+      goal('submit', 'uncertain'),
+      goal('message', 'waiting'),
+      goal('message', 'waiting'),
+      goal('note', 'waiting'),
+    ],
+    yours: false,
+  }
+
+  assert.equal(view(paused('manual'), { job: half }).left, 'Falta: Mensagem × 2 · Nota')
+  assert.deepEqual(view(fixtures.idle!, { job: half }).results, [])
+  const over = {
+    over: true,
+    goals: [goal('message', 'sent'), goal('note', 'skipped'), goal('submit', 'uncertain')],
+    yours: false,
+  }
+  const ended = view(fixtures.idle!, { job: over })
+
+  assert.deepEqual(
+    ended.results.map(({ outcome }) => outcome),
+    ['uncertain', 'sent', 'skipped'],
+  )
+  assert.match(ended.results[0]!.text, /Sem confirmação/)
+  assert.equal(ended.detail, null)
+  assert.equal(ended.attention, true)
+  const sure = view(fixtures.idle!, { job: { ...over, goals: [goal('message', 'sent')] } })
+
+  assert.equal(sure.attention, false)
+  assert.equal(sure.toClose, false)
+  assert.equal(view(paused('manual'), { job: over }).left, null)
+  assert.deepEqual(view(fixtures.idle!, { job: over, step: 'Digitando' }).results, [])
+  const yours = view(fixtures.idle!, { job: { ...over, yours: true } })
+
+  assert.equal(yours.title, 'Preciso de você')
+  assert.equal(yours.attention, true)
+  assert.match(yours.detail!, /protegida/)
+  jest.useFakeTimers()
+  const h = await mount(fixtures.idle!, { job: over })
+
+  assert.equal(h.container.querySelectorAll('[data-bar-results] li').length, 3)
+  await h.render({ job: half })
+  assert.equal(h.container.querySelector('[data-bar-results]'), null)
+  await h.render({ job: over })
+  await h.wait(BAR_SHRINK_MS * 2)
+  assert.equal(h.shape(), 'full', 'what was not confirmed does not shrink away')
+  const close = () => h.container.querySelector<HTMLButtonElement>('[data-bar-job-close]')
+
+  await h.fire('click', {}, close)
+  assert.equal(close(), null)
+  assert.equal(h.container.querySelector('[data-bar-results]'), null)
+  assert.deepEqual(h.commands, [], 'closing it is not a command')
+  await h.render({ job: { ...over } })
+  assert.equal(close(), null)
+  await h.render({ job: half })
+  await h.render({ job: over })
+  assert.ok(close(), 'another request that ended the same way shows again')
+  await h.render({ job: null })
+  await h.render({ job: { ...over, goals: [goal('note', 'saved')] } })
+  assert.equal(h.container.querySelectorAll('[data-bar-results] li').length, 2)
+  await h.wait(BAR_SHRINK_MS * 2)
+  assert.equal(h.shape(), 'full', 'later work does not take away what was not confirmed')
+  await h.fire('click', {}, close)
+  assert.equal(h.container.querySelector('[data-bar-results]'), null)
+  await h.render({ job: null })
+  assert.equal(h.container.querySelector('[data-bar-results]'), null)
+  const held = await mount(paused('manual'), { job: half })
+
+  assert.ok(held.container.querySelector('[data-bar-left]'))
+})
+
 test('a pause reads the same wherever it came from', () => {
   for (const reason of ['manual', 'escape', 'keyboard', 'mouse'])
     assert.equal(barView({ snapshot: paused(reason), language: 'pt-BR' }).title, 'Pausado')
@@ -373,9 +520,122 @@ test('one click pauses and one click continues, small or in full', async () => {
   assert.deepEqual(r.commands, ['pause'])
   assert.match(r.bar().textContent, /Paused/)
   assert.equal(r.shape(), 'full', 'a pause shows itself in full')
+  await r.wait(CLICK_GUARD_MS)
   await r.click('Continue')
   assert.deepEqual(r.commands, ['pause', 'resume'])
   assert.ok(r.button('Pause'))
+})
+
+/** One click of a row: `detail` is its place in the row, as the browser counts it. */
+const pressing = (r: Awaited<ReturnType<typeof mount>>) => async (detail: number) => {
+  const on = () => r.button('Pause') ?? r.button('Continue')
+
+  await r.fire('mousedown', { detail }, on)
+  await r.fire('click', { detail }, on)
+}
+
+test('Continue counts once it has been there for a moment', async () => {
+  jest.useFakeTimers()
+  const r = await mount(fixtures.acting!)
+  const press = pressing(r)
+
+  await press(1)
+  await press(1)
+  await r.wait(CLICK_GUARD_MS - 1)
+  await press(1)
+  assert.deepEqual(r.commands, ['pause'])
+  await r.wait(1)
+  const held = new dom.KeyboardEvent('keydown', {
+    key: 'Enter',
+    repeat: true,
+    bubbles: true,
+    cancelable: true,
+  })
+
+  r.button('Continue')!.dispatchEvent(held as unknown as Event)
+  assert.equal(held.defaultPrevented, true, 'a key held down does not press again')
+  await press(2)
+  assert.deepEqual(r.commands, ['pause', 'resume'], 'a row that began on Continue counts')
+})
+
+test('clicks in a row that began on Pause never continue, and a new click does', async () => {
+  jest.useFakeTimers()
+  const r = await mount(fixtures.acting!)
+  const press = pressing(r)
+
+  for (let detail = 1; detail <= 8; detail++) {
+    await press(detail)
+    await r.wait(CLICK_GUARD_MS - 100)
+  }
+  assert.deepEqual(r.commands, ['pause'])
+  await press(1)
+  assert.deepEqual(r.commands, ['pause', 'resume'])
+})
+
+test('a row pressed on Pause while the session paused by itself does not continue', async () => {
+  jest.useFakeTimers()
+  const r = await mount(fixtures.acting!)
+
+  await r.fire('mousedown', { detail: 1 }, () => r.button('Pause'))
+  await r.push({ ...paused('escape'), revision: 99 } as Snapshot)
+  await r.fire('click', { detail: 1 }, () => r.button('Continue'))
+  await r.wait(CLICK_GUARD_MS)
+  await pressing(r)(2)
+  assert.deepEqual(r.commands, [])
+  await pressing(r)(1)
+  assert.deepEqual(r.commands, ['resume'])
+})
+
+test('a row that continued and then paused does not continue again', async () => {
+  jest.useFakeTimers()
+  const r = await mount(paused('manual'))
+  const press = pressing(r)
+
+  for (const detail of [1, 2, 3, 4]) {
+    await r.wait(CLICK_GUARD_MS)
+    await press(detail)
+  }
+  assert.deepEqual(r.commands, ['resume', 'pause'])
+})
+
+test('a double click on Continue does not pause again, and one click on Pause counts at once', async () => {
+  jest.useFakeTimers()
+  for (const [detail, commands] of [
+    [2, ['resume']],
+    [1, ['resume', 'pause']],
+  ] as const) {
+    const r = await mount(paused('manual'))
+
+    await r.wait(CLICK_GUARD_MS)
+    await pressing(r)(1)
+    await pressing(r)(detail)
+    assert.deepEqual(r.commands, commands)
+  }
+})
+
+test('Continue counts its moment from when it can be used', async () => {
+  jest.useFakeTimers()
+  const r = await mount({ ...paused('secureInput'), canResume: false } as Snapshot)
+
+  await r.wait(CLICK_GUARD_MS * 2)
+  await r.push({ ...paused('secureInput'), canResume: true, revision: 99 } as Snapshot)
+  await r.click('Continue')
+  assert.deepEqual(r.commands, [])
+  await r.wait(CLICK_GUARD_MS)
+  await r.click('Continue')
+  assert.deepEqual(r.commands, ['resume'])
+})
+
+test('a bar that grows under the pointer does not make Continue wait again', async () => {
+  jest.useFakeTimers()
+  const r = await mount(paused('manual'))
+
+  await r.wait(BAR_SHRINK_MS)
+  assert.equal(r.shape(), 'small')
+  await r.fire('pointerover')
+  assert.equal(r.shape(), 'full')
+  await r.click('Continue')
+  assert.deepEqual(r.commands, ['resume'])
 })
 
 test('Stop ends the session', async () => {
@@ -547,4 +807,47 @@ test('around a camera nothing is drawn in the middle of the first line', async (
   assert.ok(line?.querySelector('img'))
   await r.render({ notch: null, home: false })
   assert.equal(r.container.querySelector('[data-bar-notch]'), null)
+})
+
+test('right after a request ran out one notice says it, and its button closes it without a retry', async () => {
+  const r = await mount({ ...fixtures.error_409!, error: 'approval_expired' } as Snapshot, {
+    missed: true,
+  })
+
+  assert.match(r.bar().textContent, /I need you/)
+  assert.doesNotMatch(r.container.textContent, /nobody answered/, 'said once')
+  assert.match(r.container.textContent, /Nothing was done\. Ask again\./)
+  assert.doesNotMatch(r.container.textContent, /Try again/)
+  const close = [...r.container.querySelectorAll('button')].find((b) => b.textContent === 'Got it')
+
+  await act(async () => {
+    close?.click()
+    await settle()
+  })
+  assert.deepEqual(r.commands, ['resume'], 'back to ready, and no step is asked for again')
+})
+
+test('a request nobody answered asks for the person, and says the step was not done', async () => {
+  const missed = (snapshot: Snapshot) =>
+    barView({ snapshot, update: { ...NO_ACTIVITY, missed: true }, language: 'pt-BR' })
+
+  for (const name of ['error_409', 'acting', 'idle']) {
+    const view = missed(fixtures[name]!)
+
+    assert.equal(view.title, 'Preciso de você')
+    assert.match(view.detail ?? '', /esse passo não foi feito/)
+    assert.equal(view.attention, true)
+  }
+  assert.doesNotMatch(missed(fixtures.stopped!).detail ?? '', /passo/)
+  const stopped = barView({ snapshot: paused('approvalExpired'), language: 'pt-BR' })
+
+  assert.equal(stopped.title, 'Pausado')
+  assert.match(stopped.detail ?? '', /O tempo para responder acabou/)
+  assert.equal(stopped.attention, true)
+  assert.equal(stopped.action, 'resume')
+  const r = await mount(fixtures.acting!, { missed: true })
+
+  assert.match(r.bar().textContent, /nobody answered/)
+  assert.deepEqual(r.commands, [], 'nothing goes on by itself')
+  assert.equal(r.bar().querySelector('.line-clamp-2'), null, 'what to do is never cut short')
 })

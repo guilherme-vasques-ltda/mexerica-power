@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db'
 import { closeDb, connectDb, db, withTransaction } from '@/lib/db'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
@@ -25,7 +26,11 @@ import { connectionNames } from './connection-names'
 import { catalogConnectionKey } from './connection-policy'
 import { createShareRequestRoutes, shareRequests } from './connection-share-requests'
 import { defaultConnectionPolicyDeps } from './connection-policy-routes'
-import { inheritConnectionPolicies, mongoConnectionPolicyStore } from './connection-policy-store'
+import {
+  allBotsOf,
+  inheritConnectionPolicies,
+  mongoConnectionPolicyStore,
+} from './connection-policy-store'
 import { MEXERICA_TEAM_DATA } from './team-data/registry'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -740,6 +745,43 @@ describe.skipIf(!mongoEnabled)('a member offering their own connection to the te
     )
   })
 
+  test("back with its owner, it stays with their own Bots only, never a project's Bot", async () => {
+    const id = await personal()
+    const real = createShareRequestRoutes(composioShareAdapter())
+    const bots = { own: `${member}-own`, project: `${member}-project` }
+
+    await agentConversations().insertMany(
+      Object.values(bots).map((sessionId) => ({
+        sessionId,
+        teamId: team,
+        userId: member,
+        avatar: 'base',
+        ...(sessionId === bots.project ? { projectBotOf: 'project-1' } : {}),
+      })) as never,
+    )
+    try {
+      await ask(id)
+      const [{ preview }] = await listed()
+
+      expect((await approve(id, { revision: preview.revision })).status).toBe(200)
+      await release(id, bots.own, member)
+      await release(id, bots.project, member)
+      expect(
+        (await appFor(member, 'EDITOR', team, real).request(`/r/${id}/unshare`, json({}))).status,
+      ).toBe(204)
+      const kept = await policies()
+        .find({ connection: catalogConnectionKey(id) })
+        .toArray()
+
+      expect(Object.fromEntries(kept.map((doc) => [doc.botId, doc.mode]))).toEqual({
+        [bots.own]: 'all',
+        [bots.project]: 'none',
+      })
+    } finally {
+      await agentConversations().deleteMany({ sessionId: { $in: Object.values(bots) } })
+    }
+  })
+
   /** Lists `other` on the shared row, as the administrator's list does. */
   const list = (id: string) =>
     composioConnections().updateOne({ _id: new ObjectId(id) }, [
@@ -1053,6 +1095,29 @@ describe.skipIf(!mongoEnabled)('a member offering their own connection to the te
 
     await ask(next, other)
     expect((await listed())[0].preview).toEqual(expect.objectContaining({ number: 2 }))
+  })
+
+  test("its owner's choice for all their Bots goes along and comes back; it is only theirs", async () => {
+    const id = await personal()
+
+    await release(id, allBotsOf(member), member)
+    await release(id, allBotsOf(other), other)
+    const modeOf = async (owner: string) =>
+      (
+        await mongoConnectionPolicyStore.read({
+          teamId: team,
+          botId: allBotsOf(owner),
+          connection: catalogConnectionKey(id),
+        })
+      )?.mode
+
+    await ask(id)
+    const [request] = await listed()
+
+    expect((await approve(id, { revision: request.preview.revision })).status).toBe(200)
+    expect([await modeOf(member), await modeOf(other)]).toEqual(['all', 'none'])
+    expect((await appFor(member).request(`/r/${id}/unshare`, { method: 'POST' })).status).toBe(204)
+    expect([await modeOf(member), await modeOf(other)]).toEqual(['all', 'none'])
   })
 
   test('a team connection made by an administrator is never taken back through here', async () => {

@@ -131,8 +131,10 @@ function setUpDom() {
 
 const wait = () => new Promise((resolve) => setTimeout(resolve, 20))
 
+let searching = false
+
 function Grid() {
-  const state = useOfficialMcpCards('team', () => true)
+  const state = useOfficialMcpCards('team', () => true, [], searching)
 
   if (state.detail) {
     return createElement(
@@ -146,8 +148,8 @@ function Grid() {
   return createElement(
     'div',
     null,
-    ...['sales', 'social', 'finance', 'media', 'document', 'research'].flatMap((category) =>
-      officialMcpCards(state, category).map(({ node }) => node),
+    ...['sales', 'social', 'finance', 'media', 'document', 'research', 'infrastructure'].flatMap(
+      (category) => officialMcpCards(state, category).map(({ node }) => node),
     ),
     createElement(OfficialMcpDialogs, { state }),
   )
@@ -217,8 +219,16 @@ test('the cards say what the person needs to sign in', async () => {
     ),
   )
 
-  for (const text of Object.values(needs)) assert.ok(view.text().includes(text), text)
+  for (const text of Object.values(needs)) assert.ok(!view.text().includes(text), 'not on the card')
   await view.unmount()
+  for (const [id, text] of Object.entries(needs)) {
+    const name = officialMcpName(id as keyof typeof needs)
+    const page = await render([provider({ id: id as keyof typeof needs, name })])
+
+    await page.click(page.card(`Open ${name}`))
+    assert.ok(page.text().includes(text), text)
+    await page.unmount()
+  }
 })
 
 test('each provider shows as a card, with its state', async () => {
@@ -233,23 +243,34 @@ test('each provider shows as a card, with its state', async () => {
     provider({ id: 'higgsfield', name: 'Higgsfield', available: false }),
   ])
 
-  for (const name of ['Titanos', 'Otto Doti', 'Visor Finance', 'Higgsfield'])
+  for (const name of ['Titanos', 'Otto Doti', 'Visor Finance'])
     assert.ok(view.text().includes(name), name)
+  assert.ok(!view.text().includes('Higgsfield'), 'not offered here, so not in the list')
   assert.ok(view.text().includes('Connected · no Bot allowed'))
   assert.ok(view.text().includes('Connected · Bots allowed: 2'))
-  assert.ok(
-    view
-      .text()
-      .includes('Not turned on yet · Your projects and image and video generations on Higgsfield.'),
-  )
   assert.ok(!view.text().includes('Not available on this server yet'))
   await view.unmount()
 })
 
+test('an account stays in the list when its server stops offering the provider', async () => {
+  const view = await render([
+    provider({
+      id: 'visor',
+      name: 'Visor Finance',
+      available: false,
+      connection: { ...connection, provider: 'visor' },
+    }),
+  ])
+
+  assert.ok(view.card('Open Visor Finance'))
+  await view.unmount()
+})
+
 test('a provider the server has not turned on says what is missing and copies the request', async () => {
+  searching = true
   const view = await render([provider({ id: 'titanos', name: 'Titanos', available: false })])
 
-  await view.click(view.card('Add Titanos'))
+  await view.click(view.card('Open Titanos'))
   assert.equal(calls.filter(({ name }) => name === 'start').length, 0)
   assert.equal(view.dom.document.querySelector('[role="dialog"]'), null)
   assert.ok(view.text().includes('Not turned on yet'))
@@ -272,13 +293,14 @@ test('a provider the server has not turned on says what is missing and copies th
     'Please turn on Titanos on our Mexerica server, so I can sign in with my account.',
   ])
   assert.equal(view.buttons('Copied').length, 1)
+  searching = false
   await view.unmount()
 })
 
 test('a click opens the page, never a sign-in, and Connect there signs in', async () => {
   const view = await render([provider({ id: 'titanos', name: 'Titanos' })])
 
-  await view.click(view.card('Add Titanos'))
+  await view.click(view.card('Open Titanos'))
   assert.equal(calls.filter(({ name }) => name === 'start').length, 0)
   assert.equal(view.dom.document.querySelector('[role="dialog"]'), null)
   assert.ok(view.text().includes('Connected accounts'))
@@ -295,7 +317,7 @@ test('a click opens the page, never a sign-in, and Connect there signs in', asyn
 test('a broad-only provider asks for the acceptance first, and only then signs in', async () => {
   const view = await render([provider({ id: 'helium10', name: 'Helium 10', broadOnly: true })])
 
-  await view.click(view.card('Add Helium 10'))
+  await view.click(view.card('Open Helium 10'))
   await view.click(view.buttons('Connect')[0])
   assert.equal(calls.filter(({ name }) => name === 'start').length, 0)
   assert.ok(view.text().includes('Broad permission'))
@@ -550,7 +572,7 @@ test('Keepa shows connection progress and explains the account limit', async () 
   const view = await render([keepa()])
 
   try {
-    await view.click(view.card('Add Keepa'))
+    await view.click(view.card('Open Keepa'))
     await view.click(view.buttons('Connect')[0])
     assert.ok(view.buttons('Connecting…')[0]?.hasAttribute('disabled'))
     assert.equal(

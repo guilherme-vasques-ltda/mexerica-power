@@ -19,6 +19,8 @@ export type QueuedChatTurn = {
   secretCard?: boolean
   /** The sender's client shows an undo for what was done without asking. */
   actionUndo?: boolean
+  /** That undo covers an edit in My tasks too. */
+  taskUndo?: boolean
   /** Chart types the sender's client can draw. */
   chartTypes?: string[]
   /** Chat UI blocks the sender's client can draw. */

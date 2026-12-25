@@ -52,7 +52,7 @@ const run = {
   userId: 'owner',
   streamId: 'stream',
   channelIds: [] as string[],
-  trace: { route: '/agent/chat', requestId: 'turn' },
+  trace: { route: '/agent/chat', requestId: 'http-request' },
 }
 const state = { current: () => run } as unknown as PreviewRunState
 const args = {
@@ -79,13 +79,21 @@ beforeEach(() => {
   })
 })
 
-function fixture(renames?: () => Promise<boolean>) {
+const checked = (clean = true, suspect = false, renames = false, asks = false) => ({
+  clean: () => Promise.resolve(clean),
+  edits: () => Promise.resolve(clean),
+  tasksAsk: () => Promise.resolve(asks),
+  suspect: () => Promise.resolve(suspect),
+  renames: () => Promise.resolve(renames),
+})
+
+function fixture(checks = checked()) {
   const layers: unknown[] = []
-  const turn = ownerReadTurn(args, [mount], state)
+  const turn = ownerReadTurn(args, [mount], state, 'turn')
   const waits: PreviewWait[] = []
 
   if (!turn) throw new Error('Missing turn')
-  const reads = readPermissions(turn, renames)
+  const reads = readPermissions(turn, checks)
 
   async function ask(fields: Record<string, unknown> = {}, mode = '', options = [always, once]) {
     const sent: OpenAbPermissionOutcome[] = []
@@ -149,13 +157,15 @@ test('only an app turn with the internal mount can use the native Claude request
     { actorUserId: 'other' },
     { endpoint: { provider: 'codex' } },
   ]) {
-    expect(ownerReadTurn({ ...args, ...change } as typeof args, [mount], state)).toBeUndefined()
+    expect(
+      ownerReadTurn({ ...args, ...change } as typeof args, [mount], state, 'turn'),
+    ).toBeUndefined()
   }
-  expect(ownerReadTurn(args, [], state)).toBeUndefined()
-  expect(ownerReadTurn(args, [mount, mount], state)).toBeUndefined()
+  expect(ownerReadTurn(args, [], state, 'turn')).toBeUndefined()
+  expect(ownerReadTurn(args, [mount, mount], state, 'turn')).toBeUndefined()
   const foreign = { ...mount, url: mount.url.replace('test', 'other') }
 
-  expect(ownerReadTurn(args, [foreign], state)).toBeUndefined()
+  expect(ownerReadTurn(args, [foreign], state, 'turn')).toBeUndefined()
 })
 
 test('reading the Tower and the person’s own areas never shows a card, with or without a label', async () => {
@@ -165,6 +175,7 @@ test('reading the Tower and the person’s own areas never shows a card, with or
     {},
     { toolCallId: 'labelled', rawInput: { label: 'Conferir Bots' } },
     tool('berga_directory', { label: 'Bots' }),
+    tool('berga_bots', { label: 'Seus Bots' }),
     tool('list_agent_runtimes', { label: 'Agentes' }),
     tool('berga_tower', { label: 'Torre', status: 'attention' }),
     {
@@ -242,9 +253,71 @@ test('ambiguous calls, nested tools, other tools and unattended runs still ask',
   expect(f.layers).not.toContain('berga_autonomy')
 })
 
+test('My tasks reached through the dispatcher skip the card; anything else in it asks', async () => {
+  const id = '0b7c3f8e-2d4a-4f6b-9c1e-5a7d9e3b2c10'
+  const through = (rawInput: unknown) => tool('nuphos_tool', rawInput)
+  const decided = async (fields: Record<string, unknown>, edits = true) => {
+    const f = fixture(checked(edits))
+
+    await f.ask(fields)
+
+    return f.layers.includes('berga_autonomy')
+  }
+  const edit = { id, date: '2026-12-29' }
+
+  for (const call of [
+    { tool: 'personal_tasks_list', arguments: {} },
+    { tool: 'personal_task_create', arguments: { title: 'Comprar pão' } },
+    { tool: 'personal_task_update', arguments: edit },
+  ])
+    expect(await decided(through(call))).toBe(true)
+  expect(await decided(tool('personal_task_update', edit))).toBe(true)
+  expect(await decided(tool('personal_task_update', edit), false)).toBe(false)
+  expect(await decided(through({ tool: 'personal_task_update', arguments: edit }), false)).toBe(
+    false,
+  )
+  for (const call of [
+    { tool: 'personal_task_delete', arguments: { id } },
+    { tool: 'personal_task_update', arguments: { title: 'Comprar pão' } },
+    { tool: 'personal_task_update', arguments: edit, extra: 1 },
+    { tool: 'personal_task_update' },
+    { tool: 'personal_note_create', arguments: { body: 'x' } },
+    { tool: 'update_task', arguments: { id } },
+    { tool: 'create_thread', arguments: { title: 'x' } },
+    null,
+  ])
+    expect(await decided(through(call))).toBe(false)
+  expect(
+    await decided({
+      ...through({ tool: 'personal_tasks_list', arguments: {} }),
+      name: 'Bash',
+    }),
+  ).toBe(false)
+})
+
+test('who asked to decide My tasks gets the card back, directly and through the dispatcher', async () => {
+  const id = '0b7c3f8e-2d4a-4f6b-9c1e-5a7d9e3b2c10'
+  const decided = async (fields: Record<string, unknown>) => {
+    const f = fixture(checked(true, false, false, true))
+
+    await f.ask(fields)
+
+    return f.layers.includes('berga_autonomy')
+  }
+
+  for (const [name, input] of [
+    ['personal_task_create', { title: 'Comprar pão' }],
+    ['personal_task_update', { id, date: '2026-12-29' }],
+  ] as const) {
+    expect(await decided(tool(name, input))).toBe(false)
+    expect(await decided(tool('nuphos_tool', { tool: name, arguments: input }))).toBe(false)
+  }
+  expect(await decided(tool('personal_tasks_list', {}))).toBe(true)
+})
+
 test('Berga renames a conversation without a card only where it can be undone', async () => {
   const renamed = async (input: unknown, may: boolean) => {
-    const f = fixture(() => Promise.resolve(may))
+    const f = fixture(checked(true, false, may))
 
     await f.ask(tool('rename_conversation', input))
 
@@ -255,6 +328,50 @@ test('Berga renames a conversation without a card only where it can be undone', 
   expect(await renamed({ title: 'Vendas' }, false)).toBe(false)
   for (const input of [{ title: '' }, { title: 'x', only_if_unnamed: true }, { title: 'x', to: 1 }])
     expect(await renamed(input, true)).toBe(false)
+})
+
+test('a turn that read from outside asks before what guides later turns; a suspicious one, before any write', async () => {
+  const free = async (fields: Record<string, unknown>, clean: boolean, suspect: boolean) => {
+    const f = fixture(checked(clean, suspect))
+
+    await f.ask(fields)
+
+    return f.layers.includes('berga_autonomy')
+  }
+  const lesson = {
+    scope: 'general',
+    words: 'Prefiro tópicos curtos',
+    meaning: 'Escrever em tópicos',
+  }
+  const later = [
+    tool('save_memory', { scope: 'personal', text: 'Gosta de café' }),
+    tool('berga_director_settings', { changes: { role: 'Coordenar o time' } }),
+    tool('berga_director_lessons', { action: 'teach', lesson }),
+  ]
+  const writes = [
+    tool('personal_task_create', { title: 'Comprar pão' }),
+    tool('personal_person_create', { name: 'Ana' }),
+    tool('personal_note_create', { body: 'Ideia' }),
+  ]
+  const reads = [
+    tool('berga_bots', {}),
+    tool('personal_tasks_list', {}),
+    tool('berga_director_settings', {}),
+    tool('berga_director_lessons', { action: 'list' }),
+  ]
+
+  for (const fields of later)
+    expect([
+      await free(fields, true, false),
+      await free(fields, false, false),
+      await free(fields, false, true),
+    ]).toEqual([true, false, false])
+  for (const fields of writes)
+    expect([await free(fields, false, false), await free(fields, false, true)]).toEqual([
+      true,
+      false,
+    ])
+  for (const fields of reads) expect(await free(fields, false, true)).toBe(true)
 })
 
 test('a chat that is no longer private, or a newer turn, asks again', async () => {

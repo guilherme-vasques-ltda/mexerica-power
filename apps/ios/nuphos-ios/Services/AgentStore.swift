@@ -726,7 +726,7 @@ final class AgentStore {
             let config = try JSONDecoder().decode(SessionConfigState.self, from: data)
             guard newModelRequest == request, selectedTeam?.id == team.id, newConversationRuntime?.id == runtime.id else { return }
             newModelConfig = config
-            newModelError = config.options.isEmpty ? "No models available. Try again." : nil
+            newModelError = config.options.isEmpty ? String(localized: "No models available. Try again.") : nil
         } catch {
             guard newModelRequest == request, selectedTeam?.id == team.id, newConversationRuntime?.id == runtime.id,
                   !Task.isCancelled else { return }
@@ -829,7 +829,12 @@ final class AgentStore {
     /// Mexerica (MEP-1429): the mode new conversations start in when nobody picked one.
     @ObservationIgnored lazy var approvalDefault = ApprovalDefaultModel(
         storage: UserDefaults.standard, keys: .init(account: LaunchCache.accountKey(token))
-    ) { [token] in try await NuphosAPI.botCapabilities(token: token) }
+    ) { [token] in
+        let answer = try await NuphosAPI.botCapabilities(token: token)
+        // Chats read this answer; the question itself always goes to the server (`ApprovalDefault.confirm`).
+        ReplyFailureOffers.shared.learn(answer, token: token)
+        return answer
+    }
 
     private var credentials = CredentialDraft()
     var credentialCatalog: CredentialCatalog? { credentials.catalog }
@@ -1018,7 +1023,7 @@ final class AgentStore {
             }
             rowActionFailure = RowActionFailure(
                 title: "Couldn't refresh jobs",
-                message: afterChange ? "Your change was saved, but the list could not refresh." : error.localizedDescription,
+                message: afterChange ? String(localized: "Your change was saved, but the list could not refresh.") : error.localizedDescription,
                 retry: { [weak self] in await self?.reload() }
             )
         }

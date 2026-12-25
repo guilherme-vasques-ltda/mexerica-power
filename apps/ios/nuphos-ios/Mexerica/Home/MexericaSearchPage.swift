@@ -146,9 +146,12 @@ struct MexericaSearchPage: View {
         var all: [(icon: String, title: String, destination: MexericaAccountSheet.Destination)] = []
         if store.selectedTeam != nil {
             if home.showsMail { all.append(("mail", String(localized: "mail.title"), .mail)) }
+            if home.showsDrive { all.append(("drive", String(localized: "Drive"), .drive)) }
             all += [("notes", String(localized: "Notes"), .notes), ("people", String(localized: "People"), .people),
                     ("tower", String(localized: "Control Tower"), .tower)]
-            if home.showsAgenda { all.append(("calendar", String(localized: "Automations agenda"), .agenda)) }
+            if home.showsAgenda {
+                all += [("repeat", String(localized: "Automations"), .automations), ("calendar", String(localized: "Automations agenda"), .agenda)]
+            }
             all += [("plugins", String(localized: "Mexerica Plugins"), .plugins), ("mcp", "MCP", .mcp)]
         }
         all += [("computer", String(localized: "Computers & runtimes"), .runtimes), ("vault", String(localized: "Vault"), .vault),

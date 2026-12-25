@@ -7,11 +7,13 @@ import { Button } from '../../components/ui/button'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
 import { sky } from './copy.ts'
+import { JobResults } from './JobResults'
+import { useClickGuard } from './useClickGuard.ts'
 
 import type { BarFrame, BarMove } from '../../../../../packages/skyberga/src/bar.ts'
 import type { BarView } from './bar-view.ts'
 import type { HudTone } from './hud-view.ts'
-import type { PointerEvent, ReactNode } from 'react'
+import type { PointerEvent, ReactNode, RefObject } from 'react'
 
 const DOT: Record<HudTone, string> = {
   neutral: 'bg-line-focus',
@@ -72,7 +74,13 @@ export type SkybergaBarProps = {
   children?: ReactNode
 }
 
-function Action({ view, small, resuming, onPause, onResume }: SkybergaBarProps) {
+type ActionProps = SkybergaBarProps & {
+  clickCounts: () => boolean
+  /** What the button was when the clicks in a row going on now began. */
+  beganRef: RefObject<BarView['action']>
+}
+
+function Action({ view, small, resuming, onPause, onResume, clickCounts, beganRef }: ActionProps) {
   if (!view.action) return null
   const resume = view.action === 'resume'
   const Icon = resume ? Play : Pause
@@ -86,7 +94,25 @@ function Action({ view, small, resuming, onPause, onResume }: SkybergaBarProps) 
       aria-label={label}
       title={label}
       disabled={resume && (!view.canResume || resuming)}
-      onClick={resume ? onResume : onPause}
+      // Pause and Continue share the place: Pause counts at once, Continue after a moment.
+      onKeyDown={(event) => {
+        if (event.repeat) event.preventDefault()
+      }}
+      onMouseDown={(event) => {
+        if (event.detail === 1) beganRef.current = view.action
+      }}
+      onClick={(event) => {
+        if (resume) {
+          // Clicks in a row that paused never continue. A key press has no detail.
+          if (clickCounts() && (event.detail === 0 || beganRef.current === 'resume')) onResume()
+
+          return
+        }
+        // The second click of a double click on Continue.
+        if (event.detail > 1 && !clickCounts()) return
+        beganRef.current = 'pause'
+        onPause()
+      }}
     >
       <Icon aria-hidden size={14} />
       {!small && label}
@@ -121,8 +147,25 @@ function Words({ view, small }: Pick<SkybergaBarProps, 'view' | 'small'>) {
         {view.onAir.screen && <OnAir icon={MonitorUp} label={sky('Sending your screen')} />}
       </p>
       {!small && view.detail && (
-        <p className="line-clamp-2 break-words text-[12px] leading-4 text-secondary">
+        // What the person has to do is never cut short.
+        <p
+          className={clsx(
+            'break-words text-[12px] leading-4 text-secondary',
+            !view.attention && 'line-clamp-2',
+          )}
+        >
           {view.detail}
+        </p>
+      )}
+      {!small && view.results.length > 0 && <JobResults results={view.results} />}
+      {!small && view.left && (
+        <p data-bar-left className="break-words text-[12px] leading-4 text-main">
+          {view.left}
+        </p>
+      )}
+      {!small && view.warning && (
+        <p data-bar-warning className="break-words text-[12px] leading-4 text-main">
+          {view.warning}
         </p>
       )}
       {!small && view.back && (
@@ -141,6 +184,10 @@ function Words({ view, small }: Pick<SkybergaBarProps, 'view' | 'small'>) {
 export function SkybergaBar(props: SkybergaBarProps) {
   const { view, small, open, frame, onEnd, onOpen, children } = props
   const drag = useDrag(props.onMove)
+  // Kept here, not in the button, which is drawn again when the bar changes size.
+  const clickCounts = useClickGuard(`${view.action ?? ''}/${String(view.canResume)}`)
+  const beganRef = useRef<BarView['action']>(null)
+  const action = <Action {...props} clickCounts={clickCounts} beganRef={beganRef} />
   const { notch, home } = frame
   const end = sky(view.end === 'stop' ? 'Stop' : 'Close')
   const End = view.end === 'stop' ? Square : X
@@ -207,7 +254,7 @@ export function SkybergaBar(props: SkybergaBarProps) {
             style={{ height: notch.height, minWidth: notch.width + 88 }}
           >
             {face}
-            <span className="flex gap-1.5">{small ? <Action {...props} /> : buttons}</span>
+            <span className="flex gap-1.5">{small ? action : buttons}</span>
           </div>
         )}
         <div
@@ -216,7 +263,7 @@ export function SkybergaBar(props: SkybergaBarProps) {
         >
           {!notch && face}
           <Words view={view} small={small} />
-          {!(notch && small) && <Action {...props} />}
+          {!(notch && small) && action}
           {!notch && buttons}
         </div>
         {!small && view.said && (

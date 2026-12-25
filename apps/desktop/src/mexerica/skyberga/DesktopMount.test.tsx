@@ -28,6 +28,7 @@ const { SKYBERGA_IPC } = await import('../../../../../packages/skyberga/src/v1.3
 const { skybergaFixtures } = await import('../../../../../packages/skyberga/src/fixtures.ts')
 const { DEFAULT_SETTINGS } = await import('./memory-settings.ts')
 const { DesktopHud } = await import('./DesktopHud')
+const { NO_ACTIVITY } = await import('./bar-view.ts')
 const { DesktopSettings } = await import('./DesktopSettings')
 const { unifiedSettingsGroups } = await import('../settings/catalog.ts')
 const { SKYBERGA_SECTION } = await import('./desktop-bridge.ts')
@@ -165,6 +166,34 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
   )
 })
 
+test('a pause is not called one until main says that everything stopped', async () => {
+  let answer = (_: unknown) => {}
+  const bar = new Promise((resolve) => {
+    answer = resolve
+  })
+  const ipc = {
+    invoke: async (channel: string, value?: { type: string }) => {
+      if (channel === HOST_IPC) return value?.type === 'barState' ? bar : 'conversation'
+
+      return channel === SKYBERGA_IPC.getSnapshot ? skybergaFixtures.paused_human : null
+    },
+    on: () => {},
+    removeListener: () => {},
+  }
+
+  Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc as never, true) })
+  const hud = await mount(DesktopHud)
+  const said = () => hud.querySelector('[data-skyberga-bar]')?.textContent ?? ''
+
+  assert.match(said(), /Pausing…/)
+  assert.doesNotMatch(said(), /Paused|I stopped/)
+  await act(async () => {
+    answer({ ...NO_ACTIVITY, halt: 'stopped' })
+    await bar
+  })
+  assert.match(said(), /Paused/)
+})
+
 test('a request that was cut or never came is said in the panel until the name is heard again', async () => {
   // The panel listens twice: the notices and the text box each on their own.
   const listeners = new Set<(event: unknown, value: unknown) => void>()
@@ -205,6 +234,9 @@ test('a request that was cut or never came is said in the panel until the name i
   assert.ok(says('Say “Skyberga” and what you want.'))
   await tell({ type: 'notice', code: 'request_missed' })
   assert.ok(says('Skyberga heard its name but no request.'))
+  await tell({ type: 'notice', code: 'request_unsure' })
+  assert.ok(says('Skyberga may not have heard all of it'))
+  await tell({ type: 'notice', code: 'request_missed' })
   await tell({ type: 'notice', code: 'anything_else' })
   assert.ok(says('Skyberga heard its name but no request.'))
 })
@@ -212,6 +244,9 @@ test('a request that was cut or never came is said in the panel until the name i
 test('only the selected conversation receives HUD text, settings and voice events', async () => {
   const actions: string[] = []
   const messages: string[] = []
+
+  type Land = (text: string, options: { send: boolean }) => void
+  const takes: Land[] = []
   const calls: unknown[][] = []
   const listeners = new Map<string, (event: unknown, value: unknown) => void>()
   const ipc = {
@@ -227,12 +262,16 @@ test('only the selected conversation receives HUD text, settings and voice event
   }
 
   mock.module('../../components/agent/panel/useVoiceDictation', () => ({
-    useVoiceDictation: () => ({
-      phase: { kind: 'idle' },
-      start: () => actions.push('start'),
-      stop: () => actions.push('stop'),
-      cancel: () => actions.push('cancel'),
-    }),
+    useVoiceDictation: (options: { onText: Land }) => {
+      takes.push(options.onText)
+
+      return {
+        phase: { kind: 'idle' },
+        start: () => actions.push('start'),
+        stop: (how?: { send?: boolean }) => actions.push(how?.send ? 'stop and send' : 'stop'),
+        cancel: () => actions.push('cancel'),
+      }
+    },
   }))
   const { ConversationControl } = await import('./ConversationControl')
   const Control = () =>
@@ -266,7 +305,13 @@ test('only the selected conversation receives HUD text, settings and voice event
     ask({ type: 'stopVoice' })
     ask({ type: 'settings', part: 'jev' })
   })
-  assert.deepEqual(actions, ['start', 'stop'])
+  assert.deepEqual(actions, ['start', 'stop and send'])
+  takes.at(-1)?.('said to the end', { send: true })
+  takes.at(-1)?.('ended on its own', { send: false })
+  assert.deepEqual(calls.slice(-2), [
+    [HOST_IPC, { type: 'transcript', text: 'said to the end', send: true }, 'session'],
+    [HOST_IPC, { type: 'transcript', text: 'ended on its own' }, 'session'],
+  ])
   assert.deepEqual(messages, ['message'])
   assert.deepEqual(opened, [SKYBERGA_SECTION])
 })

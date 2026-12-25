@@ -2,6 +2,7 @@
 
 ## Team Settings (`Settings → General`)
 - Edit team icon (preset or uploaded avatar) and name (up to 80 chars, Admin/Editor), and copy the Team ID.
+- **Team notice:** a short message (up to 200 characters, plain text) at the top of the app for everyone in the team. An administrator writes it on Desktop, picks how long it stays (1, 3, 7 or 30 days; 7 by default) and chooses **Publish**; **Remove notice** takes it down early. There is one notice at a time, and publishing replaces the current one; correcting its text keeps the end date unless another is picked. It shows on Desktop, iPhone and Android until it expires or the person closes it; closing counts only on that device, and a new notice shows again. Bots do not read it and cannot publish it, and it sends no notification or e-mail. It refuses text it recognizes as a key or password, but it does not catch every one, so never write one in a notice. The CLI does not show it, and an older server shows nothing.
 - **Allowed email domains (Admin, Desktop):** lets anyone with a verified e-mail on your company domain find and join the team. If you use a public e-mail provider and no domain is set, this section doesn't appear. If a domain is already set, any team administrator can see it and turn off joining by domain, even if their own account uses a public e-mail provider.
 - **Google OAuth client (Admin):** optionally bring your own Google Cloud OAuth credentials for Gmail, Drive, and Calendar.
 - In the Desktop app, **Settings → Appearance → In chat → Open Team › General** takes you to the team's **In chat** settings. Members can see the switches offered by the server; only team administrators can change them. They apply to the whole team and are on by default.
@@ -47,7 +48,7 @@ Choose how new conversations on this device start: **Approve automatically** (Fu
 - **Checked again before the first message.** Right before the first message of a conversation that would start with Full Access you never picked, the app asks the server again. If the server no longer checks destructive commands, or does not answer, the conversation starts in **Ask first**. Pressing Stop (or Esc in the CLI) during that moment keeps the message from being sent.
 - **A choice you made stays.** Picking a mode in Settings, in the composer of a new conversation on the home screen, or with `/full-access` in the CLI, is kept on that device and always wins over the default. If the app cannot read the saved choice, it asks first.
 - **Some conversations never get Full Access,** whatever you pick: Berga and conversations a webhook starts for a Bot.
-- **Full Access pauses for one reply** when **Hidden order check** is on and finds an order in something the Bot read. It comes back with the next reply.
+- **Full Access pauses** when **Hidden order check** is on and an order is found in something the Bot read. It comes back when you write to the Bot again in the app, or after 36 hours.
 - A new Bot starts in Full Access, as before; change it on the Bot's page.
 
 ## Destructive commands always ask, even with Full Access
