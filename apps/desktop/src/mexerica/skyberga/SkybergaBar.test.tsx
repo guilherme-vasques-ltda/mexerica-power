@@ -391,6 +391,11 @@ test('a pause is only called one once what works outside the session stopped', (
     'Saia do campo de senha e toque em Continuar.',
     'the way out of a password field stays',
   )
+  for (const reason of ['tapLost', 'disconnected']) {
+    for (const halt of ['running', 'stopping', 'unconfirmed'] as const)
+      assert.equal(view(halt, reason).detail, 'Continuar volta quando eu puder seguir.')
+    assert.match(view('stopped', reason).detail ?? '', /^Parei por segurança\. /)
+  }
   for (const halt of ['running', 'stopping', 'unconfirmed'] as const) {
     assert.equal(view(halt).action, 'resume')
     assert.equal(view(halt).canResume, true)

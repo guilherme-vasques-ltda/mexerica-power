@@ -28,6 +28,7 @@ export const BAR_PT_BR = {
   'Leave the password field, then choose Continue.': 'Saia do campo de senha e toque em Continuar.',
   'I stopped to be safe. Continue comes back when I can go on.':
     'Parei por segurança. Continuar volta quando eu puder seguir.',
+  'Continue comes back when I can go on.': 'Continuar volta quando eu puder seguir.',
   'It did not work': 'Não deu certo',
   Finished: 'Concluído',
   Pause: 'Pausar',
@@ -81,6 +82,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
       'Saia do campo da palavra-passe e escolha Continuar.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Parei por segurança. Continuar volta quando eu puder prosseguir.',
+    'Continue comes back when I can go on.': 'Continuar volta quando eu puder prosseguir.',
     'It did not work': 'Não resultou',
     Finished: 'Concluído',
     Pause: 'Pausar',
@@ -129,6 +131,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
       'Sal del campo de contraseña y elige Continuar.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Me he detenido por seguridad. Continuar volverá cuando pueda seguir.',
+    'Continue comes back when I can go on.': 'Continuar volverá cuando pueda seguir.',
     'It did not work': 'No ha funcionado',
     Finished: 'Terminado',
     Pause: 'Pausar',
@@ -177,6 +180,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
       'Salí del campo de contraseña y elegí Continuar.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Me detuve por seguridad. Continuar vuelve cuando pueda seguir.',
+    'Continue comes back when I can go on.': 'Continuar vuelve cuando pueda seguir.',
     'It did not work': 'No funcionó',
     Finished: 'Terminado',
     Pause: 'Pausar',
@@ -225,6 +229,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
       'Quittez le champ du mot de passe, puis choisissez Continuer.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Je me suis arrêté par sécurité. Continuer reviendra dès que je pourrai reprendre.',
+    'Continue comes back when I can go on.': 'Continuer reviendra dès que je pourrai reprendre.',
     'It did not work': 'Cela n’a pas marché',
     Finished: 'Terminé',
     Pause: 'Pause',
@@ -273,6 +278,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
       'Esci dal campo della password e scegli Continua.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Mi sono fermato per sicurezza. Continua tornerà quando potrò riprendere.',
+    'Continue comes back when I can go on.': 'Continua tornerà quando potrò riprendere.',
     'It did not work': 'Non ha funzionato',
     Finished: 'Finito',
     Pause: 'Pausa',
@@ -321,6 +327,8 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
       'Verlasse das Passwortfeld und wähle dann Fortsetzen.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Ich habe zur Sicherheit angehalten. Fortsetzen geht wieder, sobald ich weitermachen kann.',
+    'Continue comes back when I can go on.':
+      'Fortsetzen geht wieder, sobald ich weitermachen kann.',
     'It did not work': 'Das hat nicht geklappt',
     Finished: 'Fertig',
     Pause: 'Pause',
@@ -368,6 +376,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Leave the password field, then choose Continue.': 'Opuść pole hasła i wybierz Kontynuuj.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Zatrzymałem się dla bezpieczeństwa. Kontynuuj wróci, gdy będę mógł działać dalej.',
+    'Continue comes back when I can go on.': 'Kontynuuj wróci, gdy będę mógł działać dalej.',
     'It did not work': 'Nie udało się',
     Finished: 'Zakończono',
     Pause: 'Wstrzymaj',
@@ -416,6 +425,8 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
       'Выйдите из поля пароля и нажмите «Продолжить».',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Я остановился ради безопасности. «Продолжить» снова появится, когда можно будет работать.',
+    'Continue comes back when I can go on.':
+      '«Продолжить» снова появится, когда можно будет работать.',
     'It did not work': 'Не получилось',
     Finished: 'Готово',
     Pause: 'Пауза',
@@ -464,6 +475,8 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
       'Вийдіть із поля пароля й натисніть «Продовжити».',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Я зупинився заради безпеки. «Продовжити» повернеться, коли я зможу працювати далі.',
+    'Continue comes back when I can go on.':
+      '«Продовжити» повернеться, коли я зможу працювати далі.',
     'It did not work': 'Не вдалося',
     Finished: 'Готово',
     Pause: 'Пауза',
@@ -510,6 +523,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Leave the password field, then choose Continue.': '请离开密码框，然后选择“继续”。',
     'I stopped to be safe. Continue comes back when I can go on.':
       '为安全起见我停下了。可以继续时，“继续”会恢复可用。',
+    'Continue comes back when I can go on.': '可以继续时，“继续”会恢复可用。',
     'It did not work': '没有成功',
     Finished: '已完成',
     Pause: '暂停',
@@ -556,6 +570,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Leave the password field, then choose Continue.': '請離開密碼欄位，然後選擇「繼續」。',
     'I stopped to be safe. Continue comes back when I can go on.':
       '為了安全我停下來了。可以繼續時，「繼續」會恢復可用。',
+    'Continue comes back when I can go on.': '可以繼續時，「繼續」會恢復可用。',
     'It did not work': '沒有成功',
     Finished: '已完成',
     Pause: '暫停',
@@ -603,6 +618,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
       'パスワード欄から出て、「続ける」を選んでください。',
     'I stopped to be safe. Continue comes back when I can go on.':
       '安全のため止まりました。再開できるようになると「続ける」が使えます。',
+    'Continue comes back when I can go on.': '再開できるようになると「続ける」が使えます。',
     'It did not work': 'うまくいきませんでした',
     Finished: '完了',
     Pause: '一時停止',
@@ -651,6 +667,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
       '비밀번호 입력란에서 나온 뒤 계속을 선택하세요.',
     'I stopped to be safe. Continue comes back when I can go on.':
       '안전을 위해 멈췄어요. 이어서 할 수 있게 되면 계속을 다시 쓸 수 있어요.',
+    'Continue comes back when I can go on.': '이어서 할 수 있게 되면 계속을 다시 쓸 수 있어요.',
     'It did not work': '잘되지 않았어요',
     Finished: '완료',
     Pause: '일시 정지',
@@ -698,6 +715,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Leave the password field, then choose Continue.': 'ออกจากช่องรหัสผ่าน แล้วเลือกทำต่อ',
     'I stopped to be safe. Continue comes back when I can go on.':
       'ฉันหยุดเพื่อความปลอดภัย ปุ่มทำต่อจะกลับมาเมื่อไปต่อได้',
+    'Continue comes back when I can go on.': 'ปุ่มทำต่อจะกลับมาเมื่อไปต่อได้',
     'It did not work': 'ไม่สำเร็จ',
     Finished: 'เสร็จแล้ว',
     Pause: 'หยุดชั่วคราว',
@@ -746,6 +764,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
       'Keluar dari kolom kata sandi, lalu pilih Lanjutkan.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Saya berhenti demi keamanan. Lanjutkan akan aktif lagi saat saya bisa meneruskan.',
+    'Continue comes back when I can go on.': 'Lanjutkan akan aktif lagi saat saya bisa meneruskan.',
     'It did not work': 'Tidak berhasil',
     Finished: 'Selesai',
     Pause: 'Jeda',
@@ -794,6 +813,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
       'पासवर्ड वाली जगह से बाहर आएँ, फिर जारी रखें चुनें।',
     'I stopped to be safe. Continue comes back when I can go on.':
       'मैं सुरक्षा के लिए रुक गया। आगे बढ़ना संभव होने पर जारी रखें फिर चालू होगा।',
+    'Continue comes back when I can go on.': 'आगे बढ़ना संभव होने पर जारी रखें फिर चालू होगा।',
     'It did not work': 'काम नहीं हुआ',
     Finished: 'पूरा हुआ',
     Pause: 'रोकें',
@@ -842,6 +862,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
       'পাসওয়ার্ডের ঘর থেকে বেরিয়ে চালিয়ে যান বেছে নিন।',
     'I stopped to be safe. Continue comes back when I can go on.':
       'নিরাপত্তার জন্য থেমেছি। এগোনো সম্ভব হলে চালিয়ে যান আবার চালু হবে।',
+    'Continue comes back when I can go on.': 'এগোনো সম্ভব হলে চালিয়ে যান আবার চালু হবে।',
     'It did not work': 'কাজ হয়নি',
     Finished: 'শেষ হয়েছে',
     Pause: 'বিরতি',
@@ -890,6 +911,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
       'پاس ورڈ کے خانے سے باہر آئیں، پھر جاری رکھیں چنیں۔',
     'I stopped to be safe. Continue comes back when I can go on.':
       'میں حفاظت کے لیے رک گیا۔ آگے بڑھنا ممکن ہوا تو جاری رکھیں دوبارہ فعال ہوگا۔',
+    'Continue comes back when I can go on.': 'آگے بڑھنا ممکن ہوا تو جاری رکھیں دوبارہ فعال ہوگا۔',
     'It did not work': 'کام نہیں ہوا',
     Finished: 'مکمل',
     Pause: 'وقفہ',
@@ -938,6 +960,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
       'Esẽ pe ñe’ẽñemi rendágui ha eiporavo Eku’ejey.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Apyta tekorosãrã. Eku’ejey ojevýta ikatu vove aku’e.',
+    'Continue comes back when I can go on.': 'Eku’ejey ojevýta ikatu vove aku’e.',
     'It did not work': 'Ndoikói',
     Finished: 'Opáma',
     Pause: 'Mombyta sapy’a',

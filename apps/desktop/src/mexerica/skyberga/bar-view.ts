@@ -119,7 +119,9 @@ function pausedPart(
             secure
               ? 'Leave the password field, then choose Continue.'
               : lost
-                ? 'I stopped to be safe. Continue comes back when I can go on.'
+                ? halt === 'stopped'
+                  ? 'I stopped to be safe. Continue comes back when I can go on.'
+                  : 'Continue comes back when I can go on.'
                 : 'I stopped. Choose Continue when you want me back.',
           ),
     back: back ? say(COMES_BACK[back]) : null,
