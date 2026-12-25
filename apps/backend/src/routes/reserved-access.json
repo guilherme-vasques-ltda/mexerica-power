@@ -731,7 +731,10 @@
     "PUT /vault/devices/:id/computer",
     "POST /vault/devices/proof",
     "DELETE /vault/items/:name",
-    "PUT /vault/items/:name"
+    "PUT /vault/items/:name",
+    "GET /teams/:teamId/notice",
+    "PUT /teams/:teamId/notice",
+    "DELETE /teams/:teamId/notice"
   ],
   "target": [
     "GET /agent-journal/:sessionId",
@@ -836,6 +839,8 @@
     "PATCH /agent/triggers/:triggerId",
     "POST /agent/triggers/:triggerId/rotate-secret",
     "POST /agent/triggers/:triggerId/test-fire",
+    "GET /agent/triggers/:triggerId/items",
+    "PATCH /agent/triggers/:triggerId/items/:itemId",
     "GET /agent/triggers/:triggerId/usage",
     "GET /mcp",
     "POST /mcp",
@@ -872,6 +877,8 @@
     "PATCH /teams/:teamId/agent-triggers/:triggerId",
     "POST /teams/:teamId/agent-triggers/:triggerId/rotate-secret",
     "POST /teams/:teamId/agent-triggers/:triggerId/test-fire",
+    "GET /teams/:teamId/agent-triggers/:triggerId/items",
+    "PATCH /teams/:teamId/agent-triggers/:triggerId/items/:itemId",
     "GET /teams/:teamId/agent-triggers/:triggerId/usage",
     "DELETE /teams/:teamId/boards/:boardId",
     "GET /teams/:teamId/boards/:boardId",
