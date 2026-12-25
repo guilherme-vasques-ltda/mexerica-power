@@ -56,6 +56,15 @@ const KEYS: Record<string, string> = {
     'hI4_j-K5',
   ].join(''),
   slackApp: ['xapp-', '1-', 'A0B1C2D3E4F-', '1234567890123-', 'a1b2'.repeat(8)].join(''),
+  slackLegacy: ['xoxo-', '123456789012-', '123456789012-', 'aB1c'.repeat(6)].join(''),
+  slackWebhook: [
+    'https://hooks.',
+    'slack.com/services/',
+    'T0A1B2C3D4/',
+    'B0A1B2C3D4/',
+    'aB1c'.repeat(6),
+  ].join(''),
+  sendgridOther: ['SG', 'aB1c'.repeat(5), `${'aB1c'.repeat(11)}d`].join('.'),
   notion: ['ntn_', '12345678901', 'aB1cD'.repeat(7)].join(''),
   grafanaCloud: ['glc_', 'eyJ', 'aB1+cD2/'.repeat(6), '=='].join(''),
   grafanaAccount: ['glsa_', 'aB1c'.repeat(8), '_', '0123abcd'].join(''),
@@ -224,7 +233,7 @@ describe('text that only begins like a key', () => {
 
   test('names that share a beginning with a key are left alone', async () => {
     const names =
-      'npm_config_registry npm_lifecycle_event hf_transfer hf_hub_download lin_api_key_name sk_live_example glpat-exemplo github_pat_curto gsk_nome figd_nome shpat_nome pk_live_publica dapi dapier hvs.exemplo ops_eyes vcp_nome vcr_play cfk_nome dckr_pat_nome tskey-auth-nome xapp-nome ntn_nome glc_nome'
+      'npm_config_registry npm_lifecycle_event hf_transfer hf_hub_download lin_api_key_name sk_live_example glpat-exemplo github_pat_curto gsk_nome figd_nome shpat_nome pk_live_publica dapi dapier hvs.exemplo ops_eyes vcp_nome vcr_play cfk_nome dckr_pat_nome tskey-auth-nome xapp-nome ntn_nome glc_nome hooks.slack.com/services/ hooks.slack.com/docs secret_access_key: cofre SG.nome.arquivo'
 
     expect(toolUpdate(names)).toContain(names)
     expect(await stored(names)).toContain(names)
@@ -367,6 +376,32 @@ describe('a key in streamed text', () => {
     }
   })
 
+  for (const [kind, begins] of Object.entries({
+    databricks: 'dapi',
+    docker: 'dckr_pat_',
+    cloudflareKey: 'cfk_',
+    cloudflareUser: 'cfut_',
+    cloudflareAccount: 'cfat_',
+  }))
+    test(`${kind} right after an escaped percent sign shows at most how it begins`, async () => {
+      const key = KEYS[kind] ?? ''
+
+      for (const before of ['100%25', '100%2525']) {
+        const whole = `${before}${key} fim`
+
+        expect(redactTokenShapesSync(whole)).toMatch(/^100%(?:25)+\[REDACTED:[a-z]+\] fim$/)
+        expect(toolUpdate(whole)).not.toContain(key)
+        expect(await stored(whole)).not.toContain(key)
+        const cuts = Array.from(whole, (_, cut) => [whole.slice(0, cut), whole.slice(cut)])
+
+        for (const chunks of [Array.from(whole), ...cuts]) {
+          const shown = /^100%(?:25)+(\w*)\[REDACTED:[a-z]+\] fim$/.exec(stream(chunks).text)?.[1]
+
+          expect(begins).toStartWith(shown ?? 'not masked')
+        }
+      }
+    })
+
   test('an escaped address arrives unchanged wherever it is cut', () => {
     const text =
       'https://example.com/?next=%2Fdocs%2Fstart%3Fpage%3D2%26task%3Dnu%20fim 100% pronto'
@@ -466,6 +501,9 @@ describe('a key in streamed text', () => {
       ['sbp_', '0123456789abcdef'.repeat(2) + '01234567'],
       ['ntn_', `12345678901${'aB1cD'.repeat(7)}`],
       ['npm_', `12345${'aB1cD2'.repeat(5)}a`],
+      ['xoxo-', `123456789012-123456789012-${'aB1c'.repeat(6)}`],
+      ['hooks.slack.com/services/', `T0A1B2C3D4/B0A1B2C3D4/${'aB1c'.repeat(6)}`],
+      ['SECRET_ACCESS_KEY=', 'Zx9/'.repeat(10)],
     ] as const)
       for (const size of [1, 2, 3, 5, 8]) {
         const seen: string[] = []
@@ -525,6 +563,26 @@ describe('a key in streamed text', () => {
     for (let cut = 0; cut <= whole.length; cut++)
       expect(stream([whole.slice(0, cut), whole.slice(cut)]).text).not.toContain(secret)
     expect(stream(Array.from(whole)).text).toBe(redactTokenShapesSync(whole))
+  })
+
+  test('an AWS secret is masked whatever its name begins with', async () => {
+    const secret = 'Zx9/'.repeat(10)
+
+    for (const name of [
+      'SECRET_ACCESS_KEY=',
+      'R2_SECRET_ACCESS_KEY: "',
+      'AwsSecretAccessKey => ',
+    ]) {
+      const whole = `x\n${name}${secret}\nfim`
+      const masked = `x\n${name}[REDACTED:aws-secret]\nfim`
+
+      expect(redactTokenShapesSync(whole)).toBe(masked)
+      expect(toolUpdate(whole)).not.toContain(secret)
+      expect(await stored(whole)).not.toContain(secret)
+      expect(stream(Array.from(whole)).text).toBe(masked)
+      for (let cut = 0; cut <= whole.length; cut++)
+        expect(stream([whole.slice(0, cut), whole.slice(cut)]).text).toBe(masked)
+    }
   })
 
   test('a run longer than any key is not held forever', () => {

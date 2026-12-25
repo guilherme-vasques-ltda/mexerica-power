@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 // Key shapes the secretlint preset knows too, under its names, for the scans that cannot await it.
-export const PROVIDER_SHAPES: { kind: string; pattern: RegExp }[] = [
+export const PROVIDER_SHAPES: { kind: string; pattern: RegExp; group?: number }[] = [
   { kind: 'npm', pattern: /\bnpm_[A-Za-z0-9]{36}(?!\w)/dg },
   { kind: 'github-token', pattern: /\bgithub_pat_\w{60,}/dg },
   // A GitHub App token that carries a JWT: its number, then three parts. The first one is bounded,
@@ -14,7 +14,21 @@ export const PROVIDER_SHAPES: { kind: string; pattern: RegExp }[] = [
   { kind: 'huggingface', pattern: /\bhf_[A-Za-z]{34}(?![A-Za-z])/dg },
   { kind: 'groq', pattern: /\bgsk_[A-Za-z0-9]{52}(?![A-Za-z0-9])/dg },
   { kind: 'figma', pattern: /\bfigd_[\w-]{40,}/dg },
-  { kind: 'slack-token', pattern: /\bxapp-\d-[A-Za-z0-9-]{20,}/dg },
+  { kind: 'slack-token', pattern: /\bx(?:app|oxo)-(?=[A-Za-z-]{0,64}\d)[A-Za-z0-9-]{20,}/dg },
+  // An incoming webhook is a secret address: its three parts go, the public beginning stays.
+  {
+    kind: 'slack-token',
+    pattern: /\bhooks\.slack\.com\/services\/(T[A-Za-z0-9]+\/B[A-Za-z0-9]+\/[A-Za-z0-9]+)/dgi,
+    group: 1,
+  },
+  // SendGrid keys split at another point than the usual one: 69 characters in all.
+  { kind: 'sendgrid', pattern: /\bSG\.(?=[\w.-]{66}(?![\w-]))\w{1,64}\.[\w-]+/dg },
+  // An AWS secret key under a name that does not begin with `aws`, such as `R2_SECRET_ACCESS_KEY`.
+  {
+    kind: 'aws-secret',
+    pattern: /secret_?access_?key\\?["']?\s*(?:=>|[=:])\s*\\?["']?([A-Za-z0-9/+=]{40,})/dgi,
+    group: 1,
+  },
   { kind: 'notion', pattern: /\bntn_\d{11}[A-Za-z0-9]{35}(?![A-Za-z0-9])/dg },
   { kind: 'grafana', pattern: /\bglc_[A-Za-z0-9+/]{32,}={0,2}/dg },
   { kind: 'grafana', pattern: /\bglsa_[A-Za-z0-9]{32}_[A-Fa-f0-9]{8}/dg },
@@ -45,6 +59,8 @@ export const PROVIDER_STARTS = [
   'gsk_',
   'figd_',
   'xapp-',
+  'xoxo-',
+  'hooks.slack.com/services/',
   'ntn_',
   'glc_',
   'glsa_',

@@ -39,7 +39,7 @@ const KEY_CHARACTER = /[\w./+=~\-\p{Cf}\p{Default_Ignorable_Code_Point}]/u
 const KEY_START = new RegExp(String.raw`\b(?:${STARTS.join('|').replaceAll('.', '[.]')})`)
 const LAST_WORD = /(?<!\w)\w[\w-]*$/
 const AWS_VALUE = new RegExp(
-  String.raw`\b(?:${AWS_NAMES.join('|')})\\?["']?\s*[=:]?\s*\\?["']?[a-z0-9/+=]*$`,
+  String.raw`(?:\b(?:${AWS_NAMES.join('|')})|secret_?access_?key)\\?["']?\s*(?:=>|[=:])?\s*\\?["']?[a-z0-9/+=]*$`,
   'i',
 )
 const BEARER_VALUE = /\bBearer\s+[^\s"']*$/
