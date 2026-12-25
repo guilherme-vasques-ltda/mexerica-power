@@ -20,6 +20,9 @@ export const BAR_PT_BR = {
   'I need you': 'Preciso de você',
   'Answer below.': 'Responda abaixo.',
   Paused: 'Pausado',
+  'Pausing…': 'Pausando…',
+  'I could not confirm that I stopped in Chrome. Check it there.':
+    'Não consegui confirmar que parei no Chrome. Confira lá.',
   'I stopped. Choose Continue when you want me back.':
     'Parei. Toque em Continuar quando quiser que eu volte.',
   'Leave the password field, then choose Continue.': 'Saia do campo de senha e toque em Continuar.',
@@ -69,6 +72,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Preciso de si',
     'Answer below.': 'Responda abaixo.',
     Paused: 'Em pausa',
+    'Pausing…': 'A pausar…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Não consegui confirmar que parei no Chrome. Verifique lá.',
     'I stopped. Choose Continue when you want me back.':
       'Parei. Escolha Continuar quando quiser que eu volte.',
     'Leave the password field, then choose Continue.':
@@ -114,6 +120,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Te necesito',
     'Answer below.': 'Responde abajo.',
     Paused: 'En pausa',
+    'Pausing…': 'Pausando…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'No he podido confirmar que me haya detenido en Chrome. Compruébalo allí.',
     'I stopped. Choose Continue when you want me back.':
       'Me he detenido. Elige Continuar cuando quieras que vuelva.',
     'Leave the password field, then choose Continue.':
@@ -159,6 +168,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Te necesito',
     'Answer below.': 'Respondé abajo.',
     Paused: 'En pausa',
+    'Pausing…': 'Pausando…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'No pude confirmar que me haya detenido en Chrome. Revisalo ahí.',
     'I stopped. Choose Continue when you want me back.':
       'Me detuve. Elegí Continuar cuando quieras que vuelva.',
     'Leave the password field, then choose Continue.':
@@ -204,6 +216,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'J’ai besoin de vous',
     'Answer below.': 'Répondez ci-dessous.',
     Paused: 'En pause',
+    'Pausing…': 'Mise en pause…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Je n’ai pas pu confirmer que je me suis arrêté dans Chrome. Vérifiez là-bas.',
     'I stopped. Choose Continue when you want me back.':
       'Je me suis arrêté. Choisissez Continuer pour que je reprenne.',
     'Leave the password field, then choose Continue.':
@@ -249,6 +264,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Ho bisogno di te',
     'Answer below.': 'Rispondi qui sotto.',
     Paused: 'In pausa',
+    'Pausing…': 'Metto in pausa…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Non ho potuto confermare di essermi fermato in Chrome. Controlla lì.',
     'I stopped. Choose Continue when you want me back.':
       'Mi sono fermato. Scegli Continua quando vuoi che riprenda.',
     'Leave the password field, then choose Continue.':
@@ -294,6 +312,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Ich brauche dich',
     'Answer below.': 'Antworte unten.',
     Paused: 'Pausiert',
+    'Pausing…': 'Wird pausiert…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Ich konnte nicht bestätigen, dass ich in Chrome angehalten habe. Bitte dort nachsehen.',
     'I stopped. Choose Continue when you want me back.':
       'Ich habe angehalten. Wähle Fortsetzen, wenn ich weitermachen soll.',
     'Leave the password field, then choose Continue.':
@@ -339,6 +360,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Potrzebuję Cię',
     'Answer below.': 'Odpowiedz poniżej.',
     Paused: 'Wstrzymano',
+    'Pausing…': 'Wstrzymuję…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Nie udało mi się potwierdzić zatrzymania w Chrome. Sprawdź tam.',
     'I stopped. Choose Continue when you want me back.':
       'Zatrzymałem się. Wybierz Kontynuuj, gdy mam wrócić.',
     'Leave the password field, then choose Continue.': 'Opuść pole hasła i wybierz Kontynuuj.',
@@ -383,6 +407,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Нужна ваша помощь',
     'Answer below.': 'Ответьте ниже.',
     Paused: 'На паузе',
+    'Pausing…': 'Ставлю на паузу…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Не удалось подтвердить остановку в Chrome. Проверьте там.',
     'I stopped. Choose Continue when you want me back.':
       'Я остановился. Нажмите «Продолжить», когда мне вернуться.',
     'Leave the password field, then choose Continue.':
@@ -428,6 +455,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Потрібна ваша допомога',
     'Answer below.': 'Дайте відповідь нижче.',
     Paused: 'На паузі',
+    'Pausing…': 'Призупиняю…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Не вдалося підтвердити зупинку в Chrome. Перевірте там.',
     'I stopped. Choose Continue when you want me back.':
       'Я зупинився. Натисніть «Продовжити», коли мені повернутися.',
     'Leave the password field, then choose Continue.':
@@ -473,6 +503,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': '需要你',
     'Answer below.': '请在下方回答。',
     Paused: '已暂停',
+    'Pausing…': '正在暂停…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      '我无法确认已在 Chrome 中停止。请到那里查看。',
     'I stopped. Choose Continue when you want me back.': '我停下了。想让我继续时，请选择“继续”。',
     'Leave the password field, then choose Continue.': '请离开密码框，然后选择“继续”。',
     'I stopped to be safe. Continue comes back when I can go on.':
@@ -515,6 +548,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': '需要你',
     'Answer below.': '請在下方回答。',
     Paused: '已暫停',
+    'Pausing…': '正在暫停…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      '我無法確認已在 Chrome 中停止。請到那裡查看。',
     'I stopped. Choose Continue when you want me back.':
       '我停下來了。想讓我繼續時，請選擇「繼續」。',
     'Leave the password field, then choose Continue.': '請離開密碼欄位，然後選擇「繼續」。',
@@ -558,6 +594,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'あなたの操作が必要です',
     'Answer below.': '下で答えてください。',
     Paused: '一時停止中',
+    'Pausing…': '一時停止しています…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Chrome で停止できたか確認できませんでした。Chrome を確認してください。',
     'I stopped. Choose Continue when you want me back.':
       '止まりました。再開するときは「続ける」を選んでください。',
     'Leave the password field, then choose Continue.':
@@ -603,6 +642,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': '도움이 필요해요',
     'Answer below.': '아래에서 답해 주세요.',
     Paused: '일시 정지됨',
+    'Pausing…': '일시 정지하는 중…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Chrome에서 멈췄는지 확인하지 못했습니다. Chrome에서 확인해 주세요.',
     'I stopped. Choose Continue when you want me back.':
       '멈췄어요. 다시 시작하려면 계속을 선택하세요.',
     'Leave the password field, then choose Continue.':
@@ -648,6 +690,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'ต้องการคุณ',
     'Answer below.': 'ตอบด้านล่าง',
     Paused: 'หยุดชั่วคราว',
+    'Pausing…': 'กำลังหยุดชั่วคราว…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'ยืนยันไม่ได้ว่าหยุดใน Chrome แล้ว โปรดตรวจสอบที่นั่น',
     'I stopped. Choose Continue when you want me back.':
       'ฉันหยุดแล้ว เลือกทำต่อเมื่ออยากให้ฉันกลับมา',
     'Leave the password field, then choose Continue.': 'ออกจากช่องรหัสผ่าน แล้วเลือกทำต่อ',
@@ -692,6 +737,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Saya butuh Anda',
     'Answer below.': 'Jawab di bawah.',
     Paused: 'Dijeda',
+    'Pausing…': 'Menjeda…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Saya tidak dapat memastikan sudah berhenti di Chrome. Periksa di sana.',
     'I stopped. Choose Continue when you want me back.':
       'Saya berhenti. Pilih Lanjutkan jika ingin saya kembali.',
     'Leave the password field, then choose Continue.':
@@ -737,6 +785,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'आपकी ज़रूरत है',
     'Answer below.': 'नीचे जवाब दें।',
     Paused: 'रुका हुआ',
+    'Pausing…': 'रोका जा रहा है…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'मैं पक्का नहीं कर सका कि Chrome में काम रुक गया है। वहाँ जाँच लें।',
     'I stopped. Choose Continue when you want me back.':
       'मैं रुक गया हूँ। मुझे वापस लाने के लिए जारी रखें चुनें।',
     'Leave the password field, then choose Continue.':
@@ -782,6 +833,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'আপনাকে দরকার',
     'Answer below.': 'নিচে উত্তর দিন।',
     Paused: 'বিরতিতে',
+    'Pausing…': 'বিরতি দেওয়া হচ্ছে…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Chrome-এ থেমেছি কি না নিশ্চিত করতে পারিনি। সেখানে দেখে নিন।',
     'I stopped. Choose Continue when you want me back.':
       'আমি থেমেছি। আমাকে ফেরাতে চাইলে চালিয়ে যান বেছে নিন।',
     'Leave the password field, then choose Continue.':
@@ -827,6 +881,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'آپ کی ضرورت ہے',
     'Answer below.': 'نیچے جواب دیں۔',
     Paused: 'وقفے پر',
+    'Pausing…': 'وقفہ ہو رہا ہے…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'میں تصدیق نہیں کر سکا کہ Chrome میں کام رک گیا ہے۔ وہاں دیکھ لیں۔',
     'I stopped. Choose Continue when you want me back.':
       'میں رک گیا ہوں۔ مجھے واپس لانے کے لیے جاری رکھیں چنیں۔',
     'Leave the password field, then choose Continue.':
@@ -872,6 +929,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Aikotevẽ nderehe',
     'Answer below.': 'Embohovái iguýpe.',
     Paused: 'Opytu’u',
+    'Pausing…': 'Opytu’u hína…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Ndaikatúi amoañete apytaha Chrome-pe. Ehecha upépe.',
     'I stopped. Choose Continue when you want me back.':
       'Apyta. Eiporavo Eku’ejey reipotárõ ajevy.',
     'Leave the password field, then choose Continue.':

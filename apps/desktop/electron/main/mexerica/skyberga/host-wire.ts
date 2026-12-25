@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
-import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
+import { HALTS, WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
 
 import type { BarMove, BarProof, BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { QuickRunError } from './quick-runner-types.ts'
@@ -71,8 +71,9 @@ const notice = (v: unknown) =>
     (v.to === null || isBarDestination(v.to)))
 
 export const isBarUpdate = (v: unknown): v is BarUpdate =>
-  fields(v, ['step', 'needs', 'hold', 'notch', 'home', 'ending']) &&
+  fields(v, ['step', 'needs', 'hold', 'notch', 'home', 'ending', 'halt']) &&
   notice(v.ending) &&
+  HALTS.some((halt) => halt === v.halt) &&
   line(v.step) &&
   line(v.needs) &&
   typeof v.hold === 'boolean' &&

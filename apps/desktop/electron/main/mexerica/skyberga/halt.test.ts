@@ -72,9 +72,15 @@ test('it is paused only when every executor stopped, and each is asked once', as
 
 test('with no executor outside the session, a pause is a pause at once', () => {
   const r = rig()
+  const seen: string[] = []
 
+  r.halt.onHaltChange(() => seen.push(r.halt.halt()))
   r.state('paused_human')
   assert.equal(r.halt.halt(), 'stopped')
+  r.state('idle')
+  r.state('paused_human')
+  r.state('stopped')
+  assert.deepEqual(seen, ['stopped', 'running', 'stopped', 'running'], 'each change is told once')
 })
 
 test('the go-ahead waits for the stop, and a new pause meanwhile keeps the same stop', async () => {

@@ -364,6 +364,64 @@ test('a pause says what Continue also puts back on the air', () => {
   assert.equal(barView({ snapshot: paused('manual') }).back, null)
 })
 
+test('a pause is only called one once what works outside the session stopped', () => {
+  const view = (halt: Update['halt'], reason = 'manual') =>
+    barView({
+      snapshot: paused(reason),
+      update: { ...NO_ACTIVITY, halt },
+      language: 'pt-BR',
+    })
+
+  assert.equal(view('stopped').title, 'Pausado')
+  assert.equal(view('stopped').warning, null)
+  // A pause the page heard of before main told how it went.
+  for (const halt of ['running', 'stopping'] as const) {
+    assert.equal(view(halt).title, 'Pausando…')
+    assert.equal(view(halt).detail, null)
+    assert.equal(view(halt).attention, false)
+  }
+  const unsure = view('unconfirmed')
+
+  assert.equal(unsure.title, 'Preciso de você')
+  assert.equal(unsure.warning, 'Não consegui confirmar que parei no Chrome. Confira lá.')
+  assert.equal(unsure.detail, null, 'it does not say that it stopped')
+  assert.equal(unsure.attention, true)
+  assert.equal(
+    view('unconfirmed', 'secureInput').detail,
+    'Saia do campo de senha e toque em Continuar.',
+    'the way out of a password field stays',
+  )
+  for (const halt of ['running', 'stopping', 'unconfirmed'] as const) {
+    assert.equal(view(halt).action, 'resume')
+    assert.equal(view(halt).canResume, true)
+    assert.equal(view(halt).end, 'stop')
+  }
+  assert.equal(
+    barView({ snapshot: fixtures.acting!, update: { ...NO_ACTIVITY, halt: 'unconfirmed' } })
+      .warning,
+    null,
+  )
+})
+
+test('an unconfirmed stop is written on the bar, and Continue and Stop still work', async () => {
+  jest.useFakeTimers()
+  for (const [button, command] of [
+    ['Continue', 'resume'],
+    ['Stop', 'stop'],
+  ] as const) {
+    const r = await mount(paused('manual'), { halt: 'unconfirmed' })
+    const warning = () => r.container.querySelector('[data-bar-warning]')?.textContent
+
+    await r.wait(BAR_SHRINK_MS)
+    assert.notEqual(r.shape(), 'small', 'it does not shrink over something to check')
+    assert.equal(warning(), 'I could not confirm that I stopped in Chrome. Check it there.')
+    await r.click(button)
+    assert.deepEqual(r.commands, [command])
+    await r.render({ halt: 'stopped' })
+    assert.equal(warning(), undefined)
+  }
+})
+
 test('a pause reads the same wherever it came from', () => {
   for (const reason of ['manual', 'escape', 'keyboard', 'mouse'])
     assert.equal(barView({ snapshot: paused(reason), language: 'pt-BR' }).title, 'Pausado')
