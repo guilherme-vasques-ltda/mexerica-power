@@ -592,7 +592,10 @@ async function init(): Promise<void> {
   setLocale(settings.language)
   applyTheme(settings.theme)
   auth = await loadAuth()
-  // The panel starts empty for each sign-in.
+  // The panel starts empty for each sign-in, and nothing leaves until the new one has its team.
+  cancelActiveVoice()
+  detachActiveRunUiOnly()
+  activeTeamId = ''
   unsentMessages = []
   attachedPage = null
   attachedFiles = []

@@ -551,6 +551,53 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     expect(sent).toEqual([])
   }, 20_000)
 
+  test.each([
+    ['its file uploads', '/put', sendWithFile],
+    [
+      'it is about to be posted',
+      '/links',
+      async () => {
+        hold('/links')
+        await type('for A')
+        await press('btn-send')
+        await waitFor((now) => now.shown === 1)
+      },
+    ],
+  ])(
+    'a session saved over the current one while %s never gets the message',
+    async (_, step, start) => {
+      await start()
+      hold('/teams')
+      await signIn('u2')
+      await Bun.sleep(300)
+      held[step]!.resolve()
+      await Bun.sleep(300)
+      expect(sent).toEqual([])
+      held['/teams']!.resolve()
+      await Bun.sleep(300)
+      expect(await state()).toMatchObject({ chat: 'Bot A', box: '', files: [], shown: 0 })
+      expect(sent).toEqual([])
+      await type('mine')
+      await press('btn-send')
+      await waitFor((now) => now.shown === 1 && now.send === 'Send')
+      expect(sent).toEqual(['A: mine'])
+    },
+    20_000,
+  )
+
+  test('nothing is sent from the old screen while another session loads', async () => {
+    await type('for A')
+    hold('/teams')
+    await signIn('u2')
+    await Bun.sleep(300)
+    await press('btn-send')
+    await Bun.sleep(300)
+    expect(sent).toEqual([])
+    held['/teams']!.resolve()
+    await waitFor((now) => now.box === '')
+    expect(sent).toEqual([])
+  }, 20_000)
+
   test('text alone comes back too when stopped just before it leaves', async () => {
     hold('/links')
     await type('for A')
