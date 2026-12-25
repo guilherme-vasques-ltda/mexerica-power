@@ -105,7 +105,9 @@ export function useMemberActions({
         toast.apiError(t('Invitation sent, but list refresh failed'), refreshErr)
       }
     } catch (err) {
-      toast.apiError(t('Invite failed'), err)
+      toast.apiError(t('Invite failed'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setInviteSubmitting(false)
     }
