@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 use crate::media::{
-    audio_extension, format_bytes, resize_and_compress, AUDIO_MAX_DOWNLOAD, IMAGE_MAX_DOWNLOAD,
+    audio_extension, open_download, read_limited_chunks, resize_and_compress, AUDIO_MAX_DOWNLOAD,
+    IMAGE_MAX_DOWNLOAD,
 };
 use crate::schema::*;
 use crate::store;
@@ -216,100 +217,35 @@ async fn build_gateway_event_from_line_event(
     let text = msg.text.as_deref().unwrap_or("");
     let mut attachments = Vec::new();
 
-    if msg.message_type == "image" {
-        match msg
-            .content_provider
-            .as_ref()
-            .map(|provider| provider.provider_type.as_str())
-        {
-            Some("external") => {
-                let original = msg
-                    .content_provider
-                    .as_ref()
-                    .and_then(|provider| provider.original_content_url.as_deref())
-                    .unwrap_or("unknown");
-                warn!(
-                    message_id = %msg.id,
-                    external_content_host = %sanitize_line_external_url_for_log(original),
-                    "LINE external image content is not supported yet"
-                );
-                attachments.push(Attachment {
-                    attachment_type: "image".into(),
-                    filename: format!("line_{}.jpg", msg.id),
-                    mime_type: "image/jpeg".into(),
-                    data: String::new(),
-                    size: 0,
-                    path: None,
-                    status: Some("unsupported format: external content not supported".into()),
-                });
+    if let kind @ ("image" | "audio") = msg.message_type.as_str() {
+        let (ext, mime_type) = match kind {
+            "image" => ("jpg", "image/jpeg"),
+            _ => ("audio", "audio/ogg"),
+        };
+        let rejected = |reason: &str| {
+            Attachment::rejected(kind, format!("line_{}.{ext}", msg.id), mime_type, 0, reason)
+        };
+        let provider = msg.content_provider.as_ref();
+        let external = provider.filter(|provider| provider.provider_type == "external");
+        attachments.push(if let Some(provider) = external {
+            let original = provider.original_content_url.as_deref().unwrap_or("unknown");
+            warn!(
+                message_id = %msg.id,
+                kind,
+                external_content_host = %sanitize_line_external_url_for_log(original),
+                "LINE external content is not supported yet"
+            );
+            rejected("unsupported format: external content not supported")
+        } else if let Some(access_token) = line_access_token {
+            if kind == "image" {
+                download_line_image(client, access_token, &msg.id, data_api_base).await
+            } else {
+                download_line_audio(client, access_token, &msg.id, data_api_base).await
             }
-            _ => {
-                if let Some(access_token) = line_access_token {
-                    attachments.push(
-                        download_line_image(client, access_token, &msg.id, data_api_base).await,
-                    );
-                } else {
-                    warn!(message_id = %msg.id, "LINE image received but LINE_CHANNEL_ACCESS_TOKEN is not configured");
-                    attachments.push(Attachment {
-                        attachment_type: "image".into(),
-                        filename: format!("line_{}.jpg", msg.id),
-                        mime_type: "image/jpeg".into(),
-                        data: String::new(),
-                        size: 0,
-                        path: None,
-                        status: Some("configuration error: service not configured".into()),
-                    });
-                }
-            }
-        }
-    }
-
-    if msg.message_type == "audio" {
-        match msg
-            .content_provider
-            .as_ref()
-            .map(|provider| provider.provider_type.as_str())
-        {
-            Some("external") => {
-                let original = msg
-                    .content_provider
-                    .as_ref()
-                    .and_then(|provider| provider.original_content_url.as_deref())
-                    .unwrap_or("unknown");
-                warn!(
-                    message_id = %msg.id,
-                    external_content_host = %sanitize_line_external_url_for_log(original),
-                    "LINE external audio content is not supported yet"
-                );
-                attachments.push(Attachment {
-                    attachment_type: "audio".into(),
-                    filename: format!("line_{}.audio", msg.id),
-                    mime_type: "audio/ogg".into(),
-                    data: String::new(),
-                    size: 0,
-                    path: None,
-                    status: Some("unsupported format: external content not supported".into()),
-                });
-            }
-            _ => {
-                if let Some(access_token) = line_access_token {
-                    attachments.push(
-                        download_line_audio(client, access_token, &msg.id, data_api_base).await,
-                    );
-                } else {
-                    warn!(message_id = %msg.id, "LINE audio received but LINE_CHANNEL_ACCESS_TOKEN is not configured");
-                    attachments.push(Attachment {
-                        attachment_type: "audio".into(),
-                        filename: format!("line_{}.audio", msg.id),
-                        mime_type: "audio/ogg".into(),
-                        data: String::new(),
-                        size: 0,
-                        path: None,
-                        status: Some("configuration error: service not configured".into()),
-                    });
-                }
-            }
-        }
+        } else {
+            warn!(message_id = %msg.id, kind, "LINE media received but LINE_CHANNEL_ACCESS_TOKEN is not configured");
+            rejected("configuration error: service not configured")
+        });
     }
 
     let event_text = text;
@@ -413,68 +349,20 @@ pub async fn download_line_image(
         status: Some(reason),
     };
 
-    let mut resp = match client
-        .get(format!(
-            "{}/v2/bot/message/{}/content",
-            api_base, message_id
-        ))
-        .bearer_auth(access_token)
-        .send()
-        .await
-    {
-        Ok(resp) => resp,
-        Err(e) => {
-            warn!(message_id, error = %e, "LINE image download failed");
-            return rejected(0, "download failed: network error".into());
+    let request = client
+        .get(format!("{api_base}/v2/bot/message/{message_id}/content"))
+        .bearer_auth(access_token);
+    let downloaded = match open_download(request).await {
+        Ok(resp) => read_limited_chunks(resp, IMAGE_MAX_DOWNLOAD).await,
+        Err(refusal) => Err(refusal),
+    };
+    let body = match downloaded {
+        Ok(body) => body,
+        Err((size, reason)) => {
+            warn!(message_id, size, reason, "LINE image download refused");
+            return rejected(size, reason);
         }
     };
-
-    if !resp.status().is_success() {
-        let http_status = resp.status().as_u16();
-        warn!(message_id, status = %resp.status(), "LINE image download failed");
-        return rejected(0, format!("download failed: HTTP {http_status}"));
-    }
-
-    if let Some(cl) = resp.headers().get(reqwest::header::CONTENT_LENGTH) {
-        if let Ok(size) = cl.to_str().unwrap_or("0").parse::<u64>() {
-            if size > IMAGE_MAX_DOWNLOAD {
-                warn!(message_id, size, "LINE image Content-Length exceeds limit");
-                return rejected(
-                    size,
-                    format!(
-                        "size exceeded: {} exceeds {}",
-                        format_bytes(size),
-                        format_bytes(IMAGE_MAX_DOWNLOAD)
-                    ),
-                );
-            }
-        }
-    }
-
-    let mut body = Vec::new();
-    loop {
-        let chunk = match resp.chunk().await {
-            Ok(Some(chunk)) => chunk,
-            Ok(None) => break,
-            Err(e) => {
-                warn!(message_id, error = %e, "LINE image download failed while reading body");
-                return rejected(0, "download failed: body read error".into());
-            }
-        };
-        body.extend_from_slice(&chunk);
-        if body.len() as u64 > IMAGE_MAX_DOWNLOAD {
-            let body_size = body.len() as u64;
-            warn!(message_id, size = body_size, "LINE image exceeds limit");
-            return rejected(
-                body_size,
-                format!(
-                    "size exceeded: {} exceeds {}",
-                    format_bytes(body_size),
-                    format_bytes(IMAGE_MAX_DOWNLOAD)
-                ),
-            );
-        }
-    }
 
     let (compressed, mime) =
         match tokio::task::spawn_blocking(move || resize_and_compress(&body)).await {
@@ -523,37 +411,21 @@ pub async fn download_line_audio(
         status: Some(reason),
     };
 
-    let mut resp = match client
-        .get(format!(
-            "{}/v2/bot/message/{}/content",
-            api_base, message_id
-        ))
-        .bearer_auth(access_token)
-        .send()
-        .await
-    {
+    let request = client
+        .get(format!("{api_base}/v2/bot/message/{message_id}/content"))
+        .bearer_auth(access_token);
+    let resp = match open_download(request).await {
         Ok(resp) => resp,
-        Err(e) => {
-            warn!(message_id, error = %e, "LINE audio download failed");
+        Err((size, reason)) => {
+            warn!(message_id, reason, "LINE audio download refused");
             return rejected(
-                format!("line_{}.audio", message_id),
+                format!("line_{message_id}.audio"),
                 "audio/ogg".into(),
-                0,
-                "download failed: network error".into(),
+                size,
+                reason,
             );
         }
     };
-
-    if !resp.status().is_success() {
-        let http_status = resp.status().as_u16();
-        warn!(message_id, status = %resp.status(), "LINE audio download failed");
-        return rejected(
-            format!("line_{}.audio", message_id),
-            "audio/ogg".into(),
-            0,
-            format!("download failed: HTTP {http_status}"),
-        );
-    }
 
     let content_type = resp
         .headers()
@@ -563,55 +435,13 @@ pub async fn download_line_audio(
         .to_string();
     let filename = format!("line_{}.{}", message_id, audio_extension(&content_type));
 
-    if let Some(cl) = resp.headers().get(reqwest::header::CONTENT_LENGTH) {
-        if let Ok(size) = cl.to_str().unwrap_or("0").parse::<u64>() {
-            if size > AUDIO_MAX_DOWNLOAD {
-                warn!(message_id, size, "LINE audio Content-Length exceeds limit");
-                return rejected(
-                    filename.clone(),
-                    content_type.clone(),
-                    size,
-                    format!(
-                        "size exceeded: {} exceeds {}",
-                        format_bytes(size),
-                        format_bytes(AUDIO_MAX_DOWNLOAD)
-                    ),
-                );
-            }
+    let body = match read_limited_chunks(resp, AUDIO_MAX_DOWNLOAD).await {
+        Ok(body) => body,
+        Err((size, reason)) => {
+            warn!(message_id, size, reason, "LINE audio download refused");
+            return rejected(filename, content_type, size, reason);
         }
-    }
-
-    let mut body = Vec::new();
-    loop {
-        let chunk = match resp.chunk().await {
-            Ok(Some(chunk)) => chunk,
-            Ok(None) => break,
-            Err(e) => {
-                warn!(message_id, error = %e, "LINE audio download failed while reading body");
-                return rejected(
-                    filename.clone(),
-                    content_type.clone(),
-                    0,
-                    "download failed: body read error".into(),
-                );
-            }
-        };
-        body.extend_from_slice(&chunk);
-        if body.len() as u64 > AUDIO_MAX_DOWNLOAD {
-            let body_size = body.len() as u64;
-            warn!(message_id, size = body_size, "LINE audio exceeds limit");
-            return rejected(
-                filename.clone(),
-                content_type.clone(),
-                body_size,
-                format!(
-                    "size exceeded: {} exceeds {}",
-                    format_bytes(body_size),
-                    format_bytes(AUDIO_MAX_DOWNLOAD)
-                ),
-            );
-        }
-    }
+    };
 
     let path = match store::store_media(&body).await {
         Some(p) => p,
@@ -753,6 +583,25 @@ mod tests {
     use wiremock::matchers::{header, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
+    /// Gateway event for a user message whose media `server` hosts.
+    async fn line_media_event(server: &MockServer, kind: &str, id: &str) -> GatewayEvent {
+        let event: LineEvent = serde_json::from_value(serde_json::json!({
+            "type": "message",
+            "replyToken": "reply123",
+            "source": {"type": "user", "userId": "U123"},
+            "message": {"id": id, "type": kind, "contentProvider": {"type": "line"}}
+        }))
+        .unwrap();
+        build_gateway_event_from_line_event(
+            &event,
+            &crate::http_client::client(),
+            Some("line_token"),
+            &server.uri(),
+        )
+        .await
+        .expect("media event should produce a gateway event")
+    }
+
     #[tokio::test]
     async fn download_line_image_resizes_and_returns_attachment() {
         let server = MockServer::start().await;
@@ -811,26 +660,7 @@ mod tests {
             .mount_as_scoped(&server)
             .await;
 
-        let event: LineEvent = serde_json::from_value(serde_json::json!({
-            "type": "message",
-            "replyToken": "reply123",
-            "source": {"type": "user", "userId": "U123"},
-            "message": {
-                "id": "msg_image",
-                "type": "image",
-                "contentProvider": {"type": "line"}
-            }
-        }))
-        .unwrap();
-
-        let gateway_event = build_gateway_event_from_line_event(
-            &event,
-            &crate::http_client::client(),
-            Some("line_token"),
-            &server.uri(),
-        )
-        .await
-        .expect("image event should produce a gateway event");
+        let gateway_event = line_media_event(&server, "image", "msg_image").await;
 
         assert_eq!(gateway_event.platform, "line");
         assert_eq!(gateway_event.content.text, "");
@@ -861,26 +691,7 @@ mod tests {
             .mount_as_scoped(&server)
             .await;
 
-        let event: LineEvent = serde_json::from_value(serde_json::json!({
-            "type": "message",
-            "replyToken": "reply123",
-            "source": {"type": "user", "userId": "U123"},
-            "message": {
-                "id": "msg_audio",
-                "type": "audio",
-                "contentProvider": {"type": "line"}
-            }
-        }))
-        .unwrap();
-
-        let gateway_event = build_gateway_event_from_line_event(
-            &event,
-            &crate::http_client::client(),
-            Some("line_token"),
-            &server.uri(),
-        )
-        .await
-        .expect("audio event should produce a gateway event");
+        let gateway_event = line_media_event(&server, "audio", "msg_audio").await;
 
         assert_eq!(gateway_event.platform, "line");
         assert_eq!(gateway_event.content.text, "");
@@ -916,26 +727,7 @@ mod tests {
             .mount_as_scoped(&server)
             .await;
 
-        let event: LineEvent = serde_json::from_value(serde_json::json!({
-            "type": "message",
-            "replyToken": "reply123",
-            "source": {"type": "user", "userId": "U123"},
-            "message": {
-                "id": "msg_audio_m4a",
-                "type": "audio",
-                "contentProvider": {"type": "line"}
-            }
-        }))
-        .unwrap();
-
-        let gateway_event = build_gateway_event_from_line_event(
-            &event,
-            &crate::http_client::client(),
-            Some("line_token"),
-            &server.uri(),
-        )
-        .await
-        .expect("audio event should produce a gateway event");
+        let gateway_event = line_media_event(&server, "audio", "msg_audio_m4a").await;
 
         let att = &gateway_event.content.attachments[0];
         assert_eq!(att.attachment_type, "audio");

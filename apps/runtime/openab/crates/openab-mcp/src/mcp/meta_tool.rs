@@ -112,6 +112,18 @@ pub(crate) async fn call_tool(
         .map(|b| format!("{b:02x}"))
         .collect::<String>();
     let started = Instant::now();
+    let audit_exit = |outcome: &str, is_error: bool| {
+        tracing::info!(
+            target: "mcp.audit",
+            server,
+            tool,
+            args_sha256 = %args_sha256,
+            duration_ms = started.elapsed().as_millis() as u64,
+            outcome,
+            is_error,
+            "mcp call_tool exit"
+        );
+    };
     tracing::info!(
         target: "mcp.audit",
         server,
@@ -143,16 +155,7 @@ pub(crate) async fn call_tool(
     // and can self-correct, and no malformed call reaches the server.
     if let Some(t) = tool_def {
         if let Err(e) = validate_args(t.input_schema.as_ref(), &args_map) {
-            tracing::info!(
-                target: "mcp.audit",
-                server,
-                tool,
-                args_sha256 = %args_sha256,
-                duration_ms = started.elapsed().as_millis() as u64,
-                outcome = "refused",
-                is_error = true,
-                "mcp call_tool exit"
-            );
+            audit_exit("refused", true);
             return Err(e).with_context(|| format!("call_tool {tool:?} on {server:?}"));
         }
     }
@@ -179,16 +182,7 @@ pub(crate) async fn call_tool(
         }
         Ok(_) => {
             manager.record_tool_call_outcome(server, false);
-            tracing::info!(
-                target: "mcp.audit",
-                server,
-                tool,
-                args_sha256 = %args_sha256,
-                duration_ms = started.elapsed().as_millis() as u64,
-                outcome = "err",
-                is_error = true,
-                "mcp call_tool exit"
-            );
+            audit_exit("err", true);
             return Err(anyhow!(
                 "call_tool {tool:?} on {server:?}: unexpected non-CallToolResult response"
             ));
@@ -208,16 +202,7 @@ pub(crate) async fn call_tool(
             // return an actionable re-login error instead (row 424).
             if let Some(required_scope) = auth_challenge_scope(&e) {
                 manager.mark_needs_auth(server).await;
-                tracing::info!(
-                    target: "mcp.audit",
-                    server,
-                    tool,
-                    args_sha256 = %args_sha256,
-                    duration_ms = started.elapsed().as_millis() as u64,
-                    outcome = "auth_required",
-                    is_error = true,
-                    "mcp call_tool exit"
-                );
+                audit_exit("auth_required", true);
                 return Err(needs_reauth_error(server, &required_scope))
                     .with_context(|| format!("call_tool {tool:?} on {server:?}"));
             }
@@ -227,16 +212,7 @@ pub(crate) async fn call_tool(
             // the Ok-reset semantics above (ADR §5.9 error model).
             if matches!(e, ServiceError::McpError(_)) {
                 manager.record_tool_call_outcome(server, true);
-                tracing::info!(
-                    target: "mcp.audit",
-                    server,
-                    tool,
-                    args_sha256 = %args_sha256,
-                    duration_ms = started.elapsed().as_millis() as u64,
-                    outcome = "err",
-                    is_error = true,
-                    "mcp call_tool exit"
-                );
+                audit_exit("err", true);
                 return Err(anyhow::Error::new(e))
                     .with_context(|| format!("call_tool {tool:?} on {server:?}"));
             }
@@ -246,30 +222,12 @@ pub(crate) async fn call_tool(
             // Connected fast-path (#959 F1). Best-effort — teardown failure must
             // not mask the original transport error returned below.
             let _ = manager.disconnect(server).await;
-            tracing::info!(
-                target: "mcp.audit",
-                server,
-                tool,
-                args_sha256 = %args_sha256,
-                duration_ms = started.elapsed().as_millis() as u64,
-                outcome = "err",
-                is_error = true,
-                "mcp call_tool exit"
-            );
+            audit_exit("err", true);
             return Err(anyhow::Error::new(e))
                 .with_context(|| format!("call_tool {tool:?} on {server:?}"));
         }
     };
-    tracing::info!(
-        target: "mcp.audit",
-        server,
-        tool,
-        args_sha256 = %args_sha256,
-        duration_ms = started.elapsed().as_millis() as u64,
-        outcome = "ok",
-        is_error = result.is_error.unwrap_or(false),
-        "mcp call_tool exit"
-    );
+    audit_exit("ok", result.is_error.unwrap_or(false));
     let is_error = result.is_error;
     let value = serde_json::to_value(&result).context("serialize CallToolResult")?;
     Ok((value, is_error))

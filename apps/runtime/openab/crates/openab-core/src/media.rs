@@ -477,16 +477,16 @@ pub fn is_text_file(filename: &str, content_type: Option<&str>) -> bool {
 /// Note: the caller already guards total size via a total cap; the per-file
 /// `TEXT_INLINE_LIMIT` check here is intentional defense-in-depth so this function remains
 /// self-contained and safe when called from other contexts.
-#[cfg(feature = "filestore")]
 pub async fn download_and_read_text_file(
     url: &str,
     filename: &str,
     size: u64,
     auth_token: Option<&str>,
-    filestore: Option<&crate::filestore::Filestore>,
+    #[cfg(feature = "filestore")] filestore: Option<&crate::filestore::Filestore>,
 ) -> Option<(ContentBlock, u64)> {
     if size > TEXT_INLINE_LIMIT {
         // When filestore is available, download the oversized file and upload it.
+        #[cfg(feature = "filestore")]
         if let Some(fs) = filestore {
             return download_and_upload_to_filestore(url, filename, size, auth_token, fs).await;
         }
@@ -494,53 +494,57 @@ pub async fn download_and_read_text_file(
         return None;
     }
 
-    download_text_file_inner(url, filename, auth_token, filestore).await
+    download_text_file_inner(
+        url,
+        filename,
+        auth_token,
+        #[cfg(feature = "filestore")]
+        filestore,
+    )
+    .await
 }
 
-/// Download a text-based file and return it as a ContentBlock::Text.
-/// Files larger than 512 KB are skipped to avoid bloating the prompt.
-///
-/// Pass `auth_token` for platforms that require authentication (e.g. Slack private files).
-///
-/// Note: the caller already guards total size via a total cap; the per-file
-/// `TEXT_INLINE_LIMIT` check here is intentional defense-in-depth so this function remains
-/// self-contained and safe when called from other contexts.
-#[cfg(not(feature = "filestore"))]
-pub async fn download_and_read_text_file(
-    url: &str,
-    filename: &str,
-    size: u64,
-    auth_token: Option<&str>,
-) -> Option<(ContentBlock, u64)> {
-    if size > TEXT_INLINE_LIMIT {
-        tracing::warn!(filename, size, "text file exceeds inline limit, skipping");
-        return None;
-    }
+/// Bounds each filestore transfer: the HTTP response (body included) and the S3 upload.
+#[cfg(feature = "filestore")]
+const FILESTORE_TRANSFER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(600);
 
-    download_text_file_inner(url, filename, auth_token).await
+/// Filename without control characters, short enough to embed in a prompt.
+fn prompt_safe_filename(filename: &str) -> String {
+    filename
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(200)
+        .collect()
+}
+
+/// Degraded hint so the agent knows the file exists although its upload failed.
+#[cfg(feature = "filestore")]
+fn upload_failed_hint(filename: &str, size: u64) -> (ContentBlock, u64) {
+    let safe_filename = prompt_safe_filename(filename);
+    let size_kb = size / 1024;
+    let text = format!(
+        "[File: {safe_filename}]\n\
+         This file ({size_kb} KB) could not be uploaded to temporary storage \
+         (upload failed). The file content is unavailable."
+    );
+    (ContentBlock::Text { text }, 0)
 }
 
 /// Shared implementation for downloading text files that are within the size limit.
-#[cfg(feature = "filestore")]
 async fn download_text_file_inner(
     url: &str,
     filename: &str,
     auth_token: Option<&str>,
-    filestore: Option<&crate::filestore::Filestore>,
+    #[cfg(feature = "filestore")] filestore: Option<&crate::filestore::Filestore>,
 ) -> Option<(ContentBlock, u64)> {
-    let safe_filename: String = filename
-        .chars()
-        .filter(|c| !c.is_control())
-        .take(200)
-        .collect();
+    let safe_filename = prompt_safe_filename(filename);
     // Use extended timeout when filestore is available — Content-Length > 512KB
     // may trigger streaming upload which needs the full 10-minute window.
-    let timeout = if filestore.is_some() {
-        std::time::Duration::from_secs(600)
-    } else {
-        std::time::Duration::from_secs(30)
-    };
-    let mut req = HTTP_CLIENT.get(url).timeout(timeout);
+    let mut req = HTTP_CLIENT.get(url);
+    #[cfg(feature = "filestore")]
+    if filestore.is_some() {
+        req = req.timeout(FILESTORE_TRANSFER_TIMEOUT);
+    }
     if let Some(token) = auth_token {
         req = req.header("Authorization", format!("Bearer {token}"));
     }
@@ -560,6 +564,7 @@ async fn download_text_file_inner(
     // Mitigation for underreported size: if Content-Length reveals the file
     // is larger than the inline limit (512 KB), route to streaming upload
     // instead of buffering the entire file in memory.
+    #[cfg(feature = "filestore")]
     if let Some(fs) = filestore {
         if let Some(content_length) = resp.content_length() {
             if content_length > TEXT_INLINE_LIMIT {
@@ -569,11 +574,15 @@ async fn download_text_file_inner(
                     "Content-Length exceeds inline limit, routing to streaming upload"
                 );
                 // Stream directly to S3 multipart upload
-                const STREAM_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(600);
                 let stream = Box::pin(resp.bytes_stream());
                 let upload_result = tokio::time::timeout(
-                    STREAM_TIMEOUT,
-                    fs.stream_upload_and_presign(filename, stream, content_length, Some("text/plain; charset=utf-8")),
+                    FILESTORE_TRANSFER_TIMEOUT,
+                    fs.stream_upload_and_presign(
+                        filename,
+                        stream,
+                        content_length,
+                        Some("text/plain; charset=utf-8"),
+                    ),
                 )
                 .await;
                 return match upload_result {
@@ -586,13 +595,7 @@ async fn download_text_file_inner(
                     }
                     Ok(Err(e)) => {
                         tracing::error!(filename, error = %e, "filestore stream upload failed (inline fallback)");
-                        let size_kb = content_length / 1024;
-                        let hint = format!(
-                            "[File: {safe_filename}]\n\
-                             This file ({size_kb} KB) could not be uploaded to temporary storage \
-                             (upload failed). The file content is unavailable."
-                        );
-                        Some((ContentBlock::Text { text: hint }, 0))
+                        Some(upload_failed_hint(filename, content_length))
                     }
                     Err(_) => {
                         tracing::error!(filename, "filestore stream upload timed out (inline fallback)");
@@ -621,75 +624,10 @@ async fn download_text_file_inner(
     // Defense-in-depth: verify actual download size
     if actual_size > TEXT_INLINE_LIMIT {
         // When filestore is available, upload the oversized download.
+        #[cfg(feature = "filestore")]
         if let Some(fs) = filestore {
             return upload_bytes_to_filestore(filename, &bytes, fs).await;
         }
-        tracing::warn!(
-            filename,
-            size = actual_size,
-            "downloaded text file exceeds inline limit, skipping"
-        );
-        return None;
-    }
-
-    // from_utf8_lossy returns Cow::Borrowed for valid UTF-8 (zero-copy)
-    let text = String::from_utf8_lossy(&bytes).into_owned();
-
-    // Dynamic fence: keep adding backticks until the fence doesn't appear in content
-    let mut fence = "```".to_string();
-    while text.contains(fence.as_str()) {
-        fence.push('`');
-    }
-
-    debug!(filename, bytes = text.len(), "text file inlined");
-    Some((
-        ContentBlock::Text {
-            text: format!("[File: {safe_filename}]\n{fence}\n{text}\n{fence}"),
-        },
-        actual_size,
-    ))
-}
-
-/// Shared implementation for downloading text files that are within the size limit.
-#[cfg(not(feature = "filestore"))]
-async fn download_text_file_inner(
-    url: &str,
-    filename: &str,
-    auth_token: Option<&str>,
-) -> Option<(ContentBlock, u64)> {
-    let safe_filename: String = filename
-        .chars()
-        .filter(|c| !c.is_control())
-        .take(200)
-        .collect();
-
-    let mut req = HTTP_CLIENT.get(url);
-    if let Some(token) = auth_token {
-        req = req.header("Authorization", format!("Bearer {token}"));
-    }
-
-    let resp = match req.send().await {
-        Ok(r) => r,
-        Err(e) => {
-            tracing::warn!(url, error = %e, "text file download failed");
-            return None;
-        }
-    };
-    if !resp.status().is_success() {
-        tracing::warn!(url, status = %resp.status(), "text file download failed");
-        return None;
-    }
-    let bytes = match resp.bytes().await {
-        Ok(b) => b,
-        Err(e) => {
-            tracing::warn!(url, error = %e, "text file body read failed");
-            return None;
-        }
-    };
-    let actual_size = bytes.len() as u64;
-
-    // Defense-in-depth: verify actual download size
-    if actual_size > TEXT_INLINE_LIMIT {
         tracing::warn!(
             filename,
             size = actual_size,
@@ -730,11 +668,7 @@ async fn download_and_upload_to_filestore(
     auth_token: Option<&str>,
     filestore: &crate::filestore::Filestore,
 ) -> Option<(ContentBlock, u64)> {
-    let safe_filename: String = filename
-        .chars()
-        .filter(|c| !c.is_control())
-        .take(200)
-        .collect();
+    let safe_filename = prompt_safe_filename(filename);
     // Cap file size to prevent abuse (configurable, default 250 MB, max 500 MB).
     let max_size = filestore.max_file_size();
     if size > max_size {
@@ -743,12 +677,11 @@ async fn download_and_upload_to_filestore(
     }
 
     // Timeout for the entire HTTP response (including body streaming).
-    // Must be >= STREAM_TIMEOUT since reqwest's timeout covers body consumption
+    // Must be >= the upload timeout since reqwest's timeout covers body consumption
     // via bytes_stream(). Set to 10 minutes to allow for large file downloads
     // on moderate connections (250 MB at ~0.5 MB/s).
-    const HTTP_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(600);
 
-    let mut req = HTTP_CLIENT.get(url).timeout(HTTP_TIMEOUT);
+    let mut req = HTTP_CLIENT.get(url).timeout(FILESTORE_TRANSFER_TIMEOUT);
     if let Some(token) = auth_token {
         req = req.header("Authorization", format!("Bearer {token}"));
     }
@@ -783,12 +716,16 @@ async fn download_and_upload_to_filestore(
     // 10-minute total timeout for the entire download+upload operation.
     // 250 MB at 1 MB/s = ~250s; 500 MB at 1 MB/s = ~500s.
     // 10 min (600s) provides headroom for moderate connections.
-    const STREAM_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(600);
     let stream = Box::pin(resp.bytes_stream());
 
     let upload_result = tokio::time::timeout(
-        STREAM_TIMEOUT,
-        filestore.stream_upload_and_presign(filename, stream, size, Some("text/plain; charset=utf-8")),
+        FILESTORE_TRANSFER_TIMEOUT,
+        filestore.stream_upload_and_presign(
+            filename,
+            stream,
+            size,
+            Some("text/plain; charset=utf-8"),
+        ),
     )
     .await;
 
@@ -805,13 +742,7 @@ async fn download_and_upload_to_filestore(
         }
         Ok(Err(e)) => {
             tracing::error!(filename, error = %e, "filestore stream upload failed");
-            let size_kb = size / 1024;
-            let hint = format!(
-                "[File: {safe_filename}]\n\
-                 This file ({size_kb} KB) could not be uploaded to temporary storage \
-                 (upload failed). The file content is unavailable."
-            );
-            Some((ContentBlock::Text { text: hint }, 0))
+            Some(upload_failed_hint(filename, size))
         }
         Err(_) => {
             tracing::error!(filename, "filestore stream upload timed out (600s)");
@@ -859,8 +790,7 @@ pub async fn download_and_upload_any_file(
         return None;
     }
 
-    const HTTP_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(600);
-    let mut req = HTTP_CLIENT.get(url).timeout(HTTP_TIMEOUT);
+    let mut req = HTTP_CLIENT.get(url).timeout(FILESTORE_TRANSFER_TIMEOUT);
     if let Some(token) = auth_token {
         req = req.header("Authorization", format!("Bearer {token}"));
     }
@@ -886,11 +816,10 @@ pub async fn download_and_upload_any_file(
     }
 
     // Stream to S3 multipart upload
-    const STREAM_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(600);
     let stream = Box::pin(resp.bytes_stream());
 
     let upload_result = tokio::time::timeout(
-        STREAM_TIMEOUT,
+        FILESTORE_TRANSFER_TIMEOUT,
         filestore.stream_upload_and_presign(filename, stream, size, content_type),
     )
     .await;
@@ -898,11 +827,7 @@ pub async fn download_and_upload_any_file(
     let mime = content_type.unwrap_or("application/octet-stream");
     // Sanitize filename and MIME for prompt safety — strip control characters,
     // newlines, and other injection vectors before embedding in hint text.
-    let safe_filename: String = filename
-        .chars()
-        .filter(|c| !c.is_control())
-        .take(200)
-        .collect();
+    let safe_filename = prompt_safe_filename(filename);
     let safe_mime: String = mime
         .chars()
         .filter(|c| c.is_ascii_alphanumeric() || "/-+.;= ".contains(*c))
@@ -954,11 +879,6 @@ async fn upload_bytes_to_filestore(
     bytes: &[u8],
     filestore: &crate::filestore::Filestore,
 ) -> Option<(ContentBlock, u64)> {
-    let safe_filename: String = filename
-        .chars()
-        .filter(|c| !c.is_control())
-        .take(200)
-        .collect();
     let actual_size = bytes.len() as u64;
 
     // Centralized size cap — defense-in-depth regardless of which caller
@@ -991,13 +911,7 @@ async fn upload_bytes_to_filestore(
         Err(e) => {
             tracing::error!(filename, error = %e, "filestore upload failed");
             // Return a degraded hint so the agent knows the file exists
-            let size_kb = actual_size / 1024;
-            let hint = format!(
-                "[File: {safe_filename}]\n\
-                 This file ({size_kb} KB) could not be uploaded to temporary storage \
-                 (upload failed). The file content is unavailable."
-            );
-            Some((ContentBlock::Text { text: hint }, 0))
+            Some(upload_failed_hint(filename, actual_size))
         }
     }
 }

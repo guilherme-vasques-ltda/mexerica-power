@@ -3198,7 +3198,49 @@ mod tests {
 mod directive_tests {
     use super::parse_output_directives;
     use super::{classify_empty_turn, SILENT_FAILURE_MSG};
-    use crate::acp::TurnResult;
+    use super::{AdapterRouter, ChannelRef, ChatAdapter, MessageRef};
+    use crate::acp::{ContentBlock, SessionPool, TurnResult};
+    use crate::config::ReactionsConfig;
+    use crate::markdown::TableMode;
+    use crate::reactions::StatusReactionController;
+    use anyhow::Result;
+    use async_trait::async_trait;
+    use std::sync::Arc;
+
+    struct NoopAdapter;
+
+    #[async_trait]
+    impl ChatAdapter for NoopAdapter {
+        fn platform(&self) -> &'static str {
+            "acp"
+        }
+        fn message_limit(&self) -> usize {
+            4000
+        }
+        async fn send_message(&self, ch: &ChannelRef, _: &str) -> Result<MessageRef> {
+            Ok(MessageRef {
+                message_id: "m1".into(),
+                channel: ch.clone(),
+            })
+        }
+        async fn create_thread(
+            &self,
+            ch: &ChannelRef,
+            _: &MessageRef,
+            _: &str,
+        ) -> Result<ChannelRef> {
+            Ok(ch.clone())
+        }
+        async fn add_reaction(&self, _: &MessageRef, _: &str) -> Result<()> {
+            Ok(())
+        }
+        async fn remove_reaction(&self, _: &MessageRef, _: &str) -> Result<()> {
+            Ok(())
+        }
+        fn use_streaming(&self, _other_bot_present: bool) -> bool {
+            false
+        }
+    }
 
     #[test]
     fn parse_reply_to_directive() {
@@ -3377,51 +3419,6 @@ mod directive_tests {
 
     #[tokio::test]
     async fn instructions_update_is_not_lost_when_prompt_fails_before_locking_connection() {
-        use crate::acp::ContentBlock;
-        use crate::acp::SessionPool;
-        use crate::adapter::{AdapterRouter, ChannelRef, ChatAdapter, MessageRef};
-        use crate::config::ReactionsConfig;
-        use crate::markdown::TableMode;
-        use crate::reactions::StatusReactionController;
-        use anyhow::Result;
-        use async_trait::async_trait;
-        use std::sync::Arc;
-
-        struct NoopAdapter;
-
-        #[async_trait]
-        impl ChatAdapter for NoopAdapter {
-            fn platform(&self) -> &'static str {
-                "acp"
-            }
-            fn message_limit(&self) -> usize {
-                4000
-            }
-            async fn send_message(&self, ch: &ChannelRef, _: &str) -> Result<MessageRef> {
-                Ok(MessageRef {
-                    message_id: "m1".into(),
-                    channel: ch.clone(),
-                })
-            }
-            async fn create_thread(
-                &self,
-                ch: &ChannelRef,
-                _: &MessageRef,
-                _: &str,
-            ) -> Result<ChannelRef> {
-                Ok(ch.clone())
-            }
-            async fn add_reaction(&self, _: &MessageRef, _: &str) -> Result<()> {
-                Ok(())
-            }
-            async fn remove_reaction(&self, _: &MessageRef, _: &str) -> Result<()> {
-                Ok(())
-            }
-            fn use_streaming(&self, _other_bot_present: bool) -> bool {
-                false
-            }
-        }
-
         let dir = tempfile::tempdir().unwrap();
         let config = crate::config::AgentConfig {
             working_dir: dir.path().to_string_lossy().into_owned(),
@@ -3497,51 +3494,6 @@ mod directive_tests {
     #[cfg(unix)]
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn session_gone_retry_drops_old_guard_and_waits_for_lock_release() {
-        use crate::acp::ContentBlock;
-        use crate::acp::SessionPool;
-        use crate::adapter::{AdapterRouter, ChannelRef, ChatAdapter, MessageRef};
-        use crate::config::ReactionsConfig;
-        use crate::markdown::TableMode;
-        use crate::reactions::StatusReactionController;
-        use anyhow::Result;
-        use async_trait::async_trait;
-        use std::sync::Arc;
-
-        struct NoopAdapter;
-
-        #[async_trait]
-        impl ChatAdapter for NoopAdapter {
-            fn platform(&self) -> &'static str {
-                "acp"
-            }
-            fn message_limit(&self) -> usize {
-                4000
-            }
-            async fn send_message(&self, ch: &ChannelRef, _: &str) -> Result<MessageRef> {
-                Ok(MessageRef {
-                    message_id: "m1".into(),
-                    channel: ch.clone(),
-                })
-            }
-            async fn create_thread(
-                &self,
-                ch: &ChannelRef,
-                _: &MessageRef,
-                _: &str,
-            ) -> Result<ChannelRef> {
-                Ok(ch.clone())
-            }
-            async fn add_reaction(&self, _: &MessageRef, _: &str) -> Result<()> {
-                Ok(())
-            }
-            async fn remove_reaction(&self, _: &MessageRef, _: &str) -> Result<()> {
-                Ok(())
-            }
-            fn use_streaming(&self, _other_bot_present: bool) -> bool {
-                false
-            }
-        }
-
         const RETRY_LOCK_AGENT: &str = r#"#!/usr/bin/env python3
 import json, os, signal, sys, time
 from pathlib import Path

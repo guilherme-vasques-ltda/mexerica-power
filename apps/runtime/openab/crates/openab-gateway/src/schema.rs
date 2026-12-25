@@ -176,3 +176,27 @@ impl GatewayEvent {
         }
     }
 }
+
+/// Emit a GatewayResponse back to core, but only if the reply carried a
+/// request_id (fire-and-forget replies don't expect one).
+pub fn emit_response(
+    event_tx: &tokio::sync::broadcast::Sender<String>,
+    request_id: &Option<String>,
+    success: bool,
+    message_id: Option<String>,
+    error: Option<String>,
+) {
+    if let Some(req_id) = request_id {
+        let resp = GatewayResponse {
+            schema: "openab.gateway.response.v1".into(),
+            request_id: req_id.clone(),
+            success,
+            thread_id: None,
+            message_id,
+            error,
+        };
+        if let Ok(json) = serde_json::to_string(&resp) {
+            let _ = event_tx.send(json);
+        }
+    }
+}

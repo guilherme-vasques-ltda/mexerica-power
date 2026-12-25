@@ -48,14 +48,15 @@ pre-seed = ["openab-core/pre-seed"]
 filestore = ["openab-core/filestore"]
 
 # Gateway adapters (each pulls in the gateway crate + axum for embedded server)
-telegram = ["dep:openab-gateway", "dep:axum", "openab-gateway/telegram"]
-line = ["dep:openab-gateway", "dep:axum", "openab-gateway/line"]
-feishu = ["dep:openab-gateway", "dep:axum", "openab-gateway/feishu"]
-googlechat = ["dep:openab-gateway", "dep:axum", "openab-gateway/googlechat"]
-wecom = ["dep:openab-gateway", "dep:axum", "openab-gateway/wecom"]
-teams = ["dep:openab-gateway", "dep:axum", "openab-gateway/teams"]
-acp = ["dep:openab-gateway", "dep:axum"]
-lineworks = ["dep:openab-gateway", "dep:axum", "openab-gateway/lineworks"]
+gateway-embedded = ["dep:openab-gateway", "dep:axum"]
+telegram = ["gateway-embedded", "openab-gateway/telegram"]
+line = ["gateway-embedded", "openab-gateway/line"]
+feishu = ["gateway-embedded", "openab-gateway/feishu"]
+googlechat = ["gateway-embedded", "openab-gateway/googlechat"]
+wecom = ["gateway-embedded", "openab-gateway/wecom"]
+teams = ["gateway-embedded", "openab-gateway/teams"]
+acp = ["gateway-embedded"]
+lineworks = ["gateway-embedded", "openab-gateway/lineworks"]
 
 [dev-dependencies]
 tempfile = "3.27.0"
