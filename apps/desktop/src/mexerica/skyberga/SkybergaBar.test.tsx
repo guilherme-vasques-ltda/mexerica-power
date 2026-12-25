@@ -731,6 +731,24 @@ test('around a camera nothing is drawn in the middle of the first line', async (
   assert.equal(r.container.querySelector('[data-bar-notch]'), null)
 })
 
+test('right after a request ran out one notice says it, and its button closes it without a retry', async () => {
+  const r = await mount({ ...fixtures.error_409!, error: 'approval_expired' } as Snapshot, {
+    missed: true,
+  })
+
+  assert.match(r.bar().textContent, /I need you/)
+  assert.doesNotMatch(r.container.textContent, /nobody answered/, 'said once')
+  assert.match(r.container.textContent, /Nothing was done\. Ask again\./)
+  assert.doesNotMatch(r.container.textContent, /Try again/)
+  const close = [...r.container.querySelectorAll('button')].find((b) => b.textContent === 'Got it')
+
+  await act(async () => {
+    close?.click()
+    await settle()
+  })
+  assert.deepEqual(r.commands, ['resume'], 'back to ready, and no step is asked for again')
+})
+
 test('a request nobody answered asks for the person, and says the step was not done', async () => {
   const missed = (snapshot: Snapshot) =>
     barView({ snapshot, update: { ...NO_ACTIVITY, missed: true }, language: 'pt-BR' })

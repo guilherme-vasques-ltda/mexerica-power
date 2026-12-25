@@ -209,6 +209,7 @@ export function barView(input: BarInput): BarView {
   const missed = update.missed
     ? say('I asked and nobody answered, so that step was not done. Ask me again when you are here.')
     : null
+  const expired = snapshot?.state === 'error' && snapshot.error === 'approval_expired'
   const ending = snapshot?.state === 'idle' || snapshot?.state === 'error' ? update.ending : null
   const needs =
     !ending && snapshot && snapshot.state !== 'stopped' ? (update.needs ?? missed) : null
@@ -240,7 +241,14 @@ export function barView(input: BarInput): BarView {
       ? ({ mascot: 'precisa-resposta', tone: 'attention', running: false, detail: null } as const)
       : {}),
     ...(goesOn && !spoken ? { detail: say('Esc twice pauses. Stop ends it.') } : {}),
-    ...(needs ? { mascot: 'precisa-resposta', tone: 'attention', detail: needs } : {}),
+    ...(needs
+      ? {
+          mascot: 'precisa-resposta',
+          tone: 'attention',
+          // Right after it ran out, the notice below says it, with the button that closes both.
+          detail: needs === missed && expired ? null : needs,
+        }
+      : {}),
     title:
       needs || ending
         ? short

@@ -49,6 +49,9 @@ export const BAR_PT_BR = {
   'Live pauses at the cap. Allow {more} more for this session?':
     'O Live pausa ao chegar no teto. Permitir mais {more} nesta sessão?',
   'Allow {more} more': 'Permitir mais {more}',
+  'Or allow {more} more, for this session only.': 'Ou permita mais {more}, só nesta sessão.',
+  'Got it': 'Entendi',
+  'Nothing was done. Ask again.': 'Nada foi feito. Peça de novo.',
   'Keep the cap': 'Manter o teto',
   Form: 'Formulário',
   Message: 'Mensagem',
@@ -111,6 +114,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'O Live faz uma pausa ao chegar ao limite. Permitir mais {more} nesta sessão?',
     'Allow {more} more': 'Permitir mais {more}',
+    'Or allow {more} more, for this session only.': 'Ou permita mais {more}, só nesta sessão.',
+    'Got it': 'Percebi',
+    'Nothing was done. Ask again.': 'Nada foi feito. Peça de novo.',
     'Keep the cap': 'Manter o limite',
     Form: 'Formulário',
     Message: 'Mensagem',
@@ -168,6 +174,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'Live se pausa al llegar al límite. ¿Permitir {more} más en esta sesión?',
     'Allow {more} more': 'Permitir {more} más',
+    'Or allow {more} more, for this session only.': 'O permite {more} más, solo en esta sesión.',
+    'Got it': 'Entendido',
+    'Nothing was done. Ask again.': 'No se hizo nada. Pídelo de nuevo.',
     'Keep the cap': 'Mantener el límite',
     Form: 'Formulario',
     Message: 'Mensaje',
@@ -225,6 +234,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'Live se pausa al llegar al límite. ¿Permitir {more} más en esta sesión?',
     'Allow {more} more': 'Permitir {more} más',
+    'Or allow {more} more, for this session only.': 'O permití {more} más, solo en esta sesión.',
+    'Got it': 'Entendido',
+    'Nothing was done. Ask again.': 'No se hizo nada. Pedilo de nuevo.',
     'Keep the cap': 'Mantener el límite',
     Form: 'Formulario',
     Message: 'Mensaje',
@@ -282,6 +294,10 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'Live se met en pause au plafond. Autoriser {more} de plus pour cette session ?',
     'Allow {more} more': 'Autoriser {more} de plus',
+    'Or allow {more} more, for this session only.':
+      'Ou autorisez {more} de plus, pour cette session seulement.',
+    'Got it': 'Compris',
+    'Nothing was done. Ask again.': 'Rien n’a été fait. Redemandez.',
     'Keep the cap': 'Garder le plafond',
     Form: 'Formulaire',
     Message: 'Message',
@@ -339,6 +355,10 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'Live va in pausa al limite. Consentire altri {more} per questa sessione?',
     'Allow {more} more': 'Consenti altri {more}',
+    'Or allow {more} more, for this session only.':
+      'Oppure consenti altri {more}, solo per questa sessione.',
+    'Got it': 'Ho capito',
+    'Nothing was done. Ask again.': 'Non è stato fatto nulla. Chiedi di nuovo.',
     'Keep the cap': 'Mantieni il limite',
     Form: 'Modulo',
     Message: 'Messaggio',
@@ -397,6 +417,10 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'Live pausiert am Limit. Für diese Sitzung {more} mehr erlauben?',
     'Allow {more} more': '{more} mehr erlauben',
+    'Or allow {more} more, for this session only.':
+      'Oder erlaube {more} mehr, nur für diese Sitzung.',
+    'Got it': 'Verstanden',
+    'Nothing was done. Ask again.': 'Es wurde nichts ausgeführt. Bitte erneut darum.',
     'Keep the cap': 'Limit beibehalten',
     Form: 'Formular',
     Message: 'Nachricht',
@@ -453,6 +477,10 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'Live wstrzyma się po osiągnięciu limitu. Zezwolić na dodatkowe {more} w tej sesji?',
     'Allow {more} more': 'Zezwól na dodatkowe {more}',
+    'Or allow {more} more, for this session only.':
+      'Albo zezwól na dodatkowe {more}, tylko w tej sesji.',
+    'Got it': 'Rozumiem',
+    'Nothing was done. Ask again.': 'Nic nie zostało zrobione. Poproś ponownie.',
     'Keep the cap': 'Zachowaj limit',
     Form: 'Formularz',
     Message: 'Wiadomość',
@@ -511,6 +539,10 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'Live приостановится на лимите. Разрешить ещё {more} для этого сеанса?',
     'Allow {more} more': 'Разрешить ещё {more}',
+    'Or allow {more} more, for this session only.':
+      'Или разрешите ещё {more}, только для этой сессии.',
+    'Got it': 'Понятно',
+    'Nothing was done. Ask again.': 'Ничего не сделано. Попросите ещё раз.',
     'Keep the cap': 'Оставить лимит',
     Form: 'Форма',
     Message: 'Сообщение',
@@ -569,6 +601,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'Live призупиниться на ліміті. Дозволити ще {more} для цього сеансу?',
     'Allow {more} more': 'Дозволити ще {more}',
+    'Or allow {more} more, for this session only.': 'Або дозвольте ще {more}, лише для цієї сесії.',
+    'Got it': 'Зрозуміло',
+    'Nothing was done. Ask again.': 'Нічого не зроблено. Попросіть ще раз.',
     'Keep the cap': 'Залишити ліміт',
     Form: 'Форма',
     Message: 'Повідомлення',
@@ -623,6 +658,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'Live 达到上限时会暂停。本次会话再允许 {more} 吗？',
     'Allow {more} more': '再允许 {more}',
+    'Or allow {more} more, for this session only.': '也可以仅在本次会话中再允许 {more}。',
+    'Got it': '知道了',
+    'Nothing was done. Ask again.': '没有执行任何操作。请重新提出请求。',
     'Keep the cap': '保持上限',
     Form: '表单',
     Message: '消息',
@@ -678,6 +716,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'Live 達到上限時會暫停。這次工作階段再允許 {more} 嗎？',
     'Allow {more} more': '再允許 {more}',
+    'Or allow {more} more, for this session only.': '也可以只在這次工作階段再允許 {more}。',
+    'Got it': '知道了',
+    'Nothing was done. Ask again.': '沒有執行任何操作。請重新提出要求。',
     'Keep the cap': '保持上限',
     Form: '表單',
     Message: '訊息',
@@ -735,6 +776,10 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'Live は上限に達すると一時停止します。このセッションであと {more} 許可しますか？',
     'Allow {more} more': 'あと {more} 許可',
+    'Or allow {more} more, for this session only.':
+      'または、このセッションに限り、あと {more} 許可できます。',
+    'Got it': 'わかりました',
+    'Nothing was done. Ask again.': '何も実行していません。もう一度頼んでください。',
     'Keep the cap': '上限を変えない',
     Form: 'フォーム',
     Message: 'メッセージ',
@@ -792,6 +837,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       '한도에 도달하면 Live가 일시 중지돼요. 이 세션에서 {more} 더 허용할까요?',
     'Allow {more} more': '{more} 더 허용',
+    'Or allow {more} more, for this session only.': '또는 이 세션에서만 {more} 더 허용하세요.',
+    'Got it': '확인',
+    'Nothing was done. Ask again.': '아무것도 실행하지 않았어요. 다시 요청해 주세요.',
     'Keep the cap': '한도 유지',
     Form: '양식',
     Message: '메시지',
@@ -848,6 +896,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'Live จะหยุดชั่วคราวเมื่อถึงเพดาน อนุญาตเพิ่มอีก {more} สำหรับเซสชันนี้ไหม',
     'Allow {more} more': 'อนุญาตเพิ่มอีก {more}',
+    'Or allow {more} more, for this session only.': 'หรืออนุญาตเพิ่มอีก {more} เฉพาะเซสชันนี้',
+    'Got it': 'เข้าใจแล้ว',
+    'Nothing was done. Ask again.': 'ยังไม่ได้ทำอะไร โปรดขออีกครั้ง',
     'Keep the cap': 'คงเพดานไว้',
     Form: 'แบบฟอร์ม',
     Message: 'ข้อความ',
@@ -905,6 +956,10 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'Live dijeda saat mencapai batas. Izinkan {more} lagi untuk sesi ini?',
     'Allow {more} more': 'Izinkan {more} lagi',
+    'Or allow {more} more, for this session only.':
+      'Atau izinkan {more} lagi, hanya untuk sesi ini.',
+    'Got it': 'Mengerti',
+    'Nothing was done. Ask again.': 'Tidak ada yang dilakukan. Minta lagi.',
     'Keep the cap': 'Pertahankan batas',
     Form: 'Formulir',
     Message: 'Pesan',
@@ -962,6 +1017,10 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'सीमा पर पहुँचने पर Live रुक जाता है। इस सत्र के लिए {more} और की अनुमति दें?',
     'Allow {more} more': '{more} और की अनुमति दें',
+    'Or allow {more} more, for this session only.':
+      'या सिर्फ़ इस सत्र के लिए {more} और की अनुमति दें।',
+    'Got it': 'समझ गया',
+    'Nothing was done. Ask again.': 'कुछ नहीं किया गया। फिर से कहें।',
     'Keep the cap': 'सीमा बनाए रखें',
     Form: 'फ़ॉर्म',
     Message: 'संदेश',
@@ -1019,6 +1078,10 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'সীমায় পৌঁছালে Live থেমে যায়। এই সেশনের জন্য আরও {more} অনুমতি দেবেন?',
     'Allow {more} more': 'আরও {more} অনুমতি দিন',
+    'Or allow {more} more, for this session only.':
+      'অথবা শুধু এই সেশনের জন্য আরও {more} অনুমতি দিন।',
+    'Got it': 'বুঝেছি',
+    'Nothing was done. Ask again.': 'কিছুই করা হয়নি। আবার বলুন।',
     'Keep the cap': 'সীমা একই রাখুন',
     Form: 'ফর্ম',
     Message: 'বার্তা',
@@ -1076,6 +1139,10 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'حد پر پہنچنے پر Live رک جاتا ہے۔ اس سیشن کے لیے مزید {more} کی اجازت دیں؟',
     'Allow {more} more': 'مزید {more} کی اجازت دیں',
+    'Or allow {more} more, for this session only.':
+      'یا صرف اس سیشن کے لیے مزید {more} کی اجازت دیں۔',
+    'Got it': 'ٹھیک ہے',
+    'Nothing was done. Ask again.': 'کچھ نہیں کیا گیا۔ دوبارہ کہیں۔',
     'Keep the cap': 'حد برقرار رکھیں',
     Form: 'فارم',
     Message: 'پیغام',
@@ -1133,6 +1200,10 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Live pauses at the cap. Allow {more} more for this session?':
       'Live opyta og̃uahẽvo límitepe. ¿Remoneĩpa {more} hetave ko sesión-pe g̃uarã?',
     'Allow {more} more': 'Emoneĩ {more} hetave',
+    'Or allow {more} more, for this session only.':
+      'Térã emoneĩ {more} hetave, ko ñemongetápe añoite.',
+    'Got it': 'Aikũmby',
+    'Nothing was done. Ask again.': 'Ndojejapói mba’eve. Ejerure jey.',
     'Keep the cap': 'Eheja límite péicha',
     Form: 'Kuatiarogue',
     Message: 'Ñe’ẽmondo',

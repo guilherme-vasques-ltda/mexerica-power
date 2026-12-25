@@ -133,6 +133,20 @@ test('each renewal says whether Chrome is still stopped, and so does a hold that
   assert.deepEqual(said, [true, false, true, false, true])
 })
 
+test('only renewals lost in a row put the hold in doubt', async () => {
+  let turn = 0
+  const { hold } = rig(async () => {
+    if (turn++ % 3) throw new Error('offline')
+
+    return { stopped: true }
+  })
+  const said: boolean[] = []
+
+  await hold.stop((stopped) => said.push(stopped))
+  await pass(180_000, 500)
+  assert.deepEqual(said, [true, true, true])
+})
+
 test('a renewal answered after Continue or the end says nothing', async () => {
   for (const over of ['go', 'end'] as const) {
     let slow = false

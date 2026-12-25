@@ -2,6 +2,7 @@
 import { useState } from 'react'
 
 import { sky } from './copy.ts'
+import { useClickGuard } from './useClickGuard.ts'
 
 import type { LiveView } from './live-view.ts'
 
@@ -15,13 +16,16 @@ export function useLiveCap(
   const [kept, setKept] = useState<string | null>(null)
   const key = raise && `${sessionId ?? ''}/${String(raise.capMicroUsd)}`
 
+  // The buttons come by themselves: a click meant for what was there before spends nothing.
+  const clickCounts = useClickGuard(`${key ?? ''}/${meter ? String(meter.near) : 'paused'}`)
+
   return {
     question:
       raise && meter?.near && key !== kept
         ? sky('Live pauses at the cap. Allow {more} more for this session?', { more: raise.more })
         : null,
     raise: () => {
-      if (raise) send({ type: 'raiseCap', capMicroUsd: raise.capMicroUsd })
+      if (raise && clickCounts()) send({ type: 'raiseCap', capMicroUsd: raise.capMicroUsd })
     },
     keep: () => setKept(key),
   }

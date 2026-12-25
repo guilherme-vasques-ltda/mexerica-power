@@ -84,7 +84,7 @@ function Bar({
   )
 }
 
-function Panel({ of, live }: { of: unknown; live?: object }) {
+function Panel({ of, live, ...update }: { of: unknown; live?: object } & Update) {
   return (
     <SkybergaHudApp
       api={resolveSkybergaPreloadApi({
@@ -103,7 +103,7 @@ function Panel({ of, live }: { of: unknown; live?: object }) {
       onClose={none}
       onOpenSettings={none}
       theme="inherit"
-      bar={{ update: NO_ACTIVITY, onMove: none }}
+      bar={{ update: { ...NO_ACTIVITY, ...update }, onMove: none }}
     />
   )
 }
@@ -118,6 +118,16 @@ const closeToTheCap = {
     liveMs: 725_000,
     spentMicroUsd: 830_000,
     capMicroUsd: 1_000_000,
+  },
+}
+const atTheCap = {
+  ...closeToTheCap,
+  broadcast: {
+    ...v14Fixtures.snapshots.protected_app.broadcast,
+    liveMs: 725_000,
+    spentMicroUsd: 1_000_000,
+    capMicroUsd: 1_000_000,
+    pausedReason: 'cost_cap',
   },
 }
 const root = document.getElementById('root')
@@ -172,6 +182,12 @@ createRoot(root).render(
     </Screen>
     <div className="flex justify-center">
       <Panel of={f.idle} live={closeToTheCap} />
+    </div>
+    <div className="flex justify-center">
+      <Panel of={{ ...f.error_409, error: 'approval_expired' }} missed />
+    </div>
+    <div className="flex justify-center">
+      <Panel of={f.idle} live={atTheCap} />
     </div>
     <div className="flex justify-center" data-open>
       <Panel of={f.idle} />

@@ -303,7 +303,8 @@ Enquanto o cartão espera, o overlay mostra o anel de pré-clique **parado** no 
 
 - O relógio que vale é o do processo principal (`expiresAt`). O cartão só desenha.
 - Pedido sem resposta: a barra mostra “Preciso de você” e que o passo não foi feito, até o próximo
-  pedido ou uma pausa. No segundo seguido sem resposta, o Skyberga pausa até **Continuar**. Uma
+  pedido, uma pausa ou **Entendi**, que só fecha o aviso e não repete o passo. O texto aparece uma
+  vez só. No segundo seguido sem resposta, o Skyberga pausa até **Continuar**. Uma
   resposta ou **Continuar** zera a conta. Ignorar nunca faz o passo nem tira da pausa.
 - Passar o ponteiro por cima **não** pausa a contagem.
 - Nos últimos 5 s o texto da contagem fica em `status.attention`, peso 700.
@@ -1458,7 +1459,9 @@ Faixa entre o corpo e o composer, com borda Laranja:
   A dica diz “Estimativa. O provedor cobra na sua conta.”
 - **Pergunta do teto** (`data-live-notice="cap"`), a partir de 80%: “Permitir mais US$ 1,00” ou
   “Manter o teto”. A barra abre sozinha. Sem resposta, vale o teto. O sim vale um passo, só para a
-  sessão no ar, até o teto máximo do app, e não muda o valor em Configurações.
+  sessão no ar, até o teto máximo do app, e não muda o valor em Configurações. Mudar o teto em
+  Configurações zera o que foi permitido a mais. O clique só vale depois de 500 ms na tela. No teto,
+  o texto cita as duas saídas: permitir mais nesta sessão ou aumentar em Configurações.
 
 ### 22.3.1 Fora do painel: barra de menus do Mac
 

@@ -77,11 +77,21 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     return current.abort.signal
   }
 
+  /** The last thing published was a request that ran out. */
+  let ranOut = false
   const unsubscribe = controller.subscribe((snapshot) => {
-    if (snapshot.state === 'error' && snapshot.error === 'approval_expired') show({ missed: true })
-    // The next request, or a pause, takes its place on the bar.
-    else if (snapshot.state === 'awaiting_approval' || snapshot.state === 'paused_human')
+    const expired = snapshot.state === 'error' && snapshot.error === 'approval_expired'
+
+    if (expired) show({ missed: true })
+    // The next request or a pause takes its place on the bar, and the person can close it: only
+    // that takes the session from the error straight to idle.
+    else if (
+      snapshot.state === 'awaiting_approval' ||
+      snapshot.state === 'paused_human' ||
+      (snapshot.state === 'idle' && ranOut)
+    )
       show({ missed: false })
+    ranOut = expired
     if (snapshot.state !== 'stopped') return
     show({ step: null, needs: null, hold: false, missed: false })
     if (current?.sessionId === snapshot.sessionId) {

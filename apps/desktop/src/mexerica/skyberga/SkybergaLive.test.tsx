@@ -3,7 +3,7 @@
 // snapshot main sent and this page could read.
 import assert from 'node:assert/strict'
 
-import { afterEach, test } from 'bun:test'
+import { afterEach, onTestFinished, spyOn, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement, StrictMode } from 'react'
 
@@ -1241,8 +1241,15 @@ test('close to the cap the panel asks once, and only a yes allows a step more', 
 test('a yes names the cap that was shown, and the question goes away', async () => {
   const live = spending(800_000, 1_000_000)
   const side = main({ live })
+  const clock = spyOn(Date, 'now').mockReturnValue(1000)
+
+  onTestFinished(() => clock.mockRestore())
   const hud = await mount(side)
 
+  clock.mockReturnValue(1499)
+  await hud.click('Allow $1.00 more')
+  assert.deepEqual(raises(side), [], 'a click meant for what was there before spends nothing')
+  clock.mockReturnValue(1500)
   await hud.click('Allow $1.00 more')
   assert.deepEqual(raises(side), [
     {
@@ -1261,6 +1268,12 @@ test('stopped at the cap Live offers the same step, but not past the highest cap
     const hud = await mount(main({ live: spending(capMicroUsd, capMicroUsd, paused('cost_cap')) }))
 
     assert.deepEqual(hud.notices(), ['paused'])
+
+    assert.equal(
+      hud.text().includes('Or allow $1.00 more, for this session only.'),
+      hud.button('Allow $1.00 more') !== undefined,
+      'the text says what the button does',
+    )
 
     return hud.button('Allow $1.00 more') !== undefined
   }

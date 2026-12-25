@@ -822,6 +822,47 @@ test('raising the cap on the air does not cut Live, and never passes the highest
   assert.equal(r.live.snapshot()!.broadcast.capMicroUsd, 20_000_000)
 })
 
+test('a cap changed in Settings takes the place of what was allowed, and is never passed', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  let cents = 100
+  const r = rig({ capCents: () => cents })
+  const raise = (capMicroUsd: number) => r.live.command({ ...scope, type: 'raiseCap', capMicroUsd })
+  const cap = () => r.live.snapshot()!.broadcast.capMicroUsd
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  assert.ok((await raise(1_000_000)).ok)
+  assert.equal(cap(), 2_000_000)
+  cents = 2000
+  assert.equal((await raise(21_000_000)).ok, false)
+  assert.equal((await raise(20_000_000)).ok, false)
+  t.mock.timers.tick(1000)
+  assert.equal(cap(), 20_000_000)
+  cents = 10
+  t.mock.timers.tick(1000)
+  assert.equal(cap(), 100_000)
+})
+
+test('raising the cap does not bring back a Live that stopped for another reason', async () => {
+  for (const reason of [
+    'user_interrupted',
+    'provider_disconnected',
+    'usage_unavailable',
+  ] as const) {
+    const r = rig({ capCents: () => 100 })
+
+    assert.ok((await r.live.command(start)).ok)
+    r.live.suspend(reason)
+    const input = r.input()
+
+    assert.ok((await r.live.command({ ...scope, type: 'raiseCap', capMicroUsd: 1_000_000 })).ok)
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    assert.equal(r.input(), input, 'nothing opened again')
+    assert.equal(r.live.snapshot()!.broadcast.pausedReason, reason)
+    r.live.dispose()
+  }
+})
+
 test('what was allowed over the cap ends with the session', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval'] })
   const r = rig({ capCents: () => 100 })

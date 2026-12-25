@@ -24,8 +24,8 @@ export function createLiveMeter(now: () => number, capCents?: () => number | und
   let timer: ReturnType<typeof setInterval> | undefined
   let liveMs = 0
   let spentMicroUsd = 0
-  /** What the person allowed over the cap, for this session only. */
-  let extraCents = 0
+  /** What the person allowed over the cap of Settings, for this session and until they change it. */
+  let extra = { over: 0, cents: 0 }
   let airing: {
     config: LiveConfig
     since: number
@@ -42,7 +42,13 @@ export function createLiveMeter(now: () => number, capCents?: () => number | und
       (duplex?.cost(estimate, (ms) => liveCost(config, ms)) ?? liveCost(config, estimate))
     )
   }
-  const cap = () => ((capCents?.() ?? LIVE_CAP_DEFAULT_CENTS) + extraCents) * 10_000
+  const cap = () => {
+    const over = capCents?.() ?? LIVE_CAP_DEFAULT_CENTS
+
+    if (over !== extra.over) extra = { over, cents: 0 }
+
+    return Math.min(over + extra.cents, LIVE_CAP_MAX_CENTS) * 10_000
+  }
   const reached = (config?: LiveConfig) =>
     spent() +
       (config?.provider === 'gemini_duplex' ? duplexReserve(liveRate(config), TICK_MS) : 0) >=
@@ -84,7 +90,7 @@ export function createLiveMeter(now: () => number, capCents?: () => number | und
       airing = null
       liveMs = 0
       spentMicroUsd = 0
-      extraCents = 0
+      extra.cents = 0
     },
     /** One yes, one step: a repeated click still names the old cap and is refused. */
     raise(shownMicroUsd: number) {
@@ -93,7 +99,7 @@ export function createLiveMeter(now: () => number, capCents?: () => number | und
         cap() + LIVE_CAP_STEP_CENTS * 10_000 > LIVE_CAP_MAX_CENTS * 10_000
       )
         return false
-      extraCents += LIVE_CAP_STEP_CENTS
+      extra.cents += LIVE_CAP_STEP_CENTS
 
       return true
     },

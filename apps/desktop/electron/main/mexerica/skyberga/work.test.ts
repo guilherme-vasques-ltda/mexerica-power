@@ -265,6 +265,20 @@ test('a request nobody answered stays on the bar while other work goes on', asyn
   void run('password-again')
   await tick()
   assert.equal(r.work.activity().missed, false, 'the card itself takes its place')
+  timers.at(-1)!()
+  await tick()
+  assert.ok(r.work.paused(), 'the second in a row pauses')
+  assert.equal(await r.work.resume(), true)
+  void run('password-once-more')
+  await tick()
+  timers.at(-1)!()
+  await tick()
+  assert.equal(r.work.activity().missed, true)
+  const { sessionId, generation } = r.controller.grant()!
+  const closed = await r.controller.command(owner, { type: 'resume', sessionId, generation })
+
+  assert.ok(closed.ok)
+  assert.equal(r.work.activity().missed, false, 'the person closed the notice')
   r.work.stop()
 })
 

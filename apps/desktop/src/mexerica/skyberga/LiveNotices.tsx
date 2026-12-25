@@ -98,6 +98,7 @@ export function LivePaused({ live }: { live: HudLive }) {
       <div data-live-pause={pause.reason} className="space-y-1">
         <Title>{pause.title}</Title>
         <p>{pause.line}</p>
+        {pause.more && <p>{pause.more}</p>}
         <p data-live-paused-media className="font-semibold text-status-warning">
           {sky(media)}
         </p>

@@ -61,6 +61,8 @@ export type LiveView = {
     reason: LivePauseReason
     title: string
     line: string
+    /** The other way on, when it can go on from here and not only from Settings. */
+    more: string | null
     actions: LiveAction[]
     /** What the session going on puts back on the air. */
     comesBack: 'mic' | 'screen' | 'both' | null
@@ -202,6 +204,8 @@ export function liveView(snapshot: LiveSnapshot | null, unknown: boolean, say: S
   const cap = formatUsd(broadcast.capMicroUsd ?? 0)
   const spent = formatUsd(broadcast.spentMicroUsd ?? 0)
   const raise = raiseOf(broadcast)
+  /** Stopped at the cap, and one yes takes it further without going to Settings. */
+  const here = broadcast.pausedReason === 'cost_cap' && raise ? { more: raise.more } : null
 
   return {
     phase,
@@ -234,10 +238,8 @@ export function liveView(snapshot: LiveSnapshot | null, unknown: boolean, say: S
                 : copy.line,
               { provider, cap, spent },
             ),
-            actions:
-              raise && broadcast.pausedReason === 'cost_cap'
-                ? ['raiseCap', ...copy.actions]
-                : copy.actions,
+            more: here ? say('Or allow {more} more, for this session only.', here) : null,
+            actions: here ? ['raiseCap', ...copy.actions] : copy.actions,
             comesBack: broadcast.comesBack ?? null,
           }
         : null,

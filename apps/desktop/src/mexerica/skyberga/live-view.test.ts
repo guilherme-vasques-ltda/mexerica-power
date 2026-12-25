@@ -245,6 +245,16 @@ test('a cost pause short of the cap is the margin, and only a spent cap says it 
     assert.match(view?.line ?? '', /chegou ao teto de .*1[.,]00/)
     assert.deepEqual(view?.actions, ['raiseCap', 'openSettings', 'end'])
   }
+  for (const view of [margin, reached, over])
+    assert.match(view?.more ?? '', /^Ou permita mais .*1[.,]00, só nesta sessão\.$/)
+  const highest = costPaused('cost_cap', 20_000_000)
+
+  highest.broadcast.capMicroUsd = 20_000_000
+  const top = liveView(highest, false, pt).pause
+
+  assert.equal(top?.more, null, 'at the highest cap there is no more to allow')
+  assert.deepEqual(top?.actions, ['openSettings', 'end'])
+  assert.equal(liveView(costPaused('usage_unavailable', 0), false, pt).pause?.more, null)
   // An older snapshot without the meter keeps the words it always had.
   assert.equal(liveView(paused('cost_cap'), false, pt).pause?.title, reached?.title)
   for (const view of [margin, liveView(costPaused('usage_unavailable', 0), false, en).pause])
