@@ -120,6 +120,14 @@ struct MexericaProjectDraft: Encodable, Equatable, Sendable {
         return copy
     }
 
+    /// Whether saving this instead of `other` would change the project. The order of the people says nothing.
+    func differs(from other: MexericaProjectDraft) -> Bool {
+        var (mine, theirs) = (cleaned, other.cleaned)
+        mine.memberIds.sort()
+        theirs.memberIds.sort()
+        return mine != theirs
+    }
+
     /// The first thing the server would refuse, or nil.
     var problem: Problem? {
         let draft = cleaned
