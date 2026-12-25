@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">7 ára ohasávape</string>
     <string name="mexerica_mail_filters">Jeheka mbogua</string>
     <string name="mexerica_mail_folder_archive">Archivo</string>
+    <string name="mexerica_mail_folder_collapse">Embopuru\'ã %1$s</string>
+    <string name="mexerica_mail_folder_expand">Emyasãi %1$s</string>
     <string name="mexerica_mail_folder_sent">Mondopyre</string>
     <string name="mexerica_mail_folder_trash">Yty ryru</string>
     <string name="mexerica_mail_folders">Correo ryru-kuéra</string>
+    <string name="mexerica_mail_folders_all">Ehechauka opaite ryru</string>
+    <string name="mexerica_mail_folders_fewer">Ehechauka sa\'ive ryru</string>
     <string name="mexerica_mail_forward">Emondo ambuépe</string>
     <string name="mexerica_mail_forwarded">Marandu oñemondóva ambuépe</string>
     <string name="mexerica_mail_from">Oúva</string>

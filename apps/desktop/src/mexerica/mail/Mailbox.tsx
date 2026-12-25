@@ -28,6 +28,7 @@ import {
 import { Reader } from './Reader'
 import { forgetRefusals, refusalOf, useRefusals } from './refusals'
 import { RefusedAccount } from './RefusedAccount'
+import { useCompactFolders } from './use-compact-folders'
 import { useMailActions } from './use-mail-actions'
 
 import type { MailAccount, MessageAction } from '../../../shared/mexerica/mail-contract'
@@ -130,6 +131,7 @@ function Reading({
   const drafts = useMailDrafts(scope)
   const state = useMailState(scope)
   const place = placeFor(chosen, accounts)
+  const [compact, toggleCompact] = useCompactFolders()
   const accountId = place.kind === 'folder' ? place.accountId : undefined
   const account = accounts.find((item) => item.id === accountId)
   const refused = useRefusals(scope)
@@ -194,6 +196,8 @@ function Reading({
         folders={folders.data ?? []}
         draftCount={drafts.data?.length ?? 0}
         writing={Boolean(writing)}
+        compact={compact}
+        onToggleCompact={toggleCompact}
         onPlace={go}
         onWrite={write}
         onManage={onManage}
@@ -205,6 +209,8 @@ function Reading({
           accounts={accounts}
           place={place}
           folders={folders.data ?? []}
+          compact={compact}
+          onToggleCompact={toggleCompact}
           onPlace={go}
           onWrite={write}
           onManage={onManage}

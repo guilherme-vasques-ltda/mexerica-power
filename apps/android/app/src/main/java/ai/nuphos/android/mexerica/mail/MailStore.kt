@@ -3,6 +3,7 @@ package ai.nuphos.android.mexerica.mail
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +57,8 @@ class MailboxState(private val api: MailApi) {
         private set
     var drafts by mutableStateOf<List<MailDraft>?>(null)
         private set
+    /** Folder branches opened or closed by hand, by account and name. */
+    val branches = mutableStateMapOf<String, Boolean>()
     var messages by mutableStateOf<List<MailSummary>?>(null)
         private set
     /** Accounts that could not be read in the merged view. */

@@ -71,6 +71,7 @@ struct MexericaMailTests {
         recipients()
         replies()
         try everyone()
+        try folderTree()
         forwards()
         lists()
         frame()
@@ -126,6 +127,24 @@ struct MexericaMailTests {
             expect(answer.to.map(\.address) == wanted["to"] as! [String] && answer.cc.map(\.address) == wanted["cc"] as! [String]
                 && answer.hiddenCopy == wanted["hiddenCopy"] as! Bool, one["name"] as! String)
         }
+    }
+
+    /// Nested Gmail labels, by the cases of every app.
+    static func folderTree() throws {
+        let file = URL(fileURLWithPath: "../desktop/shared/mexerica/mail-folder-tree-cases.json")
+        let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as! [[String: Any]]
+        expect(cases.count >= 5, "folder cases")
+        func rows(_ nodes: [MailFolderNode], _ depth: Int) -> [[String]] {
+            nodes.flatMap { [["\(depth)", $0.label, $0.folder?.path ?? "-"]] + rows($0.children, depth + 1) }
+        }
+        for one in cases {
+            let folders = (one["folders"] as! [String]).map { MailFolder(path: $0, name: $0, role: "other", unread: 0) }
+            let tree = MailRules.folderTree(folders, nested: one["nested"] as! Bool, locale: Locale(identifier: "en_US"))
+            let wanted = (one["tree"] as! [[Any]]).map { ["\($0[0] as! Int)", $0[1] as! String, $0[2] as? String ?? "-"] }
+            expect(rows(tree, 0) == wanted, one["name"] as! String)
+        }
+        let all = ["trash", "junk", "archive", "drafts", "sent", "inbox", "other"].map { MailFolder(path: $0, name: $0, role: $0, unread: 0) }
+        expect(MailRules.ordered(all).filter(MailRules.inCompactList).map(\.role) == ["inbox", "sent", "junk"], "short list")
     }
 
     static func forwards() {

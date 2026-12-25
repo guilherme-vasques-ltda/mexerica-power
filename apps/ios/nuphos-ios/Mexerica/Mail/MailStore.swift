@@ -41,6 +41,8 @@ nonisolated enum MailPlace: Hashable, Sendable {
 final class MailboxState {
     private(set) var accounts: [MailAccount]?
     private(set) var folders: [String: [MailFolder]] = [:]
+    /// Folder branches opened or closed by hand, by account and name.
+    var branches: [String: Bool] = [:]
     private(set) var drafts: [MailDraft]?
     private(set) var messages: [MailSummary]?
     /// Accounts that could not be read in the merged view.

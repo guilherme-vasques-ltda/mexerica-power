@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">7 วันที่ผ่านมา</string>
     <string name="mexerica_mail_filters">ตัวกรองการค้นหา</string>
     <string name="mexerica_mail_folder_archive">ที่เก็บถาวร</string>
+    <string name="mexerica_mail_folder_collapse">ยุบ %1$s</string>
+    <string name="mexerica_mail_folder_expand">ขยาย %1$s</string>
     <string name="mexerica_mail_folder_sent">จดหมายที่ส่งแล้ว</string>
     <string name="mexerica_mail_folder_trash">ถังขยะ</string>
     <string name="mexerica_mail_folders">โฟลเดอร์อีเมล</string>
+    <string name="mexerica_mail_folders_all">แสดงโฟลเดอร์ทั้งหมด</string>
+    <string name="mexerica_mail_folders_fewer">แสดงโฟลเดอร์น้อยลง</string>
     <string name="mexerica_mail_forward">ส่งต่อ</string>
     <string name="mexerica_mail_forwarded">ข้อความที่ส่งต่อ</string>
     <string name="mexerica_mail_from">จาก</string>
