@@ -19,6 +19,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logError } from '@/lib/observability'
+import { openedByAgent } from '@/mexerica/bot-from-maker'
 import { projectBotOfSession } from '@/mexerica/reserved-bots/boundary'
 import { claimAgentRunOrEnqueue, runAgentForTrigger } from '@/routes/agent'
 import { startChoice } from '@/routes/mcp/ask-pick'
@@ -246,7 +247,13 @@ export async function nuphosAsk(
             data: { via: 'mcp', ...(ctx.client?.name ? { client: ctx.client.name } : {}) },
           })
       }
+      const opened =
+        !existing && !start.bot && actsForPerson(ctx)
+          ? await openedByAgent(ctx.observer ?? '', { sessionId, userId: ctx.userId, teamId })
+          : null
+
       await runAgentForTrigger({
+        ...(opened ? { ...opened, openedByAgent: true } : {}),
         userId: ctx.userId,
         conversationOwnerUserId: ownerUserId,
         teamId,
