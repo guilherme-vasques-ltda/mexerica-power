@@ -181,6 +181,12 @@ import Testing
         var unread: Set<String> = []
         /// What the server answers a write with, instead of saving it.
         var refuse: (any Error)?
+        /// What is lost on the way back of a write the server saved.
+        var lost: (any Error)?
+        /// `GET /password` after a write.
+        var recordAfter: ((VaultPasswordRecord?) throws -> VaultPasswordRecord?)?
+        /// What the next passes throw, in order.
+        var refusals: [any Error] = []
         let me: Device
 
         init(me: Device, others: [Device] = [], record: VaultPasswordRecord? = nil, listedKeys: [String: String] = [:]) {
@@ -193,7 +199,10 @@ import Testing
 
         func available() async -> Bool { calls.append("available"); return available }
         func takesWraps() async -> Bool { takesWraps }
-        func record() async throws -> VaultPasswordRecord? { record }
+        func record() async throws -> VaultPasswordRecord? {
+            if calls.contains("put"), let recordAfter { return try recordAfter(record) }
+            return record
+        }
         func put(_ write: VaultPasswordWrite) async throws -> VaultPasswordRecord {
             calls.append("put")
             if let refuse { throw refuse }
@@ -202,6 +211,7 @@ import Testing
                 id: "record-2", kind: write.kind, kdf: write.kdf, salt: write.salt, publicKey: write.publicKey,
                 sealed: write.sealed, endorsements: write.endorsements
             )
+            if let lost { record = saved; throw lost }
             return stored?(saved) ?? saved
         }
         func endorse(publicKey: String, deviceId: String, mac: String) async throws {
@@ -217,7 +227,10 @@ import Testing
             calls.append("enroll")
             enrolled = (challengeId, answer, endorsement)
         }
-        func wraps() async throws -> [VaultPasswordWrap] { knownWraps }
+        func wraps() async throws -> [VaultPasswordWrap] {
+            if !refusals.isEmpty { throw refusals.removeFirst() }
+            return knownWraps
+        }
         func putWraps(publicKey: String, wraps: [VaultPasswordWrap]) async throws { calls.append("putWraps") }
 
         func service() -> VaultPasswordService {
@@ -331,6 +344,74 @@ import Testing
         #expect(!world.calls.contains("enroll"))
         #expect(world.calls == ["endorse", "saveKey", "sync:\(record.publicKey)", "putWraps"])
         #expect(try await world.service().status().unlockedHere)
+    }
+
+    @Test static func aFailedPassLeavesTheCreateAndTheUnlockDoneAndTheNextSyncDue() async throws {
+        let busy = NuphosAPI.Failure.http(409, message: nil, serverCode: "vault_busy"), dropped = URLError(.networkConnectionLost)
+        // Once: the second try goes through, with no other read of the kept key.
+        let once = World(me: Device(id: "phone"), record: try record())
+        once.refusals = [busy]
+        #expect(try await once.service().unlock(secret))
+        #expect(once.calls.suffix(2) == ["sync:\(once.record!.publicKey)", "putWraps"])
+
+        let joining = World(me: Device(id: "phone"), record: try record())
+        joining.refusals = [dropped, busy]
+        let model = VaultPasswordModel()
+        model.attach(joining.service())
+        #expect(await model.unlock(secret))
+        #expect(model.failure == nil && model.status.unlockedHere && joining.kept != nil)
+        #expect(!joining.calls.contains("putWraps"))
+        await model.syncOnOpen()
+        #expect(joining.calls.contains("putWraps"))
+
+        let creating = World(me: Device(id: "phone"))
+        creating.refusals = [URLError(.timedOut), busy]
+        #expect(try await !creating.service().create(.password, secret: secret))
+        #expect(creating.kept?.publicKey == creating.written?.publicKey && creating.refusals.count == 1)
+    }
+
+    @Test static func aKeyTheServerSwappedAfterTheUnlockStillStopsIt() async throws {
+        let world = World(me: Device(id: "phone"), record: try record())
+        var service = world.service().d, reads = 0
+        let swapped = VaultAPI.Device(id: "phone", name: "phone", publicKey: VaultPasswordCrypto.publicKey(of: .init()), state: .enrolled, computer: false)
+        service.devices = { reads += 1; return reads == 1 ? world.listed : [swapped] }
+        await #expect(throws: VaultPasswordService.Failure.mismatch) { try await VaultPasswordService(service).unlock(secret) }
+        #expect(!world.calls.contains("putWraps"))
+    }
+
+    @Test static func aPasswordTheServerSavedIsKeptWhenItsAnswerIsLost() async throws {
+        let vault = Curve25519.KeyAgreement.PrivateKey(), before = try record(vault: vault)
+        let kept = VaultPasswordService.Kept(publicKey: before.publicKey, privateKey: vault.rawRepresentation)
+        func world(_ lost: any Error, _ after: ((VaultPasswordRecord?) throws -> VaultPasswordRecord?)? = nil) -> World {
+            let world = World(me: Device(id: "phone"), record: before)
+            (world.kept, world.lost, world.recordAfter) = (kept, lost, after)
+            return world
+        }
+        // Also when the write went out twice and the second one found the first already saved.
+        for lost in [URLError(.networkConnectionLost), NuphosAPI.Failure.http(409, message: nil, serverCode: "vault_password_changed")] as [any Error] {
+            let saved = world(lost)
+            try await saved.service().create(.password, secret: "a brand new phrase for the vault", fresh: true)
+            #expect(saved.calls.filter { $0 == "put" }.count == 1)
+            #expect(saved.kept?.publicKey == saved.written?.publicKey && saved.kept != kept)
+            #expect(try await saved.service().status().unlockedHere)
+        }
+        let others: [(VaultPasswordRecord?) throws -> VaultPasswordRecord?] = [
+            { _ in before }, { _ in nil }, { _ in throw URLError(.notConnectedToInternet) },
+            { now in
+                let now = try #require(now)
+                return VaultPasswordRecord(
+                    id: now.id, kind: now.kind, kdf: now.kdf, salt: now.salt, publicKey: now.publicKey,
+                    sealed: before.sealed, endorsements: now.endorsements
+                )
+            },
+        ]
+        for after in others {
+            let failed = world(URLError(.networkConnectionLost), after)
+            let error = await #expect(throws: URLError.self) {
+                try await failed.service().create(.password, secret: "a brand new phrase for the vault", fresh: true)
+            }
+            #expect(error?.code == .networkConnectionLost && failed.kept == kept)
+        }
     }
 
     @Test static func thisIPhoneIsNeverEndorsedUnderAKeyTheServerSwapped() async throws {

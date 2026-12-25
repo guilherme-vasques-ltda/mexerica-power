@@ -53,7 +53,7 @@ class VaultPassword(
     private val reach: VaultReach,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    enum class Reason { NOT_IN_VAULT, MISMATCH, TOO_SHORT, INCOMPLETE_KEY, TYPE_CURRENT_FIRST, NO_PASSWORD, WRONG_PASSWORD, LOCKED }
+    enum class Reason { NOT_IN_VAULT, MISMATCH, TOO_SHORT, INCOMPLETE_KEY, TYPE_CURRENT_FIRST, NO_PASSWORD, WRONG_PASSWORD, LOCKED, ITEMS_LEFT }
 
     class Refused(val reason: Reason) : Exception(reason.name)
 
@@ -73,7 +73,8 @@ class VaultPassword(
 
     /**
      * Creates the password, or changes it on a phone that holds the Vault key. [fresh] makes a new Vault key:
-     * someone who saw the old password and its seal no longer opens anything new.
+     * someone who saw the old password and its seal no longer opens anything new, and the new password opens all
+     * the old one did.
      */
     suspend fun create(kind: String, secret: String, fresh: Boolean = false) {
         val normalized = VaultPasswordCrypto.normalizeSecret(kind, secret)
@@ -90,7 +91,7 @@ class VaultPassword(
             val held = record?.let { held(it, prompt = true) }
             if (record != null && held == null) throw Refused(Reason.TYPE_CURRENT_FIRST)
             val pair = if (held != null && !fresh) VaultCrypto.DeviceKey(held, VaultCrypto.fromB64(record.publicKey))
-                else { held?.fill(0); VaultPasswordCrypto.newVaultKey() }
+                else VaultPasswordCrypto.newVaultKey()
             try {
                 val publicKey = VaultCrypto.b64(pair.publicKey)
                 val salt = VaultCrypto.b64(VaultCrypto.newItemKey().copyOf(16))
@@ -109,14 +110,28 @@ class VaultPassword(
                 val endorsements = (listOf(own.deviceId to own.publicKey) + others.map { it.id to it.publicKey }).map { (id, key) ->
                     Endorsement(id, VaultPasswordCrypto.endorsementMac(pair.privateKey, userId, id, key))
                 }
+                val taken = if (fresh && record != null && held != null) oldWraps(record, held, pair.publicKey, own) else null
                 val saved = asHolder(own) {
-                    routes.put(PasswordWrite(kind, kdf, salt, publicKey, sealed, record?.id, endorsements))
+                    routes.put(PasswordWrite(kind, kdf, salt, publicKey, sealed, record?.id, endorsements, taken))
                 }
                 if (saved.publicKey != publicKey) throw Refused(Reason.MISMATCH)
                 kept.save(publicKey, pair.privateKey)
                 syncAfter(saved, pair.privateKey, own)
-            } finally { pair.privateKey.fill(0) }
+            } finally { pair.privateKey.fill(0); held?.fill(0) }
         } finally { own.privateKey.fill(0) }
+    }
+
+    /**
+     * What a new Vault key takes over from [oldKey], so nothing only the old one opens is left behind, read here
+     * or not. A server that takes no wraps with the key drops the old ones: there a pass runs first, and no new
+     * key is made while the old one opens something not read here.
+     */
+    private suspend fun oldWraps(record: PasswordRecord, oldKey: ByteArray, publicKey: ByteArray, own: Own): OldWraps? {
+        if (routes.takesWraps()) return rewrap(routes.wraps(), userId, oldKey, publicKey)
+        syncNow(record, oldKey, own)
+        val open = rewrap(routes.wraps().filter { !it.stale }, userId, oldKey, publicKey).wraps
+        if (open.isNotEmpty() && reach.someUnread(own.deviceId, open)) throw Refused(Reason.ITEMS_LEFT)
+        return null
     }
 
     /**

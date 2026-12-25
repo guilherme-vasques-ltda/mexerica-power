@@ -16,6 +16,7 @@ import { locale, t } from '../../i18n'
 
 import { keepSelectedText, saveAudioDraft, saveTranscriptDraft } from './dictationSessionHelpers'
 import { saveNativeAudioRecording } from './nativeAudio'
+import { keepOnNotice } from './recordingNotice'
 import { dictationMayWorkAgain } from './voice-to-text'
 
 import type { Takes } from '../../components/agent/panel/voiceTakes'
@@ -105,7 +106,7 @@ export function deliverAudioAttachment(
   notifySavedDraft(target)
 }
 
-/** What sending a recording again needs. */
+/** What sending a kept recording needs. */
 type KeptRecording = {
   target: DictationTarget
   chunks: Blob[]
@@ -128,12 +129,14 @@ type FinishedRecording = KeptRecording & {
   mode: DictationAudioMode
   takes: Takes
   onDone: () => void
-  /** Sent again from the failure notice. */
+  /** Sent from a notice. */
   again?: boolean
+  /** It reached the longest one. */
+  atLimit?: boolean
 }
 
 /**
- * Sends the same recording again, apart from the microphone: it never disturbs a recording made
+ * Sends a kept recording, apart from the microphone: it never disturbs a recording made
  * meanwhile, in a chat, a meeting or another app. The text goes to its chat and is never sent.
  */
 function sendAgain(recording: KeptRecording): void {
@@ -155,48 +158,53 @@ function sendAgain(recording: KeptRecording): void {
     mode: 'transcribe',
     takes,
     again: true,
+    atLimit: false,
     onDone: end,
   })
 }
 
-/**
- * The recording is kept only by this notice, in memory, for one press: closing it, or the app,
- * lets it go. A second failure makes a new notice.
- */
+/** A second failure makes a new notice. */
 export function offerRetry(recording: KeptRecording, err: unknown): void {
-  const gone = recording.field?.gone
   // An answer is offered again only when the same recording may still work.
   const again = !recording.field || dictationMayWorkAgain(err)
-  let kept: KeptRecording | undefined = again ? recording : undefined
-  const take = () => {
-    const taken = kept
 
-    kept = undefined
-    gone?.removeEventListener('abort', drop)
+  keepOnNotice(again ? recording : undefined, recording.field?.gone, sendAgain, (press) =>
+    toast.apiError(t('Voice input failed'), err, {
+      fallback: isNetworkError(err) ? t('Check your connection and try again.') : t('Try again.'),
+      action: again ? { label: t('Try again'), onClick: press } : undefined,
+      dedupe: false,
+    }),
+  )
+}
 
-    return taken
+/**
+ * A recording that reached the longest one. The microphone may have been forgotten, and the service
+ * may charge for what it hears, so it is sent only on a press.
+ */
+export function offerAtLimit(recording: KeptRecording): void {
+  keepOnNotice(recording, recording.field?.gone, sendAgain, (press) =>
+    toast.info(t('Dictation stopped'), t('Time limit reached'), {
+      action: { label: t('Transcribe audio'), onClick: press },
+      timeoutMs: 0,
+      // Each notice holds its own recording.
+      dedupe: false,
+    }),
+  )
+}
+
+/** A recording made outside a chat: `insertText` takes its text, until `gone`. */
+export function inField(
+  recording: Pick<KeptRecording, 'chunks' | 'type' | 'transcribe' | 'canSubscribe'>,
+  teamId: string | undefined,
+  insertText: (text: string) => void,
+  gone: AbortSignal,
+): KeptRecording {
+  return {
+    ...recording,
+    target: { ownerKey: '', draftKey: '', label: '', teamId },
+    presenters: new Map(),
+    field: { insertText, gone },
   }
-  const notice = toast.apiError(t('Voice input failed'), err, {
-    fallback: isNetworkError(err) ? t('Check your connection and try again.') : t('Try again.'),
-    action: again
-      ? {
-          label: t('Try again'),
-          onClick: () => {
-            const taken = take()
-
-            if (taken) sendAgain(taken)
-          },
-        }
-      : undefined,
-    dedupe: false,
-  })
-  const drop = () => {
-    if (notice) toastManager.close(notice)
-  }
-
-  if (!notice) return
-  toastManager.update(notice, { onClose: take })
-  gone?.addEventListener('abort', drop)
 }
 
 export async function finalizeDictationRecording(finished: FinishedRecording): Promise<void> {
@@ -214,8 +222,17 @@ export async function finalizeDictationRecording(finished: FinishedRecording): P
     getCurrentUserId,
     onDone,
     again,
+    atLimit,
     field,
   } = finished
+
+  if (atLimit) {
+    takes.discard()
+    onDone()
+    offerAtLimit(finished)
+
+    return
+  }
   // Once handed over, sending the recording again would put the text in twice.
   let delivered = false
   const accountChanged = () =>
