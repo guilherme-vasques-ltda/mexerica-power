@@ -28,6 +28,10 @@ Run `bun run check:changed --fix` from the repository root. It lints, formats an
   - Desktop: `electron/` does not import from `src/`. A type both use lives in `apps/desktop/shared/`.
 - **User-facing change** (a button, label, limit or flag a person notices): update the matching guide in `apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/` too, however small the change.
 
+Desktop component tests (`*.test.tsx`) run one file per process, from `apps/desktop`: `bun test src/x/Y.test.tsx`. A whole folder at once fails for reasons that are not yours.
+
+**"It already failed before" needs a run without your change.** `bun run on:main <folder> <command…>` runs any command on untouched `main` in a throwaway checkout, for example `bun run on:main apps/backend bun test src/x.test.ts`. `git stash` leaves your new files in place, so it proves nothing. Without that run, say the test fails and that you do not know since when.
+
 If a check could not run (memory, time, missing service), say so. Do not read a result through `| tail` or `| grep` alone: the pipe hides the exit code.
 
 ## Desktop screens that load data

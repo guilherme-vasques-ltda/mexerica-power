@@ -59,6 +59,6 @@ const items = [failed, ...(failed ? [] : notes)].filter(Boolean).join('\n')
 console.log(
   JSON.stringify({
     decision: 'block',
-    reason: `Before you finish, \`bun run check:changed\` has something open:\n\n${items}\n\nFix what is yours (\`bun run check:changed --fix\` handles lint style, format and key order). If an item is not yours or does not apply, say which and why. Then give your whole final answer again, for someone who did not see this message.`,
+    reason: `Before you finish, \`bun run check:changed\` has something open:\n\n${items}\n\nFix what is yours (\`bun run check:changed --fix\` handles lint style, format and key order). If an item is not yours or does not apply, say which and why. Then give your whole final answer again, in at most 100 words, for someone who did not see this message.`,
   }),
 )
