@@ -10,7 +10,7 @@ import { finishConnectorOAuth } from '@/lib/connector-oauth'
 import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
-import { assertSlackWorkspaceAvailable, getSlackBindingForTeam } from '@/lib/slack/installations'
+import { assertSlackWorkspaceAvailable } from '@/lib/slack/installations'
 import {
   buildAuthorizeUrl,
   exchangeCodeForTokens,
@@ -270,7 +270,3 @@ slackAppRoutes.get('/configured', (c) => {
     signingSecretConfigured: Boolean(config.slack.signingSecret),
   })
 })
-
-export async function getTeamSlackInstallation(teamId: ObjectId) {
-  return await getSlackBindingForTeam(teamId)
-}

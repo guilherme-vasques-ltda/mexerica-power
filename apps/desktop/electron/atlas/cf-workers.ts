@@ -35,14 +35,6 @@ export type CloudflareWorkerDeployment = {
   createdOn: string | null
 }
 
-export type CloudflareWorkerDomain = {
-  id: string
-  hostname: string
-  zoneName: string | null
-  service: string | null
-  environment: string | null
-}
-
 export async function listCloudflareWorkers(
   teamId: string,
   accountId: string,
@@ -53,18 +45,6 @@ export async function listCloudflareWorkers(
   )
 
   return data.scripts ?? []
-}
-
-export async function listCloudflareWorkerDomains(
-  teamId: string,
-  accountId: string,
-): Promise<CloudflareWorkerDomain[]> {
-  const data = await call<{ domains: CloudflareWorkerDomain[] }>(
-    'GET',
-    `${cfBase(teamId, accountId)}/workers/domains`,
-  )
-
-  return data.domains ?? []
 }
 
 export async function getCloudflareWorkerSettings(
@@ -142,5 +122,3 @@ export async function deleteCloudflareWorker(
     `${cfBase(teamId, accountId)}/workers/scripts/${encodeURIComponent(scriptName)}`,
   )
 }
-
-// --- R2 --------------------------------------------------------------------

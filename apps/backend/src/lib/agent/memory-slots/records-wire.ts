@@ -1,15 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Runtime-owned wire layer for the /memories* records routes (Phase 2 PR 2).
-// The routes stop importing memory-native/records-api and resolve a provider
-// here instead; the response bodies stay byte-compatible with the legacy
-// direct calls except for the sanctioned additive fields — top-level
+// Runtime-owned wire layer for the /memories* records routes. It resolves the
+// global default provider; the response bodies stay byte-compatible with the
+// earlier ones except for the sanctioned additive fields — top-level
 // `provider` (the resolved provider id, which the desktop gates provider-
 // shaped rendering on) and per-item `kind` (plus native's `playbook`
 // dual-emit of `gene`, carried in the item's `extra`).
-//
-// Phase 2 has no team override: resolution is the global default through the
-// registry — the same global branch resolveForTurn falls back to for
-// unstamped sessions. Team overrides arrive in Phase 3.
 
 import { config } from '@/config'
 import { logEvent } from '@/lib/observability'
@@ -146,38 +141,38 @@ export async function getMemoryWire(
  * forwarded VERBATIM — redaction/length-capping is the provider store's job
  * (native's deleteMemoryItem redacts and caps; a second pass here would
  * double-redact). Null = no usable provider (route 5xxes);
- * `supported: false` = provider without a delete method (route 404s, SPI:
+ * a provider without a delete method answers ok: false (route 404s, SPI:
  * absent capability hides the affordance). */
 export async function deleteMemoryWire(
   viewer: RecordsWireViewer,
   memoryId: string,
   reason?: string,
-): Promise<{ ok: boolean; supported: boolean; provider: string } | null> {
+): Promise<{ ok: boolean; provider: string } | null> {
   const resolved = resolveRecordsSurface()
 
   if (!resolved) return null
   const { records } = resolved
 
-  if (!records.delete) return { ok: false, supported: false, provider: resolved.providerId }
+  if (!records.delete) return { ok: false, provider: resolved.providerId }
   const ok = await records.delete(memoryId, viewerOf(viewer), reason ? { reason } : {})
 
-  return { ok, supported: true, provider: resolved.providerId }
+  return { ok, provider: resolved.providerId }
 }
 
 /** POST /memories/:memoryId/restore. Null = no usable provider (route
- * 5xxes); `supported: false` = provider without restore (route 404s,
+ * 5xxes); a provider without restore answers ok: false (route 404s,
  * matching the SPI's "absent ⇒ the runtime 404s" contract). */
 export async function restoreMemoryWire(
   viewer: RecordsWireViewer,
   memoryId: string,
-): Promise<{ ok: boolean; supported: boolean; provider: string } | null> {
+): Promise<{ ok: boolean; provider: string } | null> {
   const resolved = resolveRecordsSurface()
 
   if (!resolved) return null
   const { records } = resolved
 
-  if (!records.restore) return { ok: false, supported: false, provider: resolved.providerId }
+  if (!records.restore) return { ok: false, provider: resolved.providerId }
   const ok = await records.restore(memoryId, viewerOf(viewer))
 
-  return { ok, supported: true, provider: resolved.providerId }
+  return { ok, provider: resolved.providerId }
 }

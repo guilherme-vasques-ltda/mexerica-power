@@ -73,9 +73,6 @@ huaweiAccountsRoutes.post(
     const { label, domainId, idpId, agencyName } = c.req.valid('json')
     const teamId = parseObjectId(c.get('teamId'), 'teamId')
 
-    // Refuse before the credential round trips below: a workspace at its plan's
-    // environment limit shouldn't finish a bind it can't keep.
-
     // Huawei's trust-agency assumption authorizes by (identity provider,
     // audience, agency) alone — it does not require the token's `sub` to
     // match, unless the customer added that condition themselves. Refuse a

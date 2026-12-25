@@ -130,17 +130,3 @@ export type GcpCloudRunService = {
   createdAt: string | null
   updatedAt: string | null
 }
-
-export type GcpCloudRunRevision = {
-  name: string
-  service: string
-  region: string
-  image: string | null
-  cpu: string | null
-  memory: string | null
-  maxInstances: number | null
-  minInstances: number | null
-  serviceAccountEmail: string | null
-  conditions: { type: string; state: string; message: string | null }[]
-  createdAt: string | null
-}

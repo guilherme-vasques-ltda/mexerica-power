@@ -26,9 +26,6 @@ const eventShape = z.object({
 })
 
 export const webhookDeps = {
-  claim: (deliveryId: string) =>
-    claimWebhookDelivery({ triggerId: channel, deliveryId, source: 'standard-webhooks' }),
-  release: (deliveryId: string) => releaseWebhookDelivery(channel, deliveryId),
   wake,
   now: Date.now,
 }
@@ -52,11 +49,19 @@ export async function receiveWebhook(c: Context, key: string, deps = webhookDeps
   if (!challenge.digests.some((digest) => timingSafeBytesEqual(digest, expected))) throw invalid()
   const event = eventShape.safeParse(parseWebhookPayload(raw, 'application/json'))
 
-  if (!event.success || (await deps.claim(challenge.id)) === 'duplicate') return c.body(null, 204)
+  const triggerId = channel
+  const deliveryId = challenge.id
+
+  if (
+    !event.success ||
+    (await claimWebhookDelivery({ triggerId, deliveryId, source: 'standard-webhooks' })) ===
+      'duplicate'
+  )
+    return c.body(null, 204)
   try {
     await deps.wake(event.data.data.id)
   } catch (error) {
-    await deps.release(challenge.id)
+    await releaseWebhookDelivery(triggerId, deliveryId)
     throw error
   }
 

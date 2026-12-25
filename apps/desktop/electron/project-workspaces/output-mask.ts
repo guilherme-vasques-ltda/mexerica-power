@@ -4,9 +4,7 @@ import { vaultMasker } from '../../../runtime/image/mexerica/vault-mask.mjs'
 import type { MaskOutput } from './process-manager.ts'
 
 export function commandOutputMask(file: string): MaskOutput {
-  const masker = vaultMasker(file) as ReturnType<typeof vaultMasker> & {
-    messages: (message: unknown) => { params?: { update: { content: { text: string } } } }[]
-  }
+  const masker = vaultMasker(file)
 
   return (_stream, text) => {
     const message =

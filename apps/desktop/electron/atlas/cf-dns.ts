@@ -103,15 +103,9 @@ export async function deleteCloudflareDnsRecord(
   )
 }
 
-// ===========================================================================
-// Cloudflare Workers / R2 / Pages / D1 / KV
-// ===========================================================================
-
 export function cfBase(teamId: string, accountId: string): string {
   return `/teams/${teamId}/cloudflare-accounts/${accountId}`
 }
-
-// --- Workers ---------------------------------------------------------------
 
 export type CloudflareOAuthStart = {
   authorizeUrl: string

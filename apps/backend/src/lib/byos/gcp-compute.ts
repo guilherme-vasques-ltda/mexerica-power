@@ -6,9 +6,7 @@ import { clientOptionsFor, ensureConfigured } from './gcp-compute-shared'
 import type { GcpHandle } from './gcp'
 
 export { getGcpFirewall, listGcpFirewalls, patchGcpFirewall } from './gcp-compute-firewalls'
-export type { GcpFirewallPatch, GcpFirewallRule } from './gcp-compute-firewalls'
 export { getGceInstanceSshAccess } from './gcp-compute-ssh'
-export type { GcpComputeSshAccess } from './gcp-compute-ssh'
 
 export type GcpVpc = {
   name: string

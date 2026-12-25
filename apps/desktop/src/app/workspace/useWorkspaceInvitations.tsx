@@ -36,9 +36,6 @@ export function useWorkspaceInvitations(a: Args) {
     applyPendingInvitations,
   } = a
 
-  // Workspace discovery by email domain: joining a discoverable workspace is
-  // still available from the "Create or join" picker; we no longer auto-prompt
-  // after login.
   const joinDiscoverableTeam = useCallback(
     async (teamId: string) => {
       await api.atlasJoinDiscoverableTeam(teamId)

@@ -43,14 +43,12 @@ export function compactionDecision(
   settings: AutoCompaction,
   usage: ContextUsage,
   lastTurnText?: string,
-  attempted = false,
 ): 'compact' | 'rearm' | 'skip' {
   if (usage.usedTokens < settings.compactAtTokens) return 'rearm'
   if (
     !settings.enabled ||
     settings.compactAtTokens >= usage.limitTokens ||
-    isCompactCommandText(lastTurnText) ||
-    attempted
+    isCompactCommandText(lastTurnText)
   )
     return 'skip'
 

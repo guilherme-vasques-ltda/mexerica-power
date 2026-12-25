@@ -15,7 +15,6 @@ import type { KeyboardEvent, RefObject } from 'react'
 
 export type ContentMinimapProps = {
   content: string
-  scrollRef?: RefObject<HTMLElement | null>
 }
 
 const ITEM_SELECTOR = '[data-minimap-item]'
@@ -91,22 +90,16 @@ function MinimapList({
   )
 }
 
-export function ContentMinimap({ content, scrollRef }: ContentMinimapProps) {
+export function ContentMinimap({ content }: ContentMinimapProps) {
   const enabled = useContentMinimapEnabled()
   const items = useMemo(() => extractDocumentHeadings(content), [content])
 
   if (!enabled || items.length < MIN_MINIMAP_ITEMS) return null
 
-  return <MinimapControl items={items} scrollRef={scrollRef} />
+  return <MinimapControl items={items} />
 }
 
-function MinimapControl({
-  items,
-  scrollRef,
-}: {
-  items: MinimapItem[]
-  scrollRef?: RefObject<HTMLElement | null>
-}) {
+function MinimapControl({ items }: { items: MinimapItem[] }) {
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
   const anchorRef = useRef<HTMLDivElement>(null)
@@ -114,10 +107,7 @@ function MinimapControl({
   const listRef = useRef<HTMLElement>(null)
   const targetsRef = useRef<(HTMLElement | null)[]>([])
 
-  const getRoot = useCallback(
-    () => scrollRef?.current ?? findScrollContainer(anchorRef.current),
-    [scrollRef],
-  )
+  const getRoot = useCallback(() => findScrollContainer(anchorRef.current), [])
   const itemKey = items.map((item) => `${item.id}:${item.title}:${String(item.level)}`).join('|')
 
   useEffect(() => {

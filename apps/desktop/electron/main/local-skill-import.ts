@@ -151,7 +151,7 @@ export async function importLocalSkills(
   picks: readonly LocalSkillImportPick[],
 ): Promise<LocalSkillImportOutcome[]> {
   // Never take a directory the renderer names: the listing main just produced is
-  // the whole allow-list, and each file is read where localSkillEntries resolved it.
+  // the whole allow-list, and each file is read where walkSkill resolved it.
   const skills = new Map((await listLocalSkills()).map((skill) => [skill.id, skill]))
   // Two local skills can share a name (Claude Code and Codex): only the first is tried.
   const taken = new Set<string>()

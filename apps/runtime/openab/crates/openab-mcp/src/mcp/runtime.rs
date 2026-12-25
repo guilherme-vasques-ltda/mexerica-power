@@ -28,9 +28,8 @@ use oauth2::{
 };
 use rmcp::model::{
     ClientInfo, CreateMessageRequestParams, CreateMessageResult, ElicitRequestParams, ElicitResult,
-    ElicitationAction, ElicitationCapability, ErrorData, FormElicitationCapability,
-    ListRootsResult, LoggingLevel, LoggingMessageNotificationParam, Root, RootsCapabilities,
-    SamplingCapability, SetLevelRequestParams,
+    ErrorData, ListRootsResult, LoggingLevel, LoggingMessageNotificationParam, Root,
+    RootsCapabilities, SetLevelRequestParams,
 };
 use rmcp::service::{NotificationContext, RequestContext, RoleClient, RunningService};
 use rmcp::transport::streamable_http_client::StreamableHttpClientTransportConfig;
@@ -51,17 +50,6 @@ use super::oauth::{builtin_client_id, resolve, ResolvedProvider};
 use crate::auth::{auth_path, McpCredentialStore};
 use rmcp::transport::auth::OAuthClientConfig;
 
-/// MCP client-side callback handler. Replaces the unit type `()` so individual
-/// `ClientHandler` callbacks can be overridden (the named struct is the
-/// keystone that unlocks `on_tool_list_changed` / `on_resource_updated` /
-/// `on_prompt_list_changed` / elicitation-complete wiring later). Overrides
-/// `get_info`, advertising the `roots` capability (without `listChanged`: the
-/// root set is the agent's static working directory plus a fixed config
-/// allow-list, so it never changes mid-session), and `list_roots`, returning
-/// that set as `file://` URIs (spec rows 363-384); and `create_elicitation`,
-/// which (when a host bridge is wired) advertises `elicitation.form` and
-/// surfaces server-initiated forms to the host for a structured reply, and
-/// otherwise returns `-32602` (no capability declared, spec §1, row 439).
 /// Per-server cache of the most recent successful `tools/list` page, keyed by
 /// configured server name. Deliberately a sibling `Arc` on the manager rather
 /// than a field on `ServerHandle`: the handler holds a clone of this same `Arc`
@@ -71,6 +59,11 @@ use rmcp::transport::auth::OAuthClientConfig;
 /// guards `HashMap` ops, never held across `.await` (row 503).
 type ToolsCache = Arc<StdMutex<HashMap<String, Vec<rmcp::model::Tool>>>>;
 
+/// MCP client-side callback handler. Overrides `get_info`, advertising the `roots`
+/// capability (without `listChanged`: the root set never changes mid-session);
+/// `list_roots`, returning that set as `file://` URIs (spec rows 363-384); and
+/// `create_elicitation` / `create_message`, which return `-32602` because neither
+/// capability is declared (spec §1, row 439).
 #[derive(Clone, Debug, Default)]
 pub struct OpenabClientHandler {
     /// Configured server name this connection belongs to. One handler
@@ -86,18 +79,6 @@ pub struct OpenabClientHandler {
     /// Shared (`Arc`) read-only across every connection's handler; computed
     /// once at manager construction (spec rows 363-384).
     roots: Arc<Vec<Root>>,
-    /// Provider used to serve server-initiated `sampling/createMessage`
-    /// (spec §390). `None` when no LLM credentials are configured — in which
-    /// case `get_info` does not advertise the `sampling` capability, so a
-    /// well-behaved server never sends a sampling request. Shared (`Arc` via
-    /// `SharedLlmProvider`) so the handler stays `Clone` per connection.
-    provider: Option<crate::llm::SharedLlmProvider>,
-    /// Duplex channel back into the ACP loop, used to surface server-initiated
-    /// `elicitation/create` (form mode) to the host and await the user's reply
-    /// (spec §1, row 439). `None` when running headless / before the ACP loop
-    /// injects a bridge — in which case `get_info` does not advertise the
-    /// `elicitation` capability and `create_elicitation` returns -32602.
-    host_bridge: Option<crate::acp::HostBridge>,
 }
 
 impl OpenabClientHandler {
@@ -105,15 +86,11 @@ impl OpenabClientHandler {
         server_name: String,
         tools_cache: ToolsCache,
         roots: Arc<Vec<Root>>,
-        provider: Option<crate::llm::SharedLlmProvider>,
-        host_bridge: Option<crate::acp::HostBridge>,
     ) -> Self {
         Self {
             server_name,
             tools_cache,
             roots,
-            provider,
-            host_bridge,
         }
     }
 
@@ -141,25 +118,6 @@ impl ClientHandler for OpenabClientHandler {
         // else stays at the SDK default, byte-identical to the prior posture.
         let mut info = ClientInfo::default();
         info.capabilities.roots = Some(RootsCapabilities::default());
-        // Advertise `sampling` only when an LLM provider is configured — the
-        // capability is a promise we can actually serve `create_message`. No
-        // `tools` sub-capability: text-only baseline (`sampling.tools` is a
-        // known gap), so tool-enabled requests are rejected (spec §390).
-        if self.provider.is_some() {
-            info.capabilities.sampling = Some(SamplingCapability::default());
-        }
-        // Advertise `elicitation.form` only when a host bridge is wired — the
-        // capability promises we can surface a form to a user and return their
-        // structured reply, which requires the ACP duplex channel. Form mode
-        // only (`url: None`); `schema_validation: false` because we relay the
-        // schema to the host UI and do not validate the reply ourselves (spec
-        // §1, row 439).
-        if self.host_bridge.is_some() {
-            info.capabilities.elicitation = Some(
-                ElicitationCapability::new()
-                    .with_form(FormElicitationCapability::new().with_schema_validation(false)),
-            );
-        }
         info
     }
 
@@ -170,95 +128,30 @@ impl ClientHandler for OpenabClientHandler {
         std::future::ready(Ok(ListRootsResult::new((*self.roots).clone())))
     }
 
-    // Manual `-> impl Future + Send` (not `async fn`): rmcp's ClientHandler
-    // requires Send futures, and `async fn` in a trait impl desugars to a
-    // RPITIT that drops the explicit `+ Send`. Keep the hand-written form.
-    #[allow(clippy::manual_async_fn)]
     fn create_elicitation(
         &self,
-        request: ElicitRequestParams,
+        _request: ElicitRequestParams,
         _context: RequestContext<RoleClient>,
     ) -> impl std::future::Future<Output = Result<ElicitResult, ErrorData>> + Send + '_ {
-        async move {
-            // Headless / pre-bridge: `get_info` advertised no `elicitation`
-            // capability at all, so any inbound `elicitation/create` is a
-            // mode-not-declared violation — reject with -32602 (spec row 439)
-            // rather than the SDK default's silent decline.
-            let Some(bridge) = self.host_bridge.clone() else {
-                return Err(ErrorData::invalid_params(
-                    "elicitation capability not declared",
-                    None,
-                ));
-            };
-            // We advertise `elicitation.form` only. A URL-mode request targets a
-            // mode we did not declare → -32602 (spec rows 416/439); a compliant
-            // server never sends it (row 417).
-            let (message, requested_schema) = match request {
-                ElicitRequestParams::FormElicitationParams {
-                    message,
-                    requested_schema,
-                    ..
-                } => (message, requested_schema),
-                _ => {
-                    return Err(ErrorData::invalid_params(
-                        "url elicitation mode not declared",
-                        None,
-                    ));
-                }
-            };
-
-            let params = serde_json::json!({
-                "message": message,
-                "requestedSchema": requested_schema,
-            });
-            match bridge.request("session/request_input", params).await {
-                // Host returned a structured reply: map action + content.
-                Ok(reply) => Ok(elicitation_result_from_reply(&reply)),
-                // We advertised the capability but couldn't reach the user
-                // (channel closed / host can't answer / method unknown). Degrade
-                // to decline so the server's operation continues (row 477)
-                // instead of failing the whole tool call.
-                Err(_) => Ok(ElicitResult::new(ElicitationAction::Decline)),
-            }
-        }
+        // `get_info` advertises no `elicitation` capability, so any inbound
+        // `elicitation/create` is a mode-not-declared violation — reject with -32602
+        // (spec row 439) rather than the SDK default's silent decline.
+        std::future::ready(Err(ErrorData::invalid_params(
+            "elicitation capability not declared",
+            None,
+        )))
     }
 
-    // Manual `-> impl Future + Send` (not `async fn`): same Send-on-RPITIT
-    // reason as create_elicitation above.
-    #[allow(clippy::manual_async_fn)]
     fn create_message(
         &self,
-        request: CreateMessageRequestParams,
+        _request: CreateMessageRequestParams,
         _context: RequestContext<RoleClient>,
     ) -> impl std::future::Future<Output = Result<CreateMessageResult, ErrorData>> + Send + '_ {
-        async move {
-            // We advertise `sampling` only when a provider is configured, so a
-            // request without one is a protocol violation (row 439 analog).
-            let Some(provider) = self.provider.clone() else {
-                return Err(ErrorData::invalid_params(
-                    "sampling capability not declared",
-                    None,
-                ));
-            };
-            // Non-interactive consent gate (locked SamplingApproval env-var).
-            super::sampling::approval_gate(super::sampling::SamplingApproval::from_env())?;
-            // Text-only baseline: reject tool-enabled requests — we declare no
-            // `sampling.tools` sub-capability (spec row 387a analog).
-            if request.tools.as_ref().is_some_and(|t| !t.is_empty()) {
-                return Err(ErrorData::invalid_params(
-                    "tool-enabled sampling not supported (no sampling.tools capability)",
-                    None,
-                ));
-            }
-            let messages = super::sampling::convert_messages(&request.messages)?;
-            let system = request.system_prompt.unwrap_or_default();
-            let events = provider
-                .chat(&system, &messages, &[])
-                .await
-                .map_err(|e| ErrorData::internal_error(super::concise_error_message(&e), None))?;
-            let text = super::sampling::collect_text(events)?;
-            Ok(super::sampling::build_result(text, provider.model()))
-        }
+        // `sampling` is never advertised, so a request is a protocol violation.
+        std::future::ready(Err(ErrorData::invalid_params(
+            "sampling capability not declared",
+            None,
+        )))
     }
 
     fn on_logging_message(
@@ -424,7 +317,7 @@ pub struct CatalogEntry {
 #[derive(Debug, Clone)]
 pub struct McpRuntimeManager {
     handles: Arc<RwLock<HashMap<String, ServerHandle>>>,
-    /// `auth.json` location used for `mcp-pending:<server>` persistence.
+    /// `auth.json` location of the per-server credential store.
     /// Injectable so tests can point at a tempdir instead of `$HOME`,
     /// avoiding cross-module HOME-env races (ADR §6.4).
     auth_path: PathBuf,
@@ -461,11 +354,6 @@ pub struct McpRuntimeManager {
     /// each connection's `OpenabClientHandler`. Static for the session, so no
     /// `notifications/roots/list_changed` is ever sent.
     roots: Arc<Vec<Root>>,
-    /// Shared LLM provider used to serve server-initiated sampling (spec §390).
-    /// Resolved once at construction from `OPENAB_AGENT_PROVIDER` + credentials;
-    /// `None` when none are available, in which case connections do not
-    /// advertise the `sampling` capability. Cloned into each handler.
-    provider: Option<crate::llm::SharedLlmProvider>,
     /// Per-server OAuth client cache (rmcp `AuthClient` over an
     /// `AuthorizationManager`). Built lazily by `get_or_init_auth_client` and
     /// reused across reconnects: each entry wraps a single `AuthorizationManager`
@@ -484,12 +372,6 @@ pub struct McpRuntimeManager {
     /// across manager clones (it is an `Arc`), so serialization holds even when
     /// two sessions connect the same server concurrently.
     connect_locks: Arc<StdMutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>>,
-    /// Duplex channel back into the ACP loop for server-initiated elicitation
-    /// (spec §1). `None` until `AcpServer::run` injects it via `set_host_bridge`
-    /// (before the first `session/new` clones the manager into an `Agent`), so
-    /// every session's MCP connections inherit a live bridge. Cloned into each
-    /// `OpenabClientHandler`; `None` in headless contexts (e.g. `mcp` CLI).
-    host_bridge: Option<crate::acp::HostBridge>,
     /// Idle-eviction TTL (ADR §5.7). A `Connected` server untouched for this
     /// long is disconnected by the background evictor. Zero disables it.
     idle_ttl: Duration,
@@ -521,11 +403,6 @@ impl McpRuntimeManager {
             .collect();
         catalog.sort_by(|a, b| a.name.cmp(&b.name));
         let roots = Arc::new(compute_roots(std::env::current_dir().ok(), &cfg.roots));
-        // No default LLM provider here: this crate owns only the type layer.
-        // The agent injects its configured provider via `set_provider` (the
-        // broker-hosted facade runs with none — sampling requests are then
-        // declined, which is correct for a non-LLM host).
-        let provider = None;
         let idle_ttl = cfg.idle_ttl();
         let max_concurrent = cfg.max_concurrent();
         let handles: HashMap<_, _> = cfg
@@ -552,31 +429,12 @@ impl McpRuntimeManager {
             catalog: catalog.into(),
             tools_cache: Arc::new(StdMutex::new(HashMap::new())),
             roots,
-            provider,
             auth_clients: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
             connect_locks: Arc::new(StdMutex::new(HashMap::new())),
-            host_bridge: None,
             idle_ttl,
             max_concurrent,
             eviction_task: Arc::new(StdMutex::new(None)),
         }
-    }
-
-    /// Inject the ACP host bridge used to surface elicitation forms (spec §1).
-    /// Called once by `AcpServer::run` before the first `session/new`, so the
-    /// bridge propagates into every session's cloned manager and from there
-    /// into each `OpenabClientHandler`.
-    pub fn set_host_bridge(&mut self, bridge: crate::acp::HostBridge) {
-        self.host_bridge = Some(bridge);
-    }
-
-    /// Inject the LLM provider used to answer MCP sampling requests
-    /// (`sampling/createMessage`). Called by the agent after construction —
-    /// `from_config` deliberately sets no provider because concrete
-    /// providers live in `openab-agent`, not this crate. Hosts without an
-    /// LLM (the broker facade) simply never call this.
-    pub fn set_provider(&mut self, provider: crate::llm::SharedLlmProvider) {
-        self.provider = Some(provider);
     }
 
     /// Cached `AuthClient` for `name`, built on first use from `server_url`.
@@ -933,21 +791,6 @@ impl McpRuntimeManager {
         {
             prev.abort();
         }
-    }
-
-    /// Snapshot of `(name, status, transport_label)` sorted by name. Used
-    /// by the `list_servers` meta-tool action; the static transport label
-    /// avoids cloning the `Stdio { args, env, .. }` payload.
-    pub async fn snapshot(&self) -> Vec<(String, ServerStatus, &'static str)> {
-        let mut out: Vec<_> = {
-            let guard = self.handles.read().await;
-            guard
-                .iter()
-                .map(|(name, h)| (name.clone(), h.status.clone(), h.config.transport_label()))
-                .collect()
-        };
-        out.sort_by(|(a, ..), (b, ..)| a.cmp(b));
-        out
     }
 
     /// Begin a paste-back OAuth login for an HTTP server with an `oauth:`
@@ -1498,8 +1341,6 @@ impl McpRuntimeManager {
                 name,
                 self.tools_cache.clone(),
                 self.roots.clone(),
-                self.provider.clone(),
-                self.host_bridge.clone(),
             )
             .await;
 
@@ -1720,25 +1561,6 @@ impl Drop for InFlightGuard {
     }
 }
 
-/// Map a host reply to our `session/request_input` elicitation request into a
-/// `ElicitResult`. The host returns `{ action, content }`; a missing
-/// or unrecognized `action` defaults to `accept` when `content` is present (so a
-/// bare content object is treated as an acceptance). `decline` / `cancel` carry
-/// no content per the elicitation result shape.
-fn elicitation_result_from_reply(reply: &serde_json::Value) -> ElicitResult {
-    match reply.get("action").and_then(|a| a.as_str()) {
-        Some("decline") => ElicitResult::new(ElicitationAction::Decline),
-        Some("cancel") => ElicitResult::new(ElicitationAction::Cancel),
-        _ => {
-            let mut result = ElicitResult::new(ElicitationAction::Accept);
-            if let Some(content) = reply.get("content") {
-                result = result.with_content(content.clone());
-            }
-            result
-        }
-    }
-}
-
 /// Wall-clock seconds since Unix epoch. Saturates at 0 if the clock is
 /// pre-epoch (would only happen on a misconfigured container).
 fn now_secs() -> u64 {
@@ -1950,8 +1772,7 @@ enum Dial {
 /// `TokenResponse` trait (not re-exported by rmcp): round-trips through JSON
 /// and inspects the standard token-response fields. Returns
 /// `(has_access_token, has_refresh_token, near_expiry)`. A credential with no
-/// `expires_in` is treated as long-lived (never near expiry), matching the
-/// `u64::MAX` sentinel the login path records for providers that omit it.
+/// `expires_in` is treated as long-lived (never near expiry).
 pub(crate) fn classify_stored_creds(
     creds: &rmcp::transport::StoredCredentials,
 ) -> (bool, bool, bool) {
@@ -1990,8 +1811,6 @@ impl Dial {
         name: &str,
         tools_cache: ToolsCache,
         roots: Arc<Vec<Root>>,
-        provider: Option<crate::llm::SharedLlmProvider>,
-        host_bridge: Option<crate::acp::HostBridge>,
     ) -> Result<RunningService<RoleClient, OpenabClientHandler>> {
         match self {
             Dial::Stdio { command, args, env } => {
@@ -2022,8 +1841,6 @@ impl Dial {
                     name.to_string(),
                     tools_cache,
                     roots,
-                    provider,
-                    host_bridge,
                 )
                 .serve(transport)
                 .await
@@ -2040,8 +1857,6 @@ impl Dial {
                         name.to_string(),
                         tools_cache,
                         roots,
-                        provider,
-                        host_bridge,
                     )
                     .serve(transport)
                     .await
@@ -2058,8 +1873,6 @@ impl Dial {
                         name.to_string(),
                         tools_cache,
                         roots,
-                        provider,
-                        host_bridge,
                     )
                     .serve(transport)
                     .await
@@ -2175,10 +1988,9 @@ mod tests {
 
     #[test]
     fn client_handler_advertises_only_roots_capability() {
-        // Pins the capability posture of the bare `Default` handler (no provider,
-        // no host bridge): we declare `roots` (and serve it from `list_roots`),
-        // but abstain from sampling (no provider) and elicitation (no host bridge
-        // → no capability advertised; `create_elicitation` returns -32602).
+        // Pins the capability posture: we declare `roots` (and serve it from
+        // `list_roots`), but neither sampling nor elicitation (`create_message` and
+        // `create_elicitation` return -32602).
         // `roots` carries no `listChanged`
         // — the root set is static for the session. If a future change wires
         // sampling/elicitation/tasks unconditionally it MUST flip the matching
@@ -2192,111 +2004,12 @@ mod tests {
         );
         assert!(
             caps.sampling.is_none(),
-            "no provider configured (Default handler) → must not advertise sampling"
+            "must not advertise sampling"
         );
         assert!(
             caps.elicitation.is_none(),
-            "no host bridge (Default handler) → must not advertise elicitation"
+            "must not advertise elicitation"
         );
-    }
-
-    #[test]
-    fn client_handler_advertises_elicitation_form_when_bridge_wired() {
-        // With a host bridge injected, the handler advertises `elicitation.form`
-        // (the capability is a promise we can surface a form + return the reply).
-        // Form mode only: no `url` sub-capability; `schema_validation` false
-        // because we relay the schema to the host rather than validating locally
-        // (spec §1, row 439).
-        let (out_tx, _out_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
-        let bridge = crate::acp::HostBridge::new(out_tx);
-        let handler = OpenabClientHandler::new(
-            "srv".to_string(),
-            Arc::new(StdMutex::new(HashMap::new())),
-            Arc::new(Vec::new()),
-            None,
-            Some(bridge),
-        );
-        let elicitation = handler
-            .get_info()
-            .capabilities
-            .elicitation
-            .expect("bridge wired → must advertise elicitation");
-        let form = elicitation.form.expect("must advertise form mode");
-        assert_eq!(form.schema_validation, Some(false));
-        assert!(elicitation.url.is_none(), "must not advertise url mode");
-    }
-
-    #[test]
-    fn elicitation_reply_maps_action_and_content() {
-        // Explicit decline / cancel carry no content.
-        assert_eq!(
-            elicitation_result_from_reply(&serde_json::json!({ "action": "decline" })).action,
-            ElicitationAction::Decline
-        );
-        assert_eq!(
-            elicitation_result_from_reply(&serde_json::json!({ "action": "cancel" })).action,
-            ElicitationAction::Cancel
-        );
-        // Explicit accept carries content through verbatim.
-        let accepted = elicitation_result_from_reply(
-            &serde_json::json!({ "action": "accept", "content": { "email": "a@b.c" } }),
-        );
-        assert_eq!(accepted.action, ElicitationAction::Accept);
-        assert_eq!(
-            accepted.content,
-            Some(serde_json::json!({ "email": "a@b.c" }))
-        );
-        // A bare content object (no action) is treated as an acceptance.
-        let bare = elicitation_result_from_reply(&serde_json::json!({ "content": { "x": 1 } }));
-        assert_eq!(bare.action, ElicitationAction::Accept);
-        assert_eq!(bare.content, Some(serde_json::json!({ "x": 1 })));
-        // An empty / unrecognized reply accepts with no content.
-        let empty = elicitation_result_from_reply(&serde_json::json!({}));
-        assert_eq!(empty.action, ElicitationAction::Accept);
-        assert_eq!(empty.content, None);
-    }
-
-    #[derive(Debug)]
-    struct StubProvider;
-    impl crate::llm::LlmProvider for StubProvider {
-        fn model(&self) -> &str {
-            "stub-model"
-        }
-        fn chat<'a>(
-            &'a self,
-            _system: &'a str,
-            _messages: &'a [crate::llm::Message],
-            _tools: &'a [crate::llm::ToolDef],
-        ) -> std::pin::Pin<
-            Box<dyn std::future::Future<Output = Result<Vec<crate::llm::LlmEvent>>> + Send + 'a>,
-        > {
-            Box::pin(async { Ok(vec![crate::llm::LlmEvent::Text("ok".into())]) })
-        }
-    }
-
-    #[test]
-    fn handler_with_provider_advertises_text_only_sampling() {
-        // When a provider IS configured, the handler advertises `sampling`
-        // (text-only — no `tools` sub-capability) alongside `roots`. Flipping
-        // this on with the provider is what makes `create_message` reachable
-        // (spec §390); the no-provider case stays asserted above.
-        let provider = crate::llm::SharedLlmProvider(Arc::new(StubProvider));
-        let handler = OpenabClientHandler::new(
-            "srv".to_string(),
-            Arc::new(StdMutex::new(HashMap::new())),
-            Arc::new(Vec::new()),
-            Some(provider),
-            None,
-        );
-        let caps = handler.get_info().capabilities;
-        let sampling = caps
-            .sampling
-            .expect("provider present → advertise sampling");
-        assert!(
-            sampling.tools.is_none(),
-            "text-only baseline must not advertise sampling.tools"
-        );
-        assert!(caps.roots.is_some(), "still advertises roots");
     }
 
     #[test]
@@ -2315,8 +2028,6 @@ mod tests {
             "alpha".to_string(),
             cache.clone(),
             Arc::new(Vec::new()),
-            None,
-            None,
         );
         alpha.invalidate_tools_cache();
 
@@ -2371,8 +2082,6 @@ mod tests {
             "srv".to_string(),
             Arc::new(StdMutex::new(HashMap::new())),
             roots.clone(),
-            None,
-            None,
         );
         assert_eq!(*handler.roots, *roots);
         assert_eq!(handler.roots.len(), 1);
@@ -2822,8 +2531,7 @@ mod tests {
     #[tokio::test]
     async fn connect_oauth_expired_with_refresh_token_failed_refresh_bounces_to_needs_auth() {
         // Expired token + non-empty refresh_token → refresh attempted;
-        // refresh fails (custom-provider not yet supported in this slice,
-        // or dead token_endpoint) → NeedsAuth bounce with refresh-failed
+        // refresh fails (dead token_endpoint) → NeedsAuth bounce with refresh-failed
         // message. Proves the refresh path runs and that any failure
         // surfaces as user-actionable NeedsAuth.
         let cfg: McpConfig = serde_json::from_str(dead_oauth_cfg()).unwrap();
@@ -3035,8 +2743,7 @@ mod tests {
     async fn enforce_cap_evicts_lru_idle_and_spares_busy() {
         let mut mgr = three_stdio_mgr();
         mgr.max_concurrent = 2;
-        // a and b are already Connected; c is mid-connect (Connecting, as the
-        // real caller is at runtime.rs:1351 before its install at :1421), so it
+        // a and b are already Connected; c is mid-connect (Connecting), so it
         // is excluded from the Connected count. Admitting c would make 3 — over
         // the cap of 2 — so one idle Connected server must go. a is the LRU
         // (oldest last_used); b is newer.

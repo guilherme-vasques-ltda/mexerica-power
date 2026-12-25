@@ -248,9 +248,8 @@ export function transcriptionPreferenceChange(
   }
 }
 
-/** The provider a key or save goes to; none named is Mamute, as an older window sends. */
+/** The provider a key or save goes to; anything else is refused. */
 export function transcriptionProviderOf(value: unknown): TranscriptionProvider {
-  if (value === undefined) return 'mamute'
   if (!isProvider(value)) throw new Error('Unknown transcription provider')
 
   return value

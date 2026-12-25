@@ -91,10 +91,7 @@ export function headersFor(
   return headers
 }
 
-export function createTerminalKeyRelay(
-  grants: Pick<TerminalKeyGrants, 'may'>,
-  fetchImpl: typeof fetch = fetch,
-) {
+export function createTerminalKeyRelay(grants: Pick<TerminalKeyGrants, 'may'>) {
   const holders = new Map<string, Holder>()
   let server: Server | undefined
   let port: Promise<number> | undefined
@@ -131,7 +128,7 @@ export function createTerminalKeyRelay(
     let answer: Response
 
     try {
-      answer = await fetchImpl(target, {
+      answer = await fetch(target, {
         method: req.method,
         headers: headersFor(upstream, req.headers, key),
         // The key goes only to the address the terminal names, never where that one points.
@@ -212,5 +209,3 @@ export function createTerminalKeyRelay(
     },
   }
 }
-
-export type TerminalKeyRelay = ReturnType<typeof createTerminalKeyRelay>

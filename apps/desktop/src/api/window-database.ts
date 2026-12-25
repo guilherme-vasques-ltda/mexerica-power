@@ -56,18 +56,11 @@ export type WindowDatabaseApi = {
   atlasListDatabaseChangeRequests(
     teamId: string,
     connectionId: string,
-    limit?: number,
   ): Promise<DatabaseChangeRequest[]>
   atlasCreateDatabaseChangeRequest(
     teamId: string,
     connectionId: string,
     input: DatabaseChangeRequestInput,
-  ): Promise<DatabaseChangeRequest>
-  atlasUpdateDatabaseChangeRequest(
-    teamId: string,
-    connectionId: string,
-    changeId: string,
-    patch: Partial<DatabaseChangeRequestInput>,
   ): Promise<DatabaseChangeRequest>
   atlasDecideDatabaseChangeRequest(
     teamId: string,

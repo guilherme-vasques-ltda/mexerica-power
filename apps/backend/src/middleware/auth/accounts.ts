@@ -220,7 +220,6 @@ export function requireSonarqubeIntegration(): MiddlewareHandler<{
       )
     }
     c.set('sonarqubeIntegrationId', param)
-    c.set('sonarqubeIntegrationLabel', binding.label)
     c.set('sonarqubeAccess', binding.access)
     c.set('sonarqubeBinding', binding)
     await next()

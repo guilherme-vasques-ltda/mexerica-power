@@ -1480,13 +1480,6 @@ mod tests {
     }
 
     #[test]
-    fn aes_key_decode() {
-        let key_str = "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE";
-        let key_bytes = decode_aes_key(key_str).unwrap();
-        assert_eq!(key_bytes.len(), 32);
-    }
-
-    #[test]
     fn signature_verify() {
         let token = "testtoken";
         let timestamp = "1409659813";
@@ -1509,6 +1502,7 @@ mod tests {
         let key_str = "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE";
         let corp_id = "ww_test_corp";
         let msg = "hello world";
+        // 16 + 4 + 11 + 12 = 43 bytes → pad 21: WeCom's 32-byte padding exceeds 16.
 
         let encrypted = encrypt_for_test(key_str, msg, corp_id);
         let decrypted = decrypt_message(key_str, &encrypted, corp_id).unwrap();
@@ -1655,61 +1649,6 @@ mod tests {
     }
 
     #[test]
-    fn full_webhook_decrypt_and_parse() {
-        let token = "testtoken";
-        let encoding_aes_key = "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE";
-        let corp_id = "ww_test_corp";
-        let timestamp = "1409659813";
-        let nonce = "nonce123";
-
-        // Simulate the inner message
-        let inner_xml = "<xml><ToUserName><![CDATA[ww_test_corp]]></ToUserName><FromUserName><![CDATA[user42]]></FromUserName><CreateTime>1348831860</CreateTime><MsgType><![CDATA[text]]></MsgType><Content><![CDATA[ping]]></Content><MsgId>9999</MsgId><AgentID>1000002</AgentID></xml>";
-
-        // Encrypt it
-        let encrypted = encrypt_for_test(encoding_aes_key, inner_xml, corp_id);
-
-        // Compute signature
-        let sig = compute_signature(token, timestamp, nonce, &encrypted);
-
-        // Verify signature
-        assert!(verify_signature(token, timestamp, nonce, &encrypted, &sig));
-
-        // Decrypt
-        let decrypted = decrypt_message(encoding_aes_key, &encrypted, corp_id).unwrap();
-        assert_eq!(decrypted, inner_xml);
-
-        // Parse
-        let msg = parse_message_xml(&decrypted).unwrap();
-        assert_eq!(msg.from_user, "user42");
-        assert_eq!(msg.msg_type, "text");
-        assert_eq!(msg.content, "ping");
-        assert_eq!(msg.msg_id, "9999");
-    }
-
-    #[test]
-    fn parse_image_message() {
-        let encoding_aes_key = "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE";
-        let corp_id = "ww_test_corp";
-
-        let inner_xml = "<xml><ToUserName><![CDATA[ww_test_corp]]></ToUserName><FromUserName><![CDATA[user42]]></FromUserName><CreateTime>1348831860</CreateTime><MsgType><![CDATA[image]]></MsgType><PicUrl><![CDATA[http://example.com/pic.jpg]]></PicUrl><MsgId>8888</MsgId><AgentID>1000002</AgentID></xml>";
-
-        let encrypted = encrypt_for_test(encoding_aes_key, inner_xml, corp_id);
-        let decrypted = decrypt_message(encoding_aes_key, &encrypted, corp_id).unwrap();
-        let msg = parse_message_xml(&decrypted).unwrap();
-        assert_eq!(msg.msg_type, "image");
-        assert_eq!(msg.pic_url, "http://example.com/pic.jpg");
-        assert_eq!(msg.from_user, "user42");
-    }
-
-    #[test]
-    fn unsupported_msg_type_skipped() {
-        let xml = "<xml><ToUserName><![CDATA[ww_test_corp]]></ToUserName><FromUserName><![CDATA[user42]]></FromUserName><CreateTime>1348831860</CreateTime><MsgType><![CDATA[voice]]></MsgType><MsgId>7777</MsgId><AgentID>1000002</AgentID></xml>";
-        let msg = parse_message_xml(xml).unwrap();
-        assert_eq!(msg.msg_type, "voice");
-        assert!(!matches!(msg.msg_type.as_str(), "text" | "image"));
-    }
-
-    #[test]
     fn verify_rejects_wrong_signature() {
         let token = "testtoken";
         let encoding_aes_key = "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE";
@@ -1728,20 +1667,6 @@ mod tests {
             &echostr_encrypted,
         );
         assert!(result.is_err());
-    }
-
-    #[test]
-    fn decrypt_with_large_padding_value() {
-        // Verifies decryption works when WeCom's 32-byte padding exceeds 16
-        let encoding_aes_key = "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE";
-        let corp_id = "ww_test_corp";
-        // Choose a message where (16 + 4 + msg_len + corp_id_len) % 32 < 16,
-        // producing a pad value > 16 which would fail with PKCS7/block_size=16.
-        // 16 + 4 + 1 + 12 = 33 → 33 % 32 = 1 → pad = 31
-        let msg = "x";
-        let encrypted = encrypt_for_test(encoding_aes_key, msg, corp_id);
-        let decrypted = decrypt_message(encoding_aes_key, &encrypted, corp_id).unwrap();
-        assert_eq!(decrypted, msg);
     }
 
     #[test]

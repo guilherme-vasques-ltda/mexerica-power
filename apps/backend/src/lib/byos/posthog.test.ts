@@ -96,8 +96,6 @@ describe('PostHog OAuth client', () => {
         expires_in: 3600,
         scope: 'user:read project:read',
         scoped_teams: [12],
-        scoped_organizations: [],
-        posthog_region: 'us',
       })
     }
     const tokens = await exchangePosthogCode(

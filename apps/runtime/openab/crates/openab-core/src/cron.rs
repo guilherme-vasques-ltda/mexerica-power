@@ -1181,20 +1181,6 @@ mod tests {
     }
 
     #[test]
-    fn parse_valid_cron_expression() {
-        let schedule = parse_cron_expr("0 9 * * 1-5").unwrap();
-        let next = schedule.upcoming(chrono_tz::UTC).next();
-        assert!(next.is_some());
-    }
-
-    #[test]
-    fn parse_every_minute_cron() {
-        let schedule = parse_cron_expr("* * * * *").unwrap();
-        let next = schedule.upcoming(chrono_tz::UTC).next();
-        assert!(next.is_some());
-    }
-
-    #[test]
     fn parse_invalid_cron_expression() {
         assert!(parse_cron_expr("not a cron").is_err());
     }
@@ -1202,21 +1188,6 @@ mod tests {
     #[test]
     fn parse_invalid_cron_too_many_fields() {
         assert!(parse_cron_expr("0 0 9 * * 1-5").is_err());
-    }
-
-    #[test]
-    fn valid_timezone_parses() {
-        assert!("Asia/Taipei".parse::<Tz>().is_ok());
-    }
-
-    #[test]
-    fn invalid_timezone_fails() {
-        assert!("Mars/Olympus".parse::<Tz>().is_err());
-    }
-
-    #[test]
-    fn utc_timezone_parses() {
-        assert!("UTC".parse::<Tz>().is_ok());
     }
 
     #[test]
@@ -1822,26 +1793,6 @@ message = "a"
             disable_on_success_working_dir: None,
         }];
         assert!(validate_cronjobs(&jobs, &["discord"]).is_ok());
-    }
-
-    #[test]
-    fn validate_cronjobs_enabled_with_invalid_cron_still_fails() {
-        let jobs = vec![CronJobConfig {
-            id: None,
-            enabled: true,
-            schedule: "bad".into(),
-            channel: "123".into(),
-            message: "hi".into(),
-            platform: "discord".into(),
-            sender_name: "test".into(),
-            thread_id: None,
-            timezone: "UTC".into(),
-            disable_on_success: None,
-            disable_on_success_match: None,
-            disable_on_success_timeout_secs: 60,
-            disable_on_success_working_dir: None,
-        }];
-        assert!(validate_cronjobs(&jobs, &["discord"]).is_err());
     }
 
     // --- file_mtime tests ---

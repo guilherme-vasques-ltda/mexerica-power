@@ -55,10 +55,7 @@ function stageLegacyTrelloGrant(stack: Pick<Stack, 'mongoUri' | 'teamId'>, userI
 
 // A Trello grant staged before its access was kept stays private to the member who connected
 // it when completed, even though the team shares new connections by default.
-export async function stagedGrantFlow(
-  stack: Flow & Pick<Stack, 'mongoUri'>,
-  log: (line: string) => void = () => {},
-) {
+export async function stagedGrantFlow(stack: Flow & Pick<Stack, 'mongoUri'>) {
   const owner = client(stack.apiUrl, stack.token)
   const { member } = await joinAsAdmin(stack, owner)
   const me = (await owner('GET', '/auth/me')).body as { user?: { id: string }; id?: string }
@@ -96,7 +93,6 @@ export async function stagedGrantFlow(
     ).includes(bindingId!)
 
     must(!offered, 'the other admin not to be offered the private Trello connection')
-    log('a legacy staged Trello grant completed private under a shared team default')
   } finally {
     await owner('PUT', shareDefault, { share: 'private' })
   }

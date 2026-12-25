@@ -25,8 +25,6 @@ export const INK_LIMITS = Object.freeze({
   maxSpeed: 4000,
   defaultTtlMs: 6000,
   answerTtlMs: 15000,
-  maxIdLength: 32,
-  maxTargetIdLength: 64,
   maxFrameDimension: 16384,
 } as const)
 
@@ -59,7 +57,6 @@ export const INK_COLORS = Object.freeze([
   'white',
   'black',
 ] as const)
-export type InkNamedColor = (typeof INK_COLORS)[number]
 
 export const INK_ICONS = Object.freeze([
   'arrow.right',
@@ -221,14 +218,6 @@ export type InkOp =
       h?: number
     }
   | { op: 'clear' }
-
-export type InkRequestInput = {
-  frameId?: string
-  frameSize?: InkFrameSize
-  windowId?: number
-  ops?: unknown[]
-  lines?: string[]
-}
 
 export type NormalizedInkRequest = {
   frameId?: string
@@ -1355,19 +1344,6 @@ export function validateInkRequest(raw: unknown): InkValidationResult {
       ops: normalized,
     },
   }
-}
-
-export function isInkRequest(value: unknown): value is NormalizedInkRequest {
-  return validateInkRequest(value).ok
-}
-
-export function isInkOp(value: unknown): value is InkOp {
-  if (!isPlainRecord(value) || !isInkVerb(value.op)) return false
-  return validateInkRequest({
-    frameId: 'check-frame',
-    frameSize: { width: INK_LIMITS.maxFrameDimension, height: INK_LIMITS.maxFrameDimension },
-    ops: [value],
-  }).ok
 }
 
 /** Verifies simultaneous `keep` (<= 32) and total visible (<= 48) annotation budgets. */

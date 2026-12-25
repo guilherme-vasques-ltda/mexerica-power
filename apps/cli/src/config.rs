@@ -616,7 +616,7 @@ pub(crate) mod tests {
 
     use super::{
         desktop_session_for, env_first, forget_rejected, issued_by, read_session_file, same_backend, saved_session,
-        sibling, sign_ins, target, valid_backend, with_set_aside, write_private, write_session, Prefs, Session,
+        sibling, sign_ins, target, valid_backend, with_set_aside, write_private, write_session, Session,
         DEFAULT_API_URL,
     };
     use crate::secret;
@@ -1191,13 +1191,5 @@ pub(crate) mod tests {
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "token: second\n");
         assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
-    }
-
-    #[test]
-    fn full_access_is_unpicked_by_default_but_keeps_an_explicit_choice() {
-        assert_eq!(Prefs::default().full_access, None);
-        assert_eq!(serde_json::from_str::<Prefs>("{}").unwrap().full_access, None);
-        assert_eq!(serde_json::from_str::<Prefs>(r#"{"fullAccess":true}"#).unwrap().full_access, Some(true));
-        assert_eq!(serde_json::from_str::<Prefs>(r#"{"fullAccess":false}"#).unwrap().full_access, Some(false));
     }
 }

@@ -156,7 +156,7 @@ struct MexericaChatConnectCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                QuestionTitle(text: question.request.question, size: 17, identifier: "mexericaConnect.title")
+                QuestionTitle(text: question.request.question, identifier: "mexericaConnect.title")
                 Text(verbatim: subtitle)
                     .font(Theme.Text.caption)
                     .foregroundStyle(Theme.muted)

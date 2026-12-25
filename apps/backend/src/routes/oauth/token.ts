@@ -18,8 +18,6 @@ import { ACCESS_TOKEN_TTL_SEC, baseUrl } from '@/routes/oauth/shared'
 
 import type { Context, Hono } from 'hono'
 
-// ─── Token endpoint ─────────────────────────────────────────────────────────
-
 function tokenError(c: Context, error: string, description: string) {
   return c.json({ error, error_description: description }, 400)
 }

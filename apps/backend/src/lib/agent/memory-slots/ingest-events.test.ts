@@ -4,7 +4,7 @@
 // events post-hoc for EVERY provider (route swap is a later PR). Same
 // @/lib/db Fake approach as attribution-capture.test.ts.
 
-import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
 
@@ -40,41 +40,6 @@ class Fake {
       toArray: async () => rows,
     }
   }
-  async updateOne(
-    f: Record<string, unknown>,
-    u: {
-      $set?: Record<string, unknown>
-      $setOnInsert?: Record<string, unknown>
-      $unset?: Record<string, unknown>
-    },
-    o?: { upsert?: boolean },
-  ) {
-    const hit = this.m(f)
-
-    if (hit) {
-      Object.assign(hit, u.$set ?? {})
-      for (const k of Object.keys(u.$unset ?? {})) delete hit[k]
-
-      return { upsertedCount: 0 }
-    }
-    if (o?.upsert) {
-      this.docs.push({ ...(u.$setOnInsert ?? {}), ...(u.$set ?? {}) })
-
-      return { upsertedCount: 1 }
-    }
-
-    return { upsertedCount: 0 }
-  }
-  async deleteMany(f: Record<string, unknown>) {
-    const before = this.docs.length
-
-    this.docs = this.docs.filter((d) => !Object.entries(f).every(([k, v]) => d[k] === v))
-
-    return { deletedCount: before - this.docs.length }
-  }
-  async createIndex() {
-    return ''
-  }
 }
 const byName = new Map<string, Fake>()
 const coll = (name: string) => {
@@ -92,8 +57,7 @@ useDb({
   db: (() => ({ collection: coll })) as unknown as typeof dbActual.db,
 })
 
-const { getIngestEventSnapshot, listIngestEventSnapshots, setupMemoryIngestEventIndexes } =
-  await import('./ingest-events')
+const { getIngestEventSnapshot, listIngestEventSnapshots } = await import('./ingest-events')
 
 const rows = () => coll('memory_runtime_ingest_events').docs
 
@@ -138,10 +102,5 @@ describe('ingest event snapshots', () => {
     expect((await getIngestEventSnapshot('sess-1', 'req-2'))?.status).toBe('pending')
     expect(await getIngestEventSnapshot('sess-1', 'missing')).toBeNull()
     expect(await getIngestEventSnapshot('sess-OTHER', 'req-2')).toBeNull()
-  })
-
-  test('setup creates indexes without throwing (idempotent)', async () => {
-    await setupMemoryIngestEventIndexes()
-    await setupMemoryIngestEventIndexes()
   })
 })

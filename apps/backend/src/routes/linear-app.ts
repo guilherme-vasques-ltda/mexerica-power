@@ -27,8 +27,8 @@ import type { Context } from 'hono'
 
 export const linearAppRoutes = new Hono()
 
-// The Electron deep-link target. Matches GITHUB_PROTOCOL / gitlab-callback —
-// same scheme, different hostname so the desktop can route by it.
+// The Electron deep-link target. Same scheme as the other connector callbacks,
+// different hostname so the desktop can route by it.
 const DESKTOP_CALLBACK = appLink('linear-callback')
 
 const desktopCallback = (c: Context, params: Record<string, string>) =>
@@ -208,8 +208,8 @@ type LinearWebhookPayload = {
 
 const LINEAR_MAX_SKEW_MS = 60_000
 
-// Issue events refresh linked session tags; agent wakeups from Linear are not
-// implemented, so every other event is only acknowledged.
+// Issue events refresh linked session tags, and events that mention a Bot are
+// dispatched to it; the rest are only acknowledged.
 linearAppRoutes.post('/webhook', async (c) => {
   if (!config.byos.linear.webhookSecret) {
     throw new AppError(503, 'webhook_not_configured', 'LINEAR_WEBHOOK_SECRET is not set')

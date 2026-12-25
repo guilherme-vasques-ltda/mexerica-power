@@ -28,9 +28,6 @@ import type { AgentConversation } from '@/lib/agent/db'
 import type { LinearWorkspaceBinding } from '@/models'
 import type { ObjectId } from 'mongodb'
 
-export { parseLinearDispatchEvent } from './linear-parse'
-export type { ParsedLinearDispatchEvent } from './linear-parse'
-
 export type LinearDispatchDeps = Pick<
   BotTurnDeps,
   'claimConfirmation' | 'markConfirmed' | 'releaseConfirmation'
@@ -58,7 +55,6 @@ export type LinearDispatchedEntry = {
 
 export type LinearDispatchResult = {
   dispatched: LinearDispatchedEntry[]
-  blockedSessionIds?: ReadonlySet<string>
   skippedReason?:
     | 'not_actionable'
     | 'own_comment'
@@ -85,20 +81,6 @@ function defaultLinearDeps(): LinearDispatchDeps {
     markConfirmed: (key, leaseToken, commentId) =>
       markBotDispatchConfirmed(key, leaseToken, commentId),
     releaseConfirmation: (key, leaseToken) => releaseBotDispatchConfirmation(key, leaseToken),
-  }
-}
-
-function resolveLinearDeps(deps?: Partial<LinearDispatchDeps>): LinearDispatchDeps {
-  const base = defaultLinearDeps()
-  const turn = deps?.turnDeps
-
-  return {
-    ...base,
-    ...deps,
-    claimConfirmation: deps?.claimConfirmation ?? turn?.claimConfirmation ?? base.claimConfirmation,
-    markConfirmed: deps?.markConfirmed ?? turn?.markConfirmed ?? base.markConfirmed,
-    releaseConfirmation:
-      deps?.releaseConfirmation ?? turn?.releaseConfirmation ?? base.releaseConfirmation,
   }
 }
 
@@ -134,7 +116,7 @@ async function dispatchLinearTeamTargets(
   parsed: ParsedLinearDispatchEvent,
   verifiedActorUserId: string,
   deps: LinearDispatchDeps,
-): Promise<{ dispatched: LinearDispatchedEntry[]; blockedSessionIds: Set<string> }> {
+): Promise<LinearDispatchedEntry[]> {
   const { teamId, binding } = match
   const teamIdHex = teamId.toHexString()
   const needsSnapshot = !parsed.issueTitle || !parsed.issueUrl?.startsWith('https://linear.app/')
@@ -151,7 +133,6 @@ async function dispatchLinearTeamTargets(
   const resource = buildLinearResource(binding, parsed, snapshot)
   const bots = await deps.listTeamBots(teamIdHex)
   const dispatched: LinearDispatchedEntry[] = []
-  const blockedSessionIds = new Set<string>()
 
   for (const target of parsed.targets) {
     const resolution = resolveBotByHandle(bots, target.handle)
@@ -192,9 +173,6 @@ async function dispatchLinearTeamTargets(
       deps: deps.turnDeps,
     })
 
-    if (outcome.blockedSessionIds) {
-      for (const sessionId of outcome.blockedSessionIds) blockedSessionIds.add(sessionId)
-    }
     if (outcome.dispatched && outcome.sessionId) {
       dispatched.push({
         teamId: teamIdHex,
@@ -221,7 +199,7 @@ async function dispatchLinearTeamTargets(
     })
   }
 
-  return { dispatched, blockedSessionIds }
+  return dispatched
 }
 
 export async function dispatchLinearBotWebhook(
@@ -229,7 +207,7 @@ export async function dispatchLinearBotWebhook(
   deliveryHeader = '',
   deps?: Partial<LinearDispatchDeps>,
 ): Promise<LinearDispatchResult> {
-  const resolved = resolveLinearDeps(deps)
+  const resolved = { ...defaultLinearDeps(), ...deps }
   const parsed = parseLinearDispatchEvent(payload, deliveryHeader)
 
   if (!parsed) return { dispatched: [], skippedReason: 'not_actionable' }
@@ -279,15 +257,7 @@ export async function dispatchLinearBotWebhook(
     return { dispatched: [], skippedReason: 'unauthorized_actor' }
   }
 
-  const { dispatched, blockedSessionIds } = await dispatchLinearTeamTargets(
-    match,
-    parsed,
-    verifiedActorUserId,
-    resolved,
-  )
-
   return {
-    dispatched,
-    ...(blockedSessionIds.size > 0 ? { blockedSessionIds } : {}),
+    dispatched: await dispatchLinearTeamTargets(match, parsed, verifiedActorUserId, resolved),
   }
 }

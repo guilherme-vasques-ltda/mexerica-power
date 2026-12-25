@@ -46,8 +46,10 @@ export type VoiceKeyStore = {
   list(userId: string): Promise<StoredVoiceKey[]>
   get(userId: string, provider: KeyProvider): Promise<StoredVoiceKey | null>
   put(entry: StoredVoiceKey): Promise<void>
-  /** Records a check of the key that was read; false when it was replaced or removed meanwhile. */
-  /** Records a check of the saved key `revision`; false when another key was saved since. */
+  /**
+   * Records a check of the saved key `revision`; false when it was removed or another key was
+   * saved since.
+   */
   mark(
     userId: string,
     provider: KeyProvider,
@@ -183,10 +185,6 @@ const CHECKS: Record<
     headers: { Authorization: `Bearer ${key}` },
   }),
 }
-
-export const VOICE_PROVIDER_HOSTS = Object.values(CHECKS).map(
-  (check) => new URL(check('x').url).host,
-)
 
 /** How the server reaches a provider: `fetch`, or a stand-in in tests. */
 export type Upstream = (input: string, init: RequestInit) => Promise<Response>

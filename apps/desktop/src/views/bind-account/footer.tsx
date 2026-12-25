@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { awsSteps, azureSteps, gcpSteps } from '../../lib/cloudBindSteps'
+import { AWS_STEPS, AZURE_STEPS, GCP_STEPS_CONSOLE } from '../../lib/cloudBindSteps'
 
 import { ALIYUN_STEPS, HUAWEI_STEPS, TENCENT_STEPS, VOLC_STEPS } from './steps'
 
@@ -23,7 +23,6 @@ export function BindDialogFooter({
 }) {
   const {
     provider,
-    purpose,
     submitting,
     awsStep,
     setAwsStep,
@@ -110,11 +109,11 @@ export function BindDialogFooter({
             {t('Back')}
           </button>
         )}
-        {provider === 'gcp' && gcpStep < gcpSteps(purpose).length - 1 ? (
+        {provider === 'gcp' && gcpStep < GCP_STEPS_CONSOLE.length - 1 ? (
           <Button size="sm" onClick={() => setGcpStep((s) => s + 1)}>
             {t('Next')}
           </Button>
-        ) : provider === 'aws' && awsStep < awsSteps(purpose).length - 1 ? (
+        ) : provider === 'aws' && awsStep < AWS_STEPS.length - 1 ? (
           <Button size="sm" onClick={() => setAwsStep((s) => s + 1)}>
             {t('Next')}
           </Button>
@@ -134,7 +133,7 @@ export function BindDialogFooter({
           <Button size="sm" onClick={() => setTencentStep((s) => s + 1)}>
             {t('Next')}
           </Button>
-        ) : provider === 'azure' && azureStep < azureSteps(purpose).length - 1 ? (
+        ) : provider === 'azure' && azureStep < AZURE_STEPS.length - 1 ? (
           <Button size="sm" onClick={() => setAzureStep((s) => s + 1)}>
             {t('Next')}
           </Button>

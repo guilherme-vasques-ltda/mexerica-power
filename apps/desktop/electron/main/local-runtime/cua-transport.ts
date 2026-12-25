@@ -1,15 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { spawn } from 'node:child_process'
 
-import { BrowserAccessHost } from './cua-browser-access.ts'
-
 import type { CuaElicitation, CuaToolResult, ServerConfig } from './cua-host.ts'
 import type { CuaInputCleanup } from './cua-input-cleanup.ts'
 
 /** One driver process and its JSON-RPC requests. A broken transport retires the whole generation. */
 export class CuaTransport {
   readonly process: ReturnType<typeof spawn>
-  private readonly access: BrowserAccessHost
   private readonly pending = new Map<number, (message: Record<string, unknown>) => void>()
   nextId = 1
   private buffer = ''
@@ -32,19 +29,16 @@ export class CuaTransport {
   private readonly releaseInput: ServerConfig['releaseInputOnInterrupt']
 
   constructor(
-    session: string,
     config: ServerConfig,
     env: NodeJS.ProcessEnv,
     inputCleanup: CuaInputCleanup,
-    currentTurn: () => string | undefined,
     onExit: () => void,
   ) {
     this.onExit = onExit
     this.inputCleanup = inputCleanup
     this.releaseInput = config.releaseInputOnInterrupt
-    this.access = new BrowserAccessHost(session, currentTurn)
     this.process = spawn(config.command, config.args, {
-      env: { ...env, ...config.env, ...this.access.env },
+      env: { ...env, ...config.env },
       stdio: ['pipe', 'pipe', 'ignore'],
     })
     this.process.stdout
@@ -73,13 +67,7 @@ export class CuaTransport {
     try {
       if (this.finishInputCleanup) this.releaseFailed = !(await this.finishInputCleanup())
     } finally {
-      try {
-        this.access.close()
-      } catch {
-        console.warn('[local-runtime] could not close the Computer Use browser access pipe')
-      } finally {
-        this.onExit()
-      }
+      this.onExit()
     }
   }
 
@@ -106,14 +94,11 @@ export class CuaTransport {
 
   initialize(): Promise<unknown> {
     return (
-      this.access.listening
-        .then(() =>
-          this.request('initialize', {
-            protocolVersion: '2025-06-18',
-            capabilities: { elicitation: {} },
-            clientInfo: { name: 'nuphos-desktop', version: '1' },
-          }),
-        )
+      this.request('initialize', {
+        protocolVersion: '2025-06-18',
+        capabilities: { elicitation: {} },
+        clientInfo: { name: 'nuphos-desktop', version: '1' },
+      })
         .then(() => this.write({ jsonrpc: '2.0', method: 'notifications/initialized' }))
         // A server that failed to start fails the call itself instead.
         .catch(() => {})

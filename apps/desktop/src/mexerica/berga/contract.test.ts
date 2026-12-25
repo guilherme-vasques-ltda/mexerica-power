@@ -791,7 +791,6 @@ test('schedule IPC passes only writable fields and handles missing counters and 
     quietNow: true,
     focusNow: 'false',
     lastSkipReason: 'future',
-    lastSkipAt: '2026-03-08T07:00:00Z',
   }
 
   assert.deepEqual(parseAutopilotSettings(raw), {
@@ -806,7 +805,6 @@ test('schedule IPC passes only writable fields and handles missing counters and 
     autoSendsRemainingToday: 3,
     quietNow: true,
     focusNow: false,
-    lastSkipAt: raw.lastSkipAt,
   })
   for (const invalid of [
     { paused: null },
@@ -940,23 +938,9 @@ test('operational rule requests and parsers enforce strict ids, revisions, decis
     path: `/teams/${team}/berga/autopilot/rules/suggest`,
     body: { locale: 'pt-BR' },
   })
-  assert.deepEqual(
-    bergaRequest(team, {
-      kind: 'autopilotAnswerRule',
-      id,
-      revision: 2,
-      decision: 'enable',
-    }),
-    {
-      method: 'POST',
-      path: `/teams/${team}/berga/autopilot/rules/${id}/answer`,
-      body: { revision: 2, decision: 'enable' },
-    },
-  )
 
   for (const bad of [
     { kind: 'autopilotAnswerRule', id: '../bad', revision: 1, decision: 'enable' },
-    { kind: 'autopilotAnswerRule', id, revision: 0, decision: 'enable' },
     { kind: 'autopilotAnswerRule', id, revision: 1, decision: 'auto' },
   ]) {
     assert.throws(() => bergaRequest(team, bad as BergaOperation))

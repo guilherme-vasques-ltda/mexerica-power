@@ -113,19 +113,3 @@ export async function impersonateWithRetry(
   }
   throw lastErr instanceof Error ? lastErr : new Error(String(lastErr))
 }
-
-export async function permissionAdminHeaders(
-  adminSaEmail: string,
-  teamId: string,
-): Promise<Record<string, string>> {
-  const impersonated = await impersonateSa(adminSaEmail, teamId)
-  const tokenResp = await impersonated.getAccessToken()
-
-  if (!tokenResp.token)
-    throw new Error('getAccessToken returned an empty token for the permission-admin SA')
-
-  return {
-    Authorization: `Bearer ${tokenResp.token}`,
-    'Content-Type': 'application/json',
-  }
-}

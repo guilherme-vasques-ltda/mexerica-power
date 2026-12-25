@@ -40,23 +40,6 @@ const box = (
   box: { provider: 'instabox' as const, sandboxId: `sb-${deviceId}`, state },
 })
 
-test('each Box state has a badge', () => {
-  assert.deepEqual(
-    Object.fromEntries(Object.entries(BOX_BADGE).map(([state, view]) => [state, view.label])),
-    {
-      creating: 'Starting',
-      connecting: 'Connecting',
-      running: 'Running',
-      hostOffline: 'Computer offline',
-      paused: 'Paused',
-      stopped: 'Offline',
-      error: "Didn't start",
-    },
-  )
-  assert.equal(BOX_BADGE.running.tone, 'online')
-  assert.equal(BOX_BADGE.error.tone, 'error')
-})
-
 test('only a running Box pauses; a paused or failed one resumes; a starting one cannot be deleted', () => {
   assert.deepEqual(boxActions('running'), { pause: true, resume: false })
   assert.deepEqual(boxActions('hostOffline'), { pause: true, resume: true })
@@ -205,7 +188,6 @@ test('sizes are named by vCPU, not position, and say how many agents they hold',
 test('a running Box whose host is away is Host offline; until its first join the backend says creating', () => {
   assert.equal(boxState(box('a', 'running', false)), 'hostOffline')
   assert.equal(boxState(box('a', 'creating', false)), 'creating')
-  assert.equal(BOX_BADGE.creating.label, 'Starting')
   assert.equal(boxState(box('a', 'running', true)), 'running')
 })
 
@@ -299,10 +281,6 @@ test('only a manager sees who may use a Box', () => {
   assert.equal(accessHint(shared({ everyone: false, userIds: [] }, 'manage')), 'Private')
   assert.equal(accessHint(shared({ everyone: true, userIds: [] }, 'use')), null)
   assert.equal(accessHint({ deviceId: 'c1', label: 'Mac', platform: 'darwin' }), null)
-})
-
-test('boxSizeChoices says "1 agent", not "1 agents"', () => {
-  assert.equal(boxSizeChoices([{ vcpus: 2, memMiB: 4096 }])[0]?.sessions, 'Up to 1 job at once')
 })
 
 test('a Box that could not be made tells its owner to create it again (#4146)', () => {

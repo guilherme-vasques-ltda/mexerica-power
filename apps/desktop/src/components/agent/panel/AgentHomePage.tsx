@@ -80,9 +80,6 @@ export function AgentHomePage({
   onImportSession?: (session: LocalAgentSessionInfo, withChildren?: boolean) => void
   /** Administrators can make their home layout the team default. */
   isTeamAdmin?: boolean
-  /** Opens a conversation picked from a home card. */
-  onOpenNuphosLink?: (href: string) => boolean
-  onOpenConversation?: (sessionId: string, title: string) => void
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [composer, setComposer] = useState<HTMLDivElement | null>(null)

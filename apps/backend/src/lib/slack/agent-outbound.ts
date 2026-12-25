@@ -18,8 +18,6 @@ import type {
   SlackOutboundDependencies,
 } from '@/lib/slack/agent-outbound/types'
 
-export type { SlackOutboundDestination } from '@/lib/slack/destinations'
-
 export type {
   SlackOutboundContext,
   SlackOutboundDependencies,

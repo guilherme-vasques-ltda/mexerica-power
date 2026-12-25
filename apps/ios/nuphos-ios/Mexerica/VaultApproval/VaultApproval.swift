@@ -63,7 +63,7 @@ struct VaultApprovalAPI: VaultApprovalRoutes {
     }
 
     func remove(_ deviceId: String) async throws -> Bool? {
-        try Self.sessionEnded(try await ConnectorsAPI.raw("DELETE", "vault/devices/\(deviceId)", token: token, body: ConnectorsAPI.Empty?.none, timeout: 30))
+        try Self.sessionEnded(try await ConnectorsAPI.raw("DELETE", "vault/devices/\(deviceId)", token: token, body: ConnectorsAPI.Empty?.none))
     }
 
     /// A removal's answer: empty (204) from a server without `vaultApproval`, else `{ sessionEnded }`.

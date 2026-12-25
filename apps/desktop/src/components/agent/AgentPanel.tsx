@@ -1,16 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Bidirectional journal<->chat anchoring. Tool cards and messages
-// carry data-message-id / data-tool-call-id anchors; this context lets any
-// tool card deep in the transcript open the journal pane focused on itself
-// without threading a callback through every render layer. Null outside the
-// page variant (no side-pane slot -> no entry point).
 
 import { memo, useLayoutEffect, useState } from 'react'
 
 import { useSearchMessageReveal } from '../../mexerica/search/useSearchMessageReveal'
 import { SlashCommandsContext } from './panel/composerSlashCommands'
 import { HOME_TAB_ID } from './panel/model'
-import { PanelContent, PanelSidebarLayout } from './panel/panelContent'
+import { PanelContent } from './panel/panelContent'
 import { PanelPageLayout } from './panel/panelPageLayout'
 import { computePanelRenderState } from './panel/panelRenderState'
 import { usePanelSlashCommands } from './panel/panelSlashCommands'
@@ -43,14 +38,12 @@ import type { AgentPromptSeed, Tab } from './panel/model'
 import type { ReplyQuestion } from './panel/replyTarget'
 import type { MutableRefObject } from 'react'
 
-export { AgentHistoryPage } from './panel/AgentHistoryPage'
 export type { AgentSessionSnapshot } from './panel/model'
 export type { AuthorizationDecisionAction } from './panel/parts'
 
 type Props = {
-  variant?: 'panel' | 'page'
+  variant?: 'page'
   open?: boolean
-  onOpenChange?: (open: boolean) => void
   userName?: string
   url?: string
   /** Mutable workspace context avoids re-rendering a long transcript whenever
@@ -59,8 +52,6 @@ type Props = {
   teamId?: string
   /** Page variant: replace the team.agent page with a global right-side sidebar. */
   onDockToSidebar?: (snapshot: Tab | null) => void
-  /** Panel variant: re-open the team.agent page (and close the sidebar). */
-  onExpandToPage?: (snapshot: Tab | null, opts?: { newTab?: boolean }) => void
   /** One-shot seed: when set, the panel replaces its session with this snapshot. */
   pendingImport?: Tab | null
   /** Called after `pendingImport` has been consumed so the parent can clear it. */
@@ -113,8 +104,6 @@ type Props = {
   composerDraftId?: string
   /** The pane or tab this panel lives in, so its new-chat draft is its own; see newChatDraftKey. */
   newChatDraftId?: string
-  /** Keep the conversation but show only its composer; the Inbox puts the question above it. */
-  hideTranscript?: boolean
   /** Open questions, so a choice card answers its own one whatever id the transcript keeps. */
   openQuestions?: ReplyQuestion[]
   /**
@@ -132,15 +121,12 @@ type Props = {
 }
 
 export const AgentPanel = memo(function AgentPanel({
-  variant = 'panel',
   open,
-  onOpenChange,
   userName,
   url,
   runtimeUrlRef,
   teamId,
   onDockToSidebar,
-  onExpandToPage,
   pendingImport,
   onImportConsumed,
   pendingForkSessionId,
@@ -160,7 +146,6 @@ export const AgentPanel = memo(function AgentPanel({
   focusComposerOnOpen = true,
   composerDraftId,
   newChatDraftId,
-  hideTranscript = false,
   openQuestions,
   kubeContext,
   runtimeKubeContextRef,
@@ -170,9 +155,7 @@ export const AgentPanel = memo(function AgentPanel({
   // Without a host's id, the new-chat draft lives only as long as this panel.
   const [ownNewChatDraftId] = useState(() => crypto.randomUUID())
   const acc1 = {
-    variant,
     open,
-    onOpenChange,
     userName,
     teamId,
     url,
@@ -198,12 +181,10 @@ export const AgentPanel = memo(function AgentPanel({
     focusComposerOnOpen,
     composerDraftId,
     newChatDraftId: newChatDraftId ?? ownNewChatDraftId,
-    hideTranscript,
     openQuestions,
     kubeContext,
     runtimeKubeContextRef,
     onDockToSidebar,
-    onExpandToPage,
   }
   const acc2 = { ...acc1, ...usePanelBase(acc1) }
   const acc3 = { ...acc2, ...usePanelRefs() }
@@ -250,9 +231,5 @@ export const AgentPanel = memo(function AgentPanel({
     </SlashCommandsContext.Provider>
   )
 
-  if (variant === 'page') {
-    return <PanelPageLayout c={c} content={content} />
-  }
-
-  return <PanelSidebarLayout c={c} content={content} />
+  return <PanelPageLayout c={c} content={content} />
 })

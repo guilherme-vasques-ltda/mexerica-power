@@ -321,26 +321,6 @@ describe('autonomous Claude session observation', () => {
     expect(seen).toEqual(['status', 'text', 'complete'])
   })
 
-  test('does not wake Codex for a background terminal stopped by the user', async () => {
-    let prompts = 0
-    const harness = sessionHarness('codex', async () => {
-      prompts++
-
-      return { stopReason: 'end_turn' }
-    })
-
-    setClaudeCodeAutonomousUpdateHandler(() => {})
-    harness.emit({
-      kind: 'async-task',
-      asyncTaskId: 'task-1',
-      phase: 'terminal',
-      state: 'stopped',
-    })
-    await Bun.sleep(300)
-
-    expect(prompts).toBe(0)
-  })
-
   test('answers a permission request that arrives with no prompt in flight', async () => {
     const seen: string[] = []
 

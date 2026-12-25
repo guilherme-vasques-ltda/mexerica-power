@@ -82,8 +82,6 @@ export type DesignShape = {
 export type DesignObject =
   DesignFrame | DesignSection | DesignText | DesignNote | DesignInk | DesignShape
 
-export type DesignObjectType = DesignObject['type']
-
 export type DesignLink = {
   id: string
   source: string
@@ -172,8 +170,6 @@ export type DesignOp =
   | { op: 'deleteObjects'; pageId: string; objectIds: string[] }
   | { op: 'upsertLinks'; pageId: string; links: DesignLink[] }
   | { op: 'deleteLinks'; pageId: string; linkIds: string[] }
-
-export type DesignDetailRef = { designId: string; designName: string }
 
 /** Device presets a frame can take; width × height in canvas units. */
 export const FRAME_PRESETS = {

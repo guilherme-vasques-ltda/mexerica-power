@@ -6,22 +6,17 @@ import { fillTemplate, pushTemplate } from '@/mexerica/push-copy'
 
 import { MAX_AUTO_FIXES } from './policy'
 
-import type { NoticePushDeps } from '@/mexerica/notice-push'
-
 export type PrWatchNotice = {
   teamId: string
   sessionId: string
   resourceKey: string
   title: string
   status: 'green' | 'paused'
-  count?: number
 }
-
-export type PrWatchPushDeps = NoticePushDeps
 
 export const PR_WATCH_PUSH_KIND = 'mexerica-pr-watch'
 
-export function prWatchAlert(notice: PrWatchNotice, language: string | null = null) {
+export function prWatchAlert(notice: PrWatchNotice, language: string | null) {
   if (notice.status === 'green')
     return {
       title: pushTemplate(language, 'prWatchGreenTitle'),
@@ -32,13 +27,13 @@ export function prWatchAlert(notice: PrWatchNotice, language: string | null = nu
     title: pushTemplate(language, 'prWatchPausedTitle'),
     body: fillTemplate(pushTemplate(language, 'prWatchPausedBody'), {
       title: notice.title,
-      count: notice.count ?? MAX_AUTO_FIXES,
+      count: MAX_AUTO_FIXES,
     }),
   }
 }
 
-export function createPrWatchPush(deps?: PrWatchPushDeps) {
-  const push = createNoticePush(deps)
+function createPrWatchPush() {
+  const push = createNoticePush()
 
   return (userId: string, notice: PrWatchNotice): Promise<void> =>
     push(userId, {

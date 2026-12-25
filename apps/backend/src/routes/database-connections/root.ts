@@ -127,8 +127,8 @@ databaseConnectionRootRoutes.post(
       tailscale,
       encryptedCredential: encryptDatabaseCredential(parsed.connectionUri),
       // A database connection is always created as a team resource. Member
-      // visibility may be narrowed later by an administrator, but creation no
-      // longer exposes or honors a personal-resource mode.
+      // visibility may be narrowed later by an administrator, so a submitted
+      // member list is overridden here.
       access: databaseAccess({ ...input.access, memberAllowList: ['*'] }, c.get('userId'), now),
       changeApprovalPolicy: {
         minimumApprovals: 0,

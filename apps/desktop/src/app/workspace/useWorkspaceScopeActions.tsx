@@ -21,7 +21,6 @@ import type { WorkspaceTeamResourcesResult } from './useWorkspaceTeamResources'
 import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
 import type { WorkspaceProps } from './workspaceProps'
 import type { AgentPromptSeed, WorkspaceTabState } from '../../app/workspaceTabState'
-import type { AgentSessionSnapshot } from '../../components/agent/AgentPanel'
 import type { Scope } from '../../types'
 import type { CloudSetupHandoffPart } from '../../mexerica/cloud-setup-handoff'
 
@@ -77,7 +76,6 @@ export function useWorkspaceScopeActions(a: Args) {
   const {
     workspaceStore,
     workspaceActions,
-    setAgentSidebarPendingImport,
     setWorkspaceDockExpanded,
     chatPromptNonceRef,
     setPendingChatPromptQueue,
@@ -98,29 +96,6 @@ export function useWorkspaceScopeActions(a: Args) {
       if (tab) enterScopeInTab(tab.id, next, defaultActive)
     },
     [enterScopeInTab, workspaceStore],
-  )
-
-  const dockAgentToSidebar = useCallback(
-    (snapshot: AgentSessionSnapshot | null) => {
-      const tab = selectActiveTab(workspaceStore.getState())
-
-      if (!tab) return
-      setAgentSidebarPendingImport(snapshot)
-      workspaceActions.selectSession(snapshot?.sessionId ?? null)
-      updateTab(tab.id, (cur) =>
-        cur.active === 'team.agent'
-          ? {
-              ...cur,
-              active: 'team.new-tab',
-              filter: '',
-              count: 0,
-              agentSessionId: null,
-            }
-          : cur,
-      )
-      workspaceActions.setDockOpen(true)
-    },
-    [setAgentSidebarPendingImport, updateTab, workspaceActions, workspaceStore],
   )
 
   const openConversationInNewTab = useCallback(
@@ -162,10 +137,7 @@ export function useWorkspaceScopeActions(a: Args) {
   }, [setPendingChatPromptQueue])
 
   const openInChat = useCallback(
-    (
-      href: string,
-      options?: { forceOpen?: boolean; mode?: 'mention' | 'text'; filePaths?: string[] },
-    ) => {
+    (href: string, options?: { mode?: 'mention' | 'text'; filePaths?: string[] }) => {
       if (!href) return
       // Bump the ref-backed monotonic counter so each push gets a strictly
       // larger nonce than any previously consumed one — even after the
@@ -244,7 +216,6 @@ export function useWorkspaceScopeActions(a: Args) {
   return {
     enterScopeInTab,
     enterScope,
-    dockAgentToSidebar,
     openConversationInNewTab,
     copyLink,
     enqueueChatPrompt,

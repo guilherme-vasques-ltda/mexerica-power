@@ -239,7 +239,6 @@ export async function runDispatchTurn(
     streamStartedAt,
     error: null,
     agentSetupRequired: null,
-    autoResumeAttempts: 0,
     credentialAccess,
   }
 

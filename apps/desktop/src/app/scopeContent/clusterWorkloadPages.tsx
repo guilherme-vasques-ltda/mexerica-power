@@ -70,13 +70,12 @@ export function renderClusterWorkloadPages(ctx: ScopeRenderContext): React.React
         namespace={namespace}
         filter={filter}
         refreshKey={refreshKey}
-        onSelect={(d, initialTab) =>
+        onSelect={(d) =>
           setTarget({
             kind: 'Deployment',
             namespace: d.namespace,
             name: d.name,
             age: d.age,
-            initialTab,
           })
         }
         onCount={onCount}

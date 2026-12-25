@@ -19,7 +19,6 @@ async function claudeHere(page: Page) {
 
     if (!agent.cli?.installed) return null
 
-    // What the removed card read as "Ready for your Bots and tasks".
     return {
       version: agent.cli.version,
       ready: agent.available && agent.cli.loggedIn === true && agent.online,
@@ -53,7 +52,7 @@ async function pasteCode(page: Page, name: string) {
 
 export const installScenarios: Scenario[] = [
   {
-    // Yuanlin's case: from one computer, adding an agent to another that lacks its CLI.
+    // From one computer, adding an agent to another that lacks its CLI.
     name: 'adding Claude Code to a just-connected computer without it installs it there, signs it in, and runs a turn',
     run: async (page, stack) => {
       const label = 'E2E Mac mini'

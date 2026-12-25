@@ -33,7 +33,6 @@ export function JobsView({ namespace, filter, refreshKey, onSelect, onCount, onL
     kind: 'Job',
     namespace: namespace || null,
     rowKey: (r) => `${r.namespace}/${r.name}`,
-    scopeKey: `jobs:${namespace}`,
     refreshKey,
   })
 

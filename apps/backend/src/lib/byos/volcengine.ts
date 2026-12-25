@@ -5,7 +5,6 @@ import { AppError } from '@/lib/errors'
 import {
   REGION_SCAN_CONCURRENCY,
   REGION_SWEEP_DEADLINE_MS,
-  SWEEP_READ_TIMEOUT_MS,
   mapPool,
   withSweepDeadline,
 } from './aliyun'
@@ -20,31 +19,17 @@ import {
 import type { ClusterResult } from './types'
 import type { VolcengineHandle } from './volcengine-api'
 
-export {
-  REGION_SCAN_CONCURRENCY,
-  REGION_SWEEP_DEADLINE_MS,
-  SWEEP_READ_TIMEOUT_MS,
-  mapPool,
-  withSweepDeadline,
-}
+export { REGION_SCAN_CONCURRENCY, REGION_SWEEP_DEADLINE_MS, mapPool, withSweepDeadline }
 
 export {
   isVolcAuthError,
-  isVolcInvalidCredential,
-  isVolcRateLimit,
   isVolcRegionUnsupported,
   volcCall,
-  volcErrorCode,
   withVolcRateLimitRetry,
 } from './volcengine-api'
 export type { VolcengineHandle } from './volcengine-api'
 export { generateVkeKubeconfig } from './volcengine-kubeconfig'
-export {
-  assumeRoleWithOidc,
-  verifyVolcengineRole,
-  volcengineOidcConfigured,
-  volcengineOidcInfo,
-} from './volcengine-sts'
+export { assumeRoleWithOidc, verifyVolcengineRole, volcengineOidcInfo } from './volcengine-sts'
 
 /**
  * Region used to bootstrap region discovery (DescribeRegions) and as the

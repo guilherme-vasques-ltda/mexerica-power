@@ -1,14 +1,10 @@
 import Foundation
 
 /// Folds AI SDK v6 UI-message-stream events into an assistant
-/// `ChatMessage`, the way the SDK's `processUIMessageStream` does. Events
-/// the SDK does not define are handed to `onUnknown` so the Atlas layer can
-/// interpret them.
+/// `ChatMessage`, the way the SDK's `processUIMessageStream` does.
 struct UIStreamReducer {
     enum Outcome: Equatable, Sendable {
         case none
-        case finished
-        case aborted(reason: String?)
         case error(String)
     }
 
@@ -21,7 +17,7 @@ struct UIStreamReducer {
     }
 
     /// Applies one decoded event. Returns what, if anything, ended.
-    mutating func apply(_ event: JSONValue, onUnknown: (String, JSONValue) -> Void = { _, _ in }) -> Outcome {
+    mutating func apply(_ event: JSONValue) -> Outcome {
         guard let type = event["type"]?.stringValue else { return .none }
         // Producer time: a client that reattaches replays buffered frames in
         // a burst, so local receipt time would make every duration zero.
@@ -211,10 +207,10 @@ struct UIStreamReducer {
         case "finish":
             if let meta = event["messageMetadata"] { message.metadata = meta }
             finishStreamingParts()
-            return .finished
+            return .none
         case "abort":
             finishStreamingParts()
-            return .aborted(reason: event["reason"]?.stringValue)
+            return .none
 
         default:
             if type.hasPrefix("data-") {
@@ -226,10 +222,8 @@ struct UIStreamReducer {
                 } else if event["transient"]?.boolValue != true {
                     message.parts.append(.data(.init(name: name, id: id, data: data)))
                 }
-                onUnknown(type, event)
                 return .none
             }
-            onUnknown(type, event)
             return .none
         }
     }

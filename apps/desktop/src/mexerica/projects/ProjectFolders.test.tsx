@@ -343,7 +343,6 @@ test('a finished clone turns the repository to Ready', async () => {
 })
 
 test('a failed clone shows a human message by kind and Try again retries', async () => {
-  cloneStates = [{ fullName: 'acme/api', state: 'failed', kind: 'auth' }]
   const cases = [
     [
       'auth',

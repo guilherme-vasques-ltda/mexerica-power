@@ -36,7 +36,6 @@ export function SecretsView({
     kind: 'Secret',
     namespace: namespace || null,
     rowKey: (r) => `${r.namespace}/${r.name}`,
-    scopeKey: `secrets:${namespace}`,
     refreshKey,
   })
 

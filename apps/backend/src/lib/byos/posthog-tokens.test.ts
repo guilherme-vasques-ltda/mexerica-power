@@ -90,7 +90,6 @@ beforeEach(() => {
       expiresAt: new Date(Date.now() + 3600_000),
       scope: 'user:read project:read',
       scopedTeams: [],
-      scopedOrganizations: [],
     })
 })
 
@@ -135,7 +134,6 @@ describe('getPosthogAccessToken', () => {
         expiresAt: new Date(Date.now() + 3600_000),
         scope: '',
         scopedTeams: [],
-        scopedOrganizations: [],
       })
     await getPosthogAccessToken(TEAM_ID, expired)
 

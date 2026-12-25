@@ -9,9 +9,7 @@ import { StepList, ConsoleLink, CopyableValue, Field, Fill } from './shared'
 
 // The subscription half of the Azure setup: the role assignment that decides
 // what the app can see, and the fields that bind it. Split from the Entra ID
-// half because they are two different consoles with nothing in common but the
-// app's name — and because one file holding both outgrew what a reader (or the
-// max-lines rule) can take in at once.
+// half because they are two different consoles.
 
 const inputField = (value: string, onChange: (v: string) => void, placeholder: string) => (
   <input
@@ -26,7 +24,6 @@ const inputField = (value: string, onChange: (v: string) => void, placeholder: s
 export function AzureRoleAssignmentStep({
   appName,
 }: {
-  purpose: 'operational'
   /** What step 1 had the user name the app — this step tells them to search for
    *  it, so the two must be the same string. */
   appName: string

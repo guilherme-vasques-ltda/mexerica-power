@@ -22,12 +22,12 @@ export const agendasKey = (teamId: string) =>
 const refresh = (teamId: string) => queryClient.invalidateQueries({ queryKey: agendasKey(teamId) })
 
 /** The person's calendars; null on a server from before them, which hides the screen. */
-export function useAgendas(teamId: string, enabled = true) {
+export function useAgendas(teamId: string) {
   return useQuery(
     {
       queryKey: agendasKey(teamId),
       queryFn: () => window.api.mexericaGoogleCalendarList(teamId),
-      enabled: enabled && teamId !== '',
+      enabled: teamId !== '',
       staleTime: 60 * 1000,
     },
     queryClient,

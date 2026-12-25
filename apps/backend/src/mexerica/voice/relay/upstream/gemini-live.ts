@@ -22,8 +22,6 @@ import type { OpenProviderSocket, ProviderSocket } from '../../provider-socket'
 import type { Redacted } from '../redact'
 import type { AppError } from '@/lib/errors'
 
-export { geminiCloseError } from './gemini-live-messages'
-
 const SETUP_TIMEOUT_MS = 15_000
 const BUFFERED_AUDIO_SECONDS = 5
 const DROP_LIMIT = 3

@@ -54,9 +54,8 @@ export async function getAzureOidcInfo(teamId: string): Promise<AzureOidcInfo> {
   return call<AzureOidcInfo>('GET', `/teams/${teamId}/azure-accounts/oidc-info`)
 }
 
-// Same shared issuer the Azure call above reads, fetched for the AWS wizard
-// (which pinned a hard-coded upstream origin instead). Servers predating this
-// endpoint answer 404; callers keep the values hidden until it loads.
+// Same shared issuer the Azure call above reads, fetched for the AWS wizard.
+// Servers predating this endpoint answer 404; callers keep the values hidden until it loads.
 export type AwsOidcInfo = {
   configured: boolean
   issuer: string

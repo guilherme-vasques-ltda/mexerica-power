@@ -22,7 +22,6 @@ import type * as k8s from '@kubernetes/client-node'
 export type WorkloadKind = 'Deployment' | 'StatefulSet' | 'DaemonSet' | 'ReplicaSet' | 'Job'
 
 type WorkloadSubscriber = {
-  scopeKey: string
   context: string
   namespace: string | null
   kind: WorkloadKind
@@ -169,7 +168,6 @@ export function attachWorkloadMetricsSubscriber(
   onUpdates: (updates: MetricsUpdate[]) => void,
 ) {
   workloadSubscribers.set(scopeKey, {
-    scopeKey,
     context,
     namespace,
     kind,

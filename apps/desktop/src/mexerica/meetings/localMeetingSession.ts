@@ -36,8 +36,7 @@ export const WARN_LOCAL_MEETING_MS = 18 * 60_000
 /** Plenty for speech, and 20 minutes stay near 6 MB: every provider takes them (Google up to 14). */
 const MEETING_AUDIO_BITS = 48_000
 
-export { MAX_LOCAL_AUDIO_BYTES } from './localMeetingSave'
-export type { LocalMeetingUIState, PendingMeetingRecovery } from './localMeetingSave'
+export type { LocalMeetingUIState } from './localMeetingSave'
 
 type MeetingInput = {
   scope: NotesScope
@@ -111,7 +110,6 @@ export function dismissMeetingRecovery(): void {
 function startTimers(startedAt: number): void {
   elapsedTimer = setInterval(() => emit({ elapsedMs: Math.max(0, Date.now() - startedAt) }), 500)
   warnTimer = setTimeout(() => {
-    emit({ warningShown: true })
     toast.info(
       t('2 minutes left'),
       t('Local recordings stop automatically at 20 minutes to keep transcription reliable.'),
@@ -139,7 +137,7 @@ export async function startLocalMeeting(input: MeetingInput): Promise<boolean> {
 
   startingInFlight = true
   announceMeetingStarting()
-  emit({ phase: 'starting', title, error: null })
+  emit({ phase: 'starting', error: null })
 
   try {
     const mic = await openClaimedMicrophone(
@@ -171,14 +169,12 @@ export async function startLocalMeeting(input: MeetingInput): Promise<boolean> {
 
     active = input
     controller.start({
-      meetingId: crypto.randomUUID(),
       title,
       consentConfirmed: true,
-      includeSystemAudio: false,
       nowMs: startedAt,
     })
     startTimers(startedAt)
-    emit({ phase: 'recording', elapsedMs: 0, warningShown: false, recovery: null })
+    emit({ phase: 'recording', elapsedMs: 0, recovery: null })
 
     return true
   } catch (cause) {
@@ -213,7 +209,7 @@ async function saveRecovery(recovery: PendingMeetingRecovery): Promise<void> {
   try {
     await saveMeetingNote(recovery)
   } catch {
-    controller.fail('Could not save meeting note')
+    controller.fail()
     emit({ phase: 'error', error: t('Could not save meeting note'), recovery })
     toast.error(
       t('Could not save meeting note'),
@@ -222,7 +218,7 @@ async function saveRecovery(recovery: PendingMeetingRecovery): Promise<void> {
 
     return
   }
-  controller.markSaved(recovery.noteId)
+  controller.markSaved()
   const audioKept = !recovery.transcribed && recovery.audioBlob !== null
 
   toast.success(

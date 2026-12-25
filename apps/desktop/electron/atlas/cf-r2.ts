@@ -8,23 +8,6 @@ export type CloudflareR2Bucket = {
   storageClass: string | null
 }
 
-export type CloudflareR2BucketUsage = {
-  payloadSize: number | null
-  metadataSize: number | null
-  objectCount: number | null
-}
-
-export type CloudflareR2ManagedDomain = {
-  domain: string | null
-  enabled: boolean
-}
-
-export type CloudflareR2CustomDomain = {
-  domain: string
-  enabled: boolean
-  status: string | null
-}
-
 export type CloudflareR2Object = {
   key: string
   size: number
@@ -81,13 +64,6 @@ export async function bindCloudflareR2Credentials(
   )
 }
 
-export async function unbindCloudflareR2Credentials(
-  teamId: string,
-  accountId: string,
-): Promise<void> {
-  await call<void>('DELETE', `${cfBase(teamId, accountId)}/r2/s3-credentials`)
-}
-
 export async function listCloudflareR2Buckets(
   teamId: string,
   accountId: string,
@@ -118,40 +94,5 @@ export async function deleteCloudflareR2Bucket(
   await call<void>(
     'DELETE',
     `${cfBase(teamId, accountId)}/r2/buckets/${encodeURIComponent(bucketName)}`,
-  )
-}
-
-export async function getCloudflareR2BucketUsage(
-  teamId: string,
-  accountId: string,
-  bucketName: string,
-): Promise<CloudflareR2BucketUsage> {
-  return call<CloudflareR2BucketUsage>(
-    'GET',
-    `${cfBase(teamId, accountId)}/r2/buckets/${encodeURIComponent(bucketName)}/usage`,
-  )
-}
-
-export async function getCloudflareR2ManagedDomain(
-  teamId: string,
-  accountId: string,
-  bucketName: string,
-): Promise<CloudflareR2ManagedDomain> {
-  return call<CloudflareR2ManagedDomain>(
-    'GET',
-    `${cfBase(teamId, accountId)}/r2/buckets/${encodeURIComponent(bucketName)}/managed-domain`,
-  )
-}
-
-export async function setCloudflareR2ManagedDomain(
-  teamId: string,
-  accountId: string,
-  bucketName: string,
-  enabled: boolean,
-): Promise<CloudflareR2ManagedDomain> {
-  return call<CloudflareR2ManagedDomain>(
-    'PUT',
-    `${cfBase(teamId, accountId)}/r2/buckets/${encodeURIComponent(bucketName)}/managed-domain`,
-    { enabled },
   )
 }

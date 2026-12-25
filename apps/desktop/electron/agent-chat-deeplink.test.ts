@@ -19,30 +19,6 @@ test('reads the prompt, files and team of an agent-chat link', () => {
   )
 })
 
-test('an agent-chat link has no way to send its prompt on its own', () => {
-  for (const query of [
-    'autoSend=1',
-    'autoSend=true',
-    'auto_send=1',
-    'draft=0',
-    'autoSend=1&draft=0',
-  ]) {
-    const payload = parseAgentChatUrl(`mexerica://agent-chat?prompt=hi&file=/repo/a.txt&${query}`)
-
-    assert.deepEqual(
-      payload,
-      {
-        prompt: 'hi',
-        files: ['/repo/a.txt'],
-        cwd: undefined,
-        source: undefined,
-        teamId: undefined,
-      },
-      query,
-    )
-  }
-})
-
 test('rejects other links and empty ones', () => {
   for (const value of [
     'mexerica://open?path=/',
@@ -104,6 +80,8 @@ test('ignores auto-send, permission and command parameters', () => {
     'send=1',
     'auto=1',
     'autoSend=true',
+    'auto_send=1',
+    'draft=0',
     'permissionMode=bypassPermissions',
     'bypass=1',
     'command=rm%20-rf',
@@ -152,10 +130,4 @@ test('leaves clean Unicode alone without the warning flag', () => {
   assert.equal(payload?.prompt, 'Olá 👩‍💻 日本')
   assert.equal(payload?.title, 'Título')
   assert.equal(payload?.strippedInvisible, undefined)
-})
-
-test('keeps teamId in a link with context', () => {
-  const payload = parseAgentChatUrl('mexerica://agent-chat?prompt=hi&team_id=team-9')
-
-  assert.equal(payload?.teamId, 'team-9')
 })

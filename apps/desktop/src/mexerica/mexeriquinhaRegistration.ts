@@ -22,7 +22,6 @@ const HORIZONTAL_REGISTRATION: Partial<Record<string, readonly [number, number]>
 }
 
 const REGISTRATION_SLOT: Partial<Record<MexeriquinhaFrame, 0 | 1>> = {
-  'livre-2': 0,
   'trabalhando-2': 0,
   'dormindo-1': 0,
   piscar: 1,

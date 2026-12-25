@@ -77,7 +77,3 @@ export async function cachedGestaoOverview(now = new Date()): Promise<GestaoOver
 
   return value
 }
-
-export function forgetGestaoOverview() {
-  cached = null
-}

@@ -58,7 +58,6 @@ struct TransferCard: View {
     /// The image or video the full-screen pager opens on.
     @State private var pagerStart: URL?
     @State private var failed = false
-    /// Videos whose copy is on its way, so swiping back fetches none twice.
 
     var body: some View {
         VStack(alignment: fromUser ? .trailing : .leading, spacing: 8) {
@@ -204,7 +203,7 @@ struct TransferCard: View {
             // A file already on disk opens at once; only missing ones are
             // re-signed (presigned links expire) and fetched. The message's
             // other images come along so the pager can swipe between them;
-            // its videos stream once their page shows, the tapped one too.
+            // its videos are copied once their page shows, the tapped one too.
             let shown = media.contains(file) ? media : [file]
             #if os(iOS)
             let streamed = file.isVideo

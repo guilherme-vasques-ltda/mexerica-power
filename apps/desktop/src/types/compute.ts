@@ -136,5 +136,3 @@ export type GcpComputeInstance = {
   labels: Record<string, string>
   createdAt: string | null
 }
-
-// Cloud Monitoring metrics explorer — mirrors electron/atlas.ts.

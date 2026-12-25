@@ -97,7 +97,6 @@ export function seedTenfold(
 
   privateConversation(stack, privateId, owner, true)
   seedUsage(stack, privateId, owner, [{ actor: owner, total: 5_000, daysAgo: 1 }])
-  // The 30 days before, the teammate used little; in these 30 days their Trigger used far more than anyone.
   seedUsage(stack, sessionId, owner, [
     { actor: teammate, total: 10_000, daysAgo: 35 },
     { actor: owner, total: 100_000, daysAgo: 35, triggerId },

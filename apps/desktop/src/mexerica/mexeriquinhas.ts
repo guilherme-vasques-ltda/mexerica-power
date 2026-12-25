@@ -61,8 +61,7 @@ export const DERIVED_COUNT = 21
 
 /**
  * The default role an id selects: FNV-1a over the first UTF-16 code unit of each code point
- * (what `for…of` with `charCodeAt(0)` walks), as `derivedBotAvatar` (lib/botAvatars.ts) hashes
- * and as the backend's `derivedAvatar` picks, so every client shows the face the server would
+ * (what `for…of` with `charCodeAt(0)` walks), as the backend's `derivedAvatar` picks, so every client shows the face the server would
  * store. `defaults` is only for tests.
  */
 export function derivedMexeriquinha(

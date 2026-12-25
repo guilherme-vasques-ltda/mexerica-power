@@ -52,7 +52,6 @@ async function render(): Promise<void> {
 
   shell.className = 'opts-shell'
 
-  // Header
   const header = document.createElement('header')
 
   header.className = 'opts-header'
@@ -83,7 +82,6 @@ async function render(): Promise<void> {
   header.append(headerLeft, savedPill)
   shell.appendChild(header)
 
-  // Section 1: Mexerica Account (sign in directly here if disconnected!)
   const accountSection = document.createElement('section')
 
   accountSection.className = 'opts-section'
@@ -146,7 +144,6 @@ async function render(): Promise<void> {
   }
   shell.appendChild(accountSection)
 
-  // Section 2: Browser control & Background tabs (tactile choice cards, instant save)
   const browserSection = document.createElement('section')
 
   browserSection.className = 'opts-section'
@@ -229,7 +226,6 @@ async function render(): Promise<void> {
     browserSection,
   )
 
-  // Section 3: Appearance, Language & Notifications
   const prefsSection = document.createElement('section')
 
   prefsSection.className = 'opts-section'
@@ -352,7 +348,6 @@ async function render(): Promise<void> {
   )
   shell.appendChild(prefsSection)
 
-  // Section 4: X (Twitter) Mentions capture
   const xSection = document.createElement('section')
 
   xSection.className = 'opts-section'
@@ -575,7 +570,6 @@ async function render(): Promise<void> {
   xSection.append(xTitle, xSwitchRow, xHandlesField, xBotField, xLinkField)
   shell.appendChild(xSection)
 
-  // Tucked-away Self-host Server disclosure (hidden unless expanded)
   const serverDisc = document.createElement('details')
 
   serverDisc.className = 'opts-disclosure'
@@ -612,7 +606,6 @@ async function render(): Promise<void> {
   serverDisc.append(srvSum, srvBody)
   shell.appendChild(serverDisc)
 
-  // Tucked-away Diagnostics disclosure (hidden unless expanded)
   const diagDisc = document.createElement('details')
 
   diagDisc.className = 'opts-disclosure'

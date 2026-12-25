@@ -233,7 +233,7 @@ export function useWorkspaceLinkOpeners(a: Args) {
         return
       }
 
-      openInChat(payload.url, { forceOpen: true })
+      openInChat(payload.url)
     },
     [openInChat, openNuphosLinkInNewTab, workspaceActions],
   )

@@ -23,12 +23,6 @@ import type { PreviewSessionAccess } from '@/lib/mcp/session-servers'
 import type { TokenProvenance } from '@/mexerica/connector-provenance-format'
 import type { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
 
-export {
-  CREDENTIALS_MCP_SURFACE,
-  credentialsMcpTools,
-  type CredentialVend,
-} from './credentials-mcp-surface'
-
 /**
  * The MCP servers attached to one conversation's Claude Code session: the
  * credentials surface and Nuphos's native tools, both on this backend. The

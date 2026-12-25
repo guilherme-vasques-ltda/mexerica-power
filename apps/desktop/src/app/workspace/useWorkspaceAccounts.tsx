@@ -5,7 +5,6 @@ import { selectedAwsRoleId, selectedGcpServiceAccountId } from '../../app/accoun
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { mergeIfChanged } from '../../lib/mergeIfChanged'
-import type {} from '../../types'
 
 import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
 import type { WorkspaceInvitationsResult } from './useWorkspaceInvitations'

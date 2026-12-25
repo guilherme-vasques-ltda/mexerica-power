@@ -50,15 +50,12 @@ function savedMode(storage: ModeStorage): PermissionMode | null {
  * composer's state, including one made while the server is asked; with nothing saved, the server
  * is asked again, and any doubt asks first.
  */
-export async function confirmAutomaticApproval(
-  storage: ModeStorage,
-  revalidate: () => Promise<boolean>,
-): Promise<PermissionMode> {
+export async function confirmAutomaticApproval(storage: ModeStorage): Promise<PermissionMode> {
   const saved = savedMode(storage)
 
   if (saved !== null) return saved
   if (!noticeRecorded(storage)) return 'auto'
-  const guarded = await revalidate().catch(() => false)
+  const guarded = await revalidateCatastropheGuard().catch(() => false)
 
   return savedMode(storage) ?? (guarded ? 'bypass' : 'auto')
 }
@@ -86,27 +83,25 @@ export function confirmedModeApi(
 
       confirming.set(request.streamId, false)
 
-      return confirmAutomaticApproval(localStorage, revalidateCatastropheGuard).then(
-        (permissionMode) => {
-          const stopAsked = confirming.get(request.streamId) === true
+      return confirmAutomaticApproval(localStorage).then((permissionMode) => {
+        const stopAsked = confirming.get(request.streamId) === true
 
-          confirming.delete(request.streamId)
-          if (stopAsked || tabsRef.current.some((tab) => ours(tab) && tab.phase === 'stopping')) {
-            setTabs((prev) =>
-              prev.map((tab) =>
-                ours(tab)
-                  ? { ...tab, streaming: false, streamId: null, streamStartedAt: null, phase: null }
-                  : tab,
-              ),
-            )
+        confirming.delete(request.streamId)
+        if (stopAsked || tabsRef.current.some((tab) => ours(tab) && tab.phase === 'stopping')) {
+          setTabs((prev) =>
+            prev.map((tab) =>
+              ours(tab)
+                ? { ...tab, streaming: false, streamId: null, streamStartedAt: null, phase: null }
+                : tab,
+            ),
+          )
 
-            return
-          }
-          if (permissionMode !== 'bypass') askFirst()
+          return
+        }
+        if (permissionMode !== 'bypass') askFirst()
 
-          return api.agentStart({ ...request, permissionMode })
-        },
-      )
+        return api.agentStart({ ...request, permissionMode })
+      })
     },
   }
 }

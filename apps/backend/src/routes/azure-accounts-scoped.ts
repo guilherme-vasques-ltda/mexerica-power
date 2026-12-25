@@ -93,9 +93,7 @@ azureAccountScoped.get('/', (c) => {
 azureAccountScoped.use('/credentials', requireTeamRole('ADMINISTRATOR', 'EDITOR'))
 azureAccountScoped.get('/credentials', async (c) => {
   // Permission-admin bindings hold RBAC-write (escalation) power, so their token
-  // must NEVER be exported — not even to administrators. Admins widen RBAC only
-  // through the scoped role-assignment endpoints, which mint the token on the
-  // backend; the token itself never leaves. Handing it out would put a
+  // must NEVER be exported — not even to administrators. Handing it out would put a
   // self-escalation credential into any caller's hands — including the agent
   // sandbox, which authenticates as the (admin) user.
   if (c.get('azureBinding').purpose === 'permission-admin') {

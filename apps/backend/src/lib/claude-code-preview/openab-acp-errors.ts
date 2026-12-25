@@ -38,7 +38,6 @@ type PendingSessionCall = {
 type SessionSocket = { send: (data: string) => void }
 
 export const SESSION_OUTPUT_SINK_UNAVAILABLE = 'ACP session output sink is unavailable'
-export const SESSION_OUTPUT_SINK_RETRY_DELAYS_MS = [250, 500, 1_000, 2_000, 4_000, 8_000]
 
 /** The runtime cannot take the turn (offline, signed out, disabled, gone), not a busy conversation. */
 const RUNTIME_UNAVAILABLE =
@@ -60,58 +59,6 @@ export function runtimeProductStateMessage(error: unknown): string | undefined {
   return isRuntimeAuthRequired(error)
     ? RUNTIME_AUTH_REQUIRED_MESSAGE
     : runtimeUsageExhaustedMessage(error)
-}
-
-export function isSessionOutputSinkUnavailable(error: unknown): boolean {
-  return error instanceof Error && error.message.includes(SESSION_OUTPUT_SINK_UNAVAILABLE)
-}
-
-function retryAbortError(signal: AbortSignal): Error {
-  return signal.reason instanceof Error ? signal.reason : new Error('ACP prompt retry cancelled')
-}
-
-function retryDelay(ms: number, signal?: AbortSignal): Promise<void> {
-  if (!signal) return new Promise((resolve) => setTimeout(resolve, ms))
-  if (signal.aborted) return Promise.reject(retryAbortError(signal))
-
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      signal.removeEventListener('abort', onAbort)
-      resolve()
-    }, ms)
-    const onAbort = () => {
-      clearTimeout(timer)
-      reject(retryAbortError(signal))
-    }
-
-    signal.addEventListener('abort', onAbort, { once: true })
-    if (signal.aborted) onAbort()
-  })
-}
-
-/** The gateway rejects this error before dispatching the prompt, so retrying
- * after the previous sink drains cannot duplicate model work. */
-export async function retrySessionPromptWhenBusy<T>(
-  prompt: () => Promise<T>,
-  options: {
-    delaysMs?: number[]
-    signal?: AbortSignal
-    onRetry?: (attempt: number, delayMs: number) => void
-  } = {},
-): Promise<T> {
-  const delays = options.delaysMs ?? SESSION_OUTPUT_SINK_RETRY_DELAYS_MS
-
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await prompt()
-    } catch (error) {
-      const delayMs = delays[attempt]
-
-      if (!isSessionOutputSinkUnavailable(error) || delayMs === undefined) throw error
-      options.onRetry?.(attempt + 1, delayMs)
-      await retryDelay(delayMs, options.signal)
-    }
-  }
 }
 
 export function cancelSession(socket: SessionSocket, sessionId: string): boolean {

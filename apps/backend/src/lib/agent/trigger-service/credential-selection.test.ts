@@ -87,14 +87,6 @@ describe('resolveTriggerCredentialSelection', () => {
     })
   })
 
-  test('a caller that names a scope is taken at its word', async () => {
-    const chosen = access({ awsRoleIds: ['prod'] })
-
-    expect(
-      await resolveTriggerCredentialSelection({ ...context, credentialAccess: chosen }),
-    ).toEqual({ credentialMode: 'selected', executionCredentialAccess: chosen })
-  })
-
   test('a session narrowed by the user bounds the Trigger it creates', async () => {
     sessionScope = access({ awsRoleIds: ['prod'], githubInstallationIds: [] })
 

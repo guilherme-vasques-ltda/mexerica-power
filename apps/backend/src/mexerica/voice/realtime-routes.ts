@@ -95,12 +95,7 @@ export function mountRealtimeRoutes(
   })
 
   /** The live provider's key, only where live calls with it are on; every use is budgeted. */
-  const realtimeKey = async (
-    userId: string,
-    providerName: string,
-    bucket: string,
-    limit: number,
-  ) => {
+  const realtimeKey = async (userId: string, providerName: string) => {
     const provider = providerOf(providerName)
 
     liveOn(provider)
@@ -109,7 +104,9 @@ export function mountRealtimeRoutes(
     if (stored?.status !== 'ok') {
       throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
     }
-    if (!(await deps.store.reserve(`${bucket}:${userId}`, limit, HOUR_MS))) {
+    if (
+      !(await deps.store.reserve(`realtime-read:${userId}`, VOICE_REALTIME_READS_PER_HOUR, HOUR_MS))
+    ) {
       throw new AppError(429, 'voice_calls_limited', 'Too many live call requests; try again later')
     }
     const markInvalid = async (error: unknown) => {
@@ -127,8 +124,6 @@ export function mountRealtimeRoutes(
     const { provider, key, markInvalid } = await realtimeKey(
       c.get('userId'),
       c.req.param('provider'),
-      'realtime-read',
-      VOICE_REALTIME_READS_PER_HOUR,
     )
 
     return c.json({
@@ -161,12 +156,7 @@ export function mountRealtimeRoutes(
           'voice_model_unavailable',
           'This model is not available for live calls',
         )
-      const { provider, key, markInvalid } = await realtimeKey(
-        c.get('userId'),
-        live,
-        'realtime-read',
-        VOICE_REALTIME_READS_PER_HOUR,
-      )
+      const { provider, key, markInvalid } = await realtimeKey(c.get('userId'), live)
       const speak = provider === 'google' ? speakWithGeminiLive : speakWithOpenAILive
       let startedAt: number | undefined
       let billed: number | undefined

@@ -15,10 +15,10 @@ import type { BotDispatchDeliveryKey } from './idempotency'
 import type { BotTurnDeps, DispatchBotTurnResult, DispatchTurnInput } from './session-deps'
 import type { AgentConversation } from '@/lib/agent/db'
 
-export { buildExternalWebhookPrompt, MAX_TOTAL_PROMPT_CHARS } from './prompt'
+export { buildExternalWebhookPrompt } from './prompt'
 export type { BotTurnDeps, DispatchBotTurnResult, DispatchTurnInput } from './session-deps'
-export { ensureBotWorkSession, findBotResourceSessionIds, listTeamBots } from './work-session'
-export type { EnsureBotWorkSessionResult, SessionResourceDraft } from './work-session'
+export { findBotResourceSessionIds, listTeamBots } from './work-session'
+export type { SessionResourceDraft } from './work-session'
 
 function ignoreNonFatalError(): void {
   return

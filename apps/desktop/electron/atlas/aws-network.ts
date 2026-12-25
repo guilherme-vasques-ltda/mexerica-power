@@ -1,4 +1,5 @@
-import { appendQuery, buildAtlasError, call, withAwsRole } from './client'
+import { appendQuery, call, withAwsRole } from './client'
+import { buildAtlasError } from './error.ts'
 
 import type { Cluster } from './clusters'
 
@@ -107,17 +108,11 @@ export async function listAwsVpcs(
 export async function listAwsNacls(
   teamId: string,
   accountId: string,
-  filters: { region?: string; vpcId?: string; roleId?: string } = {},
+  roleId?: string,
 ): Promise<Nacl[]> {
-  const params = new URLSearchParams()
-
-  if (filters.region) params.set('region', filters.region)
-  if (filters.vpcId) params.set('vpcId', filters.vpcId)
-  if (filters.roleId) params.set('roleId', filters.roleId)
-  const q = params.toString() ? `?${String(params)}` : ''
   const data = await call<{ nacls: Nacl[] }>(
     'GET',
-    `/teams/${teamId}/aws-accounts/${accountId}/nacls${q}`,
+    withAwsRole(`/teams/${teamId}/aws-accounts/${accountId}/nacls`, roleId),
   )
 
   return data.nacls ?? []

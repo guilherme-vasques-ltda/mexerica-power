@@ -96,10 +96,9 @@ export type SentryOAuthStart = {
 // Aggregated connector inventory (GET /teams/:id/connectors). The full shape
 // is typed renderer-side (TeamConnectorsBundle); electron passes it through —
 // EXCEPT the CN providers: their backend views key bindings as `accountId`
-// while the renderer types (and every consumer) use `id`, a rename the old
-// per-provider list calls performed here. Skipping it made the sidebar build
-// `integration:tencent:undefined` keys and cluster routes call the backend
-// with a literal "undefined" accountId.
+// while the renderer types (and every consumer) use `id`. Without the
+// rename the sidebar builds `integration:tencent:undefined` keys and cluster
+// routes call the backend with a literal "undefined" accountId.
 export async function listTeamConnectors(teamId: string): Promise<unknown> {
   const bundle = await call<Record<string, unknown>>(
     'GET',

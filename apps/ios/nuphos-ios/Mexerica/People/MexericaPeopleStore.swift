@@ -41,9 +41,9 @@ final class MexericaPeopleStore {
         people.first { $0.id == id }
     }
 
-    func load(preserveNotice: Bool = false) async {
+    func load() async {
         phase = .loading
-        if !preserveNotice { notice = nil }
+        notice = nil
         do {
             let caps = try await api.capability()
             capabilities = caps

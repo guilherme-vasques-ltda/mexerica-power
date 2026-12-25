@@ -146,8 +146,6 @@ function parseExecGate(
 }
 
 export type ParseGateOptions = {
-  allowPrivateHttpHosts?: boolean
-  allowInsecureHttp?: boolean
   execCommandAllowlist?: readonly string[]
   httpGatesEnabled?: boolean
   /** A Trigger or Loop may hold a reads gate (MEP-1574); a workflow stage may not. */
@@ -179,10 +177,7 @@ function parseHttpGate(raw: Record<string, unknown>, options: ParseGateOptions):
   } catch {
     throw new AppError(400, 'invalid_scheduled_gate', 'scheduledGate.url must be a valid URL')
   }
-  const protocolAllowed =
-    parsed.protocol === 'https:' || (options.allowInsecureHttp && parsed.protocol === 'http:')
-
-  if (!protocolAllowed) {
+  if (parsed.protocol !== 'https:') {
     throw new AppError(400, 'invalid_scheduled_gate', 'scheduledGate.url must use https://')
   }
   if (parsed.username || parsed.password) {
@@ -192,7 +187,7 @@ function parseHttpGate(raw: Record<string, unknown>, options: ParseGateOptions):
       'scheduledGate.url must not contain embedded credentials',
     )
   }
-  if (!options.allowPrivateHttpHosts && isPrivateOrLocalHostname(parsed.hostname)) {
+  if (isPrivateOrLocalHostname(parsed.hostname)) {
     throw new AppError(
       400,
       'invalid_scheduled_gate',

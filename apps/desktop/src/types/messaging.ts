@@ -88,12 +88,6 @@ export type SlackInstallation = {
   createdAt: string
 }
 
-export type SlackOAuthStart = {
-  authorizeUrl: string
-  state: string
-  expiresAt: string
-}
-
 export type SlackChannelOption = {
   id: string
   name: string

@@ -318,17 +318,17 @@ test('legacy linked profiles can opt in, but Pi connections never offer a switch
     ],
   }
 
-  assert.equal(otherEngine(external, [], offer, false, 'free'), undefined)
+  assert.equal(otherEngine(external, offer, false, 'free'), undefined)
   assert.equal(
-    otherEngine({ ...external, local: { ...external.local!, engine: undefined } }, [], offer, true),
+    otherEngine({ ...external, local: { ...external.local!, engine: undefined } }, offer, true),
     undefined,
   )
   assert.equal(
-    otherEngine({ ...external, local: { ...external.local!, online: false } }, [], offer, true),
+    otherEngine({ ...external, local: { ...external.local!, online: false } }, offer, true),
     undefined,
   )
-  assert.equal(otherEngine(external, [], offer, true)?.id, 'embedded')
-  assert.equal(otherEngine(external, [], offer, false, 'mexerica-ai/demo')?.id, 'embedded')
+  assert.equal(otherEngine(external, offer, true)?.id, 'embedded')
+  assert.equal(otherEngine(external, offer, false, 'mexerica-ai/demo')?.id, 'embedded')
   const embedded: RuntimeInstance = {
     ...external,
     id: 'embedded-one',
@@ -338,10 +338,8 @@ test('legacy linked profiles can opt in, but Pi connections never offer a switch
       engine: { origin: 'embedded', version: offer.build, sourceInstanceId },
     },
   }
-  const different = { ...external, id: 'another', local: { ...external.local!, deviceId: 'there' } }
 
-  assert.equal(otherEngine(embedded, [different], offer, false), undefined)
-  assert.equal(otherEngine(embedded, [different, external], offer, false), undefined)
+  assert.equal(otherEngine(embedded, offer, false), undefined)
 })
 
 test('setting up OpenCode keeps a primary connection visible for rotation and removal', async (t) => {

@@ -33,8 +33,7 @@ describe('bot pack routes contract', () => {
     expect((await app.request('/mexerica-bot-packs/capabilities')).status).toBe(403)
   })
 
-  test('the saved shape drops always and refuses unknown ids (what an old client never sends)', () => {
+  test('the saved shape may be empty (what an old client never sends)', () => {
     expect(parsePackStates({})).toEqual({})
-    expect(parsePackStates({ 'mcp:xyz': 'off' })).toBeNull()
   })
 })

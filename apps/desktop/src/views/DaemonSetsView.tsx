@@ -47,7 +47,6 @@ export function DaemonSetsView({
     kind: 'DaemonSet',
     namespace: namespace || null,
     rowKey: (r) => `${r.namespace}/${r.name}`,
-    scopeKey: `daemonsets:${namespace}`,
     refreshKey,
   })
 

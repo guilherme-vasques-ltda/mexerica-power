@@ -20,8 +20,7 @@ import { revokeSelected } from './revoke'
 
 import type { Owner } from '@/mexerica/memory-control/settings'
 
-/** Offered by the Bot in the conversation, or by a review of finished work (MEX-694). */
-export type ProposalOrigin = 'chat' | 'review'
+export type ProposalOrigin = 'chat'
 export type MethodDraft = { title: string; summary: string; rules: string[] }
 export type MethodProposal = Owner &
   Partial<Omit<MethodDraft, 'rules'>> & {

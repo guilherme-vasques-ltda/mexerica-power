@@ -14,7 +14,7 @@ export async function evaluateScheduledGate(
   ctx: GateEvaluationContext,
 ): Promise<GateEvaluationResult> {
   const startedAt = Date.now()
-  const maxConcurrent = ctx.maxConcurrent ?? config.mexericaScheduledGate.maxConcurrent
+  const maxConcurrent = config.mexericaScheduledGate.maxConcurrent
   let result: GateEvaluationResult
 
   try {
@@ -43,7 +43,7 @@ export async function evaluateScheduledGate(
           durationMs: Date.now() - startedAt,
         }
       } else {
-        result = await runExecGate(gate, { maxConcurrent, allowlist, childEnv: ctx.childEnv })
+        result = await runExecGate(gate, { maxConcurrent, allowlist })
       }
     } else if (gate.kind === 'http') {
       const httpEnabled = ctx.httpGatesEnabled ?? config.mexericaScheduledGate.httpGatesEnabled
