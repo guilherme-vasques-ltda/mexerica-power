@@ -10,12 +10,13 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** The `/mexerica-mail/v1` routes with made-up mail. Answers are written as the server's contract writes them. */
 internal class MailFakeServer(var accounts: Int = 1) {
     class Call(val method: String, val path: String, val query: String?, val body: String)
 
-    val calls: MutableList<Call> = Collections.synchronizedList(mutableListOf())
+    val calls: MutableList<Call> = CopyOnWriteArrayList()
     var offered = true
     var active = true
     var features = emptyList<String>()
