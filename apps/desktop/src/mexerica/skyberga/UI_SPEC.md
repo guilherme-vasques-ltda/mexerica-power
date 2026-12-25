@@ -176,8 +176,10 @@ Regras:
 - **Parar** fica sempre na barra, ao lado de Pausar ou Continuar, em todos os estados com sessão viva.
   Mesmo lugar, mesmo tamanho (30 pt de altura), quadrado `status.danger` + “Parar”. Um clique para
   tudo, sem confirmação. **[congelada]**
-- **Continuar** aparece no lugar de Pausar e vale 500 ms depois de poder ser usado. A tecla mantida
-  apertada não conta. Pausar vale na hora, menos no segundo clique de um clique duplo em Continuar.
+- **Continuar** aparece no lugar de Pausar e vale 500 ms depois de poder ser usado. Cliques seguidos
+  que começaram em Pausar nunca continuam: depois de um instante sem clicar, um clique novo vale. A
+  tecla mantida apertada não conta. Pausar vale na hora, menos no segundo clique de um clique duplo
+  em Continuar.
 - **`Esc` `Esc`** (duas vezes em 400 ms) para tudo de qualquer app. É fixo, não configurável.
 - **Retomar** só existe em `paused_human`, como botão primário dentro do aviso. O Skyberga **nunca**
   retoma sozinho: nem por tempo, nem quando o mouse para, nem ao soltar o atalho de apontar.

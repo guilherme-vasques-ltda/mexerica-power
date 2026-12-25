@@ -69,27 +69,31 @@ try {
     }
 
   const action = page.locator('[data-bar-action]')
-  const click = async () => {
+  // `place` is the click's place in a row of clicks, as the system counts it.
+  const click = async (place = 1) => {
     const { x, y, width, height } = await action.boundingBox()
 
-    await page.mouse.click(x + width / 2, y + height / 2)
+    await page.mouse.move(x + width / 2, y + height / 2)
+    await page.mouse.down({ clickCount: place })
+    await page.mouse.up({ clickCount: place })
   }
 
   await open('pt-BR', 'paused')
   await action.dblclick({ delay: 20 })
   assert.deepEqual(await asked(), ['resume'], 'a double click on Continue only continues')
   await page.waitForTimeout(700)
-  await click()
-  assert.deepEqual(await asked(), ['resume', 'pause'])
-  for (let i = 0; i < 3; i++) {
-    await page.waitForTimeout(i ? 400 : 250)
-    if ((await asked()).length < 3) await click()
+  for (let place = 1; place <= 6; place++) {
+    await click(place)
+    await page.waitForTimeout(300)
   }
   assert.deepEqual(
     await asked(),
-    ['resume', 'pause', 'resume'],
-    'pressing again and again continues',
+    ['resume', 'pause'],
+    'clicks in a row that began on Pause never continue',
   )
+  await page.waitForTimeout(700)
+  await click()
+  assert.deepEqual(await asked(), ['resume', 'pause', 'resume'], 'a new click continues')
 } finally {
   await browser.close()
 }
