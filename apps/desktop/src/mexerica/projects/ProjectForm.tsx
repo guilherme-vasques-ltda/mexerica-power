@@ -31,7 +31,7 @@ import {
 } from './queries'
 import { RepoList } from './RepoList'
 import { saveProject, withNewRepos } from './save'
-import { projectSaveFailed } from './save-error'
+import { projectGone, projectSaveFailed } from './save-error'
 import { StartFromScratch } from './start/StartFromScratch'
 import { applyStart } from './start/applyStart'
 import { startErrorText } from './start/errorText'
@@ -159,7 +159,8 @@ export function ProjectForm({
         await refreshProjects(teamId, userId)
         onClose()
       },
-      onError: (error: unknown) => toast.apiError(t('Could not delete the project'), error),
+      onError: (error: unknown) =>
+        toast.apiError(t('Could not delete the project'), projectGone(error)),
     },
     queryClient,
   )

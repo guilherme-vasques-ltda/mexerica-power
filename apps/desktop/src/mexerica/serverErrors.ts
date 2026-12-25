@@ -63,10 +63,17 @@ export function localizedServerError(code: string | undefined, message: string):
       return t('Invalid input')
     case 'internal_error':
       return t('Internal server error')
-    case 'forbidden':
-      return message.startsWith('Requires one of: ')
-        ? t('You do not have access to this.')
-        : t('You are not a member of this team')
+    case 'forbidden': {
+      // Also what a member without the right for one action gets, in many words and languages:
+      // only the server's own sentence says that someone is out of the team.
+      const outOfTeam = t('You are not a member of this team')
+
+      return message === outOfTeam ? outOfTeam : t('You do not have access to this.')
+    }
+    case 'bot_not_found':
+      return t('This Bot is no longer available in this team.')
+    case 'project_bot_shared':
+      return t('Bots other people talk to can only join projects the whole team sees.')
     case 'sign_in_failed':
       return t('Sign-in failed. Use your existing sign-in method or try again.')
     case 'invalid_state':
