@@ -87,6 +87,7 @@ test('work that went wrong has its own group, apart from what was stopped', () =
   assert.equal(workGroupOf(failed), 'failed')
   assert.equal(workGroupLabel('failed'), 'Something went wrong')
   assert.equal(workReason(failed), '', 'the group already says it')
+  assert.equal(workReason(task('b')), '', 'so does To review')
   assert.deepEqual(
     groupWork([task('b', { state: 'stopped' }), failed, task('c')], '', 'all').map((g) => g.group),
     ['failed', 'review', 'stopped'],
