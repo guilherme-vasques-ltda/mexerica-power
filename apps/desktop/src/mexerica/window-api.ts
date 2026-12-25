@@ -49,6 +49,7 @@ import type { ReserveArea, ReserveChange } from '../../shared/mexerica/voice/voi
 import type { LocalRuntimeState } from '../api/device-types'
 import type { PersonalAreasWindowApi } from './areas/window-api'
 import type { BergaOperation, BergaResponse } from './berga/contract'
+import type { BotPackageCard, PackageAnswer } from './bot-packages/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { StatusRule } from './plan-status-approval/contract'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
@@ -521,6 +522,12 @@ type MexericaBridge = AiBridge & {
     path: string,
     body?: unknown,
   ): Promise<{ ok: true; body: unknown } | { ok: false; status: number }>
+  /** The complete packages this app carries. */
+  mexericaBotPackages(): Promise<BotPackageCard[]>
+  /** Forwards a GET or PUT under the packages route; a refusal comes back as its status and code. */
+  mexericaBotPackagesRequest(method: string, path: string, body?: unknown): Promise<PackageAnswer>
+  mexericaBotPackageUpdate(bot: string, id: string): Promise<PackageAnswer>
+  mexericaBotPackageSave(id: string): Promise<boolean>
   mexericaSearchMessages(
     teamId: string,
     params: MessageSearchParams,

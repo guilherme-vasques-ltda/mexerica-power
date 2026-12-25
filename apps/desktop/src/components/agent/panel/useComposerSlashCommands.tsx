@@ -3,6 +3,8 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { useMcpSlashPrompts } from '../../../mexerica/mcp-extras/useMcpSlashPrompts'
 import { useAutoCompactionSlash } from '../../../mexerica/auto-compaction/useAutoCompactionSlash'
 import { compactConversation } from '../../../mexerica/compact/compact'
+import { withPackageCommands } from '../../../mexerica/bot-packages/contract'
+import { usePackageCommands } from '../../../mexerica/bot-packages/use-bot-packages'
 import { t } from '../../../i18n'
 
 import {
@@ -69,7 +71,8 @@ export function useComposerSlashCommands(
   const panelCommands = useContext(SlashCommandsContext)
   const [remembered, setRemembered] = useState(() => readAgentCommands(runtimeId))
   const autoCompaction = useAutoCompactionSlash(agent, editorRef)
-  const available = listedCommands ?? remembered
+  const packageCommands = usePackageCommands(agent.teamId, agent.sessionId)
+  const available = withPackageCommands(listedCommands ?? remembered, packageCommands)
   // Mexerica (MEP-1981): the app runs /compact itself, so the agent's own is not listed as text.
   const agentCommands = available.filter(({ name }) => {
     const id = name.toLowerCase()

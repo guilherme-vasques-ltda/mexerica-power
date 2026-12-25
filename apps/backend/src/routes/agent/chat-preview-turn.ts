@@ -428,7 +428,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         handleTool(update)
       },
       onPermissionRequest: pausing.permission(
-        turnPermissions(args, state, access.mcpServers, toolLog, {
+        turnPermissions(args, state, access.mcpServers, executionId, toolLog, {
           handleTool,
           onDecision: adopt,
           ...(automation ? { automation } : {}),
