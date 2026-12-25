@@ -3,6 +3,7 @@
     <string name="mexerica_projects_title">پروجیکٹس</string>
     <string name="mexerica_projects_leave">پروجیکٹ چھوڑیں</string>
     <string name="mexerica_projects_failed">بچا نہیں سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_projects_changed">کسی اور نے یہ پروجیکٹ بدلا ہے۔ محفوظ کرنے سے پہلے تبدیلیاں دیکھنے کے لیے اسے دوبارہ کھولیں۔</string>
     <string name="mexerica_projects_empty">ابھی کوئی پروجیکٹ نہیں۔ پروجیکٹ ٹیم کے GitHub ریپوزٹریز (ہر ایک کی ایک برانچ) اور اس کے ہر ٹاسک کی ہدایات اکٹھے کرتا ہے۔</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d ریپوزٹری</item>
@@ -27,7 +28,7 @@
     <string name="mexerica_projects_no_more_repos">مزید ذخیرے نہیں۔ مزید دیکھنے کے لیے ترتیبات میں GitHub کو مربوط کریں۔</string>
     <string name="mexerica_projects_add_repo">GitHub ذخیرہ کو لنک کریں</string>
     <string name="mexerica_projects_who">اسے کون دیکھتا ہے</string>
-    <string name="mexerica_projects_shared_bots">Bots دوسرے لوگ جن سے بات کرتے ہیں صرف ان منصوبوں میں شامل ہو سکتے ہیں جو پوری ٹیم دیکھتی ہے۔</string>
+    <string name="mexerica_projects_shared_bots">جن Bots سے دوسرے لوگ بات کرتے ہیں، وہ صرف ان پروجیکٹس میں شامل ہو سکتے ہیں جنہیں پوری ٹیم دیکھتی ہے۔</string>
     <string name="mexerica_projects_delete">پروجیکٹ کو حذف کریں</string>
     <string name="mexerica_projects_create">پروجیکٹ بنائیں</string>
     <string name="mexerica_projects_save">محفوظ کریں</string>

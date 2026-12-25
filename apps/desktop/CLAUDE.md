@@ -12,8 +12,8 @@ The root [`DESIGN.md`](../../DESIGN.md) holds the visual and copy rules for ever
   UI element, check whether Base UI provides it.
 - If Base UI does not have it, try to compose it from existing components in
   this repo (e.g. `src/components/ui/*`).
-- Only if that is also impossible, **ask** whether a new component should be
-  created. Do **not** proactively invent new components.
+- Only if that is also impossible, create the smallest component that does the
+  job, from the design tokens, and say so in the PR.
 - Never restyle a native control in a view: dropdowns use `AppSelect`, toggles
   `Switch`, filled actions `Button`, dialogs `Modal`. `primitiveGuard.test.ts`
   fails CI on a raw `<select>`, `role="switch"` or filled rounded `<button>`.

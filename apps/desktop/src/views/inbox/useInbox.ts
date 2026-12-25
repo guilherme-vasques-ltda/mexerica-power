@@ -8,6 +8,7 @@ import { useAgentSessions } from '../../components/sidebar/agentSessions.ts'
 import { useAgentAvatarPicks, isBotRow } from '../../lib/agentAvatarChoices.ts'
 import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates.ts'
 import { refreshInputRequests } from '../../lib/inputRequestRefresh.ts'
+import { confirmedSend, replyFailure } from '../../mexerica/confirmed-send/confirmedSend.ts'
 import { atRevision } from '../../mexerica/decision-revision.ts'
 import { localizedServerError } from '../../mexerica/serverErrors.ts'
 
@@ -92,43 +93,23 @@ export function answeringInbox<T>(requestId: string | undefined, send: Promise<T
 /**
  * Sends a secure card's "saved to" line as the viewer's own message in the
  * conversation that asked: the agent reads the file's path from it. The card
- * leaves at once; if the turn cannot start, it comes back with the error.
+ * leaves at once; if the server does not take the line, or nobody can tell, it
+ * comes back empty with why, which is also what this resolves to.
  */
 export function answerQuestion(
   teamId: string,
   sessionId: string,
   requestId: string,
   text: string,
-): Promise<void> {
-  const streamId = crypto.randomUUID()
-  const started = new Promise<void>((resolve, reject) => {
-    // The first frame says whether the turn started; the rest is the agent's to stream.
-    const stop = window.api.onAgentEvent(({ streamId: id, event }) => {
-      if (id !== streamId) return
-      stop()
-      const failed = (event as { type?: string; error?: unknown }).type === 'error'
-
-      if (failed) reject(new Error(String((event as { error?: unknown }).error)))
-      else resolve()
-    })
-
-    window.api
-      .agentStart({
-        streamId,
-        sessionId,
-        teamId,
-        decisionReplyTo: requestId,
-        messages: [{ id: crypto.randomUUID(), role: 'user', parts: [{ type: 'text', text }] }],
-      })
-      .catch((error: unknown) => {
-        stop()
-        reject(error instanceof Error ? error : new Error(String(error)))
-      })
+): Promise<string | undefined> {
+  const sent = confirmedSend(teamId, sessionId, text, requestId).catch((error: unknown) => {
+    throw new Error(replyFailure(error))
   })
 
-  return answeringInbox(requestId, started).catch(() => {
-    // Shown on the question's card, which is back in its list.
-  })
+  return answeringInbox(requestId, sent).then(
+    () => undefined,
+    () => failures.get(requestId),
+  )
 }
 
 /**

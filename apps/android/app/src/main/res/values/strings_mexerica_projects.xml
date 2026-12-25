@@ -4,6 +4,7 @@
     <string name="mexerica_projects_title">Projects</string>
     <string name="mexerica_projects_leave">Leave the project</string>
     <string name="mexerica_projects_failed">Could not save. Try again.</string>
+    <string name="mexerica_projects_changed">Someone else changed this project. Open it again to see the changes before saving.</string>
     <string name="mexerica_projects_empty">No projects yet. A project groups the team\'s GitHub repositories, a branch each, with instructions for every job in it.</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d repository</item>

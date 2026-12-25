@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 
 import * as agentDb from '@/lib/agent/db'
 import { trackAgentProducer } from '@/lib/agent/producer-drain'
+import { runtimeTurnEnded } from '@/lib/agent/session-released'
 import {
   createPreviewAssistantPartAccumulator,
   interruptToolSteps,
@@ -34,6 +35,7 @@ import type { RunProofParts } from '@/mexerica/run-proof/autonomous'
 
 type AutonomousTurn = {
   messageId: string
+  startedAt: number
   context: ClaudeCodeAutonomousContext
   emit: (frame: Record<string, unknown>) => void
   finish: () => void
@@ -49,7 +51,7 @@ type AutonomousTurnDeps = {
   begin: (
     context: ClaudeCodeAutonomousContext,
     messageId: string,
-  ) => Omit<AutonomousTurn, 'messageId' | 'context' | 'orderedParts'>
+  ) => Omit<AutonomousTurn, 'messageId' | 'startedAt' | 'context' | 'orderedParts'>
   authorize?: typeof handleOpenAbPermissionRequest
 }
 
@@ -63,6 +65,7 @@ function beginTurn(context: ClaudeCodeAutonomousContext, deps: AutonomousTurnDep
   return {
     ...deps.begin(context, messageId),
     messageId,
+    startedAt: Date.now(),
     context: {
       teamId: context.teamId,
       conversationId: context.conversationId,
@@ -120,8 +123,10 @@ async function finishTurn(
   }
 
   // Runtime termination ends the stream and its lease immediately. Database
-  // persistence must not keep an idle runtime displayed as Thinking.
+  // persistence must not keep an idle runtime displayed as Thinking. A queued message waits for it.
   turn.finish()
+  const endedAt = Date.now()
+
   try {
     if (parts.length > 0) {
       // Shutdown waits for this write: a closed tunnel ends the turn while storage is still open.
@@ -130,10 +135,7 @@ async function finishTurn(
           sessionId: conversationId,
           userId,
           teamId,
-          message: {
-            id: turn.messageId,
-            parts,
-          },
+          message: { id: turn.messageId, parts },
           locale,
         }),
       )
@@ -144,6 +146,8 @@ async function finishTurn(
       session_id: conversationId,
       team_id: teamId,
     })
+  } finally {
+    void runtimeTurnEnded(userId, conversationId, { startedAt: turn.startedAt, endedAt })
   }
 }
 

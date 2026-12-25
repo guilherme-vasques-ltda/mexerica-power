@@ -42,23 +42,28 @@ const refuse = (error: 'policy_denied' | 'invalid_command' | 'comm_error'): Comm
   error,
 })
 
+function isTrusted(
+  sender: WebContents,
+  frame: WebFrameMain | null,
+  trusted: TrustedFrame | undefined,
+): trusted is TrustedFrame {
+  return (
+    trusted !== undefined &&
+    !sender.isDestroyed() &&
+    frame !== null &&
+    sender.mainFrame === frame &&
+    trusted.url === frame.url &&
+    frame.url !== '' &&
+    (!trusted.active || trusted.active())
+  )
+}
+
 export function frameOf(
   sender: WebContents,
   frame: WebFrameMain | null,
   trusted: TrustedFrame | undefined,
 ) {
-  if (
-    !trusted ||
-    sender.isDestroyed() ||
-    !frame ||
-    sender.mainFrame !== frame ||
-    trusted.url !== frame.url ||
-    !frame.url ||
-    (trusted.active && !trusted.active())
-  )
-    return null
-
-  return trusted.owner()
+  return isTrusted(sender, frame, trusted) ? trusted.owner() : null
 }
 
 /** Main alone controls the allowlist. Revalidate it for both invocations and pushes. */
@@ -68,6 +73,8 @@ export function registerSkybergaIpc(
   getTrustedFrame: (sender: WebContents) => TrustedFrame | undefined,
 ): () => void {
   const receivers = new Map<WebContents, WebFrameMain>()
+  /** The session each page was last told of. */
+  const told = new WeakMap<WebContents, string>()
 
   function auth(event: InvokeEvent) {
     const { sender, senderFrame } = event
@@ -190,13 +197,19 @@ export function registerSkybergaIpc(
     if (!isSessionSnapshot(snapshot)) return
     for (const [sender, frame] of receivers) {
       try {
-        const owner = frameOf(sender, frame, getTrustedFrame(sender))
+        const trusted = getTrustedFrame(sender)
+        const owner = frameOf(sender, frame, trusted)
+        // Leaving the conversation ends its session, and the page that showed it hears the end.
+        const left =
+          snapshot.state === 'stopped' &&
+          told.get(sender) === snapshot.sessionId &&
+          isTrusted(sender, frame, trusted)
 
-        if (!owner) {
-          receivers.delete(sender)
-        } else if (controller.owns(owner)) {
+        if (left || (owner && controller.owns(owner))) {
+          told.set(sender, snapshot.sessionId)
           frame.send(SKYBERGA_IPC.snapshot, snapshot)
         }
+        if (!owner) receivers.delete(sender)
       } catch {
         receivers.delete(sender)
       }

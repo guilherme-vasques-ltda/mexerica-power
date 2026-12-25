@@ -29,6 +29,7 @@ export function BotChatQuestion({
   onOpenSession,
   dismissible,
   onAnswer,
+  onSendFailed,
   fullBody,
   source: namedSource,
   answerKey,
@@ -46,6 +47,8 @@ export function BotChatQuestion({
   dismissible?: boolean
   /** Answers the question: the server wakes the agent that asked. */
   onAnswer: (answer: DecisionAnswer, requestId: string) => void
+  /** Hears why a secure card's reply did not go through, for a list the viewer has moved on in. */
+  onSendFailed?: (reason: string) => void
   /** Shows the question's body in full, as the Inbox does. */
   fullBody?: boolean
   /** Mexerica: names where it was asked in place of a conversation opened from here. */
@@ -64,6 +67,7 @@ export function BotChatQuestion({
     [teamId, request.sessionId, request.title],
   )
   const stableOnAnswer = useStableCallback(onAnswer)
+  const stableOnSendFailed = useStableCallback((reason: string) => onSendFailed?.(reason))
   const hasOpenSession = onOpenSession !== undefined
   const handleOpenSession = useStableCallback(() => onOpenSession?.(request.sessionId))
   // A question card names who asked and is dismissed inside itself; the other cards keep both outside.
@@ -99,7 +103,10 @@ export function BotChatQuestion({
     return {
       credentials,
       // Only a secure card sends: the line naming where its value was saved.
-      send: (text, card) => void answerQuestion(teamId, sessionId, replyTo(card), text),
+      send: (text, card) =>
+        void answerQuestion(teamId, sessionId, replyTo(card), text).then(
+          (failed) => failed && stableOnSendFailed(failed),
+        ),
       answer: (answer, card) => stableOnAnswer(answer, replyTo(card)),
       unsent: () => unsentPlace(teamId, sessionId, questions[0], answerKey),
       dismiss,
@@ -124,6 +131,7 @@ export function BotChatQuestion({
     sessionId,
     source,
     stableOnAnswer,
+    stableOnSendFailed,
     teamId,
   ])
 

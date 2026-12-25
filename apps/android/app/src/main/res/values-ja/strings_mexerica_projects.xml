@@ -4,6 +4,7 @@
     <string name="mexerica_projects_title">プロジェクト</string>
     <string name="mexerica_projects_leave">プロジェクトから外す</string>
     <string name="mexerica_projects_failed">保存できませんでした。もう一度お試しください。</string>
+    <string name="mexerica_projects_changed">ほかの人がこのプロジェクトを変更しました。保存する前に開き直して変更を確認してください。</string>
     <string name="mexerica_projects_empty">まだプロジェクトはありません。プロジェクトはチームの GitHub リポジトリをそれぞれのブランチと指示とともにまとめます。</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d 個のリポジトリ</item>
