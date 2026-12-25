@@ -73,6 +73,7 @@ export async function getAwsLightsailSshAccess(
       roleId,
     ),
     { region },
+    { retry: true },
   )
 }
 
