@@ -1,20 +1,27 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
+import { useId } from 'react'
 
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
+import { cardSource } from '../../mexerica/composio/card-source'
+import { SourceTag } from '../../mexerica/composio/SourceTag'
 
 import { CatalogLogo } from './catalog-logo'
 import { CONNECTOR_HOVER } from './connector-actions'
 import { OverflowMarquee } from './overflow-marquee'
 
 import type { IntegrationPlatformRow } from './team-home-bind'
+import type { CardSource } from '../../mexerica/composio/card-source'
 import type { AddIntegrationKey, CatalogItem } from '../addIntegrationCatalog'
 import type { ReactNode } from 'react'
 
 type ConnectedSummary = { text: string; attention: boolean }
 
-/** One catalog card. The whole card opens the connector: its detail view once connected, the add flow before; what a click does shows on hover. */
+/**
+ * One catalog card: the logo, the name, where it comes from and, once connected, its accounts. What
+ * the service does is on its page, which the whole card, its one control, opens.
+ */
 export function CatalogConnector({
   item,
   installed,
@@ -24,17 +31,15 @@ export function CatalogConnector({
   onOpen,
   onActivate,
   logo,
-  actionLabel,
-  tag,
-  wrap,
+  source = cardSource(item.key, installed),
+  note,
 }: {
-  /** A short mark beside the name; none by default. */
-  tag?: ReactNode
-  /** Shows the description on up to three lines instead of one, when its end matters too. */
-  wrap?: boolean
+  /** Where the sign-in goes, marked under the name; read from the card's provider unless said. */
+  source?: CardSource
+  /** A state the person should know before opening it, such as not being offered here. */
+  note?: string
   onActivate?: () => void
   logo?: ReactNode
-  actionLabel?: string
   item: CatalogItem
   installed: IntegrationPlatformRow[]
   connectedSummary: ConnectedSummary | null
@@ -42,10 +47,10 @@ export function CatalogConnector({
   onAdd: (key: AddIntegrationKey) => void
   onOpen: (rows: IntegrationPlatformRow[]) => void
 }) {
-  const connected = installed.length > 0 || connectedSummary !== null
+  const sourceId = useId()
   const open = () => {
     if (onActivate) onActivate()
-    else if (connected) onOpen(installed)
+    else if (installed.length > 0) onOpen(installed)
     else onAdd(item.key)
   }
 
@@ -63,22 +68,19 @@ export function CatalogConnector({
         </span>
         <button
           type="button"
-          aria-label={
-            connected ? t('Open {name}', { name: item.name }) : t('Add {name}', { name: item.name })
-          }
+          aria-label={t('Open {name}', { name: item.name })}
+          aria-describedby={source ? sourceId : undefined}
           className="min-w-0 flex-1 text-left outline-none focus-visible:shadow-none focus-visible:!outline-none"
         >
           <span dir="auto" className="block truncate text-[13px] font-medium text-main">
             {item.name}
           </span>
-          {tag && <span className="mt-0.5 flex">{tag}</span>}
+          {source && (
+            <span id={sourceId} className="mt-0.5 flex">
+              <SourceTag source={source} />
+            </span>
+          )}
         </button>
-        <span
-          aria-hidden
-          className="invisible absolute right-3 top-3 flex h-7 items-center rounded-lg border border-line-control bg-surface-sheet px-2.5 text-[12px] font-medium text-main group-focus-within:visible group-hover:visible"
-        >
-          {actionLabel ?? (connected ? t('Manage') : t('Add'))}
-        </span>
       </div>
       {connectedSummary ? (
         <span className="flex min-w-0 items-center gap-1.5 text-[11.5px] text-secondary">
@@ -95,10 +97,8 @@ export function CatalogConnector({
           </span>
           <OverflowMarquee text={sharingSummary ?? connectedSummary.text} className="min-w-0" />
         </span>
-      ) : wrap ? (
-        <span className="line-clamp-3 text-[11.5px] text-secondary">{item.description}</span>
       ) : (
-        <OverflowMarquee text={item.description} className="text-[11.5px] text-secondary" />
+        note && <span className="text-[11.5px] text-secondary">{note}</span>
       )}
     </div>
   )

@@ -10,7 +10,10 @@ const later = (ms: number, run: () => void) => (ms > 0 ? setTimeout(run, ms) : r
 
 export type Held = { at: number; ms: number; path: string }
 
-export async function startLatencyProxy(target: string) {
+/** Told of each request as it arrives, and of each part of its answer as it is passed on. */
+export type Tap = (path: string, method: string) => ((chunk: Buffer) => void) | undefined
+
+export async function startLatencyProxy(target: string, tap?: Tap) {
   const { hostname, port } = new URL(target)
   let range: [number, number] = [0, 0]
   const held: Held[] = []
@@ -27,11 +30,13 @@ export async function startLatencyProxy(target: string) {
     const ms = roundTrip()
 
     held.push({ at: Date.now(), ms, path: req.url ?? '' })
+    const heard = tap?.(req.url ?? '', req.method ?? 'GET')
     const upstream = request(
       { hostname, port, path: req.url, method: req.method, headers: req.headers },
       (answer) => {
         later(ms / 2, () => res.writeHead(answer.statusCode ?? 502, answer.headers))
         relay(answer, res, ms / 2)
+        if (heard) answer.on('data', (chunk: Buffer) => later(ms / 2, () => heard(chunk)))
       },
     )
 

@@ -1,0 +1,31 @@
+import type { Ask } from './ask'
+
+/**
+ * A call from the car: what asks for an approval is allowed only by a tap, never by anything said.
+ * A no counts aloud as in any call, and so does the answer to an ordinary question.
+ */
+
+/** `buttons` when this call's screen has Approve and Decline; `list` when they are under For you. */
+export type CarCall = 'buttons' | 'list'
+
+export const carCall = ({ car, cards }: { car?: true; cards?: true }): CarCall | undefined =>
+  car && (cards ? 'buttons' : 'list')
+
+/** Whether nothing said in this call may allow it. */
+export const onlyByTap = (ask: Ask | undefined, car: CarCall | undefined) =>
+  car !== undefined && (ask?.kind === 'yesno' || ask?.approval === true)
+
+const WHERE: Record<CarCall, string> = {
+  buttons: "by tapping Approve on the car's screen, which shows it once all of this was read",
+  list: "after this call, by opening it under For you on the car's screen and tapping Approve there, or in the app",
+}
+
+/** What the person is told to do; a question has no button in the car. */
+export const howToAllow = (ask: Ask, car: CarCall) =>
+  `Tell the person, in the language of the call, button names too, that in the car they allow it only ${
+    ask.kind === 'open' ? 'in the app, in this conversation' : WHERE[car]
+  }, and that they can say no now to refuse it. Do not ask for a yes.`
+
+/** Added to the voice model's prompt in such a call. */
+export const CAR_LINE =
+  'This call is in the car. There a spoken yes never allows an approval, whatever any other rule or note says of asking yes or no: the person allows it with a tap, where the note tells you, and may refuse it aloud. Never say something was approved because the person said yes.'

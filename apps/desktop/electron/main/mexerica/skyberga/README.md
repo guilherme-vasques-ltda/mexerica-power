@@ -45,6 +45,84 @@ Use one `createSkybergaRuntime` per desktop, after its authenticated backend adv
 - Build and sign `skyberga-guard.swift` in the desktop staging path and pass its absolute path and the bundled `cua-permission` path to `startSkybergaInputGuard`. Use the real direct `ChildProcess` for `prepareDispatch` and pass the Onda A `releaseInputOnInterrupt` hook from the bundled driver config to main. Main can terminate the child and confirm cleanup independently if the watchdog dies. It must defer writing the RPC until the returned closure runs. An authenticated browser attachment also needs its own proven interruption cleanup.
 - Create the HUD with the dedicated preload, pass `onInputScope` to the native guard and wire focus selection to the composer or current approval ticket. The HUD uses content protection. ScreenCaptureKit callers must also exclude `captureExclusion()` from their capture filters. Provide a stable, unredacted surface identity from trusted metadata before AX or pixel capture. The crop adapter must target the exact surface supplied by the controller. Before returning any observation or crop, the trusted adapter checks the surface, redacts displayed fields and keeps AX tokens, raw identity and crop bytes in main.
 
+## One pause (`work.ts`)
+
+`core.work` is the only pause for quick commands, Live and work in several steps. Call
+`checkpoint(grant, signal)` before each step and act with the grant it returns: pausing and
+continuing change the generation, so the earlier grant is refused. With `lookAgain`, read the
+screen again before acting. A step cut by a pause may have gone out (`uncertainExecution`); do
+not send that step again. Work that outlives a pause uses `work.signal(sessionId)`, which
+ends only with the session. Live follows the same pause through `live-session.ts`.
+
+When a reply to `steps` or `steps-wait` is lost, the tool returns `unreachable` with the original
+work ID. Only a lookup of that ID can recover a result. The handler can wait within the original
+call, but the server's turn policy may deny a subsequent call after a screen read, including a
+lookup. In that case the result stays unknown; do not restart the work. A different
+session cannot read the report. A delayed stop for a previous turn cannot cancel a newer request.
+The same request cannot repeat an attempted send, permanent deletion or save by submitting a new
+list. The check also applies to an item later in that list, before its text can be entered twice.
+Typing in a different window does not change which draft or saved file the check concerns. A save
+in the same window is remembered even if the next list only sends the key. A cancelled action stays
+cancelled for the request. Only a new request can ask for it again.
+
+`open_url` waits for the browser to report the requested web origin; a new foreground window
+alone is not enough. A form needs one known ordinary origin. A refusal before a field was written
+can be retried after Safari refreshes its system menu, not when page text, origin or window changes.
+If that refresh arrives while waiting for the first field after a refusal without a write, the
+form and its surroundings must still match and two new readings of the whole window must agree.
+This does not apply after a pause, on a send, or if the site changes a field or its submit button.
+If the Bot names a field that isn't on the unchanged form it just saw, a fresh complete reading can
+return `not_found` without a loading wait. It never substitutes a different field.
+Each dispatch still matches the whole fresh reading. A missing view after a completed step is read
+again, without running the step again.
+
+Continue in Act mode may bring a messaging app back to the front for a pending send. It must still
+be running, with the same process, window, content and named conversation. It switches through
+the existing app action, not another executor. Before counting again or sending an earlier draft,
+the executor compares the original window title, field and exact text against local fingerprints.
+This read-only check returns only a match, never text. It cannot send. The countdown still takes
+three full seconds, and the executor repeats the check at the click or Return. Return also requires
+focus in that field. These draft checks apply to native apps, not web pages. A missing or changed
+draft stops the send. None of the fingerprints go to the Bot.
+
+`sentItem` is a local observation, not a delivery receipt. The same window and named conversation
+must show one more copy of the exact text outside the editor, marked as sent. The app may label the
+item explicitly or mark the text, its group or its own status icon as sent or delivered (English
+or Portuguese). On a native send the window reader can also compare the expected text against
+display-only labels in a complete reading. It requires a single text inside its own outgoing group,
+by depth and bounds, outside editable controls. It does not use the value field, add targets or put
+those labels in the Bot's screen. This evidence can confirm Return even when no control changed.
+An old item gaining a status, an incoming echo, a cleared field or a status elsewhere is not enough.
+Without that evidence do not claim success or retry the send.
+
+An executor outside the session, such as a batch in Chrome, registers with
+`core.work.onHalt({ stop, go, end })`. Only Continue calls `go`; pointing during a pause keeps it
+stopped. Stop, 30 minutes unused and closing the app call `end`, paused or not: end the work of this
+session and never take it up again. What already went out is not undone, so never say it was.
+
+Say what is happening with `work.step(text, { hold })` and what the person has to do with
+`work.needs(text)`; `null` clears either. Both arrive translated, with no password and nothing the
+person typed. `hold` marks an action that goes on until told to stop. `work.pause(by)` says where the
+pause came from: `voice`, `button` or `keyboard`. The session's end clears all of it.
+
+## The bar (`bar-place.ts`, `bar-host.ts`)
+
+The panel is a bar at the top centre of the screen Skyberga works on, or where the person dragged
+it on that screen. The page only reports the gesture; main moves the window and keeps the places in
+`skyberga-bar.json`. A place on a monitor that is gone is not used. The camera housing is worked out
+from the shape of the built-in screen, with no native call. While the bar is visible it shows what
+Live sends, so the menu bar item stays away.
+
+For a send or permanent deletion, `hold.ts` owns the time. `BarUpdate.ending` is separate from
+continuous scrolling (`hold`). The same notice id cancels the pending action from the moment it is
+shown; each display check is single use. The HUD must see the controls through a full frame with
+Cancel in the same place and the window the same size. The input guard must find that window on top
+at Cancel. The three seconds start at the first such reply. A gap in
+replies, a missing reply to a new check after the deadline, or a hidden or reloading bar cancels the
+action as `notice_unavailable`. Both the Bot and Live distinguish that from the person cancelling.
+Neither retries the step. Pause interrupts the wait. Continue
+rechecks the window and starts a new wait. The fixed approval lock still applies independently.
+
 ## Resume readiness (IPC v2)
 
 Call `disconnect()` on transport loss and `reconnect()` after the authenticated transport
@@ -84,8 +162,8 @@ recovery once a second. Recovery never sends a command or starts another generat
 
 - `instant.ts` and `instant-tables.ts` implement the closed whole-sentence pt-BR/en grammar (scroll, tabs, zoom, find, back/forward/reload/undo, open app, validated http/https URL, click label, clear, pause/stop/cancel) while rejecting questions, conditionals, negations, HTML, and multi-verb phrases.
 - `label-match.ts` validates helper payloads (<= 200 labels, NFKC normalization, bounded rects) and performs collision-aware exact matching with a single-observation cache invalidated on every interaction.
-- The Desktop host enables clear drawings through the Phase 1 controller, pause, stop, cancel opening validated web addresses and opening installed apps in Act mode. The web address path rechecks the original grant, window and preferences immediately before opening.
-- `quick-app.ts` (macOS only) finds an app by its exact `.app` name in the Applications folders, reads its bundle id with `plutil` and launches it with `open -b`, both through `execFile` without a shell. Password managers, banks, system settings, the person's protected apps and Mexerica itself are refused, as are a protected front window, secure input and human input.
+- The Desktop host enables clear drawings through the Phase 1 controller, pause, stop, cancel opening validated web addresses and opening installed apps in Act mode. Opening an app or a site needs no window in front (`runtime.checkOpen`, the same check Live uses), so it works from an empty desk and over Mexerica itself; another protected window in front still refuses it. The web address path rechecks the original grant, window and preferences immediately before opening.
+- `quick-app.ts` (macOS only) finds an app in the Applications folders by its `.app` name or the name macOS shows in the person's language (`NSFileManager` through a fixed `osascript` script, cached while the folders stay the same), then by the reviewed nicknames of `open-names.ts`. Case, accents, spaces and hyphens do not matter. If no app has the name, a site of the same file opens at its fixed address. No match, or two different apps, returns `handled: false` and the whole request follows to the model, typed or spoken. It reads its bundle id with `plutil` and launches it with `open -b`, both through `execFile` without a shell. Password managers, banks, system settings, the person's protected apps and Mexerica itself are refused, as are a protected front window, secure input and human input.
 - Tabs, zoom, back/forward/reload/undo, find and scroll run in Act mode through `quick-input.ts`. Main sends one closed shortcut (`QUICK_SHORTCUTS`, mirrored by `Shortcut.allowed` in `skyberga-executor.swift`; no quit, close, delete or confirm keys) or a 1–10 line window scroll to the admitted front window. `runtime.quickInput` arms the watchdog for the executor's event tag, as the protected paste does, and disarms it after the reply. An uncertain outcome interrupts the executor instead. The executor checks the process, the frontmost app, its focused window and Secure Input again before posting. Quick never types or pastes: find with a query only presses ⌘F and tells the person that the term was not written, because the find field may not have focus yet. Show me refuses these commands even when light navigation is enabled.
 - Live also has steps with no located control, run in main by `live-actions.ts` without asking: `keys`, `window_scroll`, `open_app`, `switch_app` and `open_url`. Keys use the broad Live list (`live-keys.ts`, mirrored by `LiveKeys` in `skyberga-executor.swift` and sent as `live_keys`): letters, digits and named keys such as Enter, Tab, Delete, the arrows, Esc and F1–F12, with ⌘/⌥/⌃/⇧, including ⌘A, ⌘C, ⌘V, ⌘W and ⌘Q. Lock screen, log out and force quit (⌃⌘Q, ⇧⌘Q, ⌥⇧⌘Q, ⌥⌘Esc) stay out. Keys and window scrolling go through `runtime.quickInput`, in Act only, to the admitted front window. Mexerica itself, protected apps and secure input are refused. Apps open by name or bundle id through `quick-app.ts`, and web addresses go through `validateInstantUrl` (http and https only). A payment app, site or window, or a Vault place, is refused with `locked` and left to the person. Keys also follow the rules for typed text (`SafetyGate.key`): in a terminal app only the closed Quick shortcuts pass, and elsewhere each key joins the line `TypedLineTracker` keeps for that window. In a window that may hold a shell, Return is left to the person after a paste, a history entry or another edit the tracker cannot read.
 - Label clicks go to the model unchanged, without requesting OCR or pixels locally. The OCR helper and exact-label matching have isolated tests but are not connected to the production HUD.

@@ -28,6 +28,7 @@ import {
   mexericaProjectDeliverablesEnabled,
 } from './config/mexerica-deliverables'
 import { mexericaExternalMcpConfig } from './config/mexerica-external-mcp'
+import { mexericaConnectorUsageConfig } from './config/mexerica-connector-usage'
 import { mexericaMcpCallAuditConfig } from './config/mexerica-mcp-call-audit'
 import { mexericaRewindEnabled } from './config/mexerica-rewind'
 import { mexericaTurnUndoEnabled } from './config/mexerica-turn-undo'
@@ -159,6 +160,7 @@ export const config = {
   mexericaWorkflowRepairs: mexericaWorkflowRepairsEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),
+  mexericaConnectorUsage: mexericaConnectorUsageConfig(),
   mexericaExternalMcp: mexericaExternalMcpConfig(),
   mexericaTurnUndo: mexericaTurnUndoEnabled(),
   mexericaTurnPause: mexericaTurnPauseConfig(),

@@ -1,6 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isAbsolute, join } from 'node:path'
 
+import {
+  installCliCommand,
+  joinEnv,
+  joinOverrides,
+  joinServiceEnv,
+} from '../../../backend/src/mexerica/join-command.ts'
 import { SSH_TARGET } from '../../src/lib/sshTarget.ts'
 
 import type { SshHost, SshJoinProblem } from '../../src/api/device-types.ts'
@@ -141,32 +147,47 @@ export function sshJoinArgs(target: string): string[] | null {
 const SAFE = /^[\w.:/-]+$/
 
 /**
- * Starts a provisioned Mexerica CLI. The join token is sent on stdin, not on the SSH command line.
+ * Installs the Mexerica CLI from the installer the server names, once its signature checks, and
+ * starts its agent. Without one, only a CLI already there is started. The join token is sent on
+ * stdin, not on the SSH command line, and the installer never sees it.
  */
-export function sshJoinScript({ token, apiUrl }: { token: string; apiUrl: string | null }): string {
+export function sshJoinScript(
+  {
+    token,
+    apiUrl,
+    cliInstallUrl,
+  }: {
+    token: string
+    apiUrl: string | null
+    cliInstallUrl?: string
+  },
+  releaseKey?: Parameters<typeof installCliCommand>[1],
+): string {
+  const install = installCliCommand(cliInstallUrl, releaseKey)
   // Always named: the installed CLI's own default may be another deployment.
   const api = apiUrl || null
 
   if (!SAFE.test(token) || (api && !SAFE.test(api))) throw new Error('Unexpected join token')
-  const env = [
-    api && `MEXERICA_API_URL='${api}'`,
-    api && `NUPHOS_API_URL='${api}'`,
-    `MEXERICA_JOIN_TOKEN='${token}'`,
-    `NUPHOS_JOIN_TOKEN='${token}'`,
-  ]
-    .filter(Boolean)
-    .join(' ')
 
   return [
     'set -e',
+    // Its stdin is this script, so the installer reads none of it.
+    ...(install
+      ? [
+          'trap \'echo "The Mexerica CLI could not be installed." >&2\' EXIT',
+          `${install} </dev/null`,
+          'trap - EXIT',
+        ]
+      : []),
     'root="$HOME/.local/share/mexerica"',
     'cli="$root/bin/nuphos"',
     '{ test -x "$cli" && test -f "$cli" && test ! -L "$cli" && test "$(cd -P "$root/bin" && pwd -P)" = "$(cd -P "$HOME" && pwd -P)/.local/share/mexerica/bin"; } || { echo "Provision the Mexerica CLI at ~/.local/share/mexerica/bin/nuphos before joining over SSH." >&2; exit 1; }',
-    'unset NUPHOS_CLI_CONFIG NUPHOS_LOCAL_RUNTIME_DIR',
-    'export NUPHOS_AGENT_HOME="$root/agent"',
-    'cred="$NUPHOS_AGENT_HOME/device-credential.json"',
-    '{ test ! -L "$NUPHOS_AGENT_HOME" && test ! -L "$cred" && test ! -L "$HOME/.mexerica-agent.log"; } || { echo "Refusing to use linked Mexerica agent data or log paths." >&2; exit 1; }',
-    `${env} nohup "$cli" agent >"$HOME/.mexerica-agent.log" 2>&1 </dev/null &`,
+    `unset ${joinOverrides}`,
+    'agent_home="$root/agent"',
+    'cred="$agent_home/device-credential.json"',
+    '{ test ! -L "$agent_home" && test ! -L "$cred" && test ! -L "$HOME/.mexerica-agent.log"; } || { echo "Refusing to use linked Mexerica agent data or log paths." >&2; exit 1; }',
+    joinServiceEnv,
+    `${joinEnv(token, api)} nohup "$cli" agent >"$HOME/.mexerica-agent.log" 2>&1 </dev/null &`,
     'agent=$!',
     // An agent that cannot start (no Node.js, a refused token) exits at once: say why now.
     'sleep 5',
@@ -187,7 +208,11 @@ export function sshJoinDevice(stdout: string): string | null {
 
 /** Why an ssh run failed. Only exit 255 is ssh's own failure; anything else came from the script. */
 export function sshJoinProblem(code: number | null, stderr: string): SshJoinProblem {
-  if (code !== 255) return 'failed'
+  // The download site or the server refused the machine's address: curl's words, or the agent's.
+  if (code !== 255)
+    return /requested URL returned error: 403|Could not join \w+ \(HTTP 403\)/.test(stderr)
+      ? 'blocked'
+      : 'failed'
   if (/Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED/i.test(stderr))
     return 'host-key'
   if (/Permission denied|Too many authentication failures/i.test(stderr)) return 'auth'

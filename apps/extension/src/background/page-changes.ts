@@ -8,6 +8,8 @@ export type PageState = {
   title: string
   lines: string[]
   field?: string
+  /** The field has a personal number, which stays in the page. */
+  personal?: true
   /** What the control acted on says of itself: checked, expanded, where the focus is. */
   control?: string
   /** Whether the page holds what the step asked for; missing when that cannot be read. */
@@ -26,6 +28,8 @@ export type PageChanges = {
   appeared?: string[]
   disappeared?: string[]
   field?: string
+  /** Said of a personal number in place of its value. */
+  hiddenField?: 'holds what was sent' | 'holds something else'
   control?: string
   dialogs?: PageDialog[]
   openedTabs?: { tabId: number; url: string }[]
@@ -33,7 +37,7 @@ export type PageChanges = {
 }
 
 /** Page code for a personal number: the Bot may fill it in and sees its name, never what it holds. */
-const PERSONAL_NUMBER = `((el) => /\\b(cpf|cnpj|ssn)\\b/i.test([el.name, el.id, el.getAttribute('aria-label'), el.getAttribute('placeholder'), ${SHOWN_NAME}(el)].filter(Boolean).join(' ').replace(/_/g, ' ')))`
+const PERSONAL_NUMBER = `((el) => /cpf|cnpj|\\bssn\\b|social.?security/i.test([el.name, el.id, el.getAttribute('aria-label'), el.getAttribute('placeholder'), ${SHOWN_NAME}(el)].filter(Boolean).join(' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]/g, ' ')))`
 const POINTER_KINDS = new Set<BrowserAction['kind']>(['click', 'double_click', 'right_click'])
 export const WRITES_FIELD = new Set<BrowserAction['kind']>(['fill', 'type', 'select'])
 const MAX_LINES = 12
@@ -117,8 +121,9 @@ export function pageStateScript(watched?: Watched, moment: 'before' | 'after' = 
         : `pointer && el?.isConnected ? el.matches('input[type=radio]') ? el.checked : writable && active === el : undefined`
     };
     const lines = (document.body?.innerText || '').split('\\n').map((l) => l.replace(/\\s+/g, ' ').trim()).filter(Boolean).slice(0, 2000);
-    const value = pointer || !writable || ${PROTECTED_FIELD}(el) || ${PERSONAL_NUMBER}(el) ? undefined : text;
-    return { url: location.href, title: document.title, lines, ...(value === undefined ? {} : { field: value.slice(0, 4000) }), ...(state === undefined ? {} : { control: state }), ...(held === undefined ? {} : { held }) };
+    const personal = !pointer && writable && ${PERSONAL_NUMBER}(el);
+    const value = pointer || !writable || personal || ${PROTECTED_FIELD}(el) ? undefined : text;
+    return { url: location.href, title: document.title, lines, ...(value === undefined ? {} : { field: value.slice(0, 4000) }), ...(personal ? { personal } : {}), ...(state === undefined ? {} : { control: state }), ...(held === undefined ? {} : { held }) };
   })()`
 }
 
@@ -157,6 +162,8 @@ export function describeChanges(
     if (appeared.length > 0) changes.appeared = appeared
     if (disappeared.length > 0) changes.disappeared = disappeared
     if (after.field !== undefined && after.field !== before.field) changes.field = after.field
+    if (after.personal && after.held !== undefined)
+      changes.hiddenField = after.held ? 'holds what was sent' : 'holds something else'
     if (after.control !== undefined && after.control !== before.control)
       changes.control = after.control
   }
