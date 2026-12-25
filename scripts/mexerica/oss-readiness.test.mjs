@@ -4231,7 +4231,11 @@ describe('Tier 3 — Cross-Feature Interactions', () => {
     const claude = readText('CLAUDE.md')
     const agents = readText('AGENTS.md')
 
-    assert.match(claude, /@README\.md/u, '[F14/Guardrail] CLAUDE.md must reference @README.md')
+    assert.doesNotMatch(
+      claude,
+      /@README\.md/u,
+      '[F14/Guardrail] CLAUDE.md must not load the whole README into every session',
+    )
     assert.match(claude, /@AGENTS\.md/u, '[F14/Guardrail] CLAUDE.md must reference @AGENTS.md')
     assert.match(
       agents,

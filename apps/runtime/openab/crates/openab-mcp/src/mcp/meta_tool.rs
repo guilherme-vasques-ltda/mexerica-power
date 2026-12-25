@@ -58,20 +58,20 @@ fn auth_challenge_scope(e: &ServiceError) -> Option<Option<String>> {
     }
 }
 
-/// Build the caller-facing error for a request-time OAuth challenge. The MCP
-/// login flow is interactive (`mcp login <server>`, stdin paste-back), so an
-/// automatic in-band reauth-and-retry is impossible here (row 424 ⚠️): the
-/// best we can do is set `NeedsAuth` and tell the operator to re-login,
-/// surfacing the challenge-provided scope when the server sent one.
+/// Build the caller-facing error for a request-time OAuth challenge. No sign-in
+/// flow exists here, so an in-band reauth-and-retry is impossible (row 424 ⚠️):
+/// set `NeedsAuth` and name the scope when the server sent one.
 fn needs_reauth_error(server: &str, required_scope: &Option<String>) -> anyhow::Error {
-    match required_scope {
-        Some(scope) if !scope.is_empty() => anyhow!(
-            "mcp server {server:?} rejected the request — insufficient scope (server requires {scope:?}); re-authenticate with `mcp login {server} --scope {scope}`"
-        ),
-        _ => anyhow!(
-            "mcp server {server:?} rejected the request (HTTP 401) — (re)authenticate with `mcp login {server}`"
-        ),
-    }
+    let reason = match required_scope {
+        Some(scope) if !scope.is_empty() => {
+            format!("insufficient scope (server requires {scope:?})")
+        }
+        _ => "HTTP 401".to_string(),
+    };
+    anyhow!(
+        "mcp server {server:?} rejected the request: {reason}. {}",
+        super::runtime::STORED_SIGN_IN_HINT
+    )
 }
 
 pub(crate) async fn call_tool(
@@ -427,13 +427,16 @@ mod tests {
     }
 
     #[test]
-    fn needs_reauth_error_mentions_login_and_scope() {
+    fn needs_reauth_error_names_server_scope_and_stored_sign_in() {
         let plain = needs_reauth_error("linear", &None).to_string();
-        assert!(plain.contains("mcp login linear"), "got: {plain}");
+        assert!(plain.contains("linear"), "got: {plain}");
+        assert!(plain.contains("stored OAuth sign-in"), "got: {plain}");
+        assert!(!plain.contains("mcp login"), "got: {plain}");
         assert!(plain.contains("401"), "got: {plain}");
 
         let scoped = needs_reauth_error("linear", &Some("repo:write".into())).to_string();
-        assert!(scoped.contains("mcp login linear"), "got: {scoped}");
+        assert!(scoped.contains("linear"), "got: {scoped}");
+        assert!(scoped.contains("stored OAuth sign-in"), "got: {scoped}");
         assert!(scoped.contains("repo:write"), "got: {scoped}");
         assert!(scoped.contains("insufficient scope"), "got: {scoped}");
     }

@@ -19,7 +19,7 @@ import type { PreviewToolModule } from '../preview-tool-context'
 const label = z.string().trim().min(1).max(200)
 const bind = z.object({ label, resource: sessionResourceInput }).strict()
 
-export const sessionResourceListArgs = z.object({ label }).strict()
+const sessionResourceListArgs = z.object({ label }).strict()
 const unlink = z.object({ label, resourceId: z.string().trim().min(1).max(300) }).strict()
 
 // A refusal such as a GitHub rate limit is the answer the agent needs, so it gets
@@ -70,7 +70,7 @@ export function sessionResourceToolModule(): PreviewToolModule {
         return answer(
           resourceConversation(ctx).then(async (conversation) =>
             withResourceTitleNote({
-              resources: await sessionResources(conversation, ctx.resourceReadOptions?.signal),
+              resources: await sessionResources(conversation),
             }),
           ),
         )

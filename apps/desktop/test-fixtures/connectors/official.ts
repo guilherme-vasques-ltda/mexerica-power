@@ -63,7 +63,16 @@ const accountById = (id: string) => titanosAccounts.find((row) => row.id === id)
 
 /** The official connectors the preview answers with: none, turned off, or Titanos with two accounts. */
 export const officialMocks = (params: URLSearchParams) => {
-  const native = ['conty', 'himetrica', 'dinzo', 'rankagents', 'bling', 'clerk', 'neon'] as const
+  const native = [
+    'conty',
+    'himetrica',
+    'dinzo',
+    'rankagents',
+    'bling',
+    'clerk',
+    'confluence',
+    'neon',
+  ] as const
   const accounts = new Map(native.map((id) => [id, [] as ReturnType<typeof account>[]]))
 
   if (params.get('expired') === '1')

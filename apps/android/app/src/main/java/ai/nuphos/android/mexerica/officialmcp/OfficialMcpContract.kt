@@ -52,6 +52,7 @@ object OfficialMcpContract {
         Known("conty", "Conty", "social", R.string.mexerica_official_mcp_text_conty, "conty.png", "mcp.appconty.com"),
         Known("himetrica", "Himetrica", "research", R.string.mexerica_official_mcp_text_himetrica, "himetrica.png", "app.himetrica.com"),
         Known("dinzo", "Dinzo", "finance", R.string.mexerica_official_mcp_text_dinzo, "dinzo.png", "api.dinzo.com.br"),
+        Known("confluence", "Confluence", "document", R.string.mexerica_official_mcp_text_confluence, "confluence.svg", "auth.atlassian.com"),
         Known("rankagents", "Rank Agents", "research", R.string.mexerica_official_mcp_text_rankagents, "rankagents.png", "rankagents.app"),
         Known("bling", "Bling", "sales", R.string.mexerica_official_mcp_text_bling, "bling.png", "mcp.bling.com.br"),
         Known("monid", "Monid", "research", R.string.mexerica_official_mcp_text_monid, "monid.png", "clerk.app.monid.ai"),

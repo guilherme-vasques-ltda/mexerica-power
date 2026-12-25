@@ -202,7 +202,9 @@ export function useSkillActions(args: ActionsArgs) {
         )
         await reloadWithSkeleton()
       } catch (err) {
-        toast.apiError(t('Delete failed'), err)
+        toast.apiError(t('Delete failed'), err, {
+          fallback: t('Check your connection and try again.'),
+        })
       }
     },
     [

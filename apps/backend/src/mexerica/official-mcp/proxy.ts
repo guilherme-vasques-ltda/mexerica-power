@@ -14,6 +14,7 @@ import { countConnectorCall } from '../connector-usage/count'
 import { catalogFetch } from '../mcp-discovery/forward-scope'
 
 import { providerAvailable } from './availability'
+import { confluenceGate, confluenceTools } from './confluence'
 import { eraseWhere } from './connections'
 import { closeConnection } from './grants'
 import { stillMember } from './membership'
@@ -22,11 +23,13 @@ import { neonEffects } from './neon-tools'
 import { checkBody } from './policy'
 import { officialMcpProvider } from './providers'
 import { rankAgentsReply } from './rankagents'
+import { readBody } from './request-body'
 import { officialMcpConnections, ready } from './store'
 import { studioResponse } from './titanos-studio'
 import { accessTokenFor } from './tokens'
 
 import type { GuardDeps } from '../bot-packs/call-guard'
+import type { ConnectionEffect } from '../connection-policy'
 import type { NeonCardDeps } from './neon-card'
 import type { TokenDeps } from './tokens'
 import type { AgentRef } from '@/lib/agents/identity'
@@ -35,35 +38,7 @@ import type { Context } from 'hono'
 
 const REQUEST_HEADERS = ['content-type', 'accept', 'mcp-session-id', 'mcp-protocol-version']
 const RESPONSE_HEADERS = ['content-type', 'mcp-session-id', 'cache-control'] as const
-const MAX_BODY_BYTES = 1024 * 1024
 const UPSTREAM_TIMEOUT_MS = 120_000
-
-async function readBody(req: Request): Promise<Uint8Array> {
-  const declared = Number(req.headers.get('content-length'))
-  const tooLarge = () =>
-    new AppError(413, 'payload_too_large', 'MCP proxy request body exceeds 1 MiB limit.')
-
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw tooLarge()
-  const reader = req.body?.getReader() as ReadableStreamDefaultReader<Uint8Array> | undefined
-
-  if (!reader) return new Uint8Array(0)
-  const chunks: Uint8Array[] = []
-  let total = 0
-
-  for (;;) {
-    const { done, value } = await reader.read()
-
-    if (done) break
-    total += value.byteLength
-    if (total > MAX_BODY_BYTES) {
-      await reader.cancel().catch(() => {})
-      throw tooLarge()
-    }
-    chunks.push(value)
-  }
-
-  return Buffer.concat(chunks, total)
-}
 
 const refused = (id: unknown) =>
   Response.json({
@@ -82,6 +57,7 @@ export type OfficialProxyDeps = TokenDeps & {
   source?: typeof botSourceOf
   packs?: GuardDeps
   neonCard?: NeonCardDeps
+  confluenceGate?: typeof confluenceGate
 }
 
 /**
@@ -171,11 +147,11 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     const usable = await authorize()
     const body = method === 'POST' ? await readBody(c.req.raw) : undefined
     const neon = provider.id === 'neon'
-    const enforce = async (botId: string | null) =>
+    const enforce = async (botId: string | null, effects: ConnectionEffect[] = ['read']) =>
       botId !== null &&
       enforceConfiguredConnectionPolicy(
         { teamId, botId, connection: `official-mcp:${provider.id}` },
-        { effects: neon ? neonEffects(body) : ['read'], verified: true },
+        { effects: neon ? neonEffects(body) : effects, verified: true },
       )
 
     const studioScopes =
@@ -186,14 +162,25 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
 
     if (check) {
       if (!check.allowed) return refused(check.id)
-      if (check.calls > 0 && !check.studio) await enforce(usable.bot)
+      if (check.calls > 0 && !check.studio)
+        await enforce(usable.bot, check.writes ? ['create', 'edit'] : ['read'])
+    }
+    if (provider.id === 'confluence' && body) {
+      const { userId, scopes } = usable.connection
+      const stopped = await (deps.confluenceGate ?? confluenceGate)(
+        { userId, sessionId: c.get('agent').sessionId },
+        body,
+        scopes,
+      )
+
+      if (stopped) return stopped
     }
     // The Bot's packs are read last, after the address is resolved, so a drop or `off` made meanwhile wins.
     const send = catalogFetch(upstream, undefined, async () => {
       const account = usable.connection._id.toHexString()
 
       // Several requests or a renewal may come first: the account, and Neon's policy, are read again.
-      if (provider.id === 'rankagents') await authorize(account)
+      if (provider.id === 'rankagents' || provider.id === 'confluence') await authorize(account)
       if (neon) {
         const { bot } = await authorize(account)
 
@@ -258,7 +245,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
 
     try {
       response = await counted(() =>
-        send(provider.resource, { method, headers, body, signal: until() }),
+        send(provider.endpoint ?? provider.resource, { method, headers, body, signal: until() }),
       )
     } catch (error) {
       if (error instanceof OutboundBlockedError) {
@@ -284,6 +271,8 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         (await studioResponse(response, check.studio, check.studio.id)) ?? refused(check.studio.id)
       )
     }
+    if (provider.id === 'confluence' && body)
+      response = await confluenceTools(response, body, usable.connection.scopes)
     const out = new Headers()
 
     for (const name of RESPONSE_HEADERS) {

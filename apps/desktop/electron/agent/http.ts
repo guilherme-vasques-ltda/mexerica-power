@@ -129,8 +129,14 @@ export async function callJson<T>(
     throw new AtlasHttpError(message, res.status, code, details)
   }
   if (res.status === 204) return undefined as T
-  const value = await readJson<T>(get, res)
+  let value: T
 
+  try {
+    value = await readJson<T>(get, res)
+  } catch (error) {
+    // Out of time halfway through the body reads as a plain abort; the signal says which it was.
+    throw accountFailure(account, init.signal?.aborted ? init.signal.reason : error)
+  }
   stillCurrent(account)
 
   return value

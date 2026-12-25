@@ -124,13 +124,22 @@ export function PersonalAccountManager({
 
     setBusy(true)
     try {
-      await api.atlasDeletePersonalCredential(
+      const { revoked } = await api.atlasDeletePersonalCredential(
         provider,
         isTeamScoped(provider) ? teamId : undefined,
         id,
       )
+
       removedId = id
-      toast.success(t('{name} disconnected', { name }))
+      if (revoked) toast.success(t('{name} disconnected', { name }))
+      else {
+        toast.error(
+          t('{name} disconnected here', { name }),
+          t(
+            'Google did not confirm the access was removed. You can also remove it at myaccount.google.com/permissions.',
+          ),
+        )
+      }
     } catch (err) {
       toast.apiError(t('Could not disconnect {name}', { name }), err)
     } finally {

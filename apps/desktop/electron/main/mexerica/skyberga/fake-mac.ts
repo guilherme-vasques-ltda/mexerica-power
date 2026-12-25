@@ -352,7 +352,7 @@ export async function fakeSession(
     },
     apps: {
       resolve: async (name) => resolved(({ app }) => app.toLowerCase() === name.toLowerCase()),
-      resolveBundle: (bundle) => resolved((one) => one.bundle === bundle),
+      resolveBundle: async (bundle) => resolved((one) => one.bundle === bundle),
       running: async () => true,
       open: ({ bundleId }) => open(bundleId),
     },

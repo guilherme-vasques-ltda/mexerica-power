@@ -8,6 +8,7 @@ import { act } from 'react'
 import type { ToolApprovalDetails } from '../../../api/agent-chat-types'
 import type { AgentApprovalCard } from '../../../api/agent-input-request'
 import type { Tab } from './model'
+import type { ReplyQuestion } from './replyTarget'
 import type { Root } from 'react-dom/client'
 
 const dom = new Window()
@@ -32,6 +33,9 @@ Object.defineProperty(globalThis, 'ResizeObserver', {
 
 let answers: string[]
 let details: PromiseWithResolvers<ToolApprovalDetails>
+let questions: ReplyQuestion[] | undefined
+/** How much taller than CARD the card now is. */
+let taller: number
 const own: Record<string, unknown> = {
   agentNativeCuaSummary: () => details.promise,
   agentDecideToolApproval: (_session: string, id: string) => {
@@ -47,7 +51,7 @@ Object.defineProperty(dom, 'api', {
 })
 
 const { Conversation } = await import('./Conversation')
-const { CardConversationContext } = await import('./connectCardContext')
+const { CardConversationContext, ConnectCardContext } = await import('./connectCardContext')
 const { createRoot } = await import('react-dom/client')
 
 const VIEW = 600
@@ -70,6 +74,8 @@ const client = new QueryClient()
 
 beforeEach(() => {
   answers = []
+  questions = undefined
+  taller = 0
   details = Promise.withResolvers()
   host = document.createElement('div')
   document.body.append(host)
@@ -91,7 +97,7 @@ const arrive = () => act(async () => details.resolve(CALL))
 /** A chat taller than its window; the card, once drawn, makes it taller still. */
 function layOut(el: HTMLElement) {
   let top = 0
-  const height = () => CHAT + (card() ? CARD : 0)
+  const height = () => CHAT + (card() ? CARD + taller : 0)
 
   Object.defineProperties(el, {
     clientHeight: { get: () => VIEW },
@@ -121,7 +127,21 @@ async function open(...cards: AgentApprovalCard[]) {
     root.render(
       <QueryClientProvider client={client}>
         <CardConversationContext.Provider value={{ teamId: 'team', sessionId: 'chat' }}>
-          <Conversation tab={tab} teamId="team" />
+          <ConnectCardContext.Provider
+            value={{
+              send: () => {},
+              openQuestions: questions,
+              answer: async (_answer, of) => {
+                answers.push(of.toolCallId)
+
+                return true
+              },
+              dismiss: async () => true,
+              snooze: () => {},
+            }}
+          >
+            <Conversation tab={tab} teamId="team" />
+          </ConnectCardContext.Provider>
         </CardConversationContext.Provider>
       </QueryClientProvider>,
     ),
@@ -179,4 +199,77 @@ test('who reads the history is not moved, and gets the button to the end', async
   assert.equal(jumpButton().inert, false)
   await act(async () => jumpButton().click())
   assert.equal(belowView(), 0)
+})
+
+const ask = (id: string): ReplyQuestion => ({
+  id,
+  question: `Which photo goes on the cover (${id})?`,
+  options: ['The square', 'The stalls'],
+})
+const choose = () =>
+  act(async () =>
+    [...host.querySelectorAll('button')]
+      .find((button) => button.textContent?.endsWith('The square'))
+      ?.click(),
+  )
+
+/** The reader goes up, once the chat's own scroll is over. */
+async function readHistory() {
+  await act(() => Bun.sleep(300))
+  view().scrollTop = 500
+  await act(async () => {
+    view().dispatchEvent(new dom.Event('scroll', { bubbles: true }) as never)
+  })
+}
+
+test('a question read after the chat went to its end is shown whole, as is one in its place', async () => {
+  await open()
+  assert.equal(belowView(), 0)
+  for (const id of ['q1', 'q2']) {
+    questions = []
+    await open()
+    questions = [ask(id)]
+    await open()
+    assert.ok(card())
+    assert.equal(belowView(), 0)
+  }
+  // The next one comes in the same read that takes this one away, a taller card.
+  taller = 100
+  questions = [ask('q3')]
+  await open()
+  assert.equal(belowView(), 0)
+})
+
+test('a click on its way as a question moves the chat is no answer to it, and a later one is', async () => {
+  await open()
+  questions = [ask('q1')]
+  await open()
+  await choose()
+  assert.deepEqual(answers, [])
+  await act(() => Bun.sleep(1_000))
+  await choose()
+  assert.deepEqual(answers, ['q1'])
+})
+
+test('a question already there as the chat opens takes an answer at once', async () => {
+  questions = [ask('q1')]
+  await open()
+  assert.equal(belowView(), 0)
+  await choose()
+  assert.deepEqual(answers, ['q1'])
+})
+
+test('a question moves nobody who reads the history, as it comes or leaves', async () => {
+  await open()
+  await readHistory()
+  assert.equal(jumpButton().inert, true)
+  questions = [ask('q1')]
+  await open()
+  assert.ok(card())
+  assert.equal(view().scrollTop, 500)
+  assert.equal(jumpButton().inert, false)
+  questions = []
+  await open()
+  assert.equal(card(), null)
+  assert.equal(view().scrollTop, 500)
 })

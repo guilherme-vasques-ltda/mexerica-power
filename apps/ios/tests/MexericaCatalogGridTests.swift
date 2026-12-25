@@ -205,6 +205,7 @@ enum MexericaCatalogGridTests {
         check(Grid.items(.finance, native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:dinzo", "official-mcp:visor"],
               "Dinzo and Visor Finance are with finance")
         check(Grid.items(.media, native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:higgsfield"], "Higgsfield is with media")
+        check(Grid.items(.native(.document), native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:confluence"], "Confluence is with documents")
         check(Grid.items(.sales, native: [], cards: [], query: "jungle", official: official).map(\.id) == ["official-mcp:junglescout"], "the search finds them")
         let conty = MexericaOfficialMcp.Provider(id: "conty", available: false, broadOnly: false, connection: nil)
         check(Grid.items(.social, native: [], cards: Grid.cards(services: [entry("reddit", "Reddit")], rows: [], query: ""), query: "",

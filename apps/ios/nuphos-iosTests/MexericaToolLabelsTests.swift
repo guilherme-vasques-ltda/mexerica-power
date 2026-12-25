@@ -60,5 +60,6 @@ import Testing
         #expect(MexericaToolLabels.text("mcp__nuphos-tools__todoist_reopen_task") == "Reopen a Todoist task")
         #expect(MexericaToolLabels.text("mcp__nuphos-tools__todoist_move_task") == "Move a Todoist task")
         #expect(MexericaToolLabels.text("mcp__nuphos-tools__todoist_delete_task") == "Delete a Todoist task")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__confluence_confirm") == "Confirm an action in Confluence")
     }
 }
