@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 
 import { test } from 'node:test'
 
-import { botAccessChoice, parseBotAccess, parseBotsToConfirm } from './bot-access.ts'
+import { allBots, parseBotAccess, parseBotsToConfirm, pickedBots } from './bot-access.ts'
 import { parseCatalogCapabilities } from './contract.ts'
 
 test('only a server that announces the choice of Bots gets it', () => {
@@ -17,8 +17,15 @@ test('only a server that announces the choice of Bots gets it', () => {
 })
 
 test('a choice always carries its confirmation and names each Bot once', () => {
-  assert.deepEqual(botAccessChoice('all', ['a']), { mode: 'all', confirmAllActions: true })
-  assert.deepEqual(botAccessChoice('selected', ['a', 'a', 'b']), {
+  const bots = ['a', 'b'].map((sessionId) => ({ sessionId, title: sessionId, madeByOwner: true }))
+
+  assert.deepEqual(allBots({ version: 'v1', bots }, ['b']), {
+    mode: 'all',
+    botIds: ['a'],
+    listVersion: 'v1',
+    confirmAllActions: true,
+  })
+  assert.deepEqual(pickedBots(['a', 'a', 'b']), {
     mode: 'selected',
     botIds: ['a', 'b'],
     confirmAllActions: true,
@@ -32,7 +39,14 @@ test('an answer of another shape is refused, never read as access', () => {
 })
 
 test('the Bots to confirm are read whole or refused', () => {
-  assert.deepEqual(parseBotsToConfirm({ botIds: ['a'] }), ['a'])
-  for (const value of [null, {}, { botIds: 'a' }, { botIds: [1] }])
+  const list = { version: 'v1', bots: [{ sessionId: 'a', title: 'A', madeByOwner: false }] }
+
+  assert.deepEqual(parseBotsToConfirm(list), list)
+  for (const value of [
+    null,
+    {},
+    { ...list, version: '' },
+    { ...list, bots: [{ sessionId: 'a', title: 'A' }] },
+  ])
     assert.throws(() => parseBotsToConfirm(value))
 })

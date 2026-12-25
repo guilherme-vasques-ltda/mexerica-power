@@ -1,19 +1,19 @@
 import { Collapsible } from '@base-ui/react/collapsible'
 import { ChevronRight } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { AccountBots } from '../connector-accounts/ConnectorAccountsPage'
 import { AccessChoice } from '../device-apps/AccessChoice'
 
-import { botAccessChoice } from './bot-access'
+import { allBots, pickedBots } from './bot-access'
 import { botAccessModes } from './bot-access-labels'
-import { useBotAccess } from './use-bot-access'
+import { AllBotsList } from './BotSwitches'
+import { useBotAccess, useBotsToConfirm } from './use-bot-access'
 
 import type { AccountView, OwnBot } from '../connector-accounts/types'
-import type { BotAccessMode } from './bot-access'
+import type { BotAccessChoice } from './bot-access'
 
 /**
  * Which Bots use a connected account, folded under it: all of them or the ones turned on. The Bots
@@ -40,15 +40,8 @@ export function ConnectionBots({
   const own = each
     .filter(({ access }) => access && !(access.allowed && access.level?.value === 'all'))
     .map(({ bot }) => bot)
-  const write = (mode: BotAccessMode) => {
-    if (!view) return
-    save.mutate({
-      choice: botAccessChoice(
-        mode,
-        allowed.map(({ sessionId }) => sessionId),
-      ),
-      revision: view.revision,
-    })
+  const write = (choice: BotAccessChoice) => {
+    if (view) save.mutate({ choice, revision: view.revision })
   }
   const summary =
     view?.mode === 'all'
@@ -95,8 +88,24 @@ export function ConnectionBots({
               choices={botAccessModes()}
               disabled={save.isPending || !known}
               ariaLabel={t('Which Bots can use it')}
-              onChange={(mode) => (mode === 'all' ? setConfirming(true) : write(mode))}
+              onChange={(mode) => {
+                setConfirming(mode === 'all')
+                if (mode === 'selected' && view.mode === 'all')
+                  write(pickedBots(allowed.map(({ sessionId }) => sessionId)))
+              }}
             />
+            {confirming && (
+              <ConfirmAll
+                teamId={teamId}
+                id={id}
+                name={account.name}
+                onConfirm={(choice) => {
+                  setConfirming(false)
+                  write(choice)
+                }}
+                onCancel={() => setConfirming(false)}
+              />
+            )}
             {view.mode === 'all' && (
               <p className="text-[12.5px] text-secondary">
                 {t(
@@ -115,20 +124,58 @@ export function ConnectionBots({
           </>
         )}
       </Collapsible.Panel>
-      <ConfirmDialog
-        open={confirming}
-        icon={null}
-        title={t('Allow all your Bots to use {name}?', { name: account.name })}
-        description={`${t(
-          'All your Bots in this team, including the ones you create later, can do everything this account allows. Bots you turned off or limited stay as they are.',
-        )} ${t('Bots we could not confirm that you made stay off until you turn them on.')}`}
-        confirmLabel={t('Allow all Bots')}
-        onConfirm={() => {
-          setConfirming(false)
-          write('all')
-        }}
-        onClose={() => setConfirming(false)}
-      />
     </Collapsible.Root>
+  )
+}
+
+/** Asked in place before all: the Bots it turns on in this account, by name. */
+function ConfirmAll({
+  teamId,
+  id,
+  name,
+  onConfirm,
+  onCancel,
+}: {
+  teamId: string
+  id: string
+  name: string
+  onConfirm: (choice: BotAccessChoice) => void
+  onCancel: () => void
+}) {
+  const list = useBotsToConfirm(teamId, id)
+  const [off, setOff] = useState<string[]>([])
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => heading.current?.focus(), [])
+
+  return (
+    <section
+      aria-label={t('Allow all your Bots to use {name}?', { name })}
+      className="space-y-3 rounded-xl border border-line-control/60 bg-surface-sheet px-4 py-3"
+    >
+      <h4 ref={heading} tabIndex={-1} className="text-[13px] font-medium text-main outline-none">
+        {t('Allow all your Bots to use {name}?', { name })}
+      </h4>
+      <p className="text-[12.5px] text-main">
+        {t(
+          'All your Bots in this team, including the ones you create later, can do everything this account allows. Bots you turned off or limited stay as they are.',
+        )}
+      </p>
+      <AllBotsList name={name} list={list} busy={false} off={off} setOff={setOff} />
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button type="button" size="sm" variant="secondary" onClick={onCancel}>
+          {t('Cancel')}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="primary"
+          disabled={!list.data}
+          onClick={() => list.data && onConfirm(allBots(list.data, off))}
+        >
+          {t('Allow all Bots')}
+        </Button>
+      </div>
+    </section>
   )
 }

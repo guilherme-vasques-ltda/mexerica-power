@@ -14,7 +14,11 @@ let rows: CatalogConnection[] = []
 let view = { mode: 'selected', revision: 0 }
 let policies: Record<string, Policy> = {}
 let failing = false
-let toConfirm: string[] = []
+const toConfirm = [
+  { sessionId: 'ana', title: 'Ana', madeByOwner: true },
+  { sessionId: 'bia', title: 'Bia', madeByOwner: false },
+]
+let listFailing = false
 
 mock.module('../../api', () => ({
   api: {
@@ -33,7 +37,11 @@ mock.module('../../api', () => ({
         policy: policies[botId] ?? { mode: 'unset', effects: [], revision: 0 },
       })),
     }),
-    mexericaBotsToConfirm: async () => toConfirm,
+    mexericaBotsToConfirm: async () => {
+      if (listFailing) throw new Error('offline')
+
+      return { version: 'v1', bots: toConfirm }
+    },
     mexericaBotAccess: async () => {
       if (failing) throw new Error('offline')
 
@@ -57,16 +65,6 @@ mock.module('../../components/sidebar/agentSessions', () => ({
       { sessionId: 'other', title: 'Of someone else', avatar: 'robot', isOwner: false },
     ],
   }),
-}))
-mock.module('../../components/ConfirmDialog', () => ({
-  ConfirmDialog: (props: { open: boolean; title: string; onConfirm: () => void }) =>
-    props.open
-      ? createElement(
-          'div',
-          { 'data-confirm': props.title },
-          createElement('button', { type: 'button', onClick: props.onConfirm }, 'Confirm'),
-        )
-      : null,
 }))
 mock.module('../../components/channels/channelParts', () => ({
   ChatIcon: (props: { title: string }) => createElement('i', { 'data-face': props.title }),
@@ -167,25 +165,42 @@ test('a new account asks first, with every Bot chosen, and starts only once conf
   assert.deepEqual(added, [])
   await page.press('Connect')
   await page.press('Allow and connect')
-  assert.deepEqual(added, [{ mode: 'all', confirmAllActions: true }])
+  assert.deepEqual(added, [
+    { mode: 'all', botIds: ['ana', 'bia'], listVersion: 'v1', confirmAllActions: true },
+  ])
   await page.unmount()
 })
 
-test('with all chosen, a Bot of unknown origin is off until the person turns it on', async () => {
+test('the confirmation names each Bot, marks the unknown ones and lets each be turned off', async () => {
   rows = []
-  toConfirm = ['bia', 'other']
   const page = await render()
 
   await page.press('Connect')
-  assert.ok(page.text().includes('We could not confirm that you made these Bots.'))
-  assert.ok(!page.text().includes('Of someone else'))
-  await page.press('Allow and connect')
-  assert.deepEqual(added, [{ mode: 'all', confirmAllActions: true }])
-  await page.press('Connect')
+  for (const text of ['Ana', 'Bia', 'These Bots will be turned on.'])
+    assert.ok(page.text().includes(text))
+  assert.equal(page.text().split('We could not confirm who made this Bot').length, 2)
   await page.turn('Bia')
   await page.press('Allow and connect')
-  assert.deepEqual(added[1], { mode: 'all', botIds: ['bia'], confirmAllActions: true })
-  toConfirm = []
+  assert.deepEqual(added, [
+    { mode: 'all', botIds: ['ana'], listVersion: 'v1', confirmAllActions: true },
+  ])
+  await page.unmount()
+})
+
+test('all cannot be confirmed without the list', async () => {
+  rows = []
+  listFailing = true
+  const page = await render()
+
+  await page.press('Connect')
+  for (let tries = 0; tries < 40 && !page.text().includes('Could not load your Bots'); tries++)
+    await act(wait)
+  await page.press('Allow and connect')
+  assert.deepEqual(added, [])
+  listFailing = false
+  await page.press('Try again')
+  await page.press('Allow and connect')
+  assert.equal(added.length, 1)
   await page.unmount()
 })
 
@@ -223,8 +238,15 @@ test('opening a connected account to all Bots asks first and sends the revision 
   await page.open()
   await page.choose('All Bots')
   assert.deepEqual(writes, [])
-  await page.press('Confirm')
-  assert.deepEqual(writes, [['team', 'c1', { mode: 'all', confirmAllActions: true }, 4]])
+  await page.press('Allow all Bots')
+  assert.deepEqual(writes, [
+    [
+      'team',
+      'c1',
+      { mode: 'all', botIds: ['ana', 'bia'], listVersion: 'v1', confirmAllActions: true },
+      4,
+    ],
+  ])
   await page.unmount()
 })
 

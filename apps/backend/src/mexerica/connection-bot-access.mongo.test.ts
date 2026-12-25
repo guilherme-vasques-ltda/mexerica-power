@@ -83,7 +83,13 @@ const access = createBotAccessRoutes((userId, teamId) =>
   Promise.resolve(teamId === team && [ana, bia].includes(userId) ? 'EDITOR' : null),
 )
 
-function call(userId: string, path: string, body?: object, method = body ? 'POST' : 'GET') {
+function call(
+  userId: string,
+  path: string,
+  body?: object,
+  method = body ? 'POST' : 'GET',
+  caller: object = { sessionId: 'session' },
+) {
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
   app.onError(errorHandler)
@@ -91,7 +97,7 @@ function call(userId: string, path: string, body?: object, method = body ? 'POST
   app.use('*', async (c, next) => {
     c.set('userId', userId)
     c.set('teamId', team)
-    c.set('sessionId', 'session')
+    for (const [key, value] of Object.entries(caller)) c.set(key as 'sessionId', value)
     await next()
   })
   app.route('/c', connections.team)
@@ -107,9 +113,33 @@ function call(userId: string, path: string, body?: object, method = body ? 'POST
   })
 }
 
+type Listed = { version: string; bots: { sessionId: string; madeByOwner: boolean }[] }
+
+/** The list the person is shown before all, for a new account or a connected one. */
+const shownList = async (userId = ana, id?: string) =>
+  (await (
+    await call(userId, id ? `${pathOf(id)}-to-confirm` : `/p/${team}/bots-to-confirm`)
+  ).json()) as Listed
+/** All over that list, but the Bots turned off in it. */
+const confirming = ({ version, bots }: Listed, ...off: string[]) => ({
+  ...ALL,
+  botIds: bots.map(({ sessionId }) => sessionId).filter((each) => !off.includes(each)),
+  listVersion: version,
+})
+/** ALL alone stands for confirming everything on the list as it is now. */
+const answered = async (choice: object, userId: string, id?: string) => {
+  if (choice !== ALL) return choice
+  const list = await shownList(userId, id)
+
+  return list.version ? confirming(list) : { ...ALL, botIds: [], listVersion: '0'.repeat(64) }
+}
+
 /** Signs in to one new account, as the browser would, with the choice confirmed before it. */
 async function connect(bots?: object, userId = ana) {
-  const started = await call(userId, '/c/start', { toolkit: 'notion', ...(bots && { bots }) })
+  const started = await call(userId, '/c/start', {
+    toolkit: 'notion',
+    ...(bots && { bots: await answered(bots, userId) }),
+  })
 
   expect(started.status).toBe(200)
   const { state } = (await started.json()) as { state: string }
@@ -151,8 +181,8 @@ const runs = (botId: string, id: string, effect: 'read' | 'delete' = 'delete', t
   ).catch(() => false)
 const pathOf = (id: string) =>
   `/p/${team}/connections/${encodeURIComponent(catalogConnectionKey(id))}/bots`
-const save = (id: string, choice: object, revision: number, userId = ana) =>
-  call(userId, pathOf(id), { choice, revision }, 'PUT')
+const save = async (id: string, choice: object, revision: number, userId = ana) =>
+  call(userId, pathOf(id), { choice: await answered(choice, userId, id), revision }, 'PUT')
 const view = async (id: string) => (await call(ana, pathOf(id))).json()
 
 async function clean() {
@@ -380,35 +410,123 @@ describe.skipIf(!mongoEnabled)('which Bots use a Mexerica Plugins account, with 
       source: { via: 'create_bot', sessionId },
     })
 
-  test('all reaches only a Bot its owner is known to have made', async () => {
+  test('a Bot made later follows all only when its owner is known to have made it', async () => {
     const id = await connected(ALL)
     const make = (madeByOwner?: boolean) =>
       createBot(ana, team, false, { ...made, source: { via: 'new_bot' }, madeByOwner })
     const mine = await make(true)
     const byToken = await make(false)
 
-    await bot('bot-older', ana, { madeByOwner: undefined })
     expect(await runs(mine.sessionId, id)).toBe(true)
     expect(await runs(byToken.sessionId, id, 'read')).toBe(false)
-    expect(await runs('bot-older', id, 'read')).toBe(false)
-    const listed = await call(ana, `/p/${team}/bots-to-confirm`)
-
-    expect(new Set(((await listed.json()) as { botIds: string[] }).botIds)).toEqual(
-      new Set([byToken.sessionId, 'bot-older']),
-    )
-    expect((await call(ana, `/p/${otherTeam}/bots-to-confirm`)).status).toBe(404)
   })
 
-  test('its owner opens a Bot of unknown origin by naming it, and no one else’s', async () => {
+  test('the list names every Bot of the person here, and says which are of unknown origin', async () => {
+    await bot('bot-older', ana, { madeByOwner: undefined })
+    await bot('bot-archived', ana, { archivedAt: new Date() })
+    const { bots } = await shownList()
+
+    expect(new Map(bots.map((each) => [each.sessionId, each.madeByOwner]))).toEqual(
+      new Map([
+        ['bot-1', true],
+        ['bot-2', true],
+        ['bot-older', false],
+      ]),
+    )
+    expect((await call(ana, `/p/${otherTeam}/bots-to-confirm`)).status).toBe(404)
+    const id = await connected(ALL)
+
+    expect((await call(bia, `${pathOf(id)}-to-confirm`)).status).toBe(404)
+  })
+
+  test('confirming turns on exactly what was left on, for that account alone', async () => {
     await bot('bot-older', ana, { madeByOwner: undefined })
     await bot('bot-token', ana, { madeByOwner: undefined })
-    const id = await connected({ ...ALL, botIds: ['bot-older', 'bot-bia'] })
+    const before = await connected()
+    const id = await connected(confirming(await shownList(), 'bot-token', 'bot-2'))
 
+    expect(await runs('bot-1', id)).toBe(true)
     expect(await runs('bot-older', id)).toBe(true)
-    expect(await runs('bot-token', id, 'read')).toBe(false)
-    expect(await runs('bot-bia', id, 'read')).toBe(false)
+    for (const off of ['bot-token', 'bot-2', 'bot-bia', 'bot-away'])
+      expect(await runs(off, id, 'read')).toBe(false)
+
+    expect(await runs('bot-older', before, 'read')).toBe(false)
+    expect(
+      await agentConversations().countDocuments({ sessionId: 'bot-older', madeByOwner: true }),
+    ).toBe(0)
     expect((await save(id, picking('bot-1'), 1)).status).toBe(200)
     expect(await runs('bot-older', id, 'read')).toBe(false)
+  })
+
+  test('a list that changed since it was shown is refused before anything is opened', async () => {
+    const start = async (bots: object) =>
+      (await call(ana, '/c/start', { toolkit: 'notion', bots })).status
+    const shown = await shownList()
+
+    await bot('bot-new', ana, { madeByOwner: undefined })
+    expect(await start(confirming(shown))).toBe(409)
+    expect(await start({ ...confirming(await shownList()), botIds: ['bot-bia'] })).toBe(409)
+    const renamed = await shownList()
+
+    await agentConversations().updateOne({ sessionId: 'bot-new' }, { $set: { title: 'Other' } })
+    expect(await start(confirming(renamed))).toBe(409)
+    expect(
+      await db()
+        .collection('mexerica_composio_connection_pending')
+        .countDocuments({ teamId: team }),
+    ).toBe(0)
+  })
+
+  test('a Bot that came during the sign-in is neither turned on nor off by the list', async () => {
+    const started = await call(ana, '/c/start', {
+      toolkit: 'notion',
+      bots: await answered(ALL, ana),
+    })
+    const { state } = (await started.json()) as { state: string }
+
+    await bot('bot-token', ana, { madeByOwner: undefined })
+    await bot('bot-mine')
+    const page = await (await call(ana, `/public/callback?state=${state}&status=success`)).text()
+    const code = /code=([A-Za-z0-9_-]+)/u.exec(page)?.[1]
+    const { id } = (await (await call(ana, '/c/complete', { state, code })).json()) as {
+      id: string
+    }
+
+    expect(await runs('bot-1', id)).toBe(true)
+    expect(await runs('bot-token', id, 'read')).toBe(false)
+    expect(await runs('bot-mine', id)).toBe(true)
+  })
+
+  test('opening a connected account to all lists only the Bots with no choice of their own', async () => {
+    const id = await connected()
+
+    await bot('bot-older', ana, { madeByOwner: undefined })
+    await policies.save(pair('bot-1', id), none, 0, ana)
+    const shown = await shownList(ana, id)
+
+    expect(new Set(shown.bots.map(({ sessionId }) => sessionId))).toEqual(
+      new Set(['bot-2', 'bot-older']),
+    )
+    await policies.save(pair('bot-2', id), none, 0, ana)
+    expect((await save(id, confirming(shown), 0)).status).toBe(409)
+    expect(await runs('bot-older', id, 'read')).toBe(false)
+    expect((await save(id, ALL, 0)).status).toBe(200)
+    expect(await runs('bot-older', id)).toBe(true)
+    expect(await runs('bot-1', id, 'read')).toBe(false)
+  })
+
+  test.each([
+    ['an agent run', { sessionId: 'session', agentRun: true }],
+    ['an agent token', { cliToken: { id: 'k1', kind: 'agent', name: 'Deploy' } }],
+    ['a personal token', { cliToken: { id: 'k2', kind: 'personal', name: 'Laptop' } }],
+  ])('%s cannot confirm the list for a new account', async (_who, caller) => {
+    const bots = await answered(ALL, ana)
+
+    for (const path of ['/c/start', '/c/start-personal-key', '/c/start-project']) {
+      const refused = await call(ana, path, { toolkit: 'notion', bots }, 'POST', caller)
+
+      expect(refused.status).toBe(403)
+    }
   })
 
   test('a Bot an agent makes gets what its maker has now, and no more', async () => {
@@ -432,8 +550,10 @@ describe.skipIf(!mongoEnabled)('which Bots use a Mexerica Plugins account, with 
   test('a list read before a Bot was turned off elsewhere is refused whole', async () => {
     const id = await connected(ALL)
 
+    const shown = confirming(await shownList(ana, id))
+
     await policies.save(pair('bot-1', id), none, 0, ana)
-    for (const choice of [picking('bot-2', 'bot-1'), { ...ALL, botIds: ['bot-1'] }]) {
+    for (const choice of [picking('bot-2', 'bot-1'), shown]) {
       expect((await save(id, choice, 1)).status).toBe(409)
       expect(await runs('bot-1', id, 'read')).toBe(false)
       expect(await policies.read(pair(allBotsOf(ana), id))).toMatchObject({

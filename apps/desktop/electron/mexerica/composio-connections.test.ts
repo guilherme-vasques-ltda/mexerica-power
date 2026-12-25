@@ -420,7 +420,12 @@ test('the list of services names the team, so "requested" is read per team', asy
 
 test('the Bots confirmed for a new account go with its start, never with a reconnect or the team', async () => {
   session = new AbortController()
-  const bots = { mode: 'all', confirmAllActions: true } as const
+  const bots = {
+    mode: 'all' as const,
+    botIds: ['bot-1'],
+    listVersion: 'v1',
+    confirmAllActions: true as const,
+  }
   const start = (...args: Parameters<typeof flow.startCatalogConnection>) =>
     flow.startCatalogConnection(...args)
 

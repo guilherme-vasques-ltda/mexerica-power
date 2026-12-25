@@ -1,5 +1,7 @@
 // Which of a person's Bots may use one Mexerica Plugins account (MEP-1954): all of them, those made
 // later included, or the ones picked. It lives in the same permissions the Bot screen saves.
+import { createHash } from 'node:crypto'
+
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
@@ -21,7 +23,7 @@ import {
 import type { ComposioConnection, PendingConnection } from './composio-connection-types'
 import type { ClientSession } from 'mongodb'
 
-const MAX_BOTS = 200
+const MAX_BOTS = 1000
 
 /** Every Bot it names gets every action, so it always carries the owner's confirmation. */
 const botIds = z.array(z.string().min(1).max(160)).max(MAX_BOTS)
@@ -29,8 +31,9 @@ const botIds = z.array(z.string().min(1).max(160)).max(MAX_BOTS)
 export const botAccessChoice = z.discriminatedUnion('mode', [
   z.strictObject({
     mode: z.literal('all'),
-    /** Bots all does not reach on its own, each opened by its owner's word. */
-    botIds: botIds.optional(),
+    /** The Bots left on in the list its owner was shown, and which list that was. */
+    botIds,
+    listVersion: z.string().length(64),
     confirmAllActions: z.literal(true),
   }),
   z.strictObject({
@@ -40,6 +43,9 @@ export const botAccessChoice = z.discriminatedUnion('mode', [
   }),
 ])
 export type BotAccessChoice = z.infer<typeof botAccessChoice>
+
+/** The confirmed choice as an attempt keeps it: with all, also the listed Bots turned off. */
+export type ConfirmedBots = { mode: BotAccessChoice['mode']; botIds: string[]; offIds: string[] }
 
 export type BotAccessView = { mode: BotAccessChoice['mode']; revision: number }
 
@@ -68,6 +74,8 @@ const ownBots = (teamId: string, ownerId: string, session?: ClientSession) =>
           avatar: 1,
           archivedAt: 1,
           madeByOwner: 1,
+          title: 1,
+          avatarBackground: 1,
         },
         session,
       },
@@ -75,15 +83,81 @@ const ownBots = (teamId: string, ownerId: string, session?: ClientSession) =>
     .toArray()
 
 /**
+ * The Bots a person confirms by name before choosing all: their live ones here and, for an account
+ * already connected, only those with no choice of their own on it. The version is of what the
+ * list says, so a Bot that came, left, was renamed or was turned off meanwhile makes another one.
+ */
+export async function botsToConfirm(
+  { teamId, ownerId, connection }: Omit<Scope, 'connection'> & { connection?: string },
+  session?: ClientSession,
+) {
+  const store = connectionPolicyStoreIn(session)
+  const bots = []
+
+  for (const bot of await ownBots(teamId, ownerId, session)) {
+    if (!isLiveBotOf(bot, ownerId, teamId)) continue
+    const own = connection && (await store.read({ teamId, botId: bot.sessionId, connection }))
+
+    if (own && !own.inherited) continue
+    bots.push({
+      sessionId: bot.sessionId,
+      title: bot.title,
+      avatar: bot.avatar,
+      ...(bot.avatarBackground ? { avatarBackground: bot.avatarBackground } : {}),
+      madeByOwner: bot.madeByOwner === true,
+    })
+  }
+  const seen = bots
+    .map(({ sessionId, title, madeByOwner }) => JSON.stringify([sessionId, title, madeByOwner]))
+    .sort((one, other) => (one < other ? -1 : 1))
+
+  return { version: createHash('sha256').update(seen.join('\n')).digest('hex'), bots }
+}
+
+/** Reads the owner's word against the list as it is now; one given over an older list is refused. */
+export async function confirmBots(
+  scope: Parameters<typeof botsToConfirm>[0],
+  choice: BotAccessChoice,
+  session?: ClientSession,
+): Promise<ConfirmedBots> {
+  const { mode, botIds: named } = choice
+
+  if (mode === 'selected') return { mode, botIds: named, offIds: [] }
+  const { version, bots } = await botsToConfirm(scope, session)
+  const listed = bots.map(({ sessionId }) => sessionId)
+
+  if (version !== choice.listVersion || named.some((id) => !listed.includes(id))) throw changed()
+
+  return { mode, botIds: named, offIds: listed.filter((id) => !named.includes(id)) }
+}
+
+/**
+ * What an attempt keeps for a new account; a reconnection takes no choice. Runs before anything is
+ * opened at the service: a list that changed asks for the word again.
+ */
+export const confirmNewAccountBots = async (args: {
+  teamId: string
+  userId: string
+  reconnect?: string
+  botAccess?: BotAccessChoice
+}) =>
+  args.botAccess && !args.reconnect
+    ? {
+        botAccess: await confirmBots({ teamId: args.teamId, ownerId: args.userId }, args.botAccess),
+      }
+    : {}
+
+/**
  * Saves the choice in the caller's transaction. A Bot's own choice is kept: choosing all opens
  * no Bot its owner closed and changes no custom level, one with no action included. Naming a Bot
  * opens it only when it has no choice of its own; one closed meanwhile means the list was old, so
- * nothing is saved. Picking closes the Bots left out, and writes it down so no older screen opens
- * them again.
+ * nothing is saved. With all, a named Bot that all does not reach on its own is opened for this
+ * account alone, and a listed one left off is closed. Picking closes the Bots left out, and writes
+ * it down so no older screen opens them again.
  */
 async function saveBotAccess(
   { teamId, ownerId, connection }: Scope,
-  choice: BotAccessChoice,
+  { mode, ...choice }: ConfirmedBots,
   session: ClientSession,
   expectedRevision = 0,
 ): Promise<void> {
@@ -92,33 +166,28 @@ async function saveBotAccess(
 
   if (((await store.read(all))?.revision ?? 0) !== expectedRevision) throw changed()
   const named = new Set(choice.botIds)
+  const off = new Set(choice.offIds)
   const write = async (botId: string, policy: typeof ALL | typeof NONE, revision: number) => {
     if (!(await store.save({ teamId, botId, connection }, policy, revision, ownerId)))
       throw changed()
   }
 
-  if (choice.mode === 'selected' || named.size > 0) {
-    for (const bot of await ownBots(teamId, ownerId, session)) {
-      const { sessionId } = bot
-      const current = await store.read({ teamId, botId: sessionId, connection })
+  for (const bot of await ownBots(teamId, ownerId, session)) {
+    const { sessionId } = bot
+    const current = await store.read({ teamId, botId: sessionId, connection })
 
-      if (named.has(sessionId) && isLiveBotOf(bot, ownerId, teamId)) {
-        if (current?.mode === 'none') throw changed()
-        if (!current || (current.inherited && choice.mode === 'selected'))
-          await write(sessionId, ALL, 0)
-      } else if (choice.mode === 'selected' && policyGrantsAny(current)) {
-        await write(sessionId, NONE, current?.revision ?? 0)
-      }
+    if (named.has(sessionId) && isLiveBotOf(bot, ownerId, teamId)) {
+      if (current?.mode === 'none') throw changed()
+      const follows = mode === 'all' && followsAllBots(bot, ownerId, teamId)
+
+      if (!follows && (!current || current.inherited)) await write(sessionId, ALL, 0)
+    } else if (off.has(sessionId)) {
+      if (!current || current.inherited) await write(sessionId, NONE, 0)
+    } else if (mode === 'selected' && policyGrantsAny(current)) {
+      await write(sessionId, NONE, current?.revision ?? 0)
     }
   }
-  await write(all.botId, choice.mode === 'all' ? ALL : NONE, expectedRevision)
-}
-
-/** The person's live Bots all does not reach on its own: made by an agent, or by nobody knows whom. */
-export async function botsToConfirm(teamId: string, ownerId: string): Promise<string[]> {
-  return (await ownBots(teamId, ownerId))
-    .filter((bot) => isLiveBotOf(bot, ownerId, teamId) && !followsAllBots(bot, ownerId, teamId))
-    .map(({ sessionId }) => sessionId)
+  await write(all.botId, mode === 'all' ? ALL : NONE, expectedRevision)
 }
 
 /**
@@ -161,6 +230,13 @@ const ownRow = (teamId: string, ownerId: string, id: string) => ({
   migratedFrom: { $exists: false },
 })
 
+/** The list for one account already connected, which has to be the person's own. */
+export async function botsToConfirmOn(teamId: string, ownerId: string, id: string) {
+  if (!(await composioConnections().countDocuments(ownRow(teamId, ownerId, id)))) throw notFound()
+
+  return botsToConfirm({ teamId, ownerId, connection: catalogConnectionKey(id) })
+}
+
 export async function readBotAccess(
   teamId: string,
   ownerId: string,
@@ -187,12 +263,9 @@ export async function writeBotAccess(
   await withOwnerAndTeam(ownerId, teamId, async (session) => {
     if (!(await composioConnections().countDocuments(ownRow(teamId, ownerId, id), { session })))
       throw notFound()
-    await saveBotAccess(
-      { teamId, ownerId, connection: catalogConnectionKey(id) },
-      choice,
-      session,
-      revision,
-    )
+    const scope = { teamId, ownerId, connection: catalogConnectionKey(id) }
+
+    await saveBotAccess(scope, await confirmBots(scope, choice, session), session, revision)
   })
 
   return { mode: choice.mode, revision: revision + 1 }

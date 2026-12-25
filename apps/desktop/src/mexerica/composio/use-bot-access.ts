@@ -11,14 +11,19 @@ import { catalogKey } from './use-catalog'
 
 import type { BotAccessChoice } from './bot-access'
 
-/** The Bots that choosing all leaves off until the person turns each one on; read each time asked. */
-export const useBotsToConfirm = (teamId: string) =>
+/**
+ * The Bots the person confirms before choosing all, for a new account or the one with `id`. Read
+ * once each time it is asked: the list never changes under what they are looking at.
+ */
+export const useBotsToConfirm = (teamId: string, id?: string) =>
   useQuery(
     {
-      queryKey: [...catalogKey(teamId), 'bots-to-confirm'],
-      queryFn: () => api.mexericaBotsToConfirm(teamId),
+      queryKey: [...catalogKey(teamId), 'bots-to-confirm', id ?? null],
+      queryFn: () => api.mexericaBotsToConfirm(teamId, id),
       staleTime: 0,
       gcTime: 0,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
     },
     queryClient,
   )

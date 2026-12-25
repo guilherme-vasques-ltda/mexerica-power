@@ -1,5 +1,7 @@
 // Fictional accounts of a Mexerica Plugins service and of Google Calendar, with each Bot's
 // permissions on them kept in memory, for the connector pages of the preview.
+import { bots } from './official'
+
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
 
 export const catalogConnections = [
@@ -90,7 +92,18 @@ export const accountMocks = {
 
     return Promise.resolve({})
   },
-  mexericaBotsToConfirm: () => Promise.resolve(['bot-estoque']),
+  mexericaBotsToConfirm: (_team: string, id?: string) =>
+    Promise.resolve({
+      version: 'v1',
+      bots: bots
+        .filter(({ sessionId }) => !id || !policies.has(`${sessionId}|composio:${id}`))
+        .map(({ sessionId, title, avatar }) => ({
+          sessionId,
+          title,
+          avatar,
+          madeByOwner: sessionId !== 'bot-estoque',
+        })),
+    }),
   mexericaBotAccess: (_team: string, id: string) =>
     Promise.resolve(choices.get(id) ?? { mode: 'selected', revision: 0 }),
   mexericaWriteBotAccess: (_team: string, id: string, choice: Choice, revision: number) => {

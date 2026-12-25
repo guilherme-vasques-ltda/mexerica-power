@@ -314,6 +314,7 @@
     "GET /connection-policies/:teamId/bots-to-confirm",
     "GET /connection-policies/:teamId/bots/:botId/connections",
     "GET /connection-policies/:teamId/connections/:connection/bots",
+    "GET /connection-policies/:teamId/connections/:connection/bots-to-confirm",
     "PUT /connection-policies/:teamId/connections/:connection/bots",
     "PUT /connection-policies/:teamId/bots/:botId/connections/:connection",
     "POST /connection-policies/:teamId/chat-answer",

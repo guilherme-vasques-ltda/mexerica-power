@@ -126,6 +126,8 @@ function connectMessage(reason: Exclude<CatalogConnectError, 'other_account'>) {
   switch (reason) {
     case 'cancelled':
       return t('The connection was cancelled.')
+    case 'bots_changed':
+      return t('Your list of Bots changed. Check it and confirm again.')
     case 'limit':
       return t('You reached the limit of catalog connections.')
     case 'pending_limit':

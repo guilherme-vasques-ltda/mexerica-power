@@ -1,4 +1,4 @@
-import type { BotAccessChoice } from './connection-bot-access'
+import type { ConfirmedBots } from './connection-bot-access'
 import type { ObjectId } from 'mongodb'
 
 import type { TeamCatalogKind } from './composio-google-toolkits'
@@ -63,7 +63,7 @@ export type PendingConnection = {
   genericKey?: true
   genericCodeHash?: string
   /** Which Bots the member confirmed for the new account, saved with it once it connects. */
-  botAccess?: BotAccessChoice
+  botAccess?: ConfirmedBots
   reconnectOf?: ObjectId
   reconnectRevision?: Date
   /** An administrator's attempt for the team; only the team completion adopts it. */

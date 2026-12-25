@@ -74,7 +74,8 @@ export const appApi = {
     again?: string,
     bots?: BotAccessChoice,
   ) => window.api.atlasStartCatalogConnection(teamId, toolkit, again, bots),
-  mexericaBotsToConfirm: (teamId: string) => window.api.mexericaBotsToConfirm(teamId),
+  mexericaBotsToConfirm: (teamId: string, id?: string) =>
+    window.api.mexericaBotsToConfirm(teamId, id),
   mexericaBotAccess: (teamId: string, id: string) => window.api.mexericaBotAccess(teamId, id),
   mexericaWriteBotAccess: (teamId: string, id: string, choice: BotAccessChoice, revision: number) =>
     window.api.mexericaWriteBotAccess(teamId, id, choice, revision),

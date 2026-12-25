@@ -4,7 +4,7 @@ import type { CalendlyWindowApi } from '../calendly/window-api'
 import type { LinearWindowApi } from '../linear/window-api'
 import type { OfficialMcpWindowApi } from '../official-mcp/window-api'
 import type { OttoWindowApi } from '../otto/window-api'
-import type { BotAccessChoice, BotAccessView } from './bot-access'
+import type { BotAccessChoice, BotAccessView, BotsToConfirm } from './bot-access'
 import type {
   CatalogCapabilities,
   CatalogConnection,
@@ -42,7 +42,7 @@ export type CatalogWindowApi = {
     again?: string,
     bots?: BotAccessChoice,
   ): Promise<void>
-  mexericaBotsToConfirm(teamId: string): Promise<string[]>
+  mexericaBotsToConfirm(teamId: string, id?: string): Promise<BotsToConfirm>
   mexericaBotAccess(teamId: string, id: string): Promise<BotAccessView>
   mexericaWriteBotAccess(
     teamId: string,

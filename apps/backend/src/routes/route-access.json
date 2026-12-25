@@ -414,6 +414,7 @@
   "GET /connection-policies/:teamId/bots/:botId/connections": "user",
   "GET /connection-policies/:teamId/bots-to-confirm": "user",
   "GET /connection-policies/:teamId/connections/:connection/bots": "user",
+  "GET /connection-policies/:teamId/connections/:connection/bots-to-confirm": "user",
   "GET /connection-policies/capabilities": "user",
   "GET /mexerica-ai/capabilities": "user",
   "GET /mexerica-ai/v1/models": "user",

@@ -7,6 +7,7 @@ import { zv } from '@/lib/validate'
 import {
   botAccessChoice,
   botsToConfirm,
+  botsToConfirmOn,
   readBotAccess,
   writeBotAccess,
 } from './connection-bot-access'
@@ -44,7 +45,7 @@ export function createBotAccessRoutes(
     return { teamId, ownerId, id: ref.data.id }
   }
 
-  // The member's Bots that choosing all leaves off until they turn each one on.
+  // The Bots the member confirms by name before choosing all for a new account.
   app.get('/:teamId/bots-to-confirm', async (c) => {
     const teamId = c.req.param('teamId')
     const ownerId = c.get('userId')
@@ -52,7 +53,13 @@ export function createBotAccessRoutes(
     if (!objectId.safeParse(teamId).success || !(await role(ownerId, teamId)))
       throw new AppError(404, 'not_found', 'Team not found')
 
-    return c.json({ botIds: await botsToConfirm(teamId, ownerId) })
+    return c.json(await botsToConfirm({ teamId, ownerId }))
+  })
+
+  app.get('/:teamId/connections/:connection/bots-to-confirm', async (c) => {
+    const { teamId, ownerId, id } = await scopeOf(c)
+
+    return c.json(await botsToConfirmOn(teamId, ownerId, id))
   })
 
   app.get('/:teamId/connections/:connection/bots', async (c) => {

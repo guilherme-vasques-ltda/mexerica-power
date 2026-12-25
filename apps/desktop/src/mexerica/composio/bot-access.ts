@@ -1,24 +1,36 @@
+import type { OwnBot } from '../connector-accounts/types'
+
 /**
  * Which of the person's Bots use one Mexerica Plugins account: all of them, the ones made later
  * included, or the ones picked. Every Bot named gets every action, so a choice is only ever sent
  * with the owner's confirmation.
  */
 export type BotAccessChoice =
-  | { mode: 'all'; botIds?: string[]; confirmAllActions: true }
+  | { mode: 'all'; botIds: string[]; listVersion: string; confirmAllActions: true }
   | { mode: 'selected'; botIds: string[]; confirmAllActions: true }
 
 export type BotAccessMode = BotAccessChoice['mode']
 export type BotAccessView = { mode: BotAccessMode; revision: number }
 
-/** With all, `confirmed` names the Bots all does not reach on its own that the owner turned on. */
-export const botAccessChoice = (
-  mode: BotAccessMode,
-  botIds: string[],
-  confirmed: string[] = [],
-): BotAccessChoice =>
-  mode === 'all'
-    ? { mode, ...(confirmed.length > 0 && { botIds: confirmed }), confirmAllActions: true }
-    : { mode, botIds: [...new Set(botIds)], confirmAllActions: true }
+/** The person's Bots as they are shown before choosing all, and which list that was. */
+export type BotsToConfirm = {
+  version: string
+  bots: (OwnBot & { madeByOwner: boolean })[]
+}
+
+export const pickedBots = (botIds: string[]): BotAccessChoice => ({
+  mode: 'selected',
+  botIds: [...new Set(botIds)],
+  confirmAllActions: true,
+})
+
+/** All, over the list shown: every Bot on it but the ones turned off there. */
+export const allBots = ({ version, bots }: BotsToConfirm, off: string[]): BotAccessChoice => ({
+  mode: 'all',
+  botIds: bots.map(({ sessionId }) => sessionId).filter((id) => !off.includes(id)),
+  listVersion: version,
+  confirmAllActions: true,
+})
 
 /** Reads the server's answer; a shape this app does not know is refused, never guessed. */
 export function parseBotAccess(value: unknown): BotAccessView {
@@ -36,12 +48,15 @@ export function parseBotAccess(value: unknown): BotAccessView {
   return { mode, revision }
 }
 
-/** The person's Bots that choosing all leaves off until each one is turned on. */
-export function parseBotsToConfirm(value: unknown): string[] {
-  const { botIds } = (value ?? {}) as { botIds?: unknown }
+export function parseBotsToConfirm(value: unknown): BotsToConfirm {
+  const { version, bots } = (value ?? {}) as Partial<Record<keyof BotsToConfirm, unknown>>
+  const known = (bot: Partial<Record<string, unknown>> | null) =>
+    typeof bot?.sessionId === 'string' &&
+    typeof bot.title === 'string' &&
+    typeof bot.madeByOwner === 'boolean'
 
-  if (!Array.isArray(botIds) || !botIds.every((id): id is string => typeof id === 'string'))
+  if (typeof version !== 'string' || !version || !Array.isArray(bots) || !bots.every(known))
     throw new Error('Invalid Bots to confirm response')
 
-  return botIds
+  return { version, bots: bots as BotsToConfirm['bots'] }
 }
