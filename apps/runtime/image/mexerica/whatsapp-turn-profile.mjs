@@ -65,7 +65,7 @@ export function mexericaWhatsappTurnParams(params) {
 }
 
 /** The turn's own MCP server: named once, over https, with one bearer header. */
-export function mexericaWhatsappTurnServer(sessionServers, name = WHATSAPP_TURN_SERVER) {
+export function mexericaWhatsappTurnServer(sessionServers, name) {
   const matching = (sessionServers ?? []).filter((server) => server?.name === name)
   const [server] = matching
   const [header] = server?.headers ?? []
@@ -228,9 +228,6 @@ export function patchClaudeWhatsappTurnProfile(source) {
 
   return [
     ...functions.map(String),
-    `const WHATSAPP_TURN_ENV = ${JSON.stringify(WHATSAPP_TURN_ENV)};`,
-    `const WHATSAPP_TURN_SERVER = ${JSON.stringify(WHATSAPP_TURN_SERVER)};`,
-    `const TOOLLESS_TURN_ENV = ${JSON.stringify(TOOLLESS_TURN_ENV)};`,
     `const TURN_SERVERS = ${JSON.stringify(TURN_SERVERS)};`,
     'const mexericaWhatsappTurnSessions = (globalThis.mexericaWhatsappTurnSessions ??= new Map());',
     patched,

@@ -47,7 +47,6 @@ function subscribeDeepLink(channel: string, cb: (payload: unknown) => void) {
 
 export const k8sAppApi = {
   ...mexericaPreloadApi(subscribeDeepLink),
-  listContexts: () => ipcRenderer.invoke('k8s:listContexts'),
   probeClusterAccess: (ctx: string) => ipcRenderer.invoke('k8s:probeClusterAccess', ctx),
   listNamespaceNames: (ctx: string) => ipcRenderer.invoke('k8s:listNamespaceNames', ctx),
   listNamespaces: (ctx: string) => ipcRenderer.invoke('k8s:listNamespaces', ctx),
@@ -67,8 +66,6 @@ export const k8sAppApi = {
   listCronJobs: (ctx: string, ns: string | null) => ipcRenderer.invoke('k8s:listCronJobs', ctx, ns),
   getCronJobDetail: (ctx: string, ns: string, name: string) =>
     ipcRenderer.invoke('k8s:getCronJobDetail', ctx, ns, name),
-  listIngresses: (ctx: string, ns: string | null) =>
-    ipcRenderer.invoke('k8s:listIngresses', ctx, ns),
   listNetworkPolicies: (ctx: string, ns: string | null) =>
     ipcRenderer.invoke('k8s:listNetworkPolicies', ctx, ns),
   listEndpointSlices: (ctx: string, ns: string | null) =>
@@ -76,7 +73,6 @@ export const k8sAppApi = {
   listConfigMaps: (ctx: string, ns: string | null) =>
     ipcRenderer.invoke('k8s:listConfigMaps', ctx, ns),
   listSecrets: (ctx: string, ns: string | null) => ipcRenderer.invoke('k8s:listSecrets', ctx, ns),
-  listStorageClasses: (ctx: string) => ipcRenderer.invoke('k8s:listStorageClasses', ctx),
   listServiceAccounts: (ctx: string, ns: string | null) =>
     ipcRenderer.invoke('k8s:listServiceAccounts', ctx, ns),
   listRoles: (ctx: string, ns: string | null) => ipcRenderer.invoke('k8s:listRoles', ctx, ns),
@@ -300,7 +296,6 @@ export const k8sAppApi = {
     ipcRenderer.invoke('dialog:listLocalAgentSessions', source),
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   savePastedAttachments: (payload: {
-    paths: string[]
     files: { name: string; type: string; bytes: ArrayBuffer }[]
   }) => ipcRenderer.invoke('clipboard:savePastedAttachments', payload),
   updaterGetState: () => ipcRenderer.invoke('updater:getState'),

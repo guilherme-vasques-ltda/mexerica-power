@@ -53,7 +53,7 @@ export async function listAzureRoleAssignments(
       'Could not read the app object id from its access token',
     )
   }
-  const assignments = await listRoleAssignmentsForPrincipal(handle, handle.subscriptionId, oid)
+  const assignments = await listRoleAssignmentsForPrincipal(handle, oid)
   const out: AzureRoleAssignment[] = []
   const nameCache = new Map<string, string>()
 
@@ -85,9 +85,7 @@ export async function listAzureRoleAssignments(
 }
 
 export type RoleAssignmentEntry = {
-  id?: string
-  name?: string
-  properties?: { roleDefinitionId?: string; principalId?: string; scope?: string }
+  properties?: { roleDefinitionId?: string; scope?: string }
 }
 
 /**
@@ -97,7 +95,6 @@ export type RoleAssignmentEntry = {
  */
 export async function listRoleAssignmentsForPrincipal(
   handle: AzureHandle,
-  subscriptionId: string,
   principalId: string,
 ): Promise<RoleAssignmentEntry[]> {
   type RaListPage = {
@@ -107,7 +104,7 @@ export async function listRoleAssignmentsForPrincipal(
   }
   const out: RoleAssignmentEntry[] = []
   let url: string | null =
-    `${ARM_BASE}/subscriptions/${subscriptionId}/providers/Microsoft.Authorization/roleAssignments` +
+    `${ARM_BASE}/subscriptions/${handle.subscriptionId}/providers/Microsoft.Authorization/roleAssignments` +
     `?$filter=principalId+eq+'${principalId}'&api-version=${ROLE_ASSIGNMENT_API_VERSION}`
 
   while (url !== null) {

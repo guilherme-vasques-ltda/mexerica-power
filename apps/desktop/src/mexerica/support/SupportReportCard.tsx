@@ -161,7 +161,10 @@ export function SupportReportCard({
       queryClient.setQueryData(reportKey(report.id), result)
       if (decision === 'send') setEditing(false)
     } catch (err) {
-      toast.apiError(t('Could not send this report|support report'), err)
+      toast.apiError(t('Could not send this report|support report'), err, {
+        // Don't send has nothing typed to lose, and this title does not fit it.
+        fallback: decision === 'send' ? t('Check your connection and try again.') : undefined,
+      })
       void queryClient.invalidateQueries({ queryKey: reportKey(report.id) })
     } finally {
       setBusy(false)

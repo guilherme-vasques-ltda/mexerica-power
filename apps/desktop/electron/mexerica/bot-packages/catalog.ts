@@ -1,0 +1,77 @@
+import { strToU8, zipSync } from 'fflate'
+
+import humananaCard from './packages/humanana/card.json' with { type: 'json' }
+import humananaFiles from './packages/humanana/files.json' with { type: 'json' }
+import humananaManifest from './packages/humanana/manifest.json' with { type: 'json' }
+
+import type { BotPackageCard } from '../../../src/mexerica/bot-packages/contract.ts'
+
+type Card = Pick<
+  BotPackageCard,
+  'author' | 'category' | 'role' | 'summary' | 'highlights' | 'examples'
+>
+type Manifest = {
+  source: { packageId: string; version: string }
+  requirements: BotPackageCard['requirements']
+  bots: {
+    name: string
+    instructions: string
+    memories: string[]
+    skills: { key: string; directory: string; needs?: string[] }[]
+    commands: { key: string; description: string; needs?: string[] }[]
+    schedules: { name: string }[]
+  }[]
+}
+type Source = { manifest: Manifest; card: Card; files: Record<string, string> }
+
+/** Only packages whose every part works today are listed here (README.md). */
+const PACKAGES: readonly Source[] = [
+  { manifest: humananaManifest, card: humananaCard, files: humananaFiles },
+]
+
+/** The skill's one-line description, from its SKILL.md header. */
+const describes = (text = '') =>
+  text
+    .split('\n')
+    .find((line) => line.startsWith('description:'))
+    ?.slice('description:'.length)
+    .trim() ?? ''
+
+function cardOf({ manifest, card, files }: Source): BotPackageCard {
+  const bot = manifest.bots[0]!
+
+  return {
+    ...card,
+    id: manifest.source.packageId,
+    version: manifest.source.version,
+    name: bot.name,
+    instructions: bot.instructions,
+    memories: bot.memories,
+    routines: bot.schedules.map((routine) => routine.name),
+    requirements: manifest.requirements,
+    skills: bot.skills.map(({ key, directory, needs = [] }) => ({
+      key,
+      needs,
+      description: describes(files[`${directory}/SKILL.md`]),
+    })),
+    commands: bot.commands.map(({ key, description, needs = [] }) => ({ key, description, needs })),
+  }
+}
+
+export const listBotPackages = () => PACKAGES.map(cardOf)
+
+/** The whole package as the ZIP the import route reads; undefined when no package has this id. */
+export function botPackageBundle(id: string): Buffer | undefined {
+  const found = PACKAGES.find(({ manifest }) => manifest.source.packageId === id)
+
+  if (!found) return undefined
+
+  return Buffer.from(
+    zipSync({
+      'manifest.json': strToU8(JSON.stringify(found.manifest)),
+      ...Object.fromEntries(
+        Object.entries(found.files).map(([path, text]) => [path, strToU8(text)]),
+      ),
+    }),
+  )
+}

@@ -2,17 +2,16 @@ import { realpath } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 
 import { agentConversations } from '@/lib/agent/db/shared'
+import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { AppError } from '@/lib/errors'
 
 import { isUnprovableRoot, reservedBoundaries, reservedRootOf } from './boundary'
-
-export type ResolvePath = (path: string) => Promise<string>
 
 /**
  * Where a folder really is: symlinks resolved when it exists here, else the absolute path. The server
  * resolves what it can see; a folder on another computer is compared by its normalized path.
  */
-export const realFolder: ResolvePath = async (path) => {
+const realFolder = async (path: string): Promise<string> => {
   const absolute = resolve(path)
 
   try {
@@ -28,6 +27,13 @@ const key = (path: string) => (path.endsWith(sep) ? path : `${path}${sep}`)
 export const foldersOverlap = (a: string, b: string): boolean =>
   key(a).startsWith(key(b)) || key(b).startsWith(key(a))
 
+/** Every agent of one computer sees the same folders, so they count as one place. */
+const computerOf = (runtimeId: string) => {
+  const local = parseLocalRuntimeId(runtimeId)
+
+  return local ? `${local.userId}/${local.deviceId}` : runtimeId
+}
+
 type Placed = {
   sessionId: string
   workspace?: { path: string; runtimeId?: string }
@@ -38,7 +44,6 @@ async function clashing(
   others: Placed[],
   mine: string,
   runtimeId: string | undefined,
-  real: ResolvePath,
 ): Promise<string[]> {
   const clashes: string[] = []
 
@@ -46,8 +51,8 @@ async function clashing(
     if (!other.workspace) continue
     const there = other.workspace.runtimeId
 
-    if (runtimeId && there && runtimeId !== there) continue
-    if (foldersOverlap(mine, await real(other.workspace.path))) clashes.push(other.sessionId)
+    if (runtimeId && there && computerOf(runtimeId) !== computerOf(there)) continue
+    if (foldersOverlap(mine, await realFolder(other.workspace.path))) clashes.push(other.sessionId)
   }
 
   return clashes
@@ -58,11 +63,10 @@ export async function overlappingFolders(
   botSessionId: string,
   teamId: string,
   folder: string,
-  real: ResolvePath = realFolder,
   runtimeId?: string,
 ): Promise<string[]> {
   const [mine, inside] = await Promise.all([
-    real(folder),
+    realFolder(folder),
     reservedBoundaries(teamId).then((all) => all.get(botSessionId)),
   ])
   const others = await agentConversations()
@@ -78,7 +82,6 @@ export async function overlappingFolders(
     ),
     mine,
     runtimeId,
-    real,
   )
 }
 
@@ -86,7 +89,6 @@ export async function overlappingFolders(
 async function overlappingReservedFolders(
   teamId: string,
   folder: string,
-  real: ResolvePath,
   runtimeId?: string,
 ): Promise<string[]> {
   const boundaries = await reservedBoundaries(teamId)
@@ -100,7 +102,7 @@ async function overlappingReservedFolders(
     )
     .toArray()
 
-  return clashing(placed, await real(folder), runtimeId, real)
+  return clashing(placed, await realFolder(folder), runtimeId)
 }
 
 export const reservedFolderClash = () =>
@@ -120,7 +122,6 @@ export async function assertFolderSeparate(
   teamId: string,
   folder: string,
   runtimeId?: string,
-  real: ResolvePath = realFolder,
 ): Promise<void> {
   const root = await reservedRootOf(sessionId)
 
@@ -134,8 +135,8 @@ export async function assertFolderSeparate(
   )
     return
   const clashes = root
-    ? await overlappingFolders(root, teamId, folder, real, runtimeId)
-    : await overlappingReservedFolders(teamId, folder, real, runtimeId)
+    ? await overlappingFolders(root, teamId, folder, runtimeId)
+    : await overlappingReservedFolders(teamId, folder, runtimeId)
 
   if (clashes.length > 0) throw reservedFolderClash()
 }

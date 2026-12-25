@@ -1,10 +1,11 @@
 import {
   parseSkillPackCapabilities,
   parseSkillPacks,
-} from '../../src/mexerica/skill-packs/contract'
-import { call } from '../atlas/client'
+} from '../../src/mexerica/skill-packs/contract.ts'
+import { isRouteNotFound, parseAtlasError } from '../../src/api/errors.ts'
+import { call } from '../atlas/client.ts'
 
-import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
+import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract.ts'
 
 function route(teamId: string, tail: string, scope?: SkillPackScope) {
   const query = scope === 'personal' ? '?scope=personal' : ''
@@ -14,11 +15,13 @@ function route(teamId: string, tail: string, scope?: SkillPackScope) {
 
 const pack = (id: string) => `/${encodeURIComponent(id)}`
 
-/** Whether the server offers skill packs; an old server, or any failure, says no. */
+/** Whether the server offers skill packs; an old server says no. */
 export async function readSkillPackCapabilities(teamId: string): Promise<boolean> {
   try {
     return parseSkillPackCapabilities(await call('GET', route(teamId, '/capabilities')))
-  } catch {
+  } catch (error) {
+    if (!isRouteNotFound(parseAtlasError(error))) throw error
+
     return false
   }
 }
@@ -30,7 +33,12 @@ export const skillPackChannels = {
   'mexerica:skillPacks': async (_e: unknown, teamId: string, scope?: SkillPackScope) =>
     parseSkillPacks(await call('GET', route(teamId, '', scope))),
   'mexerica:skillPackPreview': (_e: unknown, teamId: string, id: string, scope?: SkillPackScope) =>
-    call('POST', route(teamId, `${pack(id)}/preview`, scope), {}, { timeoutMs: 120_000 }),
+    call(
+      'POST',
+      route(teamId, `${pack(id)}/preview`, scope),
+      {},
+      { retry: true, timeoutMs: 120_000 },
+    ),
   'mexerica:skillPackInstall': (
     _e: unknown,
     teamId: string,
@@ -43,7 +51,12 @@ export const skillPackChannels = {
       timeoutMs: 120_000,
     }),
   'mexerica:skillPackUpdates': (_e: unknown, teamId: string, id: string, scope?: SkillPackScope) =>
-    call('POST', route(teamId, `${pack(id)}/updates`, scope), {}, { timeoutMs: 180_000 }),
+    call(
+      'POST',
+      route(teamId, `${pack(id)}/updates`, scope),
+      {},
+      { retry: true, timeoutMs: 180_000 },
+    ),
   'mexerica:skillPackUpdate': (
     _e: unknown,
     teamId: string,

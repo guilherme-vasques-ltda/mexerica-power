@@ -34,7 +34,8 @@
     <string name="mexerica_official_mcp_text_rankagents">รีวิวและอันดับของเครื่องมือ AI อ่านอย่างเดียว</string>
     <string name="mexerica_official_mcp_text_bling">สินค้า สต็อก คำสั่งซื้อ ใบกำกับภาษี และบิลใน Bling อ่านอย่างเดียว</string>
     <string name="mexerica_official_mcp_text_monid">แคตตาล็อกเครื่องมือ ราคา และยอดคงเหลือใน Monid อ่านอย่างเดียว</string>
-    <string name="mexerica_official_mcp_text_neon">แบรนช์ของโปรเจกต์ Neon หนึ่งโปรเจกต์ อ่านอย่างเดียว</string>
+    <string name="mexerica_official_mcp_text_clerk">แอปพลิเคชันในเวิร์กสเปซ Clerk ของคุณ อ่านอย่างเดียว</string>
+    <string name="mexerica_official_mcp_text_neon">แบรนช์ ฐานข้อมูล และ SQL ของโปรเจกต์ Neon หนึ่งโปรเจกต์ Bot ยังเปลี่ยนแปลงได้ด้วย</string>
     <string name="mexerica_official_mcp_step_neon">ในหน้าของ Neon ให้เลือก “One project” และเลือก Branches ไว้เหมือนเดิม</string>
     <string name="mexerica_official_mcp_error_neon">Neon ไม่ได้ยืนยันการเข้าถึงเพียงโปรเจกต์เดียว จึงยังไม่ได้เชื่อมต่อ ลองอีกครั้งและเลือก “One project”</string>
     <string name="mexerica_official_mcp_off">ยังไม่ได้เปิดใช้งาน</string>

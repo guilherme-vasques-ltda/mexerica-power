@@ -19,47 +19,17 @@ import { openStorageSetupLink } from '../../mexerica/files/settings-link'
 import { useChatLinkMenuActions } from './useChatLinkMenuActions'
 import { useWorkspacePane } from './WorkspacePaneContext'
 
-import type { WorkspaceAccountsResult } from './useWorkspaceAccounts'
-import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
-import type { WorkspaceAgentLinksResult } from './useWorkspaceAgentLinks'
-import type { WorkspaceBreadcrumbResult } from './useWorkspaceBreadcrumb'
-import type { WorkspaceClusterEntryResult } from './useWorkspaceClusterEntry'
-import type { WorkspaceInvitationsResult } from './useWorkspaceInvitations'
-import type { WorkspaceLinkOpenersResult } from './useWorkspaceLinkOpeners'
-import type { WorkspaceNamespacesResult } from './useWorkspaceNamespaces'
-import type { WorkspaceScopeActionsResult } from './useWorkspaceScopeActions'
-import type { WorkspaceShellStateResult } from './useWorkspaceShellState'
-import type { WorkspaceSidebarNavResult } from './useWorkspaceSidebarNav'
-import type { WorkspaceTabSyncResult } from './useWorkspaceTabSync'
-import type { WorkspaceTakeoverResult } from './useWorkspaceTakeover'
-import type { WorkspaceTeamResourcesResult } from './useWorkspaceTeamResources'
-import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
-import type { WorkspaceToolbarResult } from './useWorkspaceToolbar'
-import type { WorkspaceProps } from './workspaceProps'
+import type {
+  WorkspaceLinkOpenersArgs,
+  WorkspaceLinkOpenersResult,
+} from './useWorkspaceLinkOpeners'
 import type { BoundResources } from '../../lib/external-link'
 
-type Args = WorkspaceProps &
-  WorkspaceShellStateResult &
-  WorkspaceActiveTabResult &
-  WorkspaceTabSyncResult &
-  WorkspaceTeamsResult &
-  WorkspaceInvitationsResult &
-  WorkspaceTeamResourcesResult &
-  WorkspaceNamespacesResult &
-  WorkspaceAccountsResult &
-  WorkspaceScopeActionsResult &
-  WorkspaceAgentLinksResult &
-  WorkspaceTakeoverResult &
-  WorkspaceClusterEntryResult &
-  WorkspaceSidebarNavResult &
-  WorkspaceBreadcrumbResult &
-  WorkspaceToolbarResult &
-  WorkspaceLinkOpenersResult
+export type WorkspaceChatLinksArgs = WorkspaceLinkOpenersArgs & WorkspaceLinkOpenersResult
 
-export function useWorkspaceChatLinks(a: Args) {
+export function useWorkspaceChatLinks(a: WorkspaceChatLinksArgs) {
   const paneActive = useWorkspacePane()?.active ?? true
   const {
-    dockAgentToSidebar,
     openInChat,
     openAgentChatWithPrompt,
     openPlanInChat,
@@ -261,7 +231,6 @@ export function useWorkspaceChatLinks(a: Args) {
 
   // Props rooted in `tabs`/`activeTab` churn every poll; one unstable prop
   // re-renders every memoized pane.
-  const stableDockAgentToSidebar = useStableCallback(dockAgentToSidebar)
   const stableOpenNuphosLinkFromChat = useStableCallback(openNuphosLinkFromChat)
   const stableOpenNodeLink = useStableCallback(openNodeLink)
   const stableOpenSessionResource = useStableCallback(openSessionResource)
@@ -283,7 +252,6 @@ export function useWorkspaceChatLinks(a: Args) {
   return {
     chatLinkMenuActions,
     openNuphosLinkFromChat,
-    stableDockAgentToSidebar,
     stableOpenNuphosLinkFromChat,
     stableOpenNodeLink,
     stableOpenSessionResource,

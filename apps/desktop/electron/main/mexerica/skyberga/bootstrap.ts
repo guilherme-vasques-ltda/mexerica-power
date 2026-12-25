@@ -19,6 +19,7 @@ import { getLocalRuntimeState } from '../../local-runtime/index.ts'
 import { allowsSessionMode, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { createBarHost } from './bar-host.ts'
 import { registerAvailability } from './availability.ts'
+import { resultDelivery } from './result-delivery.ts'
 import { personalConnectionTests } from './decision-providers.ts'
 import { appUrl, createDesktopSession } from './desktop-session.ts'
 import { attachSkyberga, skybergaEnabled } from './entry.ts'
@@ -141,6 +142,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   }
 
   const sendRequest = panelSender(state, core, trusted)
+  const results = resultDelivery(core, trusted, () => state.source?.webContents)
   const openCredentialDialog = credentialDialogs(() => controller.shutdown())
   const live = registerDesktopLive(
     core,
@@ -150,6 +152,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     sendRequest,
     desktopFeatures.live,
     () => state.hud?.shown() ?? false,
+    results.show,
   )
   const panelProtocol = session.fromPartition(partition).protocol
   const manageKey = keyDialog(core.keychain, openCredentialDialog)
@@ -217,6 +220,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     send(text) {
       const grant = controller.grant()
 
+      quickHost.forget()
       if (grant) sendRequest(grant, text)
     },
     show(update) {
@@ -230,6 +234,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const removeHost = registerPanelHost(state, core, trusted, {
     away: screenAway.away,
     onQuickText: quickHost.onQuickText,
+    onCropSent: () => quickHost.forget(),
     onVoice: (...args) => voice.request(...args),
   })
   const offLive = live.onPhase?.(voice.refresh)
@@ -338,12 +343,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     locked: () => Boolean(controller.grant()),
     request: live.request,
     connectionChanged: () => {
-      if (state.source && !active()) {
-        stop()
-
-        return
-      }
-      if (connected()) runtime.reconnect()
+      if (state.source && !active()) stop()
+      else if (connected()) runtime.reconnect()
       else runtime.disconnect()
     },
   })
@@ -362,6 +363,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       offLive?.()
       screenAway.dispose()
       voice.dispose()
+      results.dispose()
       live.dispose?.()
       offIpc()
       availability.dispose()
@@ -379,6 +381,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         await Promise.allSettled([pending, driver.close()])
       } finally {
         core.work.dispose()
+        await core.chrome.settled()
         runtime.dispose()
       }
     },

@@ -21,7 +21,7 @@ import { serializeDashboard } from '@/routes/dashboards/serialize'
 import { portableSchemas } from './format'
 import type { MigrationPart } from './format'
 import { personalDashboardIds } from './personal-dashboards'
-import { accountEventTriggerExclusion, writeReconnectReport } from './report'
+import { accountEventTriggerExclusion, placeTriggerExclusion, writeReconnectReport } from './report'
 
 import type { createMigrationArchive } from './archive'
 import type { Exclusion } from './report'
@@ -212,6 +212,7 @@ export async function writeDatabase(
     )) {
       // It watches a member's own connection in this team, which does not move with it.
       if (trigger.triggerType === 'composio') exclusions.push(accountEventTriggerExclusion(trigger))
+      else if (trigger.triggerType === 'place') exclusions.push(placeTriggerExclusion(trigger))
       else triggers.write(portableSchemas.trigger.parse(trigger))
     }
   }

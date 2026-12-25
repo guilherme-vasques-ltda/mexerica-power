@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
+import { neonCardLine } from './neon-card'
+import { NEON_TOOLS, neonPlan } from './neon-tools'
 import { exchangeCode, verifyProvider } from './oauth'
 import { checkBody } from './policy'
 import { OFFICIAL_MCP_PROVIDERS } from './providers'
@@ -58,8 +60,8 @@ describe('Neon provider', () => {
     ).rejects.toMatchObject({ kind: 'metadata' })
   })
 
-  test('asks to read only, and an answer that also grants writing is refused', async () => {
-    expect(provider.scopes).toEqual(['read'])
+  test('asks to read and write, and an answer that grants more is refused', async () => {
+    expect(provider.scopes).toEqual(['read', 'write'])
     const granting = (scope: string) =>
       exchangeCode(
         provider,
@@ -80,27 +82,73 @@ describe('Neon provider', () => {
       )
 
     expect((await granting('read')).scopes).toEqual(['read'])
-    await expect(granting('read write')).rejects.toBeDefined()
+    expect((await granting('read write')).scopes).toEqual(['read', 'write'])
+    await expect(granting('read write admin')).rejects.toBeDefined()
     await expect(granting('*')).rejects.toBeDefined()
   })
 
-  test("only the branch listing may be called, whatever else Neon's list carries", () => {
-    expect(checkBody(provider, call('list_branches')).allowed).toBe(true)
+  test('only what is classified may be called, and never what leaves the project', () => {
+    for (const name of ['list_branches', 'run_sql', 'create_branch', 'delete_branch'])
+      expect(checkBody(provider, call(name)).allowed).toBe(true)
     for (const name of [
       'list_projects',
-      'describe_project',
-      'list_credentials',
-      'list_postgres_roles',
-      'list_postgres_databases',
-      'get_connection_string',
-      'get_database_tables',
-      'describe_table_schema',
-      'run_sql',
-      'create_branch',
-      'delete_branch',
-      'send_feedback',
+      'create_project',
+      'delete_project',
+      'call_api',
+      'fetch',
+      'search',
+      'set_organization_spending_limit',
       'LIST_BRANCHES',
     ])
       expect(checkBody(provider, call(name)).allowed).toBe(false)
+    expect(NEON_TOOLS.size).toBe(132)
+  })
+
+  test('SQL that only reads runs in read-only mode; any other asks first', () => {
+    const reads = { effects: ['read'], narrowed: { readonly: 'true' } }
+
+    for (const sql of [
+      'select * from t',
+      '-- why\n/* x */ SELECT 1',
+      'with a as (select 1) select * from a',
+      'show search_path',
+    ])
+      expect(neonPlan('run_sql', { sql })).toEqual(reads as never)
+    for (const sql of [
+      'drop table t',
+      'with a as (delete from t returning *) select * from a',
+      'select * into copy from t',
+      '/* select */ update t set a = 1',
+      'explain analyze delete from t',
+      '',
+      undefined,
+    ])
+      expect(neonPlan('run_sql', { sql })?.card).toBe('change')
+    const sql = 'delete from t'
+
+    expect(neonPlan('explain_sql_statement', { sql, analyze: false })).toEqual(reads as never)
+    expect(neonPlan('explain_sql_statement', { sql, analyze: true })?.card).toBe('change')
+    expect(neonPlan('explain_sql_statement', { sql, analyze: 'true' })?.card).toBe('change')
+  })
+
+  test('the card shows the whole call, less secrets, with nothing hidden in it', () => {
+    const line = neonCardLine('en', {
+      kind: 'change',
+      project: 'p-1',
+      name: 'update_auth_oauth_provider',
+      args: { project_id: 'p-1', client_secret: 'hush', options: { password: 'x', on: true } },
+    })
+
+    expect(line).toBe(
+      'Change or delete in the Neon project p-1: Update auth oauth provider · client_secret: ••• · options: {password: •••, on: true}',
+    )
+    expect(
+      neonCardLine('en', {
+        kind: 'change',
+        project: 'p-1',
+        name: 'run_sql',
+        args: { sql: 'drop\u202e table\u200b t' },
+      }),
+    ).toContain('drop� table� t')
   })
 })

@@ -35,10 +35,6 @@ export function useLegacyAiLinks(enabled = true) {
   )
 }
 
-export function setConnectAiLinks(userId: string | undefined, links: ConnectAiLink[]) {
-  queryClient.setQueryData(linksKey(userId), links)
-}
-
 /** The card a runtime stands for, when it is one: it shows the card's logo and name instead. */
 export function useConnectAiCard(runtimeId: string | null | undefined): CardId | undefined {
   const user = useCurrentUser()

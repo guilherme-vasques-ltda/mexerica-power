@@ -1,12 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 
-// The routes/agent barrel settles that package's import cycle; loading it
-// first keeps the chat-prep double from tripping over a half-initialized
-// constants module.
 import '@/routes/agent'
 import { createTurnMemoryAccumulator } from '@/lib/agent/memory-slots/turn-accumulator'
-import { useChatPrep } from '@/lib/test/doubles/chat-prep'
 import { useAttributionCapture } from '@/lib/test/doubles/memory-attribution-capture'
 
 import type { TurnMemoryResult } from '@/routes/agent/chat-prep'
@@ -15,10 +11,6 @@ const turnMemory = {
   resolution: { kind: 'active', providerId: 'native', provider: {} },
   accumulator: null,
 } as unknown as TurnMemoryResult
-
-useChatPrep({
-  buildTurnMemoryPromise: () => Promise.resolve(turnMemory),
-})
 
 const captured: unknown[] = []
 
@@ -30,7 +22,7 @@ useAttributionCapture({
   },
 })
 
-const { finishPreviewTurnMemory, resolvePreviewTurnMemory } = await import('./chat-preview-memory')
+const { finishPreviewTurnMemory } = await import('./chat-preview-memory')
 
 const accumulator = () =>
   createTurnMemoryAccumulator({
@@ -45,19 +37,6 @@ const accumulator = () =>
 
 beforeEach(() => {
   captured.length = 0
-})
-
-describe('resolvePreviewTurnMemory', () => {
-  test('resolves the provider', async () => {
-    const memory = await resolvePreviewTurnMemory({
-      sessionId: 's1',
-      userId: 'u1',
-      teamId: 't1',
-      requestId: 'r1',
-    })
-
-    expect(memory.turnMemory).toBe(turnMemory)
-  })
 })
 
 describe('finishPreviewTurnMemory', () => {

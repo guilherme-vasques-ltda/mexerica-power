@@ -3,7 +3,6 @@ import '@/routes/agent'
 import { beforeEach, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { TOOL_DEFINITIONS } from '@/lib/mcp/protocol'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
@@ -56,11 +55,6 @@ const lookup = async (args: Record<string, unknown>) => {
 beforeEach(() => {
   member = true
   queried = false
-})
-test('advertises a read-only bound-session lookup, without authorship claims', () => {
-  const definition = TOOL_DEFINITIONS.find((tool) => tool.name === 'nuphos_find_pr_sessions')
-
-  expect(definition?.description).toContain('bound to')
 })
 test('returns bound sessions using the existing session-resource store', async () => {
   const result = await lookup({ team_id: 't1', repository: 'owner/repo', number: 42 })

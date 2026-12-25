@@ -3,6 +3,7 @@ import { attentionInputRequests } from '@/lib/agent/db/pending-decision'
 import { hasActiveAgentRunForSession } from '@/lib/agent/run-admission'
 import { getMyTeams } from '@/lib/identity/teams'
 import { NOT_BERGA } from '@/mexerica/berga/marker'
+import { NOT_PROJECT_BOT } from '@/mexerica/projects/bot-marker'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
 import type { ExternalConnection } from './collections'
@@ -24,6 +25,7 @@ function ownBots(userId: string, teamId: string, only?: string[]) {
         external: { $exists: false },
         botTopicOf: { $exists: false },
         ...NOT_BERGA,
+        ...NOT_PROJECT_BOT,
         ...(only ? { sessionId: { $in: only } } : {}),
       },
       { projection: { sessionId: 1, title: 1, inputRequests: 1, botOnboarding: 1 } },

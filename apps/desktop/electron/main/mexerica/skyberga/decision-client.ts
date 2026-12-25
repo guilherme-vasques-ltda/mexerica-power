@@ -8,7 +8,6 @@ import {
   isSkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
-  JevKeySource,
   Action,
   DecisionConfig,
   Risk,
@@ -26,8 +25,6 @@ import {
   providerBody,
   sendDecision,
 } from './decision-http.ts'
-import type { createStageTelemetry } from './stage-telemetry.ts'
-export { createStageTelemetry } from './stage-telemetry.ts'
 export {
   redactAxLabel,
   exportAxLabel,
@@ -77,12 +74,10 @@ type Options = {
   cloud: (body: string, signal: AbortSignal) => Promise<Response>
   /** Provider-service Keychain account, read solely in main. */
   keychain: { get: (account: string) => Promise<string | null> }
-  readKey?: (source: JevKeySource, current: () => boolean) => Promise<string | null>
   geminiBase?: () => string | undefined
   timeoutMs?: number
   fetch?: typeof fetch
   consentRevision?: () => number
-  telemetry?: ReturnType<typeof createStageTelemetry>
 }
 
 function clean(query: DecisionQuery): DecisionQuery | null {
@@ -128,7 +123,6 @@ const fail = (reason: DecisionFailure): DecisionAnswer => ({ ok: false, reason }
 
 export function createDecisionClient(options: Options) {
   return async (query: DecisionQuery, signal: AbortSignal): Promise<DecisionAnswer> => {
-    const start = performance.now()
     const settings = options.settings()
     const revision = options.consentRevision?.()
 
@@ -180,9 +174,7 @@ export function createDecisionClient(options: Options) {
         const url = endpoint(source, source === 'gemini' ? options.geminiBase?.() : undefined)
 
         if (!url) return providerFailure('offline')
-        const key = options.readKey
-          ? await options.readKey(source, () => current() && !deadline.aborted)
-          : await options.keychain.get(jevKeyAccount(source))
+        const key = await options.keychain.get(jevKeyAccount(source))
 
         if (!current() || deadline.aborted) return providerFailure('offline')
         if (!key) return providerFailure('missing_key')
@@ -257,8 +249,6 @@ export function createDecisionClient(options: Options) {
       return source === 'cloud' && !deadline.aborted
         ? fail('cloud_unavailable')
         : providerFailure('offline')
-    } finally {
-      options.telemetry?.record('jevMs', performance.now() - start)
     }
   }
 }

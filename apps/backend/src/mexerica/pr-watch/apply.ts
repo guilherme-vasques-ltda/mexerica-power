@@ -43,7 +43,6 @@ export async function applyPrWatch(
         resourceKey: resource.key,
         title: resource.title,
         status: decision.notify,
-        count: MAX_AUTO_FIXES,
       })
       .catch((error: unknown) => {
         logEvent('warn', 'pr_watch.notify_failed', { error: String(error) })

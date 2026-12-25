@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 365] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 367] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -50,6 +50,7 @@ export function registerDesktopLive(
   sendRequest: (grant: SkybergaGrant, text: string) => boolean,
   enabled = true,
   barShown?: () => boolean,
+  showResult?: Parameters<typeof desktopRequest>[0]['showResult'],
 ) {
   const { runtime, driver, controller, liveCapture, screenAllowed, appsAllowed, liveInput } = core
   const device = {
@@ -132,6 +133,8 @@ export function registerDesktopLive(
       signalFor: controller.signalFor.bind(controller),
     }),
   })
+
+  steps.subscribe(() => core.work.job(steps.onBar(controller.grant()?.sessionId)))
   const handoff = createLiveHandoff({
     send: sendRequest,
     steps,
@@ -166,9 +169,7 @@ export function registerDesktopLive(
         runtime.finishTurn(intent.grant, turnId)
       }
     },
-    step: (grant, line) => {
-      live.caption.step(grant, liveStepText(line, activeLocaleCode()))
-    },
+    step: (grant, line) => live.caption.step(grant, liveStepText(line, activeLocaleCode())),
     point: pointer.draw,
     sketch: pointer.sketch,
   })
@@ -331,6 +332,7 @@ export function registerDesktopLive(
     request: desktopRequest({
       ...device,
       steps,
+      showResult,
       cloudConsent: () =>
         core.sessionDecision().source === 'cloud' && core.sessionDecision().consent,
       voiceVault: voice.authorize,

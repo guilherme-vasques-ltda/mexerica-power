@@ -93,21 +93,20 @@ export const isOpen = (row: Pick<LoopRow, 'status'>) =>
   row.status === 'active' || row.status === 'paused'
 
 /** The Bots whose loops cost the most this week, most first; Bots that spent nothing are left out. */
-export function topSpenders(rows: readonly LoopRow[], limit = 3) {
-  const byBot = new Map<string, { sessionId: string; tokensWeek: number; loops: number }>()
+export function topSpenders(rows: readonly LoopRow[]) {
+  const byBot = new Map<string, { sessionId: string; tokensWeek: number }>()
 
   for (const row of rows) {
-    const entry = byBot.get(row.sessionId) ?? { sessionId: row.sessionId, tokensWeek: 0, loops: 0 }
+    const entry = byBot.get(row.sessionId) ?? { sessionId: row.sessionId, tokensWeek: 0 }
 
     entry.tokensWeek += row.tokensWeek
-    entry.loops += 1
     byBot.set(row.sessionId, entry)
   }
 
   return [...byBot.values()]
     .filter((entry) => entry.tokensWeek > 0)
     .sort((a, b) => b.tokensWeek - a.tokensWeek || a.sessionId.localeCompare(b.sessionId))
-    .slice(0, limit)
+    .slice(0, 3)
 }
 
 /** Open loops first (forgotten ones on top, then the soonest check), then the ended ones. */

@@ -6,6 +6,7 @@ import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
+import { stopPointsForJob } from '@/mexerica/stop-points/job'
 
 import { assertDelegatedModels } from './delegation-model'
 import { deliverLate, deliverResult } from './dispatch-deliver'
@@ -35,9 +36,6 @@ export { setupBergaDispatch } from './dispatch-store'
 export { bergaDispatchDeps } from './dispatch-deps'
 export { listBergaRequests, listBergaOpenWork, listBergaOverviewRequests } from './dispatch-reads'
 export type { BergaRequestView, BergaScope, BergaStep } from './dispatch-store'
-
-/** Native delegation ids of BERGA steps start with this; the report hook reads nothing else. */
-export { BERGA_STEP_KEY_PREFIX }
 
 const option = z.string().trim().min(1).max(200).optional()
 const stepsShape = z
@@ -137,6 +135,8 @@ export async function dispatchBerga(
   actor: ThreadActor & { originChannelId?: string },
   turnKey: string,
   steps: BergaStep[],
+  /** Kept with a proposal its owner answers later; without them, those the origin is under now. */
+  keptStopPoints?: string[],
 ): Promise<BergaRequestView> {
   // Reports reach a request through the native report queue; without it nothing would come back.
   if (!redisEnabled())
@@ -162,7 +162,7 @@ export async function dispatchBerga(
     bots.set(botId, await eligibleBot(scope, botId, origin.sessionId))
   await assertDelegatedModels(scope, actor.locale, parsed, (botId) => bots.get(botId)?.title)
   const repeats = await openRepeats(parsed, bots)
-  const { delegationThreadId } = await import('@/lib/agent/thread-delegation')
+  const { delegationThreadId } = await import('@/lib/agent/delegation-thread-id')
   const nonce = randomBytes(12).toString('hex')
   const now = new Date()
   const stored: StoredStep[] = parsed.map((step, index) => {
@@ -178,6 +178,7 @@ export async function dispatchBerga(
     }
   })
   const first = parsed[0]?.title ?? ''
+  const stopPoints = keptStopPoints ?? stopPointsForJob(origin)
   const raced = await reserveRequest({
     _id: id,
     userId: actor.userId,
@@ -188,6 +189,7 @@ export async function dispatchBerga(
     stepsHash,
     locale: actor.locale,
     title: parsed.length > 1 ? `${first} (+${String(parsed.length - 1)})` : first,
+    ...(stopPoints.length ? { stopPoints } : {}),
     status: 'running',
     steps: stored,
     createdAt: now,

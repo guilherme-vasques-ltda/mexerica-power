@@ -6,19 +6,17 @@ import { availableRuntimeProgram } from '../../mexerica/cli-host-paths.ts'
 
 import { LocalDownloadStream } from './download-stream.ts'
 import { LocalFileStream } from './file-stream.ts'
+import { LocalStream } from './local-stream.ts'
 import { LocalUploadStream } from './upload-stream.ts'
 
 import type { LocalRuntimeState } from './controller-types.ts'
 import type { RunningRuntime } from './openab-process.ts'
 import type { LocalAgentProvider } from './providers.ts'
-import type { SocketEvent, SocketLike } from './tunnel-client.ts'
 import type { ChildProcess } from 'node:child_process'
 
 /** Only the locally bundled downloader runs; the peer cannot supply a program, argv or env. */
-export class LocalAttachmentStream implements SocketLike {
-  readyState = 0
+export class LocalAttachmentStream extends LocalStream {
   private child?: ChildProcess
-  private readonly listeners = new Map<string, Set<(event: SocketEvent) => void>>()
 
   static open(
     state: LocalRuntimeState,
@@ -38,20 +36,9 @@ export class LocalAttachmentStream implements SocketLike {
   private readonly program: string
 
   constructor(workspace: string, program: string) {
+    super()
     this.workspace = workspace
     this.program = program
-    queueMicrotask(() => {
-      if (this.readyState !== 0) return
-      this.readyState = 1
-      this.emit('open', {})
-    })
-  }
-
-  addEventListener(type: string, listener: (event: SocketEvent) => void): void {
-    const set = this.listeners.get(type) ?? new Set()
-
-    set.add(listener)
-    this.listeners.set(type, set)
   }
 
   send(input: string): void {
@@ -127,16 +114,8 @@ export class LocalAttachmentStream implements SocketLike {
     )
   }
 
-  close(): void {
-    if (this.readyState === 3) return
-    this.readyState = 3
+  protected override release(): void {
     this.child?.kill()
-    this.emit('close', { code: 1000 })
-    this.listeners.clear()
-  }
-
-  private emit(type: string, event: SocketEvent): void {
-    for (const listener of this.listeners.get(type) ?? []) listener(event)
   }
 }
 

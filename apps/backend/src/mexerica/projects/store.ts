@@ -9,7 +9,7 @@ import type { ProjectDoc } from './schema'
 export const projects = () => db().collection<ProjectDoc>('mexerica_projects')
 
 export type ProjectChanges = Partial<
-  Pick<ProjectDoc, 'name' | 'repos' | 'instructions' | 'visibility' | 'memberIds'>
+  Pick<ProjectDoc, 'name' | 'repos' | 'instructions' | 'rules' | 'visibility' | 'memberIds'>
 > & { category?: NonNullable<ProjectDoc['category']> | null; driveFolder?: string | null }
 
 export type ProjectStore = {

@@ -482,6 +482,7 @@ struct ConversationView: View {
                     }
                 ),
                 voiceTeamId: session.teamId,
+                compactChat: session.isNew ? nil : session.sessionId,
                 onSend: { session.send($0) },
                 onStop: { session.stop() }
             ) {

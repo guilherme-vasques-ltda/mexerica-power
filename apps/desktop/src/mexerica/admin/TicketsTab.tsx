@@ -1,12 +1,11 @@
 import { useState } from 'react'
 
+import { appName } from '../../../shared/mexerica/support'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 
-import { appName } from '../../../shared/mexerica/support'
-
 import { FIXED_IN, TICKET_STATUSES } from './contract'
-import { Block, Loaded } from './parts'
+import { Block, Loaded, LoadMore } from './parts'
 import { adminText, adminTime, shortId } from './text'
 import { moveTicket, useAdminTickets } from './use-admin'
 
@@ -207,19 +206,7 @@ export function TicketsTab() {
                   <Ticket key={ticket.id} ticket={ticket} />
                 ))}
               </ul>
-              {tickets.hasNextPage && (
-                <div className="mt-3">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={tickets.isFetchingNextPage}
-                    onClick={() => void tickets.fetchNextPage()}
-                  >
-                    {adminText('loadMore')}
-                  </Button>
-                </div>
-              )}
+              <LoadMore query={tickets} />
             </>
           )
         }

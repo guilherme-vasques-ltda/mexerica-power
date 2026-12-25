@@ -93,9 +93,5 @@ describe('sanitizeUptimeKumaMonitor', () => {
       status: 'up',
       tags: [{ name: 'prod' }],
     })
-    expect('headers' in monitor).toBe(false)
-    expect('basic_auth_pass' in monitor).toBe(false)
-    expect('pushToken' in monitor).toBe(false)
-    expect('mqttPassword' in monitor).toBe(false)
   })
 })

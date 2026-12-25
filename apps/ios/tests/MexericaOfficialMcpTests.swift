@@ -59,9 +59,9 @@ private func localizedKeys(_ source: String) -> [String] {
 enum MexericaOfficialMcpTests {
     static func main() async {
         // The cards, by the contract.
-        check(Mcp.known.map(\.id) == ["titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "rankagents", "bling", "monid", "neon"], "the providers in order")
-        check(Mcp.known.map(\.name) == ["Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Rank Agents", "Bling", "Monid", "Neon"], "their names")
-        check(Mcp.known.map(\.category) == ["sales", "social", "finance", "media", "sales", "sales", "social", "research", "finance", "research", "sales", "research", "infrastructure"], "their categories")
+        check(Mcp.known.map(\.id) == ["titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "rankagents", "bling", "monid", "clerk", "neon"], "the providers in order")
+        check(Mcp.known.map(\.name) == ["Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Rank Agents", "Bling", "Monid", "Clerk", "Neon"], "their names")
+        check(Mcp.known.map(\.category) == ["sales", "social", "finance", "media", "sales", "sales", "social", "research", "finance", "research", "sales", "research", "infrastructure", "infrastructure"], "their categories")
         check(Mcp.known.allSatisfy { !Mcp.text($0.id).isEmpty }, "each has its line")
         check(Mcp.known.allSatisfy { FileManager.default.fileExists(atPath: "nuphos-ios/Assets.xcassets/Logos/\($0.logo).imageset/Contents.json") },
               "each has its own logo in the app")
@@ -105,6 +105,8 @@ enum MexericaOfficialMcpTests {
         check(Mcp.isAuthorizeLink("himetrica", URL(string: "https://app.himetrica.com/oauth/authorize")!), "Himetrica opens")
         check(Mcp.isAuthorizeLink("dinzo", URL(string: "https://api.dinzo.com.br/oauth/authorize")!), "Dinzo opens")
         check(Mcp.isAuthorizeLink("rankagents", URL(string: "https://rankagents.app/oauth/authorize")!), "Rank Agents opens")
+        check(Mcp.isAuthorizeLink("clerk", URL(string: "https://clerk.clerk.com/oauth/authorize")!), "Clerk opens")
+        check(!Mcp.isAuthorizeLink("clerk", URL(string: "https://dashboard.clerk.com/oauth/authorize")!), "Clerk's dashboard is not its sign-in")
         check(Mcp.isAuthorizeLink("neon", URL(string: "https://mcp.neon.tech/api/authorize")!), "Neon opens")
         check(!Mcp.isAuthorizeLink("neon", URL(string: "https://neon.tech/api/authorize")!), "only on Neon's sign-in host")
         check(!Mcp.isAuthorizeLink("himetrica", URL(string: "https://api.dinzo.com.br/oauth/authorize")!), "providers cannot swap sign-in hosts")

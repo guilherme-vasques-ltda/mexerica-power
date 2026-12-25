@@ -5,9 +5,7 @@ import test from 'node:test'
 import {
   DERIVED_COUNT,
   MEXERIQUINHA_BASE,
-  MEXERIQUINHA_CATEGORIES,
   MEXERIQUINHA_DEFAULTS,
-  MEXERIQUINHA_ROLES,
   derivedMexeriquinha,
   isMexeriquinha,
   mexeriquinhaArt,
@@ -16,9 +14,7 @@ import {
   mexeriquinhaUrl,
 } from './mexeriquinhas.ts'
 
-test('the catalog brings 119 roles in 12 categories', () => {
-  assert.equal(MEXERIQUINHA_ROLES.length, 119)
-  assert.equal(MEXERIQUINHA_CATEGORIES.length, 12)
+test('a role is found by its id, and nothing else is a role', () => {
   assert.equal(mexeriquinhaRole('codaba')?.name, 'Codaba')
   assert.equal(mexeriquinhaRole('base'), undefined)
   assert.equal(mexeriquinhaRole(undefined), undefined)

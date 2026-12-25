@@ -1,7 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
-import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
+import {
+  GOAL_ACTIONS,
+  GOAL_OUTCOMES,
+  HALTS,
+  WORK_KINDS,
+  isBarDestination,
+} from '../../../../../../packages/skyberga/src/bar.ts'
 
 import type { BarMove, BarProof, BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { QuickRunError } from './quick-runner-types.ts'
@@ -70,23 +76,41 @@ const notice = (v: unknown) =>
     WORK_KINDS.some((kind) => v.what === kind) &&
     (v.to === null || isBarDestination(v.to)))
 
+const job = (v: unknown) =>
+  v === null ||
+  (fields(v, ['over', 'goals', 'yours']) &&
+    typeof v.over === 'boolean' &&
+    typeof v.yours === 'boolean' &&
+    Array.isArray(v.goals) &&
+    v.goals.length <= 20 &&
+    Array.from(v.goals as unknown[]).every(
+      (goal) =>
+        fields(goal, ['action', 'outcome']) &&
+        GOAL_ACTIONS.some((action) => action === goal.action) &&
+        GOAL_OUTCOMES.some((outcome) => outcome === goal.outcome),
+    ))
+
 export const isBarUpdate = (v: unknown): v is BarUpdate =>
-  fields(v, ['step', 'needs', 'hold', 'notch', 'home', 'ending']) &&
+  fields(v, ['step', 'needs', 'hold', 'missed', 'job', 'notch', 'home', 'ending', 'halt']) &&
+  job(v.job) &&
   notice(v.ending) &&
+  HALTS.some((halt) => halt === v.halt) &&
   line(v.step) &&
   line(v.needs) &&
   typeof v.hold === 'boolean' &&
+  typeof v.missed === 'boolean' &&
   typeof v.home === 'boolean' &&
   (v.notch === null ||
     (fields(v.notch, ['width', 'height']) && positive(v.notch.width) && positive(v.notch.height)))
 
 export type VoiceUpdate =
   | { type: 'phase'; phase: 'idle' | 'recording' | 'transcribing' }
-  | { type: 'transcript'; text: string }
-/** A request said after the wake word that was not sent. */
-type WakeNotice = 'request_missed' | 'request_too_long'
-const isWakeNotice = (v: unknown): v is WakeNotice =>
-  v === 'request_missed' || v === 'request_too_long'
+  /** `send`: the person let go and it was heard to the end, so main acts on it or sends it. */
+  | { type: 'transcript'; text: string; send?: true }
+/** A spoken request that was not sent. `request_unsure` may be missing its last words. */
+type RequestNotice = 'request_missed' | 'request_too_long' | 'request_unsure'
+const isRequestNotice = (v: unknown): v is RequestNotice =>
+  v === 'request_missed' || v === 'request_too_long' || v === 'request_unsure'
 
 /** What main says of the voice on this Mac. Only main sends these, and only to the panel. */
 export type PanelVoiceUpdate =
@@ -97,7 +121,7 @@ export type PanelVoiceUpdate =
   | { type: 'wake'; on: boolean }
   /** The wake word was heard, so the notice of the last request is over. */
   | { type: 'heard' }
-  | { type: 'notice'; code: VoiceErrorCode | QuickRunError | WakeNotice }
+  | { type: 'notice'; code: VoiceErrorCode | QuickRunError | RequestNotice }
 export type InkUpdate = { type: 'inkState'; visible: boolean }
 export const isInkUpdate = (v: unknown): v is InkUpdate =>
   fields(v, ['type', 'visible']) && v.type === 'inkState' && typeof v.visible === 'boolean'
@@ -172,13 +196,20 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
 export function isVoiceUpdate(v: unknown): v is VoiceUpdate {
   return (
     (fields(v, ['type', 'text']) && v.type === 'transcript' && text(v.text)) ||
+    (fields(v, ['type', 'text', 'send']) &&
+      v.type === 'transcript' &&
+      text(v.text) &&
+      v.send === true) ||
     (fields(v, ['type', 'phase']) &&
       v.type === 'phase' &&
       (v.phase === 'idle' || v.phase === 'recording' || v.phase === 'transcribing'))
   )
 }
 export const isQuickRunError = (v: unknown): v is QuickRunError =>
-  isQuickErrorCode(v) || v === 'computer_screen_locked' || v === 'quick_find_term_not_written'
+  isQuickErrorCode(v) ||
+  v === 'computer_screen_locked' ||
+  v === 'quick_find_term_not_written' ||
+  v === 'quick_not_repeated'
 
 export function isPanelVoiceUpdate(v: unknown): v is PanelVoiceUpdate {
   return (
@@ -188,7 +219,7 @@ export function isPanelVoiceUpdate(v: unknown): v is PanelVoiceUpdate {
     (fields(v, ['type']) && v.type === 'heard') ||
     (fields(v, ['type', 'code']) &&
       v.type === 'notice' &&
-      (isVoiceErrorCode(v.code) || isQuickRunError(v.code) || isWakeNotice(v.code)))
+      (isVoiceErrorCode(v.code) || isQuickRunError(v.code) || isRequestNotice(v.code)))
   )
 }
 export function isHostEvent(v: unknown): v is HostEvent {

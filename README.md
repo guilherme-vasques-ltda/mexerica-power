@@ -278,6 +278,7 @@ para os testes da raiz, Docker para a pilha local e Rust para o runtime local.
 ```bash
 bun run dev          # pilha local, backend, runtime e Desktop
 bun run e2e scripts/e2e/chains/1.ts
+bun run check:changed --fix   # lint, formato e verificações só dos arquivos alterados
 bun run format:check
 ```
 
@@ -352,10 +353,11 @@ single source of repository rules for people and agents alike.
 
 ### CI and runners
 
-Every GitHub-hosted job in this repository shares one organization-wide limit
-(20 concurrent jobs, of which at most 5 run on macOS), and GitHub has no job
-priority. A pull-request job that holds a runner delays the merge queue and
-releases, so:
+Every GitHub-hosted job in this repository shares one organization-wide pool of
+runners, and GitHub has no job priority. Linux and Windows jobs barely wait: on
+2026-12-25, 135 jobs ran at once and none waited more than 21 seconds. Macs do
+wait: that week at most 17 ran at once, and one job waited 12 minutes. A
+pull-request job that holds a Mac delays releases, so:
 
 - Use macOS runners only for steps that need Xcode or the iOS simulator. The
   macOS slots are the scarcest, and releases and TestFlight wait for them too.

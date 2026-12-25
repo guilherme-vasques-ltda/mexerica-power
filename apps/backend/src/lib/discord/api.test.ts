@@ -60,4 +60,24 @@ describe('splitDiscordText', () => {
     expect(chunks.every((chunk) => chunk.length <= 2000)).toBe(true)
     expect(chunks.every((chunk) => (chunk.match(/```/g)?.length ?? 0) % 2 === 0)).toBe(true)
   })
+  test('splits a long line that starts with a fence into few balanced messages', () => {
+    const json = JSON.stringify(Array.from({ length: 700 }, (_, index) => `v${index}`))
+    const words = 'word '.repeat(800)
+
+    for (const body of [json, 'x'.repeat(3000), 'x'.repeat(1994), 'x'.repeat(1988), words]) {
+      const chunks = splitDiscordText(`\`\`\`${body}\`\`\``)
+
+      expect(chunks.length).toBeLessThan(5)
+      expect(chunks.every((chunk) => chunk.length <= 2000)).toBe(true)
+      expect(chunks.every((chunk) => (chunk.match(/```/g)?.length ?? 0) % 2 === 0)).toBe(true)
+      expect(chunks.join('').replace(/```|\n/g, '')).toBe(body)
+    }
+  })
+
+  test('splits a very long run of backticks', () => {
+    const chunks = splitDiscordText('`'.repeat(5000))
+
+    expect(chunks.length).toBeLessThan(5)
+    expect(chunks.every((chunk) => chunk.length <= 2000)).toBe(true)
+  })
 })

@@ -6,7 +6,8 @@ import { createMiddleware } from 'hono/factory'
 import { AppError } from '@/lib/errors'
 
 import { liveProviderAllowed } from './capabilities'
-import { voiceProvider } from './keys'
+import { requireVoiceOn } from './consent'
+import { legacyVoiceProvider, voiceKeyActions } from './keys'
 import { LIVE_MODELS, realtimeModelText, realtimeVoiceText, retired } from './live-catalog'
 import { speakWithGeminiLive, speakWithOpenAILive } from './live-preview'
 import { callLanguage, previewSentence } from './preview-sentence'
@@ -62,12 +63,6 @@ async function choices(req: {
   return value as Record<string, unknown>
 }
 
-const providerOf = (value: string): VoiceProvider => {
-  if (!voiceProvider(value)) throw new AppError(404, 'not_found', 'Unknown voice provider')
-
-  return value
-}
-
 /**
  * Live voice: the models and voices of the person's account for live calls, and a voice preview.
  * Mounted behind the voice routes' sign-in, consent and account checks.
@@ -77,10 +72,7 @@ export function mountRealtimeRoutes(
   settings: MexericaVoiceSettings,
   deps: VoiceRouteDeps & { relay?: Partial<RelayDeps> },
 ) {
-  const requireEnabled = createMiddleware(async (_c, next) => {
-    if (!settings.enabled) throw new AppError(404, 'not_found', 'Voice is not available')
-    await next()
-  })
+  const requireEnabled = requireVoiceOn(settings)
 
   const liveOn = (provider: VoiceProvider) => {
     if (!liveProviderAllowed(settings, provider)) {
@@ -90,18 +82,13 @@ export function mountRealtimeRoutes(
 
   /** Live calls switched off or a provider without them refuse a preview before its body is read. */
   const requireLive = createMiddleware(async (c, next) => {
-    liveOn(providerOf(c.req.param('provider') ?? ''))
+    liveOn(legacyVoiceProvider(c.req.param('provider') ?? ''))
     await next()
   })
 
   /** The live provider's key, only where live calls with it are on; every use is budgeted. */
-  const realtimeKey = async (
-    userId: string,
-    providerName: string,
-    bucket: string,
-    limit: number,
-  ) => {
-    const provider = providerOf(providerName)
+  const realtimeKey = async (userId: string, providerName: string) => {
+    const provider = legacyVoiceProvider(providerName)
 
     liveOn(provider)
     const stored = await deps.store.get(userId, provider)
@@ -109,15 +96,12 @@ export function mountRealtimeRoutes(
     if (stored?.status !== 'ok') {
       throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
     }
-    if (!(await deps.store.reserve(`${bucket}:${userId}`, limit, HOUR_MS))) {
+    if (
+      !(await deps.store.reserve(`realtime-read:${userId}`, VOICE_REALTIME_READS_PER_HOUR, HOUR_MS))
+    ) {
       throw new AppError(429, 'voice_calls_limited', 'Too many live call requests; try again later')
     }
-    const markInvalid = async (error: unknown) => {
-      if ((error as { code?: unknown }).code === 'voice_key_invalid') {
-        await deps.store.mark(userId, provider, stored.revision, 'invalid', deps.now())
-      }
-      throw error
-    }
+    const markInvalid = voiceKeyActions(deps).markIfRefused(stored)
 
     return { provider, key: deps.sealer.open(stored.secret), markInvalid }
   }
@@ -127,8 +111,6 @@ export function mountRealtimeRoutes(
     const { provider, key, markInvalid } = await realtimeKey(
       c.get('userId'),
       c.req.param('provider'),
-      'realtime-read',
-      VOICE_REALTIME_READS_PER_HOUR,
     )
 
     return c.json({
@@ -147,7 +129,7 @@ export function mountRealtimeRoutes(
     previewBodyLimit,
     async (c) => {
       const body = await choices(c.req)
-      const live = providerOf(c.req.param('provider'))
+      const live = legacyVoiceProvider(c.req.param('provider'))
       const model = realtimeModelText(live, body.model) ?? LIVE_MODELS[live]?.[0] ?? ''
       const voice = realtimeVoiceText(live, body.voice)
       const language = callLanguage(body.language)
@@ -161,12 +143,7 @@ export function mountRealtimeRoutes(
           'voice_model_unavailable',
           'This model is not available for live calls',
         )
-      const { provider, key, markInvalid } = await realtimeKey(
-        c.get('userId'),
-        live,
-        'realtime-read',
-        VOICE_REALTIME_READS_PER_HOUR,
-      )
+      const { provider, key, markInvalid } = await realtimeKey(c.get('userId'), live)
       const speak = provider === 'google' ? speakWithGeminiLive : speakWithOpenAILive
       let startedAt: number | undefined
       let billed: number | undefined

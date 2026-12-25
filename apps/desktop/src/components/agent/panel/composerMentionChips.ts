@@ -19,14 +19,6 @@ import type { MentionSession } from './composerMention'
 import type { DraftMentionSpan } from './draftMentionSpans'
 import type { MentionSegmenter } from './messageMentionText'
 
-export { mentionedChipOffsets } from './draftMentionSpans'
-export {
-  MENTION_ATTR,
-  createMentionSegmenter,
-  mentionedChips,
-  mentionedMembers,
-} from './messageMentionText'
-
 export type ComposerSendMode = 'queue' | 'steer' | 'computerWait'
 
 /** What a send carries besides its text: the teammates its chips mention.

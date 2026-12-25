@@ -23,9 +23,13 @@ or enable a separate updater for it.
    SHA-256 from the same bytes. Record the exact version and SHA-256. Do not run
    installation hooks from the archives.
 4. Review the dependency graph, generated helpers, patches and bundled notices.
-   Check the license from the matching tag and the pinned Rolldown credits. Follow
-   the project's MIT and Apache-2.0 reuse rules. Stop if a new license or a change
-   to a protected file is needed. Send proposed NOTICE changes to the maintainer.
+   Check the license from the matching tag and the pinned Rolldown credits. Builds
+   read both from `apps/desktop/local-runtime/mexerica/engine/licenses`, not from the
+   network. When Pi or Rolldown changes version, replace its file there with the
+   unmodified one from the new tag, named after the new version, and update its
+   SHA-256 in the inventory if the text changed. Follow the project's MIT and
+   Apache-2.0 reuse rules. Stop if a new license or a change to a protected file is
+   needed. Send proposed NOTICE changes to the maintainer.
 5. From the candidate's `apps/desktop`, run
    `node local-runtime/mexerica/engine/fingerprints.mjs`. This build-only command
    fetches the pinned inputs twice into separate temporary folders. It checks the

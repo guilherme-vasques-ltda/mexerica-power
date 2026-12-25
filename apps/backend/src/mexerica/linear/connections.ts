@@ -10,6 +10,7 @@ import { listPersonalCredentials } from '@/lib/personal-credentials'
 import { teamByosBindings } from '@/models'
 
 import { normalizeName } from '../connection-name-text'
+import { freeName } from '../official-mcp/names'
 
 import { linearGrants, linearItemLinks, linearKeys, linearToolUsage, ready } from './store'
 import { LINEAR_VERBS } from './types'
@@ -132,20 +133,6 @@ export const workspaceView = (
   newBots: grants.newBots,
   createdAt: binding.createdAt.toISOString(),
 })
-
-const nameKey = (name: string) => name.normalize('NFC').toLowerCase()
-
-/** The wanted name when no other account has it, else the first free "<wanted> N" from 2. */
-export function freeName(wanted: string, others: readonly string[]): string {
-  const taken = new Set(others.map(nameKey))
-
-  if (!taken.has(nameKey(wanted))) return wanted
-  for (let n = 2; ; n++) {
-    const candidate = `${wanted} ${String(n)}`
-
-    if (!taken.has(nameKey(candidate))) return candidate
-  }
-}
 
 const decode = (raw: string) => {
   try {

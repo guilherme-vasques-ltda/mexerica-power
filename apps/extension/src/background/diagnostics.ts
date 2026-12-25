@@ -17,7 +17,3 @@ export function recordDiag(level: DiagEvent['level'], message: string): void {
 export function recentDiagEvents(): DiagEvent[] {
   return [...events]
 }
-
-export function clearDiagEvents(): void {
-  events.length = 0
-}

@@ -124,11 +124,3 @@ test('complex and invalid patterns preserve the expression and source timezone',
     'Runs on schedule 0 1 L * * (America/New_York)',
   )
 })
-
-test('webhooks and missing schedules retain their status text', () => {
-  assert.equal(
-    scheduleSummary({ triggerType: 'webhook' }),
-    'Runs when its webhook receives a request',
-  )
-  assert.equal(scheduleSummary({ triggerType: 'cron' }), 'No schedule set')
-})

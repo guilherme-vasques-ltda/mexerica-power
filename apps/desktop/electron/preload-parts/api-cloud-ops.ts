@@ -3,7 +3,7 @@ import { ipcRenderer } from 'electron'
 
 import { withTranscriptTail } from '../agent/transcript-window.ts'
 
-import type { AgentProvider } from '../../src/types/runtime'
+import type { AgentStartArgs } from '../../src/api/agent-chat-types'
 import type { ListConversationsOptions } from '../agent/conversations-list'
 
 export const cloudOpsApi = {
@@ -108,16 +108,14 @@ export const cloudOpsApi = {
     ipcRenderer.invoke('atlas:useOnpremCluster', teamId, clusterId),
   atlasListOnpremClusters: (teamId: string) =>
     ipcRenderer.invoke('atlas:listOnpremClusters', teamId),
-  atlasEnrolOnpremCluster: (teamId: string, label: string, kubeconfig?: string) =>
-    ipcRenderer.invoke('atlas:enrolOnpremCluster', teamId, label, kubeconfig),
+  atlasEnrolOnpremCluster: (teamId: string, label: string) =>
+    ipcRenderer.invoke('atlas:enrolOnpremCluster', teamId, label),
   atlasOnpremClusterConnection: (teamId: string, clusterId: string) =>
     ipcRenderer.invoke('atlas:onpremClusterConnection', teamId, clusterId),
   atlasOnpremClusterAccess: (teamId: string, clusterId: string) =>
     ipcRenderer.invoke('atlas:onpremClusterAccess', teamId, clusterId),
   atlasSetOnpremClusterKubeconfig: (teamId: string, clusterId: string, kubeconfig: string) =>
     ipcRenderer.invoke('atlas:setOnpremClusterKubeconfig', teamId, clusterId, kubeconfig),
-  atlasRotateOnpremClusterToken: (teamId: string, clusterId: string) =>
-    ipcRenderer.invoke('atlas:rotateOnpremClusterToken', teamId, clusterId),
   atlasDeleteOnpremCluster: (teamId: string, clusterId: string) =>
     ipcRenderer.invoke('atlas:deleteOnpremCluster', teamId, clusterId),
   atlasListGrafanaInstances: (teamId: string) =>
@@ -202,40 +200,8 @@ export const cloudOpsApi = {
     ipcRenderer.invoke('atlas:listSentryAccounts', teamId),
   atlasUnbindSentry: (teamId: string, bindingId: string) =>
     ipcRenderer.invoke('atlas:unbindSentry', teamId, bindingId),
-  agentStart: (args: {
-    decisionReplyTo?: string
-    computerWait?: { intentId: string }
-    offlineComputerPolicy?: 'ask'
-    attachmentScope?: string
-    responsesAttachments?: { version: 1; receipt: string; turnId: string }
-    keepUnsent?: 'first' | 'turn'
-    agentRuntime?: AgentProvider
-    runtimeId?: string
-    streamId: string
-    sessionId: string
-    teamId?: string
-    messages: { role?: unknown }[]
-    baseIndex?: number
-    locale?: string
-    url?: string
-    // The workspace tab's bound kubeconfig context, sent as `X-Atlas-Kube-Context`
-    // so the agent passes it to typed K8s tools (port_forward_start, etc.) without guessing.
-    kubeContext?: string
-    canvasContext?: string
-    resume?: boolean
-    resumeFrom?: number
-    continueAfterInterruption?: boolean
-    resumeReason?: 'permission-decision' | 'approval-decision' | 'client-tool'
-    credentialAccess?: {
-      awsRoleIds: string[]
-      gcpServiceAccountIds: string[]
-      linodeAccountIds: string[]
-      hetznerAccountIds: string[]
-      betterStackIntegrationIds: string[]
-      tailscaleClientIds: string[]
-      zeaburIds: string[]
-    }
-  }) => ipcRenderer.invoke('agent:start', withTranscriptTail(args)),
+  agentStart: (args: Omit<AgentStartArgs, 'messages'> & { messages: { role?: unknown }[] }) =>
+    ipcRenderer.invoke('agent:start', withTranscriptTail(args)),
   agentSetVisibleSessions: (sessionIds: string[]) =>
     ipcRenderer.invoke('agent:setVisibleSessions', sessionIds),
   agentNotifyStopped: (args: Record<string, unknown>) =>

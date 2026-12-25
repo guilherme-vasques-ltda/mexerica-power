@@ -45,14 +45,17 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
       mounted.current = false
     }
   }, [])
-  const dispatchSend = (text: string) => {
+  const dispatchSend = (text: string, sessionId: string) => {
     const result = send(text)
     const fail = () => {
+      // The panel already emptied its box: the words go back there, to send again.
+      host.voice(sessionId, { type: 'transcript', text })
       if (mounted.current) setError(sky('I could not reach Mexerica. Nothing was done.'))
     }
 
     if (typeof result === 'boolean') {
-      setError(result ? null : sky('I could not reach Mexerica. Nothing was done.'))
+      if (result) setError(null)
+      else fail()
 
       return
     }
@@ -63,8 +66,14 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
   }
   const voice = useVoiceDictation({
     teamId,
-    onText: (text) => {
-      if (session.current) host.voice(session.current, { type: 'transcript', text })
+    // A take that ended on its own, at the longest one allowed, waits in the box instead.
+    onText: (text, { send: whole }) => {
+      if (session.current)
+        host.voice(session.current, {
+          type: 'transcript',
+          text,
+          ...(whole ? { send: true } : {}),
+        })
     },
   })
   const receive = useStableCallback((event: HostEvent) => {
@@ -86,7 +95,7 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
       case 'close':
         return
       case 'send':
-        dispatchSend(request.text)
+        dispatchSend(request.text, sessionId)
         break
       case 'settings':
         settingsDestination(request.part)
@@ -97,7 +106,7 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
         void voice.start()
         break
       case 'stopVoice':
-        if (session.current === sessionId) voice.stop()
+        if (session.current === sessionId) voice.stop({ send: true })
         break
       case 'cancelVoice':
         if (session.current === sessionId) voice.cancel()

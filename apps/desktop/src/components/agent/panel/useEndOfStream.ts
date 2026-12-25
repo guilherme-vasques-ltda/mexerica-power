@@ -14,9 +14,7 @@ type Acc = Pick<
   PanelCtx,
   | 'fireStopNotification'
   | 'deferEndUntilTextDrained'
-  | 'kubeContextRef'
   | 'pendingEndEffectsRef'
-  | 'queueTranscriptSync'
   | 'setTabs'
   | 'streamOwnersRef'
   | 'stoppedRunIdsRef'
@@ -26,16 +24,13 @@ type Acc = Pick<
   | 'textBuffersRef'
   | 'turnCompleteRef'
   | 'turnPausedRef'
-  | 'urlRef'
 >
 
 export function useEndOfStream(acc: Acc) {
   const {
     fireStopNotification,
     deferEndUntilTextDrained,
-    kubeContextRef,
     pendingEndEffectsRef,
-    queueTranscriptSync,
     setTabs,
     streamOwnersRef,
     stoppedRunIdsRef,
@@ -45,28 +40,8 @@ export function useEndOfStream(acc: Acc) {
     textBuffersRef,
     turnCompleteRef,
     turnPausedRef,
-    urlRef,
   } = acc
 
-  // Handles the trailing `end` event the main process emits after every
-  // stream. Decides between four outcomes:
-  //   1. Saw atlas-turn-complete → normal end, finalize the turn.
-  //   2. No turn-complete, pending client-side local tool calls → execute
-  //      them in Electron, append tool outputs, then submit the next request.
-  //   3. Saw atlas-turn-paused → the backend says it stopped the turn. The turn
-  //      is over: surface the reason it gave. No silent re-issue.
-  //   4. No terminal frame at all → the transport dropped mid-turn; resume the
-  //      same messages with a fresh streamId while MAX_AUTO_RESUME_ATTEMPTS
-  //      lasts (it refills whenever a stream delivers renderable output), then
-  //      surface an error the user can retry from.
-  // Errors that latched mid-stream (`evType === 'error'` or SSE error frame)
-  // skip auto-resume entirely — those have already populated tab.error.
-  //
-  // All decisions are made inside a single setTabs updater that first folds
-  // any pending text-buffer chunk into `prev`. Reading tabsRef.current after
-  // a `flushTextBuffer` would see pre-flush state because React batches the
-  // setTabs call, which would forward a truncated transcript to the backend
-  // on resume.
   // Thumbs feedback on an assistant message: optimistic tab-state update plus
   // a fire-and-forget persist. `rating: null` clears a previous vote. The
   // optional comment arrives on a second call from the thumbs-down dialog.
@@ -104,6 +79,11 @@ export function useEndOfStream(acc: Acc) {
     },
     [setTabs, teamId],
   )
+
+  // Handles the trailing `end` event the main process emits after every stream.
+  // All decisions are made inside a single setTabs updater that first folds
+  // any pending text-buffer chunk into `prev`: reading tabsRef.current after a
+  // flush would see pre-flush state because React batches the setTabs call.
   const handleEndEvent = useCallback(
     (streamId: string) =>
       runEndEvent(
@@ -117,9 +97,6 @@ export function useEndOfStream(acc: Acc) {
           stoppedRunIdsRef,
           pendingEndEffectsRef,
           teamIdRef,
-          urlRef,
-          kubeContextRef,
-          queueTranscriptSync,
           fireStopNotification,
           deferEndUntilTextDrained,
         },
@@ -135,9 +112,6 @@ export function useEndOfStream(acc: Acc) {
       stoppedRunIdsRef,
       pendingEndEffectsRef,
       teamIdRef,
-      urlRef,
-      kubeContextRef,
-      queueTranscriptSync,
       fireStopNotification,
       deferEndUntilTextDrained,
     ],

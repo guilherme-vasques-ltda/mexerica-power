@@ -52,7 +52,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('trigger usage turns', () => {
   })
 
   test('a turn that used two models counts once in the totals, its conversation and its fire', async () => {
-    const usage = await getTriggerUsage(TRIGGER, TEAM, 7, NOW)
+    const usage = await getTriggerUsage(TRIGGER, TEAM, NOW)
 
     expect(usage.totals.turns).toBe(1)
     expect(usage.sessions).toEqual([expect.objectContaining({ sessionId: 'fired', turns: 1 })])

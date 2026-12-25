@@ -2,16 +2,21 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 
+import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
+
+import { appLink } from '../app-link'
 
 import { mailSealingReady } from './accounts'
 import {
   LIMITS,
   MAIL_FEATURES,
   MAIL_VERSION,
+  SIGN_IN_PROVIDERS,
   actionBody,
   attachQuery,
+  completeSignInBody,
   connectBody,
   connectGmailBody,
   createDraftBody,
@@ -19,6 +24,7 @@ import {
   reopenBody,
   revisionQuery,
   sendBody,
+  startSignInBody,
   updateAccountBody,
   updateDraftBody,
 } from './contract'
@@ -27,12 +33,16 @@ import { gmailOffered } from './gmail-connection'
 import { safeType } from './message-view'
 import { activateMail, deactivateMail, mailActive, mailEnabled } from './plugin'
 import { createMailService } from './service'
+import { signInReturned } from './sign-in/flow'
+import { SIDES } from './sign-in/providers'
 
 import type { MailState } from './contract'
 import type { MailScope } from './plugin'
 import type { MailService } from './service'
 import type { PlatformAccess } from '../plugins/platform/routes'
 import type { Context } from 'hono'
+
+const SIGN_IN_RETURN = appLink('mail-sign-in-callback')
 
 type Env = { Variables: { userId: string } }
 
@@ -46,6 +56,7 @@ export const stateView = (active: boolean): MailState => ({
     version: MAIL_VERSION,
     providers: ['imap', ...(gmailOffered() ? (['gmail'] as const) : [])],
     features: [...MAIL_FEATURES],
+    signIn: SIGN_IN_PROVIDERS.filter((provider) => SIDES[provider].offered()),
   },
   active,
 })
@@ -69,6 +80,20 @@ export function createMailRoutes<V extends { userId: string }>(
     access.person(c.var as unknown as V)
     await next()
   })
+
+  // The provider's redirect, in the person's browser: only the app that started can use what it carries.
+  for (const provider of SIGN_IN_PROVIDERS)
+    app.get(`/oauth/${provider}/callback`, async (c) => {
+      if (!enabled()) throw new AppError(404, 'not_found', 'Not found')
+      c.header('Cache-Control', 'no-store')
+      c.header('Referrer-Policy', 'no-referrer')
+      const { code, state, error } = c.req.query()
+      const result = await signInReturned(provider, { code, state, error }).catch(() => ({
+        error: 'mail_sign_in_refused',
+      }))
+
+      return desktopCallbackResponse(c, SIGN_IN_RETURN, result)
+    })
 
   app.get('/v1/:teamId/state', async (c) => c.json(stateView(await mailActive(scopeOf(c)))))
   app.post('/v1/:teamId/activate', async (c) => c.json(stateView(await activateMail(scopeOf(c)))))
@@ -98,6 +123,16 @@ export function createMailRoutes<V extends { userId: string }>(
 
     return c.body(null, 204)
   })
+
+  app.post('/v1/:teamId/sign-in', zv('json', startSignInBody), async (c) =>
+    c.json(await service.startSignIn(scopeOf(c), c.req.valid('json'))),
+  )
+  app.post('/v1/:teamId/sign-in/complete', zv('json', completeSignInBody), async (c) =>
+    c.json({ account: await service.completeSignIn(scopeOf(c), c.req.valid('json')) }),
+  )
+  app.delete('/v1/:teamId/accounts/:id/sign-in', async (c) =>
+    c.json({ account: await service.leaveSignIn(scopeOf(c), c.req.param('id')) }),
+  )
 
   app.get('/v1/:teamId/accounts/:id/folders', async (c) =>
     c.json({ folders: await service.folders(scopeOf(c), c.req.param('id')) }),

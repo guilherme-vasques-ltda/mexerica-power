@@ -41,8 +41,6 @@ export type WhatsappMediaDeps = {
   bridge: (botId: string) => Bridge | null | Promise<Bridge | null>
   target?: (botId: string, chat: string, waId: string) => Promise<TranscriptTarget | null>
   numbers: { get(botId: string): Promise<WhatsappNumber | null> }
-  /** Where the bridge PUTs a pending file: this server's ticket link. */
-  address?: (fileId: string) => string
   /** Waits before asking a busy bridge again; a test passes a fake clock. */
   delay?: (ms: number) => Promise<void>
 }
@@ -90,7 +88,7 @@ async function stillWanted({ deps, number, target }: Attempt) {
 }
 
 async function saveOnce(attempt: Attempt): Promise<StoredMediaField | 'retry' | 'busy'> {
-  const { deps, ctx, number, event, target } = attempt
+  const { ctx, number, event, target } = attempt
   const at = new Date(Math.min(event.timestamp * 1000, now(ctx).getTime()))
   let file: StorageFile | null = null
   let ready: StorageFile | null = null
@@ -126,7 +124,7 @@ async function saveOnce(attempt: Attempt): Promise<StoredMediaField | 'retry' | 
           createdBy: { botSessionId: number.botId },
         })
 
-        return (deps.address ?? ticketUrl)(file._id)
+        return ticketUrl(file._id)
       },
     )
     const pending = file as StorageFile | null

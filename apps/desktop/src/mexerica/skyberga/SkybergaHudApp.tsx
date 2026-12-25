@@ -11,6 +11,8 @@ import { useContentSize, useHudSettings } from './hud-shell-hooks.ts'
 import { HudPoint } from './HudPoint'
 import { PointAndAskCard } from './PointAndAskCard'
 import { resolveSkybergaPreloadApi } from './preload-adapter.ts'
+import { CloseJob } from './JobResults'
+import { useEndedJobs } from './useEndedJobs.ts'
 import { SkybergaBar } from './SkybergaBar'
 import { SkybergaHudView } from './SkybergaHud'
 import { SkybergaUnavailable } from './SkybergaUnavailable'
@@ -36,8 +38,8 @@ export type SkybergaHudAppProps = {
   conversationId: string
   /** Ask main for a session when the panel opens and there is none. Off by default. */
   autoStart?: boolean
-  /** What was written in the panel goes to the conversation. Skyberga has no channel for it. */
-  onSend: (text: string) => void
+  /** What was written goes to the conversation; `back` returns it to the box when nothing was done. */
+  onSend: (text: string, back: () => void) => void
   /** Hide the panel. */
   onClose: () => void
   /** Open Settings › Skyberga at the Jev source or at the protected apps. */
@@ -76,7 +78,9 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
   const root = useContentSize(props.onContentSize)
   const settings = useHudSettings(api, focusAsked)
   const theme = useHudTheme(props.theme)
-  const crop = useHudCrop({ api, hud, now, onSend, setDraft })
+  // Nothing typed since is ever written over.
+  const send = (text: string) => onSend(text, () => setDraft((kept) => (kept.trim() ? kept : text)))
+  const crop = useHudCrop({ api, hud, now, onSend: send, setDraft })
   const { selection, preview } = crop
   const scene = snapshot
     ? `${snapshot.sessionId}/${String(snapshot.generation)}/${snapshot.state}`
@@ -89,7 +93,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
     cropNow.current = selection?.selectionId ?? null
   }, [selection])
   const dictation = useDictation({
-    // What was said only ever fills a box. Sending it is the person's own Enter or click.
+    // Main sends what was heard to the end. What arrives here waits in a box for the person.
     onText: useCallback(
       (text: string, options?: { pointing?: boolean }) => {
         const said = text.trim()
@@ -121,16 +125,17 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
   })
 
   const { bar } = props
+  const job = useEndedJobs(bar?.update, snapshot?.sessionId ?? null)
   const barState = barView({
     snapshot,
     refused: hud.refused,
     live,
     recording: voice?.recording,
-    update: bar?.update,
+    update: job.update,
   })
   const { open, small, setOpen, hover } = useBarShape(
     barState.attention || Boolean(props.localNotice) || crop.unsent,
-    `${snapshot?.state === 'paused_human' ? 'paused' : ''}/${String(bar?.update.home)}`,
+    `${snapshot?.state === 'paused_human' ? 'paused' : ''}/${String(bar?.update.home)}/${barState.results.map(({ text }) => text).join()}`,
     dictated,
   )
 
@@ -163,7 +168,8 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
       // With no session there is nothing to retry but the start itself.
       if (snapshot) hud.resume()
       else void hud.start()
-    } else if (action === 'protectedApps') onOpenSettings('protectedApps')
+    } else if (action === 'dismiss') hud.resume()
+    else if (action === 'protectedApps') onOpenSettings('protectedApps')
     else if (action === 'openSettings' || action === 'testKey') onOpenSettings('jev')
   }
 
@@ -196,7 +202,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
       onApproval={hud.answerApproval}
       onSend={(text) => {
         crop.forgetUnsent()
-        onSend(text)
+        send(text)
       }}
       onAction={onAction}
       onReleaseFocus={() => {
@@ -231,6 +237,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
           onOpen={setOpen}
           onMove={bar.onMove}
         >
+          {barState.toClose && <CloseJob onClose={job.close} />}
           {barState.ending && bar.onProof && (
             <HoldNotice ending={barState.ending} answer={bar.onProof} />
           )}

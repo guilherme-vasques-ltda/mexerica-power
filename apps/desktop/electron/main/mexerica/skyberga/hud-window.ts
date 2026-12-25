@@ -21,7 +21,6 @@ type HudOptions = {
   partition?: string
   onInputScope: (scope: HudInputScope) => void
   onUnavailable?: (win: BrowserWindow) => void
-  clickThrough?: boolean
   /** Main obtains cursor positions in Electron screen coordinates (DIP). */
   cursor?: () => Point
   workArea?: (bounds: Rectangle) => Rectangle | undefined
@@ -234,7 +233,6 @@ export function createSkybergaHudWindow(
     updateInputScope()
   }
 
-  if (options.clickThrough) setClickThrough(true)
   const ready = options.document === HUD_URL ? win.loadURL(HUD_URL) : win.loadFile(options.document)
 
   return {

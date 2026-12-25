@@ -4,26 +4,39 @@ export type GroupKey = 'overdue' | 'timed' | 'flexible' | 'later' | 'completed' 
 type Group = { key: GroupKey; items: Item[] }
 const priority: Record<Priority, number> = { high: 3, normal: 2, low: 1, none: 0 }
 
-function dateFormatter(zone: string) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: zone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
+const formatters = new Map<string, { day: Intl.DateTimeFormat; time: Intl.DateTimeFormat }>()
+
+/** Kept per time zone: building a formatter for every task costs more than drawing the list. */
+function formattersIn(zone: string) {
+  let kept = formatters.get(zone)
+
+  if (!kept) {
+    kept = {
+      day: new Intl.DateTimeFormat('en-CA', {
+        timeZone: zone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }),
+      time: new Intl.DateTimeFormat(undefined, {
+        timeZone: zone,
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }),
+    }
+    formatters.set(zone, kept)
+  }
+
+  return kept
 }
 
 export function dayIn(at: Date, zone: string): string {
-  return dateFormatter(zone).format(at)
+  return formattersIn(zone).day.format(at)
 }
 
 export function timeIn(instant: string, zone: string): string {
-  return new Intl.DateTimeFormat(undefined, {
-    timeZone: zone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(new Date(instant))
+  return formattersIn(zone).time.format(new Date(instant))
 }
 
 function sorted(
@@ -58,7 +71,7 @@ export function groupTasks(
 
   nextWeek.setUTCDate(nextWeek.getUTCDate() + 7)
   const until = nextWeek.toISOString().slice(0, 10)
-  const formatter = dateFormatter(zone)
+  const formatter = formattersIn(zone).day
   const entries = items.map((item) => {
     const timed = Boolean(item.due && 'instant' in item.due)
     const day =
@@ -110,7 +123,7 @@ function matches(item: Item, filter: string, day: string, today: string, until: 
 
 /** Done and total among today's tasks, for the progress bar. */
 export function todayProgress(items: readonly Item[], today: string, zone: string) {
-  const formatter = dateFormatter(zone)
+  const formatter = formattersIn(zone).day
   let done = 0
   let total = 0
 

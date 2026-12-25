@@ -20,9 +20,11 @@ import { ActivityDetailMenu } from '../../mexerica/activity-detail/ActivityDetai
 import { BergaFace, bergaSummary, bergaTitle } from '../../mexerica/berga/summary'
 import { TowerSidePanel, TowerToggle } from '../../mexerica/berga/TowerSide'
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
+import { InterviewMenuItem } from '../../mexerica/bot-interview/InterviewEntry'
 import { TopicHeadingBot } from '../../mexerica/bot-topics/TopicHeadingBot'
 import { useBotTopicOf } from '../../mexerica/bot-topics/topicOf'
 import { useBotTopicName } from '../../mexerica/bot-topics/topics'
+import { ChatSummaryButton } from '../../mexerica/chat-summary/ChatSummaryButton'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
 import { ProjectCommandsDock } from '../../mexerica/project-workspaces/commands-dock.ts'
 
@@ -223,6 +225,14 @@ export function WorkspaceAgentPane({
               onOpenComputers={() => openSettingsSection('workspace.computers')}
             />
           )}
+          {savedSessionId && (
+            <ChatSummaryButton
+              teamId={teamId}
+              sessionId={savedSessionId}
+              kind="agent"
+              visible={foreground && !ws.mainPageOpen && !workspaceExpanded}
+            />
+          )}
           {selectedSessionId && <ActivityDetailMenu />}
           {savedSessionId && !berga && !topicBot && (
             <SessionHeaderMenu
@@ -237,7 +247,18 @@ export function WorkspaceAgentPane({
               onRename={() => setRenamingSessionId(savedSessionId)}
               onFork={() => setAgentSidebarPendingFork(savedSessionId)}
               canFork={!selectedSessionReadOnly && !project.managed}
-              projectMenu={project.menu}
+              projectMenu={
+                <>
+                  {mayRename && (
+                    <InterviewMenuItem
+                      teamId={teamId}
+                      sessionId={savedSessionId}
+                      name={currentHeading.title}
+                    />
+                  )}
+                  {project.menu}
+                </>
+              }
               onClosePane={pane?.split ? pane.closePane : undefined}
               summaryInMenu={tight}
             />

@@ -12,6 +12,7 @@ import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
 import { useLinkOnlyRowMenu, useWorkspaceRowLink } from '../lib/workspaceRowLink'
 
+import { CenteredError, CenteredLoading } from './CenteredPanels'
 import { useResetOnKey } from './useResetOnKey'
 
 import type { Column } from '../components/Table'
@@ -166,21 +167,11 @@ export function RepositoryHomeView({
   ]
 
   if (error) {
-    return (
-      <div className="flex-1 flex items-center justify-center px-4">
-        <div className="text-error text-[12.5px] max-w-lg text-center whitespace-pre-wrap">
-          {error}
-        </div>
-      </div>
-    )
+    return <CenteredError message={error} surface="repository_home_error" />
   }
 
   if (installations === null) {
-    return (
-      <div className="flex-1 flex items-center justify-center text-tertiary text-[12.5px]">
-        {t('Loading…')}
-      </div>
-    )
+    return <CenteredLoading />
   }
 
   return (

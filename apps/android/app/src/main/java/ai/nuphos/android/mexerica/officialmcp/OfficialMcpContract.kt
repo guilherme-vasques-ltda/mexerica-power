@@ -55,6 +55,7 @@ object OfficialMcpContract {
         Known("rankagents", "Rank Agents", "research", R.string.mexerica_official_mcp_text_rankagents, "rankagents.png", "rankagents.app"),
         Known("bling", "Bling", "sales", R.string.mexerica_official_mcp_text_bling, "bling.png", "mcp.bling.com.br"),
         Known("monid", "Monid", "research", R.string.mexerica_official_mcp_text_monid, "monid.png", "clerk.app.monid.ai"),
+        Known("clerk", "Clerk", "infrastructure", R.string.mexerica_official_mcp_text_clerk, "clerk.png", "clerk.clerk.com"),
         Known("neon", "Neon", "infrastructure", R.string.mexerica_official_mcp_text_neon, "neon-light.svg", "mcp.neon.tech", logoDark = "neon-dark.svg", step = R.string.mexerica_official_mcp_step_neon),
     )
 

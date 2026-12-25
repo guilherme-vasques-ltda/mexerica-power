@@ -16,7 +16,8 @@ import {
   MAX_PENDING_PER_MEMBER,
   composioConnections,
 } from './composio-connections'
-import { departPair, reconcileDepartures } from './composio-departures'
+import { departPair } from './composio-departure-pair'
+import { reconcileDepartures } from './composio-departures'
 import { assertCurrentConnection } from './composio-google-migrated'
 import { revocations } from './composio-revocation-queue'
 import {

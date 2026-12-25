@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { matchModels } from '../../../mexerica/mention/modelHint.ts'
+import { mentionQuery } from '../../../mexerica/mention/query.ts'
+
 import {
   deviceDetail,
   matchDevices,
   matchMembers,
-  matchModels,
   matchSessions,
-  mentionQuery,
   sessionMentionUrl,
 } from './composerMention.ts'
 

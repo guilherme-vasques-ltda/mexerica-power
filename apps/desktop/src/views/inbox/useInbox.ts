@@ -13,6 +13,7 @@ import { localizedServerError } from '../../mexerica/serverErrors.ts'
 
 import { answeredIn, inboxCount } from './inboxItems.ts'
 import { inboxListingQuery } from './inboxListing.ts'
+import { answerFailed, dropUnsent } from './unsentAnswers.ts'
 
 import type { DecisionAnswer } from '../../api/agent-chat-types'
 import type { AgentConversation } from '../../api/agent-types'
@@ -65,6 +66,7 @@ export function answeringInbox<T>(requestId: string | undefined, send: Promise<T
   emit()
   send.then(
     () => {
+      dropUnsent(requestId)
       if (!answered.has(requestId)) return
       answered.set(requestId, Date.now() + ANSWER_HOLD_MS)
       emit()
@@ -79,6 +81,7 @@ export function answeringInbox<T>(requestId: string | undefined, send: Promise<T
         requestId,
         code === 'suggestion_changed' ? localizedServerError(code, message) : message,
       )
+      answerFailed(requestId, code)
       emit()
     },
   )

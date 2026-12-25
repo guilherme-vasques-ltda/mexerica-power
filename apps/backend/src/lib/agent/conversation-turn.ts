@@ -17,6 +17,7 @@ import { mayDeliverBotTopicRelay } from '@/mexerica/bot-topics/relay-authorizati
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { standingEmptyReplyNotes } from '@/mexerica/empty-reply/standing'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
+import { noteItemJobFailed } from '@/mexerica/item-jobs/store'
 import { settleNewsRuns } from '@/mexerica/news-only/runs'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
@@ -421,7 +422,6 @@ export async function runTurn(
         turnId: head.id,
         lastTurnText: head.renderedText,
         turnStartedAt,
-        scheduledTriggerId,
         source,
       })
 
@@ -457,6 +457,10 @@ export async function reportUndelivered(
 ): Promise<void> {
   heldOver(data.userId, data.targetSessionId, messages)
   await recordFailedFires(error, messages)
+  await noteItemJobFailed(
+    data.targetSessionId,
+    messages.map(({ id }) => id),
+  )
   for (const message of messages) {
     const senderId = message.metadata?.sourceSessionId
 

@@ -34,8 +34,7 @@ export type InstructionListing = {
   personal: SerializedInstruction[]
   canManageTeam: boolean
   limits: typeof INSTRUCTION_LIMITS
-  /** Absent from a server that predates the team response style. */
-  responseStyle?: EffectiveResponseStyle
+  responseStyle: EffectiveResponseStyle
 }
 
 export function serializeInstruction(doc: AgentInstruction): SerializedInstruction {

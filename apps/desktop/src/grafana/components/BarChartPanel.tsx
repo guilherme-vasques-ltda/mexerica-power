@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { t } from '../../i18n'
 import { colorFor, formatValue } from '../format'
 
 import type { DataFrame } from '../types'
@@ -13,9 +14,11 @@ type Props = {
 
 export function BarChartPanel({ frames, unit }: Props) {
   const bars = useMemo(() => buildBars(frames), [frames])
+  const empty = bars.length === 0
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
 
+  // The measured element only exists while there is data.
   useEffect(() => {
     const el = ref.current
 
@@ -28,12 +31,12 @@ export function BarChartPanel({ frames, unit }: Props) {
     ro.observe(el)
 
     return () => ro.disconnect()
-  }, [])
+  }, [empty])
 
-  if (bars.length === 0) {
+  if (empty) {
     return (
       <div className="absolute inset-0 flex items-center justify-center text-tertiary text-[12px]">
-        No data
+        {t('No data')}
       </div>
     )
   }

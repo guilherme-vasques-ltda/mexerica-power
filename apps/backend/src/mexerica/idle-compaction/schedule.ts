@@ -1,7 +1,5 @@
 // Idle warm compaction scheduling (MEP-1208): resolves recurring schedules and
 // latest turn context, evaluates policy guards, and persists/cancels intents.
-import { ObjectId } from 'mongodb'
-
 import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { hasQueuedTranscriptMessage } from '@/lib/agent/pending-queue'
@@ -17,8 +15,6 @@ import { evaluateIdleWarmCompaction, IDLE_COMPACTION_SOURCE, isCompactCommandTex
 import { cancelPendingCompactions, enqueueIdleCompaction } from './store'
 
 import type { IdleCompactionSource } from './store'
-
-export { IDLE_COMPACTION_SOURCE } from './policy'
 
 export type RecurringNextRun = {
   source: IdleCompactionSource
@@ -38,10 +34,7 @@ export type ScheduleIdleCompactionParams = {
   turnId: string
   lastTurnText?: string
   turnStartedAt?: Date
-  lastTurnCompletedAt?: Date
-  scheduledTriggerId?: string
   source?: string
-  now?: Date
 }
 
 function nextCronDate(
@@ -67,42 +60,16 @@ function nextCronDate(
   }
 }
 
+/** The soonest run of any automation of the conversation, whichever one ran this turn. */
 export async function resolveRecurringNextRun(
   sessionId: string,
-  scheduledTriggerId: string | undefined,
   now = new Date(),
 ): Promise<RecurringNextRun | null> {
-  if (scheduledTriggerId && ObjectId.isValid(scheduledTriggerId)) {
-    const trigger = await agentTriggers().findOne({
-      _id: new ObjectId(scheduledTriggerId),
-      enabled: true,
-      triggerType: 'cron',
-      targetSessionId: sessionId,
-    })
-
-    if (
-      trigger?.cronExpression &&
-      (!trigger.expiresAt || trigger.expiresAt.getTime() > now.getTime())
-    ) {
-      const next = nextCronDate(
-        trigger.cronExpression,
-        trigger.timeZone,
-        sessionId,
-        scheduledTriggerId,
-        now,
-      )
-
-      if (next)
-        return { source: 'cron_trigger', sourceId: scheduledTriggerId, nextScheduledRunAt: next }
-    }
-  }
-
-  // Fallback for cron-bound sessions when a turn carried multiple messages or a human spoke last.
   const cronTriggers = await agentTriggers()
     .find({ enabled: true, triggerType: 'cron', targetSessionId: sessionId })
     .limit(20)
     .toArray()
-  let earliestCron: RecurringNextRun | null = null
+  let earliest: RecurringNextRun | null = null
 
   for (const trigger of cronTriggers) {
     if (!trigger._id || !trigger.cronExpression) continue
@@ -110,18 +77,20 @@ export async function resolveRecurringNextRun(
     const triggerId = trigger._id.toHexString()
     const next = nextCronDate(trigger.cronExpression, trigger.timeZone, sessionId, triggerId, now)
 
-    if (next && (!earliestCron || next.getTime() < earliestCron.nextScheduledRunAt.getTime())) {
-      earliestCron = { source: 'cron_trigger', sourceId: triggerId, nextScheduledRunAt: next }
+    if (next && (!earliest || next.getTime() < earliest.nextScheduledRunAt.getTime())) {
+      earliest = { source: 'cron_trigger', sourceId: triggerId, nextScheduledRunAt: next }
     }
   }
-  if (earliestCron) return earliestCron
 
   const activeLoop = await loops().findOne(
     { sessionId, status: 'active', nextCheckAt: { $gt: now } },
     { sort: { nextCheckAt: 1 } },
   )
 
-  if (activeLoop?.nextCheckAt) {
+  if (
+    activeLoop?.nextCheckAt &&
+    (!earliest || activeLoop.nextCheckAt.getTime() < earliest.nextScheduledRunAt.getTime())
+  ) {
     return {
       source: 'loop',
       sourceId: activeLoop._id.toHexString(),
@@ -129,7 +98,7 @@ export async function resolveRecurringNextRun(
     }
   }
 
-  return null
+  return earliest
 }
 
 /**
@@ -165,8 +134,7 @@ export async function maybeScheduleIdleWarmCompaction(
     return { scheduled: false, reason: 'last_turn_was_compact' }
   }
 
-  const now = params.now ?? new Date()
-  const completedAt = params.lastTurnCompletedAt ?? now
+  const now = new Date()
   const conversation = await getConversationBySessionId(params.sessionId)
 
   if (!conversation) return { scheduled: false, reason: 'conversation_missing' }
@@ -175,7 +143,7 @@ export async function maybeScheduleIdleWarmCompaction(
   if (provider !== 'claude-code') return { scheduled: false, reason: 'unsupported_provider' }
   if (conversation.archivedAt) return { scheduled: false, reason: 'conversation_archived' }
 
-  const recurring = await resolveRecurringNextRun(params.sessionId, params.scheduledTriggerId, now)
+  const recurring = await resolveRecurringNextRun(params.sessionId, now)
 
   if (!recurring) return { scheduled: false, reason: 'not_recurring_same_session' }
 
@@ -185,14 +153,10 @@ export async function maybeScheduleIdleWarmCompaction(
     params.turnStartedAt,
   )
   const decision = evaluateIdleWarmCompaction({
-    enabled: config.mexericaIdleWarmCompaction,
-    provider,
-    archived: Boolean(conversation.archivedAt),
     lastTurnText: params.lastTurnText,
-    isRecurringSameSession: true,
     nextScheduledRunAt: recurring.nextScheduledRunAt,
     contextTokens: usage.contextTokens,
-    lastTurnCompletedAt: completedAt,
+    lastTurnCompletedAt: now,
     now,
     rawUsage: usage.rawUsage,
   })

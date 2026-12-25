@@ -2,7 +2,9 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
-export const RECEIPT_WINDOW_MS = 86_400_000
+import { base, id, update } from '../personal-tasks/command'
+import { civilDay } from '../personal-tasks/due'
+
 export const MAX_RECEIPTS = 4_000
 export const MAX_PEOPLE = 500
 const MAX_DATES = 20
@@ -20,16 +22,6 @@ export function validMonthDay(month: number, day: number, year: number | null) {
   return day >= 1 && day <= last
 }
 
-export const civilDay = z
-  .string()
-  .regex(/^[1-9]\d{3}-\d{2}-\d{2}$/u)
-  .refine((value) => {
-    const parsed = new Date(`${value}T00:00:00Z`)
-
-    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
-  })
-
-const id = z.string().uuid()
 const label = z.string().trim().min(1).max(80)
 const namedDate = z
   .object({
@@ -81,12 +73,6 @@ export const fields = z
   })
   .strict()
 
-const base = {
-  id,
-  opId: z.string().regex(/^\d{13}-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u),
-}
-const update = { ...base, baseRev: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER) }
-
 export const operation = z.discriminatedUnion('kind', [
   z.object({ ...base, kind: z.literal('person.create'), fields }).strict(),
   z.object({ ...update, kind: z.literal('person.edit'), fields }).strict(),
@@ -95,7 +81,6 @@ export const operation = z.discriminatedUnion('kind', [
 
 export type Operation = z.infer<typeof operation>
 export type Fields = z.infer<typeof fields>
-export type LogEntry = z.infer<typeof logEntry>
 export type Person = Fields & { id: string; rev: number }
 export type Snapshot = { revision: number; people: Person[] }
 export type Result = { revision: number }

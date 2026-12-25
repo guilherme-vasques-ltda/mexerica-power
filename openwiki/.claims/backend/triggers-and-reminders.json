@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e551d176eaeb3c5c6b9f187d348dbb59f66f10799274e5978c153859f36fadf0",
+  "pageVersion": "sha256:a2fd77214dde4e53e1a18a853637afa7ada47ac36a128e7ae91b01284a83180b",
   "claims": [
     {
       "id": "claim_ed8e2b40ad894d2d9f3080bf649860b2",
-      "statement": "Triggers are of type cron or webhook and are created with a name, schedule and time zone, a target conversation every fire is delivered into, a message template, optional expiry, an idempotency key, a webhook minimum interval and payload filters.",
+      "statement": "Triggers are of type cron, webhook or composio and are created with a name, schedule and time zone, a target conversation every fire is delivered into, a message template, optional expiry, an idempotency key, a webhook minimum interval and payload filters.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
-          "version": "repo-file-v1:sha256:b1a8cdd5665d8d6e57bcbb60b6a27c396773449f91d9fe28533733bb093804f7"
+          "version": "repo-file-v1:sha256:2dbc423d4c055783c2be42d4016c00087362b2bbc713b91a330cb2824c0ae4c6"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
-          "version": "repo-file-v1:sha256:b890a7f4034ea7d98837c9b7287605701de955c1d808035ea77d1aa0f8f8facf"
+          "version": "repo-file-v1:sha256:2ef4fad5217e6deafe42a6546fa01fc0c9d71d1a9dcb3499322f6549095f8b20"
         }
       ]
     },
@@ -28,21 +28,21 @@
     },
     {
       "id": "claim_f5cfcf83bfa14c04b8f80038358f1d04",
-      "statement": "The trigger executor hands a fire to its bound conversation, starting a turn or parking it behind a running turn where identical parked fires coalesce; fires are attributed to the Trigger and templates expose trigger.* and payload.* context.",
+      "statement": "The trigger executor hands a fire to its bound conversation and resolves once it is accepted, started or parked behind the running turn; templates always get trigger.* context, and payload.* for a webhook body.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
-          "version": "repo-file-v1:sha256:afa755e610876830d2d6c5e0fda95266f50e4dfe937709d40d944140c41d3238"
+          "version": "repo-file-v1:sha256:28f940cf20bc9e269974c620040b9964e4db6e05307b695e34ec74ff57276011"
         }
       ]
     },
     {
       "id": "claim_d1bbe8bb97a1450bbdeeaef81e5e7de4",
-      "statement": "Webhook triggers are authenticated by a shared secret in the X-Webhook-Secret header compared in constant time, chosen over HMAC for senders that cannot sign.",
+      "statement": "Webhook triggers accept a provider HMAC signature, a GitLab token, a Bearer token, or the legacy shared secret in the X-Webhook-Secret header or the ?secret= query.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/webhooks.ts",
-          "version": "repo-file-v1:sha256:e39a5c3b25c2b0fd3bbb57a7104172c300b39ed34b4d534f6ac4909a365854d0"
+          "version": "repo-file-v1:sha256:e7f3281cb20036825be99c84f6e07a9badc4c461a1a87fac94ba5b362ce419a6"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-held-claim.ts#L5-L24",
-          "version": "repo-lines-v1:sha256:d06f6dfc4330341a05c704c969f2a8cc1a1b9c8bd4f1ceda10d612689e3e54e4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZTEzNWJhYjQ0ZWNhYmQ3YTE1NzViYWEzNDg4ZGRkNzljMmFkMmIyNzU1NmNmZGExMjJhMjUzYjg2MmFjZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2ZDRmNWRmNGQ2ZTFlZGUyY2U0YjNjNzMzMzUwYjhkNTQ3MjEwNGYyMWQwZTIxNWUwNmM2YzE1YjBjNzI2MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkMTcwNjc4Mzg2ZTEwYzgwZjgxODFiMGQyNTU5N2JlYjE2MDc3ZjRhNjQ3N2JmNWY3OGUxZDhlZDdlZjhmOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0ODQzMjhkZDZhZjI4ZjY4MzU1YjE2MzAyNTlkYmRiZGM1MTA4NjE4MDcxYmJjODg0OWJiZWE0ZGUyNWM1ODYifQ"
+          "version": "repo-lines-v1:sha256:8abd7af88af7a4b9afeb7e2155ed5bf955e312bfa30fa9d7caad0cd17331337b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZTEzNWJhYjQ0ZWNhYmQ3YTE1NzViYWEzNDg4ZGRkNzljMmFkMmIyNzU1NmNmZGExMjJhMjUzYjg2MmFjZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0YzYyOTcyNmRlOTBiMGNlYTU1NTY1ZGE0ZDQ4NzYyYmY3ZGYwMjYzNTQ4YzQ2MTljOTM0NDY0ZTUwM2FmOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkMTcwNjc4Mzg2ZTEwYzgwZjgxODFiMGQyNTU5N2JlYjE2MDc3ZjRhNjQ3N2JmNWY3OGUxZDhlZDdlZjhmOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmY2ZlYTZkNWEzMTJhNDk1N2NhZWEzN2JlZDYyNDU4ZjQ1MGE1ZjkzNzllZjQyNTczYTIyYTQ1MTQ0YzQ5NmIifQ"
         }
       ]
     },
@@ -160,11 +160,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-run-anomalies.ts",
-          "version": "repo-file-v1:sha256:cfbf5753f0c60a17648af224139bc56be88d1fc7560dc685ca5b937401434672"
+          "version": "repo-file-v1:sha256:a373524eed73fa0d48ae50f696f4e6bdfbb0218167a9b641d2098e32747a7d1f"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-lost-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:105a0a023a0ae736a5f7708b434952cb9153a235f0102352471fcd4154368f6c"
+          "version": "repo-file-v1:sha256:002caba08b190e9bf8ae6c5c8f71bec494ac78e3ec2903da61feb1a59ea80a21"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/home/automation-anomalies-retention.mongo.test.ts",
@@ -186,31 +186,31 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/calendar/OccurrenceDetails.tsx",
-          "version": "repo-file-v1:sha256:07bcde6fe944647d2b5b87a675577b9963ee9d1cebbaa8b2bbd768c14e7e1402"
+          "version": "repo-file-v1:sha256:063302c72ce155ecb7af29b8c7e49d015f3f4c9713add18c55b491cda13b7750"
         }
       ]
     },
     {
       "id": "claim_b268b24cbc519491de97f874ca713a5f",
-      "statement": "The trigger executor hands a fire to its bound conversation, starting a turn or parking it behind a running turn where identical parked fires coalesce; fires are attributed to the Trigger and templates expose trigger.* and payload.* context.",
+      "statement": "The trigger executor hands a fire to its bound conversation and resolves once it is accepted, started or parked behind the running turn; templates always get trigger.* context, and payload.* for a webhook body.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
-          "version": "repo-file-v1:sha256:afa755e610876830d2d6c5e0fda95266f50e4dfe937709d40d944140c41d3238"
+          "version": "repo-file-v1:sha256:28f940cf20bc9e269974c620040b9964e4db6e05307b695e34ec74ff57276011"
         }
       ]
     },
     {
       "id": "claim_45ef178f53d571c7cb969207c7c73437",
-      "statement": "Triggers are of type cron or webhook and are created with a name, schedule and time zone, a target conversation every fire is delivered into, a message template, optional expiry, an idempotency key, a webhook minimum interval and payload filters.",
+      "statement": "Triggers are of type cron, webhook or composio and are created with a name, schedule and time zone, a target conversation every fire is delivered into, a message template, optional expiry, an idempotency key, a webhook minimum interval and payload filters.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
-          "version": "repo-file-v1:sha256:b1a8cdd5665d8d6e57bcbb60b6a27c396773449f91d9fe28533733bb093804f7"
+          "version": "repo-file-v1:sha256:2dbc423d4c055783c2be42d4016c00087362b2bbc713b91a330cb2824c0ae4c6"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
-          "version": "repo-file-v1:sha256:b890a7f4034ea7d98837c9b7287605701de955c1d808035ea77d1aa0f8f8facf"
+          "version": "repo-file-v1:sha256:2ef4fad5217e6deafe42a6546fa01fc0c9d71d1a9dcb3499322f6549095f8b20"
         }
       ]
     },
@@ -226,11 +226,11 @@
     },
     {
       "id": "claim_fbc7b0743aa4a767069c642dfeadab36",
-      "statement": "Webhook triggers are authenticated by a shared secret in the X-Webhook-Secret header compared in constant time, chosen over HMAC for senders that cannot sign.",
+      "statement": "Webhook triggers accept a provider HMAC signature, a GitLab token, a Bearer token, or the legacy shared secret in the X-Webhook-Secret header or the ?secret= query.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/webhooks.ts",
-          "version": "repo-file-v1:sha256:e39a5c3b25c2b0fd3bbb57a7104172c300b39ed34b4d534f6ac4909a365854d0"
+          "version": "repo-file-v1:sha256:e7f3281cb20036825be99c84f6e07a9badc4c461a1a87fac94ba5b362ce419a6"
         }
       ]
     },
@@ -240,7 +240,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-held-claim.ts#L5-L24",
-          "version": "repo-lines-v1:sha256:d06f6dfc4330341a05c704c969f2a8cc1a1b9c8bd4f1ceda10d612689e3e54e4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZTEzNWJhYjQ0ZWNhYmQ3YTE1NzViYWEzNDg4ZGRkNzljMmFkMmIyNzU1NmNmZGExMjJhMjUzYjg2MmFjZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2ZDRmNWRmNGQ2ZTFlZGUyY2U0YjNjNzMzMzUwYjhkNTQ3MjEwNGYyMWQwZTIxNWUwNmM2YzE1YjBjNzI2MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkMTcwNjc4Mzg2ZTEwYzgwZjgxODFiMGQyNTU5N2JlYjE2MDc3ZjRhNjQ3N2JmNWY3OGUxZDhlZDdlZjhmOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0ODQzMjhkZDZhZjI4ZjY4MzU1YjE2MzAyNTlkYmRiZGM1MTA4NjE4MDcxYmJjODg0OWJiZWE0ZGUyNWM1ODYifQ"
+          "version": "repo-lines-v1:sha256:8abd7af88af7a4b9afeb7e2155ed5bf955e312bfa30fa9d7caad0cd17331337b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZTEzNWJhYjQ0ZWNhYmQ3YTE1NzViYWEzNDg4ZGRkNzljMmFkMmIyNzU1NmNmZGExMjJhMjUzYjg2MmFjZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0YzYyOTcyNmRlOTBiMGNlYTU1NTY1ZGE0ZDQ4NzYyYmY3ZGYwMjYzNTQ4YzQ2MTljOTM0NDY0ZTUwM2FmOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkMTcwNjc4Mzg2ZTEwYzgwZjgxODFiMGQyNTU5N2JlYjE2MDc3ZjRhNjQ3N2JmNWY3OGUxZDhlZDdlZjhmOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmY2ZlYTZkNWEzMTJhNDk1N2NhZWEzN2JlZDYyNDU4ZjQ1MGE1ZjkzNzllZjQyNTczYTIyYTQ1MTQ0YzQ5NmIifQ"
         }
       ]
     },

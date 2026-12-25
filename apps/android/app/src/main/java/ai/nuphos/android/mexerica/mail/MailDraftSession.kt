@@ -282,7 +282,9 @@ class MailDraftSession(
 
         /** The refusals that say for certain the message did not leave. */
         val NOT_SENT = setOf(
-            "mail_sign_in_failed", "mail_unreachable", "mail_gmail_unreachable", "mail_host_not_allowed",
+            "mail_sign_in_failed", "mail_unreachable", "mail_gmail_unreachable", "mail_gmail_reconnect", "mail_gmail_off",
+            "mail_sign_in_again", "mail_access_send", "mail_access_organize", "mail_outlook_unreachable", "mail_outlook_off",
+            "mail_host_not_allowed",
             "mail_account_limit", "mail_inactive", "mail_not_found", CHANGED, "mail_send_refused", "mail_too_large", "mail_busy",
         )
     }

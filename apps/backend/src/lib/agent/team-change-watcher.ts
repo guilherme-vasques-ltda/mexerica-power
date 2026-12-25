@@ -2,6 +2,9 @@ import { errorMessage, logEvent } from '@/lib/observability'
 
 import type { ChangeStream, ChangeStreamDocument, Document } from 'mongodb'
 
+/** How long an idle stream's read waits in Mongo: no longer than the driver's own 10 s health check. */
+export const CHANGE_WAIT_MS = 10_000
+
 /** Shares a Mongo cursor across a replica's subscribers. Cursor faults stay within this source. */
 export function teamChangeWatcher<Doc extends Document, Change>(
   open: () => ChangeStream<Doc>,

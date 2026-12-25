@@ -34,7 +34,8 @@
     <string name="mexerica_official_mcp_text_rankagents">Análisis y rankings de herramientas de IA. Solo lectura.</string>
     <string name="mexerica_official_mcp_text_bling">Productos, stock, pedidos, facturas y cuentas en Bling. Solo lectura.</string>
     <string name="mexerica_official_mcp_text_monid">Catálogo de herramientas, precios y saldo en Monid. Solo lectura.</string>
-    <string name="mexerica_official_mcp_text_neon">Las ramas de un proyecto de Neon. Solo lectura.</string>
+    <string name="mexerica_official_mcp_text_clerk">Las aplicaciones de tu espacio de trabajo de Clerk. Solo lectura.</string>
+    <string name="mexerica_official_mcp_text_neon">Ramas, bases de datos y SQL de un proyecto de Neon. Los Bots también pueden hacer cambios.</string>
     <string name="mexerica_official_mcp_step_neon">En la página de Neon, elegí “One project” y dejá Branches seleccionado.</string>
     <string name="mexerica_official_mcp_error_neon">Neon no confirmó el acceso a un solo proyecto, así que no se conectó nada. Intentá de nuevo y elegí “One project”.</string>
     <string name="mexerica_official_mcp_off">Aún no está activado</string>

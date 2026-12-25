@@ -6,11 +6,7 @@ import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 
 import { MEXERICA_TEAM_DATA } from '../../team-data/registry'
-import {
-  PLUGIN_PLATFORM_DATA,
-  portableInstances,
-  restoredRow,
-} from '../../team-data/plugin-platform-data'
+import { PLUGIN_PLATFORM_DATA } from '../../team-data/plugin-platform-data'
 
 import { decide, permissionKey } from './policy'
 import { COLLECTION, PluginStoreConflict, PluginStoreCorrupt, pluginStore } from './store'
@@ -151,29 +147,12 @@ describe('plugin instance store', () => {
     ).rejects.toThrow(RangeError)
   })
 
-  test('the registry lists the collection and export carries no grant or credential', async () => {
+  test('the registry lists the collection and never exports it', async () => {
     expect(MEXERICA_TEAM_DATA.some((e) => e.collection === COLLECTION)).toBe(true)
     expect(entry!.exported).toBe(false)
     await pluginStore.update(key(teamA, 'user', alice), 1, {
       approved: ['read:notes'],
       consents: [{ by: alice, at: new Date(), fingerprint: 'fp' }],
-    })
-    const portable = await portableInstances(teamA)
-
-    expect(portable).toEqual([
-      { pluginId: 'acme.notes', instanceId: 'main', declarationVersion: '1.0.0' },
-    ])
-    expect(JSON.stringify(portable)).not.toMatch(/approved|denied|consent|alice|fp/)
-    const restored = await pluginStore.create({
-      ...restoredRow(teamB, portable[0]!),
-      instanceId: 'restored',
-    })
-
-    expect(restored).toMatchObject({
-      desired: 'inactive',
-      effective: 'inactive',
-      approved: [],
-      consents: [],
     })
   })
 
@@ -188,7 +167,7 @@ describe('plugin instance store', () => {
 
     await entry!.eraseTeam!(teamA)
     expect(await count({ teamId: teamA })).toBe(0)
-    expect(await count({ teamId: teamB })).toBe(2)
+    expect(await count({ teamId: teamB })).toBe(1)
     await entry!.eraseTeam!(teamB)
     expect(await count({ teamId: teamB })).toBe(0)
   })

@@ -16,10 +16,9 @@ import { PROVIDERS } from './binding-access-providers'
 import { Button } from './ui/button'
 import { toast } from './ui/toast'
 
-import type { BindingAccessProvider } from './binding-access-providers'
+import type { BindingAccessProvider, ProviderConfig } from './binding-access-providers'
 import type { BindingAccess, TeamMember } from '../types'
 
-export { AllowListSelect } from './binding-access-allow-list'
 export type { BindingAccessProvider } from './binding-access-providers'
 
 const SHARE_LABELS = {
@@ -52,7 +51,7 @@ export function BindingAccessSection({
   refreshKey?: number
   onAccessChanged?: (access: BindingAccess) => void
 }) {
-  const config = PROVIDERS[provider]
+  const config: ProviderConfig = PROVIDERS[provider]
   const [members, setMembers] = useState<TeamMember[]>([])
   const [memberAllowList, setMemberAllowList] = useState<string[]>([])
   const [loadedAccess, setLoadedAccess] = useState<BindingAccess | null>(null)

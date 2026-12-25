@@ -5,11 +5,11 @@
     <string name="team_role_viewer">Przeglądarka</string>
     <string name="team_role_summary_administrator">Wszystko, co może zrobić redaktor, plus członkowie, integracje i ustawienia zespołu.</string>
     <string name="team_role_summary_editor">Edytuje współdzieloną pracę zespołu i korzysta z jego danych uwierzytelniających, ale nie może łączyć integracji ani zarządzać członkami.</string>
-    <string name="team_role_summary_viewer">Widzi pracę zespołu, rozmawia z Bots i uruchamia zapytania do bazy danych w trybie tylko do odczytu, ale nie może edytować udostępnionej pracy ani korzystać z danych uwierzytelniających w chmurze, Kubernetes ani Git.</string>
+    <string name="team_role_summary_viewer">Widzi pracę zespołu, rozmawia z Botami i uruchamia zapytania do bazy danych w trybie tylko do odczytu, ale nie może edytować udostępnionej pracy ani korzystać z danych uwierzytelniających w chmurze, Kubernetes ani Git.</string>
     <string name="team_role_can">Może</string>
     <string name="team_role_cannot">Nie mogę</string>
     <string name="team_capability_view_team">Zobacz członków zespołu, tablice, dashboardy i połączone konta</string>
-    <string name="team_capability_chat">Rozmawiaj z Bots i pracuj nad zleceniami</string>
+    <string name="team_capability_chat">Rozmawiaj z Botami i pracuj nad zleceniami</string>
     <string name="team_capability_query_databases">Uruchamiaj zapytania tylko do odczytu w bazach danych zespołu</string>
     <string name="team_capability_use_credentials">Skorzystaj z chmury zespołu, danych uwierzytelniających Kubernetes i Git</string>
     <string name="team_capability_edit_shared_work">Twórz i edytuj tablice, projekty, diagramy architektury i pulpity nawigacyjne zespołów</string>

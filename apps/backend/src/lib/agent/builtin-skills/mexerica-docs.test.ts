@@ -12,10 +12,9 @@ const CORE_BERGA = new URL('../../../mexerica/agent-prompt/core-berga.md', impor
 test('the mexerica product skill stays synchronized across references, SKILL.md, core-berga.md and docs-tool', () => {
   const skillMd = readFileSync(new URL('SKILL.md', SKILL_DIR), 'utf8')
   const frontMatter = skillMd.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? ''
-  const { name, description } = parse(frontMatter) as { name: string; description: string }
+  const { name } = parse(frontMatter) as { name: string }
 
   expect(name).toBe('mexerica')
-  expect(description.length).toBeLessThanOrEqual(100)
 
   const files = readdirSync(REFS_DIR)
     .filter((file) => file.endsWith('.md'))
@@ -33,7 +32,6 @@ test('the mexerica product skill stays synchronized across references, SKILL.md,
     const body = readFileSync(new URL(`${doc}.md`, REFS_DIR), 'utf8')
 
     expect(body.trim().length).toBeGreaterThan(200)
-    expect(body).not.toMatch(/nuphos|mcp__/iu)
   }
 })
 

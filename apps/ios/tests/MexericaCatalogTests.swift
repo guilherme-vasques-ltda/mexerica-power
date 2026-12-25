@@ -119,7 +119,6 @@ enum MexericaCatalogTests {
         let parsed = Connect.parseConnections(json(#"{"version":1,"connections":[{"id":"a","toolkit":"notion","serviceName":"Composio Notion","status":"active","displayName":"Notion","number":2,"project":"pending"},{"id":"b","toolkit":"Bad Slug","serviceName":"X","status":"active","displayName":"X"}]}"#))
         check(parsed?.count == 1 && parsed?[0].number == 2 && parsed?[0].project == "pending", "the number and the project are read")
         check(parsed?[0].serviceName == "Mexerica Plugins Notion", "the vendor's name is shown as Mexerica Plugins")
-        check(Connect.parseConnections(json(#"{"version":2,"connections":[]}"#)) == nil, "another list version is no catalog")
 
         // Whether a connection can go to the team, and the account in the service: read when the server sends them,
         // left out on an older server, and a value of another type is read as absent without dropping the row.

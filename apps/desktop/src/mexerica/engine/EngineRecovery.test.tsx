@@ -7,10 +7,10 @@ import { EngineRecovery } from './EngineRecovery'
 
 import type { RuntimeInstance } from '../../types/runtime'
 
-const other = {
+const choice = {
   id: 'alternate',
   label: 'Second connection',
-  provider: 'opencode',
+  provider: 'mexerica-engine',
   kind: 'local',
   status: 'active',
   createdAt: '',
@@ -20,46 +20,32 @@ const other = {
     ownerUserId: 'owner',
     online: true,
     signedIn: true,
-    engine: { origin: 'external', version: '2.0.0' },
+    engine: { origin: 'embedded', version: '2.0.0' },
   },
 } satisfies RuntimeInstance
 
-function render(previous?: RuntimeInstance) {
+function render(row: RuntimeInstance) {
   return renderToStaticMarkup(
     <EngineRecovery
       teamId="team"
       bot="bot"
       from="lost"
-      previous={previous}
-      choices={[other]}
+      choices={[row]}
       onRecover={async () => assert.fail()}
     />,
   )
 }
 
-test('recovery respects the saved connection on another computer until it is unavailable', () => {
-  const prior = { ...other, id: 'original', label: 'Original connection' }
-  const offline = {
-    ...prior,
-    local: { ...prior.local, deviceId: 'elsewhere', online: false, signedIn: false },
+test('only an engine that is online and signed in is offered', () => {
+  assert.match(render(choice), /Second connection/)
+  for (const local of [
+    { ...choice.local, online: false },
+    { ...choice.local, signedIn: false },
+    { ...choice.local, signedIn: null },
+    { ...choice.local, probeError: 'unavailable' },
+  ]) {
+    assert.doesNotMatch(render({ ...choice, local }), /Second connection/)
+    assert.match(render({ ...choice, local }), /Connect your AI/)
   }
-
-  assert.doesNotMatch(render(offline), /Second connection/)
-  assert.match(render(offline), /Original connection/)
-  assert.doesNotMatch(render(prior), /Second connection/)
-  assert.doesNotMatch(
-    render({ ...prior, local: { ...prior.local, signedIn: null } }),
-    /Second connection/,
-  )
-  assert.doesNotMatch(
-    render({ ...prior, local: { ...prior.local, signedIn: false, probeError: 'unavailable' } }),
-    /Second connection/,
-  )
-  assert.match(render({ ...prior, status: 'disabled' }), /Second connection/)
-  assert.match(
-    render({ ...prior, local: { ...prior.local, signedIn: false } }),
-    /Second connection/,
-  )
-  assert.match(render(), /Second connection/)
-  assert.match(render(other), /Second connection/)
+  assert.doesNotMatch(render({ ...choice, status: 'disabled' }), /Second connection/)
 })

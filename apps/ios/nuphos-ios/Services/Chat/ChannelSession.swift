@@ -184,7 +184,7 @@ final class ChannelSession {
     private func learnReplyFailures() async {
         guard !askedForReplyFailures else { return }
         do {
-            showsReplyFailures = MexericaReplyFailure.isOffered(try await NuphosAPI.botCapabilities(token: token))
+            showsReplyFailures = try await ReplyFailureOffers.shared.offered(token: token)
             askedForReplyFailures = true
         } catch NuphosAPI.Failure.http(404, _, _) {
             askedForReplyFailures = true
@@ -211,12 +211,14 @@ final class ChannelSession {
                 changed = try await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: channelId, tail: 1, replyFailures: showsReplyFailures).channelRevision != revision
             }
             if changed {
-                await MexericaReactions.shared.refresh(token: token, teamId: teamId)
+                // Read beside the chat and awaited before it shows, so the react button does not come in late.
+                async let reactionsRead: Void = MexericaReactions.shared.refresh(token: token, teamId: teamId)
                 let read = try await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: channelId, tail: Self.tail, replyFailures: showsReplyFailures)
                 // A post this device sent replaces its sending row with its files read, so they
                 // never drop out and come back; the rest show first and read theirs after.
                 await resolveFiles(of: read.messages.compactMap(ChannelPost.init).filter { sendingUploads[$0.id] != nil })
                 let people = try await listed
+                await reactionsRead
                 // A read that started before the one on screen is older, however late it lands.
                 guard ticket > lastApplied else { return }
                 lastApplied = ticket
@@ -491,8 +493,14 @@ final class ChannelSession {
                 sending.removeAll { $0.id == id }
                 sendingUploads[id] = nil
                 sendError = error.localizedDescription
-                unsent = submission ?? ComposerSubmission(text: text, attachments: upload?.attachments ?? [])
-                replying = reply
+                // Several can fail before the composer takes one back, as when the connection drops: each
+                // comes back, the first to fail on top. A post that quoted nothing leaves the quote above
+                // the composer: another failed post's, or one picked since.
+                let failed = submission ?? ComposerSubmission(text: text, attachments: upload?.attachments ?? [])
+                unsent = ComposerSubmission(
+                    text: [unsent?.text ?? "", failed.text].filter { !$0.isEmpty }.joined(separator: "\n\n"),
+                    attachments: (unsent?.attachments ?? []) + failed.attachments)
+                replying = reply ?? replying
             }
         }
     }

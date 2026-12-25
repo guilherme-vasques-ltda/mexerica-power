@@ -222,24 +222,3 @@ function toolCards({ send, sessionId }) {
     })
   }
 }
-
-export function scriptedPlan({ send, sessionId, text }) {
-  if (!text.includes('E2E_PLAN_REFERENCE')) return
-  const toolCallId = randomUUID()
-  const update = (fields) =>
-    send({ method: 'session/update', params: { sessionId, update: fields } })
-
-  update({
-    sessionUpdate: 'tool_call',
-    toolCallId,
-    title: 'plan_create',
-    status: 'in_progress',
-    rawInput: { title: 'E2E plan reference' },
-  })
-  update({
-    sessionUpdate: 'tool_call_update',
-    toolCallId,
-    status: 'completed',
-    rawOutput: { planId: '900' },
-  })
-}

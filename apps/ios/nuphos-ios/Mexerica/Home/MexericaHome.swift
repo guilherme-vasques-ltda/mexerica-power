@@ -38,6 +38,8 @@ final class MexericaHome {
     let projects = MexericaProjectsStore()
     /// The person's E-mail in this team (MEP-1722); shown only when the server offers it.
     private(set) var mail: MailStore?
+    /// What the server's storage announces; the Drive shows only when it does (MEP-1833).
+    private(set) var storage = StorageCapabilities.none
     /// The server's list, then each change not yet saved applied over it, in order.
     private(set) var sections: [BotSection] = []
     /// Read from the server: Sessions show only then.
@@ -89,7 +91,8 @@ final class MexericaHome {
 
     var showsSections: Bool { capabilities.botSections && sectionsLoaded }
     var showsAgenda: Bool { capabilities.automationCalendar }
-    var showsMail: Bool { mail?.state != nil }
+    var showsMail: Bool { mail?.offered == true }
+    var showsDrive: Bool { storage.drive }
 
     /// Asks the server what it offers and reads the Sessions: on a team change and on coming back to the app.
     func refresh(token: String, teamId: String) async {
@@ -101,10 +104,15 @@ final class MexericaHome {
             sheet = nil
         }
         if mail == nil || token != self.token || teamId != self.teamId { mail = MailStore(api: MailAPI(token: token, teamId: teamId)) }
+        if token != self.token { storage = .none }
         self.token = token
         self.teamId = teamId
         berga.follow(token: token, teamId: teamId)
         Task { [mail] in await mail?.refresh() }
+        Task {
+            let read = await BotStorageAPI.capabilities(token: token, base: NuphosAPI.baseURL(for: token), consentVersion: AccountAPI.aiConsentVersion)
+            if read.botStorage, token == self.token { storage = read }
+        }
         Task { await projects.refresh(token: token, teamId: teamId) }
         let capabilities = await MexericaHomeAPI.capabilities(token: token, teamId: teamId)
         guard teamId == self.teamId else { return }

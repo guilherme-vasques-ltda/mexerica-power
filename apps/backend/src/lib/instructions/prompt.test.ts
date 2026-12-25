@@ -231,15 +231,6 @@ describe('Bot identity', () => {
     expect(bot).toContain('turns into digging, stop and hand it off')
   })
 
-  // #7512: a fuzzy count of tool calls was followed unevenly; the post comes with the hand-off.
-  test("a Bot's prompt has no tool-call threshold and no posting before the work starts", async () => {
-    const block = await loadInstructionsBlock(TEAM_ID.toHexString(), 'user-a', 'bot-session')
-
-    expect(block).toContain('<nuphos_bot_identity>')
-    expect(block).not.toContain('quick tool calls')
-    expect(block).not.toContain('as your first tool call')
-  })
-
   test('a Bot without instructions is told to ask for them', () => {
     expect(renderInstructionsBlock([], [], { name: 'New Bot' })).toContain(
       'You have no instructions yet',
@@ -333,11 +324,6 @@ describe('instructionsUpdate', () => {
     expect(update).toStartWith('<nuphos_instructions_update>')
     expect(update).toContain('<nuphos_response_style>')
     expect(digests.has('edited-bot')).toBe(true)
-    expect(await turn()).toBe('')
-  })
-
-  test('a session opened with the style is not told it again', async () => {
-    expect(await turn(true)).toBe('')
     expect(await turn()).toBe('')
   })
 

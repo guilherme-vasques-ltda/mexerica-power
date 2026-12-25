@@ -71,6 +71,7 @@ struct MexericaMailTests {
         recipients()
         replies()
         try everyone()
+        try folderTree()
         forwards()
         lists()
         frame()
@@ -78,6 +79,7 @@ struct MexericaMailTests {
         try await forwarding()
         try await refusals()
         try await requests()
+        await entry()
         if let origin = ProcessInfo.processInfo.environment["MAIL_LIVE_ORIGIN"] { try await live(URL(string: origin)!) }
         if CommandLine.arguments.count > 1 { try texts(CommandLine.arguments[1]) }
         print("Mexerica mail tests passed")
@@ -126,6 +128,24 @@ struct MexericaMailTests {
             expect(answer.to.map(\.address) == wanted["to"] as! [String] && answer.cc.map(\.address) == wanted["cc"] as! [String]
                 && answer.hiddenCopy == wanted["hiddenCopy"] as! Bool, one["name"] as! String)
         }
+    }
+
+    /// Nested Gmail labels, by the cases of every app.
+    static func folderTree() throws {
+        let file = URL(fileURLWithPath: "../desktop/shared/mexerica/mail-folder-tree-cases.json")
+        let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as! [[String: Any]]
+        expect(cases.count >= 5, "folder cases")
+        func rows(_ nodes: [MailFolderNode], _ depth: Int) -> [[String]] {
+            nodes.flatMap { [["\(depth)", $0.label, $0.folder?.path ?? "-"]] + rows($0.children, depth + 1) }
+        }
+        for one in cases {
+            let folders = (one["folders"] as! [String]).map { MailFolder(path: $0, name: $0, role: "other", unread: 0) }
+            let tree = MailRules.folderTree(folders, nested: one["nested"] as! Bool, locale: Locale(identifier: "en_US"))
+            let wanted = (one["tree"] as! [[Any]]).map { ["\($0[0] as! Int)", $0[1] as! String, $0[2] as? String ?? "-"] }
+            expect(rows(tree, 0) == wanted, one["name"] as! String)
+        }
+        let all = ["trash", "junk", "archive", "drafts", "sent", "inbox", "other"].map { MailFolder(path: $0, name: $0, role: $0, unread: 0) }
+        expect(MailRules.ordered(all).filter(MailRules.inCompactList).map(\.role) == ["inbox", "sent", "junk"], "short list")
     }
 
     static func forwards() {
@@ -275,6 +295,19 @@ struct MexericaMailTests {
         session.edit { $0.subject = "Second" }
         expect(await code { try await session.save() } == "mail_draft_changed" && session.fields.subject == "From Desktop" && !session.dirty, "the newer version is shown")
 
+        for refusal in ["mail_access_send", "mail_sign_in_again", "mail_gmail_reconnect", "mail_gmail_off",
+                        "mail_access_organize", "mail_outlook_unreachable", "mail_outlook_off"] {
+            fake = FakeDrafts()
+            session = MailDraftSession(api: fake, accountId: "a1")
+            session.edit { $0.to = "bia@example.com" }
+            let ready = try await confirmed(session)
+            fake.onSend = { throw MailFailure(code: refusal, status: 403) }
+            expect(await code { _ = try await session.send(ready) } == refusal && !session.unconfirmed && session.draft?.editable == true, "\(refusal) was not sent")
+            fake.onSend = { MailSendResult(state: "sent") }
+            let again = try await confirmed(session)
+            expect(try await session.send(again) == .sent(rejected: [], savedToSent: true), "\(refusal) can be sent later")
+        }
+
         fake = FakeDrafts()
         session = MailDraftSession(api: fake, accountId: "a1")
         session.edit { $0.to = "bia@example.com" }
@@ -344,6 +377,40 @@ struct MexericaMailTests {
         expect(box.messages?.first?.read == true, "read")
         try await box.act([MailKey(accountId: "a1", id: "m1")], .trash)
         expect(box.messages?.isEmpty == true, "moved away")
+    }
+
+    /// A server that failed to answer is not a server without E-mail.
+    static func entry() async {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [Stub.self]
+        let api = MailAPI(origin: URL(string: "https://mail.example.com/")!, token: "synthetic", teamId: "t1", session: URLSession(configuration: configuration))
+        func answer(_ status: Int, _ body: String) { Stub.answer = { _ in (status, body) } }
+
+        let store = MailStore(api: api)
+        expect(!store.offered, "nothing known yet")
+        answer(500, #"{"error":{"code":"internal_error"}}"#)
+        await store.refresh()
+        expect(store.offered && store.failed && store.state == nil, "a failure keeps the way in")
+        expect(!store.answered && !store.checking, "a failure is not an answer")
+        answer(200, #"{"mail":{"version":1,"providers":["imap"]},"active":false}"#)
+        await store.refresh()
+        expect(store.offered && !store.failed && store.state?.active == false, "tried again, turned off")
+        answer(500, #"{"error":{"code":"internal_error"}}"#)
+        await store.refresh()
+        expect(!store.failed && store.state?.active == false, "a later failure keeps what was known")
+
+        let without = MailStore(api: api)
+        answer(404, #"{"error":{"code":"not_found"}}"#)
+        await without.refresh()
+        answer(500, #"{"error":{"code":"internal_error"}}"#)
+        await without.refresh()
+        expect(!without.offered, "a server without E-mail stays without a way in")
+
+        let retried = MailStore(api: api)
+        await retried.refresh()
+        answer(404, #"{"error":{"code":"not_found"}}"#)
+        await retried.refresh()
+        expect(retried.answered && !retried.failed && retried.state == nil, "tried again, the server has no E-mail")
     }
 
     /// Every text the screens name is in the catalog, in every language.

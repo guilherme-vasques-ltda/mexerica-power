@@ -17,6 +17,7 @@ const OFFICIAL_MCP_HOST: Record<OfficialMcpId, string> = {
   rankagents: 'rankagents.app',
   bling: 'mcp.bling.com.br',
   monid: 'mcp.monid.ai',
+  clerk: 'mcp.clerk.com',
   neon: 'mcp.neon.tech',
 }
 

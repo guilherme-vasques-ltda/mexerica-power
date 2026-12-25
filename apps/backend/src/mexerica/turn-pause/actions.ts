@@ -39,7 +39,6 @@ type TurnData = {
 }
 
 export type PauseActionDeps = {
-  now: () => Date
   /** Ends what is left of the paused turn, and only of it: a turn that began since goes on. */
   stop: (conversation: AgentConversation, pause: TurnPause, actorUserId: string) => Promise<unknown>
   /** Queues a system note as a turn of the target conversation, without waiting for the turn to end. */
@@ -62,10 +61,9 @@ async function claim(
   id: string,
   to: TurnPauseUnderway,
   by: { userId: string; targetSessionId?: string },
-  deps: Pick<PauseActionDeps, 'now'>,
 ): Promise<PauseOutcome> {
-  await currentPause(sessionId, deps.now())
-  const won = await settleTurnPause(id, to, { ...by, via: 'button' }, deps.now())
+  await currentPause(sessionId)
+  const won = await settleTurnPause(id, to, { ...by, via: 'button' })
 
   if (won) return { kind: 'done', pause: won }
   const current = await findTurnPause(id)
@@ -124,13 +122,7 @@ export async function cancelPause(
   actorId: string,
   deps: PauseActionDeps,
 ): Promise<PauseOutcome> {
-  const outcome = await claim(
-    conversation.sessionId,
-    pauseId,
-    'cancelling',
-    { userId: actorId },
-    deps,
-  )
+  const outcome = await claim(conversation.sessionId, pauseId, 'cancelling', { userId: actorId })
 
   if (outcome.kind !== 'done') return outcome
   try {
@@ -148,13 +140,7 @@ export async function continuePause(
   actorId: string,
   deps: PauseActionDeps,
 ): Promise<PauseOutcome> {
-  const outcome = await claim(
-    conversation.sessionId,
-    pauseId,
-    'resuming',
-    { userId: actorId },
-    deps,
-  )
+  const outcome = await claim(conversation.sessionId, pauseId, 'resuming', { userId: actorId })
 
   if (outcome.kind !== 'done') return outcome
   try {
@@ -185,7 +171,7 @@ export async function reassignPause(
   actorId: string,
   deps: PauseActionDeps,
 ): Promise<PauseOutcome | { kind: 'not_allowed' }> {
-  await currentPause(conversation.sessionId, deps.now())
+  await currentPause(conversation.sessionId)
   const pause = await findTurnPause(pauseId)
 
   if (!pause) return { kind: 'missing' }
@@ -200,13 +186,10 @@ export async function reassignPause(
   const target = allowed ? await deps.readTarget(targetSessionId, actorId, pause.teamId) : null
 
   if (!allowed || !target || !pause.channelId) return { kind: 'not_allowed' }
-  const outcome = await claim(
-    conversation.sessionId,
-    pauseId,
-    'reassigning',
-    { userId: actorId, targetSessionId },
-    deps,
-  )
+  const outcome = await claim(conversation.sessionId, pauseId, 'reassigning', {
+    userId: actorId,
+    targetSessionId,
+  })
 
   if (outcome.kind !== 'done') return outcome
   try {

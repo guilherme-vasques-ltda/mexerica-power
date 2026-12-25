@@ -75,10 +75,11 @@ export function parsePromptsPage(
   return list
 }
 
-export function flattenPromptMessages(
-  messages: unknown,
-  maxChars = MAX_PROMPT_TEXT,
-): { text: string; omitted: number; truncated: boolean } {
+export function flattenPromptMessages(messages: unknown): {
+  text: string
+  omitted: number
+  truncated: boolean
+} {
   if (!Array.isArray(messages)) throw new McpListError('Prompt response contained no messages')
   const parts: string[] = []
   let omitted = 0
@@ -109,8 +110,8 @@ export function flattenPromptMessages(
   }
   const chars = Array.from(joined)
 
-  if (chars.length > maxChars) {
-    return { text: chars.slice(0, maxChars).join(''), omitted, truncated: true }
+  if (chars.length > MAX_PROMPT_TEXT) {
+    return { text: chars.slice(0, MAX_PROMPT_TEXT).join(''), omitted, truncated: true }
   }
 
   return { text: joined, omitted, truncated: false }

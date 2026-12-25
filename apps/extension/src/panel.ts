@@ -3,6 +3,7 @@ import { MexericaApiError, MexericaClient } from './api/mexerica-client'
 import { installMexericaAnnotator } from './content/annotator'
 import { probeFrameworkAtPoint } from './content/framework-probe'
 import { readCurrentPageInTab } from './content/read-page'
+import { compactCommand, compactConversation, renewalCard } from './mexerica/compact'
 import { composerKeyAction, readComposerSendKeyMode } from './mexerica/composer-send'
 import { compositeAnnotatedScreenshot } from './panel/annotate-canvas'
 import {
@@ -134,6 +135,11 @@ let conversationLoadGen = 0
 let modelLoadGen = 0
 let claimingXMention = false
 let errorBanner = ''
+/** What `/compact` said last in each conversation (MEP-1981). */
+const compactNotices = new Map<
+  string,
+  { text: string; running?: boolean; question?: HTMLElement }
+>()
 let storageListenerInstalled = false
 let tabSyncListenerInstalled = false
 let tabSyncTimer: ReturnType<typeof setTimeout> | null = null
@@ -258,10 +264,10 @@ const bridge = new ExtensionServerBridge(linkId, {
 })
 
 function handleBgMessage(msg: BgToPanelMessage): void {
-  if (msg.type === 'call-result') {
+  if (msg.type === 'call-result' || msg.type === 'wait-settled') {
     browserApprovals = browserApprovals.filter((a) => a.callId !== msg.callId)
     pendingHandoffs = pendingHandoffs.filter((h) => h.callId !== msg.callId)
-    void bridge.reply(msg.callId, msg.result)
+    if (msg.type === 'call-result') void bridge.reply(msg.callId, msg.result)
     refreshChatArea()
 
     return
@@ -586,7 +592,6 @@ async function init(): Promise<void> {
 
   client = new MexericaClient(auth.serverUrl, auth.token, currentLocale())
   try {
-    await client.getMe()
     teams = await client.listTeams()
   } catch (err) {
     if (err instanceof MexericaApiError && err.status === 401) {
@@ -605,6 +610,8 @@ async function init(): Promise<void> {
   if (activeTeamId) {
     await loadWorkspaceData(activeTeamId)
   }
+  // Signed out elsewhere while loading: the sign-in screen is already showing.
+  if (!client) return
 
   renderMainShell()
   await connectBridgeAndBg()
@@ -653,7 +660,7 @@ async function loadWorkspaceData(teamId: string): Promise<void> {
     await openExistingConversation(bots[0]!.sessionId, teamId)
   } else {
     startFreshConversationState()
-    await refreshModelOptions()
+    void refreshModelOptions()
   }
 }
 
@@ -701,17 +708,31 @@ async function openExistingConversation(sessionId: string, teamId: string): Prom
         waitId: c.waitId,
       }))
   }
-  await refreshModelOptions()
-
-  if (convGen !== conversationLoadGen || activeTeamId !== teamId || activeSessionId !== sessionId) {
-    return false
-  }
+  // Not awaited: the chat shows now, and the model picker fills when its list arrives.
+  void refreshModelOptions()
+  if (loaded && !loaded.runtimeId) void placeLegacyConversation(sessionId, teamId, convGen)
 
   if (loaded?.activeRun?.streamId) {
     void attachToActiveServerRun(teamId, sessionId, loaded.activeRun.streamId, 0)
   }
 
   return true
+}
+
+/** Only a live read assigns a computer to a legacy Task without one; its models exist after that. */
+async function placeLegacyConversation(
+  sessionId: string,
+  teamId: string,
+  convGen: number,
+): Promise<void> {
+  const live = await client
+    ?.getConversation(sessionId, teamId, { omitMessages: true, live: true })
+    .catch(() => null)
+
+  if (!live || convGen !== conversationLoadGen) return
+  if (activeTeamId !== teamId || activeSessionId !== sessionId) return
+  if (live.runtimeId) conversationLockedRuntimeId = live.runtimeId
+  await refreshModelOptions()
 }
 
 async function refreshModelOptions(): Promise<void> {
@@ -1871,6 +1892,33 @@ async function consumePendingXMention(expectedId?: string): Promise<void> {
   }
 }
 
+/** `/compact` runs here and never reaches the chat (MEP-1981). */
+async function runCompact(command: 'alone' | 'mixed', input: HTMLTextAreaElement): Promise<void> {
+  const sessionId = activeSessionId
+  const show = (text: string, running = false) => {
+    compactNotices.set(sessionId, { text, running })
+    refreshChatArea()
+  }
+
+  if (!client || compactNotices.get(sessionId)?.running) return
+  if (command === 'mixed') return show(t('compactAlone'))
+  input.value = ''
+  if (!isExistingConversation && messages.length === 0) return show(t('compactNothing'))
+  show(t('compactRunning'), true)
+  const ask = (names: string[]) =>
+    new Promise<boolean>((resolve) => {
+      const question = renewalCard(names, (yes) => {
+        show(yes ? t('compactRunning') : '', true)
+        resolve(yes)
+      })
+
+      compactNotices.set(sessionId, { text: '', running: true, question })
+      refreshChatArea()
+    })
+
+  show(await compactConversation(client, sessionId, activeTeamId, ask))
+}
+
 async function handleSendOrStop(
   overrideText?: string,
   onAccepted?: () => Promise<void>,
@@ -1890,6 +1938,12 @@ async function handleSendOrStop(
   const userText = overrideText !== undefined ? overrideText.trim() : input.value.trim()
 
   if (!userText && !attachedPage && attachedFiles.length === 0) return
+  if (overrideText === undefined) {
+    const command = compactCommand(userText, attachedFiles.length + (attachedPage ? 1 : 0))
+
+    if (command) return runCompact(command, input)
+  }
+  if (!compactNotices.get(activeSessionId)?.running) compactNotices.delete(activeSessionId)
 
   const capturedPage = overrideText !== undefined ? null : attachedPage
   const capturedFiles = overrideText !== undefined ? [] : [...attachedFiles]
@@ -2062,7 +2116,8 @@ async function handleSendOrStop(
       activeRun = null
       updateSendButton()
       refreshChatArea()
-      void consumePendingXMention()
+      // A mention that was not accepted stays saved for the next trigger, never an immediate resend.
+      if (!onAccepted || acceptedNotified) void consumePendingXMention()
     }
   }
 }
@@ -2087,8 +2142,9 @@ async function followQueuedTurn(
     await sleepAbortable(1500, runCtx.abort.signal)
     if (runCtx.abort.signal.aborted || activeRun?.token !== runCtx.token) return
 
+    // Live: a computer that is asleep then slows this loop down instead of being read around.
     const detail = await client
-      .getConversation(runCtx.sessionId, runCtx.teamId, { omitMessages: true })
+      .getConversation(runCtx.sessionId, runCtx.teamId, { omitMessages: true, live: true })
       .catch(() => null)
 
     // Only attach when the server is executing THIS queued stream, never an older active run.
@@ -2099,7 +2155,9 @@ async function followQueuedTurn(
 
       return
     }
-    const full = await client.getConversation(runCtx.sessionId, runCtx.teamId).catch(() => null)
+    const full = await client
+      .getConversation(runCtx.sessionId, runCtx.teamId, { live: true })
+      .catch(() => null)
 
     if (full && !detail?.activeRun) {
       const userIdx = full.messages.findIndex((m) => m.id === userMessageId)
@@ -2397,7 +2455,8 @@ function refreshChatArea(): void {
     container: list,
     messages,
     streamingText: activeRun?.state.text ?? '',
-    statusNotice: activeRun?.statusNotice ?? '',
+    statusNotice: activeRun?.statusNotice || compactNotices.get(activeSessionId)?.text,
+    question: compactNotices.get(activeSessionId)?.question,
     tools: activeRun?.state.tools ?? [],
     approvals: allPendingApprovals(),
     handoffs: pendingHandoffs,

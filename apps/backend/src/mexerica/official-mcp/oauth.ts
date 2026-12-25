@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto'
 
 import { OfficialMcpOAuthError, defaultFetch, send } from './http'
 import { accepted, revokeGrant } from './revoke'
+import { sha256 } from './store'
 
 import type { OAuthFetch } from './http'
 import type { OfficialMcpProvider } from './providers'
@@ -68,6 +69,7 @@ export async function registerClient(
       grant_types: ['authorization_code', 'refresh_token'],
       response_types: ['code'],
       token_endpoint_auth_method: 'none',
+      ...(provider.registersScopes ? { scope: provider.scopes.join(' ') } : {}),
     }),
   })
 
@@ -184,6 +186,19 @@ export function grantOf(
   }
 }
 
+/** The grant with the account it is for, where the provider names it. */
+function withAccount(
+  provider: OfficialMcpProvider,
+  body: Record<string, unknown> | null,
+  grant: OfficialMcpGrant,
+): OfficialMcpGrant {
+  const sub = body?.sub
+
+  return provider.namesAccount && typeof sub === 'string' && sub && sub.length <= 256
+    ? { ...grant, account: sha256(`${provider.id}:${sub}`) }
+    : grant
+}
+
 const form = (values: Record<string, string>) => new URLSearchParams(values).toString()
 
 async function tokenRequest(
@@ -224,7 +239,9 @@ export async function exchangeCode(
     fetchImpl,
   )
 
-  return accepted(provider, input.clientId, body, fetchImpl, () => grantOf(body, provider.scopes))
+  return accepted(provider, input.clientId, body, fetchImpl, () =>
+    withAccount(provider, body, grantOf(body, provider.scopes)),
+  )
 }
 
 export async function refreshGrant(
@@ -246,7 +263,7 @@ export async function refreshGrant(
   )
 
   return accepted(provider, input.clientId, body, fetchImpl, () =>
-    grantOf(body, input.grant.scopes, input.grant, now),
+    withAccount(provider, body, grantOf(body, input.grant.scopes, input.grant, now)),
   )
 }
 

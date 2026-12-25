@@ -1,4 +1,4 @@
-import { offer } from '../whatsapp/client.ts'
+import { nullOn404, offer } from '../whatsapp/client.ts'
 import { ID, record } from '../whatsapp/contract.ts'
 
 import type { WhatsappRequest } from '../whatsapp/client.ts'
@@ -44,12 +44,7 @@ export async function readBotToolsOffer(request: WhatsappRequest) {
 
 /** Null when the server answers 404: an older one, the area off, or a bot no longer the caller's. */
 export async function readBotTools(request: WhatsappRequest, botId: string) {
-  try {
-    return parseBotTools(await request('GET', toolsPath(botId)))
-  } catch (error) {
-    if ((error as { status?: unknown } | null)?.status === 404) return null
-    throw error
-  }
+  return nullOn404(request('GET', toolsPath(botId)).then(parseBotTools))
 }
 
 /** The server takes both switches at once, nothing else. */

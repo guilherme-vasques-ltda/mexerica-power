@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentConversation, AgentConversationsPage } from '../../api/agent-types.ts'
-import type { ConversationLifecycleFilter } from '../../mexerica/conversation-lifecycle/contract.ts'
 
 // A page also carries its rows' parents (and theirs) the viewer may read but it left out.
 type ReadPage = (options: {
@@ -9,7 +8,6 @@ type ReadPage = (options: {
   scope: 'mine' | 'shared'
   kind?: 'channel'
   archived: 'exclude'
-  lifecycle?: ConversationLifecycleFilter
   sort: 'activity'
 }) => Promise<AgentConversationsPage & { parents?: AgentConversation[] }>
 
@@ -33,9 +31,12 @@ export async function loadSidebarChats(
   // Rows at or before this time may sit on a page not read again.
   let unread = -Infinity
 
-  for (const listing of LISTINGS) {
-    const read = await readListing(readPage, listing, isCurrent, Boolean(listed))
+  // Side by side, so the list waits for the slowest listing and not for all four in turn.
+  const reads = await Promise.all(
+    LISTINGS.map((listing) => readListing(readPage, listing, isCurrent, Boolean(listed))),
+  )
 
+  for (const read of reads) {
     if (!read) return null
     for (const conversation of read.rows) {
       if (!conversations.has(conversation.sessionId))

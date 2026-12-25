@@ -24,10 +24,6 @@ pub(crate) struct SteeringHandle {
     pub session_id: String,
 }
 impl SteeringHandle {
-    pub async fn steer(&self, prompt: Value) -> Result<Value, (i32, String)> {
-        self.steer_checked(prompt, || true).await
-    }
-
     pub async fn steer_checked<F>(
         &self,
         prompt: Value,

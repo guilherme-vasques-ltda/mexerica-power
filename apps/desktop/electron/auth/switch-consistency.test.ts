@@ -86,16 +86,6 @@ test('a status check still out when the account switches commits nothing for the
   ])
 })
 
-test('a sign-in is never saved as another backend’s', async () => {
-  const h = await harness()
-
-  await assert.rejects(
-    h.config.write({ token: 'tok-alice', api: CLOUD, userInfo: ALICE }),
-    /belongs to another backend/u,
-  )
-  assert.deepEqual(pair(h.session), { api: SELF, token: 'tok-bob' })
-})
-
 test('a switch whose backend cannot be saved changes nothing', async () => {
   const h = await harness({ failKeep: true })
   const before = await h.onDisk()

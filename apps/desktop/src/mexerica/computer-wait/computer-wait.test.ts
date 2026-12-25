@@ -50,7 +50,6 @@ test('the offer mid-send is read only from its own refusal', () => {
   }
 
   assert.deepEqual(computerWaitOffer({ error: { code: 'computer_wait_available', details } }), {
-    reason: 'computer_offline',
     runtimeId: 'local_x',
     computerName: 'Mac',
     maxWaitSeconds: 86_400,
@@ -100,7 +99,7 @@ test('a send refused with the offer leaves the transcript and waits for its send
     streaming: true,
     streamId: 'st',
   } as unknown as Tab
-  const offer = { reason: 'computer_offline', computerName: 'Mac', maxWaitSeconds: 86_400 }
+  const offer = { computerName: 'Mac', maxWaitSeconds: 86_400 }
   const next = offeredComputerWait(
     tab,
     { id: 'm1', text: 'oi', filePaths: ['/Users/me/a.txt'] },

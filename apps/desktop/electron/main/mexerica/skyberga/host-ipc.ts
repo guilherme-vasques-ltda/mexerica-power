@@ -14,12 +14,14 @@ import type { TrustedFrame } from './ipc.ts'
 import type { BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { QuickRunResult } from './quick-runner.ts'
-import type { WebContents } from 'electron'
+import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
 export type PanelHostHooks = {
   away?: () => boolean
   /** Intercepts HUD composer text in main when Quick instant commands are active. */
   onQuickText?: (text: string) => Promise<QuickRunResult> | QuickRunResult
+  /** What the person pointed at went to the conversation, with or without a question. */
+  onCropSent?: () => void
   /** The panel's microphone on this Mac. False leaves it to the voice of the conversation. */
   onVoice?: (type: 'startVoice' | 'stopVoice' | 'cancelVoice') => boolean
 }
@@ -66,9 +68,45 @@ export function registerPanelHost(
       hud.webContents.mainFrame.send(INK_STATE_IPC, { type: 'inkState', visible })
   })
 
+  /** What the person wrote or said: done here when it is an instant command, or else sent on. */
+  async function deliver({ sender, senderFrame }: IpcMainInvokeEvent, text: string) {
+    const { source } = state
+    const panel = state.hud?.win
+    const context = active()
+    const grant = controller.grant()
+
+    if (!source || !panel || !context || !grant) return null
+    if (hooks?.onQuickText) {
+      const result = await hooks.onQuickText(text)
+      const current = controller.grant()
+
+      if (
+        state.source !== source ||
+        state.hud?.win !== panel ||
+        !current ||
+        !sameGrant(grant, current) ||
+        !matches(current, active()) ||
+        !frameOf(sender, senderFrame, trusted(sender))
+      )
+        return null
+      if (result.handled) return result.ok ? null : result.error
+    }
+    const { teamId, conversationId } = context
+
+    source.webContents.mainFrame.send(HOST_IPC, {
+      teamId,
+      conversationId,
+      sessionId: grant.sessionId,
+      request: { type: 'send', text },
+    })
+
+    return null
+  }
+
   const bar = (): BarUpdate => ({
     ...work.activity(),
     ending: hold.current(),
+    halt: work.halt(),
     ...(state.hud?.frame() ?? { notch: null, home: true }),
   })
   const showBar = () => {
@@ -77,6 +115,7 @@ export function registerPanelHost(
     if (hud && !hud.isDestroyed()) hud.webContents.mainFrame.send(BAR_IPC, bar())
   }
   const offWork = work.onActivity(showBar)
+  const offHalt = work.onHaltChange(showBar)
   let checking: string | undefined
 
   state.barMoved = showBar
@@ -93,12 +132,23 @@ export function registerPanelHost(
     if (!context || !grant || !matches(grant, context)) return null
     if (sender === state.source.webContents) {
       if (isPanelRequest(request) && request.type === 'cropAck') {
-        crops.ack(request.id, request.accepted)
+        if (crops.ack(request.id, request.accepted)) hooks?.onCropSent?.()
 
         return null
       }
-      if (sessionId === grant.sessionId && isVoiceUpdate(request) && !state.hud.win.isDestroyed())
-        state.hud.win.webContents.mainFrame.send(HOST_IPC, request)
+      const panel = state.hud.win
+
+      if (sessionId !== grant.sessionId || !isVoiceUpdate(request) || panel.isDestroyed())
+        return null
+      if (request.type !== 'transcript' || !request.send) {
+        panel.webContents.mainFrame.send(HOST_IPC, request)
+
+        return null
+      }
+      const code = await deliver(event, request.text)
+
+      if (code && !panel.isDestroyed())
+        panel.webContents.mainFrame.send(HOST_IPC, { type: 'notice', code })
 
       return null
     }
@@ -166,22 +216,7 @@ export function registerPanelHost(
 
       return null
     }
-    if (request.type === 'send' && hooks?.onQuickText) {
-      const source = state.source
-      const result = await hooks.onQuickText(request.text)
-      const current = controller.grant()
-
-      if (
-        state.source !== source ||
-        state.hud?.win.webContents !== sender ||
-        !current ||
-        !sameGrant(grant, current) ||
-        !matches(current, active()) ||
-        !frameOf(sender, senderFrame, trusted(sender))
-      )
-        return null
-      if (result.handled) return result.ok ? null : result.error
-    }
+    if (request.type === 'send') return deliver(event, request.text)
     if (
       (request.type === 'startVoice' ||
         request.type === 'stopVoice' ||
@@ -221,6 +256,7 @@ export function registerPanelHost(
   return () => {
     offInk()
     offWork()
+    offHalt()
     state.barMoved = undefined
     ipcMain.removeHandler(HOST_IPC)
     ipcMain.removeHandler(SETTINGS_IPC.resize)

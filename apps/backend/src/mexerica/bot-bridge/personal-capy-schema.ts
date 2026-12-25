@@ -14,7 +14,28 @@ export const thread = z.object({
   status,
   archived: z.boolean(),
 })
-export const captain = thread.extend({ name: z.string(), description: z.string().nullish() })
+export const captain = thread.extend({
+  name: z.string(),
+  description: z.string().nullish(),
+  // Only the face is read; a shape this server does not know leaves the Capy mark.
+  avatar: z
+    .object({ kind: z.string(), value: z.string(), background: z.string().nullish() })
+    .nullish()
+    .catch(undefined),
+})
+/** Capy's preset art has no public address, so only an emoji face can be drawn. */
+export function captainFace(avatar: z.infer<typeof captain>['avatar']) {
+  if (avatar?.kind !== 'emoji' || !avatar.value || avatar.value.length > 16) return {}
+  const { value: emoji, background } = avatar
+
+  return {
+    face: { emoji, ...(background && /^#[\da-f]{6}$/iu.test(background) && { background }) },
+  }
+}
+export const captainPage = z.object({
+  items: z.array(captain).max(100),
+  cursor: capyCursor.nullable(),
+})
 export const crewThread = thread.extend({
   title: z.string().nullable(),
   captain: z.object({ jamId: capyId }).optional(),

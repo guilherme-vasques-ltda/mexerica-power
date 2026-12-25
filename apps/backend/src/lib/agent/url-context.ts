@@ -6,9 +6,6 @@ import { baseContext, compactPath, joinView, pathSegments } from './url-context-
 
 import type { UrlContext } from './url-context-shared'
 
-export { urlContextSchema } from './url-context-shared'
-export type { UrlContext } from './url-context-shared'
-
 function parseTeamContext(
   currentUrl: string,
   searchParams: URLSearchParams | undefined,

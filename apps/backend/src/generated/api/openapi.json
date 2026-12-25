@@ -17212,7 +17212,7 @@
                               },
                               "triggerType": {
                                 "type": "string",
-                                "description": "`cron`, `webhook` or `composio`."
+                                "description": "`cron`, `webhook`, `composio` or `place`."
                               },
                               "cronExpression": {
                                 "type": "string"
@@ -17260,6 +17260,9 @@
                                 "items": {
                                   "type": "string"
                                 }
+                              },
+                              "itemJobs": {
+                                "type": "boolean"
                               },
                               "notifyMode": {
                                 "type": "string",
@@ -17303,7 +17306,7 @@
                               },
                               "triggerType": {
                                 "type": "string",
-                                "description": "`cron`, `webhook` or `composio`."
+                                "description": "`cron`, `webhook`, `composio` or `place`."
                               },
                               "cronExpression": {
                                 "type": "string"
@@ -17351,6 +17354,9 @@
                                 "items": {
                                   "type": "string"
                                 }
+                              },
+                              "itemJobs": {
+                                "type": "boolean"
                               },
                               "notifyMode": {
                                 "type": "string",

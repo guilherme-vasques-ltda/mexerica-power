@@ -186,6 +186,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
           name,
           broadOnly,
           available: false,
+          botAccess: true as const,
           connections: [],
         })),
       )
@@ -206,6 +207,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         'helium10',
         'junglescout',
         'rankagents',
+        'clerk',
         'conty',
         'himetrica',
         'dinzo',

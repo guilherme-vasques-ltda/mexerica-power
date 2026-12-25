@@ -1,4 +1,5 @@
 import { AppError } from '@/lib/errors'
+import { postedCommands } from '@/mexerica/bot-packages/chat-commands'
 
 import { resolveConversationAccessList } from '../devices/conversation-computer'
 import { parseMessageMetadata } from '../message-metadata'
@@ -75,6 +76,7 @@ export async function readChannelMessages(
   channel: Pick<
     AgentConversation,
     | 'sessionId'
+    | 'teamId'
     | 'userId'
     | 'messageCount'
     | 'agentReadIndex'
@@ -141,6 +143,22 @@ export async function readChannelMessages(
   if (last && !peek && !history)
     await markChannelRead(channel.sessionId, agentSessionId, last.index)
 
+  // Mexerica (MEP-1935): the owner's new posts that are commands of this Bot's package.
+  const { teamId } = channel
+  const commands =
+    history || !teamId
+      ? new Map<number, string>()
+      : await postedCommands(
+          { botId: agentSessionId, teamId, ownerId },
+          page.flatMap((doc) => {
+            const metadata = parseMessageMetadata(doc.metadata)
+
+            return metadata && fromOwner(metadata, ownerId)
+              ? [{ index: doc.index, text: postText(doc.parts) }]
+              : []
+          }),
+        )
+
   return {
     messages: page.map((doc) => {
       const metadata = parseMessageMetadata(doc.metadata)
@@ -165,6 +183,7 @@ export async function readChannelMessages(
         sentAt: metadata?.sentAt ?? null,
         // Members' words, fenced so nothing in them can pose as an instruction.
         text: fenceUntrusted('channel-message', postText(doc.parts), '').trimEnd(),
+        ...(commands.has(doc.index) ? { packageCommand: commands.get(doc.index) } : {}),
         // The earlier post it answers, fenced the same way.
         ...(metadata?.replyTo
           ? {

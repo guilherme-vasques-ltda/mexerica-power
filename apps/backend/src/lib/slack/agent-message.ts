@@ -29,7 +29,6 @@ export async function postAgentSlackMessage(args: {
   channel: string
   text: string
   threadTs?: string
-  blocks?: unknown[]
   from: { sessionId: string; slackWorkspaceId: string }
 }): Promise<SlackApiResponse> {
   const { from, ...message } = args

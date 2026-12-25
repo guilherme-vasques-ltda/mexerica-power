@@ -11,13 +11,18 @@ struct MexericaProjectEditor: View {
     @Environment(AgentStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var draft = MexericaProjectDraft()
+    /// The project the form was filled from. `project` can be read again meanwhile, as on coming back to the app.
+    @State private var opened: MexericaProject?
+    @State private var clash: MexericaProject?
     @State private var members: [TeamMember] = []
     @State private var saving = false
     @State private var failure: String?
     @State private var confirmDelete = false
     @State private var showProblem = false
+    @State private var leaving = false
 
     private var problem: MexericaProjectDraft.Problem? { draft.problem }
+    private var changed: Bool { draft.differs(from: opened?.draft ?? MexericaProjectDraft()) }
 
     var body: some View {
         NavigationStack {
@@ -107,7 +112,7 @@ struct MexericaProjectEditor: View {
                             Button("Delete project", role: .destructive) { remove() }
                             Button("Cancel", role: .cancel) {}
                         } message: {
-                            Text("Its tasks and Bots stay, out of any project. The repositories on GitHub are not touched.")
+                            Text("If the project has its own Bot, that Bot and the tasks it opened are archived, even if still running. Other tasks and Bots stay, without the project. The repositories on GitHub are not touched.")
                                 + Text(verbatim: " ") + Text("Workflow runs still open are cancelled.")
                         }
                     }
@@ -117,7 +122,7 @@ struct MexericaProjectEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") { if changed { leaving = true } else { dismiss() } }.disabled(saving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     if saving {
@@ -131,9 +136,21 @@ struct MexericaProjectEditor: View {
             .alert(Text(failure ?? ""), isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
                 Button("OK", role: .cancel) {}
             }
-            .interactiveDismissDisabled(saving)
+            .alert("Someone changed this at the same time. Try again.", isPresented: Binding(get: { clash != nil }, set: { if !$0 { clash = nil } }), presenting: clash) { latest in
+                Button("Save my version") {
+                    guard let opened, let mine = draft.over(latest.draft, from: opened.draft, mine: true) else { return }
+                    fill(from: latest)
+                    draft = mine
+                    save()
+                }
+                Button("Load latest version", role: .destructive) { fill(from: latest) }
+                Button("Keep editing", role: .cancel) {}
+            }
         }
-        .onAppear { if let project { draft = project.draft } }
+        .asksBeforeDiscarding(changed, busy: saving, leaving: $leaving) { dismiss() }
+        .onAppear {
+            if let project { fill(from: project) }
+        }
         .task {
             members = (try? await NuphosAPI.teamMembers(token: store.token, teamId: home.projects.teamId, includeRemoved: false)) ?? []
         }
@@ -154,18 +171,24 @@ struct MexericaProjectEditor: View {
         }
     }
 
+    private func fill(from project: MexericaProject) {
+        opened = project
+        draft = project.draft
+    }
+
     private func save() {
         guard problem == nil else { showProblem = true; return }
         saving = true
         Task {
             defer { saving = false }
             do {
-                let result = try await home.projects.save(draft, over: project)
+                let result = try await home.projects.save(draft, over: opened)
                 home.toast = .init(text: project == nil ? String(localized: "Project created") : String(localized: "Project saved"), undo: nil)
                 dismiss()
                 saved(result)
+            } catch let error as MexericaProjectsStore.Clash {
+                clash = error.latest
             } catch {
-                if MexericaProjectsStore.isChanged(error) { await home.projects.reload() }
                 failure = String(localized: "Could not save the project: \(error.localizedDescription)")
             }
         }

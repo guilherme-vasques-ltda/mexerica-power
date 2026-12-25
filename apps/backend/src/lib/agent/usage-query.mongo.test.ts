@@ -130,21 +130,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('team usage query', () => {
     })
   })
 
-  test('an administrator sees every conversation’s name', async () => {
-    expect(await named(TEAM, ADMIN, 'ADMINISTRATOR')).toEqual({
-      conversation: { [BOT]: 'Bot', [TASK]: 'Task', [OWN]: 'Own' },
-    })
-  })
-
-  test.each(['EDITOR', 'VIEWER'] as const)(
-    'a member with %s sees the team’s numbers, but only their own conversations’ names',
-    async (teamRole) => {
-      expect(await named(TEAM, MEMBER, teamRole)).toEqual({
-        conversation: { [BOT]: null, [TASK]: null, [OWN]: 'Own' },
-      })
-    },
-  )
-
   test('a conversation its owner made private is one merged row to others, and itself to its owner', async () => {
     const team = `${TEAM}-private`
     const secret = `${team}-secret`

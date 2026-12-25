@@ -50,16 +50,30 @@ export function localizedServerError(code: string | undefined, message: string):
       return t('Too many codes requested — try again later')
     case 'unauthorized':
       return t('Invalid or expired session. Sign in again.')
+    // From this app's main process, for a failure no server put in words (electron/mexerica/failure-text.ts).
+    case 'server_unreachable':
+      return t('Check your connection and try again.')
+    case 'request_failed':
+      return t('Something went wrong. Try again.')
+    case 'project_changed':
+      return t('Someone else changed this project. Open it again to see the changes before saving.')
     case 'runtime_offline':
       return t('The computer is offline. Open it and try again.')
     case 'validation_error':
       return t('Invalid input')
     case 'internal_error':
       return t('Internal server error')
-    case 'forbidden':
-      return message.startsWith('Requires one of: ')
-        ? t('You do not have access to this.')
-        : t('You are not a member of this team')
+    case 'forbidden': {
+      // Also what a member without the right for one action gets, in many words and languages:
+      // only the server's own sentence says that someone is out of the team.
+      const outOfTeam = t('You are not a member of this team')
+
+      return message === outOfTeam ? outOfTeam : t('You do not have access to this.')
+    }
+    case 'bot_not_found':
+      return t('This Bot is no longer available in this team.')
+    case 'project_bot_shared':
+      return t('Bots other people talk to can only join projects the whole team sees.')
     case 'sign_in_failed':
       return t('Sign-in failed. Use your existing sign-in method or try again.')
     case 'invalid_state':

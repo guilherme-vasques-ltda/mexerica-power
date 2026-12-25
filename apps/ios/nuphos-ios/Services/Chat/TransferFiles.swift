@@ -41,6 +41,27 @@ enum TransferFiles {
         return locals
     }
 
+    /// Whether a failed read is the server's own no: expired, deleted, or not for this reader.
+    /// Asking again changes nothing; any other failure, no network included, may pass.
+    static func isGone(_ error: Error) -> Bool {
+        guard case AgentChatAPI.Conflict.other(_, _, let status) = error else { return false }
+        return [403, 404, 410].contains(status)
+    }
+
+    /// `read`, tried again after each of `waits` while its failure may pass. `failed` hears every
+    /// failure but a cancelled one: a card that left the screen has not failed, and reads again there.
+    static func retrying<T>(after waits: [Duration] = [.seconds(2), .seconds(6)], failed: (Error) -> Void = { _ in },
+                            _ read: () async throws -> T) async -> T? {
+        var waits = waits[...]
+        while true {
+            do { return try await read() } catch {
+                guard !Task.isCancelled else { return nil }
+                failed(error)
+                guard !isGone(error), let wait = waits.popFirst(), (try? await Task.sleep(for: wait)) != nil else { return nil }
+            }
+        }
+    }
+
     /// Drops every copy, so files do not outlive the account that could read them.
     static func clear(_ root: URL = defaultRoot) {
         try? FileManager.default.removeItem(at: root)

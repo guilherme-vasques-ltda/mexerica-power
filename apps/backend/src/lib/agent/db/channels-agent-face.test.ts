@@ -10,8 +10,6 @@ import { listChannelAgents } from './channel-agents'
 import { addChannelAgent } from './channels'
 import { agentConversations } from './shared'
 
-import type * as dbActual from '@/lib/db'
-
 let memory = portabilityDb()
 
 useDb({ db: () => memory })

@@ -30,6 +30,7 @@ describe('BERGA prompt', () => {
     const role = bergaInstructions()
 
     for (const tool of [
+      'berga_bots',
       'berga_overview',
       'berga_tower',
       'berga_delegate',
@@ -46,6 +47,17 @@ describe('BERGA prompt', () => {
     expect(role).not.toContain('berga_consult')
     expect(role).not.toContain('berga_directory')
     expect(role).toContain('never authorizes an action')
+  })
+
+  test('which Bots exist is answered from the list of Bots; the Tower is for work', () => {
+    const lines = bergaInstructions().split('\n')
+    const of = (tool: string) => lines.find((line) => line.startsWith(`- \`${tool}\``)) ?? ''
+
+    expect(of('berga_bots')).toContain('which Bots they have')
+    expect(of('berga_bots')).toContain('not the Tower')
+    expect(of('berga_overview')).not.toContain('Tower')
+    expect(of('berga_overview')).not.toContain('catalog')
+    expect(of('berga_tower')).toContain('the Tower itself')
   })
 
   test('every turn restates that preferences do not authorize; private Bots get their hand-off note', () => {

@@ -25,14 +25,13 @@ import type { TeamSession } from './team-openab-runtime'
  */
 export async function releaseArchivedSessions(
   holdsSession: (session: TeamSession) => Promise<boolean>,
-): Promise<number> {
+): Promise<void> {
   const byTeam = new Map<string, TeamSession[]>()
 
   for (const session of sessionsByConversation.values()) {
     if (sessionWorking(session)) continue
     byTeam.set(session.teamId, [...(byTeam.get(session.teamId) ?? []), session])
   }
-  let released = 0
 
   for (const [teamId, sessions] of byTeam) {
     const archived = await archivedConversations(
@@ -43,21 +42,19 @@ export async function releaseArchivedSessions(
     for (const session of sessions) {
       if (!archived.has(session.conversationId)) continue
       if (!(await holdsSession(session))) continue
-      if (releaseSession(session)) released += 1
+      releaseSession(session)
     }
   }
-
-  return released
 }
 
 /**
- * Lets go of one session. False when it was taken over or started working while
- * the caller's read of the conversation ran.
+ * Lets go of one session, unless it was taken over or started working while
+ * the caller’s read of the conversation ran.
  */
-export function releaseSession(session: TeamSession): boolean {
+export function releaseSession(session: TeamSession): void {
   const key = `${session.teamId}:${session.conversationId}`
 
-  if (sessionsByConversation.get(key) !== session || sessionWorking(session)) return false
+  if (sessionsByConversation.get(key) !== session || sessionWorking(session)) return
   session.stopObserving?.()
   sessionsByConversation.delete(key)
   fileTouchIndex.release(session.teamId, session.conversationId, session.openabSessionId)
@@ -68,6 +65,4 @@ export function releaseSession(session: TeamSession): boolean {
     session_id: session.conversationId,
     reason: 'archived',
   })
-
-  return true
 }

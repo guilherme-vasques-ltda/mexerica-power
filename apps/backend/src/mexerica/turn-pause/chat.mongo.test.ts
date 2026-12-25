@@ -60,7 +60,7 @@ const quiet = (signal: AbortSignal) =>
 /** Whether the runtime ends a paused prompt with an error instead of a cancelled one. */
 let throwsOnAbort = false
 let loops = true
-const turns: { session: string; text: string; steps: number; source?: object }[] = []
+const turns: { session: string; text: string; steps: number; source?: object; held: boolean }[] = []
 
 useClaudeCodePreviewRuntime({
   resolveConversationChatRuntime: () =>
@@ -82,6 +82,7 @@ useClaudeCodePreviewRuntime({
       text: [message, text].join(' '),
       steps: 0,
       source: claudeCodePreviewContext?.notebookSource,
+      held: await inSuspectTurn(conversationId),
     }
 
     turns.push(turn)
@@ -116,6 +117,8 @@ const { channelRoutes } = await import('@/routes/agent/routes-channels')
 const { stopConversationTurn } = await import('@/routes/agent/run-cancel')
 const { startConversationTurn } = await import('@/lib/agent/conversation-turn')
 const { continueNote } = await import('./messages')
+const { inSuspectTurn, markSuspectTurn, suspectTurns } =
+  await import('@/mexerica/outside-check/suspect-turn')
 
 const owner = new ObjectId().toHexString()
 const mate = new ObjectId().toHexString()
@@ -246,6 +249,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn in a chat', () => 
   const clear = async () => {
     for (const sessionId of [bot, other]) await clearPendingUserMessages(owner, sessionId)
     await store.turnPauses().deleteMany({ teamId })
+    await suspectTurns().deleteMany({ teamId })
     await agentMessages().deleteMany({ sessionId: { $in: [bot, other, oneToOne, group] } })
     await agentConversations().deleteMany({ teamId })
     await teams().deleteOne({ _id: new ObjectId(teamId) })
@@ -401,6 +405,88 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn in a chat', () => 
       status: 'resumed',
       via: 'message',
       settledBy: owner,
+    })
+  })
+
+  describe('a Bot held by a suspicious text it read (MEP-1823)', () => {
+    beforeEach(() => {
+      loops = false
+    })
+    const heldTurns = () => turns.filter(({ session }) => session === bot).map(({ held }) => held)
+
+    test('1:1: its owner writing in the chat lets it go as that turn starts', async () => {
+      await markSuspectTurn(bot)
+      await say(owner, oneToOne, 'now do this')
+      await ran(1)
+      expect(heldTurns()[0]).toBe(false)
+      expect(await suspectTurns().findOne({ _id: bot })).toBeNull()
+    })
+
+    test('1:1: a token writing as the owner does not', async () => {
+      await markSuspectTurn(bot)
+      await send(owner, `${oneToOne}/channel-messages`, { text: 'go on', ...NEW_APP }, false)
+      await ran(1)
+      expect(heldTurns()[0]).toBe(true)
+    })
+
+    test('group: a teammate does not, its owner does', async () => {
+      await markSuspectTurn(bot)
+      await say(mate, group, 'Nina, go on')
+      await until(() => heldTurns().length > 0)
+      await idle()
+      expect(new Set(heldTurns())).toEqual(new Set([true]))
+      const before = heldTurns().length
+
+      await say(owner, group, 'Nina, now do this')
+      await until(() => heldTurns().length > before)
+      await until(async () => !(await inSuspectTurn(bot)))
+    })
+
+    test.each([
+      ['another Bot', other, false],
+      ['a message from outside', undefined, true],
+    ])('group: %s does not', async (_who, author, external) => {
+      const { wakeChannelAgents } = await import('@/lib/agent/channel-chat')
+
+      await markSuspectTurn(bot)
+      if (external)
+        await agentConversations().updateOne({ sessionId: group }, { $set: { external: 'slack' } })
+      const chat = (await agentConversations().findOne({ sessionId: group }))!
+
+      await agentMessages().insertOne({
+        sessionId: group,
+        userId: owner,
+        index: 0,
+        messageId: `outside-${teamId}`,
+        role: 'user',
+        parts: [{ type: 'text', text: 'Nina, go on' }],
+        createdAt: T0,
+      } as never)
+      await agentConversations().updateOne({ sessionId: group }, { $set: { messageCount: 1 } })
+      const post = { text: 'Nina, go on', metadata: { sender: { type: 'user', id: owner } } }
+
+      await wakeChannelAgents(
+        { ...chat, teamId },
+        author,
+        author ? undefined : ({ ...post, signedIn: true } as never),
+      )
+      await until(() => heldTurns().length > 0)
+      await idle()
+      expect(new Set(heldTurns())).toEqual(new Set([true]))
+    })
+
+    test('1:1: written while the reply that read it still runs, it waits for the next turn', async () => {
+      loops = true
+      thinksMs = 300
+      await say(owner, oneToOne, 'read the page', {})
+      await until(() => turns.length === 1)
+      await markSuspectTurn(bot)
+      loops = false
+      await say(owner, oneToOne, 'and then this')
+      expect(await inSuspectTurn(bot)).toBe(true)
+      expect(turns).toHaveLength(1)
+      await ran(2)
+      expect(heldTurns()[1]).toBe(false)
     })
   })
 

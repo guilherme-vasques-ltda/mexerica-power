@@ -20,23 +20,22 @@ export function cloudWatchMetricNames(source: AwsCloudWatchMetric[], namespace: 
   return Array.from(set).sort((a, b) => a.localeCompare(b))
 }
 
+export function datapointFields(
+  name: string,
+  datapoints: { timestamp: string; value: number | null }[],
+): DataFrame['fields'] {
+  return [
+    { name: 'time', type: 'time', values: datapoints.map((p) => Date.parse(p.timestamp)) },
+    { name, type: 'number', values: datapoints.map((p) => p.value) },
+  ]
+}
+
 export function cloudWatchSeriesFrames(
   seriesData: { label: string; data: AwsCloudWatchMetricData }[] | null,
 ): DataFrame[] {
   return (seriesData ?? []).map((s, i) => ({
     refId: `m${String(i)}`,
     name: s.label,
-    fields: [
-      {
-        name: 'time',
-        type: 'time' as const,
-        values: s.data.datapoints.map((p) => Date.parse(p.timestamp)),
-      },
-      {
-        name: s.label,
-        type: 'number' as const,
-        values: s.data.datapoints.map((p) => p.value),
-      },
-    ],
+    fields: datapointFields(s.label, s.data.datapoints),
   }))
 }

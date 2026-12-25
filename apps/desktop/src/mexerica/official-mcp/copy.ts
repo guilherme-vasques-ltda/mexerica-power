@@ -34,8 +34,10 @@ export function officialMcpDescription(id: OfficialMcpId): string {
       return t('Products, stock, orders, invoices and bills in Bling. Read only.')
     case 'monid':
       return t('Tool catalog, prices and balance in Monid. Read only.')
+    case 'clerk':
+      return t('The applications in your Clerk workspace. Read only.')
     case 'neon':
-      return t('The branches of one Neon project. Read only.')
+      return t('Branches, databases and SQL in one Neon project. Bots can also make changes.')
   }
 }
 
@@ -92,6 +94,8 @@ export function officialMcpErrorText(reason: OfficialMcpError): string {
       return t('Not available on this server yet')
     case 'too_many':
       return t('You can connect up to 10 accounts of each service.')
+    case 'bots_changed':
+      return t('Your list of Bots changed. Check it and confirm again.')
     case 'failed':
       return t('Try again in a moment.')
   }

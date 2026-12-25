@@ -197,7 +197,6 @@ describe('assembleConversationMcpServers', () => {
       servers: [chosen, skipped],
       agentRuntime: 'codex',
       checkEgress: open,
-      log: (fields) => logs.push({ event: 'assemble', properties: fields }),
     })
 
     expect(built.servers).toEqual([

@@ -11,6 +11,10 @@ final class ReplyFilesUITests: XCTestCase {
     private static let gone = "fedcba9876543210fedcba98"
     private static let listed = "0a1b2c3d4e5f60718293a4b5"
 
+    private static let live = URL(filePath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent()
+        .appending(path: "tests/fixtures/reply-files-live.json")
+
     func testCitedFilesShowInTheReplyOnce() throws {
         let app = try launch()
 
@@ -31,6 +35,37 @@ final class ReplyFilesUITests: XCTestCase {
         shot("reply-image-open")
     }
 
+    /// The same line in the language the person chose.
+    func testAGoneGroupSaysSoInTheChosenLanguage() throws {
+        let app = try launch(language: ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"])
+
+        XCTAssertTrue(app.staticTexts["O arquivo expirou e não está mais disponível."].waitForExistence(timeout: 30),
+                      "A cited group that can't be read did not say so in Portuguese")
+        XCTAssertFalse(app.staticTexts["File expired — no longer available."].exists, "The line stayed in English")
+        shot("reply-files-pt")
+    }
+
+    /// A group that could not be read this time is not called expired: it can be read again.
+    func testAGroupThatCouldNotBeReadLoadsOnRetry() throws {
+        let app = try launch(goneStatus: 503)
+        let hint = app.staticTexts["Could not load the files"]
+        XCTAssertTrue(hint.waitForExistence(timeout: 30), "A failed read said nothing")
+        XCTAssertFalse(app.staticTexts["File expired — no longer available."].exists, "A failed read said the file expired")
+        shot("reply-files-unread")
+
+        // Past the reads it makes by itself, about 8 s, only Retry reads again.
+        Thread.sleep(forTimeInterval: 10)
+        let read = "GET /teams/\(Self.team)/file-transfers/\(Self.gone)/download"
+        var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: Self.live)) as? [String: Any])
+        var answer = try XCTUnwrap(responses[read] as? [String: Any])
+        answer["status"] = 200
+        responses[read] = answer
+        try JSONSerialization.data(withJSONObject: responses).write(to: Self.live, options: .atomic)
+        app.buttons["Retry"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Open back.pdf"].waitForExistence(timeout: 10), "Retry did not read the files again")
+        XCTAssertFalse(hint.exists, "The failure stayed beside the files")
+    }
+
     /// A teammate who may read the Task, not its owner, sees the files the agent sent as cards too.
     func testTeammateSeesTheFileCards() throws {
         let app = try launch(owner: false)
@@ -39,12 +74,11 @@ final class ReplyFilesUITests: XCTestCase {
         shot("teammate-file-cards")
     }
 
-    /// Opens the dock-a Task, whose reply cites both groups; `owner: false` opens it as a teammate.
-    private func launch(owner: Bool = true) throws -> XCUIApplication {
-        let fixtures = URL(filePath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "tests/fixtures")
-        let live = fixtures.appending(path: "reply-files-live.json")
+    /// Opens the dock-a Task, whose reply cites both groups; `owner: false` opens it as a teammate,
+    /// and `goneStatus` is what the read of the second group answers.
+    private func launch(owner: Bool = true, goneStatus: Int = 404, language: [String] = []) throws -> XCUIApplication {
+        let live = Self.live
+        let fixtures = live.deletingLastPathComponent()
         let reply = "Type your email and password there."
         let cite = { (alt: String, id: String) in "\\n\\n![\(alt)](https://nuphos.ai/_reply-images/\(id))" }
         let text = try String(contentsOf: fixtures.appending(path: "dock-responses.json"), encoding: .utf8)
@@ -63,9 +97,14 @@ final class ReplyFilesUITests: XCTestCase {
             "groupId": Self.listed, "createdAt": "2026-11-03T09:05:00.000Z", "expiresAt": "2027-12-31T00:00:00.000Z",
             "files": [file("listed.pdf", "application/pdf", "file://$FIXTURE_DIR/media/wide.png")],
         ]
+        // Never seen while its read fails.
+        let back: [String: Any] = [
+            "groupId": Self.gone, "createdAt": "2026-11-03T09:00:00.000Z", "expiresAt": "2027-12-31T00:00:00.000Z",
+            "files": [file("back.pdf", "application/pdf", "file://$FIXTURE_DIR/media/wide.png")],
+        ]
         responses["GET /teams/\(Self.team)/file-transfers/\(Self.sent)/download"] = ["status": 200, "body": group]
         responses["GET /teams/\(Self.team)/file-transfers/\(Self.listed)/download"] = ["status": 200, "body": listed]
-        responses["GET /teams/\(Self.team)/file-transfers/\(Self.gone)/download"] = ["status": 404, "body": ["error": "Not found"]]
+        responses["GET /teams/\(Self.team)/file-transfers/\(Self.gone)/download"] = ["status": goneStatus, "body": back]
         responses["GET /agent-sessions/dock-a/teams/\(Self.team)/file-transfers/downloads"] = ["status": 200, "body": ["groups": [group, listed]]]
         var detail = try XCTUnwrap(responses["GET /agent/conversations/dock-a"] as? [String: Any])
         var detailBody = try XCTUnwrap(detail["body"] as? [String: Any])
@@ -77,7 +116,8 @@ final class ReplyFilesUITests: XCTestCase {
 
         let app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push", "-open-links",
-                               "https://web.mexerica.app/teams/\(Self.team)/agent/dock-a", "-AppleInterfaceStyle", "Light"]
+                               "https://web.mexerica.app/teams/\(Self.team)/agent/dock-a", "-AppleInterfaceStyle",
+                               ProcessInfo.processInfo.environment["NUPHOS_SHOTS_STYLE"] == "escuro" ? "Dark" : "Light"] + language
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"].firstMatch

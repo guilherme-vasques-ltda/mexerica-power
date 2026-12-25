@@ -1,33 +1,8 @@
-import { appendQuery, buildAtlasError, call, withAwsRole } from './client'
+import { appendQuery, call, withAwsRole } from './client'
+import { buildAtlasError } from './error.ts'
 
-import type { Cluster } from './clusters'
-
-export type Vpc = {
-  id: string
-  name?: string
-  cidr?: string
-  region?: string
-  state?: string
-}
-
-export type NaclEntry = {
-  ruleNumber: number
-  ruleAction: 'allow' | 'deny'
-  egress: boolean
-  protocol: string
-  cidrBlock?: string
-  ipv6CidrBlock?: string
-  portRange?: { from: number; to: number }
-}
-
-export type Nacl = {
-  id: string
-  vpcId: string
-  region: string
-  isDefault?: boolean
-  entries?: NaclEntry[]
-  associations?: { subnetId: string }[]
-}
+import type { Nacl, Vpc } from '../../shared/types/compute.ts'
+import type { AtlasCluster } from '../../shared/types/provider-accounts.ts'
 
 export type AwsListError = {
   region?: string
@@ -107,17 +82,11 @@ export async function listAwsVpcs(
 export async function listAwsNacls(
   teamId: string,
   accountId: string,
-  filters: { region?: string; vpcId?: string; roleId?: string } = {},
+  roleId?: string,
 ): Promise<Nacl[]> {
-  const params = new URLSearchParams()
-
-  if (filters.region) params.set('region', filters.region)
-  if (filters.vpcId) params.set('vpcId', filters.vpcId)
-  if (filters.roleId) params.set('roleId', filters.roleId)
-  const q = params.toString() ? `?${String(params)}` : ''
   const data = await call<{ nacls: Nacl[] }>(
     'GET',
-    `/teams/${teamId}/aws-accounts/${accountId}/nacls${q}`,
+    withAwsRole(`/teams/${teamId}/aws-accounts/${accountId}/nacls`, roleId),
   )
 
   return data.nacls ?? []
@@ -127,8 +96,8 @@ export async function listAwsClusters(
   teamId: string,
   accountId: string,
   roleId?: string,
-): Promise<Cluster[]> {
-  const data = await call<{ clusters: Cluster[] }>(
+): Promise<AtlasCluster[]> {
+  const data = await call<{ clusters: AtlasCluster[] }>(
     'GET',
     withAwsRole(`/teams/${teamId}/aws-accounts/${accountId}/clusters`, roleId),
   )
