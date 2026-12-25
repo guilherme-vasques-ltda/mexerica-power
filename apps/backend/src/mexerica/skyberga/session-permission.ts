@@ -19,7 +19,7 @@ const COVERED = new Set([
 ])
 const SECOND_WAY = new Set(['local_cua', 'local_browser'])
 /** The OpenAI app's own computer use, which Codex exposes by itself. */
-const OPENAI_CUA = /^(?:mcp__cua_repl__|mcp\.cua_repl\.)/u
+const OPENAI_CUA = /^mcp(?:__|\.).*cua_repl(?:__|\.)/u
 const OPENS_APP = /^\s*open\s+(?:-[ab]\s|["']?https?:)/u
 
 export const USE_SKYBERGA =

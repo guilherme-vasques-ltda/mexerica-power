@@ -77,7 +77,7 @@ test.each(['act', 'background'])(
 )
 
 test('a second way to the screen is sent to Skyberga, without a card and without running', async () => {
-  const known = { knownTool: { mcpToolId: 'mcp__cua_repl__js', input: { code: 'x' } } }
+  const known = { knownTool: { mcpToolId: 'mcp__openai_cua_repl__js', input: { code: 'x' } } }
   const unnamed = { toolCallId: 'by-id', title: 'OpenAB tool request' }
 
   for (const result of [
