@@ -55,7 +55,7 @@ When direct Google Gemini or Grok requests are available, usage is recorded sepa
 
 ### When a model changes or is retired
 
-- If the AI refuses the model or effort you picked, your previous choice stays and the app says so in your language. Check that AI's provider or start a new conversation. If a provider does not serve the model in your country or on your plan, the reply asks you to pick another model.
+- If the AI refuses the model or effort you picked, your previous choice stays and the app says so in your language. If it refuses the one already saved for a conversation, the conversation still opens, on the AI's own choice; check the model shown in the conversation and pick again if you want another. OpenCode asks you to choose a model instead of using its own. Check that AI's provider or start a new conversation. If a provider does not serve the model in your country or on your plan, the reply asks you to pick another model.
 - If a Claude subscription ends or its payment is late, an answer you already gave to the Bot's question is kept and delivered once Claude Code can run again. You do not need to type it twice.
 - **New and retired models (Desktop):** once a day the server reads two public model lists, without a key and without sending anything about your team. A model first seen there less than 14 days ago shows **New** in the model picker. Models that were already listed at the first reading are not marked.
   - A model missing from the public lists for three daily readings in a row counts as retired. If three or more models of one provider go missing together, Mexerica waits 14 readings, because that usually means the list itself failed. A list that cannot be read changes nothing.
