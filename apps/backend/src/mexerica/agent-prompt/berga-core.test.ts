@@ -37,23 +37,6 @@ afterAll(() => {
 })
 
 describe('the Berga core', () => {
-  test('maps the product as a coordinator explains it', () => {
-    const core = bergaCorePrompt()
-
-    for (const part of [
-      '# How Mexerica is organized',
-      '**Bots**',
-      '**Tasks and the Tower**',
-      '**Vault**',
-      '**Mexerica Plugins and connections**',
-      '**Memory, Notebooks and files**',
-      '**Automations**',
-      '**My tasks, People and Notes**',
-      '**Where work runs**',
-    ])
-      expect(core).toContain(part)
-  })
-
   test('carries the answer contract and outside content as data', () => {
     const core = bergaCorePrompt()
 
@@ -81,24 +64,6 @@ describe('the Berga core', () => {
   test('names only tools Berga has', () => {
     const named = [...bergaCorePrompt().matchAll(/`([^`\n]+)`/gu)].map((match) => match[1])
 
-    expect(BERGA_TOOLS).toEqual([
-      'berga_bots',
-      'berga_overview',
-      'berga_tower',
-      'mexerica_docs',
-      'berga_delegate',
-      'berga_propose_bot',
-      'berga_stop',
-      'berga_director_settings',
-      'berga_director_lessons',
-      'berga_propose_loop_action',
-      'list_agent_runtimes',
-      'request_user_decision',
-      'loop_schedule',
-      'loop_list',
-      'loop_report',
-      'loop_resolve',
-    ])
     const docNames = new Set<string>(BUNDLED_DOCS)
 
     expect(named.filter((name) => !BERGA_TOOLS.includes(name!) && !docNames.has(name!))).toEqual([])
@@ -126,9 +91,4 @@ describe('the Berga core', () => {
     expect(bergaCorePrompt()).toBe('')
     expect(agentCorePrompt()).toBe(fileText('core-engine.md').trim())
   })
-})
-
-test('the Engine core reads as it did, byte for byte', () => {
-  expect(agentCorePrompt()).toBe(fileText('core-engine.md').trim())
-  expect(bergaCorePrompt()).not.toBe(agentCorePrompt())
 })

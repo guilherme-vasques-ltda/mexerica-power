@@ -58,23 +58,29 @@ struct MexericaChatConnectAPI: MexericaChatConnect.Server {
 
     /// Starts a sign-in; only the provider's https page comes back to open.
     func start(teamId: String, toolkit: String) async throws -> (state: String, url: URL) {
-        struct Body: Encodable { let toolkit: String }
-        let started = try await post("\(connectionsPath(teamId))/start", Body(toolkit: toolkit))
-        guard let state = started?["state"]?.stringValue, !state.isEmpty,
-              let url = started?["authorizeUrl"]?.stringValue.flatMap(URL.init(string:)),
-              MexericaChatConnect.isConnectLink(url) else { throw NuphosAPI.Failure.invalidResponse }
-        return (state, url)
+        try await start(teamId: teamId, toolkit: toolkit, route: "start", reconnect: nil)
     }
 
     /// Finishes the sign-in the sheet returned from; `asNew` keeps another account as a new connection.
     func complete(teamId: String, state: String, code: String, asNew: Bool = false) async throws -> MexericaChatConnect.Connection {
+        try await complete(at: "\(connectionsPath(teamId))/complete", state: state, code: code, asNew: asNew)
+    }
+
+    private func complete(at path: String, state: String, code: String, asNew: Bool) async throws -> MexericaChatConnect.Connection {
         struct Body: Encodable { let state: String; let code: String }
         struct AsNew: Encodable { let state: String; let code: String; let asNew = true }
-        let path = "\(connectionsPath(teamId))/complete"
         let view = asNew ? try await postSecret(path, AsNew(state: state, code: code))
             : try await postSecret(path, Body(state: state, code: code))
         guard let connection = MexericaChatConnect.parseConnection(view) else { throw NuphosAPI.Failure.invalidResponse }
         return connection
+    }
+
+    /// The state and the page a started sign-in answered with; any other link is refused.
+    private static func signIn(_ started: JSONValue?) throws -> (state: String, url: URL) {
+        guard let state = started?["state"]?.stringValue, !state.isEmpty,
+              let url = started?["authorizeUrl"]?.stringValue.flatMap(URL.init(string:)),
+              MexericaChatConnect.isConnectLink(url) else { throw NuphosAPI.Failure.invalidResponse }
+        return (state, url)
     }
 
     func policies(teamId: String, botId: String) async throws -> [MexericaChatConnect.PolicyEntry]? {
@@ -158,11 +164,7 @@ extension MexericaChatConnectAPI: MexericaCatalog.Server {
     func start(teamId: String, toolkit: String, route: String, reconnect: String?) async throws -> (state: String, url: URL) {
         struct Body: Encodable { let toolkit: String; let reconnect: String? }
         guard ["start", "start-personal-key"].contains(route) else { throw NuphosAPI.Failure.invalidResponse }
-        let started = try await post("\(connectionsPath(teamId))/\(route)", Body(toolkit: toolkit, reconnect: reconnect))
-        guard let state = started?["state"]?.stringValue, !state.isEmpty,
-              let url = started?["authorizeUrl"]?.stringValue.flatMap(URL.init(string:)),
-              MexericaChatConnect.isConnectLink(url) else { throw NuphosAPI.Failure.invalidResponse }
-        return (state, url)
+        return try Self.signIn(try await post("\(connectionsPath(teamId))/\(route)", Body(toolkit: toolkit, reconnect: reconnect)))
     }
 
     func remove(teamId: String, id: String) async throws {
@@ -223,21 +225,11 @@ extension MexericaChatConnectAPI: MexericaTeam.Server {
     /// `reconnect` goes only to a server that announced it reconnects the same team connection.
     func startTeam(teamId: String, toolkit: String, reconnect: String?) async throws -> (state: String, url: URL) {
         struct Body: Encodable { let toolkit: String; let reconnect: String? }
-        let started = try await post("\(teamPath(teamId))/start", Body(toolkit: toolkit, reconnect: reconnect))
-        guard let state = started?["state"]?.stringValue, !state.isEmpty,
-              let url = started?["authorizeUrl"]?.stringValue.flatMap(URL.init(string:)),
-              MexericaChatConnect.isConnectLink(url) else { throw NuphosAPI.Failure.invalidResponse }
-        return (state, url)
+        return try Self.signIn(try await post("\(teamPath(teamId))/start", Body(toolkit: toolkit, reconnect: reconnect)))
     }
 
     func completeTeam(teamId: String, state: String, code: String, asNew: Bool) async throws -> MexericaChatConnect.Connection {
-        struct Body: Encodable { let state: String; let code: String }
-        struct AsNew: Encodable { let state: String; let code: String; let asNew = true }
-        let path = "\(teamPath(teamId))/complete"
-        let view = asNew ? try await postSecret(path, AsNew(state: state, code: code))
-            : try await postSecret(path, Body(state: state, code: code))
-        guard let connection = MexericaChatConnect.parseConnection(view) else { throw NuphosAPI.Failure.invalidResponse }
-        return connection
+        try await complete(at: "\(teamPath(teamId))/complete", state: state, code: code, asNew: asNew)
     }
 
     func setMembers(teamId: String, id: String, members: [String], revision: Int) async throws {

@@ -33,9 +33,6 @@ import type { AttachOrphanOpenPayload, UpdatePayload } from './slack-decision-re
 import type { RetryCollection, SlackDecisionReconcileJob } from './slack-decision-retry-store'
 import type { SlackCardLeaseGuard } from './slack-decision-sync'
 
-export { enqueueSlackDecisionReconcileRetry, reconcileJobId } from './slack-decision-retry-store'
-export type { SlackDecisionReconcileJob } from './slack-decision-retry-store'
-
 const SWEEP_INTERVAL_MS = 5_000
 const SWEEP_BATCH_SIZE = 25
 

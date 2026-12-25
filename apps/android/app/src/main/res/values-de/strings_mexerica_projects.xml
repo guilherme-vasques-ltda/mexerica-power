@@ -32,7 +32,7 @@
     <string name="mexerica_projects_create">Projekt erstellen</string>
     <string name="mexerica_projects_save">Speichern</string>
     <string name="mexerica_projects_delete_title">%1$s löschen?</string>
-    <string name="mexerica_projects_delete_body">Seine Aufträge und Bots bleiben, ohne das Projekt. Klone, die sich bereits auf Computern befinden, werden nicht gelöscht. Noch offene Ausführungen von Arbeitsabläufen werden abgebrochen.</string>
+    <string name="mexerica_projects_delete_body">Hat das Projekt einen eigenen Bot, werden dieser Bot und die von ihm geöffneten Aufträge archiviert, auch wenn sie noch laufen. Andere Aufträge und Bots bleiben, ohne das Projekt. Klone, die sich bereits auf Computern befinden, werden nicht gelöscht. Noch offene Ausführungen von Arbeitsabläufen werden abgebrochen.</string>
     <string name="mexerica_projects_bot_menu">Projekt</string>
     <string name="mexerica_projects_bot_title">Projekt für %1$s</string>
     <string name="mexerica_projects_none">Kein Projekt</string>

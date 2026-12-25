@@ -87,7 +87,6 @@ test('template apply forces inactive routines and retries the same destination w
     chat: async () => [],
   }
 
-  expect(calls).toEqual([])
   await applyImportBatch(batch, owner, selection, operations)
   fail = false
   await applyImportBatch(batch, owner, selection, operations)

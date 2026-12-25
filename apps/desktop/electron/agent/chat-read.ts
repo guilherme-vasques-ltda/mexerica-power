@@ -1,4 +1,5 @@
 import {
+  streamErrorContext,
   AGENT_STREAM_DONE_EVENT,
   AGENT_TURN_COMPLETE_EVENT,
   CHAT_STREAM_IDLE_TIMEOUT_MS,
@@ -39,7 +40,7 @@ export async function consumeChatStream(
   res: Response,
   shouldResume: boolean,
 ): Promise<ChatReadResult> {
-  const { streamId, sessionId, teamId, explicitResume, state, emit } = ctx
+  const { streamId, sessionId, state, emit } = ctx
 
   if (!res.body) {
     throw new Error('Agent chat response had no readable body after successful headers.')
@@ -131,17 +132,10 @@ export async function consumeChatStream(
           // Resending would fail the same way.
           if (NON_RETRYABLE_ERROR_CODES.has(String(data.errorCode))) retryForbidden = true
           if (data.errorCode === 'stream_unresumable') streamUnavailable = true
-          freshRetryReason = formatAgentSseError(data, {
-            phase: 'sse_error_frame',
-            streamId,
-            sessionId,
-            teamId,
-            resumeFrom: state.resumeFrom,
-            reconnectAttempts: state.reconnectAttempts,
-            freshRetryAttempts: state.freshRetryAttempts,
-            explicitResume,
-            shouldResume,
-          })
+          freshRetryReason = formatAgentSseError(
+            data,
+            streamErrorContext(ctx, 'sse_error_frame', shouldResume),
+          )
 
           return
         }

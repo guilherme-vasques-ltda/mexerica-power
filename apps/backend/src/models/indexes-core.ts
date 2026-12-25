@@ -39,76 +39,32 @@ import {
 import { personalCredentialPendingOAuth, personalCredentials } from '@/models/personal-credentials'
 import { teamByosBindings } from '@/models/team'
 
+import type { Collection, Document } from 'mongodb'
+
+/** Lets MongoDB delete each document once its `expiresAt` has passed. */
+async function ttlIndex<T extends Document>(collection: Collection<T>, name: string) {
+  await collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name })
+}
+
 export async function setupCoreIndexes(): Promise<void> {
   // _id is auto-indexed; nothing to set up here.
-  await connectorOAuthReady().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'connector_oauth_ready_ttl' },
-  )
-  await gitlabPendingOAuth().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'gitlab_oauth_pending_ttl' },
-  )
-  await cloudflarePendingOAuth().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'cloudflare_oauth_pending_ttl' },
-  )
-  await cloudflareOAuthResult().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'cloudflare_oauth_result_ttl' },
-  )
-  await linearPendingOAuth().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'linear_oauth_pending_ttl' },
-  )
-  await jiraPendingOAuth().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'jira_oauth_pending_ttl' },
-  )
-  await asanaPendingOAuth().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'asana_oauth_pending_ttl' },
-  )
-  await trelloPendingOAuth().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'trello_oauth_pending_ttl' },
-  )
-  await figmaPendingOAuth().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'figma_oauth_pending_ttl' },
-  )
-  await supabasePendingOAuth().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'supabase_oauth_pending_ttl' },
-  )
-  await vercelPendingOAuth().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'vercel_oauth_pending_ttl' },
-  )
-  await canvaPendingOAuth().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'canva_oauth_pending_ttl' },
-  )
-  await sentryPendingOAuth().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'sentry_oauth_pending_ttl' },
-  )
-  await posthogPendingOAuth().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'posthog_oauth_pending_ttl' },
-  )
-  await plaudPendingOAuth().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'plaud_oauth_pending_ttl' },
-  )
-  await slackPendingOAuth().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'slack_oauth_pending_ttl' },
-  )
-  await personalCredentialPendingOAuth().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'personal_credential_oauth_pending_ttl' },
-  )
+  await ttlIndex(connectorOAuthReady(), 'connector_oauth_ready_ttl')
+  await ttlIndex(gitlabPendingOAuth(), 'gitlab_oauth_pending_ttl')
+  await ttlIndex(cloudflarePendingOAuth(), 'cloudflare_oauth_pending_ttl')
+  await ttlIndex(cloudflareOAuthResult(), 'cloudflare_oauth_result_ttl')
+  await ttlIndex(linearPendingOAuth(), 'linear_oauth_pending_ttl')
+  await ttlIndex(jiraPendingOAuth(), 'jira_oauth_pending_ttl')
+  await ttlIndex(asanaPendingOAuth(), 'asana_oauth_pending_ttl')
+  await ttlIndex(trelloPendingOAuth(), 'trello_oauth_pending_ttl')
+  await ttlIndex(figmaPendingOAuth(), 'figma_oauth_pending_ttl')
+  await ttlIndex(supabasePendingOAuth(), 'supabase_oauth_pending_ttl')
+  await ttlIndex(vercelPendingOAuth(), 'vercel_oauth_pending_ttl')
+  await ttlIndex(canvaPendingOAuth(), 'canva_oauth_pending_ttl')
+  await ttlIndex(sentryPendingOAuth(), 'sentry_oauth_pending_ttl')
+  await ttlIndex(posthogPendingOAuth(), 'posthog_oauth_pending_ttl')
+  await ttlIndex(plaudPendingOAuth(), 'plaud_oauth_pending_ttl')
+  await ttlIndex(slackPendingOAuth(), 'slack_oauth_pending_ttl')
+  await ttlIndex(personalCredentialPendingOAuth(), 'personal_credential_oauth_pending_ttl')
   // Google grants are per team (each team's own OAuth client), and a member may
   // connect several Google accounts to it; others have no teamId and keep one.
   // Created first, so the collection exists when the old indexes are dropped.
@@ -191,10 +147,7 @@ export async function setupCoreIndexes(): Promise<void> {
     { teamId: 1, connectionId: 1, sampledAt: -1 },
     { name: 'database_metric_samples_connection_sampledAt' },
   )
-  await databaseMetricSamples().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'database_metric_samples_ttl' },
-  )
+  await ttlIndex(databaseMetricSamples(), 'database_metric_samples_ttl')
   await databaseChangeRequests().createIndex(
     { teamId: 1, connectionId: 1, createdAt: -1 },
     { name: 'database_change_requests_connection_createdAt' },
@@ -255,14 +208,8 @@ export async function setupCoreIndexes(): Promise<void> {
   )
   await dashboardPanelAlerts().createIndex({ panelId: 1 }, { unique: true, background: true })
   await dashboardPanelAlerts().createIndex({ teamId: 1, enabled: 1 }, { background: true })
-  await fileTransferAdmissions().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'file_transfer_admission_ttl' },
-  )
-  await fileTransferGroups().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'file_transfer_groups_ttl' },
-  )
+  await ttlIndex(fileTransferAdmissions(), 'file_transfer_admission_ttl')
+  await ttlIndex(fileTransferGroups(), 'file_transfer_groups_ttl')
   // Matches listTransferGroups without a session: equality on
   // teamId/userId/direction, sorted by createdAt. With a session it uses the
   // teamId/sessionId/direction index below.
@@ -277,10 +224,7 @@ export async function setupCoreIndexes(): Promise<void> {
     { teamId: 1, sessionId: 1, direction: 1, createdAt: 1 },
     { background: true, name: 'file_transfer_groups_session_direction_createdAt' },
   )
-  await fileTransferItems().createIndex(
-    { expiresAt: 1 },
-    { expireAfterSeconds: 0, name: 'file_transfer_items_ttl' },
-  )
+  await ttlIndex(fileTransferItems(), 'file_transfer_items_ttl')
   await fileTransferItems().createIndex({ groupId: 1 }, { background: true })
   // One stored photo per (user, image hash); uploads upsert on it.
   await userAvatars().createIndex(

@@ -197,17 +197,6 @@ struct ChannelPost: Equatable, Identifiable, Sendable {
     }
 
     func isMine(viewerId: String?) -> Bool { !isAgent && senderId == viewerId }
-
-    private static let isoFractional: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter
-    }()
-    private static let isoPlain = ISO8601DateFormatter()
-
-    private static func parseDate(_ raw: String) -> Date? {
-        isoFractional.date(from: raw) ?? isoPlain.date(from: raw)
-    }
 }
 
 /// What a chat's transcript shows, in the order it happened.

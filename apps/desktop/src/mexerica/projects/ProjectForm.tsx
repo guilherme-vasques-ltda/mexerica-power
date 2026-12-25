@@ -15,7 +15,7 @@ import { WorkflowsEntry } from '../projects-area/workflows/WorkflowsEntry'
 
 import { CategoryField } from './CategoryField'
 import { parseCategory } from './category-contract'
-import { createProject, removeProject, updateProject } from './client'
+import { createProject, removeProject } from './client'
 import { PROJECT_LIMITS, isBranchName } from './contract'
 import { DriveFolderField } from './DriveFolderField'
 import { useProjectCloneEnabled } from './clone/projectClonePref'
@@ -30,6 +30,7 @@ import {
   useProjectNotesEnabled,
 } from './queries'
 import { RepoList } from './RepoList'
+import { saveProject, withNewRepos } from './save'
 import { projectSaveFailed } from './save-error'
 import { StartFromScratch } from './start/StartFromScratch'
 import { applyStart } from './start/applyStart'
@@ -78,13 +79,26 @@ export function ProjectForm({
         }
       : blank,
   )
-  const [revision] = useState(project?.revision ?? 0)
+  const [revision, setRevision] = useState(project?.revision ?? 0)
   const [removing, setRemoving] = useState(false)
   const cloneEnabled = useProjectCloneEnabled()
   const { start, changeStart, changeName, ready: startReady } = useStartChoice(teamId)
   const change = (patch: Partial<ProjectDraft>) => {
     setDraft((old) => ({ ...old, ...patch }))
     if (typeof patch.name === 'string') changeName(patch.name)
+  }
+  /**
+   * A section below saved the project. A write over the revision this form holds left every other
+   * field as the form read it, so only the new repository joins the draft; a write over a newer one
+   * carries someone else's change, and the form keeps its revision for the server to refuse.
+   */
+  const savedBelow = (saved: ServerProject) => {
+    if (saved.revision !== revision + 1) return
+    setRevision(saved.revision)
+    setDraft((old) => ({
+      ...old,
+      repos: withNewRepos(old.repos, project?.repos ?? [], saved.repos),
+    }))
   }
   const badBranch = draft.repos.some((repo) => !isBranchName(repo.branch))
   const category = draft.category === undefined ? project?.category : draft.category
@@ -100,7 +114,7 @@ export function ProjectForm({
           ...(driveFolderEnabled && driveFolder !== undefined ? { driveFolder } : {}),
         }
 
-        if (project) return { saved: await updateProject(teamId, project.id, revision, input) }
+        if (project) return { saved: await saveProject(teamId, project.id, revision, input) }
         const saved = await createProject(teamId, input)
 
         if (!start.enabled) return { saved }
@@ -163,7 +177,7 @@ export function ProjectForm({
       </header>
       {project && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <DeliverablesEntry inline teamId={teamId} projectId={project.id} />
+          <DeliverablesEntry teamId={teamId} projectId={project.id} />
           <WorkflowsEntry teamId={teamId} projectId={project.id} />
         </div>
       )}
@@ -241,20 +255,25 @@ export function ProjectForm({
         canSave={Boolean(draft.name.trim()) && startReady && validCategory}
         onDelete={() => setRemoving(true)}
         onCancel={onClose}
-        onSave={() => (badBranch ? toast.error(t('Check the branch names.')) : save.mutate())}
+        onSave={() => {
+          if (badBranch) toast.error(t('Check the branch names.'))
+          else if (draft.repos.length > PROJECT_LIMITS.repos)
+            toast.error(t('This project already has 20 repositories.'))
+          else save.mutate()
+        }}
       />
       {project && notesEnabled && (
         <div className="mt-4 text-[13px] text-main">
           <ProjectNotes teamId={teamId} projectId={project.id} />
         </div>
       )}
-      {project && <ProjectSections teamId={teamId} project={project} />}
+      {project && <ProjectSections teamId={teamId} project={project} onSaved={savedBelow} />}
       {removing && project && (
         <AppAlertDialog
           open
           title={t('Delete {name}?', { name: project.name })}
           description={`${t(
-            'Its tasks and Bots stay, without the project. Clones already on computers are not deleted.',
+            'If the project has its own Bot, that Bot and the tasks it opened are archived, even if still running. Other tasks and Bots stay, without the project. Clones already on computers are not deleted.',
           )} ${t('Workflow runs still open are cancelled.')}`}
           confirmLabel={t('Delete project')}
           destructive

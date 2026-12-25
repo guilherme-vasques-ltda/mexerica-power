@@ -4,6 +4,8 @@ import { createServer } from 'node:http'
 import { connect, createServer as createTcpServer } from 'node:net'
 import { mock, test } from 'node:test'
 
+import '../test-fixtures/clock/long-timers-let-go.ts'
+
 import type { AddressInfo } from 'node:net'
 import type { Duplex } from 'node:stream'
 

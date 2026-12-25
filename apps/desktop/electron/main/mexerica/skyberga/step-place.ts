@@ -45,6 +45,7 @@ const goesOut = ({ ends, direct }: WorkStep) =>
 /** The same window, whatever its title says now. */
 const sameWindow = (a: SurfaceIdentity, b: SurfaceIdentity) =>
   a.appPid === b.appPid && a.windowId === b.windowId
+const atWindow = (window: StepWindow | null) => window && { window, content: null }
 
 export function createStepPlace({
   steps,
@@ -145,7 +146,7 @@ export function createStepPlace({
           return 'changed'
         if (opening && !place.content) place.window = front
       }
-      if (front) place ??= { window: front, content: null }
+      place ??= atWindow(front)
       if (!paused && !feeds(index)) return 'here'
       // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
@@ -218,8 +219,11 @@ export function createStepPlace({
       return 'here'
     },
     /** The only place where this step may land. */
-    of: (index: number): Place | null =>
-      place && (feeds(index) ? place : { ...place, content: null }),
+    of(index: number, bind = false): Place | null {
+      if (bind) place ??= atWindow(here())
+
+      return place && (feeds(index) ? place : { ...place, content: null })
+    },
     written(step: WorkStep, confirmed: boolean) {
       if (place && isDraft(step))
         pending.set(app(place.window), {
@@ -263,11 +267,8 @@ export function createStepPlace({
       const step = steps[index]!
 
       unsettled = moves(step)
-      if (opens(step)) {
-        const window = here()
-
-        place = window && { window, content: null }
-      } else if (place) {
+      if (opens(step)) place = atWindow(here())
+      else if (place) {
         place.content = null
         const linked = feeds(index)
 

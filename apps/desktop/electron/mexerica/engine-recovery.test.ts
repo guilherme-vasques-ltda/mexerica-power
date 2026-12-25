@@ -31,9 +31,6 @@ mock.module('../agent/http.ts', {
     },
   },
 })
-mock.module('../atlas/boxes.ts', {
-  namedExports: { createDeviceAgent: assert.fail, removeDeviceAgent: assert.fail },
-})
 mock.module('../atlas/runtime-instances.ts', {
   namedExports: { listRuntimeInstances: assert.fail },
 })
@@ -41,9 +38,6 @@ mock.module('../main/device-identity.ts', { namedExports: { readDeviceIdentity: 
 const runtime = {
   engineCatalog: undefined,
   getLocalRuntimeState: assert.fail,
-  setLocalCustomProvider: assert.fail,
-  commitLocalAgent: assert.fail,
-  discardLocalAgent: assert.fail,
 }
 const unsupported = mock.module('../main/local-runtime/index.ts', {
   namedExports: { ...runtime, engineIssue: 'unsupported-linux' },

@@ -11,8 +11,6 @@ import type { DesignNodeData } from './nodeParts'
 import type { DesignSection } from '../schema'
 import type { NodeProps } from '@xyflow/react'
 
-// --- Section ----------------------------------------------------------------
-
 export function SectionNode({ data, selected }: NodeProps) {
   const { object: section } = data as DesignNodeData<DesignSection>
   const canvas = useDesignCanvas()

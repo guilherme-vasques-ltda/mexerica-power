@@ -61,7 +61,8 @@ export function nativeTask(
         runtimeBackgroundRunning(state) ||
         Boolean(conversation.activeRun),
       failed: Boolean(failureOf(state)),
-      interrupted: state?.state === 'interrupted',
+      // A turn its person stopped comes back idle; only its phase says it did not finish.
+      interrupted: state?.state === 'interrupted' || state?.phase === 'cancelled',
     }),
     who: owner?.title || runtime || 'Mexerica',
     ...(owner && {

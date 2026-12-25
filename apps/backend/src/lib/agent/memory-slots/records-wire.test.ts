@@ -233,7 +233,7 @@ describe('DELETE /memories/:memoryId parity (deleteMemoryWire)', () => {
     }
     const body = await deleteMemoryWire(viewer, flatItem.id, rawReason)
 
-    expect(body).toEqual({ ok: true, supported: true, provider: 'native' })
+    expect(body).toEqual({ ok: true, provider: 'native' })
     // The store receives the untouched reason: deleteMemoryItem is the single
     // redaction point today, and the SPI forwards, never pre-redacts.
     expect(captured).toEqual([
@@ -259,7 +259,6 @@ describe('DELETE /memories/:memoryId parity (deleteMemoryWire)', () => {
     deleteImpl = async () => false
     expect(await deleteMemoryWire(viewer, flatItem.id)).toEqual({
       ok: false,
-      supported: true,
       provider: 'native',
     })
   })
@@ -279,7 +278,7 @@ describe('POST /memories/:memoryId/restore parity (restoreMemoryWire)', () => {
       removedItem.id,
     )
 
-    expect(body).toEqual({ ok: true, supported: true, provider: 'native' })
+    expect(body).toEqual({ ok: true, provider: 'native' })
     expect(captured).toEqual(['u1', removedItem.id, { teamId: undefined, scope: 'personal' }])
   })
 
@@ -287,7 +286,6 @@ describe('POST /memories/:memoryId/restore parity (restoreMemoryWire)', () => {
     restoreImpl = async () => false
     expect(await restoreMemoryWire(viewer, removedItem.id)).toEqual({
       ok: false,
-      supported: true,
       provider: 'native',
     })
   })

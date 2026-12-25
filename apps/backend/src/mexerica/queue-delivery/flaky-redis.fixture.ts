@@ -10,7 +10,7 @@ type Fault = 'none' | 'slow' | 'cut' | 'down'
 export async function flakyRedis(url: string, opTimeoutMs = 150) {
   const target = new URL(url)
   const direct = new Redis(url)
-  const state = { fault: 'none' as Fault, matches: '', slowMs: 0, hits: 0 }
+  const state = { fault: 'none' as Fault, matches: '', slowMs: 0 }
   const sockets = new Set<Socket>()
 
   const server = createServer((client) => {
@@ -27,7 +27,6 @@ export async function flakyRedis(url: string, opTimeoutMs = 150) {
       }
       const hit = state.fault !== 'none' && chunk.toString().includes(state.matches)
 
-      if (hit) state.hits++
       if (hit && state.fault === 'slow') holdReplies = state.slowMs
       if (hit && state.fault === 'cut') {
         // Once: the command reaches Redis and its reply never comes back.
@@ -67,9 +66,8 @@ export async function flakyRedis(url: string, opTimeoutMs = 150) {
   return {
     /** Straight to Redis, to look at what is really stored. */
     direct,
-    hits: () => state.hits,
     fail: (fault: Exclude<Fault, 'none'>, matches = '', slowMs = 0) => {
-      Object.assign(state, { fault, matches, slowMs, hits: 0 })
+      Object.assign(state, { fault, matches, slowMs })
       if (fault === 'down') for (const socket of sockets) socket.destroy()
     },
     /** Redis answers again, on a new connection. */

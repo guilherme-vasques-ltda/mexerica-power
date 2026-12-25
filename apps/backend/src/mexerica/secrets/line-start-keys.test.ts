@@ -19,6 +19,9 @@ const KEYS: Record<string, string> = {
   github: ['ghp_', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'].join(''),
   nuphos: ['nup_', 'abcdefghijklmnopqrst12'].join(''),
   slack: ['xoxb-', '123456789012-abcdef'].join(''),
+  supabase: ['sbp_', '0123456789abcdef'.repeat(2), '01234567'].join(''),
+  supabaseOauth: ['sbp_', 'oauth_', '0123456789abcdef'.repeat(2), '01234567'].join(''),
+  supabaseSecret: ['sb_', 'secret_', 'Ab1_cD2-eF3gH4iJ5kL6mN', '_7oP8qR9s'].join(''),
   sk: ['sk-', 'abcdefghij1234567890ab'].join(''),
   openai: ['sk-', 'proj-', 'Ab1_cD2-', 'eF3gH4iJ5kL6mN7oP8qR9'].join(''),
   service: ['sk-', 'svcacct-', 'Ab1_cD2-', 'eF3gH4iJ5kL6mN7oP8qR9'].join(''),
@@ -208,6 +211,63 @@ describe('a key in streamed text', () => {
     })
   }
 
+  for (const [kind, key] of Object.entries(KEYS))
+    test(`${kind} right after a percent escape is masked wherever it is cut`, () => {
+      for (const before of ['https://example.com/?a%3D', 'a%3d', '%2F', '?a%20', '%3D%22']) {
+        const whole = `${before}${key}%26b%3D1 fim`
+        const masked = redactTokenShapesSync(whole)
+
+        expect(masked).not.toContain(key)
+        expect(stream(Array.from(whole)).text).toBe(masked)
+        for (let cut = 0; cut <= whole.length; cut++)
+          expect(stream([whole.slice(0, cut), whole.slice(cut)]).text).toBe(masked)
+      }
+    })
+
+  for (const [kind, key] of Object.entries({
+    aws: ['AKIA', 'QWERTYUIOPASD123'].join(''),
+    github: ['ghp_', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'].join(''),
+    google: ['AIza', 'SyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6123'].join('').slice(0, 39),
+    sk: ['sk-', 'abcdefghijklmnopqrst123456'].join(''),
+    posthog: ['phx_', 'abcdefghijklmnopqrstuvwxyzABCDEF123'].join(''),
+    sendgrid: ['SG', 'Ab1_cD2-eF3gH4iJ5kL6mN', 'aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1wX2yZ3a123'].join(
+      '.',
+    ),
+  }))
+    test(`${kind} between escapes and ending in a number is not cut at the number`, () => {
+      for (const before of ['?a%3D', '%2F', '?a%20'])
+        for (const after of [
+          '%3A',
+          '%3a',
+          '%3A443',
+          '%3AA b',
+          ':',
+          ':443',
+          '%',
+          '%3Db',
+          '%3A%3A',
+        ]) {
+          const whole = `${before}${key}${after} fim`
+          const masked = redactTokenShapesSync(whole)
+
+          expect(masked).not.toContain(key)
+          expect(stream(Array.from(whole)).text).toBe(masked)
+          for (let cut = 0; cut <= whole.length; cut++)
+            expect(stream([whole.slice(0, cut), whole.slice(cut)]).text).toBe(masked)
+          for (const size of [2, 3, 5, 7])
+            expect(stream(whole.match(new RegExp(`.{1,${size}}`, 'g')) ?? []).text).toBe(masked)
+        }
+    })
+
+  test('an escaped address arrives unchanged wherever it is cut', () => {
+    const text =
+      'https://example.com/?next=%2Fdocs%2Fstart%3Fpage%3D2%26task%3Dnu%20fim 100% pronto'
+
+    expect(stream(Array.from(text)).text).toBe(text)
+    for (let cut = 0; cut <= text.length; cut++)
+      expect(stream([text.slice(0, cut), text.slice(cut)]).text).toBe(text)
+  })
+
   test('a key with the start of a server token inside it is not cut in two', () => {
     for (const inside of ['eyJ', 'nup', '-eyJ', '-nup']) {
       const key = ['sk-', 'proj-', 'Ab1cD2eF3gH4iJ5kL6mN7', inside, 'oP8qR9sT0uV1wX2yZ3'].join('')
@@ -269,6 +329,8 @@ describe('a key in streamed text', () => {
       instabox: ['ibk_', 'aB1cD2eF3g'.repeat(5), '12'].join(''),
       google: ['AIza', `Sy${'A1b2C3d4E5'.repeat(3)}678`].join(''),
       github: ['ghp_', 'aB1cD2eF3g'.repeat(3), '123456'].join(''),
+      supabase: ['sbp_', '0123456789abcdef'.repeat(2), '01234567'].join(''),
+      supabaseSecret: ['sb_', 'secret_', 'aB1cD2eF3g'.repeat(3), '123'].join(''),
     }
 
     for (const [kind, key] of Object.entries(endings))

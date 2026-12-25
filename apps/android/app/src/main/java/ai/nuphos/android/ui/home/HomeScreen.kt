@@ -663,6 +663,7 @@ fun HomeScreen(
                 .consumeWindowInsets(padding),
         ) {
             InvitationsBanner(invitations) { showInvitations = true }
+            ai.nuphos.android.mexerica.teamnotice.TeamNoticeBanner(auth.token, store.selectedTeam?.id)
             if (store.selectedTeam == null && store.teamsPhase == AgentStore.Phase.Loaded && current == HomePage.Inbox) {
                 // As iOS's Inbox: its own setup page, not the shared prompt.
                 Box(Modifier.fillMaxWidth().weight(1f)) {

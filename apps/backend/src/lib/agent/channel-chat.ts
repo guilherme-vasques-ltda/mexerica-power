@@ -11,6 +11,7 @@ import { postMark } from '@/mexerica/chrome-extension/asker'
 import { GUEST_MARK } from '@/mexerica/guest-turn/mark'
 import { installGuestChat } from '@/mexerica/guest-turn/post'
 import { stampSignedInPost } from '@/mexerica/notebooks/post'
+import { ownerWroteInChat } from '@/mexerica/outside-check/suspect-turn'
 import { isPublicBot } from '@/mexerica/public-bots'
 import { guestBotsOpen } from '@/mexerica/public-bots-state'
 import { reactedInChannel } from '@/mexerica/reactions/social-channel'
@@ -280,6 +281,8 @@ export async function notifyAgent(
 
   // An agent's posts still wait for the turn to end: one wake per turn (#1458).
   if (!fromAgent && (await steerRunningTurn(agent, channel, metadata))) return true
+  // Mexerica (MEP-1823): writing here also ends what a suspicious text held back, as the turn starts.
+  if (person === agent.userId) await ownerWroteInChat(sessionId, channel.sessionId)
   const waiting = (await listPendingUserMessages(agent.userId, sessionId)).find(
     (message) => message.metadata?.sender?.id === metadata.sender.id,
   )

@@ -2,12 +2,10 @@
 // tour: installs Claude Code from the Runtimes page (fixture-install.sh, no vendor download), signs
 // it in, and starts its first Bot on it, with OpenCode on the free computer offered beside it.
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { join } from 'node:path'
 
+import { inDatabase } from './database.ts'
 import { startDesktop } from './desktop.ts'
 import { artifacts, stopAll, until } from './processes.ts'
-import { DESKTOP_DIR } from './second-computer.ts'
 import { startStack } from './stack.ts'
 
 import type { Desktop } from './desktop.ts'
@@ -132,24 +130,14 @@ try {
     .waitFor({ timeout: 90_000 })
 
   // The Bot was started on this computer's Claude Code, not the free computer.
-  const pinned = (): { agentRuntime?: string; runtimeId?: string } | undefined => {
-    const out = execFileSync(
-      'bun',
-      [
-        '-e',
-        `const { MongoClient } = await import('mongodb')
-const m = await new MongoClient(process.argv[1]).connect()
-const row = await m.db('nuphos_e2e').collection('agent_conversations').findOne({ title: 'Tour Bot' })
-console.log(JSON.stringify(row ? { agentRuntime: row.agentRuntime, runtimeId: row.runtimeId } : null))
-await m.close()`,
+  const pinned = () =>
+    (JSON.parse(
+      inDatabase(
         stack.mongoUri,
-      ],
-      { cwd: join(DESKTOP_DIR, '..', 'backend'), encoding: 'utf8' },
-    )
-
-    return (JSON.parse(out.trim().split('\n').at(-1) ?? 'null') ?? undefined) as
-      { agentRuntime?: string; runtimeId?: string } | undefined
-  }
+        `const row = await db.collection('agent_conversations').findOne({ title: 'Tour Bot' })
+    console.log(JSON.stringify(row && { agentRuntime: row.agentRuntime, runtimeId: row.runtimeId }))`,
+      ),
+    ) ?? undefined) as { agentRuntime?: string; runtimeId?: string } | undefined
 
   await until('the first Bot to be saved', async () => pinned() !== undefined)
   assert.equal(pinned()?.agentRuntime, 'claude-code')

@@ -13,8 +13,6 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useRuntimeCatalog } from '@/lib/test/doubles/runtime-catalog'
 
-// Run with: cd apps/backend && bun test src/lib/claude-code-preview/runtime-desktop-webrtc.test.ts
-
 // A viewer sets up WebRTC through the same stream that carries the desktop: the backend hands
 // both ends the ICE servers and passes their signals on, and only when the computer can serve it.
 

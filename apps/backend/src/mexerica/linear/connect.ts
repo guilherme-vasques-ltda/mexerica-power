@@ -6,12 +6,13 @@ import { ObjectId } from 'mongodb'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
+import { freeName } from '../official-mcp/names'
+
 import { fetchViewer, LinearApiError } from './api'
 import {
   accountsOf,
   DEFAULT_NAME,
   failed,
-  freeName,
   grantViewOf,
   keyView,
   MAX_ACCOUNTS,

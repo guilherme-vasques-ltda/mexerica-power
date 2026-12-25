@@ -9,14 +9,13 @@ export function swipeDestination(
   distance: number,
   width: number,
   velocity = 0,
-  pageCount: number = SIDEBAR_PAGES.length,
 ): SidebarPage {
   const intentional =
     Math.abs(distance) >= Math.min(44, width * 0.18) ||
     (Math.abs(distance) >= 18 && Math.abs(velocity) >= 0.45)
 
   if (!intentional) return page
-  if (distance < 0 && page < pageCount - 1) return (page + 1) as SidebarPage
+  if (distance < 0 && page < SIDEBAR_PAGES.length - 1) return (page + 1) as SidebarPage
   if (distance > 0 && page > 0) return (page - 1) as SidebarPage
 
   return page

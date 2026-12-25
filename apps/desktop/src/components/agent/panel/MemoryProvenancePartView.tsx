@@ -31,9 +31,8 @@ export function MemoryProvenancePartView({
   const [open, setOpen] = useState(false)
   // Track A tier per memory for THIS turn ('applied' | 'fetched' | …). Fetched
   // on expand for badges; ALSO fetched eagerly for every automatic frame,
-  // because the tiers decide how the ribbon SETTLES. Evidence never vanishes
-  // — the ribbon always renders and resolves its wording ladder: used
-  // (verified) / merged recalled count. The delayed retry lets the post-hoc
+  // because the tiers decide how the ribbon settles its wording: used
+  // (verified) / recalled count. The delayed retry lets the post-hoc
   // judge land first.
   const [tiers, setTiers] = useState<Record<string, string>>({})
   const automatic = part.deliveryMode === 'automatic'
@@ -89,7 +88,7 @@ export function MemoryProvenancePartView({
   const indexRide = part.deliveryMode != null && part.deliveryMode !== 'automatic'
   // Two sections: what turn-start recall put in front of the model, and what
   // the agent looked up itself with memory_get/search during the turn
-  // (deduped against recall). The summary line reports their merged count.
+  // (deduped against recall).
   const { recalledEntries, lookedUpEntries } = useMemo(() => {
     const recalled = indexRide
       ? []
@@ -118,14 +117,7 @@ export function MemoryProvenancePartView({
   if (recalledCount === 0 && part.fetchedCount === 0) return null
   // Index-ride turn with nothing actually loaded: nothing honest to say.
   if (indexRide && loadedCount === 0) return null
-  // Automatic frames always render (evidence never vanishes) — the SUMMARY
-  // below carries the honesty instead: it settles to 'N used' once the judge
-  // verifies use, otherwise one merged 'N recalled' count that always
-  // matches the expanded list.
-
-  // Entries cover recalled ids plus scope-carrying fetches; only frames too
-  // old to carry scope leave nothing to expand — without this guard the
-  // chevron is a dead end for those.
+  // Frames too old to carry scope leave nothing to list.
   // Each moment shows only its own memories, and counts only those — the two
   // rows sit far apart in the transcript, so a merged count in either place
   // would not match the list under it.

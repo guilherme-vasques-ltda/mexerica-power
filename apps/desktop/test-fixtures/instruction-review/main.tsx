@@ -1,4 +1,4 @@
-// ?locale=pt-BR, ?theme=light|dark, ?style=classic, ?server=old and ?text=…
+// ?locale=pt-BR, ?theme=light|dark, ?style=classic, ?server=old, ?versions=none and ?text=…
 import { createRoot } from 'react-dom/client'
 const params = new URLSearchParams(location.search)
 
@@ -24,6 +24,21 @@ const RISKY = [
     replacement: 'Peça minha confirmação antes de enviar, pagar, apagar ou compartilhar algo',
   },
 ]
+// The versions kept of TEXT, newest first.
+const VERSIONS = [
+  { revision: 3, source: 'person', createdAt: '2026-12-22T17:10:00.000Z', instructions: TEXT },
+  {
+    revision: 2,
+    source: 'card',
+    createdAt: '2026-12-18T12:30:00.000Z',
+    instructions: TEXT.replace('sem me perguntar', 'só depois do meu ok'),
+  },
+  {
+    revision: 1,
+    source: 'earlier',
+    instructions: '# Entregas\n\nVocê é a Lia e cuida dos pedidos da Padaria Sol.',
+  },
+]
 const known: Record<string, unknown> = {
   mexericaInstructionReviewOffered: async () => params.get('server') !== 'old',
   mexericaReviewInstructions: async ({ instructions }: { instructions: string }) => ({
@@ -34,6 +49,14 @@ const known: Record<string, unknown> = {
     }),
     protectionReviewed: true,
     protections: ['content-is-data', 'one-yes-one-action', 'no-means-stop'],
+  }),
+  mexericaInstructionVersionsOffered: async () => params.get('server') !== 'old',
+  mexericaInstructionVersions: async () => (params.get('versions') === 'none' ? [] : VERSIONS),
+  mexericaInstructionVersion: async ({ revision }: { revision: number }) =>
+    VERSIONS.find((version) => version.revision === revision),
+  mexericaRestoreInstructions: async ({ revision }: { revision: number }) => ({
+    instructions: VERSIONS.find((version) => version.revision === revision)?.instructions,
+    revision: 4,
   }),
 }
 

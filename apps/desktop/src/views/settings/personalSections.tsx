@@ -2,10 +2,10 @@
 import clsx from 'clsx'
 import { Sun as SunIcon, Moon as MoonIcon, Monitor as MonitorIcon } from 'lucide-react'
 
+import { api } from '../../api'
 import { AppSelect } from '../../components/ui/select'
 import { UiIcon } from '../../components/ui/ui-icon'
 import { useTheme } from '../../hooks/useTheme'
-import { api } from '../../api'
 import { LOCALES, locale, setLocale, t } from '../../i18n'
 import { AppIconPicker } from '../../mexerica/AppIconPicker'
 import { ComposerSendKeyPreference } from '../../mexerica/settings/ComposerSendKeyPreference'
@@ -18,10 +18,11 @@ import { AuditLogView } from '../AuditLogView'
 import { TeamMembersView } from '../TeamMembersView'
 
 import { Field, SectionHeader } from './shared'
+import { NoTeam } from './TeamPageSections'
 
-import type { UserInfo } from '../../types'
 import type { ThemePreference } from '../../hooks/useTheme'
 import type { JournalChatTarget } from '../../lib/journalEvent'
+import type { UserInfo } from '../../types'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -32,13 +33,7 @@ export function MembersSection({
   teamId: string | undefined
   currentUserId: string
 }) {
-  if (!teamId) {
-    return (
-      <div className="max-w-[640px] mx-auto py-10 px-8 text-[13px] text-tertiary">
-        {t('No team selected.')}
-      </div>
-    )
-  }
+  if (!teamId) return <NoTeam />
 
   return (
     <div className="flex-1 min-h-0">
@@ -56,13 +51,7 @@ export function AuditSection({
   teamId: string | undefined
   onOpenConversation?: (sessionId: string, locate?: JournalChatTarget) => void
 }) {
-  if (!teamId) {
-    return (
-      <div className="max-w-[640px] mx-auto py-10 px-8 text-[13px] text-tertiary">
-        {t('No team selected.')}
-      </div>
-    )
-  }
+  if (!teamId) return <NoTeam />
 
   return (
     <div className="flex-1 min-h-0 min-w-0">

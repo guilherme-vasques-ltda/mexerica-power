@@ -66,7 +66,6 @@ export function announcesComputerWait(capabilities: unknown) {
 
 /** The server's offer, mid-send, to hold a message for its offline computer instead (409). */
 export type ComputerWaitOffer = {
-  reason: string
   runtimeId?: string
   computerName?: string
   maxWaitSeconds: number
@@ -82,7 +81,6 @@ export function computerWaitOffer(body: unknown): ComputerWaitOffer | null {
   if (!details || details.accepted !== false || details.maxWaitSeconds !== 86_400) return null
 
   return {
-    reason: typeof details.reason === 'string' ? details.reason : 'computer_offline',
     ...(typeof details.runtimeId === 'string' ? { runtimeId: details.runtimeId } : {}),
     ...(typeof details.computerName === 'string' ? { computerName: details.computerName } : {}),
     maxWaitSeconds: 86_400,

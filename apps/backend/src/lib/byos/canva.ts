@@ -1,5 +1,5 @@
-import { config } from '@/config'
-import { composioAuthConfigId, composioRequest } from '@/lib/composio'
+import { composioConnector } from '@/lib/byos/composio-connector'
+import { composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 import { teamByosBindings } from '@/models'
 
@@ -14,72 +14,8 @@ const TOOL_SLUG = /^CANVA_[A-Z0-9_]{1,100}$/u
 // refused here because the skill's request not to call them is only a prompt.
 const GRANT_TOOL_SLUG = /OAUTH|TOKEN/u
 
-function canvaAuthConfig(): Promise<string> {
-  if (!config.byos.composio.apiKey) {
-    throw new AppError(
-      503,
-      'canva_not_configured',
-      'Canva connection is not configured on this server',
-    )
-  }
-
-  return composioAuthConfigId('canva')
-}
-
-export async function canvaConnectLink(userId: string, callbackUrl: string) {
-  const link = await composioRequest<{ redirect_url: string; connected_account_id: string }>(
-    'POST',
-    '/connected_accounts/link',
-    { auth_config_id: await canvaAuthConfig(), user_id: userId, callback_url: callbackUrl },
-  )
-
-  if (
-    typeof link.connected_account_id !== 'string' ||
-    !/^ca_[A-Za-z0-9_-]+$/u.test(link.connected_account_id)
-  )
-    throw new AppError(502, 'canva_invalid_account', 'Invalid Canva connected account')
-  let redirect: URL
-
-  try {
-    redirect = new URL(link.redirect_url)
-  } catch {
-    throw new AppError(502, 'canva_invalid_link', 'Invalid Canva connection link')
-  }
-
-  if (
-    redirect.protocol !== 'https:' ||
-    redirect.hostname !== 'connect.composio.dev' ||
-    redirect.port ||
-    redirect.username ||
-    redirect.password
-  ) {
-    throw new AppError(502, 'canva_invalid_link', 'Invalid Canva connection link')
-  }
-
-  return { authorizeUrl: redirect.href, accountId: link.connected_account_id }
-}
-
-export async function verifyCanvaConnection(accountId: string, userId: string) {
-  const account = await composioRequest<{
-    user_id?: string
-    status?: string
-    toolkit?: { slug?: string }
-    auth_config?: { id?: string }
-  }>('GET', `/connected_accounts/${encodeURIComponent(accountId)}`)
-
-  if (
-    account.status !== 'ACTIVE' ||
-    account.user_id !== userId ||
-    account.toolkit?.slug !== 'canva' ||
-    account.auth_config?.id !== (await canvaAuthConfig())
-  ) {
-    throw new AppError(
-      403,
-      'canva_reconnect_required',
-      'Canva connection is inactive or does not match this authorization',
-    )
-  }
-}
+export const { connectLink: canvaConnectLink, verifyConnection: verifyCanvaConnection } =
+  composioConnector('canva', 'Canva')
 
 type ComposioSession = { session_id: string }
 type SessionResult = {

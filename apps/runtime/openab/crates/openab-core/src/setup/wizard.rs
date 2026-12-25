@@ -6,9 +6,7 @@ use std::path::{Path, PathBuf};
 use crate::setup::config::{generate_config, mask_bot_token};
 use crate::setup::validate::{validate_bot_token, validate_channel_id};
 
-// ---------------------------------------------------------------------------
 // Color codes (ANSI)
-// ---------------------------------------------------------------------------
 
 const C: Colors = Colors {
     reset: "\x1b[0m",
@@ -41,9 +39,7 @@ macro_rules! cprintln {
     }};
 }
 
-// ---------------------------------------------------------------------------
 // Input helpers
-// ---------------------------------------------------------------------------
 
 fn is_interactive() -> bool {
     std::io::stdin().is_terminal() && std::io::stdout().is_terminal()
@@ -142,9 +138,7 @@ fn prompt_checklist(prompt_text: &str, items: &[&str]) -> Vec<usize> {
         .collect()
 }
 
-// ---------------------------------------------------------------------------
 // Box drawing helpers
-// ---------------------------------------------------------------------------
 
 fn print_box(lines: &[&str]) {
     let width = lines
@@ -175,9 +169,7 @@ fn print_box(lines: &[&str]) {
     println!();
 }
 
-// ---------------------------------------------------------------------------
-// Discord API client (uses reqwest — no ureq dependency)
-// ---------------------------------------------------------------------------
+// Discord API client
 
 struct DiscordClient {
     token: String,
@@ -196,7 +188,7 @@ impl DiscordClient {
     }
 
     /// Verify token by fetching bot info
-    fn verify_token(&self) -> anyhow::Result<(String, String)> {
+    fn verify_token(&self) -> anyhow::Result<String> {
         let resp = self
             .http
             .get("https://discord.com/api/v10/users/@me")
@@ -208,11 +200,10 @@ impl DiscordClient {
         }
         #[derive(serde::Deserialize)]
         struct MeResponse {
-            id: String,
             username: String,
         }
         let me: MeResponse = resp.json()?;
-        Ok((me.id, me.username))
+        Ok(me.username)
     }
 
     /// Fetch guilds the bot is in
@@ -236,7 +227,7 @@ impl DiscordClient {
     }
 
     /// Fetch channels in a guild
-    fn fetch_channels(&self, guild_id: &str) -> anyhow::Result<Vec<(String, String, String)>> {
+    fn fetch_channels(&self, guild_id: &str) -> anyhow::Result<Vec<(String, String)>> {
         let url = format!("https://discord.com/api/v10/guilds/{}/channels", guild_id);
         let resp = self
             .http
@@ -259,14 +250,12 @@ impl DiscordClient {
         Ok(channels
             .into_iter()
             .filter(|c| c.kind == 0)
-            .map(|c| (c.id, c.name, guild_id.to_string()))
+            .map(|c| (c.id, c.name))
             .collect())
     }
 }
 
-// ---------------------------------------------------------------------------
 // Section 1: Discord Bot Setup Guide
-// ---------------------------------------------------------------------------
 
 fn section_discord_guide() {
     print_box(&[
@@ -291,9 +280,20 @@ fn section_discord_guide() {
     ]);
 }
 
-// ---------------------------------------------------------------------------
 // Section 2: Channel Selection
-// ---------------------------------------------------------------------------
+
+fn prompt_channel_ids() -> anyhow::Result<Vec<String>> {
+    let input = prompt("  Channel ID(s), comma-separated");
+    let ids: Vec<String> = input
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    for id in &ids {
+        validate_channel_id(id)?;
+    }
+    Ok(ids)
+}
 
 fn section_channels(client: &DiscordClient) -> anyhow::Result<Vec<String>> {
     println!();
@@ -308,16 +308,7 @@ fn section_channels(client: &DiscordClient) -> anyhow::Result<Vec<String>> {
 
     if guilds.is_empty() {
         cprintln!(C.yellow, "  No servers found. Enter channel IDs manually.");
-        let input = prompt("  Channel ID(s), comma-separated");
-        let ids: Vec<String> = input
-            .split(',')
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-            .collect();
-        for id in &ids {
-            validate_channel_id(id)?;
-        }
-        return Ok(ids);
+        return prompt_channel_ids();
     }
 
     let guild_names: Vec<&str> = guilds.iter().map(|(_, n)| n.as_str()).collect();
@@ -335,19 +326,10 @@ fn section_channels(client: &DiscordClient) -> anyhow::Result<Vec<String>> {
             C.yellow,
             "  No text channels found. Enter channel IDs manually."
         );
-        let input = prompt("  Channel ID(s), comma-separated");
-        let ids: Vec<String> = input
-            .split(',')
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-            .collect();
-        for id in &ids {
-            validate_channel_id(id)?;
-        }
-        return Ok(ids);
+        return prompt_channel_ids();
     }
 
-    let channel_names: Vec<String> = channels.iter().map(|(_, n, _)| format!("#{}", n)).collect();
+    let channel_names: Vec<String> = channels.iter().map(|(_, n)| format!("#{}", n)).collect();
     let channel_names_refs: Vec<&str> = channel_names.iter().map(|s| s.as_str()).collect();
 
     let selected = prompt_checklist("  Select channels (by number):", &channel_names_refs);
@@ -356,7 +338,7 @@ fn section_channels(client: &DiscordClient) -> anyhow::Result<Vec<String>> {
     println!();
     cprintln!(C.green, "  Selected {} channel(s)", selected_ids.len());
     for id in &selected_ids {
-        if let Some((_, name, _)) = channels.iter().find(|(cid, _, _)| cid == id) {
+        if let Some((_, name)) = channels.iter().find(|(cid, _)| cid == id) {
             println!("    * #{}", name);
         } else {
             println!("    * {}", id);
@@ -367,9 +349,7 @@ fn section_channels(client: &DiscordClient) -> anyhow::Result<Vec<String>> {
     Ok(selected_ids)
 }
 
-// ---------------------------------------------------------------------------
 // Section 3: Agent Configuration
-// ---------------------------------------------------------------------------
 
 fn section_agent() -> (String, String, bool) {
     println!();
@@ -409,9 +389,7 @@ fn section_agent() -> (String, String, bool) {
     (agent.to_string(), working_dir, is_local)
 }
 
-// ---------------------------------------------------------------------------
 // Section 4: Pool Settings
-// ---------------------------------------------------------------------------
 
 fn section_pool() -> (usize, u64) {
     println!();
@@ -436,9 +414,7 @@ fn section_pool() -> (usize, u64) {
     (max_sessions, ttl_hours)
 }
 
-// ---------------------------------------------------------------------------
 // Preview & Save
-// ---------------------------------------------------------------------------
 
 fn section_preview_and_save(config_content: &str, output_path: &PathBuf) -> anyhow::Result<()> {
     println!();
@@ -459,9 +435,7 @@ fn section_preview_and_save(config_content: &str, output_path: &PathBuf) -> anyh
     Ok(())
 }
 
-// ---------------------------------------------------------------------------
 // Non-interactive guidance
-// ---------------------------------------------------------------------------
 
 fn print_noninteractive_guide() {
     print_box(&[
@@ -493,9 +467,7 @@ fn print_noninteractive_guide() {
     ]);
 }
 
-// ---------------------------------------------------------------------------
 // Next steps printer
-// ---------------------------------------------------------------------------
 
 fn print_next_steps(agent: &str, output_path: &Path, is_local: bool) {
     println!();
@@ -576,9 +548,7 @@ fn print_next_steps(agent: &str, output_path: &Path, is_local: bool) {
     println!();
 }
 
-// ---------------------------------------------------------------------------
 // Main wizard entry point
-// ---------------------------------------------------------------------------
 
 pub fn run_setup(output_path: Option<PathBuf>) -> anyhow::Result<()> {
     if !is_interactive() {
@@ -618,7 +588,7 @@ pub fn run_setup(output_path: Option<PathBuf>) -> anyhow::Result<()> {
     let client = DiscordClient::new(&bot_token);
     print!("  Verifying token with Discord API... ");
     io::stdout().flush().ok();
-    let (_bot_id, bot_username) = client.verify_token()?;
+    let bot_username = client.verify_token()?;
     cprintln!(C.green, "OK Logged in as {}", bot_username);
 
     // Step 2: Channels
@@ -630,16 +600,7 @@ pub fn run_setup(output_path: Option<PathBuf>) -> anyhow::Result<()> {
         }
         Err(e) => {
             cprintln!(C.yellow, "  Channel fetch failed: {}. Enter manually.", e);
-            let input = prompt("  Channel ID(s), comma-separated");
-            let ids: Vec<String> = input
-                .split(',')
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-                .collect();
-            for id in &ids {
-                validate_channel_id(id).map_err(|e| anyhow::anyhow!("{}", e))?;
-            }
-            ids
+            prompt_channel_ids()?
         }
     };
 

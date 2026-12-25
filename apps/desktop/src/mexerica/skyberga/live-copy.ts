@@ -52,7 +52,8 @@ export const LIVE_CREDENTIAL_COPY: Record<
 }
 
 /** What a button inside a Live notice asks for. The panel reports it; nothing happens alone. */
-export type LiveAction = 'continue' | 'unmute' | 'openSettings' | 'openScreenSettings' | 'end'
+export type LiveAction =
+  'continue' | 'unmute' | 'raiseCap' | 'openSettings' | 'openScreenSettings' | 'end'
 
 const CONTINUE: LiveAction[] = ['continue', 'end']
 

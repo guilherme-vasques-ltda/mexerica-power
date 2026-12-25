@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { escapesAsSpace } from './escaped-text'
+import { escapesAsSpace, percentAsSpace } from './escaped-text'
 
 const AWS_NAMES = ['aws_secret_access_key', 'secretaccesskey', 'aws_session_token', 'sessiontoken']
 // How the key shapes in lib/secrets/nuphos-rule.ts begin.
@@ -14,6 +14,8 @@ const STARTS = [
   'phx_',
   'nus_',
   'nup_',
+  'sbp_',
+  'sb_secret_',
   'gho_',
   'ghp_',
   'ghr_',
@@ -51,6 +53,36 @@ const MAX_HELD = 8_192
  */
 export function pendingKeyStart(raw: string, next = ''): number {
   const text = escapesAsSpace(raw)
+  const spaced = percentAsSpace(text)
+  const start = pendingStart(text, next)
+
+  if (spaced === text) return start
+  // Read both ways, as the scanner does: the `%3A` of a Telegram token is part of it.
+  const number = telegramNumber(text, next)
+
+  return Math.min(
+    start,
+    pendingStart(spaced, next),
+    // The number before that `%3A` may be the end of a key that only this reading sees.
+    number && number.end < text.length ? pendingStart(spaced.slice(0, number.end)) : text.length,
+  )
+}
+
+/** The number at the end of `text` that may open a Telegram token, `next` telling whether it can. */
+function telegramNumber(text: string, next: string) {
+  let run = text.length
+
+  while (run > 0 && KEY_CHARACTER.test(text[run - 1] ?? ' ')) run--
+  const from = Math.max(0, run - NAME_REACH)
+  const found = TELEGRAM_VALUE.exec(text.slice(from) + next.slice(0, 1))
+
+  if (!found) return undefined
+  const start = from + found.index
+
+  return { start, end: start + (/^\d+/.exec(found[0])?.[0].length ?? 0) }
+}
+
+function pendingStart(text: string, next = ''): number {
   let run = text.length
 
   while (run > 0 && KEY_CHARACTER.test(text[run - 1] ?? ' ')) run--
@@ -74,16 +106,12 @@ export function pendingKeyStart(raw: string, next = ''): number {
 
     if (value) starts.push(from + value.index)
   }
-  // The character that follows tells whether the number can still open a token.
-  const telegram = TELEGRAM_VALUE.exec(text.slice(from) + next.slice(0, 1))
+  const number = telegramNumber(text, next)
 
-  if (telegram) {
-    const number = from + telegram.index
-    const end = number + (/^\d+/.exec(telegram[0])?.[0].length ?? 0)
-
-    starts.push(number)
+  if (number) {
+    starts.push(number.start)
     // The number may be the end of a key, which must not be cut in two.
-    if (end < text.length) starts.push(pendingKeyStart(text.slice(0, end)))
+    if (number.end < text.length) starts.push(pendingStart(text.slice(0, number.end)))
   }
 
   return Math.min(...starts.filter((start) => text.length - start <= MAX_HELD))

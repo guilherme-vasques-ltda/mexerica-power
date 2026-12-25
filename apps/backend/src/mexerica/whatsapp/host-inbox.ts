@@ -6,8 +6,6 @@
 // chat, the WhatsApp id, kind and time. The server stores the notice and the wake intent;
 // the sealed content stays on that computer, sealed there, and is fetched only through the
 // host bridge when the app or the bot asks. Nothing here needs the session key.
-import { createHmac, randomBytes } from 'node:crypto'
-
 import { ObjectId } from 'mongodb'
 
 import {
@@ -33,10 +31,10 @@ import type {
   ForgottenChat,
   ForgottenTranscript,
   MessageDoc,
-  WakeRequest,
+  ReceiveOptions,
 } from './inbox-docs'
-import type { LiveInbox } from './inbox-life'
 import type { BotView } from './inbox-history'
+import type { SentReply } from './inbox-sent'
 import type { ContactView, MessageView } from './inbox-views'
 import type { MessageMedia } from './transcript-field'
 
@@ -55,13 +53,6 @@ export type MessageNotice = {
   history?: boolean
 }
 
-export type NoticeOptions = {
-  stillLive?: () => Promise<boolean>
-  generation?: number
-  wake?: WakeRequest
-  history?: true
-}
-
 /** Content read back from the bot computer for some notices, keyed by WhatsApp id. */
 export type HostMessageContent = {
   text?: string
@@ -75,15 +66,6 @@ export type HostContentReader = (
   chatKey: string,
   waIds: string[],
 ) => Promise<Map<string, HostMessageContent>>
-
-/** A reply the bot sent, kept as a notice; its text lives on the bot computer. */
-export type NoticeSentReply = {
-  id?: string
-  text: string
-  media?: MessageMedia
-  at: Date
-  stillLive: () => Promise<boolean>
-}
 
 /**
  * The notice inbox over the same collections as the sealed inbox. Contacts are keyed by the
@@ -111,7 +93,7 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       botId: string,
       notice: MessageNotice,
       now: Date,
-      options: NoticeOptions = {},
+      options: ReceiveOptions = {},
     ): Promise<boolean> {
       if (!/^[a-f0-9]{64}$/.test(notice.chatKey)) return false
       const at = new Date(Math.min(notice.timestamp * 1000, now.getTime()))
@@ -304,7 +286,7 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
       }
     },
 
-    async keepSent(botId: string, contactId: string, sent: NoticeSentReply): Promise<boolean> {
+    async keepSent(botId: string, contactId: string, sent: SentReply): Promise<boolean> {
       const _id = parseObjectId(contactId)
       const inboxId = _id ? await liveIdOf(botId) : null
       const contact = _id && inboxId ? await inboxContacts().findOne({ _id, inboxId, botId }) : null
@@ -575,13 +557,4 @@ async function noteForgotten(inboxId: ObjectId, contact: ContactDoc): Promise<vo
   }
 
   await inboxes().updateOne({ _id: inboxId }, { $push: { forgotten: chat } })
-}
-
-/** The chat hash the host bridge puts on a notice: HMAC of the chat under the host key. */
-export function noticeChatKey(hostKey: Buffer, chat: string): string {
-  return createHmac('sha256', hostKey).update(`mexerica-whatsapp-notice\n${chat}`).digest('hex')
-}
-
-export function randomNoticeKey(): Buffer {
-  return randomBytes(32)
 }

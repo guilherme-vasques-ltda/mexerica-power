@@ -35,4 +35,12 @@
     <string name="mexerica_alone_load_more">Ekarga hetave mba’e</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">Ko árape</string>
+    <string name="mexerica_alone_my_tasks">Che rembiaporã</string>
+    <string name="mexerica_alone_field_priority">Tenondegua</string>
+    <string name="mexerica_alone_field_date">Ára</string>
+    <string name="mexerica_alone_priority_none">Ndaipóri tenondegua</string>
+    <string name="mexerica_alone_priority_low">Michĩ</string>
+    <string name="mexerica_alone_priority_normal">Jepivegua</string>
+    <string name="mexerica_alone_priority_high">Yvate</string>
+    <string name="mexerica_alone_task_updated">Tembiaporã oñembopyahúva: %1$s</string>
 </resources>

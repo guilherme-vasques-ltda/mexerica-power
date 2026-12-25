@@ -77,7 +77,6 @@ mock.module('./state', () => ({
   useConnectAiLinks: () => [link],
   useConnectAiCard: () => undefined,
   useLegacyAiLinks: () => ({ data: [link] }),
-  setConnectAiLinks: mock(),
 }))
 mock.module('./bots', () => ({ useBotsOn: () => [] }))
 mock.module('../engine/useEngineEnabled', () => ({
@@ -85,7 +84,6 @@ mock.module('../engine/useEngineEnabled', () => ({
 }))
 mock.module('./mexerica-ai-offer', () => ({
   useMexericaAiModels: () => ({ data: [] }),
-  useLegacyAiOffer: () => false,
 }))
 mock.module('../../components/ui/select', () => ({
   AppSelect: (props: { ariaLabel: string; value: string; options: AppSelectOption[] }) => (

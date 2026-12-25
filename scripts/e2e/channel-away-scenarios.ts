@@ -1,31 +1,12 @@
 // A Bot whose agent host goes away while a person posts in its chat (#3260).
 import { agentLog } from './agent-log.ts'
-import { inDatabase } from './agent-sign-in-scenarios.ts'
+import { poster } from './channel-helpers.ts'
+import { inDatabase } from './database.ts'
 import { artifacts, until } from './processes.ts'
 
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
 import type { Locator, Page } from 'playwright-core'
-
-/** Posts `text` in the Bot's chat as the person, as the composer does. */
-function poster(stack: Stack) {
-  const channelId = agentLog(stack).find((entry) => entry.event === 'channel')?.detail
-
-  if (!channelId) throw new Error('The Bot has not answered in its chat yet')
-
-  return async (text: string) => {
-    const response = await fetch(
-      `${stack.apiUrl}/agent/conversations/${channelId}/channel-messages`,
-      {
-        method: 'POST',
-        headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ teamId: stack.teamId, text }),
-      },
-    )
-
-    if (!response.ok) throw new Error(`Posting failed: ${String(response.status)}`)
-  }
-}
 
 /** When each of the Bot's couldn't-reply records in its chat was written. */
 function failures(stack: Stack, channelId: string): string[] {

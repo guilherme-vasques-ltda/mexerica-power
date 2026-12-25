@@ -16,8 +16,7 @@ import kotlin.concurrent.thread
 
 /**
  * The production storage transport with its own client and timeouts, reached through the public
- * [AttachmentTransfers.Transport] interface. It uses no entry point added by the retry, so it runs
- * the same way against the code from before the retry existed.
+ * [AttachmentTransfers.Transport] interface.
  */
 class AttachmentUploadStallTest {
     private val size = 8 * 1024 * 1024

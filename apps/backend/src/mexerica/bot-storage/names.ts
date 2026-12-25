@@ -30,6 +30,9 @@ function validSegment(segment: string): boolean {
   )
 }
 
+/** The folders `dayFolder` dates, at any of its levels: "midias/2026", "midias/2026/12/10". */
+const DATED_MEDIA = /^midias\/\d{4}(\/\d{2}){0,2}$/u
+
 /** A file name as it is kept: one segment, NFC, without separators or control characters. */
 export function fileName(input: unknown): string | null {
   if (typeof input !== 'string') return null
@@ -50,9 +53,9 @@ export function sharedFolder(input: unknown): string | null {
 }
 
 /**
- * A folder inside a bot's space: a fixed folder, and free subfolders only under "gerados". The
- * folder lives in the database alone and never becomes part of a path or object key.
- * Free subfolders are allowed under the generated side (artifacts and its old name gerados).
+ * A folder inside a bot's space: a fixed folder, free subfolders under the generated side
+ * (artifacts and its old name gerados), and dated ones under midias. The folder lives in the
+ * database alone and never becomes part of a path or object key.
  */
 export function botFolder(input: unknown): string | null {
   if (typeof input !== 'string') return null
@@ -60,6 +63,7 @@ export function botFolder(input: unknown): string | null {
   const [root, ...rest] = segments
 
   if (!BOT_FOLDERS.includes(root as BotFolder)) return null
+  if (DATED_MEDIA.test(segments.join('/'))) return segments.join('/')
   if (rest.length > 0 && root !== 'gerados' && root !== 'artifacts') return null
   if (segments.length > MAX_DEPTH || !rest.every(validSegment)) return null
 

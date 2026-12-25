@@ -115,12 +115,8 @@ export type MemoryProvider = {
    * stores keep valid indexes so switch-back is instant (decision 3).
    * Failure marks the provider {state:'error'}; boot continues. */
   setup(): Promise<void>
-  /** Cheap and local: config/key-presence checks ONLY — never a network call;
-   * must settle in <50ms (conformance-tested). config.ts freezes at boot, so
-   * availability is boot-constant per process; credential changes take effect
-   * at the next deploy. Cached per process; the cached value is consulted on
-   * every turn resolution and on team-override writes (PUT rejects a provider
-   * that is not 'ready'). A throw is coerced to {state:'error', reason}. */
+  /** Cheap and local: config/key-presence checks ONLY, never a network call.
+   * A throw is coerced to {state:'error', reason}. */
   availability(input: { teamId: string | null }): Promise<MemoryAvailability>
   /** TTL for the runtime's availability cache (A5⑥): lets a provider serve a
    * cheap TTL-cached health check so revoked vendor keys degrade to 'error'

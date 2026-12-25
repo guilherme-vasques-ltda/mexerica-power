@@ -13,46 +13,18 @@ import {
   requireCanDisconnect,
   requireTeamRole,
 } from '@/middleware/auth'
-import { teamByosBindings } from '@/models'
+import { requireCloudAccount } from '@/routes/cloud-accounts-shared'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { AliyunAccountBinding } from '@/models'
-import type { MiddlewareHandler } from 'hono'
 
 type AliyunAccountVariables = TeamAuthVariables & {
   aliyunBinding: AliyunAccountBinding
 }
 
-/**
- * Resolve the `:accountId` binding and pin it on ctx. Deliberately does NOT
- * assume the role: admin repair routes (DELETE, access) must keep working even
- * when the OIDC connector is unconfigured. Routes that call ACK/ECS assume the
- * role lazily via `aliyunHandleFor`.
- */
-function requireAliyunAccount(): MiddlewareHandler<{ Variables: AliyunAccountVariables }> {
-  return async (c, next) => {
-    const teamId = parseObjectId(c.get('teamId'), 'teamId')
-    const accountIdParam = c.req.param('accountId')
-
-    if (!accountIdParam) throw new AppError(400, 'invalid_request', 'Missing accountId param')
-    const accountId = parseObjectId(accountIdParam, 'accountId')
-    const doc = await teamByosBindings().findOne(
-      { _id: teamId },
-      { projection: { aliyunAccounts: 1 } },
-    )
-    const binding = (doc?.aliyunAccounts ?? []).find((b) => b.id.equals(accountId))
-
-    if (!binding) {
-      throw new AppError(404, 'aliyun_account_not_found', 'Alibaba Cloud account binding not found')
-    }
-    c.set('aliyunBinding', binding)
-    await next()
-  }
-}
-
 export const aliyunAccountScoped = new Hono<{ Variables: AliyunAccountVariables }>()
 
-aliyunAccountScoped.use('*', requireAliyunAccount())
+aliyunAccountScoped.use('*', requireCloudAccount('aliyun', 'Alibaba Cloud'))
 
 registerBindingAccessRoutes(aliyunAccountScoped, 'aliyunAccounts', (c) => c.get('aliyunBinding'))
 

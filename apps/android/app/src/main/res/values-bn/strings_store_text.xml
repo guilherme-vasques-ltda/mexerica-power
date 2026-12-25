@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="storetext_connectors_load_failed">Connectors লোড করা যায়নি।</string>
+    <string name="storetext_connectors_load_failed">সংযোগকারী লোড করা যায়নি।</string>
     <string name="storetext_connectors_check_fields">চিহ্নিত ঘরগুলো দেখুন।</string>
-    <string name="storetext_connectors_saved">Connector সংরক্ষিত ও যাচাই হয়েছে।</string>
+    <string name="storetext_connectors_saved">সংযোগকারী সংরক্ষিত ও যাচাই হয়েছে।</string>
     <string name="storetext_connectors_save_unverified">উত্তর যাচাই করা যায়নি।</string>
     <string name="storetext_connectors_save_interrupted">সংরক্ষণ বিঘ্নিত হয়েছে।</string>
     <string name="storetext_connectors_save_unconfirmed">সংরক্ষণ নিশ্চিত হয়নি।</string>
@@ -12,7 +12,7 @@
     <string name="storetext_connectors_auth_expired">অনুমোদনের মেয়াদ শেষ। রিফ্রেশ করুন।</string>
     <string name="storetext_connectors_no_pending">কোনো অপেক্ষমান অনুমোদন মেলেনি।</string>
     <string name="storetext_connectors_auth_other_team">অনুমোদন অন্য টিমের।</string>
-    <string name="storetext_connectors_auth_missing">প্রত্যাশিত Connector পাওয়া যায়নি।</string>
+    <string name="storetext_connectors_auth_missing">প্রত্যাশিত সংযোগকারী পাওয়া যায়নি।</string>
     <string name="storetext_connectors_auth_unconfirmed">অনুমোদন নিশ্চিত করা যায়নি।</string>
     <string name="storetext_personal_credential_no_code">প্রদানকারী নিশ্চিতকরণ কোড পাঠায়নি।</string>
     <string name="storetext_connectors_linked_slack">যুক্ত Slack চ্যানেল</string>

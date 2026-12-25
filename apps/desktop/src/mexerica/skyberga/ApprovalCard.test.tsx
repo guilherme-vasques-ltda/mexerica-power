@@ -324,6 +324,22 @@ test('an explicit request for focus starts the 250 ms over, even with the card a
   assert.deepEqual(decisions, ['approve'])
 })
 
+test('what focus shows has its place from the start, so no button moves', async () => {
+  const { card, container, focus } = await mount()
+  // The classes that only hide or paint take no room.
+  const layout = () =>
+    [...container.querySelectorAll('p, p span, button, kbd')].map(
+      (node) => `${node.tagName} ${node.textContent} ${node.className.replace(/ ?invisible/, '')}`,
+    )
+  const before = layout()
+  const hidden = () => container.querySelectorAll('.invisible').length
+
+  assert.equal(hidden(), 3, 'both caps and the line about the focused card')
+  await focus(card)
+  assert.deepEqual(layout(), before)
+  assert.equal(hidden(), 1)
+})
+
 test('the key cap on the filled button takes the label’s own colour, so it reads on the fill', async () => {
   const { card, button, focus } = await mount()
 

@@ -4,10 +4,6 @@ import type { DetailTarget } from '../../views/DetailView'
 import type { GithubNavState } from '../../views/GithubView'
 import type { GitlabNavState } from '../../views/gitlabNav'
 
-// ---------------------------------------------------------------------------
-// Navigation types (moved from App.tsx — App re-imports them from here).
-// ---------------------------------------------------------------------------
-
 export type RepoProvider = 'github' | 'gitlab'
 
 export type GrafanaSelection = { id: string; name: string; url: string } | null
@@ -163,55 +159,7 @@ export const DEFAULT_KEY: Record<Scope['kind'], string> = {
   'aws-ecs-cluster': 'ecs.services',
 }
 
-// Providers whose installed rows open the shared connector-info page, addressed
-// as /teams/<id>/connectors/<provider>/<id>. Providers with a resource browser
-// link to it from the info page instead of skipping the common entry point.
-export const CONNECTOR_INFO_PROVIDERS = [
-  'aws',
-  'gcp',
-  'cloudflare',
-  'mongodb',
-  'onprem-k8s',
-  'notion',
-  'figma',
-  'supabase',
-  'vercel',
-  'canva',
-  'upstash',
-  'resend',
-  'linear',
-  'jira',
-  'asana',
-  'trello',
-  'sentry',
-  'posthog',
-  'plaud',
-  'vanta',
-  'secureframe',
-  'sonarqube',
-  'discord',
-  'slack',
-  'lark',
-  'tailscale',
-  'linode',
-  'hetzner',
-  'tencent',
-  'aliyun',
-  'volcengine',
-  'huawei',
-  'azure',
-  'betterstack',
-  'uptime-kuma',
-  'zeabur',
-  'instabox',
-  'github',
-  'gitlab',
-  'grafana',
-  'mcp',
-] as const
-export type ConnectorInfoProvider = (typeof CONNECTOR_INFO_PROVIDERS)[number]
-
-export const CONNECTOR_INFO_LABELS: Record<ConnectorInfoProvider, string> = {
+export const CONNECTOR_INFO_LABELS = {
   aws: 'AWS',
   gcp: 'GCP',
   cloudflare: 'Cloudflare',
@@ -254,3 +202,11 @@ export const CONNECTOR_INFO_LABELS: Record<ConnectorInfoProvider, string> = {
   grafana: 'Grafana',
   mcp: 'Custom MCP',
 }
+export type ConnectorInfoProvider = keyof typeof CONNECTOR_INFO_LABELS
+
+// Providers whose installed rows open the shared connector-info page, addressed
+// as /teams/<id>/connectors/<provider>/<id>. Providers with a resource browser
+// link to it from the info page instead of skipping the common entry point.
+export const CONNECTOR_INFO_PROVIDERS = Object.keys(
+  CONNECTOR_INFO_LABELS,
+) as ConnectorInfoProvider[]

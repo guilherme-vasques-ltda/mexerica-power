@@ -99,6 +99,7 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
         active={catalogTab}
         connectors={<ConnectorsPage />}
         onSelect={(key) => ctx.onSelectActive(key)}
+        onSelectPage={ctx.onSelectActive}
         onOpenConversation={ctx.onOpenConversation}
         onManageSkills={() => ctx.onOpenSettingsSection('workspace.skills')}
       />
@@ -172,6 +173,11 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
         onFilterChange={ctx.onFilterChange}
         onOpenConversation={ctx.onOpenConversation}
         onOpenAgentChat={ctx.onOpenAgentChat}
+        chatHost={{
+          isTeamAdmin: ctx.isTeamAdmin,
+          onOpenNuphosLink: ctx.onOpenNuphosLink,
+          onOpenSettingsSection: ctx.onOpenSettingsSection,
+        }}
       />
     )
 

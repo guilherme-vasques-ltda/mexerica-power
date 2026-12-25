@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { acceptQueuedSteer, eventEmittedAt, retainBackgroundTabs } from './sessionContinuity.ts'
+import { eventEmittedAt, retainBackgroundTabs } from './sessionContinuity.ts'
 
 import type { Tab } from './model.ts'
 
@@ -15,7 +15,6 @@ const baseTab = (overrides: Partial<Tab> = {}): Tab => ({
   streamId: null,
   streamStartedAt: null,
   error: null,
-  autoResumeAttempts: 0,
   credentialAccess: {
     awsRoleIds: [],
     gcpServiceAccountIds: [],
@@ -77,37 +76,6 @@ test('buffered event timestamps preserve timer anchors', () => {
 
   assert.equal(eventEmittedAt({ emittedAt: startedAt }, startedAt + 5_000), startedAt)
   assert.equal(eventEmittedAt({}, startedAt + 5_000), startedAt + 5_000)
-})
-
-test('steer acknowledgement preserves the live assistant and tool-call target', () => {
-  const tab = baseTab({
-    streaming: true,
-    messages: [
-      { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'start' }] },
-      {
-        id: 'a1',
-        role: 'assistant',
-        parts: [
-          { type: 'text', text: 'working' },
-          { type: 'tool', toolCallId: 'tool-1', toolName: 'bash', state: 'input-available' },
-        ],
-      },
-    ],
-    queued: [
-      { id: 'q1', text: 'steer now', filePaths: [] },
-      { id: 'q2', text: 'later', filePaths: [] },
-    ],
-  })
-  const next = acceptQueuedSteer(tab, 'q1')
-
-  assert.equal(next.messages, tab.messages)
-  assert.equal(next.messages.at(-1)?.id, 'a1')
-  assert.equal(next.messages.at(-1)?.parts.at(-1)?.type, 'tool')
-  assert.deepEqual(
-    next.queued?.map((item) => item.id),
-    ['q2'],
-  )
-  assert.equal(acceptQueuedSteer(next, 'q1').messages, tab.messages)
 })
 
 test('native steering receipt preserves the assistant identity and deduplicates API/stream acknowledgements', async () => {

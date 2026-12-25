@@ -5,6 +5,7 @@ import path from 'node:path'
 import { app, BrowserWindow, dialog, shell } from 'electron'
 
 import { FOLDER_MOVED, folderRequest } from '../../shared/mexerica/project-folders.ts'
+import { accountGone } from '../account-request.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
 import { parseProject, projectRequest } from '../../src/mexerica/projects/contract.ts'
@@ -175,7 +176,9 @@ export async function runFolders(teamId: string, op: FolderOperation): Promise<P
           startClone: (input, ctx) => startClone(teamId, input, ctx),
           look: (target) => look(teamId, target),
         })
-      } catch {
+      } catch (error) {
+        if (accountGone(error)) throw error
+
         return { ok: false, status: 400, message: CLONE_GENERIC_ERROR }
       }
     case 'clones':

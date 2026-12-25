@@ -141,11 +141,10 @@ export function silenceFor(
   call: () =>
     { send: (message: ServerMessage) => void; end: (reason: EndReason) => void } | undefined,
   busy: () => boolean,
-  now: () => number = Date.now,
 ) {
   return new SilenceClock({
     seconds,
-    now,
+    now: Date.now,
     busy,
     warn: (inSeconds) => call()?.send({ type: 'ending', reason: 'silence', inSeconds }),
     cancel: () => call()?.send({ type: 'ending_cancelled', reason: 'silence' }),

@@ -5,13 +5,13 @@ import { apiUrl } from '../api-endpoint.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 import { beginGet, notModified, readJson } from '../conditional-get.ts'
 import { backendFailure, tagRequest } from '../fetch-error.ts'
+import { activeLocaleCode } from '../main/i18n.ts'
 import {
   holdForLegalConsent,
   LEGAL_CONSENT_REQUIRED,
   legalConsentRefusal,
 } from '../mexerica/legal-consent-hold.ts'
 
-import { activeLocaleCode } from '../main/i18n.ts'
 import { buildAtlasError } from './error.ts'
 import { assertSafeRequestRoute } from './request-path.ts'
 
@@ -64,6 +64,32 @@ export async function fetchWithRetry(
 /** The app language on every request, so the server answers errors in it (MEP-402). */
 function languageHeaders(): Record<string, string> {
   return { 'accept-language': activeLocaleCode() }
+}
+
+async function errorBody(res: Response) {
+  let message = `HTTP ${String(res.status)}`
+  let code: string | undefined
+  let details: unknown
+  // Read as text first so a non-JSON body (proxy errors, plain-text 502s,
+  // …) still surfaces something useful. Only try to parse JSON if the body
+  // looks parseable; otherwise fall back to the raw text.
+  const text = await res.text().catch(() => '')
+
+  if (text) {
+    try {
+      const j = JSON.parse(text) as {
+        error?: { message?: string; code?: string; details?: unknown }
+      }
+
+      if (j.error?.message) message = j.error.message
+      code = j.error?.code
+      details = j.error?.details
+    } catch {
+      message = text
+    }
+  }
+
+  return { message, code, details }
 }
 
 export async function call<T>(
@@ -127,27 +153,8 @@ export async function call<T>(
   if (unchanged) return unchanged.value as T
   if (!res.ok) {
     opts?.onHttpError?.(res.status)
-    let message = `HTTP ${String(res.status)}`
-    let code: string | undefined
-    let details: unknown
-    // Read as text first so a non-JSON body (proxy errors, plain-text 502s,
-    // …) still surfaces something useful. Only try to parse JSON if the body
-    // looks parseable; otherwise fall back to the raw text.
-    const text = await res.text().catch(() => '')
+    const { message, code, details } = await errorBody(res)
 
-    if (text) {
-      try {
-        const j = JSON.parse(text) as {
-          error?: { message?: string; code?: string; details?: unknown }
-        }
-
-        if (j.error?.message) message = j.error.message
-        code = j.error?.code
-        details = j.error?.details
-      } catch {
-        message = text
-      }
-    }
     if (code === LEGAL_CONSENT_REQUIRED) holdForLegalConsent(account, message)
     throw buildAtlasError(message, code, details)
   }
@@ -216,24 +223,8 @@ export async function callMultipart<T>(
     throw backendFailure(e, route, requestId)
   }
   if (!res.ok) {
-    let message = `HTTP ${String(res.status)}`
-    let code: string | undefined
-    let details: unknown
-    const text = await res.text().catch(() => '')
+    const { message, code, details } = await errorBody(res)
 
-    if (text) {
-      try {
-        const j = JSON.parse(text) as {
-          error?: { message?: string; code?: string; details?: unknown }
-        }
-
-        if (j.error?.message) message = j.error.message
-        code = j.error?.code
-        details = j.error?.details
-      } catch {
-        message = text
-      }
-    }
     throw buildAtlasError(message, code, details)
   }
   if (res.status === 204) return undefined as T
@@ -267,8 +258,3 @@ export const withAwsRole = (route: string, roleId?: string): string =>
 
 export const withGcpServiceAccount = (route: string, serviceAccountId?: string): string =>
   appendQuery(route, { serviceAccountId })
-
-// Defined in a leaf module so the agent HTTP client can share it; re-exported
-// here because this is where callers already import it from (buildAtlasError is
-// also used below, hence the import as well as the re-export).
-export { ATLAS_ERROR_SENTINEL, buildAtlasError } from './error.ts'

@@ -21,23 +21,34 @@ import { createGmailMailbox } from './gmail-mailbox'
 import { createImapPool } from './imap-pool'
 import { createMailbox } from './messages'
 import { dialPublic } from './network'
+import { createOutlookConnection } from './outlook-direct'
+import { createOutlookMailbox } from './outlook-mailbox'
+import { createOutlookSender } from './outlook-sender'
 import { runMail } from './plugin'
+import { completeSignIn, leaveDirect, startSignIn } from './sign-in/flow'
+import { giveBackFrom } from './sign-in/grants'
 import { createSmtp } from './smtp'
 
 import type { AccountRow, ImapRow } from './accounts'
 import type {
   ActionBody,
+  CompleteSignInBody,
   ConnectBody,
   ConnectGmailBody,
   GmailChoices,
   MailAccount,
   MessagesQuery,
+  StartedSignIn,
+  StartSignInBody,
   UpdateAccountBody,
 } from './contract'
 import type { GmailPost } from './gmail-connection'
 import type { MailDial } from './network'
+import type { UploadPart } from './outlook-sender'
 import type { MailRun, MailScope } from './plugin'
+import type { SignInDeps } from './sign-in/grants'
 import type { Sender } from './smtp'
+import type { GmailSuspension } from '../gmail-suspension'
 
 const SIGN_INS = { limit: 20, windowSeconds: 15 * 60 }
 
@@ -50,28 +61,49 @@ async function allowSignIn({ userId }: MailScope) {
     throw mailErrors.busy()
 }
 
-export function createMailService(dial: MailDial = dialPublic, post?: GmailPost) {
+export function createMailService(
+  dial: MailDial = dialPublic,
+  post?: GmailPost,
+  suspended?: GmailSuspension,
+  signIn: SignInDeps = {},
+  upload?: UploadPart,
+) {
   const pool = createImapPool(dial)
   const smtp = createSmtp(dial)
-  const connection = createGmailConnection(post)
+  const connection = createGmailConnection(post, suspended, signIn)
   const gmail = createGmailMailbox(connection)
-  const mailbox = byProvider(createMailbox(pool), gmail.mailbox)
+  const outlook = createOutlookConnection(signIn)
+  const mailbox = byProvider(createMailbox(pool), {
+    gmail: gmail.mailbox,
+    outlook: createOutlookMailbox(outlook),
+  })
   const direct: Sender<ImapRow> = {
     ready: async () => {},
     send: (row, raw, to, signal) => smtp.send(row, raw, to, signal),
   }
-  const sender = byProvider(direct, gmail.sender)
+  const sender = byProvider(direct, {
+    gmail: gmail.sender,
+    outlook: createOutlookSender(outlook, upload),
+  })
 
-  /** A Gmail account works only while its connection does. */
+  /** A Gmail account works while its connection, or its own sign-in, does and it is not switched off. */
   const views = async (scope: MailScope, rows: AccountRow[]): Promise<MailAccount[]> => {
-    const live = rows.some((row) => row.provider === 'gmail') ? await gmailAddresses(scope) : []
+    const gmails = rows.filter((row) => row.provider === 'gmail')
+    const [linked, directOff] = await Promise.all([
+      gmails.some((row) => !row.direct) ? connection.linked(scope) : new Map<string, boolean>(),
+      gmails.some((row) => row.direct) && connection.switchedOff(scope),
+    ])
 
-    return rows.map((row) => ({
-      ...accountView(row),
-      ...(row.provider === 'gmail' && !live.includes(row.address)
-        ? { status: 'reconnect' as const }
-        : {}),
-    }))
+    return rows.map((row): MailAccount => {
+      const view = accountView(row)
+
+      if (row.provider !== 'gmail') return view
+      const off = row.direct ? directOff : linked.get(row.address)
+
+      if (off === undefined) return { ...view, status: 'reconnect' }
+
+      return off ? { ...view, off: true } : view
+    })
   }
 
   /** Runs `work` on one of the person's own accounts while the plugin is on. */
@@ -143,9 +175,20 @@ export function createMailService(dial: MailDial = dialPublic, post?: GmailPost)
 
     remove: (scope: MailScope, id: string): Promise<void> =>
       runMail(scope, async () => {
-        await removeAccount(scope, id)
+        const removed = await removeAccount(scope, id)
+
         pool.drop(id)
+        await giveBackFrom(removed, signIn)
       }),
+
+    startSignIn: (scope: MailScope, body: StartSignInBody): Promise<StartedSignIn> =>
+      runMail(scope, () => startSignIn(scope, body, signIn)),
+
+    completeSignIn: (scope: MailScope, body: CompleteSignInBody): Promise<MailAccount> =>
+      runMail(scope, (run) => completeSignIn(scope, run, body, signIn)),
+
+    leaveSignIn: (scope: MailScope, id: string): Promise<MailAccount> =>
+      runMail(scope, async () => (await views(scope, [await leaveDirect(scope, id, signIn)]))[0]!),
 
     folders: (scope: MailScope, id: string) => onAccount(scope, id, mailbox.folders),
     messages: (scope: MailScope, id: string, query: MessagesQuery) =>

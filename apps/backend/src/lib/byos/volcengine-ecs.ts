@@ -13,30 +13,13 @@ import {
 } from './volcengine'
 
 import type { VolcengineHandle, VolcListError } from './volcengine'
+import type { CloudInstance } from './types'
 
 /** ECS's OpenAPI version (query-style actions at open.volcengineapi.com). */
 const ECS_VERSION = '2020-04-01'
 
 /** ECS caps DescribeInstances MaxResults at 100. */
 const ECS_PAGE_SIZE = 100
-
-export type VolcengineEcsInstance = {
-  instanceId: string
-  name: string
-  instanceType: string
-  /** Volcengine status, e.g. RUNNING / STOPPED. */
-  state: string
-  region: string
-  zone: string
-  publicIp: string | null
-  privateIp: string | null
-  cpu: number | null
-  /** Memory in GB (ECS reports MiB, converted here). */
-  memoryGb: number | null
-  osName: string | null
-  imageId: string | null
-  createdAt: string | null
-}
 
 type RawRegion = { RegionId?: string }
 
@@ -69,7 +52,7 @@ type RawEcsInstance = {
   CreatedAt?: string
 }
 
-function mapInstance(inst: RawEcsInstance, region: string): VolcengineEcsInstance | null {
+function mapInstance(inst: RawEcsInstance, region: string): CloudInstance | null {
   if (!inst.InstanceId) return null
   const primaryNic =
     inst.NetworkInterfaces?.find((n) => n.Type === 'primary') ?? inst.NetworkInterfaces?.[0]
@@ -103,7 +86,7 @@ function mapInstance(inst: RawEcsInstance, region: string): VolcengineEcsInstanc
  */
 export async function listVolcEcsInstances(
   handle: VolcengineHandle,
-): Promise<{ instances: VolcengineEcsInstance[]; errors: VolcListError[] }> {
+): Promise<{ instances: CloudInstance[]; errors: VolcListError[] }> {
   let regions: string[]
 
   try {
@@ -128,7 +111,7 @@ export async function listVolcEcsInstances(
     }
   }
 
-  const instances: VolcengineEcsInstance[] = []
+  const instances: CloudInstance[] = []
   const errors: VolcListError[] = []
   const rawErrors: unknown[] = []
   // How many regions returned a clean answer (even if 0 instances). Lets us

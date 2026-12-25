@@ -220,6 +220,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     send(text) {
       const grant = controller.grant()
 
+      quickHost.forget()
       if (grant) sendRequest(grant, text)
     },
     show(update) {
@@ -233,6 +234,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const removeHost = registerPanelHost(state, core, trusted, {
     away: screenAway.away,
     onQuickText: quickHost.onQuickText,
+    onCropSent: () => quickHost.forget(),
     onVoice: (...args) => voice.request(...args),
   })
   const offLive = live.onPhase?.(voice.refresh)
@@ -341,12 +343,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     locked: () => Boolean(controller.grant()),
     request: live.request,
     connectionChanged: () => {
-      if (state.source && !active()) {
-        stop()
-
-        return
-      }
-      if (connected()) runtime.reconnect()
+      if (state.source && !active()) stop()
+      else if (connected()) runtime.reconnect()
       else runtime.disconnect()
     },
   })

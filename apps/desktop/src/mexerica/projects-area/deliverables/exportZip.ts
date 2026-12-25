@@ -15,8 +15,6 @@ import {
   stripTrailing,
 } from '../../../../shared/mexerica/deliverables-zip.ts'
 
-import type { DeliverableKind } from './contract.ts'
-
 export { ZIP_LIMITS, safeFileName }
 
 const EXTENSION = '.md'
@@ -24,15 +22,14 @@ const EXTENSION = '.md'
 export type ZipDeliverable = {
   folder: string
   title: string
-  kind: DeliverableKind
   content: string
   link: string | null
 }
 
 export type ZipResult =
-  | { ok: true; bytes: Uint8Array; count: number; bytesIn: number }
-  | { ok: false; reason: 'too_many_items'; count: number; limit: number }
-  | { ok: false; reason: 'too_large'; bytes: number; limit: number }
+  | { ok: true; bytes: Uint8Array }
+  | { ok: false; reason: 'too_many_items'; count: number }
+  | { ok: false; reason: 'too_large'; bytes: number }
 
 /** The safe filename of one deliverable, always ending in `.md`, at most 120 characters. */
 export function safeDeliverableName(title: string, fallback = UNTITLED_FALLBACK): string {
@@ -116,7 +113,6 @@ export function buildDeliverablesZip(
       ok: false,
       reason: 'too_many_items',
       count: items.length,
-      limit: ZIP_LIMITS.maxItems,
     }
   const fallback = safeFileName(untitled, '', UNTITLED_FALLBACK)
   const seen = new Map<string, string>()
@@ -134,12 +130,11 @@ export function buildDeliverablesZip(
     bytesIn += data.length
     entries[path] = data
   }
-  if (bytesIn > ZIP_LIMITS.maxBytes)
-    return { ok: false, reason: 'too_large', bytes: bytesIn, limit: ZIP_LIMITS.maxBytes }
+  if (bytesIn > ZIP_LIMITS.maxBytes) return { ok: false, reason: 'too_large', bytes: bytesIn }
   const bytes = zipSync(entries, { level: 6 })
 
   if (bytes.length > ZIP_LIMITS.maxBytes)
-    return { ok: false, reason: 'too_large', bytes: bytes.length, limit: ZIP_LIMITS.maxBytes }
+    return { ok: false, reason: 'too_large', bytes: bytes.length }
 
-  return { ok: true, bytes, count: items.length, bytesIn }
+  return { ok: true, bytes }
 }

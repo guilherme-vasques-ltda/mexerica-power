@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_drive_actions">%1$s 작업</string>
+    <string name="mexerica_drive_title">Drive</string>
+    <string name="mexerica_drive_personal">개인</string>
+    <string name="mexerica_drive_team">팀</string>
+    <string name="mexerica_drive_active">진행 중</string>
+    <string name="mexerica_drive_archived">보관됨</string>
+    <string name="mexerica_drive_shared">나와 공유된 항목</string>
+    <string name="mexerica_drive_new_document">새 문서</string>
+    <string name="mexerica_drive_document_title">제목</string>
+    <string name="mexerica_drive_document_content">콘텐츠</string>
+    <string name="mexerica_drive_write">Markdown으로 작성…</string>
+    <string name="mexerica_drive_edit">편집</string>
+    <string name="mexerica_drive_archive">보관</string>
+    <string name="mexerica_drive_archive_title">문서를 보관할까요?</string>
+    <string name="mexerica_drive_archive_body">문서를 복원할 때까지 편집할 수 없습니다.</string>
+    <string name="mexerica_drive_trash_title">“%1$s”을(를) 휴지통으로 이동할까요?</string>
+    <string name="mexerica_drive_trash_body">영구 삭제되기 전까지 휴지통에서 복원할 수 있습니다.</string>
+    <string name="mexerica_drive_conflict">다른 사람이 동시에 변경했습니다. 다시 시도하세요.</string>
+    <string name="mexerica_drive_changed">문서가 변경되었습니다. 최신 버전을 확인하세요.</string>
+    <string name="mexerica_drive_current_version">현재 버전</string>
+    <string name="mexerica_drive_save_mine">내 버전 저장</string>
+    <string name="mexerica_drive_discard">삭제</string>
+    <string name="mexerica_drive_discard_title">변경 사항을 버릴까요?</string>
+    <string name="mexerica_drive_keep_editing">계속 편집</string>
+    <string name="mexerica_drive_failed_load">일부 항목을 불러오지 못했습니다.</string>
+    <string name="mexerica_drive_failed_open">이 문서를 열지 못했습니다.</string>
+    <string name="mexerica_drive_failed_create">문서를 만들지 못했습니다. 폴더와 접근 권한을 확인하세요.</string>
+    <string name="mexerica_drive_failed_change">변경 내용을 저장할 수 없습니다. 다시 시도하세요.</string>
+    <string name="mexerica_drive_no_place">문서를 보관하려면 내 저장소를 연결하거나 컴퓨터에서 Mexerica를 여세요.</string>
+    <string name="mexerica_drive_host_offline">이 문서를 보관하는 컴퓨터가 꺼져 있습니다. 컴퓨터가 켜지면 다시 시도하세요.</string>
+    <string name="mexerica_drive_host_outdated">문서를 보관하는 컴퓨터에서 Mexerica를 업데이트하세요.</string>
+    <string name="mexerica_drive_choose_host">문서를 보관할 컴퓨터를 선택하세요.</string>
+    <string name="mexerica_drive_host_needs_update">%1$s · 업데이트 필요</string>
+    <string name="mexerica_drive_host_off">%1$s · 꺼짐</string>
+</resources>

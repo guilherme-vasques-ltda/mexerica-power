@@ -1,50 +1,17 @@
-import { withShare } from './binding-access'
 import { call } from './client'
+import { cancelBindingOAuth, listBindings, startBindingOAuth } from './oauth-bindings'
 
+import type { CanvaIntegration } from '../../shared/types/canva'
 import type { BindingShare } from './binding-access'
 
-// A Canva account connected through Composio-managed OAuth. No token ever
-// comes back from the backend; the view carries the Canva account it reached.
-export type CanvaIntegration = {
-  id: string
-  label: string
-  handle: string
-  email: string | null
-  authorizedBy: string
-  createdAt?: string
-}
+export const listCanvaIntegrations = (teamId: string) =>
+  listBindings<CanvaIntegration>(teamId, 'canva-integrations', 'integrations')
 
-export type CanvaOAuthStart = { authorizeUrl: string; state: string; expiresAt: string }
+export const startCanvaOAuth = (teamId: string, share?: BindingShare) =>
+  startBindingOAuth(teamId, 'canva-integrations', share)
 
-export async function listCanvaIntegrations(teamId: string): Promise<CanvaIntegration[]> {
-  const data = await call<{ integrations: CanvaIntegration[] }>(
-    'GET',
-    `/teams/${teamId}/canva-integrations`,
-  )
-
-  return data.integrations ?? []
-}
-
-export async function startCanvaOAuth(
-  teamId: string,
-  share?: BindingShare,
-): Promise<CanvaOAuthStart> {
-  return call<CanvaOAuthStart>(
-    'POST',
-    `/teams/${teamId}/canva-integrations/start-oauth`,
-    withShare({}, share),
-    { retry: false },
-  )
-}
-
-export async function cancelCanvaOAuth(teamId: string, state: string): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `/teams/${teamId}/canva-integrations/start-oauth/${encodeURIComponent(state)}`,
-    undefined,
-    { retry: false },
-  )
-}
+export const cancelCanvaOAuth = (teamId: string, state: string) =>
+  cancelBindingOAuth(teamId, 'canva-integrations', state)
 
 export async function unbindCanvaIntegration(teamId: string, integrationId: string): Promise<void> {
   await call<void>('DELETE', `/teams/${teamId}/canva-integrations/${integrationId}`, undefined, {

@@ -13,7 +13,6 @@ export function BindShareField({
   onDefaultChange,
 }: {
   teamId: string
-  provider: string
   value: string[] | null
   onChange: (list: string[]) => void
   /** What the picker shows while untouched; the dialog sends it as the choice. */

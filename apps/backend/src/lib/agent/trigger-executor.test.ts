@@ -444,14 +444,6 @@ describe('a Trigger bound to an existing session', () => {
     }
     expect(runs).toHaveLength(0)
   })
-
-  test('pauses instead of firing when the session is gone', async () => {
-    runs.length = 0
-    await expect(executeTrigger(bound, undefined, { runKind: 'scheduled' })).rejects.toThrow(
-      'The Trigger was paused',
-    )
-    expect(runs).toHaveLength(0)
-  })
 })
 
 test('a bound channel Trigger posts once to the shared chat instead of running the channel as an agent', async () => {

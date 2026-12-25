@@ -182,6 +182,18 @@ auth.post('/devices/join', zv('json', deviceJoinSchema), async (c) => {
   return c.json(joined, 201)
 })
 
+function signInFailure(
+  extensions: Record<string, unknown>,
+  delivery?: NativeDeliveryTarget | null,
+) {
+  return {
+    errors: [{ message: 'Failed to sign in', extensions }],
+    // Lets the landing page bounce the browser back to the app with the
+    // failure, rather than leave it waiting on a listener nothing will hit.
+    ...(delivery ? { nativeDelivery: delivery } : {}),
+  }
+}
+
 auth.post('/google/sign-in', async (c) => {
   assertLegacyGoogleSignIn()
   const body = (await c.req.json().catch(() => null)) as {
@@ -196,18 +208,9 @@ auth.post('/google/sign-in', async (c) => {
 
   if (!code || !redirectUri) {
     return c.json(
-      {
-        errors: [
-          {
-            message: 'Failed to sign in',
-            extensions: {
-              description: !code
-                ? 'Missing Google authorization code'
-                : 'Missing Google redirect URI',
-            },
-          },
-        ],
-      },
+      signInFailure({
+        description: !code ? 'Missing Google authorization code' : 'Missing Google redirect URI',
+      }),
       400,
     )
   }
@@ -219,16 +222,9 @@ auth.post('/google/sign-in', async (c) => {
     delivery = await findPendingNativeSession(handle)
     if (!delivery) {
       return c.json(
-        {
-          errors: [
-            {
-              message: 'Failed to sign in',
-              extensions: {
-                description: 'This sign-in request has expired — please try again from the app',
-              },
-            },
-          ],
-        },
+        signInFailure({
+          description: 'This sign-in request has expired — please try again from the app',
+        }),
         400,
       )
     }
@@ -247,17 +243,12 @@ auth.post('/google/sign-in', async (c) => {
 
       if (!completed) {
         return c.json(
-          {
-            errors: [
-              {
-                message: 'Failed to sign in',
-                extensions: {
-                  description: 'This sign-in request has expired — please try again from the app',
-                },
-              },
-            ],
-            nativeDelivery: delivery,
-          },
+          signInFailure(
+            {
+              description: 'This sign-in request has expired — please try again from the app',
+            },
+            delivery,
+          ),
           400,
         )
       }
@@ -279,20 +270,13 @@ auth.post('/google/sign-in', async (c) => {
     if (handle) await abandonNativeSession(handle)
 
     return c.json(
-      {
-        errors: [
-          {
-            message: 'Failed to sign in',
-            extensions: {
-              description: e instanceof Error ? e.message : String(e),
-              ...(e instanceof AppError ? { code: e.code, details: e.details } : {}),
-            },
-          },
-        ],
-        // Lets the landing page bounce the browser back to the app with the
-        // failure, rather than leave it waiting on a listener nothing will hit.
-        ...(delivery ? { nativeDelivery: delivery } : {}),
-      },
+      signInFailure(
+        {
+          description: e instanceof Error ? e.message : String(e),
+          ...(e instanceof AppError ? { code: e.code, details: e.details } : {}),
+        },
+        delivery,
+      ),
       e instanceof AppError && e.status === 403 ? 403 : 400,
     )
   }

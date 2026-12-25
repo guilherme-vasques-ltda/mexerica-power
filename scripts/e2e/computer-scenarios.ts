@@ -15,6 +15,7 @@ import { browserHandBackScenarios } from './browser-hand-back-scenarios.ts'
 import { browserVideoScenarios } from './browser-video-scenarios.ts'
 import { chatComputerUseScenarios } from './chat-computer-use-scenarios.ts'
 import { computersPageScenarios } from './computers-page-scenarios.ts'
+import { idleComputer } from './laptop-fixture.ts'
 import { artifacts, until } from './processes.ts'
 import { shareNoticeScenarios } from './share-notice-scenarios.ts'
 import { threadRuntimeScenarios } from './thread-runtime-scenarios.ts'
@@ -216,27 +217,8 @@ export const computerScenarios: Scenario[] = [
     run: async (page, stack) => {
       const deviceId = randomUUID()
       const label = `E2E idle computer ${deviceId.slice(0, 8)}`
-      const auth = { authorization: `Bearer ${stack.token}` }
-      const registered = await fetch(`${stack.apiUrl}/agent/devices`, {
-        method: 'PUT',
-        headers: { ...auth, 'content-type': 'application/json' },
-        body: JSON.stringify({ deviceId, label, platform: 'darwin', allowLocalExec: true }),
-      })
+      const host = await idleComputer(stack, deviceId, label)
 
-      if (!registered.ok) throw new Error(`Registering answered ${String(registered.status)}`)
-      const host = new WebSocket(
-        `${stack.apiUrl.replace(/^http/, 'ws')}/agent/devices/${deviceId}/runtime-tunnel`,
-        { headers: auth } as unknown as string[],
-      )
-
-      host.addEventListener('message', (event) => {
-        if (String(event.data).includes('"ping"')) host.send(JSON.stringify({ t: 'pong' }))
-      })
-      await new Promise((opened, failed) => {
-        host.addEventListener('open', opened)
-        host.addEventListener('error', failed)
-      })
-      host.send(JSON.stringify({ t: 'status', status: { agentInstances: true, agents: {} } }))
       try {
         await openComputers(page)
         await page.getByRole('button', { name: `New runtime on ${label}` }).click()

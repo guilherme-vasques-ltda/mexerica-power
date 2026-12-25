@@ -5,8 +5,6 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 
-import type * as dbActual from '@/lib/db'
-
 /** Like Mongo, `$currentDate` takes the time the write is applied. */
 function currentDate(mutation: Record<string, any>) {
   const { $currentDate, ...rest } = mutation

@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { urlForReader } from '@/lib/byos/redact-url'
+import { encryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { probeRemoteMcpServer } from '@/lib/mcp/probe'
@@ -23,12 +24,12 @@ import {
 } from '@/mexerica/mcp-query-profile'
 import { closeAfterMintlify } from '@/mexerica/mintlify-registration'
 import { requireTeamRole } from '@/middleware/auth'
+import { sealHeaders } from '@/routes/stored-headers'
 
 import {
   createSchema,
   probeSchema,
   resolveProbeHeaders,
-  sealHeaders,
   updateSchema,
   view,
 } from './team-mcp-servers-schema'
@@ -81,10 +82,10 @@ function resolveUpdatedHeaders(
   urlChanged: boolean,
 ): { name: string; value: EncryptedSecret }[] | undefined {
   if (urlChanged) {
-    return headers ? sealHeaders([], headers) : []
+    return headers ? sealHeaders([], headers, encryptCustomMcpSecret) : []
   }
 
-  return headers ? sealHeaders(server.headers, headers) : undefined
+  return headers ? sealHeaders(server.headers, headers, encryptCustomMcpSecret) : undefined
 }
 
 export type TeamMcpServersRouteDeps = {
@@ -175,7 +176,7 @@ export function createTeamMcpServersRoutes(deps: TeamMcpServersRouteDeps = {}) {
       teamId,
       name: input.name,
       url: input.url,
-      headers: sealHeaders([], input.headers),
+      headers: sealHeaders([], input.headers, encryptCustomMcpSecret),
       createdBy: c.get('userId'),
       createdAt: now,
       updatedAt: now,

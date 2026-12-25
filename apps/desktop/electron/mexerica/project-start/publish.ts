@@ -5,7 +5,7 @@ import path from 'node:path'
 import { gitMarker } from '../../project-memory/sources-git.ts'
 import { inspectGit, repository, verifyGitConfig } from '../../project-workspaces/git.ts'
 import { createRepository } from '../github-git/github-api.ts'
-import { GithubGitError, localGit } from '../github-git/network.ts'
+import { GithubGitError, localGit, localGitPaths } from '../github-git/network.ts'
 import { githubHttpsUrl, parseGithubRemote } from '../github-git/remote.ts'
 import { assertPublishConfig } from '../github-git/safe-config.ts'
 import { blockedSecretPaths } from '../github-git/secrets.ts'
@@ -51,9 +51,7 @@ export async function publishLocal(
 
   if (status) {
     await localGit(dest, ['add', '-A', '--', '.'], { signal })
-    const staged = (await localGit(dest, ['diff', '--cached', '--name-only', '-z'], { signal }))
-      .split('\0')
-      .filter(Boolean)
+    const staged = await localGitPaths(dest, ['diff', '--cached', '--name-only', '-z'], { signal })
     const blocked = blockedSecretPaths(staged)
 
     if (blocked.length) {

@@ -86,6 +86,24 @@ describe('createTurnWatchdog', () => {
     expect(watchdog.status().waitingOnHuman).toBe(false)
   })
 
+  test('an answer given as the window ends buys a whole new window, and only one', () => {
+    const { watchdog, stalls } = setup()
+
+    watchdog.humanWait()()
+    expect(watchdog.checkStall()).toBe('exempt')
+    expect(stalls()).toBe(0)
+    expect(watchdog.checkStall()).toBe('stall')
+    expect(stalls()).toBe(1)
+  })
+
+  test('progress after the answer leaves the next silent window a stall', () => {
+    const { watchdog } = setup()
+
+    watchdog.humanWait()()
+    watchdog.observe({ update: { sessionUpdate: 'agent_message_chunk' } }, true)
+    expect(watchdog.checkStall()).toBe('stall')
+  })
+
   test('a tool waiting on a person is exempt and never reported as quiet', () => {
     const { clock, watchdog, quiet } = setup()
 

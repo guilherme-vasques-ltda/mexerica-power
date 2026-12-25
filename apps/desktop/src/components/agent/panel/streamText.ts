@@ -1,7 +1,6 @@
 import { textDeltaInsertionIndex } from '../../../lib/agentMessagePartOrder.ts'
 import { clockLabel } from '../../../mexerica/clock-format/preference.ts'
 
-import { STREAM_CHUNK_SIZES, STREAM_DELAY_MS } from './constants.ts'
 import { isHiddenMemoryIngestPart } from './parts.ts'
 import { uid } from './stall.ts'
 import { replyId } from './turnBoundaries.ts'
@@ -51,71 +50,6 @@ export function foldTextDeltaIntoTab(tab: Tab, delta: string): Tab {
   msgs[msgs.length - 1] = { ...assistant, parts: nextParts }
 
   return { ...tab, connected: true, messages: msgs }
-}
-
-export function hasIncompleteTrailingMarkdownLink(text: string, rest: string): boolean {
-  const tail = text.slice(-512)
-  const labelAtEnd = /!?\[[^\]\n]{1,200}\]$/.test(tail)
-
-  if (labelAtEnd && (rest.length === 0 || /^[([]/.test(rest))) return true
-
-  const linkStart = /!?\[[^\]\n]{1,200}\]\([^)\n]*$/.exec(tail)
-
-  return Boolean(linkStart)
-}
-
-export function takeStreamChunk(buffer: string): { chunk: string; rest: string } {
-  const chars = Array.from(buffer)
-  let target = STREAM_CHUNK_SIZES.short
-
-  if (chars.length > 480) target = STREAM_CHUNK_SIZES.backlog
-  else if (chars.length > 160) target = STREAM_CHUNK_SIZES.long
-  else if (chars.length > 48) target = STREAM_CHUNK_SIZES.medium
-
-  const limit = Math.min(chars.length, target)
-  let cut = limit
-  const minCut = Math.min(4, limit)
-
-  for (let i = minCut; i < limit; i += 1) {
-    if (/[\s,.;:!?，。！？、）\]}]/.test(chars[i])) {
-      cut = i + 1
-      break
-    }
-  }
-
-  let chunk = chars.slice(0, cut).join('')
-  let rest = chars.slice(cut).join('')
-  const chunkEndsWithLinkLabel = /!?\[[^\]\n]{1,200}\]$/.test(chunk.slice(-512))
-
-  if (chunkEndsWithLinkLabel && rest.startsWith('(')) {
-    const linkEnd = rest.indexOf(')')
-
-    if (linkEnd === -1) return { chunk: '', rest: buffer }
-    chunk += rest.slice(0, linkEnd + 1)
-    rest = rest.slice(linkEnd + 1)
-  }
-  if (chunkEndsWithLinkLabel && rest.startsWith('[')) {
-    const referenceEnd = rest.indexOf(']')
-
-    if (referenceEnd === -1) return { chunk: '', rest: buffer }
-    chunk += rest.slice(0, referenceEnd + 1)
-    rest = rest.slice(referenceEnd + 1)
-  }
-  if (hasIncompleteTrailingMarkdownLink(chunk, rest)) {
-    return { chunk: '', rest: buffer }
-  }
-
-  return {
-    chunk,
-    rest,
-  }
-}
-
-export function streamDelayFor(bufferLength: number): number {
-  if (bufferLength > 480) return STREAM_DELAY_MS.backlog
-  if (bufferLength > 160) return STREAM_DELAY_MS.busy
-
-  return STREAM_DELAY_MS.normal
 }
 
 export function lastVisiblePartIndex(parts: Part[]): number {
@@ -196,17 +130,4 @@ export function assistantPartKey(
     return `transfer:${part.groupId}:${String(countFor('transfer'))}`
 
   return `part:${String(index)}`
-}
-
-export function hasRenderableAssistantContent(messages: Message[]): boolean {
-  const last = messages[messages.length - 1]
-
-  if (last?.role !== 'assistant') return false
-
-  return last.parts.some((p) => {
-    if (p.type === 'text') return p.text.trim().length > 0
-    if (p.type === 'tool') return p.toolName !== 'skill'
-
-    return false
-  })
 }

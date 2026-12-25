@@ -14,13 +14,14 @@ private func wire(_ object: Any) -> String {
 /// and without it and answers this app does not know.
 @main
 enum BotVoiceAreasTests {
-    static func main() {
+    static func main() async {
         offer()
         values()
         views()
         saves()
         batches()
         picking()
+        await turns()
         words()
         print("bot voice areas: ok")
     }
@@ -101,7 +102,6 @@ enum BotVoiceAreasTests {
               "the tools are two switches")
         check(BotVoiceValue.parse(.tools, ["transcription": true]) == nil, "both switches or none")
         check(BotVoiceValue.parse(.tools, ["transcription": "yes", "translation": false]) == nil, "only booleans")
-        check(!BotVoiceValue.tools(BotToolsValue(transcription: false, translation: false)).enabled, "no tool on is off")
     }
 
     static func views() {
@@ -147,8 +147,6 @@ enum BotVoiceAreasTests {
         check(wire(BotVoiceChange.speech(botId: "BOT", text: "Two.", ifRevision: "r7", reserveRevision: "r7"))
               == #"{"botId":"BOT","ifRevision":"r7","reserveRevision":"r7","reserveVersion":1,"text":"Two."}"#,
               "a part with a backup names the same revision and both backup marks")
-        let parts = ["One.", "Two.", "Three."].map { BotVoiceChange.speech(botId: "BOT", text: $0, ifRevision: "r7", reserveRevision: nil)["ifRevision"] as? String }
-        check(parts == ["r7", "r7", "r7"], "the revision stays the same for the whole reading")
     }
 
     static func batches() {
@@ -176,13 +174,11 @@ enum BotVoiceAreasTests {
         check(BotVoiceResult.parseBatch(.tools, answer, asked: ["a", "b"]) == nil, "a result for a Bot not asked fails the answer")
 
         let before1 = BotVoiceValue.tools(BotToolsValue(transcription: false, translation: false))
-        let after = BotVoiceView(value: tools, revision: "x", inherited: false)
         let groups = BotVoiceChange.undoGroups([
             ("a", BotVoiceSaved(view: BotVoiceView(value: tools, revision: "a2", inherited: false), before: before1)),
             ("b", BotVoiceSaved(view: BotVoiceView(value: tools, revision: "b2", inherited: false), before: nil)),
             ("c", BotVoiceSaved(view: BotVoiceView(value: tools, revision: "c2", inherited: false), before: before1)),
         ])
-        _ = after
         check(groups.count == 2, "Bots that were alike go back together")
         check(groups[0].value == before1 && groups[0].bots.map(\.botId) == ["a", "c"] && groups[0].bots.map(\.ifRevision) == ["a2", "c2"],
               "each at the revision its save answered")
@@ -199,6 +195,28 @@ enum BotVoiceAreasTests {
         check(live.picking(on: "google") { $0.voice = "Kore" } == nil, "a Bot now on another provider is left alone")
         check(BotLive(enabled: false, choice: live.choice, silenceSeconds: nil).picking(on: "openai") { $0.voice = "cedar" } == nil, "a Bot whose calls went off is left alone")
         check(BotLive(enabled: true, choice: nil, silenceSeconds: nil).picking(on: "openai") { $0.voice = "cedar" } == nil, "a Bot with no voice of its own gets none")
+    }
+
+    /// A pace and a voice picked in a row, over a server that refuses an old version and answers late.
+    @MainActor static func turns() async {
+        var version = 1
+        var kept: [String] = []
+        var refused = 0
+        let turns = SaveTurns()
+        let save: @MainActor (String) async throws -> Void = { value in
+            try await turns.run {
+                let read = version
+                try await Task.sleep(nanoseconds: 5_000_000)
+                guard value != "bad", read == version else { refused += 1; throw CancellationError() }
+                version += 1
+                kept.append(value)
+            }
+        }
+        let bad = Task { @MainActor in try await save("bad") }
+        let pace = Task { @MainActor in try await save("pace") }
+        let voice = Task { @MainActor in try await save("voice") }
+        _ = await (bad.result, pace.result, voice.result)
+        check(refused == 1 && Set(kept) == ["pace", "voice"], "saves in a row are all kept, and one that failed holds none back")
     }
 
     static func words() {

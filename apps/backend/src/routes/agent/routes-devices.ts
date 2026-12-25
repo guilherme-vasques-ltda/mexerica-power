@@ -21,7 +21,6 @@ import {
   boxesAvailable,
   boxesReachable,
   createBox,
-  healBox,
   pauseBox,
   resumeBox,
 } from '@/lib/agent/devices/box-instabox'
@@ -159,7 +158,6 @@ const defaultDependencies: AgentDeviceRouteDependencies = {
     pause: pauseBox,
     resume: resumeBox,
     delete: deleteBox,
-    heal: healBox,
     available: boxesAvailable,
     reachable: boxesReachable,
     state: boxState,

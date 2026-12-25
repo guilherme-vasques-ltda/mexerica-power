@@ -3,28 +3,37 @@ import { logError } from '@/lib/observability'
 import { slackApiGet } from './api'
 
 type CacheEntry = { name: string | null; expiresAt: number }
+export type SlackNameCache = Map<string, CacheEntry>
 
-const userNameCache = new Map<string, CacheEntry>()
-const SUCCESS_TTL_MS = 6 * 60 * 60 * 1000
+const userNameCache: SlackNameCache = new Map()
+
+export const SLACK_NAME_TTL_MS = 6 * 60 * 60 * 1000
 
 // A missing scope or a transient Slack failure can be repaired by reinstalling
 // the app. Do not pin that failure for the six-hour success TTL.
 export const SLACK_USER_NAME_FAILURE_TTL_MS = 30_000
+// Bounds each cache for a long-running multi-workspace process: expired
+// entries are only skipped on read, so without eviction they pile up forever.
 const MAX_ENTRIES = 5000
 
-function setCacheEntry(key: string, entry: CacheEntry, now: number): void {
-  if (userNameCache.size >= MAX_ENTRIES) {
-    for (const [cachedKey, cached] of userNameCache) {
-      if (cached.expiresAt <= now) userNameCache.delete(cachedKey)
+export function cacheSlackName(
+  cache: SlackNameCache,
+  key: string,
+  entry: CacheEntry,
+  now: number,
+): void {
+  if (cache.size >= MAX_ENTRIES) {
+    for (const [cachedKey, cached] of cache) {
+      if (cached.expiresAt <= now) cache.delete(cachedKey)
     }
-    while (userNameCache.size >= MAX_ENTRIES) {
-      const oldest = userNameCache.keys().next().value
+    while (cache.size >= MAX_ENTRIES) {
+      const oldest = cache.keys().next().value
 
       if (oldest === undefined) break
-      userNameCache.delete(oldest)
+      cache.delete(oldest)
     }
   }
-  userNameCache.set(key, entry)
+  cache.set(key, entry)
 }
 
 export async function fetchSlackUserName(
@@ -59,11 +68,12 @@ export async function fetchSlackUserName(
     logError('slack.agent.users_info.error', err, { slack_user_id: slackUserId })
   }
 
-  setCacheEntry(
+  cacheSlackName(
+    userNameCache,
     key,
     {
       name,
-      expiresAt: now + (name ? SUCCESS_TTL_MS : SLACK_USER_NAME_FAILURE_TTL_MS),
+      expiresAt: now + (name ? SLACK_NAME_TTL_MS : SLACK_USER_NAME_FAILURE_TTL_MS),
     },
     now,
   )

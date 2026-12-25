@@ -50,6 +50,13 @@ export function localizedServerError(code: string | undefined, message: string):
       return t('Too many codes requested — try again later')
     case 'unauthorized':
       return t('Invalid or expired session. Sign in again.')
+    // From this app's main process, for a failure no server put in words (electron/mexerica/projects.ts).
+    case 'projects_unreachable':
+      return t('Check your connection and try again.')
+    case 'projects_failed':
+      return t('Something went wrong. Try again.')
+    case 'project_changed':
+      return t('Someone else changed this project. Open it again to see the changes before saving.')
     case 'runtime_offline':
       return t('The computer is offline. Open it and try again.')
     case 'validation_error':

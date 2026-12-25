@@ -29,7 +29,6 @@ type AppSelectProps = {
   triggerClassName?: string
   positionerClassName?: string
   contentClassName?: string
-  itemClassName?: string
   onOpenChange?: (open: boolean) => void
   /** `md` (36px) in forms, like a text input; `sm` (32px) beside small Buttons. */
   size?: 'md' | 'sm'
@@ -58,7 +57,6 @@ export function AppSelect({
   triggerClassName,
   positionerClassName,
   contentClassName,
-  itemClassName,
   onOpenChange,
   size = 'md',
 }: AppSelectProps) {
@@ -135,7 +133,6 @@ export function AppSelect({
                         'flex min-h-7 cursor-default select-none items-center gap-2 px-2 py-1.5 text-[13px] text-main outline-none transition-colors',
                         state.highlighted && 'bg-state-selected',
                         state.disabled && 'pointer-events-none opacity-50',
-                        itemClassName,
                       )
                     }
                   >

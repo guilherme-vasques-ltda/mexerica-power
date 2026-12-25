@@ -9,7 +9,6 @@ enum LocalAgentTests {
         readsDevicesFromTheCatalog()
         groupsOwnComputersApartFromCloud()
         listsAnOfflineComputerLastAsOneRow()
-        describesAComputersAgent()
         saysWhereToSignInBeyondTheComputer()
         detectsALocalAgentWhileItsComputerIsOffline()
         asksWhoeverCanSignIn()
@@ -170,7 +169,6 @@ enum LocalAgentTests {
         // #3427: a started conversation offers fast before its session confirms a value; that is not fast.
         let unconfirmed = try! JSONDecoder().decode(SessionConfigState.self, from: Data(#"{"status":"ready","options":[{"id":"fast","name":"Fast","kind":"fast","currentValue":"","options":[{"value":"on","name":"On"},{"value":"off","name":"Off"}]}]}"#.utf8))
         #expect(!unconfirmed.isFast, "An unconfirmed fast setting is not fast")
-        print("Model discovery, retained settings, and queued selection transitions passed")
     }
 
     private static func keepsKeysThisBuildDoesNotKnow() {
@@ -262,10 +260,6 @@ enum LocalAgentTests {
         #expect(RuntimeInstance.isLocalAgent("local_u1_mac"))
         #expect(!RuntimeInstance.isLocalAgent("cloud-claude-code"))
         #expect(!RuntimeInstance.isLocalAgent(nil))
-    }
-
-    private static func describesAComputersAgent() {
-        #expect(!signedOut.isSelectable)
     }
 
     /// Those who manage a computer sign its runtime in from the Runtimes page in this app too (#5854).

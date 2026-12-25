@@ -108,9 +108,9 @@ export function IsolatedCopiesSection({
           : [await workspaceRequest('project-workspaces:status', teamId, { id: row.lead.id })]
         const busy = row.lead.sessionId ? await isActive(row.lead.sessionId, teamId) : false
 
-        patch(row.key, { raw, status: summarize(raw), busy })
+        patch(row.key, { status: summarize(raw), busy })
       } catch {
-        patch(row.key, { raw: undefined, status: undefined })
+        patch(row.key, { status: undefined })
       }
     },
     [teamId, isActive, patch],

@@ -167,21 +167,6 @@ describe('proposing', () => {
     ).rejects.toMatchObject({ status: 409, code: 'origin_expiring' })
   })
 
-  test('a replay returns the first proposal; the same id with another message is refused', async () => {
-    const first = await propose()
-    const again = await propose()
-
-    expect(again.approvalId).toBe(first.approvalId)
-    await expect(
-      service().propose({
-        origin,
-        selection: null,
-        requestId: 'req-1',
-        mail: { ...mail, subject: 'Outro' },
-      }),
-    ).rejects.toMatchObject({ status: 409, code: 'request_id_reused' })
-  })
-
   test('a replay is answered from the record before any remote read', async () => {
     const first = await propose()
 

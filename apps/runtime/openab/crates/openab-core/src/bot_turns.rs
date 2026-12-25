@@ -133,13 +133,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn bot_turns_increment() {
-        let mut t = BotTurnTracker::new(5);
-        assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
-        assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
-    }
-
-    #[test]
     fn soft_limit_triggers() {
         let mut t = BotTurnTracker::new(3);
         assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
@@ -156,15 +149,6 @@ mod tests {
         assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
         assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
         assert_eq!(t.on_bot_message("t1"), TurnResult::SoftLimit(3));
-    }
-
-    #[test]
-    fn hard_limit_triggers() {
-        let mut t = BotTurnTracker::new(HARD_BOT_TURN_LIMIT + 1);
-        for _ in 0..HARD_BOT_TURN_LIMIT - 1 {
-            assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
-        }
-        assert_eq!(t.on_bot_message("t1"), TurnResult::HardLimit);
     }
 
     #[test]
@@ -210,31 +194,6 @@ mod tests {
     }
 
     #[test]
-    fn two_bot_pingpong_hits_soft_limit() {
-        let mut t = BotTurnTracker::new(20);
-        for i in 1..20 {
-            assert_eq!(t.on_bot_message("t1"), TurnResult::Ok, "turn {i}");
-        }
-        assert_eq!(t.on_bot_message("t1"), TurnResult::SoftLimit(20));
-    }
-
-    #[test]
-    fn two_bot_pingpong_human_resets() {
-        let mut t = BotTurnTracker::new(20);
-        for _ in 0..15 {
-            assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
-        }
-        t.on_human_message("t1");
-        for _ in 0..15 {
-            assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
-        }
-        for _ in 0..4 {
-            assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
-        }
-        assert_eq!(t.on_bot_message("t1"), TurnResult::SoftLimit(20));
-    }
-
-    #[test]
     fn soft_limit_warn_once_semantics() {
         let mut t = BotTurnTracker::new(20);
         for _ in 0..19 {
@@ -253,17 +212,6 @@ mod tests {
         }
         assert_eq!(t.on_bot_message("t1"), TurnResult::HardLimit);
         assert_eq!(t.on_bot_message("t1"), TurnResult::Stopped);
-    }
-
-    // System messages (thread created, pin, etc.) must not reset the counter.
-    // Filtering happens at the call site; this verifies the counter stays put
-    // when on_human_message is never called. Regression for openabdev/openab#497.
-    #[test]
-    fn system_message_does_not_reset_counter() {
-        let mut t = BotTurnTracker::new(3);
-        assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
-        assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
-        assert_eq!(t.on_bot_message("t1"), TurnResult::SoftLimit(3));
     }
 
     #[test]

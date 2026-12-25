@@ -24,7 +24,7 @@ extension ChatRow {
                 if message.event == nil, ChatTime.showsTimestamp(message.createdAt, after: previous), let date = message.createdAt {
                     rows.append(.timestamp(id: "time.\(message.id)", date: date))
                 }
-                if let answered = AnsweredQuestion.all(message, in: messages, cards: cards) {
+                if let answered = AnsweredQuestion.all(message, cards: cards) {
                     // Its answer has not reached the agent yet: the last line says what it waits for.
                     let waiting = AnsweredQuestion.Notice(message.text.trimmingCharacters(in: .whitespacesAndNewlines))
                         .flatMap { session.waitingAnswers[$0.requestId] }

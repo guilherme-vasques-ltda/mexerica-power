@@ -72,20 +72,10 @@ function hasTextExtension(key: string): boolean {
   return dot > -1 && TEXT_EXTENSIONS.has(name.slice(dot + 1).toLowerCase())
 }
 
-export function isImageObject(key: string, contentType: string | null = null): boolean {
-  if (IMAGE_EXT_RE.test(key)) return true
-  if (contentType && contentType.startsWith('image/')) return true
-
-  return false
+export function isImageObject(key: string): boolean {
+  return IMAGE_EXT_RE.test(key)
 }
 
-export function isTextObject(key: string, contentType: string | null = null): boolean {
-  if (hasTextExtension(key)) return true
-  if (NAMED_TEXT_RE.test(key)) return true
-  if (contentType) {
-    if (contentType.startsWith('text/')) return true
-    if (/(json|xml|yaml|javascript|typescript|x-sh|x-shellscript)/.test(contentType)) return true
-  }
-
-  return false
+export function isTextObject(key: string): boolean {
+  return hasTextExtension(key) || NAMED_TEXT_RE.test(key)
 }

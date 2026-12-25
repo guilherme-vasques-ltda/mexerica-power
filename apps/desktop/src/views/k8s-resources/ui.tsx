@@ -1,7 +1,7 @@
 import { useReportVisibleError } from '../../components/VisibleErrorReporter'
 
-export function ChipList({ values, empty = '-' }: { values: string[]; empty?: string }) {
-  if (values.length === 0) return <span className="text-tertiary">{empty}</span>
+export function ChipList({ values }: { values: string[] }) {
+  if (values.length === 0) return <span className="text-tertiary">-</span>
 
   return (
     <span className="flex min-w-0 gap-1 overflow-hidden">

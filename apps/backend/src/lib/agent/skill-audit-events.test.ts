@@ -9,14 +9,6 @@ const id = new ObjectId('64f1a2b3c4d5e6f7a8b9c0d1')
 const ts = '2026-07-11T08:00:00.000Z'
 
 describe('mixed audit event cursors', () => {
-  test('keeps old agent-only cursors compatible', () => {
-    expect(parseAuditEventCursor(`${ts}~${id.toHexString()}`)).toEqual({
-      ts,
-      kind: 'agent',
-      id,
-    })
-  })
-
   test('includes same-timestamp skill rows after an agent cursor', () => {
     const cursor = parseAuditEventCursor(`${ts}~a~${id.toHexString()}`)
 

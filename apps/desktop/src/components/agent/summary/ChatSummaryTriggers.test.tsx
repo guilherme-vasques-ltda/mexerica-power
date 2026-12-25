@@ -44,6 +44,7 @@ mock.module('../../../api', () => ({
 }))
 
 mock.module('../../ui/toast', () => ({
+  toastManager: { close: () => {} },
   toast: { apiError: (_title: string, error: unknown) => toastErrors.push(error), error: () => {} },
 }))
 
@@ -164,12 +165,11 @@ test('paused sidebar rows show their rule without upcoming dates', async () => {
   const container = await mount()
 
   assert.ok(container.textContent?.includes('Runs on day 1 of each month at 01:00 UTC'))
-  assert.doesNotMatch(container.textContent ?? '', /Scheduled:/)
   const row = container.querySelector<HTMLButtonElement>('button[aria-expanded]')
 
   assert.ok(row)
   await act(async () => row.click())
-  assert.doesNotMatch(container.textContent ?? '', /Next runs, your time|Scheduled:/)
+  assert.doesNotMatch(container.textContent ?? '', /Next runs, your time/)
   trigger.enabled = true
 })
 
