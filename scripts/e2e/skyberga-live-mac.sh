@@ -9,7 +9,7 @@ out=$1
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 mkdir -p "$out"
-export E2E_ARTIFACTS="$out" LIVE_STUB_LOG="$out/provider.jsonl" LIVE_STUB_CA="$work/ca.pem" LIVE_VOICE="$work/voice.aiff"
+export E2E_ARTIFACTS="$out" LIVE_STUB_LOG="$out/provider.jsonl" LIVE_STUB_CA="$work/ca.pem" LIVE_VOICE='Hello Skyberga, please tell me what is on my screen right now.'
 step() { echo "== $(date +%T) $*"; }
 
 step tools
@@ -20,13 +20,13 @@ curl -fsSL -o "$work/rustfs.zip" https://github.com/rustfs/rustfs/releases/downl
 unzip -q "$work/rustfs.zip" -d "$work/rustfs"
 export RUSTFS="$(find "$work/rustfs" -type f -name rustfs | head -1)"
 chmod +x "$RUSTFS"
-brew install --quiet --cask blackhole-2ch
+brew install --quiet --cask blackhole-2ch blackhole-16ch
 brew install --quiet switchaudio-osx go
 sudo killall coreaudiod || true
 sleep 3
 SwitchAudioSource -t input -s 'BlackHole 2ch'
-SwitchAudioSource -t output -s 'BlackHole 2ch'
-say -o "$LIVE_VOICE" 'Hello Skyberga, please tell me what is on my screen right now.'
+SwitchAudioSource -t output -s 'BlackHole 16ch'
+SwitchAudioSource -a
 
 step provider
 name=generativelanguage.googleapis.com

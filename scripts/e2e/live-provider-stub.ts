@@ -111,7 +111,7 @@ Bun.serve<Session>({
       if (session.packets++ === 0) note(provider, 'sound')
       if (level > LOUD) session.loud++
       if (session.packets % 50 === 0)
-        note(provider, 'level', { packets: session.packets, loud: session.loud })
+        note(provider, 'level', { packets: session.packets, loud: session.loud, level })
       if (session.loud < 5 || session.answered) return
       session.answered = true
       note(provider, 'heard', level)
