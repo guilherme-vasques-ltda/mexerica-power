@@ -225,6 +225,87 @@ test('calendars and events read the routes of the contract, ids escaped', async 
   )
 })
 
+const newId = (index: number) =>
+  new URL(calls[index].route, 'https://api.test').searchParams.get('newId') ?? ''
+const lunch = { title: 'Lunch', attendees: ['bia@example.com'] }
+const main = { accountId: 'acc1', calendarId: 'a@b' }
+const save = (input: object = lunch, ref = main, teamId = 'team1') =>
+  flow.createGoogleCalendarEvent(teamId, ref, input)
+const lost = () => {
+  throw new Error('Mexerica backend request failed: The operation was aborted due to timeout')
+}
+
+test('a new event saved again after a lost answer repeats its id, and only that one', async () => {
+  session = new AbortController()
+  calls.length = 0
+  reply = lost
+  await assert.rejects(save())
+  await assert.rejects(save())
+  const others = [
+    () => save({ ...lunch, title: 'Dinner' }),
+    () => save({ ...lunch, attendees: [] }),
+    () => save(lunch, { ...main, calendarId: 'c@d' }),
+    () => save(lunch, { ...main, accountId: 'acc2' }),
+    () => save(lunch, main, 'team2'),
+  ]
+
+  for (const other of others) await assert.rejects(other())
+  reply = () => event
+  await save()
+  await save()
+  const ids = calls.map((_call, index) => newId(index))
+
+  for (const id of ids) assert.match(id, /^[0-9a-f]{32}$/u)
+  assert.equal(ids[1], ids[0])
+  assert.equal(new Set(ids.slice(1, 7)).size, 6, 'other content or another place is another event')
+  assert.equal(ids[7], ids[0], 'the first event again, after the others')
+  assert.notEqual(ids[8], ids[0], 'the same event again after an answer is a second one')
+  assert.deepEqual(calls[1].body, lunch, 'the id is never in the body, which older servers refuse')
+})
+
+test('two saves of the same new event at once send one id', async () => {
+  session = new AbortController()
+  calls.length = 0
+  const answers: (() => void)[] = []
+
+  reply = () => new Promise((resolve) => answers.push(() => resolve(event)))
+  const both = [save(), save()]
+
+  while (answers.length < 2) await new Promise((resolve) => setImmediate(resolve))
+  answers[0]()
+  await both[0]
+  const later = save()
+
+  while (answers.length < 3) await new Promise((resolve) => setImmediate(resolve))
+  answers[1]()
+  await both[1]
+  const laterAgain = save()
+
+  while (answers.length < 4) await new Promise((resolve) => setImmediate(resolve))
+  answers[2]()
+  answers[3]()
+  await Promise.all([later, laterAgain])
+  assert.equal(newId(1), newId(0))
+  assert.notEqual(newId(2), newId(0), 'begun after an answer')
+  assert.equal(newId(3), newId(2), 'the first event answering late forgets nothing of the second')
+})
+
+test('the ids kept end with the account, and only the newest are kept', async () => {
+  session = new AbortController()
+  calls.length = 0
+  reply = lost
+  await assert.rejects(save())
+  session = new AbortController()
+  await assert.rejects(save())
+  assert.notEqual(newId(1), newId(0), 'another account')
+  for (let index = 0; index < 20; index++)
+    await assert.rejects(save({ ...lunch, title: `Lunch ${String(index)}` }))
+  await assert.rejects(save({ ...lunch, title: 'Lunch 19' }))
+  await assert.rejects(save())
+  assert.equal(newId(22), newId(21))
+  assert.notEqual(newId(23), newId(1), 'the oldest of more than 20 is gone')
+})
+
 test('event writes go to the account and calendar of the event', async () => {
   calls.length = 0
   reply = () => event
@@ -237,7 +318,7 @@ test('event writes go to the account and calendar of the event', async () => {
   assert.deepEqual(
     calls.map(({ method, route }) => `${method} ${route}`),
     [
-      'POST /teams/team1/google-calendar/accounts/acc1/calendars/a%40b/events',
+      `POST /teams/team1/google-calendar/accounts/acc1/calendars/a%40b/events?newId=${newId(0)}`,
       'PATCH /teams/team1/google-calendar/accounts/acc1/calendars/a%40b/events/ev%2F1',
       'DELETE /teams/team1/google-calendar/accounts/acc1/calendars/a%40b/events/ev1',
     ],
