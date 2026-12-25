@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_instruction_versions_open">版本</string>
+    <string name="mexerica_instruction_versions_title">指示版本</string>
+    <string name="mexerica_instruction_versions_intro">每次修改都會保留被取代的文字。只有你能看到這些版本。</string>
+    <string name="mexerica_instruction_versions_current">目前版本 · v%1$d</string>
+    <string name="mexerica_instruction_versions_person">由你編輯</string>
+    <string name="mexerica_instruction_versions_card">Bot 提出，由你核准</string>
+    <string name="mexerica_instruction_versions_bot">由 Bot 撰寫</string>
+    <string name="mexerica_instruction_versions_restored">由你還原</string>
+    <string name="mexerica_instruction_versions_earlier">歷史記錄開始之前</string>
+    <string name="mexerica_instruction_versions_empty_title">沒有更早的版本</string>
+    <string name="mexerica_instruction_versions_empty">下次修改指示時，目前的文字會保留在這裡。</string>
+    <string name="mexerica_instruction_versions_same">此版本與目前的文字相同。</string>
+    <string name="mexerica_instruction_versions_unsaved">還原版本前，請先儲存或復原你的修改。</string>
+    <string name="mexerica_instruction_versions_restore">還原這個版本</string>
+    <string name="mexerica_instruction_versions_confirm_title">要還原版本 %1$d 嗎？</string>
+    <string name="mexerica_instruction_versions_confirm">Bot 從下一則訊息起遵循此文字。目前的文字會保留在版本中，Bot 的其他設定不變。</string>
+    <string name="mexerica_instruction_versions_confirm_action">還原</string>
+    <string name="mexerica_instruction_versions_changed">指示已在其他地方變更。請重新查看版本。</string>
+    <string name="mexerica_instruction_versions_load_failed">無法載入歷史記錄</string>
+    <string name="mexerica_instruction_versions_restore_failed">無法還原這個版本</string>
+    <string name="mexerica_instruction_versions_import">已匯入</string>
+</resources>

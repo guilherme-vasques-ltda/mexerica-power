@@ -106,6 +106,8 @@ export function BotEditor({
             name={title}
             instructions={draft.instructions}
             onInstructionsChange={(next) => draft.edit({ instructions: next })}
+            unsaved={draft.instructions !== instructions}
+            onInstructionsRestored={(text) => void draft.restored(text)}
           />
         </DraftForm>
         <SectionFold value="open">

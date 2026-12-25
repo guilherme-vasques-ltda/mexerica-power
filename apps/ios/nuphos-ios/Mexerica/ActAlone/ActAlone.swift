@@ -2,10 +2,12 @@ import Foundation
 
 /// What Berga and the Bots do without asking because it can be undone (MEP-1707), as the server names it.
 enum AloneKind: String, CaseIterable, Sendable {
-    case note, person, rename
+    case note, person, rename, task
     case botFace = "bot_face"
 
-    static let allCases: [AloneKind] = [.note, .person, .botFace, .rename]
+    static let allCases: [AloneKind] = [.note, .person, .botFace, .rename, .task]
+    /// What a server from before My tasks lets the person choose.
+    static let beforeTasks: [AloneKind] = [.note, .person, .botFace, .rename]
 }
 
 /// A value that was replaced, as the person saw it before and after.
@@ -18,6 +20,8 @@ struct AloneChange: Equatable, Sendable {
 struct AloneSettings: Equatable, Sendable {
     var off: Bool
     var ask: Set<AloneKind>
+    /// What this server lets the person choose, in the order shown.
+    var kinds = AloneKind.beforeTasks
 }
 
 /// One action on the server's record, read from the result of the tool that did it.
@@ -72,11 +76,12 @@ enum ActAloneContract {
         case "personal_person_update": (.person, false)
         case "personal_note_create": (.note, true)
         case "personal_note_update": (.note, false)
+        case "personal_task_update": (.task, false)
         default: nil
         }
         guard saved != nil || name == "rename_conversation" || name == "mexerica_settings_propose" else { return nil }
         let payload = payload(of: output)
-        let item = saved == nil ? payload : object(payload?["created"]) ?? object(payload?["updated"])
+        let item = saved == nil ? payload : object(payload?["created"]) ?? object(payload?["updated"]) ?? object(payload?["edited"])
         guard let acted = object(item?["acted"]), let id = acted["id"]?.stringValue, validId(id),
               let teamId = acted["teamId"]?.stringValue, !teamId.isEmpty else { return nil }
         if let saved {
@@ -93,7 +98,9 @@ enum ActAloneContract {
     static func settings(_ data: Data) throws -> AloneSettings {
         let json = try JSONDecoder().decode(JSONValue.self, from: data)
         guard let off = json["off"]?.boolValue, let ask = json["ask"]?.arrayValue else { throw Invalid() }
-        return AloneSettings(off: off, ask: Set(ask.compactMap { $0.stringValue.flatMap(AloneKind.init) }))
+        let kinds = json["kinds"]?.arrayValue.map { $0.compactMap(\.stringValue) }
+        return AloneSettings(off: off, ask: Set(ask.compactMap { $0.stringValue.flatMap(AloneKind.init) }),
+                             kinds: kinds.map { names in AloneKind.allCases.filter { names.contains($0.rawValue) } } ?? AloneKind.beforeTasks)
     }
 
     static func undone(_ data: Data) throws -> Bool {

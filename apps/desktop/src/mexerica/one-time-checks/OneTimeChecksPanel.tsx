@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { clockLabel } from '../clock-format/preference'
+import { clearFailureNotice, keepFailureNotice } from '../failureNotice'
 
 import { canCancel, orderChecks } from './contract'
 import { NewCheckDialog } from './NewCheckDialog'
@@ -58,7 +59,14 @@ export function OneTimeChecksPanel({ teamId, userId, conversations, onOpenConver
   const act = useMutation({
     mutationFn: ({ kind, row }: { kind: CheckAction; row: CheckRow }) =>
       actOnCheck(teamId, kind, row.id),
-    onError: (error) => toast.apiError(t('Could not change the check'), error),
+    onSuccess: (_result, { row }) => clearFailureNotice(`check:${row.id}`),
+    onError: (error, { row }) =>
+      keepFailureNotice(
+        `check:${row.id}`,
+        toast.apiError(t('Could not change the check'), error, {
+          fallback: t('Check your connection and try again.'),
+        }),
+      ),
     onSettled: refresh,
   })
   const names = new Map(conversations.map((row) => [row.sessionId, row.title]))

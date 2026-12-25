@@ -5,9 +5,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { config } from '@/config'
 import { closeDb } from '@/lib/db'
 
+import { renameAsks } from '../../act-alone/rename'
+import { undoAction } from '../../act-alone/undo'
+import { personalAreasToolModule } from '../../personal-areas-tools'
+
 import { createPersonalTasksService, mongoPersonalTasks } from '../../personal-tasks/store'
 import { connectionOf, disconnect } from '../connections'
-import { connect, open, owner, reset, restore, teamId, userId } from '../harness.fixture'
+import { BOT, connect, open, owner, reset, restore, teamId, userId } from '../harness.fixture'
 import { todoistSyncs } from '../store'
 import { todoistToolModule } from '../tools'
 
@@ -254,6 +258,52 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist and My tasks in sync', (
       expect(await done()).toBe(false)
       expect(ana.tasks.size).toBe(1)
       expect(await items()).toHaveLength(1)
+    })
+  })
+
+  describe('a Bot in My tasks', () => {
+    const asks = async () => [
+      await renameAsks(BOT, userId, 'personal_task_create', {}),
+      await renameAsks(BOT, userId, 'personal_task_update', {}),
+    ]
+    const botEdits = async (id: string, change: object) => {
+      const ctx = { teamId, userId, sessionId: BOT, turnKey: randomUUID(), locale: 'pt-BR' }
+      const yes = () => Promise.resolve(true)
+      const { handlers } = await personalAreasToolModule(ctx, { turn: yes, area: yes })
+      const { content } = await handlers(ctx).personal_task_update!({ id, ...change })
+
+      return JSON.parse((content as { text: string }[])[0]!.text) as {
+        edited: { acted: { id: string } }
+      }
+    }
+
+    test('it asks from the start of the sync until it is turned off, the pause included', async () => {
+      expect(await asks()).toEqual([false, false])
+      const { item } = await pair()
+
+      expect(await asks()).toEqual([true, true])
+      await setPaused(owner(), true)
+      expect(await asks()).toEqual([true, true])
+      // Why the pause asks too: what is approved meanwhile goes out once the sync goes on.
+      await botEdits(item.id, { title: 'Comprar chá' })
+      expect(remote('Comprar chá')).toBeUndefined()
+      await setPaused(owner(), false)
+      await round()
+      expect(remote('Comprar chá')).toBeDefined()
+      await stopSync(owner())
+      expect(await asks()).toEqual([false, false])
+    })
+
+    test('an approved edit reaches Todoist, and its undo gives both sides the old text back', async () => {
+      const { item, task } = await pair()
+      const { edited } = await botEdits(item.id, { title: 'Comprar chá' })
+
+      await round()
+      expect(ana.tasks.get(task.id)?.content).toBe('Comprar chá')
+      await undoAction({ teamId, userId }, edited.acted.id)
+      await round()
+      expect(ana.tasks.get(task.id)?.content).toBe('Comprar café')
+      expect(await local('Comprar café')).toBeDefined()
     })
   })
 
