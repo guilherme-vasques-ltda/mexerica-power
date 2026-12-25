@@ -48,6 +48,7 @@ function buildConvFilter(query: MessageSearchQuery): Record<string, unknown> {
     botTopicOf: { $exists: false },
     external: { $exists: false },
     ...NOT_BERGA,
+    skybergaChat: { $exists: false },
     'metadata.trigger.id': { $exists: false },
   }
 

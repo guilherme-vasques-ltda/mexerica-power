@@ -132,6 +132,7 @@ export async function getConversations(
   // A project's Bot opens from its project (MEP-1974), and its questions reach the Inbox too.
   if (!options.pendingDecision) Object.assign(query, NOT_BERGA, NOT_PROJECT_BOT)
   query.botTopicOf = { $exists: false }
+  query.skybergaChat = { $exists: false }
   if (!options.pendingDecision)
     query['metadata.trigger.id'] = options.triggerIds
       ? { $in: options.triggerIds }
