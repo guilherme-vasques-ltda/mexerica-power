@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
 
 import { readBotTaskAccess } from './botTaskAccess'
 
+/** Undefined while the permission is being checked. */
 export function useBotTaskAccess(teamId: string, botId: string | undefined, owned: boolean) {
   const key = `${teamId}:${botId ?? ''}`
   const [result, setResult] = useState<{ key: string; allowed: boolean }>()
@@ -23,5 +25,8 @@ export function useBotTaskAccess(teamId: string, botId: string | undefined, owne
     }
   }, [teamId, botId, owned, key])
 
-  return Boolean(botId) && (owned || (result?.key === key && result.allowed))
+  if (!botId) return false
+  if (owned) return true
+
+  return result?.key === key ? result.allowed : undefined
 }

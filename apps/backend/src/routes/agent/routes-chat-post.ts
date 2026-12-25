@@ -244,6 +244,7 @@ agent.post('/chat', async (c) => {
       localToolsEnabled,
       secretCardEnabled: body.clientCapabilities?.secretCard === true,
       actionUndo: body.clientCapabilities?.actionUndo === true,
+      taskUndo: body.clientCapabilities?.taskUndo === true,
       chartTypes: normalizeClientChartTypes(body.clientCapabilities?.chartTypes),
       uiCatalog: normalizeClientUiCatalog(body.clientCapabilities?.uiCatalog),
       turnPauseClient: body.clientCapabilities?.turnPause === true,
@@ -284,7 +285,7 @@ agent.post('/chat', async (c) => {
       method: 'POST',
       chatSpan,
     }
-    const run = createAgentRun(runOwnerUserId, id, streamId, runTrace)
+    const run = createAgentRun(runOwnerUserId, id, streamId, runTrace, { humanTurn: true })
 
     acceptAgentRun(run, messages)
     launchChatWithAttachments(media, {

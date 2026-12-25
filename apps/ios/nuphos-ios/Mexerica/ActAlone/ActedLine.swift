@@ -107,14 +107,17 @@ struct AloneWords {
         case .rename: turned(String(localized: "Conversation renamed: \(from) → \(to)"))
         case .botFace: turned(String(localized: "New face for \(title): \(from) → \(to)"))
         case .person: item.created ? String(localized: "Contact added: \(title)") : String(localized: "Contact updated: \(title)")
+        case .task: String(localized: "Task updated: \(title)")
         case .note: item.created ? String(localized: "Note saved: \(title)") : String(localized: "Note updated: \(title)")
         }
-        guard item.kind == .person || item.kind == .note else { return said }
+        guard item.kind != .rename && item.kind != .botFace else { return said }
         return ([said] + item.changes.map(change)).joined(separator: " · ")
     }
 
     func change(_ change: AloneChange) -> String {
-        let values = turned("\(isolated(clip(change.from))) → \(isolated(clip(change.to)))")
+        let from = isolated(clip(value(change.field, change.from)))
+        let to = isolated(clip(value(change.field, change.to)))
+        let values = turned("\(from) → \(to)")
         return field(change.field).map { "\($0): \(values)" } ?? values
     }
 
@@ -127,8 +130,31 @@ struct AloneWords {
         case "title": String(localized: "Title")
         case "body": String(localized: "Text")
         case "face": String(localized: "Face")
+        case "priority": String(localized: "Priority")
+        case "due": String(localized: "Date")
         default: nil
         }
+    }
+
+    /// A task's priority and date travel as the server keeps them, and are said in the person's words.
+    private func value(_ field: String, _ raw: String) -> String {
+        switch (field, raw) {
+        case ("priority", "none"): String(localized: "No priority")
+        case ("priority", "low"): String(localized: "Low")
+        case ("priority", "normal"): String(localized: "Normal")
+        case ("priority", "high"): String(localized: "High")
+        case ("due", _): Self.due(raw)
+        default: raw
+        }
+    }
+
+    private static func due(_ raw: String) -> String {
+        let parts = raw.split(separator: " ", maxSplits: 1).map(String.init)
+        guard let first = parts.first,
+              let day = try? Date(first, strategy: Date.ISO8601FormatStyle().year().month().day()) else { return raw }
+        let locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+        let shown = day.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale, timeZone: .gmt))
+        return ([shown] + parts.dropFirst()).joined(separator: ", ")
     }
 
     private func isolated(_ text: String) -> String { rightToLeft ? "\u{2068}\(text)\u{2069}" : text }
@@ -150,6 +176,7 @@ extension AloneKind {
         case .person: "People"
         case .botFace: "Bot faces"
         case .rename: "Conversation names"
+        case .task: "My tasks"
         }
     }
 }

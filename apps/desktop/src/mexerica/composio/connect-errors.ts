@@ -1,4 +1,5 @@
 const CONNECT_ERRORS = {
+  connection_policy_changed: 'bots_changed',
   composio_identity_mismatch: 'other_account',
   access_denied: 'cancelled',
   composio_connection_limit: 'limit',

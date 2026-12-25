@@ -27,7 +27,7 @@ import {
 } from '../electron/main/mexerica/engine/inventory.ts'
 import { engineDirectory } from '../electron/main/mexerica/engine/location.ts'
 import { digestOf, ENGINE_SOURCES, stagedStamp } from './bundle-stamp.mjs'
-import { checked, sourceFile } from './mexerica/engine/archives.mjs'
+import { checked, license, sourceFile } from './mexerica/engine/archives.mjs'
 import { stringifyQuery } from './mexerica/engine/query.mjs'
 
 const core = Buffer.from('mock module')
@@ -124,6 +124,20 @@ test('a changed archive or unapproved source cannot enter the build', () => {
   assert.equal(stringifyQuery({}), '')
   assert.equal(stringifyQuery({ beta: 'true' }), 'beta=true')
   assert.throws(() => stringifyQuery({ unrelated: 'true' }))
+})
+
+test('the licenses kept in the repository match the pins without a download', async (t) => {
+  t.mock.method(globalThis, 'fetch', () => assert.fail('Unexpected download'))
+  const { version, creditsSha256 } = enginePackage.rolldown
+  const pi = ['earendil-works/pi', engineVersion, 'LICENSE']
+
+  await license(...pi, enginePackage.piLicenseSha256)
+  await license('rolldown/rolldown', version, 'THIRD-PARTY-LICENSE', creditsSha256)
+  await assert.rejects(license(...pi, creditsSha256), /SHA-256/)
+  await assert.rejects(
+    license('earendil-works/pi', '0.0.0', 'LICENSE', enginePackage.piLicenseSha256),
+    /licenses\/pi-0\.0\.0-LICENSE\. Add it from https:\/\/\S+\/earendil-works\/pi\/v0\.0\.0\/LICENSE$/,
+  )
 })
 
 test(
