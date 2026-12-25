@@ -2,7 +2,9 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import { isBergaStep } from '@/mexerica/berga/step-key'
+import { helperReadGrants } from '@/mexerica/plugins/private-history'
 import { assertRoomBelow } from '@/mexerica/reserved-bots/boundary'
+import { stopPointsForJob } from '@/mexerica/stop-points/job'
 
 import { getSessionBypass, initializeSessionBypass } from './auto-mode/store'
 import { normalizeConversationTriggerRun } from './conversation-trigger-run'
@@ -67,7 +69,10 @@ export async function prepareThread(
     parentSessionId: actor.sessionId,
     delegation,
     originChannelIds,
-    parentGrants: privateStep ? { generalAccess: 'none' } : source,
+    // Mexerica (MEP-1783): written with the job itself, so it never starts without them.
+    jobStopPoints: stopPointsForJob(source),
+    // Mexerica: a Bot that read plugin data passes none of its old readers on (MEP-1968).
+    parentGrants: privateStep ? { generalAccess: 'none' } : await helperReadGrants(source),
     workspace: source.workspace,
     ...(trigger ? { trigger } : {}),
   })
