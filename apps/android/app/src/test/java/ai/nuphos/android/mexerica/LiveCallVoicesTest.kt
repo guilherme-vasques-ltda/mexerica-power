@@ -28,6 +28,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -66,6 +68,7 @@ class LiveCallVoicesTest {
     @Volatile private var saved = ownJson
     @Volatile private var refuses = false
     @Volatile private var optionsFail = false
+    @Volatile private var version = 1
     private val changes = CopyOnWriteArrayList<JsonObject>()
     private val usual = CopyOnWriteArrayList<String>()
     private val shown = CopyOnWriteArrayList<LiveValue>()
@@ -80,14 +83,15 @@ class LiveCallVoicesTest {
                     path.endsWith("/openai/options") -> 200 to """{"options":{"provider":"openai","models":["gpt-live-1.2"],"defaultModel":"gpt-live-1.2","voices":["marin","cedar","coral"],"defaultVoice":"marin"}}"""
                     path.endsWith("/google/options") -> 200 to """{"options":{"provider":"google","models":["gemini-live-1"],"defaultModel":"gemini-live-1","voices":["Kore","Puck"],"defaultVoice":"Kore"}}"""
                     !path.endsWith("/bots/bot-a/settings/live") -> 404 to "{}"
-                    exchange.requestMethod == "GET" -> 200 to """{"value":$saved,"revision":"r1","inherited":false}"""
-                    refuses -> 409 to """{"error":{"code":"bot_voice_conflict"}}"""
+                    exchange.requestMethod == "GET" -> 200 to """{"value":$saved,"revision":"r$version","inherited":false}"""
+                    refuses || Json.parseToJsonElement(sent).jsonObject["ifRevision"] != JsonPrimitive("r$version") -> 409 to """{"error":{"code":"bot_voice_conflict"}}"""
                     else -> {
                         val change = Json.parseToJsonElement(sent).jsonObject
                         changes += change
                         val before = saved
                         saved = change.getValue("value").toString()
-                        200 to """{"view":{"value":$saved,"revision":"r2","inherited":false},"before":$before}"""
+                        version++
+                        200 to """{"view":{"value":$saved,"revision":"r$version","inherited":false},"before":$before}"""
                     }
                 }
                 val bytes = body.toByteArray()
@@ -179,6 +183,23 @@ class LiveCallVoicesTest {
         assertEquals(1, changes.size)
     }
 
+    @Test fun aPaceAndAVoicePickedInARowAreBothKept() = runBlocking {
+        for (voiceFirst in listOf(false, true)) {
+            saved = ownJson
+            val voices = voices(own)
+            voices.load()
+            coroutineScope {
+                if (voiceFirst) launch { voices.pickVoice("cedar") }
+                launch { voices.keepPace("fast") }
+                if (!voiceFirst) launch { voices.pickVoice("cedar") }
+            }
+            assertFalse(voices.voiceNotSaved || voices.paceNotKept)
+            val kept = Json.parseToJsonElement(saved).jsonObject.getValue("choice").jsonObject
+            assertEquals(listOf(JsonPrimitive("cedar"), JsonPrimitive("fast")), listOf(kept["voice"], kept["pace"]))
+            assertEquals("cedar", voices.voice)
+        }
+    }
+
     private fun text(id: Int): String = ApplicationProvider.getApplicationContext<android.app.Application>().getString(id)
 
     private fun show(voices: LiveCallVoices, pace: LiveCall.Pace?, dark: Boolean = false, onPace: (String) -> Unit = {}) {
@@ -240,6 +261,17 @@ class LiveCallVoicesTest {
         compose.onNodeWithTag("mexerica-live-next-voice").assertTextEquals("Kore")
     }
 
+    @Test fun aVoiceThatWasNotSavedSaysOnlyThat() {
+        refuses = true
+        show(voices(own), LiveCall.Pace("fast"))
+        compose.onNodeWithTag("mexerica-live-next-voice").performClick()
+        compose.onNodeWithText("Cedar").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("mexerica-live-voice-problem").fetchSemanticsNodes().isNotEmpty() }
+        save("ligacao-voz-nao-salva")
+        compose.onNodeWithTag("mexerica-live-voice-problem").assertTextEquals(text(R.string.mexerica_live_voice_not_saved))
+        compose.onAllNodesWithTag("mexerica-live-voice-note").assertCountEquals(0)
+    }
+
     @Test fun aServerThatDoesNotOfferThePaceShowsOnlyTheVoice() {
         show(voices(own), null)
         compose.onAllNodesWithTag("mexerica-live-pace-note").assertCountEquals(0)
@@ -249,6 +281,7 @@ class LiveCallVoicesTest {
     @Test fun voicesThatDidNotLoadCanBeAskedForAgain() {
         optionsFail = true
         show(voices(own), LiveCall.Pace("normal", refused = true))
+        save("ligacao-ritmo-recusado")
         compose.onNodeWithTag("mexerica-live-pace-note").assertTextEquals(text(R.string.mexerica_live_pace_refused))
         compose.onNodeWithTag("mexerica-live-voice-problem").assertTextEquals(text(R.string.mexerica_live_voices_failed))
         optionsFail = false
