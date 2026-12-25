@@ -150,7 +150,6 @@ export const VOLUME_PHRASES: Readonly<Record<string, 'up' | 'down' | 'mute' | 'u
 export const REPEAT_SCROLL_PHRASES = new Set([
   'mais um pouco',
   'rola mais um pouco',
-  'continua rolando',
   'a little more',
   'scroll a little more',
   'scroll more',

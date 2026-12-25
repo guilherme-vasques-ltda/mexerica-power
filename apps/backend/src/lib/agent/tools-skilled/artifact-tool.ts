@@ -10,9 +10,11 @@ export const ARTIFACT_KINDS = ['html', 'markdown', 'svg', 'code'] as const
 export const ARTIFACT_MAX_CHARS = 250_000
 
 type ArtifactPage = { artifactId: string; title: string; content: string }
+/** Whose Drive the page went to, which the card asks about it, and how the save went. */
+export type KeptPage = { botId: string; result: string }
 
 /** `keep` saves an HTML page where the person can find it later and says how that went. */
-export function createArtifactTool(keep?: (page: ArtifactPage) => Promise<string | undefined>) {
+export function createArtifactTool(keep?: (page: ArtifactPage) => Promise<KeptPage | undefined>) {
   return tool({
     description:
       'Show an artifact: a substantial, self-contained piece of content the user will want to view, ' +
