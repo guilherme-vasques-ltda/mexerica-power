@@ -152,12 +152,13 @@ export function artifactPagePath(teamId: string, artifactId: string): string {
  * conversation, so for anyone else the request simply never fires.
  */
 const requested = new Map<string, Map<string, number | null>>()
-/** Counts the requests, so asking again for the same artifact is seen as new. */
+/** Numbers the requests, so asking again for the same artifact is seen as new. */
 let requests = 0
+const tickets = new Map<string, number>()
 
 /** Zero when nothing this session was asked to open is still waiting. */
 export function requestedArtifactTicket(sessionId: string): number {
-  return requested.has(sessionId) ? requests : 0
+  return requested.has(sessionId) ? (tickets.get(sessionId) ?? 0) : 0
 }
 
 export function dropRequestedArtifacts(sessionId: string): void {
@@ -170,6 +171,7 @@ export function requestArtifactOpen(sessionId: string, artifactId: string, versi
   forSession.set(artifactId, version ?? null)
   requested.set(sessionId, forSession)
   requests += 1
+  tickets.set(sessionId, requests)
   notify()
 }
 

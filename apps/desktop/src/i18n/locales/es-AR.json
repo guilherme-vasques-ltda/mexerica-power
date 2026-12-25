@@ -10293,6 +10293,7 @@
   "The change was not saved. Check your connection and try again.": "No se guardó el cambio. Revisá tu conexión y volvé a intentarlo.",
   "The changes on {head} were not merged into {base}.": "Los cambios de {head} no se fusionaron en {base}.",
   "The changes to this person have not been saved.": "Los cambios de esta persona no se han guardado.",
+  "The chat couldn’t load it. Try again, or ask the Bot to show it again.": "El chat no pudo cargarlo. Probá de nuevo o pedile al Bot que lo muestre otra vez.",
   "The chat history is not sent.": "El historial del chat no se envía.",
   "The chat stays connected while you use it. Unused, it ends on {time}.": "El chat queda conectado mientras lo usás. Si no se usa, termina el {time}.",
   "The check could not run.": "No se pudo ejecutar la verificación.",

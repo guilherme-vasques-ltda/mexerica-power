@@ -10293,6 +10293,7 @@
   "The change was not saved. Check your connection and try again.": "পরিবর্তন সংরক্ষিত হয়নি. আপনার সংযোগ পরীক্ষা করুন এবং আবার চেষ্টা করুন.",
   "The changes on {head} were not merged into {base}.": "{head}-এ পরিবর্তনগুলি {base}-এ মার্জ করা হয়নি।",
   "The changes to this person have not been saved.": "এই ব্যক্তির পরিবর্তনগুলি সংরক্ষণ করা হয়নি৷",
+  "The chat couldn’t load it. Try again, or ask the Bot to show it again.": "চ্যাটটি এটি লোড করতে পারেনি। আবার চেষ্টা করুন, অথবা Bot-কে এটি আবার দেখাতে বলুন।",
   "The chat history is not sent.": "চ্যাটের ইতিহাস পাঠানো হয় না।",
   "The chat stays connected while you use it. Unused, it ends on {time}.": "ব্যবহার করার সময় চ্যাট সংযুক্ত থাকে। ব্যবহার না হলে {time}-এ এটি শেষ হয়।",
   "The check could not run.": "যাচাই চালানো যায়নি।",

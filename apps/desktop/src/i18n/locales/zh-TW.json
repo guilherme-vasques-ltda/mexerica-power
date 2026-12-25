@@ -10293,6 +10293,7 @@
   "The change was not saved. Check your connection and try again.": "變更未儲存。請檢查網路連線後再試一次。",
   "The changes on {head} were not merged into {base}.": "{head} 上的變更尚未合併到 {base}。",
   "The changes to this person have not been saved.": "此人員的變更尚未儲存。",
+  "The chat couldn’t load it. Try again, or ask the Bot to show it again.": "對話無法載入它。請再試一次，或請 Bot 再顯示一次。",
   "The chat history is not sent.": "不會傳送聊天記錄。",
   "The chat stays connected while you use it. Unused, it ends on {time}.": "使用期間對話會保持連線。若未使用，將於 {time} 結束。",
   "The check could not run.": "檢查無法執行。",

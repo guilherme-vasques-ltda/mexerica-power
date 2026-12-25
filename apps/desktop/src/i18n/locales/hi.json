@@ -10293,6 +10293,7 @@
   "The change was not saved. Check your connection and try again.": "परिवर्तन सहेजा नहीं गया था. अपना कनेक्शन जांचें और पुनः प्रयास करें।",
   "The changes on {head} were not merged into {base}.": "{head} पर परिवर्तन {base} में विलय नहीं किए गए थे।",
   "The changes to this person have not been saved.": "इस व्यक्ति के परिवर्तन सहेजे नहीं गए हैं.",
+  "The chat couldn’t load it. Try again, or ask the Bot to show it again.": "चैट इसे लोड नहीं कर सका। फिर से कोशिश करें, या Bot से इसे दोबारा दिखाने को कहें।",
   "The chat history is not sent.": "चैट का इतिहास नहीं भेजा जाता।",
   "The chat stays connected while you use it. Unused, it ends on {time}.": "उपयोग के दौरान चैट जुड़ी रहती है। उपयोग न होने पर यह {time} पर समाप्त हो जाती है।",
   "The check could not run.": "जाँच चल नहीं सकी।",

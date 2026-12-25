@@ -10293,6 +10293,7 @@
   "The change was not saved. Check your connection and try again.": "Зміну не збережено. Перевірте підключення та повторіть спробу.",
   "The changes on {head} were not merged into {base}.": "Зміни в {head} не були об’єднані в {base}.",
   "The changes to this person have not been saved.": "Зміни цієї особи не збережено.",
+  "The chat couldn’t load it. Try again, or ask the Bot to show it again.": "Чат не зміг це завантажити. Спробуйте ще раз або попросіть Bot показати це знову.",
   "The chat history is not sent.": "Історія чату не надсилається.",
   "The chat stays connected while you use it. Unused, it ends on {time}.": "Чат залишається підключеним, поки ним користуються. Якщо ні, він завершиться о {time}.",
   "The check could not run.": "Перевірку не вдалося виконати.",

@@ -10293,6 +10293,7 @@
   "The change was not saved. Check your connection and try again.": "Pe ñemoambue noñeñongatúi. Ehecháke ne joaju ha eñeha’ã jey.",
   "The changes on {head} were not merged into {base}.": "Umi ñemoambue {head} rehegua noñembojoajúi {base}-pe.",
   "The changes to this person have not been saved.": "Umi ñemoambue ko tapichápe noñeñongatúi.",
+  "The chat couldn’t load it. Try again, or ask the Bot to show it again.": "Ko chat ndaikatúi omyenyhẽ. Eha’ã jey, térã ejerure Bot-pe ohechauka jey haĝua.",
   "The chat history is not sent.": "Chat rembiasakue noñemondói.",
   "The chat stays connected while you use it. Unused, it ends on {time}.": "Eñe'ẽ oñemoĩ nde ojeipurúva jave. Ndojeipurúi jave, ohenduse {time}-pe.",
   "The check could not run.": "Ndaikatúi oñemoñepyrũ ñemoĩ.",

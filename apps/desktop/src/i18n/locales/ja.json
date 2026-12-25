@@ -10293,6 +10293,7 @@
   "The change was not saved. Check your connection and try again.": "変更は保存されませんでした。接続を確認してもう一度お試しください。",
   "The changes on {head} were not merged into {base}.": "{head} の変更は {base} にマージされませんでした。",
   "The changes to this person have not been saved.": "この人への変更は保存されていません。",
+  "The chat couldn’t load it. Try again, or ask the Bot to show it again.": "このチャットでは読み込めませんでした。もう一度試すか、Bot にもう一度表示するよう頼んでください。",
   "The chat history is not sent.": "チャットの履歴は送られません。",
   "The chat stays connected while you use it. Unused, it ends on {time}.": "チャットは使用中は接続されたままです。使わないと {time} に終了します。",
   "The check could not run.": "確認を実行できませんでした。",

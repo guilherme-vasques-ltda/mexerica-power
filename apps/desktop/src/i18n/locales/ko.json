@@ -10293,6 +10293,7 @@
   "The change was not saved. Check your connection and try again.": "변경 사항이 저장되지 않았습니다. 연결을 확인하고 다시 시도하세요.",
   "The changes on {head} were not merged into {base}.": "{head}의 변경 사항이 {base}에 병합되지 않았습니다.",
   "The changes to this person have not been saved.": "이 사람에 대한 변경 사항이 저장되지 않았습니다.",
+  "The chat couldn’t load it. Try again, or ask the Bot to show it again.": "채팅에서 불러오지 못했습니다. 다시 시도하거나 Bot에게 다시 보여 달라고 요청하세요.",
   "The chat history is not sent.": "채팅 기록은 보내지 않습니다.",
   "The chat stays connected while you use it. Unused, it ends on {time}.": "사용하는 동안 대화는 연결된 상태로 유지됩니다. 사용하지 않으면 {time}에 종료됩니다.",
   "The check could not run.": "확인을 실행하지 못했습니다.",

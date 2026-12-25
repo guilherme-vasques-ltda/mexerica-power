@@ -10293,6 +10293,7 @@
   "The change was not saved. Check your connection and try again.": "การเปลี่ยนแปลงไม่ได้รับการบันทึก ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
   "The changes on {head} were not merged into {base}.": "การเปลี่ยนแปลงบน {head} ไม่ได้ถูก merge เข้า {base}",
   "The changes to this person have not been saved.": "การเปลี่ยนแปลงของบุคคลนี้ยังไม่ได้บันทึก",
+  "The chat couldn’t load it. Try again, or ask the Bot to show it again.": "แชตโหลดไม่ได้ ลองอีกครั้ง หรือขอให้ Bot แสดงอีกครั้ง",
   "The chat history is not sent.": "ไม่ส่งประวัติแชท",
   "The chat stays connected while you use it. Unused, it ends on {time}.": "แชทจะเชื่อมต่ออยู่ตลอดขณะที่คุณใช้งาน หากไม่ได้ใช้ แชทจะสิ้นสุดเมื่อ {time}",
   "The check could not run.": "ไม่สามารถรันการตรวจสอบได้",

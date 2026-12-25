@@ -10293,6 +10293,7 @@
   "The change was not saved. Check your connection and try again.": "Perubahan tidak disimpan. Periksa koneksi Anda dan coba lagi.",
   "The changes on {head} were not merged into {base}.": "Perubahan di {head} tidak di-merge ke {base}.",
   "The changes to this person have not been saved.": "Perubahan pada orang ini belum disimpan.",
+  "The chat couldn’t load it. Try again, or ask the Bot to show it again.": "Chat tidak dapat memuatnya. Coba lagi, atau minta Bot menampilkannya lagi.",
   "The chat history is not sent.": "Riwayat chat tidak dikirim.",
   "The chat stays connected while you use it. Unused, it ends on {time}.": "Chat tetap terhubung selama dipakai. Jika tidak dipakai, chat berakhir pada {time}.",
   "The check could not run.": "Pemeriksaan tidak dapat dijalankan.",

@@ -10,6 +10,8 @@ import {
 } from '../../lib/sessionArtifacts'
 import { MAX_EARLIER_REVEAL_PAGES } from '../search/messageNavigation'
 
+import { useConversationOnScreen } from './onScreen'
+
 /**
  * An artifact a link asked for may sit in messages that are not loaded yet:
  * load a few earlier pages, then say so instead of leaving the click unanswered.
@@ -22,6 +24,7 @@ export function useRevealRequestedArtifact({
   hasEarlier,
   loadEarlier,
   canOpen = true,
+  hint,
 }: {
   sessionId: string
   messages: readonly unknown[]
@@ -31,7 +34,10 @@ export function useRevealRequestedArtifact({
   loadEarlier: () => void
   /** False in a view that cannot open anything beside itself. */
   canOpen?: boolean
+  /** What to say under the title; by default, how to reach a card further up. */
+  hint?: string
 }) {
+  const onScreen = useConversationOnScreen()
   const ticket = useSyncExternalStore(subscribeSessionArtifacts, () =>
     requestedArtifactTicket(sessionId),
   )
@@ -45,7 +51,7 @@ export function useRevealRequestedArtifact({
     // Read again: the chat may have opened it just before this effect.
     const asked = requestedArtifactTicket(sessionId)
 
-    if (!asked || loadingEarlier || !canOpen) return
+    if (!asked || loadingEarlier || !canOpen || !onScreen) return
     if (progress.current.ticket !== asked) {
       progress.current = { ticket: asked, pages: 0, told: false }
     }
@@ -59,10 +65,13 @@ export function useRevealRequestedArtifact({
       progress.current.told = true
       toast.error(
         t('Artifact not loaded'),
-        t('Open it from its card in the chat. Cards further up load once you scroll back to them.'),
+        hint ??
+          t(
+            'Open it from its card in the chat. Cards further up load once you scroll back to them.',
+          ),
       )
     }
     // A running reply may still bring it, so the request stays until it ends.
     if (!streaming) dropRequestedArtifacts(sessionId)
-  }, [ticket, sessionId, messages, streaming, loadingEarlier, hasEarlier, canOpen])
+  }, [ticket, sessionId, messages, streaming, loadingEarlier, hasEarlier, canOpen, onScreen, hint])
 }
