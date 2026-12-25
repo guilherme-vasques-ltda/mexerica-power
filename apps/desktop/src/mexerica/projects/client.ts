@@ -73,24 +73,10 @@ export type ProjectCapabilities = {
 
 export async function projectCapabilities(teamId: string): Promise<ProjectCapabilities> {
   try {
-    const value = (await request(teamId, { kind: 'capabilities' })) as {
-      projects?: unknown
-      projectNotes?: unknown
-      sealedProjectNotes?: unknown
-      projectsArea?: unknown
-      projectManagement?: unknown
-      projectFolders?: unknown
-      reposForBots?: unknown
-      projectCategories?: unknown
-      projectDriveFolder?: unknown
-      projectBot?: unknown
-      projectRules?: unknown
-      deliverables?: unknown
-      deliverableMentions?: unknown
-      deliverableComments?: unknown
-      deliverableHistory?: unknown
-      projectWorkflows?: unknown
-    } | null
+    const value = (await request(teamId, { kind: 'capabilities' })) as Record<
+      string,
+      unknown
+    > | null
 
     const deliverables = value?.deliverables === 1
 
