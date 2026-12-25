@@ -20,68 +20,9 @@ concurrency:
 permissions: {}
 
 jobs:
-  compilar:
-    name: Compile (${{ matrix.target }})
-    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/claude/openab-prova' && contains(github.event.head_commit.message, '[run]')
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { target: darwin-arm64, runner: macos-26 }
-          - { target: darwin-x64, runner: macos-26 }
-          - { target: win32-x64, runner: windows-2025 }
-          - { target: linux-x64, runner: ubuntu-24.04 }
-    defaults:
-      run:
-        shell: bash
-        working-directory: apps/desktop
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24
-      - name: Compile openab
-        id: openab
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          node scripts/mexerica/openab-assinado.mjs compilar "$TARGET" openab
-          echo "name=$(node scripts/mexerica/openab-assinado.mjs nome "$TARGET")" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: ${{ steps.openab.outputs.name }}
-          path: apps/desktop/openab/openab-${{ matrix.target }}
-          if-no-files-found: error
-          retention-days: 90
-
-  assinar:
-    name: Sign where they came from
-    needs: compilar
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      id-token: write
-      attestations: write
-    steps:
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        with:
-          pattern: openab-*
-          path: openab
-          merge-multiple: true
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: openab/openab-*
-
   openab:
     name: Check the signed openab
-    needs: assinar
+    if: contains(github.event.head_commit.message, '[run]')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -118,94 +59,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  mac:
-    needs: openab
-    runs-on: macos-26
-    timeout-minutes: 40
-    permissions:
-      contents: read
-    strategy:
-      matrix:
-        arch: [arm64, x64]
-    defaults:
-      run:
-        shell: bash
-        working-directory: apps/desktop
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: apps/desktop/local-runtime/rtc-host/go.mod
-          cache: false
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        if: fromJSON(needs.openab.outputs.hashes)[format('darwin-{0}', matrix.arch)]
-        with:
-          name: ${{ needs.openab.outputs.artifact }}
-          path: ${{ runner.temp }}/openab
-      - name: Stage local runtime
-        env:
-          ARCH: ${{ matrix.arch }}
-          OPENAB_SHA256: ${{ fromJSON(needs.openab.outputs.hashes)[format('darwin-{0}', matrix.arch)] }}
-        run: |
-          set -eo pipefail
-          target="darwin-$ARCH"
-          openab=()
-          if [ -n "$OPENAB_SHA256" ]; then
-            (cd "$RUNNER_TEMP/openab" && echo "$OPENAB_SHA256  openab-$target" | shasum -a 256 --check)
-            openab=(--openab "$RUNNER_TEMP/openab/openab-$target")
-          fi
-          node local-runtime/prepare.mjs --targets "$target" --require "${openab[@]}"
-      - name: Check what was staged
-        run: |
-          f="build/local-runtime/darwin-${{ matrix.arch }}/openab"; file "$f"; shasum -a 256 "$f"; arch -${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }} "$f" --version
-
-  windows:
-    needs: openab
-    runs-on: windows-2025
-    timeout-minutes: 40
-    permissions:
-      contents: read
-    defaults:
-      run:
-        shell: bash
-        working-directory: apps/desktop
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        if: fromJSON(needs.openab.outputs.hashes)['win32-x64']
-        with:
-          name: ${{ needs.openab.outputs.artifact }}
-          path: ${{ runner.temp }}/openab
-      - name: Stage local runtime
-        env:
-          OPENAB_SHA256: ${{ fromJSON(needs.openab.outputs.hashes)['win32-x64'] }}
-        run: |
-          set -eo pipefail
-          target=win32-x64
-          openab=()
-          if [ -n "$OPENAB_SHA256" ]; then
-            (cd "$RUNNER_TEMP/openab" && echo "$OPENAB_SHA256  openab-$target" | sha256sum --check)
-            openab=(--openab "$RUNNER_TEMP/openab/openab-$target")
-          fi
-          node local-runtime/prepare.mjs --targets "$target" --require "${openab[@]}"
-      - name: Check what was staged
-        run: |
-          f=build/local-runtime/win32-x64/openab.exe; sha256sum "$f"; "$f" --version
-
   linux:
+    name: Build (Linux x64)
     needs: openab
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 90
     permissions:
       contents: read
     defaults:
@@ -215,10 +73,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         if: fromJSON(needs.openab.outputs.hashes)['linux-x64']
         with:
@@ -236,22 +100,23 @@ jobs:
             openab=(--openab "$RUNNER_TEMP/openab/openab-$target")
           fi
           node local-runtime/prepare.mjs --targets "$target" --require "${openab[@]}"
-      - name: Check what was staged
+      - name: Build application
+        run: pnpm exec vite build
+      - name: Build AppImage and deb
+        run: pnpm exec electron-builder --linux AppImage deb --x64 --publish never
+      - name: Open the app
         run: |
-          f=build/local-runtime/linux-x64/openab; file "$f"; sha256sum "$f"; "$f" --version
-
-  negativo:
-    needs: assinar
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions: { contents: read, actions: read, attestations: read }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          set -euo pipefail
+          sudo apt-get install -y -qq xvfb > /dev/null
+          exe=$(find release/linux-unpacked -maxdepth 1 -type f -perm -u+x \( -name mexerica -o -name Mexerica -o -name k8s-gui \) | head -1)
+          [ -n "$exe" ] || { echo '::error::App executable not found'; ls release/linux-unpacked; exit 1; }
+          xvfb-run -a node scripts/mexerica/abrir-app.mjs "$exe" --no-sandbox
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          persist-credentials: false
-      - name: The real rule refuses what was signed on another branch
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          sed -i "s#'refs/heads/claude/openab-prova'#'refs/heads/main'#" apps/desktop/scripts/mexerica/openab-assinado.mjs
-          got=$(node apps/desktop/scripts/mexerica/openab-assinado.mjs conferir "$GITHUB_SHA" out linux-x64); echo "$got"; [ "$got" = '{}' ]
+          name: desktop-linux-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            apps/desktop/release/Mexerica-*-x86_64.AppImage
+            apps/desktop/release/Mexerica-*-amd64.deb
+            apps/desktop/release/latest-linux.yml
+          if-no-files-found: error
+          retention-days: 7
