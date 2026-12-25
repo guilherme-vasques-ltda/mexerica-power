@@ -72,12 +72,19 @@ export type NativeCuaApprovalSummary = {
   modifiers?: ('command' | 'control' | 'option' | 'shift')[]
 }
 
+/** What a waiting approval asks: the call, and what of it must be read before it is allowed. */
+export type ToolApprovalDetails = {
+  summary?: NativeCuaApprovalSummary
+  /** Absent from a server that only knows the summary. */
+  call?: { title: string; input?: unknown; risk?: unknown; automation?: unknown }
+}
+
 export type AgentDecisionApi = {
   agentNativeCuaSummary(
     sessionId: string,
     approvalId: string,
     teamId?: string,
-  ): Promise<{ summary: NativeCuaApprovalSummary }>
+  ): Promise<ToolApprovalDetails>
   agentCatalogApproval(
     sessionId: string,
     teamId: string,

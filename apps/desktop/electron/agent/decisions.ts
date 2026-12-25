@@ -3,7 +3,7 @@ import { callJson, teamQuery } from './http.ts'
 
 import type {
   ApprovalExplanation,
-  NativeCuaApprovalSummary,
+  ToolApprovalDetails,
   ToolApprovalIdentity,
   ToolApprovalResult,
 } from '../../src/api/agent-chat-types.ts'
@@ -14,7 +14,7 @@ export function nativeCuaSummary(
   sessionId: string,
   approvalId: string,
   teamId?: string,
-): Promise<{ summary: NativeCuaApprovalSummary }> {
+): Promise<ToolApprovalDetails> {
   return callJson(
     'GET',
     `/agent/conversations/${encodeURIComponent(sessionId)}/tool-approvals/${encodeURIComponent(approvalId)}${teamQuery(teamId)}`,

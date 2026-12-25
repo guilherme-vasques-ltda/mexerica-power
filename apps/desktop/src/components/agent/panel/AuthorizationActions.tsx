@@ -70,12 +70,15 @@ export function AuthorizationApprovalActions({
   }, [live, loadSummary, nativeApprovalId])
 
   const decide = (decision: 'once' | 'deny') => ctx?.decide(toolCallId, decision)
-  const act = useDecisionKeys(cardRef, live, (key) => {
+  const ownButtonsOnly = ctx?.ownButtonsOnly
+  const act = useDecisionKeys(cardRef, live && !ownButtonsOnly, (key) => {
     if (key.kind === 'option' || (key.kind === 'approve' && !ready)) return false
     decide(key.kind === 'approve' ? 'once' : 'deny')
 
     return true
   })
+  const press = (decision: 'once' | 'deny') =>
+    ownButtonsOnly ? decide(decision) : act(() => decide(decision))
 
   if (!live) return null
 
@@ -133,8 +136,12 @@ export function AuthorizationApprovalActions({
           size="sm"
           disabled={!ready}
           type="button"
-          title={t('Approve once ({shortcut})', { shortcut: comboText('mod+enter') })}
-          onClick={() => act(() => decide('once'))}
+          title={
+            ownButtonsOnly
+              ? undefined
+              : t('Approve once ({shortcut})', { shortcut: comboText('mod+enter') })
+          }
+          onClick={() => press('once')}
         >
           <span className="max-w-[36ch] truncate">{approveButtonText(action)}</span>
         </Button>
@@ -142,13 +149,17 @@ export function AuthorizationApprovalActions({
           <AlwaysInAutomation
             teamId={ctx.teamId}
             offer={automation}
-            onAllowed={() => act(() => decide('once'))}
+            onAllowed={() => press('once')}
           />
         )}
         <button
           type="button"
-          title={t('Deny ({shortcut})', { shortcut: comboText('mod+backspace') })}
-          onClick={() => act(() => decide('deny'))}
+          title={
+            ownButtonsOnly
+              ? undefined
+              : t('Deny ({shortcut})', { shortcut: comboText('mod+backspace') })
+          }
+          onClick={() => press('deny')}
           className="inline-flex h-8 items-center rounded-md px-3 text-[12px] font-medium text-tertiary transition-colors hover:text-status-danger"
         >
           {t('Not now')}
