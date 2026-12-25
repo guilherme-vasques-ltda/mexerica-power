@@ -26,23 +26,23 @@ export function SourceFilters({
   sources,
   hidden,
   onChange,
-  layers = [],
+  layers,
   hiddenLayers,
   onLayers,
 }: {
   sources: CalendarSource[]
   hidden: ReadonlySet<string>
   onChange: (hidden: Set<string>) => void
-  layers?: LayerOption[]
-  hiddenLayers?: ReadonlySet<CalendarLayer>
-  onLayers?: (hidden: Set<CalendarLayer>) => void
+  layers: LayerOption[]
+  hiddenLayers: ReadonlySet<CalendarLayer>
+  onLayers: (hidden: Set<CalendarLayer>) => void
 }) {
   function toggleLayer(layer: CalendarLayer, shown: boolean) {
     const next = new Set(hiddenLayers)
 
     if (shown) next.delete(layer)
     else next.add(layer)
-    onLayers?.(next)
+    onLayers(next)
   }
 
   function toggle(key: string, shown: boolean) {
@@ -80,7 +80,7 @@ export function SourceFilters({
         <div role="group" aria-label={t('Show')} className="flex flex-col">
           <h3 className="px-1 pb-0.5 pt-1 text-[11px] font-medium text-secondary">{t('Show')}</h3>
           {layers.map(({ layer, title, count }) => {
-            const shown = !hiddenLayers?.has(layer)
+            const shown = !hiddenLayers.has(layer)
 
             return (
               <label

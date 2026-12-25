@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 import { config } from '@/config'
 import { TRANSCRIPT_SOURCES } from '@/lib/agent/pending-message-types'
-import { localQueues, pendingKey, tryRedis } from '@/lib/agent/pending-messages'
+import { localQueues, parsePending, pendingKey, tryRedis } from '@/lib/agent/pending-messages'
 import { applySlotOrder } from '@/lib/agent/pending-reorder'
 import { bumpLocalMoveEpochs, reorderEpochKey } from '@/lib/agent/pending-replace'
 import { AppError } from '@/lib/errors'
@@ -36,16 +36,6 @@ const REWRITE_TRIES = 3
 type Entry = { raw: string; message: PendingUserMessage | null }
 
 export type QueueOwner = { userId: string; sessionId: string }
-
-function parse(raw: string): PendingUserMessage | null {
-  try {
-    const parsed = JSON.parse(raw) as PendingUserMessage
-
-    return typeof parsed?.renderedText === 'string' ? parsed : null
-  } catch {
-    return null
-  }
-}
 
 export const inTranscript = (message: PendingUserMessage | null): message is PendingUserMessage =>
   Boolean(message && (TRANSCRIPT_SOURCES as readonly string[]).includes(message.source))
@@ -86,7 +76,7 @@ export function reorderEntries<T extends { message: PendingUserMessage | null }>
   return next
 }
 
-type Rewrite<R> = { entries: Entry[]; movedIds?: string[]; result: R } | { result: R }
+type Rewrite<R> = { entries: Entry[]; movedIds: string[]; result: R } | { result: R }
 
 async function rewriteLocal<R>(
   queue: QueueOwner,
@@ -100,7 +90,7 @@ async function rewriteLocal<R>(
     const outcome = await rewrite(local.map((message) => ({ raw: '', message })))
 
     if (!('entries' in outcome)) return { result: outcome.result }
-    const movedIds = outcome.movedIds ?? []
+    const movedIds = outcome.movedIds
     const step = await withReorderFence(queue.userId, queue.sessionId, movedIds, async () => {
       const current = localQueues.get(key) ?? []
 
@@ -112,8 +102,7 @@ async function rewriteLocal<R>(
       )
       const bumped = bumpLocalMoveEpochs(queue.userId, queue.sessionId, movedIds)
 
-      if (movedIds.length > 0)
-        await abandonReorderedPromotions(queue.userId, queue.sessionId, bumped)
+      await abandonReorderedPromotions(queue.userId, queue.sessionId, bumped)
 
       return { result: outcome.result }
     })
@@ -135,10 +124,12 @@ async function rewriteQueue<R>(
     const raw = await boundedSnapshot(key)
 
     if (raw === null || raw === 'too_large') return raw === null ? 'unavailable' : 'too_large'
-    const outcome = await rewrite(raw.map((value) => ({ raw: value, message: parse(value) })))
+    const outcome = await rewrite(
+      raw.map((value) => ({ raw: value, message: parsePending(value) })),
+    )
 
     if (!('entries' in outcome)) return { result: outcome.result }
-    const movedIds = outcome.movedIds ?? []
+    const movedIds = outcome.movedIds
     const step = await withReorderFence(queue.userId, queue.sessionId, movedIds, async () => {
       const nextRaw = outcome.entries.map((entry) => entry.raw)
       const epochKey = reorderEpochKey(queue.userId, queue.sessionId)
@@ -167,8 +158,7 @@ async function rewriteQueue<R>(
       )
 
       if (resolution.status === 'ok') {
-        if (movedIds.length > 0)
-          await abandonReorderedPromotions(queue.userId, queue.sessionId, resolution.epochs)
+        await abandonReorderedPromotions(queue.userId, queue.sessionId, resolution.epochs)
         await clearReorderOp(queue.userId, queue.sessionId, opId)
 
         return { result: outcome.result }

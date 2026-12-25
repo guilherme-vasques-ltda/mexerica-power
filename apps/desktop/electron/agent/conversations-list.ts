@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { callJson } from './http.ts'
 
-import type { ConversationsPage } from './types'
+import type { AgentConversationsPage } from '../../src/api/agent-types.ts'
 
 export type ConversationsScope = 'mine' | 'team' | 'shared'
 export type ConversationsArchivedFilter = 'exclude' | 'only'
@@ -39,7 +39,7 @@ export type ListConversationsOptions = {
 export async function listConversations(
   teamId: string,
   options?: ListConversationsOptions,
-): Promise<ConversationsPage> {
+): Promise<AgentConversationsPage> {
   const params = new URLSearchParams({ teamId })
 
   if (options?.cursor) params.set('cursor', options.cursor)
@@ -59,5 +59,5 @@ export async function listConversations(
 
   const route = `/agent/conversations?${String(params)}`
 
-  return callJson<ConversationsPage>('GET', route, undefined, 12_000)
+  return callJson<AgentConversationsPage>('GET', route, undefined, 12_000)
 }

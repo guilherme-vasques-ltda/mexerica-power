@@ -18,6 +18,35 @@ test('a voice refusal reads by its code, never by the text that came with it', (
   )
 })
 
+test('only who is out of the team is told so; a member without the right is not', () => {
+  assert.equal(
+    localizedServerError('forbidden', 'You are not a member of this team'),
+    'You are not a member of this team',
+  )
+  for (const words of [
+    'Viewers cannot create projects',
+    'Only the team owner can delete the team',
+    'Requires one of: ADMINISTRATOR, EDITOR.',
+    // The server words a role refusal in the account's language.
+    'Requer uma destas funções: ADMINISTRATOR, EDITOR.',
+  ])
+    assert.equal(localizedServerError('forbidden', words), 'You do not have access to this.', words)
+})
+
+test('a Bot that is gone, or cannot join the project, reads in the app language', () => {
+  assert.equal(
+    localizedServerError('bot_not_found', 'Bot not found'),
+    'This Bot is no longer available in this team.',
+  )
+  assert.equal(
+    localizedServerError(
+      'project_bot_shared',
+      'A Bot others talk to joins only projects the whole team sees',
+    ),
+    'Bots other people talk to can only join projects the whole team sees.',
+  )
+})
+
 const raw = (payload: unknown) =>
   new Error(
     `Error invoking remote method 'atlas:startGithubInstall': Error: __ATLAS_API_ERROR__${JSON.stringify(payload)}`,

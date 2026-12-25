@@ -2,7 +2,7 @@ import { config } from '@/config'
 
 import { providers } from '../contract'
 
-import { createLegacyOverlay, LEGACY_INSTANCE } from './legacy-overlay'
+import { createLegacyOverlay } from './legacy-overlay'
 import { pluginStore } from './store'
 
 import type { Provider } from '../adapter'
@@ -19,7 +19,6 @@ export type Overlay = (
   asked: readonly Provider[],
 ) => Promise<ReadonlySet<Provider>>
 
-export const DELEGATION_INSTANCE = LEGACY_INSTANCE
 const idOf = (provider: Provider) => `mexerica.${provider}`
 const ACTION = { operation: 'create', resource: 'coding task' } as const
 

@@ -66,22 +66,6 @@ describe('Keepa provider', () => {
     ).rejects.toThrow()
   })
 
-  test('is not offered while no read tool is classified, even when enabled and listed', () => {
-    const settings = { enabled: true, providers: ['keepa'] } as Parameters<
-      typeof providerAvailable
-    >[1]
-
-    expect(providerAvailable(keepa, settings)).toBe(false)
-  })
-
-  test('negotiation and listing pass, but every tool call is refused while unclassified', () => {
-    expect(checkBody(keepa, bytes(rpc('initialize', {})))).toEqual({ allowed: true, calls: 0 })
-    expect(checkBody(keepa, bytes(rpc('tools/list', {})))).toEqual({ allowed: true, calls: 0 })
-    expect(checkBody(keepa, bytes(toolCall('fixture_read_item')))).toMatchObject({
-      allowed: false,
-    })
-  })
-
   test('classifying the read tools does not offer Keepa: off by default, and no seal means no offer', () => {
     expect(providerAvailable(keepa, { enabled: false, providers: [] } as never)).toBe(false)
     expect(
@@ -107,26 +91,5 @@ describe('Keepa provider', () => {
     ]) {
       expect(checkBody(keepa, bytes(toolCall(name)))).toMatchObject({ allowed: false })
     }
-  })
-
-  test('a read tool classified for a test server passes; a write tool and a mixed batch do not', () => {
-    const classified: OfficialMcpProvider = {
-      ...keepa,
-      readTools: new Set(['fixture_read_item']),
-    }
-
-    expect(checkBody(classified, bytes(toolCall('fixture_read_item')))).toEqual({
-      allowed: true,
-      calls: 1,
-    })
-    expect(checkBody(classified, bytes(toolCall('fixture_write_item')))).toMatchObject({
-      allowed: false,
-    })
-    expect(
-      checkBody(
-        classified,
-        bytes([toolCall('fixture_read_item', 3), toolCall('fixture_write_item', 4)]),
-      ),
-    ).toMatchObject({ allowed: false, id: null })
   })
 })

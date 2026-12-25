@@ -12,25 +12,10 @@ import { AGENT_INSTALL } from './agentInstall'
 
 import type { LocalAgentProvider } from '../../api'
 
-/**
- * Runs the vendor's own installer here, so nobody has to find a terminal first. `short` drops
- * the name from its label, for a row that already shows it; `onDone` runs once it has finished,
- * either way.
- */
-export function InstallButton({
-  provider,
-  short = false,
-  label,
-  onDone,
-}: {
-  provider: LocalAgentProvider
-  short?: boolean
-  /** The name to show instead of the provider's own, when the brand rule would rename it. */
-  label?: string
-  onDone?: () => void
-}) {
+/** Runs the vendor's own installer here, so nobody has to find a terminal first. */
+export function InstallButton({ provider }: { provider: LocalAgentProvider }) {
   const [installing, setInstalling] = useState(false)
-  const name = label ?? agentProvider(provider).label
+  const name = agentProvider(provider).label
   const command = AGENT_INSTALL[provider]
   const install = (isWindows && command?.windows) || (command?.install ?? '')
 
@@ -53,7 +38,6 @@ export function InstallButton({
       })
     } finally {
       setInstalling(false)
-      onDone?.()
     }
   }
 
@@ -65,7 +49,7 @@ export function InstallButton({
         <Download strokeWidth={1.5} className="mr-1.5 h-3.5 w-3.5" />
       )}
       {installing && t('Installing…')}
-      {!installing && (short ? t('Install') : t('Install {name}', { name }))}
+      {!installing && t('Install {name}', { name })}
     </Button>
   )
 }

@@ -8,7 +8,6 @@ import { closeDb, connectDb } from '@/lib/db'
 import { GATE_READS_TEAM_DATA } from '@/mexerica/team-data/gate-reads-data'
 
 import {
-  discardReadsGateState,
   floorReadsGateState,
   revokeReadsGateState,
   gateStateCollection,
@@ -83,7 +82,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reads gate state', () => {
       notified: false,
     })
     expect(await store.load(key)).toMatchObject({ revoked: true, steps: {}, errorStreak: 0 })
-    await discardReadsGateState('trigger', sourceId)
+    await store.discard(key)
     expect(await store.saveClean({ ...ref, consentAt: 2000 }, 'h', {}, clean, now)).toBe(true)
     expect(await store.saveClean(ref, 'h', {}, clean, now)).toBe(false)
     expect(await store.recordError(ref, result, now)).toEqual({ streak: 0, notified: false })
@@ -118,7 +117,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reads gate state', () => {
     expect(await store.load(key)).toMatchObject({ revoked: true, steps: {} })
     await store.markPaused(key, now, 1000)
     expect(await store.claimNotice(key, now, 1000)).toBe(false)
-    await discardReadsGateState('trigger', sourceId)
+    await store.discard(key)
     await store.markPaused(key, now, 1000)
     await store.discard(key, 1000)
     expect(await store.load(key)).toBeNull()
@@ -153,12 +152,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reads gate state', () => {
     expect(await store.saveClean({ ...ref, consentAt: 9000 }, 'h', {}, clean, now)).toBe(false)
     await floorReadsGateState('trigger', sourceId, 9000, owner)
     expect(await store.saveClean({ ...ref, consentAt: 9000 }, 'h', {}, clean, now)).toBe(true)
-  })
-
-  test('discarding drops the row', async () => {
-    await store.saveClean(ref, 'h', {}, { at: now, decision: 'skip', reason: 'no_change' }, now)
-    await discardReadsGateState('trigger', sourceId)
-    expect(await store.load(key)).toBeNull()
   })
 
   test('team deletion and account erasure remove the rows', async () => {

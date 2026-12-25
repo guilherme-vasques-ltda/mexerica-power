@@ -29,7 +29,6 @@ export type MessageSearchServiceDeps = {
   messagesCollection?: () => ReturnType<typeof agentMessages>
   messageSearchIndexCollection?: () => ReturnType<typeof messageSearchIndex>
   isBackfillPending?: () => Promise<boolean>
-  unreadFiles?: typeof unreadFiles
   scheduleDelete?: (args: { sessionId: string; teamId?: string; messageIds?: string[] }) => void
 }
 
@@ -285,7 +284,7 @@ async function runSearch(
     hasMore,
     indexingPending: await checkPending(),
     ...(query.inFiles && !query.cursor
-      ? { files: { unread: await (deps?.unreadFiles ?? unreadFiles)(query, convBySession) } }
+      ? { files: { unread: await unreadFiles(query, convBySession) } }
       : {}),
   }
 }

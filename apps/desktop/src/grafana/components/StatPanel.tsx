@@ -1,5 +1,6 @@
 import { formatValue } from '../format'
 import { statFontSize } from '../statFontSize'
+import { lastNumeric } from '../table'
 import { useElementSize } from '../useElementSize'
 
 import type { DataFrame } from '../types'
@@ -24,22 +25,4 @@ export function StatPanel({ frames, unit }: Props) {
       </div>
     </div>
   )
-}
-
-function lastNumeric(frames: DataFrame[]): number | null {
-  for (const f of frames) {
-    const numField = f.fields.find((x) => x.type === 'number')
-
-    if (!numField) continue
-    for (let i = numField.values.length - 1; i >= 0; i--) {
-      const v = numField.values[i]
-
-      if (v == null) continue
-      const n = Number(v)
-
-      if (Number.isFinite(n)) return n
-    }
-  }
-
-  return null
 }

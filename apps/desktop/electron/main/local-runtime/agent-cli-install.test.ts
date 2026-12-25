@@ -228,42 +228,8 @@ test(
   },
 )
 
-test(
-  "An npm install lands where the agent is looked for, even when npm's own prefix is not on PATH",
-  { skip: process.platform === 'win32' },
-  async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'npm-'))
-
-    try {
-      const home = path.join(dir, 'home')
-      const bin = path.join(dir, 'bin')
-      const npm = path.join(bin, 'npm')
-
-      mkdirSync(home)
-      mkdirSync(bin)
-      // An npm whose default prefix is outside PATH, like a version manager's.
-      writeFileSync(
-        npm,
-        [
-          '#!/bin/sh',
-          `prefix=${JSON.stringify(path.join(dir, 'node'))}`,
-          'while [ $# -gt 0 ]; do [ "$1" = --prefix ] && prefix=$2; shift; done',
-          'mkdir -p "$prefix/bin" && printf "#!/bin/sh\\n" > "$prefix/bin/codebuddy" && chmod 755 "$prefix/bin/codebuddy"',
-        ].join('\n'),
-      )
-      chmodSync(npm, 0o755)
-      const env = { HOME: home, PATH: `${bin}:/usr/bin:/bin` }
-
-      await installAgentCli('codebuddy', env)
-      assert.equal(findAgentCli('codebuddy', env), path.join(home, '.local', 'bin', 'codebuddy'))
-    } finally {
-      rmSync(dir, { recursive: true, force: true })
-    }
-  },
-)
-
 // The real npm, against a registry on this machine: nothing leaves it, and nothing is installed outside the
-// temporary directory. It is the install-then-look-up path the fake npm above only imitates.
+// temporary directory.
 test(
   "The real npm installs CodeBuddy where Desktop finds it, with npm's own prefix off PATH",
   { skip: process.platform === 'win32' || !onPathCmd('npm') },

@@ -105,8 +105,6 @@ export function useLarkSettings(
       })
   }
 
-  // `load` is kicked from the effect below, so the "now loading" flip it used
-  // to do lives here instead.
   useResetOnKey(`${teamId}|${String(refreshKey)}`, () => setLoading(true))
 
   useEffect(() => {

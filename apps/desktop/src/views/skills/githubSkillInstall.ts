@@ -1,4 +1,4 @@
-import type { GithubSkillPreview } from '../../api/plan-types.ts'
+import type { GithubSkillPreview } from '../../../shared/types/plan-types.ts'
 
 /** The install route accepts at most this many names per request. */
 export const MAX_INSTALL_NAMES = 50

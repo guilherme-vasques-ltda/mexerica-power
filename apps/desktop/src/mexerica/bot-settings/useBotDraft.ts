@@ -124,7 +124,9 @@ export function useBotDraft(teamId: string, bot: string, title: string, savedIns
       }
       setEdits({})
     } catch (error) {
-      toast.apiError(t('Could not save Bot'), error)
+      toast.apiError(t('Could not save Bot'), error, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       inFlight.current = false
       setSaving(false)

@@ -8,7 +8,6 @@ import {
   decodeCatalog,
   platformAnnounced,
 } from '../../../shared/mexerica/plugin-catalog.ts'
-import { pluginRequest } from './request.ts'
 
 const plugin = {
   id: 'mexerica.capy',
@@ -87,12 +86,4 @@ test('an item with an origin or state this app does not know is left out, the ca
 test('paths are fixed GETs under the versioned prefix and encode the team', () => {
   assert.equal(capabilitiesPath('t/1'), '/mexerica-plugins/v1/t%2F1/capabilities')
   assert.equal(catalogPath('team'), '/mexerica-plugins/v1/team/catalog')
-})
-
-test('contract, app N-1 side: the old operations keep their route and body', () => {
-  assert.deepEqual(pluginRequest('team', { kind: 'list' }), {
-    method: 'POST',
-    path: '/mexerica-plugins/team?services=capy,devin,cursor,paradev,t3,cloudroom',
-    body: { kind: 'list' },
-  })
 })

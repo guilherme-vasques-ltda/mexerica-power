@@ -15,8 +15,6 @@ import type { InspectQueuedJobFn } from './session-delivery-lookup'
 
 export { buildSessionDeliveryKey } from './delivery-store'
 export {
-  defaultInspectQueuedJob,
-  defaultReconcileProducerConflict,
   findAdmittedDeliveryForBot,
   reconcileFailedDurableEnqueue,
 } from './session-delivery-lookup'
@@ -201,7 +199,6 @@ export async function markSessionDeliveryAdmitted(
   deliveryId: string,
   sessionId: string,
   leaseToken: string,
-  status: 'dispatched' | 'confirmed' = 'dispatched',
 ): Promise<boolean> {
   const res = await botDispatchDeliveries().updateOne(
     {
@@ -210,7 +207,7 @@ export async function markSessionDeliveryAdmitted(
       leaseToken,
     },
     {
-      $set: { status, updatedAt: new Date() },
+      $set: { status: 'dispatched', updatedAt: new Date() },
       $unset: { leaseExpiresAt: '', leaseToken: '' },
     },
   )

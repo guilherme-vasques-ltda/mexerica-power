@@ -1,5 +1,6 @@
 import { logError } from '@/lib/observability'
 
+import { eventFromDoc } from './append'
 import { GENESIS_SEGMENT_HASH } from './segment'
 
 import type { JournalDoc } from './append'
@@ -118,14 +119,7 @@ export async function collectUnsealedEvents(
         })
         break
       }
-      const {
-        sessionId: _sessionId,
-        _id,
-        contentHot: _contentHot,
-        ...event
-      } = doc as JournalDoc & { _id?: unknown }
-
-      collected.push(event as AuditEvent)
+      collected.push(eventFromDoc(doc))
       expected += 1
     }
   }
@@ -150,16 +144,7 @@ export async function eventsForCoverage(
         `cannot rebuild pending segment: ${range.sessionId} [${String(range.fromSeq)},${String(range.toSeq)}] has ${String(docs.length)} rows`,
       )
     }
-    for (const doc of docs) {
-      const {
-        sessionId: _sessionId,
-        _id,
-        contentHot: _contentHot,
-        ...event
-      } = doc as JournalDoc & { _id?: unknown }
-
-      events.push(event as AuditEvent)
-    }
+    events.push(...docs.map(eventFromDoc))
   }
 
   return events

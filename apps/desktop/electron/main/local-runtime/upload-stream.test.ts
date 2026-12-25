@@ -49,7 +49,7 @@ test('closing a stream aborts an upload and suppresses late results', async () =
     started = resolve
   })
   let complete: (value: never) => void = () => {}
-  const stream = new LocalUploadStream((_team, _session, _entries, _post, _label, uploadSignal) => {
+  const stream = new LocalUploadStream((_team, _session, _entries, _post, uploadSignal) => {
     signal = uploadSignal
     started()
 

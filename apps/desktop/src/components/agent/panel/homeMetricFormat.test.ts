@@ -6,7 +6,6 @@ import {
   formatDuration,
   formatHours,
   metricSize,
-  metricTitle,
   roundSensibly,
   runtimeShares,
   workdays,
@@ -36,11 +35,6 @@ test('the trend compares with the period before, if it had any', () => {
   assert.equal(changePercent(15, 10), 50)
   assert.equal(changePercent(5, 10), -50)
   assert.equal(changePercent(5, 0), null)
-})
-
-test('every kind of metric card has a title', () => {
-  assert.equal(metricTitle('streak'), 'Streak')
-  assert.equal(metricTitle('runtime-mix'), 'AIs used')
 })
 
 test('a card with one line under its number is a row shorter', () => {

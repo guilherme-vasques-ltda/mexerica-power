@@ -66,7 +66,7 @@ import { ChannelTitlebar } from './ChannelTitlebar'
 import { GroupBotDetails } from './GroupBotDetails'
 import { OnboardingConnectorActions } from './OnboardingConnectorActions'
 import { openChannelAtPost } from './postJump'
-import { sendingPost, stillSending } from './sendingPosts'
+import { sendingPost } from './sendingPosts'
 import { toolApprovalRows } from './toolApprovalRows'
 import { useBotChatCards } from './useBotChatCards'
 import { useBotChatQuestions } from './useBotChatQuestions'
@@ -77,6 +77,7 @@ import { useBotChatFallback, useBotChatReconcile } from './useBotWork'
 import { useChannel } from './useChannel'
 import { useChannelViewSeed } from './useChannelViewSeed'
 import { useNamedBot } from './useNamedBot'
+import { useSendingPosts } from './useSendingPosts'
 import { useStickToBottom } from './useStickToBottom'
 
 import type { AgentMessageReply, AgentPersistedMessage, AgentTimelineEvent } from '../../api'
@@ -159,7 +160,6 @@ export function ChannelPane({
   const unsent = useRef<{ key: string; id: string } | null>(null)
   const externalPending = useRef(false)
   const externalRequest = useRef<{ stamp: string; id: string } | undefined>(undefined)
-  const [sending, setSending] = useState<AgentPersistedMessage[]>([])
   const [replying, setReplying] = useState<ComposerQuote | null>(null)
   const [composer, setComposer] = useState<HTMLDivElement | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -197,9 +197,7 @@ export function ChannelPane({
   useBotDesktops(teamId, channelId, bot, botState, botOwned)
   useRememberBotCommands(controls.runtimeControl?.value?.id, botState?.commands)
   const stored = detail?.messages ?? EMPTY_MESSAGES
-  const pending = stillSending(stored, sending)
-
-  if (pending !== sending) setSending(pending)
+  const { pending, ...sending } = useSendingPosts({ userId: user.id, teamId, channelId }, stored)
   const messages = useMemo(
     () => (pending.length === 0 ? stored : [...stored, ...pending]),
     [stored, pending],
@@ -351,7 +349,9 @@ export function ChannelPane({
 
       return true
     } catch (error) {
-      toast.apiError(t('Could not send the message'), error)
+      toast.apiError(t('Could not send the message'), error, {
+        fallback: t('Check your connection and try again.'),
+      })
 
       return false
     } finally {
@@ -376,10 +376,9 @@ export function ChannelPane({
     unsent.current = { key, id }
     stickToBottom()
     setReplying(null)
-    setSending((posts) => [
-      ...posts,
-      sendingPost(id, text, user, files?.optimisticPart(), mentions, reply),
-    ])
+    const post = sendingPost(id, text, user, files?.optimisticPart(), mentions, reply)
+
+    sending.add(post)
     try {
       const upload = files ? (await files.runUpload()).groupId : undefined
 
@@ -393,14 +392,17 @@ export function ChannelPane({
         reply?.excerpt && reply.id ? { messageId: reply.id, text: reply.text } : reply?.id,
       )
     } catch (error) {
-      setSending((posts) => posts.filter((post) => post.id !== id))
-      toast.apiError(t('Could not send the message'), error)
+      sending.drop(post)
+      toast.apiError(t('Could not send the message'), error, {
+        fallback: t('Check your connection and try again.'),
+      })
       if (!options?.confirm)
         giveBack(text, { filePaths: paths, mentions, unsent: { key, id, reply } })
       setReplying((current) => current ?? reply ?? null)
 
       return false
     }
+    sending.took(post)
     unsent.current = null
     refresh()
 
@@ -413,6 +415,7 @@ export function ChannelPane({
     messages,
     user.id,
     detail && !detail.readOnly ? (text) => void postDraft(text, []) : undefined,
+    stored,
   )
   // Mexerica: a sent plugin plan is a line of the chat; one waiting for confirmation stays below.
   const pluginPlans = useChannelPluginPlans(

@@ -36,11 +36,8 @@ const runFile = promisify(execFile)
 // OpenCode names an MCP tool `<server>_<tool>`. The `nuphos-tools` ones the Claude Code session
 // runs without asking (its settings.json allowlist) run here too, and so do the computer and
 // Vault tools, which the backend asks about itself for a runtime like this one, so that each
-// call gets one card. The provider skills the backend names as unselected for this
-// conversation (NUPHOS_HIDDEN_SKILLS) are denied, which also leaves them out of OpenCode's
-// skill list, as the Claude Code session already does. OpenCode applies the last rule that
-// matches, with the permission keys in the order each first appears across its config layers,
-// this one read last. These rules set only the top-level map: a wildcard key such as `*` that
+// call gets one card. OpenCode applies the last rule that matches, with the permission keys in
+// the order each first appears across its config layers, this one read last. These rules set only the top-level map: a wildcard key such as `*` that
 // follows them in a config read before (the global or the workspace opencode.json) still
 // decides them, and so does an agent's own `permission`. Each skill name is an OpenCode
 // pattern, and a numeric one sorts before the other skill rules; provider skill names are
@@ -65,8 +62,7 @@ const RULES = {
   'nuphos-tools_vault_get': 'allow',
 }
 
-export function openCodePermissions(env, hiddenSkills = '') {
-  const hidden = String(hiddenSkills).split(',').filter(Boolean)
+export function openCodePermissions(env) {
   let config = {}
   try {
     const parsed = JSON.parse(env.OPENCODE_CONFIG_CONTENT || '{}')
@@ -77,15 +73,6 @@ export function openCodePermissions(env, hiddenSkills = '') {
   for (const [key, action] of Object.entries(RULES)) {
     delete permission[key]
     permission[key] = action
-  }
-  if (hidden.length) {
-    const skill =
-      typeof permission.skill === 'string' ? { '*': permission.skill } : { ...permission.skill }
-    for (const name of hidden) {
-      delete skill[name]
-      skill[name] = 'deny'
-    }
-    permission.skill = skill
   }
   return { OPENCODE_CONFIG_CONTENT: JSON.stringify({ ...config, permission }) }
 }

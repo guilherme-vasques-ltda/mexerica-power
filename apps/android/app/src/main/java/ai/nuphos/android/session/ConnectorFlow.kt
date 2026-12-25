@@ -2,7 +2,9 @@
 package ai.nuphos.android.session
 
 import ai.nuphos.android.BuildConfig
+import ai.nuphos.android.R
 import ai.nuphos.android.model.ConnectorCatalog
+import ai.nuphos.android.model.Words
 import java.net.URI
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
@@ -26,7 +28,7 @@ object ConnectorCallback {
             .singleOrNull()?.getOrNull(1)?.let { URLDecoder.decode(it, StandardCharsets.UTF_8) }
     }.getOrNull()
     fun validate(value: String, pending: ConnectorPending, now: Long): ConnectorReturn {
-        fun invalid() = ConnectorReturn.Invalid("Authorization return is invalid or expired. Refresh connections and try again.")
+        fun invalid() = ConnectorReturn.Invalid(Words(R.string.fixed_connector_return_invalid))
         val uri = runCatching { URI(value) }.getOrNull() ?: return invalid()
         val provider = ConnectorCatalog.named(pending.provider) ?: return invalid()
         if (uri.scheme != BuildConfig.PUBLIC_SCHEME || uri.host != provider.callbackHost || uri.userInfo != null || uri.port != -1 || !uri.path.isNullOrEmpty() || uri.fragment != null || now >= pending.expiresAt) return invalid()
@@ -38,7 +40,7 @@ object ConnectorCallback {
         }.getOrNull() ?: return invalid()
         fun single(key: String) = query[key]?.singleOrNull()
         if (single("state") != pending.state || query.values.any { it.size > 1 }) return invalid()
-        if (query.containsKey("error")) return ConnectorReturn.Invalid("Provider authorization was not completed. Refresh connections before trying again.")
+        if (query.containsKey("error")) return ConnectorReturn.Invalid(Words(R.string.fixed_connector_auth_incomplete))
         if (provider.key == "github") {
             val action = single("setup_action") ?: "install"
             val rawId = single("installation_id") ?: return invalid()

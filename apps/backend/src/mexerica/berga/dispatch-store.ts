@@ -7,7 +7,7 @@ import type { BergaRequestView } from './dispatch-view'
 import type { BergaOutcomeKind } from './step-outcome'
 import type { BergaUntil, StoredRepeat } from './until/types'
 
-export type { BergaRequestView, BergaStepOutcomeView } from './dispatch-view'
+export type { BergaRequestView } from './dispatch-view'
 
 export type BergaScope = { teamId: string; userId: string }
 
@@ -108,6 +108,8 @@ export type BergaRequestDoc = {
   stepsHash: string
   locale: string
   title: string
+  /** The owner's stop points the asking turn was under; every step's job is under them too. */
+  stopPoints?: string[]
   status: BergaRequestStatus
   steps: StoredStep[]
   createdAt: Date

@@ -1,14 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
-  CONVERSATION_LIFECYCLE_EXAMPLE,
   CONVERSATION_LIFECYCLE_STATES,
   CONVERSATION_WAKE_REASONS,
   MAX_CONVERSATION_SNOOZE_MS,
 } from './contract'
 import { ConversationLifecycleInputError, lifecycleOf, planLifecycleUpdate } from './lifecycle'
-
-import type { ConversationLifecycle } from './contract'
 
 describe('conversation lifecycle projection', () => {
   const now = new Date('2026-12-20T12:00:00.000Z')
@@ -17,23 +14,11 @@ describe('conversation lifecycle projection', () => {
     const lifecycle = lifecycleOf({}, 'alice', now)
 
     expect(lifecycle).toEqual({ settledAt: null, snoozedUntil: null, wokeReason: null })
-    expect(Object.keys(lifecycle).sort((a, b) => a.localeCompare(b))).toEqual(
-      Object.keys(CONVERSATION_LIFECYCLE_EXAMPLE.lifecycle).sort((a, b) => a.localeCompare(b)),
-    )
   })
 
-  test('follows the fixed contract fixture', () => {
-    const example = CONVERSATION_LIFECYCLE_EXAMPLE.lifecycle as ConversationLifecycle
-
-    expect(typeof example.settledAt).toBe('string')
-    expect(example.snoozedUntil).toBeNull()
-    expect(example.wokeReason).toBeNull()
+  test('keeps the fixed states and wake reasons', () => {
     expect(CONVERSATION_LIFECYCLE_STATES).toEqual(['active', 'settled', 'snoozed'])
     expect(CONVERSATION_WAKE_REASONS).toEqual(['approval', 'question', 'failed'])
-    expect(CONVERSATION_LIFECYCLE_EXAMPLE.activeAutomations).toEqual({
-      loops: expect.any(Number),
-      triggers: expect.any(Number),
-    })
   })
 
   test('is per viewer and hides an expired snooze', () => {

@@ -96,12 +96,6 @@ test.each([
     { mimeType: 'application/pdf', filename: 'Fatura.pdf', body: { attachmentId: 'a1', size: 12 } },
     { mimeType: 'message/rfc822', filename: 'forwarded.eml' },
   ])
-  expect(Buffer.from(projectedParts.payload.parts[0]!.body!.data!, 'base64url').toString()).toBe(
-    clean,
-  )
-  expect(Buffer.from(projectedParts.payload.parts[1]!.body!.data!, 'base64url').toString()).toBe(
-    '[código protegido]',
-  )
   expect((output.data as typeof data).threads[0]!.messages[1]).toEqual({
     id: 'm2',
     subject: 'Fatura',

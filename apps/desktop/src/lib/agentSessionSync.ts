@@ -3,14 +3,8 @@
  * the tab's history) and the one the Agent panel is actually showing.
  *
  * Both sides can move — the URL on navigation, the panel on "new chat" / open
- * recent / close — so the rule is stated once, here, as a pure decision. It
- * used to be nested `if`s inside the panel, where the case that matters most
- * was invisible: an open is *asynchronous*, so between "the URL asked for
- * conversation X" and "the panel is showing X" the panel shows nothing, and a
- * re-render in that window looked exactly like "the user closed the chat".
- * The panel then published null, which navigated the workspace tab to Agent
- * Home and pushed that into the tab's history — which is why Back from a chat
- * opened off a list returned Home instead of the list.
+ * recent / close — so the rule is stated once, here, as a pure decision. An open
+ * is asynchronous: an in-flight one must not read as the user closing the chat.
  */
 export type SessionSyncInput = {
   /** What the workspace wants shown. `undefined` = the panel is uncontrolled. */

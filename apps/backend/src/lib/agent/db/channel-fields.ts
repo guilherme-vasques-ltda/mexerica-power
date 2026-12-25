@@ -30,8 +30,6 @@ export type ChannelFields = {
   agentReadIndex?: Record<string, number>
   /** The last person's post each agent was woken again to answer, and how many times, by session id. */
   agentReminders?: Record<string, { index: number; count: number }>
-  /** @deprecated Pre-0.180 record, kept only so old documents still type; no longer written. */
-  agentRemindedIndex?: Record<string, number>
   /** Each other member's read marker, by user id, like the owner's `readSeq`. */
   memberReadSeq?: Record<string, number>
   /** Mexerica (MEP-1774): each other member's own unread mark, by user id. */

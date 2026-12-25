@@ -4,16 +4,6 @@ export const MAX_ATTACHMENTS = 10
 
 export type AttachmentKind = 'img' | 'vid' | 'aud' | 'arq'
 
-export type TaggedAttachment = {
-  tag: string
-  kind: AttachmentKind
-  name: string
-  mimeType: string
-  size: number
-  dataUrl?: string
-  file?: File
-}
-
 const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)$/i
 const VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v|mkv|avi)$/i
 const AUDIO_EXT_RE = /\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i

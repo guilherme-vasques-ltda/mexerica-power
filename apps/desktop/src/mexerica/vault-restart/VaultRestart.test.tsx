@@ -40,12 +40,12 @@ Object.assign(dom, {
     vaultRestartStart: async (method: string) => {
       calls.push(['start', method])
 
-      return { steps: ['password'], done: false }
+      return { steps: ['password'] }
     },
     vaultRestartAnswer: async (answers: object) => {
       calls.push(['answer', answers])
 
-      return { steps: [], done: true }
+      return { steps: [] }
     },
     vaultRestartEmailCode: async () => {},
     vaultRestartFinish: async (endOthers: boolean) => {

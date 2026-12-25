@@ -1,9 +1,8 @@
-import { randomInt } from 'node:crypto'
-
 import { Service } from '@volcengine/openapi'
 
 import { SWEEP_READ_TIMEOUT_MS } from './aliyun'
 import { assertCloudRegion } from './cloud-region'
+import { withRateLimitRetry } from './rate-limit-retry'
 
 /**
  * Short-lived credentials used for VKE/ECS calls, obtained via OIDC web-identity
@@ -66,17 +65,6 @@ export function isVolcAuthError(e: unknown): boolean {
 }
 
 /**
- * The AccessKey itself is wrong (bad id or secret) — distinct from a valid key
- * that merely lacks a permission. Only this should fail credential
- * verification; any other business response proves the request authenticated.
- */
-export function isVolcInvalidCredential(e: unknown): boolean {
-  return /InvalidAccessKey|SignatureDoesNotMatch|InvalidSecurityToken|InvalidCredential|AuthFailure/i.test(
-    volcErrorCode(e),
-  )
-}
-
-/**
  * The gateway rejects service/region pairs where the service isn't offered
  * ("The requested endpoint is invalid or does not match the requested service
  * or region."). During a sweep across the account's ECS regions this is
@@ -97,22 +85,8 @@ export function isVolcRateLimit(e: unknown): boolean {
 }
 
 /** Retry a call on Volcengine throttling — exponential backoff with jitter. */
-export async function withVolcRateLimitRetry<T>(fn: () => Promise<T>, attempts = 6): Promise<T> {
-  let lastErr: unknown
-
-  for (let i = 0; i < attempts; i++) {
-    try {
-      return await fn()
-    } catch (e) {
-      lastErr = e
-      if (!isVolcRateLimit(e) || i === attempts - 1) throw e
-      const backoff = 300 * 2 ** i + randomInt(400)
-
-      await new Promise((r) => setTimeout(r, Math.min(backoff, 4000)))
-    }
-  }
-  throw lastErr
-}
+export const withVolcRateLimitRetry = <T>(fn: () => Promise<T>): Promise<T> =>
+  withRateLimitRetry(isVolcRateLimit, fn)
 
 /**
  * Signed caller for one Volcengine service in one region, via the

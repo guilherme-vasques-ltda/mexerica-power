@@ -5,7 +5,7 @@ import type { RelayAppMessage, RelayCallRequest, RelayEvent } from '../relay-con
 import type { CallAudio } from './audio'
 import type { CallEnd, CallState } from './state'
 
-export type { CallEnd, CallPhase, CallState } from './state'
+export type { CallEnd, CallState } from './state'
 
 /** The window's side of the main process: the session token and the socket stay there. */
 export type CallBridge = {

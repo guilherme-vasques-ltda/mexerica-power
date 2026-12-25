@@ -202,7 +202,3 @@ export function fencedSource(content: string, language: string): string {
 
   return `${fence}${language}\n${content}\n${fence}`
 }
-
-export function artifactLineCount(content: string): number {
-  return content.split('\n').length
-}

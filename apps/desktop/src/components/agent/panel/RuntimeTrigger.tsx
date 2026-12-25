@@ -81,14 +81,12 @@ export function RuntimeTrigger({
   unavailable,
   loading,
   asField,
-  hero,
   inComposer,
   open,
   label,
   title,
 }: RuntimeControl & {
   asField?: boolean
-  hero: boolean
   inComposer?: boolean
   open: boolean
   label: string
@@ -97,13 +95,9 @@ export function RuntimeTrigger({
   const control = { value, options, unavailable }
 
   if (inComposer && value) return <ComposerRuntime control={control} open={open} />
-  const size = hero ? 'h-8 px-2.5' : 'h-7 px-2'
   const classes = asField
     ? clsx(fieldClass, 'flex h-9 min-w-0 items-center gap-1.5 overflow-hidden')
-    : clsx(
-        size,
-        'flex min-w-0 max-w-fit grow basis-24 items-center gap-1.5 overflow-hidden rounded-full text-[12px] text-secondary',
-      )
+    : 'flex h-7 px-2 min-w-0 max-w-fit grow basis-24 items-center gap-1.5 overflow-hidden rounded-full text-[12px] text-secondary'
 
   return (
     <MenuTrigger

@@ -195,15 +195,6 @@ enum BotVoiceValue: Equatable, Sendable {
         }
     }
 
-    /// Whether the area does anything for the Bot: off reads and calls are explicit, never swapped.
-    var enabled: Bool {
-        switch self {
-        case .readAloud(let read): read.enabled
-        case .live(let live): live.enabled
-        case .tools(let tools): tools.transcription || tools.translation
-        }
-    }
-
     var json: [String: Any] {
         switch self {
         case .readAloud(let read):
@@ -469,7 +460,7 @@ enum BotVoiceChange {
     /// so a change made elsewhere meanwhile is refused by the server instead of read with other settings.
     static func speech(botId: String, text: String, ifRevision: String, reserveRevision: String?) -> [String: Any] {
         var fields: [String: Any] = ["botId": botId, "text": text, "ifRevision": ifRevision]
-        fields.merge(VoiceReserve.jsonMarks(revision: reserveRevision, inForce: reserveRevision != nil)) { _, new in new }
+        fields.merge(VoiceReserve.jsonMarks(revision: reserveRevision)) { _, new in new }
         return fields
     }
 

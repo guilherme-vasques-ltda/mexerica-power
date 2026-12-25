@@ -30,7 +30,6 @@ function run(overrides: Record<string, unknown> = {}, tabOverrides: Partial<Tab>
   } as Tab
 
   decide(
-    {} as Parameters<typeof Decide>[0],
     {
       streamId: 'stream',
       pendingText: '',

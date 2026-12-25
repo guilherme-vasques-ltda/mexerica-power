@@ -1,6 +1,6 @@
 // The Bot's Calendly tools (MEP-1286), served by this server: the key never leaves it. A Bot of
-// the person uses them in any of the person's conversations and automations, on the accounts the
-// person allowed it, with the permissions chosen for it there.
+// the person uses them when the person asks in their own chat with it, and in the Jobs under it, on
+// the accounts the person allowed it, with the permissions chosen for it there.
 import { z } from 'zod'
 
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
@@ -8,16 +8,19 @@ import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logEvent } from '@/lib/observability'
 
+import { directChat, directChatDefaults, PROJECT_BOT } from '../google-calendar/direct-chat'
 import { currentEntry } from '../official-mcp/membership'
 
 import { calendlyActionDefinitions, calendlyActionRuns } from './action-tools'
 import { calendlyAvailable } from './availability'
 import { accountView, accountsOf } from './connections'
 import { availableTimesFor, createSingleUseLink, eventTypesFor } from './event-types'
+import { askedPrivately } from './job-request'
 import { allows, eventsFor, meetingFor } from './service'
 
 import type { CalendlyDeps, Owner } from './connections'
 import type { CalendlyActor } from './service'
+import type { DirectChatDeps } from '../google-calendar/direct-chat'
 import type {
   PreviewToolContext,
   PreviewToolModule,
@@ -138,6 +141,7 @@ export type CalendlyToolDeps = {
     teamId?: string
     archivedAt?: unknown
   } | null>
+  direct: DirectChatDeps
   membership: (teamId: string, userId: string) => Promise<number | null>
   calendly: CalendlyDeps
 }
@@ -145,31 +149,41 @@ export type CalendlyToolDeps = {
 const defaults = (): CalendlyToolDeps => ({
   enabled: calendlyAvailable,
   source: credentialSourceOf,
+  direct: directChatDefaults(),
   membership: currentEntry,
   calendly: {},
 })
 
 const NOT_HERE =
-  'Calendly is used only by the person’s own Bots in the person’s own conversations and automations. Nothing was read or changed. Tell the person, in their language.'
+  'Calendly is used only by the person’s own Bots, when the person asks in their own direct chat with the Bot or in a Job under it. Nothing was read or changed. Tell the person, in their language.'
 
 /**
  * Who calls: the person who owns the conversation runs this turn, is still in the team, and the
- * conversation's credentials are one of their Bots. The Bot is the actor; its permissions are
- * checked on each account.
+ * conversation's credentials are one of their Bots. In the Bot's own conversation the person has to
+ * be the one asking, as with their calendar, and so for what a Job under it does. The Bot is the
+ * actor; its permissions are checked on each account.
  */
 export async function calendlyCaller(
   ctx: PreviewToolContext,
-  deps: Pick<CalendlyToolDeps, 'source' | 'membership'>,
+  deps: Pick<CalendlyToolDeps, 'source' | 'direct' | 'membership'>,
 ): Promise<CalendlyCaller | { problem: string }> {
   const owner = ctx.conversationOwnerUserId ?? ctx.userId
 
-  if (ctx.bergaRole || ctx.userId !== owner) return { problem: NOT_HERE }
+  if (ctx.bergaRole === 'leader' || ctx.userId !== owner) return { problem: NOT_HERE }
   const membership = await deps.membership(ctx.teamId, owner)
 
   if (membership === null) return { problem: NOT_HERE }
   const source = await deps.source(ctx.sessionId)
 
   if (!source || source.archivedAt || source.userId !== owner || source.teamId !== ctx.teamId) {
+    return { problem: NOT_HERE }
+  }
+  if (source.sessionId === ctx.sessionId) {
+    const direct = await directChat(ctx, deps.direct)
+
+    if ('problem' in direct)
+      return { problem: direct.problem === PROJECT_BOT ? PROJECT_BOT : NOT_HERE }
+  } else if (!(await askedPrivately(ctx, source.sessionId))) {
     return { problem: NOT_HERE }
   }
 

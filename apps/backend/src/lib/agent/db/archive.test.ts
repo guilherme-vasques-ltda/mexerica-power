@@ -7,8 +7,6 @@ import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 import { restoreArchivedConversation, setConversationArchived } from './archive'
 import { archiveConversationAs } from './member-archive'
 
-import type * as dbActual from '@/lib/db'
-
 const by = { source: 'user', userId: 'u' } as const
 
 // The sessions whose tokens each archive revoked.
@@ -193,7 +191,6 @@ describe('setConversationArchived', () => {
     await setConversationArchived('root', false, by)
 
     expect(['root', 'child', 'grandchild'].map(archived)).toEqual([false, false, true])
-    // The thread that stays archived keeps its revoked tokens revoked.
   })
 
   test('a restore retried after a failed write still restores the tree', async () => {

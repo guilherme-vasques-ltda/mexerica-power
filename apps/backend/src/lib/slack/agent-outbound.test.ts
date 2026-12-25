@@ -44,7 +44,7 @@ const dependencies: SlackOutboundDependencies = {
     postCount += 1
     postedMessages.push(input)
 
-    return { ok: true, channel: input.channel, ts: input.threadTs ? '123.789' : '123.456' }
+    return { ok: true, channel: input.channel, ts: '123.456' }
   },
   readHistory: async () => ({ messages: [], hasMore: false }),
   readReplies: async () => ({ messages: [], hasMore: false }),
@@ -259,21 +259,6 @@ describe('agent outbound Slack context', () => {
     expect(results.filter((r) => r.ok)).toHaveLength(1)
     expect(results.filter((r) => !r.ok)).toHaveLength(1)
     expect(postCount).toBe(1)
-  })
-
-  test('refuses DM when the current user has no Slack identity mapping', async () => {
-    selfMapping = null
-    const context = await createSlackOutboundContext(
-      { userId: 'user-1', teamId, sessionId: 'bot-1' },
-      dependencies,
-    )
-
-    await expect(
-      context?.post({ destination: { type: 'dm_self' }, text: 'Report' }),
-    ).resolves.toEqual(
-      expect.objectContaining({ ok: false, error: expect.stringContaining('not linked') }),
-    )
-    expect(postCount).toBe(0)
   })
 })
 

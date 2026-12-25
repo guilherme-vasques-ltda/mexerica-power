@@ -228,16 +228,12 @@ enum Visualize {
 /// milliseconds, and at least `gap` since the last action it was allowed.
 struct TapGate {
     private let now: () -> Int
-    private let window: Int
-    private let gap: Int
+    private static let window = 1500
+    private static let gap = 800
     private var tappedAt: Int?
     private var actedAt: Int?
 
-    init(now: @escaping () -> Int, window: Int = 1500, gap: Int = 800) {
-        self.now = now
-        self.window = window
-        self.gap = gap
-    }
+    init(now: @escaping () -> Int) { self.now = now }
 
     mutating func tap() { tappedAt = now() }
 
@@ -246,8 +242,8 @@ struct TapGate {
         let at = now()
         let tapped = tappedAt
         tappedAt = nil
-        guard let tapped, at - tapped <= window else { return false }
-        if let actedAt, at - actedAt < gap { return false }
+        guard let tapped, at - tapped <= Self.window else { return false }
+        if let actedAt, at - actedAt < Self.gap { return false }
         actedAt = at
         return true
     }

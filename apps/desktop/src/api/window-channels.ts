@@ -9,16 +9,11 @@ import type {
   BotImportStart,
   BotImportTarget,
   BotTemplate,
-  StarterBotOptions,
 } from './bot-import-types'
 
 /** Channels: places where people and agents talk. */
 export type WindowChannelsApi = {
   agentGetBotImportStatus(target: BotImportTarget, id: string): Promise<BotImportPreview>
-  agentPreviewStarterBot(
-    target: BotImportTarget,
-    options: StarterBotOptions,
-  ): Promise<BotImportPreview>
   agentChooseBotImport(
     target: BotImportStart,
     newCopy?: boolean | string,

@@ -27,7 +27,12 @@ export function TencentCvmInstancesView({
   const { pollTick } = useWorkspaceTab()
   const { items, loading, error } = useResourceList(loader, refreshKey, onLoading, { pollTick })
 
-  const filtered = applyFilter(items, filter, (i) => `${i.instanceId} ${i.name}`)
+  const filtered = applyFilter(
+    items,
+    filter,
+    (i) =>
+      `${i.instanceId} ${i.name} ${i.publicIp ?? ''} ${i.privateIp ?? ''} ${i.instanceType} ${i.region} ${i.zone} ${i.state}`,
+  )
 
   useEffect(() => {
     onCount(filtered.length)

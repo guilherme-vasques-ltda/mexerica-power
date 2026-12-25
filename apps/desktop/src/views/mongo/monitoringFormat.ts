@@ -30,7 +30,6 @@ export const RANGE_OPTIONS = [
 
 export const INTERVAL_OPTIONS = [15, 30, 60] as const
 
-// The first series takes the data color (design tokens); the rest stay distinct hues.
 // One data hue stepped down in strength, then a text tone, as ChartPlot does.
 export const CHART_COLORS = [
   'rgb(var(--color-data-1))',

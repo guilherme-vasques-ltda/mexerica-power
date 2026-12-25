@@ -3,7 +3,8 @@ import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { agentLog } from './agent-log.ts'
-import { inDatabase } from './agent-sign-in-scenarios.ts'
+import { poster } from './channel-helpers.ts'
+import { inDatabase } from './database.ts'
 import { artifacts, until } from './processes.ts'
 
 import type { Scenario } from './ui.ts'
@@ -15,6 +16,7 @@ export const channelRestartScenarios: Scenario[] = [
     name: 'a Bot whose agent host restarts mid-answer answers once back, with no couldn’t-reply record',
     run: async (page, stack) => {
       const channelId = agentLog(stack).find((entry) => entry.event === 'channel')?.detail ?? ''
+      const post = poster(stack)
       const release = join(artifacts, 'release')
       const woken = () => agentLog(stack).filter((entry) => entry.event === 'channel').length
       // When the chat's couldn't-reply records written after `since` were written.
@@ -32,19 +34,8 @@ export const channelRestartScenarios: Scenario[] = [
       rmSync(release, { force: true })
       const since = new Date().toISOString()
       const before = woken()
-      const response = await fetch(
-        `${stack.apiUrl}/agent/conversations/${channelId}/channel-messages`,
-        {
-          method: 'POST',
-          headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
-          body: JSON.stringify({
-            teamId: stack.teamId,
-            text: 'Hold on E2E_DELIVERY:hold-restarted',
-          }),
-        },
-      )
 
-      if (!response.ok) throw new Error(`Posting failed: ${String(response.status)}`)
+      await post('Hold on E2E_DELIVERY:hold-restarted')
       // The Bot is answering, and waits: its host restarts under that turn.
       await until('the Bot to start answering', async () => woken() > before, 60_000)
       await stack.restartAgentHost()

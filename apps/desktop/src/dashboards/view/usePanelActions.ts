@@ -65,9 +65,6 @@ export function usePanelActions({
     [teamId, selectedId, loadDetail, viewRange],
   )
 
-  // `PanelCard` is memoized and take `() => void` props;
-  // these adapters drop the promise exactly like passing the async callback
-  // did, without handing the children a new identity every render.
   const onExecutePanel = useCallback(
     (panel: DashboardPanel) => void executePanel(panel),
     [executePanel],
@@ -117,7 +114,9 @@ export function usePanelActions({
         setEditor(null)
         await loadDetail(selectedId)
       } catch (err) {
-        toast.apiError(t('Could not save panel'), err)
+        toast.apiError(t('Could not save panel'), err, {
+          fallback: t('Check your connection and try again.'),
+        })
       } finally {
         setSaving(false)
       }

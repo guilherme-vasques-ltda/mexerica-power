@@ -52,7 +52,9 @@ export function BrowserCodeEntry({
     try {
       await onSubmit(code.trim())
     } catch (cause) {
-      toast.apiError(t('Could not send the code'), cause)
+      toast.apiError(t('Could not send the code'), cause, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setSubmitting(false)
     }

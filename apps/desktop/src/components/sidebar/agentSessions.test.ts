@@ -23,7 +23,8 @@ mock.module('../../api.ts', {
 
 const { createQueryClient } = await import('../../lib/query/client.ts')
 const { queryKeys } = await import('../../lib/query/keys.ts')
-const { agentSessionsQuery, removeChat, restoreChat } = await import('./agentSessions.ts')
+const { agentSessionsQuery, removeChat, restoreChat, retitleChat, setChatInstructions } =
+  await import('./agentSessions.ts')
 
 const chat = (sessionId: string, lastActiveAt: string) =>
   ({ sessionId, lastActiveAt }) as AgentConversation
@@ -69,6 +70,21 @@ test('Undo lists the chat again at once, in activity order, before any listing h
   older.resolve([chat('x', '3'), chat('y', '2'), chat('z', '1')])
   await settle()
   assert.deepEqual(list.ids(), ['x', 'y', 'z'])
+  list.stop()
+  list.client.clear()
+})
+
+test('a cached lifecycle probe, which holds a page, does not break the list changes', async () => {
+  const list = await shown([])
+  const probeKey = [...queryKeys.agentSessions('t'), 'lifecycle-probe']
+  const page: Page = { conversations: [], nextCursor: null }
+
+  list.client.setQueryData(probeKey, page)
+  await removeChat(list.client, 't', 'a')
+  await restoreChat(list.client, 't', chat('a', '1'))
+  await retitleChat(list.client, 't', 'a', 'New name')
+  await setChatInstructions(list.client, 't', 'a', 'New instructions')
+  assert.deepEqual(list.client.getQueryData(probeKey), page)
   list.stop()
   list.client.clear()
 })

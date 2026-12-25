@@ -22,7 +22,6 @@ const tabWith = (messages: Message[]): Tab =>
     streamId: 'stream',
     streamStartedAt: null,
     error: null,
-    autoResumeAttempts: 0,
     historyBaseIndex: 0,
     readOnly: false,
   }) as unknown as Tab

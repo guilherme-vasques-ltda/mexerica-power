@@ -252,7 +252,6 @@ export function useComposerState({
     pasteItems,
     setPasteItems,
     imageThumbs,
-    setImageThumbs,
     hasEditorContent,
     isEmpty,
     canCompleteSuggestion,

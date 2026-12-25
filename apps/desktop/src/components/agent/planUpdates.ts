@@ -34,20 +34,13 @@ export function usePlan(
   planId: string | null | undefined,
   teamId: string | undefined,
   options?: UsePlanOptions,
-  // Optional snapshot the caller already has (e.g. the Plans library row).
-  // Used to seed the state instantly on id change so switching plans never
-  // shows the previous plan's stale content nor a loading flash — the network
-  // poll just refreshes it in the background.
-  initial?: Plan | null,
 ): { plan: Plan | null; loading: boolean } {
   const keepPolling = options?.keepPolling ?? false
-  const [plan, setPlan] = useState<Plan | null>(() =>
-    planId && initial?.id === planId ? initial : null,
-  )
+  const [plan, setPlan] = useState<Plan | null>(null)
   const [pollRevision, setPollRevision] = useState(0)
-  const [loading, setLoading] = useState(() => Boolean(planId) && initial?.id !== planId)
+  const [loading, setLoading] = useState(() => Boolean(planId))
 
-  // Every re-run of the poll effect below restarts from the caller's snapshot
+  // Every re-run of the poll effect below restarts from the plan already held
   // for THIS id (or null), so a previous plan's data never carries across an id
   // switch. Doing it during render keeps that stale frame from being painted.
   const runKey = `${planId ?? ''}|${teamId ?? ''}|${keepPolling ? '1' : '0'}|${String(pollRevision)}`
@@ -56,7 +49,7 @@ export function usePlan(
   if (runKey !== seededRunKey) {
     setSeededRunKey(runKey)
     if (planId) {
-      const seed = plan?.id === planId ? plan : initial?.id === planId ? initial : null
+      const seed = plan?.id === planId ? plan : null
 
       setPlan(seed)
       setLoading(!seed)

@@ -398,11 +398,3 @@ test('while silenced only a Bot waiting is told, and nothing held back comes lat
   tell('finished')
   assert.deepEqual(titles(), ['needs_you', 'finished'])
 })
-
-test('no more than 50 notifications are kept alive', () => {
-  const behind = win(false)
-
-  windows.push(behind)
-  for (let i = 0; i < 60; i++) stopped(behind)
-  assert.equal(FakeNotification.shown.length, 60)
-})

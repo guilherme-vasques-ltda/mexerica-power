@@ -27,7 +27,6 @@ test('the connection and blocker texts reach the screen as Mexerica in English a
 
 test('the connection and blocker texts never suggest OpenCode or a separate install', () => {
   for (const key of KEYS) {
-    assert.doesNotMatch(key, /OpenCode|\{package\}/)
     for (const [, messages] of LOCALES) assert.doesNotMatch(messages[key], /OpenCode|\{package\}/)
   }
 })

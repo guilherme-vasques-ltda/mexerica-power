@@ -205,17 +205,6 @@ test('a Bot dropped on a Session or on My Bots is moved; one this list does not 
   await view.unmount()
 })
 
-test('the hint closes for good', async () => {
-  sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: ['a'] }]
-  const view = await render()
-
-  assert.equal(view.container.textContent?.includes('Drag a Bot onto a Session'), false)
-  dom.localStorage.setItem('mexerica.sessions.hint.t1', 'dismissed')
-  await view.draw()
-  assert.equal(view.container.textContent?.includes('Drag a Bot onto a Session'), false)
-  await view.unmount()
-})
-
 test('a Session’s menu offers rename, open or close, and delete', async () => {
   sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: ['a'] }]
   const view = await render()

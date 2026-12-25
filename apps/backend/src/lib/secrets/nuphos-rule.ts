@@ -12,6 +12,7 @@
 // a URL scheme) is bounded, and the values, which only consume, are not.
 
 import { percentAsSpace } from '@/mexerica/secrets/escaped-text'
+import { PROVIDER_SHAPES } from '@/mexerica/secrets/provider-shapes'
 
 import type { SecretLintRuleCreator, SecretLintSourceCode } from '@secretlint/types'
 
@@ -75,6 +76,8 @@ const TOKEN_SHAPES: Shape[] = [
   },
   // Nuphos sign-in sessions (nus_) and CLI tokens (nup_).
   { kind: 'nuphos-token', pattern: /\bnu[ps]_[A-Za-z0-9_-]{20,}/dg },
+  // Supabase access tokens, personal and OAuth, and secret API keys (sb_publishable_ is public).
+  { kind: 'supabase-key', pattern: /\b(?:sbp_(?:oauth_)?|sb_secret_)[A-Za-z0-9_-]{20,}/dg },
   { kind: 'github-token', pattern: /\bgh[pousr]_[A-Za-z0-9]{20,}\b/dg },
   { kind: 'slack-token', pattern: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/dg },
   // InstaBox API keys: `ibk_` and 52 characters (InstaBox's malformed_key docs).
@@ -100,6 +103,7 @@ const TOKEN_SHAPES: Shape[] = [
   { kind: 'openai', pattern: /\bsk-(?:proj|svcacct|admin|None)-[A-Za-z0-9]{32,}/dg },
   { kind: 'anthropic', pattern: /\bsk-ant-[a-z]{2,12}\d{2}-[\w-]{20,}/dg },
   { kind: 'api-key', pattern: /\bsk-or-v\d-[\w-]{20,}/dg },
+  ...PROVIDER_SHAPES,
   // Mexerica: Google API keys and a pasted Bearer value.
   { kind: 'google-api-key', pattern: /\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/dg },
   {

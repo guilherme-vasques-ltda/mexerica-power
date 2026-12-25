@@ -42,8 +42,6 @@ export const NOTIFY_REPEAT_MS = 30 * 60_000
 export const NUDGES_PER_HOUR = 10
 const NUDGES_PER_DAY = 30
 
-export { ASK_OPEN_MS }
-
 /** The ask holding this conversation's sends: only one about the agent it runs on now. */
 export function openSignInRequest(
   conversation: Partial<NudgeConversation> | null | undefined,

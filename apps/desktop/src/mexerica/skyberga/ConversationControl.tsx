@@ -44,14 +44,17 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
       mounted.current = false
     }
   }, [])
-  const dispatchSend = (text: string) => {
+  const dispatchSend = (text: string, sessionId: string) => {
     const result = send(text)
     const fail = () => {
+      // The panel already emptied its box: the words go back there, to send again.
+      host.voice(sessionId, { type: 'transcript', text })
       if (mounted.current) setError(sky('I could not reach Mexerica. Nothing was done.'))
     }
 
     if (typeof result === 'boolean') {
-      setError(result ? null : sky('I could not reach Mexerica. Nothing was done.'))
+      if (result) setError(null)
+      else fail()
 
       return
     }
@@ -92,7 +95,7 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
       case 'close':
         return
       case 'send':
-        dispatchSend(request.text)
+        dispatchSend(request.text, sessionId)
         break
       case 'settings':
         settingsDestination(request.part)

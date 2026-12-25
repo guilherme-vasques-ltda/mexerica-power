@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 
+import { ASK_OPEN_MS } from './db/conversations-list'
 import {
-  ASK_OPEN_MS,
   NOTIFY_REPEAT_MS,
   nudge,
   openSignInRequest,

@@ -3,23 +3,12 @@ import { spawn } from 'node:child_process'
 import { chmodSync, copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** Claude Code installed and signed in on the computer, as fixture-claude.mjs's sign-in leaves it. */
-export const signedIn = (ownerId: string) => (home: string, agentHome: string) => {
-  const bin = join(home, '.local', 'bin')
-  const config = join(agentHome, 'users', ownerId, 'claude-home')
-
-  mkdirSync(bin, { recursive: true })
-  copyFileSync(join(import.meta.dirname, 'fixture-claude.mjs'), join(bin, 'claude'))
-  chmodSync(join(bin, 'claude'), 0o755)
-  mkdirSync(config, { recursive: true })
-  writeFileSync(
-    join(config, '.credentials.json'),
-    JSON.stringify({ claudeAiOauth: { accessToken: 'e2e', subscriptionType: 'max' } }),
-  )
-}
-
 /** Codex as well, ahead of any installed where the suite runs, with the owner's login to link. */
-export function withCodex(bundle: string, bin: string, prepare: ReturnType<typeof signedIn>) {
+export function withCodex(
+  bundle: string,
+  bin: string,
+  prepare: (home: string, agentHome: string) => void,
+) {
   const manifestPath = join(bundle, 'manifest.json')
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { adapters: object }
 

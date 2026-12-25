@@ -1,26 +1,9 @@
 import { z } from 'zod'
 
-import { clampPercent, unavailable } from './runtime-quota-shape'
+import { clampPercent, quotaOf, unavailable } from './runtime-quota-shape'
 
 import type { RuntimeInstance } from './runtime-instances'
 import type { RuntimeQuota, RuntimeQuotaWindow } from './runtime-quota-shape'
-
-function quotaOf(
-  instance: RuntimeInstance,
-  fetchedAt: string,
-  windows: RuntimeQuotaWindow[],
-  plan?: string | null,
-): RuntimeQuota {
-  return {
-    runtimeId: instance.id,
-    provider: instance.provider,
-    fetchedAt,
-    available: windows.length > 0,
-    ...(windows.length ? {} : { reason: 'No usage windows reported' }),
-    ...(plan ? { plan } : {}),
-    windows,
-  }
-}
 
 // `hermes usage --json` (documented, keys stable): one document for the provider
 // Hermes is set to use, with each window's percent used (0-100) and reset time.

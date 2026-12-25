@@ -8,9 +8,6 @@ import { assertAgentMayChange } from '@/mexerica/trigger-guard'
 import { getConversationBySessionId } from './db'
 import { readsConversation } from './db/access'
 
-import type { AgentCredentialAccess } from './db'
-import type { TriggerCredentialMode } from './trigger-credential-access'
-
 /** Every level above `read` belongs to the owner of the Trigger's Task. */
 export type TriggerAccessLevel = 'read' | 'manage' | 'delete'
 
@@ -19,10 +16,6 @@ export type TriggerActorContext = {
   /** Mexerica (MEP-713): the request came from a Bot or a task (agent token or run), not the person. */
   agentCaller?: true
   teamId?: string
-  /** Credential scope explicitly approved by the actor's current Agent session. */
-  credentialAccess?: AgentCredentialAccess
-  /** Set to 'all' to bind the new row to the team's credentials as they stand at each run. */
-  credentialMode?: TriggerCredentialMode
   /**
    * Agent session the mutation originates from. Used to recover the approved
    * credential scope when the caller did not pass it explicitly, so Agent

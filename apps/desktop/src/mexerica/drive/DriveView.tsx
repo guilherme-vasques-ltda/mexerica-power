@@ -57,7 +57,9 @@ export function DriveView(props: Props) {
   const check = useDriveAvailability(!props.rail)
   const browser = useDriveBrowser(props.teamId, props.userId, props.rail === true)
   const loading = props.rail ? browser.loading : check.isPending
-  const available = props.rail ? browser.available : !check.isError && check.data
+  // A check with no answer keeps the list and a half-filled form; an open document closes.
+  const kept = check.data === true && !(check.isError && props.documentId)
+  const available = props.rail ? browser.available : kept
   const retry = props.rail ? browser.refetch : check.refetch
 
   if (loading)

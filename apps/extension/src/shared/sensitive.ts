@@ -66,19 +66,3 @@ export function redactSecretsInText(input: string, maxLen = 12_000): string {
 
   return masked.length > maxLen ? `${masked.slice(0, maxLen)}…` : masked
 }
-
-const SENSITIVE_HEADER_RE =
-  /^(authorization|cookie|set-cookie|x-api-key|x-auth-token|proxy-authorization)$/i
-
-export function sanitizeHeaders(
-  headers: Record<string, string> | undefined,
-): Record<string, string> {
-  if (!headers) return {}
-  const out: Record<string, string> = {}
-
-  for (const [k, v] of Object.entries(headers)) {
-    out[k] = SENSITIVE_HEADER_RE.test(k) ? '[REDACTED]' : String(v).slice(0, 400)
-  }
-
-  return out
-}

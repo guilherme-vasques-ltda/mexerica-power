@@ -105,7 +105,6 @@ export type PlanProgress = {
   done: number
   /** 1-based position of the step being worked on, among the counted steps; null with nothing left. */
   step: number | null
-  current: string | null
   next: string | null
   finished: boolean
 }
@@ -121,7 +120,6 @@ export function planProgress(items: readonly PlanItem[]): PlanProgress {
     total: counted.length,
     done,
     step: at >= 0 ? at + 1 : null,
-    current: at >= 0 ? counted[at].text : null,
     next: next?.text ?? null,
     finished: counted.length > 0 && done === counted.length,
   }

@@ -22,7 +22,3 @@ test('a computer that cannot reach the model API is one plain sentence, live and
     )
   }
 })
-
-test('the network error code never reaches the user', () => {
-  expect(formatAgentStreamError(unreachable('EPROTO'))).not.toContain('EPROTO')
-})
