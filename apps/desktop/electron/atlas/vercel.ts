@@ -1,50 +1,17 @@
-import { withShare } from './binding-access'
 import { call } from './client'
+import { cancelBindingOAuth, listBindings, startBindingOAuth } from './oauth-bindings'
 
+import type { VercelIntegration } from '../../src/types/vercel'
 import type { BindingShare } from './binding-access'
 
-// A Vercel account connected through Composio-managed OAuth. No token ever
-// comes back from the backend; the view carries the Vercel account it reached.
-export type VercelIntegration = {
-  id: string
-  label: string
-  handle: string
-  email: string | null
-  authorizedBy: string
-  createdAt?: string
-}
+export const listVercelIntegrations = (teamId: string) =>
+  listBindings<VercelIntegration>(teamId, 'vercel-integrations', 'integrations')
 
-export type VercelOAuthStart = { authorizeUrl: string; state: string; expiresAt: string }
+export const startVercelOAuth = (teamId: string, share?: BindingShare) =>
+  startBindingOAuth(teamId, 'vercel-integrations', share)
 
-export async function listVercelIntegrations(teamId: string): Promise<VercelIntegration[]> {
-  const data = await call<{ integrations: VercelIntegration[] }>(
-    'GET',
-    `/teams/${teamId}/vercel-integrations`,
-  )
-
-  return data.integrations ?? []
-}
-
-export async function startVercelOAuth(
-  teamId: string,
-  share?: BindingShare,
-): Promise<VercelOAuthStart> {
-  return call<VercelOAuthStart>(
-    'POST',
-    `/teams/${teamId}/vercel-integrations/start-oauth`,
-    withShare({}, share),
-    { retry: false },
-  )
-}
-
-export async function cancelVercelOAuth(teamId: string, state: string): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `/teams/${teamId}/vercel-integrations/start-oauth/${encodeURIComponent(state)}`,
-    undefined,
-    { retry: false },
-  )
-}
+export const cancelVercelOAuth = (teamId: string, state: string) =>
+  cancelBindingOAuth(teamId, 'vercel-integrations', state)
 
 export async function unbindVercelIntegration(
   teamId: string,

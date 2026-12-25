@@ -1,41 +1,12 @@
 import { cfBase } from './cf-dns'
 import { call } from './client'
 
-export type CloudflarePagesDeploymentSummary = {
-  id: string
-  shortId: string | null
-  environment: string | null
-  url: string | null
-  createdOn: string | null
-  modifiedOn: string | null
-  stageName: string | null
-  stageStatus: string | null
-  branch: string | null
-  commitHash: string | null
-  commitMessage: string | null
-}
-
-export type CloudflarePagesProject = {
-  id: string | null
-  name: string
-  subdomain: string | null
-  domains: string[]
-  productionBranch: string | null
-  source: string | null
-  createdOn: string | null
-  latestDeployment: CloudflarePagesDeploymentSummary | null
-}
-
-export type CloudflarePagesDomain = {
-  id: string | null
-  name: string
-  status: string | null
-}
-
-export type CloudflarePagesLogLine = {
-  ts: string | null
-  line: string
-}
+import type {
+  CloudflarePagesDeploymentSummary,
+  CloudflarePagesDomain,
+  CloudflarePagesLogLine,
+  CloudflarePagesProject,
+} from '../../src/types/cloudflare.ts'
 
 export async function listCloudflarePagesProjects(
   teamId: string,

@@ -11,7 +11,8 @@ import {
   safeDestroySocket,
 } from './port-forward-shared'
 
-import type { PortForwardInfo, PortForwardWebSocket } from './port-forward-shared'
+import type { PortForwardInfo } from '../../src/types/navigation.ts'
+import type { PortForwardWebSocket } from './port-forward-shared'
 import type { Writable } from 'node:stream'
 
 export async function startPortForward(

@@ -1,49 +1,24 @@
 import yaml from 'js-yaml'
 
+import {
+  isRecord,
+  pairChips,
+  recordAt,
+  recordsAt,
+  recordStringEntries,
+  stringAt,
+} from '../../lib/k8sDoc.ts'
+
+import type { UnknownRecord } from '../../lib/k8sDoc.ts'
+import type { HealthTone } from '../../lib/k8sHealth'
 import type { OverviewChip } from './shared'
 import type { DetailTarget } from './target'
-import type { HealthTone } from '../../lib/k8sHealth'
-
-type UnknownRecord = Record<string, unknown>
-
-function isRecord(value: unknown): value is UnknownRecord {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function recordAt(value: unknown, key: string): UnknownRecord {
-  if (!isRecord(value)) return {}
-  const next = value[key]
-
-  return isRecord(next) ? next : {}
-}
-
-function stringAt(value: unknown, key: string): string | null {
-  if (!isRecord(value)) return null
-  const next = value[key]
-
-  return typeof next === 'string' ? next : null
-}
 
 function numberAt(value: unknown, key: string): number | null {
   if (!isRecord(value)) return null
   const next = value[key]
 
   return typeof next === 'number' ? next : null
-}
-
-function recordStringEntries(value: unknown): [string, string][] {
-  if (!isRecord(value)) return []
-
-  return Object.entries(value).flatMap(([key, val]) =>
-    typeof val === 'string' ? [[key, val] as [string, string]] : [],
-  )
-}
-
-function pairChips(entries: [string, string][]): OverviewChip[] {
-  return entries.map(([key, value]) => ({
-    label: `${key}: ${value}`,
-    title: `${key}: ${value}`,
-  }))
 }
 
 function selectorChips(selector: UnknownRecord): OverviewChip[] {
@@ -145,12 +120,6 @@ function conditionIsTrue(status: UnknownRecord, type: string) {
   return recordsAt(status, 'conditions').some(
     (condition) => stringAt(condition, 'type') === type && stringAt(condition, 'status') === 'True',
   )
-}
-
-function recordsAt(value: unknown, key: string): UnknownRecord[] {
-  if (!isRecord(value) || !Array.isArray(value[key])) return []
-
-  return value[key].filter(isRecord)
 }
 
 function jobState(spec: UnknownRecord, status: UnknownRecord): JobState | null {

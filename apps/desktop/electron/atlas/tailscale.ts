@@ -1,36 +1,8 @@
 import { withShare } from './binding-access'
 import { call } from './client'
 
+import type { TailscaleDevice, TailscaleOAuthClient } from '../../src/types/infra-integrations.ts'
 import type { BindingShare } from './binding-access'
-
-export type TailscaleSandboxAccess = {
-  enabled: boolean
-  tag: string
-  enabledAt?: string
-}
-
-export type TailscaleOAuthClient = {
-  id: string
-  label: string
-  clientId: string
-  createdAt?: string
-  sandboxAccess?: TailscaleSandboxAccess | null
-}
-
-export type TailscaleDevice = {
-  id: string
-  name: string
-  hostname: string | null
-  os: string | null
-  user: string | null
-  addresses: string[]
-  tags: string[]
-  online: boolean | null
-  authorized: boolean | null
-  createdAt: string | null
-  lastSeen: string | null
-  expiresAt: string | null
-}
 
 export async function listTailscaleClients(teamId: string): Promise<TailscaleOAuthClient[]> {
   const data = await call<{ clients: TailscaleOAuthClient[] }>(

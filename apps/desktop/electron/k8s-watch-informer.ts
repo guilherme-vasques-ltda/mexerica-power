@@ -4,6 +4,7 @@ import {
   refreshContextCredentials,
   translateK8sError,
 } from './k8s'
+import { k8sLib } from './k8s/lib'
 import { STALE_CHECK_MS, credentialRefreshDue, routeWatchError } from './k8s-watch-liveness'
 import {
   restartInformer,
@@ -20,10 +21,10 @@ import {
   scopeKeyFor,
   sendStatus,
 } from './k8s-watch-shared'
-import { k8sLib } from './k8s/lib'
 
+import type { K8sWatchChangeKind } from '../src/api/watch-types.ts'
+import type { InformerEntry, Scope, WatchRow } from './k8s-watch-shared'
 import type * as k8s from '@kubernetes/client-node'
-import type { InformerEntry, Scope, WatchChangeKind, WatchRow } from './k8s-watch-shared'
 
 export async function ensureInformer(scope: Scope): Promise<InformerEntry> {
   const scopeKey = scopeKeyFor(scope)
@@ -125,7 +126,7 @@ export function createInformerEntry(scope: Scope, scopeKey: string): InformerEnt
 export function handleObject(
   entry: InformerEntry,
   obj: k8s.KubernetesObject,
-  kind: WatchChangeKind,
+  kind: K8sWatchChangeKind,
 ) {
   const config = REGISTRY[entry.scope.kind]
   const rowKey = config.keyOf(obj)

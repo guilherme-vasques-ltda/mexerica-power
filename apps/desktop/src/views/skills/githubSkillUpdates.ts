@@ -1,3 +1,5 @@
+import { t } from '../../i18n/index.ts'
+
 import type { GithubSkillUpdate } from '../../api/plan-types.ts'
 
 /** The update route accepts at most this many names per request. */
@@ -5,6 +7,26 @@ export const MAX_UPDATE_NAMES = 50
 
 export const canUpdate = (update: GithubSkillUpdate): boolean =>
   update.status === 'update_available' && !update.problem && Boolean(update.latestCommit)
+
+/** What an update would bring, in words. */
+export function updateStatusText(update: Pick<GithubSkillUpdate, 'status' | 'changes'>): string {
+  if (update.status === 'up_to_date') return t('Up to date')
+  if (update.status === 'source_missing') return t('Source folder no longer exists')
+  const { added, changed, removed } = update.changes
+
+  return t('{added} added, {changed} changed, {removed} removed', {
+    added: String(added.length),
+    changed: String(changed.length),
+    removed: String(removed.length),
+  })
+}
+
+/** One line per file: `+` added, `~` changed and `-` removed. */
+export const changedFileRows = ({ added, changed, removed }: GithubSkillUpdate['changes']) => [
+  ...added.map((f) => `+ ${f}`),
+  ...changed.map((f) => `~ ${f}`),
+  ...removed.map((f) => `- ${f}`),
+]
 
 /** Update all: every skill with an update except those edited in Nuphos. */
 export function defaultUpdateSelection(updates: GithubSkillUpdate[]): string[] {

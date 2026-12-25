@@ -19,6 +19,7 @@ export type PodItem = {
   ready: string
   status: string
   restarts: number
+  /** ISO time of the latest container restart, or null if none. */
   last_restart: string | null
   age: string | null
   node: string | null

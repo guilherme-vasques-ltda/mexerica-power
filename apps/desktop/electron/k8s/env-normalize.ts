@@ -1,31 +1,7 @@
-import type { DeploymentEnvSource } from '../containerEnv'
+import type { DeploymentEnvEntryInput, DeploymentEnvFromInput } from '../../src/types/k8s-core.ts'
 import type * as k8s from '@kubernetes/client-node'
 
-export type DeploymentEnvEntryInput = {
-  name: string
-  source: Exclude<DeploymentEnvSource, 'unknown' | 'fileKeyRef'>
-  value?: string
-  refName?: string
-  key?: string
-  optional?: boolean | null
-  apiVersion?: string
-  fieldPath?: string
-  containerName?: string
-  resource?: string
-  divisor?: string
-}
-
-export type DeploymentEnvFromInput = {
-  source: 'configMapRef' | 'secretRef'
-  name: string
-  prefix?: string
-  optional?: boolean | null
-}
-
-export type DeploymentEnvUpdateInput = {
-  env: DeploymentEnvEntryInput[]
-  envFrom: DeploymentEnvFromInput[]
-}
+export type { DeploymentEnvUpdateInput } from '../../src/types/k8s-core.ts'
 
 function normalizeEnvName(name: string): string {
   const normalized = name.trim()

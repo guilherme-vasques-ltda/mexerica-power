@@ -1,9 +1,9 @@
 import { getClients, withAuthRetry } from './client'
 
-import type { PortForwardPort } from './port-forward-shared'
+import type { PodPort } from '../../src/types/k8s-core.ts'
 import type * as k8s from '@kubernetes/client-node'
 
-export function podPortOptions(pod: k8s.V1Pod): PortForwardPort[] {
+export function podPortOptions(pod: k8s.V1Pod): PodPort[] {
   return (pod.spec?.containers ?? []).flatMap((container) =>
     (container.ports ?? [])
       .filter((port) => !port.protocol || port.protocol === 'TCP')
@@ -15,7 +15,7 @@ export function podPortOptions(pod: k8s.V1Pod): PortForwardPort[] {
   )
 }
 
-export function servicePortOptions(service: k8s.V1Service): PortForwardPort[] {
+export function servicePortOptions(service: k8s.V1Service): PodPort[] {
   return (service.spec?.ports ?? [])
     .filter((port) => !port.protocol || port.protocol === 'TCP')
     .map((port) => ({

@@ -5,21 +5,14 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { mergeIfChanged } from '../../lib/mergeIfChanged'
 
-import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
-import type { WorkspaceInvitationsResult } from './useWorkspaceInvitations'
-import type { WorkspaceShellStateResult } from './useWorkspaceShellState'
-import type { WorkspaceTabSyncResult } from './useWorkspaceTabSync'
-import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
-import type { WorkspaceProps } from './workspaceProps'
+import type {
+  WorkspaceInvitationsArgs,
+  WorkspaceInvitationsResult,
+} from './useWorkspaceInvitations'
 
-type Args = WorkspaceProps &
-  WorkspaceShellStateResult &
-  WorkspaceActiveTabResult &
-  WorkspaceTabSyncResult &
-  WorkspaceTeamsResult &
-  WorkspaceInvitationsResult
+export type WorkspaceTeamResourcesArgs = WorkspaceInvitationsArgs & WorkspaceInvitationsResult
 
-export function useWorkspaceTeamResources(a: Args) {
+export function useWorkspaceTeamResources(a: WorkspaceTeamResourcesArgs) {
   const {
     setAccountsByTeam,
     activeTabId,

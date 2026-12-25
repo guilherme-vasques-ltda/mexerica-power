@@ -1,50 +1,14 @@
 import { appendQuery, call, withAwsRole } from './client'
 
-export type AwsLogGroup = {
-  name: string
-  arn: string | null
-  region: string
-  createdAt: string | null
-  retentionDays: number | null
-  storedBytes: number | null
-  logGroupClass: string | null
-}
+import type {
+  AwsLogGroup,
+  AwsLogGroupEvents,
+  AwsLogSearchOptions,
+  AwsLogSearchResult,
+  AwsLogStreamListing,
+} from '../../src/types/aws-observability.ts'
 
-export type AwsLogEvent = {
-  timestamp: string | null
-  message: string
-  logStreamName: string
-}
-
-export type AwsLogGroupEvents = {
-  events: AwsLogEvent[]
-  searchedStreams: number
-}
-
-export type AwsLogSearchResult = {
-  events: AwsLogEvent[]
-  nextToken: string | null
-}
-
-export type AwsLogStream = {
-  name: string
-  createdAt: string | null
-  firstEventAt: string | null
-  lastEventAt: string | null
-}
-
-export type AwsLogStreamListing = {
-  streams: AwsLogStream[]
-  nextToken: string | null
-}
-
-export type AwsLogSearchOptions = {
-  pattern?: string
-  startTime?: number
-  endTime?: number
-  stream?: string
-  nextToken?: string
-}
+export type { AwsLogSearchOptions } from '../../src/types/aws-observability.ts'
 
 export async function searchAwsLogGroupEvents(
   teamId: string,

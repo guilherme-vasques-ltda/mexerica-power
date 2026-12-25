@@ -1,81 +1,20 @@
-import type { BindingShare } from '../../src/lib/bindingShare'
 import { withShare } from './binding-access'
 import { call } from './client'
 
-export type GitlabBinding = {
-  id: string
-  hostUrl: string
-  accountId: number
-  username: string
-  displayName: string | null
-  avatarUrl: string | null
-  clientId: string
-  isDefaultClient: boolean
-  scope: string
-  accessTokenExpiresAt: string | null
-  createdAt?: string
-}
-
-export type GitlabProject = {
-  id: number
-  name: string
-  pathWithNamespace: string
-  description: string | null
-  defaultBranch: string | null
-  visibility: 'private' | 'internal' | 'public'
-  webUrl: string
-  archived: boolean
-  lastActivityAt: string | null
-}
-
-export type GitlabMergeRequest = {
-  iid: number
-  title: string
-  state: 'opened' | 'closed' | 'merged' | 'locked'
-  draft: boolean
-  author: string | null
-  authorAvatarUrl: string | null
-  labels: string[]
-  createdAt: string
-  updatedAt: string
-  webUrl: string
-  sourceBranch: string
-  targetBranch: string
-}
-
-export type GitlabPipeline = {
-  id: number
-  status: string
-  source: string
-  ref: string | null
-  sha: string
-  webUrl: string
-  createdAt: string
-  updatedAt: string
-}
+import type { BindingShare } from '../../src/lib/bindingShare'
+import type {
+  GitlabBinding,
+  GitlabBindingNamespaces,
+  GitlabMergeRequest,
+  GitlabPipeline,
+  GitlabProject,
+} from '../../src/types/onprem-git.ts'
 
 export type GitlabOAuthStart = {
   authorizeUrl: string
   state: string
   hostUrl: string
   expiresAt: string
-}
-
-export type GitlabNamespace = {
-  kind: 'group' | 'user'
-  id: number
-  name: string
-  fullPath: string
-  avatarUrl: string | null
-  webUrl: string
-  projectCount: number
-}
-
-export type GitlabBindingNamespaces = {
-  bindingId: string
-  hostUrl: string
-  username: string
-  namespaces: GitlabNamespace[]
 }
 
 export async function listGitlabBindings(teamId: string): Promise<GitlabBinding[]> {

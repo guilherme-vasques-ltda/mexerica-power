@@ -123,11 +123,12 @@ export type LocalSkillInfo = {
   updatedAt: string
 }
 
-/** One picked skill after Import from this computer; mirrors main's outcome. */
+/** One picked skill after Import from this computer. */
 export type LocalSkillImportOutcome = {
   id: string
   name: string
   status: 'imported' | 'skipped' | 'failed'
+  /** Why it was skipped or failed. */
   reason?:
     | 'name_taken'
     | 'builtin'
@@ -137,10 +138,13 @@ export type LocalSkillImportOutcome = {
     | 'scan_blocked'
     | 'scan_review'
     | 'scan_incomplete'
+    /** A walk cap stopped before the whole skill was seen. */
     | 'incomplete'
+    /** Larger than agents can load: the runtime would refuse every skill in the store. */
     | 'too_large'
+  /** Object keys written, in upload order. */
   keys: string[]
-  /** Files the store would have rejected for size. */
+  /** Files left behind because the store would reject them for size. */
   tooLarge: string[]
 }
 
@@ -166,6 +170,7 @@ export type LocalSetupResult = {
   }[]
   instruction: 'synced' | 'removed' | 'none' | 'too_long'
   instructionParts: number
+  /** Skills whose upload the store refused, e.g. a reserved name. */
   failed: string[]
   /** The folder each synced skill came from. */
   sources?: Record<string, string>

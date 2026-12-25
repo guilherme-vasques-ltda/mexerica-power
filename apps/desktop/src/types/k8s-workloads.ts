@@ -125,6 +125,7 @@ export type CronJobDetail = {
   failed_jobs_history_limit: number | null
   starting_deadline_seconds: number | null
   jobs: CronJobJobItem[]
+  /** The CronJob was readable but listing its Jobs failed (e.g. RBAC without `jobs`). */
   jobs_error: string | null
 }
 
@@ -150,8 +151,7 @@ export type WorkloadLogLine = {
   message: string
 }
 
-// One options bag for every log read (renderer mirror of electron's LogQuery),
-// so a new knob — sinceSeconds today; follow / grep / container filter later —
+// One options bag for every log read, so a new knob (sinceSeconds today; follow / grep later)
 // never has to thread a positional arg through the IPC chain.
 export type LogQuery = {
   tailLines?: number

@@ -13,45 +13,11 @@ import {
 } from './store/workspaceState'
 import { useWorkspacePane } from './WorkspacePaneContext'
 
-import type { WorkspaceAccountsResult } from './useWorkspaceAccounts'
-import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
-import type { WorkspaceAgentLinksResult } from './useWorkspaceAgentLinks'
-import type { WorkspaceBreadcrumbResult } from './useWorkspaceBreadcrumb'
-import type { WorkspaceChatLinksResult } from './useWorkspaceChatLinks'
-import type { WorkspaceClusterEntryResult } from './useWorkspaceClusterEntry'
-import type { WorkspaceInvitationsResult } from './useWorkspaceInvitations'
-import type { WorkspaceLinkOpenersResult } from './useWorkspaceLinkOpeners'
-import type { WorkspaceNamespacesResult } from './useWorkspaceNamespaces'
-import type { WorkspaceScopeActionsResult } from './useWorkspaceScopeActions'
-import type { WorkspaceShellStateResult } from './useWorkspaceShellState'
-import type { WorkspaceSidebarNavResult } from './useWorkspaceSidebarNav'
-import type { WorkspaceTabSyncResult } from './useWorkspaceTabSync'
-import type { WorkspaceTakeoverResult } from './useWorkspaceTakeover'
-import type { WorkspaceTeamResourcesResult } from './useWorkspaceTeamResources'
-import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
-import type { WorkspaceToolbarResult } from './useWorkspaceToolbar'
-import type { WorkspaceProps } from './workspaceProps'
+import type { WorkspaceChatLinksArgs, WorkspaceChatLinksResult } from './useWorkspaceChatLinks'
 import type { PersistedWorkspaceTab } from '../../app/workspacePersistence'
 import type { WorkspaceTabState } from '../../app/workspaceTabState'
 
-type Args = WorkspaceProps &
-  WorkspaceShellStateResult &
-  WorkspaceActiveTabResult &
-  WorkspaceTabSyncResult &
-  WorkspaceTeamsResult &
-  WorkspaceInvitationsResult &
-  WorkspaceTeamResourcesResult &
-  WorkspaceNamespacesResult &
-  WorkspaceAccountsResult &
-  WorkspaceScopeActionsResult &
-  WorkspaceAgentLinksResult &
-  WorkspaceTakeoverResult &
-  WorkspaceClusterEntryResult &
-  WorkspaceSidebarNavResult &
-  WorkspaceBreadcrumbResult &
-  WorkspaceToolbarResult &
-  WorkspaceLinkOpenersResult &
-  WorkspaceChatLinksResult
+type Args = WorkspaceChatLinksArgs & WorkspaceChatLinksResult
 
 // Remember a closing tab's persistable navigation for ⌘⇧T reopen. The cap
 // keeps the stack from growing unbounded.

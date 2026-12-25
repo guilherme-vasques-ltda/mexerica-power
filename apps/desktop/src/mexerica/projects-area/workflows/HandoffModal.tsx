@@ -6,9 +6,10 @@ import { fieldClass } from '../../../components/ui/input-group'
 import { AppSelect } from '../../../components/ui/select'
 import { t } from '../../../i18n'
 import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
+import { useTeamConversations } from '../useTeamConversations'
 
 import { GUIDANCE_LIMIT } from './contract'
-import { useWorkflowSessions, workflowConversations } from './queries'
+import { workflowConversations } from './queries'
 
 import type { Workflow, WorkflowRun } from './contract'
 
@@ -46,7 +47,7 @@ export function HandoffModal({
   const guidanceId = useId()
   const [chosenId, setChosenId] = useState('')
   const [guidance, setGuidance] = useState(initialGuidance)
-  const sessions = useWorkflowSessions(teamId, true)
+  const sessions = useTeamConversations(teamId, true)
   const current = currentConversation(workflow, run, stageKey)
   const others = workflowConversations(sessions, projectId, userId).filter(
     (row) => row.sessionId !== current,

@@ -1,75 +1,14 @@
 import { call } from './client'
 
-export type SlackChannelMapping = {
-  id: string
-  slackWorkspaceId: string
-  slackChannelId: string
-  teamId: string
-  enabled: boolean
-  createdBy: string
-  createdAt: string
-  updatedAt: string
-  /** The Bot that answers in this channel (#3702), one at most; `mine` if the viewer may remove it. */
-  bots?: SlackChannelBot[]
-}
-
-export type SlackChannelBot = {
-  sessionId: string
-  title?: string
-  avatar: string
-  mine?: boolean
-  ownerName?: string
-}
-
-export type SlackUserMapping = {
-  id: string
-  slackWorkspaceId: string
-  slackUserId: string
-  teamId: string
-  nuphosUserId: string
-  enabled: boolean
-  createdBy: string
-  createdAt: string
-  updatedAt: string
-  slackUser?: {
-    id: string
-    displayName: string
-    matchMethod: 'email' | 'oauth_installer' | 'manual'
-  }
-}
-
-export type SlackOAuthStart = {
-  authorizeUrl: string
-  state: string
-  expiresAt: string
-}
-
-export type SlackConnectionStatus = {
-  configured: boolean
-  connected: boolean
-  installed?: boolean
-  oauthAvailable?: boolean
-  botUserId?: string | null
-  botName?: string
-  slackWorkspaceId?: string
-  slackWorkspaceName?: string
-  error?: string
-}
-
-export type SlackInstallation = {
-  id: string
-  slackTeamId: string
-  slackTeamName: string
-  botUserId: string
-  scope: string
-  createdAt: string
-}
-
-export type SlackChannelOption = {
-  id: string
-  name: string
-  isPrivate: boolean
-}
+import type {
+  SlackChannelBot,
+  SlackChannelMapping,
+  SlackChannelOption,
+  SlackConnectionStatus,
+  SlackInstallation,
+  SlackUserMapping,
+} from '../../src/types/messaging.ts'
+import type { OAuthStart } from './oauth-bindings'
 
 /** The team's connected channels, and the viewer's own Bots they may bring into one. */
 export async function listSlackChannelMappings(
@@ -116,8 +55,8 @@ export async function getSlackInstallation(
   )
 }
 
-export async function startSlackOAuth(teamId: string): Promise<SlackOAuthStart> {
-  return call<SlackOAuthStart>(
+export async function startSlackOAuth(teamId: string): Promise<OAuthStart> {
+  return call<OAuthStart>(
     'POST',
     `/teams/${teamId}/slack-installations/start-oauth`,
     {},

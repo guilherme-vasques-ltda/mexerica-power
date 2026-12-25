@@ -1,76 +1,12 @@
 import { appendQuery, call, withAwsRole } from './client'
 
-export type AwsLambdaFunction = {
-  name: string
-  arn: string
-  region: string
-  runtime: string | null
-  handler: string | null
-  description: string | null
-  memoryMb: number | null
-  timeoutSec: number | null
-  codeSizeBytes: number
-  packageType: string | null
-  architectures: string[]
-  lastModified: string | null
-}
-
-export type AwsLambdaFunctionDetail = AwsLambdaFunction & {
-  roleArn: string | null
-  state: string | null
-  stateReason: string | null
-  lastUpdateStatus: string | null
-  ephemeralStorageMb: number | null
-  environment: Record<string, string>
-  layers: string[]
-  vpcSubnetIds: string[]
-  vpcSecurityGroupIds: string[]
-  logGroup: string
-  codeSha256: string | null
-  version: string | null
-  reservedConcurrency: number | null
-}
-
-export type AwsLambdaMetricSeries = {
-  metricName: string
-  stat: 'Sum' | 'Average' | 'Maximum'
-  unit: string
-  datapoints: { timestamp: string; value: number | null; maximum: number | null }[]
-}
-
-export type AwsLambdaMetricsResponse = {
-  series: AwsLambdaMetricSeries[]
-  periodSec: number
-  startTime: string
-  endTime: string
-}
-
-export type AwsLambdaInvokeResult = {
-  statusCode: number | null
-  functionError: string | null
-  executedVersion: string | null
-  payload: string
-  logTail: string
-}
-
-export type AwsLambdaEventSourceMapping = {
-  uuid: string
-  eventSourceArn: string | null
-  state: string | null
-  batchSize: number | null
-  lastModified: string | null
-}
-
-export type AwsLambdaPolicyTrigger = {
-  principal: string
-  sourceArn: string | null
-  statementId: string | null
-}
-
-export type AwsLambdaTriggers = {
-  eventSourceMappings: AwsLambdaEventSourceMapping[]
-  policyTriggers: AwsLambdaPolicyTrigger[]
-}
+import type {
+  AwsLambdaFunction,
+  AwsLambdaFunctionDetail,
+  AwsLambdaInvokeResult,
+  AwsLambdaTriggers,
+} from '../../src/types/aws-compute.ts'
+import type { AwsLambdaMetricsResponse } from '../../src/types/aws-observability.ts'
 
 export async function invokeAwsLambdaFunction(
   teamId: string,

@@ -5,21 +5,11 @@ import { t } from '../../i18n'
 
 import { selectScope } from './store/workspaceState'
 
-import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
-import type { WorkspaceShellStateResult } from './useWorkspaceShellState'
-import type { WorkspaceTabSyncResult } from './useWorkspaceTabSync'
-import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
-import type { WorkspaceTeamsSyncResult } from './useWorkspaceTeamsSync'
-import type { WorkspaceProps } from './workspaceProps'
+import type { WorkspaceTeamsSyncArgs, WorkspaceTeamsSyncResult } from './useWorkspaceTeamsSync'
 
-type Args = WorkspaceProps &
-  WorkspaceShellStateResult &
-  WorkspaceActiveTabResult &
-  WorkspaceTabSyncResult &
-  WorkspaceTeamsResult &
-  WorkspaceTeamsSyncResult
+export type WorkspaceInvitationsArgs = WorkspaceTeamsSyncArgs & WorkspaceTeamsSyncResult
 
-export function useWorkspaceInvitations(a: Args) {
+export function useWorkspaceInvitations(a: WorkspaceInvitationsArgs) {
   const {
     teams,
     setTeams,

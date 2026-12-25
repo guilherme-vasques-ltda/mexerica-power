@@ -6,8 +6,8 @@ import { useReportLoading } from '../components/useReportLoading'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
 
+import { applyFilter } from './cloud/shared'
 import { useResetOnKey } from './useResetOnKey'
-import { applyFilter } from './zeabur/filter'
 import { ErrorBlock, ResourceTable } from './zeabur/shared'
 
 import type { ZeaburProject, ZeaburServer } from '../types'

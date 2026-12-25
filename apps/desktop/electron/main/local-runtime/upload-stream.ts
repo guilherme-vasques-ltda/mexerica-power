@@ -6,35 +6,23 @@ import { collectEntries } from '../../fileTransfer/local-entries.ts'
 import { uploadEntriesIndividually } from '../../fileTransfer/upload-entries.ts'
 import { isOpenedVaultFile } from '../../mexerica/vault-masks.ts'
 
-import type { SocketEvent, SocketLike } from './tunnel-client.ts'
+import { LocalStream } from './local-stream.ts'
+
 import type { PostTransfer } from '../../fileTransfer/types.ts'
 
 /** The uploader's create/finalize calls travel on this authenticated stream.
  * Signed URLs never leave the trusted uploader/backend pair. No local login
  * is borrowed: the backend owns the requesting conversation's transfer scope. */
-export class LocalUploadStream implements SocketLike {
-  readyState = 0
+export class LocalUploadStream extends LocalStream {
   private started = false
   private readonly abort = new AbortController()
-  private readonly listeners = new Map<string, Set<(event: SocketEvent) => void>>()
   private reply?: (value: unknown) => void
 
   private readonly upload: typeof uploadEntriesIndividually
 
   constructor(upload = uploadEntriesIndividually) {
+    super()
     this.upload = upload
-    queueMicrotask(() => {
-      if (this.readyState !== 0) return
-      this.readyState = 1
-      this.emit('open', {})
-    })
-  }
-
-  addEventListener(type: string, listener: (event: SocketEvent) => void): void {
-    const listeners = this.listeners.get(type) ?? new Set()
-
-    listeners.add(listener)
-    this.listeners.set(type, listeners)
   }
 
   send(raw: string): void {
@@ -104,17 +92,9 @@ export class LocalUploadStream implements SocketLike {
     this.close()
   }
 
-  close(): void {
-    if (this.readyState === 3) return
-    this.readyState = 3
+  protected override release(): void {
     this.abort.abort()
     this.reply?.({ error: 'closed' })
     this.reply = undefined
-    this.emit('close', { code: 1000 })
-    this.listeners.clear()
-  }
-
-  private emit(type: string, event: SocketEvent): void {
-    for (const listener of this.listeners.get(type) ?? []) listener(event)
   }
 }

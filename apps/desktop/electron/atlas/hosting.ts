@@ -1,74 +1,14 @@
 import { call } from './client'
 import { fetchKubeconfig } from './clusters'
 
-export type ZeaburProvider = {
-  providerId: string
-  zeaburId: string
-  kind: 'user' | 'team'
-  name: string
-  createdAt?: string
-}
-
-export type ZeaburProject = {
-  id: string
-  name: string
-  status: string | null
-  region: string | null
-  createdAt: string | null
-}
-
-export type ZeaburServer = {
-  id: string
-  name: string
-  status: string | null
-  region: string | null
-  createdAt: string | null
-  ip?: string | null
-  sshPort?: number | null
-  sshUsername?: string | null
-  isOnline?: boolean | null
-  vmStatus?: string | null
-  sshAvailable?: boolean | null
-  latency?: number | null
-  totalCPU?: number | null
-  usedCPU?: number | null
-  totalMemory?: number | null
-  usedMemory?: number | null
-  totalDisk?: number | null
-  usedDisk?: number | null
-  warnings?: string[]
-}
-
-export type LinodeInstance = {
-  id: number
-  label: string
-  region: string
-  type: string
-  status: string
-  ipv4: string[]
-  ipv6: string | null
-  created: string | null
-}
-
-export type HetznerServer = {
-  id: number
-  name: string
-  status: string
-  serverType: string
-  location: string
-  ipv4: string | null
-  ipv6: string | null
-  created: string | null
-}
-
-export type LkeCluster = {
-  id: number
-  label: string
-  region: string
-  k8s_version: string
-  status: string
-  created: string | null
-}
+import type {
+  HetznerServer,
+  LinodeInstance,
+  LkeCluster,
+  ZeaburProject,
+  ZeaburProvider,
+  ZeaburServer,
+} from '../../src/types/infra-integrations.ts'
 
 export async function listZeaburProviders(teamId: string): Promise<ZeaburProvider[]> {
   const data = await call<{ providers: ZeaburProvider[] }>(

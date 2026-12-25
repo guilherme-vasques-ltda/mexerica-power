@@ -5,8 +5,10 @@ import type {
   DatabaseChangeRequestInput,
   DatabaseConnection,
   DatabaseConnectionInput,
-  DatabaseQueryAudit,
-} from './database-types'
+} from '../../src/types/database.ts'
+import type { DatabaseQueryAudit } from '../../src/types/mongo-monitoring.ts'
+
+export type { DatabaseChangeRequestInput, DatabaseConnectionInput } from '../../src/types/database'
 
 export async function listDatabaseConnections(teamId: string): Promise<DatabaseConnection[]> {
   const data = await call<{ connections: DatabaseConnection[] }>(

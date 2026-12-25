@@ -1,7 +1,10 @@
 import { cfBase } from './cf-dns'
 import { call } from './client'
 
-import type { CloudflareR2ObjectListing, CloudflareR2ObjectPreview } from './cf-r2'
+import type {
+  CloudflareR2ObjectListing,
+  CloudflareR2ObjectPreview,
+} from '../../src/types/cloudflare.ts'
 
 export async function listCloudflareR2Objects(
   teamId: string,

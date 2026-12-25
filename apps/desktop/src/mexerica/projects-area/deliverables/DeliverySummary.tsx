@@ -10,9 +10,10 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 import { deliverySummarySession } from '../model'
+import { useTeamConversations } from '../useTeamConversations'
 
 import { openDeliverablesPage } from './navigation'
-import { deliverablesListQuery, useDeliverablesEnabled, useDeliverySessions } from './queries'
+import { deliverablesListQuery, useDeliverablesEnabled } from './queries'
 import {
   conversationCanAskDeliverables,
   newestWalkthrough,
@@ -117,7 +118,7 @@ export function DeliverableSummaryAction({
   item: Pick<DeliverableSummary, 'kind' | 'projectId' | 'source'>
 } & Look) {
   const sessionId = item.kind === 'walkthrough' ? undefined : item.source.sessionId
-  const sessions = useDeliverySessions(teamId, Boolean(sessionId))
+  const sessions = useTeamConversations(teamId, Boolean(sessionId))
 
   if (!sessionId) return null
   const conversation = sessions?.find((row) => row.sessionId === sessionId)

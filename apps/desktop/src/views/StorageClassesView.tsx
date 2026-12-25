@@ -1,14 +1,14 @@
-import { useCallback, useEffect } from 'react'
+import { useEffect } from 'react'
 
-import { Age } from '../components/Age'
 import { Table } from '../components/Table'
 import { useReportLoading } from '../components/useReportLoading'
 import { useRequiredKubeContext } from '../hooks/useKubeContext'
 import { useWatchedList } from '../hooks/useWatchedList'
 import { t } from '../i18n'
-import { useK8sResourceRowMenu } from '../lib/k8sResourceActions'
+import { useK8sKindRowMenu } from '../lib/k8sResourceActions'
 import { AGE_DESC_SORT } from '../lib/tableSort'
-import { useWorkspaceRowLink } from '../lib/workspaceRowLink'
+
+import { ageColumn } from './k8sColumns'
 
 import type { StorageClassItem } from '../types'
 
@@ -43,19 +43,7 @@ export function StorageClassesView({ filter, refreshKey, onSelect, onCount, onLo
     onCount(filtered.length)
   }, [filtered.length, onCount])
 
-  const { linkForRow } = useWorkspaceRowLink()
-  const getRowLink = useCallback(
-    (r: StorageClassItem) =>
-      linkForRow({
-        target: { kind: 'StorageClass', namespace: null, name: r.name },
-      }),
-    [linkForRow],
-  )
-  const getDeleteTarget = useCallback(
-    (r: StorageClassItem) => ({ kind: 'StorageClass', namespace: null, name: r.name }),
-    [],
-  )
-  const { onRowContextMenu, menu } = useK8sResourceRowMenu(getRowLink, getDeleteTarget)
+  const { onRowContextMenu, menu } = useK8sKindRowMenu<StorageClassItem>('StorageClass')
 
   if (error) {
     return (
@@ -115,17 +103,7 @@ export function StorageClassesView({ filter, refreshKey, onSelect, onCount, onLo
             sortAccessor: (r) => r.volume_binding_mode,
             render: (r) => <span className="text-secondary">{r.volume_binding_mode}</span>,
           },
-          {
-            key: 'age',
-            header: t('Age'),
-            width: 100,
-            sortAccessor: (r) => r.age ?? '',
-            render: (r) => (
-              <span className="text-tertiary">
-                <Age value={r.age} />
-              </span>
-            ),
-          },
+          ageColumn,
         ]}
       />
     </>

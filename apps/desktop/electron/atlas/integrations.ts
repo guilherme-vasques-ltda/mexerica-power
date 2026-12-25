@@ -1,35 +1,13 @@
 import { withShare } from './binding-access'
 import { call } from './client'
 
+import type {
+  HetznerAccount,
+  LinodeAccount,
+  ResendIntegration,
+  UpstashAccount,
+} from '../../src/types/provider-accounts.ts'
 import type { BindingShare } from './binding-access'
-import type { BindingAccess } from './teams'
-
-export type LinodeAccount = {
-  id: string
-  label: string
-  createdAt?: string
-}
-
-export type HetznerAccount = {
-  id: string
-  label: string
-  createdAt?: string
-}
-
-export type UpstashAccount = {
-  id: string
-  label: string
-  email: string
-  createdAt?: string
-}
-
-export type ResendIntegration = {
-  id: string
-  label: string
-  permission: 'full_access' | 'sending_access'
-  domains?: string[] | null
-  createdAt?: string
-}
 
 export async function listLinodeAccounts(teamId: string): Promise<LinodeAccount[]> {
   const data = await call<{ accounts: LinodeAccount[] }>('GET', `/teams/${teamId}/linode-accounts`)
@@ -137,110 +115,6 @@ export async function unbindUpstashAccount(teamId: string, accountId: string): P
   await call<void>('DELETE', `/teams/${teamId}/upstash-accounts/${accountId}`, undefined, {
     retry: false,
   })
-}
-
-// Binding allow-list ("who on the team may use this credential") for the
-// connectors whose /access endpoints previously had no client at all. Same
-// admin-gated GET/PUT shape as the AWS/GCP pair above.
-export async function getUpstashAccountAccess(
-  teamId: string,
-  accountId: string,
-): Promise<BindingAccess> {
-  return call<BindingAccess>('GET', `/teams/${teamId}/upstash-accounts/${accountId}/access`)
-}
-
-export async function updateUpstashAccountAccess(
-  teamId: string,
-  accountId: string,
-  access: Pick<BindingAccess, 'memberAllowList'>,
-): Promise<BindingAccess> {
-  return call<BindingAccess>('PUT', `/teams/${teamId}/upstash-accounts/${accountId}/access`, access)
-}
-
-export async function getTencentAccountAccess(
-  teamId: string,
-  accountId: string,
-): Promise<BindingAccess> {
-  return call<BindingAccess>('GET', `/teams/${teamId}/tencent-accounts/${accountId}/access`)
-}
-
-export async function updateTencentAccountAccess(
-  teamId: string,
-  accountId: string,
-  access: Pick<BindingAccess, 'memberAllowList'>,
-): Promise<BindingAccess> {
-  return call<BindingAccess>('PUT', `/teams/${teamId}/tencent-accounts/${accountId}/access`, access)
-}
-
-export async function getAliyunAccountAccess(
-  teamId: string,
-  accountId: string,
-): Promise<BindingAccess> {
-  return call<BindingAccess>('GET', `/teams/${teamId}/aliyun-accounts/${accountId}/access`)
-}
-
-export async function updateAliyunAccountAccess(
-  teamId: string,
-  accountId: string,
-  access: Pick<BindingAccess, 'memberAllowList'>,
-): Promise<BindingAccess> {
-  return call<BindingAccess>('PUT', `/teams/${teamId}/aliyun-accounts/${accountId}/access`, access)
-}
-
-export async function getVolcengineAccountAccess(
-  teamId: string,
-  accountId: string,
-): Promise<BindingAccess> {
-  return call<BindingAccess>('GET', `/teams/${teamId}/volcengine-accounts/${accountId}/access`)
-}
-
-export async function updateVolcengineAccountAccess(
-  teamId: string,
-  accountId: string,
-  access: Pick<BindingAccess, 'memberAllowList'>,
-): Promise<BindingAccess> {
-  return call<BindingAccess>(
-    'PUT',
-    `/teams/${teamId}/volcengine-accounts/${accountId}/access`,
-    access,
-  )
-}
-
-export async function getHuaweiAccountAccess(
-  teamId: string,
-  accountId: string,
-): Promise<BindingAccess> {
-  return call<BindingAccess>('GET', `/teams/${teamId}/huawei-accounts/${accountId}/access`)
-}
-
-export async function updateHuaweiAccountAccess(
-  teamId: string,
-  accountId: string,
-  access: Pick<BindingAccess, 'memberAllowList'>,
-): Promise<BindingAccess> {
-  return call<BindingAccess>('PUT', `/teams/${teamId}/huawei-accounts/${accountId}/access`, access)
-}
-
-export async function getBetterStackIntegrationAccess(
-  teamId: string,
-  integrationId: string,
-): Promise<BindingAccess> {
-  return call<BindingAccess>(
-    'GET',
-    `/teams/${teamId}/betterstack-integrations/${integrationId}/access`,
-  )
-}
-
-export async function updateBetterStackIntegrationAccess(
-  teamId: string,
-  integrationId: string,
-  access: Pick<BindingAccess, 'memberAllowList'>,
-): Promise<BindingAccess> {
-  return call<BindingAccess>(
-    'PUT',
-    `/teams/${teamId}/betterstack-integrations/${integrationId}/access`,
-    access,
-  )
 }
 
 export async function unbindResendIntegration(

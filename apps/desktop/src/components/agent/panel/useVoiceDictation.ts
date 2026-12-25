@@ -4,7 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useTeamRole } from '../../../hooks/useTeamRole'
 import { locale, t } from '../../../i18n'
-import { microphoneHelp } from '../../../mexerica/voice/dictationSessionHelpers'
+import {
+  NO_METER,
+  meterStream,
+  microphoneHelp,
+} from '../../../mexerica/voice/dictationSessionHelpers'
 import { openMicrophoneStream } from '../../../mexerica/voice/microphone'
 import {
   useDictationTranscriber,
@@ -18,7 +22,6 @@ import {
   VOICE_PROMPT,
   appendLevel,
   dictationText,
-  levelFromSamples,
   openMicrophone,
   recordingFilename,
   recordingMimeType,
@@ -34,43 +37,6 @@ import { createTakes } from './voiceTakes'
 
 export type VoicePhase =
   { kind: 'idle' } | { kind: 'recording'; startedAt: number } | { kind: 'transcribing' }
-
-/** How often the waveform takes a level, as on iOS. */
-const METER_MS = 60
-
-const noMeter = () => {
-  // No meter to stop.
-}
-
-/**
- * Samples the stream's level every `METER_MS` into `onLevel`, through an
- * `AnalyserNode` on the same stream. Returns what stops it. A context that
- * starts suspended is resumed, or the waveform would stay flat.
- */
-function meterStream(stream: MediaStream, onLevel: (level: number) => void): () => void {
-  const context = new AudioContext()
-
-  if (context.state === 'suspended')
-    context.resume().catch(() => {
-      // The waveform stays flat; the recording itself is unaffected.
-    })
-  const analyser = context.createAnalyser()
-
-  analyser.fftSize = 1024
-  context.createMediaStreamSource(stream).connect(analyser)
-  const samples = new Uint8Array(analyser.fftSize)
-  const id = setInterval(() => {
-    analyser.getByteTimeDomainData(samples)
-    onLevel(levelFromSamples(samples))
-  }, METER_MS)
-
-  return () => {
-    clearInterval(id)
-    context.close().catch(() => {
-      // Already closed: nothing left to release.
-    })
-  }
-}
 
 /**
  * One voice-input take: record, then transcribe and hand the text over.
@@ -185,7 +151,7 @@ export function useVoiceDictation({
     }
     const chunks: Blob[] = []
     const id = takes.begin()
-    let stopMeter = noMeter
+    let stopMeter = NO_METER
 
     setLevels([])
     if (meter) {
@@ -194,7 +160,7 @@ export function useVoiceDictation({
       try {
         stopMeter = meterStream(stream, (level) => setLevels((prev) => appendLevel(prev, level)))
       } catch {
-        stopMeter = noMeter
+        stopMeter = NO_METER
       }
     }
 

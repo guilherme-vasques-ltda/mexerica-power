@@ -1,9 +1,17 @@
 import { call } from './client'
 
-import type { BindingAccess, Team } from './teams'
+import type { BindingAccess } from '../../src/types/k8s-core.ts'
+import type { AtlasTeam } from '../../src/types/team.ts'
 
 /** The binding collections whose member list is edited through the generic routes. */
 const COLLECTIONS = new Set([
+  'aliyun-accounts',
+  'azure-accounts',
+  'betterstack-integrations',
+  'huawei-accounts',
+  'tencent-accounts',
+  'upstash-accounts',
+  'volcengine-accounts',
   'asana-accounts',
   'cloudflare-accounts',
   'figma-integrations',
@@ -59,8 +67,13 @@ export async function updateBindingAccess(
 export async function setTeamBindingShareDefault(
   teamId: string,
   share: 'private' | 'team',
-): Promise<Team> {
-  return call<Team>('PUT', `/teams/${teamId}/binding-share-default`, { share }, { retry: false })
+): Promise<AtlasTeam> {
+  return call<AtlasTeam>(
+    'PUT',
+    `/teams/${teamId}/binding-share-default`,
+    { share },
+    { retry: false },
+  )
 }
 
 /** Who the member connecting a binding shares it with. */

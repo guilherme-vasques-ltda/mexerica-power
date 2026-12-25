@@ -120,45 +120,6 @@ export type WindowIntegrationsApi = {
     share?: BindingShare,
   ): Promise<UpstashAccount>
   atlasUnbindUpstashAccount(teamId: string, accountId: string): Promise<void>
-  atlasGetUpstashAccountAccess(teamId: string, accountId: string): Promise<BindingAccess>
-  atlasUpdateUpstashAccountAccess(
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ): Promise<BindingAccess>
-  atlasGetTencentAccountAccess(teamId: string, accountId: string): Promise<BindingAccess>
-  atlasUpdateTencentAccountAccess(
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ): Promise<BindingAccess>
-  atlasGetAliyunAccountAccess(teamId: string, accountId: string): Promise<BindingAccess>
-  atlasUpdateAliyunAccountAccess(
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ): Promise<BindingAccess>
-  atlasGetVolcengineAccountAccess(teamId: string, accountId: string): Promise<BindingAccess>
-  atlasUpdateVolcengineAccountAccess(
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ): Promise<BindingAccess>
-  atlasGetHuaweiAccountAccess(teamId: string, accountId: string): Promise<BindingAccess>
-  atlasUpdateHuaweiAccountAccess(
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ): Promise<BindingAccess>
-  atlasGetBetterStackIntegrationAccess(
-    teamId: string,
-    integrationId: string,
-  ): Promise<BindingAccess>
-  atlasUpdateBetterStackIntegrationAccess(
-    teamId: string,
-    integrationId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ): Promise<BindingAccess>
   atlasGetTrelloAccess(teamId: string, id: string): Promise<BindingAccess>
   atlasUpdateTrelloAccess(
     teamId: string,
@@ -207,12 +168,6 @@ export type WindowIntegrationsApi = {
   atlasUnbindAzureAccount(teamId: string, accountId: string): Promise<void>
   atlasListAzureClusters(teamId: string, accountId: string): Promise<AtlasCluster[]>
   atlasListAzureRoleAssignments(teamId: string, accountId: string): Promise<AzureRoleAssignment[]>
-  atlasGetAzureAccountAccess(teamId: string, accountId: string): Promise<BindingAccess>
-  atlasUpdateAzureAccountAccess(
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ): Promise<BindingAccess>
   atlasListAliyunAccounts(teamId: string): Promise<AliyunAccount[]>
   atlasGetAliyunOidcInfo(teamId: string): Promise<AliyunOidcInfo>
   atlasBindAliyunAccount(

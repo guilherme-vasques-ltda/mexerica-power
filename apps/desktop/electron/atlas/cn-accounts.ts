@@ -1,34 +1,19 @@
 import { withShare } from './binding-access'
 import { call } from './client'
 
+import type {
+  AliyunAccount,
+  AliyunOidcInfo,
+  AliyunSite,
+  TencentAccount,
+  TencentOidcInfo,
+  TencentSite,
+  VolcengineAccount,
+  VolcengineOidcInfo,
+} from '../../src/types/provider-accounts.ts'
 import type { BindingShare } from './binding-access'
 
-export type TencentSite = 'china' | 'international'
-
-export type TencentAccount = {
-  id: string
-  label: string
-  site: TencentSite
-  roleArn: string
-  createdAt?: string
-}
-
-export type AliyunSite = 'china' | 'international'
-
-export type AliyunAccount = {
-  id: string
-  label: string
-  site: AliyunSite
-  roleArn: string
-  createdAt?: string
-}
-
-export type VolcengineAccount = {
-  id: string
-  label: string
-  roleTrn: string
-  createdAt?: string
-}
+export type { AliyunSite, TencentSite } from '../../src/types/provider-accounts.ts'
 
 type TencentAccountResponse = {
   accountId: string
@@ -51,19 +36,6 @@ export async function listTencentAccounts(teamId: string): Promise<TencentAccoun
     roleArn: a.roleArn,
     createdAt: a.createdAt,
   }))
-}
-
-// OIDC federation details the customer needs to register Nuphos as a CAM OIDC
-// identity provider and pin their role's trust policy: issuer URL, audience
-// (client id), and this team's subject claim.
-export type TencentOidcInfo = {
-  configured: boolean
-  issuer: string
-  audience: string
-  subject: string
-  // Tencent CAM does not auto-fetch the issuer's JWKS — the signing public key
-  // (JWKS JSON) must be pasted when creating the OIDC provider.
-  jwks: string
 }
 
 export async function getTencentOidcInfo(teamId: string): Promise<TencentOidcInfo> {
@@ -125,16 +97,6 @@ export async function listAliyunAccounts(teamId: string): Promise<AliyunAccount[
   }))
 }
 
-// OIDC federation details the customer needs to register Nuphos as a RAM OIDC
-// identity provider and pin their role's trust policy: issuer URL, audience
-// (client id), and this team's subject claim.
-export type AliyunOidcInfo = {
-  configured: boolean
-  issuer: string
-  audience: string
-  subject: string
-}
-
 export async function getAliyunOidcInfo(teamId: string): Promise<AliyunOidcInfo> {
   return call<AliyunOidcInfo>('GET', `/teams/${teamId}/aliyun-accounts/oidc-info`)
 }
@@ -190,16 +152,6 @@ export async function listVolcengineAccounts(teamId: string): Promise<Volcengine
     roleTrn: a.roleTrn,
     createdAt: a.createdAt,
   }))
-}
-
-// OIDC federation details the customer needs to register Nuphos as an IAM OIDC
-// identity provider and pin their role's trust policy: issuer URL, audience
-// (client id), and this team's subject claim.
-export type VolcengineOidcInfo = {
-  configured: boolean
-  issuer: string
-  audience: string
-  subject: string
 }
 
 export async function getVolcengineOidcInfo(teamId: string): Promise<VolcengineOidcInfo> {

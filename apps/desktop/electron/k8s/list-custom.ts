@@ -8,8 +8,8 @@ import {
 } from './rows-custom'
 import { runWithConcurrency } from './utils'
 
+import type { CustomResourceItem } from '../../src/types/k8s-resources.ts'
 import type { ClusterClients } from './client'
-import type { CustomResourceRow } from './rows-custom'
 import type * as k8s from '@kubernetes/client-node'
 
 export function listHelmReleases(context: string, namespace: string | null) {
@@ -77,7 +77,7 @@ async function listCustomResource(
   resource: CustomResourceDescriptor,
   namespace: string | null,
   bestEffort: boolean,
-): Promise<CustomResourceRow[]> {
+): Promise<CustomResourceItem[]> {
   const [group, version] = resource.apiVersion.split('/', 2)
 
   if (!group || !version) {
@@ -130,7 +130,7 @@ export function listCustomResources(context: string, namespace: string | null) {
       if (namespace && !namespaced) continue
       resources.push({ apiVersion: `${group}/${version}`, kind, plural, namespaced })
     }
-    const rows: CustomResourceRow[] = []
+    const rows: CustomResourceItem[] = []
 
     await runWithConcurrency(resources, 12, async (resource) => {
       for (const row of await listCustomResource(customObjectsApi, resource, namespace, true)) {

@@ -1,21 +1,15 @@
 import { servicePortOptions } from './port-forward-options'
 import { ageOf, selectorToString, serviceExternalIps } from './utils'
 
-import type { PortForwardPort } from './port-forward-shared'
+import type {
+  EndpointSliceItem,
+  IngressItem,
+  NetworkPolicyItem,
+} from '../../src/types/k8s-resources.ts'
+import type { ServiceItem } from '../../src/types/k8s-workloads.ts'
 import type * as k8s from '@kubernetes/client-node'
 
-export type ServiceRow = {
-  namespace: string
-  name: string
-  kind: string
-  cluster_ip: string | null
-  external_ips: string[]
-  ports: string[]
-  servicePorts: PortForwardPort[]
-  age: string | null
-}
-
-export function mapServiceRow(svc: k8s.V1Service): ServiceRow {
+export function mapServiceRow(svc: k8s.V1Service): ServiceItem {
   const ports =
     svc.spec?.ports?.map((p) => {
       const proto = p.protocol ?? 'TCP'
@@ -37,16 +31,7 @@ export function mapServiceRow(svc: k8s.V1Service): ServiceRow {
   }
 }
 
-export type IngressRow = {
-  namespace: string
-  name: string
-  class: string
-  hosts: string[]
-  addresses: string[]
-  age: string | null
-}
-
-export function mapIngressRow(ing: k8s.V1Ingress): IngressRow {
+export function mapIngressRow(ing: k8s.V1Ingress): IngressItem {
   const hosts = (ing.spec?.rules ?? []).map((r) => r.host).filter((h): h is string => Boolean(h))
   const lb = ing.status?.loadBalancer?.ingress ?? []
   const addresses = lb.map((l) => l.ip || l.hostname).filter((a): a is string => Boolean(a))
@@ -61,18 +46,7 @@ export function mapIngressRow(ing: k8s.V1Ingress): IngressRow {
   }
 }
 
-export type EndpointSliceRow = {
-  namespace: string
-  name: string
-  address_type: string
-  ports: string[]
-  endpoints: number
-  ready: number
-  service_name: string | null
-  age: string | null
-}
-
-export function mapEndpointSliceRow(es: k8s.V1EndpointSlice): EndpointSliceRow {
+export function mapEndpointSliceRow(es: k8s.V1EndpointSlice): EndpointSliceItem {
   const ports = (es.ports ?? []).map((p) => {
     const proto = p.protocol ?? 'TCP'
 
@@ -93,17 +67,7 @@ export function mapEndpointSliceRow(es: k8s.V1EndpointSlice): EndpointSliceRow {
   }
 }
 
-export type NetworkPolicyRow = {
-  namespace: string
-  name: string
-  pod_selector: string
-  policy_types: string[]
-  ingress_rules: number
-  egress_rules: number
-  age: string | null
-}
-
-export function mapNetworkPolicyRow(np: k8s.V1NetworkPolicy): NetworkPolicyRow {
+export function mapNetworkPolicyRow(np: k8s.V1NetworkPolicy): NetworkPolicyItem {
   return {
     namespace: np.metadata?.namespace ?? '',
     name: np.metadata?.name ?? '',

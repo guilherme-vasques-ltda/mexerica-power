@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { mock, test } from 'node:test'
 
-import type { WorkloadLogEvent } from './log-stream.ts'
+import type { WorkloadLogEvent } from '../../src/api/watch-types.ts'
 import type * as k8s from '@kubernetes/client-node'
-import type { Writable } from 'node:stream'
 import type { WebContents } from 'electron'
+import type { Writable } from 'node:stream'
 
 // One Deployment with one Pod and one container; every follow is recorded so
 // the test can feed it lines and end it the way a dropped connection would.

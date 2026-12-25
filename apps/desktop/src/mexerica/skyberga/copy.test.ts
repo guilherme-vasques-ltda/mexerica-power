@@ -19,7 +19,7 @@ import {
 import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
 import { OPEN_LOCALES, OPEN_PT_BR } from './copy.open.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
-import { SETTINGS_KEYS, SETTINGS_LOCALES } from './copy.settings-locales.ts'
+import { SETTINGS_LOCALES } from './copy.settings-locales.ts'
 import { sky, SKY_PT_BR, skyCount } from './copy.ts'
 
 const here = import.meta.dirname
@@ -126,7 +126,7 @@ test('the Settings page strings exist in all 21 app locales, with no internal na
     const table = SETTINGS_LOCALES[code as keyof typeof SETTINGS_LOCALES]
 
     assert.ok(table, `Missing Settings locale table for ${code}`)
-    for (const key of SETTINGS_KEYS) {
+    for (const key of Object.keys(SETTINGS_LOCALES.es) as (keyof typeof SETTINGS_LOCALES.es)[]) {
       assert.ok(table[key]?.trim(), `${code}: ${key}`)
       assert.deepEqual(placeholders(table[key]), placeholders(key), `${code}: ${key}`)
       assert.equal(
@@ -137,7 +137,7 @@ test('the Settings page strings exist in all 21 app locales, with no internal na
     }
     assert.notEqual(sky('Quick decisions (Jev)', undefined, code), 'Quick decisions (Jev)')
   }
-  for (const key of SETTINGS_KEYS) {
+  for (const key of Object.keys(SETTINGS_LOCALES.es) as (keyof typeof SETTINGS_LOCALES.es)[]) {
     assert.ok(Object.hasOwn(SKY_PT_BR, key), key)
     assert.doesNotMatch(SKY_PT_BR[key], /\bJev\b|Decisions|Realtime/, key)
   }

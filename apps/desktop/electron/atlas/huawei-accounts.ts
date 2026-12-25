@@ -1,16 +1,8 @@
 import { withShare } from './binding-access'
 import { call } from './client'
 
+import type { HuaweiAccount, HuaweiOidcInfo } from '../../src/types/provider-accounts.ts'
 import type { BindingShare } from './binding-access'
-
-export type HuaweiAccount = {
-  id: string
-  label: string
-  domainId: string
-  idpId: string
-  agencyName: string
-  createdAt?: string
-}
 
 type HuaweiAccountResponse = {
   accountId: string
@@ -35,14 +27,6 @@ export async function listHuaweiAccounts(teamId: string): Promise<HuaweiAccount[
     agencyName: a.agencyName,
     createdAt: a.createdAt,
   }))
-}
-
-// What the customer registers on their IAM identity provider.
-export type HuaweiOidcInfo = {
-  configured: boolean
-  issuer: string
-  audience: string
-  subject: string
 }
 
 export async function getHuaweiOidcInfo(teamId: string): Promise<HuaweiOidcInfo> {

@@ -2,35 +2,10 @@ import { podStatusSummary } from './pod-status'
 import { podPortOptions } from './port-forward-options'
 import { ageOf, parseCpu, parseMemory } from './utils'
 
-import type { PortForwardPort } from './port-forward-shared'
+import type { PodItem } from '../../src/types/k8s-core.ts'
 import type * as k8s from '@kubernetes/client-node'
 
 export type PodUsage = { cpu: number; memory: number }
-
-export type PodRow = {
-  namespace: string
-  name: string
-  ports: PortForwardPort[]
-  ready: string
-  status: string
-  restarts: number
-  // ISO timestamp of the most recent container restart (latest
-  // lastState.terminated.finishedAt across containers), or null if none.
-  last_restart: string | null
-  age: string | null
-  node: string | null
-  pod_ip: string | null
-  cpu: number | null
-  memory: number | null
-  cpu_request: number | null
-  memory_request: number | null
-  cpu_limit: number | null
-  memory_limit: number | null
-  // Carried so the renderer can do client-side selector filtering
-  // (workload detail's Pods tab reuses the main Pods view + filters by the
-  // workload's selector against this map).
-  labels: Record<string, string>
-}
 
 // Effective pod resource request matches kube-scheduler: max(sum-of-regular,
 // max-of-init) — init containers run sequentially before regulars, so the
@@ -104,7 +79,7 @@ export function effectivePodResources(pod: k8s.V1Pod): {
   }
 }
 
-export function mapPodRow(pod: k8s.V1Pod, usage?: PodUsage | null): PodRow {
+export function mapPodRow(pod: k8s.V1Pod, usage?: PodUsage | null): PodItem {
   const cs = [
     ...(pod.status?.containerStatuses ?? []),
     ...(pod.status?.initContainerStatuses ?? []),

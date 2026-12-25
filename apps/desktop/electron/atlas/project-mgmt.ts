@@ -1,97 +1,19 @@
-import { withShare } from './binding-access'
 import { call } from './client'
+import {
+  cancelBindingOAuth,
+  listBindings,
+  startBindingOAuth,
+  unbindBinding,
+} from './oauth-bindings'
 
 import type { BindingShare } from '../../src/lib/bindingShare'
-
-export type LinearWorkspace = {
-  id: string
-  label: string
-  workspaceId: string
-  workspaceName: string
-  organizationUrlKey: string | null
-  accountName: string | null
-  scope: string
-  createdAt?: string
-}
-
-export type LinearOAuthStart = {
-  authorizeUrl: string
-  state: string
-  expiresAt: string
-}
-
-export type LinearIssueDetail = {
-  identifier: string
-  title: string
-  description: string | null
-  priority: number
-  priorityLabel: string
-  url: string
-  createdAt: string
-  updatedAt: string
-  state: { name: string; type: string; color: string }
-  assignee: { name: string; avatarUrl: string | null } | null
-  team: { id: string; key: string; name: string; url: string | null }
-  labels: { id: string; name: string; color: string }[]
-  project: string | null
-  cycle: string | null
-  comments: {
-    id: string
-    body: string
-    createdAt: string
-    author: string
-    authorAvatarUrl: string | null
-  }[]
-}
-
-export type JiraSite = {
-  id: string
-  label: string
-  cloudId: string
-  siteName: string
-  siteUrl: string
-  accountName: string | null
-  scope: string
-  createdAt?: string
-}
-
-export type JiraOAuthStart = {
-  authorizeUrl: string
-  state: string
-  expiresAt: string
-}
-
-export type AsanaAccount = {
-  id: string
-  label: string
-  accountGid: string
-  accountName: string | null
-  accountEmail: string | null
-  scope: string
-  createdAt?: string
-}
-
-export type AsanaOAuthStart = {
-  authorizeUrl: string
-  state: string
-  expiresAt: string
-}
-
-export type SentryAccount = {
-  id: string
-  label: string
-  userId: string
-  userName: string | null
-  userEmail: string | null
-  scope: string
-  createdAt?: string
-}
-
-export type SentryOAuthStart = {
-  authorizeUrl: string
-  state: string
-  expiresAt: string
-}
+import type { LinearIssueDetail } from '../../src/types/linear-issue-detail.ts'
+import type {
+  AsanaAccount,
+  JiraSite,
+  LinearWorkspace,
+  SentryAccount,
+} from '../../src/types/onprem-git.ts'
 
 // Aggregated connector inventory (GET /teams/:id/connectors). The full shape
 // is typed renderer-side (TeamConnectorsBundle); electron passes it through —
@@ -124,46 +46,17 @@ export async function listTeamConnectors(teamId: string): Promise<unknown> {
   }
 }
 
-export async function listLinearWorkspaces(teamId: string): Promise<LinearWorkspace[]> {
-  const data = await call<{ workspaces?: LinearWorkspace[] } | LinearWorkspace[]>(
-    'GET',
-    `/teams/${teamId}/linear-workspaces`,
-  )
+export const listLinearWorkspaces = (teamId: string) =>
+  listBindings<LinearWorkspace>(teamId, 'linear-workspaces', 'workspaces')
 
-  if (Array.isArray(data)) return data
+export const startLinearOAuth = (teamId: string, share?: BindingShare) =>
+  startBindingOAuth(teamId, 'linear-workspaces', share)
 
-  return data.workspaces ?? []
-}
+export const cancelLinearOAuth = (teamId: string, state: string) =>
+  cancelBindingOAuth(teamId, 'linear-workspaces', state)
 
-export async function startLinearOAuth(
-  teamId: string,
-  share?: BindingShare,
-): Promise<LinearOAuthStart> {
-  return call<LinearOAuthStart>(
-    'POST',
-    `/teams/${teamId}/linear-workspaces/start-oauth`,
-    withShare({}, share),
-    { retry: false },
-  )
-}
-
-export async function cancelLinearOAuth(teamId: string, state: string): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `/teams/${teamId}/linear-workspaces/start-oauth/${encodeURIComponent(state)}`,
-    undefined,
-    { retry: false },
-  )
-}
-
-export async function unbindLinear(teamId: string, bindingId: string): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `/teams/${teamId}/linear-workspaces/${encodeURIComponent(bindingId)}`,
-    undefined,
-    { retry: false },
-  )
-}
+export const unbindLinear = (teamId: string, bindingId: string) =>
+  unbindBinding(teamId, 'linear-workspaces', bindingId)
 
 export async function getLinearIssue(
   teamId: string,
@@ -176,122 +69,38 @@ export async function getLinearIssue(
   )
 }
 
-export async function listJiraSites(teamId: string): Promise<JiraSite[]> {
-  const data = await call<{ sites?: JiraSite[] } | JiraSite[]>('GET', `/teams/${teamId}/jira-sites`)
+export const listJiraSites = (teamId: string) =>
+  listBindings<JiraSite>(teamId, 'jira-sites', 'sites')
 
-  if (Array.isArray(data)) return data
+export const startJiraOAuth = (teamId: string, share?: BindingShare) =>
+  startBindingOAuth(teamId, 'jira-sites', share)
 
-  return data.sites ?? []
-}
+export const cancelJiraOAuth = (teamId: string, state: string) =>
+  cancelBindingOAuth(teamId, 'jira-sites', state)
 
-export async function startJiraOAuth(
-  teamId: string,
-  share?: BindingShare,
-): Promise<JiraOAuthStart> {
-  return call<JiraOAuthStart>(
-    'POST',
-    `/teams/${teamId}/jira-sites/start-oauth`,
-    withShare({}, share),
-    { retry: false },
-  )
-}
+export const unbindJira = (teamId: string, bindingId: string) =>
+  unbindBinding(teamId, 'jira-sites', bindingId)
 
-export async function cancelJiraOAuth(teamId: string, state: string): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `/teams/${teamId}/jira-sites/start-oauth/${encodeURIComponent(state)}`,
-    undefined,
-    { retry: false },
-  )
-}
+export const listAsanaAccounts = (teamId: string) =>
+  listBindings<AsanaAccount>(teamId, 'asana-accounts', 'accounts')
 
-export async function unbindJira(teamId: string, bindingId: string): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `/teams/${teamId}/jira-sites/${encodeURIComponent(bindingId)}`,
-    undefined,
-    { retry: false },
-  )
-}
+export const startAsanaOAuth = (teamId: string, share?: BindingShare) =>
+  startBindingOAuth(teamId, 'asana-accounts', share)
 
-export async function listAsanaAccounts(teamId: string): Promise<AsanaAccount[]> {
-  const data = await call<{ accounts?: AsanaAccount[] } | AsanaAccount[]>(
-    'GET',
-    `/teams/${teamId}/asana-accounts`,
-  )
+export const cancelAsanaOAuth = (teamId: string, state: string) =>
+  cancelBindingOAuth(teamId, 'asana-accounts', state)
 
-  if (Array.isArray(data)) return data
+export const unbindAsana = (teamId: string, bindingId: string) =>
+  unbindBinding(teamId, 'asana-accounts', bindingId)
 
-  return data.accounts ?? []
-}
+export const listSentryAccounts = (teamId: string) =>
+  listBindings<SentryAccount>(teamId, 'sentry-accounts', 'accounts')
 
-export async function startAsanaOAuth(
-  teamId: string,
-  share?: BindingShare,
-): Promise<AsanaOAuthStart> {
-  return call<AsanaOAuthStart>(
-    'POST',
-    `/teams/${teamId}/asana-accounts/start-oauth`,
-    withShare({}, share),
-    { retry: false },
-  )
-}
+export const startSentryOAuth = (teamId: string, share?: BindingShare) =>
+  startBindingOAuth(teamId, 'sentry-accounts', share)
 
-export async function cancelAsanaOAuth(teamId: string, state: string): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `/teams/${teamId}/asana-accounts/start-oauth/${encodeURIComponent(state)}`,
-    undefined,
-    { retry: false },
-  )
-}
+export const cancelSentryOAuth = (teamId: string, state: string) =>
+  cancelBindingOAuth(teamId, 'sentry-accounts', state)
 
-export async function unbindAsana(teamId: string, bindingId: string): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `/teams/${teamId}/asana-accounts/${encodeURIComponent(bindingId)}`,
-    undefined,
-    { retry: false },
-  )
-}
-
-export async function listSentryAccounts(teamId: string): Promise<SentryAccount[]> {
-  const data = await call<{ accounts?: SentryAccount[] } | SentryAccount[]>(
-    'GET',
-    `/teams/${teamId}/sentry-accounts`,
-  )
-
-  if (Array.isArray(data)) return data
-
-  return data.accounts ?? []
-}
-
-export async function startSentryOAuth(
-  teamId: string,
-  share?: BindingShare,
-): Promise<SentryOAuthStart> {
-  return call<SentryOAuthStart>(
-    'POST',
-    `/teams/${teamId}/sentry-accounts/start-oauth`,
-    withShare({}, share),
-    { retry: false },
-  )
-}
-
-export async function cancelSentryOAuth(teamId: string, state: string): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `/teams/${teamId}/sentry-accounts/start-oauth/${encodeURIComponent(state)}`,
-    undefined,
-    { retry: false },
-  )
-}
-
-export async function unbindSentry(teamId: string, bindingId: string): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `/teams/${teamId}/sentry-accounts/${encodeURIComponent(bindingId)}`,
-    undefined,
-    { retry: false },
-  )
-}
+export const unbindSentry = (teamId: string, bindingId: string) =>
+  unbindBinding(teamId, 'sentry-accounts', bindingId)

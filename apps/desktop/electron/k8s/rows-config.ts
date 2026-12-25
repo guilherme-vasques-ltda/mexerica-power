@@ -1,17 +1,15 @@
 import { ageOf } from './utils'
 
+import type {
+  ConfigMapItem,
+  PersistentVolumeClaimItem,
+  PersistentVolumeItem,
+  SecretItem,
+  StorageClassItem,
+} from '../../src/types/k8s-resources.ts'
 import type * as k8s from '@kubernetes/client-node'
 
-export type ConfigMapRow = {
-  namespace: string
-  name: string
-  keys: number
-  keyNames: string[]
-  immutable: boolean
-  age: string | null
-}
-
-export function mapConfigMapRow(cm: k8s.V1ConfigMap): ConfigMapRow {
+export function mapConfigMapRow(cm: k8s.V1ConfigMap): ConfigMapItem {
   const dataKeys = Object.keys(cm.data ?? {})
   const binaryKeys = Object.keys(cm.binaryData ?? {})
 
@@ -25,16 +23,7 @@ export function mapConfigMapRow(cm: k8s.V1ConfigMap): ConfigMapRow {
   }
 }
 
-export type SecretRow = {
-  namespace: string
-  name: string
-  type: string
-  keys: number
-  keyNames: string[]
-  age: string | null
-}
-
-export function mapSecretRow(s: k8s.V1Secret): SecretRow {
+export function mapSecretRow(s: k8s.V1Secret): SecretItem {
   const dataKeys = Object.keys(s.data ?? {})
 
   return {
@@ -47,16 +36,7 @@ export function mapSecretRow(s: k8s.V1Secret): SecretRow {
   }
 }
 
-export type StorageClassRow = {
-  name: string
-  provisioner: string
-  reclaim_policy: string
-  volume_binding_mode: string
-  is_default: boolean
-  age: string | null
-}
-
-export function mapStorageClassRow(sc: k8s.V1StorageClass): StorageClassRow {
+export function mapStorageClassRow(sc: k8s.V1StorageClass): StorageClassItem {
   return {
     name: sc.metadata?.name ?? '',
     provisioner: sc.provisioner ?? '',
@@ -68,18 +48,7 @@ export function mapStorageClassRow(sc: k8s.V1StorageClass): StorageClassRow {
   }
 }
 
-export type PersistentVolumeRow = {
-  name: string
-  capacity: string | null
-  access_modes: string[]
-  reclaim_policy: string
-  status: string
-  claim: string | null
-  storage_class: string | null
-  age: string | null
-}
-
-export function mapPersistentVolumeRow(pv: k8s.V1PersistentVolume): PersistentVolumeRow {
+export function mapPersistentVolumeRow(pv: k8s.V1PersistentVolume): PersistentVolumeItem {
   const claim = pv.spec?.claimRef
 
   return {
@@ -94,20 +63,9 @@ export function mapPersistentVolumeRow(pv: k8s.V1PersistentVolume): PersistentVo
   }
 }
 
-export type PersistentVolumeClaimRow = {
-  namespace: string
-  name: string
-  status: string
-  volume: string | null
-  capacity: string | null
-  access_modes: string[]
-  storage_class: string | null
-  age: string | null
-}
-
 export function mapPersistentVolumeClaimRow(
   pvc: k8s.V1PersistentVolumeClaim,
-): PersistentVolumeClaimRow {
+): PersistentVolumeClaimItem {
   return {
     namespace: pvc.metadata?.namespace ?? '',
     name: pvc.metadata?.name ?? '',

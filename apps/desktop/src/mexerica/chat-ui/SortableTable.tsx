@@ -1,4 +1,3 @@
-import { Check, Copy, Download, Maximize2 } from 'lucide-react'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   extractTableDataFromElement,
@@ -8,8 +7,7 @@ import {
 } from 'streamdown'
 
 import { Modal } from '../../components/Modal'
-import { IconButton } from '../../components/ui/icon-button'
-import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/menu'
+import { MenuItem } from '../../components/ui/menu'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
@@ -20,6 +18,7 @@ import {
   writeRichTableToClipboard,
 } from './tableClipboard'
 import { nextSortState, safeTableDataToCsv } from './tableSort'
+import { TableToolbar } from './TableToolbar'
 import { enhanceTableChildren } from './tableTransform'
 
 import type { SortState } from './tableSort'
@@ -46,59 +45,6 @@ function triggerFileDownload(content: string, filename: string, mimeType: string
   anchor.click()
   anchor.remove()
   URL.revokeObjectURL(url)
-}
-
-type ToolbarProps = {
-  disabled: boolean
-  copied: boolean
-  onCopy: (format: CopyFormat) => void
-  onDownloadCsv: () => void
-  onFullscreen?: () => void
-}
-
-function TableToolbar({ disabled, copied, onCopy, onDownloadCsv, onFullscreen }: ToolbarProps) {
-  const showPng = canWriteClipboardItems()
-
-  return (
-    <div className="flex items-center gap-0.5">
-      <Menu>
-        <MenuTrigger
-          render={
-            <IconButton
-              size="sm"
-              disabled={disabled}
-              label={copied ? t('Copied') : t('Copy table')}
-              icon={copied ? <Check className="text-success" /> : <Copy />}
-            />
-          }
-        />
-        <MenuContent align="end" className="min-w-[180px]">
-          <MenuItem onClick={() => onCopy('md')}>{t('Copy as Markdown')}</MenuItem>
-          <MenuItem onClick={() => onCopy('tsv')}>{t('Copy as TSV')}</MenuItem>
-          <MenuItem onClick={() => onCopy('csv')}>{t('Copy as CSV')}</MenuItem>
-          <MenuItem onClick={() => onCopy('html')}>{t('Copy as HTML')}</MenuItem>
-          <MenuItem onClick={() => onCopy('chat')}>{t('Copy for chat')}</MenuItem>
-          {showPng && <MenuItem onClick={() => onCopy('png')}>{t('Copy as PNG')}</MenuItem>}
-        </MenuContent>
-      </Menu>
-      <IconButton
-        size="sm"
-        disabled={disabled}
-        label={t('Download as CSV')}
-        icon={<Download />}
-        onClick={onDownloadCsv}
-      />
-      {onFullscreen && (
-        <IconButton
-          size="sm"
-          disabled={disabled}
-          label={t('View fullscreen')}
-          icon={<Maximize2 />}
-          onClick={onFullscreen}
-        />
-      )}
-    </div>
-  )
 }
 
 export function SortableTable({ children }: { children?: ReactNode }) {
@@ -171,18 +117,30 @@ export function SortableTable({ children }: { children?: ReactNode }) {
     [children, sort, isAnimating, handleSort],
   )
 
+  const copyItem = (format: CopyFormat, label: string) => (
+    <MenuItem onClick={() => void handleCopy(format)}>{label}</MenuItem>
+  )
+  const renderToolbar = (onFullscreen?: () => void) => (
+    <TableToolbar
+      menuClassName="min-w-[180px]"
+      disabled={isAnimating}
+      copied={copied}
+      onDownloadCsv={handleDownloadCsv}
+      onFullscreen={onFullscreen}
+    >
+      {copyItem('md', t('Copy as Markdown'))}
+      {copyItem('tsv', t('Copy as TSV'))}
+      {copyItem('csv', t('Copy as CSV'))}
+      {copyItem('html', t('Copy as HTML'))}
+      {copyItem('chat', t('Copy for chat'))}
+      {canWriteClipboardItems() && copyItem('png', t('Copy as PNG'))}
+    </TableToolbar>
+  )
+
   return (
     <div className="my-2 overflow-hidden rounded-md border border-line-control bg-surface">
       <div className="flex items-center justify-end border-b border-line-control/70 bg-surface-sunken/40 px-2 py-1">
-        <TableToolbar
-          disabled={isAnimating}
-          copied={copied}
-          onCopy={(format) => {
-            void handleCopy(format)
-          }}
-          onDownloadCsv={handleDownloadCsv}
-          onFullscreen={() => setFullscreen(true)}
-        />
+        {renderToolbar(() => setFullscreen(true))}
       </div>
       <div className="overflow-x-auto scrollbar-thin">
         <table ref={tableRef} className="w-full border-separate border-spacing-0 text-[13.5px]">
@@ -196,16 +154,7 @@ export function SortableTable({ children }: { children?: ReactNode }) {
         width={1040}
         headerCompact
         headerDivider
-        headerActions={
-          <TableToolbar
-            disabled={isAnimating}
-            copied={copied}
-            onCopy={(format) => {
-              void handleCopy(format)
-            }}
-            onDownloadCsv={handleDownloadCsv}
-          />
-        }
+        headerActions={renderToolbar()}
       >
         <div className="overflow-x-auto scrollbar-thin p-4">
           <table className="w-full border-separate border-spacing-0 rounded-md border border-line-control text-[13.5px]">

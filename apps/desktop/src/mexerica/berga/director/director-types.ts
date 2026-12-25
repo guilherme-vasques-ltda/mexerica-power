@@ -106,13 +106,6 @@ export type DirectorSettingsPatch = {
   locale?: string
 }
 
-export type DirectorLogItem = {
-  sessionId: string
-  title: string
-  verdict: DirectorVerdict
-  reason: string
-}
-
 export type DirectorLogEntry = {
   id: string
   at: string
@@ -120,7 +113,7 @@ export type DirectorLogEntry = {
   via?: 'window' | 'chat' | 'schedule'
   outcome?: DirectorOutcome
   looked: number
-  items: DirectorLogItem[]
+  items: DirectorBriefLine[]
   note?: string
 }
 
@@ -129,21 +122,6 @@ export type DirectorLessonScope = (typeof DIRECTOR_LESSON_SCOPES)[number]
 
 export const DIRECTOR_LESSON_CONFIDENCES = ['high', 'medium', 'low'] as const
 export type DirectorLessonConfidence = (typeof DIRECTOR_LESSON_CONFIDENCES)[number]
-
-export type DirectorLesson = {
-  id: string
-  scope: DirectorLessonScope
-  sessionId?: string
-  projectId?: string
-  words: string
-  meaning: string
-  evidence?: string
-  confidence?: DirectorLessonConfidence
-  confounded?: boolean
-  createdAt: string
-  updatedAt: string
-  via: 'window' | 'chat'
-}
 
 export type DirectorLessonInput = {
   scope: DirectorLessonScope
@@ -154,6 +132,13 @@ export type DirectorLessonInput = {
   evidence?: string
   confidence?: DirectorLessonConfidence
   confounded?: boolean
+}
+
+export type DirectorLesson = DirectorLessonInput & {
+  id: string
+  createdAt: string
+  updatedAt: string
+  via: 'window' | 'chat'
 }
 
 export type DirectorLessonPatch = Omit<

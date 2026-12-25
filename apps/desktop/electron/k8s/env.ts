@@ -9,9 +9,12 @@ import {
 } from './env-normalize'
 import { k8sLib } from './lib'
 
+import type {
+  DeploymentEnvContainer,
+  DeploymentEnvContainerType,
+  DeploymentEnvUpdateInput,
+} from '../../src/types/k8s-core.ts'
 import type * as k8s from '@kubernetes/client-node'
-import type { DeploymentEnvContainer, DeploymentEnvContainerType } from '../containerEnv'
-import type { DeploymentEnvUpdateInput } from './env-normalize'
 
 export type DeploymentEnvDetail = {
   namespace: string

@@ -1,64 +1,14 @@
 import { appendQuery, call, withGcpServiceAccount } from './client'
 import { fetchKubeconfig } from './clusters'
 
+import type { Firewall, GcpComputeInstance, Vpc } from '../../src/types/compute.ts'
+import type { GcpCloudRunService } from '../../src/types/gcp.ts'
+import type { AtlasCluster, GcpWifInfo } from '../../src/types/provider-accounts.ts'
 import type { CloudSshAccess } from './aws-lightsail'
-import type { Vpc } from './aws-network'
-import type { Cluster, KubeconfigResponse } from './clusters'
-
-/**
- * Which Nuphos principal the customer grants Service Account Token Creator to.
- * `principal` is the workload identity subject for this team and the value the
- * wizard tells them to paste. A deploy without federation returns
- * `configured: false` and cannot bind GCP accounts.
- */
-export type GcpWifInfo = {
-  configured: boolean
-  principal: string | null
-}
+import type { KubeconfigResponse } from './clusters'
 
 export async function getGcpWifInfo(teamId: string): Promise<GcpWifInfo> {
   return call<GcpWifInfo>('GET', `/teams/${teamId}/gcp-projects/wif-info`)
-}
-
-export type GcpComputeInstance = {
-  name: string
-  id: string | null
-  zone: string
-  region: string
-  machineType: string
-  status: string
-  publicIp: string | null
-  privateIp: string | null
-  network: string | null
-  subnetwork: string | null
-  serviceAccounts: string[]
-  labels: Record<string, string>
-  createdAt: string | null
-}
-
-export type GcpCloudRunService = {
-  name: string
-  region: string
-  status: string
-  url: string | null
-  serviceAccountEmail: string | null
-  ingress: string | null
-  latestReadyRevision: string | null
-  latestCreatedRevision: string | null
-  creator: string | null
-  traffic: { percent: number; revision: string | null; tag: string | null; type: string | null }[]
-  conditions: { type: string; state: string; message: string | null }[]
-  createdAt: string | null
-  updatedAt: string | null
-}
-
-export type Firewall = {
-  name: string
-  network?: string
-  direction?: string
-  priority?: number
-  sourceRanges?: string[]
-  allowed?: { protocol: string; ports?: string[] }[]
 }
 
 type GcpRawVpc = {
@@ -134,8 +84,8 @@ export async function listGcpClusters(
   teamId: string,
   projectId: string,
   serviceAccountId?: string,
-): Promise<Cluster[]> {
-  const data = await call<{ clusters: Cluster[] }>(
+): Promise<AtlasCluster[]> {
+  const data = await call<{ clusters: AtlasCluster[] }>(
     'GET',
     withGcpServiceAccount(`/teams/${teamId}/gcp-projects/${projectId}/clusters`, serviceAccountId),
   )

@@ -1,66 +1,16 @@
 import { call } from './client'
 
-export type LarkDomain = 'feishu' | 'larksuite'
+import type {
+  LarkAvailableChat,
+  LarkBindInput,
+  LarkChatMapping,
+  LarkConnectionStatus,
+  LarkInstallation,
+  LarkPairCode,
+  LarkUserMapping,
+} from '../../src/types/messaging.ts'
 
-export type LarkChatMapping = {
-  id: string
-  appId: string
-  chatId: string
-  teamId: string
-  name?: string
-  enabled: boolean
-  createdBy: string
-  createdAt: string
-  updatedAt: string
-}
-
-export type LarkAvailableChat = {
-  chatId: string
-  name: string
-  description?: string
-  linked: boolean
-  enabled: boolean
-}
-
-export type LarkUserMapping = {
-  id: string
-  appId: string
-  larkOpenId: string
-  teamId: string
-  nuphosUserId: string
-  enabled: boolean
-  createdBy: string
-  createdAt: string
-  updatedAt: string
-}
-
-export type LarkPairCode = {
-  code: string
-  expiresAt: string
-}
-
-export type LarkBindInput = {
-  appId: string
-  appSecret: string
-  encryptKey: string
-  domain: LarkDomain
-}
-
-export type LarkInstallation = {
-  id: string
-  appId: string
-  domain: LarkDomain
-  tenantName: string | null
-  createdAt: string
-}
-
-export type LarkConnectionStatus = {
-  installed?: boolean
-  connected: boolean
-  appId?: string
-  domain?: LarkDomain
-  webhookUrl?: string
-}
+export type { LarkBindInput } from '../../src/types/messaging.ts'
 
 export async function getLarkInstallation(
   teamId: string,

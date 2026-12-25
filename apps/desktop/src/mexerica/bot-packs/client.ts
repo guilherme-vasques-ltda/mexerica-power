@@ -1,3 +1,4 @@
+import { nullOn404 } from '../whatsapp/client.ts'
 import { record } from '../whatsapp/contract.ts'
 
 import type { WhatsappRequest } from '../whatsapp/client.ts'
@@ -77,12 +78,7 @@ export async function readBotPacksOffer(request: WhatsappRequest) {
 
 /** Null when the server answers 404: an older server, the area off, or a bot no longer the caller's. */
 export async function readBotPacks(request: WhatsappRequest, botId: string) {
-  try {
-    return parseBotPacks(await request('GET', packsPath(botId)))
-  } catch (error) {
-    if ((error as { status?: unknown } | null)?.status === 404) return null
-    throw error
-  }
+  return nullOn404(request('GET', packsPath(botId)).then(parseBotPacks))
 }
 
 /**

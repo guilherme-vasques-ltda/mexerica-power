@@ -1,8 +1,8 @@
-import type { BindingShare } from '../../src/lib/bindingShare'
-import { withShare } from './binding-access'
 import { call } from './client'
+import { cancelBindingOAuth, startBindingOAuth } from './oauth-bindings'
 
-import type { BindingAccess } from './teams'
+import type { BindingShare } from '../../src/lib/bindingShare'
+import type { BindingAccess } from '../../src/types/k8s-core.ts'
 
 export type TrelloIntegration = {
   id: string
@@ -42,25 +42,8 @@ export async function unbindTrelloIntegration(teamId: string, id: string): Promi
   })
 }
 
-export async function startTrelloOAuth(
-  teamId: string,
-  share?: BindingShare,
-): Promise<TrelloOAuthStart> {
-  return call<TrelloOAuthStart>(
-    'POST',
-    `/teams/${teamId}/trello-integrations/start-oauth`,
-    withShare({}, share),
-    { retry: false },
-  )
-}
+export const startTrelloOAuth = (teamId: string, share?: BindingShare) =>
+  startBindingOAuth(teamId, 'trello-integrations', share)
 
-export async function cancelTrelloOAuth(teamId: string, state: string): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `/teams/${teamId}/trello-integrations/start-oauth/${encodeURIComponent(state)}`,
-    undefined,
-    { retry: false },
-  )
-}
-
-export type TrelloOAuthStart = { authorizeUrl: string; state: string; expiresAt: string }
+export const cancelTrelloOAuth = (teamId: string, state: string) =>
+  cancelBindingOAuth(teamId, 'trello-integrations', state)
