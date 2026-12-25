@@ -2,6 +2,7 @@
 /* eslint max-lines: ["error", 350] -- One place decides who holds the microphone. */
 // Main-process orchestrator for Skyberga Quick local voice, continuous wake word, mute,
 // barge-in, single microphone ownership with Live, and honest correction reconciliation.
+import { isClosedCommand } from './voice/closed.ts'
 import { evaluateVoiceUtterance, reconcileVoiceCorrection } from './voice/veto.ts'
 import { createWakeWordGate } from './voice/wake.ts'
 
@@ -221,6 +222,11 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
     }
     if (event.type === 'partial') {
       wake.begin()
+      if (deps.flags().voiceContinuous) {
+        const asked = wake.peek(event.text)
+
+        if (asked && isClosedCommand(asked)) deps.asr.hurry?.(event.text)
+      }
       // Safety rule: partial transcripts NEVER execute commands; they only trigger barge-in pause or UI phase.
       if (deps.isExecuting()) handleBargeIn()
       else setPhase('transcribing')
