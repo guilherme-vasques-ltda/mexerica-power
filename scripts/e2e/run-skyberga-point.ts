@@ -29,7 +29,7 @@ const CONFIG = {
 const root = mkdtempSync(join(tmpdir(), 'mexerica-smoke-'))
 const say = (line: string) => console.log(`[apontar] ${line}`)
 const shot = (name: string) =>
-  spawnSync('screencapture', ['-x', join(artifacts, `${name}.png`)], { stdio: 'ignore' })
+  spawnSync('screencapture', ['-x', join(artifacts, `${name}.png`)], { stdio: 'inherit', timeout: 20_000 })
 
 type Settings = { enabled: boolean; liveConsent?: boolean; liveConfig?: { provider: string } | null }
 type Panel = {
@@ -291,7 +291,7 @@ const ajuda = (panel: Panel) =>
 
 /** A point of the app's window with nothing else over it, at least 130 x 90 from its edges. */
 function alvo(app: string) {
-  const todas = janelas().filter(({ layer }) => layer >= 0)
+  const todas = janelas().filter(({ app, layer }) => layer >= 0 && app !== 'Dock' && app !== 'Window Server')
   const w = todas.find((j) => j.app === app && j.layer === 0)
   if (!w) throw new Error(`${app} has no window: ${JSON.stringify(todas).slice(0, 600)}`)
   for (let y = w.bounds.Y + 90; y < w.bounds.Y + w.bounds.Height - 100; y += 20)
@@ -429,11 +429,12 @@ try {
       await foto(`sem-${tipo}`)
       nota(`sem ${tipo}, a barra diz o motivo`, a?.tipo === tipo, a)
       if (a?.tipo === tipo) {
-        await clicaNaAjuda(panel, 'last')
+        ouvidas.length = 0
+        const clicou = await clicaNaAjuda(panel, 'last')
         const abriu = await espera(15_000, () => janelas().some(({ app }) => /System Settings|Ajustes/.test(app)))
         await dorme(3_000)
         await foto(`sem-${tipo}-ajustes`)
-        nota(`sem ${tipo}, o botao abre os Ajustes`, abriu >= 0, { abriu })
+        nota(`sem ${tipo}, o botao abre os Ajustes`, abriu >= 0, { abriu, clicou, cliques: ouvidas.filter((l) => / ?tipo=(1|2) /.test(l)).length, vivo: spawnSync('pgrep', ['-lf', 'System Settings|universalAccessAuthWarn']).stdout.toString().slice(0, 300), ajuda: await ajuda(panel), janelas: janelas().map(({ app, layer }) => `${app}:${layer}`) })
       }
       spawnSync('pkill', ['-x', 'System Settings'])
       permissao(servico, true)
