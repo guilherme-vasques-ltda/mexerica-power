@@ -25,7 +25,11 @@ import { connectionNames } from './connection-names'
 import { catalogConnectionKey } from './connection-policy'
 import { createShareRequestRoutes, shareRequests } from './connection-share-requests'
 import { defaultConnectionPolicyDeps } from './connection-policy-routes'
-import { inheritConnectionPolicies, mongoConnectionPolicyStore } from './connection-policy-store'
+import {
+  allBotsOf,
+  inheritConnectionPolicies,
+  mongoConnectionPolicyStore,
+} from './connection-policy-store'
 import { MEXERICA_TEAM_DATA } from './team-data/registry'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -1053,6 +1057,29 @@ describe.skipIf(!mongoEnabled)('a member offering their own connection to the te
 
     await ask(next, other)
     expect((await listed())[0].preview).toEqual(expect.objectContaining({ number: 2 }))
+  })
+
+  test("its owner's choice for all their Bots goes along and comes back; it is only theirs", async () => {
+    const id = await personal()
+
+    await release(id, allBotsOf(member), member)
+    await release(id, allBotsOf(other), other)
+    const modeOf = async (owner: string) =>
+      (
+        await mongoConnectionPolicyStore.read({
+          teamId: team,
+          botId: allBotsOf(owner),
+          connection: catalogConnectionKey(id),
+        })
+      )?.mode
+
+    await ask(id)
+    const [request] = await listed()
+
+    expect((await approve(id, { revision: request.preview.revision })).status).toBe(200)
+    expect([await modeOf(member), await modeOf(other)]).toEqual(['all', 'none'])
+    expect((await appFor(member).request(`/r/${id}/unshare`, { method: 'POST' })).status).toBe(204)
+    expect([await modeOf(member), await modeOf(other)]).toEqual(['all', 'none'])
   })
 
   test('a team connection made by an administrator is never taken back through here', async () => {
