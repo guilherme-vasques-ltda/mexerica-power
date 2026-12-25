@@ -1,15 +1,16 @@
-import { LockKeyhole } from 'lucide-react'
+import { Radio } from '@base-ui/react/radio'
+import { RadioGroup } from '@base-ui/react/radio-group'
+import { Clock3, LockKeyhole } from 'lucide-react'
 
 import { Button } from '../../../components/ui/button'
 import { Switch } from '../../../components/ui/Switch'
 import { t } from '../../../i18n'
 import { shortTime } from '../labels'
 
-import { GEMINI_DECISION, intervalLabel, RECOMMENDED_MODEL } from './director-labels'
-import { DIRECTOR_INTERVALS, DIRECTOR_LIMITS } from './director-types'
+import { GEMINI_DECISION, RECOMMENDED_MODEL } from './director-labels'
 import { DirectorDecisionPicker } from './DirectorDecisionPicker'
 import { DirectorModelPicker } from './DirectorModelPicker'
-import { NumberChoice } from './NumberChoice'
+import { DirectorInterval } from './DirectorInterval'
 
 import type { DirectorLogEntry, DirectorMode, DirectorView } from './director-types'
 import type { DirectorWrites } from './useDirectorWrites'
@@ -21,7 +22,10 @@ function waitingFor(view: DirectorView) {
     return t('Bounded automatic replies are disabled on this server.')
   if (view.autonomousBlockedReason === 'paused') return t('Automatic checks are paused.')
   if (view.autonomousBlockedReason === 'needs_auto_replies')
-    return [t('Automatic checks'), t('Bounded automatic replies')].join(' → ')
+    return [
+      t('Berga still needs permission to act. Until then, it only tells you.'),
+      [t('Automatic checks'), t('Bounded automatic replies')].join(' → '),
+    ].join(' ')
 
   return t('Berga still needs permission to act. Until then, it only tells you.')
 }
@@ -41,54 +45,62 @@ export function DirectorPower({
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-md text-sm text-secondary">
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-[13px] leading-5 text-secondary">
           {t('From time to time, it checks stalled tasks and tells you what needs you.')}
         </p>
-        <label className="flex items-center gap-2 text-sm font-medium text-primary">
+        <label className="flex shrink-0 items-center gap-2 text-[13px] font-medium text-primary">
+          {on ? t('On|director') : t('Off|director')}
           <Switch
             checked={on}
-            disabled={busy}
+            saving={busy}
             label={t('Director mode')}
             onChange={(enabled) => onMode(enabled ? restoreMode() : 'off')}
           />
-          {on ? t('On|director') : t('Off|director')}
         </label>
       </div>
       {on && (
-        <fieldset className="grid gap-2 sm:grid-cols-2">
-          <legend className="mb-2 text-sm font-medium text-primary">
-            {t('What should it do?')}
-          </legend>
-          {CHOICES.map((mode) => (
-            <label
-              key={mode}
-              className="flex cursor-pointer items-start gap-2 rounded-lg border border-line-control p-3 has-checked:border-line-focus"
-            >
-              <input
-                type="radio"
-                name="director-mode"
-                className="mt-0.5 accent-current"
-                checked={view.mode === mode}
-                disabled={busy}
-                onChange={() => onMode(mode)}
-              />
-              <span className="flex flex-col gap-1">
-                <span className="text-sm font-medium text-primary">
-                  {mode === 'learning' ? t('Just tell me') : t('Handle it when possible')}
+        <div className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium text-primary">{t('What should it do?')}</h3>
+          <RadioGroup
+            aria-label={t('What should it do?')}
+            value={view.mode}
+            disabled={busy}
+            onValueChange={(next: string) => {
+              const selected = CHOICES.find((choice) => next === choice)
+
+              if (selected) onMode(selected)
+            }}
+            className="grid gap-3 @lg:grid-cols-2"
+          >
+            {CHOICES.map((mode) => (
+              <Radio.Root
+                key={mode}
+                value={mode}
+                className="flex min-w-0 cursor-pointer items-start gap-2 rounded-[10px] border border-line-control p-3 text-start outline-none transition-colors hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus motion-reduce:transition-none data-[checked]:border-action-primary data-[checked]:bg-state-selected data-[disabled]:cursor-not-allowed"
+              >
+                <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-line-control bg-surface-sheet">
+                  <Radio.Indicator className="size-4 shrink-0 rounded-full border-4 border-action-primary" />
                 </span>
-                <span className="text-xs text-secondary">
-                  {mode === 'learning'
-                    ? t('It tells you what needs attention without changing any task.')
-                    : t('It handles what it can and asks you about the rest.')}
+                <span className="flex flex-col gap-1">
+                  <span className="text-[13px] font-semibold text-primary">
+                    {mode === 'learning' ? t('Just tell me') : t('Handle it when possible')}
+                  </span>
+                  <span className="text-pretty text-[12.5px] leading-4 text-secondary">
+                    {mode === 'learning'
+                      ? t('It tells you what needs attention without changing any task.')
+                      : t('It handles what it can and asks you about the rest.')}
+                  </span>
                 </span>
-                {mode === 'autonomous' && !view.autonomousReady && (
-                  <span className="text-xs text-secondary">{waitingFor(view)}</span>
-                )}
-              </span>
-            </label>
-          ))}
-        </fieldset>
+              </Radio.Root>
+            ))}
+          </RadioGroup>
+          {!view.autonomousReady && (
+            <p className="text-[12.5px] text-secondary" role="status">
+              {waitingFor(view)}
+            </p>
+          )}
+        </div>
       )}
     </section>
   )
@@ -144,31 +156,24 @@ export function DirectorBasics({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium text-primary">{t('Check every|director')}</span>
-        <NumberChoice
-          key={view.intervalMinutes}
-          label={t('Check every|director')}
-          inputLabel={t('Minutes (5 to 1440)')}
-          value={view.intervalMinutes}
-          steps={DIRECTOR_INTERVALS}
-          min={DIRECTOR_LIMITS.interval.min}
-          max={DIRECTOR_LIMITS.interval.max}
-          format={intervalLabel}
-          busy={busy}
-          onSave={(intervalMinutes) => save.mutate({ intervalMinutes })}
-        />
-      </div>
+      <DirectorInterval
+        value={view.intervalMinutes}
+        busy={busy}
+        onSave={(intervalMinutes) => save.mutate({ intervalMinutes })}
+      />
       {view.managedModels ? (
-        <p className="flex items-center gap-2 text-sm font-medium text-primary">
-          <LockKeyhole aria-hidden className="size-4 text-secondary" />
-          <span className="sr-only">{t('Models managed by Mexerica')}</span>
-          Mexerica AI
-        </p>
+        <div className="flex items-center justify-between gap-3 text-sm font-medium text-primary">
+          <h3>{t('Models')}</h3>
+          <div className="flex items-center gap-2">
+            <LockKeyhole aria-hidden className="size-4 text-secondary" />
+            <span className="sr-only">{t('Models managed by Mexerica')}</span>
+            Mexerica AI
+          </div>
+        </div>
       ) : (
-        <div className="flex min-w-0 flex-col gap-2">
-          <div className="flex flex-col gap-1.5">
-            <p className="text-sm font-medium text-primary">{t('Main model')}</p>
+        <div className="grid min-w-0 items-start gap-3 @lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-2">
+            <h3 className="text-sm font-medium text-primary">{t('Main model')}</h3>
             <DirectorModelPicker
               teamId={teamId}
               model={primary}
@@ -177,6 +182,14 @@ export function DirectorBasics({
               simple
               onChange={(model) => save.mutate({ models: [model, ...backups] })}
             />
+            {(view.personalModels || view.decisionConnections) && (
+              <p className="text-balance text-xs leading-4 text-secondary">
+                {t('We recommend {model} with {decision}.', {
+                  model: RECOMMENDED_MODEL,
+                  decision: GEMINI_DECISION,
+                })}
+              </p>
+            )}
             {backups.length > 0 && (
               <p className="text-xs text-secondary">
                 {t('If it reaches its limit, we use another one automatically.')}
@@ -184,18 +197,13 @@ export function DirectorBasics({
             )}
           </div>
           <DirectorDecisionPicker view={view} busy={busy} onSave={save.mutate} />
-          {(view.personalModels || view.decisionConnections) && (
-            <p className="text-xs text-secondary">
-              {t('We recommend {model} with {decision}.', {
-                model: RECOMMENDED_MODEL,
-                decision: GEMINI_DECISION,
-              })}
-            </p>
-          )}
         </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-sunken p-3">
-        <LastCheck entries={entries} status={view.status} />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] bg-surface-panel p-3">
+        <div className="flex items-center gap-3">
+          <Clock3 aria-hidden className="size-4 shrink-0 text-tertiary" />
+          <LastCheck entries={entries} status={view.status} />
+        </div>
         <Button
           size="sm"
           variant="primary"

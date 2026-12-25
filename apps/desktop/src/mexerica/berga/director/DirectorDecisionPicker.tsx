@@ -1,7 +1,7 @@
-import { AppSelect } from '../../../components/ui/select'
 import { t } from '../../../i18n'
 
-import { decisionLabel, GEMINI_DECISION } from './director-labels'
+import { decisionProviders, GEMINI_DECISION } from './director-labels'
+import { DirectorPicker } from './DirectorPicker'
 
 import type { DirectorView } from './director-types'
 import type { DirectorChange } from './useDirectorWrites'
@@ -17,44 +17,48 @@ export function DirectorDecisionPicker({
   onSave: (change: DirectorChange) => void
 }) {
   const connections = view.decisionConnections
-  const selected = view.decisionConnection ?? view.decisionModel ?? 'off'
+  const selected = view.decisionConnection ?? view.decisionModel
   const options = [
-    { value: 'off', label: t('Off|director') },
+    ...(connections ?? []).map(({ id: value, route, label }) => ({
+      value,
+      provider: decisionProviders[route],
+      name: route.endsWith('gemini') ? GEMINI_DECISION : 'Jev 1.16',
+      detail: label,
+      recommended: route.endsWith('gemini'),
+    })),
     ...(view.decisionModels ?? []).map((value) => ({
       value,
-      label: value === 'gemini' ? GEMINI_DECISION : 'Jev 1.16',
-    })),
-    ...(connections ?? []).map((connection) => ({
-      value: connection.id,
-      label: decisionLabel(connection),
+      provider: decisionProviders[value],
+      name: value === 'gemini' ? GEMINI_DECISION : 'Jev 1.16',
+      detail: t('Server'),
+      recommended: value === 'gemini',
     })),
   ]
-  const empty = options.length === 1 && selected === 'off'
+  const empty = !options.length && !selected
 
   if (empty && !connections) return null
 
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-sm font-medium text-primary">{t('Decision model|director')}</span>
-      <AppSelect
-        size="sm"
-        className="min-w-0 max-w-full self-start"
-        triggerClassName="max-w-full"
-        contentClassName="max-w-[calc(100vw-2rem)]"
-        ariaLabel={t('Decision model|director')}
-        disabled={busy || empty}
-        value={selected}
-        placeholder={t('Unavailable connection')}
+    <div className="flex min-w-0 flex-col gap-2">
+      <h3 className="text-sm font-medium text-primary">
+        {t('Decision model|director')}
+        <span className="ms-2 text-xs font-normal text-tertiary">{t('Optional')}</span>
+      </h3>
+      <DirectorPicker
+        label={t('Decision model|director')}
+        disabled={busy}
         options={options}
-        onValueChange={(value) => {
-          if (!options.some((option) => option.value === value)) return
+        value={selected}
+        reset={t('Off|director')}
+        onChange={(value) => {
+          if (value && !options.some((option) => option.value === value)) return
           const decisionModel = view.decisionModels?.find((m) => m === value) ?? null
           const decisionConnection = connections?.find((item) => item.id === value)?.id ?? null
 
           onSave({ decisionModel, ...(connections && { decisionConnection }) })
         }}
       />
-      <p className="text-xs text-secondary">
+      <p className="text-xs leading-4 text-secondary">
         {empty
           ? t('Compatible connections appear here. You can use just the main model.')
           : t(

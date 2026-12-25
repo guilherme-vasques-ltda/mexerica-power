@@ -62,7 +62,7 @@ export function DirectorBody({ teamId, userId, lessonsSupported, onOpenSession }
   const save = (change: Parameters<typeof writes.save.mutate>[0]) => writes.save.mutate(change)
 
   return (
-    <div className="flex flex-col gap-5 px-5 pb-5">
+    <div className="@container flex flex-col gap-5 px-6 pb-5">
       <DirectorPower
         view={data}
         busy={writes.busy}
@@ -70,7 +70,7 @@ export function DirectorBody({ teamId, userId, lessonsSupported, onOpenSession }
         restoreMode={writes.restoreMode}
       />
       <DirectorBasics teamId={teamId} view={data} entries={log.data} writes={writes} />
-      <div className="border-t border-line-control pt-2">
+      <div className="-mt-2">
         <Button
           size="sm"
           variant="ghost"
@@ -102,7 +102,7 @@ export function DirectorBody({ teamId, userId, lessonsSupported, onOpenSession }
                     lessonsSupported={lessonsSupported}
                     onLessons={() => setLessons(true)}
                   />
-                  <div className="grid min-w-0 gap-5 md:grid-cols-2">
+                  <div className="grid min-w-0 gap-5 @2xl:grid-cols-2">
                     <DirectorSettings
                       teamId={teamId}
                       userId={userId}
@@ -135,7 +135,14 @@ export function DirectorWindow({
   ...props
 }: Props & { open: boolean; onClose: () => void }) {
   return (
-    <Modal open={open} onClose={onClose} title={directorName()} width={760}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={directorName()}
+      headerInset="wide"
+      width={760}
+      focusFirstControl={false}
+    >
       {open && <DirectorBody {...props} />}
     </Modal>
   )

@@ -39,9 +39,9 @@ export function DirectorModels({
         {models.map((model, index) => (
           <li
             key={`${String(index)}-${model.engine}`}
-            className="flex items-center gap-1.5 rounded-md bg-surface-sunken px-2 py-1"
+            className="flex min-w-0 flex-wrap items-center gap-1.5 py-1"
           >
-            <span className="w-14 shrink-0 text-[11px] text-tertiary">
+            <span className="w-full text-xs text-secondary">
               {index === 0 ? t('Main') : t('Backup {n}', { n: index })}
             </span>
             <DirectorModelPicker

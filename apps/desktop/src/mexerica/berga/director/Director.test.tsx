@@ -366,17 +366,36 @@ const available = {
   ],
 }
 
-async function choose(press: (button: string) => Promise<void>, label: string, name: string) {
+async function choose(
+  press: (button: string) => Promise<void>,
+  label: string,
+  name: string,
+  provider?: string,
+) {
+  const writes = () => calls.filter((op) => op.kind === 'directorSetSettings')
+  const before = writes().length
+
   await press(label)
-  const option = [...dom.document.querySelectorAll('[role="option"]')].find(
-    (item) => item.textContent === name,
-  )
+  if (provider) {
+    const tab = [...dom.document.querySelectorAll('[role="tab"]')].find(
+      (item) => item.textContent === provider,
+    )
 
-  assert.ok(option, name)
-  await act(() => option.click())
-  await settle()
-  const sent = calls.filter((op) => op.kind === 'directorSetSettings').at(-1)
+    assert.ok(tab, provider)
+    await act(() => tab.click())
+    await settle()
+    assert.equal(writes().length, before, 'browsing a provider is a preview')
+    const option = [...dom.document.querySelectorAll('[role="option"]')].find(
+      (item) => item.getAttribute('title') === name,
+    )
 
+    assert.ok(option, name)
+    await act(() => option.click())
+    await settle()
+  } else await press(name)
+  const sent = writes().at(-1)
+
+  assert.equal(writes().length, before + 1)
   assert.ok(sent && sent.kind === 'directorSetSettings')
 
   return sent.settings
@@ -392,14 +411,15 @@ test('saved connections are opt-in and picking a main model does not enable an e
     calls.some((op) => op.kind === 'directorSetSettings'),
     false,
   )
-  const primary = await choose(shown.press, 'Model', 'OpenRouter · DeepSeek V4.1 Flash 1214')
+  const primary = await choose(shown.press, 'Main model', 'DeepSeek V4.1 Flash 1214', 'OpenRouter')
 
   assert.deepEqual(primary.models, [personalModel])
   assert.equal(primary.decisionModel, undefined)
   const decision = await choose(
     shown.press,
     'Decision model',
-    'Gemini Decision 2 · OpenRouter · Laptop',
+    'Gemini Decision 2 · Laptop',
+    'OpenRouter',
   )
 
   assert.equal(decision.decisionConnection, connectionId)
@@ -447,7 +467,7 @@ test('the managed Director shows only Mexerica AI even with advanced settings op
 
 test('changing a decision provider on an older server avoids sending new fields', async () => {
   const shown = await render(body())
-  const changed = await choose(shown.press, 'Decision model', 'Jev 1.16')
+  const changed = await choose(shown.press, 'Decision model', 'Jev 1.16 · Server', 'TypeSafe')
 
   assert.equal(changed.decisionModel, 'jev')
   assert.equal('decisionConnection' in changed, false)
@@ -483,11 +503,11 @@ test('returning to the system default keeps manual backups and a direct choice c
 
   const shown = await render(body())
 
-  assert.match(shown.text(), /Jev 1.16 · Vercel AI Gateway · Desktop/)
-  const standard = await choose(shown.press, 'Model', 'System default')
+  assert.match(shown.text(), /Jev 1.16Vercel AI Gateway · Desktop/)
+  const standard = await choose(shown.press, 'Main model', 'System default')
 
   assert.deepEqual(standard.models, [{ engine: 'berga' }, backup])
-  const direct = await choose(shown.press, 'Decision model', 'Gemini Decision 2')
+  const direct = await choose(shown.press, 'Decision model', 'Gemini Decision 2 · Server', 'Google')
 
   assert.equal(direct.decisionModel, 'gemini')
   assert.equal(direct.decisionConnection, null)
@@ -505,21 +525,130 @@ test('a disconnected personal model can be reset in advanced settings without ex
 
   await shown.press('Advanced settings')
   assert.ok(!shown.text().includes(personalModel.runtimeId))
-  const controls = [...dom.document.querySelectorAll('[aria-label="Model"]')]
+  const controls = [
+    ...dom.document.querySelectorAll('button[aria-label="Main model"],button[aria-label="Model"]'),
+  ]
 
   assert.equal(controls.length, 2)
   assert.ok(controls.every((control) => control.textContent === 'Unavailable connection'))
   await act(() => controls[1]!.click())
-  const selected = [...dom.document.querySelectorAll('[role="option"]')].find(
-    (item) => item.textContent === 'System default',
-  )
-
-  assert.ok(selected)
-  await act(() => selected.click())
   await settle()
+  await shown.press('System default')
   const changed = calls.find((op) => op.kind === 'directorSetSettings')
 
   assert.ok(changed && changed.kind === 'directorSetSettings')
   assert.deepEqual(changed.settings.models, [{ engine: 'berga' }])
+  await shown.unmount()
+})
+
+test('a provider preview can be dismissed without a write and reopened at the saved provider', async () => {
+  modelFields = { ...available, decisionConnection: connectionId }
+  const shown = await render(body())
+
+  await shown.press('Decision model')
+  await shown.press('Vercel AI Gateway')
+  assert.equal(
+    dom.document.querySelector('[role="option"]')?.getAttribute('title'),
+    'Jev 1.16 · Desktop',
+  )
+  const search = dom.document.querySelector('input[role="combobox"]')
+
+  assert.ok(search)
+  await act(() => {
+    search.dispatchEvent(
+      new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    )
+  })
+  await settle()
+  assert.equal(dom.document.querySelector('[role="tab"]'), null)
+  await shown.press('Decision model')
+  assert.equal(
+    dom.document.querySelector('[role="tab"][aria-selected="true"]')?.textContent,
+    'OpenRouter',
+  )
+  assert.equal(
+    calls.some((op) => op.kind === 'directorSetSettings'),
+    false,
+  )
+  await shown.unmount()
+})
+
+test('arrow down and Enter choose a model without typing a search first', async () => {
+  modelFields = { ...available, decisionConnection: connectionId }
+  const shown = await render(body())
+
+  await shown.press('Decision model')
+  await shown.press('Vercel AI Gateway')
+  const search = dom.document.querySelector('input[role="combobox"]')
+
+  assert.ok(search)
+  for (const key of ['ArrowDown', 'Enter']) {
+    await act(() => {
+      search.focus()
+      search.dispatchEvent(
+        new dom.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      )
+    })
+    await settle()
+  }
+
+  const writes = calls.filter((op) => op.kind === 'directorSetSettings')
+
+  assert.equal(writes.length, 1)
+  assert.equal(writes[0]?.settings.decisionConnection, '2b'.repeat(32))
+  assert.equal(writes[0]?.settings.decisionModel, null)
+  await shown.unmount()
+})
+
+test('two connections offering the same model keep distinct selections', async () => {
+  modelFields = {
+    ...available,
+    personalModels: [
+      ...available.personalModels,
+      {
+        runtimeId: 'local_owner_second',
+        label: 'Vercel AI Gateway',
+        models: [personalModel.model],
+      },
+    ],
+  }
+  const shown = await render(body())
+  const picked = await choose(
+    shown.press,
+    'Main model',
+    'DeepSeek V4.1 Flash 1214',
+    'Vercel AI Gateway',
+  )
+
+  assert.deepEqual(picked.models, [{ ...personalModel, runtimeId: 'local_owner_second' }])
+  await shown.unmount()
+})
+
+test('two computers with the same provider show the device without a server label or id', async () => {
+  modelFields = {
+    ...available,
+    personalModels: [
+      {
+        runtimeId: 'local_owner_first',
+        label: 'OpenRouter - Connection 1 in Laptop',
+        models: [personalModel.model],
+      },
+      {
+        runtimeId: 'local_owner_second',
+        label: 'OpenRouter - Connection 1 in Desktop',
+        models: [personalModel.model],
+      },
+    ],
+  }
+  const shown = await render(body())
+  const picked = await choose(
+    shown.press,
+    'Main model',
+    'DeepSeek V4.1 Flash 1214 · Connection 1 · Desktop',
+    'OpenRouter',
+  )
+
+  assert.deepEqual(picked.models, [{ ...personalModel, runtimeId: 'local_owner_second' }])
+  assert.doesNotMatch(shown.text(), /local_owner_| in Desktop/)
   await shown.unmount()
 })
