@@ -10277,6 +10277,7 @@
   "The app on the bot's computer is too old for this bot to reply. Update the app on that computer.": "Aplikacja na komputerze bota jest za stara, aby ten bot mógł odpowiedzieć. Zaktualizuj aplikację na tym komputerze.",
   "The app saw this command finish without errors ({time}).": "Aplikacja widziała, że to polecenie zakończyło się bez błędów ({time}).",
   "The app saw this file being saved ({time}).": "Aplikacja widziała zapis tego pliku ({time}).",
+  "The applications in your Clerk workspace. Read only.": "Aplikacje w Twoim obszarze roboczym Clerk. Tylko odczyt.",
   "The approval policy was not updated. Please try again.": "Polityka zatwierdzania nie została zaktualizowana. Spróbuj ponownie.",
   "The approved version keeps working until an administrator approves this one.": "Zatwierdzona wersja działa, dopóki administrator nie zatwierdzi tej.",
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "Załączniki mają łącznie ponad {size}. Usuń jeden lub wybierz krótszy fragment.",
