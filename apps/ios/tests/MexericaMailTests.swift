@@ -378,6 +378,7 @@ struct MexericaMailTests {
         answer(500, #"{"error":{"code":"internal_error"}}"#)
         await store.refresh()
         expect(store.offered && store.failed && store.state == nil, "a failure keeps the way in")
+        expect(!store.answered && !store.checking, "a failure is not an answer")
         answer(200, #"{"mail":{"version":1,"providers":["imap"]},"active":false}"#)
         await store.refresh()
         expect(store.offered && !store.failed && store.state?.active == false, "tried again, turned off")
@@ -391,6 +392,12 @@ struct MexericaMailTests {
         answer(500, #"{"error":{"code":"internal_error"}}"#)
         await without.refresh()
         expect(!without.offered, "a server without E-mail stays without a way in")
+
+        let retried = MailStore(api: api)
+        await retried.refresh()
+        answer(404, #"{"error":{"code":"not_found"}}"#)
+        await retried.refresh()
+        expect(retried.answered && !retried.failed && retried.state == nil, "tried again, the server has no E-mail")
     }
 
     /// Every text the screens name is in the catalog, in every language.

@@ -111,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">받는 사람 없음</string>
     <string name="mexerica_mail_no_sent_copy">보낸 편지함에 사본을 저장하지 못했습니다</string>
     <string name="mexerica_mail_no_subject">(제목 없음)</string>
+    <string name="mexerica_mail_not_offered">이 서버에는 이메일 기능이 없습니다.</string>
     <string name="mexerica_mail_older_failed">이전 메일을 불러오지 못했습니다</string>
     <string name="mexerica_mail_open_connectors">커넥터 열기</string>
     <string name="mexerica_mail_open_draft_failed">임시보관 메일을 열지 못했습니다</string>

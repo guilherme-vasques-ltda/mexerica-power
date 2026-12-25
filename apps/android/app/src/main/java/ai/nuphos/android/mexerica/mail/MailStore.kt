@@ -22,7 +22,11 @@ class MailStore(val api: MailApi, val scope: CoroutineScope) {
     /** The server could not be asked and never answered, which is not the same as having no E-mail. */
     var failed by mutableStateOf(false)
         private set
-    private var answered = false
+    /** The server said whether it has E-mail. */
+    var answered by mutableStateOf(false)
+        private set
+    var checking by mutableStateOf(false)
+        private set
 
     /** Whether there is a way into E-mail. */
     val offered get() = state != null || failed
@@ -31,12 +35,15 @@ class MailStore(val api: MailApi, val scope: CoroutineScope) {
     private var saving: Job? = null
 
     suspend fun refresh() {
+        checking = true
         try {
             state = api.state()
             answered = true
             failed = false
         } catch (_: MailFailure) {
             failed = !answered
+        } finally {
+            checking = false
         }
     }
 

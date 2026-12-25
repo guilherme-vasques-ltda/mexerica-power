@@ -111,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">尚未填写收件人</string>
     <string name="mexerica_mail_no_sent_copy">无法在“已发送”文件夹中保存副本</string>
     <string name="mexerica_mail_no_subject">（无主题）</string>
+    <string name="mexerica_mail_not_offered">此服务器没有邮件功能。</string>
     <string name="mexerica_mail_older_failed">无法加载更早的邮件</string>
     <string name="mexerica_mail_open_connectors">打开连接器</string>
     <string name="mexerica_mail_open_draft_failed">无法打开草稿</string>

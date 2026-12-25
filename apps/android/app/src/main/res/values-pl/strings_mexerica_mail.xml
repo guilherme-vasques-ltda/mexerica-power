@@ -111,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">Jeszcze bez odbiorcy</string>
     <string name="mexerica_mail_no_sent_copy">Nie udało się zapisać kopii w folderze Wysłane</string>
     <string name="mexerica_mail_no_subject">(brak tematu)</string>
+    <string name="mexerica_mail_not_offered">Ten serwer nie ma poczty.</string>
     <string name="mexerica_mail_older_failed">Nie udało się wczytać starszych wiadomości</string>
     <string name="mexerica_mail_open_connectors">Otwórz konektory</string>
     <string name="mexerica_mail_open_draft_failed">Nie udało się otworzyć wersji roboczej</string>

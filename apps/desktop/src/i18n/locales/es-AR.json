@@ -11120,6 +11120,7 @@
   "This server does not offer incognito yet.": "Este servidor aún no ofrece el modo incógnito.",
   "This server does not offer skills to discover yet.": "Este servidor todavía no ofrece skills para descubrir.",
   "This server does not store Linear keys yet. Ask whoever runs it.": "Este servidor todavía no guarda claves de Linear. Hablá con quien lo administra.",
+  "This server doesn't have Email.": "Este servidor no tiene correo.",
   "This server is an older version and ignored the role you picked. Change their role after they join.": "Este servidor es de una versión anterior e ignoró el rol que elegiste. Cambiá su rol cuando se una.",
   "This server is not accepting new connections.": "Este servidor no acepta conexiones nuevas.",
   "This server needs an update to use Muse.": "Este servidor necesita una actualización para usar Muse.",

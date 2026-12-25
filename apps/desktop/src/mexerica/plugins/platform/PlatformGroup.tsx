@@ -3,9 +3,11 @@ import { useRef, useState } from 'react'
 
 import { openInApp } from '../../../app/workspace/openInApp'
 import { Modal } from '../../../components/Modal'
+import { Button } from '../../../components/ui/button'
 import { StatusDot } from '../../../components/ui/status-dot'
 import { t } from '../../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRoutes'
+import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
 import { MailAccountsFact, MailActions, MailReady } from '../../mail/PluginActions'
 import { PluginGroup, PluginTile } from '../PluginTile'
 import { PluginLogo, ProviderMark } from '../ProviderMark'
@@ -49,17 +51,13 @@ export function PlatformDetail({
   card,
   teamId,
   userId,
-  onOpenConnectors,
-  onSelectPage,
 }: {
   card: Card
   teamId: string
   userId: string
-  onOpenConnectors: () => void
-  onSelectPage: (page: string) => void
 }) {
   return (
-    <div className="platform-detail px-6 pt-2 pb-6">
+    <ModalBody className="platform-detail">
       <div className="flex items-center gap-3">
         <Logo logo={card.logo} />
         <Status status={card.status} />
@@ -80,19 +78,7 @@ export function PlatformDetail({
           <MailAccountsFact scope={{ teamId, userId }} />
         )}
       </dl>
-      {card.flow === 'mail' && card.status !== 'unavailable' && (
-        <MailActions
-          scope={{ teamId, userId }}
-          active={card.status === 'active'}
-          onSelectPage={onSelectPage}
-        />
-      )}
-      {card.flow === 'connectors' && (
-        <button className="plugin-button primary self-start" onClick={onOpenConnectors}>
-          {t('Open connectors')}
-        </button>
-      )}
-    </div>
+    </ModalBody>
   )
 }
 
@@ -137,6 +123,7 @@ export function PlatformGroup({
   }
   const shown = cardsOnTab(platform.cards, tab)
   const card = platform.cards.find((item) => item.key === open)
+  const toMail = card?.flow === 'mail' && card.status !== 'unavailable'
   const connectors = () =>
     openInApp(
       pageLocationForNavigation(emptyNavigation({ kind: 'team', teamId }, 'team.integrations'))
@@ -187,16 +174,24 @@ export function PlatformGroup({
         }}
         title={card?.name ?? ''}
         width={520}
+        focusFirstControl={false}
+        footer={
+          (toMail || card?.flow === 'connectors') && (
+            <ModalFooter>
+              {toMail ? (
+                <MailActions
+                  scope={{ teamId, userId }}
+                  active={card.status === 'active'}
+                  onSelectPage={onSelectPage}
+                />
+              ) : (
+                <Button onClick={connectors}>{t('Open connectors')}</Button>
+              )}
+            </ModalFooter>
+          )
+        }
       >
-        {card && (
-          <PlatformDetail
-            card={card}
-            teamId={teamId}
-            userId={userId}
-            onOpenConnectors={connectors}
-            onSelectPage={onSelectPage}
-          />
-        )}
+        {card && <PlatformDetail card={card} teamId={teamId} userId={userId} />}
       </Modal>
     </>
   )

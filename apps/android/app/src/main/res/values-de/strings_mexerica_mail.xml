@@ -111,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">Noch kein Empfänger</string>
     <string name="mexerica_mail_no_sent_copy">Im Ordner „Gesendet“ konnte keine Kopie gespeichert werden</string>
     <string name="mexerica_mail_no_subject">(kein Betreff)</string>
+    <string name="mexerica_mail_not_offered">Dieser Server hat keine E-Mail-Funktion.</string>
     <string name="mexerica_mail_older_failed">Ältere Nachrichten konnten nicht geladen werden</string>
     <string name="mexerica_mail_open_connectors">Konnektoren öffnen</string>
     <string name="mexerica_mail_open_draft_failed">Entwurf konnte nicht geöffnet werden</string>

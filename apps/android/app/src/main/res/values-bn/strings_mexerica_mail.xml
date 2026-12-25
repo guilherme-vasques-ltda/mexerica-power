@@ -111,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">এখনও কোনো প্রাপক নেই</string>
     <string name="mexerica_mail_no_sent_copy">প্রেরিত ফোল্ডারে একটি কপি সংরক্ষণ করা যায়নি</string>
     <string name="mexerica_mail_no_subject">(কোনো বিষয় নেই)</string>
+    <string name="mexerica_mail_not_offered">এই সার্ভারে ইমেল নেই।</string>
     <string name="mexerica_mail_older_failed">পুরোনো বার্তা লোড করা যায়নি</string>
     <string name="mexerica_mail_open_connectors">কানেক্টর খুলুন</string>
     <string name="mexerica_mail_open_draft_failed">খসড়া খোলা যায়নি</string>

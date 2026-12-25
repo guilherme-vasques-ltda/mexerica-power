@@ -99,9 +99,12 @@ fun MexericaMailPage(store: MailStore, openConnectors: () -> Unit, onBack: () ->
     LaunchedEffect(store) { store.refresh() }
     if (state?.active == true) Mailbox(store, box, openConnectors, onBack)
     else PushedPage(stringResource(R.string.mexerica_mail_title), onBack, titleTag = "mail-title") {
-        // A server without E-mail shows nothing here, and no button leads here.
-        if (state != null) TurnOn(store)
-        else if (store.failed) MailRetry(stringResource(R.string.mexerica_mail_load_failed)) { scope.launch { store.refresh() } }
+        when {
+            state != null -> TurnOn(store)
+            store.answered -> MailEmpty(stringResource(R.string.mexerica_mail_not_offered))
+            store.failed -> MailRetry(stringResource(R.string.mexerica_mail_load_failed), store.checking) { scope.launch { store.refresh() } }
+            else -> MailLoading()
+        }
     }
 }
 

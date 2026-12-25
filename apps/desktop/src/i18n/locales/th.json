@@ -11120,6 +11120,7 @@
   "This server does not offer incognito yet.": "เซิร์ฟเวอร์นี้ยังไม่มีโหมดไม่ระบุตัวตน",
   "This server does not offer skills to discover yet.": "เซิร์ฟเวอร์นี้ยังไม่มีสกิลให้ค้นหา",
   "This server does not store Linear keys yet. Ask whoever runs it.": "เซิร์ฟเวอร์นี้ยังไม่เก็บคีย์ Linear โปรดติดต่อผู้ดูแลเซิร์ฟเวอร์",
+  "This server doesn't have Email.": "เซิร์ฟเวอร์นี้ไม่มีอีเมล",
   "This server is an older version and ignored the role you picked. Change their role after they join.": "เซิร์ฟเวอร์นี้เป็นเวอร์ชันเก่าและไม่สนใจบทบาทที่คุณเลือก เปลี่ยนบทบาทของเขาหลังจากเข้าร่วมแล้ว",
   "This server is not accepting new connections.": "เซิร์ฟเวอร์นี้ไม่รับการเชื่อมต่อใหม่",
   "This server needs an update to use Muse.": "เซิร์ฟเวอร์นี้ต้องอัปเดตก่อนจึงจะใช้ Muse ได้",

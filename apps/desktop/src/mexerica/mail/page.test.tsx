@@ -289,13 +289,13 @@ test('turning E-mail on or off reads the plugin catalog again', async () => {
   assert.equal(server.active, false)
 })
 
-test('a server without E-mail shows nothing', async () => {
+test('a server without E-mail says so, with nothing to press', async () => {
   server.present = false
   const page = await render()
 
   await until(() => ops.length > 0)
-  await tick()
-  assert.equal(page.textContent, '')
+  await until(() => page.textContent === "This server doesn't have Email.")
+  assert.equal(page.querySelector('button'), null)
 })
 
 test('turning on, then connecting an account without keeping its password', async () => {
@@ -519,6 +519,19 @@ test('without a Gmail connection the form leads to Connectors and cannot be sent
   assert.equal((await button('Connect account')).disabled, true)
 })
 
+test('a Gmail turned off for the person says so on its account and leads to Connectors', async () => {
+  server.accounts = [{ ...account('g', 'ana@example.com'), provider: 'gmail', off: true }]
+  server.gmail = []
+  await render()
+  await click(await button('Accounts'))
+  await until(() => text().includes('Gmail is turned off for you in this team.'))
+  assert.ok(await button('Open connectors'))
+  assert.equal(
+    all<HTMLButtonElement>('button').some((item) => item.textContent === 'Change password'),
+    false,
+  )
+})
+
 test('a Gmail account to connect again leads to Connectors, never to a password', async () => {
   server.gmail = []
   server.accounts = [
@@ -662,6 +675,17 @@ test('the arrow keys open and close a branch', async () => {
   assert.ok(listed('2026'))
   await press('ArrowLeft')
   assert.equal(listed('2026'), undefined)
+
+  // Read from right to left, a branch opens to the left.
+  dom.document.documentElement.style.direction = 'rtl'
+  try {
+    await press('ArrowRight')
+    assert.equal(listed('2026'), undefined)
+    await press('ArrowLeft')
+    assert.ok(listed('2026'))
+  } finally {
+    dom.document.documentElement.style.direction = ''
+  }
 })
 
 test('the short list keeps the folder being read and leads back to it', async () => {
@@ -679,9 +703,39 @@ test('the short list keeps the folder being read and leads back to it', async ()
   assert.ok(listed('New email') && listed('Accounts') && listed('ana@example.com'))
   assert.equal(reads(), before)
 
+  // It stays with its account, right after the folders of the short list.
+  const names = all('nav button').map((item) => item.textContent)
+
+  assert.equal(names[names.indexOf('Spam') + 1], 'Projects/2026/Receipts')
+
   await click(listed('Projects/2026/Receipts')!)
   assert.equal(listed('Receipts')?.getAttribute('aria-current'), 'page')
+  assert.equal(dom.document.activeElement as unknown, listed('Receipts'))
   assert.equal(reads(), before)
+})
+
+test('leaving the short list shows the open folder even inside a branch closed by hand', async () => {
+  await openGmail()
+  await click(await button('Projects'))
+  await click(await button('2026'))
+  await click(await button('Receipts'))
+  await click(listed('Projects')!)
+  assert.equal(listed('Receipts'), undefined)
+
+  await click(await button('Show fewer folders'))
+  await click(listed('Projects/2026/Receipts')!)
+  assert.equal(dom.document.activeElement as unknown, listed('Receipts'))
+})
+
+test('Drafts open in the short list keeps its own line, which leads back to the full one', async () => {
+  await openGmail()
+  await click(await button('Drafts'))
+  await click(await button('Show fewer folders'))
+  assert.equal(listed('Drafts')?.getAttribute('aria-current'), 'page')
+
+  await click(listed('Drafts')!)
+  await button('Show fewer folders')
+  assert.equal(dom.document.activeElement as unknown, listed('Drafts'))
 })
 
 test('the choice of the short list is remembered', async () => {

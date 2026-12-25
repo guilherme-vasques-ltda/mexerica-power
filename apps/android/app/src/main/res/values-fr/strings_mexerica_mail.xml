@@ -111,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">Pas encore de destinataire</string>
     <string name="mexerica_mail_no_sent_copy">Impossible d’enregistrer une copie dans le dossier Envoyés</string>
     <string name="mexerica_mail_no_subject">(sans objet)</string>
+    <string name="mexerica_mail_not_offered">Ce serveur n’a pas de messagerie.</string>
     <string name="mexerica_mail_older_failed">Impossible de charger les messages plus anciens</string>
     <string name="mexerica_mail_open_connectors">Ouvrir les connecteurs</string>
     <string name="mexerica_mail_open_draft_failed">Impossible d’ouvrir le brouillon</string>

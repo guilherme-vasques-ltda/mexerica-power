@@ -111,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">Aún sin destinatario</string>
     <string name="mexerica_mail_no_sent_copy">No se pudo guardar una copia en la carpeta Enviados</string>
     <string name="mexerica_mail_no_subject">(sin asunto)</string>
+    <string name="mexerica_mail_not_offered">Este servidor no tiene correo.</string>
     <string name="mexerica_mail_older_failed">No se pudieron cargar mensajes anteriores</string>
     <string name="mexerica_mail_open_connectors">Abrir conectores</string>
     <string name="mexerica_mail_open_draft_failed">No se pudo abrir el borrador</string>

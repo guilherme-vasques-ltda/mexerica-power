@@ -111,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">Ne’ĩra ohupytýva</string>
     <string name="mexerica_mail_no_sent_copy">Ndaikatúi oñeñongatu peteĩ kópia marandu mondopyre ryrúpe</string>
     <string name="mexerica_mail_no_subject">(tema’ỹre)</string>
+    <string name="mexerica_mail_not_offered">Ko servidor ndorekói Correo.</string>
     <string name="mexerica_mail_older_failed">Ndaikatúi ojekarga umi marandu tuichavéva</string>
     <string name="mexerica_mail_open_connectors">Embojurujey conector</string>
     <string name="mexerica_mail_open_draft_failed">Ndaikatúi ojepe’a borrador</string>

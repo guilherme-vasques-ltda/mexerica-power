@@ -11120,6 +11120,7 @@
   "This server does not offer incognito yet.": "此服务器尚不提供无痕模式。",
   "This server does not offer skills to discover yet.": "此服务器尚未提供可发现的技能。",
   "This server does not store Linear keys yet. Ask whoever runs it.": "此服务器还不能保存 Linear 密钥。请联系管理员。",
+  "This server doesn't have Email.": "此服务器没有邮件功能。",
   "This server is an older version and ignored the role you picked. Change their role after they join.": "此服务器版本较旧，忽略了你选择的角色。请在其加入后更改角色。",
   "This server is not accepting new connections.": "此服务器不接受新连接。",
   "This server needs an update to use Muse.": "此服务器需要更新才能使用 Muse。",

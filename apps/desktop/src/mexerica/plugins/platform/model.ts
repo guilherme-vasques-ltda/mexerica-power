@@ -43,7 +43,8 @@ function describe(plugin: CatalogPlugin, provider: Provider | undefined) {
   if (provider) return t('Bots hand code tasks to this service.')
   if (plugin.id === WHATSAPP) return t('Your Bot reads and answers its own WhatsApp number.')
   if (plugin.id === GMAIL) return t('Bots read and send mail from the Gmail accounts you allow.')
-  if (plugin.id === MAIL) return t('Connect an account to read and send email from Mexerica.')
+  if (plugin.id === MAIL)
+    return t('Read and answer your email inside Mexerica. Nothing is sent until you click Send.')
 
   return safe(plugin.description)
 }

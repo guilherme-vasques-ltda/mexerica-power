@@ -226,6 +226,14 @@ test('E-mail turned on lists its accounts and leads to the page that already exi
     await openDetails(view.container)
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
     assert.match(dom.document.body.textContent ?? '', /ana@example\.com/)
+    assert.doesNotMatch(dialogText(), /Connect an account/)
+    // The main action closes the dialog's row of buttons.
+    assert.deepEqual(
+      buttons(dom.document.body)
+        .map((item) => item.textContent)
+        .slice(-2),
+      ['Set up', 'Open Email'],
+    )
     selected.length = 0
     await act(() => action('Open Email')!.click())
     assert.equal(mailAccountsAsked(), false)
@@ -357,6 +365,7 @@ test('a Gmail switched off does not read as ready, and one that works beside it 
       await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
       assert.match(dialogText(), /ana@example\.com · Turned off/)
       assert.equal(/Ready to use/.test(dialogText()), usable)
+      assert.equal(/Gmail is turned off for you in this team\./.test(dialogText()), !usable)
     } finally {
       await view.close()
     }

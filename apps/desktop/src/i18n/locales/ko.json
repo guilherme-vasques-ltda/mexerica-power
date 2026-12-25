@@ -11120,6 +11120,7 @@
   "This server does not offer incognito yet.": "이 서버는 아직 시크릿을 제공하지 않습니다.",
   "This server does not offer skills to discover yet.": "이 서버는 아직 둘러볼 스킬을 제공하지 않습니다.",
   "This server does not store Linear keys yet. Ask whoever runs it.": "이 서버는 아직 Linear 키를 저장하지 않습니다. 서버를 관리하는 사람에게 문의하세요.",
+  "This server doesn't have Email.": "이 서버에는 이메일 기능이 없습니다.",
   "This server is an older version and ignored the role you picked. Change their role after they join.": "이 서버는 이전 버전이라 선택한 역할을 무시했습니다. 참여한 뒤 역할을 변경하세요.",
   "This server is not accepting new connections.": "이 서버는 새 연결을 받지 않습니다.",
   "This server needs an update to use Muse.": "Muse를 사용하려면 이 서버를 업데이트해야 합니다.",

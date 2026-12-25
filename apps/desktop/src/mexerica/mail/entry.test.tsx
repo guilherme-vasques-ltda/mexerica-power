@@ -39,12 +39,15 @@ const OFF: MailState = { mail: { version: 1, providers: ['imap'], features: [] }
 /** What the pretend server answers when asked about E-mail. */
 let server: MailState | null | 'broken'
 let asked: number
+/** Holds the next answer until the test lets it go. */
+let hold: Promise<void> | undefined
 
 Object.assign(dom, {
   api: {
     mexericaMail: async (_user: string, _team: string, op: MailOp) => {
       assert.equal(op.kind, 'state')
       asked++
+      await hold
       if (server === 'broken') throw buildAtlasError('No', 'internal_error')
 
       return server
@@ -120,6 +123,7 @@ const askAgain = async () => {
 beforeEach(() => {
   queryClient.clear()
   asked = 0
+  hold = undefined
 })
 afterEach(async () => {
   await close?.()
@@ -146,6 +150,39 @@ test('a failing server does not read as a server without E-mail, and can be trie
   assert.ok(button('Email'))
   assert.equal(marked(), false)
   assert.ok(button('Turn on Email'))
+})
+
+test('trying again keeps the keyboard on the button, and says when the server has no E-mail', async () => {
+  server = 'broken'
+  await render()
+  await click("Email didn't load.")
+
+  const retry = button('Try again')!
+
+  for (const answer of ['broken', null] as const) {
+    let release = () => {}
+
+    server = answer
+    hold = new Promise((resolve) => (release = resolve))
+    retry.focus()
+    await click('Try again')
+    assert.equal(retry.textContent, 'Loading…')
+    assert.equal(retry.getAttribute('aria-disabled'), 'true')
+    assert.equal(dom.document.activeElement as unknown, retry)
+
+    const before = asked
+
+    await act(async () => retry.click())
+    assert.equal(asked, before)
+    release()
+    await settle()
+    if (answer === 'broken') {
+      assert.equal(retry.textContent, 'Try again')
+      assert.equal(dom.document.activeElement as unknown, retry)
+    }
+  }
+  assert.match(dom.document.body.textContent ?? '', /This server doesn't have Email\./)
+  assert.equal(button('Try again'), undefined)
 })
 
 test('a server without E-mail has no entry, even when a later read fails', async () => {

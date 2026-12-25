@@ -25,18 +25,30 @@ export function MailPage({ teamId, userId }: { teamId: string; userId: string })
   // Asked once: coming back to E-mail later opens the mailbox again.
   useEffect(forgetMailAsk, [])
 
-  if (state.isPending) body = <ListSkeleton />
-  else if (state.data === undefined)
+  const unknown = state.data === undefined
+
+  // The way to ask again stays in place while it is being asked, so the keyboard is not lost.
+  if (unknown && !state.errorUpdateCount) body = <ListSkeleton />
+  else if (!state.data)
     body = (
       <div className="flex flex-col items-start gap-2 p-6" role="status">
-        <p className="text-secondary">{t("Email didn't load.")}</p>
-        <Button size="sm" variant="secondary" onClick={() => void state.refetch()}>
-          {t('Try again')}
-        </Button>
+        <p className="text-secondary">
+          {unknown ? t("Email didn't load.") : t("This server doesn't have Email.")}
+        </p>
+        {unknown && (
+          <Button
+            size="sm"
+            variant="secondary"
+            focusableWhenDisabled
+            disabled={state.isFetching}
+            onClick={() => void state.refetch()}
+          >
+            {state.isFetching ? t('Loading…') : t('Try again')}
+          </Button>
+        )}
       </div>
     )
-  // A server without E-mail shows nothing here, and no button leads here.
-  else if (state.data)
+  else
     body = state.data.active ? (
       <Mailbox scope={scope} onAccounts={onAccounts} />
     ) : (

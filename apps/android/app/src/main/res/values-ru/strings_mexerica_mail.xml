@@ -111,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">Получатель не указан</string>
     <string name="mexerica_mail_no_sent_copy">Не удалось сохранить копию в папке «Отправленные»</string>
     <string name="mexerica_mail_no_subject">(без темы)</string>
+    <string name="mexerica_mail_not_offered">На этом сервере нет почты.</string>
     <string name="mexerica_mail_older_failed">Не удалось загрузить более ранние письма</string>
     <string name="mexerica_mail_open_connectors">Открыть коннекторы</string>
     <string name="mexerica_mail_open_draft_failed">Не удалось открыть черновик</string>

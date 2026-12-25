@@ -111,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">Belum ada penerima</string>
     <string name="mexerica_mail_no_sent_copy">Salinan tidak dapat disimpan di folder Terkirim</string>
     <string name="mexerica_mail_no_subject">(tanpa subjek)</string>
+    <string name="mexerica_mail_not_offered">Server ini tidak memiliki Email.</string>
     <string name="mexerica_mail_older_failed">Pesan lama tidak dapat dimuat</string>
     <string name="mexerica_mail_open_connectors">Buka konektor</string>
     <string name="mexerica_mail_open_draft_failed">Draf tidak dapat dibuka</string>

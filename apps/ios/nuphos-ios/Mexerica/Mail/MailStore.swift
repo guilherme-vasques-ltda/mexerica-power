@@ -9,7 +9,9 @@ final class MailStore {
     var state: MailState?
     /// The server could not be asked and never answered, which is not the same as having no E-mail.
     private(set) var failed = false
-    @ObservationIgnored private var answered = false
+    /// The server said whether it has E-mail.
+    private(set) var answered = false
+    private(set) var checking = false
     /// Whether there is a way into E-mail.
     var offered: Bool { state != nil || failed }
 
@@ -19,6 +21,8 @@ final class MailStore {
     init(api: MailAPI) { self.api = api }
 
     func refresh() async {
+        checking = true
+        defer { checking = false }
         do {
             state = try await api.state()
             answered = true

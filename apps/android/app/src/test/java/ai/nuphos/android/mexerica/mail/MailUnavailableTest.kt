@@ -2,8 +2,10 @@ package ai.nuphos.android.mexerica.mail
 
 import ai.nuphos.android.ui.theme.NuphosTheme
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -44,6 +46,26 @@ class MailUnavailableTest {
         compose.onNodeWithTag("mail-retry").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("mail-turn-on").fetchSemanticsNodes().isNotEmpty() }
         assertFalse(store.failed)
+    }
+
+    @Test fun tryingAgainOnAServerWithoutEmailSaysSo() {
+        server.refuse = "/state" to "internal_error"
+        val store = store()
+        compose.setContent { NuphosTheme { MexericaMailPage(store, {}, {}) } }
+        compose.onNodeWithTag("mail-retry").assertIsDisplayed()
+
+        server.refuse = null
+        server.offered = false
+        compose.onNodeWithTag("mail-retry").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Este servidor não tem E-mail.").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("mail-retry").assertDoesNotExist()
+        assertFalse(store.offered)
+    }
+
+    @Test fun tryAgainWaitsWhileItIsAsking() {
+        compose.setContent { NuphosTheme { MailRetry("Synthetic", busy = true) {} } }
+        compose.onNodeWithTag("mail-retry").assertIsNotEnabled()
+        compose.onNodeWithText("Carregando…").assertIsDisplayed()
     }
 
     @Test fun aServerWithoutEmailStaysWithoutAWayInWhenALaterReadFails() {

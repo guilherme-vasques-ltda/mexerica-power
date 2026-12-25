@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ChevronsDownUp, ChevronsUpDown, FileText, Inbox, PenLine, Settings } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
@@ -75,13 +75,24 @@ export function MailNav({
   const readingPath = place.kind === 'folder' ? (place.folder ?? '') : ''
   const current = place.kind === 'folder' ? folders.find((f) => isCurrentFolder(place, f)) : null
   // The short list leaves this out, so it gets its own line that leads back to the full one.
-  let hidden: string | null = null
+  const hidden = compact && current && !inCompactList(current) ? current : null
+  const nav = useRef<HTMLElement>(null)
+  const returning = useRef(false)
+  const showAll = () => {
+    returning.current = true
+    onToggleCompact()
+  }
 
-  if (compact && place.kind === 'drafts') hidden = t('Drafts|mail')
-  else if (compact && current && !inCompactList(current)) hidden = folderLabel(current)
+  // That line goes away with the short list, so the keyboard moves on to the same place in the full one.
+  useEffect(() => {
+    if (!returning.current) return
+    returning.current = false
+    nav.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
+  }, [compact])
 
   return (
     <nav
+      ref={nav}
       aria-label={t('Email folders')}
       className="hidden w-52 shrink-0 flex-col gap-3 bg-surface-panel p-3 @3xl/mail:flex"
     >
@@ -99,10 +110,10 @@ export function MailNav({
               label={t('All accounts')}
             />
           )}
-          {!compact && (
+          {(!compact || place.kind === 'drafts') && (
             <NavItem
               current={place.kind === 'drafts'}
-              onClick={() => onPlace({ kind: 'drafts' })}
+              onClick={() => (compact ? showAll() : onPlace({ kind: 'drafts' }))}
               icon={<FileText className="h-3.5 w-3.5" aria-hidden />}
               label={t('Drafts|mail')}
               count={draftCount}
@@ -132,18 +143,34 @@ export function MailNav({
               {lists?.system.map((folder) => (
                 <NavItem
                   key={folder.path}
-                  indent
+                  indent={0}
                   current={isCurrentFolder(place, folder)}
                   onClick={() => open(folder.path)}
                   label={folderLabel(folder)}
                   count={folder.unread}
                 />
               ))}
+              {reading && hidden && (
+                <NavItem
+                  indent={0}
+                  current
+                  onClick={() => {
+                    // A branch closed by hand opens again, to show the folder in its place.
+                    const around = flatten(folderTree(folders, account.provider === 'gmail'))
+                      .filter((node) => holds(node, hidden.path))
+                      .map((node) => [stateKey(node), true] as const)
+
+                    setBranches(new Map([...branches, ...around]))
+                    showAll()
+                  }}
+                  label={folderLabel(hidden)}
+                  count={hidden.unread}
+                />
+              )}
               {lists && (
                 <Branch
                   nodes={lists.own}
                   depth={0}
-                  nested={lists.own.some((node) => node.children.length > 0)}
                   place={place}
                   isOpen={(node) => branches.get(stateKey(node)) ?? holds(node, readingPath)}
                   onOpenChange={(node, next) =>
@@ -156,7 +183,6 @@ export function MailNav({
           )
         })}
       </div>
-      {hidden && <NavItem current onClick={onToggleCompact} label={hidden} />}
       <Button variant="ghost" size="sm" aria-expanded={!compact} onClick={onToggleCompact}>
         {toggleIcon(compact)}
         {toggleLabel(compact)}

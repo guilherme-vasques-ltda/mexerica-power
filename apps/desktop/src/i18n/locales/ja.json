@@ -11120,6 +11120,7 @@
   "This server does not offer incognito yet.": "このサーバーはまだシークレットに対応していません。",
   "This server does not offer skills to discover yet.": "このサーバーでは、まだスキルを探せません。",
   "This server does not store Linear keys yet. Ask whoever runs it.": "このサーバーはまだ Linear キーを保存しません。管理者にご相談ください。",
+  "This server doesn't have Email.": "このサーバーにはメール機能がありません。",
   "This server is an older version and ignored the role you picked. Change their role after they join.": "このサーバーは古いバージョンのため、選んだロールが無視されました。参加後にロールを変更してください。",
   "This server is not accepting new connections.": "このサーバーは新しい接続を受け付けていません。",
   "This server needs an update to use Muse.": "Muse を使うには、このサーバーの更新が必要です。",

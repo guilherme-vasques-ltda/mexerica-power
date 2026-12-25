@@ -111,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">尚未填寫收件者</string>
     <string name="mexerica_mail_no_sent_copy">無法在「寄件備份」資料夾儲存副本</string>
     <string name="mexerica_mail_no_subject">（無主旨）</string>
+    <string name="mexerica_mail_not_offered">此伺服器沒有郵件功能。</string>
     <string name="mexerica_mail_older_failed">無法載入較早的郵件</string>
     <string name="mexerica_mail_open_connectors">開啟連接器</string>
     <string name="mexerica_mail_open_draft_failed">無法開啟草稿</string>

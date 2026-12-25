@@ -11120,6 +11120,7 @@
   "This server does not offer incognito yet.": "Этот сервер пока не поддерживает инкогнито.",
   "This server does not offer skills to discover yet.": "Этот сервер пока не предлагает навыки для поиска.",
   "This server does not store Linear keys yet. Ask whoever runs it.": "Этот сервер пока не хранит ключи Linear. Обратитесь к тому, кто им управляет.",
+  "This server doesn't have Email.": "На этом сервере нет почты.",
   "This server is an older version and ignored the role you picked. Change their role after they join.": "Этот сервер имеет более старую версию и проигнорировал выбранную вами роль. Измените их роль после того, как они присоединятся.",
   "This server is not accepting new connections.": "Этот сервер не принимает новые подключения.",
   "This server needs an update to use Muse.": "Этому серверу нужно обновление, чтобы использовать Muse.",

@@ -1,6 +1,8 @@
 // What the E-mail card of the Plugins page offers. It leads to the E-mail page and sets up nothing.
+import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
+import { describeMailError } from './errors'
 import { askForMailAccounts, forgetMailAsk, MAIL_PAGE } from './page'
 import { useMailAccounts } from './queries'
 import { refusalOf } from './refusals'
@@ -25,7 +27,9 @@ export function MailReady({ scope }: { scope: MailScope }) {
   if (lost.every(Boolean))
     return (
       <p className="text-status-warning">
-        {lost.includes(t('Reconnect needed')) ? t('Reconnect needed') : t('Turned off')}
+        {lost.includes(t('Reconnect needed'))
+          ? t('Reconnect needed')
+          : describeMailError('mail_gmail_off')}
       </p>
     )
 
@@ -72,27 +76,26 @@ export function MailActions({
   const open = active && !empty
 
   return (
-    <div className="flex flex-wrap gap-2">
-      {open && (
-        <button
-          className="plugin-button primary"
-          onClick={() => {
-            forgetMailAsk()
-            onSelectPage(MAIL_PAGE)
-          }}
-        >
-          {t('Open Email')}
-        </button>
-      )}
-      <button
-        className={open ? 'plugin-button' : 'plugin-button primary'}
+    <>
+      <Button
+        variant={open ? 'secondary' : 'primary'}
         onClick={() => {
           askForMailAccounts()
           onSelectPage(MAIL_PAGE)
         }}
       >
         {t('Set up')}
-      </button>
-    </div>
+      </Button>
+      {open && (
+        <Button
+          onClick={() => {
+            forgetMailAsk()
+            onSelectPage(MAIL_PAGE)
+          }}
+        >
+          {t('Open Email')}
+        </Button>
+      )}
+    </>
   )
 }

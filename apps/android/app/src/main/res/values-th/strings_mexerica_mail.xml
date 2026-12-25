@@ -111,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">ยังไม่มีผู้รับ</string>
     <string name="mexerica_mail_no_sent_copy">บันทึกสำเนาในโฟลเดอร์จดหมายที่ส่งแล้วไม่ได้</string>
     <string name="mexerica_mail_no_subject">(ไม่มีหัวเรื่อง)</string>
+    <string name="mexerica_mail_not_offered">เซิร์ฟเวอร์นี้ไม่มีอีเมล</string>
     <string name="mexerica_mail_older_failed">โหลดข้อความก่อนหน้าไม่ได้</string>
     <string name="mexerica_mail_open_connectors">เปิดตัวเชื่อมต่อ</string>
     <string name="mexerica_mail_open_draft_failed">เปิดฉบับร่างไม่ได้</string>
