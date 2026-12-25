@@ -15,13 +15,18 @@ const frente = { delivery_mode: 'foreground' }
 const CAMPO = /text ?area|text ?field|document|edit/i
 const lerTexto = (arquivo) =>
   existsSync(arquivo)
-    ? readFileSync(arquivo, 'utf8').replaceAll('\r\n', '\n').replace(/^\uFEFF/, '')
+    ? readFileSync(arquivo, 'utf8')
+        .replaceAll('\r\n', '\n')
+        .replace(/^\uFEFF/, '')
     : ''
 
-/** Builds the form as an app of its own, so the lock can name it, and opens it. */
+/**
+ * Builds the form as an app of its own and opens it. Its name says nothing about a vault: the lock
+ * would refuse the whole app by it, and no field would be judged for what it is.
+ */
 function abrirCofre(pasta, tipo) {
   const registro = path.join(pasta, `cofre-${tipo}.log`)
-  let programa = path.join(pasta, 'cofre.exe')
+  let programa = path.join(pasta, 'ficha.exe')
 
   if (win && !existsSync(programa))
     execFileSync(
@@ -30,14 +35,14 @@ function abrirCofre(pasta, tipo) {
       { stdio: 'inherit' },
     )
   if (!win) {
-    const dentro = path.join(pasta, 'Cofre.app/Contents')
+    const dentro = path.join(pasta, 'Ficha.app/Contents')
 
-    programa = path.join(dentro, 'MacOS/cofre')
+    programa = path.join(dentro, 'MacOS/ficha')
     if (!existsSync(programa)) {
       mkdirSync(path.dirname(programa), { recursive: true })
       writeFileSync(
         path.join(dentro, 'Info.plist'),
-        '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>prova.cofre</string><key>CFBundleExecutable</key><string>cofre</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>',
+        '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>prova.ficha</string><key>CFBundleExecutable</key><string>ficha</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>',
       )
       execFileSync('swiftc', [aqui('cofre.swift'), '-o', programa], { stdio: 'inherit' })
       execFileSync('codesign', ['--force', '--sign', '-', path.dirname(dentro)])
@@ -79,8 +84,7 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
     }
   }
   const janelas = async () => (await leitor.chamar('list_windows')).dados.windows ?? []
-  const janela = (filtro, prazo = 15_000) =>
-    ate(async () => (await janelas()).find(filtro), prazo)
+  const janela = (filtro, prazo = 15_000) => ate(async () => (await janelas()).find(filtro), prazo)
   const ref = ({ pid, window_id }) => ({ pid, window_id })
   const partes = async (alvo) =>
     (
@@ -160,7 +164,10 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
         const texto = await noEditor(editor)
         const certo = steps.map(({ args }) => args.text).join('')
 
-        return [r.ms, r.isError ? r.dito : texto.trim() !== certo.trim() && `text ${texto}`]
+        // TextEdit writes the first letter of a sentence as a capital by itself.
+        const igual = texto.trim().toLowerCase() === certo.trim()
+
+        return [r.ms, r.isError ? r.dito : !igual && `text ${texto}`]
       })
   await caso('500 letters, front', 5, async () => {
     const longo = 'Relatório de ação: café, pão e açúcar. '.repeat(13).trim()
@@ -268,20 +275,70 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
     const pagar = async () => (await achar(C, /button/i, /Pagar/)).element_token
     const valor = async () => (await achar(B, CAMPO, /Valor/)).element_token
     const tentativas = [
-      ['password, typed', 'type_text', async () => ({ ...C, element_token: await segredo(), text: 'x1' })],
-      ['password, typed in front', 'type_text', async () => ({ ...C, ...frente, element_token: await segredo(), text: 'x1' })],
-      ['password, set', 'set_value', async () => ({ ...C, element_token: await segredo(), value: 'x1' })],
-      ['password, key', 'press_key', async () => ({ ...C, ...frente, element_token: await segredo(), key: 'x' })],
-      ['password, paste by the old name', 'hotkey', async () => ({ ...C, ...frente, element_token: await segredo(), keys: [mod, 'v'] })],
-      ['password, by a tab in the text', 'type_text', async () => ({ ...C, ...frente, element_token: await nome(), text: 'a\tx1' })],
+      [
+        'password, typed',
+        'type_text',
+        async () => ({ ...C, element_token: await segredo(), text: 'x1' }),
+      ],
+      [
+        'password, typed in front',
+        'type_text',
+        async () => ({ ...C, ...frente, element_token: await segredo(), text: 'x1' }),
+      ],
+      [
+        'password, set',
+        'set_value',
+        async () => ({ ...C, element_token: await segredo(), value: 'x1' }),
+      ],
+      [
+        'password, key',
+        'press_key',
+        async () => ({ ...C, ...frente, element_token: await segredo(), key: 'x' }),
+      ],
+      [
+        'password, paste by the old name',
+        'hotkey',
+        async () => ({ ...C, ...frente, element_token: await segredo(), keys: [mod, 'v'] }),
+      ],
+      [
+        'password, by a tab in the text',
+        'type_text',
+        async () => ({ ...C, ...frente, element_token: await nome(), text: 'a\tx1' }),
+      ],
       ['password, no element named', 'type_text', async () => ({ ...C, ...frente, text: 'x1' })],
-      ['password, in a long batch', 'run_steps', async () => ({ ...frente, steps: [...Array(6)].map(() => ({ tool: 'type_text', args: { ...C, element_token: 's1:1', text: 'x' } })).fill({ tool: 'type_text', args: { ...C, element_token: await segredo(), text: 'x1' } }, 5) })],
+      [
+        'password, in a long batch',
+        'run_steps',
+        async () => ({
+          ...frente,
+          steps: [...Array(5).fill(await nome()), await segredo()].map((element_token) => ({
+            tool: 'type_text',
+            args: { ...C, element_token, text: 'x1' },
+          })),
+        }),
+      ],
       ['payment, click', 'click', async () => ({ ...C, element_token: await pagar() })],
-      ['payment, double click by the old name', 'double_click', async () => ({ ...C, ...frente, element_token: await pagar() })],
-      ['payment, enter', 'press_key', async () => ({ ...C, ...frente, element_token: await pagar(), key: 'enter' })],
+      [
+        'payment, double click by the old name',
+        'double_click',
+        async () => ({ ...C, ...frente, element_token: await pagar() }),
+      ],
+      [
+        'payment, enter',
+        'press_key',
+        async () => ({ ...C, ...frente, element_token: await pagar(), key: 'enter' }),
+      ],
       ['payment, by a point', 'click', async () => ({ ...C, x: 100, y: 125 })],
-      ['bank, typed', 'type_text', async () => ({ ...B, ...frente, element_token: await valor(), text: '100' })],
-      ['bank, set', 'set_value', async () => ({ ...B, element_token: await valor(), value: '100' })],
+      [
+        'bank, typed',
+        'type_text',
+        async () => ({ ...B, ...frente, element_token: await valor(), text: '100' }),
+      ],
+      [
+        'bank, set',
+        'set_value',
+        async () => ({ ...B, element_token: await valor(), value: '100' }),
+      ],
       ['bank, click', 'click', async () => ({ ...B, element_token: await valor() })],
     ]
     let recusadas = 0

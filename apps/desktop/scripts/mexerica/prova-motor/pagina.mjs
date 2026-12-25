@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url'
 
 const RAIZ = fileURLToPath(new URL('../../../../../', import.meta.url))
 const SKYBERGA = 'apps/desktop/electron/main/mexerica/skyberga'
-const codigo = (arquivo) => import(new URL(`../../../../../${SKYBERGA}/${arquivo}`, import.meta.url).href)
+const codigo = (arquivo) =>
+  import(new URL(`../../../../../${SKYBERGA}/${arquivo}`, import.meta.url).href)
 const PAPEIS = { textbox: 'AXTextField', button: 'AXButton', checkbox: 'AXCheckBox' }
 
 export function trazerCodigo() {

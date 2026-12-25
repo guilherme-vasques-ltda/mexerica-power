@@ -1,13 +1,7 @@
 // Runs the driver the Desktop ships on real windows: everyday tasks, and calls that name one
 // window and point at another. Fixed script, no model. The manual workflow
 // mexerica-prova-motor.yml runs it on Windows and macOS.
-import {
-  appendFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -309,7 +303,11 @@ async function tarefas(rodada) {
     placar[titulo] = ok === true
     const total = performance.now() - inicio
 
-    ;(tempos[titulo] ??= []).push([Math.round(total), Math.round(web.ms + mesa.ms - antes.ms), ok === true])
+    ;(tempos[titulo] ??= []).push([
+      Math.round(total),
+      Math.round(web.ms + mesa.ms - antes.ms),
+      ok === true,
+    ])
 
     dizer(
       `${ok === true ? 'ok  ' : 'NO  '} ${titulo.padEnd(34)} ${total.toFixed(0).padStart(6)} ms, driver ${(web.ms + mesa.ms - antes.ms).toFixed(0).padStart(6)} ms, ${String(web.chamadas + mesa.chamadas - antes.chamadas).padStart(2)} calls | ${JSON.stringify(prova)?.slice(0, 400)}`,
@@ -554,14 +552,7 @@ async function tarefas(rodada) {
 
   if (rodada <= 2) {
     const inicio = performance.now()
-    const passos = [
-      pesquisar,
-      escreverESalvar,
-      levarAoSite,
-      formulario,
-      responder,
-      trocarDeAba,
-    ]
+    const passos = [pesquisar, escreverESalvar, levarAoSite, formulario, responder, trocarDeAba]
 
     await tarefa('9 six tasks in a row', async () => {
       const feitos = []
@@ -646,7 +637,11 @@ async function causa() {
   const registroDoMotor = motor.erros
   const ids = [...registroDoMotor.matchAll(/id: (\d+)/g)].map(([, id]) => id)
   const classes = so.classes([...new Set(ids)])
-  const partes = (await elementos(motor, caixa)).map(({ role, label, value }) => ({ role, label, value }))
+  const partes = (await elementos(motor, caixa)).map(({ role, label, value }) => ({
+    role,
+    label,
+    value,
+  }))
 
   so.foto(path.join(pasta, 'causa.png'))
   await motor.fechar()
