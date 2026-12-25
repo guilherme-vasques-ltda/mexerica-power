@@ -198,6 +198,8 @@ export async function dispatchExtensionCall(args: {
   params: Record<string, unknown>
   linkId?: string
   timeoutMs?: number
+  /** Called once it went out, with how to cut it. */
+  onSent?: (cancel: () => void) => void
 }): Promise<ExtensionCallResult> {
   const link = findActiveExtensionLink(args.userId, args.teamId, args.sessionId, args.linkId)
 
@@ -251,6 +253,7 @@ export async function dispatchExtensionCall(args: {
         op: args.op,
         params: args.params,
       })
+      args.onSent?.(() => streams.get(link.linkId)?.handle.send({ type: 'cancel', callId }))
     } catch {
       clearTimeout(timer)
       pendingCalls.delete(callId)
