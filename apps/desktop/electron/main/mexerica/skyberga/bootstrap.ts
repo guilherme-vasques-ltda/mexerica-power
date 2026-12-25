@@ -35,6 +35,7 @@ import { credentialDialogs } from './credential-window.ts'
 import { matches } from './session-link.ts'
 import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc.ts'
 import { desktopEngineStatus } from './engine-status.ts'
+import { toElectron } from './windows-places.ts'
 import type { PanelState } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
 import type { WebContents } from 'electron'
@@ -329,7 +330,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         })
     }
     idle.used()
-    if (snapshot.overlay) state.hud?.follow(snapshot.overlay.bounds)
+    if (snapshot.overlay) state.hud?.follow(toElectron(snapshot.overlay.bounds))
     // While pointing the helper keeps every click but those on the panel, so its buttons still work.
     state.hud?.setClickThrough(!state.measured)
     voice.refresh()

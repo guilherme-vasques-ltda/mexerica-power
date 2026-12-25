@@ -183,7 +183,7 @@ const WRITING_APPS = new Set(
   (
     'com.apple.notes|com.apple.textedit|com.apple.iwork.pages|com.microsoft.word|notes|notas|note|' +
     'notizen|catatan|заметки|нотатки|notatki|メモ|메모|备忘录|備忘錄|โน้ต|textedit|editor de texto|' +
-    'edición de texto|pages|word|microsoft word'
+    'edición de texto|pages|word|microsoft word|notepad|wordpad|winword'
   ).split('|'),
 )
 
