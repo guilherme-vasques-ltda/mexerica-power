@@ -1107,7 +1107,6 @@ test('a failure gives every unsaved text back in order, one at a time, and its r
   try {
     for (const text of ['Buy milk', ' Call Ana', 'Pay rent']) await page.enter(text)
     await page.answer()
-    await typeInto(page.input, 'Half a')
     await page.answer(503)
     assert.equal(page.input.value, ' Call Ana')
     assert.equal(page.input.disabled, true)
@@ -1126,7 +1125,7 @@ test('a failure gives every unsaved text back in order, one at a time, and its r
     assert.equal(page.input.disabled, false)
     await pressEnter(page.input)
     assert.equal(page.titles().at(-1), 'Pay rent')
-    assert.equal(page.input.value, 'Half a')
+    assert.equal(page.input.value, '')
   } finally {
     await page.view.close()
   }
@@ -1143,48 +1142,89 @@ test('long texts given back are saved one by one, none joined, cut or lost by an
     await act(() => button(page.view.container, 'Stop retrying').click())
     assert.equal(page.input.value, texts[0])
     await pressEnter(page.input)
-    // Fails again: the same text is back, ahead of the ones that still wait.
+    // Fails again: the text now in the field stays, and the one that failed is the next.
     await page.answer(400)
-    assert.equal(page.input.value, texts[0])
-    for (const [index, text] of texts.entries()) {
+    const order = [texts[1], texts[0], texts[2], texts[3]]
+
+    for (const [index, text] of order.entries()) {
       assert.equal(page.input.value, text)
       await pressEnter(page.input)
       await page.answer()
-      assert.equal(page.input.value, texts[index + 1] ?? '')
+      assert.equal(page.input.value, order[index + 1] ?? '')
     }
-    assert.deepEqual(page.titles(), [texts[0], texts[0], ...texts])
+    assert.deepEqual(page.titles(), [texts[0], texts[0], ...order])
   } finally {
     await page.view.close()
   }
 })
 
-test('erasing a text given back brings the next, which the key still held does not erase', async () => {
+test('a failure while typing leaves that text in the field, and the others come after it', async () => {
   const page = await mountHeld()
-  const erase = async (repeat: boolean) => {
-    const event = new dom.KeyboardEvent('keydown', {
-      key: 'Backspace',
-      repeat,
-      bubbles: true,
-      cancelable: true,
-    })
-
-    await act(() => void page.input.dispatchEvent(event as never))
-
-    return !event.defaultPrevented
-  }
 
   try {
-    await page.enter('Buy milk')
     await page.enter('Call Ana')
+    await page.enter('Pay rent')
+    await typeInto(page.input, 'Buy br')
+    await page.answer(400)
+    assert.equal(page.input.value, 'Buy br')
+    await typeInto(page.input, 'Buy bread')
+    for (const next of ['Call Ana', 'Pay rent', '']) {
+      await pressEnter(page.input)
+      await page.answer()
+      assert.equal(page.input.value, next)
+    }
+    assert.deepEqual(page.titles(), ['Call Ana', 'Buy bread', 'Call Ana', 'Pay rent'])
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('a retry of a text that waits takes it out and leaves what is being typed', async () => {
+  const page = await mountHeld()
+
+  try {
+    await page.enter('Call Ana')
+    await page.enter('Pay rent')
+    await typeInto(page.input, 'Buy bread')
+    await page.answer(503)
+    assert.equal(page.input.value, 'Buy bread')
+    await focus()
+    await act(() => button(page.view.container, 'Retry same change').click())
+    await page.answer()
+    assert.equal(page.input.value, 'Buy bread')
+    await pressEnter(page.input)
+    assert.equal(page.input.value, 'Pay rent')
+    await page.answer()
+    await pressEnter(page.input)
+    assert.equal(page.input.value, '')
+    assert.deepEqual(page.titles(), ['Call Ana', 'Call Ana', 'Buy bread', 'Pay rent'])
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('erasing a text given back leaves room for another; the next comes on Enter or on leaving', async () => {
+  const page = await mountHeld()
+
+  try {
+    page.input.focus()
+    for (const text of ['Call Ana', 'Pay rent', 'Buy milk']) await page.enter(text)
+    await page.answer(400)
+    assert.equal(page.input.value, 'Call Ana')
+    await typeInto(page.input, '')
+    assert.equal(page.input.value, '')
+    await typeInto(page.input, 'Call Bob')
+    await pressEnter(page.input)
+    assert.equal(page.titles().at(-1), 'Call Bob')
+    assert.equal(page.input.value, 'Pay rent')
+    await typeInto(page.input, '')
+    await pressEnter(page.input)
+    assert.equal(page.input.value, 'Buy milk')
     await page.answer(400)
     assert.equal(page.input.value, 'Buy milk')
-    assert.equal(await erase(false), true)
-    await typeInto(page.input, 'B')
-    assert.equal(await erase(true), true)
     await typeInto(page.input, '')
-    assert.equal(page.input.value, 'Call Ana')
-    assert.equal(await erase(true), false)
-    assert.equal(await erase(false), true)
+    await act(() => page.input.blur())
+    assert.equal(page.input.value, 'Call Bob')
   } finally {
     await page.view.close()
   }

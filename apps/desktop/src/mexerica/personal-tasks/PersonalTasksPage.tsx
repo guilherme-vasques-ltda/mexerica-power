@@ -205,6 +205,7 @@ function PersonalTasksContent({
             setText={quick.edit}
             refused={quick.refused}
             refuse={quick.refuse}
+            next={quick.next}
             now={now}
             today={today}
             zone={zone}

@@ -4,29 +4,35 @@ import type { Command } from './contract'
 import type { usePersonalTasks } from './usePersonalTasks'
 
 export type ItemCreate = Extract<Command, { kind: 'item.create' }>
-/** A text for the field; `refused` is the date the person took off it. */
-type Draft = { text: string; refused?: string }
+/** A text for the field; `refused` is the date the person took off it, `id` the change that failed. */
+type Draft = { text: string; refused?: string; id?: string }
+type Drafts = { field: Draft; queue: readonly Draft[] }
 type Typed = { command: ItemCreate; draft: Draft }
+
+const EMPTY: Draft = { text: '' }
+
+function takeNext([field = EMPTY, ...queue]: readonly Draft[]): Drafts {
+  return { field, queue }
+}
 
 /**
  * The quick field. Its text leaves on Enter, so the next task can be typed while one is saved.
  * Tasks are saved one at a time, in the order typed and after any change already being saved.
- * The first failure gives back every text not saved, one at a time: the next comes to the field
- * once the one there leaves it. Leaving the page does not stop the line: each request names the
- * account and team it was typed in, and is refused for another.
+ * The first failure gives back every text not saved, one at a time, and never over what is being
+ * typed: the next comes when the one in the field is sent, or on `next` when it was erased.
+ * Leaving the page does not stop the line: each request names the account and team it was typed
+ * in, and is refused for another.
  */
 export function useQuickTasks(
   { submit, turn }: Pick<ReturnType<typeof usePersonalTasks>, 'submit' | 'turn'>,
   onSaved: () => void,
 ) {
-  /** The text in the field, then those that wait for it to be free. */
-  const [drafts, setDrafts] = useState<readonly Draft[]>([])
+  const [{ field }, setDrafts] = useState<Drafts>({ field: EMPTY, queue: [] })
   const [waiting, setWaiting] = useState(false)
   /** The change whose text was given back first: a retry of it may still save it. */
   const [returned, setReturned] = useState<string>()
   const line = useRef<Typed[]>([])
   const saving = useRef(false)
-  const draft = drafts.at(0) ?? { text: '' }
 
   async function saveLine() {
     saving.current = true
@@ -37,50 +43,64 @@ export function useQuickTasks(
         line.current.shift()
         onSaved()
       } else {
-        const unsaved = line.current.splice(0).map((typed) => typed.draft)
+        const [first, ...others] = line.current.splice(0).map((typed) => typed.draft)
+        const unsaved = [{ ...first, id: command.id }, ...others]
 
         setReturned(command.id)
-        setDrafts((later) => [...unsaved, ...later])
+        setDrafts((now) =>
+          now.field.text.trim()
+            ? { ...now, queue: [...unsaved, ...now.queue] }
+            : takeNext([...unsaved, ...now.queue]),
+        )
       }
     }
     saving.current = false
     setWaiting(false)
   }
 
-  /** Puts this in the field, or the next text that waits when it is empty. */
-  function change(next: Draft) {
-    const kept = next.text ? [next] : []
+  /** What waits, with a text given back to the field since this render: it is not typed over. */
+  const waitingIn = (now: Drafts) =>
+    now.field === field || !now.field.text ? now.queue : [now.field, ...now.queue]
 
-    // By identity: texts given back since this render stay, ahead of what was being typed.
-    setDrafts((all) =>
-      all.includes(draft)
-        ? all.flatMap((one) => (one === draft ? kept : [one]))
-        : [...all, ...kept],
-    )
+  function change(next: Draft) {
+    setDrafts((now) => ({ field: next, queue: waitingIn(now) }))
     setReturned(undefined)
   }
 
+  /** Brings the next text that waits to an empty field. */
+  function next() {
+    setDrafts((now) => (now.field.text.trim() ? now : takeNext(now.queue)))
+  }
+
   function send(command: ItemCreate) {
-    line.current.push({ command, draft })
-    change({ text: '' })
+    line.current.push({ command, draft: field })
+    setDrafts((now) => takeNext(waitingIn(now)))
+    setReturned(undefined)
     setWaiting(true)
     if (!saving.current) void saveLine()
   }
 
-  /** A retry saved this change: its text leaves the field. False if it is not from here. */
+  /** A retry saved this change: its text goes, from the field or the queue. False if it is not from here. */
   function confirm(id: string) {
     if (returned !== id) return false
-    change({ text: '' })
+    setReturned(undefined)
+    setDrafts((now) =>
+      now.field.id === id
+        ? takeNext(now.queue)
+        : { ...now, queue: now.queue.filter((draft) => draft.id !== id) },
+    )
 
     return true
   }
 
   return {
-    ...draft,
+    text: field.text,
+    refused: field.refused,
     waiting,
     returned: returned !== undefined,
-    edit: (text: string) => change({ ...draft, text }),
-    refuse: (refused: string) => change({ ...draft, refused }),
+    edit: (text: string) => change(text ? { text, refused: field.refused } : EMPTY),
+    refuse: (refused: string) => change({ text: field.text, refused }),
+    next,
     send,
     confirm,
   }

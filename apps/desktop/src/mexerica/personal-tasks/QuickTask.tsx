@@ -33,6 +33,7 @@ export function QuickTask({
   setText,
   refused,
   refuse,
+  next,
   now,
   today,
   zone,
@@ -44,6 +45,8 @@ export function QuickTask({
   /** The date the person took off this text. */
   refused?: string
   refuse: (match: string) => void
+  /** Brings the next text given back to the empty field. */
+  next: () => void
   now: Date
   today: string
   zone: string
@@ -52,8 +55,6 @@ export function QuickTask({
   submit: (command: ItemCreate) => void
 }) {
   const input = useRef<HTMLInputElement>(null)
-  /** What the person last left in the field: another text there came back by itself. */
-  const typed = useRef('')
 
   useClockPresentation()
   const read = readQuickDate(text, now, locale, zone)
@@ -67,7 +68,12 @@ export function QuickTask({
           event.preventDefault()
           const title = date?.title ?? text.trim()
 
-          if (!title || blocked) return
+          if (blocked) return
+          if (!title) {
+            next()
+
+            return
+          }
           submit({
             kind: 'item.create',
             id: crypto.randomUUID(),
@@ -85,18 +91,10 @@ export function QuickTask({
           placeholder={t(
             'Quick task, for example: Call Ana tomorrow 15:00. Enter saves it to the Inbox.',
           )}
-          onKeyDown={(event) => {
-            // A key held to erase one text does not go on into the next, which comes back in its place.
-            if (
-              event.repeat &&
-              ['Backspace', 'Delete'].includes(event.key) &&
-              text !== typed.current
-            )
-              event.preventDefault()
-          }}
-          onChange={(event) => {
-            typed.current = event.target.value
-            setText(event.target.value)
+          onChange={(event) => setText(event.target.value)}
+          onBlur={() => {
+            // Another window in front is not leaving the field.
+            if (document.activeElement !== input.current) next()
           }}
         />
       </form>
