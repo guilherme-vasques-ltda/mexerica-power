@@ -1,15 +1,12 @@
 // Scenarios about an OAuth grant the provider callback staged for the requester to complete.
-import { execFileSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
-import { resolve } from 'node:path'
 
 import { client, joinAsAdmin, must } from './binding-access-scenarios.ts'
+import { inDatabase } from './database.ts'
 
 import type { Flow } from './binding-access-scenarios.ts'
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
-
-const BACKEND_DIR = resolve(import.meta.dirname, '../../apps/backend')
 
 /** Stages a Trello grant the way callbacks did before they kept its access: no list on it. */
 function stageLegacyTrelloGrant(stack: Pick<Stack, 'mongoUri' | 'teamId'>, userId: string) {
@@ -29,25 +26,15 @@ function stageLegacyTrelloGrant(stack: Pick<Stack, 'mongoUri' | 'teamId'>, userI
     },
   }
 
-  execFileSync(
-    'bun',
-    [
-      '-e',
-      `
-      import { MongoClient, ObjectId } from 'mongodb'
-      const client = await new MongoClient(process.argv[1]).connect()
-      const grant = JSON.parse(process.argv[3])
-      await client.db('nuphos_e2e').collection('connector_oauth_ready').insertOne({
-        ...grant,
-        teamId: new ObjectId(process.argv[2]),
-        expiresAt: new Date(Date.now() + 600_000),
-      })
-      await client.close()`,
-      stack.mongoUri,
-      stack.teamId,
-      JSON.stringify(grant),
-    ],
-    { cwd: BACKEND_DIR, timeout: 10_000 },
+  inDatabase(
+    stack.mongoUri,
+    `await db.collection('connector_oauth_ready').insertOne({
+      ...JSON.parse(process.argv[3]),
+      teamId: new ObjectId(process.argv[2]),
+      expiresAt: new Date(Date.now() + 600_000),
+    })`,
+    stack.teamId,
+    JSON.stringify(grant),
   )
 
   return { state, code }
