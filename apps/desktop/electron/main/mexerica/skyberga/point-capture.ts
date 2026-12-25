@@ -1,5 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { PointPin, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
+import type {
+  PointingSelection,
+  PointPin,
+  SkybergaGrant,
+} from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
 
 import { randomUUID } from 'node:crypto'
@@ -8,10 +12,17 @@ import { isPointRegion, isPointingSelection } from '../../../../../../packages/s
 import { sameSurface } from './safety-gate.ts'
 import type { CaptureAdmission } from './safety-gate.ts'
 import type { PointAim, PointAt } from './pointing-wire.ts'
-import type { SessionDependencies } from './session-controller.ts'
 import type { createCaptureAdapter } from './capture-adapter.ts'
 
 export type PointBounds = PointPin['bounds']
+export type Recipient = { id: string; name: string }
+export type Crop = { selection: PointingSelection; bytes: Uint8Array }
+export type CapturePointing = (
+  recipient: Recipient,
+  signal: AbortSignal,
+  surface: SurfaceIdentity,
+  aim?: PointAim,
+) => Promise<Crop | null>
 export type PointPinTarget = {
   bounds: PointBounds
   windowBounds: PointBounds
@@ -79,7 +90,7 @@ export function createSingleCapture(options: {
   cursor: () => PointAt
   checkCapture: (grant: SkybergaGrant) => CaptureAdmission
   capture: ReturnType<typeof createCaptureAdapter>
-}): SessionDependencies['capturePointing'] {
+}): CapturePointing {
   return async (recipient, signal, expected, aim = options.cursor()) => {
     const grant = options.currentGrant()
 

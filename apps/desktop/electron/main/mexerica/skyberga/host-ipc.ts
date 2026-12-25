@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 310] -- Both ways a request leaves the panel stay side by side. */
 import { ipcMain } from 'electron'
 
 import { raiseWindow } from '../../../window-raise.ts'
@@ -39,7 +40,11 @@ export type PanelHostHooks = {
 type Core = NonNullable<ReturnType<typeof createDesktopSession>>
 type Trusted = (sender: WebContents) => TrustedFrame | undefined
 
-export function panelSender(state: PanelState, { active, controller }: Core, trusted: Trusted) {
+export function panelSender(
+  state: PanelState,
+  { active, controller, purchase }: Core,
+  trusted: Trusted,
+) {
   return (from: SkybergaGrant, text: string) => {
     const context = active()
     const grant = controller.grant()
@@ -59,6 +64,7 @@ export function panelSender(state: PanelState, { active, controller }: Core, tru
       return false
     const { teamId, conversationId } = context
 
+    purchase.asked(text)
     sender.mainFrame.send(HOST_IPC, { teamId, conversationId, sessionId: grant.sessionId, request })
 
     return true
@@ -67,7 +73,7 @@ export function panelSender(state: PanelState, { active, controller }: Core, tru
 
 export function registerPanelHost(
   state: PanelState,
-  { active, controller, stop, crops, ink, work, hold, runtime }: Core,
+  { active, controller, purchase, stop, crops, ink, work, hold, runtime }: Core,
   trusted: Trusted,
   hooks?: PanelHostHooks,
 ) {
@@ -103,6 +109,7 @@ export function registerPanelHost(
     }
     const { teamId, conversationId } = context
 
+    purchase.asked(text)
     source.webContents.mainFrame.send(HOST_IPC, {
       teamId,
       conversationId,

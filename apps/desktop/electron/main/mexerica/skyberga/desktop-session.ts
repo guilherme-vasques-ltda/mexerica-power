@@ -41,6 +41,7 @@ import { createSessionInk } from './session-ink.ts'
 import { createOcrAdapter } from './ocr-adapter.ts'
 import { cloudRequest, matches } from './session-link.ts'
 import { createHold } from './hold.ts'
+import { createPurchase } from './purchase.ts'
 import { createWork } from './work.ts'
 import { skybergaProviderKeychain } from './settings-ipc.ts'
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
@@ -84,6 +85,10 @@ export function createDesktopSession(state: PanelState) {
 
     return { ...saved, allowAct: desktopFeatures.act && saved.allowAct }
   }
+  const purchase = createPurchase(
+    () => runtime.controller.grant()?.sessionId,
+    () => hold,
+  )
   let live: SkybergaGrant | null = null
   let exclusions: readonly number[] = []
   const overlay = createOverlayHost({
@@ -274,18 +279,15 @@ export function createDesktopSession(state: PanelState) {
       },
     },
     decisionSettings: decision,
-    startMode: () => (values().allowAct ? 'act' : 'show'),
+    startMode: () => (values().allowAct ? prefs.mode(account()) : 'show'),
+    atLock: purchase.atLock,
+    modeChosen: (mode) => prefs.rememberMode(account(), mode),
   })
   const { controller } = runtime
-  const pointing = desktopPointing({
-    runtime,
-    surface: driver.surface,
-    live: () => live,
-    dir,
-    root,
-    changed: () => state.barMoved?.(),
-  })
+  const changed = () => state.barMoved?.()
+  const pointing = desktopPointing({ runtime, driver, live: () => live, dir, root, changed })
   const work = createWork(controller)
+  const hold = createHold(controller, work)
   const chrome = createChromeHold(call, controller)
 
   work.onHalt(chrome)
@@ -298,7 +300,8 @@ export function createDesktopSession(state: PanelState) {
     crops,
     controller,
     work,
-    hold: createHold(controller, work),
+    hold,
+    purchase,
     chrome,
     driver,
     overlay,

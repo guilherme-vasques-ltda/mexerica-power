@@ -122,6 +122,17 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
     dir,
     pointing,
     now: () => controller.snapshot(owner)!,
+    answer(confirmed: boolean) {
+      const { sessionId, generation, selection } = controller.snapshot(owner)!
+
+      return controller.command(owner, {
+        type: 'confirmPointingCrop',
+        sessionId,
+        generation,
+        selectionId: selection!.selectionId,
+        confirmed,
+      })
+    },
     async helper(gesture: string, more = {}) {
       const { sessionId, generation } = controller.grant()!
 
@@ -159,6 +170,18 @@ test('a drag takes the area, and letting go of the keys takes what is under the 
   await held.helper('end')
   assert.deepEqual(held.aims, [undefined])
   assert.equal(held.now().state, 'confirming_crop')
+})
+
+test('after the crop is answered it goes on in the mode it was, with nothing to press', async (t) => {
+  for (const confirmed of [true, false]) {
+    const r = await rig(t)
+
+    await r.helper('begin')
+    await r.helper('pick', { at: { x: 40, y: 50 } })
+    await r.answer(confirmed)
+    assert.equal(r.now().state, 'idle')
+    assert.equal(r.now().mode, 'act')
+  }
 })
 
 test('the button points with no key, and Esc goes back to the mode it was in', async (t) => {
