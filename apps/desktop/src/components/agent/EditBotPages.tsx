@@ -92,7 +92,6 @@ export function GeneralPage({
         <div className="min-w-0 flex-1">
           <Field label={t('Name')}>
             <input
-              autoFocus
               maxLength={120}
               value={name}
               onChange={(event) => onNameChange(event.target.value)}
@@ -141,7 +140,7 @@ export function GeneralPage({
 }
 
 /** The Bot's Triggers, each switch applied at once. */
-function BotTriggers({
+export function BotTriggers({
   teamId,
   sessionId,
   name,
@@ -155,21 +154,21 @@ function BotTriggers({
 
   return (
     <Group
-      label={t('Triggers')}
+      label={t('Automations')}
       hint={t('Switches apply right away. Open an automation to edit it.')}
     >
       {isPending && <p className="text-xs text-tertiary">{t('Loading…')}</p>}
       {loaded && triggers.length === 0 && (
-        <div className="flex flex-col items-center gap-1 rounded-lg border border-dashed border-line-control px-4 py-6 text-center">
+        <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-line-control px-4 py-6 text-center">
           <AlarmClock aria-hidden strokeWidth={1.75} className="mb-1 size-4 text-tertiary" />
-          <p className="text-[13px] font-medium text-main">{t('No triggers yet')}</p>
+          <p className="text-[13px] font-medium text-main">{t('No automations yet')}</p>
           <p className="text-xs text-tertiary">
             {t('Ask {name} in chat to schedule recurring work.', { name })}
           </p>
         </div>
       )}
       {triggers.length > 0 && (
-        <div className="divide-y divide-line-control rounded-lg border border-line-control">
+        <div className="divide-y divide-line-control rounded-xl border border-line-control">
           {triggers.map((trigger) => (
             <div key={trigger.id} className="px-3 py-1">
               <TriggerRow
@@ -188,7 +187,7 @@ function BotTriggers({
   )
 }
 
-/** The Bot's instructions, saved with the rest, and its Triggers, which switch at once. */
+/** The Bot's instructions, saved with the rest. */
 export function AdvancedPage({
   teamId,
   sessionId,
@@ -225,7 +224,6 @@ export function AdvancedPage({
         onChange={onInstructionsChange}
         field={field}
       />
-      <BotTriggers teamId={teamId} sessionId={sessionId} name={name} />
     </>
   )
 }

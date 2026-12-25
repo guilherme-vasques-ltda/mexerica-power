@@ -135,10 +135,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/projects/area.mongo.test.ts
   - id: openwiki-source-0d796455088d9502c92133a5
     resource: repo://apps/backend/src/mexerica/team-data/registry.ts
-  - id: openwiki-source-00ffae9114e20712eb163e42
-    resource: repo://apps/backend/src/mexerica/voice/consent.ts
-  - id: openwiki-source-35699f0dba3be4312ae957e0
-    resource: repo://apps/backend/src/mexerica/voice/live-calls.ts
+  - id: openwiki-source-ed6b013dd1292d1ca06caaeb
+    resource: repo://apps/backend/src/mexerica/voice/relay/socket.ts
   - id: openwiki-source-811b0c1903e4a68bd2c98d89
     resource: repo://apps/backend/src/middleware/auth/binding-access.ts
   - id: openwiki-source-f4f224046b0368af21311859
@@ -591,9 +589,8 @@ Mexerica (see [MCP endpoints](mcp-server.md)).
 
 ## Voice and account scope
 
-Voice calls have their own consent and live-call checks. Keep the conversation's
-team when starting a call and distinguish an existing call from other limits.
-For account cleanup, check the team-data registry rather than assuming a
+A voice call resolves the conversation's team when it starts, and its request
+limit is separate from the server's call limits. For account cleanup, check the team-data registry rather than assuming a
 disconnected integration has erased all associated records.
 
 ## Native Linear accounts (Mexerica)

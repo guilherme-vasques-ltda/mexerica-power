@@ -89,8 +89,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx
   - id: openwiki-source-98c7bba24485f13345d6e20a
     resource: repo://apps/desktop/src/mexerica/device-apps/DestinationList.tsx
-  - id: openwiki-source-4f346cbd743b8841c50465ef
-    resource: repo://apps/desktop/src/mexerica/device-apps/DeviceAppsSection.tsx
+  - id: openwiki-source-e49de00eba8f3750ea994254
+    resource: repo://apps/desktop/src/mexerica/device-apps/DeviceAppsPage.tsx
   - id: openwiki-source-19ef12f26f83b6f520f76bfe
     resource: repo://apps/desktop/src/mexerica/device-apps/destinations.test.ts
   - id: openwiki-source-903e885ebb11d31eed81f3a4
@@ -248,7 +248,7 @@ main process:
 
 ## Local tools
 
-The backend's `nuphos-tools` surface includes tools that act on the device
+The backend's Mexerica tool surface includes tools that act on the device
 (see [ACP bridge](../backend/acp-runtime-bridge.md#mexerica-tools-exposed-to-the-agent)),
 relayed by Desktop over the tunnel:
 
@@ -318,22 +318,22 @@ safety gate requires a verified destination before sending computer input.
 
 Skyberga Quick settings sit below the master switch: when Skyberga is off, no
 Quick flag takes effect, and when the Quick switch is off its child flags do
-not either. The first phase enabled no Quick capability. Phase 2 recognizes a closed set of
-local commands, such as scrolling, tabs and opening an app, when the Quick and
-instant switches are on; other requests get a local notice. A local practice
+not either. When the Quick and instant switches are on, Skyberga recognizes a closed set of
+local commands, such as tabs, zoom, find, window scrolling and opening apps or
+web addresses, and runs them in Act mode. Show me refuses them. A local practice
 window is used only for latency and verification tests.
-A Quick setting can block Skyberga Live mode. Local voice pieces exist as tested
-logic only and are not connected to the production HUD or microphone yet.
-Step and goal verification is tested logic only. A completion notice is shown only
-after a confirmed result, and the settings do not offer verification or retry yet.
-During a Show me session a Bot can draw screen annotations. The drawing uses
+While the Quick local-only voice setting is on, Live audio sources are rejected.
+Local voice is wired to the panel's microphone. Step and goal verification is
+tested logic only. A completion notice is shown only after a confirmed result,
+and the settings do not offer verification or retry yet.
+During a Show me or Act session a Bot can draw screen annotations. The drawing uses
 coordinates in the window the person allowed, and it is revoked when that
-window or the permission changes.
+window changes, the drawing is cleared, or the session stops.
 
-Skyberga opens from a corner panel. Jev can be offered through a personal key
-for the signed-in account. The key is checked in a separate connection test
-before it is stored, and cloud decisions are not offered. New profiles start
-in Show me; Act and execution modes need an explicit change and approval.
+Jev can be offered through a personal key for the signed-in account. The key is
+checked in a separate connection test before it is stored, and cloud decisions
+are not offered. A new session starts in Show me unless the account allows starting in Act;
+moving to Act needs an explicit change by the person.
 
 Skyberga is a user-started Mac session associated with the signed-in
 conversation. **Show me** offers guidance; **Act** is a separate choice.
@@ -374,8 +374,9 @@ A shared calendar or list can expose new items to its other participants.
 
 ## Box desktops
 
-On a Linux Box every conversation gets a `nuphos-desktop` MCP server
-(`local-runtime/desktop-session.mjs`) that claims a display from a pool on its
-first tool call, not when the session starts. A Box starts from instabox's
+On a Linux Box every conversation gets a desktop MCP server
+(`local-runtime/desktop-session.mjs`). All of them share the Box's one desktop,
+which the first tool call brings up if it is not running yet, not when a session
+starts. A Box starts from instabox's
 `agent-browser` template and its install adds the newest CLI, which fetches the
 newest runtime bundle, so nothing is built by hand.

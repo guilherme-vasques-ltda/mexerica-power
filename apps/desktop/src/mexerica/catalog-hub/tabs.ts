@@ -1,7 +1,13 @@
 import { isTeamIntegrationsActive } from '../../lib/connectorScopeCrumb.ts'
+import { DEVICE_APPS_PAGE } from '../device-apps/page.ts'
 import { MARKETPLACE_PAGE } from '../marketplace/page.ts'
 
-export const CATALOG_TABS = ['team.integrations', 'team.plugins', MARKETPLACE_PAGE] as const
+export const CATALOG_TABS = [
+  'team.integrations',
+  'team.plugins',
+  DEVICE_APPS_PAGE,
+  MARKETPLACE_PAGE,
+] as const
 
 export type CatalogTab = (typeof CATALOG_TABS)[number]
 

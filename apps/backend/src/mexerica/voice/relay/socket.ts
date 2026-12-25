@@ -116,6 +116,8 @@ export function mountRelayRoutes(
       throw new AppError(429, 'voice_calls_limited', 'Too many live call requests; try again later')
     }
 
+    if (reachesChat(ticket)) slots.prepare(ticket.id, whoSpeaks(relay.persona(ticket), ticket.car))
+
     return c.json({ call: openedCall(ticket, settings.maxCallSeconds) })
   })
 
@@ -216,10 +218,8 @@ export function mountRelayRoutes(
 
       return upstream
     }
-    const connect = async (onEvent: UpstreamListener, signal: AbortSignal) => {
-      const who = operator ? await whoSpeaks(relay.persona(ticket), ticket.car) : []
-
-      return ticket.provider === 'google'
+    const connect = async (onEvent: UpstreamListener, signal: AbortSignal) =>
+      ticket.provider === 'google'
         ? startGeminiLive({
             key,
             model: ticket.model,
@@ -227,7 +227,7 @@ export function mountRelayRoutes(
             languageCode: ticket.language,
             inputRate: RELAY_RATE,
             instruction: ticket.bot
-              ? geminiOperatorInstructions(ticket.language, who)
+              ? geminiOperatorInstructions(ticket.language, await (ticket.who ?? []))
               : instructions(ticket.language),
             functions: ticket.bot,
             onEvent,
@@ -237,7 +237,7 @@ export function mountRelayRoutes(
         : startOpenAICall({
             ticket,
             key,
-            who,
+            who: ticket.who ?? [],
             open: deps.openProviderSocket,
             pace: () => call?.paceInUse,
             allowed,
@@ -246,7 +246,6 @@ export function mountRelayRoutes(
             onEvent,
             signal,
           }).then(attach)
-    }
 
     return {
       onOpen: (_event: Event, ws: WSContext) => {
@@ -263,6 +262,7 @@ export function mountRelayRoutes(
             relay.log({
               ...summary,
               ...audio,
+              ...operator?.ledger.timings.summary(ticket.car),
               callId: ticket.id,
               provider: ticket.provider,
               model: ticket.model,

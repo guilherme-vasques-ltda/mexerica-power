@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:642b0828718953f7161da9c89db9d00f9c7cdec3a0368e1726e7b9ebdf4d4977",
+  "pageVersion": "sha256:f5dddaab44f41324be0b79c64ce408f1b39da05310c253a4a97d7a0b5f14a64b",
   "claims": [
     {
       "id": "claim_f9430fb07eb842599ec4e2bf24117c54",
@@ -97,20 +97,16 @@
       "statement": "The Desktop channel pane explains when a Bot needs a computer. The bridge handles the number and inbound messages. A wake uses the runtime pinned to the Bot's own conversation and checks that its owner can still use it. If the computer or sign-in is unavailable, check the number's status and reconnect that computer; the worker does not silently switch to another user's runtime.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/whatsapp/WhatsappPane.tsx",
-          "version": "repo-file-v1:sha256:028906cbfe2513a6af924b1897c9c1e998b70587515ca225b98a34c2770edc51"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/whatsapp/host-inbox.ts",
-          "version": "repo-file-v1:sha256:621619da1e5231b7e0112d2afaaac34fb1e18ee06adf8a007343824bbd0c7975"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/whatsapp/turn-runtime.ts",
-          "version": "repo-file-v1:sha256:65d9a834754d5fe2e532fa88890f41522117dc046f2b063615c2234883be6372"
+          "resource": "repo://apps/backend/src/mexerica/whatsapp/wake-turn.ts",
+          "version": "repo-file-v1:sha256:221e279bfcf303b3ce98836d0db0adaaceab5fed72455608ab7830e773a23fba"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/whatsapp/wake-worker.ts",
           "version": "repo-file-v1:sha256:eb4e592f48b5802580ec84f2c3d81e0879c3047f68df986665b12265e32b91c4"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/whatsapp/host-inbox.ts",
+          "version": "repo-file-v1:sha256:08db4d405a02fe71380446be6ca87498547b659d2ff5384b9f2d18c2507de29f"
         }
       ]
     },
@@ -134,7 +130,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
-          "version": "repo-file-v1:sha256:f2fee9fcc132870dc9e7e8577b0d476696791ba21e2bd2fa27733876fa742a24"
+          "version": "repo-file-v1:sha256:4436e30d658a90e85bfecc73e3706f1a887832dee2716ba2f2cfd1d76daf8810"
         },
         {
           "resource": "repo://apps/backend/src/lib/slack/external-chat-post.ts",

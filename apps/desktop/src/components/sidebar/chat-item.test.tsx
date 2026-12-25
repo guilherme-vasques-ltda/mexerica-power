@@ -15,6 +15,7 @@ import { nestItems } from './nest-items'
 
 import type { Item } from './types'
 import type { AgentConversation } from '../../api'
+import type { RuntimeExecution } from '../../lib/runtimeExecution'
 import type { ReactElement } from 'react'
 
 const conversation: AgentConversation = {
@@ -419,6 +420,34 @@ test("a Bot whose last run failed keeps the chat's newest post, with the alert m
   assert.equal(failedRow.preview, 'The newest reply posted in this chat')
   assert.ok(isValidElement<{ runtimeState: unknown }>(failedRow.trailing))
   assert.equal(failedRow.trailing.props.runtimeState, failed, 'the alert mark still says it failed')
+})
+
+test('a pinned chat reports activity outside its conversation without showing typing or folded status', () => {
+  const chat = { ...item(), key: 'agent-session:chat', channel: true }
+  const active: RuntimeExecution = { state: 'active', channelIds: ['another-chat'] }
+  const background: RuntimeExecution = {
+    state: 'idle',
+    schemaVersion: 2,
+    phase: 'background_tools',
+  }
+  const row = (runtimeState: RuntimeExecution | undefined, kids: RuntimeExecution[] = []) =>
+    botChatRow({
+      chat,
+      bot: { conversation, runtimeState },
+      kids: kids.map((state) => ({ conversation, runtimeState: state })),
+      faces: [],
+      unread: false,
+    })
+
+  for (const [result, indicator] of [
+    [row(active), 'turn'],
+    [row(undefined, [{ state: 'active' }]), 'turn'],
+    [row(background), 'background'],
+  ] as const) {
+    assert.equal(result.foldedIndicator, indicator)
+    assert.equal(result.foldedStatus, undefined)
+    assert.equal(result.typing, false)
+  }
 })
 
 test('an unread Bot with no failure leaves the mark empty, so its pinned face shows the dot', () => {
