@@ -212,7 +212,7 @@ export function AdvancedPage({
   return (
     <>
       <Field
-        label={t('Instructions')}
+        label={t('Bot instructions|chat settings')}
         hint={t('Markdown. {name} follows these from its next turn.', { name })}
       >
         <textarea
@@ -220,7 +220,7 @@ export function AdvancedPage({
           value={instructions}
           placeholder={t('Tell this Bot how to work…')}
           onChange={(event) => onInstructionsChange(event.target.value)}
-          className={`${inputClasses} block h-[180px] resize-y py-2 font-mono text-[12.5px] leading-5`}
+          className={`${inputClasses} block h-[180px] resize-y py-2 text-[13px] leading-5`}
         />
       </Field>
       <InstructionVersions

@@ -5,7 +5,7 @@ Skyberga is Mexerica's floating screen assistant for **macOS only** (its screen-
 ## macOS Permissions Required
 
 - **Screen Recording:** lets Skyberga see what you point at (requires reopening the app after granting).
-- **Accessibility:** needed to click or type in **Background** or **Act** mode.
+- **Accessibility:** needed to hear the pointing shortcut, to point, and to click or type in **Background** or **Act** mode.
 - **Microphone:** needed for the panel's microphone button and for **Skyberga Live**.
 - **Speech Recognition:** needed for **Voice on this Mac**. macOS asks for it the first time you hold the microphone button.
 
@@ -53,7 +53,9 @@ Type a request in the panel or hold the microphone to dictate it. Check the word
 ## Features Inside Skyberga
 
 - **Listen while you point** (on by default; settings already saved with it off keep it off): with the shortcut held, what you say becomes the text of the question, for you to check. It works once the microphone is allowed; pointing never asks for the permission.
-- **Point and Ask (`Ctrl+Shift`):** hold shortcut to click UI elements or drag a region (min `16×16` pt), drop up to **5 pins**, inspect crops (60 s TTL in memory), copy answers, or paste into the target (Act mode only, never into protected surfaces).
+- **Point and Ask:** hold **Control + Shift** and click what you want, or drag over an area (at least `16×16` pt). Or choose **Point** in the bar, with no keys: the next click or drag picks, and **Esc** leaves. Holding the keys and letting go also takes what is under the pointer. The click never reaches the app under it. You then check the crop (kept in memory for 60 s) and write the question; nothing leaves the Mac before you send it. The answer can be copied or, in Act mode, pasted into the target, never into protected surfaces. The bar shows how to point, with a short example the first time.
+  - _When nothing is taken_, the bar says why: **Accessibility** or **Screen Recording** is off for Mexerica in macOS (its button opens that screen, and the bar goes on by itself once Accessibility is allowed), a password field is in use, the click was on Mexerica, the app or page is protected, or the window could not be read. In that last case, point again.
+  - Change the keys in **Settings → Skyberga → Shortcuts**.
 - **Draw on screen (`ink`, on by default, in Show me and Act):** draws boxes, arrows, highlights, numbered steps, and answer cards directly over the screen (`6 s` default TTL, `15 s` for answers). Strips links/HTML and blocks secret/OTP/password requests.
 - **Skyberga Quick (`Settings → Skyberga`):**
   - _Draw on screen_ (on by default).

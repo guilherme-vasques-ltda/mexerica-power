@@ -1,0 +1,93 @@
+import { MousePointerClick } from 'lucide-react'
+
+import { Button } from '../../components/ui/button'
+
+import { sky } from './copy.ts'
+import { DEFAULT_SHORTCUTS, shortcutWords } from './shortcut-rules.ts'
+
+import type {
+  BarMove,
+  BarProof,
+  BarUpdate,
+  PointHelp as Help,
+  PointProblem,
+} from '../../../../../packages/skyberga/src/bar.ts'
+import type { SessionSnapshot } from './bridge.ts'
+import type { SkyKey } from './copy.ts'
+
+export type PointAct = 'start' | 'fix' | 'seen'
+/** What the bar shows and what it asks of main. */
+export type BarWiring = {
+  update: BarUpdate
+  onMove: (move: BarMove) => void
+  onProof?: (proof: BarProof) => void
+  onPoint?: (act: PointAct) => void
+}
+
+const PROBLEM: Record<PointProblem, SkyKey> = {
+  accessibility: 'To point, turn on Accessibility for Mexerica in macOS.',
+  screen: 'To see what you point at, turn on Screen Recording for Mexerica in macOS.',
+  password: 'A password field is in use. Leave it, then point again.',
+  own_app: 'I do not look inside Mexerica. Click something in another app.',
+  protected: 'This app or page is protected, so I do not look at it. Click another one.',
+  failed: 'I could not see what you clicked. Try once more.',
+}
+
+/** How to point, with a button that does it without the keys, or what is in the way of it. */
+export function PointHelp({
+  help: { problem, lesson },
+  shortcut,
+  onAct,
+}: {
+  help: Help
+  shortcut: string
+  onAct: (act: PointAct) => void
+}) {
+  const how = sky('Hold {keys} and click what you want.', { keys: shortcutWords(shortcut) })
+  const system = problem === 'accessibility' || problem === 'screen'
+
+  return (
+    <div
+      data-point-help={problem ?? (lesson ? 'lesson' : 'how')}
+      className="mx-2.5 mb-2 text-[12px] leading-4 text-secondary"
+    >
+      {!problem && lesson && <p className="font-bold text-main">{sky('Show me what you mean')}</p>}
+      <div className="flex items-center gap-2">
+        <p role={problem ? 'alert' : undefined} className="min-w-0 flex-1 break-words">
+          {problem ? sky(PROBLEM[problem]) : how}
+          {!problem && lesson && (
+            <> {sky('For example: click a button and ask “what is this for?”')}</>
+          )}
+        </p>
+        {!problem && lesson && (
+          <Button size="xs" variant="ghost" onClick={() => onAct('seen')}>
+            {sky('Got it')}
+          </Button>
+        )}
+        <Button size="xs" variant="secondary" onClick={() => onAct(system ? 'fix' : 'start')}>
+          {!system && <MousePointerClick aria-hidden size={13} />}
+          {sky(system ? 'Open System Settings' : 'Point|do')}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+/** The help in the bar, never beside something that waits for an answer. */
+export function BarPoint({
+  update,
+  onPoint,
+  state,
+  shortcut = DEFAULT_SHORTCUTS.pointAndAsk,
+}: BarWiring & { state?: SessionSnapshot['state']; shortcut?: string }) {
+  if (!onPoint || update.needs || update.ending) return null
+  if (state !== 'idle' && state !== 'error' && state !== 'paused_human') return null
+
+  return (
+    <PointHelp
+      help={update.point ?? { problem: null, lesson: false }}
+      shortcut={shortcut}
+      onAct={onPoint}
+    />
+  )
+}

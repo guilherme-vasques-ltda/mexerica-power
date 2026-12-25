@@ -1,0 +1,37 @@
+import { isBounds } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { Bounds, GuardEvent } from '../../../../../../packages/skyberga/src/v1.3.ts'
+
+export type Scope = Pick<GuardEvent, 'sessionId' | 'generation'>
+export type PointAt = { x: number; y: number }
+/** What the person picked: the item under a click, or the area they dragged over. */
+export type PointAim = PointAt | Bounds
+export type Gesture = 'begin' | 'end' | 'cancel' | 'drag' | 'pick'
+type Pointing = { gesture: Gesture; aim?: PointAim; current: boolean }
+
+const PLAIN = ['begin', 'end', 'cancel'] as const
+
+export function sameScope(left: Scope, right: Scope): boolean {
+  return left.sessionId === right.sessionId && left.generation === right.generation
+}
+
+function pointOf(value: unknown): PointAt | undefined {
+  const { x, y } = (value ?? {}) as Partial<Record<'x' | 'y', unknown>>
+
+  return Number.isFinite(x) && Number.isFinite(y) ? { x: x as number, y: y as number } : undefined
+}
+
+/** One gesture frame of the helper, or null when it is not one. */
+export function readPointing(
+  { gesture, at, region, ...from }: Record<string, unknown>,
+  scope: Scope,
+): Pointing | null {
+  // Pointing itself starts a generation, so what comes right after may still name the one before.
+  const current =
+    gesture === 'begin' ? sameScope(from as Scope, scope) : from.sessionId === scope.sessionId
+  const plain = PLAIN.find((name) => name === gesture)
+
+  if (plain) return { gesture: plain, current }
+  const aim = isBounds(region) ? region : pointOf(at)
+
+  return (gesture === 'pick' || gesture === 'drag') && aim ? { gesture, aim, current } : null
+}

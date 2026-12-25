@@ -3,6 +3,7 @@ import {
   Accessibility,
   Bell,
   Bot,
+  BookOpen,
   FolderGit2,
   FolderOpen,
   LifeBuoy,
@@ -39,6 +40,7 @@ export const HELP_SECTION = 'help.main'
 export const APPEARANCE_SECTION = 'device.appearance'
 /** Every project of the team, to manage (MEP-1293). */
 export const PROJECTS_SECTION = 'workspace.projects'
+export const WIKI_SECTION = 'workspace.wiki'
 
 /** Sections that live inside Appearance now, each with the anchor it scrolls to there. */
 export const APPEARANCE_PARTS: Readonly<Record<string, string>> = {
@@ -69,6 +71,7 @@ export type SettingsOffers = {
   files: boolean
   /** The server has the page that manages projects. */
   projects?: boolean
+  wiki?: boolean
   /** The server lets other apps read the person's Bots, or one still does. */
   connectedApps?: boolean
   teamChatSettings?: boolean
@@ -93,6 +96,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
     keys: [
       'workspace.general',
       'workspace.members',
+      WIKI_SECTION,
       PROJECTS_SECTION,
       'workspace.billing',
       'workspace.skills',
@@ -173,8 +177,20 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
   'workspace.members': [t('Team settings')],
   'workspace.billing': [t('Team settings')],
   'workspace.archived': [t('Archive')],
-  [PROJECTS_SECTION]: [t('Repositories'), 'GitHub', t('New project')],
-  [BOTS_SECTION]: [t('Bot details'), t('Access'), t('Credentials'), t('Auto Mode'), 'WhatsApp'],
+  [WIKI_SECTION]: [t('Wiki'), t('Documents'), t('Published pages')],
+  [PROJECTS_SECTION]: [t('Repositories'), 'GitHub', t('New project'), t('Project instructions')],
+  [BOTS_SECTION]: [
+    t('Global rules'),
+    t('Group chats'),
+    t('Groups'),
+    t('Instructions'),
+    BERGA_NAME,
+    t('Bot details'),
+    t('Access'),
+    t('Credentials'),
+    t('Auto Mode'),
+    'WhatsApp',
+  ],
   [CONNECTED_APPS_SECTION]: ['MCP', 'ChatGPT', 'Claude', t('Connect an app'), t('Revoke access')],
   [APPROVALS_SECTION]: [
     t('Always ask first'),
@@ -284,6 +300,7 @@ function ownItems(offers: SettingsOffers): SettingsNavItem[] {
     ...(offers.files
       ? [{ key: FILES_SECTION, label: t('Files and storage'), icon: FolderOpen }]
       : []),
+    ...(offers.wiki ? [{ key: WIKI_SECTION, label: t('Team Wiki'), icon: BookOpen }] : []),
     ...(offers.projects ? [{ key: PROJECTS_SECTION, label: t('Projects'), icon: FolderGit2 }] : []),
     ...(offers.connectedApps
       ? [{ key: CONNECTED_APPS_SECTION, label: t('Connected apps'), icon: Plug }]

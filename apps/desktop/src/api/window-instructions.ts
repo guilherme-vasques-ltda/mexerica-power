@@ -1,11 +1,19 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type {
   CreateInstructionInput,
+  InstructionContextEdit,
+  InstructionContext,
   Instruction,
   InstructionListing,
   UpdateInstructionInput,
 } from '../types/instructions'
 
 export type WindowInstructionsApi = {
+  atlasInstructionContext(teamId: string): Promise<InstructionContext[] | null>
+  atlasSaveInstructionContext(
+    teamId: string,
+    input: InstructionContextEdit,
+  ): Promise<{ text: string }>
   atlasListInstructions(teamId: string): Promise<InstructionListing>
   atlasCreateInstruction(teamId: string, input: CreateInstructionInput): Promise<Instruction>
   atlasUpdateInstruction(

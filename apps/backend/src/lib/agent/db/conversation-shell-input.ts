@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { ConversationTriggerRun } from '../conversation-trigger-run'
 import type { ConversationTimelineEvent } from './timeline-events'
 import type { ReadGrants } from './access'
@@ -40,6 +41,7 @@ export type ConversationShellInput = {
   kind?: 'channel'
   /** Created as a Bot: its face, and a name the title generator leaves alone. */
   instructions?: string
+  botStarter?: 'coordinate'
   botOnboarding?: 'pending'
   bot?: {
     avatar: string

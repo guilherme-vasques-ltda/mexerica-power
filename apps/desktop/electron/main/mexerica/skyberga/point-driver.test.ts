@@ -113,3 +113,48 @@ test('region and AX bounding crops refuse to overlap a secure field even away fr
   )
   assert.ok(await locate(grant, admitted, { x: 185, y: 150, width: 22, height: 22 }, signal))
 })
+
+test('a click finds the item under it, and bare ground or a drag gives an area without password fields', async () => {
+  const at = { x: 130, y: 150 }
+  const secure = {
+    role: 'AXTextField',
+    subrole: 'AXSecureTextField',
+    depth: 1,
+    parent_index: 1,
+    element_index: 2,
+    frame: { x: 250, y: 280, w: 40, h: 20 },
+  }
+  let clock = 1000
+  const locate = createDriverPointPinLocator(
+    async () => {
+      // The first reading of an app takes longer than the second an old reading is good for.
+      clock += 1500
+
+      return {
+        pid: admitted.appPid,
+        window_id: admitted.windowId,
+        snapshot_id: 'snap',
+        total_element_count: 2,
+        elements: [base, secure],
+      }
+    },
+    () => ({
+      frontmost: true,
+      displayId: 'one',
+      scale: 2,
+      windowFrame: fullFrame,
+      windowTitle: '',
+      appName: 'Fixture',
+      surfaceIdentity: admitted.identity,
+    }),
+    () => ({ x: 0, y: 0 }),
+    () => clock,
+  )
+  const aim = (to: { x: number; y: number; width?: number; height?: number }) =>
+    locate(grant, admitted, undefined, signal, to)
+  const area = { x: 170, y: 150, width: 50, height: 40 }
+
+  assert.equal((await aim(at))?.elementLabel, 'Save')
+  assert.deepEqual((await aim(area))?.bounds, area)
+  assert.equal(await aim({ x: 240, y: 270, width: 40, height: 30 }), null)
+})
