@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_instruction_versions_open">ورژنز</string>
+    <string name="mexerica_instruction_versions_title">ہدایات کے ورژن</string>
+    <string name="mexerica_instruction_versions_intro">ہر تبدیلی پرانا متن محفوظ رکھتی ہے۔ یہ ورژن صرف آپ دیکھتے ہیں۔</string>
+    <string name="mexerica_instruction_versions_current">موجودہ ورژن · v%1$d</string>
+    <string name="mexerica_instruction_versions_person">آپ نے ترمیم کی</string>
+    <string name="mexerica_instruction_versions_card">Bot نے مانگا، آپ نے منظور کیا</string>
+    <string name="mexerica_instruction_versions_bot">Bot نے لکھا</string>
+    <string name="mexerica_instruction_versions_restored">آپ نے بحال کیا</string>
+    <string name="mexerica_instruction_versions_earlier">تاریخچہ شروع ہونے سے پہلے کا</string>
+    <string name="mexerica_instruction_versions_empty_title">کوئی پرانا ورژن نہیں</string>
+    <string name="mexerica_instruction_versions_empty">ہدایات میں اگلی تبدیلی موجودہ متن کو یہاں محفوظ رکھے گی۔</string>
+    <string name="mexerica_instruction_versions_same">اس ورژن کا متن موجودہ متن جیسا ہی ہے۔</string>
+    <string name="mexerica_instruction_versions_unsaved">کوئی ورژن بحال کرنے سے پہلے اپنی ترامیم محفوظ کریں یا واپس لیں۔</string>
+    <string name="mexerica_instruction_versions_restore">ورژن بحال کریں</string>
+    <string name="mexerica_instruction_versions_confirm_title">ورژن %1$d بحال کریں؟</string>
+    <string name="mexerica_instruction_versions_confirm">Bot اپنے اگلے پیغام سے اس متن پر عمل کرے گا۔ موجودہ متن ورژنز میں رہے گا اور Bot میں کچھ اور نہیں بدلے گا۔</string>
+    <string name="mexerica_instruction_versions_confirm_action">بحال کریں</string>
+    <string name="mexerica_instruction_versions_changed">ہدایات کہیں اور تبدیل ہو گئیں۔ ورژن دوبارہ دیکھیں۔</string>
+    <string name="mexerica_instruction_versions_load_failed">سرگزشت لوڈ نہیں ہو سکی</string>
+    <string name="mexerica_instruction_versions_restore_failed">اس ورژن کو بحال نہیں کیا جا سکا</string>
+    <string name="mexerica_instruction_versions_import">درآمد شدہ</string>
+</resources>

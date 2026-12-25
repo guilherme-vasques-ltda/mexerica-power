@@ -24,6 +24,7 @@ import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-styl
 import type { BotInterviewWindowApi } from '../../shared/mexerica/bot-interview'
 import type { TeamNoticeWindowApi } from '../../shared/mexerica/team-notice'
 import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
+import type { InstructionVersionsWindowApi } from '../../shared/mexerica/instruction-versions'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
@@ -206,6 +207,7 @@ export type MexericaWindowApi = SealedWindowApi &
   TeamNoticeWindowApi &
   InstructionReviewWindowApi &
   BotInterviewWindowApi &
+  InstructionVersionsWindowApi &
   McpCallAuditWindowApi &
   PublicBotsWindowApi &
   ConnectedAppsWindowApi &

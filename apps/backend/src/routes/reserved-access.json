@@ -757,6 +757,9 @@
     "POST /agent/conversations/:sessionId/interviews/:id/cancel",
     "POST /agent/conversations/:sessionId/interviews/:id/review",
     "POST /agent/conversations/:sessionId/interviews/:id/adjust",
+    "GET /agent/conversations/:sessionId/instructions/versions",
+    "GET /agent/conversations/:sessionId/instructions/versions/:revision",
+    "POST /agent/conversations/:sessionId/instructions/versions/:revision/restore",
     "GET /teams/:teamId/notice",
     "PUT /teams/:teamId/notice",
     "DELETE /teams/:teamId/notice"
