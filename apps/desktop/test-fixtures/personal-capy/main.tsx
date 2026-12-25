@@ -2,6 +2,8 @@ import { PanelRight } from 'lucide-react'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { isLinkOp, linkAnswer, projectsBridge } from './links'
+
 import type { BridgeOp } from '../../shared/mexerica/bot-bridge'
 
 const params = new URLSearchParams(location.search)
@@ -48,6 +50,7 @@ Object.assign(window, {
     appOpenExternal: async (url: string) => {
       document.documentElement.dataset.opened = url
     },
+    mexericaProjects: projectsBridge,
     mexericaSharedTaskEpoch: async () => epoch,
     onMexericaSharedTaskScope: (listener: (value: number) => void) => {
       listeners.add(listener)
@@ -62,7 +65,7 @@ Object.assign(window, {
       if (op.kind === 'capabilities') {
         if (state === 'server-offline') throw new Error('Offline')
 
-        return { personalCapy: state === 'older' ? 2 : 3 }
+        return { personalCapy: state === 'older' ? 2 : 3, capyProjects: 1 }
       }
       if (scope?.epoch !== epoch || scope.userId !== user) throw new Error('Account changed')
       if (op.kind === 'agent-connect' || op.kind === 'agent-disconnect') {
@@ -98,6 +101,7 @@ Object.assign(window, {
               chosen: items.filter((entry) => op.pinned?.includes(entry.id)),
               cursor: null,
             }
+      if (isLinkOp(op)) return linkAnswer(op, revision, items)
       if (op.kind === 'capy-history') {
         const captain = items.find((entry) => entry.id === op.captain)
 
@@ -184,6 +188,7 @@ const { PersonalCapy } = await import('../../src/mexerica/bot-bridge/PersonalCap
 const { CapyCaptainPage } = await import('../../src/mexerica/bot-bridge/CapyCaptainPage')
 const { Button } = await import('../../src/components/ui/button')
 const { queryClient } = await import('../../src/lib/query/client')
+const { TasksTree } = await import('./tasks-tree')
 
 export function Fixture() {
   const [page, setPage] = useState<'bots' | 'tasks'>(
@@ -231,6 +236,7 @@ export function Fixture() {
             onOpen={() => setOpened(true)}
           />
           <PersonalCapy teamId={team} active={page === 'tasks'} tasks />
+          {page === 'tasks' && <TasksTree key={identity} teamId={team} />}
         </aside>
         <div className="flex min-w-0 flex-1 flex-col rounded-xl border border-line-control bg-surface-sheet">
           {opened ? (

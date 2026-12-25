@@ -1,11 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { publicProtocol } from '../../backend/src/mexerica/app-link.ts'
-
 import crypto from 'node:crypto'
 
 import { shell } from 'electron'
 
-import * as atlas from './atlas'
+import * as atlas from './atlas.ts'
+import { appCallbackUrl } from './mexerica/app-callback.ts'
 
 const INSTALL_TIMEOUT_MS = 10 * 60 * 1000
 
@@ -58,27 +57,13 @@ export function cancelAllPending() {
 }
 
 export function isCallbackUrl(rawUrl: string): boolean {
-  try {
-    const parsed = new URL(rawUrl)
-
-    return parsed.protocol === publicProtocol && parsed.hostname === 'github-callback'
-  } catch {
-    return false
-  }
+  return appCallbackUrl(rawUrl, 'github-callback') !== null
 }
 
 export async function handleCallback(rawUrl: string): Promise<void> {
-  let parsed: URL
+  const parsed = appCallbackUrl(rawUrl, 'github-callback')
 
-  try {
-    parsed = new URL(rawUrl)
-  } catch {
-    console.warn('[github-install] received malformed deep link:', rawUrl)
-
-    return
-  }
-  if (parsed.protocol !== publicProtocol) return
-  if (parsed.hostname !== 'github-callback' && parsed.host !== 'github-callback') return
+  if (!parsed) return
 
   const installationIdRaw = parsed.searchParams.get('installation_id')
   const state = parsed.searchParams.get('state')

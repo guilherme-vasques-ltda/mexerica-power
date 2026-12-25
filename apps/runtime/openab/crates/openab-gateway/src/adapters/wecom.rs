@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-use crate::media::{check_status, fetch_limited, read_limited};
+use crate::media::{
+    check_status, fetch_limited, is_text_file, read_limited, resize_and_compress,
+};
 use anyhow::Result;
 use axum::extract::State;
 use std::sync::Arc;
@@ -282,7 +284,7 @@ impl WecomTokenCache {
             "{}/cgi-bin/gettoken?corpid={}&corpsecret={}",
             self.base_url, corp_id, secret
         );
-        let resp: serde_json::Value = client.get(&url).send().await?.json().await?;
+        let resp: serde_json::Value = fetch_json(client.get(&url)).await?;
 
         let errcode = resp["errcode"].as_i64().unwrap_or(-1);
         if errcode != 0 {
@@ -578,6 +580,13 @@ impl WecomAdapter {
     }
 }
 
+/// Send a request and read its JSON answer. WeCom URLs hold the secret or the access
+/// token, so an error never carries the URL.
+async fn fetch_json(request: reqwest::RequestBuilder) -> reqwest::Result<serde_json::Value> {
+    let resp = request.send().await.map_err(reqwest::Error::without_url)?;
+    resp.json().await.map_err(reqwest::Error::without_url)
+}
+
 /// POST a JSON body to a WeCom API endpoint with automatic token refresh
 /// on errcode 42001 (access_token expired). Used by both `send_text` and
 /// the streaming flush path so a long-running stream can't lose its final
@@ -592,7 +601,7 @@ async fn post_with_token_retry(
 ) -> Result<serde_json::Value> {
     let token = token_cache.get_token(client, corp_id, secret).await?;
     let url = format!("{}{}?access_token={}", token_cache.base_url, api_path, token);
-    let resp: serde_json::Value = client.post(&url).json(body).send().await?.json().await?;
+    let resp: serde_json::Value = fetch_json(client.post(&url).json(body)).await?;
     let errcode = resp["errcode"].as_i64().unwrap_or(-1);
 
     if errcode == 42001 {
@@ -600,7 +609,7 @@ async fn post_with_token_retry(
         let new_token = token_cache.force_refresh(client, corp_id, secret).await?;
         let retry_url = format!("{}{}?access_token={}", token_cache.base_url, api_path, new_token);
         let retry_resp: serde_json::Value =
-            client.post(&retry_url).json(body).send().await?.json().await?;
+            fetch_json(client.post(&retry_url).json(body)).await?;
         let retry_code = retry_resp["errcode"].as_i64().unwrap_or(-1);
         if retry_code != 0 {
             anyhow::bail!(
@@ -1057,8 +1066,6 @@ pub async fn webhook(
 }
 
 const IMAGE_MAX_DOWNLOAD: u64 = 10 * 1024 * 1024;
-const IMAGE_MAX_DIMENSION_PX: u32 = 1200;
-const IMAGE_JPEG_QUALITY: u8 = 75;
 
 async fn download_wecom_image(
     client: &reqwest::Client,
@@ -1131,30 +1138,6 @@ async fn download_wecom_image(
 
 const FILE_MAX_DOWNLOAD: u64 = 20 * 1024 * 1024;
 
-const TEXT_EXTENSIONS: &[&str] = &[
-    "txt", "csv", "log", "md", "json", "jsonl", "yaml", "yml", "toml", "xml", "rs", "py", "js",
-    "ts", "jsx", "tsx", "go", "java", "c", "cpp", "h", "hpp", "rb", "sh", "bash", "zsh", "fish",
-    "ps1", "bat", "sql", "html", "css", "scss", "less", "ini", "cfg", "conf", "env",
-    "swift", "kt", "scala", "r", "pl", "lua", "graphql", "tsv",
-];
-
-const TEXT_FILENAMES: &[&str] = &[
-    "dockerfile", "makefile", "justfile", "rakefile", "gemfile",
-    "procfile", "vagrantfile", ".gitignore", ".dockerignore", ".editorconfig",
-];
-
-fn is_text_file(filename: &str) -> bool {
-    let lower = filename.to_lowercase();
-    if lower.contains('.') {
-        if let Some(ext) = lower.rsplit('.').next() {
-            if TEXT_EXTENSIONS.contains(&ext) {
-                return true;
-            }
-        }
-    }
-    TEXT_FILENAMES.contains(&lower.as_str())
-}
-
 /// GET /cgi-bin/media/get with token-expiry retry. The media API returns
 /// JSON `{"errcode":42001,...}` instead of binary when the token is stale,
 /// so we sniff Content-Type and retry once with a force-refreshed token.
@@ -1170,7 +1153,7 @@ async fn fetch_media_with_retry(
         "{}/cgi-bin/media/get?access_token={}&media_id={}",
         token_cache.base_url, token, media_id
     );
-    let resp = client.get(&url).send().await?;
+    let resp = client.get(&url).send().await.map_err(reqwest::Error::without_url)?;
     let content_type = resp
         .headers()
         .get(reqwest::header::CONTENT_TYPE)
@@ -1191,7 +1174,8 @@ async fn fetch_media_with_retry(
             "{}/cgi-bin/media/get?access_token={}&media_id={}",
             token_cache.base_url, new_token, media_id
         );
-        return Ok(client.get(&retry_url).send().await?);
+        let retried = client.get(&retry_url).send().await;
+        return Ok(retried.map_err(reqwest::Error::without_url)?);
     }
     anyhow::bail!("wecom media error: {body}")
 }
@@ -1286,32 +1270,6 @@ async fn download_wecom_file(
         path: Some(path),
         status: None,
     }
-}
-
-fn resize_and_compress(raw: &[u8]) -> Result<(Vec<u8>, String), image::ImageError> {
-    use image::ImageReader;
-    use std::io::Cursor;
-
-    let reader = ImageReader::new(Cursor::new(raw)).with_guessed_format()?;
-    let format = reader.format();
-    if format == Some(image::ImageFormat::Gif) {
-        return Ok((raw.to_vec(), "image/gif".to_string()));
-    }
-    let img = reader.decode()?;
-    let (w, h) = (img.width(), img.height());
-    let img = if w > IMAGE_MAX_DIMENSION_PX || h > IMAGE_MAX_DIMENSION_PX {
-        let max_side = std::cmp::max(w, h);
-        let ratio = f64::from(IMAGE_MAX_DIMENSION_PX) / f64::from(max_side);
-        let new_w = (f64::from(w) * ratio) as u32;
-        let new_h = (f64::from(h) * ratio) as u32;
-        img.resize(new_w, new_h, image::imageops::FilterType::Lanczos3)
-    } else {
-        img
-    };
-    let mut buf = Cursor::new(Vec::new());
-    let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, IMAGE_JPEG_QUALITY);
-    img.write_with_encoder(encoder)?;
-    Ok((buf.into_inner(), "image/jpeg".to_string()))
 }
 
 #[cfg(test)]
@@ -1519,6 +1477,52 @@ mod tests {
         assert_eq!(token2, "test_token_abc");
     }
 
+    #[tokio::test]
+    async fn failed_calls_never_show_the_secret_or_the_access_token() {
+        use wiremock::matchers::path;
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+
+        let client = crate::http_client::client();
+        let broken = MockServer::start().await;
+        Mock::given(path("/cgi-bin/gettoken"))
+            .respond_with(ResponseTemplate::new(200).set_body_string("not json"))
+            .mount(&broken)
+            .await;
+        let cache = WecomTokenCache::with_base_url(broken.uri());
+        let token_error = cache.get_token(&client, "corp", "fixture-secret").await.unwrap_err();
+
+        let server = MockServer::start().await;
+        Mock::given(path("/cgi-bin/gettoken"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "errcode": 0, "access_token": "fixture-token", "expires_in": 7200
+            })))
+            .mount(&server)
+            .await;
+        Mock::given(path("/cgi-bin/message/send"))
+            .respond_with(ResponseTemplate::new(200).set_body_string("not json"))
+            .mount(&server)
+            .await;
+        // Redirects to itself until the client gives up.
+        Mock::given(path("/cgi-bin/media/get"))
+            .respond_with(ResponseTemplate::new(302).insert_header("location", "?access_token=fixture-token"))
+            .mount(&server)
+            .await;
+        let cache = WecomTokenCache::with_base_url(server.uri());
+        let body = serde_json::json!({});
+        let send_error = post_with_token_retry(
+            &client, &cache, "corp", "fixture-secret", "/cgi-bin/message/send", &body,
+        )
+        .await
+        .unwrap_err();
+        let media_error = fetch_media_with_retry(&client, &cache, "corp", "fixture-secret", "media")
+            .await
+            .unwrap_err();
+
+        for error in [token_error, send_error, media_error] {
+            assert!(!format!("{error:#}").contains("fixture-"), "{error:#}");
+        }
+    }
+
     #[test]
     fn split_text_lines_multi() {
         let text = "line1\nline2\nline3";
@@ -1547,17 +1551,6 @@ mod tests {
         let text = "你好世界測試"; // 18 bytes, 6 chars
         let chunks = split_text_lines(text, 6);
         assert_eq!(chunks, vec!["你好", "世界", "測試"]);
-    }
-
-    #[test]
-    fn is_text_file_check() {
-        assert!(is_text_file("readme.md"));
-        assert!(is_text_file("config.json"));
-        assert!(is_text_file("data.csv"));
-        assert!(is_text_file("MAIN.PY"));
-        assert!(!is_text_file("photo.png"));
-        assert!(!is_text_file("archive.zip"));
-        assert!(!is_text_file("doc.pdf"));
     }
 
     #[test]

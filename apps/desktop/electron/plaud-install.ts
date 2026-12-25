@@ -2,6 +2,7 @@ import electron from 'electron'
 
 import * as atlas from './atlas.ts'
 import { connectorCallbackError, connectorCallbackParams } from './connector-oauth-callback.ts'
+import { appCallbackUrl } from './mexerica/app-callback.ts'
 
 // Shared scheme with the other connector installs — plaud uses a distinct
 // hostname (nuphos://plaud-callback) so the dispatcher in main.ts can route by
@@ -95,26 +96,13 @@ export function cancelPending(teamId: string) {
 }
 
 export function isCallbackUrl(rawUrl: string): boolean {
-  try {
-    const u = new URL(rawUrl)
-
-    return u.hostname === PLAUD_CALLBACK_HOST || u.host === PLAUD_CALLBACK_HOST
-  } catch {
-    return false
-  }
+  return appCallbackUrl(rawUrl, PLAUD_CALLBACK_HOST) !== null
 }
 
 export async function handleCallback(rawUrl: string): Promise<void> {
-  let parsed: URL
+  const parsed = appCallbackUrl(rawUrl, PLAUD_CALLBACK_HOST)
 
-  try {
-    parsed = new URL(rawUrl)
-  } catch {
-    console.warn('[plaud-install] received malformed deep link:', rawUrl)
-
-    return
-  }
-  if (parsed.hostname !== PLAUD_CALLBACK_HOST && parsed.host !== PLAUD_CALLBACK_HOST) return
+  if (!parsed) return
 
   const state = parsed.searchParams.get('state')
 
