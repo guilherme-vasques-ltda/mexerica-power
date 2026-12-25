@@ -40,7 +40,7 @@ export function useAdminAccess(): boolean {
   )
 }
 
-function useAdminRead<T>(op: AdminOp, enabled = true) {
+function useAdminRead<T>(op: AdminOp) {
   const user = useCurrentUser()
 
   return useQuery<T>(
@@ -49,7 +49,7 @@ function useAdminRead<T>(op: AdminOp, enabled = true) {
       queryFn: () => read<T>(op),
       staleTime: FIGURES_MS,
       retry: false,
-      enabled: Boolean(user?.id) && enabled,
+      enabled: Boolean(user?.id),
     },
     queryClient,
   )
@@ -63,8 +63,8 @@ export const useAdminMetering = (month?: string) =>
   useAdminRead<AdminResults['metering']>({ kind: 'metering', month })
 export const useAdminFinops = (range: FinopsRange) =>
   useAdminRead<AdminResults['finops']>({ kind: 'finops', range })
-export const useAdminPerson = (userId: string | null) =>
-  useAdminRead<AdminResults['person']>({ kind: 'person', userId: userId ?? '' }, Boolean(userId))
+export const useAdminPerson = (userId: string) =>
+  useAdminRead<AdminResults['person']>({ kind: 'person', userId })
 
 export function useAdminAudit() {
   const user = useCurrentUser()

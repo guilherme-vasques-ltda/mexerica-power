@@ -143,6 +143,7 @@ agent.get('/conversations', async (c) => {
     c.get('user'),
     teamId,
     taskCompletion,
+    c.req.query('listedLifecycle') === 'true',
   )
 
   // `parents`: the page's threads' parents that sit on another page, so a

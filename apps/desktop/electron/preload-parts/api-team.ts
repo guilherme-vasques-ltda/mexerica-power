@@ -5,7 +5,6 @@ import { runtimeApi } from './api-runtimes'
 import { teamDataApi } from './api-team-data'
 
 import type { DashboardViewRange } from '../../src/dashboards/schema'
-import type { AgentProvider } from '../../src/types/runtime'
 
 export const teamApi = {
   atlasGetTeamGoogleClient: (teamId: string) =>
@@ -155,8 +154,6 @@ export const teamApi = {
     ipcRenderer.invoke('atlas:setTeamAvatar', teamId, image),
   atlasSetTeamEmailDomainDiscovery: (teamId: string, enabled: boolean) =>
     ipcRenderer.invoke('atlas:setTeamEmailDomainDiscovery', teamId, enabled),
-  atlasSetTeamAgentRuntime: (teamId: string, runtime: AgentProvider) =>
-    ipcRenderer.invoke('atlas:setTeamAgentRuntime', teamId, runtime),
   atlasListDiscoverableTeams: () => ipcRenderer.invoke('atlas:listDiscoverableTeams'),
   atlasJoinDiscoverableTeam: (teamId: string) =>
     ipcRenderer.invoke('atlas:joinDiscoverableTeam', teamId),
@@ -195,10 +192,6 @@ export const teamApi = {
   atlasListSlackChannels: (teamId: string) => ipcRenderer.invoke('atlas:listSlackChannels', teamId),
   atlasGetMySlackUserMapping: (teamId: string) =>
     ipcRenderer.invoke('atlas:getMySlackUserMapping', teamId),
-  atlasLinkMySlackUser: (
-    teamId: string,
-    input: { slackWorkspaceId: string; slackUserId: string },
-  ) => ipcRenderer.invoke('atlas:linkMySlackUser', teamId, input),
   atlasSetSlackChannelBot: (
     teamId: string,
     channel: { slackWorkspaceId: string; slackChannelId: string },
@@ -215,17 +208,6 @@ export const teamApi = {
     slackChannelId: string,
   ) =>
     ipcRenderer.invoke('atlas:deleteSlackChannelMapping', teamId, slackWorkspaceId, slackChannelId),
-  atlasUpsertSlackUserMapping: (
-    teamId: string,
-    input: {
-      slackWorkspaceId: string
-      slackUserId: string
-      nuphosUserId: string
-      enabled?: boolean
-    },
-  ) => ipcRenderer.invoke('atlas:upsertSlackUserMapping', teamId, input),
-  atlasDeleteSlackUserMapping: (teamId: string, slackWorkspaceId: string, slackUserId: string) =>
-    ipcRenderer.invoke('atlas:deleteSlackUserMapping', teamId, slackWorkspaceId, slackUserId),
   atlasGetLarkInstallation: (teamId: string) =>
     ipcRenderer.invoke('atlas:getLarkInstallation', teamId),
   atlasGetLarkConnectionStatus: (teamId: string) =>
@@ -241,8 +223,6 @@ export const teamApi = {
     teamId: string,
     input: { chatId: string; enabled?: boolean; name?: string },
   ) => ipcRenderer.invoke('atlas:upsertLarkChatMapping', teamId, input),
-  atlasDeleteLarkChatMapping: (teamId: string, chatId: string) =>
-    ipcRenderer.invoke('atlas:deleteLarkChatMapping', teamId, chatId),
   atlasListLarkUserMappings: (teamId: string) =>
     ipcRenderer.invoke('atlas:listLarkUserMappings', teamId),
   atlasDeleteLarkUserMapping: (teamId: string, openId: string) =>
@@ -250,9 +230,6 @@ export const teamApi = {
   atlasCreateLarkPairCode: (teamId: string) =>
     ipcRenderer.invoke('atlas:createLarkPairCode', teamId),
   atlasGetApiUrl: () => ipcRenderer.invoke('atlas:getApiUrl'),
-  atlasListClusters: (teamId: string) => ipcRenderer.invoke('atlas:listClusters', teamId),
-  atlasUseCluster: (teamId: string, provider: string, region: string, name: string) =>
-    ipcRenderer.invoke('atlas:useCluster', teamId, provider, region, name),
   atlasListAwsAccounts: (teamId: string) => ipcRenderer.invoke('atlas:listAwsAccounts', teamId),
   atlasListGcpProjects: (teamId: string) => ipcRenderer.invoke('atlas:listGcpProjects', teamId),
   atlasListCloudflareAccounts: (teamId: string) =>
@@ -291,8 +268,6 @@ export const teamApi = {
   // --- Cloudflare Workers ---
   atlasListCloudflareWorkers: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('atlas:listCloudflareWorkers', teamId, accountId),
-  atlasListCloudflareWorkerDomains: (teamId: string, accountId: string) =>
-    ipcRenderer.invoke('atlas:listCloudflareWorkerDomains', teamId, accountId),
   atlasGetCloudflareWorkerSettings: (teamId: string, accountId: string, scriptName: string) =>
     ipcRenderer.invoke('atlas:getCloudflareWorkerSettings', teamId, accountId, scriptName),
   atlasListCloudflareWorkerCronTriggers: (teamId: string, accountId: string, scriptName: string) =>

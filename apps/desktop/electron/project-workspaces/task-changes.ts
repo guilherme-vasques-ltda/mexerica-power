@@ -14,14 +14,6 @@ import type { TaskChanges } from '../../shared/mexerica/task-changes.ts'
 
 type TaskWorktree = { state: string; worktreeRoot: string; baseBranch: string; baseCommit: string }
 
-export {
-  MAX_FILES,
-  MAX_PATCH_BYTES,
-  MAX_PATCH_LINES,
-  MAX_TOTAL_PATCH_BYTES,
-  MAX_UNTRACKED_FILE_BYTES,
-} from './task-changes-files.ts'
-
 function diffFlags(ignoreWhitespace: boolean) {
   return [
     '--no-ext-diff',

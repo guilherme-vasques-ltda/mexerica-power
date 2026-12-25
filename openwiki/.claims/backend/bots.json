@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:085046157d9f057e77cfa3f048d241de4326d1fe14c07cc407964e2cc04861b1",
+  "pageVersion": "sha256:b47bdeac025e27602fc0edd8925c2adba2d7886f89c01ddf8bd3d5d8acf33375",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/bots.ts",
-          "version": "repo-file-v1:sha256:af7894d1cff14d454864a8e7b97bd1a2050e631bac036fdc886f815047a05ffc"
+          "version": "repo-file-v1:sha256:57375bd04b5c047a3f4f3079b0b9a15bf8bb8e2477b08f223036fde0bc560d82"
         }
       ]
     },
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/bot-import/manifest.ts",
-          "version": "repo-file-v1:sha256:9fdc244e3c95271e34e703a655360b9e2aeaa49dba4bf760e518f7f5747ad4bb"
+          "version": "repo-file-v1:sha256:be0364ad9e75be00f85dc63a67c718aea9dd7d49e651695e035a1b5325870dc3"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts",
-          "version": "repo-file-v1:sha256:54a060245e5271a22cc797fb4a2169d7eb540331cc5a19bba81aa2718d61a83b"
+          "version": "repo-file-v1:sha256:44e1b04c565d789d30ed4488ab90d12ed3ef8f339b0c112652cd47b08a1fe3b7"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/channel-wake.ts",
-          "version": "repo-file-v1:sha256:ebafb152de8aa28f2e4e8cc0b4ccc77f5873167073ee535c4116239f8f4510ab"
+          "version": "repo-file-v1:sha256:df1a792b8a2b2f4d3c671bfebe9e6c64572e0d990300d1eeb22f35d0bc592e28"
         }
       ]
     },
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/mentions.ts",
-          "version": "repo-file-v1:sha256:c65f3b73845f7f24a2df7237fb9bd6b6dc551fb95a2e071471835bea89024084"
+          "version": "repo-file-v1:sha256:bc131f8b35551a88743634ee60ab221780648330377f0768e959e903601f2a0f"
         }
       ]
     },
@@ -110,19 +110,11 @@
     },
     {
       "id": "claim_94b54e550ed579ca3726ac51ea750375",
-      "statement": "An explicit idle Bot switch preserves the transcript and previous selection. Recovery checks the replacement and cannot substitute an offline profile.",
+      "statement": "Disabled servers reject direct placement, switches and saved sessions without falling back to another runtime.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
-          "version": "repo-file-v1:sha256:fc770764743add7ea799176ec0172af502b98186e8e79acbf4e2beeffaa072ee"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/engine/recovery.test.ts",
-          "version": "repo-file-v1:sha256:f51bc327f78fadbc82e23ff8f5d8e3552fd85c0994a7763f67cf54c910c00b72"
-        },
-        {
           "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
-          "version": "repo-file-v1:sha256:910cba52962258f39fbe69368b4ac46f71178aec0135d2c487e363fbfe6c3300"
+          "version": "repo-file-v1:sha256:fadabba4d19174c4e794e460a2e2e78d28a662724b07a9a055e4c5d7c0e0e031"
         }
       ]
     },
@@ -136,73 +128,53 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/entity-refs.ts",
-          "version": "repo-file-v1:sha256:396d378afc95b9c41f70bf86fc16d2d7d1356dd212b06953478c5983d13dfa49"
+          "version": "repo-file-v1:sha256:ca621052ac295bb03b8e08f14d901c5797761598fe4610217961ddaf5dc9be40"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
-          "version": "repo-file-v1:sha256:f2fee9fcc132870dc9e7e8577b0d476696791ba21e2bd2fa27733876fa742a24"
+          "version": "repo-file-v1:sha256:4436e30d658a90e85bfecc73e3706f1a887832dee2716ba2f2cfd1d76daf8810"
         }
       ]
     },
     {
       "id": "claim_8c6bf76b74bbf53f3fe51c74e3de98f9",
-      "statement": "Moving a pinned Bot by drag or menu unpins it and places it in the selected Session, including No session.",
+      "statement": "Move to on a pinned Bot unpins it first, so it shows in the selected Session.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/components/sidebar/useBotPinDrag.session.test.ts",
-          "version": "repo-file-v1:sha256:30e249c0523b859a07e654c0e6c57945b4fecb658a6704df5c69ddb1d704914b"
-        },
-        {
           "resource": "repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx",
-          "version": "repo-file-v1:sha256:d600011ad65939ab38276375882d6c7a6ace49d2d0fb5db60f6dc198952a567a"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx",
-          "version": "repo-file-v1:sha256:42f2d43baff1c220126ec26a0e206a13d10746e493031ff35a526816649efdf4"
+          "version": "repo-file-v1:sha256:6032f0a11998bcd458d451fb4fd2e349984fc2b4e1f3cb399bef2bc4e58e88f7"
         }
       ]
     },
     {
       "id": "claim_028512b585f040d6ae2e02830da21d16",
-      "statement": "On Desktop, New Session sits beside the creation menu in the Bots heading. An empty Session shows only its heading and count. Drag a Bot over the heading to highlight the destination, then release to move it.",
+      "statement": "On Desktop, the Bots heading has a New Session button, and it shows how many Sessions there are.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/sidebar/SidebarPageList.tsx",
-          "version": "repo-file-v1:sha256:43de213c5714814ead576201dc1d3825e7ca8e812affad55369f27d5a8192fb6"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5d560f8211645212cef605422deff6e97cc142d03e1a0250501a397e44dec2d4"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/home/SessionDropTarget.tsx",
-          "version": "repo-file-v1:sha256:cd181737563df47de22ce6bfd1cd92f62894e312655951f7196a9c435e61b3c4"
-        },
-        {
-          "resource": "repo://apps/desktop/src/components/sidebar/useBotPinDrag.ts",
-          "version": "repo-file-v1:sha256:c2dfb8ff1322d6706fa22c305c44ce2a4e53f2036458b30af7c32355f9b6e4e8"
+          "version": "repo-file-v1:sha256:a000c59049d4c8c63f26296fd0b2418f371e148b1c73baaab279bc1c8ad456a7"
         }
       ]
     },
     {
       "id": "claim_687819ad5b2d56e7a477e6a0b790c0d3",
-      "statement": "On supporting versions, New Bot marks the mascot visual-only so Berga ignores its role while keeping explicit routing signals. Desktop does not apply the coordination starter to Mexerica Engine.",
+      "statement": "New Bot marks the mascot visual-only, so Berga ignores its role while keeping explicit routing signals.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.ts",
-          "version": "repo-file-v1:sha256:5645290c3ede8368236d186c248c979db4d2bcb8a84815ae9e6d85cddb3b546c"
+          "version": "repo-file-v1:sha256:37d9c67ab56b71381479742e0789cc8315b6e7b58f59bb10fc7a84c99e9bad7f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts",
-          "version": "repo-file-v1:sha256:7f66c049426c35835c0680db94ceb67a52232f187afcb9db5422a26f8b0363e7"
+          "version": "repo-file-v1:sha256:8674af80bfa735f914c049d811d345f467cb2f53a8d844729f155f6cbcf77b28"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/db/conversations.ts",
-          "version": "repo-file-v1:sha256:20da5d6cd70ea4171c1c499f08efbd759aa5c8188b0ad954ccc26ae702713cb8"
+          "version": "repo-file-v1:sha256:88253600c17d1e7024cfc3c38dccc638710ff622c226e8f18084d9e6867dd24a"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/bots.ts",
-          "version": "repo-file-v1:sha256:af7894d1cff14d454864a8e7b97bd1a2050e631bac036fdc886f815047a05ffc"
+          "version": "repo-file-v1:sha256:57375bd04b5c047a3f4f3079b0b9a15bf8bb8e2477b08f223036fde0bc560d82"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/mexeriquinhas.ts",
@@ -210,19 +182,19 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-conversations-avatar.ts",
-          "version": "repo-file-v1:sha256:e032cc34cb31184a0142068fb4fd81eee4587cfa912fd1fe995222c2242ad4f3"
+          "version": "repo-file-v1:sha256:d241b94fede2b9f7c2729dfbf572c96104d76057a1d54105bbffb99eb4c1f860"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/channels.ts",
-          "version": "repo-file-v1:sha256:ea89e95c8173a0e3b5eab8ad954d1d0471622a8d4f3b0f28c5225350a07eff27"
+          "version": "repo-file-v1:sha256:b89d75adcc187a3c9b6daff6352477e7f7ec011dad6305ad9b9b9e629be17502"
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.tsx",
-          "version": "repo-file-v1:sha256:4b714aa350dfa4a8501fff05db0faabadbec15a211bf63b1a19df3f90386e34e"
+          "version": "repo-file-v1:sha256:47531d2d639e48b7ed9fdd023521d22532da9606e5e52249a4ff028116885e8c"
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
-          "version": "repo-file-v1:sha256:63500ed73f9d3d8bc384bd3bd7873729a20b7ff487361ad1be1381b9628983d5"
+          "version": "repo-file-v1:sha256:bf2ff70be2316fc59df1b6e3d1bd35bbdf7a91955ad80ffc7b0ec722f8b35cca"
         }
       ]
     },
@@ -246,11 +218,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channel-invites.ts",
-          "version": "repo-file-v1:sha256:f336c3d1076ba219e903d329f739953f2a39a4e7482ab60c855dbcb595255559"
+          "version": "repo-file-v1:sha256:f07ebf781bb6d77118a278cf9f4727a91d5bbf93c5e7f5a7e3f651a236db585c"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-channels.test.ts",
-          "version": "repo-file-v1:sha256:162b5d79da59da5c78512f9dfebe37f98457a5ca2fce4c91fe0d95ef946f0472"
+          "version": "repo-file-v1:sha256:02cafa73d18c4f0ecf78c6b77c8a891270ab8b8ffa2ec29a515266cb914b49c9"
         },
         {
           "resource": "repo://scripts/e2e/channel/dm-invite-refused.ts",
@@ -348,7 +320,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/bots.ts",
-          "version": "repo-file-v1:sha256:af7894d1cff14d454864a8e7b97bd1a2050e631bac036fdc886f815047a05ffc"
+          "version": "repo-file-v1:sha256:57375bd04b5c047a3f4f3079b0b9a15bf8bb8e2477b08f223036fde0bc560d82"
         }
       ]
     },
@@ -380,33 +352,21 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/entity-refs.ts",
-          "version": "repo-file-v1:sha256:396d378afc95b9c41f70bf86fc16d2d7d1356dd212b06953478c5983d13dfa49"
+          "version": "repo-file-v1:sha256:ca621052ac295bb03b8e08f14d901c5797761598fe4610217961ddaf5dc9be40"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
-          "version": "repo-file-v1:sha256:f2fee9fcc132870dc9e7e8577b0d476696791ba21e2bd2fa27733876fa742a24"
+          "version": "repo-file-v1:sha256:4436e30d658a90e85bfecc73e3706f1a887832dee2716ba2f2cfd1d76daf8810"
         }
       ]
     },
     {
       "id": "claim_f239758829f8d89c565d6da5755eba8f",
-      "statement": "On Desktop, New Session sits beside the creation menu in the Bots heading. An empty Session shows only its heading and count. Drag a Bot over the heading to highlight the destination, then release to move it.",
+      "statement": "On Desktop, the Bots heading has a New Session button, and it shows how many Sessions there are.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/sidebar/SidebarPageList.tsx",
-          "version": "repo-file-v1:sha256:43de213c5714814ead576201dc1d3825e7ca8e812affad55369f27d5a8192fb6"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5d560f8211645212cef605422deff6e97cc142d03e1a0250501a397e44dec2d4"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/home/SessionDropTarget.tsx",
-          "version": "repo-file-v1:sha256:cd181737563df47de22ce6bfd1cd92f62894e312655951f7196a9c435e61b3c4"
-        },
-        {
-          "resource": "repo://apps/desktop/src/components/sidebar/useBotPinDrag.ts",
-          "version": "repo-file-v1:sha256:c2dfb8ff1322d6706fa22c305c44ce2a4e53f2036458b30af7c32355f9b6e4e8"
+          "version": "repo-file-v1:sha256:a000c59049d4c8c63f26296fd0b2418f371e148b1c73baaab279bc1c8ad456a7"
         }
       ]
     },
@@ -416,7 +376,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/channel-wake.ts",
-          "version": "repo-file-v1:sha256:ebafb152de8aa28f2e4e8cc0b4ccc77f5873167073ee535c4116239f8f4510ab"
+          "version": "repo-file-v1:sha256:df1a792b8a2b2f4d3c671bfebe9e6c64572e0d990300d1eeb22f35d0bc592e28"
         }
       ]
     },
@@ -426,7 +386,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts",
-          "version": "repo-file-v1:sha256:54a060245e5271a22cc797fb4a2169d7eb540331cc5a19bba81aa2718d61a83b"
+          "version": "repo-file-v1:sha256:44e1b04c565d789d30ed4488ab90d12ed3ef8f339b0c112652cd47b08a1fe3b7"
         }
       ]
     }

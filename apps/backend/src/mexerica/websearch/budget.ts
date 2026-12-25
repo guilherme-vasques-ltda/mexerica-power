@@ -15,8 +15,6 @@ export type BudgetReservationRequest = {
 }
 
 export type BudgetReservation = {
-  id: string
-  worstCaseUsd: number
   settle: (actualUsd: number) => void
   release: () => void
 }
@@ -119,8 +117,6 @@ export function createInMemoryWebSearchBudget(
       return {
         ok: true,
         reservation: {
-          id: randomUUID(),
-          worstCaseUsd,
           settle(actualUsd) {
             if (finalized) return
             finalized = true

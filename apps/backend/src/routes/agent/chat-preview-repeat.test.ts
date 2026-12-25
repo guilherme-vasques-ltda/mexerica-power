@@ -15,7 +15,7 @@ import { connect, promptId, update } from '@/mexerica/turn-guards/scripted-runti
 
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
-import type { ScriptedSocket } from '@/mexerica/turn-guards/scripted-runtime'
+import type { FakeSocket } from '@/mexerica/turn-guards/scripted-runtime'
 import type { UIMessage } from 'ai'
 
 type Script = (send: (body: Record<string, unknown>) => void) => void | Promise<void>
@@ -54,7 +54,7 @@ const decision = {
 const failure = 'A stable failure containing private fixture data.'
 const done = () => Promise.resolve()
 let script: Script
-let sent: ScriptedSocket['sent']
+let sent: FakeSocket['sent']
 let carried: PendingUserMessage[] = []
 
 useDb({

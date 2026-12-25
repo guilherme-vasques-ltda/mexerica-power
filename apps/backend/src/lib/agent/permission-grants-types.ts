@@ -1,11 +1,8 @@
 import type { ObjectId as ObjectIdType } from 'mongodb'
 
 /**
- * A permission-update proposal the Nuphos agent creates during a session when it
- * hits (or anticipates) a permission wall. It is NEVER auto-applied: a team
- * administrator reviews the exact diff and approves it, at which point the
- * backend executes the change deterministically via a permission-admin binding
- * (the agent never performs the IAM write itself).
+ * A historical permission-update proposal. It stays readable and rejectable, and
+ * is never executed.
  *
  * The change kinds are grant/revoke of a provider-vetted permission bundle
  * (managed policy / predefined role / built-in role); create-custom — an

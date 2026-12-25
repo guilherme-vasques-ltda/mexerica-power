@@ -1,7 +1,6 @@
 // Runtime discipline for the Memory Provider SPI: session/turn resolution,
 // the fail-open observer factory, MemoryRef stamping,
 // and capabilitiesOf(). Runtime-OWNED — providers never import this module.
-// Phase 1 ships it unwired; Phase 2 swaps the call sites onto it.
 
 import { config } from '@/config'
 import { logError } from '@/lib/observability'

@@ -9,7 +9,7 @@ import { db } from '@/lib/db'
 import { logEvent } from '@/lib/observability'
 import { GOOGLE_PROVIDERS } from '@/lib/personal-credentials/google'
 import { revokeQuietly } from '@/lib/personal-credentials/revoke'
-import { open } from '@/lib/personal-credentials/seal'
+import { open, seal } from '@/lib/personal-credentials/seal'
 import { personalCredentials } from '@/models'
 
 import { MAX_REVOCATION_ATTEMPTS, revocationBackoff } from './composio-revocation-queue'
@@ -24,6 +24,8 @@ type GoogleRevocation = {
   provider: PersonalCredentialProvider
   /** The refresh token when there is one, since revoking it ends the whole grant. */
   encryptedToken: EncryptedSecret
+  /** Google's id for the account, when the grant came from E-mail's own sign-in. */
+  subject?: string
   attempts: number
   nextAttemptAt: Date
   createdAt: Date
@@ -63,7 +65,11 @@ async function revokeAtGoogle(token: string): Promise<'revoked' | 'unknown'> {
 
 const errorName = (error: unknown) => (error instanceof Error ? error.name : 'unknown')
 
-async function queue(doc: PersonalCredential, sealed: EncryptedSecret): Promise<void> {
+async function queue(
+  doc: Pick<PersonalCredential, 'teamId' | 'userId' | 'provider'>,
+  sealed: EncryptedSecret,
+  subject?: string,
+): Promise<void> {
   const now = new Date()
 
   await googleRevocations().insertOne({
@@ -72,11 +78,25 @@ async function queue(doc: PersonalCredential, sealed: EncryptedSecret): Promise<
     userId: doc.userId,
     provider: doc.provider,
     encryptedToken: sealed,
+    ...(subject ? { subject } : {}),
     attempts: 1,
     nextAttemptAt: new Date(now.getTime() + revocationBackoff(1)),
     createdAt: now,
   })
 }
+
+/** A grant of E-mail's own sign-in that Google did not confirm as ended. */
+export const queueGoogleRevocation = (grant: {
+  teamId: string
+  userId: string
+  provider: PersonalCredentialProvider
+  subject: string
+  token: string
+}) => queue(grant, seal(grant.provider, grant.token), grant.subject)
+
+/** The person signed in again: ending the older grant now would end the new one with it. */
+export const forgetGoogleRevocations = (subject: string) =>
+  googleRevocations().deleteMany({ subject })
 
 /**
  * Ends one Google account's grant to the team's client, given every stored credential of it.

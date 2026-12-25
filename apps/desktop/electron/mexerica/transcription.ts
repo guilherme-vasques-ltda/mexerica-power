@@ -28,11 +28,11 @@ export const transcriptionChannels = {
       await voiceRequest('GET', `${TRANSCRIPTION_PATH}/keys`, undefined, 200),
       TRANSCRIPTION_PROVIDERS,
     ),
-  'mexerica:saveTranscriptionKey': async (_e: unknown, key: string, provider?: unknown) =>
+  'mexerica:saveTranscriptionKey': async (_e: unknown, key: string, provider: unknown) =>
     savedKey(await voiceRequest('PUT', keyPath(provider), { key }, 200)),
-  'mexerica:testTranscriptionKey': async (_e: unknown, provider?: unknown) =>
+  'mexerica:testTranscriptionKey': async (_e: unknown, provider: unknown) =>
     savedKey(await voiceRequest('POST', `${keyPath(provider)}/test`, undefined, 200)),
-  'mexerica:removeTranscriptionKey': async (_e: unknown, provider?: unknown) => {
+  'mexerica:removeTranscriptionKey': async (_e: unknown, provider: unknown) => {
     await voiceRequest('DELETE', keyPath(provider), undefined, 204)
   },
   'mexerica:transcriptionUsage': async () =>

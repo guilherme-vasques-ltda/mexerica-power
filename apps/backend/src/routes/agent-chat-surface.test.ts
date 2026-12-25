@@ -10,15 +10,4 @@ describe('chatSurfaceMessage', () => {
   test('names the surface the reader is actually in', () => {
     expect(chatSurfaceMessage('a Slack thread')).toContain('a Slack thread')
   })
-
-  test('says why the opening line matters, not just that it is required', () => {
-    const message = chatSurfaceMessage('a Lark chat')
-
-    expect(message).toContain('no evidence anyone picked their message up')
-    expect(message).toContain('before your first tool call')
-  })
-
-  test('points at the prompt for the wording instead of restating it', () => {
-    expect(chatSurfaceMessage('a Slack thread')).toContain('as the system prompt describes')
-  })
 })

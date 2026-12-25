@@ -37,6 +37,8 @@ export type PreviewToolContext = {
   secretCard?: boolean
   /** Whether that client shows what was done without asking, with its undo (MEP-1707). */
   actionUndo?: boolean
+  /** Whether that undo covers an edit in My tasks (MEP-1983). */
+  taskUndo?: boolean
   /** Chart types that client can render. */
   chartTypes?: string[]
   /** Chat UI blocks that client draws, as catalog ids. */

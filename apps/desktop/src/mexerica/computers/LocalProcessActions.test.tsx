@@ -7,7 +7,7 @@ import { act } from 'react'
 import type {
   LocalProcessActionRequest,
   ProcessActionResult,
-} from '../../api/local-diagnostics-types'
+} from '../../../shared/types/local-diagnostics-types'
 
 const requests: LocalProcessActionRequest[] = []
 let response: ProcessActionResult = { ok: false, reason: 'cancelled' }

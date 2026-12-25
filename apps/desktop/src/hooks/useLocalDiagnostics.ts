@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 import { api } from '../api'
 
-import type { LocalDiagnosticsState } from '../api/local-diagnostics-types'
+import type { LocalDiagnosticsState } from '../../shared/types/local-diagnostics-types'
 
 const listeners = new Set<() => void>()
 let current: LocalDiagnosticsState | null = null

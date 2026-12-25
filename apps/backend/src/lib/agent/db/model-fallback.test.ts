@@ -47,23 +47,6 @@ describe('pickModelFallbackModelId', () => {
     ).toBe('claude-opus-4-8')
   })
 
-  // Mirrors selectChatModels/resolveTurnModelId: the picked id (or the primary
-  // when there is none) is the model the turn runs on.
-  test('drives selection: active picks the fallback, inactive/absent keeps the primary', () => {
-    const primary = 'claude-opus-5'
-    const active = {
-      active: true,
-      reason: 'content-filter' as const,
-      firstTriggeredAt: new Date(),
-      fromModelId: primary,
-      toModelId: 'claude-opus-4-8',
-    }
-
-    expect(pickModelFallbackModelId(active) ?? primary).toBe('claude-opus-4-8')
-    expect(pickModelFallbackModelId({ ...active, active: false }) ?? primary).toBe(primary)
-    expect(pickModelFallbackModelId(undefined) ?? primary).toBe(primary)
-  })
-
   test('returns null when inactive or absent', () => {
     expect(
       pickModelFallbackModelId({

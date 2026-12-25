@@ -19,7 +19,7 @@ mock.module('../agent/channelPeople', () => ({
 const { chatSidebarItem } = await import('./chat-item')
 const { SidebarItemContextMenu } = await import('./item-context-menu')
 
-type MenuItem = { key: string; label: string; onSelect: () => void }
+type MenuItem = { key: string; label: string; disabled?: boolean; onSelect: () => void }
 
 const conversation: AgentConversation = {
   sessionId: 'chat-a',
@@ -161,6 +161,32 @@ test('Move to on a pinned Bot unpins it first, so it shows in the Session', asyn
     .find((item) => item.key === 'move-to:s1')
     ?.onSelect()
   assert.deepEqual(toggled, ['agent-session:a'], 'an unpinned Bot is not toggled')
+  queryClient.clear()
+})
+
+test('only its owner moves a Bot to a project; a teammate reads which one it is in', async () => {
+  const { queryClient } = await import('../../lib/query/client')
+  const { projectKeys } = await import('../../mexerica/projects/queries')
+  const projects = (row: Partial<AgentConversation> & { mexericaProjectId?: string }) =>
+    menuFor({ avatar: '05-rembrandt', ...row })
+      .filter((item) => item.key.startsWith('project:') && item.label)
+      .map((item) => `${item.label}${item.disabled ? ' (only read)' : ''}`)
+  const all = ['Shop', 'Fair', 'No project']
+
+  queryClient.setQueryData(projectKeys.list('team-a', 'me'), [
+    { id: 'p1', name: 'Shop' },
+    { id: 'p2', name: 'Fair' },
+  ])
+  assert.deepEqual(projects({ isOwner: true }), all)
+  assert.deepEqual(projects({}), all, 'an older server does not say whose it is')
+  // An administrator is refused too: the server asks for the owner of the Bot, whatever the role.
+  for (const canManage of [false, true]) {
+    const theirs = { isOwner: false, canManage }
+
+    assert.deepEqual(projects(theirs), [])
+    assert.deepEqual(projects({ ...theirs, mexericaProjectId: 'p2' }), ['Fair (only read)'])
+    assert.deepEqual(projects({ ...theirs, mexericaProjectId: 'hidden' }), [])
+  }
   queryClient.clear()
 })
 

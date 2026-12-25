@@ -4,8 +4,6 @@ import type { Panel, TimeRange } from './types.ts'
 
 export type PanelQueryOptions = {
   range: TimeRange
-  intervalMs?: number
-  maxDataPoints?: number
   variables?: Record<string, string>
   datasourceVariables?: Record<string, string[]>
 }
@@ -17,7 +15,7 @@ export type PanelQueryGroup = { queries: Record<string, unknown>[] }
 // selected UID must be queried independently while the original target refIds
 // stay intact for legends, styles, and table transformations.
 export function buildPanelQueryGroups(panel: Panel, opts: PanelQueryOptions): PanelQueryGroup[] {
-  const intervalMs = opts.intervalMs ?? defaultIntervalMs(opts.range)
+  const intervalMs = defaultIntervalMs(opts.range)
   const vars = opts.variables ?? {}
   const datasourceVars = opts.datasourceVariables ?? {}
   const groups = new Map<string, Record<string, unknown>[]>()
@@ -54,7 +52,7 @@ function buildQuery(
     refId: target.refId,
     datasource,
     intervalMs,
-    maxDataPoints: opts.maxDataPoints ?? 300,
+    maxDataPoints: 300,
   }
 
   if (target.expr) {

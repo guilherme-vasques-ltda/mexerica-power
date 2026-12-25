@@ -75,14 +75,18 @@
     <string name="mexerica_mail_filter_week">Ostatnie 7 dni</string>
     <string name="mexerica_mail_filters">Filtry wyszukiwania</string>
     <string name="mexerica_mail_folder_archive">Archiwum</string>
+    <string name="mexerica_mail_folder_collapse">Zwiń %1$s</string>
+    <string name="mexerica_mail_folder_expand">Rozwiń %1$s</string>
     <string name="mexerica_mail_folder_sent">Wysłane</string>
     <string name="mexerica_mail_folder_trash">Kosz</string>
     <string name="mexerica_mail_folders">Foldery poczty</string>
+    <string name="mexerica_mail_folders_all">Pokaż wszystkie foldery</string>
+    <string name="mexerica_mail_folders_fewer">Pokaż mniej folderów</string>
     <string name="mexerica_mail_forward">Przekaż dalej</string>
     <string name="mexerica_mail_forwarded">Przekazana wiadomość</string>
     <string name="mexerica_mail_from">Od</string>
     <string name="mexerica_mail_from_people">Od: %1$s</string>
-    <string name="mexerica_mail_gmail_first">Najpierw połącz konto Gmail w programie Connectors.</string>
+    <string name="mexerica_mail_gmail_first">Najpierw połącz konto Gmail w Konektorach.</string>
     <string name="mexerica_mail_gmail_note">Mexerica korzysta z połączenia z Gmailem utworzonego w konektorach. Hasło nie jest potrzebne.</string>
     <string name="mexerica_mail_has_attachments">Ma załączniki</string>
     <string name="mexerica_mail_hidden_copy">Możliwe, że ta wiadomość dotarła do Ciebie jako ukryta kopia (UDW). Jeśli wyślesz odpowiedź, dowiedzą się o tym wszyscy w polach Do i DW.</string>
@@ -92,6 +96,7 @@
     <string name="mexerica_mail_intro">Czytaj pocztę i odpowiadaj na nią w Mexerica. Nic nie zostanie wysłane, dopóki tego nie potwierdzisz.</string>
     <string name="mexerica_mail_invalid_address">Jeden z adresów jest nieprawidłowy.</string>
     <string name="mexerica_mail_left_out">Te pliki się nie zmieściły i zostały pominięte: %1$s</string>
+    <string name="mexerica_mail_load_failed">Poczta się nie wczytała.</string>
     <string name="mexerica_mail_load_older">Załaduj starsze wiadomości</string>
     <string name="mexerica_mail_loading">Ładowanie…</string>
     <string name="mexerica_mail_mark_read">Oznacz jako przeczytane</string>
@@ -106,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">Jeszcze bez odbiorcy</string>
     <string name="mexerica_mail_no_sent_copy">Nie udało się zapisać kopii w folderze Wysłane</string>
     <string name="mexerica_mail_no_subject">(brak tematu)</string>
+    <string name="mexerica_mail_not_offered">Ten serwer nie ma poczty.</string>
     <string name="mexerica_mail_older_failed">Nie udało się wczytać starszych wiadomości</string>
     <string name="mexerica_mail_open_connectors">Otwórz konektory</string>
     <string name="mexerica_mail_open_draft_failed">Nie udało się otworzyć wersji roboczej</string>

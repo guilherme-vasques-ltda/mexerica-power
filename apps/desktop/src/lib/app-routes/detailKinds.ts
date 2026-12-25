@@ -1,9 +1,5 @@
 import type { DetailTarget } from '../../views/DetailView'
 
-// ---------------------------------------------------------------------------
-// Shared k8s detail-kind vocabulary (moved from App.tsx).
-// ---------------------------------------------------------------------------
-
 export function detailKindFromUrlSegment(kind: string): DetailTarget['kind'] | null {
   const normalized = kind.toLowerCase().replace(/[-_]/g, '')
   const map: Record<string, DetailTarget['kind']> = {

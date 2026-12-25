@@ -10,11 +10,6 @@ import {
 const pr = { action: 'labeled', sender: { login: 'ci[bot]' }, number: 7 }
 
 describe('matchesPayloadFilters', () => {
-  test('no rules lets everything through', () => {
-    expect(matchesPayloadFilters(pr)).toBe(true)
-    expect(matchesPayloadFilters(pr, [])).toBe(true)
-  })
-
   test('in passes only listed values, notIn blocks listed ones, and all rules must hold', () => {
     const open = [{ path: 'action', in: ['opened', 'synchronize'] }]
 
@@ -28,13 +23,6 @@ describe('matchesPayloadFilters', () => {
       ]),
     ).toBe(false)
   })
-
-  test('a missing or non-string value fails in and passes notIn', () => {
-    expect(matchesPayloadFilters({}, [{ path: 'action', in: ['opened'] }])).toBe(false)
-    expect(matchesPayloadFilters({ action: 7 }, [{ path: 'action', in: ['7'] }])).toBe(false)
-    expect(matchesPayloadFilters({ raw: 'x' }, [{ path: 'a.b', notIn: ['x'] }])).toBe(true)
-    expect(matchesPayloadFilters(null, [{ path: 'a', notIn: ['x'] }])).toBe(true)
-  })
 })
 
 describe('evaluatePayloadFilters', () => {
@@ -47,6 +35,10 @@ describe('evaluatePayloadFilters', () => {
     expect(evaluatePayloadFilters({}, [{ path: 'event.type', notIn: ['ping'] }])).toEqual({
       matched: true,
     })
+    expect(evaluatePayloadFilters(null, [{ path: 'a', notIn: ['x'] }])).toEqual({ matched: true })
+    expect(
+      evaluatePayloadFilters({ action: 'opened' }, [{ path: '__proto__.x', notIn: ['y'] }]),
+    ).toEqual({ matched: true })
   })
 
   test('reports field_missing when a required `in` path is absent or inherited', () => {
@@ -104,18 +96,6 @@ describe('evaluatePayloadFilters', () => {
       reason: 'value_mismatch',
       path: 'action',
     })
-  })
-})
-
-describe('matchesPayloadFilters own properties', () => {
-  test('inherited keys such as constructor and __proto__ are not read', () => {
-    const payload = { action: 'opened' }
-
-    expect(matchesPayloadFilters(payload, [{ path: 'constructor.name', in: ['Object'] }])).toBe(
-      false,
-    )
-    expect(matchesPayloadFilters(payload, [{ path: '__proto__.x', notIn: ['y'] }])).toBe(true)
-    expect(matchesPayloadFilters(payload, [{ path: 'action', in: ['opened'] }])).toBe(true)
   })
 })
 

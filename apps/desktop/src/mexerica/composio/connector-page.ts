@@ -23,11 +23,28 @@ export function connectorPage(grid: CatalogGridState): ConnectorPage | null {
   if (official) {
     return { key: `official-${official.id}`, title: official.name, back: grid.official.closeDetail }
   }
+  if (grid.detail && grid.todoist.open) {
+    return {
+      key: `plugins-${grid.detail.slug}`,
+      title: t('Mexerica Plugins'),
+      back: () => {
+        grid.closeDetail()
+        grid.todoist.setOpen(false)
+      },
+      parent: { title: 'Todoist', back: grid.closeDetail },
+    }
+  }
+  if (grid.native) {
+    return { key: `native-${grid.native.key}`, title: grid.native.name, back: grid.closeNative }
+  }
   if (grid.detail) {
     return { key: `plugins-${grid.detail.slug}`, title: grid.detail.name, back: grid.closeDetail }
   }
   if (grid.otto.open) {
     return { key: 'otto', title: 'Otto', back: () => grid.otto.setOpen(false) }
+  }
+  if (grid.todoist.open) {
+    return { key: 'todoist', title: 'Todoist', back: () => grid.todoist.setOpen(false) }
   }
   if (grid.boxAccounts.open) {
     return {
@@ -35,6 +52,9 @@ export function connectorPage(grid: CatalogGridState): ConnectorPage | null {
       title: boxAccountsName(),
       back: () => grid.boxAccounts.setOpen(false),
     }
+  }
+  if (grid.mintlify.open) {
+    return { key: 'mintlify', title: 'Mintlify', back: () => grid.mintlify.setOpen(false) }
   }
   if (grid.agendas.calendly) {
     return {

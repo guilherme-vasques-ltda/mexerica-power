@@ -2,7 +2,7 @@
 // #3401: an agent that cannot reach its model API is told what to check, not EPROTO.
 import { rmSync, writeFileSync } from 'node:fs'
 
-import { inDatabase } from './agent-sign-in-scenarios.ts'
+import { inDatabase } from './database.ts'
 import { artifacts, until } from './processes.ts'
 import { newTask, pickAgent, send } from './ui.ts'
 

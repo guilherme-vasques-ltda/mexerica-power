@@ -39,7 +39,6 @@ struct LoginView: View {
     private var signingIn: Bool { busy || session.state == .signingIn }
     private var cleanEmail: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var validEmail: Bool { cleanEmail.contains("@") && !cleanEmail.contains(" ") }
-    private var loginButtonFill: Color { Theme.heading }
     private var loginButtonLabel: Color { Theme.surface }
     private var validCode: Bool { credential.count == 6 && credential.allSatisfy(\.isNumber) }
     private var canContinue: Bool { validEmail && (!usePassword || !credential.isEmpty) }

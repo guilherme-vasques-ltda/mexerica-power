@@ -16,9 +16,12 @@ import {
   toggleOther,
   unanswered,
 } from './decisionFormModel'
+import { QuestionMarker } from './QuestionMarker'
+import { useUnsentForm } from './useUnsentForm'
 
 import type { DecisionQuestion, QuestionState } from './decisionFormModel'
 import type { DecisionAnswer } from '../../../api/agent-chat-types'
+import type { UnsentPlace } from '../../../views/inbox/unsentAnswers'
 import type { ReactNode } from 'react'
 
 type Props = {
@@ -26,6 +29,8 @@ type Props = {
   disabled: boolean
   /** It may be answered in words, with "Other…". */
   typeable: boolean
+  /** Where an answer that could not be sent waits, for the form to open with; none for an approval. */
+  unsent?: UnsentPlace
   /** Said in place of "Other…" when there is nothing to click. */
   hint?: ReactNode
   /** An option's shortcut tooltip, for a card answered by a click. */
@@ -42,14 +47,21 @@ type Props = {
   children?: ReactNode
 }
 
+/** `kept`: the unsent answer it opens with. It sends its `states` too when they are to be held. */
+type FormProps = Omit<Props, 'onSubmit'> & {
+  kept?: QuestionState[]
+  onSubmit: (answer: DecisionAnswer, states?: QuestionState[]) => void
+}
+
 /** A question card's options as vertical numbered rows (`OPTION_ROW`) with `PILL` actions below. */
 export function DecisionOptions(props: Props) {
-  const { questions } = props
+  const { questions, unsent, onSubmit, onTyping } = props
+  const { key, ...form } = useUnsentForm(questions, unsent, onSubmit, onTyping)
 
   return clickOptions(questions) ? (
-    <ClickRow {...props} question={questions[0]} />
+    <ClickRow key={key} {...props} {...form} question={questions[0]} />
   ) : (
-    <Form {...props} />
+    <Form key={key} {...props} {...form} />
   )
 }
 
@@ -58,6 +70,7 @@ function ClickRow({
   question: q,
   disabled,
   typeable,
+  kept,
   hint,
   keyTitle,
   keyAria,
@@ -66,8 +79,9 @@ function ClickRow({
   voiceTeamId,
   closesWords = false,
   children,
-}: Props & { question: DecisionQuestion }) {
-  const [state, setState] = useState<QuestionState>({ picked: [], other: false, words: '' })
+}: FormProps & { question: DecisionQuestion }) {
+  const [first] = useState(() => kept?.[0] ?? { picked: [], other: false, words: '' })
+  const [state, setState] = useState<QuestionState>(first)
   // Put away while another field takes the words' place, and back as it was after.
   const open = state.other && !closesWords
   const toggleField = (value: boolean) => {
@@ -125,8 +139,10 @@ function ClickRow({
             <AnswerField
               text={state.words}
               onText={(words) => setState({ ...state, words })}
-              onSend={(text) => onSubmit({ text })}
+              onSend={(text) => onSubmit({ text }, [{ ...state, words: text }])}
               onClose={() => toggleField(false)}
+              // Words that come back leave the caret where it is.
+              autoFocus={state !== first}
               voiceTeamId={voiceTeamId}
             />
           </div>
@@ -137,15 +153,16 @@ function ClickRow({
 }
 
 /** A multi-select, or several questions: picked, then sent with the footer's one Send. */
-function Form({ questions, disabled, typeable, hint, onSubmit, voiceTeamId, children }: Props) {
-  const [first] = useState(() => initialStates(questions, typeable))
+function Form(props: FormProps) {
+  const { questions, disabled, typeable, kept, hint, onSubmit, voiceTeamId, children } = props
+  const [first] = useState(() => kept ?? initialStates(questions, typeable))
   const [states, setStates] = useState(first)
   const update = (index: number, state: QuestionState) => setStates(replaceAt(states, index, state))
   const left = unanswered(states)
   const several = questions.length > 1
   // Return in a field sends the card once every question is answered, and does nothing before.
-  const send = (next: readonly QuestionState[]) => {
-    if (unanswered(next) === 0) onSubmit(formAnswer(next))
+  const send = (next: QuestionState[]) => {
+    if (unanswered(next) === 0) onSubmit(formAnswer(next), next)
   }
 
   return (
@@ -159,7 +176,7 @@ function Form({ questions, disabled, typeable, hint, onSubmit, voiceTeamId, chil
           <fieldset key={index} className="flex flex-col gap-2">
             {several && (
               <legend className="mb-2 flex w-full items-start gap-2.5">
-                <Marker number={index + 1} answered={isAnswered(state)} />
+                <QuestionMarker number={index + 1} answered={isAnswered(state)} />
                 <span className="min-w-0 flex-1 text-[15px] font-semibold leading-5 text-main">
                   {q.question}
                 </span>
@@ -218,7 +235,7 @@ function Form({ questions, disabled, typeable, hint, onSubmit, voiceTeamId, chil
           // Sunken with a hairline, in muted text, until it can send.
           className="ml-auto h-8 px-3 disabled:!shadow-[0_0_0_1px_rgb(var(--color-line-control))]"
           disabled={disabled || left > 0}
-          onClick={() => onSubmit(formAnswer(states))}
+          onClick={() => send(states)}
         >
           {left > 0 ? t('Answer {n} more', { n: left }) : t('Send')}
         </Button>
@@ -266,23 +283,6 @@ function Pick({
       {on && <Check aria-hidden className="size-3.5 shrink-0" />}
       <span className="min-w-0 flex-1 text-left">{children}</span>
     </Button>
-  )
-}
-
-/** A question's number in a ring, or a check on ink once it is answered. */
-function Marker({ number, answered }: { number: number; answered: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={clsx(
-        'flex size-5 shrink-0 items-center justify-center rounded-full',
-        answered
-          ? 'bg-action-primary text-inverse'
-          : 'border-[1.5px] border-action-primary/[0.28] text-[11px] font-semibold text-tertiary',
-      )}
-    >
-      {answered ? <Check className="size-3" strokeWidth={3} /> : number}
-    </span>
   )
 }
 

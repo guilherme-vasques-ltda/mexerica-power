@@ -38,17 +38,7 @@ export function groupJournalEvents(
 ): JournalTimelineItem[] {
   const items: JournalTimelineItem[] = []
   const truncated = opts?.truncated === true
-  const openTools = new Map<
-    string,
-    {
-      kind: 'tool'
-      intent: AgentJournalEvent | null
-      result: AgentJournalEvent | null
-      mayBeRunning: boolean
-      tailTruncated: boolean
-      reasoning?: string
-    }
-  >()
+  const openTools = new Map<string, Extract<JournalTimelineItem, { kind: 'tool' }>>()
   const lastSeq = events.length > 0 ? events[events.length - 1]!.seq : 0
   // toolCallId -> the reasoning that preceded it, gathered from assistant
   // messages (which journal at turn end, after the tool rows). Back-filled in

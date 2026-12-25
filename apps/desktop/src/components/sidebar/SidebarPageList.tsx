@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Plus } from 'lucide-react'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 
 import { t } from '../../i18n'
 import { CAPY_CAPTAIN_PAGE } from '../../mexerica/bot-bridge/capy-page'
@@ -20,6 +20,7 @@ import { SidebarSectionList } from './sections-list'
 import { SidebarBotPins } from './SidebarBotPins'
 import { SidebarSectionHeading } from './SidebarSectionHeading'
 import { taskPageSections } from './task-page-sections'
+import { unreadSidebarItems } from './unread-task-count'
 import { useTaskReflow } from './useTaskReflow'
 
 import type { Item, Section, SidebarLifecycle } from './types'
@@ -41,6 +42,7 @@ export function SidebarPageList({
   activePage?: boolean
 }) {
   const taskList = useRef<HTMLElement | null>(null)
+  const [unreadOnly, setUnreadOnly] = useState(false)
   const sessions = useBotSections(listProps.scope.teamId)
 
   useTaskReflow(taskList)
@@ -64,6 +66,15 @@ export function SidebarPageList({
       }),
     }))
   const loading = source.some((section) => section.loading)
+  const showUnreadFilter = !lifecycle?.enabled || lifecycle.filter === 'active'
+  const filtered = showUnreadFilter && unreadOnly
+  const unread = filtered
+    ? unreadSidebarItems(
+        sections,
+        page,
+        (item) => Boolean(item.active) || item.key === listProps.active,
+      ).map((item) => ({ ...item, parentKey: undefined }))
+    : []
   const hasItems = source.some((section) => section.items.length > 0)
   const showSessions = page === 0 && sessions.ready && !loading && hasItems
   const subtasks = page === 1 ? botSubtasksOf(sections) : []
@@ -81,7 +92,13 @@ export function SidebarPageList({
     toggleGroup: (section: Pick<Section, 'title' | 'defaultCollapsed'>) =>
       listProps.toggleGroup(scoped(section)),
   }
-  const list = showSessions ? (
+  const list = filtered ? (
+    <SidebarSectionList
+      {...props}
+      isGroupCollapsed={() => false}
+      sections={[{ items: unread, nonCollapsible: true }]}
+    />
+  ) : showSessions ? (
     <BotSessionGroups
       teamId={listProps.scope.teamId}
       sections={visible}
@@ -147,6 +164,32 @@ export function SidebarPageList({
           <LifecycleFilterSwitch compact value={lifecycle.filter} onChange={lifecycle.setFilter} />
         </div>
       )}
+      {showUnreadFilter && (
+        <div className="flex shrink-0 px-2.5 pb-1.5">
+          <div
+            role="group"
+            aria-label={t('Unread')}
+            className="inline-flex gap-0.5 rounded-lg bg-surface-sunken p-0.5"
+          >
+            {[false, true].map((value) => (
+              <button
+                key={String(value)}
+                type="button"
+                aria-pressed={unreadOnly === value}
+                onClick={() => setUnreadOnly(value)}
+                className={clsx(
+                  'rounded-md px-2 py-0.5 text-[11.5px] font-medium outline-none focus-visible:ring-1 focus-visible:ring-line-focus',
+                  unreadOnly === value
+                    ? 'bg-surface-raised text-main'
+                    : 'text-tertiary hover:text-secondary',
+                )}
+              >
+                {value ? t('Unread') : t('All|readFilter')}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <nav
         ref={taskList}
         onScroll={onScroll}
@@ -156,7 +199,9 @@ export function SidebarPageList({
           'sidebar-page-list t-scroll-fade min-h-0 flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-overlay',
         )}
       >
-        {page === 0 ? (
+        {filtered ? (
+          content(t('Nothing to read'), unread.length > 0)
+        ) : page === 0 ? (
           <SidebarBotPins
             bots={source.flatMap((section) => section.items)}
             order={listProps.botPins?.order}

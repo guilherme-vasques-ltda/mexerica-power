@@ -41,7 +41,3 @@ export function tailscaleAuthHandle(
     clientSecret: decryptTailscaleClientSecret(binding.encryptedClientSecret),
   }
 }
-
-export function isFederatedTailscaleBinding(binding: TailscaleBindingAuth): boolean {
-  return Boolean(binding.federation)
-}

@@ -48,12 +48,11 @@ async function concludeComputerWaitRun(
   item: PendingUserMessage,
   userId: string,
   sessionId: string,
-  prefetched?: ComputerWait | null,
+  wait: ComputerWait | null,
 ) {
   const waitId = item.computerWait?.waitId
 
   if (!waitId) return
-  const wait = prefetched === undefined ? await findComputerWait(waitId) : prefetched
 
   // Started without an acknowledgement: the runtime answers for that attempt (receipts.ts).
   if (wait?.status === 'dispatching') {
@@ -86,7 +85,7 @@ export async function queuedTurnEnded(
   const waitId = item.computerWait?.waitId
   const wait = waitId ? await findComputerWait(waitId).catch(() => undefined) : null
 
-  if (waitId && wait === undefined) return
+  if (wait === undefined) return
   if (
     wait?.status === 'waiting' &&
     (await rejectWaitingComputerWait(item, error).catch(() => false))

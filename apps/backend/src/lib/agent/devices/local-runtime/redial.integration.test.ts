@@ -108,6 +108,7 @@ async function startComputer() {
   const presence = createMemoryPresenceStore()
   const tunnels: string[] = [] // each backend tunnel's opening and how it ended, in order
   let opened = 0
+  let pings = 0
   const backend = Bun.serve<Peer>({
     port: 0,
     fetch: (request, server) =>
@@ -122,13 +123,16 @@ async function startComputer() {
           owner.userId,
           owner.deviceId,
           {
-            send: (frame) => ws.send(JSON.stringify(frame)),
+            send: (frame) => {
+              if ('t' in frame && frame.t === 'ping') pings++
+              ws.send(JSON.stringify(frame))
+            },
             close: (code, reason) => {
               tunnels.push(`close ${String(ws.data.id)} ${String(code)}`)
               ws.close(code, reason)
             },
           },
-          { bus, presence, isMember: async () => true, heartbeatMs: 2_000 },
+          { bus, presence, isMember: async () => true, heartbeatMs: 500 },
         )
         for (const raw of ws.data.queued.splice(0)) ws.data.tunnel.receive(raw)
       },
@@ -162,11 +166,14 @@ async function startComputer() {
       .map(([line]) => String(line))
       .filter((line) => line.includes('agent.local_runtime.stream_failed'))
 
-  return { bus, presence, tunnels, proxy, failures }
+  return { bus, presence, tunnels, proxy, failures, pinged: () => pings > 0 }
 }
 
 test('a computer whose path goes silent redials, and a turn reattaching across it never fails', async () => {
-  const { bus, presence, tunnels, proxy, failures } = await startComputer()
+  const { bus, presence, tunnels, proxy, failures, pinged } = await startComputer()
+
+  // The first ping sets how long a silence the computer allows; before it, that is 12 s.
+  await eventually(pinged)
 
   // A turn's stream, reopened soon after it closes, as a session reattaches.
   const turn = { socket: undefined as ReturnType<typeof openLocalRuntimeSocket> | undefined }

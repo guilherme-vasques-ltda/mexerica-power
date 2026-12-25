@@ -147,6 +147,33 @@ struct BotLive: Equatable, Sendable {
     /// Nil calls with the person's own pick.
     var choice: BotLiveChoice?
     var silenceSeconds: Int?
+
+    /// This value with something picked on a call with `provider`; nil when the Bot's calls went off or to another
+    /// provider meanwhile, so what was picked elsewhere is never overwritten.
+    func picking(on provider: String, _ edit: (inout BotLiveChoice) -> Void) -> BotLive? {
+        guard enabled, var choice, choice.provider == provider else { return nil }
+        edit(&choice)
+        var next = self
+        next.choice = choice
+        return next
+    }
+}
+
+/// Saves of one Bot, one after the other: each reads the version the one before left, so a pace and a voice picked in
+/// a row are both kept instead of one refusing the other.
+@MainActor
+final class SaveTurns {
+    private var last: Task<Void, Error>?
+
+    func run(_ save: @escaping @MainActor () async throws -> Void) async throws {
+        let before = last
+        let turn = Task { @MainActor in
+            _ = await before?.result
+            try await save()
+        }
+        last = turn
+        try await turn.value
+    }
 }
 
 struct BotToolsValue: Equatable, Sendable {
@@ -165,15 +192,6 @@ enum BotVoiceValue: Equatable, Sendable {
         case .readAloud: .readAloud
         case .live: .live
         case .tools: .tools
-        }
-    }
-
-    /// Whether the area does anything for the Bot: off reads and calls are explicit, never swapped.
-    var enabled: Bool {
-        switch self {
-        case .readAloud(let read): read.enabled
-        case .live(let live): live.enabled
-        case .tools(let tools): tools.transcription || tools.translation
         }
     }
 
@@ -442,7 +460,7 @@ enum BotVoiceChange {
     /// so a change made elsewhere meanwhile is refused by the server instead of read with other settings.
     static func speech(botId: String, text: String, ifRevision: String, reserveRevision: String?) -> [String: Any] {
         var fields: [String: Any] = ["botId": botId, "text": text, "ifRevision": ifRevision]
-        fields.merge(VoiceReserve.jsonMarks(revision: reserveRevision, inForce: reserveRevision != nil)) { _, new in new }
+        fields.merge(VoiceReserve.jsonMarks(revision: reserveRevision)) { _, new in new }
         return fields
     }
 

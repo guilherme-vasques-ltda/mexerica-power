@@ -18,12 +18,6 @@ function loadPrivateKey(): string {
   throw new GithubAppNotConfigured()
 }
 
-export function isGithubAppConfigured(): boolean {
-  const { appId, privateKey, privateKeyBase64 } = config.byos.github
-
-  return Boolean(appId && (privateKey || privateKeyBase64))
-}
-
 export function getGithubAppSlug(): string | undefined {
   const slug = config.byos.github.appSlug
 

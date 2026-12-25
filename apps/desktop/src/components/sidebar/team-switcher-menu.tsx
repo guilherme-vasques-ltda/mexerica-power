@@ -109,36 +109,18 @@ export function TeamSwitcherMenu({
             </MenuSubmenuTrigger>
             <MenuContent align="start" className="w-[260px]">
               {teamSegment.options && teamSegment.options.length > 0 ? (
-                <>
-                  {renderWorkspaceMenuOptions(teamSegment.options)}
-                  {onCreateTeam && (
-                    <>
-                      <MenuSeparator />
-                      <MenuItem
-                        icon={<Users className="h-3.5 w-3.5" />}
-                        onClick={() => onCreateTeam()}
-                      >
-                        {t('Create or join team')}
-                      </MenuItem>
-                    </>
-                  )}
-                </>
+                renderWorkspaceMenuOptions(teamSegment.options)
               ) : (
+                <div className="px-2.5 py-2 text-tertiary text-[12.5px]">
+                  {teamSegment.emptyText || t('No teams')}
+                </div>
+              )}
+              {onCreateTeam && (
                 <>
-                  <div className="px-2.5 py-2 text-tertiary text-[12.5px]">
-                    {teamSegment.emptyText || t('No teams')}
-                  </div>
-                  {onCreateTeam && (
-                    <>
-                      <MenuSeparator />
-                      <MenuItem
-                        icon={<Users className="h-3.5 w-3.5" />}
-                        onClick={() => onCreateTeam()}
-                      >
-                        {t('Create or join team')}
-                      </MenuItem>
-                    </>
-                  )}
+                  <MenuSeparator />
+                  <MenuItem icon={<Users className="h-3.5 w-3.5" />} onClick={() => onCreateTeam()}>
+                    {t('Create or join team')}
+                  </MenuItem>
                 </>
               )}
             </MenuContent>

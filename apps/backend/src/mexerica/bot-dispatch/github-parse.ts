@@ -30,7 +30,6 @@ const pullRequestSchema = z.object({
 const commentSchema = z.object({
   id: z.number().int().positive().optional(),
   body: z.string().nullable().optional(),
-  html_url: z.string().optional(),
   path: z.string().optional(),
   line: z.number().int().nullable().optional(),
 })
@@ -54,7 +53,6 @@ export type ParsedGithubDispatchEvent = {
   event: 'issues' | 'issue_comment' | 'pull_request' | 'pull_request_review_comment'
   action: 'opened' | 'created' | 'labeled'
   installationId: number
-  repositoryId: number
   repository: string
   issueNumber: number
   senderLogin: string
@@ -117,7 +115,6 @@ function buildParsedEvent(args: {
     event,
     action,
     installationId,
-    repositoryId,
     repository,
     issueNumber: number,
     senderLogin,

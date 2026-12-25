@@ -5,7 +5,7 @@ import { hostname } from 'node:os'
 import { join } from 'node:path'
 
 import { artifacts, until } from './processes.ts'
-import { openComputers } from './ui.ts'
+import { openComputers, shootBothThemes } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
@@ -33,19 +33,6 @@ async function openUpdates(page: Page) {
   await page.getByRole('combobox', { name: 'Search Bots and tasks' }).fill('User settings')
   await page.getByRole('option', { name: 'User settings' }).first().click()
   await page.getByRole('navigation').getByText('Updates', { exact: true }).click()
-}
-
-/** For review: the window in light and then dark, back to the system theme after. Animations
- * off, so a shot does not catch the colors halfway through the theme's transition. */
-async function shootBothThemes(page: Page, name: string) {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    await page.screenshot({
-      path: join(artifacts, `${name}-${colorScheme}.png`),
-      animations: 'disabled',
-    })
-  }
-  await page.emulateMedia({ colorScheme: null })
 }
 
 async function close(page: Page) {

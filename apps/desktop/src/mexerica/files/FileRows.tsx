@@ -110,7 +110,7 @@ export function FolderTabs({
     <Button
       key={key ?? 'trash'}
       size="xs"
-      variant={root === key ? 'neutral' : 'ghost'}
+      variant={root === key ? 'primary' : 'ghost'}
       aria-pressed={root === key}
       onClick={() => onPick(key)}
     >

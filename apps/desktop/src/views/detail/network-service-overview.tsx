@@ -1,27 +1,15 @@
-import { ArrowUpRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
 import { useRequiredKubeContext } from '../../hooks/useKubeContext'
 import { t } from '../../i18n'
 
+import { record, records, text } from './overview-values'
+import { ResourceButton } from './ResourceButton'
 import { Field, Section } from './shared'
 
+import type { UnknownRecord } from './overview-values'
 import type { DetailTarget } from './target'
-
-type UnknownRecord = Record<string, unknown>
-
-function record(value: unknown): UnknownRecord {
-  return value && typeof value === 'object' && !Array.isArray(value) ? (value as UnknownRecord) : {}
-}
-
-function records(value: unknown): UnknownRecord[] {
-  return Array.isArray(value) ? value.map(record) : []
-}
-
-function text(value: unknown, fallback = '-'): string {
-  return typeof value === 'string' || typeof value === 'number' ? String(value) : fallback
-}
 
 export function ServiceOverview({
   target,
@@ -74,16 +62,12 @@ export function ServiceOverview({
         <div className="flex flex-wrap gap-2">
           {sliceNames.length > 0
             ? sliceNames.map((name) => (
-                <button
+                <ResourceButton
                   key={name}
-                  type="button"
-                  disabled={!onNavigate}
-                  onClick={() => onNavigate?.({ kind: 'EndpointSlice', namespace, name })}
-                  className="inline-flex items-center gap-1 font-mono text-primary disabled:text-secondary"
-                >
-                  EndpointSlice/{name}
-                  {onNavigate && <ArrowUpRight className="h-3 w-3" />}
-                </button>
+                  label={`EndpointSlice/${name}`}
+                  target={{ kind: 'EndpointSlice', namespace, name }}
+                  onNavigate={onNavigate}
+                />
               ))
             : '-'}
         </div>

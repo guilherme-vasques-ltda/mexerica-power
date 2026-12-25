@@ -7,7 +7,6 @@ export type GeminiPostUsage = Readonly<{
   inputTokens?: number
   newInputTokens?: number
   cacheReadTokens?: number
-  cacheWriteTokens?: number
   outputTokens?: number
   reasoningTokens?: number
   toolInputTokens?: number

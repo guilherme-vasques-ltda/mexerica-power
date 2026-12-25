@@ -28,6 +28,8 @@ struct ChatComposerBar<Controls: View>: View {
     var mentions: MentionSource? = nil
     /// The team voice input transcribes for; nil hides the microphone.
     var voiceTeamId: String? = nil
+    /// Mexerica (MEP-1981): the chat `/compact` compacts; nil is one still to start.
+    var compactChat: String? = nil
     /// Who a message goes to, such as a chat's `#name`; nil asks Nuphos.
     var recipient: String? = nil
     /// Each change raises the keyboard, as choosing to reply does.
@@ -118,6 +120,7 @@ struct ChatComposerBar<Controls: View>: View {
                     focused = true
                 }
             }
+            CompactNotice(chat: compactChat)
             composerSurface
         }
         .onChange(of: nextPromptScope, initial: true) { _, scope in activeNextPromptScope = scope }
@@ -610,7 +613,11 @@ struct ChatComposerBar<Controls: View>: View {
             } catch {
                 if !Task.isCancelled { dictationError = error.localizedDescription }
             }
-            if dictation === take { dictation = nil }
+            if dictation === take {
+                dictation = nil
+                // The take is over: Return sends again and the suggestions come back.
+                transcription = nil
+            }
         }
     }
 
@@ -754,8 +761,19 @@ struct ChatComposerBar<Controls: View>: View {
     /// take what has been typed.
     private var filled: Bool { action == .stop || hasPayload }
 
+    /// Mexerica (MEP-1981): `/compact` runs here and never reaches the chat.
+    private func compact(_ command: CompactCommand, keepingFocus: Bool) {
+        let token = auth.token ?? "", team = voiceTeamId ?? "", chat = compactChat ?? ""
+        guard Compactor.shared.run(command, chat: compactChat, ask: { renew in
+            try await CompactAPI.run(token: token, teamId: team, sessionId: chat, renew: renew)
+        }) else { return }
+        text = ""
+        focused = keepingFocus
+    }
+
     private func send(keepingFocus: Bool = false) {
         guard !preparingSubmission, canSend, hasPayload, allowsAttachments || attachments.isEmpty else { return }
+        if let command = CompactCommand.read(text, files: attachments.count) { return compact(command, keepingFocus: keepingFocus) }
         let draft = ComposerSubmission(text: SessionMention.expand(text, links: mentionLinks).trimmingCharacters(in: .whitespacesAndNewlines), attachments: attachments, queueOnly: sendKeyMode.queuesInsteadOfSteering)
         preparingSubmission = true
         Task {

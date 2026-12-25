@@ -36,9 +36,7 @@ export function registerGcpCredentialRoutes(
   projectScoped.use('/credentials', requireTeamRole('ADMINISTRATOR', 'EDITOR'))
   projectScoped.get('/credentials', async (c) => {
     // Permission-admin SAs hold project IAM-write (escalation) power, so their
-    // token must NEVER be exported here — not even to administrators. Admins edit
-    // IAM only through the scoped grant/revoke endpoints below, which impersonate
-    // the SA on the backend; the token itself never leaves. Handing it out would
+    // token must NEVER be exported here — not even to administrators. Handing it out would
     // put a self-escalation credential into any caller's hands — including the
     // agent sandbox, which authenticates as the (admin) user.
     if (c.get('gcpBinding').purpose === 'permission-admin') {

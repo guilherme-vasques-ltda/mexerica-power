@@ -716,7 +716,7 @@ describe('what the Bot asks is asked and answered aloud', () => {
   })
 
   test('the router hears only the person and the card id, never the Bot or the chat', async () => {
-    const h = harness({ proposal: { name: 'send_to_bot' } })
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot' } })
 
     h.state.replies = { 'msg-1': 'BOT SECRET PLAN' }
     h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
@@ -831,6 +831,24 @@ describe('a call from the car', () => {
     await h.announce()
     for (const yes of YES) await h.say(yes, false)
     expect(h.answers).toEqual([])
+  })
+
+  test.each(CARS)('%s: a yes creates what the person asked for in the call, once', async (car) => {
+    const own: Ask = { ...READ, title: 'create an automation', own: true }
+    const h = harness({ car, cards: [own], proposal: allow('unclear') })
+
+    await h.announce('Berga: create an automation.')
+    expect(h.appCards).toEqual([{ id: 'card-1', canAllowByVoice: true }])
+    expect(h.told[0]?.text).toContain('Then ask yes or no')
+    expect(h.told[0]?.text).toContain('Request card-1: the person asked to: ')
+    expect(h.told[0]?.text).toContain('no approval of a Bot')
+    expect(h.told[0]?.text).not.toContain('Approval card')
+    expect(h.told[0]?.text).not.toContain('tapping Approve')
+    await h.say('acho que sim')
+    expect(h.answers).toEqual([])
+    await h.say('sim')
+    await h.say('sim')
+    expect(h.answers).toEqual([['wait-1', 'yes']])
   })
 
   test.each(CARS)('%s: a spoken no refuses it, also before the end of the reading', async (car) => {
@@ -954,12 +972,111 @@ describe('the operator and the Bot', () => {
 
     expect(h.sent).toEqual(['roda os testes'])
     expect(h.asks).toHaveLength(1)
-    expect(h.told[0]).toMatchObject({ how: 'thinking', delegation: 'del-1' })
-    expect(h.told.at(-1)).toMatchObject({ how: 'commentary', delegation: 'del-1' })
+    expect(h.told).toHaveLength(1)
+    expect(h.told[0]).toMatchObject({ how: 'commentary', delegation: 'del-1' })
     expect(h.told.at(-1)?.text).toContain('now with the Bot')
     await h.say('sim')
     await h.advance(2_000)
     expect(h.sent).toEqual(['roda os testes'])
+  })
+
+  describe('nobody waits in silence', () => {
+    /** The person speaks, and the voice hands it over before the words are whole. */
+    const speaking = (options: Parameters<typeof harness>[0], text = 'roda os testes') => {
+      const h = harness(options)
+      const said = (words: string) => {
+        h.operator.upstream(
+          { type: 'transcript', speaker: 'person', text: words, ...h.speak(600) },
+          h.seq(),
+        )
+      }
+
+      said(text)
+      h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+
+      return { h, said }
+    }
+
+    test('no note silences the voice as it says it is on it, and it is not told to say it again', async () => {
+      const { h } = speaking({ cards: [], proposal: { name: 'send_to_bot' } })
+
+      expect(h.told).toEqual([])
+      await h.advance(300)
+      h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, 1)
+      await h.advance(400)
+      expect(h.sent).toEqual(['roda os testes'])
+      expect(h.told).toMatchObject([{ text: SAID.sent, how: 'thinking', delegation: 'del-1' }])
+    })
+
+    test('while a card waits the voice is silenced: what was said may answer it', async () => {
+      const h = harness()
+
+      await h.advance(0)
+      h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+      expect(h.told.at(-1)).toMatchObject({ text: SAID.received, how: 'thinking' })
+    })
+
+    test('the router is asked before the words settle, and its answer counts for those words', async () => {
+      const { h } = speaking({ cards: [], proposal: { name: 'send_to_bot' } })
+
+      await h.advance(100)
+      expect(h.asks).toHaveLength(1)
+      expect(h.sent).toEqual([])
+      await h.advance(500)
+      expect(h.sent).toEqual(['roda os testes'])
+      expect(h.asks).toHaveLength(1)
+    })
+
+    test('with one more word it is asked again, and only the whole request is sent', async () => {
+      const { h, said } = speaking({
+        cards: [],
+        router: (ask) =>
+          Promise.resolve(ask.said[0]?.includes('não') ? null : { name: 'send_to_bot' as const }),
+      })
+
+      await h.advance(100)
+      said(' não, espera')
+      await h.advance(700)
+      expect(h.asks.map((ask) => ask.said.map(String))).toEqual([
+        ['roda os testes'],
+        ['roda os testes não, espera'],
+      ])
+      expect(h.sent).toEqual([])
+    })
+
+    test('what it answered before a card was announced is never taken for the card', async () => {
+      const { h } = speaking({ cards: [], proposal: { name: 'send_to_bot' } }, 'manda ver')
+
+      h.state.cards = [READ]
+      await h.operator.look()
+      await h.advance(700)
+      expect(h.asks.map(({ card }) => card)).toEqual([null, 'card-1'])
+    })
+
+    test('an app that opened the call to hear what waits hears it at once', async () => {
+      const h = harness()
+
+      await h.advance(0)
+      expect(h.told[0]?.text).toContain('Approval card card-1')
+    })
+
+    test('the waits of a call are kept as numbers: to the voice, to the Bot and to its answer', async () => {
+      const { h } = speaking({ cards: [], proposal: { name: 'send_to_bot' } })
+
+      await h.advance(300)
+      h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, 1)
+      await h.advance(300)
+      await h.advance(5_000)
+      await h.turnOver()
+      expect(h.operator.ledger.timings.summary(true)).toEqual({
+        car: true,
+        waits: {
+          reply: { half: 300, longest: 300, count: 1 },
+          sent: { half: 600, longest: 600, count: 1 },
+          bot: { half: 5_000, longest: 5_000, count: 1 },
+        },
+      })
+    })
   })
 
   test('a request whose end the provider did not place still goes to the Bot', async () => {
@@ -1188,6 +1305,8 @@ describe('the operator and the Bot', () => {
     expect(h.told).toEqual([])
     h.operator.upstream({ type: 'delegation', id: 'del-2', client: true }, h.seq())
     h.operator.upstream({ type: 'delegation', id: 'del-2', client: true }, h.seq())
+    await h.say('ele terminou?')
+    expect(h.asks).toHaveLength(1)
     expect(h.told).toHaveLength(1)
   })
 

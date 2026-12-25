@@ -45,3 +45,12 @@ export function ordinaryPage(pages: unknown): string | null {
     ? (pages[0] as string)
     : null
 }
+
+export function ordinaryOrigin(pages: unknown): string | null {
+  const page = Array.isArray(pages) && pages.length === 1 && ordinaryPage(pages)
+
+  if (!page) return null
+  const url = new URL(page)
+
+  return url.protocol === 'https:' || url.protocol === 'http:' ? url.origin : null
+}

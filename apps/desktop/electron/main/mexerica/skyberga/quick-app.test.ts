@@ -22,7 +22,7 @@ function apps(
   platform: NodeJS.Platform = 'darwin',
   protectedApps: string[] = [],
   disk: Installed = installed,
-  shown?: Record<string, string>,
+  shown: Record<string, string> = {},
 ) {
   const runs: [string, readonly string[]][] = []
   const quick = createQuickApps({
@@ -32,7 +32,7 @@ function apps(
     list: async (folder) => Object.keys(disk[folder] ?? {}),
     run: async (file, args) => {
       runs.push([file, args])
-      if (file === '/usr/bin/osascript' && shown)
+      if (file === '/usr/bin/osascript')
         return JSON.stringify(
           args.slice(4).map((path) => {
             const entry = path.split('/').at(-1) ?? ''
@@ -40,7 +40,7 @@ function apps(
             return shown[entry] ?? entry
           }),
         )
-      if (file !== '/usr/bin/plutil') return ''
+      if (file !== '/usr/bin/plutil' || args[1] !== 'CFBundleIdentifier') return ''
       const plist = String(args.at(-1))
       const id = Object.entries(disk)
         .flatMap(([root, entries]) =>
@@ -139,6 +139,65 @@ test('two different apps with the wanted name are never guessed; the same app tw
   assert.equal((await only(named, 'notas'))?.bundleId, 'com.example.notas')
 })
 
+test('an installed app whose identity cannot be read is never taken for a missing one', async () => {
+  assert.equal(await apps().quick.resolve('Broken'), 'ambiguous')
+})
+
+test('a bank known only by its name on the screen is protected even when macOS does not list names', async () => {
+  const quick = createQuickApps({
+    platform: 'darwin',
+    protectedApps: () => [],
+    folders: ['/Applications'],
+    list: async () => ['Money.app'],
+    run: async (file, args) => {
+      if (file !== '/usr/bin/plutil') throw new Error('timed out')
+
+      return args[1] === 'CFBundleDisplayName' ? 'Nubank\n' : 'com.example.money\n'
+    },
+  })
+
+  assert.equal((await only(quick, 'Money'))?.sensitive, true)
+})
+
+test('without any name on the screen, only a protected app or one from Apple is told for sure', async () => {
+  const ids: Record<string, string> = {
+    Money: 'com.example.money',
+    Nubank: 'com.example.bank',
+    Safari: 'com.apple.Safari',
+    Mexerica: 'computer.mexerica.desktop',
+  }
+  const quick = createQuickApps({
+    platform: 'darwin',
+    protectedApps: () => [],
+    folders: ['/Applications'],
+    list: async () => Object.keys(ids).map((name) => name + '.app'),
+    run: async (file, args) => {
+      if (file !== '/usr/bin/plutil' || args[1] !== 'CFBundleIdentifier')
+        throw new Error('timed out')
+
+      return ids[String(args.at(-1)).split('/')[2]?.replace('.app', '') ?? ''] ?? ''
+    },
+  })
+
+  assert.equal(await quick.resolve('Money'), 'ambiguous')
+  assert.equal((await only(quick, 'Nubank'))?.sensitive, true)
+  assert.equal((await only(quick, 'Mexerica'))?.ownApp, true)
+  assert.equal((await only(quick, 'Safari'))?.bundleId, 'com.apple.Safari')
+})
+
+test('the name on the screen comes along when it differs, and a bank is known by its file name too', async () => {
+  const { quick } = apps('darwin', [], installed, {
+    'Notes Pro.app': 'Anotações',
+    'Nubank.app': 'Money',
+  })
+
+  assert.equal((await only(quick, 'Notes Pro'))?.shown, 'Anotações')
+  assert.equal((await only(quick, 'Safari'))?.shown, undefined)
+  const bank = await only(quick, 'Money')
+
+  assert.deepEqual([bank?.shown, bank?.sensitive], ['Money', true])
+})
+
 test('a protected app is recognized by its name on the screen too', async () => {
   const { quick } = apps('darwin', ['tempo'], mac, portuguese)
 
@@ -175,15 +234,7 @@ test('resolves an installed app by exact name, ignoring case and accents, withou
 test('returns nothing for unknown apps, partial names, unsafe text or a malformed bundle id', async () => {
   const { quick, runs } = apps()
 
-  for (const name of [
-    'Chrome',
-    'Saf',
-    'Notes',
-    'Safari; rm -rf ~',
-    '$(reboot)',
-    '../Safari',
-    'Broken',
-  ]) {
+  for (const name of ['Chrome', 'Saf', 'Notes', 'Safari; rm -rf ~', '$(reboot)', '../Safari']) {
     assert.equal(await quick.resolve(name), null, name)
   }
   assert.ok(

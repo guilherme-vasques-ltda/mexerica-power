@@ -8,8 +8,8 @@ import type { Adapter } from './adapter'
 import type { ApiRequest } from './rest-shared'
 
 const amount = z.union([z.number(), z.string()]).nullish()
-const known = (value: unknown, scale = 1) =>
-  typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value / scale : undefined
+const known = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
 
 /** Capy: the conversation's credit total (`usage.totalCredits`). */
 export const capySpend =

@@ -20,8 +20,6 @@ import { ownComputer } from './session-desktops'
 import type { HolderMessage, LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
 import type { WSContext, WSEvents } from 'hono/ws'
 
-// Run with: cd apps/backend && bun test src/lib/claude-code-preview/runtime-desktop.test.ts
-
 const runtimeId = localRuntimeId({ userId: 'owner', deviceId: 'box', provider: 'claude-code' })
 let conversation: Record<string, unknown> | null
 // The owner's registered computers: `box` and `mac`, which has no agent.
@@ -38,17 +36,9 @@ useAgentDeviceStore({
 
 useAgentDb({ getReadableConversation: () => conversation })
 useRuntimeCatalog({
-  // `boxmate` reaches the owner's Box through its team; `mate` only through a share.
-  requireRuntimeInstance: (async (
-    _team: string,
-    runtime: string,
-    user?: string,
-    options: { shared?: boolean } = {},
-  ) => {
-    if (
-      !runtime.startsWith('local_owner_box') ||
-      (user !== 'owner' && user !== 'boxmate' && !(user === 'mate' && options.shared))
-    )
+  // `boxmate` reaches the owner's Box through its team.
+  requireRuntimeInstance: (async (_team: string, runtime: string, user?: string) => {
+    if (!runtime.startsWith('local_owner_box') || (user !== 'owner' && user !== 'boxmate'))
       throw new Error('runtime not found')
 
     return { id: runtimeId, label: 'Box', status: 'active', kind: 'local', provider: 'claude-code' }

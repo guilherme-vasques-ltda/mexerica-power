@@ -136,7 +136,6 @@ export function useCaptainChat(teamId: string, connectionId: string) {
     partial: shown.partial,
     failed,
     loadOlder,
-    refresh,
     /** After sending or stopping: read the talk and the captain again right away. */
     nudge: () => {
       wake.current()

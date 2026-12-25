@@ -12,8 +12,6 @@ const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 const state = params.get('state') ?? 'on'
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
-localStorage.setItem('atlas.theme', theme)
-localStorage.setItem('nuphos.theme', theme)
 localStorage.setItem('mexerica.vision.reduceImages', state === 'on' ? '1' : '0')
 document.documentElement.classList.toggle('light', theme === 'light')
 

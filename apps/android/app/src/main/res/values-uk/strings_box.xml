@@ -23,7 +23,7 @@
     <string name="box_state_connecting">Підключення</string>
     <string name="box_state_paused">Призупинено</string>
     <string name="box_state_error">Не почався</string>
-    <string name="box_resume">Резюме</string>
+    <string name="box_resume">Відновити</string>
     <string name="box_create_failed">Не вдалося створити комп’ютер</string>
     <string name="box_refresh_failed">Не вдалося оновити комп’ютери. Спробуйте ще раз.</string>
     <string name="box_resume_failed">Не вдалося відновити комп’ютер. Спробуйте ще раз.</string>

@@ -5,7 +5,13 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { conversationPrompt, sessionTitle, textFromMessageContent } from './local-sessions.ts'
+import {
+  conversationPrompt,
+  jsonRecord,
+  objectOf,
+  sessionTitle,
+  textFromMessageContent,
+} from './local-sessions.ts'
 
 import type { LocalSessionSource } from './local-sessions.ts'
 
@@ -30,31 +36,12 @@ const MAX_TOTAL_CHARS = 1_000_000
 
 type Turn = { role: 'user' | 'assistant'; text: string }
 
-function record(line: string): Record<string, unknown> | null {
-  try {
-    const parsed: unknown = JSON.parse(line)
-
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null
-  } catch {
-    return null
-  }
-}
-
-function payloadOf(item: Record<string, unknown>): Record<string, unknown> | null {
-  return item.payload && typeof item.payload === 'object'
-    ? (item.payload as Record<string, unknown>)
-    : null
-}
-
 /** Claude Code writes one record per message, with the API message inside. */
 function claudeTurn(item: Record<string, unknown>): Turn | null {
   if (item.type !== 'user' && item.type !== 'assistant') return null
   // Sub-agent transcripts and harness-injected records are not conversation.
   if (item.isSidechain === true || item.isMeta === true) return null
-  const message =
-    item.message && typeof item.message === 'object'
-      ? (item.message as Record<string, unknown>)
-      : null
+  const message = objectOf(item.message)
   const text = textFromMessageContent(message?.content)
 
   if (!text?.trim()) return null
@@ -64,7 +51,7 @@ function claudeTurn(item: Record<string, unknown>): Turn | null {
 
 /** Codex writes the model's own response items plus UI events. */
 function codexTurn(item: Record<string, unknown>): Turn | null {
-  const payload = payloadOf(item)
+  const payload = objectOf(item.payload)
 
   if (!payload) return null
   if (item.type === 'response_item' && payload.type === 'message') {
@@ -129,7 +116,7 @@ export async function readLocalSessionTranscript(
 
   for (const line of text.split('\n')) {
     if (!line.trim()) continue
-    const item = record(line)
+    const item = jsonRecord(line)
 
     if (!item) continue
     if (item.type === 'ai-title' && typeof item.aiTitle === 'string') aiTitle ??= item.aiTitle

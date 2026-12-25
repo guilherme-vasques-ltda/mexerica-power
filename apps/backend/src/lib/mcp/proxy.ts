@@ -5,6 +5,7 @@ import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
 import { parseObjectId } from '@/lib/objectid'
 import { assertPackAllowed } from '@/mexerica/bot-packs/call-guard'
 import { enforceMcpConnectionPolicy } from '@/mexerica/connection-policy-mcp'
+import { countTeamMcp } from '@/mexerica/connector-usage/count'
 import { resolveLanguage } from '@/mexerica/error-copy'
 import { checkedMcpCallId, checkedMcpFailure } from '@/mexerica/mcp-call-diagnostic'
 import {
@@ -176,15 +177,13 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
       if (!(await catalogForwardAllowed(serverObjectId.toHexString(), upstreamBody)))
         throw new AppError(403, 'connection_policy_denied', 'MCP approval is no longer current.')
 
-      return forwardMcp(
-        send,
-        server.url,
-        method,
-        upstreamHeaders,
-        upstreamBody,
+      const signal =
         boundary.kind === 'query'
           ? AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(20_000)])
-          : c.req.raw.signal,
+          : c.req.raw.signal
+
+      return countTeamMcp(c.get('agent'), upstreamBody, () =>
+        forwardMcp(send, server.url, method, upstreamHeaders, upstreamBody, signal),
       )
     }
 
@@ -207,8 +206,6 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     if (isOrdinaryCatalogForward()) return forward(headers, body)
     const nextBody = await negotiateInitializeBody({
       body,
-      boundaryKind: boundary.kind,
-      ordinaryForward: false,
       agent: c.get('agent'),
       teamId,
       isInteractiveHumanTurn: deps.elicitation?.isInteractiveHumanTurn,

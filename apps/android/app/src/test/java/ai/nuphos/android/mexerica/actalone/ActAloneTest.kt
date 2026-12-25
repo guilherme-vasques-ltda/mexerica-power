@@ -55,6 +55,30 @@ class ActAloneTest {
         assertEquals(AloneKind.BotFace, ActAloneContract.acted(tool("mexerica_settings_propose", json(face)))?.kind)
     }
 
+    @Test fun anEditedTaskCarriesItsUndo() {
+        val edited = """{"edited":{"area":"tasks","title":"Aluguel","changes":[{"field":"priority","from":"none","to":"high"}],$acted}}"""
+        val item = ActAloneContract.acted(tool("mcp__nuphos__personal_task_update", json(edited)))!!
+        assertEquals(AloneKind.Task, item.kind)
+        assertEquals("Aluguel", item.title)
+        assertEquals(listOf(AloneChange("priority", "none", "high")), item.changes)
+        assertFalse(item.created)
+        assertNull(ActAloneContract.acted(tool("personal_task_update", json("""{"edited":{"title":"Aluguel"}}"""))))
+        assertNull(ActAloneContract.acted(tool("personal_task_create", json(edited))))
+    }
+
+    @Test fun myTasksHasItsSwitchOnlyWhereTheServerKnowsIt() {
+        assertFalse(AloneKind.Task in ActAloneContract.settings(json("""{"off":false,"ask":[]}""")).kinds)
+        val kinds = ActAloneContract.settings(json("""{"off":false,"ask":["task"],"kinds":["note","task","later_kind"]}"""))
+        assertEquals(listOf(AloneKind.Note, AloneKind.Task), kinds.kinds)
+        assertEquals(setOf(AloneKind.Task), kinds.ask)
+    }
+
+    @Test fun aTaskDateIsSaidAsADateAndKeepsItsHour() {
+        assertTrue(dueText("2026-12-28 09:00").let { it.endsWith(", 09:00") && it.contains("28") && !it.contains("2026-12-28") })
+        assertEquals("", dueText(""))
+        assertEquals("later", dueText("later"))
+    }
+
     @Test fun whatAskedFailedOrIsNotOnRecordStaysAPlainStep() {
         assertNull(ActAloneContract.acted(tool("rename_conversation", json(renamed), ChatPart.Tool.State.OutputError)))
         assertNull(ActAloneContract.acted(tool("rename_conversation", json(renamed), ChatPart.Tool.State.ApprovalRequested)))

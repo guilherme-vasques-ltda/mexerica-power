@@ -7,11 +7,9 @@ import type { CitationSource } from './citationModel.ts'
 
 export type ViewerCitationTarget =
   | {
-      kind: 'file' | 'diff'
+      kind: 'file'
       filePath: string
       sourceText?: string
-      side?: 'old' | 'new' | 'unified'
-      language?: string
       /** Use 'document' for rendered markdown views where DOM offsets do not map to source lines. */
       mode?: 'source' | 'document'
     }
@@ -64,33 +62,6 @@ function countNewlinesBefore(text: string, offset: number): number {
   }
 
   return count
-}
-
-function lineRangeFromDataAttributes(root: HTMLElement, range: Range): [number, number] | null {
-  const lineEls = root.querySelectorAll<HTMLElement>('[data-line]')
-
-  if (lineEls.length === 0) return null
-  let minLine = Infinity
-  let maxLine = -Infinity
-
-  for (const el of lineEls) {
-    const raw = el.getAttribute('data-line')
-    const lineNum = raw ? Number.parseInt(raw, 10) : NaN
-
-    if (!Number.isFinite(lineNum) || lineNum < 1) continue
-    try {
-      if (range.intersectsNode(el)) {
-        if (lineNum < minLine) minLine = lineNum
-        if (lineNum > maxLine) maxLine = lineNum
-      }
-    } catch {
-      // Ignore detached or cross-document range errors.
-    }
-  }
-
-  if (!Number.isFinite(minLine) || !Number.isFinite(maxLine)) return null
-
-  return [minLine, maxLine]
 }
 
 function lineRangeFromOffsets(
@@ -156,14 +127,6 @@ function resolvePlanSection(root: HTMLElement, range: Range): string | undefined
   const startEl = asElement(range.startContainer)
 
   if (!startEl) return undefined
-  const marked = startEl.closest('[data-plan-section]')
-
-  if (marked && root.contains(marked)) {
-    const label = marked.getAttribute('data-plan-section')?.trim()
-
-    if (label) return label
-  }
-
   const headings = [...root.querySelectorAll('h1, h2, h3, h4')]
 
   for (let i = headings.length - 1; i >= 0; i--) {
@@ -231,7 +194,7 @@ export function resolveViewerSelection(
     }
   }
 
-  if (target.kind === 'file' && target.mode === 'document') {
+  if (target.mode === 'document') {
     const section = resolvePlanSection(root, range)
 
     return {
@@ -239,34 +202,20 @@ export function resolveViewerSelection(
         kind: 'file',
         filePath: target.filePath,
         ...(section ? { section } : {}),
-        ...(target.language ? { language: target.language } : {}),
       },
       excerpt,
       rect,
     }
   }
 
-  const [rawStart, rawEnd] =
-    lineRangeFromDataAttributes(root, range) ??
-    lineRangeFromOffsets(root, range, excerpt, target.sourceText)
+  const [rawStart, rawEnd] = lineRangeFromOffsets(root, range, excerpt, target.sourceText)
   const { startLine, endLine } = normalizeLineRange(rawStart, rawEnd)
-  const source: CitationSource =
-    target.kind === 'diff'
-      ? {
-          kind: 'diff',
-          filePath: target.filePath,
-          startLine,
-          endLine,
-          ...(target.side ? { side: target.side } : {}),
-          ...(target.language ? { language: target.language } : {}),
-        }
-      : {
-          kind: 'file',
-          filePath: target.filePath,
-          startLine,
-          endLine,
-          ...(target.language ? { language: target.language } : {}),
-        }
+  const source: CitationSource = {
+    kind: 'file',
+    filePath: target.filePath,
+    startLine,
+    endLine,
+  }
 
   return { source, excerpt, rect }
 }

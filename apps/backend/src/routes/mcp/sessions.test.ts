@@ -255,21 +255,14 @@ describe('nuphos_update_session on a Task under a Bot', () => {
     },
   )
 
-  test('model alone changes without overriding the Bot permission mode', async () => {
-    bot = 'bot1'
-    bypass = true
-    const result = body(await nuphosUpdateSession({ session_id: 's1', model: 'opus' }, ctx))
-
-    expect(picked).toEqual({ model: 'opus' })
-    expect(result).toMatchObject({ full_access: true, full_access_follows: 'bot1' })
-  })
-
   test('model and effort still change, and the result says whose mode it runs in', async () => {
     bot = 'bot1'
     bypass = true
-    const result = body(await nuphosUpdateSession({ session_id: 's1', effort: 'high' }, ctx))
+    const result = body(
+      await nuphosUpdateSession({ session_id: 's1', model: 'opus', effort: 'high' }, ctx),
+    )
 
-    expect(picked).toEqual({ effort: 'high' })
+    expect(picked).toEqual({ model: 'opus', effort: 'high' })
     expect(result).toMatchObject({ full_access: true, full_access_follows: 'bot1' })
   })
 })

@@ -12,37 +12,16 @@ import { settingsSectionForPage } from '../../views/settings/settingsNav'
 import { selectActiveTab, selectCurrentBucket, selectScope } from './store/workspaceState'
 import { useWorkspacePane } from './WorkspacePaneContext'
 
-import type { WorkspaceAccountsResult } from './useWorkspaceAccounts'
-import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
-import type { WorkspaceAgentLinksResult } from './useWorkspaceAgentLinks'
-import type { WorkspaceClusterEntryResult } from './useWorkspaceClusterEntry'
-import type { WorkspaceInvitationsResult } from './useWorkspaceInvitations'
-import type { WorkspaceNamespacesResult } from './useWorkspaceNamespaces'
-import type { WorkspaceScopeActionsResult } from './useWorkspaceScopeActions'
-import type { WorkspaceShellStateResult } from './useWorkspaceShellState'
-import type { WorkspaceTabSyncResult } from './useWorkspaceTabSync'
-import type { WorkspaceTakeoverResult } from './useWorkspaceTakeover'
-import type { WorkspaceTeamResourcesResult } from './useWorkspaceTeamResources'
-import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
-import type { WorkspaceProps } from './workspaceProps'
+import type {
+  WorkspaceClusterEntryArgs,
+  WorkspaceClusterEntryResult,
+} from './useWorkspaceClusterEntry'
 import type { WorkspaceTabState } from '../../app/workspaceTabState'
 import type { AwsEc2Instance, AwsLightsailInstance, GcpComputeInstance } from '../../types'
 
-type Args = WorkspaceProps &
-  WorkspaceShellStateResult &
-  WorkspaceActiveTabResult &
-  WorkspaceTabSyncResult &
-  WorkspaceTeamsResult &
-  WorkspaceInvitationsResult &
-  WorkspaceTeamResourcesResult &
-  WorkspaceNamespacesResult &
-  WorkspaceAccountsResult &
-  WorkspaceScopeActionsResult &
-  WorkspaceAgentLinksResult &
-  WorkspaceTakeoverResult &
-  WorkspaceClusterEntryResult
+export type WorkspaceSidebarNavArgs = WorkspaceClusterEntryArgs & WorkspaceClusterEntryResult
 
-export function useWorkspaceSidebarNav(a: Args) {
+export function useWorkspaceSidebarNav(a: WorkspaceSidebarNavArgs) {
   const focusSession = useWorkspacePane()?.focusSession
   const {
     workspaceStore,

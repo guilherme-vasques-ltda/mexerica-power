@@ -68,13 +68,3 @@ export type AuditEvent = {
 
 /** Fields covered by entryHash (everything except entryHash itself). */
 export type AuditEventHeader = Omit<AuditEvent, 'entryHash'>
-
-/**
- * Payload fields carrying an HMAC of a redacted-away original always name the
- * key that produced it, so records stay verifiable across key rotation (v2.2).
- */
-export type HmacRef = {
-  hmac: string
-  hmacKeyId: string
-  hmacKeyVersion: string
-}

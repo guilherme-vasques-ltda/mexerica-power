@@ -2,8 +2,6 @@ import { describe, expect, test } from 'bun:test'
 
 import { keptByApp, refuseDeletingKept } from '@/mexerica/vault-kept'
 
-// Run with: cd apps/backend && bun test src/mexerica/vault-kept.test.ts
-
 describe('items the app keeps for itself', () => {
   test('only the private notes keyring prefix is kept', () => {
     expect(keptByApp('mexerica.project-notes.team-1')).toBe(true)

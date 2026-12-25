@@ -10,6 +10,7 @@ const dom = new Window()
 let listed: Partial<AgentConversation>
 let owned: boolean
 let access: Partial<ConversationAccessState> | undefined
+let loaded = true
 
 for (const [key, value] of Object.entries({
   window: dom,
@@ -39,11 +40,23 @@ mock.module('../../components/channels/useBotRuntimeControl', () => ({
   useBotRuntimeControl: () => null,
 }))
 mock.module('../../components/sidebar/agentSessions', () => ({
-  useAgentSessions: () => ({ data: [listed] }),
+  useAgentSessions: () => ({ data: loaded ? [listed] : undefined }),
 }))
 mock.module('../../lib/query/client', () => ({ queryClient: {} }))
 mock.module('../../lib/query/team', () => ({ participantsQuery: () => ({}) }))
-mock.module('./BotSettingsSections', () => ({ BotSettingsSections: () => null }))
+mock.module('../../components/agent/AgentAvatar', () => ({ AgentAvatar: () => null }))
+mock.module('./BotSettingsSections', () => ({
+  BotSettingsSections: ({ owned, readable }: { owned: boolean; readable: boolean }) => (
+    <i data-owned={String(owned)} data-readable={String(readable)} />
+  ),
+}))
+mock.module('./BotEditor', () => ({
+  BotEditor: ({ bot, instructions, initialTab }: Record<string, string>) => (
+    <form data-editor={bot} data-tab={initialTab}>
+      {instructions}
+    </form>
+  ),
+}))
 
 const { createRoot } = await import('react-dom/client')
 const { BotSettingsDetail } = await import('./BotSettingsDetail')
@@ -60,7 +73,7 @@ test('the owner can open a direct private Bot chat without changing the usual ch
           teamId="team"
           bot="bot"
           user={viewer}
-          onBack={() => undefined}
+          onBack={() => {}}
           onOpenConversation={(id) => opened.push(id)}
         />,
       ),
@@ -106,6 +119,63 @@ test('the owner can open a direct private Bot chat without changing the usual ch
       expect(button('Open chat')).toBeDefined()
     }
   } finally {
+    await act(async () => root.unmount())
+  }
+})
+
+test('only the owner edits, and only once what is saved has arrived', async () => {
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+  let back = 0
+  const render = (bot = 'bot') =>
+    act(async () =>
+      root.render(
+        <BotSettingsDetail
+          teamId="team"
+          bot={bot}
+          user={viewer}
+          tab="instructions"
+          backLabel="Back"
+          onBack={() => back++}
+          onOpenConversation={undefined}
+        />,
+      ),
+    )
+  const editor = () => container.querySelector('[data-editor]')
+
+  try {
+    listed = { sessionId: 'bot', title: 'Bot', instructions: 'Be brief.' }
+    owned = true
+    loaded = false
+    await render()
+    expect(editor()).toBeNull()
+
+    loaded = true
+    await render()
+    expect(editor()?.getAttribute('data-editor')).toBe('bot')
+    expect(editor()?.getAttribute('data-tab')).toBe('instructions')
+    expect(editor()?.textContent).toBe('Be brief.')
+
+    owned = false
+    await render()
+    expect(editor()).toBeNull()
+    expect(container.textContent).toContain('Only the owner can edit this Bot.')
+    expect(container.textContent).not.toContain('Be brief.')
+    const sections = container.querySelector('[data-owned]')
+
+    expect(sections?.getAttribute('data-owned')).toBe('false')
+    expect(sections?.getAttribute('data-readable')).toBe('false')
+
+    owned = true
+    await render('gone')
+    expect(editor()).toBeNull()
+    expect(container.textContent).toContain('This Bot is no longer available in this team.')
+    const button = [...container.querySelectorAll('button')].find((el) => el.textContent === 'Back')
+
+    await act(async () => button?.click())
+    expect(back).toBe(1)
+  } finally {
+    loaded = true
     await act(async () => root.unmount())
   }
 })

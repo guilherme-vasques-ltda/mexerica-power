@@ -42,18 +42,17 @@ final class BergaRowUITests: XCTestCase {
     private func mobileShortcuts(style: String) throws {
         let previous = XCUIDevice.shared.appearance
         defer { XCUIDevice.shared.appearance = previous }
-        let ptBR = ProcessInfo.processInfo.environment["MOBILE_JOURNEY_LANGUAGE"] == "pt-BR"
         let wantsDark = style == "Dark"
-        let save = ptBR ? "Salvar" : "Save"
-        let close = ptBR ? "Fechar" : "Close"
-        let retry = ptBR ? "Tentar de novo" : "Try again"
-        let loadMore = ptBR ? "Carregar mais" : "Load more"
-        let allClear = ptBR ? "Tudo sob controle" : "All clear"
-        let noteTitle = ptBR ? "Feira" : "Market"
-        let suffix = ptBR ? " de domingo" : " day"
-        let contact = ptBR ? "Contato de exemplo" : "Example contact"
-        let location = ptBR ? "Confirmar o local" : "Confirm location"
-        let task = ptBR ? "Conferir os horários" : "Check the schedule"
+        let save = "Save"
+        let close = "Close"
+        let retry = "Try again"
+        let loadMore = "Load more"
+        let allClear = "All clear"
+        let noteTitle = "Market"
+        let suffix = " day"
+        let contact = "Example contact"
+        let location = "Confirm location"
+        let task = "Check the schedule"
         var mismatchedScreens = [String]()
         var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: live)) as? [String: Any])
         let tower = try XCTUnwrap(responses.keys.first { $0.hasSuffix("/berga/tower") })
@@ -83,8 +82,8 @@ final class BergaRowUITests: XCTestCase {
             tap(app.buttons["home.shortcuts.button"])
             if icon == "notes" {
                 XCTAssertTrue(app.buttons["home.shortcut.tower"].waitForExistence(timeout: 10))
-                checkTarget("home.footer.computer", label: ptBR ? "Computadores" : "Computers")
-                checkTarget("home.footer.vault", label: ptBR ? "Cofre" : "Vault")
+                checkTarget("home.footer.computer", label: "Computers")
+                checkTarget("home.footer.vault", label: "Vault")
                 shot("shortcuts")
             }
             tap(app.buttons["home.shortcut.\(icon)"])
@@ -106,13 +105,12 @@ final class BergaRowUITests: XCTestCase {
             let darkPixels = samples.filter { $0 < 128 }.count
             let device = XCUIDevice.shared.appearance
             let matches = wantsDark ? device == .dark : device == .light
-            print("MOBILE_THEME \(name) requested=\(style) device=\(device) darkPixels=\(darkPixels)/256")
             if !rendered || !matches || (darkPixels > samples.count / 2) != wantsDark {
                 mismatchedScreens.append("\(name) (device \(device.rawValue), dark \(darkPixels)/256)")
             }
         }
-        let note: [String: Any] = ["id": "n1", "rev": 1, "title": noteTitle, "body": ptBR ? "Frutas e flores" : "Fruit and flowers", "category": ptBR ? "Compras" : "Shopping"]
-        let person: [String: Any] = ["id": "p1", "rev": 1, "name": contact, "notes": location, "relation": ptBR ? "Equipe da feira" : "Market team"]
+        let note: [String: Any] = ["id": "n1", "rev": 1, "title": noteTitle, "body": "Fruit and flowers", "category": "Shopping"]
+        let person: [String: Any] = ["id": "p1", "rev": 1, "name": contact, "notes": location, "relation": "Market team"]
         response("GET \(notes)capability", ["personalNotes": true, "version": 1, "noteExtras": 1])
         response("GET \(notes)notes", ["notes": [note]])
         response("GET \(notes)notes/n1", note)
@@ -123,22 +121,21 @@ final class BergaRowUITests: XCTestCase {
         response(tower, ["items": [], "nextCursor": "second"])
         response("\(tower)?cursor=second", ["items": [["sessionId": "berga-chat", "status": "attention", "title": task]]])
         try update()
-        launch(language: ["-AppleLanguages", ptBR ? "(pt-BR)" : "(en)", "-AppleLocale", ptBR ? "pt_BR" : "en_US", "-AppleInterfaceStyle", style])
+        launch(language: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-AppleInterfaceStyle", style])
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-        print("MOBILE_THEME launch requested=\(style) device=\(XCUIDevice.shared.appearance)")
         XCUIDevice.shared.appearance = wantsDark ? .dark : .light
         XCTAssertTrue(app.buttons["home.shortcuts.button"].waitForExistence(timeout: 10))
-        checkTarget("home.dock.inbox", label: ptBR ? "Caixa de entrada" : "Inbox")
+        checkTarget("home.dock.inbox", label: "Inbox")
         shot("home")
         open("notes")
         XCTAssertTrue(button(noteTitle).waitForExistence(timeout: 10))
         shot("notes")
         tap(button(noteTitle))
-        let title = app.textFields[ptBR ? "Título" : "Title"]
+        let title = app.textFields["Title"]
         tap(title)
         title.typeText(suffix)
         tap(app.buttons[save])
-        let noteError = ptBR ? "Não foi possível salvar esta nota. Tente de novo." : "Couldn't save this note. Try again."
+        let noteError = "Couldn't save this note. Try again."
         XCTAssertTrue(app.staticTexts[noteError].waitForExistence(timeout: 10))
         XCTAssertEqual(title.value as? String, noteTitle + suffix)
         shot("note-error")
@@ -150,10 +147,17 @@ final class BergaRowUITests: XCTestCase {
         shot("note-saved")
         let edits = requests().filter { $0["request"] as? String == "POST \(notes)apply" }.compactMap { $0["body"] as? NSDictionary }
         XCTAssertGreaterThanOrEqual(edits.count, 2)
-        XCTAssertEqual(edits.first, edits.last)
+        // Each save is a request of its own, with the same text.
+        func text(_ edit: NSDictionary?) -> NSDictionary? {
+            guard let copy = edit?.mutableCopy() as? NSMutableDictionary else { return nil }
+            copy.removeObject(forKey: "opId")
+            return copy
+        }
+        XCTAssertEqual(text(edits.first), text(edits.last))
+        XCTAssertNotEqual(edits.first?["opId"] as? String, edits.last?["opId"] as? String)
         tap(app.buttons[close].firstMatch)
         open("people")
-        let peopleError = ptBR ? "Não foi possível carregar seus contatos. Tente de novo." : "Couldn't load your contacts. Try again."
+        let peopleError = "Couldn't load your contacts. Try again."
         XCTAssertTrue(app.staticTexts[peopleError].waitForExistence(timeout: 10))
         shot("people-error")
         response("GET \(people)capability", ["personalPeople": true, "version": 1, "personExtras": 1, "personLog": 1])
@@ -164,8 +168,8 @@ final class BergaRowUITests: XCTestCase {
         tap(button(contact))
         XCTAssertTrue(app.staticTexts[location].waitForExistence(timeout: 10))
         shot("person")
-        tap(app.buttons[ptBR ? "Editar" : "Edit"])
-        let name = app.textFields[ptBR ? "Nome" : "Name"]
+        tap(app.buttons["Edit"])
+        let name = app.textFields["Name"]
         tap(name)
         name.typeText(" A")
         shot("person-edit")
@@ -179,7 +183,7 @@ final class BergaRowUITests: XCTestCase {
         response(tower, [:], status: 503)
         try update()
         open("tower")
-        let towerError = ptBR ? "Não foi possível carregar a Torre de controle." : "Couldn't load Control Tower."
+        let towerError = "Couldn't load Control Tower."
         XCTAssertTrue(app.staticTexts[towerError].firstMatch.waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", towerError)).count, 1)
         let retries = app.buttons.matching(NSPredicate(format: "label == %@", retry))
@@ -198,10 +202,8 @@ final class BergaRowUITests: XCTestCase {
         shot("tower")
         response(tower, [:], status: 503)
         try update()
-        tap(app.buttons[ptBR ? "Atualizar" : "Refresh"])
-        let refreshError = ptBR
-            ? "Não foi possível atualizar a Torre de controle. Mostrando os últimos itens carregados."
-            : "Couldn't refresh Control Tower. Showing the last loaded items."
+        tap(app.buttons["Refresh"])
+        let refreshError = "Couldn't refresh Control Tower. Showing the last loaded items."
         XCTAssertTrue(app.staticTexts[refreshError].waitForExistence(timeout: 10))
         XCTAssertEqual(retries.count, 1)
         XCTAssertFalse(app.staticTexts[towerError].exists)

@@ -187,8 +187,6 @@ describe('buildSlackBoundTurnPlan', () => {
     const plan = await buildSlackBoundTurnPlan(planArgs([uiText('u2', 'user', 'next')]))
     const [u1, a1] = plan.messages
 
-    // The turn's persist rewrites the store with this list — dropping a part
-    // here would permanently strip it from the transcript.
     expect(u1!.parts).toEqual([
       { type: 'file', url: 'transfer://a', mediaType: 'application/pdf' },
       { type: 'text', text: 'see the attached report' },

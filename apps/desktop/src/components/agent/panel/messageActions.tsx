@@ -23,9 +23,6 @@ import { useClockPresentation } from '../../../mexerica/clock-format/preference'
 import type { Message, MessageRating } from './model'
 import type { ReactionTarget } from '../../reactions/reactionStore'
 
-// Action row under a completed assistant response. Copy-only for now; the
-// layout deliberately leaves room for thumbs up/down + share to slot in later
-// without rework.
 export function CopyMessageButton({
   text,
   label,

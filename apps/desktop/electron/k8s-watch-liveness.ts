@@ -1,6 +1,6 @@
 import { is401 } from './k8s/errors.ts'
 
-export type WatchStreamState = 'connecting' | 'live' | 'disconnected'
+import type { K8sWatchStreamState } from '../shared/types/watch-types.ts'
 
 // A watch can stall without ever erroring — the socket stays open through a
 // proxy that has stopped forwarding, and the informer waits forever. Nothing
@@ -65,7 +65,7 @@ export function credentialRefreshDue(expiresAt: number | null, now: number): boo
 export function shouldResyncStaleWatch(w: {
   hasSubscribers: boolean
   restarting: boolean
-  state: WatchStreamState
+  state: K8sWatchStreamState
   msSinceLastEvent: number
 }): boolean {
   if (!w.hasSubscribers) return false

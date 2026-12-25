@@ -17,7 +17,7 @@ import { createWorkflowRoutes } from '../workflows/routes'
 
 import { createAreaRoutes } from './area-routes'
 import { projectCapabilities } from './capabilities'
-import { keepProjectDataOfViewers, removeProjectData } from './cleanup'
+import { projectDataDeps } from './cleanup'
 import { createFolderRoutes } from './folders-routes'
 import { moveBot } from './conversation'
 import { NOTE_LIMITS, changeNote, createNote, listNotes, noteSchema } from './notes'
@@ -55,8 +55,7 @@ const liveDeps: ProjectDeps = {
   store: mongoProjectStore,
   memberIds: async (teamId) => (await getTeamMembers(teamId)).map((member) => member.id),
   now: () => new Date(),
-  keepAreaOfViewers: keepProjectDataOfViewers,
-  removeNotes: removeProjectData,
+  ...projectDataDeps,
 }
 
 const liveOwns: OwnsThread = (scope, connection, thread) =>

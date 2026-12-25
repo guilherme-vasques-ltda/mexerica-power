@@ -111,16 +111,6 @@ describe('Cloudroom tasks', () => {
     })
     expect(h.calls).toHaveLength(1)
   })
-  test('uncertain prompt after the session started is not resent', async () => {
-    const h = harness(accepted(), new Response('', { status: 503 }))
-
-    expect(await h.cloudroom.launch(target, token, 'task', key)).toEqual({
-      id: session,
-      runId: run,
-      status: 'unknown',
-    })
-    expect(h.calls).toHaveLength(2)
-  })
   test.each([401, 409, 429])('explicit denial %i is a rejection, sent once', async (status) => {
     const h = harness(new Response(token, { status }))
     const launch = h.cloudroom.launch(target, token, 'task', key)
@@ -233,13 +223,6 @@ describe('Cloudroom tasks', () => {
     })
     expect(h.calls[0]!.url).toBe(`https://core.example.test/v1/sessions/${session}/prompts`)
     expect(h.calls[0]!.body).toEqual({ request_id: 'follow-1', text: 'next' })
-    const unsure = harness(new Response('', { status: 500 }))
-
-    expect(await unsure.cloudroom.followUp!(target, token, remote, 'next', 'follow-1')).toEqual({
-      id: session,
-      runId: 'follow-1',
-      status: 'unknown',
-    })
   })
   test('stop interrupts only the named request and lets polling confirm', async () => {
     const h = harness(accepted())

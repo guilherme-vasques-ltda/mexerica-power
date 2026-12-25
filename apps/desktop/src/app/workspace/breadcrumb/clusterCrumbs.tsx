@@ -2,7 +2,7 @@ import { Bell, Container, Database, LayoutDashboard, Server } from 'lucide-react
 
 import { activeNavItemsFor } from '../../../app/navItems'
 import { t } from '../../../i18n'
-import { isSettingsNavigation } from '../../../lib/connectorScopeCrumb'
+import { connectorParentScope, isSettingsNavigation } from '../../../lib/connectorScopeCrumb'
 
 import type { BreadcrumbContext } from './breadcrumbContext'
 import type { BreadcrumbSegment } from '../../../components/Toolbar'
@@ -37,36 +37,14 @@ export function pushClusterCrumbs(ctx: BreadcrumbContext, out: BreadcrumbSegment
             accountId: scope.parentId,
             roleId: scope.roleId,
           }
-        : scope.parentKind === 'linode-account'
+        : scope.parentKind === 'gcp-project'
           ? {
-              kind: 'linode-account',
+              kind: 'gcp-project',
               teamId: scope.teamId,
-              accountId: scope.parentId,
+              projectId: scope.parentId,
+              serviceAccountId: scope.serviceAccountId,
             }
-          : scope.parentKind === 'tencent-account'
-            ? {
-                kind: 'tencent-account',
-                teamId: scope.teamId,
-                accountId: scope.parentId,
-              }
-            : scope.parentKind === 'aliyun-account'
-              ? {
-                  kind: 'aliyun-account',
-                  teamId: scope.teamId,
-                  accountId: scope.parentId,
-                }
-              : scope.parentKind === 'volcengine-account'
-                ? {
-                    kind: 'volcengine-account',
-                    teamId: scope.teamId,
-                    accountId: scope.parentId,
-                  }
-                : {
-                    kind: 'gcp-project',
-                    teamId: scope.teamId,
-                    projectId: scope.parentId,
-                    serviceAccountId: scope.serviceAccountId,
-                  }
+          : connectorParentScope({ kind: scope.parentKind, id: scope.parentId }, scope.teamId)
     const clusterListKey =
       scope.parentKind === 'aws-account'
         ? 'aws.clusters'

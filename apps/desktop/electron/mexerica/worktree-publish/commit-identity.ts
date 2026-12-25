@@ -1,34 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { execFile } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { promisify } from 'node:util'
 
-import { sanitizedGitEnv } from '../../project-memory/sources-git.ts'
-import { verifyGitConfig } from '../../project-workspaces/git.ts'
+import { globalGitConfig, verifyGitConfig } from '../../project-workspaces/git.ts'
 
 import type { GithubToken } from '../github-git/account.ts'
 
-const execute = promisify(execFile)
-
 async function globalIdentity() {
-  const env = sanitizedGitEnv() as NodeJS.ProcessEnv
-
-  delete env.GIT_CONFIG_GLOBAL
-  const read = async (key: string) => {
-    const result = await execute('git', ['config', '--global', '--no-includes', '--get', key], {
-      env,
-      shell: false,
-      windowsHide: true,
-      timeout: 3000,
-      maxBuffer: 4096,
-    }).catch(() => null)
-    const value = result?.stdout.trim()
-
-    return value && !/[\r\n\0]/.test(value) ? value : undefined
-  }
-
-  return { name: await read('user.name'), email: await read('user.email') }
+  return { name: await globalGitConfig('user.name'), email: await globalGitConfig('user.email') }
 }
 
 export async function commitIdentity(

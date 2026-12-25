@@ -11,7 +11,6 @@ const theme = params.get('theme') === 'light' ? 'light' : 'dark'
 localStorage.clear()
 localStorage.setItem('nuphos.locale', params.get('locale') ?? 'pt-BR')
 localStorage.setItem('atlas.theme', theme)
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.toggle('light', theme === 'light')
 
 const proposal = {

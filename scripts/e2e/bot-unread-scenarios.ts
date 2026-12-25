@@ -6,6 +6,8 @@ import { agentEvents, agentLog } from './agent-log.ts'
 import { updateBot } from './bot-access-db.ts'
 import { openDetailsFromPost } from './bot-post-details.ts'
 import { botSubtaskModelScenarios } from './bot-subtask-model-scenarios.ts'
+import { poster } from './channel-helpers.ts'
+import { rest } from './leave-helpers.ts'
 import { artifacts, until } from './processes.ts'
 import { newTask, send, transcriptPost } from './ui.ts'
 
@@ -25,22 +27,14 @@ export const botUnreadScenarios: Scenario[] = [
     // #3329: a reply in a Bot's sub-Task put a second dot on the Bot's row.
     name: "a Bot row's only dot is the Bot's own unread message, never its sub-Task's",
     run: async (page, stack) => {
-      const channelId = agentLog(stack).find((entry) => entry.event === 'channel')?.detail
       const bots = page.getByRole('tabpanel', { name: 'Bots' })
       // The Bot's chat row and its sub-Task rows; a teammate's group chat may be unread too.
       const dots = bots
         .locator('[data-sidebar-row]')
         .filter({ hasText: /E2E Bot|E2E bot kid/ })
         .locator('[aria-label="Unread reply"]')
-      const get = async <T>(path: string): Promise<T> => {
-        const response = await fetch(`${stack.apiUrl}${path}`, {
-          headers: { authorization: `Bearer ${stack.token}` },
-        })
-
-        if (!response.ok) throw new Error(`${path} answered ${String(response.status)}`)
-
-        return (await response.json()) as T
-      }
+      const api = rest(stack, stack.token)
+      const post = poster(stack)
 
       type Row = {
         sessionId: string
@@ -49,14 +43,14 @@ export const botUnreadScenarios: Scenario[] = [
       }
       const rows = async () =>
         (
-          await get<{ conversations: Row[] }>(
+          await api<{ conversations: Row[] }>(
+            'GET',
             `/agent/conversations?teamId=${stack.teamId}&limit=200`,
           )
         ).conversations
       const badge = async () =>
-        (await get<{ count: number }>(`/agent/unread-count?teamId=${stack.teamId}`)).count
+        (await api<{ count: number }>('GET', `/agent/unread-count?teamId=${stack.teamId}`)).count
 
-      if (!channelId) throw new Error('The Bot has not answered in its chat yet')
       // Unread elsewhere may change meanwhile (the Bot's own session); the badge follows only that.
       const others = async (skip?: string) =>
         (await rows()).filter((row) => row.unread && row.sessionId !== skip).length
@@ -93,24 +87,13 @@ export const botUnreadScenarios: Scenario[] = [
 
       // Now the Bot's own message, unread, with the sub-Task's reply still under it. The Bots
       // tab reopened the Bot's chat, which would read it at once; another chat leaves it unread.
-      const side = await fetch(`${stack.apiUrl}/agent/channels`, {
-        method: 'POST',
-        headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ teamId: stack.teamId, title: 'E2E side chat', group: true }),
+      await api('POST', '/agent/channels', {
+        teamId: stack.teamId,
+        title: 'E2E side chat',
+        group: true,
       })
-
-      if (!side.ok) throw new Error(`Creating a chat failed: ${String(side.status)}`)
       await bots.getByText('E2E side chat').first().click()
-      const response = await fetch(
-        `${stack.apiUrl}/agent/conversations/${channelId}/channel-messages`,
-        {
-          method: 'POST',
-          headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
-          body: JSON.stringify({ teamId: stack.teamId, text: 'Any news? E2E_DELIVERY:bot-own' }),
-        },
-      )
-
-      if (!response.ok) throw new Error(`Posting failed: ${String(response.status)}`)
+      await post('Any news? E2E_DELIVERY:bot-own')
       await until('the Bot to reply in its chat', async () => (await dots.count()) > 0)
       await page.waitForTimeout(2_000)
       await shot(page, 'bot-unread-own-light')
@@ -124,13 +107,12 @@ export const botUnreadScenarios: Scenario[] = [
     // #5681: a pinned Bot says its unread post in a bubble over its face; reading clears it.
     name: 'a pinned Bot says its unread reply in a bubble, gone once its chat is read',
     run: async (page, stack) => {
-      const channelId = agentLog(stack).find((entry) => entry.event === 'channel')?.detail
       const bots = page.getByRole('tabpanel', { name: 'Bots' })
       const pins = page.locator('[data-bot-pin-zone]')
       const face = pins.getByRole('button', { name: 'E2E Bot', exact: true })
+      const post = poster(stack)
       const bubble = pins.getByText('POSTED E2E_DELIVERY:pin-bubble')
 
-      if (!channelId) throw new Error('The Bot has not answered in its chat yet')
       await page.getByRole('tab', { name: 'Bots' }).click()
       await bots
         .locator('[data-sidebar-row]')
@@ -141,16 +123,7 @@ export const botUnreadScenarios: Scenario[] = [
       await face.waitFor()
       // Away from the Bot's chat, so its reply stays unread.
       await bots.getByText('E2E side chat').first().click()
-      const response = await fetch(
-        `${stack.apiUrl}/agent/conversations/${channelId}/channel-messages`,
-        {
-          method: 'POST',
-          headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
-          body: JSON.stringify({ teamId: stack.teamId, text: 'Any news? E2E_DELIVERY:pin-bubble' }),
-        },
-      )
-
-      if (!response.ok) throw new Error(`Posting failed: ${String(response.status)}`)
+      await post('Any news? E2E_DELIVERY:pin-bubble')
       await until('the reply to show over the pinned face', async () => bubble.isVisible())
       await shot(page, 'pin-bubble-unread-light')
       await face.click()
@@ -235,18 +208,9 @@ export const botUnreadScenarios: Scenario[] = [
     // #5730: a Bot with no chat is listed by its own session, unread; opening it opens a chat.
     name: 'opening a Bot with no chat leaves nothing unread behind, in the list or on the server',
     run: async (page, stack) => {
-      const call = async <T>(method: string, path: string, body?: object): Promise<T> => {
-        const response = await fetch(stack.apiUrl + path, {
-          method,
-          headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
-          ...(body ? { body: JSON.stringify({ teamId: stack.teamId, ...body }) } : {}),
-        })
-
-        if (!response.ok) throw new Error(`${method} ${path} answered ${String(response.status)}`)
-
-        return (await response.json()) as T
-      }
+      const call = rest(stack, stack.token)
       const bot = await call<{ sessionId: string }>('POST', '/agent/bots', {
+        teamId: stack.teamId,
         title: 'Quiet Bot',
         avatar: '07-ada',
         agentRuntime: 'claude-code',
@@ -289,7 +253,10 @@ export const botUnreadScenarios: Scenario[] = [
           `Quiet Bot after opening: ${String(listed)} dots, server unread ${String(unread)}`,
         )
         await shot(page, 'unchatted-bot-opened-light')
-        await call('PATCH', `/agent/conversations/${bot.sessionId}/archive`, { archived: true })
+        await call('PATCH', `/agent/conversations/${bot.sessionId}/archive`, {
+          teamId: stack.teamId,
+          archived: true,
+        })
       })
     },
   },

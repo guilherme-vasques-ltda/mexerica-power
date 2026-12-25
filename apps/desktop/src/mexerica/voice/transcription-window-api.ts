@@ -14,12 +14,12 @@ export type TranscriptionWindowApi = {
   mexericaTranscriptionKeys(): Promise<SavedKey<TranscriptionProvider>[]>
   mexericaSaveTranscriptionKey(
     key: string,
-    provider?: TranscriptionProvider,
+    provider: TranscriptionProvider,
   ): Promise<SavedKey<TranscriptionProvider>>
   mexericaTestTranscriptionKey(
-    provider?: TranscriptionProvider,
+    provider: TranscriptionProvider,
   ): Promise<SavedKey<TranscriptionProvider>>
-  mexericaRemoveTranscriptionKey(provider?: TranscriptionProvider): Promise<void>
+  mexericaRemoveTranscriptionKey(provider: TranscriptionProvider): Promise<void>
   mexericaTranscriptionUsage(): Promise<TranscriptionUsage | null>
   mexericaTranscriptionPreference(): Promise<TranscriptionChoiceState | null>
   mexericaSaveTranscriptionPreference(

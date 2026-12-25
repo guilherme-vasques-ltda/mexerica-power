@@ -103,9 +103,9 @@ struct VaultPasswordAPI: VaultPasswordRoutes {
                      device: @escaping @Sendable () async throws -> (deviceId: String, privateKey: Curve25519.KeyAgreement.PrivateKey)) -> VaultPasswordAPI {
         VaultPasswordAPI(
             call: { method, path, body in
-                try await ConnectorsAPI.raw(method, base + path, token: token, body: body.map { Body(value: $0) }, timeout: 30)
+                try await ConnectorsAPI.raw(method, base + path, token: token, body: body.map { Body(value: $0) })
             },
-            capabilities: { try? await ConnectorsAPI.raw("GET", "mexerica-vault/capabilities", token: token, body: ConnectorsAPI.Empty?.none, timeout: 30) },
+            capabilities: { try? await ConnectorsAPI.raw("GET", "mexerica-vault/capabilities", token: token, body: ConnectorsAPI.Empty?.none) },
             userId: userId, device: device
         )
     }

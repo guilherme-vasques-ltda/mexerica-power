@@ -96,7 +96,6 @@ export async function agentBasePrompt(locale: string, dir?: URL): Promise<Resolv
 
   return {
     prompt: renderPromptTemplate(UPSTREAM_FILE, template, { locale }),
-    source: 'repo',
     slug: UPSTREAM_FILE,
   }
 }

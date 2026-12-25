@@ -115,7 +115,9 @@ export function InstructionEditorDialog({
       await onSubmit({ title, content })
       onClose()
     } catch (err) {
-      toast.apiError(t('Couldn’t save the instruction'), err)
+      toast.apiError(t('Couldn’t save the instruction'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setSaving(false)
     }

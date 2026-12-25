@@ -21,7 +21,6 @@ thiserror = "2"
 async-trait = "0.1"
 futures-util = "0.3"
 rand = "0.10"
-clap = { version = "4", features = ["derive"] }
 rpassword = "7"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "multipart", "json", "blocking", "stream", "query"] }
 webpki-root-certs = "1"
@@ -52,10 +51,6 @@ aws-credential-types = { version = "1", optional = true }
 urlencoding = { version = "2", optional = true }
 hex = { version = "0.4", optional = true }
 http = { version = "1", optional = true }
-# Browser tool definitions for the facade's capability source. Only `rmcp::model` is used now —
-# the loopback MCP server that needed the server + streamable-http transport features (and its own
-# axum listener) was removed with the per-session proxy.
-rmcp = { version = "3.13", default-features = false }
 tokio-util = "0.7"
 
 [target.'cfg(unix)'.dependencies]

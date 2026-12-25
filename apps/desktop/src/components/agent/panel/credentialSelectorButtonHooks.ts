@@ -47,192 +47,46 @@ import {
 import type { CredentialSelectorControl } from './credentialSections'
 
 export function useCredentialSections(options: CredentialSelectorControl['options']) {
-  const awsSections = useMemo(
-    () => buildAwsCredentialSections(options.awsRoles),
-    [options.awsRoles],
+  return useMemo(
+    () => ({
+      awsSections: buildAwsCredentialSections(options.awsRoles),
+      gcpSections: buildGcpCredentialSections(options.gcpServiceAccounts),
+      zeaburSections: buildZeaburCredentialSections(options.zeaburProviders),
+      linodeSections: buildLinodeCredentialSections(options.linodeAccounts),
+      hetznerSections: buildHetznerCredentialSections(options.hetznerAccounts),
+      tencentSections: buildTencentCredentialSections(options.tencentAccounts),
+      aliyunSections: buildAliyunCredentialSections(options.aliyunAccounts),
+      volcengineSections: buildVolcengineCredentialSections(options.volcengineAccounts),
+      huaweiSections: buildHuaweiCredentialSections(options.huaweiAccounts),
+      azureSections: buildAzureCredentialSections(options.azureAccounts),
+      onpremSections: buildOnpremCredentialSections(options.onpremClusters),
+      vantaSections: buildVantaCredentialSections(options.vantaIntegrations),
+      secureframeSections: buildSecureframeCredentialSections(options.secureframeIntegrations),
+      resendSections: buildResendCredentialSections(options.resendIntegrations),
+      trelloSections: buildTrelloCredentialSections(options.trelloIntegrations),
+      betterStackSections: buildBetterStackCredentialSections(options.betterStackIntegrations),
+      uptimeKumaSections: buildUptimeKumaCredentialSections(options.uptimeKumaInstances),
+      linearSections: buildLinearCredentialSections(options.linearWorkspaces),
+      jiraSections: buildJiraCredentialSections(options.jiraSites),
+      asanaSections: buildAsanaCredentialSections(options.asanaAccounts),
+      sentrySections: buildSentryCredentialSections(options.sentryAccounts),
+      posthogSections: buildPosthogCredentialSections(options.posthogIntegrations),
+      plaudSections: buildPlaudCredentialSections(options.plaudAccounts),
+      tailscaleSections: buildTailscaleCredentialSections(options.tailscaleClients),
+      githubSections: buildGithubCredentialSections(options.githubInstallations),
+      gitlabSections: buildGitlabCredentialSections(options.gitlabBindings),
+      grafanaSections: buildGrafanaCredentialSections(options.grafanaInstances),
+      sonarqubeSections: buildSonarqubeCredentialSections(options.sonarqubeIntegrations),
+      notionSections: buildNotionCredentialSections(options.notionIntegrations),
+      figmaSections: buildFigmaCredentialSections(options.figmaIntegrations),
+      supabaseSections: buildSupabaseCredentialSections(options.supabaseIntegrations),
+      vercelSections: buildVercelCredentialSections(options.vercelIntegrations),
+      canvaSections: buildCanvaCredentialSections(options.canvaIntegrations),
+      upstashSections: buildUpstashCredentialSections(options.upstashAccounts),
+      cloudflareSections: buildCloudflareCredentialSections(options.cloudflareAccounts),
+      instaboxSections: buildInstaboxCredentialSections(options.instaboxAccounts),
+      mcpServerSections: buildMcpServerCredentialSections(options.mcpServers),
+    }),
+    [options],
   )
-  const gcpSections = useMemo(
-    () => buildGcpCredentialSections(options.gcpServiceAccounts),
-    [options.gcpServiceAccounts],
-  )
-  const zeaburSections = useMemo(
-    () => buildZeaburCredentialSections(options.zeaburProviders),
-    [options.zeaburProviders],
-  )
-  const linodeSections = useMemo(
-    () => buildLinodeCredentialSections(options.linodeAccounts),
-    [options.linodeAccounts],
-  )
-  const hetznerSections = useMemo(
-    () => buildHetznerCredentialSections(options.hetznerAccounts),
-    [options.hetznerAccounts],
-  )
-  const tencentSections = useMemo(
-    () => buildTencentCredentialSections(options.tencentAccounts),
-    [options.tencentAccounts],
-  )
-  const aliyunSections = useMemo(
-    () => buildAliyunCredentialSections(options.aliyunAccounts),
-    [options.aliyunAccounts],
-  )
-  const volcengineSections = useMemo(
-    () => buildVolcengineCredentialSections(options.volcengineAccounts),
-    [options.volcengineAccounts],
-  )
-  const huaweiSections = useMemo(
-    () => buildHuaweiCredentialSections(options.huaweiAccounts),
-    [options.huaweiAccounts],
-  )
-  const azureSections = useMemo(
-    () => buildAzureCredentialSections(options.azureAccounts),
-    [options.azureAccounts],
-  )
-  const onpremSections = useMemo(
-    () => buildOnpremCredentialSections(options.onpremClusters),
-    [options.onpremClusters],
-  )
-  const vantaSections = useMemo(
-    () => buildVantaCredentialSections(options.vantaIntegrations),
-    [options.vantaIntegrations],
-  )
-  const secureframeSections = useMemo(
-    () => buildSecureframeCredentialSections(options.secureframeIntegrations),
-    [options.secureframeIntegrations],
-  )
-  const trelloSections = useMemo(
-    () => buildTrelloCredentialSections(options.trelloIntegrations),
-    [options.trelloIntegrations],
-  )
-  const resendSections = useMemo(
-    () => buildResendCredentialSections(options.resendIntegrations),
-    [options.resendIntegrations],
-  )
-  const betterStackSections = useMemo(
-    () => buildBetterStackCredentialSections(options.betterStackIntegrations),
-    [options.betterStackIntegrations],
-  )
-  const uptimeKumaSections = useMemo(
-    () => buildUptimeKumaCredentialSections(options.uptimeKumaInstances),
-    [options.uptimeKumaInstances],
-  )
-  const linearSections = useMemo(
-    () => buildLinearCredentialSections(options.linearWorkspaces),
-    [options.linearWorkspaces],
-  )
-  const jiraSections = useMemo(
-    () => buildJiraCredentialSections(options.jiraSites),
-    [options.jiraSites],
-  )
-  const asanaSections = useMemo(
-    () => buildAsanaCredentialSections(options.asanaAccounts),
-    [options.asanaAccounts],
-  )
-  const sentrySections = useMemo(
-    () => buildSentryCredentialSections(options.sentryAccounts),
-    [options.sentryAccounts],
-  )
-  const posthogSections = useMemo(
-    () => buildPosthogCredentialSections(options.posthogIntegrations),
-    [options.posthogIntegrations],
-  )
-  const plaudSections = useMemo(
-    () => buildPlaudCredentialSections(options.plaudAccounts),
-    [options.plaudAccounts],
-  )
-  const tailscaleSections = useMemo(
-    () => buildTailscaleCredentialSections(options.tailscaleClients),
-    [options.tailscaleClients],
-  )
-  const githubSections = useMemo(
-    () => buildGithubCredentialSections(options.githubInstallations),
-    [options.githubInstallations],
-  )
-  const gitlabSections = useMemo(
-    () => buildGitlabCredentialSections(options.gitlabBindings),
-    [options.gitlabBindings],
-  )
-  const grafanaSections = useMemo(
-    () => buildGrafanaCredentialSections(options.grafanaInstances),
-    [options.grafanaInstances],
-  )
-  const sonarqubeSections = useMemo(
-    () => buildSonarqubeCredentialSections(options.sonarqubeIntegrations),
-    [options.sonarqubeIntegrations],
-  )
-  const notionSections = useMemo(
-    () => buildNotionCredentialSections(options.notionIntegrations),
-    [options.notionIntegrations],
-  )
-  const figmaSections = useMemo(
-    () => buildFigmaCredentialSections(options.figmaIntegrations),
-    [options.figmaIntegrations],
-  )
-  const supabaseSections = useMemo(
-    () => buildSupabaseCredentialSections(options.supabaseIntegrations),
-    [options.supabaseIntegrations],
-  )
-  const vercelSections = useMemo(
-    () => buildVercelCredentialSections(options.vercelIntegrations),
-    [options.vercelIntegrations],
-  )
-  const canvaSections = useMemo(
-    () => buildCanvaCredentialSections(options.canvaIntegrations),
-    [options.canvaIntegrations],
-  )
-  const upstashSections = useMemo(
-    () => buildUpstashCredentialSections(options.upstashAccounts),
-    [options.upstashAccounts],
-  )
-  const cloudflareSections = useMemo(
-    () => buildCloudflareCredentialSections(options.cloudflareAccounts),
-    [options.cloudflareAccounts],
-  )
-  const instaboxSections = useMemo(
-    () => buildInstaboxCredentialSections(options.instaboxAccounts),
-    [options.instaboxAccounts],
-  )
-  const mcpServerSections = useMemo(
-    () => buildMcpServerCredentialSections(options.mcpServers),
-    [options.mcpServers],
-  )
-
-  return {
-    awsSections,
-    gcpSections,
-    zeaburSections,
-    linodeSections,
-    hetznerSections,
-    tencentSections,
-    aliyunSections,
-    volcengineSections,
-    huaweiSections,
-    azureSections,
-    onpremSections,
-    vantaSections,
-    secureframeSections,
-    resendSections,
-    trelloSections,
-    betterStackSections,
-    uptimeKumaSections,
-    linearSections,
-    jiraSections,
-    asanaSections,
-    sentrySections,
-    posthogSections,
-    plaudSections,
-    tailscaleSections,
-    githubSections,
-    gitlabSections,
-    grafanaSections,
-    sonarqubeSections,
-    notionSections,
-    figmaSections,
-    supabaseSections,
-    vercelSections,
-    canvaSections,
-    upstashSections,
-    cloudflareSections,
-    instaboxSections,
-    mcpServerSections,
-  }
 }

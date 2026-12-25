@@ -14,8 +14,8 @@ struct NuphosWidgets: WidgetBundle {
     }
 }
 
-/// One card for every running conversation (`TurnCard`). A row opens its
-/// conversation; anywhere else opens the conversation list.
+/// One card for every running conversation (`TurnCard`). A tap anywhere opens the
+/// conversation list.
 struct TurnActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TurnActivityAttributes.self) { context in

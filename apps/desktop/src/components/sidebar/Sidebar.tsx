@@ -220,6 +220,7 @@ export const Sidebar = memo(function Sidebar({
     onSearch,
     berga: appRail.berga,
     teamSegment,
+    teamId: scope?.teamId,
     ...teamMenu,
     onCreateTeam,
   })

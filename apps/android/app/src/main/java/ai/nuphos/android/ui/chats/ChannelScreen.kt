@@ -98,6 +98,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import ai.nuphos.android.mexerica.instructionversions.InstructionVersionsApi
+import ai.nuphos.android.mexerica.instructionversions.InstructionVersionsEntry
+import ai.nuphos.android.mexerica.instructionversions.InstructionVersionsModel
 import ai.nuphos.android.model.BotChatFallback
 import ai.nuphos.android.model.ChatFace
 import ai.nuphos.android.model.EntityRef
@@ -314,6 +317,7 @@ fun ChannelScreen(
                 ai.nuphos.android.mexerica.whatsapp.WhatsappBotCard(session.teamId, shown.sessionId, auth.token!!, shown.loaded && shown.loadError == null && shown.isOwner)
                 ai.nuphos.android.mexerica.planstatus.PlanStatusCard(session.teamId, shown.sessionId, auth.token!!, shown.loaded && shown.loadError == null && shown.isOwner)
                 ai.nuphos.android.mexerica.bottools.BotToolsCard(shown.sessionId, auth.token!!, shown.loaded && shown.loadError == null && shown.isOwner)
+                ai.nuphos.android.mexerica.botinterview.BotInterviewCard(session.teamId, shown.sessionId, title, auth.token!!, ownsShown) { store.saveBot(shown.sessionId, null, null, it) }
                 ai.nuphos.android.mexerica.botinitiative.BotInitiativeCard(shown.sessionId, auth.token!!, shown.loaded && shown.loadError == null && shown.isOwner)
             },
             access = {
@@ -340,6 +344,16 @@ fun ChannelScreen(
                 session.refresh(force = true)
             },
             onDismiss = { editingBot = null },
+            versions = { unsaved, onRestored ->
+                val token = auth.token!!
+                val versions = remember(session.teamId, editing.sessionId, token) {
+                    InstructionVersionsModel(InstructionVersionsApi(token, session.teamId, editing.sessionId))
+                }
+                InstructionVersionsEntry(versions, unsaved) {
+                    store.instructionsRestored(editing.sessionId, it)
+                    onRestored(it)
+                }
+            },
         )
     }
     // Posts never carry the Bot's tool calls, so what it made comes from its own conversation,
@@ -1467,9 +1481,12 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
         AlertDialog(onDismissRequest = { session.sendError = null }, title = { Text(stringResource(R.string.chats_send_failed_title)) },
             text = { Text(message) }, confirmButton = { TextButton(onClick = { session.sendError = null }) { Text(stringResource(R.string.chats_ok)) } })
     }
+    ai.nuphos.android.mexerica.compact.CompactQuestion(session.channelId)
     ai.nuphos.android.ui.chat.ChatComposer(
         isStreaming = false,
-        onSend = { submission ->
+        slashCommands = ai.nuphos.android.mexerica.compact.Compact.offered(emptyList(), stringResource(R.string.mexerica_compact_hint)),
+        onSend = { message -> ai.nuphos.android.mexerica.compact.Compact.send(message, store.workScope, token, session.teamId, session.channelId,
+            ai.nuphos.android.mexerica.compact.Compact.toast(context)) { submission ->
             val user = auth.user
             // Captured now: a post whose upload outlives this account or consent is never sent. One that outlives the
             // selected workspace still goes to its own chat, as on iOS: the session names the workspace it posts to.
@@ -1486,7 +1503,7 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
             session.send(submission, user?.id, user?.name, user?.avatar, store.workScope, allowed,
                 posted = { bot?.let { ai.nuphos.android.session.BotShareShortcuts.push(context, it, session.teamId, session.channelId, store.workScope, inWorkspace) } },
                 waking = waking)
-        },
+        } },
         canSubmit = writable && auth.aiAllowed && store.selectedTeam?.id == session.teamId,
         // `@` offers the chat's own agents first, by name, then the viewer's other Bots and tasks, as their links (#6301).
         // Their presence changes with every read and the menu does not show it, so it does not re-read the list.
