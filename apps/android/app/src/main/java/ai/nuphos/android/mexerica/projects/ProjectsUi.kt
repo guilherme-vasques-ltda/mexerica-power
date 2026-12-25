@@ -267,6 +267,14 @@ internal fun ProjectFormSheet(state: ProjectsState, token: String, teamId: Strin
     val changed = !draft.same(start)
     val held by rememberUpdatedState(state.busy || changed)
     val close = { state.creating = false; state.editing = null }
+    DisposableEffect(state) { onDispose { state.clash = null } }
+    fun save(over: ServerProject?, draft: ProjectDraft) {
+        scope.launch {
+            val saved = state.save(over, draft) ?: return@launch
+            if (state.opened != null) state.opened = saved
+            close()
+        }
+    }
     val leave = { if (!state.busy) { if (changed) leaving = true else close() } }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { it != SheetValue.Hidden || !held })
     ModalBottomSheet(onDismissRequest = leave, sheetState = sheet) {
@@ -338,17 +346,30 @@ internal fun ProjectFormSheet(state: ProjectsState, token: String, teamId: Strin
                 if (project != null) TextButton(onClick = { removing = true }, enabled = !state.busy) { Text(stringResource(R.string.mexerica_projects_delete)) }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = leave, enabled = !state.busy) { Text(stringResource(R.string.cancel)) }
-                Button(onClick = {
-                    scope.launch {
-                        val saved = state.save(project, draft) ?: return@launch
-                        if (state.opened != null) state.opened = saved
-                        close()
-                    }
-                }, enabled = !state.busy && ProjectsContract.valid(draft), modifier = Modifier.testTag("project-save")) {
+                Button(onClick = { save(project, draft) }, enabled = !state.busy && ProjectsContract.valid(draft), modifier = Modifier.testTag("project-save")) {
                     Text(stringResource(if (project == null) R.string.mexerica_projects_create else R.string.mexerica_projects_save))
                 }
             }
         }
+    }
+    state.clash?.let { latest ->
+        val keep = { state.clash = null }
+        AlertDialog(
+            onDismissRequest = keep,
+            text = { Text(stringResource(R.string.mexerica_drive_conflict)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    keep()
+                    draft.over(ProjectDraft.of(latest), start, mine = true)?.let { save(latest, it) }
+                }) { Text(stringResource(R.string.mexerica_drive_save_mine)) }
+                TextButton(onClick = {
+                    keep()
+                    if (state.opened != null) state.opened = latest
+                    state.editing = latest
+                }) { Text(stringResource(R.string.mexerica_load_latest), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = keep) { Text(stringResource(R.string.mexerica_drive_keep_editing)) } },
+        )
     }
     if (leaving) DiscardChangesDialog(onKeep = { leaving = false }, onDiscard = { leaving = false; close() })
     if (removing && project != null) AlertDialog(

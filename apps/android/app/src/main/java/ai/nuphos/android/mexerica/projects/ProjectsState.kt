@@ -58,8 +58,29 @@ class ProjectsState(private val source: ProjectsSource) {
         }
     }
 
-    suspend fun save(project: ServerProject?, draft: ProjectDraft): ServerProject? = run {
-        if (project == null) source.create(draft) else source.update(project.id, project.revision, draft)
+    /** The project as another change left it, when that change and the form's are to the same thing. */
+    var clash by mutableStateOf<ServerProject?>(null)
+
+    /** Saves [draft], typed over [project]. A change that came first stays, except where the draft changes the same: then [clash]. */
+    suspend fun save(project: ServerProject?, draft: ProjectDraft): ServerProject? =
+        run { if (project == null) source.create(draft) else update(project, draft) }
+
+    private suspend fun update(opened: ServerProject, draft: ProjectDraft): ServerProject? {
+        var base = opened
+        var sent = draft
+        while (true) {
+            try {
+                return source.update(base.id, base.revision, sent)
+            } catch (e: AgentChatApi.Conflict.Other) {
+                if (e.code != ProjectsContract.CHANGED) throw e
+                val list = runCatching { source.list() }.getOrElse { if (it is CancellationException) throw it; emptyList() }
+                val latest = list.firstOrNull { it.id == base.id && it.revision > base.revision } ?: throw e
+                val held = ProjectDraft.of(latest)
+                sent = sent.over(held, ProjectDraft.of(base)) ?: return null.also { clash = latest }
+                if (sent.same(held)) return latest
+                base = latest
+            }
+        }
     }
 
     suspend fun remove(project: ServerProject): Boolean = run { source.remove(project.id) } != null
