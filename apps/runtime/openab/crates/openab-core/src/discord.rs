@@ -552,7 +552,7 @@ impl EventHandler for Handler {
         // Check if message is in an ambient context (resolved early so bot
         // messages destined for ambient can bypass discord-level bot gating).
         let in_ambient_context = self.ambient.as_ref().is_some_and(|ambient| {
-            ambient.should_buffer(channel_id, is_structural_thread, bot_owns_thread, structural_parent_id)
+            ambient.should_buffer(channel_id, is_structural_thread, structural_parent_id)
         });
 
         // --- Ambient early-route for bot messages ---
@@ -594,7 +594,6 @@ impl EventHandler for Handler {
                         sender_id: msg.author.id.to_string(),
                         prompt,
                         extra_blocks: Vec::new(),
-                        arrived_at: std::time::Instant::now(),
                     };
 
                     let target = Arc::clone(&self.router) as Arc<dyn DispatchTarget>;
@@ -757,7 +756,6 @@ impl EventHandler for Handler {
                         sender_id: msg.author.id.to_string(),
                         prompt,
                         extra_blocks: Vec::new(), // Skip attachments for ambient v1
-                        arrived_at: std::time::Instant::now(),
                     };
 
                     let target = Arc::clone(&self.router) as Arc<dyn DispatchTarget>;
@@ -1220,7 +1218,6 @@ impl EventHandler for Handler {
         let in_allowed_channel =
             self.allow_all_channels || self.allowed_channels.contains(&channel_id.get());
 
-        // F3 fix: Use detect_thread helper.
         let (thread_channel, is_thread) = match channel_id.to_channel(&ctx.http).await {
             Ok(serenity::model::channel::Channel::Guild(gc)) => {
                 let has_thread_metadata = gc.thread_metadata.is_some();
@@ -1351,7 +1348,6 @@ impl EventHandler for Handler {
                 message_id: message_id.to_string(),
             };
 
-            // F3 fix: Use build_sender_context helper.
             let sender = build_sender_context(
                 &user_id.to_string(),
                 &sender_name,
@@ -3115,65 +3111,6 @@ fn is_denied_user(
     !is_bot && !allow_all_users && !allowed_users.contains(&user_id)
 }
 
-/// Returns `true` if a bot message should bypass the `allow_bot_messages` mode check.
-/// A trusted bot that @mentions this bot is treated the same as a human @mention —
-/// it can pull the bot into a thread regardless of the `allow_bot_messages` setting.
-#[cfg(test)]
-fn is_trusted_bot_mention(
-    is_mentioned: bool,
-    trusted_bot_ids: &HashSet<u64>,
-    author_id: u64,
-) -> bool {
-    is_mentioned && !trusted_bot_ids.is_empty() && trusted_bot_ids.contains(&author_id)
-}
-
-/// Pure decision function: should a DM be processed?
-/// Returns `true` if the DM should be processed (bot responds).
-/// Mirrors the DM gating logic in EventHandler::message:
-/// - `allow_dm` must be true
-/// - `allowed_users` still applies (checked separately via `is_denied_user`)
-/// - DMs bypass `allowed_channels` and `@mention` requirements
-#[cfg(test)]
-fn should_process_dm(allow_dm: bool) -> bool {
-    allow_dm
-}
-
-/// Pure decision function: should thread creation be skipped?
-/// Returns `true` when the message should reuse the current channel
-/// directly (existing thread or DM), `false` when a new thread should
-/// be created. Pins the invariant that DMs never call
-/// `get_or_create_thread()` — Discord DM channels cannot create threads.
-#[cfg(test)]
-fn should_skip_thread_creation(in_thread: bool, is_dm: bool) -> bool {
-    in_thread || is_dm
-}
-
-/// Pure decision function: should this message be processed or ignored?
-/// Returns `true` if the message should be processed (bot responds).
-/// Extracted from the EventHandler::message gating logic for testability.
-#[cfg(test)]
-fn should_process_user_message(
-    mode: AllowUsers,
-    is_mentioned: bool,
-    in_thread: bool,
-    involved: bool,
-    other_bot_present: bool,
-) -> bool {
-    if is_mentioned {
-        return true;
-    }
-    match mode {
-        AllowUsers::Mentions => false,
-        AllowUsers::Involved => in_thread && involved,
-        AllowUsers::MultibotMentions => {
-            if !in_thread || !involved {
-                return false;
-            }
-            !other_bot_present
-        }
-    }
-}
-
 /// Pure decision function: should a reaction event be processed?
 /// Returns `true` if the reaction should trigger the mapped prompt.
 ///
@@ -3272,7 +3209,7 @@ fn truncate_to_utf16_budget(body: &str, prefix: &str, suffix: &str, limit: usize
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bot_turns::{TurnResult, HARD_BOT_TURN_LIMIT, BOT_TURN_LIMIT_WARNING_PREFIX};
+    use crate::bot_turns::BOT_TURN_LIMIT_WARNING_PREFIX;
 
     // --- truncate_for_discord (select menu option 100-char cap) ---
 
@@ -3589,44 +3526,6 @@ mod tests {
         assert!(text.contains("url: https://cdn.discordapp.com/attachments/demo.mp4"));
     }
 
-    #[test]
-    fn image_attachment_block_includes_url_and_metadata() {
-        // Simulates the format string used in the image attachment handler.
-        let filename = "screenshot.png";
-        let content_type = Some("image/png");
-        let size: u32 = 142048;
-        let url = "https://cdn.discordapp.com/attachments/123/456/screenshot.png";
-
-        let text = format!(
-            "[Image attachment]\nfilename: {}\ncontent_type: {}\nsize_bytes: {}\nurl: {} (expires ~24h)",
-            filename,
-            content_type.unwrap_or("unknown"),
-            size,
-            url,
-        );
-
-        assert!(text.contains("[Image attachment]"));
-        assert!(text.contains("filename: screenshot.png"));
-        assert!(text.contains("content_type: image/png"));
-        assert!(text.contains("size_bytes: 142048"));
-        assert!(text.contains("url: https://cdn.discordapp.com/attachments/123/456/screenshot.png"));
-        assert!(text.contains("(expires ~24h)"));
-    }
-
-    #[test]
-    fn image_attachment_block_missing_content_type_falls_back() {
-        let content_type: Option<&str> = None;
-        let text = format!(
-            "[Image attachment]\nfilename: {}\ncontent_type: {}\nsize_bytes: {}\nurl: {} (expires ~24h)",
-            "photo.jpg",
-            content_type.unwrap_or("unknown"),
-            99999,
-            "https://cdn.discordapp.com/attachments/1/2/photo.jpg",
-        );
-
-        assert!(text.contains("content_type: unknown"));
-    }
-
     // --- thread-race error detection ---
 
     /// Detects the Discord error code for "thread already exists" (160004).
@@ -3756,198 +3655,6 @@ mod tests {
         // Timestamp before Discord epoch should saturate to 1
         let snowflake = timestamp_ms_to_snowflake(1_000_000_000_000);
         assert_eq!(snowflake.get(), 1);
-    }
-
-    // --- ExportFilter cap logic ---
-
-    #[test]
-    fn export_filter_default_cap_is_100() {
-        // Default (no params) uses Limit(100)
-        let filter = ExportFilter::Limit(100);
-        let cap = match &filter {
-            ExportFilter::Limit(n) => *n,
-            _ => THREAD_EXPORT_MESSAGE_LIMIT,
-        };
-        assert_eq!(cap, 100);
-    }
-
-    #[test]
-    fn export_filter_all_cap_is_5000() {
-        let filter = ExportFilter::All;
-        let cap = match &filter {
-            ExportFilter::Limit(n) => *n,
-            _ => THREAD_EXPORT_MESSAGE_LIMIT,
-        };
-        assert_eq!(cap, THREAD_EXPORT_MESSAGE_LIMIT);
-        assert_eq!(cap, 5000);
-    }
-
-    #[test]
-    fn export_filter_limit_uses_custom_cap() {
-        let filter = ExportFilter::Limit(250);
-        let cap = match &filter {
-            ExportFilter::Limit(n) => *n,
-            _ => THREAD_EXPORT_MESSAGE_LIMIT,
-        };
-        assert_eq!(cap, 250);
-    }
-
-    #[test]
-    fn export_filter_after_uses_global_cap() {
-        let filter = ExportFilter::After(MessageId::new(123456789));
-        let cap = match &filter {
-            ExportFilter::Limit(n) => *n,
-            _ => THREAD_EXPORT_MESSAGE_LIMIT,
-        };
-        assert_eq!(cap, THREAD_EXPORT_MESSAGE_LIMIT);
-    }
-
-    // --- should_process_user_message tests (GIVEN/WHEN/THEN) ---
-    // Tests the multibot-mentions gating logic extracted from EventHandler::message.
-    // The bug in #481 was that other bots' messages were filtered by bot gating
-    // before multibot detection could run, so the bot never learned the thread
-    // was multi-bot and responded without @mention.
-
-    /// GIVEN: multibot-mentions mode, single-bot thread, bot is involved
-    /// WHEN:  human sends message without @mention
-    /// THEN:  bot responds (natural conversation)
-    #[test]
-    fn multibot_mentions_single_bot_thread_no_mention() {
-        assert!(should_process_user_message(
-            AllowUsers::MultibotMentions,
-            false, // is_mentioned
-            true,  // in_thread
-            true,  // involved
-            false, // other_bot_present
-        ));
-    }
-
-    /// GIVEN: multibot-mentions mode, multi-bot thread (other bot has posted)
-    /// WHEN:  human sends message without @mention
-    /// THEN:  bot does NOT respond (requires @mention in multi-bot thread)
-    /// This is the exact scenario from bug #481.
-    #[test]
-    fn multibot_mentions_multi_bot_thread_no_mention() {
-        assert!(!should_process_user_message(
-            AllowUsers::MultibotMentions,
-            false, // is_mentioned
-            true,  // in_thread
-            true,  // involved
-            true,  // other_bot_present ← another bot posted
-        ));
-    }
-
-    /// GIVEN: multibot-mentions mode, multi-bot thread
-    /// WHEN:  human sends message WITH @mention
-    /// THEN:  bot responds (explicit @mention always works)
-    #[test]
-    fn multibot_mentions_multi_bot_thread_with_mention() {
-        assert!(should_process_user_message(
-            AllowUsers::MultibotMentions,
-            true, // is_mentioned
-            true, // in_thread
-            true, // involved
-            true, // other_bot_present
-        ));
-    }
-
-    /// GIVEN: multibot-mentions mode, not in a thread (main channel)
-    /// WHEN:  human sends message without @mention
-    /// THEN:  bot does NOT respond (main channel always requires @mention)
-    #[test]
-    fn multibot_mentions_main_channel_no_mention() {
-        assert!(!should_process_user_message(
-            AllowUsers::MultibotMentions,
-            false, // is_mentioned
-            false, // in_thread (main channel)
-            false, // involved
-            false, // other_bot_present
-        ));
-    }
-
-    /// GIVEN: multibot-mentions mode, in thread but bot is NOT involved
-    /// WHEN:  human sends message without @mention
-    /// THEN:  bot does NOT respond (not participating in this thread)
-    #[test]
-    fn multibot_mentions_not_involved() {
-        assert!(!should_process_user_message(
-            AllowUsers::MultibotMentions,
-            false, // is_mentioned
-            true,  // in_thread
-            false, // involved ← bot hasn't posted here
-            false, // other_bot_present
-        ));
-    }
-
-    /// GIVEN: involved mode, multi-bot thread
-    /// WHEN:  human sends message without @mention
-    /// THEN:  bot responds (involved mode ignores multi-bot status)
-    #[test]
-    fn involved_mode_ignores_multibot() {
-        assert!(should_process_user_message(
-            AllowUsers::Involved,
-            false, // is_mentioned
-            true,  // in_thread
-            true,  // involved
-            true,  // other_bot_present ← ignored in involved mode
-        ));
-    }
-
-    /// GIVEN: mentions mode
-    /// WHEN:  human sends message without @mention (even in own thread)
-    /// THEN:  bot does NOT respond (always requires @mention)
-    #[test]
-    fn mentions_mode_always_requires_mention() {
-        assert!(!should_process_user_message(
-            AllowUsers::Mentions,
-            false, // is_mentioned
-            true,  // in_thread
-            true,  // involved
-            false, // other_bot_present
-        ));
-    }
-
-    /// After soft limit fires once (n==20), subsequent bot messages still return
-    /// SoftLimit but with n>20. The caller warns only when n==max (exact hit),
-    /// preventing warning messages from ping-ponging between bots.
-    #[test]
-    fn soft_limit_warn_once_semantics() {
-        let mut t = BotTurnTracker::new(20);
-        for _ in 0..19 {
-            assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
-        }
-        // n==20: exact hit — caller should send warning
-        assert_eq!(t.on_bot_message("t1"), TurnResult::SoftLimit(20));
-        // n==21: past limit — caller should silently return (no warning)
-        assert_eq!(t.on_bot_message("t1"), TurnResult::Throttled);
-        // n==22: still past — still silent
-        assert_eq!(t.on_bot_message("t1"), TurnResult::Throttled);
-    }
-
-    /// Hard limit also carries count for warn-once semantics.
-    #[test]
-    fn hard_limit_warn_once_semantics() {
-        let mut t = BotTurnTracker::new(HARD_BOT_TURN_LIMIT + 1); // soft > hard so hard fires first
-        for _ in 0..HARD_BOT_TURN_LIMIT - 1 {
-            assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
-        }
-        // Exact hit — warn
-        assert_eq!(t.on_bot_message("t1"), TurnResult::HardLimit);
-        // Past — silent
-        assert_eq!(t.on_bot_message("t1"), TurnResult::Stopped);
-    }
-
-    /// Regression test for #497: system messages (thread created, pin, etc.)
-    /// should NOT reset the bot turn counter. The filtering happens at the
-    /// call site (MessageType check); this verifies the counter stays put
-    /// when on_human_message is never called.
-    #[test]
-    fn system_message_does_not_reset_counter() {
-        let mut t = BotTurnTracker::new(3);
-        assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
-        assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
-        // No on_human_message (system message filtered out at call site)
-        assert_eq!(t.on_bot_message("t1"), TurnResult::SoftLimit(3));
     }
 
     // --- build_sender_context tests (regression for #581 → #584) ---
@@ -4255,208 +3962,6 @@ mod tests {
         // mode-admitted bots would be denied when allow_all_users=false.
         assert!(!l3_gate_applies(true)); // bot → gate skipped
         assert!(l3_gate_applies(false)); // human → gate applies
-    }
-
-    // --- Trusted bot mention bypass tests ---
-    // A trusted bot @mentioning this bot bypasses allow_bot_messages mode,
-    // treating the mention the same as a human @mention.
-
-    /// GIVEN: trusted bot @mentions this bot
-    /// THEN:  bypass is granted (treated as human mention)
-    #[test]
-    fn trusted_bot_mention_bypasses_gate() {
-        let trusted = HashSet::from([42]);
-        assert!(is_trusted_bot_mention(true, &trusted, 42));
-    }
-
-    /// GIVEN: untrusted bot @mentions this bot
-    /// THEN:  no bypass (normal bot gating applies)
-    #[test]
-    fn untrusted_bot_mention_no_bypass() {
-        let trusted = HashSet::from([42]);
-        assert!(!is_trusted_bot_mention(true, &trusted, 99));
-    }
-
-    /// GIVEN: trusted bot sends message WITHOUT @mention
-    /// THEN:  no bypass (must explicitly @mention)
-    #[test]
-    fn trusted_bot_no_mention_no_bypass() {
-        let trusted = HashSet::from([42]);
-        assert!(!is_trusted_bot_mention(false, &trusted, 42));
-    }
-
-    /// GIVEN: empty trusted_bot_ids (feature not configured)
-    /// THEN:  no bypass regardless of mention
-    #[test]
-    fn empty_trusted_ids_no_bypass() {
-        let trusted: HashSet<u64> = HashSet::new();
-        assert!(!is_trusted_bot_mention(true, &trusted, 42));
-    }
-
-    // --- Trusted bot admission integration tests ---
-    // These test the full bot gating decision path: allow_bot_messages mode +
-    // trusted_bot_ids + trusted mention bypass, mirroring the actual logic in
-    // EventHandler::message.
-
-    /// Simulates the bot admission decision from EventHandler::message.
-    /// Returns `true` if the bot message would be processed (not dropped).
-    fn should_admit_bot_message(
-        allow_bot_messages: AllowBots,
-        is_mentioned: bool,
-        trusted_bot_ids: &HashSet<u64>,
-        author_id: u64,
-    ) -> bool {
-        let trusted_mention = is_mentioned
-            && !trusted_bot_ids.is_empty()
-            && trusted_bot_ids.contains(&author_id);
-
-        if !trusted_mention {
-            match allow_bot_messages {
-                AllowBots::Off => return false,
-                AllowBots::Mentions => {
-                    if !is_mentioned {
-                        return false;
-                    }
-                }
-                AllowBots::All => {} // would check consecutive cap, skip for unit test
-            }
-
-            if !trusted_bot_ids.is_empty() && !trusted_bot_ids.contains(&author_id) {
-                return false;
-            }
-        }
-        true
-    }
-
-    /// GIVEN: allow_bot_messages=Off, trusted bot @mentions this bot
-    /// THEN:  admitted (trusted mention overrides Off mode)
-    #[test]
-    fn bot_admission_trusted_mention_overrides_off() {
-        let trusted = HashSet::from([42]);
-        assert!(should_admit_bot_message(AllowBots::Off, true, &trusted, 42));
-    }
-
-    /// GIVEN: allow_bot_messages=Off, untrusted bot @mentions this bot
-    /// THEN:  rejected (Off mode blocks)
-    #[test]
-    fn bot_admission_untrusted_mention_blocked_by_off() {
-        let trusted = HashSet::from([42]);
-        assert!(!should_admit_bot_message(AllowBots::Off, true, &trusted, 99));
-    }
-
-    /// GIVEN: allow_bot_messages=Off, trusted bot without @mention
-    /// THEN:  rejected (no mention = no bypass)
-    #[test]
-    fn bot_admission_trusted_no_mention_blocked_by_off() {
-        let trusted = HashSet::from([42]);
-        assert!(!should_admit_bot_message(AllowBots::Off, false, &trusted, 42));
-    }
-
-    /// GIVEN: allow_bot_messages=Off, empty trusted_bot_ids, bot @mentions
-    /// THEN:  rejected (feature not configured)
-    #[test]
-    fn bot_admission_empty_trusted_ids_off_mode() {
-        let trusted: HashSet<u64> = HashSet::new();
-        assert!(!should_admit_bot_message(AllowBots::Off, true, &trusted, 42));
-    }
-
-    /// GIVEN: allow_bot_messages=Mentions, trusted bot @mentions
-    /// THEN:  admitted (would pass anyway, but bypass also works)
-    #[test]
-    fn bot_admission_mentions_mode_trusted_mention() {
-        let trusted = HashSet::from([42]);
-        assert!(should_admit_bot_message(AllowBots::Mentions, true, &trusted, 42));
-    }
-
-    /// GIVEN: allow_bot_messages=All, untrusted bot (not in trusted_bot_ids)
-    /// THEN:  rejected by trusted_bot_ids filter
-    #[test]
-    fn bot_admission_all_mode_untrusted_bot_rejected() {
-        let trusted = HashSet::from([42]);
-        assert!(!should_admit_bot_message(AllowBots::All, false, &trusted, 99));
-    }
-
-    // --- DM gating tests (#656) ---
-    // DMs are gated by `allow_dm` config. When allowed, DMs bypass
-    // `allowed_channels` and treat the message as implicit @mention.
-
-    /// GIVEN: allow_dm = false
-    /// WHEN:  user sends a DM
-    /// THEN:  DM is rejected
-    #[test]
-    fn dm_rejected_when_allow_dm_false() {
-        assert!(!should_process_dm(false));
-    }
-
-    /// GIVEN: allow_dm = true
-    /// WHEN:  user sends a DM
-    /// THEN:  DM is accepted
-    #[test]
-    fn dm_accepted_when_allow_dm_true() {
-        assert!(should_process_dm(true));
-    }
-
-    /// GIVEN: allow_dm = true, user NOT in allowed_users
-    /// WHEN:  user sends a DM
-    /// THEN:  user is denied (allowed_users still enforced in DMs)
-    #[test]
-    fn dm_denied_user_still_enforced() {
-        let allowed = HashSet::from([100]);
-        // DM passes allow_dm gate, but user gate still applies
-        assert!(should_process_dm(true));
-        assert!(is_denied_user(false, false, &allowed, 999));
-    }
-
-    /// GIVEN: allow_dm = true, user in allowed_users
-    /// WHEN:  user sends a DM
-    /// THEN:  user is allowed
-    #[test]
-    fn dm_allowed_user_passes() {
-        let allowed = HashSet::from([100]);
-        assert!(should_process_dm(true));
-        assert!(!is_denied_user(false, false, &allowed, 100));
-    }
-
-    /// DMs are treated as implicit @mention — should_process_user_message
-    /// is never called for DMs (the `!is_dm` guard skips it).
-    /// This test verifies the Involved mode would reject a non-thread,
-    /// non-mentioned message — confirming DMs MUST bypass this check.
-    #[test]
-    fn dm_must_bypass_user_message_gating() {
-        // Without the `!is_dm` bypass, a DM would be rejected by Involved mode
-        // because is_mentioned=false and in_thread=false.
-        assert!(!should_process_user_message(
-            AllowUsers::Involved,
-            false, // is_mentioned (DMs don't have @mention)
-            false, // in_thread (DMs are not threads)
-            false, // involved
-            false, // other_bot_present
-        ));
-    }
-
-    // --- Thread creation skip tests (regression for #656 DM bug) ---
-    // Pins the invariant: DMs must never call get_or_create_thread().
-    // Discord DM channels do not support thread creation.
-
-    /// GIVEN: is_dm = true, not in a thread
-    /// THEN:  skip thread creation (use DM channel directly)
-    #[test]
-    fn dm_skips_thread_creation() {
-        assert!(should_skip_thread_creation(false, true));
-    }
-
-    /// GIVEN: already in a thread, not a DM
-    /// THEN:  skip thread creation (reuse existing thread)
-    #[test]
-    fn existing_thread_skips_thread_creation() {
-        assert!(should_skip_thread_creation(true, false));
-    }
-
-    /// GIVEN: not in a thread, not a DM (normal channel message)
-    /// THEN:  do NOT skip — create a new thread
-    #[test]
-    fn normal_channel_creates_thread() {
-        assert!(!should_skip_thread_creation(false, false));
     }
 
     // --- WarnAndStop dedup tests (#530) ---

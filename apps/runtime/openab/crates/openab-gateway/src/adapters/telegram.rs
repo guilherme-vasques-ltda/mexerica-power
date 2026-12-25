@@ -56,17 +56,11 @@ struct TelegramDocument {
 #[derive(Debug, Deserialize)]
 struct TelegramVoice {
     file_id: String,
-    #[allow(dead_code)] // TODO: use for Content-Type hint
-    mime_type: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
 struct TelegramAudio {
     file_id: String,
-    #[allow(dead_code)] // TODO: use for filename
-    file_name: Option<String>,
-    #[allow(dead_code)] // TODO: use for Content-Type hint
-    mime_type: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -82,8 +76,6 @@ struct TelegramChat {
     id: i64,
     #[serde(rename = "type")]
     chat_type: String,
-    #[allow(dead_code)]
-    is_forum: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -102,10 +94,9 @@ pub async fn webhook(
     headers: axum::http::HeaderMap,
     Json(update): Json<TelegramUpdate>,
 ) -> axum::http::StatusCode {
-    // Log source IP for monitoring (phase 1: observe before enforcing)
-    // Priority: CF-Connecting-IP (edge proxy, non-spoofable) > X-Real-IP > X-Forwarded-For
-    // NOTE: XFF leftmost entry is client-supplied and spoofable. Phase 2 must implement
-    // trusted proxy configuration for accurate IP extraction when enforcement is enabled.
+    // Source IP priority: CF-Connecting-IP > X-Real-IP > X-Forwarded-For. With
+    // `telegram_trusted_source_only` it is enforced below, so the proxy in front must
+    // overwrite these headers: a client reaching us directly can spoof any of them.
     let source_ip = headers.get("cf-connecting-ip")
         .and_then(|v| v.to_str().ok())
         .map(|s| s.trim().to_string())
@@ -375,9 +366,6 @@ async fn send_rich_message(
 ///
 /// Design: ephemeral 30-second preview. Caller must follow up with
 /// sendRichMessage to persist. Same draft_id = animated transition.
-///
-/// Wired but unused until gateway streaming infrastructure integrates.
-#[allow(dead_code)]
 async fn send_rich_message_draft(
     client: &reqwest::Client,
     bot_token: &str,

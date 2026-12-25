@@ -4,8 +4,7 @@ set -euo pipefail
 : "${NUPHOS_RUNTIME_SKILLS_URL:?runtime skills URL is unavailable}"
 : "${NUPHOS_RUNTIME_SKILLS_TOKEN:?runtime skills credential is unavailable}"
 
-# These used to arrive only from a pod spec an operator wrote. A self-hosted runtime
-# takes them from the session instead, so they are now untrusted input to a file whose
+# A self-hosted runtime takes these from the session, so they are untrusted input to a file whose
 # syntax is line-oriented: a newline inside either value would add curl directives of
 # the caller's choosing — another `url`, an `output` path, an `upload-file`. A control
 # character, a quote or a backslash has no legitimate place in either, so refuse the

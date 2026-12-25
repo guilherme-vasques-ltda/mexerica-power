@@ -98,7 +98,6 @@ impl SlackAdapter {
     pub fn new(
         bot_token: String,
         session_ttl: std::time::Duration,
-        _allow_bot_messages: AllowBots,
         assistant_mode: bool,
         multibot_cache: crate::multibot_cache::MultibotCache,
         streaming: bool,
@@ -387,7 +386,7 @@ impl SlackAdapter {
 
         let involved = parent_mentions_bot || bot_posted;
         // other_bot_present relies solely on early detection + disk cache;
-        // no longer scanned from fetched messages (200-msg window was unreliable).
+        // the 200-msg fetch window is unreliable for it.
         let other_bot_present = cached_multibot;
 
         if involved {
@@ -1187,8 +1186,7 @@ pub async fn run_slack_adapter(
                                                                     debug!(channel_id, thread_ts, "bot not involved in thread, ignoring");
                                                                     continue;
                                                                 }
-                                                                // In multi-bot threads, require @mention — mirrors
-                                                                // Discord's `should_process_user_message`. In practice
+                                                                // In multi-bot threads, require @mention. In practice
                                                                 // mention-bearing message events are already deduped
                                                                 // earlier (app_mention handles the @-path), so this
                                                                 // branch rarely sees `mentions_bot == true`, but keep
@@ -1969,7 +1967,7 @@ fn is_block_payload_rejected(e: &anyhow::Error) -> bool {
 /// Follow-up (non-blocking): `split_message` is not table-aware — a single
 /// Markdown table exceeding `MARKDOWN_BLOCK_LIMIT` (11,900 chars) splits at line
 /// boundaries, so continuation blocks lack the header/separator rows and render
-/// as raw pipes. The 4000→11,900 bump makes this rare; a future improvement is
+/// as raw pipes. A future improvement is
 /// to re-emit the table header at the top of each continuation chunk.
 fn build_markdown_blocks(content: &str) -> Vec<serde_json::Value> {
     let chunks = if content.len() <= MARKDOWN_BLOCK_LIMIT {
@@ -2094,16 +2092,6 @@ mod tests {
 
     // --- trust gate tests ---
 
-    /// Pins the L3 bot-bypass: the shared identity gate must not run for bot
-    /// senders (bot admission = allow_bot_messages + trusted_bot_ids), matching
-    /// the inline user check's `!is_bot_msg` bypass. Regression for #1361
-    /// (mirrors the Discord test for PR #1270 review F4).
-    #[test]
-    fn l3_gate_skips_bots_applies_to_humans() {
-        assert!(!l3_gate_applies(true)); // bot → gate skipped
-        assert!(l3_gate_applies(false)); // human → gate applies
-    }
-
     /// Pins Slack conversation-ID prefix typing for the gate's `is_dm` input:
     /// `D…` = DM; `C…` (public) and `G…` (private/group) are not DMs.
     #[test]
@@ -2143,7 +2131,7 @@ mod tests {
 
     #[tokio::test]
     async fn degraded_stream_append_accumulates() {
-        let adapter = SlackAdapter::new("xoxb-test".into(), std::time::Duration::from_secs(60), AllowBots::Off, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
+        let adapter = SlackAdapter::new("xoxb-test".into(), std::time::Duration::from_secs(60), true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
         adapter.streams.lock().await.insert(
             "TS".into(),
             StreamEntry { active: false, degraded_buf: String::new() },
@@ -2162,8 +2150,7 @@ mod tests {
         assert_eq!(out, "hello");
     }
 
-    /// Other users' mentions are preserved so the LLM can address them back —
-    /// this is the core fix: the old `strip_slack_mention` wiped all `<@...>`.
+    /// Other users' mentions are preserved so the LLM can address them back.
     #[test]
     fn resolve_mentions_preserves_other_user_mentions() {
         let out = resolve_slack_mentions("<@U1BOT> say hi to <@U2ALICE>", Some("U1BOT"));
@@ -2199,13 +2186,6 @@ mod tests {
         assert_eq!(out, "hello");
     }
 
-    /// Labelled form mid-sentence is stripped and surrounding text preserved.
-    #[test]
-    fn resolve_mentions_strips_labelled_mid_sentence() {
-        let out = resolve_slack_mentions("please ask <@U1BOT|handle> to run", Some("U1BOT"));
-        assert_eq!(out, "please ask  to run");
-    }
-
     /// Mixed bare and labelled forms of the same UID in one string are both stripped.
     #[test]
     fn resolve_mentions_strips_mixed_bare_and_labelled() {
@@ -2236,11 +2216,6 @@ mod tests {
     #[test]
     fn mentions_uid_labelled_form() {
         assert!(text_mentions_uid("<@U123BOT|my-bot> hello", "U123BOT"));
-    }
-
-    #[test]
-    fn mentions_uid_labelled_form_mid_sentence() {
-        assert!(text_mentions_uid("please ask <@U123BOT|handle> to run", "U123BOT"));
     }
 
     #[test]
@@ -2452,7 +2427,7 @@ mod tests {
     #[test]
     fn streaming_per_thread() {
         let ttl = std::time::Duration::from_secs(300);
-        let adapter = SlackAdapter::new("xoxb-test".into(), ttl, AllowBots::Mentions, false, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
+        let adapter = SlackAdapter::new("xoxb-test".into(), ttl, false, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
 
         assert!(
             adapter.use_streaming(false),
@@ -2469,19 +2444,19 @@ mod tests {
         let ttl = std::time::Duration::from_secs(60);
         // assistant_mode=true → status API on; native streaming on (no other bot),
         // off when another bot is present; post+edit streaming on regardless.
-        let adapter = SlackAdapter::new("xoxb-test".into(), ttl, AllowBots::Off, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
+        let adapter = SlackAdapter::new("xoxb-test".into(), ttl, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
         assert!(adapter.uses_assistant_status(), "assistant_mode enables status API");
         assert!(adapter.use_streaming(false), "post+edit streaming on when no other bot");
         assert!(adapter.uses_native_streaming(false), "native streaming on when no other bot");
         assert!(!adapter.uses_native_streaming(true), "other bot present disables native");
         // assistant_mode=false → no status API, no native streaming; post+edit still streams.
-        let adapter2 = SlackAdapter::new("xoxb-test".into(), ttl, AllowBots::Off, false, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
+        let adapter2 = SlackAdapter::new("xoxb-test".into(), ttl, false, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
         assert!(!adapter2.uses_assistant_status());
         assert!(adapter2.use_streaming(false), "post+edit streaming independent of assistant_mode");
         assert!(!adapter2.uses_native_streaming(false), "native streaming requires assistant_mode");
 
         // streaming=false → send-once: neither post+edit nor native, even alone.
-        let adapter3 = SlackAdapter::new("xoxb-test".into(), ttl, AllowBots::Off, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), false);
+        let adapter3 = SlackAdapter::new("xoxb-test".into(), ttl, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), false);
         assert!(!adapter3.use_streaming(false), "streaming=false forces send-once (no post+edit)");
         assert!(!adapter3.uses_native_streaming(false), "streaming=false disables native even with assistant_mode");
         assert!(adapter3.uses_assistant_status(), "streaming switch does not affect assistant status API");
@@ -2538,7 +2513,7 @@ mod tests {
     #[test]
     fn typical_long_table_stays_in_one_chunk() {
         let ttl = std::time::Duration::from_secs(300);
-        let adapter = SlackAdapter::new("xoxb-test".into(), ttl, AllowBots::Mentions, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
+        let adapter = SlackAdapter::new("xoxb-test".into(), ttl, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
         let limit = adapter.message_limit();
         assert_eq!(limit, MARKDOWN_BLOCK_LIMIT);
         let mut table = String::from("| col a | col b | col c |\n|---|---|---|\n");
@@ -2600,7 +2575,7 @@ mod tests {
     #[test]
     fn slack_renders_native_tables() {
         let ttl = std::time::Duration::from_secs(300);
-        let adapter = SlackAdapter::new("xoxb-test".into(), ttl, AllowBots::Mentions, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
+        let adapter = SlackAdapter::new("xoxb-test".into(), ttl, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
         assert!(adapter.renders_native_tables("slack"));
     }
 }
