@@ -71,29 +71,27 @@ export function KeyTable({
   redacted?: boolean
   revealedIds?: Set<string>
   copiedId?: string | null
-  addDisabled?: boolean
-  onAdd?: () => void
-  onCopy?: (entry: KeyEntry) => void
-  onEdit?: (entry: KeyEntry) => void
-  onRemove?: (entry: KeyEntry) => void
+  addDisabled: boolean
+  onAdd: () => void
+  onCopy: (entry: KeyEntry) => void
+  onEdit: (entry: KeyEntry) => void
+  onRemove: (entry: KeyEntry) => void
   onToggleReveal?: (entry: KeyEntry) => void
 }) {
   return (
     <div>
       <div className="mb-2 flex items-center justify-between gap-3">
         <div className="text-[11.5px] uppercase tracking-wider text-tertiary">{title}</div>
-        {onAdd && (
-          <button
-            type="button"
-            onClick={onAdd}
-            disabled={addDisabled}
-            className="inline-flex h-7 items-center gap-1.5 rounded bg-surface-sunken px-2.5 text-[12px] text-main enabled:hover:bg-surface-hover disabled:opacity-45"
-            title={addDisabled ? t('Immutable resources cannot be edited') : t('Add key')}
-          >
-            <Plus className="h-3.5 w-3.5" strokeWidth={2} />
-            {t('Add key')}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onAdd}
+          disabled={addDisabled}
+          className="inline-flex h-7 items-center gap-1.5 rounded bg-surface-sunken px-2.5 text-[12px] text-main enabled:hover:bg-surface-hover disabled:opacity-45"
+          title={addDisabled ? t('Immutable resources cannot be edited') : t('Add key')}
+        >
+          <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+          {t('Add key')}
+        </button>
       </div>
       {keys.length === 0 ? (
         <div className="border border-line-control bg-surface-sheet px-4 py-5 text-[12.5px] text-tertiary">
@@ -134,23 +132,21 @@ export function KeyTable({
                     )}
                   </IconButton>
                 )}
-                {onCopy && (
-                  <IconButton
-                    title={copiedId === entry.id ? t('Copied') : t('Copy value')}
-                    onClick={() => onCopy(entry)}
-                  >
-                    <Copy
-                      className={clsx('h-3.5 w-3.5', copiedId === entry.id && 'text-primary')}
-                      strokeWidth={2}
-                    />
-                  </IconButton>
-                )}
-                {onEdit && entry.editable && (
+                <IconButton
+                  title={copiedId === entry.id ? t('Copied') : t('Copy value')}
+                  onClick={() => onCopy(entry)}
+                >
+                  <Copy
+                    className={clsx('h-3.5 w-3.5', copiedId === entry.id && 'text-primary')}
+                    strokeWidth={2}
+                  />
+                </IconButton>
+                {entry.editable && (
                   <IconButton title={t('Edit key')} onClick={() => onEdit(entry)}>
                     <Pencil className="h-3.5 w-3.5" strokeWidth={2} />
                   </IconButton>
                 )}
-                {onRemove && entry.removable && (
+                {entry.removable && (
                   <IconButton title={t('Remove key')} onClick={() => onRemove(entry)} danger>
                     <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
                   </IconButton>

@@ -20,6 +20,14 @@ export async function signedIn(
   return account as SignedIn
 }
 
+/** The request outlived its account, or went out after the sign-out: nothing failed. */
+export function accountGone(error: unknown): boolean {
+  return (
+    error instanceof AccountChangedError ||
+    (error instanceof Error && error.message === 'Not signed in')
+  )
+}
+
 /** The account's signal, plus a timeout when one is given. */
 export function accountSignal(account: AccountContext, timeoutMs?: number): AbortSignal {
   return timeoutMs

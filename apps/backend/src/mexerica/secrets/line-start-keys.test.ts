@@ -19,6 +19,9 @@ const KEYS: Record<string, string> = {
   github: ['ghp_', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'].join(''),
   nuphos: ['nup_', 'abcdefghijklmnopqrst12'].join(''),
   slack: ['xoxb-', '123456789012-abcdef'].join(''),
+  supabase: ['sbp_', '0123456789abcdef'.repeat(2), '01234567'].join(''),
+  supabaseOauth: ['sbp_', 'oauth_', '0123456789abcdef'.repeat(2), '01234567'].join(''),
+  supabaseSecret: ['sb_', 'secret_', 'Ab1_cD2-eF3gH4iJ5kL6mN', '_7oP8qR9s'].join(''),
   sk: ['sk-', 'abcdefghij1234567890ab'].join(''),
   openai: ['sk-', 'proj-', 'Ab1_cD2-', 'eF3gH4iJ5kL6mN7oP8qR9'].join(''),
   service: ['sk-', 'svcacct-', 'Ab1_cD2-', 'eF3gH4iJ5kL6mN7oP8qR9'].join(''),
@@ -32,8 +35,29 @@ const KEYS: Record<string, string> = {
   sendgrid: ['SG', 'Ab1_cD2-eF3gH4iJ5kL6mN', 'aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1wX2yZ3aB4c'].join(
     '.',
   ),
+  npm: ['npm_', 'aB1cD2'.repeat(6)].join(''),
+  githubPat: ['github_', 'pat_', 'a1B2c3D4e5F6g7H8i9J0k1', '_', 'a1B2'.repeat(14), 'c3D'].join(''),
+  gitlab: ['glpat-', 'aB1_cD2-eF3gH4iJ5kL6'].join(''),
+  linear: ['lin_', 'api_', 'a1B2'.repeat(10)].join(''),
+  stripe: ['sk_', 'live_', 'a1B2'.repeat(6)].join(''),
+  stripeRestricted: ['rk_', 'test_', 'a1B2'.repeat(24), 'c3D'].join(''),
+  shopify: ['shpat_', 'a1b2'.repeat(8)].join(''),
+  huggingface: ['hf_', 'aBcD'.repeat(8), 'eF'].join(''),
+  groq: ['gsk_', 'a1B2'.repeat(13)].join(''),
+  figma: ['figd_', 'a1B2_c-3D4'.repeat(4)].join(''),
   jwt: ['eyJhbGciOiJub25l', 'eyJzdWIiOiJ0ZXN0', 'c2lnbmF0dXJl'].join('.'),
 }
+const PRESET_STARTS = [
+  'npm_',
+  'github_pat_',
+  'glpat-',
+  'lin_api_',
+  'sk_live_',
+  'shpat_',
+  'hf_',
+  'gsk_',
+  'figd_',
+]
 const BEFORE = ['', 'saída:\n', 'saída:\r\n', 'nome\t', 'saída: ', '\u001B[32m', '\u001B[1;31m']
 const ORDINARY =
   'Olá 👩‍💻 task-list, risk-free as "skills"\n\tghost gh.\r\nmenus = nu; sk- e AKIA, eyJ? session token = ok\n日本語sk-テキスト fim'
@@ -183,10 +207,19 @@ describe('text that only begins like a key', () => {
       }
   })
 
+  test('names that share a beginning with a key are left alone', async () => {
+    const names =
+      'npm_config_registry npm_lifecycle_event hf_transfer hf_hub_download lin_api_key_name sk_live_example glpat-exemplo github_pat_curto gsk_nome figd_nome shpat_nome pk_live_publica'
+
+    expect(toolUpdate(names)).toContain(names)
+    expect(await stored(names)).toContain(names)
+    expect(stream(Array.from(names)).text).toBe(names)
+  })
+
   test('is scanned in linear time', () => {
     const started = performance.now()
 
-    for (const start of ['sk-proj-', 'sk-ant-api03-', 'sk-or-v1-'])
+    for (const start of ['sk-proj-', 'sk-ant-api03-', 'sk-or-v1-', ...PRESET_STARTS])
       redactTokenShapesSync(start.repeat(Math.ceil(1_000_000 / start.length)))
     redactTokenShapesSync(`sk-proj-${'a'.repeat(1_000_000)}`)
     expect(performance.now() - started).toBeLessThan(10_000)
@@ -210,7 +243,15 @@ describe('a key in streamed text', () => {
 
   for (const [kind, key] of Object.entries(KEYS))
     test(`${kind} right after a percent escape is masked wherever it is cut`, () => {
-      for (const before of ['https://example.com/?a%3D', 'a%3d', '%2F', '?a%20', '%3D%22']) {
+      for (const before of [
+        'https://example.com/?a%3D',
+        'a%3d',
+        '%2F',
+        '?a%20',
+        '%3D%22',
+        '?a%253D',
+        '%252f',
+      ]) {
         const whole = `${before}${key}%26b%3D1 fim`
         const masked = redactTokenShapesSync(whole)
 
@@ -232,7 +273,7 @@ describe('a key in streamed text', () => {
     ),
   }))
     test(`${kind} between escapes and ending in a number is not cut at the number`, () => {
-      for (const before of ['?a%3D', '%2F', '?a%20'])
+      for (const before of ['?a%3D', '%2F', '?a%20', '?a%253D'])
         for (const after of [
           '%3A',
           '%3a',
@@ -243,6 +284,8 @@ describe('a key in streamed text', () => {
           '%',
           '%3Db',
           '%3A%3A',
+          '%253A',
+          '%253A443',
         ]) {
           const whole = `${before}${key}${after} fim`
           const masked = redactTokenShapesSync(whole)
@@ -255,6 +298,59 @@ describe('a key in streamed text', () => {
             expect(stream(whole.match(new RegExp(`.{1,${size}}`, 'g')) ?? []).text).toBe(masked)
         }
     })
+
+  test('the starts of keys repeated many times are not slow', () => {
+    const chunks = Array.from(PRESET_STARTS.join('').repeat(100))
+    const started = performance.now()
+
+    stream(chunks)
+    expect(performance.now() - started).toBeLessThan(10_000)
+  }, 20_000)
+
+  test('unfinished escapes repeated many times are neither held nor slow', () => {
+    for (const piece of ['%3', '%25', '%253', '1:A1']) {
+      const text = piece.repeat(3_000)
+      const started = performance.now()
+
+      expect(stream(Array.from(text)).text).toBe(text)
+      expect(performance.now() - started).toBeLessThan(1_500)
+    }
+  })
+
+  test('two keys one after the other, both ending in a number, are not cut', () => {
+    const aws = ['AKIA', 'QWERTYUIOPASD123'].join('')
+    const github = ['ghp_', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'].join('')
+
+    for (const whole of [`%3D${github}%3A${aws}%3 fim`, `%20${aws}%3A${aws}% fim`]) {
+      const masked = redactTokenShapesSync(whole)
+
+      expect(stream(Array.from(whole)).text).toBe(masked)
+      for (let from = 0; from <= whole.length; from++)
+        for (let to = from; to <= whole.length; to += 3)
+          expect(stream([whole.slice(0, from), whole.slice(from, to), whole.slice(to)]).text).toBe(
+            masked,
+          )
+    }
+  })
+
+  test('a Bearer value right after an escaped percent sign is masked wherever it is cut', async () => {
+    const key = (KEYS.bearer ?? '').slice('Bearer '.length)
+
+    for (const before of ['100%25', '100%2525', '%253D', '%2520']) {
+      const whole = `${before}Bearer ${key} fim`
+      const masked = redactTokenShapesSync(whole)
+
+      expect(masked).toBe(`${before}Bearer [REDACTED:bearer-token] fim`)
+      expect(toolUpdate(whole)).not.toContain(key)
+      expect(await stored(whole)).not.toContain(key)
+      expect(stream(Array.from(whole)).text).toBe(masked)
+      for (let from = 0; from <= whole.length; from++)
+        for (let to = from; to <= whole.length; to++)
+          expect(stream([whole.slice(0, from), whole.slice(from, to), whole.slice(to)]).text).toBe(
+            masked,
+          )
+    }
+  })
 
   test('an escaped address arrives unchanged wherever it is cut', () => {
     const text =
@@ -319,6 +415,32 @@ describe('a key in streamed text', () => {
     expect(seen.join('')).not.toContain('Ab1_cD2-eF')
   })
 
+  test('a word that begins like a key stays before the tool that follows it', () => {
+    const key = KEYS.npm ?? ''
+
+    for (const word of ['npm', 'github', 'sk', 'lin', 'hf_']) {
+      const seen: string[] = []
+      const live = redactStreamedUpdates((update) =>
+        seen.push(update.kind === 'text' ? update.text : 'tool'),
+      )
+      const tool = {
+        kind: 'agent',
+        update: { kind: 'tool', toolCallId: 'call-1', title: 'Bash', status: 'completed' },
+      } as OpenAbSessionUpdate
+
+      live.deliver({ kind: 'text', text: `usa ${word}` })
+      live.deliver(tool)
+      live.deliver({ kind: 'text', text: ' e segue. npm' })
+      live.deliver(tool)
+      live.deliver({ kind: 'text', text: `${key.slice(3)} fim` })
+      live.flush()
+
+      expect(seen.join('')).toStartWith(`usa ${word}tool e segue. npmtool`)
+      expect(seen.join('')).not.toContain(key.slice(3))
+      expect(seen.join('')).toEndWith('[REDACTED:npm] fim')
+    }
+  })
+
   test('a key that ends in digits is not cut by what follows it', () => {
     const endings: Record<string, string> = {
       awsSecret: `aws_secret_access_key=${'Ab1/cD2+'.repeat(4)}aB345678`,
@@ -326,6 +448,8 @@ describe('a key in streamed text', () => {
       instabox: ['ibk_', 'aB1cD2eF3g'.repeat(5), '12'].join(''),
       google: ['AIza', `Sy${'A1b2C3d4E5'.repeat(3)}678`].join(''),
       github: ['ghp_', 'aB1cD2eF3g'.repeat(3), '123456'].join(''),
+      supabase: ['sbp_', '0123456789abcdef'.repeat(2), '01234567'].join(''),
+      supabaseSecret: ['sb_', 'secret_', 'aB1cD2eF3g'.repeat(3), '123'].join(''),
     }
 
     for (const [kind, key] of Object.entries(endings))

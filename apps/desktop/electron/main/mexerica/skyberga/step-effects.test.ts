@@ -3,7 +3,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { readWorkSteps } from './work-step.ts'
+import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
+
 import type { FakeMac } from './fake-mac.ts'
+
+jumpClock()
 
 const send = [
   { action: 'open_app', app: 'Messenger' },

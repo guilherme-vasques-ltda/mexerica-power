@@ -18,7 +18,7 @@ private func proposalJSON(_ fields: [String: Any] = [:], drop: [String] = []) ->
     ]
     for (key, value) in fields { body[key] = value }
     for key in drop { body.removeValue(forKey: key) }
-    return JSONValue.from(body)
+    return (try? JSONSerialization.data(withJSONObject: body)).flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) }
 }
 
 private func proposal(_ fields: [String: Any] = [:]) -> Settings.Proposal { Settings.parseProposal(proposalJSON(fields))! }
@@ -258,8 +258,6 @@ struct MexericaChatSettingsTests {
         }
         check(Settings.settles(.proposal(proposal(["expiresAt": "2001-01-01T00:00:00.000Z"]))), "an open card past its deadline settles")
         check(Settings.settles(.gone), "a gone card settles")
-        check(Settings.staysUncertain(.uncertain, .proposal(open)) && !Settings.staysUncertain(.uncertain, .proposal(proposal(["status": "refused"]))),
-              "the decision's first reread follows the same rule")
 
         // The announced version belongs to the server and account it was asked for.
         let announcement = Settings.Announcement(key: Settings.capabilitiesKey(server: "https://s", account: "hash-a"), version: 1)

@@ -2,8 +2,6 @@
 // Copyright (c) Ping Labs, Inc. — adapted by Guilherme Vasques Ltda for Mexerica.
 
 import { t } from '../../i18n/index.ts'
-import { quotaLeftPercent as windowQuotaLeftPercent } from '../../lib/runtimeQuota.ts'
-
 import type { RuntimeQuotaWindow } from '../../types/runtime.ts'
 
 const HOUR_MS = 3_600_000
@@ -22,7 +20,6 @@ export type QuotaPace = {
   /** Marker offset in % matching the remaining-quota bar direction (100% left -> 0% left). */
   positionPercent: number
   timeLeftPercent: number
-  quotaLeftPercent: number
 }
 
 export type CalculateQuotaPaceInput = {
@@ -85,12 +82,6 @@ export function calculateQuotaPace({
   const elapsedShare = 1 - remainingMs / windowDurationMs
   const timeLeftPercent = clampPercent(Math.round((remainingMs / windowDurationMs) * 100))
   const used = clampPercent(usedPercent)
-  const quotaLeftPercent = windowQuotaLeftPercent({
-    id: '',
-    label: '',
-    usedPercent: used,
-    resetsAt: null,
-  })
 
   let status: QuotaPaceStatus
 
@@ -108,7 +99,6 @@ export function calculateQuotaPace({
     status,
     positionPercent: timeLeftPercent,
     timeLeftPercent,
-    quotaLeftPercent,
   }
 }
 

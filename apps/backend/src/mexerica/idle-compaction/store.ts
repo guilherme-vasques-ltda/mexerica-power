@@ -61,10 +61,7 @@ export type IdleCompactionIntent = {
 export type NewIdleCompactionIntent = Omit<
   IdleCompactionIntent,
   '_id' | 'status' | 'claimedAt' | 'claimLeaseUntil' | 'workerId' | 'error' | 'expireAt'
-> & {
-  status?: 'pending'
-  expireAt?: Date
-}
+>
 
 export const IDLE_COMPACTION_COLLECTION = 'mexerica_idle_compactions'
 
@@ -105,7 +102,7 @@ export async function enqueueIdleCompaction(
     const doc = {
       ...intent,
       status: intent.source === 'context_threshold' ? 'threshold_pending' : 'pending',
-      expireAt: intent.expireAt ?? retentionExpiry(intent.createdAt),
+      expireAt: retentionExpiry(intent.createdAt),
     } as IdleCompactionIntent
     const result = await idleCompactions().insertOne(doc)
 
@@ -164,23 +161,18 @@ export async function rearmThresholdAttempts(sessionId: string, model: string, b
 
 export async function expireStaleCompactions(now = new Date()): Promise<number> {
   const pastCutoff = { $or: [{ deadlineAt: { $lte: now } }, { expiresAt: { $lte: now } }] }
-  const expiredPending = await idleCompactions().updateMany(
-    { status: { $in: pendingStatuses }, ...pastCutoff },
-    {
-      $set: {
-        status: 'expired',
-        reason: 'cache_expired_before_run',
-        updatedAt: now,
-        expireAt: retentionExpiry(now),
-      },
-    },
-  )
   // Running rows with an active lease are left alone so in-flight compactions can finish cleanly.
-  const expiredRunning = await idleCompactions().updateMany(
+  const expired = await idleCompactions().updateMany(
     {
-      status: 'running',
-      claimLeaseUntil: { $lte: now },
-      ...pastCutoff,
+      $and: [
+        pastCutoff,
+        {
+          $or: [
+            { status: { $in: pendingStatuses } },
+            { status: 'running', claimLeaseUntil: { $lte: now } },
+          ],
+        },
+      ],
     },
     {
       $set: {
@@ -211,7 +203,7 @@ export async function expireStaleCompactions(now = new Date()): Promise<number> 
     },
   )
 
-  return expiredPending.modifiedCount + expiredRunning.modifiedCount + lostRunning.modifiedCount
+  return expired.modifiedCount + lostRunning.modifiedCount
 }
 
 export async function claimNextDueCompaction(

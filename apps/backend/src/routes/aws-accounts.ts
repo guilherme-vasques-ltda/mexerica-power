@@ -23,9 +23,6 @@ const accountScoped = new Hono<{ Variables: AwsAccountVariables }>()
 accountScoped.use('*', requireAwsAccount())
 
 registerAwsAccessRoutes(accountScoped)
-// Administrator-only, and registered before the member-access gate for the same
-// reason /access is: managing a binding is not using it.
-
 accountScoped.use('*', requireAwsMemberAccess())
 
 registerAwsEc2Routes(accountScoped)

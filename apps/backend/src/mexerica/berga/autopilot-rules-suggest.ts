@@ -2,6 +2,7 @@
 import { z } from 'zod'
 
 import { completeViaMexericaAi, raceDeadline } from './autopilot-gateway'
+import { jsonObjectIn } from './autopilot-prompt'
 import {
   AUTOPILOT_RULE_KINDS,
   MAX_RULE_EVIDENCE,
@@ -56,18 +57,6 @@ export type MinedRuleCandidate = {
   refs: number[]
 }
 
-function stripFence(raw: string): string {
-  const open = raw.indexOf('```')
-
-  if (open < 0) return raw
-  const lineEnd = raw.indexOf('\n', open + 3)
-
-  if (lineEnd < 0) return raw
-  const close = raw.indexOf('```', lineEnd + 1)
-
-  return close > lineEnd ? raw.slice(lineEnd + 1, close).trim() : raw
-}
-
 export function buildRuleMinerPrompt(quotes: readonly Quote[], locale: string): string {
   const safeLocale = clip(locale.replaceAll(/[^\w-]/gu, ''), 35) || 'en'
   const payload = safeJsonPayload(quotes.map((quote, index) => ({ ref: index, text: quote.text })))
@@ -82,22 +71,7 @@ export function buildRuleMinerPrompt(quotes: readonly Quote[], locale: string): 
 }
 
 export function parseMinedRules(rawText: string, quoteCount: number): MinedRuleCandidate[] | null {
-  const trimmed = rawText.trim()
-
-  if (!trimmed) return null
-  const candidate = stripFence(trimmed)
-  const start = candidate.indexOf('{')
-  const end = candidate.lastIndexOf('}')
-
-  if (start < 0 || end <= start) return null
-  let parsedJson: unknown
-
-  try {
-    parsedJson = JSON.parse(candidate.slice(start, end + 1))
-  } catch {
-    return null
-  }
-  const checked = minedResponseSchema.safeParse(parsedJson)
+  const checked = minedResponseSchema.safeParse(jsonObjectIn(rawText))
 
   if (!checked.success) return null
   const out: MinedRuleCandidate[] = []
@@ -245,7 +219,6 @@ export type RuleMinerDeps = {
     userPrompt: string,
     signal: AbortSignal,
   ) => Promise<string | null>
-  timeoutMs?: number
 }
 
 export async function mineRuleCandidates(
@@ -257,13 +230,12 @@ export async function mineRuleCandidates(
   if (!quotes.length) return []
   const prompt = buildRuleMinerPrompt(quotes, locale)
   const controller = new AbortController()
-  const timeoutMs = deps.timeoutMs ?? SUGGEST_TIMEOUT_MS
   const raw = await raceDeadline(
     () =>
       deps
         .completeViaGateway(scope, RULE_MINER_SYSTEM_PROMPT, prompt, controller.signal)
         .catch(() => null),
-    timeoutMs,
+    SUGGEST_TIMEOUT_MS,
     {
       onTimeout: () => {
         controller.abort()

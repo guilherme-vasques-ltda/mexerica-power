@@ -38,8 +38,8 @@ export type RetryScheduleOptions = {
   deferOnly?: boolean
   resetAttempts?: boolean
   retryAfterMs?: number
-  /** Persists (`string`) or clears (`null`) `publishLookupCursor` atomically with scheduling. */
-  nextCursor?: string | null
+  /** Persists `publishLookupCursor` atomically with scheduling. */
+  nextCursor?: string
   /** True when `invalid_cursor` triggers a bounded page-1 reset with its own budget. */
   cursorReset?: boolean
 }
@@ -99,11 +99,6 @@ type ComputedSchedule =
       nextCursor?: string
     }
 
-function resolveCursorOp(nextCursor: string | null | undefined): 'set' | 'unset' | undefined {
-  if (nextCursor === null) return 'unset'
-  if (nextCursor) return 'set'
-}
-
 function computeNextSchedule(
   baseJob: SlackDecisionReconcileJob,
   opts: RetryScheduleOptions,
@@ -133,7 +128,7 @@ function computeNextSchedule(
     }
   }
 
-  const cursorOp = resolveCursorOp(opts.nextCursor)
+  const cursorOp = opts.nextCursor ? 'set' : undefined
 
   if (opts.resetAttempts) {
     return {
@@ -141,7 +136,7 @@ function computeNextSchedule(
       attempts: 0,
       delayMs: withRetryAfter(RETRY_BASE_DELAY_MS),
       cursorOp,
-      nextCursor: opts.nextCursor ?? undefined,
+      nextCursor: opts.nextCursor,
     }
   }
 

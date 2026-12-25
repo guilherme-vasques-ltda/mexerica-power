@@ -71,41 +71,6 @@ test('a newer server: each capability shows its own screen and unknown keys are 
   )
 })
 
-test('the connection is read with its service name; unknown fields are ignored', async () => {
-  const { request, seen } = server(() => ({
-    connection: {
-      id: 'c1',
-      service: 'r2',
-      bucket: 'meu-balde',
-      region: 'auto',
-      accessKeyIdTail: 'abcd',
-      state: 'reconnect',
-      somethingNew: 1,
-    },
-    services: [{ id: 'r2', label: 'Cloudflare R2', endpoint: 'required' }],
-    extra: true,
-  }))
-
-  assert.deepEqual(await runStoragePlace(request, 'team', { kind: 'connection' }), {
-    label: 'Cloudflare R2',
-    bucket: 'meu-balde',
-    state: 'reconnect',
-  })
-  assert.deepEqual(seen, ['GET /agent/teams/team/mexerica-storage/connection'])
-})
-
-test('no bucket, or a state this app does not know, reads as the server storage', async () => {
-  for (const answer of [
-    { connection: null },
-    { connection: { service: 'r2', bucket: 'b', state: 'paused' } },
-    'nonsense',
-  ]) {
-    const { request } = server(() => answer)
-
-    assert.equal(await runStoragePlace(request, 'team', { kind: 'connection' }), null)
-  }
-})
-
 test('moves count files, keep old copies and failures, and skip what the app cannot read', async () => {
   const { request } = server(() => ({
     moves: [{ ...MOVE, somethingNew: { a: 1 } }, { ...MOVE, id: 'm2', state: 'paused' }, 7],
@@ -116,7 +81,6 @@ test('moves count files, keep old copies and failures, and skip what the app can
       id: 'm1',
       state: 'copied',
       stoppedByChange: false,
-      toBucket: 'meu-balde',
       total: 4,
       copied: 3,
       oldCopies: 3,
@@ -126,20 +90,18 @@ test('moves count files, keep old copies and failures, and skip what the app can
   ])
 })
 
-test('a move stopped because the destination changed says so; the server place has no bucket', async () => {
+test('a move stopped because the destination changed says so', async () => {
   const { request } = server(() => ({
     move: { ...MOVE, state: 'cancelled', reason: 'destination_changed', to: { provider: 'r2' } },
   }))
   const move = await runStoragePlace(request, 'team', { kind: 'cancelMove', moveId: 'm1' })
 
   assert.equal(move?.stoppedByChange, true)
-  assert.equal(move?.toBucket, null)
 })
 
 test('each move request goes to its own route, and an unsafe id is refused', () => {
   const ops = [
     { kind: 'moves' },
-    { kind: 'move', moveId: 'm1' },
     { kind: 'startMove' },
     { kind: 'confirmMove', moveId: 'm1' },
     { kind: 'cancelMove', moveId: 'm1' },
@@ -153,7 +115,6 @@ test('each move request goes to its own route, and an unsafe id is refused', () 
     }),
     [
       'GET /agent/teams/team/mexerica-storage/moves',
-      'GET /agent/teams/team/mexerica-storage/moves/m1',
       'POST /agent/teams/team/mexerica-storage/moves',
       'POST /agent/teams/team/mexerica-storage/moves/m1/confirm',
       'POST /agent/teams/team/mexerica-storage/moves/m1/cancel',

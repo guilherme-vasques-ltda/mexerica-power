@@ -1,44 +1,17 @@
 import yaml from 'js-yaml'
-import { ArrowUpRight } from 'lucide-react'
 
 import { t } from '../../i18n'
 
+import { record } from './overview-values'
+import { ResourceButton } from './ResourceButton'
 import { Field, Section } from './shared'
 
 import type { DetailTarget } from './target'
-
-type UnknownRecord = Record<string, unknown>
-
-function record(value: unknown): UnknownRecord {
-  return value && typeof value === 'object' && !Array.isArray(value) ? (value as UnknownRecord) : {}
-}
 
 function strings(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === 'string')
     : []
-}
-
-function ResourceButton({
-  label,
-  target,
-  onNavigate,
-}: {
-  label: string
-  target: DetailTarget
-  onNavigate?: (target: DetailTarget) => void
-}) {
-  return (
-    <button
-      type="button"
-      disabled={!onNavigate}
-      onClick={() => onNavigate?.(target)}
-      className="inline-flex items-center gap-1 font-mono text-primary disabled:text-secondary"
-    >
-      {label}
-      {onNavigate && <ArrowUpRight className="h-3 w-3" />}
-    </button>
-  )
 }
 
 export function RbacOverview({

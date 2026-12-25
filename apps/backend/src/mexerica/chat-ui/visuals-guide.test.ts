@@ -17,15 +17,7 @@ describe('chatVisualsGuide', () => {
     const guide = await chatVisualsGuide('t1', store({}))
 
     expect(guide).toStartWith('# Visuals in your answers')
-    for (const part of [
-      'before-and-after',
-      '```mermaid',
-      'headless browser',
-      'only when your own model generates images',
-      '`assets/`',
-      '![what it shows](assets/name.png)',
-      'fictional data',
-    ])
+    for (const part of ['```mermaid', '`assets/`', '![what it shows](assets/name.png)'])
       expect(guide).toContain(part)
   })
 

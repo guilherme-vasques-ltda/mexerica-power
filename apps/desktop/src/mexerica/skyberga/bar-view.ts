@@ -228,9 +228,8 @@ export function barView(input: BarInput): BarView {
   const who = phase === 'speaking' ? 'model' : 'user'
   const said = phase === 'speaking' || phase === 'listening' ? live?.captions[who] : null
   const onAir = { mic: sending(live, 'mic'), screen: sending(live, 'screen') }
-  // It goes on until told to stop, and “say stop” only holds while something is listening.
+  // It goes on until told to stop, so the bar says how. What is said to Live does not pause it.
   const goesOn = part.running === true && update.hold
-  const spoken = goesOn && onAir.mic
   const short = ending
     ? ending.count > 1
       ? say('Items: {count}', { count: String(ending.count) })
@@ -252,7 +251,7 @@ export function barView(input: BarInput): BarView {
       ? ({ mascot: 'precisa-resposta', tone: 'attention', running: false, detail: null } as const)
       : {}),
     ...(results.length ? { detail: null, ...(toClose && { tone: 'warning' }) } : {}),
-    ...(goesOn && !spoken ? { detail: say('Esc twice pauses. Stop ends it.') } : {}),
+    ...(goesOn ? { detail: say('Esc twice pauses. Stop ends it.') } : {}),
     ...(needs
       ? {
           mascot: 'precisa-resposta',
@@ -261,12 +260,7 @@ export function barView(input: BarInput): BarView {
           detail: needs === missed && expired ? null : needs,
         }
       : {}),
-    title:
-      needs || ending
-        ? short
-        : spoken
-          ? say('{action}… say “stop”', { action: part.title })
-          : part.title,
+    title: needs || ending ? short : part.title,
     short,
     onAir,
     left: snapshot?.state === 'paused_human' ? jobLeft(update.job, language) : null,

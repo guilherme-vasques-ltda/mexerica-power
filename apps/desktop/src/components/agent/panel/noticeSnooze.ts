@@ -56,8 +56,6 @@ export function noticeSnooze(key: string, worseBy: number) {
   }
 
   return {
-    covers,
-    dismissal,
     /** Whether this computer's warning is still put away at this reading. */
     snoozed: (deviceId: string, percent: number, now = Date.now()) =>
       covers(all()[deviceId], percent, now),

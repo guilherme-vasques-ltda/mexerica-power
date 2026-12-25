@@ -1,10 +1,6 @@
-// Reading the copies (MEP-1305), and nothing else: the rounds of a folder and a copy by its sha.
-// Nothing here writes, so other views (the changes panel, MEP-1381) can read the same vault.
+// Reading the rounds of a folder's vault (MEP-1305), and nothing else: nothing here writes.
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
-
-import { LIMITS } from './limits.ts'
-import { readBlob } from './store.ts'
 
 import type { CheckpointRecord } from './types.ts'
 
@@ -37,18 +33,3 @@ export async function readTurns(vault: string) {
 
   return turns.sort((a, b) => a.record.endedAt - b.record.endedAt)
 }
-
-/** The round a conversation's prompt started, by the key the server gave it. */
-export async function findTurn(vault: string, sessionId: string, turnKey: string) {
-  return (await readTurns(vault)).find(
-    ({ record }) => record.sessionId === sessionId && record.turnKey === turnKey,
-  )?.record
-}
-
-/** A conversation's last round in this folder. */
-export async function latestTurn(vault: string, sessionId: string) {
-  return (await readTurns(vault)).findLast(({ record }) => record.sessionId === sessionId)?.record
-}
-
-/** A copy by its sha, at most 5 MB, checked against the sha as it is read. */
-export const readCopy = (vault: string, hash: string) => readBlob(vault, hash, LIMITS.fileBytes)

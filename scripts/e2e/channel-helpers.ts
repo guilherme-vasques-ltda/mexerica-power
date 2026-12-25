@@ -1,12 +1,33 @@
 // Helpers for the scenarios about a Bot reading its chat, shared with scenario files in ./channel.
 import { randomUUID } from 'node:crypto'
 
+import { agentLog } from './agent-log.ts'
 import { forgetComputer } from './computer-scenarios.ts'
 import { artifacts } from './processes.ts'
 import { openComputers, pickInRow, settingButton } from './ui.ts'
 
 import type { Stack } from './stack.ts'
 import type { Locator, Page } from 'playwright-core'
+
+/** Posts `text` in the Bot's chat as the person, as the composer does. */
+export function poster(stack: Stack) {
+  const channelId = agentLog(stack).find((entry) => entry.event === 'channel')?.detail
+
+  if (!channelId) throw new Error('The Bot has not answered in its chat yet')
+
+  return async (text: string) => {
+    const response = await fetch(
+      `${stack.apiUrl}/agent/conversations/${channelId}/channel-messages`,
+      {
+        method: 'POST',
+        headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ teamId: stack.teamId, text }),
+      },
+    )
+
+    if (!response.ok) throw new Error(`Posting failed: ${String(response.status)}`)
+  }
+}
 
 const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString()
 

@@ -13,7 +13,7 @@ import type {
   GithubMergeMethod,
   GithubPullRef,
   GithubReviewEvent,
-} from '../src/types/github-pr-detail.ts'
+} from '../shared/types/github-pr-detail.ts'
 import type { WebContents } from 'electron'
 
 // Pull request writes run through the user's own `gh` login, so GitHub records

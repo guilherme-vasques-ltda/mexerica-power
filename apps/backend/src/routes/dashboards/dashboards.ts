@@ -32,10 +32,6 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 import type { NuphosDashboard, DashboardTimeRange } from '@/models'
 import type { Hono } from 'hono'
 
-// ---------------------------------------------------------------------------
-// Dashboards
-// ---------------------------------------------------------------------------
-
 const paramsSchema = z
   .object({
     periodStart: z.string().datetime(),

@@ -67,9 +67,12 @@ export function useQuickTasks(
     if (!saving.current) void saveLine()
   }
 
-  /** A retry saved this change: its text leaves the field. */
+  /** A retry saved this change: its text leaves the field. False if it is not from here. */
   function confirm(id: string) {
-    if (returned === id) change({ text: '' })
+    if (returned !== id) return false
+    change({ text: '' })
+
+    return true
   }
 
   return {

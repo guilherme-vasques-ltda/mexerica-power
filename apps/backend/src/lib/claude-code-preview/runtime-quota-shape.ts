@@ -32,9 +32,6 @@ export type RuntimeQuota = {
   sharesQuotaWith?: { runtimeId: string; label: string }[]
 }
 
-/** 16-hex keys came from computers that named the person, not the quota, so they are dropped. */
-export const ACCOUNT_KEY = /^[0-9a-f]{20}$/u
-
 /** Names, on each quota, the other listed agents signed in to the same account.
  *  An agent on a computer reports its account with its presence, not its reading. */
 export function withSharedQuota(
@@ -110,6 +107,24 @@ export function unavailable(
     available: false,
     reason,
     windows: [],
+  }
+}
+
+/** A reading with its windows, or the reason it has none. */
+export function quotaOf(
+  instance: RuntimeInstance,
+  fetchedAt: string,
+  windows: RuntimeQuotaWindow[],
+  plan?: string | null,
+): RuntimeQuota {
+  return {
+    runtimeId: instance.id,
+    provider: instance.provider,
+    fetchedAt,
+    available: windows.length > 0,
+    ...(windows.length ? {} : { reason: 'No usage windows reported' }),
+    ...(plan ? { plan } : {}),
+    windows,
   }
 }
 

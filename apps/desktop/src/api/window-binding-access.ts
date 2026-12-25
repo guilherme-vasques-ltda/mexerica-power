@@ -1,5 +1,5 @@
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
 import type { TeamShareDefault } from '../lib/bindingShare.ts'
-import type { BindingAccess } from '../types/k8s-core.ts'
 import type { AtlasTeam } from '../types/team.ts'
 
 export type WindowBindingAccessApi = {

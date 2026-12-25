@@ -25,6 +25,7 @@ import kotlinx.coroutines.CancellationException
 import ai.nuphos.android.session.ChatSession
 import ai.nuphos.android.session.OpenQuestions
 import ai.nuphos.android.ui.chats.BotQuestionCard
+import ai.nuphos.android.ui.chats.KeepAnswer
 import ai.nuphos.android.ui.chats.rememberQuestionConnect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -71,6 +72,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,6 +112,8 @@ internal fun TaskSummarySheet(
     val scope = rememberCoroutineScope()
     val connect = rememberQuestionConnect(inbox, allowed)
     var selectedId by remember(session) { mutableStateOf<String?>(null) }
+    // The card leaves while its answer is sent; refused, opening it again finds it as it was filled in.
+    val forms = rememberSaveableStateHolder()
     var attempted by remember(inbox) { mutableStateOf(false) }
     var triggers by remember(inbox) { mutableStateOf<List<ConversationTrigger>?>(null) }
     var triggersFailed by remember(inbox) { mutableStateOf(false) }
@@ -212,7 +216,7 @@ internal fun TaskSummarySheet(
             }
             if (selected != null) {
                 key(selected.id) {
-                    ai.nuphos.android.mexerica.MexericaChatSettingsHost(session.teamId, allowed) { BotQuestionCard(
+                    ai.nuphos.android.mexerica.MexericaChatSettingsHost(session.teamId, allowed) { forms.KeepAnswer(selected) { BotQuestionCard(
                         selected,
                         showsFrom = selected.sessionId != session.sessionId,
                         onOpen = { onOpen(selected.sessionId) },
@@ -221,7 +225,7 @@ internal fun TaskSummarySheet(
                         failure = inbox.failures[selected.id],
                         onConnect = { connect(selected) },
                         questions = inbox, allowed = allowed,
-                    ) }
+                    ) } }
                 }
             } else {
                 lead?.invoke()

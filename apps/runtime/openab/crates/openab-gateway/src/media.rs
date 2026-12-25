@@ -67,6 +67,86 @@ pub fn is_text_extension(filename: &str) -> bool {
     TEXT_EXTS.contains(&ext.as_str())
 }
 
+/// Why a download was refused: the size known so far and the attachment status text.
+pub type Refusal = (u64, String);
+
+fn check_size(size: u64, max: u64) -> Result<(), Refusal> {
+    if size > max {
+        let reason = format!(
+            "size exceeded: {} exceeds {}",
+            format_bytes(size),
+            format_bytes(max)
+        );
+        return Err((size, reason));
+    }
+    Ok(())
+}
+
+/// Send a download request and refuse any non-success status.
+pub async fn open_download(request: reqwest::RequestBuilder) -> Result<reqwest::Response, Refusal> {
+    let resp = request.send().await.map_err(|e| {
+        tracing::warn!(error = %e, "media download request failed");
+        (0, "download failed: network error".to_string())
+    })?;
+    check_status(resp)
+}
+
+pub fn check_status(resp: reqwest::Response) -> Result<reqwest::Response, Refusal> {
+    if resp.status().is_success() {
+        Ok(resp)
+    } else {
+        Err((
+            0,
+            format!("download failed: HTTP {}", resp.status().as_u16()),
+        ))
+    }
+}
+
+/// Refuse an oversized body before buffering it, when the server announces its length.
+fn check_content_length(resp: &reqwest::Response, max: u64) -> Result<(), Refusal> {
+    let length = resp.headers().get(reqwest::header::CONTENT_LENGTH);
+    match length.map(|cl| cl.to_str().unwrap_or("0").parse::<u64>()) {
+        Some(Ok(size)) => check_size(size, max),
+        _ => Ok(()),
+    }
+}
+
+/// Read a body of at most `max` bytes. Content-Length may be absent or wrong, so the
+/// real size is checked too.
+pub async fn read_limited(resp: reqwest::Response, max: u64) -> Result<axum::body::Bytes, Refusal> {
+    check_content_length(&resp, max)?;
+    let bytes = resp.bytes().await.map_err(body_read_error)?;
+    check_size(bytes.len() as u64, max)?;
+    Ok(bytes)
+}
+
+/// Like [`read_limited`], but stops reading as soon as the body passes `max`.
+pub async fn read_limited_chunks(
+    mut resp: reqwest::Response,
+    max: u64,
+) -> Result<Vec<u8>, Refusal> {
+    check_content_length(&resp, max)?;
+    let mut body = Vec::new();
+    while let Some(chunk) = resp.chunk().await.map_err(body_read_error)? {
+        body.extend_from_slice(&chunk);
+        check_size(body.len() as u64, max)?;
+    }
+    Ok(body)
+}
+
+fn body_read_error(e: reqwest::Error) -> Refusal {
+    tracing::warn!(error = %e, "media download body read failed");
+    (0, "download failed: body read error".to_string())
+}
+
+/// [`open_download`] followed by [`read_limited`].
+pub async fn fetch_limited(
+    request: reqwest::RequestBuilder,
+    max: u64,
+) -> Result<axum::body::Bytes, Refusal> {
+    read_limited(open_download(request).await?, max).await
+}
+
 /// Format a byte count as a human-readable string (B / KB / MB).
 pub fn format_bytes(n: u64) -> String {
     if n >= 1024 * 1024 {

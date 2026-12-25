@@ -162,7 +162,6 @@ fun MexericaTowerPage(
                     }
                 }
 
-                // Berga hero + live status card
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,

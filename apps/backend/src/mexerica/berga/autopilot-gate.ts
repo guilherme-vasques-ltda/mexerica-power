@@ -18,11 +18,6 @@ import type { LiveState } from './autopilot-live-state'
 import type { Scope } from './proposal-store'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 
-export { buildExcerpt, inspectInterruption, isVerifiedOwnerHumanMessage } from './autopilot-excerpt'
-export { inspectActiveRuns, inspectQueueState } from './autopilot-live-state'
-export type { ExcerptLine, InterruptedReason } from './autopilot-excerpt'
-export type { LiveState } from './autopilot-live-state'
-
 export const MIN_IDLE_MS = 3 * 60_000
 export const MAX_AGE_MS = 7 * 24 * 60 * 60_000
 export const MAX_CANDIDATES = 3

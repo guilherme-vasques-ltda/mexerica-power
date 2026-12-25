@@ -31,19 +31,20 @@ export function querySourceType(
   return 'unknown'
 }
 
+const datasetsWithQuery = (dataSets: RawDataSet[] | undefined) =>
+  (dataSets ?? []).filter(
+    (dataset): dataset is RawDataSet & { timeSeriesQuery: RawTimeSeriesQuery } =>
+      !!dataset.timeSeriesQuery,
+  )
+
 export function widgetQueries(widget: RawWidget): WidgetQueryEntry[] {
   if (widget.xyChart) {
-    return (widget.xyChart.dataSets ?? [])
-      .filter(
-        (dataset): dataset is RawDataSet & { timeSeriesQuery: RawTimeSeriesQuery } =>
-          !!dataset.timeSeriesQuery,
-      )
-      .map((dataset) => ({
-        query: dataset.timeSeriesQuery,
-        legendTemplate: dataset.legendTemplate,
-        minAlignmentPeriod: dataset.minAlignmentPeriod,
-        plotType: dataset.plotType,
-      }))
+    return datasetsWithQuery(widget.xyChart.dataSets).map((dataset) => ({
+      query: dataset.timeSeriesQuery,
+      legendTemplate: dataset.legendTemplate,
+      minAlignmentPeriod: dataset.minAlignmentPeriod,
+      plotType: dataset.plotType,
+    }))
   }
   if (widget.scorecard?.timeSeriesQuery) {
     return [
@@ -55,28 +56,18 @@ export function widgetQueries(widget: RawWidget): WidgetQueryEntry[] {
     ]
   }
   if (widget.timeSeriesTable) {
-    return (widget.timeSeriesTable.dataSets ?? [])
-      .filter(
-        (dataset): dataset is RawDataSet & { timeSeriesQuery: RawTimeSeriesQuery } =>
-          !!dataset.timeSeriesQuery,
-      )
-      .map((dataset) => ({
-        query: dataset.timeSeriesQuery,
-        legendTemplate: dataset.tableTemplate,
-        minAlignmentPeriod: dataset.minAlignmentPeriod,
-      }))
+    return datasetsWithQuery(widget.timeSeriesTable.dataSets).map((dataset) => ({
+      query: dataset.timeSeriesQuery,
+      legendTemplate: dataset.tableTemplate,
+      minAlignmentPeriod: dataset.minAlignmentPeriod,
+    }))
   }
   if (widget.pieChart) {
-    return (widget.pieChart.dataSets ?? [])
-      .filter(
-        (dataset): dataset is RawDataSet & { timeSeriesQuery: RawTimeSeriesQuery } =>
-          !!dataset.timeSeriesQuery,
-      )
-      .map((dataset) => ({
-        query: dataset.timeSeriesQuery,
-        legendTemplate: dataset.sliceNameTemplate,
-        minAlignmentPeriod: dataset.minAlignmentPeriod,
-      }))
+    return datasetsWithQuery(widget.pieChart.dataSets).map((dataset) => ({
+      query: dataset.timeSeriesQuery,
+      legendTemplate: dataset.sliceNameTemplate,
+      minAlignmentPeriod: dataset.minAlignmentPeriod,
+    }))
   }
 
   return []

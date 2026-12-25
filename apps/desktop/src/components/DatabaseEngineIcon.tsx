@@ -38,10 +38,7 @@ export function DatabaseEngineIcon({ engine, className }: Props) {
       title={databaseEngineLabel(engine)}
       className={`${className ?? 'h-8 w-8'} flex shrink-0 items-center justify-center rounded-lg bg-surface-muted`}
     >
-      <DatabaseEngineGlyph
-        engine={engine}
-        className={className === 'h-10 w-10' ? 'h-5 w-5' : 'h-4 w-4'}
-      />
+      <DatabaseEngineGlyph engine={engine} className="h-4 w-4" />
     </div>
   )
 }

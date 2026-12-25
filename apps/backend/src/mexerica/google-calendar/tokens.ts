@@ -20,7 +20,6 @@ const WAIT_TOTAL_MS = 5_000
 export type TokenDeps = {
   fetch?: GoogleFetch
   now?: () => number
-  sleep?: (ms: number) => Promise<void>
 }
 
 export const reconnect = () =>
@@ -62,7 +61,6 @@ export async function accessTokenFor(
   deps: TokenDeps = {},
 ): Promise<string> {
   const now = () => deps.now?.() ?? Date.now()
-  const sleep = deps.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)))
   const waitUntil = now() + WAIT_TOTAL_MS
 
   for (;;) {
@@ -90,7 +88,7 @@ export async function accessTokenFor(
 
     if (leased.modifiedCount === 0) {
       if (now() >= waitUntil) throw busy()
-      await sleep(WAIT_STEP_MS)
+      await Bun.sleep(WAIT_STEP_MS)
       continue
     }
     let next: GoogleCalendarGrant

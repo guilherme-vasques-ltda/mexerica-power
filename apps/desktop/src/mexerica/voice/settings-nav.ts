@@ -1,9 +1,10 @@
 import { AudioLines } from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
+import { addAccountSetting } from '../settings/account-setting.ts'
 
-import type { VoiceCapabilities } from './contract'
 import type { SettingsNavGroup } from '../../views/settings/settingsNav'
+import type { VoiceCapabilities } from './contract'
 
 export const VOICE_SETTINGS_SECTION = 'account.voice'
 
@@ -15,20 +16,10 @@ export function withVoiceSettings(
 ): SettingsNavGroup[] {
   if (!voice && !savedKeys) return groups
 
-  return groups.map((group) =>
-    group.items.some((item) => item.key === 'account.profile')
-      ? {
-          ...group,
-          items: [
-            ...group.items,
-            {
-              key: VOICE_SETTINGS_SECTION,
-              label: t('Voice'),
-              icon: AudioLines,
-              keywords: [t('Voice call'), t('Read aloud'), 'voice', 'speech'],
-            },
-          ],
-        }
-      : group,
-  )
+  return addAccountSetting(groups, {
+    key: VOICE_SETTINGS_SECTION,
+    label: t('Voice'),
+    icon: AudioLines,
+    keywords: [t('Voice call'), t('Read aloud'), 'voice', 'speech'],
+  })
 }

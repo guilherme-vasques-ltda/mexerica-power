@@ -68,10 +68,13 @@ const coded = (code: string) =>
 
 /** A failure the person can act on, in their language, shown like a server error. */
 function explained(err: unknown, voice: VoiceCapabilities | null): unknown {
-  const text = voiceToTextFailure(parseAtlasError(err).code, voice)
+  const { code: details } = parseAtlasError(err)
+  const text = voiceToTextFailure(details, voice)
 
   return text
-    ? new Error(`__ATLAS_API_ERROR__${JSON.stringify({ message: text, code: 'voice_to_text' })}`)
+    ? new Error(
+        `__ATLAS_API_ERROR__${JSON.stringify({ message: text, code: 'voice_to_text', details })}`,
+      )
     : err
 }
 

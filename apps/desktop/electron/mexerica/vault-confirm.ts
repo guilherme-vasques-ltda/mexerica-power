@@ -179,7 +179,6 @@ export function vaultGate<A extends Who = SignedIn>(d: VaultGateDeps<A>) {
   }
 
   return {
-    account: d.account,
     require,
     beforeShow: (sender: number, name: string) => require(sender, d.words.show(name)),
     /** Saving or sharing `name` for exactly `ids`: asks only when a device gets it anew. */

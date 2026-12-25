@@ -12,9 +12,8 @@ import type { TranscriptionPreference } from './preferences'
 export async function assertMeetingTranscription(
   userId: string,
   read: (userId: string) => Promise<TranscriptionPreference> = preferenceOf,
-  enabled = config.mexericaTranscription.enabled,
 ): Promise<void> {
-  if (!enabled) return
+  if (!config.mexericaTranscription.enabled) return
   if (!(await read(userId)).sources.meetings) {
     throw new AppError(
       403,

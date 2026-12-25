@@ -7,8 +7,8 @@ import {
   groupJournalEvents,
   journalReasoningText,
   parseToolOutputPreview,
-  reasoningByToolCall,
 } from './journalEvent.ts'
+import { reasoningByToolCall } from './journalEventText.ts'
 
 import type { AgentJournalEvent } from '../api.ts'
 

@@ -1,7 +1,5 @@
 // A Bot's owner rewrites its instructions in Edit Bot's Advanced page, saved with the rest.
-import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
-
+import { inDatabase } from '../database.ts'
 import { artifacts, until } from '../processes.ts'
 import { setBotDetails } from '../ui.ts'
 
@@ -9,7 +7,6 @@ import type { Stack } from '../stack.ts'
 import type { Scenario } from '../ui.ts'
 import type { Page } from 'playwright-core'
 
-const BACKEND_DIR = resolve(import.meta.dirname, '../../../apps/backend')
 const NAME = 'Instructions Bot'
 const LONG = Array.from(
   { length: 30 },
@@ -20,26 +17,11 @@ const details = (page: Page) => page.getByRole('complementary', { name: 'Bot det
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Edit Bot' })
 const field = (page: Page) => dialog(page).getByRole('textbox', { name: /^Instructions/ })
 
-/** Runs a script against the E2E database and returns what it printed. */
-function mongo(stack: Stack, script: string, ...args: string[]): string {
-  return execFileSync('bun', ['-e', script, stack.mongoUri, ...args], {
-    cwd: BACKEND_DIR,
-    timeout: 10_000,
-  })
-    .toString()
-    .trim()
-}
-
 const stored = (stack: Stack, sessionId: string) =>
-  mongo(
-    stack,
-    `
-    import { MongoClient } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    const bot = await client.db('nuphos_e2e').collection('agent_conversations')
-      .findOne({ sessionId: process.argv[2] })
-    console.log(JSON.stringify(bot?.instructions ?? null))
-    await client.close()`,
+  inDatabase(
+    stack.mongoUri,
+    `const bot = await db.collection('agent_conversations').findOne({ sessionId: process.argv[2] })
+    console.log(JSON.stringify(bot?.instructions ?? null))`,
     sessionId,
   )
 

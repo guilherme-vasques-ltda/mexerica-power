@@ -1,9 +1,7 @@
 // The member's own Personal Credentials in the composer's selector (#3743).
-import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
-
 import { agentLog } from './agent-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
+import { inDatabase } from './database.ts'
 import { askOverMcp, mcp, prompt } from './mcp-scenarios.ts'
 import { artifacts, until } from './processes.ts'
 import { newTask, send } from './ui.ts'
@@ -12,29 +10,10 @@ import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
 
-const BACKEND_DIR = resolve(import.meta.dirname, '../../apps/backend')
-
-/** Runs `script` against the database; it reads its arguments from process.argv. */
-export function inDatabase(stack: Stack, script: string, ...args: string[]): string {
-  const run = `
-    import { MongoClient } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    const db = client.db('nuphos_e2e')
-    ${script}
-    await client.close()`
-
-  return execFileSync('bun', ['-e', run, stack.mongoUri, ...args], {
-    cwd: BACKEND_DIR,
-    timeout: 10_000,
-  })
-    .toString()
-    .trim()
-}
-
 /** The newest conversation's own Personal Credential selection, as the turn's listing reads it. */
 const selected = (stack: Stack, userId: string) =>
   inDatabase(
-    stack,
+    stack.mongoUri,
     `const conversation = await db.collection('agent_conversations')
       .find({ userId: process.argv[2] }).sort({ updatedAt: -1 }).limit(1).next()
     console.log(JSON.stringify(conversation?.credentialAccess?.personalCredentialIds ?? null))`,
@@ -81,7 +60,7 @@ export const personalCredentialScenarios: Scenario[] = [
 
       // The Google OAuth consent can't run here, so the grant it stores is written directly.
       inDatabase(
-        stack,
+        stack.mongoUri,
         `await db.collection('personal_credentials').insertOne({
           userId: process.argv[2], provider: 'google-calendar', providerUserId: 'e2e-google',
           login: process.argv[4], teamId: process.argv[3], encryptedRefreshToken: null,
@@ -133,7 +112,7 @@ export const personalCredentialScenarios: Scenario[] = [
         // A conversation with no list keeps its reach. Desktop stores one with every message, so
         // the list is removed and a Trigger, which leaves the selection as it is, runs the turn.
         const sessionId = inDatabase(
-          stack,
+          stack.mongoUri,
           `const c = await db.collection('agent_conversations')
             .find({ userId: process.argv[2] }).sort({ updatedAt: -1 }).limit(1).next()
           console.log(c.sessionId)`,
@@ -150,7 +129,7 @@ export const personalCredentialScenarios: Scenario[] = [
 
         triggerId = (created.body as { id: string }).id
         inDatabase(
-          stack,
+          stack.mongoUri,
           `await db.collection('agent_conversations').updateOne({ sessionId: process.argv[2] }, {
             $unset: { 'credentialAccess.personalCredentialIds': '' },
           })`,
@@ -168,7 +147,7 @@ export const personalCredentialScenarios: Scenario[] = [
       } finally {
         if (triggerId) await owner('DELETE', `/agent/triggers/${triggerId}?teamId=${stack.teamId}`)
         inDatabase(
-          stack,
+          stack.mongoUri,
           `await db.collection('personal_credentials').deleteMany({ login: process.argv[2] })`,
           login,
         )
@@ -187,7 +166,7 @@ export const personalCredentialScenarios: Scenario[] = [
       const marker = 'E2E_DELIVERY:personal-unset'
 
       inDatabase(
-        stack,
+        stack.mongoUri,
         `await db.collection('personal_credentials').insertOne({
           userId: process.argv[2], provider: 'google-calendar', providerUserId: 'e2e-google-unset',
           login: process.argv[4], teamId: process.argv[3], encryptedRefreshToken: null,
@@ -201,7 +180,7 @@ export const personalCredentialScenarios: Scenario[] = [
       try {
         const taskId = await askOverMcp(mcp(owner).tool, stack.teamId, marker)
         const unset = inDatabase(
-          stack,
+          stack.mongoUri,
           `const conversations = db.collection('agent_conversations')
           const result = await conversations.updateOne(
             { sessionId: process.argv[2] },
@@ -235,7 +214,7 @@ export const personalCredentialScenarios: Scenario[] = [
         await page.keyboard.press('Escape')
       } finally {
         inDatabase(
-          stack,
+          stack.mongoUri,
           `await db.collection('personal_credentials').deleteMany({ login: process.argv[2] })`,
           login,
         )

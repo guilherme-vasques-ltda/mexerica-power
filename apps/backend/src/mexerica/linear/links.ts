@@ -6,7 +6,6 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
-import { getConversationBySessionId } from '@/lib/agent/db'
 import { storeResource } from '@/lib/agent/db/resource-links'
 import { AppError } from '@/lib/errors'
 import { personalCredentials } from '@/models'
@@ -386,7 +385,6 @@ export async function savePrItemLink(input: {
   url: string
   provider: 'github' | 'gitlab' | 'url'
   attachmentId: string | null
-  title?: string
   now?: number
 }): Promise<LinearItemLink> {
   await ready()
@@ -551,11 +549,6 @@ export async function linkConversationResource(
     },
     resource,
   )
-}
-
-/** For tests and callers that already have a conversation id. */
-export async function conversationById(sessionId: string) {
-  return getConversationBySessionId(sessionId)
 }
 
 /** Closes the old Linear proxy while native Linear is enabled. */

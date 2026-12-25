@@ -29,11 +29,10 @@ function cursorKind(part: string | undefined): AuditEventKind | '' {
   return found ?? ''
 }
 
-/** Accepts both the old agent-only ts~id cursor and the mixed ts~kind~id cursor. */
+/** Reads the mixed ts~kind~id cursor. */
 export function parseAuditEventCursor(raw: string): AuditEventCursor {
   const parts = raw.split('~')
-  const [ts, kindPart, idPart]: [string | undefined, AuditEventKind | '', string | undefined] =
-    parts.length === 2 ? [parts[0], 'agent', parts[1]] : [parts[0], cursorKind(parts[1]), parts[2]]
+  const [ts, kindPart, idPart] = [parts[0], cursorKind(parts[1]), parts[2]]
 
   if (!ts || Number.isNaN(Date.parse(ts)) || !idPart || !ObjectId.isValid(idPart) || !kindPart) {
     throw new AppError(400, 'invalid_request', 'malformed cursor')

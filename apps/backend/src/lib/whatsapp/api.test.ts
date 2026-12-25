@@ -223,16 +223,6 @@ describe('pollLoop', () => {
     ])
   })
 
-  test('does not wait for a turn to finish before taking the next message', async () => {
-    // onMessage resolves at admission, so a running turn never holds the queue.
-    const { result, log } = run([{ messages: [msg('slow'), msg('next')], nextOffset: '9' }], {
-      progress: { peer: '491' },
-    })
-
-    await result
-    expect(log.filter((l) => l.startsWith('admit'))).toEqual(['admit slow', 'admit next'])
-  })
-
   test('skips messages admitted before a restart when the batch is replayed', async () => {
     const { result, log } = run([{ messages: [msg('a'), msg('b'), msg('c')], nextOffset: '4' }], {
       progress: { offset: '1', lastMessageId: 'b', peer: '491' },

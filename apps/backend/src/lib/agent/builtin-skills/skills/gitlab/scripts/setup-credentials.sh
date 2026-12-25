@@ -63,31 +63,20 @@ token_response="$(curl -fsSL \
   -H @<(printf 'Authorization: Bearer %s\n' "$NUPHOS_TOKEN") \
   "${base%/}/teams/$team_id/gitlab-bindings/$binding_id/token")"
 
-token="$(printf '%s' "$token_response" | python3 -c '
+# One field of the answer; without a default, a missing field is an error.
+json_field() {
+  printf '%s' "$token_response" | python3 -c '
 import json, sys
-data = json.load(sys.stdin)
-print(data["token"])
-')"
-host_url="$(printf '%s' "$token_response" | python3 -c '
-import json, sys
-data = json.load(sys.stdin)
-print(data["hostUrl"])
-')"
-expires_at="$(printf '%s' "$token_response" | python3 -c '
-import json, sys
-data = json.load(sys.stdin)
-print(data.get("expiresAt", ""))
-')"
-username="$(printf '%s' "$token_response" | python3 -c '
-import json, sys
-data = json.load(sys.stdin)
-print(data.get("username", ""))
-')"
-scope="$(printf '%s' "$token_response" | python3 -c '
-import json, sys
-data = json.load(sys.stdin)
-print(data.get("scope", ""))
-')"
+data, key, *default = json.load(sys.stdin), *sys.argv[1:]
+print(data.get(key, default[0]) if default else data[key])
+' "$@"
+}
+
+token="$(json_field token)"
+host_url="$(json_field hostUrl)"
+expires_at="$(json_field expiresAt '')"
+username="$(json_field username '')"
+scope="$(json_field scope '')"
 
 if [ -z "$token" ] || [ -z "$host_url" ]; then
   echo "Nuphos backend returned no token" >&2

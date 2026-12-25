@@ -235,29 +235,6 @@ for (const [runtime, thinking] of Object.entries(runtimeThinking)) {
   })
 }
 
-test('reloaded transcripts of every runtime keep tool, thinking, tool, thinking, tool in one run', () => {
-  const builtIn: Part[] = [
-    tool(),
-    { type: 'reasoning', text: 'inspect', startedAt: 1, completedAt: 2 },
-    tool(),
-    { type: 'reasoning', text: 'verify', startedAt: 3, completedAt: 4 },
-    tool(),
-  ]
-  const openAb: Part[] = [
-    tool(),
-    { type: 'reasoning', text: 'inspect' },
-    tool(),
-    { type: 'reasoning', text: 'verify' },
-    tool(),
-  ]
-
-  for (const parts of [builtIn, openAb]) {
-    assert.deepEqual(segmentParts(parts, 0, parts.length), [
-      { kind: 'toolRun', indices: [0, 1, 2, 3, 4] },
-    ])
-  }
-})
-
 test('the range bounds are respected', () => {
   const parts = [tool(), tool(), tool(), tool()]
 

@@ -17,13 +17,10 @@ export const AKS_API_VERSION = '2024-05-01'
 const SUBSCRIPTION_API_VERSION = '2022-12-01'
 const ARM_SCOPE = 'https://management.azure.com/.default'
 
-export const GRAPH_SCOPE = 'https://graph.microsoft.com/.default'
 export const ROLE_ASSIGNMENT_API_VERSION = '2022-04-01'
-export const AUTH_PERMISSIONS_API_VERSION = '2022-04-01'
 const TOKEN_READ_TIMEOUT_MS = 20_000
 
 export const ARM_READ_TIMEOUT_MS = 30_000
-export const GRAPH_READ_TIMEOUT_MS = 20_000
 
 /** GUID shape shared by tenant / client / subscription ids. */
 export const AZURE_GUID_PATTERN =
@@ -88,7 +85,6 @@ export function azureOidcInfo(teamId: string): {
 export async function assumeAzureViaOidc(
   identity: AzureIdentity,
   teamId: string,
-  scope: string = ARM_SCOPE,
 ): Promise<AzureHandle> {
   if (!azureOidcConfigured()) {
     throw new AppError(
@@ -101,7 +97,7 @@ export async function assumeAzureViaOidc(
   const body = new URLSearchParams({
     grant_type: 'client_credentials',
     client_id: identity.clientId,
-    scope,
+    scope: ARM_SCOPE,
     client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
     client_assertion: assertion,
   })
@@ -155,15 +151,12 @@ export async function assumeAzureViaOidc(
 export async function armRequest<T>(
   handle: AzureHandle,
   path: string,
-  opts: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; apiVersion: string; body?: unknown } = {
-    apiVersion: AKS_API_VERSION,
-  },
+  opts: { method?: 'GET' | 'POST'; apiVersion: string },
 ): Promise<T> {
   const url = `${ARM_BASE}${path}${path.includes('?') ? '&' : '?'}api-version=${opts.apiVersion}`
   const r = await fetch(url, {
     method: opts.method ?? 'GET',
     headers: { Authorization: `Bearer ${handle.accessToken}`, 'Content-Type': 'application/json' },
-    ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),
     signal: AbortSignal.timeout(ARM_READ_TIMEOUT_MS),
   })
   const text = await r.text()

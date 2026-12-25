@@ -43,7 +43,7 @@ const plan: RecordPlan = {
   versions: ['permit-v1'],
 }
 
-function fixture(enabled = true) {
+function fixture() {
   const state = {
     time: Date.UTC(2026, 0, 1),
     reads: 0,
@@ -62,7 +62,6 @@ function fixture(enabled = true) {
   }
   const ledger = memoryLedger()
   const adapter = planStatusApproval<string>({
-    enabled,
     now: () => state.time,
     ledger,
     current: async (proof) => {
@@ -105,17 +104,12 @@ function fixture(enabled = true) {
   return { adapter, ledger, state, opened }
 }
 
-test('disabled or unattested calls keep the ordinary approval and cannot start a read', async () => {
-  for (const [enabled, proof] of [
-    [false, 'call-1'],
-    [true, 'unknown-call'],
-  ] as const) {
-    const { adapter, state } = fixture(enabled)
+test('unattested calls keep the ordinary approval and cannot start a read', async () => {
+  const { adapter, state } = fixture()
 
-    expect(await adapter.offer(proof)).toEqual({ kind: 'fallback' })
-    expect(await adapter.read(proof, { planId }, 'unknown')).toEqual({ kind: 'denied' })
-    expect(state.reads).toBe(0)
-  }
+  expect(await adapter.offer('unknown-call')).toEqual({ kind: 'fallback' })
+  expect(await adapter.read('unknown-call', { planId }, 'unknown')).toEqual({ kind: 'denied' })
+  expect(state.reads).toBe(0)
 })
 
 test('only the verified human can consume the wait, and one-off reads release only status', async () => {
@@ -130,7 +124,6 @@ test('only the verified human can consume the wait, and one-off reads release on
   expect(await adapter.decide(login, 'call-1', waitId, 'sevenDays')).toBe(false)
   expect(await adapter.read('call-1', { planId }, waitId)).toEqual({
     kind: 'status',
-    allow: 'allow_once',
     status: { planId, state: 'active', steps: [{ index: 0, status: 'running' }] },
   })
   expect(await adapter.read('call-1', { planId }, waitId)).toEqual({ kind: 'denied' })

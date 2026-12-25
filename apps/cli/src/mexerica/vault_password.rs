@@ -179,7 +179,7 @@ pub(crate) fn derive_key(kind: Kind, secret: &str, salt: &[u8], kdf: &Kdf) -> Re
     Ok(out)
 }
 
-fn field(value: &[u8]) -> Vec<u8> {
+pub(crate) fn field(value: &[u8]) -> Vec<u8> {
     let mut out = (value.len() as u32).to_be_bytes().to_vec();
     out.extend_from_slice(value);
     out

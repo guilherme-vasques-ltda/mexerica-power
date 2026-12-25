@@ -110,6 +110,8 @@ const connections: ManagedConnection[] = [
   },
 ]
 
+const projectBot = 'a-projects-bot'
+
 function setup() {
   const store = memoryStore()
   const prepared: string[] = []
@@ -123,6 +125,7 @@ function setup() {
       store,
       role: (_userId, team) => Promise.resolve(team === teamId ? 'EDITOR' : null),
       ownBot: (_userId, team, bot) => Promise.resolve(team === teamId && bot !== strangerBot),
+      projectBot: (_team, bot) => Promise.resolve(bot === projectBot),
       managedConnections: () => Promise.resolve(connections),
       prepareBot: (_userId, _team, bot) => {
         prepared.push(bot)
@@ -513,4 +516,22 @@ test('a Google Calendar account listed for a Bot is saved through the route by t
   expect((await call('/google-calendar%3Anot-an-id', { mode: 'none', revision: 0 })).status).toBe(
     404,
   )
+})
+
+test('a project’s Bot is offered and given only what the team shares, never the person’s accounts', async () => {
+  const { call, put, store } = setup()
+  const listed = (await (await call(`/${teamId}/bots/${projectBot}/connections`)).json()) as {
+    connections: { connection: string }[]
+  }
+  const all = { mode: 'all', confirmAllActions: true, revision: 0 }
+
+  expect(listed.connections.map(({ connection }) => connection)).toEqual([mcpConnection])
+  for (const own of [dispatchConnection, handoutConnection])
+    expect((await put(own, all, projectBot)).status).toBe(404)
+  expect(store.rows.size).toBe(0)
+  expect((await put(mcpConnection, all, projectBot)).status).toBe(200)
+  expect((await put(dispatchConnection, { mode: 'none', revision: 0 }, projectBot)).status).toBe(
+    200,
+  )
+  expect((await put(dispatchConnection, all)).status).toBe(200)
 })

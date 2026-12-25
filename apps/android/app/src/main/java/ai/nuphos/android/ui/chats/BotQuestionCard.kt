@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -146,6 +147,13 @@ internal fun BotQuestionCard(
         if (failure != null) Text(stringResource(R.string.chats_question_send_failed, failure), Modifier.testTag("bot-question-failure"),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
+}
+
+/** [content], the card of [question], as it was filled in when it last left; an approval's or a secret's starts empty. */
+@Composable
+internal fun SaveableStateHolder.KeepAnswer(question: BotQuestion, content: @Composable () -> Unit) {
+    val key = question.keptUnder
+    if (key == null) content() else SaveableStateProvider(key, content)
 }
 
 /** A Bot's inbox panel shares its height with the Tasks and the keyboard: the card's body is the 14sp secondary text and its pills are 36 high. */

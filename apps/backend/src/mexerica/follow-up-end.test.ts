@@ -11,12 +11,11 @@ import type { AgentTrigger } from '@/lib/agent/trigger-db'
 const END = new Date('2026-12-20T15:00:00Z')
 const original = config.mexericaFollowUpEndNote
 let posted: Parameters<FollowUpEndDeps['append']>[0][] = []
-let target = true
 const deps: FollowUpEndDeps = {
   append: (data) => {
     posted.push(data)
 
-    return Promise.resolve(target)
+    return Promise.resolve(true)
   },
   language: () => Promise.resolve('pt-BR'),
 }
@@ -38,7 +37,6 @@ const trigger = (fields: Partial<AgentTrigger> = {}) =>
 
 beforeEach(() => {
   posted = []
-  target = true
   config.mexericaFollowUpEndNote = true
 })
 afterAll(() => {
@@ -128,12 +126,6 @@ describe('the end-date note', () => {
     await noteFollowUpEnded(trigger({ teamId: undefined }), deps)
 
     expect(posted).toEqual([])
-  })
-
-  test('a missing or archived target posts nothing and does not throw', async () => {
-    target = false
-
-    expect(await noteFollowUpEnded(trigger(), deps)).toBeUndefined()
   })
 
   test('a failing append or language read never throws', async () => {

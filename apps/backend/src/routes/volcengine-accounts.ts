@@ -1,7 +1,6 @@
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
-import { accessView, canUseAllowList, canUseBinding } from '@/lib/byos/access'
 import { newBindingAccess } from '@/lib/byos/initial-access'
 import { volcengineConnectorSchema } from '@/lib/byos/connector-schemas'
 import { appendCheckedBinding } from '@/lib/byos/environment-bindings'
@@ -11,6 +10,7 @@ import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { assertMayBindRole, requireTeamRole } from '@/middleware/auth'
 import { teamByosBindings } from '@/models'
+import { cloudAccountsView } from '@/routes/cloud-accounts-shared'
 import { volcengineAccountScoped } from '@/routes/volcengine-accounts-scoped'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -27,28 +27,14 @@ volcengineAccountsRoutes.get('/oidc-info', (c) => {
 })
 
 // Shared by the list GET below and the aggregated /connectors endpoint.
-export function volcengineAccountsView(
+export const volcengineAccountsView = (
   bindings: VolcengineAccountBinding[] | undefined,
   userId: string,
   teamRole: string,
-) {
-  const isAdmin = teamRole === 'ADMINISTRATOR'
-  const all = bindings ?? []
-  const visibleBindings = isAdmin
-    ? all
-    : all.filter((b) => canUseAllowList(b.access?.memberAllowList, userId))
-
-  return visibleBindings.map((b) => ({
-    accountId: b.id.toHexString(),
-    label: b.label,
+) =>
+  cloudAccountsView(bindings, userId, teamRole, (b) => ({
     roleTrn: b.roleTrn,
-    // The ACL (allow list + updatedAt/updatedBy) is admin-only metadata —
-    // /access is admin-gated, so don't leak it to members in the list.
-    ...(isAdmin ? { access: accessView(b.access) } : {}),
-    canUse: canUseBinding(b.access, userId, teamRole),
-    createdAt: b.createdAt,
   }))
-}
 
 volcengineAccountsRoutes.get('/', async (c) => {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
@@ -78,9 +64,6 @@ volcengineAccountsRoutes.post(
       assertMayBindRole(c, bindings, (b: { roleTrn: string }) => b.roleTrn, roleTrn)
 
     check(bound?.volcengineAccounts ?? [])
-
-    // Refuse before the credential round trips below: a workspace at its
-    // plan's environment limit shouldn't finish a bind it can't keep.
 
     // Fail fast on a missing/incorrect trust policy before storing a dead binding.
     await verifyVolcengineRole(roleTrn, c.get('teamId'))

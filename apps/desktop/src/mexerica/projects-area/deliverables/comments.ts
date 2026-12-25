@@ -1,14 +1,13 @@
 // Comments held by a passage of a deliverable (MEP-1306), as the server sends them and as the app
 // calls them through the same project bridge the deliverables use. Unknown fields are dropped.
-import { getAgentLocale } from '../../../components/agent/panel/textUtils.ts'
-import { parseAtlasError } from '../../../api/errors.ts'
 import { t } from '../../../i18n/index.ts'
+import { ProjectBridgeError, projectRequest as request } from '../project-bridge.ts'
 
-import { DeliverablesError } from './client.ts'
+import { parseSource } from './parse.ts'
+import { sendToBot } from './summary.ts'
 
 import type { CommentAnchor } from '../../../../../../packages/comment-anchor/src/anchor.ts'
-import type { ProjectOperation, ProjectResponse } from '../../projects/contract.ts'
-import type { CommentStatus, DeliverableCommentsOperation, DeliverableSource } from './contract.ts'
+import type { CommentStatus, DeliverableSource } from './contract.ts'
 
 export type CommentReply = {
   id: string
@@ -38,46 +37,9 @@ export type CommentPage = CommentList & { next: number | null }
 /** At most this many pages are read for one deliverable. */
 const MAX_PAGES = 10
 
-type Bridge = { mexericaProjects(team: string, op: ProjectOperation): Promise<ProjectResponse> }
-
-function bridge(): Bridge {
-  const api = window.api as Bridge | undefined
-
-  if (!api || typeof api.mexericaProjects !== 'function')
-    throw new DeliverablesError('Projects unavailable', 0)
-
-  return api
-}
-
-async function request(teamId: string, op: DeliverableCommentsOperation): Promise<unknown> {
-  const response = await bridge().mexericaProjects(teamId, op as ProjectOperation)
-
-  if (!response.ok) {
-    const parsed = parseAtlasError(new Error(response.message))
-
-    throw new DeliverablesError(response.message, response.status, parsed.code)
-  }
-
-  return response.value
-}
-
-function parseAuthor(value: unknown): DeliverableSource | null {
-  const source = value as Partial<DeliverableSource> | null
-
-  if (!source || (source.by !== 'person' && source.by !== 'bot')) return null
-  if (typeof source.userId !== 'string') return null
-
-  return {
-    by: source.by,
-    userId: source.userId,
-    ...(typeof source.botId === 'string' ? { botId: source.botId } : {}),
-    ...(typeof source.sessionId === 'string' ? { sessionId: source.sessionId } : {}),
-  }
-}
-
 function parseReply(value: unknown): CommentReply | null {
   const reply = value as Partial<CommentReply> | null
-  const author = parseAuthor(reply?.author)
+  const author = parseSource(reply?.author)
 
   if (!reply || !author || typeof reply.id !== 'string' || typeof reply.body !== 'string')
     return null
@@ -93,7 +55,7 @@ function parseReply(value: unknown): CommentReply | null {
 /** One comment as the server sent it, or null when it does not fit. */
 export function parseComment(value: unknown): DeliverableComment | null {
   const c = value as Partial<DeliverableComment> | null
-  const author = parseAuthor(c?.author)
+  const author = parseSource(c?.author)
   const anchor = c?.anchor as Partial<CommentAnchor> | undefined
 
   if (
@@ -147,7 +109,7 @@ export function parseCommentList(value: unknown): CommentPage {
 const parseAnswer = (value: unknown): DeliverableComment => {
   const item = parseComment((value as { item?: unknown } | null)?.item)
 
-  if (!item) throw new DeliverablesError('Unexpected comment answer', 0)
+  if (!item) throw new ProjectBridgeError('Unexpected comment answer', 0)
 
   return item
 }
@@ -244,24 +206,5 @@ export async function sendCommentsToBot(
   deliverableId: string,
   open: number,
 ): Promise<void> {
-  const api =
-    typeof window === 'undefined'
-      ? undefined
-      : (window.api as { agentStart?: (args: unknown) => Promise<void> } | undefined)
-
-  if (!api || typeof api.agentStart !== 'function') throw new Error('Chat unavailable')
-
-  await api.agentStart({
-    streamId: crypto.randomUUID(),
-    sessionId,
-    teamId,
-    locale: getAgentLocale(),
-    messages: [
-      {
-        id: crypto.randomUUID(),
-        role: 'user',
-        parts: [{ type: 'text', text: commentsRequest(deliverableId, open) }],
-      },
-    ],
-  })
+  await sendToBot(teamId, sessionId, commentsRequest(deliverableId, open))
 }

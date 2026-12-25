@@ -11,38 +11,11 @@ import { skillPackageDigest, SKILL_SCAN_POLICY } from '@/mexerica/skill-validati
 
 import { safeJoinUnder } from './safe-path'
 
-type InjectableSandbox = {
-  runCommand(
-    command: string,
-    args?: string[],
-  ): Promise<{
-    exitCode?: number
-    stdout?: (...args: unknown[]) => Promise<string>
-    stderr?: (...args: unknown[]) => Promise<string>
-  }>
-  writeFiles(files: { path: string; content: string | Uint8Array | Buffer }[]): Promise<void>
-}
-
 const CODE_SKILLS_DIRECTORY = fileURLToPath(new URL('../builtin-skills/skills', import.meta.url))
 const MERGE_FINGERPRINT_FILE = '.merge-fingerprint'
 
-export async function probeSandboxWorkdir(sandbox: InjectableSandbox): Promise<string> {
-  const result = await sandbox.runCommand('bash', ['-c', 'pwd'])
-  const stdout = result.stdout ? await result.stdout() : ''
-  const workdir = stdout.trim()
-
-  if (!workdir) throw new Error('Failed to probe sandbox working directory')
-
-  return workdir
-}
-
 export function getBuiltinSkillsDirectory(): string {
   return CODE_SKILLS_DIRECTORY
-}
-
-/** @deprecated Use getBuiltinSkillsDirectory */
-export function getCodeSkillsDirectory(): string {
-  return getBuiltinSkillsDirectory()
 }
 
 export async function collectSkillFiles(
@@ -105,29 +78,4 @@ export async function collectApprovedSkillFiles(directory: string) {
   } catch {
     return []
   }
-}
-
-export async function injectSkills(
-  sandbox: InjectableSandbox,
-  skillsDirectory: string,
-  workdir?: string,
-): Promise<{ workdir: string; fileCount: number }> {
-  const resolvedWorkdir = workdir ?? (await probeSandboxWorkdir(sandbox))
-  const files = await collectApprovedSkillFiles(skillsDirectory)
-
-  await sandbox.writeFiles(
-    files.map((file) => ({
-      path: safeJoinUnder(resolvedWorkdir, path.posix.join('skills', file.relPath)),
-      content: file.content,
-    })),
-  )
-
-  return { workdir: resolvedWorkdir, fileCount: files.length }
-}
-
-export async function injectCodeSkills(
-  sandbox: InjectableSandbox,
-  workdir?: string,
-): Promise<{ workdir: string; fileCount: number }> {
-  return injectSkills(sandbox, CODE_SKILLS_DIRECTORY, workdir)
 }

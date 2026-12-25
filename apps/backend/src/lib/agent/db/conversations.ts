@@ -14,6 +14,7 @@ import { initialReadGrants, readableConversationScope } from './access'
 import { recordAgentEvent } from './events'
 import { withLinks } from './resource-links'
 import { agentConversations, agentMessages, withTeamScope } from './shared'
+import { withoutStoredInstructions } from './transcript-tool-output'
 import { initialWatcherIds } from './watch'
 
 import type { ConversationShellInput } from './conversation-shell-input'
@@ -253,10 +254,12 @@ export async function getConversationMessages(
       .limit(options.tail)
       .toArray()
 
-    return docs.reverse()
+    return docs.toReversed().map(withoutStoredInstructions)
   }
 
-  return await agentMessages().find(filter).sort({ index: 1 }).toArray()
+  const docs = await agentMessages().find(filter).sort({ index: 1 }).toArray()
+
+  return docs.map(withoutStoredInstructions)
 }
 
 /** Set or clear (rating null) the viewer's feedback on a message. Message docs

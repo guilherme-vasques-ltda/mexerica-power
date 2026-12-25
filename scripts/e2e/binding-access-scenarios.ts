@@ -83,16 +83,23 @@ export type Flow = Pick<Stack, 'apiUrl' | 'token' | 'teamId' | 'signInCode'>
 
 export type Client = ReturnType<typeof client>
 
-/** Signs a second member in and makes them an admin: admins may use shared bindings, never a private one. */
-export async function joinAsAdmin(
+export async function userId(as: Client): Promise<string> {
+  const me = (await as('GET', '/auth/me')).body as { user?: { id: string }; id?: string }
+
+  return me.user?.id ?? me.id ?? ''
+}
+
+/** Signs another person in; accepting an invitation, they join as an Editor. */
+export async function join(
   stack: Flow,
   owner: Client,
-): Promise<{ member: Client; memberId: string; token: string }> {
-  const email = `e2e-member-${String(Date.now())}@example.com`
+  name: string,
+  email = `e2e-${name}-${String(Date.now())}@example.com`,
+) {
   const anonymous = client(stack.apiUrl, '')
 
   await anonymous('POST', '/auth/email/request-code', { email })
-  await until('the member sign-in code to be logged', async () => stack.signInCode(email))
+  await until(`the ${name} sign-in code to be logged`, async () => stack.signInCode(email))
   const verified = await anonymous('POST', '/auth/email/verify-code', {
     email,
     code: stack.signInCode(email),
@@ -104,10 +111,19 @@ export async function joinAsAdmin(
 
   must(
     (await member('POST', `/invitations/${invitationId}/accept`)).status === 200,
-    'the invitation to be accepted',
+    `the ${name} to accept the invitation`,
   )
-  const me = (await member('GET', '/auth/me')).body as { user?: { id: string }; id?: string }
-  const memberId = me.user?.id ?? me.id ?? ''
+
+  return { member, id: await userId(member), token }
+}
+
+/** Signs a second member in and makes them an admin: admins may use shared bindings, never a private one. */
+export async function joinAsAdmin(
+  stack: Flow,
+  owner: Client,
+  email?: string,
+): Promise<{ member: Client; memberId: string; token: string }> {
+  const { member, id: memberId, token } = await join(stack, owner, 'member', email)
   const promoted = await owner('PATCH', `/teams/${stack.teamId}/members/${memberId}`, {
     role: 'ADMINISTRATOR',
   })
@@ -155,25 +171,22 @@ export async function gitlabBindingId(
 
 // An OAuth-connected GitLab binding starts private to the member who connects it. Another admin
 // can't select it, fetch its token or re-authorize it; the member who connected it can.
-export async function privateOAuthBindingFlow(stack: Flow, log: (line: string) => void = () => {}) {
+export async function privateOAuthBindingFlow(stack: Flow) {
   const owner = client(stack.apiUrl, stack.token)
   const gitlab = await startFixtureGitlab(4242)
 
   try {
-    const { member, memberId } = await joinAsAdmin(stack, owner)
+    const { member } = await joinAsAdmin(stack, owner)
     const connect = async (as: Client, code: string) => connectGitlab(stack, as, gitlab.url, code)
 
-    log(`member ${memberId} joined as an admin`)
     const first = await connect(owner, 'owner-code')
 
     must(first.status === 200, `the owner's callback to succeed, got ${String(first.status)}`)
-    log(`owner connects GitLab: callback ${String(first.status)}`)
     const bindingId = await gitlabBindingId(stack, owner, gitlab)
     const access = async () =>
       (await owner('GET', `/teams/${stack.teamId}/gitlab-bindings/${bindingId}/access`)).body
     const before = JSON.stringify(await access())
 
-    log(`binding ${bindingId} access: ${before}`)
     must(
       before.includes('"memberAllowList":["') && !before.includes('"*"'),
       'the binding to start private',
@@ -187,7 +200,6 @@ export async function privateOAuthBindingFlow(stack: Flow, log: (line: string) =
 
     must(await offered(owner), 'the owner to be offered the binding')
     must(!(await offered(member)), 'the other admin not to be offered it')
-    log('credential options: offered to the owner, not to the other admin')
 
     // Fetching its token.
     const ownerToken = await owner(
@@ -199,18 +211,12 @@ export async function privateOAuthBindingFlow(stack: Flow, log: (line: string) =
       `/teams/${stack.teamId}/gitlab-bindings/${bindingId}/token`,
     )
 
-    log(
-      `token: owner ${String(ownerToken.status)}, other admin ${String(memberToken.status)} ${memberToken.text.slice(0, 160)}`,
-    )
     must(ownerToken.status === 200, 'the owner to get its token')
     must(memberToken.status === 403, 'the other admin to be refused its token')
 
     // Re-authorizing the same GitLab account.
     const rebindByMember = await connect(member, 'member-code')
 
-    log(
-      `other admin re-authorizes: ${String(rebindByMember.status)} ${rebindByMember.text.slice(0, 200)}`,
-    )
     must(rebindByMember.status === 403, 'the other admin to be refused re-authorizing it')
     must(
       JSON.stringify(await access()) === before,
@@ -227,7 +233,6 @@ export async function privateOAuthBindingFlow(stack: Flow, log: (line: string) =
       rebindByOwner.status === 200,
       `the owner to re-authorize it, got ${String(rebindByOwner.status)}`,
     )
-    log(`owner re-authorizes: callback ${String(rebindByOwner.status)}`)
     must(
       JSON.stringify(await access()) === before,
       'the list to be unchanged after the owner re-authorizes',
@@ -237,14 +242,13 @@ export async function privateOAuthBindingFlow(stack: Flow, log: (line: string) =
         200,
       'the owner still to get its token',
     )
-    log('list unchanged after both re-authorizations')
   } finally {
     gitlab.close()
   }
 }
 
 // Its owner shares a private binding and takes it back; another admin can't change its list.
-export async function bindingListFlow(stack: Flow, log: (line: string) => void = () => {}) {
+export async function bindingListFlow(stack: Flow) {
   const owner = client(stack.apiUrl, stack.token)
   const gitlab = await startFixtureGitlab(4343)
 
@@ -265,15 +269,12 @@ export async function bindingListFlow(stack: Flow, log: (line: string) => void =
 
     const refused = await save(member, ['*'])
 
-    log(`other admin shares the private binding: ${String(refused)}`)
     must(refused === 403, 'another admin to be refused changing a private list')
 
     must((await save(owner, [ownerId, memberId])) === 200, 'the owner to share it')
-    log(`owner shares it with the other admin: their token ${String(await token(member))}`)
     must((await token(member)) === 200, 'the other admin to use it once shared')
 
     must((await save(owner, [ownerId])) === 200, 'the owner to take it back')
-    log(`owner takes it back: their token ${String(await token(member))}`)
     must((await token(member)) === 403, 'the other admin to be refused once it is private again')
 
     // The Desktop refuses to save an empty list; the backend keeps the owner able to reopen one.
@@ -281,7 +282,6 @@ export async function bindingListFlow(stack: Flow, log: (line: string) => void =
     must((await token(owner)) === 403, 'nobody to use an empty list')
     must((await save(owner, [ownerId])) === 200, 'the owner to reopen it')
     must((await token(owner)) === 200, 'the owner to use it again')
-    log('owner empties the list and reopens it')
   } finally {
     gitlab.close()
   }

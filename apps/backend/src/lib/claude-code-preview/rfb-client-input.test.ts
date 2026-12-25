@@ -2,8 +2,6 @@ import { expect, test } from 'bun:test'
 
 import { clientInputFilter } from './rfb-client-input'
 
-// Run with: cd apps/backend && bun test src/lib/claude-code-preview/rfb-client-input.test.ts
-
 const version = Buffer.from('RFB 003.008\n')
 const handshake = Buffer.concat([version, Buffer.from([1]), Buffer.from([1])])
 const update = Buffer.from([3, 0, 0, 0, 0, 0, 5, 0, 3, 20])

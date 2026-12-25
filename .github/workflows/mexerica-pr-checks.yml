@@ -295,6 +295,8 @@ jobs:
               grep -B 30 -E '^\(fail\)' "$dir/out-$i.txt" || true
               echo "::endgroup::"
             fi
+            # A suite that fails to load has no (fail) line, only this error.
+            grep -A 20 -E '^(# Unhandled error|error: )' "$dir/out-$i.txt" || true
           done
           for suite in $isolated; do
             echo "::group::$suite"

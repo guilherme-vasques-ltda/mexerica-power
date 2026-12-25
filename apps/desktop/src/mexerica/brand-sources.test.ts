@@ -61,7 +61,7 @@ const KEPT: { file: string; text: string; reason: string }[] = [
   {
     file: 'electron/main/env.ts',
     text: '',
-    reason: 'PRODUCT_NAME and APP_NAME name folders and the profile',
+    reason: 'APP_NAME names folders and the profile',
   },
   {
     file: 'electron/main/local-runtime/config.ts',

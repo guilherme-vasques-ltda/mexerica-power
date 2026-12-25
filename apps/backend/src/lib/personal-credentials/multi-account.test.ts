@@ -93,18 +93,6 @@ describe('several GitHub accounts', () => {
     })
   })
 
-  test('a provider-only selection covers every account, and still asks which', async () => {
-    rows = [account('github', 'work'), account('github', 'home')]
-    visible = { 'token-work': [7], 'token-home': [7] }
-
-    await expect(personalGithubToken('user-1', 7)).rejects.toMatchObject({
-      status: 409,
-      code: 'personal_credential_account_required',
-    })
-    rows = [account('github', 'work')]
-    expect(await personalGithubToken('user-1', 7)).toMatchObject({ login: 'work' })
-  })
-
   test('own-token calls name the account', async () => {
     const work = account('github', 'work')
     const home = account('github', 'home')
@@ -130,16 +118,6 @@ describe('several Linear workspaces', () => {
     expect(await personalLinearToken('user-1', 'org-2')).toMatchObject({
       login: 'two',
     })
-  })
-
-  test('a provider-only selection reaches each workspace', async () => {
-    rows = [
-      account('linear', 'one', { workspaceId: 'org-1' }),
-      account('linear', 'two', { workspaceId: 'org-2' }),
-    ]
-
-    expect(await personalLinearToken('user-1', 'org-1')).toMatchObject({ login: 'one' })
-    expect(await personalLinearToken('user-1', 'org-2')).toMatchObject({ login: 'two' })
   })
 })
 

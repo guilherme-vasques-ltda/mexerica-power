@@ -69,11 +69,7 @@ val BergaInkDark = BrandDark
 val SwipeActionLight = Color(0xFF5E6064)
 val SwipeActionDark = Color(0xFF34363B)
 
-/**
- * Colors from `packages/design-tokens` (`tokens.mjs`): neutral surfaces and burnt-orange action in
- * light, graphite surfaces and a near-white action in dark. The characters a Bot wears are drawn for light
- * discs, so the tints below stay light in the dark theme.
- */
+/** Avatar tints: they stay light in the dark theme because the characters are drawn for light discs. */
 private val AvatarBackgrounds = mapOf(
     "sand" to Color(0xFFF2E7D3), "peach" to Color(0xFFF8DCCB), "rose" to Color(0xFFF6D5DE), "lilac" to Color(0xFFE5DCF5),
     "sky" to Color(0xFFD6E6F7), "mint" to Color(0xFFD3EEDF), "sage" to Color(0xFFE1E9D1), "slate" to Color(0xFFE1E4EA),

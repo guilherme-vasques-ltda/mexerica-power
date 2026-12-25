@@ -1,5 +1,5 @@
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
 import type { BindingShare } from '../lib/bindingShare.ts'
-import type { BindingAccess } from '../types/k8s-core.ts'
 import type { PlaudAccount, PlaudBindResult } from '../types/plaud.ts'
 
 export type WindowPlaudApi = {

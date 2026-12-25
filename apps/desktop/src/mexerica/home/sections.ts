@@ -35,17 +35,13 @@ export type BotSectionsEdit =
 const validSessionId = (id: string) => id.length > 0 && id.length <= MAX_SESSION_ID
 
 function remove(sections: BotSection[], sessionId: string) {
-  let position = -1
-  const without = sections.map((section) => {
+  return sections.map((section) => {
     const at = section.sessionIds.indexOf(sessionId)
 
     if (at < 0) return section
-    position = at
 
     return { ...section, sessionIds: section.sessionIds.filter((id) => id !== sessionId) }
   })
-
-  return { without, position }
 }
 
 function applyCreate(sections: BotSection[], edit: Extract<BotSectionsEdit, { kind: 'create' }>) {
@@ -68,7 +64,7 @@ function applyMove(sections: BotSection[], edit: Extract<BotSectionsEdit, { kind
   if (!validSessionId(sessionId)) return sections
   if (sectionId !== null && !sections.some((section) => section.id === sectionId)) return sections
   const from = sections.find((section) => section.sessionIds.includes(sessionId))
-  const { without } = remove(sections, sessionId)
+  const without = remove(sections, sessionId)
 
   if (sectionId === null) return without
 

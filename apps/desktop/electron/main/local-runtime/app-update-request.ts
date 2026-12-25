@@ -11,8 +11,8 @@ import pkg from '../../../package.json' with { type: 'json' }
 
 import { withAutoInstallRequest } from './cli-auto-update.ts'
 
+import type { UpdaterState } from '../../../src/types/team.ts'
 import type { AutoInstallPreferences } from '../auto-update.ts'
-import type { UpdaterState } from '../updater-state.ts'
 
 export type AppUpdateStatus = {
   version: string

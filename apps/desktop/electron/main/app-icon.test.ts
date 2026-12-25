@@ -5,8 +5,7 @@ import { before, mock, test } from 'node:test'
 const icons: string[] = []
 const badges: string[] = []
 let applyAppIcon: (icon: 'icone-01-laranja-close') => void
-// Optional so the test fails at the assertion, not the call, where it does not exist yet.
-let setDockBadge: ((count: unknown) => void) | undefined
+let setDockBadge: (count: unknown) => void
 
 before(async () => {
   mock.module('electron', {
@@ -43,8 +42,8 @@ test('sets the Dock icon from the packaged app icons', () => {
 test('shows the unread count on the Dock and clears it at zero', () => {
   Object.defineProperty(process, 'platform', { value: 'darwin' })
   badges.length = 0
-  setDockBadge?.(3)
-  setDockBadge?.(0)
-  setDockBadge?.(1.5)
+  setDockBadge(3)
+  setDockBadge(0)
+  setDockBadge(1.5)
   assert.deepEqual(badges, ['3', '', ''])
 })

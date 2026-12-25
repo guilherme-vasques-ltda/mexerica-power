@@ -5,21 +5,14 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { mergeIfChanged } from '../../lib/mergeIfChanged'
 
-import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
-import type { WorkspaceInvitationsResult } from './useWorkspaceInvitations'
-import type { WorkspaceShellStateResult } from './useWorkspaceShellState'
-import type { WorkspaceTabSyncResult } from './useWorkspaceTabSync'
-import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
-import type { WorkspaceProps } from './workspaceProps'
+import type {
+  WorkspaceInvitationsArgs,
+  WorkspaceInvitationsResult,
+} from './useWorkspaceInvitations'
 
-type Args = WorkspaceProps &
-  WorkspaceShellStateResult &
-  WorkspaceActiveTabResult &
-  WorkspaceTabSyncResult &
-  WorkspaceTeamsResult &
-  WorkspaceInvitationsResult
+export type WorkspaceTeamResourcesArgs = WorkspaceInvitationsArgs & WorkspaceInvitationsResult
 
-export function useWorkspaceTeamResources(a: Args) {
+export function useWorkspaceTeamResources(a: WorkspaceTeamResourcesArgs) {
   const {
     setAccountsByTeam,
     activeTabId,
@@ -57,8 +50,6 @@ export function useWorkspaceTeamResources(a: Args) {
         }, 0)
       })
     }
-    // Back to "unknown" until this team's bundle lands — the previous team's
-    // environment headroom must not gate (or clear the gate on) this one.
     // One aggregated round trip instead of ~20 per-provider list calls — the
     // whole connector inventory arrives (and renders) at once.
     api
@@ -134,9 +125,6 @@ export function useWorkspaceTeamResources(a: Args) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teamId, refreshKey, connectorsRefreshKey, scope?.kind, activeTabId, updateTab])
-
-  // Grafana instances, GitHub installations, and GitLab bindings arrive with
-  // the aggregated connectors bundle above — no separate loads.
 
   useEffect(() => {
     if (!teamId) return

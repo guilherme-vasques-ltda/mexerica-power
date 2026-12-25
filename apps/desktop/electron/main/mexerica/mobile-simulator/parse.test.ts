@@ -2,20 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import {
-  adbDevicesText,
-  avdListText,
-  simctlDevicesJson,
-  wmSizePhysicalText,
-  wmSizeText,
-} from './__fixtures__/outputs.ts'
-import {
-  parseAdbDevices,
-  parseAvdNames,
-  parseSimctlDevices,
-  parseWmSize,
-  toDevices,
-} from './parse.ts'
+import { adbDevicesText, avdListText, simctlDevicesJson } from './__fixtures__/outputs.ts'
+import { parseAdbDevices, parseAvdNames, parseSimctlDevices, toDevices } from './parse.ts'
 
 test('parses simctl devices, converts runtimes to human names and drops unavailable ones', () => {
   const devices = parseSimctlDevices(simctlDevicesJson)
@@ -73,13 +61,6 @@ test('parses adb devices with state, model and emulator kind', () => {
 
 test('parses AVD names and ignores INFO/WARNING lines', () => {
   assert.deepEqual(parseAvdNames(avdListText), ['Pixel_8_API_35', 'Tablet_API_34'])
-})
-
-test('parses wm size preferring override and falls back to physical', () => {
-  assert.deepEqual(parseWmSize(wmSizeText), { width: 720, height: 1600 })
-  assert.deepEqual(parseWmSize(wmSizePhysicalText), { width: 1080, height: 2400 })
-  assert.equal(parseWmSize('WARNING: nothing here'), null)
-  assert.equal(parseWmSize('Physical size: 0x2400'), null)
 })
 
 test('merges all sources with platform-prefixed ids', () => {
