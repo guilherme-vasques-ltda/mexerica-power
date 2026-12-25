@@ -6,6 +6,7 @@ import { isBounds } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import { isSurfaceIdentity } from './safety-gate.ts'
 import type { Surface, WindowAddress } from './safety-gate.ts'
 import { createSurfaceWatch } from './surface-watch.ts'
+import { createSurfaceProbe } from './surface-probe.ts'
 
 export type Sample = Surface & { windowFrame: Electron.Rectangle; startTime: string }
 /** Asks for the pages of a browser window too. */
@@ -75,4 +76,42 @@ export function watchSurface(executable: string) {
     first: () => readSurface(executable, undefined, true),
     look: () => lookAtSurface(executable),
   })
+}
+
+export function probeSurface(executable: string) {
+  return createSurfaceProbe({
+    launch: () =>
+      spawn(executable, ['--probe-surface', ...PAGES], { stdio: ['pipe', 'pipe', 'ignore'] }),
+    parse: (value) => sampleOf(value as Sample),
+  })
+}
+
+export function desktopSurfaces(
+  driver: {
+    surface: (target?: WindowAddress) => Sample | null
+    probe: (signal: AbortSignal) => Promise<Sample | null>
+  },
+  access: (kind: 'screen' | 'apps') => boolean,
+  acting: () => boolean,
+  excluded: (id: number) => boolean,
+) {
+  const visible = (sample: Sample | null) =>
+    access('screen') && sample && !excluded(sample.windowId) ? sample : null
+  const sightSurface = (target?: WindowAddress) =>
+    access('screen') ? visible(driver.surface(target)) : null
+  const openAllowed = () => access('screen') && access('apps')
+
+  return {
+    visible,
+    sightSurface,
+    openAllowed,
+    surface: (target?: WindowAddress) =>
+      acting() && !access('apps') ? null : sightSurface(target),
+    async probe(signal: AbortSignal) {
+      if (signal.aborted || !openAllowed()) return null
+      const sample = await driver.probe(signal)
+
+      return !signal.aborted && access('apps') ? visible(sample) : null
+    },
+  }
 }

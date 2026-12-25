@@ -100,6 +100,7 @@ function rig(
 
       return String(options.nothingSeen ? 0 : sent.length)
     },
+    written: async () => null,
     sendWindow: async (_grant, input, target) => {
       sent.push({ input, target })
 

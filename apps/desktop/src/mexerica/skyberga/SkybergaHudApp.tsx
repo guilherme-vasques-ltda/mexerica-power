@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
 import { barView } from './bar-view.ts'
+import { HoldNotice } from './HoldNotice'
 import { scopeOf } from './bridge.ts'
 import { sky } from './copy.ts'
 import { useHudVoice, useNoDictation } from './dictation.ts'
@@ -20,7 +21,7 @@ import { useHudSession } from './useHudSession.ts'
 import { useHudTheme } from './useHudTheme.ts'
 import { usePointExtras } from './usePointExtras.ts'
 
-import type { BarMove, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
+import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { ExecutionMode } from './bridge.ts'
 import type { UseSkybergaDictation } from './dictation.ts'
 import type { HudAction } from './hud-copy.ts'
@@ -56,7 +57,7 @@ export type SkybergaHudAppProps = {
   onClearInk?: () => void
   localNotice?: string
   /** Draws the panel as the bar at the top of the screen. Left out, it is the panel alone. */
-  bar?: { update: BarUpdate; onMove: (move: BarMove) => void }
+  bar?: { update: BarUpdate; onMove: (move: BarMove) => void; onProof?: (proof: BarProof) => void }
 }
 
 type ShellProps = Omit<SkybergaHudAppProps, 'api'> & { api: SkybergaPreloadApi }
@@ -230,6 +231,9 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
           onOpen={setOpen}
           onMove={bar.onMove}
         >
+          {barState.ending && bar.onProof && (
+            <HoldNotice ending={barState.ending} answer={bar.onProof} />
+          )}
           {view}
         </SkybergaBar>
       )}

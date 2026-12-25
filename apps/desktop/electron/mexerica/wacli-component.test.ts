@@ -217,6 +217,77 @@ test(
   },
 )
 
+/** A release as Windows gets it, made where the path is plain so that any tar can write it. */
+function windowsRelease(tar: string, version: string) {
+  const dir = temp()
+  const program = `fictitious wacli ${version}`
+
+  writeFileSync(path.join(dir, 'wacli.exe'), program)
+  writeFileSync(path.join(dir, 'LICENSE'), 'MIT License')
+  execFileSync(tar, ['-czf', 'release.tar.gz', 'wacli.exe', 'LICENSE'], { cwd: dir })
+  const bytes = readFileSync(path.join(dir, 'release.tar.gz'))
+  const build: WacliBuild = {
+    archive: `wacli_${version}_test.tar.gz`,
+    archiveSha256: sha(bytes),
+    programSha256: sha(program),
+  }
+
+  return { version, script: program, bytes, build }
+}
+
+/** Off Windows, a stand-in for its tar: it opens no path with letters outside a code page. */
+function codePageTar() {
+  const systemRoot = temp()
+
+  mkdirSync(path.join(systemRoot, 'System32'))
+  writeFileSync(
+    path.join(systemRoot, 'System32', 'tar.exe'),
+    `#!/bin/sh
+export LC_ALL=C
+for arg in "$@"; do
+  case "$arg" in *[!\\ -~]*) echo "Error opening archive" >&2; exit 1 ;; esac
+done
+exec /usr/bin/tar "$@"
+`,
+    { mode: 0o755 },
+  )
+
+  return systemRoot
+}
+
+// The fictitious profile is named in an alphabet no Western code page has. On Windows this
+// runs the system's own tar.
+test('on Windows, a profile named in another alphabet installs, updates and keeps', async () => {
+  const before = process.env.SystemRoot
+
+  if (posix) process.env.SystemRoot = codePageTar()
+  try {
+    const tar = posix ? '/usr/bin/tar' : path.join(before ?? '', 'System32', 'tar.exe')
+    const root = wacliRoot(path.join(temp(), '利用者 Ω'))
+    const windows: WacliDeps = { platform: 'win32', tryOut: () => Promise.resolve(true) }
+    const old = windowsRelease(tar, '0.30.1')
+    const made = windowsRelease(tar, '0.30.2')
+
+    await storeFor(root, old, windows).install()
+    const store = storeFor(root, made, windows)
+
+    await assert.rejects(
+      storeFor(root, made, { ...windows, fetch: serves(made.bytes, [], 500) }).install(),
+      failsWith('download'),
+    )
+    assert.equal(readFileSync(store.program, 'utf8'), old.script)
+    await store.install()
+    assert.equal(readFileSync(store.program, 'utf8'), made.script)
+    assert.deepEqual(store.state(), { installed: { version: '0.30.2' } })
+    assert.deepEqual(readdirSync(root).sort(), ['LICENSE', 'bin', 'state.json'])
+    store.uninstall()
+    assert.deepEqual(store.state(), {})
+  } finally {
+    if (before === undefined) delete process.env.SystemRoot
+    else process.env.SystemRoot = before
+  }
+})
+
 test('a computer with no published program installs nothing', async () => {
   const store = wacliStore(temp(), { platform: 'linux', arch: 'ia32' })
 

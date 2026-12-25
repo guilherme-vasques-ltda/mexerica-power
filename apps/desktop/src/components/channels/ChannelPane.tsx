@@ -508,7 +508,6 @@ export function ChannelPane({
         <BotTopicStrip
           teamId={teamId}
           bot={bot}
-          botName={title}
           current={channelId}
           mainChatId={channelId}
           onOpen={onOpenSession}

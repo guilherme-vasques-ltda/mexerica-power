@@ -1,6 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
-import { isActionIntent, routeLiveToolV15 } from '../../../../../../packages/skyberga/src/v1.5.ts'
+import {
+  isActionIntent,
+  isExecutionMode,
+  routeLiveToolV15,
+} from '../../../../../../packages/skyberga/src/v1.5.ts'
 import type {
   ActionIntent,
   ActionResult,
@@ -18,7 +22,7 @@ import type { DrawShape } from './live-draw.ts'
 import type { LiveDoing, LiveStepLine } from './live-step-copy.ts'
 import { readCall, readTool } from './live-tools-schema.ts'
 import type { LiveStep } from './live-tools-schema.ts'
-import { refused, toolDone } from './live-transport.ts'
+import { ASK_BOT, refused, toolDone } from './live-transport.ts'
 import type { ToolCall, ToolOutcome } from './live-transport.ts'
 
 type Context = {
@@ -34,6 +38,12 @@ type Options = {
   /** Steps with no located control (keys, window scroll, apps, web address) run in main. */
   direct?: (step: LiveDirectStep, grant: SkybergaGrant, signal: AbortSignal) => Promise<ToolOutcome>
   submit: (intent: ActionIntent, turnId: string) => Promise<ToolOutcome>
+  /** Hands what the person said to the Bot. Without it that tool is refused. */
+  askBot?: (grant: SkybergaGrant, signal: AbortSignal) => Promise<ToolOutcome>
+  /** The Bot is doing steps on this computer. */
+  botWorking?: () => boolean
+  /** Live answered what was said by acting. */
+  acted?: () => void
   /** Optional read-only evidence reader so Live `check` reuses Phase 4 verification rules. */
   verifyCheck?: (
     selector: { role: string; redactedLabel: string },
@@ -104,6 +114,25 @@ export function createLiveToolBridge(options: Options) {
   let stream: AbortSignal | undefined
   const seen = new Set<string>()
 
+  const remember = (id: string) => {
+    seen.add(id)
+    if (seen.size > REMEMBERED_CALLS) seen.delete(seen.values().next().value!)
+  }
+
+  /** The Bot acts on this computer with the same permissions as Live, from any window or none. */
+  async function askBot(grant: SkybergaGrant, call: ToolCall, signal: AbortSignal) {
+    const fresh = options.context(grant)
+
+    if (!fresh || !options.askBot || !sameGrant(fresh.grant, grant))
+      return refused('screen_unavailable')
+    if (fresh.appsOff) return refused('apps_off')
+    if (!fresh.allowAct) return refused('actions_disabled')
+    if (!isExecutionMode(fresh.grant.mode)) return refused('show_mode')
+    remember(call.id)
+
+    return options.askBot(grant, signal)
+  }
+
   const run = async (
     snapshot: LiveSnapshot,
     grant: SkybergaGrant,
@@ -118,6 +147,7 @@ export function createLiveToolBridge(options: Options) {
 
     if (!config || signal.aborted) return refused('live_paused')
     if (seen.has(call.id)) return refused('already_handled')
+    if (call.tool === ASK_BOT) return askBot(grant, call, signal)
     const parsed = readCall(call.tool, call.input)
 
     if (!parsed) return refused('invalid_request')
@@ -129,6 +159,7 @@ export function createLiveToolBridge(options: Options) {
     if (!readTool(call.tool)) {
       if (!fresh.allowAct) return refused('actions_disabled')
       if (fresh.grant.mode !== call.tool) return refused('show_mode')
+      if (options.botWorking?.()) return refused('busy')
     }
     const inputRef = randomUUID()
     const route = routeLiveToolV15(
@@ -157,8 +188,8 @@ export function createLiveToolBridge(options: Options) {
     )
 
     if (!route) return refused('screen_unavailable')
-    seen.add(call.id)
-    if (seen.size > REMEMBERED_CALLS) seen.delete(seen.values().next().value!)
+    remember(call.id)
+    if (!readTool(call.tool)) options.acted?.()
     if (direct) {
       if (!options.direct || !sameGrant(fresh.grant, grant)) return refused('screen_unavailable')
       options.step?.(grant, directLine(direct))
@@ -243,10 +274,12 @@ export function createLiveToolBridge(options: Options) {
   ): Promise<ToolOutcome> => {
     const outcome = await run(snapshot, grant, call, signal)
 
-    options.step?.(
-      grant,
-      outcome.ok ? { kind: 'done' } : { kind: 'failed', reason: outcome.reason },
-    )
+    // Handed over is not done, so the step line does not say it is.
+    if (call.tool !== ASK_BOT || !outcome.ok)
+      options.step?.(
+        grant,
+        outcome.ok ? { kind: 'done' } : { kind: 'failed', reason: outcome.reason },
+      )
 
     return outcome
   }

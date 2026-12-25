@@ -114,7 +114,7 @@ function Words({ view, small }: Pick<SkybergaBarProps, 'view' | 'small'>) {
             view.running && 'animate-pulse motion-reduce:animate-none',
           )}
         />
-        <span className={small ? 'whitespace-nowrap' : 'break-words'}>
+        <span data-bar-title className={small ? 'whitespace-nowrap' : 'break-words'}>
           {small ? view.short : view.title}
         </span>
         {view.onAir.mic && <OnAir icon={Mic} label={sky('Sending your microphone')} />}
@@ -160,7 +160,14 @@ export function SkybergaBar(props: SkybergaBarProps) {
   )
   const buttons = !small && (
     <>
-      <Button size="icon-sm" variant="secondary" aria-label={end} title={end} onClick={onEnd}>
+      <Button
+        data-bar-end
+        size="icon-sm"
+        variant="secondary"
+        aria-label={end}
+        title={end}
+        onClick={onEnd}
+      >
         <End aria-hidden size={13} />
       </Button>
       <Button

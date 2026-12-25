@@ -12,27 +12,51 @@ import { SETTINGS_IPC, fields } from './settings-wire.ts'
 import type { PanelState, createDesktopSession } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
 import type { BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { QuickRunResult } from './quick-runner.ts'
 import type { WebContents } from 'electron'
 
 export type PanelHostHooks = {
+  away?: () => boolean
   /** Intercepts HUD composer text in main when Quick instant commands are active. */
   onQuickText?: (text: string) => Promise<QuickRunResult> | QuickRunResult
   /** The panel's microphone on this Mac. False leaves it to the voice of the conversation. */
   onVoice?: (type: 'startVoice' | 'stopVoice' | 'cancelVoice') => boolean
 }
 
+type Core = NonNullable<ReturnType<typeof createDesktopSession>>
+type Trusted = (sender: WebContents) => TrustedFrame | undefined
+
+export function panelSender(state: PanelState, { active, controller }: Core, trusted: Trusted) {
+  return (from: SkybergaGrant, text: string) => {
+    const context = active()
+    const grant = controller.grant()
+    const sender = state.source?.webContents
+    const request = { type: 'send', text }
+
+    if (
+      !sender ||
+      sender.isDestroyed() ||
+      !isPanelRequest(request) ||
+      !context ||
+      !grant ||
+      !sameGrant(grant, from) ||
+      !matches(grant, context) ||
+      !frameOf(sender, sender.mainFrame, trusted(sender))
+    )
+      return false
+    const { teamId, conversationId } = context
+
+    sender.mainFrame.send(HOST_IPC, { teamId, conversationId, sessionId: grant.sessionId, request })
+
+    return true
+  }
+}
+
 export function registerPanelHost(
   state: PanelState,
-  {
-    active,
-    controller,
-    stop,
-    crops,
-    ink,
-    work,
-  }: NonNullable<ReturnType<typeof createDesktopSession>>,
-  trusted: (sender: WebContents) => TrustedFrame | undefined,
+  { active, controller, stop, crops, ink, work, hold, runtime }: Core,
+  trusted: Trusted,
   hooks?: PanelHostHooks,
 ) {
   const offInk = ink.subscribe((visible) => {
@@ -44,6 +68,7 @@ export function registerPanelHost(
 
   const bar = (): BarUpdate => ({
     ...work.activity(),
+    ending: hold.current(),
     ...(state.hud?.frame() ?? { notch: null, home: true }),
   })
   const showBar = () => {
@@ -52,6 +77,7 @@ export function registerPanelHost(
     if (hud && !hud.isDestroyed()) hud.webContents.mainFrame.send(BAR_IPC, bar())
   }
   const offWork = work.onActivity(showBar)
+  let checking: string | undefined
 
   state.barMoved = showBar
 
@@ -84,6 +110,51 @@ export function registerPanelHost(
       return null
     if (request.type === 'context') return context.conversationId
     if (request.type === 'barState') return bar()
+    if (request.type === 'holdCancel') return hold.cancel(request.id)
+    if (request.type === 'holdHidden') return hold.unavailable(request.id)
+    if (request.type === 'holdShown') {
+      const { id, check, x, y } = request
+      const current = hold.current()
+
+      if (!current || current.id !== id || current.check !== check || checking === check)
+        return null
+      checking = check
+      const panel = state.hud
+      const point = panel.buttonAt(x, y)
+      const guard = runtime.guard
+      const ready = () => {
+        const now = controller.grant()
+        const snapshot = controller.snapshot(context)
+
+        return (
+          state.measured &&
+          !hooks?.away?.() &&
+          panel === state.hud &&
+          panel.shown() &&
+          guard &&
+          guard === runtime.guard &&
+          !guard.blockingReason() &&
+          now &&
+          sameGrant(now, grant) &&
+          matches(now, active()) &&
+          snapshot &&
+          (snapshot.state === 'idle' || snapshot.state === 'error') &&
+          frameOf(sender, senderFrame, trusted(sender))
+        )
+      }
+
+      if (!point || !guard || !ready()) return hold.unavailable(id)
+      const accessible = await guard.hudAt(point.x, point.y)
+
+      if (hold.current()?.check !== check) return null
+      if (!accessible || !ready()) return hold.unavailable(id)
+      const again = panel.buttonAt(x, y)
+
+      if (!again || again.x !== point.x || again.y !== point.y) return hold.unavailable(id)
+      hold.shown(id, check)
+
+      return null
+    }
     if (request.type === 'bar') {
       state.hud.moveBar(request.move)
 

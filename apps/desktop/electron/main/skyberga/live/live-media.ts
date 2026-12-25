@@ -40,6 +40,8 @@ export type LiveOptions = {
   ) => Promise<LiveTransport>
   openAudio: OpenAudio
   capture: (grant: SkybergaGrant, signal: AbortSignal) => Promise<MaskedFrame | null>
+  /** Every line said, whole, before it is cut for the panel. */
+  heard?: (speaker: Speaker, text: string) => void
   tool: (
     snapshot: LiveSnapshot,
     grant: SkybergaGrant,

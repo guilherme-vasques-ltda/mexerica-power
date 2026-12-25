@@ -33,6 +33,7 @@
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot จะเข้าใช้ไม่ได้ทันที หากต้องการถอนสิทธิ์ใน Dinzo ด้วย ให้ยกเลิกการเชื่อมต่อ Mexerica ในการตั้งค่าของ Dinzo</string>
     <string name="mexerica_official_mcp_text_rankagents">รีวิวและอันดับของเครื่องมือ AI อ่านอย่างเดียว</string>
     <string name="mexerica_official_mcp_text_bling">สินค้า สต็อก คำสั่งซื้อ ใบกำกับภาษี และบิลใน Bling อ่านอย่างเดียว</string>
+    <string name="mexerica_official_mcp_text_monid">แคตตาล็อกเครื่องมือ ราคา และยอดคงเหลือใน Monid อ่านอย่างเดียว</string>
     <string name="mexerica_official_mcp_text_clerk">แอปพลิเคชันในเวิร์กสเปซ Clerk ของคุณ อ่านอย่างเดียว</string>
     <string name="mexerica_official_mcp_off">ยังไม่ได้เปิดใช้งาน</string>
     <string name="mexerica_official_mcp_ask">ผู้ดูแลเซิร์ฟเวอร์นี้ยังต้องเปิดใช้งาน %1$s คัดลอกคำขอแล้วส่งให้ผู้ดูแล จากนั้นลงชื่อเข้าใช้ที่นี่ด้วยบัญชีของคุณเอง</string>

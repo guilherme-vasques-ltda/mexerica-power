@@ -243,7 +243,11 @@ export function createLiveController(options: LiveOptions) {
         pause: (reason) => {
           if (stream === active) suspend(reason)
         },
-        caption: (speaker, text) => stream === active && captions.publish(grant, speaker, text),
+        caption: (speaker, text) => {
+          if (stream !== active) return
+          options.heard?.(speaker, text)
+          captions.publish(grant, speaker, text)
+        },
         connected: () => {
           if (selected.provider === 'gemini_duplex') air()
         },
@@ -374,6 +378,16 @@ export function createLiveController(options: LiveOptions) {
     },
     suspend,
     interrupt,
+    /** Says something to the model on the air. False when Live is off, or cannot act. */
+    tell(text: string) {
+      return (
+        !!stream &&
+        !connecting &&
+        !!config &&
+        check(stream, config) &&
+        stream.transport?.tell?.(text) === true
+      )
+    },
     snapshot: () => snapshot,
     subscribe(listener: (snapshot: LiveSnapshot) => void) {
       listeners.add(listener)

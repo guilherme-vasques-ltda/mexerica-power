@@ -107,7 +107,9 @@ async function extract(archive: string, dir: string, platform: NodeJS.Platform) 
       ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
       : '/usr/bin/tar'
 
-  await promisify(execFile)(tar, ['-xf', archive, '-C', dir], { windowsHide: true })
+  // Windows' tar cannot open a path with letters outside the system code page, so it is run from
+  // inside the folder and given only the archive's name.
+  await promisify(execFile)(tar, ['-xf', path.basename(archive)], { cwd: dir, windowsHide: true })
 }
 
 /** What is in our folder: our program at a known version, a file we did not put, or nothing. */

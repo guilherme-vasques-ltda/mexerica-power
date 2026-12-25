@@ -82,6 +82,7 @@ function live(
       page: () => options.page ?? null,
       waited: async () => false,
       trace: async () => String(sent.length),
+      written: async () => null,
       sendWindow: async (_grant, input) => {
         sent.push(input)
 

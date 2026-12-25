@@ -27,6 +27,7 @@ enum MexericaOfficialMcp {
         Known(id: "dinzo", name: "Dinzo", category: "finance", logo: "logo-official-dinzo", authorizeHost: "api.dinzo.com.br"),
         Known(id: "rankagents", name: "Rank Agents", category: "research", logo: "logo-official-rankagents", authorizeHost: "rankagents.app"),
         Known(id: "bling", name: "Bling", category: "sales", logo: "logo-official-bling", authorizeHost: "mcp.bling.com.br"),
+        Known(id: "monid", name: "Monid", category: "research", logo: "logo-official-monid", authorizeHost: "clerk.app.monid.ai"),
         Known(id: "clerk", name: "Clerk", category: "infrastructure", logo: "logo-official-clerk", authorizeHost: "clerk.clerk.com"),
     ]
 
@@ -146,6 +147,7 @@ enum MexericaOfficialMcp {
         case "dinzo": String(localized: "Spending and balances. Needs the Premium or Ultra plan. Read only.")
         case "rankagents": String(localized: "Reviews and rankings of AI tools. Read only.")
         case "bling": String(localized: "Products, stock, orders, invoices and bills in Bling. Read only.")
+        case "monid": String(localized: "Tool catalog, prices and balance in Monid. Read only.")
         case "clerk": String(localized: "The applications in your Clerk workspace. Read only.")
         default: ""
         }

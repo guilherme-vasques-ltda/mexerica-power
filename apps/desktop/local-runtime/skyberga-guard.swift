@@ -301,7 +301,11 @@ private final class SkybergaGuard {
         guard let hud else { return false }
         let target = input.getIntegerValueField(.eventTargetUnixProcessID)
         if keyboard { return hud.keyboard && target == Int64(owner) }
-        guard (target == 0 || target == Int64(owner)), hud.bounds.contains(input.location),
+        return (target == 0 || target == Int64(owner)) && hudAt(input.location)
+    }
+
+    func hudAt(_ point: CGPoint) -> Bool {
+        guard let hud, hud.bounds.contains(point),
               let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
                                                        kCGNullWindowID) as? [[String: Any]]
         else { return false }
@@ -309,7 +313,7 @@ private final class SkybergaGuard {
         for window in windows {
             guard let bounds = window[kCGWindowBounds as String] as? NSDictionary,
                   let rect = CGRect(dictionaryRepresentation: bounds),
-                  rect.contains(input.location)
+                  rect.contains(point)
             else { continue }
             return window[kCGWindowNumber as String] as? CGWindowID == hud.windowId &&
                 window[kCGWindowOwnerPID as String] as? pid_t == owner
@@ -464,6 +468,14 @@ private final class SkybergaGuard {
             } else { acknowledge(id, true) }
         case "hud":
             hud = (value["hud"] as? [String: Any]).flatMap(Hud.init)
+        case "hudAt":
+            guard Scope(value) == scope, tapHealthy, !secure,
+                  let x = value["x"] as? Double, x.isFinite,
+                  let y = value["y"] as? Double, y.isFinite else {
+                acknowledge(id, false)
+                return
+            }
+            acknowledge(id, hudAt(CGPoint(x: x, y: y)))
         case "chord":
             let known: [String: CGEventFlags] = [
                 "control": .maskControl, "shift": .maskShift, "command": .maskCommand, "option": .maskAlternate,
@@ -580,18 +592,30 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect) -> [String]? {
         var emptyAddress = false
         var queue = [window]
         var next = 0
+        let attributes = [kAXRoleAttribute, kAXIdentifierAttribute, kAXChildrenAttribute] as CFArray
         while next < queue.count {
             guard next < 600, Date() < deadline else { return nil }
             let item = queue[next]
             next += 1
-            if read(item, kAXRoleAttribute) as? String == "AXWebArea" {
+            var results: CFArray?
+            guard AXUIElementCopyMultipleAttributeValues(item, attributes, [], &results) == .success,
+                  let values = results as? [AnyObject], values.count == 3,
+                  let role = values[0] as? String else { return nil }
+            if role == "AXWebArea" {
                 guard let page = origin(read(item, kAXURLAttribute)) else { return nil }
                 found.append(page)
                 continue
             }
-            if read(item, kAXIdentifierAttribute) as? String == "WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD",
+            if values[1] as? String == "WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD",
                read(item, kAXValueAttribute) as? String == "" { emptyAddress = true }
-            queue.append(contentsOf: read(item, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+            if let children = values[2] as? [AXUIElement] {
+                queue.append(contentsOf: children)
+            } else if CFGetTypeID(values[2]) == AXValueGetTypeID() {
+                let value = unsafeBitCast(values[2], to: AXValue.self)
+                var error = AXError.success
+                guard AXValueGetValue(value, .axError, &error),
+                      error == .attributeUnsupported || error == .noValue else { return nil }
+            } else if !(values[2] is NSNull) { return nil }
         }
         // Safari's start page has no web area, and its address field is empty.
         return found.isEmpty && emptyAddress ? ["about:blank"] : found
@@ -664,7 +688,14 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
     ]
     if let pageApps, [bundle, name].contains(where: {
         $0.range(of: pageApps, options: [.regularExpression, .caseInsensitive]) != nil
-    }) { result["pages"] = browserPages(pid, CGRect(x: x, y: y, width: w, height: h)) }
+    }) {
+        let started = ProcessInfo.processInfo.systemUptime
+        if let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h)) {
+            result["pages"] = pages
+        } else if ProcessInfo.processInfo.systemUptime - started >= 0.25 {
+            result["pageTimedOut"] = true
+        }
+    }
     return result
 }
 
@@ -696,6 +727,20 @@ private final class SurfaceWatch {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [self] in next() }
     }
 
+    func probe() {
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
+            while let line = readLine(), let id = Int(line), id > 0 {
+                DispatchQueue.main.sync {
+                    guard getppid() == self.owner else { exit(0) }
+                    self.send(id, surface(nil, self.pageApps))
+                }
+            }
+            exit(0)
+        }
+        RunLoop.main.add(Port(), forMode: .default)
+        RunLoop.main.run()
+    }
+
     func run() {
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
@@ -711,11 +756,16 @@ private final class SurfaceWatch {
 // "--pages <pattern>" at the end of either names the apps whose pages are reported too.
 var arguments = Array(CommandLine.arguments.dropFirst())
 var pageApps: String?
-if let mode = arguments.first, ["--surface", "--watch-surface"].contains(mode),
+if let mode = arguments.first, ["--surface", "--watch-surface", "--probe-surface"].contains(mode),
    let flag = arguments.firstIndex(of: "--pages") {
     guard flag + 2 == arguments.count else { exit(1) }
     pageApps = arguments[flag + 1]
     arguments.removeSubrange(flag...)
+}
+if arguments.first == "--probe-surface" {
+    guard arguments.count == 1, let pageApps else { exit(1) }
+    SurfaceWatch(pageApps: pageApps).probe()
+    exit(1)
 }
 if arguments.first == "--watch-surface" {
     guard arguments.count == 1, let pageApps else { exit(1) }

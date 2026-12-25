@@ -11,6 +11,7 @@ export type OfficialMcpProviderId =
   | 'dinzo'
   | 'rankagents'
   | 'bling'
+  | 'monid'
   | 'clerk'
 
 export type OfficialMcpProvider = {

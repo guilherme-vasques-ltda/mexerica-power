@@ -432,6 +432,7 @@ test('the write tools tell the model every step, show a selector and a note, dra
         'text',
         'url',
       ])
+    else if (tool.name === 'ask_bot') assert.deepEqual(keys, [])
     else if (tool.name === 'draw') assert.deepEqual(keys, ['shapes'])
     else if (tool.name === 'show') assert.deepEqual(keys, ['label', 'note', 'role'])
     else assert.deepEqual(keys, ['label', 'role'])

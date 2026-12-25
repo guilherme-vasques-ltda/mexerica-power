@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 355] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 365] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -24,6 +24,7 @@ import { desktopLiveKeyPrompt } from './desktop-live-key.ts'
 import { desktopVoiceVault } from './desktop-voice-vault.ts'
 import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
+import { createLiveHandoff } from './live-handoff.ts'
 import { createLivePoint } from './live-point.ts'
 import { followSession } from './live-session.ts'
 import { createLiveProvider, sameLiveAccount } from './live-provider.ts'
@@ -32,6 +33,8 @@ import { sameScope } from './live-snapshot.ts'
 import { liveStepText } from './live-step-copy.ts'
 import { LiveFault } from './live-transport.ts'
 import { liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
+import { createStepHands } from '../../mexerica/skyberga/step-hands.ts'
+import { createStepWork } from '../../mexerica/skyberga/step-work.ts'
 import { permitsLive } from './live-preferences.ts'
 import { sightPause } from './live-surface.ts'
 import { createScreenPermission } from './live-screen-permission.ts'
@@ -44,23 +47,21 @@ export function registerDesktopLive(
   trusted: (sender: electron.WebContents) => TrustedFrame | undefined,
   settingsFrame: typeof trusted,
   credentialDialog: OpenCredentialDialog,
+  sendRequest: (grant: SkybergaGrant, text: string) => boolean,
   enabled = true,
   barShown?: () => boolean,
 ) {
   const { runtime, driver, controller, liveCapture, screenAllowed, appsAllowed, liveInput } = core
+  const device = {
+    runtime,
+    binding: core.active,
+    current: core.current,
+    ink: core.ink,
+    prepareBrowser: driver.prepareBrowser,
+    browserAllowed: driver.refreshBrowser,
+  }
 
-  if (!enabled)
-    return {
-      request: desktopRequest({
-        runtime,
-        binding: core.active,
-        current: core.current,
-        ink: core.ink,
-        cloudConsent: () => false,
-        prepareBrowser: driver.prepareBrowser,
-        browserAllowed: driver.refreshBrowser,
-      }),
-    }
+  if (!enabled) return { request: desktopRequest({ ...device, cloudConsent: () => false }) }
   let phase: string | null = null
   let claimed = false
   let streamId = randomUUID()
@@ -110,9 +111,39 @@ export function registerDesktopLive(
       )
     },
   })
+  const direct = liveDirectFor(core)
+  const steps = createStepWork({
+    work: core.work,
+    hold: core.hold,
+    activity: (line, hold) =>
+      core.work.step(line ? liveStepText(line, activeLocaleCode()) : null, { hold }),
+    sessions: controller,
+    ...createStepHands({
+      allowAct: () => core.values().allowAct,
+      appsAllowed,
+      checkCapture: runtime.checkCapture,
+      checkDraft: driver.checkDraft,
+      knownWindow: driver.surface,
+      metadata: driver.metadata,
+      snapshot: driver.snapshot,
+      direct,
+      submit: (intent, turnId, only) => runtime.submit(intent, turnId, only),
+      finishTurn: (grant, turnId) => runtime.finishTurn(grant, turnId),
+      signalFor: controller.signalFor.bind(controller),
+    }),
+  })
+  const handoff = createLiveHandoff({
+    send: sendRequest,
+    steps,
+    tell: (text) => live.tell(text),
+    session: () => controller.grant()?.sessionId ?? null,
+  })
   const pointer = createLivePoint({ ink: core.ink, sessions: controller })
   const tool = createLiveToolBridge({
-    direct: liveDirectFor(core),
+    direct,
+    askBot: handoff.ask,
+    botWorking: handoff.working,
+    acted: handoff.forget,
     context(grant) {
       const current = controller.grant()
       const access = allowed(grant)
@@ -220,6 +251,7 @@ export function registerDesktopLive(
       }
     },
     tool,
+    heard: handoff.hear,
     capCents: () => core.values().liveCapCents,
     cancelTools(grant) {
       if (controller.signalFor(grant)) controller.revokeOnDisconnect()
@@ -230,9 +262,11 @@ export function registerDesktopLive(
     if (snapshot.broadcast.state === 'live_connecting' && phase !== 'live_connecting') {
       streamId = randomUUID()
       claimed = false
+      handoff.forget()
     }
     phase = snapshot.broadcast.state
     screen.wait(snapshot.broadcast.pausedReason === 'screen_permission')
+    if (snapshot.broadcast.active) handoff.flush()
   })
   const offSession = controller.subscribe(followSession(live))
 
@@ -295,14 +329,10 @@ export function registerDesktopLive(
     on: () => (live.snapshot()?.broadcast.state ?? 'live_off') !== 'live_off',
     onPhase: (listener: Parameters<typeof live.subscribe>[0]) => live.subscribe(listener),
     request: desktopRequest({
-      runtime,
-      binding: core.active,
-      current: core.current,
-      ink: core.ink,
+      ...device,
+      steps,
       cloudConsent: () =>
         core.sessionDecision().source === 'cloud' && core.sessionDecision().consent,
-      prepareBrowser: driver.prepareBrowser,
-      browserAllowed: driver.refreshBrowser,
       voiceVault: voice.authorize,
       liveMint(grant, config, claim, id) {
         if (
@@ -326,6 +356,7 @@ export function registerDesktopLive(
       screen.wait(false)
       offPhase()
       offSession()
+      handoff.dispose()
       pointer.dispose()
       offIpc()
       voice.dispose()

@@ -109,6 +109,10 @@ export class InputGuard {
     return this.send({ op: 'hud', hud: scope })
   }
 
+  hudAt(x: number, y: number): Promise<boolean> {
+    return this.request({ op: 'hudAt', ...this.scope, x, y })
+  }
+
   /** Arm the watchdog with the OS PID of the main process's real, direct child before any input. */
   disarm(scope: Scope, pid: number | undefined, eventTag?: number): Promise<boolean> {
     return sameScope(scope, this.scope)

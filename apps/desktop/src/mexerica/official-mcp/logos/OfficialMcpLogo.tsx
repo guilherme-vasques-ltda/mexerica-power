@@ -8,6 +8,7 @@ import higgsfield from './higgsfield.png?url'
 import himetrica from './himetrica.png?url'
 import junglescout from './junglescout.svg?url'
 import keepa from './keepa.png?url'
+import monid from './monid.png?url'
 import otto from './otto.png?url'
 import rankagents from './rankagents.png?url'
 import titanos from './titanos.png?url'
@@ -28,6 +29,7 @@ const LOGOS: Record<OfficialMcpId, string> = {
   keepa,
   rankagents,
   bling,
+  monid,
   clerk,
 }
 
