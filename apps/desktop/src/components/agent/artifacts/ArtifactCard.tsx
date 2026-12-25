@@ -7,6 +7,8 @@ import { useWorkspacePane } from '../../../app/workspace/WorkspacePaneContext'
 import { t } from '../../../i18n'
 import { artifactPagePath, pickArtifactVersion } from '../../../lib/sessionArtifacts'
 import { SaveArtifact } from '../../../mexerica/drive/SaveArtifact'
+import { PageActions } from '../../../mexerica/pages/PageActions'
+import { usePublication } from '../../../mexerica/pages/usePublication'
 import { prototypeBot, usePrototype } from '../../../mexerica/prototypes/usePrototype'
 import { Button } from '../../ui/button'
 import { MessageResponse } from '../MessageResponse'
@@ -99,6 +101,12 @@ function ArtifactCard({
   )
   const botId = done && payload.kind === 'html' ? prototypeBot(part.output) : null
   const kept = usePrototype(teamId, botId, part.toolCallId, payload, onOpen)
+  const online = usePublication(
+    latest && teamId && botId ? { teamId, botId, artifactId: payload.artifactId } : null,
+    kept.version,
+    { ...payload, toolCallId: part.toolCallId, version },
+  )
+  const page = latest ? online.publication?.page : null
   const meta = versionMeta(artifactKindLabel(payload), version, total)
 
   return (
@@ -126,6 +134,12 @@ function ArtifactCard({
           <span className="truncate text-[12.5px] leading-5 text-secondary">
             {kept.saved ? `${meta} · ${t('Saved in Drive')}` : meta}
           </span>
+          {page && (
+            <span className="truncate text-[12.5px] leading-5 text-secondary">
+              {t('Published on the web')} ·{' '}
+              {page.visibility === 'link' ? t('Anyone with the link') : t('Only you')}
+            </span>
+          )}
           {kept.missing && (
             <span className="flex items-center gap-1 text-[12.5px] leading-5 text-secondary">
               {t('Not saved in Drive')}
@@ -152,7 +166,7 @@ function ArtifactCard({
           />
         )}
         {botId ? (
-          <span className="relative z-10 flex shrink-0 gap-2">
+          <span className="relative z-10 flex flex-wrap gap-2">
             <Button
               variant="secondary"
               size="sm"
@@ -172,6 +186,7 @@ function ArtifactCard({
               <Download aria-hidden className="size-3.5" strokeWidth={1.75} />
               {t('Download')}
             </Button>
+            {latest && kept.saved && <PageActions state={online} onOpen={onOpen} />}
           </span>
         ) : (
           <span
