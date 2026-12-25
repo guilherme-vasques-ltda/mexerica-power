@@ -123,11 +123,8 @@ export class RelayCall {
 
       return
     }
-    if (!message || rate === 'end') {
-      this.end('protocol')
+    if (!message || rate === 'end') return this.end('protocol')
 
-      return
-    }
     if (message.type === 'audio') this.audioIn(message.pcm)
     else if (message.type === 'mute') {
       this.muted = message.on

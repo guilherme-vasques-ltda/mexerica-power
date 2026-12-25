@@ -131,11 +131,7 @@ export const voiceRouter: Router = (ask) => {
 }
 
 /** The request body, built only from the person's words and the card id. */
-export function routerRequest(
-  ask: RouterAsk,
-  places = false,
-  effort: 'none' | 'low' = 'low',
-) {
+export function routerRequest(ask: RouterAsk, places = false, effort: 'none' | 'low' = 'low') {
   const card = ask.card ? `Announced card: ${ask.card}.` : 'No card is announced.'
 
   return {

@@ -39,10 +39,16 @@ import {
   PROJECTS_SECTION,
 } from './catalog'
 
+import type { BotEditorRoute } from '../bot-settings/route'
 import type { ComponentType, ReactNode } from 'react'
 
 export type SectionContext = {
   anchor?: string
+  /** The Bot editor asked for, when Settings opened on one. */
+  botEditor?: BotEditorRoute
+  /** Changes each time a page is picked, so picking Bot settings again returns to its list. */
+  visit?: number
+  onClose?: () => void
   teamId: string | undefined
   userId: string
   onSelect: (section: string) => void
@@ -222,7 +228,15 @@ export function MexericaSettingsSection({
     return <FilesSection teamId={teamId} anchor={context.anchor} />
   if (teamId && section === PROJECTS_SECTION) return <ProjectManagement teamId={teamId} embedded />
   if (teamId && section === BOTS_SECTION)
-    return <BotsSettings teamId={teamId} onOpenConversation={context.onOpenConversation} />
+    return (
+      <BotsSettings
+        key={context.visit}
+        teamId={teamId}
+        opened={context.botEditor}
+        onLeave={context.onClose}
+        onOpenConversation={context.onOpenConversation}
+      />
+    )
 
   return <>{fallback}</>
 }
