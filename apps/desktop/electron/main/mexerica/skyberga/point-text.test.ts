@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { POINT_MS, pointAtText } from './point-text.ts'
+import { createQuickHostHooks } from './quick-host.ts'
 
 import type { OcrLabel } from './label-match.ts'
 
@@ -116,4 +117,22 @@ test('reads nothing without permission and draws nothing it did not find', async
 
   assert.equal(await pointAtText(other.core, 'explica esta tela'), false)
   assert.equal(other.state.reads, 0)
+})
+
+test('"again" after pointing is answered in the panel and never reaches the Bot', async () => {
+  const { core, drawn } = rig()
+  const hooks = createQuickHostHooks(core as Parameters<typeof createQuickHostHooks>[0])
+
+  assert.deepEqual(await hooks.onQuickText('onde está Salvar?'), {
+    handled: true,
+    ok: true,
+    intent: 'point',
+  })
+  assert.deepEqual(await hooks.onQuickText('de novo'), {
+    handled: true,
+    ok: false,
+    intent: 'point',
+    error: 'quick_unsupported',
+  })
+  assert.equal(drawn.length, 1)
 })

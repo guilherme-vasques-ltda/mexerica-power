@@ -51,6 +51,10 @@ export type Events = {
   /** The line so far of what the person said or what the model answered, when transcribed. */
   caption?(speaker: Speaker, text: string): void
   duplexUsage?(usage: DuplexUsage, final: boolean): void
+  /** The conversation to take up, as `remember` gave it before a pause. */
+  previous?: string
+  /** What takes this conversation up again on a new connection, or null when it cannot be. */
+  remember?(handle: string | null): void
 }
 export type LiveTransport = {
   directAudio?: { activate(): void }

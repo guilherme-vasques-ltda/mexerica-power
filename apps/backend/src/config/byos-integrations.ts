@@ -25,6 +25,7 @@ export function byosIntegrationsConfig() {
     mexericaComposioCatalogTrello: bool('MEXERICA_COMPOSIO_CATALOG_TRELLO', false),
     mexericaMcpContext7Query: bool('MEXERICA_MCP_CONTEXT7_QUERY', false),
     mexericaMcpFirecrawlQuery: bool('MEXERICA_MCP_FIRECRAWL_QUERY', false),
+    mexericaMcpMintlifySearch: bool('MEXERICA_MCP_MINTLIFY_SEARCH', true),
     mexericaChatConnect: bool('MEXERICA_CHAT_CONNECT', true),
     mexericaChatSettings: bool('MEXERICA_CHAT_SETTINGS', true),
     mexericaComposioPersonalKeyConfigs: {

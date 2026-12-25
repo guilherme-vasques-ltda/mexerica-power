@@ -65,7 +65,6 @@ export function instantScope(intent: InstantIntent): InstantScope {
     intent.kind === 'scroll' ||
     intent.kind === 'tab' ||
     intent.kind === 'zoom' ||
-    intent.kind === 'volume' ||
     intent.kind === 'find' ||
     (intent.kind === 'history' && intent.action !== 'undo')
   )
