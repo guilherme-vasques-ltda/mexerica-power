@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -52,6 +53,7 @@ test('the pill rests, opens the Task while working, and shows the oldest questio
         }),
       ),
     )
+  const state = () => container.querySelector('svg')?.getAttribute('data-motion')
   const button = () => container.querySelector('button') as unknown as HTMLElement | null
   const pill = () =>
     container.querySelector('button, [role="status"]') as unknown as HTMLElement | null
@@ -70,6 +72,7 @@ test('the pill rests, opens the Task while working, and shows the oldest questio
     // and the step, which only names the button. The chat's own line says it.
     assert.equal(container.textContent, '0:50')
     assert.equal(button()?.getAttribute('aria-label'), 'Thinking…')
+    assert.equal(state(), 'thinking')
     await act(() => button()?.click())
     assert.deepEqual(opened, ['bot'])
     // A viewer who may not open the Task gets a plain status, not a button.
@@ -80,6 +83,7 @@ test('the pill rests, opens the Task while working, and shows the oldest questio
     reading = { work: { kind: 'onboarding', kids: [] }, since: undefined }
     await render((botId) => opened.push(botId))
     assert.equal(container.textContent, 'Getting started')
+    assert.equal(state(), 'loading')
     await act(() => button()?.click())
     assert.deepEqual(opened, ['bot', 'bot'])
 
@@ -96,6 +100,15 @@ test('the pill rests, opens the Task while working, and shows the oldest questio
     assert.equal(container.textContent, '')
     assert.equal(pill()?.getAttribute('aria-label'), 'Context compacting')
 
+    assert.equal(state(), 'working')
+    reading = {
+      work: { kind: 'turn', step: { kind: 'command', command: 'echo internal' }, kids: [] },
+      since: undefined,
+    }
+    await render()
+    assert.equal(pill()?.getAttribute('aria-label'), 'Working…')
+    assert.doesNotMatch(container.innerHTML, /echo internal/)
+
     // Tasks are named in the line itself: one, then several.
     const kid = (title: string) => ({ conversation: { sessionId: title, title } }) as Run
     const waiting = (...titles: string[]): BotWork => ({ kind: 'waiting', kids: titles.map(kid) })
@@ -103,6 +116,7 @@ test('the pill rests, opens the Task while working, and shows the oldest questio
     reading = { work: waiting('Draft notes'), since: undefined }
     await render()
     assert.equal(container.textContent, 'Waiting on 1 Job: Draft notes')
+    assert.equal(state(), 'waiting')
     reading = { work: waiting('Draft notes', 'Verify staging'), since: 15_000 }
     await render()
     assert.equal(container.textContent, 'Waiting on 2 Jobs: Draft notes, Verify staging0:45')
@@ -113,6 +127,7 @@ test('the pill rests, opens the Task while working, and shows the oldest questio
     }
     await render()
     assert.equal(container.textContent, 'Needs your input (2): Connect Sentry?')
+    assert.equal(state(), 'asking')
     await act(() => button()?.click())
     assert.deepEqual(shown, ['q1'])
   } finally {

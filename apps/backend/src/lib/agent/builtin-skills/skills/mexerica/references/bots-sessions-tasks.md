@@ -456,6 +456,14 @@ With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the 
 - **What was not searched** is written at the end of the list: a place that did not answer (with **Retry**), Wiki pages seen only by title, projects whose folder is not on this computer, or files left out.
 - Tables and the public skills catalog are not searched. On an older server, some of these places do not appear.
 
+## Following a Bot’s reply on Desktop
+
+The little fruit next to the status looks around while the Bot thinks. Its segments turn as the Bot works, light up while content loads and open as a visual takes shape. A moving leaf means the Bot is waiting for another job. When you need to answer, the fruit holds still. The words beside it explain what to do. If you prefer less motion, turn on reduced motion on your computer.
+
+In a chart, choose **Table** to check the numbers, sort rows or copy them. A dash means there is no value for that point. Choose **Chart** to return to the plot.
+
+When a Bot asks to create an image, check the request and maximum cost before you confirm. During creation and after delivery you can reopen **Details** to see the request. A little sunrise holds the place for the finished image. If you use the separate image studio with previews enabled, the latest preview stays visible until the next one is ready. If the studio cannot open the list of images, **Retry** reloads the list without creating another image.
+
 ## Creating and editing images (Desktop)
 
 - In a conversation you own, open the attachment menu and choose **Create or edit images**. The studio offers only models your saved connection is authorized to use for the selected action. Signing in to ChatGPT alone does not enable image creation or charge anything.
