@@ -8640,7 +8640,7 @@
   "Restored by you": "आपने बहाल किया",
   "Restored: {count} of {total} Bots.": "सेटिंग वापस आईं: {total} में से {count} Bots।",
   "Result not recorded": "परिणाम दर्ज नहीं किया गया",
-  "Resume": "बायोडाटा",
+  "Resume": "फिर से शुरू करें",
   "Resume CronJob \"{name}\"? Scheduled jobs will run again.": "क्रोनजॉब \"{name}\" फिर से शुरू करें? निर्धारित नौकरियाँ फिर से चलेंगी।",
   "Resume CronJobs": "क्रॉनजॉब्स फिर से शुरू करें",
   "Resume alerts now": "सूचनाएँ अभी फिर चालू करें",

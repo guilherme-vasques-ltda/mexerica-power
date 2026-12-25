@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_my_storage_title">Podłącz moją pamięć</string>
-    <string name="mexerica_my_storage_intro">Przechowuj nowe pliki Bots\' w wiadrze, który należy do Ciebie. Mexerica testuje zasobnik przed zapisaniem, a Twój tajny klucz nigdy nie wraca do aplikacji.</string>
+    <string name="mexerica_my_storage_intro">Przechowuj nowe pliki Botów w wiadrze, który należy do Ciebie. Mexerica testuje zasobnik przed zapisaniem, a Twój tajny klucz nigdy nie wraca do aplikacji.</string>
     <string name="mexerica_my_storage_choose">Wybierz usługę</string>
     <string name="mexerica_my_storage_testing">Testowany</string>
     <string name="mexerica_my_storage_bucket">Nazwa wiadra</string>

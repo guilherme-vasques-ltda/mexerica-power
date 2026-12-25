@@ -96,7 +96,10 @@ function accountId(value: unknown): string {
 function signInTarget(target: unknown): OfficialMcpSignInTarget | Record<string, never> {
   if (!target || typeof target !== 'object') return {}
   if ('add' in target && target.add === true)
-    return { add: true, ...('bots' in target && target.bots ? { bots: target.bots } : {}) }
+    return {
+      add: true,
+      ...('bots' in target && target.bots ? { bots: target.bots as BotAccessChoice } : {}),
+    }
   if ('connection' in target)
     return {
       connection: accountId(target.connection),
