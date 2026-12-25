@@ -121,9 +121,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     source: args.turnSource,
     input: args.messages.at(-1),
   })
+  const compact = args.turnSource === IDLE_COMPACTION_SOURCE
   const requestId = run.trace?.requestId ?? randomUUID()
   // Cryptographic server-generated execution id per turn (never derived from X-Request-Id; MEP-900).
-  const executionId = randomUUID()
+  // Mexerica (MEP-1981): a compaction's key, made by the server (compactionTurnKey), is also the one
+  // on record, so that what its agent writes after a lost connection is known as its own.
+  const executionId = compact ? requestId : randomUUID()
   const startedAt = Date.now()
   const acc = { text: '', reasoning: '' }
   const orderedParts = createPreviewAssistantPartAccumulator()
@@ -203,7 +206,6 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
   const access = await previewTurnAccess(args, prepared, () => state.unbind(), executionId)
   const isolated = Boolean(prepared.publicSearchRevision)
-  const compact = args.turnSource === IDLE_COMPACTION_SOURCE
 
   if (isolated || compact || isCompactCommandText(prepared.text)) pausing.dispose()
   const todoAdoption =
