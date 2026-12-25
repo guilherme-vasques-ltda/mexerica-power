@@ -122,6 +122,7 @@ const client = await OpenAbAcpClient.connect({
 })
 
 const acquire = spyOn(registry, 'acquire').mockResolvedValue(client)
+
 afterAll(() => {
   // Suites share the process: the next one must not be handed this closed connection.
   acquire.mockRestore()
