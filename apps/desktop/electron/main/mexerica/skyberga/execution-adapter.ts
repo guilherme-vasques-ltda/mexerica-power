@@ -18,7 +18,8 @@ type Request = {
   startTime: string
   windowId: number
   mode: SessionMode
-  action: 'click' | 'type_text' | 'scroll' | 'paste' | 'keys' | 'live_keys' | 'window_scroll' | 'menu'
+  action:
+    'click' | 'type_text' | 'scroll' | 'paste' | 'keys' | 'live_keys' | 'window_scroll' | 'menu'
   role: string
   controlIdentity?: ControlIdentity
   draft?: DraftCheck

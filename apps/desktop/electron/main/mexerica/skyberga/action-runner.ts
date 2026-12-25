@@ -171,15 +171,13 @@ export function createActionRunner(options: Options) {
 
       if (!state) return null
       const query: AxQuery = {
-          grant: intent.grant,
-          requestId: intent.requestId,
-          action: intent.action,
-          floor:
-            intent.action === 'show' || intent.action === 'get_browser_state'
-              ? 'allow'
-              : 'approval',
-          role: intent.target.semantic.role,
-          label: intent.target.semantic.redactedLabel,
+        grant: intent.grant,
+        requestId: intent.requestId,
+        action: intent.action,
+        floor:
+          intent.action === 'show' || intent.action === 'get_browser_state' ? 'allow' : 'approval',
+        role: intent.target.semantic.role,
+        label: intent.target.semantic.redactedLabel,
       }
       const answer = await options.resolver.resolve(state, query, signal)
 

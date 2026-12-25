@@ -104,7 +104,10 @@ export const stepsToolDefinition = {
                 'For menu: an item of the menu bar of the app in front, by its names in the ' +
                 'language of the computer, like File > New Note. It does not need to be open.',
             },
-            to_role: { type: 'string', description: 'For drag: the role of the control to drop on.' },
+            to_role: {
+              type: 'string',
+              description: 'For drag: the role of the control to drop on.',
+            },
             to_label: { type: 'string', description: 'For drag: its name.' },
             app: { type: 'string', description: 'For open_app and switch_app.' },
             url: { type: 'string', description: 'For open_url: an http or https address.' },

@@ -21,6 +21,7 @@ import { axLocks } from './confirm-policy.ts'
 import { controlIdentityOf } from './control-identity.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { AX_GEOMETRY_TTL_MS } from './geometry.ts'
+import { namedAlike, norm } from './named-alike.ts'
 
 type Bounds = OverlayTarget['bounds']
 type Node = {
@@ -88,7 +89,6 @@ const relative = (frame: Bounds, window: Bounds): Bounds => ({
 })
 const contains = ({ x, y, width, height }: Bounds, p: { x: number; y: number }) =>
   p.x >= x && p.y >= y && p.x < x + width && p.y < y + height
-const norm = (value: string) => value.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu, ' ')
 const localRole = (role: string) =>
   /^AX[A-Za-z]{1,48}$/.test(role) && !/^AX(?:SecureTextField|Document|WebArea|Unknown)$/.test(role)
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
@@ -190,23 +190,6 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
   })
 }
 
-const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchField'])
-
-/** The only control with exactly this name, when the kind asked for has none: a link called a button. */
-function namedAlike(all: ReturnType<typeof members>, wanted: string, typing: boolean) {
-  const same = all.filter(
-    ({ node }) =>
-      node.role !== 'AXWindow' &&
-      (!typing || FIELDS.has(node.role)) &&
-      [node.label, node.title, node.description].some((name) => name && norm(name) === wanted),
-  )
-  const controls = same.filter(({ node }) => isExportableRole(node.role))
-  const pool = controls.length > 0 ? controls : same
-  const outer = pool.filter(({ ancestors }) => !pool.some(({ node }) => ancestors.includes(node)))
-
-  return outer.length === 1 ? outer[0]!.ax : null
-}
-
 export function createAxResolver(decide: Decide) {
   return {
     async resolve(snapshot: AxSnapshot, query: AxQuery, signal: AbortSignal): Promise<Resolution> {
@@ -245,7 +228,7 @@ export function createAxResolver(decide: Decide) {
       if (!best || (best.score === 0 && wanted)) {
         const named = namedAlike(all, wanted, query.action === 'type_text')
 
-        if (named) return { target: named, risk: query.floor }
+        if (named) return { target: named.ax, risk: query.floor }
       }
       if (!best) return { error: all.length > 0 ? 'target_not_found' : 'target_changed' }
       if (

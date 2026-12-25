@@ -8,7 +8,14 @@ import { DRAW_SHAPES, readShapes } from './live-draw.ts'
 import { askBotSchema } from './live-handoff.ts'
 import { ASK_BOT } from './live-transport.ts'
 
-const DIRECT_ACTIONS = ['keys', 'menu', 'window_scroll', 'open_app', 'switch_app', 'open_url'] as const
+const DIRECT_ACTIONS = [
+  'keys',
+  'menu',
+  'window_scroll',
+  'open_app',
+  'switch_app',
+  'open_url',
+] as const
 const selectorProperties = {
   role: { type: 'string', description: 'Accessibility role, e.g. AXButton or AXTextField' },
   label: { type: 'string', description: 'Visible functional label for that control' },
@@ -190,11 +197,7 @@ export function readCall(tool: LiveToolV15, input: unknown) {
 
     return direct ? { ...nothing, selector: { role: 'AXWindow', redactedLabel: '' }, direct } : null
   }
-  if (
-    !keys.every((key) => allowed.includes(key)) ||
-    !isRole(value.role)
-  )
-    return null
+  if (!keys.every((key) => allowed.includes(key)) || !isRole(value.role)) return null
   // The body of a note or a document has no name, so typing may leave it out.
   const nameless = writeTool(tool) && value.action === 'type' && !value.label
 

@@ -41,7 +41,8 @@ export const opens = ({ direct }: WorkStep) =>
 const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
 /** It goes out to whatever is open. */
 const goesOut = ({ ends, direct, stays }: WorkStep) =>
-  ends !== null || (!stays && direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys))
+  ends !== null ||
+  (!stays && direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys))
 
 /** The same window, whatever its title says now. */
 const sameWindow = (a: SurfaceIdentity, b: SurfaceIdentity) =>

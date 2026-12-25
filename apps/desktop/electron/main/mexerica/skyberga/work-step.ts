@@ -177,18 +177,19 @@ export function readWorkSteps(value: unknown): WorkStep[] | null {
 }
 
 /** Where text is written and never sent, by bundle id and by the name the person's Mac shows. */
-const WRITING_APP =
-  /^(?:com\.apple\.(?:notes|textedit|iwork\.pages)|com\.microsoft\.word|notes|notas|note|notizen|catatan|заметки|нотатки|notatki|メモ|메모|备忘录|備忘錄|โน้ต|textedit|editor de texto|edición de texto|pages|(?:microsoft )?word)$/iu
+const WRITING_APPS = new Set(
+  (
+    'com.apple.notes|com.apple.textedit|com.apple.iwork.pages|com.microsoft.word|notes|notas|note|' +
+    'notizen|catatan|заметки|нотатки|notatki|メモ|메모|备忘录|備忘錄|โน้ต|textedit|editor de texto|' +
+    'edición de texto|pages|word|microsoft word'
+  ).split('|'),
+)
 
 /**
  * Return after a text may send it, also a text from the call before. Right after a search box it
  * searches, and in an app for writing it starts a new line. `app`: the one in front now.
  */
-export function sendsOnReturn(
-  steps: readonly WorkStep[],
-  drafts: Drafts,
-  app = '',
-): WorkStep[] {
+export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts, app = ''): WorkStep[] {
   let now = drafts
   let front = app
   let searching = false
@@ -200,7 +201,7 @@ export function sendsOnReturn(
     if (said.direct?.action === 'open_app' || said.direct?.action === 'switch_app')
       front = said.direct.app.trim()
     const plainReturn = said.direct && !said.ends && returns(said.direct)
-    const stays = plainReturn && (searching || WRITING_APP.test(front))
+    const stays = plainReturn && (searching || WRITING_APPS.has(front.toLowerCase()))
     const sends = plainReturn && !stays && hasDraft(now)
     const mark: WorkMark = { what: 'other', to: said.recipient, ...said.mark, ends: 'send' }
     const step: WorkStep = sends

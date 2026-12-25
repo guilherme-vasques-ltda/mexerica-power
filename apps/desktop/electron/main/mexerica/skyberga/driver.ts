@@ -185,11 +185,7 @@ export function desktopDriver(
     return prepareWindowRequest({ action: 'paste', text }, target, signal)
   }
 
-  function prepareQuickInput(
-    input: WindowInput,
-    target: PointWindow,
-    signal: AbortSignal,
-  ) {
+  function prepareQuickInput(input: WindowInput, target: PointWindow, signal: AbortSignal) {
     return prepareWindowRequest(input, target, signal)
   }
 

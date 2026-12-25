@@ -2,10 +2,10 @@
 /* eslint max-lines: ["error", 620] -- Keep interruption and input cleanup under one executor owner. */
 import {
   isActionIntent,
+  isExecutionMode,
   isPointPasteFacts,
   isSkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
-import { isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { createRequire } from 'node:module'
 import { cuaInputCleanup } from '../../local-runtime/cua-input-cleanup.ts'
 
@@ -530,7 +530,10 @@ export function createSkybergaRuntime(options: Options) {
       throw error
     }
 
-    if (typeof result === 'object' && (result.evidence.via === 'pid-events' || result.evidence.via === 'ax-press' || result.evidence.via === 'hid-events')) {
+    if (
+      typeof result === 'object' &&
+      /^(?:pid-events|ax-press|hid-events)$/.test(result.evidence.via)
+    ) {
       record(true)
       await release()
 

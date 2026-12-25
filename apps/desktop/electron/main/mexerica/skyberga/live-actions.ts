@@ -18,33 +18,14 @@ import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import type { AxFacts } from './confirm-policy.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { createDesktopSession } from './desktop-session.ts'
+import type { LiveDirectResult, LiveDirectStep } from './live-direct-step.ts'
 import type { LiveKeysInput, WindowInput } from './live-keys.ts'
 import type { PointWindow } from './point-reply.ts'
 import type { QuickInputOutcome } from './quick-input.ts'
 import type { ResolvedQuickApp } from './quick-runner-types.ts'
 import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
-export type LiveDirectStep =
-  | { action: 'keys'; keys: string; draft?: LiveKeysInput['draft'] }
-  | { action: 'window_scroll'; direction: 'up' | 'down'; amount: number }
-  | { action: 'menu'; menu: string }
-  | { action: 'open_app'; app: string }
-  | { action: 'switch_app'; app: string }
-  | { action: 'open_url'; url: string }
-
-export type LiveDirectResult =
-  | 'done'
-  | 'act_only'
-  | 'locked'
-  | 'protected_app'
-  | 'person_busy'
-  | 'target_changed'
-  | 'not_found'
-  | 'app_unsure'
-  | 'invalid_request'
-  | 'live_paused'
-  | 'unconfirmed'
-  | 'failed'
+export type { LiveDirectResult, LiveDirectStep }
 
 type Deps = {
   platform: NodeJS.Platform
@@ -154,7 +135,10 @@ export function createLiveDirect(deps: Deps) {
     if (!now || !sameSurface(now, again.surface) || !sameSurface(now, surface))
       return 'target_changed'
     if (lockedPlace(now, again.surface.bundleId ?? now.bundleId)) return 'locked'
-    if (input.action === 'menu' && confirmReason({ label: menuPath(input.menu), role: 'AXMenuItem' }))
+    if (
+      input.action === 'menu' &&
+      confirmReason({ label: menuPath(input.menu), role: 'AXMenuItem' })
+    )
       return 'locked'
     const keys = keyOf(input)
 
