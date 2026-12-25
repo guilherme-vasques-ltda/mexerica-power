@@ -64,6 +64,10 @@ class VaultPasswordTest {
         val unread: Set<String> = emptySet(),
         /** What the server answers a write with, instead of saving it. */
         var refuse: Exception? = null,
+        /** What is lost on the way back of a write the server saved. */
+        var lost: Exception? = null,
+        /** `GET /password` after a write. */
+        val recordAfter: ((PasswordRecord?) -> PasswordRecord?)? = null,
     ) {
         val calls = mutableListOf<Pair<String, List<Any?>>>()
         var listed = ((if (removed) emptyList() else listOf(me)) + others)
@@ -83,13 +87,13 @@ class VaultPasswordTest {
         val routes = object : VaultPasswordRoutes {
             override suspend fun available() = available
             override suspend fun takesWraps() = takesWraps
-            override suspend fun record() = record
+            override suspend fun record() = if (recordAfter != null && calls.any { it.first == "put" }) recordAfter.invoke(record) else record
             override suspend fun put(write: PasswordWrite): PasswordRecord {
                 gate("put-try")
                 calls += "put" to listOf(write)
                 refuse?.let { throw it }
                 val saved = PasswordRecord("record-2", 1, write.kind, write.kdf, write.salt, write.publicKey, write.sealed, write.endorsements)
-                return (stored?.invoke(saved) ?: saved).also { record = it }
+                return (stored?.invoke(saved) ?: saved).also { record = it; lost?.let { gone -> throw gone } }
             }
             override suspend fun endorse(publicKey: String, deviceId: String, mac: String) { gate("endorse-try"); calls += "endorse" to listOf(publicKey, deviceId, mac) }
             override suspend fun challenge(deviceId: String): VaultChallenge {
@@ -307,6 +311,29 @@ class VaultPasswordTest {
         assertTrue(w.service().status().unlockedHere)
         w.service().unlock(phrase)
         assertArrayEquals(old.privateKey, w.keptPrivate)
+    }
+
+    @Test fun `a password the server saved is kept when its answer is lost`() = runTest {
+        val old = VaultCrypto.generateDeviceKey()
+        val record = recordFor(phrase, old)
+        // Also when the write went out twice and the second one found the first already saved.
+        for (failure in listOf(java.io.IOException("closed"), NuphosApi.Failure.Http(409, "changed", "vault_password_changed"))) {
+            val w = holding(old, record, World(Dev("phone"), record = record, lost = failure))
+            w.service().create("password", other, fresh = true)
+            val put = w.named("put").single().second[0] as PasswordWrite
+            assertEquals(put.publicKey, w.keptPublic)
+            assertTrue(put.publicKey != record.publicKey)
+            assertTrue(w.service().status().unlockedHere)
+        }
+        val failure = java.io.IOException("closed")
+        val others = listOf<(PasswordRecord?) -> PasswordRecord?>({ record }, { it!!.copy(sealed = record.sealed) }, { null }, { throw java.io.IOException("offline") })
+        for (after in others) {
+            val w = holding(old, record, World(Dev("phone"), record = record, lost = failure, recordAfter = after))
+            try { w.service().create("password", other, fresh = true); fail("expected the failure") }
+            catch (e: java.io.IOException) { assertEquals("closed", e.message) }
+            assertEquals(record.publicKey, w.keptPublic)
+            assertArrayEquals(old.privateKey, w.keptPrivate)
+        }
     }
 
     @Test fun `this phone is endorsed only under the public key it holds, never the one the server lists`() = runTest {
