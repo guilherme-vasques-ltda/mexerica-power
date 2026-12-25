@@ -150,6 +150,11 @@ describe('an administrator', () => {
       [`s-${MEMBER}`]: 'Editor work',
       [`s-${MEMBER_BY_ROLE.VIEWER}`]: 'Viewer work',
     })
+    expect(titles(activity)).toEqual({
+      [`s-${ADMIN}`]: 'Admin work',
+      [`s-${MEMBER}`]: 'Editor work',
+      [`s-${MEMBER_BY_ROLE.VIEWER}`]: 'Viewer work',
+    })
     expect((await get('/agent-stats?scope=team')).status).toBe(200)
   })
 })

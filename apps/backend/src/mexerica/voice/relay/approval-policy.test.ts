@@ -68,4 +68,8 @@ describe('a plain yes, checked by the server', () => {
     expect(consentLanguage('zh-CN')).toBe('zh')
     expect(consentLanguage('de')).toBe('en')
   })
+
+  test('the server keeps no goodbye list: ending the call is not decided by words here', () => {
+    expect(policy).not.toHaveProperty('bye')
+  })
 })

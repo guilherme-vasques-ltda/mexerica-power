@@ -34,6 +34,18 @@ describe('recording', () => {
     ).toBe(true)
     expect(writes).toHaveLength(1)
   })
+
+  test('a failing write is swallowed without free text', async () => {
+    expect(
+      await recordMcpCall(base, {
+        enabled: true,
+        consume: async () => 'allowed',
+        write: async () => {
+          throw new Error('SECRET-DB-TEXT')
+        },
+      }),
+    ).toBe(false)
+  })
 })
 
 describe('the audit never touches the call', () => {

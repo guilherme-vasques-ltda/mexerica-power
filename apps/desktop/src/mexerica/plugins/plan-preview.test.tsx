@@ -239,3 +239,23 @@ test('an opened row has one title, and long identifiers stay under Details', asy
     await view.close()
   }
 })
+
+test('sent, finished and cancelled plans stay one collapsed line', async () => {
+  for (const state of ['active', 'closed', 'cancelled'] as const) {
+    const view = await render(
+      createElement(PluginPlanRow, {
+        plan: { ...sent, state },
+        destinations,
+        busy: false,
+        onOperation: async () => {},
+      }),
+    )
+
+    try {
+      assert.equal(view.container.querySelector('button')?.getAttribute('aria-expanded'), 'false')
+      assert.equal(view.container.querySelector('article'), null)
+    } finally {
+      await view.close()
+    }
+  }
+})

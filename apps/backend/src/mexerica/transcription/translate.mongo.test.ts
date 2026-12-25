@@ -195,6 +195,14 @@ describe.skipIf(!mongoEnabled)('the translate service with MongoDB', () => {
     })
   })
 
+  test('managed: an empty provider balance is told apart', async () => {
+    const { deps } = answering([[402, null]])
+
+    expect(
+      await translate({ userId: person(), text: 'a', source: 'pt', targets: ['en'] }, deps),
+    ).toEqual({ ok: false, code: 'translation_no_balance' })
+  })
+
   test("the person's own key pays first and counts nothing here", async () => {
     const userId = person()
     const { deps, keys } = answering([[200, done(500)]])

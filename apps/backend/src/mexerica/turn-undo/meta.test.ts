@@ -33,6 +33,18 @@ describe('turnUndoMeta', () => {
     expect(turnUndoMeta(undefined, true)).toEqual({})
   })
 
+  test('adds nothing else to the prompt', () => {
+    const meta = turnUndoMeta(turn, true)[TURN_META] as Record<string, unknown>
+
+    expect(Object.keys(meta).sort((a, b) => a.localeCompare(b))).toEqual([
+      'owner',
+      'sessionId',
+      'teamId',
+      'turnKey',
+      'v',
+    ])
+  })
+
   test('promptMeta carries the round next to the session meta', () => {
     const { _meta } = promptMeta(false, { mcpServers: [], turn }) as {
       _meta: Record<string, unknown>

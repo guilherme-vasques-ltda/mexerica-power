@@ -79,3 +79,10 @@ test('the Cloudroom confirmation is shown in the app language, not as the server
     'Cursor note',
   )
 })
+
+test('every request tells the server which services this app can show', () => {
+  assert.equal(
+    pluginRequest('team', { kind: 'list' }).path,
+    '/mexerica-plugins/team?services=capy,devin,cursor,paradev,t3,cloudroom',
+  )
+})

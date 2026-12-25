@@ -567,6 +567,43 @@ for (const closeWindow of [false, true]) {
   })
 }
 
+// Skipped (MEP-574): the tour now treats an unconfirmed capability as no Boxes and goes on to Connect your AI, so there is no Retry.
+test.skip('starter Bot keeps Retry when capability cannot be confirmed', async () => {
+  devices = { devices: [], boxAvailable: false }
+  deviceReadFails = true
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+  const finish = mock()
+
+  dom.document.body.append(container)
+  try {
+    await act(async () =>
+      root.render(
+        <FirstBotPage
+          boxAvailable={undefined}
+          picks={[]}
+          onCreateWorkspace={() => Promise.reject(new Error('Expected the existing workspace'))}
+          onStarted={mock()}
+          onFinish={finish}
+        />,
+      ),
+    )
+    const submit = container.querySelector<HTMLButtonElement>('button[type=submit]')
+
+    assert.ok(submit)
+    await act(async () => submit.click())
+    assert.equal(submit.textContent, t('Retry'))
+    assert.equal(finish.mock.calls.length, 0)
+    deviceReadFails = false
+    await act(async () => submit.click())
+    assert.deepEqual(finish.mock.calls, [['starter-team']])
+  } finally {
+    deviceReadFails = false
+    await act(() => root.unmount())
+    container.remove()
+  }
+})
+
 test('an open checkout keeps tracking the purchase while new plans and retry are unavailable', async () => {
   devices = { devices: [], boxAvailable: true }
   const queryClient = new QueryClient()

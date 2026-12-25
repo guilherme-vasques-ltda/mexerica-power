@@ -38,6 +38,21 @@ describe('vendored prompt files', () => {
     expect(resolved.prompt.length).toBeGreaterThan(1000)
   })
 
+  // Every request re-sends this prompt. Guidance a skill already carries lives
+  // only in that skill, and the output budget only in the turn rules.
+  it('leaves skill-specific guidance to the skills', async () => {
+    const { prompt } = await getSystemPrompt('en')
+
+    for (const moved of [
+      '# Deploy-from-name workflow',
+      '# Nuphos S3 object links',
+      '# Missing IAM permissions on the BYOC role itself',
+      '# Monitoring & uptime',
+      '# Response budget',
+    ])
+      expect(prompt).not.toContain(moved)
+  })
+
   // The moved S3 and IAM rules apply only once the agent loads the aws skill, so its
   // description has to name those cases.
   it('the aws skill description names the cases moved into it', () => {

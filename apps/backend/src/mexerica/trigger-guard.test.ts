@@ -174,4 +174,8 @@ describe('an automation that keeps failing pauses itself (MEP-713)', () => {
     expect(pauses).toHaveLength(1)
     expect(notices).toHaveLength(1)
   })
+
+  test('a run that succeeds or a person switching it back on starts the count over', () => {
+    expect(humanArmUpdate(HUMAN, true).$unset).toMatchObject({ consecutiveFailures: true })
+  })
 })

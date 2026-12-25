@@ -328,6 +328,10 @@ const ordinary = [
 ]
 
 describe('classifyCommand', () => {
+  test('has a table of at least 40 cases', () => {
+    expect(catastrophic.length + ordinary.length).toBeGreaterThanOrEqual(40)
+  })
+
   test.each([
     ...catastrophic,
     ...unknownFolder,

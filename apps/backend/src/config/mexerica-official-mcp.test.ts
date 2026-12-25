@@ -57,3 +57,18 @@ test.each([
   expect(read({ MEXERICA_OFFICIAL_MCP_PROVIDERS: 'titanos' })).toBe('true')
   expect(read({ [name]: 'false' })).toBe('false')
 })
+
+test('the three newest providers follow the same switch', () => {
+  const list = { MEXERICA_OFFICIAL_MCP_PROVIDERS: 'conty, himetrica, dinzo' }
+  const providers = ['conty', 'himetrica', 'dinzo']
+
+  expect(configured(list)).toEqual({ enabled: true, providers })
+  expect(configured({ ...list, MEXERICA_OFFICIAL_MCP: 'false' })).toEqual({
+    enabled: false,
+    providers,
+  })
+  expect(configured({ ...list, MEXERICA_OFFICIAL_MCP: 'true' })).toEqual({
+    enabled: true,
+    providers,
+  })
+})
