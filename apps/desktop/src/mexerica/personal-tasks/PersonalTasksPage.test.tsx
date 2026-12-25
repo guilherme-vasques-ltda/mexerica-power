@@ -1097,7 +1097,7 @@ test('quick tasks typed in a row are saved one at a time, in order, with the fie
   }
 })
 
-test('a failure gives every unsaved text back in order, and its retry takes out only its own', async () => {
+test('a failure gives every unsaved text back in order, one at a time, and its retry takes out only its own', async () => {
   const page = await mountHeld()
 
   try {
@@ -1105,7 +1105,7 @@ test('a failure gives every unsaved text back in order, and its retry takes out 
     await page.answer()
     await typeInto(page.input, 'Half a')
     await page.answer(503)
-    assert.equal(page.input.value, ' Call Ana Pay rent Half a')
+    assert.equal(page.input.value, ' Call Ana')
     assert.equal(page.input.disabled, true)
     await focus()
     const list = Promise.withResolvers<void>()
@@ -1118,10 +1118,88 @@ test('a failure gives every unsaved text back in order, and its retry takes out 
     await act(async () => list.resolve())
     assert.deepEqual(page.titles(), ['Buy milk', 'Call Ana', 'Call Ana'])
     assert.equal(page.sent[1]?.operation.opId, page.sent[2]?.operation.opId)
-    assert.equal(page.input.value, 'Pay rent Half a')
+    assert.equal(page.input.value, 'Pay rent')
     assert.equal(page.input.disabled, false)
     await pressEnter(page.input)
-    assert.equal(page.titles().at(-1), 'Pay rent Half a')
+    assert.equal(page.titles().at(-1), 'Pay rent')
+    assert.equal(page.input.value, 'Half a')
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('long texts given back are saved one by one, none joined, cut or lost by another failure', async () => {
+  const page = await mountHeld()
+  const texts = ['a', 'b', 'c', 'd'].map((letter) => letter.repeat(100))
+
+  try {
+    for (const text of texts) await page.enter(text)
+    await page.answer(503)
+    await focus()
+    await act(() => button(page.view.container, 'Stop retrying').click())
+    assert.equal(page.input.value, texts[0])
+    await pressEnter(page.input)
+    // Fails again: the same text is back, ahead of the ones that still wait.
+    await page.answer(400)
+    assert.equal(page.input.value, texts[0])
+    for (const [index, text] of texts.entries()) {
+      assert.equal(page.input.value, text)
+      await pressEnter(page.input)
+      await page.answer()
+      assert.equal(page.input.value, texts[index + 1] ?? '')
+    }
+    assert.deepEqual(page.titles(), [texts[0], texts[0], ...texts])
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('erasing a text given back brings the next, which the key still held does not erase', async () => {
+  const page = await mountHeld()
+  const erase = async (repeat: boolean) => {
+    const event = new dom.KeyboardEvent('keydown', {
+      key: 'Backspace',
+      repeat,
+      bubbles: true,
+      cancelable: true,
+    })
+
+    await act(() => void page.input.dispatchEvent(event as never))
+
+    return !event.defaultPrevented
+  }
+
+  try {
+    await page.enter('Buy milk')
+    await page.enter('Call Ana')
+    await page.answer(400)
+    assert.equal(page.input.value, 'Buy milk')
+    assert.equal(await erase(false), true)
+    await typeInto(page.input, 'B')
+    assert.equal(await erase(true), true)
+    await typeInto(page.input, '')
+    assert.equal(page.input.value, 'Call Ana')
+    assert.equal(await erase(true), false)
+    assert.equal(await erase(false), true)
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('each text given back keeps its own choice about the date', async () => {
+  const page = await mountHeld()
+
+  try {
+    await typeInto(page.input, 'Sample party tomorrow')
+    await act(() => removeDate(page.view.container)?.click())
+    await pressEnter(page.input)
+    await page.enter('Sample call tomorrow')
+    await page.answer(400)
+    assert.equal(page.input.value, 'Sample party tomorrow')
+    assert.equal(tag(page.view.container), '')
+    await pressEnter(page.input)
+    assert.equal(page.input.value, 'Sample call tomorrow')
+    assert.match(tag(page.view.container), /^Date: /u)
   } finally {
     await page.view.close()
   }

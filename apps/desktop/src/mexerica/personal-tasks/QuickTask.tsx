@@ -1,5 +1,5 @@
 import { CalendarDays, Plus, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 
 import { IconButton } from '../../components/ui/icon-button'
 import { locale, t } from '../../i18n'
@@ -31,6 +31,8 @@ function dueLabel(due: QuickDate['due'], today: string) {
 export function QuickTask({
   text,
   setText,
+  refused,
+  refuse,
   now,
   today,
   zone,
@@ -39,18 +41,20 @@ export function QuickTask({
 }: {
   text: string
   setText: (text: string) => void
+  /** The date the person took off this text. */
+  refused?: string
+  refuse: (match: string) => void
   now: Date
   today: string
   zone: string
   /** Nothing can be saved now: no connection, an old list or a change waiting for a retry. */
   blocked: boolean
-  /** False when it was not saved and its text came back to the field. */
-  submit: (command: ItemCreate) => Promise<boolean>
+  submit: (command: ItemCreate) => void
 }) {
   const input = useRef<HTMLInputElement>(null)
-  const [refused, setRefused] = useState<string>()
+  /** What the person last left in the field: another text there came back by itself. */
+  const typed = useRef('')
 
-  if (!text && refused) setRefused(undefined)
   useClockPresentation()
   const read = readQuickDate(text, now, locale, zone)
   const date = read && read.match !== refused ? read : null
@@ -62,16 +66,12 @@ export function QuickTask({
         onSubmit={(event) => {
           event.preventDefault()
           const title = date?.title ?? text.trim()
-          const removed = date ? undefined : read?.match
 
           if (!title || blocked) return
-          void submit({
+          submit({
             kind: 'item.create',
             id: crypto.randomUUID(),
             fields: { title, listId: INBOX, priority: 'none', due: date?.due ?? null },
-          }).then((saved) => {
-            // The date taken off the text stays off when the text comes back.
-            if (!saved && removed) setRefused(removed)
           })
         }}
       >
@@ -85,7 +85,19 @@ export function QuickTask({
           placeholder={t(
             'Quick task, for example: Call Ana tomorrow 15:00. Enter saves it to the Inbox.',
           )}
-          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            // A key held to erase one text does not go on into the next, which comes back in its place.
+            if (
+              event.repeat &&
+              ['Backspace', 'Delete'].includes(event.key) &&
+              text !== typed.current
+            )
+              event.preventDefault()
+          }}
+          onChange={(event) => {
+            typed.current = event.target.value
+            setText(event.target.value)
+          }}
         />
       </form>
       <div className="personal-task-quick-date" data-empty={date ? undefined : ''}>
@@ -104,7 +116,7 @@ export function QuickTask({
             size="sm"
             disabled={blocked}
             onClick={() => {
-              setRefused(date.match)
+              refuse(date.match)
               input.current?.focus()
             }}
           />

@@ -4,72 +4,81 @@ import type { Command } from './contract'
 import type { usePersonalTasks } from './usePersonalTasks'
 
 export type ItemCreate = Extract<Command, { kind: 'item.create' }>
-type Typed = { command: ItemCreate; text: string }
+/** A text for the field; `refused` is the date the person took off it. */
+type Draft = { text: string; refused?: string }
+type Typed = { command: ItemCreate; draft: Draft }
 
 /**
  * The quick field. Its text leaves on Enter, so the next task can be typed while one is saved.
  * Tasks are saved one at a time, in the order typed and after any change already being saved.
- * The first failure gives every text not saved back to the field. Leaving the page does not stop
- * the line: each request names the account and team it was typed in, and is refused for another.
+ * The first failure gives back every text not saved, one at a time: the next comes to the field
+ * once the one there leaves it. Leaving the page does not stop the line: each request names the
+ * account and team it was typed in, and is refused for another.
  */
 export function useQuickTasks(
   { submit, turn }: Pick<ReturnType<typeof usePersonalTasks>, 'submit' | 'turn'>,
   onSaved: () => void,
 ) {
-  const [text, setText] = useState('')
+  /** The text in the field, then those that wait for it to be free. */
+  const [drafts, setDrafts] = useState<readonly Draft[]>([])
   const [waiting, setWaiting] = useState(false)
-  /** The first text given back: a retry of the same change may still save it. */
-  const [returned, setReturned] = useState<Typed>()
+  /** The change whose text was given back first: a retry of it may still save it. */
+  const [returned, setReturned] = useState<string>()
   const line = useRef<Typed[]>([])
-  const saving = useRef<Promise<readonly Typed[]>>(undefined)
+  const saving = useRef(false)
+  const draft = drafts.at(0) ?? { text: '' }
 
-  /** The tasks that were not saved. */
   async function saveLine() {
-    let unsaved: Typed[] = []
-
+    saving.current = true
     while (line.current.length > 0) {
-      const next = line.current[0]
+      const { command } = line.current[0]
 
-      if ((await turn()) && (await submit(next.command))) {
+      if ((await turn()) && (await submit(command))) {
         line.current.shift()
         onSaved()
       } else {
-        unsaved = line.current.splice(0)
-        const texts = unsaved.map((typed) => typed.text)
+        const unsaved = line.current.splice(0).map((typed) => typed.draft)
 
-        setReturned(next)
-        setText((later) => [...texts, later].filter(Boolean).join(' '))
+        setReturned(command.id)
+        setDrafts((later) => [...unsaved, ...later])
       }
     }
-    saving.current = undefined
+    saving.current = false
     setWaiting(false)
-
-    return unsaved
   }
 
-  function edit(value: string) {
-    setText(value)
+  /** Puts this in the field, or the next text that waits when it is empty. */
+  function change(next: Draft) {
+    const kept = next.text ? [next] : []
+
+    // By identity: texts given back since this render stay, ahead of what was being typed.
+    setDrafts((all) =>
+      all.includes(draft)
+        ? all.flatMap((one) => (one === draft ? kept : [one]))
+        : [...all, ...kept],
+    )
     setReturned(undefined)
   }
 
-  /** False when it was not saved and its text is back in the field. */
-  async function send(command: ItemCreate) {
-    const typed = { command, text }
-
-    line.current.push(typed)
-    edit('')
+  function send(command: ItemCreate) {
+    line.current.push({ command, draft })
+    change({ text: '' })
     setWaiting(true)
-    saving.current ??= saveLine()
-
-    return !(await saving.current).includes(typed)
+    if (!saving.current) void saveLine()
   }
 
-  /** A retry saved this change: takes its text, and only its text, out of the field. */
+  /** A retry saved this change: its text leaves the field. */
   function confirm(id: string) {
-    if (returned?.command.id !== id) return
-    setReturned(undefined)
-    setText((all) => all.slice(returned.text.length).trimStart())
+    if (returned === id) change({ text: '' })
   }
 
-  return { text, waiting, returned: Boolean(returned), edit, send, confirm }
+  return {
+    ...draft,
+    waiting,
+    returned: returned !== undefined,
+    edit: (text: string) => change({ ...draft, text }),
+    refuse: (refused: string) => change({ ...draft, refused }),
+    send,
+    confirm,
+  }
 }
