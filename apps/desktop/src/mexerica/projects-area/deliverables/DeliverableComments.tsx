@@ -20,7 +20,7 @@ import { CommentsPanel } from './CommentsPanel'
 import { DeliverableBody } from './DeliverableParts'
 import { authorName, commentDateLabel } from './labels'
 import { deliverableCommentsQuery, deliverableKeys } from './queries'
-import { conversationCanAskDeliverables } from './summary'
+import { conversationCanAskDeliverables, sendFailure } from './summary'
 
 import type { CommentAnchor } from '../../../../../../packages/comment-anchor/src/anchor.ts'
 import type { DeliverableComment } from './comments'
@@ -49,7 +49,11 @@ function SendToBot({ teamId, item, open }: { teamId: string; item: Deliverable; 
     sendCommentsToBot(teamId, sessionId, item.id, open)
       .then(
         () => toast.success(t('Open comments sent to the Bot.')),
-        (error: unknown) => toast.apiError(t('Could not send the comments. Try again.'), error),
+        (error: unknown) => {
+          const title = sendFailure(error, t('Could not send the comments. Try again.'))
+
+          toast.apiError(title, error, { fallback: '' })
+        },
       )
       .finally(() => setSending(false))
   }
