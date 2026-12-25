@@ -1,5 +1,8 @@
-import type { DatabaseChangeRequestInput, DatabaseConnectionInput } from '../types/database.ts'
-import type { MongoReadQueryInput } from '../types/mongo-monitoring.ts'
+import type {
+  DatabaseChangeRequestInput,
+  DatabaseConnectionInput,
+} from '../../shared/types/database.ts'
+import type { MongoReadQueryInput } from '../../shared/types/mongo-monitoring.ts'
 
 export const databaseApi = {
   atlasListDatabaseConnections: (teamId: string) => window.api.atlasListDatabaseConnections(teamId),

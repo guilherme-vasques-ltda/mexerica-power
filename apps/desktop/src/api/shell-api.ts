@@ -1,9 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { Plan } from './plan-types.ts'
-import type { K8sWatchEvent, K8sWatchKind } from './watch-types.ts'
+import type { PodExecEvent, SshTerminalEvent } from '../../shared/types/aws-compute.ts'
+import type { PortForwardEvent } from '../../shared/types/navigation.ts'
+import type { Plan } from '../../shared/types/plan-types.ts'
+import type { K8sWatchEvent, K8sWatchKind } from '../../shared/types/watch-types.ts'
 import type { WindowSurface } from './window-shell.ts'
-import type { PodExecEvent, SshTerminalEvent } from '../types/aws-compute.ts'
-import type { PortForwardEvent } from '../types/navigation.ts'
 
 export const shellApi = {
   onSidebarGesture: (callback: (phase: 'begin' | 'end') => void) =>

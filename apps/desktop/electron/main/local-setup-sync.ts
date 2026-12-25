@@ -37,7 +37,7 @@ import {
 } from './local-setup-state.ts'
 import { codexSkillsDir, outsideFiles, readSkillFile } from './local-skills.ts'
 
-import type { LocalSetupResult, LocalSetupStatus } from '../../src/api/app-types.ts'
+import type { LocalSetupResult, LocalSetupStatus } from '../../shared/types/app-types.ts'
 import type { RemoteObject } from './local-setup-plan.ts'
 import type { LocalSkillEntry } from './local-skills.ts'
 

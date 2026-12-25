@@ -10,10 +10,10 @@ import type {
   TencentSite,
   VolcengineAccount,
   VolcengineOidcInfo,
-} from '../../src/types/provider-accounts.ts'
+} from '../../shared/types/provider-accounts.ts'
 import type { BindingShare } from './binding-access'
 
-export type { AliyunSite, TencentSite } from '../../src/types/provider-accounts.ts'
+export type { AliyunSite, TencentSite } from '../../shared/types/provider-accounts.ts'
 
 type TencentAccountResponse = {
   accountId: string

@@ -1,7 +1,7 @@
 import { withShare } from './binding-access'
 import { call } from './client'
 
-import type { HuaweiAccount, HuaweiOidcInfo } from '../../src/types/provider-accounts.ts'
+import type { HuaweiAccount, HuaweiOidcInfo } from '../../shared/types/provider-accounts.ts'
 import type { BindingShare } from './binding-access'
 
 type HuaweiAccountResponse = {

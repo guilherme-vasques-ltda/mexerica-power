@@ -8,6 +8,7 @@ import { receiveSubAgents } from '../lib/subAgentIds.ts'
 import { conversationLifecycleAgentApi } from '../mexerica/conversation-lifecycle/agent-api.ts'
 import { triggerItemsAgentApi } from '../mexerica/trigger-editor/agent-api.ts'
 
+import type { LocalSessionSource } from '../../shared/types/app-types.ts'
 import type { CloudCliProvider } from '../lib/cloudCli.ts'
 import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentAuditListArgs, AgentMemoryScope } from './agent-audit-types.ts'
@@ -18,7 +19,6 @@ import type {
   AgentPersistedMessage,
   GeneralAccess,
 } from './agent-types.ts'
-import type { LocalSessionSource } from './app-types.ts'
 import type { WindowAgentApi } from './window-agent.ts'
 
 export const agentApi = {

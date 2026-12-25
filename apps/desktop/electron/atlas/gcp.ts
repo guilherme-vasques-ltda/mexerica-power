@@ -1,9 +1,9 @@
 import { appendQuery, call, withGcpServiceAccount } from './client'
 import { fetchKubeconfig } from './clusters'
 
-import type { Firewall, GcpComputeInstance, Vpc } from '../../src/types/compute.ts'
-import type { GcpCloudRunService } from '../../src/types/gcp.ts'
-import type { AtlasCluster, GcpWifInfo } from '../../src/types/provider-accounts.ts'
+import type { Firewall, GcpComputeInstance, Vpc } from '../../shared/types/compute.ts'
+import type { GcpCloudRunService } from '../../shared/types/gcp.ts'
+import type { AtlasCluster, GcpWifInfo } from '../../shared/types/provider-accounts.ts'
 import type { CloudSshAccess } from './aws-lightsail'
 import type { KubeconfigResponse } from './clusters'
 

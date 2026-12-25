@@ -1,4 +1,4 @@
-import type { WorkloadLogLine } from '../types/k8s-workloads.ts'
+import type { WorkloadLogLine } from './k8s-workloads.ts'
 
 export type K8sWatchKind =
   | 'Pod'

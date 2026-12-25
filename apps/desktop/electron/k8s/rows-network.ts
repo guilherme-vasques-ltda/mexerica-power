@@ -5,8 +5,8 @@ import type {
   EndpointSliceItem,
   IngressItem,
   NetworkPolicyItem,
-} from '../../src/types/k8s-resources.ts'
-import type { ServiceItem } from '../../src/types/k8s-workloads.ts'
+} from '../../shared/types/k8s-resources.ts'
+import type { ServiceItem } from '../../shared/types/k8s-workloads.ts'
 import type * as k8s from '@kubernetes/client-node'
 
 export function mapServiceRow(svc: k8s.V1Service): ServiceItem {

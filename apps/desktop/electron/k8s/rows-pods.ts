@@ -2,7 +2,7 @@ import { podStatusSummary } from './pod-status'
 import { podPortOptions } from './port-forward-options'
 import { ageOf, parseCpu, parseMemory } from './utils'
 
-import type { PodItem } from '../../src/types/k8s-core.ts'
+import type { PodItem } from '../../shared/types/k8s-core.ts'
 import type * as k8s from '@kubernetes/client-node'
 
 export type PodUsage = { cpu: number; memory: number }

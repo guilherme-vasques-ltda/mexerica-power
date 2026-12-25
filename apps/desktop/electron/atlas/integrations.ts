@@ -6,7 +6,7 @@ import type {
   LinodeAccount,
   ResendIntegration,
   UpstashAccount,
-} from '../../src/types/provider-accounts.ts'
+} from '../../shared/types/provider-accounts.ts'
 import type { BindingShare } from './binding-access'
 
 export async function listLinodeAccounts(teamId: string): Promise<LinodeAccount[]> {

@@ -14,13 +14,13 @@ import { REGISTRY } from './k8s-watch-registry.ts'
 import { informers, safeSend, scopeKeyFor, subscriptions } from './k8s-watch-shared.ts'
 import { onPageGone } from './page-owner.ts'
 
+import type { DeploymentItem, NodeItem, PodItem } from '../shared/types/k8s-core.ts'
+import type { StatefulSetItem } from '../shared/types/k8s-workloads.ts'
 import type {
   K8sWatchKind,
   K8sWatchMetricsUpdate,
   K8sWatchStreamState,
-} from '../src/api/watch-types.ts'
-import type { DeploymentItem, NodeItem, PodItem } from '../src/types/k8s-core.ts'
-import type { StatefulSetItem } from '../src/types/k8s-workloads.ts'
+} from '../shared/types/watch-types.ts'
 import type { Scope, Subscription, WatchRow } from './k8s-watch-shared.ts'
 import type { WebContents } from 'electron'
 

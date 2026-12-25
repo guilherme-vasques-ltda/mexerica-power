@@ -4,7 +4,7 @@ import type {
   CustomResourceDefinitionItem,
   CustomResourceItem,
   HelmReleaseItem,
-} from '../../src/types/k8s-resources.ts'
+} from '../../shared/types/k8s-resources.ts'
 import type * as k8s from '@kubernetes/client-node'
 
 export function mapHelmReleaseRow(

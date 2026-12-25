@@ -8,9 +8,9 @@ import type {
   CloudflareKvKeyPage,
   CloudflareKvNamespace,
   CloudflareKvValue,
-} from '../../src/types/cloudflare.ts'
+} from '../../shared/types/cloudflare.ts'
 
-export type { CloudflareD1DatabaseInput } from '../../src/types/cloudflare.ts'
+export type { CloudflareD1DatabaseInput } from '../../shared/types/cloudflare.ts'
 
 export async function listCloudflareD1Databases(
   teamId: string,

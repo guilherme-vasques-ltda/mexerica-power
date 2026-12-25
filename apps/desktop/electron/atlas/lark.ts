@@ -8,9 +8,9 @@ import type {
   LarkInstallation,
   LarkPairCode,
   LarkUserMapping,
-} from '../../src/types/messaging.ts'
+} from '../../shared/types/messaging.ts'
 
-export type { LarkBindInput } from '../../src/types/messaging.ts'
+export type { LarkBindInput } from '../../shared/types/messaging.ts'
 
 export async function getLarkInstallation(
   teamId: string,

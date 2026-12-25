@@ -1,6 +1,6 @@
 import { call } from './client'
 
-import type { MongoDatabaseCatalog } from '../../src/types/database.ts'
+import type { MongoDatabaseCatalog } from '../../shared/types/database.ts'
 import type {
   DatabaseQueryResult,
   MongoCollectionCatalog,
@@ -8,9 +8,9 @@ import type {
   MongoMonitoringHistory,
   MongoMonitoringSample,
   MongoReadQueryInput,
-} from '../../src/types/mongo-monitoring.ts'
+} from '../../shared/types/mongo-monitoring.ts'
 
-export type { MongoReadQueryInput } from '../../src/types/mongo-monitoring'
+export type { MongoReadQueryInput } from '../../shared/types/mongo-monitoring'
 
 export async function getMongoDatabaseCatalog(
   teamId: string,

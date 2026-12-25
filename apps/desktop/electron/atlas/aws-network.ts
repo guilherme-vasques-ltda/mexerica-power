@@ -1,8 +1,8 @@
 import { appendQuery, call, withAwsRole } from './client'
 import { buildAtlasError } from './error.ts'
 
-import type { Nacl, Vpc } from '../../src/types/compute.ts'
-import type { AtlasCluster } from '../../src/types/provider-accounts.ts'
+import type { Nacl, Vpc } from '../../shared/types/compute.ts'
+import type { AtlasCluster } from '../../shared/types/provider-accounts.ts'
 
 export type AwsListError = {
   region?: string

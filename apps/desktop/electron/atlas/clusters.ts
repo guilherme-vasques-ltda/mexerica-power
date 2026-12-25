@@ -3,7 +3,7 @@ import { backendFailure, tagRequest } from '../fetch-error.ts'
 
 import { appendQuery, call, fetchWithRetry } from './client'
 
-import type { AtlasCluster } from '../../src/types/provider-accounts.ts'
+import type { AtlasCluster } from '../../shared/types/provider-accounts.ts'
 
 export type ClustersResponse = {
   clusters: AtlasCluster[]

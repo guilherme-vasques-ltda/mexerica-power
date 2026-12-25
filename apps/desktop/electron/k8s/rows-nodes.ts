@@ -1,7 +1,7 @@
 import { effectivePodResources } from './rows-pods'
 import { ageOf, parseCpu, parseMemory } from './utils'
 
-import type { NodeItem } from '../../src/types/k8s-core.ts'
+import type { NodeItem } from '../../shared/types/k8s-core.ts'
 import type * as k8s from '@kubernetes/client-node'
 
 export type NodeUsage = { cpu: number; memory: number }

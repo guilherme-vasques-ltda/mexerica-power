@@ -1,7 +1,7 @@
 import { call } from './client'
 import { cancelBindingOAuth, listBindings, startBindingOAuth } from './oauth-bindings'
 
-import type { FigmaIntegration } from '../../src/types/figma'
+import type { FigmaIntegration } from '../../shared/types/figma'
 import type { BindingShare } from './binding-access'
 
 export const listFigmaIntegrations = (teamId: string) =>

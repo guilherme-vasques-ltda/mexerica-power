@@ -8,7 +8,7 @@ import {
 } from './rows-custom'
 import { runWithConcurrency } from './utils'
 
-import type { CustomResourceItem } from '../../src/types/k8s-resources.ts'
+import type { CustomResourceItem } from '../../shared/types/k8s-resources.ts'
 import type { ClusterClients } from './client'
 import type * as k8s from '@kubernetes/client-node'
 

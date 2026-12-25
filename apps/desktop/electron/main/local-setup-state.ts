@@ -11,7 +11,7 @@ import { app } from 'electron'
 
 import { readConfig } from '../auth/config.ts'
 
-import type { LocalSetupResult } from '../../src/api/app-types.ts'
+import type { LocalSetupResult } from '../../shared/types/app-types.ts'
 
 export type TeamState = {
   autoSync: boolean

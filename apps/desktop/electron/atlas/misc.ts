@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { call } from './client'
 
-import type { PermissionGrantProposalView } from '../../src/types/iam.ts'
+import type { PermissionGrantProposalView } from '../../shared/types/iam.ts'
 import type { SignedIn } from '../account-request'
 
 // ---------- File transfer ----------

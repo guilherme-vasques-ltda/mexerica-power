@@ -10,7 +10,7 @@ import {
   withAuthRetry,
 } from './k8s.ts'
 
-import type { K8sWatchMetricsUpdate } from '../src/api/watch-types.ts'
+import type { K8sWatchMetricsUpdate } from '../shared/types/watch-types.ts'
 import type * as k8s from '@kubernetes/client-node'
 
 // Workload-level (Deployment / StatefulSet / DaemonSet / ReplicaSet / Job)

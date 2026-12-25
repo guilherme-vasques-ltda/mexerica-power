@@ -8,9 +8,13 @@ import type {
   CloudflareWorkerDeployment,
   CloudflareWorkerScript,
   CloudflareWorkerSettings,
-} from '../types/cloudflare.ts'
-import type { CloudflareDnsRecord, CloudflareDnsRecordInput, CloudflareZone } from '../types/iam.ts'
-import type { CloudflareAccount } from '../types/provider-accounts.ts'
+} from '../../shared/types/cloudflare.ts'
+import type {
+  CloudflareDnsRecord,
+  CloudflareDnsRecordInput,
+  CloudflareZone,
+} from '../../shared/types/iam.ts'
+import type { CloudflareAccount } from '../../shared/types/provider-accounts.ts'
 
 export type WindowCloudflareApi = {
   atlasListCloudflareAccounts(teamId: string): Promise<CloudflareAccount[]>

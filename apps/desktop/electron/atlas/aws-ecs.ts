@@ -6,9 +6,9 @@ import type {
   AwsEcsContainerInstance,
   AwsEcsService,
   AwsEcsTask,
-} from '../../src/types/aws-compute.ts'
-import type { AwsCfnStack } from '../../src/types/aws-observability.ts'
-import type { AwsEc2Instance } from '../../src/types/compute.ts'
+} from '../../shared/types/aws-compute.ts'
+import type { AwsCfnStack } from '../../shared/types/aws-observability.ts'
+import type { AwsEc2Instance } from '../../shared/types/compute.ts'
 
 export async function listAwsEc2Instances(
   teamId: string,

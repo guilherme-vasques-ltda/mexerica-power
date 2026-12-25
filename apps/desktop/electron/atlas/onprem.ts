@@ -5,7 +5,7 @@ import type {
   OnpremClusterAccess,
   OnpremClusterConnection,
   OnpremClusterInstall,
-} from '../../src/types/onprem-git.ts'
+} from '../../shared/types/onprem-git.ts'
 
 export async function listOnpremClusters(
   teamId: string,

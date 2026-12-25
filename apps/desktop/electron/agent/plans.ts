@@ -2,7 +2,7 @@ import { requirePathId } from '../atlas/request-path.ts'
 
 import { callJson, teamQuery } from './http.ts'
 
-import type { Plan } from '../../src/api/plan-types.ts'
+import type { Plan } from '../../shared/types/plan-types.ts'
 
 export async function getPlan(planId: string, teamId?: string): Promise<Plan> {
   return callJson<Plan>(

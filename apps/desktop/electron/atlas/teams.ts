@@ -10,7 +10,7 @@ import type {
   TeamRole,
 } from '../../src/types/team.ts'
 
-export type { BindingAccess } from '../../src/types/k8s-core.ts'
+export type { BindingAccess } from '../../shared/types/k8s-core.ts'
 export type { SidebarFavoriteCloudEntry, TeamRole } from '../../src/types/team.ts'
 
 export async function listTeams(): Promise<AtlasTeam[]> {

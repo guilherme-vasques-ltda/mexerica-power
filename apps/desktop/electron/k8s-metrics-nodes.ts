@@ -8,7 +8,7 @@ import {
   withAuthRetry,
 } from './k8s.ts'
 
-import type { K8sWatchMetricsUpdate } from '../src/api/watch-types.ts'
+import type { K8sWatchMetricsUpdate } from '../shared/types/watch-types.ts'
 import type { Subscriber } from './k8s-metrics-shared.ts'
 
 // Node metrics live in a separate scope (cluster-wide, no namespace). Same

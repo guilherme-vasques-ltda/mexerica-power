@@ -1,6 +1,6 @@
 import { call } from './client'
 
-import type { BindingAccess } from '../../src/types/k8s-core.ts'
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
 import type {
   PosthogIntegration,
   PosthogOAuthInput,

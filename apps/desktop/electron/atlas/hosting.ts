@@ -8,7 +8,7 @@ import type {
   ZeaburProject,
   ZeaburProvider,
   ZeaburServer,
-} from '../../src/types/infra-integrations.ts'
+} from '../../shared/types/infra-integrations.ts'
 
 export async function listZeaburProviders(teamId: string): Promise<ZeaburProvider[]> {
   const data = await call<{ providers: ZeaburProvider[] }>(

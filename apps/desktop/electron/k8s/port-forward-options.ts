@@ -1,6 +1,6 @@
 import { getClients, withAuthRetry } from './client'
 
-import type { PodPort } from '../../src/types/k8s-core.ts'
+import type { PodPort } from '../../shared/types/k8s-core.ts'
 import type * as k8s from '@kubernetes/client-node'
 
 export function podPortOptions(pod: k8s.V1Pod): PodPort[] {

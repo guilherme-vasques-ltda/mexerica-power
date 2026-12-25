@@ -6,14 +6,14 @@ import {
   unbindBinding,
 } from './oauth-bindings'
 
-import type { BindingShare } from '../../src/lib/bindingShare'
-import type { LinearIssueDetail } from '../../src/types/linear-issue-detail.ts'
+import type { LinearIssueDetail } from '../../shared/types/linear-issue-detail.ts'
 import type {
   AsanaAccount,
   JiraSite,
   LinearWorkspace,
   SentryAccount,
-} from '../../src/types/onprem-git.ts'
+} from '../../shared/types/onprem-git.ts'
+import type { BindingShare } from '../../src/lib/bindingShare'
 
 // Aggregated connector inventory (GET /teams/:id/connectors). The full shape
 // is typed renderer-side (TeamConnectorsBundle); electron passes it through —

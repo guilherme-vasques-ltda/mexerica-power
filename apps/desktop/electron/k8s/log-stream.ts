@@ -8,11 +8,11 @@ import { followPodLog, lineSink, skipReplayed } from './follow-log.ts'
 import { podLogContainers } from './log-containers.ts'
 import { podMatchesSelector } from './rows-workloads.ts'
 
-import type { WorkloadLogEvent } from '../../src/api/watch-types.ts'
-import type { LogQuery } from '../../src/types/k8s-workloads.ts'
+import type { LogQuery } from '../../shared/types/k8s-workloads.ts'
+import type { WorkloadLogEvent } from '../../shared/types/watch-types.ts'
 import type * as k8s from '@kubernetes/client-node'
 
-export type { LogQuery } from '../../src/types/k8s-workloads.ts'
+export type { LogQuery } from '../../shared/types/k8s-workloads.ts'
 
 // Read just the selector of a workload — the Pods + Logs tabs in the
 // workload detail view need this to client-side filter the live pod

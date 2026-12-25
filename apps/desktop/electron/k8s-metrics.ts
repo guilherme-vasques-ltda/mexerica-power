@@ -1,7 +1,7 @@
 import { createMetricsPoller, shapeUsage } from './k8s-metrics-shared.ts'
 import { getMetricsClient, podMetricsToUsageMap, withAuthRetry } from './k8s.ts'
 
-import type { K8sWatchMetricsUpdate } from '../src/api/watch-types.ts'
+import type { K8sWatchMetricsUpdate } from '../shared/types/watch-types.ts'
 import type { Subscriber } from './k8s-metrics-shared.ts'
 
 export * from './k8s-metrics-nodes.ts'

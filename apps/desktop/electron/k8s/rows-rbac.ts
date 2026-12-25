@@ -6,7 +6,7 @@ import type {
   RoleBindingItem,
   RoleItem,
   ServiceAccountItem,
-} from '../../src/types/k8s-resources.ts'
+} from '../../shared/types/k8s-resources.ts'
 import type * as k8s from '@kubernetes/client-node'
 
 export function mapServiceAccountRow(sa: k8s.V1ServiceAccount): ServiceAccountItem {

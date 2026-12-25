@@ -4,7 +4,7 @@ import type {
   AwsIamPermissions,
   CloudflareIamInfo,
   GcpIamPermissions,
-} from '../../src/types/iam.ts'
+} from '../../shared/types/iam.ts'
 
 export async function getAwsIamPermissions(
   teamId: string,

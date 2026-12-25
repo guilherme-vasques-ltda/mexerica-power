@@ -9,7 +9,7 @@ import type {
   CloudflarePagesDomain,
   CloudflarePagesLogLine,
   CloudflarePagesProject,
-} from '../types/cloudflare.ts'
+} from '../../shared/types/cloudflare.ts'
 
 export type WindowCloudflarePagesApi = {
   atlasListCloudflarePagesProjects(

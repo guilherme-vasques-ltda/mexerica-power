@@ -1,11 +1,11 @@
 import { call, withAwsRole, withGcpServiceAccount } from './client'
 
-import type { BindingAccess } from '../../src/types/k8s-core.ts'
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
 import type {
   AwsAccount,
   CloudflareAccount,
   GcpProject,
-} from '../../src/types/provider-accounts.ts'
+} from '../../shared/types/provider-accounts.ts'
 
 export async function bindAwsAccount(teamId: string, roleArn: string): Promise<AwsAccount> {
   return call<AwsAccount>('POST', `/teams/${teamId}/aws-accounts`, {

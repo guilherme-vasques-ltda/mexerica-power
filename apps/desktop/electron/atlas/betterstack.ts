@@ -9,7 +9,7 @@ import type {
   BetterStackIntegration,
   BetterStackMonitor,
   BetterStackSource,
-} from '../../src/types/infra-integrations.ts'
+} from '../../shared/types/infra-integrations.ts'
 import type { BindingShare } from './binding-access'
 
 export async function listBetterStackIntegrations(

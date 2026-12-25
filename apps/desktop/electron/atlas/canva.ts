@@ -1,7 +1,7 @@
 import { call } from './client'
 import { cancelBindingOAuth, listBindings, startBindingOAuth } from './oauth-bindings'
 
-import type { CanvaIntegration } from '../../src/types/canva'
+import type { CanvaIntegration } from '../../shared/types/canva'
 import type { BindingShare } from './binding-access'
 
 export const listCanvaIntegrations = (teamId: string) =>

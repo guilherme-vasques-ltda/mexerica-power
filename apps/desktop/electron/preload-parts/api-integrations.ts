@@ -1,7 +1,7 @@
 import { ipcRenderer } from 'electron'
 
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
 import type { BindingShare } from '../../src/lib/bindingShare'
-import type { BindingAccess } from '../../src/types/k8s-core.ts'
 
 let appShortcutsSuspended = false
 

@@ -4,7 +4,7 @@ import type {
   AwsS3Bucket,
   AwsS3ObjectListing,
   AwsS3ObjectPreview,
-} from '../../src/types/aws-compute.ts'
+} from '../../shared/types/aws-compute.ts'
 
 export async function listAwsS3Buckets(
   teamId: string,

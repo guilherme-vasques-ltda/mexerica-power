@@ -5,8 +5,8 @@ import type {
   AwsLambdaFunctionDetail,
   AwsLambdaInvokeResult,
   AwsLambdaTriggers,
-} from '../../src/types/aws-compute.ts'
-import type { AwsLambdaMetricsResponse } from '../../src/types/aws-observability.ts'
+} from '../../shared/types/aws-compute.ts'
+import type { AwsLambdaMetricsResponse } from '../../shared/types/aws-observability.ts'
 
 export async function invokeAwsLambdaFunction(
   teamId: string,

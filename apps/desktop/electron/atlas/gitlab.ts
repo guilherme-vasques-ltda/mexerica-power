@@ -1,14 +1,14 @@
 import { withShare } from './binding-access'
 import { call } from './client'
 
-import type { BindingShare } from '../../src/lib/bindingShare'
 import type {
   GitlabBinding,
   GitlabBindingNamespaces,
   GitlabMergeRequest,
   GitlabPipeline,
   GitlabProject,
-} from '../../src/types/onprem-git.ts'
+} from '../../shared/types/onprem-git.ts'
+import type { BindingShare } from '../../src/lib/bindingShare'
 
 export type GitlabOAuthStart = {
   authorizeUrl: string

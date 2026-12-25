@@ -1,7 +1,10 @@
 import { withShare } from './binding-access'
 import { call } from './client'
 
-import type { UptimeKumaInstance, UptimeKumaMonitor } from '../../src/types/infra-integrations.ts'
+import type {
+  UptimeKumaInstance,
+  UptimeKumaMonitor,
+} from '../../shared/types/infra-integrations.ts'
 import type { BindingShare } from './binding-access'
 
 export async function listUptimeKumaInstances(teamId: string): Promise<UptimeKumaInstance[]> {

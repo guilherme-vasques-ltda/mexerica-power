@@ -6,7 +6,7 @@ import type {
   AliyunSwasInstance,
   TencentCvmInstance,
   VolcengineEcsInstance,
-} from '../../src/types/compute.ts'
+} from '../../shared/types/compute.ts'
 import type { ClustersResponse } from './clusters'
 
 type TencentCvmListResponse = {

@@ -1,7 +1,7 @@
 import { effectivePodResources } from './rows-pods'
 import { ageOf } from './utils'
 
-import type { DeploymentItem } from '../../src/types/k8s-core.ts'
+import type { DeploymentItem } from '../../shared/types/k8s-core.ts'
 import type { PodUsage } from './rows-pods'
 import type * as k8s from '@kubernetes/client-node'
 

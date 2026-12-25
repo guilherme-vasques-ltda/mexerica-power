@@ -1,15 +1,15 @@
 import { call } from './client'
 
-import type { BindingShare } from '../../src/lib/bindingShare'
-import type { GithubPRDetail } from '../../src/types/github-pr-detail.ts'
+import type { GithubPRDetail } from '../../shared/types/github-pr-detail.ts'
 import type {
   GithubInstallation,
   GithubPR,
   GithubRepository,
   GithubWorkflowRun,
-} from '../../src/types/onprem-git.ts'
+} from '../../shared/types/onprem-git.ts'
+import type { BindingShare } from '../../src/lib/bindingShare'
 
-export type { GithubInstallation } from '../../src/types/onprem-git.ts'
+export type { GithubInstallation } from '../../shared/types/onprem-git.ts'
 
 export async function listGithubInstallations(teamId: string): Promise<GithubInstallation[]> {
   const data = await call<{ installations?: GithubInstallation[] } | GithubInstallation[]>(

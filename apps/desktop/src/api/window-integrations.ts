@@ -1,10 +1,9 @@
-import type { BindingShare } from '../lib/bindingShare.ts'
 import type {
   AliyunEcsInstance,
   AliyunSwasInstance,
   TencentCvmInstance,
   VolcengineEcsInstance,
-} from '../types/compute.ts'
+} from '../../shared/types/compute.ts'
 import type {
   HetznerServer,
   LinodeInstance,
@@ -14,8 +13,8 @@ import type {
   ZeaburProject,
   ZeaburProvider,
   ZeaburServer,
-} from '../types/infra-integrations.ts'
-import type { BindingAccess } from '../types/k8s-core.ts'
+} from '../../shared/types/infra-integrations.ts'
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
 import type {
   AliyunAccount,
   AwsOidcInfo,
@@ -45,7 +44,8 @@ import type {
   VantaTest,
   VolcengineAccount,
   VolcengineOidcInfo,
-} from '../types/provider-accounts.ts'
+} from '../../shared/types/provider-accounts.ts'
+import type { BindingShare } from '../lib/bindingShare.ts'
 
 export type WindowIntegrationsApi = {
   atlasListLinodeAccounts(teamId: string): Promise<LinodeAccount[]>

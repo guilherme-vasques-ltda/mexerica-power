@@ -3,7 +3,7 @@ import { call } from './client'
 import type {
   LinearTeamIssuesPage,
   LinearTeamSummary,
-} from '../../src/types/linear-issue-detail.ts'
+} from '../../shared/types/linear-issue-detail.ts'
 
 function bindingPath(teamId: string, bindingId: string): string {
   return `/teams/${teamId}/linear-workspaces/${encodeURIComponent(bindingId)}`

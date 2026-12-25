@@ -23,7 +23,7 @@ import {
 import { WORKLOAD_REGISTRY } from './k8s-watch-registry-workloads'
 import { defaultKeyFromObject, scopeKeyFor } from './k8s-watch-shared'
 
-import type { K8sWatchKind } from '../src/api/watch-types.ts'
+import type { K8sWatchKind } from '../shared/types/watch-types.ts'
 import type { NodeUsage, PodUsage } from './k8s'
 import type { WatchRegistryEntry } from './k8s-watch-shared'
 import type * as k8s from '@kubernetes/client-node'

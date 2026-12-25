@@ -1,4 +1,4 @@
-import type { K8sWatchMetricsUpdate } from '../src/api/watch-types.ts'
+import type { K8sWatchMetricsUpdate } from '../shared/types/watch-types.ts'
 
 export type Subscriber = {
   context: string

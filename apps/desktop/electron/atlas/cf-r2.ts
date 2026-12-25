@@ -5,9 +5,9 @@ import type {
   CloudflareR2Bucket,
   CloudflareR2BucketInput,
   CloudflareR2CredentialsStatus,
-} from '../../src/types/cloudflare.ts'
+} from '../../shared/types/cloudflare.ts'
 
-export type { CloudflareR2BucketInput } from '../../src/types/cloudflare.ts'
+export type { CloudflareR2BucketInput } from '../../shared/types/cloudflare.ts'
 
 export async function getCloudflareR2Credentials(
   teamId: string,

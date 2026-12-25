@@ -6,9 +6,9 @@ import type {
   AwsLogSearchOptions,
   AwsLogSearchResult,
   AwsLogStreamListing,
-} from '../../src/types/aws-observability.ts'
+} from '../../shared/types/aws-observability.ts'
 
-export type { AwsLogSearchOptions } from '../../src/types/aws-observability.ts'
+export type { AwsLogSearchOptions } from '../../shared/types/aws-observability.ts'
 
 export async function searchAwsLogGroupEvents(
   teamId: string,

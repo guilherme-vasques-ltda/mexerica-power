@@ -12,7 +12,7 @@ import type {
   DeploymentEnvContainerType,
   DeploymentEnvEntry,
   DeploymentEnvFromEntry,
-} from '../src/types/k8s-core.ts'
+} from '../shared/types/k8s-core.ts'
 import type * as k8s from '@kubernetes/client-node'
 
 const NO_REFERENCE = {

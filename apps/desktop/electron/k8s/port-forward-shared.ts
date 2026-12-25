@@ -2,7 +2,7 @@ import { Writable } from 'node:stream'
 
 import { BrowserWindow } from 'electron'
 
-import type { PortForwardInfo } from '../../src/types/navigation.ts'
+import type { PortForwardInfo } from '../../shared/types/navigation.ts'
 import type net from 'node:net'
 
 export type ActiveForwarder = {

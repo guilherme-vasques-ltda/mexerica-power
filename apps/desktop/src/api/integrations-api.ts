@@ -1,6 +1,6 @@
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
+import type { AliyunSite, TencentSite } from '../../shared/types/provider-accounts.ts'
 import type { BindingShare } from '../lib/bindingShare.ts'
-import type { BindingAccess } from '../types/k8s-core.ts'
-import type { AliyunSite, TencentSite } from '../types/provider-accounts.ts'
 
 export const integrationsApi = {
   atlasListLinodeAccounts: (teamId: string) => window.api.atlasListLinodeAccounts(teamId),

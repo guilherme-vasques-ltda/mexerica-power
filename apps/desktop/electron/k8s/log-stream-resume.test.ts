@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { mock, test } from 'node:test'
 
-import type { WorkloadLogEvent } from '../../src/api/watch-types.ts'
+import type { WorkloadLogEvent } from '../../shared/types/watch-types.ts'
 import type * as k8s from '@kubernetes/client-node'
 import type { WebContents } from 'electron'
 import type { Writable } from 'node:stream'

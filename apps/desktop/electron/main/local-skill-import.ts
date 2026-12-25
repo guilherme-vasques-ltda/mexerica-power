@@ -15,7 +15,7 @@ import {
   walkSkill,
 } from './local-skills.ts'
 
-import type { LocalSkillImportOutcome } from '../../src/api/app-types.ts'
+import type { LocalSkillImportOutcome } from '../../shared/types/app-types.ts'
 import type { SkillScope } from '../atlas.ts'
 import type { LocalSkillInfo, LocalSkillReviewedFile } from './local-skills.ts'
 

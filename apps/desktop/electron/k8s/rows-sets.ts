@@ -9,7 +9,7 @@ import type {
   JobItem,
   ReplicaSetItem,
   StatefulSetItem,
-} from '../../src/types/k8s-workloads.ts'
+} from '../../shared/types/k8s-workloads.ts'
 import type { WorkloadResources } from './rows-workloads'
 import type * as k8s from '@kubernetes/client-node'
 

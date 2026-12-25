@@ -1,14 +1,14 @@
 import { withShare } from './binding-access'
 import { call } from './client'
 
-import type { BindingShare } from '../../src/lib/bindingShare'
 import type {
   CloudflareDnsRecord,
   CloudflareDnsRecordInput,
   CloudflareZone,
-} from '../../src/types/iam.ts'
+} from '../../shared/types/iam.ts'
+import type { BindingShare } from '../../src/lib/bindingShare'
 
-export type { CloudflareDnsRecordInput } from '../../src/types/iam.ts'
+export type { CloudflareDnsRecordInput } from '../../shared/types/iam.ts'
 
 export async function listCloudflareZones(
   teamId: string,

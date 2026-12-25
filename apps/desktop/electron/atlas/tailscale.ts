@@ -1,7 +1,10 @@
 import { withShare } from './binding-access'
 import { call } from './client'
 
-import type { TailscaleDevice, TailscaleOAuthClient } from '../../src/types/infra-integrations.ts'
+import type {
+  TailscaleDevice,
+  TailscaleOAuthClient,
+} from '../../shared/types/infra-integrations.ts'
 import type { BindingShare } from './binding-access'
 
 export async function listTailscaleClients(teamId: string): Promise<TailscaleOAuthClient[]> {

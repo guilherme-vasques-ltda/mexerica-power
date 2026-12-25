@@ -9,7 +9,7 @@ import type {
   SonarqubeProjectsPage,
   VantaIntegration,
   VantaTest,
-} from '../../src/types/provider-accounts.ts'
+} from '../../shared/types/provider-accounts.ts'
 import type { BindingShare } from './binding-access'
 
 export async function listVantaIntegrations(teamId: string): Promise<VantaIntegration[]> {

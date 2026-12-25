@@ -7,9 +7,9 @@ import type {
   AwsCloudWatchMetricData,
   AwsCloudWatchMetricListing,
   AwsCloudWatchMetricQuery,
-} from '../../src/types/aws-observability.ts'
+} from '../../shared/types/aws-observability.ts'
 
-export type { AwsCloudWatchMetricQuery } from '../../src/types/aws-observability.ts'
+export type { AwsCloudWatchMetricQuery } from '../../shared/types/aws-observability.ts'
 
 export async function listAwsCloudWatchMetrics(
   teamId: string,

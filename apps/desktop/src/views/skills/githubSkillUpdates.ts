@@ -1,6 +1,6 @@
 import { t } from '../../i18n/index.ts'
 
-import type { GithubSkillUpdate } from '../../api/plan-types.ts'
+import type { GithubSkillUpdate } from '../../../shared/types/plan-types.ts'
 
 /** The update route accepts at most this many names per request. */
 export const MAX_UPDATE_NAMES = 50

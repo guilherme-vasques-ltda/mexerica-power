@@ -1,6 +1,6 @@
 import { is401 } from './k8s/errors.ts'
 
-import type { K8sWatchStreamState } from '../src/api/watch-types.ts'
+import type { K8sWatchStreamState } from '../shared/types/watch-types.ts'
 
 // A watch can stall without ever erroring — the socket stays open through a
 // proxy that has stopped forwarding, and the informer waits forever. Nothing

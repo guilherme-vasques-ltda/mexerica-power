@@ -7,7 +7,7 @@ import type {
   SlackConnectionStatus,
   SlackInstallation,
   SlackUserMapping,
-} from '../../src/types/messaging.ts'
+} from '../../shared/types/messaging.ts'
 import type { OAuthStart } from './oauth-bindings'
 
 /** The team's connected channels, and the viewer's own Bots they may bring into one. */

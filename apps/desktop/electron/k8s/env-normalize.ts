@@ -1,7 +1,10 @@
-import type { DeploymentEnvEntryInput, DeploymentEnvFromInput } from '../../src/types/k8s-core.ts'
+import type {
+  DeploymentEnvEntryInput,
+  DeploymentEnvFromInput,
+} from '../../shared/types/k8s-core.ts'
 import type * as k8s from '@kubernetes/client-node'
 
-export type { DeploymentEnvUpdateInput } from '../../src/types/k8s-core.ts'
+export type { DeploymentEnvUpdateInput } from '../../shared/types/k8s-core.ts'
 
 function normalizeEnvName(name: string): string {
   const normalized = name.trim()

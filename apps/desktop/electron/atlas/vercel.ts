@@ -1,7 +1,7 @@
 import { call } from './client'
 import { cancelBindingOAuth, listBindings, startBindingOAuth } from './oauth-bindings'
 
-import type { VercelIntegration } from '../../src/types/vercel'
+import type { VercelIntegration } from '../../shared/types/vercel'
 import type { BindingShare } from './binding-access'
 
 export const listVercelIntegrations = (teamId: string) =>

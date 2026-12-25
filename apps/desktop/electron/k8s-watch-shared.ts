@@ -1,29 +1,29 @@
-import type {
-  K8sWatchChangeKind,
-  K8sWatchEvent,
-  K8sWatchStreamState,
-  K8sWatchKind,
-} from '../src/api/watch-types.ts'
-import type { DeploymentItem, NodeItem, PodItem } from '../src/types/k8s-core.ts'
+import type { DeploymentItem, NodeItem, PodItem } from '../shared/types/k8s-core.ts'
 import type {
   ConfigMapItem,
   EndpointSliceItem,
   IngressItem,
   SecretItem,
   StorageClassItem,
-} from '../src/types/k8s-resources.ts'
+} from '../shared/types/k8s-resources.ts'
 import type {
   DaemonSetItem,
   JobItem,
   ReplicaSetItem,
   ServiceItem,
   StatefulSetItem,
-} from '../src/types/k8s-workloads.ts'
+} from '../shared/types/k8s-workloads.ts'
+import type {
+  K8sWatchChangeKind,
+  K8sWatchEvent,
+  K8sWatchStreamState,
+  K8sWatchKind,
+} from '../shared/types/watch-types.ts'
 import type { EventRow } from './k8s'
 import type * as k8s from '@kubernetes/client-node'
 import type { WebContents } from 'electron'
 
-export type { K8sWatchKind } from '../src/api/watch-types.ts'
+export type { K8sWatchKind } from '../shared/types/watch-types.ts'
 
 export type WatchRow =
   | PodItem

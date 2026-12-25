@@ -1,4 +1,7 @@
-import type { AwsCloudWatchMetricQuery, AwsLogSearchOptions } from '../types/aws-observability.ts'
+import type {
+  AwsCloudWatchMetricQuery,
+  AwsLogSearchOptions,
+} from '../../shared/types/aws-observability.ts'
 
 export const awsApi = {
   atlasListAwsVpcs: (teamId: string, accountId: string, region?: string, roleId?: string) =>

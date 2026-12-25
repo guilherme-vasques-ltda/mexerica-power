@@ -22,7 +22,7 @@ import {
   sendStatus,
 } from './k8s-watch-shared'
 
-import type { K8sWatchChangeKind } from '../src/api/watch-types.ts'
+import type { K8sWatchChangeKind } from '../shared/types/watch-types.ts'
 import type { InformerEntry, Scope, WatchRow } from './k8s-watch-shared'
 import type * as k8s from '@kubernetes/client-node'
 

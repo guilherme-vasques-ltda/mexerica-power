@@ -5,7 +5,7 @@ import type {
   AzureAccount,
   AzureOidcInfo,
   AzureRoleAssignment,
-} from '../../src/types/provider-accounts.ts'
+} from '../../shared/types/provider-accounts.ts'
 
 type AzureAccountResponse = {
   accountId: string

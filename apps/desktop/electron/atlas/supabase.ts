@@ -1,7 +1,7 @@
 import { call } from './client'
 import { cancelBindingOAuth, listBindings, startBindingOAuth } from './oauth-bindings'
 
-import type { SupabaseIntegration } from '../../src/types/supabase'
+import type { SupabaseIntegration } from '../../shared/types/supabase'
 import type { BindingShare } from './binding-access'
 
 export const listSupabaseIntegrations = (teamId: string) =>

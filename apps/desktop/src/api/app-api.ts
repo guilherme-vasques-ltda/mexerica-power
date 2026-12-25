@@ -7,6 +7,18 @@ import {
   writeGithubAccountRules,
 } from '../mexerica/github-account-rules/contract.ts'
 
+import type { LegalConsentUpdateInput, LegalDocId } from '../../shared/mexerica/legal-consent.ts'
+import type {
+  AgentChatDeepLinkPayload,
+  AgentChatSkillId,
+  AgentChatSkillTarget,
+  AgentFocusSessionPayload,
+  AppOpenDeepLinkPayload,
+  LocalSessionSource,
+  MacPermission,
+  PastedAttachmentPayload,
+} from '../../shared/types/app-types.ts'
+import type { SkillScope } from '../../shared/types/plan-types.ts'
 import type { MapPatch, MapContents } from '../architecture/schema'
 import type { DashboardViewRange } from '../dashboards/schema'
 import type { DesignOp, DesignPage, ReviewRequest } from '../design/schema.ts'
@@ -22,18 +34,6 @@ import type {
   SocialProvider,
   UpdaterState,
 } from '../types/team.ts'
-import type {
-  AgentChatDeepLinkPayload,
-  AgentChatSkillId,
-  AgentChatSkillTarget,
-  AgentFocusSessionPayload,
-  AppOpenDeepLinkPayload,
-  LocalSessionSource,
-  MacPermission,
-  PastedAttachmentPayload,
-} from './app-types.ts'
-import type { LegalConsentUpdateInput, LegalDocId } from '../../shared/mexerica/legal-consent.ts'
-import type { SkillScope } from './plan-types.ts'
 
 export const appApi = {
   authUpdateProfile: (input: {

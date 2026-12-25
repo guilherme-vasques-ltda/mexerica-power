@@ -10,7 +10,7 @@ import {
 } from './rows-sets'
 import { ageOf } from './utils'
 
-import type { CronJobDetail } from '../../src/types/k8s-workloads.ts'
+import type { CronJobDetail } from '../../shared/types/k8s-workloads.ts'
 import type * as k8s from '@kubernetes/client-node'
 
 export function listReplicaSets(context: string, namespace: string | null) {

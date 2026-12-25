@@ -8,12 +8,12 @@ import type {
   GcpMonitoringDashboardQueryResult,
   GcpMonitoringDashboardSummary,
   GcpMonitoringDashboardWidgetQuery,
-} from '../../src/types/gcp.ts'
+} from '../../shared/types/gcp.ts'
 
 export type {
   GcpMetricTimeSeriesQuery,
   GcpMonitoringDashboardWidgetQuery,
-} from '../../src/types/gcp.ts'
+} from '../../shared/types/gcp.ts'
 
 export async function listGcpMetricDescriptors(
   teamId: string,

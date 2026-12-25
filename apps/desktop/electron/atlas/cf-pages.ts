@@ -6,7 +6,7 @@ import type {
   CloudflarePagesDomain,
   CloudflarePagesLogLine,
   CloudflarePagesProject,
-} from '../../src/types/cloudflare.ts'
+} from '../../shared/types/cloudflare.ts'
 
 export async function listCloudflarePagesProjects(
   teamId: string,

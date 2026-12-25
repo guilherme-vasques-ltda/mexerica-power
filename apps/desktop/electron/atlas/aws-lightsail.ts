@@ -1,7 +1,7 @@
 import { buildAwsListError } from './aws-network'
 import { appendQuery, call, withAwsRole } from './client'
 
-import type { AwsLightsailInstance } from '../../src/types/aws-compute.ts'
+import type { AwsLightsailInstance } from '../../shared/types/aws-compute.ts'
 import type { AwsListError } from './aws-network'
 
 export type AwsLightsailSshAccess = {
