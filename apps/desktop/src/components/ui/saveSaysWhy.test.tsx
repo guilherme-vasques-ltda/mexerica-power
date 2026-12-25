@@ -10,6 +10,7 @@ import { act, useState } from 'react'
 import { AccountChangedError } from '../../../electron/auth-session.ts'
 import { backendFailure } from '../../../electron/fetch-error.ts'
 
+import type { GoogleCalendarState } from '../../../shared/mexerica/google-calendar'
 import type { SupportReport } from '../../../shared/mexerica/support'
 import type { UserInfo } from '../../types'
 import type { ReactNode } from 'react'
@@ -53,6 +54,12 @@ const calls: Record<string, unknown> = {
   agentCreateChannel: save,
   boxRename: save,
   instructionsSave: save,
+  mexericaGoogleCalendarCalendars: () =>
+    Promise.resolve([
+      { id: 'main', name: 'Ana', color: null, primary: true, accessRole: 'owner', hidden: false },
+    ]),
+  mexericaGoogleCalendarCreateEvent: save,
+  mexericaGoogleCalendarDeleteEvent: save,
   mexericaPostChannelVideo: save,
   mexericaSupportDecide: save,
   webhooksSave: save,
@@ -321,6 +328,65 @@ async function nameGroup() {
   assert.equal(fields()[0].value, 'After')
 }
 
+const googleCalendar = {
+  accounts: [{ id: 'a1', email: 'ana@example.com', label: null, status: 'active' }],
+} as unknown as GoogleCalendarState
+
+async function saveCalendarEvent() {
+  const { NewGoogleEvent } = await import('../../mexerica/calendar/NewGoogleEvent')
+
+  await mount(
+    <NewGoogleEvent
+      teamId="team"
+      day={new Date(2026, 11, 22)}
+      state={googleCalendar}
+      start={new Date(2026, 11, 22, 9)}
+      onStart={() => assert.fail('the form stays open')}
+    />,
+  )
+  const title = () => fields().find((field) => field.maxLength === 300)!
+
+  await type(title(), 'Lunch')
+  await submit()
+  assert.equal(title().value, 'Lunch')
+}
+
+async function deleteCalendarEvent() {
+  const { GoogleEventDetails } = await import('../../mexerica/calendar/GoogleEventDetails')
+  const row = {
+    google: {
+      id: 'e1',
+      source: 'google',
+      accountId: 'a1',
+      calendarId: 'main',
+      calendarName: 'Ana',
+      title: 'Lunch',
+      start: '2026-12-22T09:00:00Z',
+      end: '2026-12-22T10:00:00Z',
+      allDay: false,
+      location: null,
+      attendees: [],
+      recurring: false,
+      canEdit: true,
+      htmlLink: null,
+    },
+  } as unknown as Parameters<typeof GoogleEventDetails>[0]['row']
+
+  await mount(
+    <GoogleEventDetails
+      row={row}
+      teamId="team"
+      timeZone="UTC"
+      onDone={() => assert.fail('the event stays open')}
+    />,
+  )
+  await click('Delete')
+  await act(async () =>
+    [...document.querySelectorAll<HTMLElement>('[role="alertdialog"] button')].at(-1)!.click(),
+  )
+  await settle()
+}
+
 async function decideReport(button: string) {
   const { SupportReportCard } = await import('../../mexerica/support/SupportReportCard')
 
@@ -352,6 +418,8 @@ for (const [place, run, title] of [
   ['a channel message', sendInChannel, 'Could not send the message'],
   ['a channel video', sendVideo, 'Could not send the message'],
   ['a group of a project', nameGroup, 'Could not save the group'],
+  ['an event of a calendar', saveCalendarEvent, 'Could not save the event'],
+  ['deleting an event of a calendar', deleteCalendarEvent, 'Could not delete the event'],
   ['a report to support', () => decideReport('Send report'), 'Could not send this report'],
 ] as const)
   test(`${place} the server never answered says so, once`, async () => {
