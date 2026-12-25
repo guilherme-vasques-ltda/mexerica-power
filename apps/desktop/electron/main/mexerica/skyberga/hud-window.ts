@@ -2,6 +2,8 @@
 import { createRequire } from 'node:module'
 import { isAbsolute } from 'node:path'
 
+import { activeLocaleCode } from '../../i18n.ts'
+
 import { createBarPlace } from './bar-place.ts'
 import { createPointerForwardingGate } from './pointer-forwarding-gate.ts'
 
@@ -55,7 +57,7 @@ export function createSkybergaHudWindow(
     webPreferences: {
       preload: options.preload,
       partition: options.partition,
-      additionalArguments: ['--mexerica-skyberga=hud'],
+      additionalArguments: ['--mexerica-skyberga=hud', `--mexerica-locale=${activeLocaleCode()}`],
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,

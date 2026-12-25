@@ -88,7 +88,8 @@ export function createLiveDirect(deps: Deps) {
     const page = deps.page(surface)
 
     if (page && (!page.url || confirmReason({ url: page.url }))) return true
-    const focus = deps.focus(surface)
+    // A slow Mac may not answer the first time, and no answer locks.
+    const focus = deps.focus(surface) ?? deps.focus(surface)
 
     return !focus || Boolean(axLock(focus, place))
   }
