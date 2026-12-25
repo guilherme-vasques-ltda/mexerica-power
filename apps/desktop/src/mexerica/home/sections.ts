@@ -29,6 +29,8 @@ export type BotSectionsEdit =
   | { kind: 'rename'; id: string; name: string }
   | { kind: 'delete'; id: string }
   | { kind: 'setCollapsed'; id: string; collapsed: boolean }
+  /** The Sessions in the order given; one it does not name keeps its place after them. */
+  | { kind: 'order'; ids: string[] }
   /** Into a Session (at `index`, or at the end), or out of every Session when `sectionId` is null. */
   | { kind: 'move'; sessionId: string; sectionId: string | null; index?: number }
 
@@ -56,6 +58,12 @@ function applyCreate(sections: BotSection[], edit: Extract<BotSectionsEdit, { ki
     })),
     { id: edit.id, name: edit.name, collapsed: false, sessionIds: unique },
   ]
+}
+
+function applyOrder(sections: BotSection[], ids: string[]) {
+  const at = (section: BotSection) => (ids.indexOf(section.id) + 1 || ids.length + 1) - 1
+
+  return [...sections].sort((a, b) => at(a) - at(b))
 }
 
 function applyMove(sections: BotSection[], edit: Extract<BotSectionsEdit, { kind: 'move' }>) {
@@ -102,6 +110,8 @@ export function applyEdit(sections: BotSection[], edit: BotSectionsEdit): BotSec
       return sections.map((section) =>
         section.id === edit.id ? { ...section, collapsed: edit.collapsed } : section,
       )
+    case 'order':
+      return applyOrder(sections, edit.ids)
     case 'move':
       return applyMove(sections, edit)
   }

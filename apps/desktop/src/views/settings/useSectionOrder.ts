@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -22,9 +23,13 @@ function browserStorage(): OrderStorage | null {
  * A page's section order, kept per person and team on this computer. Until the
  * person is known there is nowhere to save it, so the page is not reorderable yet.
  */
-export function useSectionOrder<T extends string>(teamId: string, defaults: readonly T[]) {
+export function useSectionOrder<T extends string>(
+  teamId: string,
+  defaults: readonly T[],
+  prefix?: string,
+) {
   const userId = useCurrentUser()?.id
-  const key = userId ? sectionOrderStorageKey(userId, teamId) : null
+  const key = userId ? sectionOrderStorageKey(userId, teamId, prefix) : null
   const read = () => (key ? readSectionOrder(browserStorage(), key, defaults) : [...defaults])
   const [state, setState] = useState(() => ({ key, order: read() }))
 
