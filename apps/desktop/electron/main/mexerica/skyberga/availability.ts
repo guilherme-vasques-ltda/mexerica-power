@@ -40,7 +40,7 @@ export async function cloudAvailability({
   }
 }
 
-/** A read for the notice beside Open Skyberga: it opens no session and sends no message. */
+/** A read for the notice in the conversation: it opens no session and sends no message. */
 export function registerAvailability(
   core: NonNullable<ReturnType<typeof createDesktopSession>>,
   trusted: (sender: WebContents) => TrustedFrame | undefined,

@@ -2,16 +2,16 @@
 // stays and says why, and the main process holds an automatic update until the meeting is safe.
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { activeTeam } from '../../lib/analytics'
+
+import { belongsHere } from './keptMeetings'
 
 import type { LocalMeetingUIState } from './localMeetingSave'
 
 let bound = false
 
-/** The bar shows only in the team that recorded the meeting, so elsewhere nothing points to it. */
+/** The bar shows only to who recorded the meeting, in its team: elsewhere nothing points to it. */
 function sayKept({ error, recovery }: LocalMeetingUIState): void {
-  if (recovery && recovery.scope.teamId !== activeTeam())
-    toast.info(t('Local meeting'), t('Unsaved changes'))
+  if (recovery && !belongsHere(recovery)) toast.info(t('Local meeting'), t('Unsaved changes'))
   else
     toast.info(
       error ?? t('Could not save meeting note'),

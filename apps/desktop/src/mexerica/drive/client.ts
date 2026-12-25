@@ -153,6 +153,7 @@ export function downloadDriveFile(teamId: string, target: DriveTarget, file: Sto
 }
 export async function uploadDriveFile(
   teamId: string,
+  userId: string,
   target: DriveTarget,
   folder: string,
   file: File,
@@ -160,6 +161,7 @@ export async function uploadDriveFile(
   if (file.size > MAX_DRIVE_UPLOAD) throw new Error('File exceeds the 100 MiB upload limit')
   await request(teamId, {
     kind: 'upload',
+    userId,
     target,
     folder,
     name: file.name,

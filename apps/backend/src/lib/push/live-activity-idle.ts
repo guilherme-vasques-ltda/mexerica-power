@@ -1,6 +1,6 @@
 import { logError, logEvent } from '@/lib/observability'
 
-import { isDeadToken } from './apns'
+import { apnsFailure, isDeadToken } from './apns'
 import { isActive, liveActivityCard } from './live-activity-card'
 
 import type { LiveActivityDeps } from './live-activities'
@@ -43,7 +43,7 @@ export function scheduleIdleEnd(
 
   deps.schedule(() => {
     void endIfIdle(deps, token, version, content).catch((error: unknown) => {
-      logError('push.live_activity.idle_end_failed', error)
+      logError('push.live_activity.idle_end_failed', apnsFailure(error))
     })
   }, windowS * 1000)
 }
@@ -111,7 +111,7 @@ export async function sweepIdleLiveActivities(deps: LiveActivityDeps): Promise<v
       if (window === null || listed.length === 0 || now < changedAt + window * 1000) continue
       await endCard(deps, token, liveActivityCard(listed, await cardIcon(deps, token)))
     } catch (error) {
-      logError('push.live_activity.idle_sweep_failed', error)
+      logError('push.live_activity.idle_sweep_failed', apnsFailure(error))
     }
   }
 }

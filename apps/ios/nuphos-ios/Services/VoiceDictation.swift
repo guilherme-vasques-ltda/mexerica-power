@@ -27,11 +27,20 @@ final class VoiceDictation {
 
     @ObservationIgnored private var recorder: AVAudioRecorder?
     @ObservationIgnored private var meter: Task<Void, Never>?
-    @ObservationIgnored private let file = FileManager.default.temporaryDirectory
+    /// The audio session is this take's. Once given back, ending or cancelling another try must not cut a live call
+    /// or a reply read aloud.
+    @ObservationIgnored private var holdsAudio = false
+    /// The words did not arrive, and the recording is kept for another try.
+    @ObservationIgnored private(set) var canRetry = false
+    @ObservationIgnored let file = FileManager.default.temporaryDirectory
         .appendingPathComponent("dictation-\(UUID().uuidString).m4a")
+
+    /// A take nothing holds any more leaves no recording behind, however its chat went away.
+    deinit { try? FileManager.default.removeItem(at: file) }
 
     func start() async throws {
         guard await AVAudioApplication.requestRecordPermission() else { throw Failure.microphoneDenied }
+        holdsAudio = true
         #if os(iOS)
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.record, mode: .default)
@@ -64,22 +73,53 @@ final class VoiceDictation {
         }
     }
 
-    /// Stops recording and returns what was said.
+    /// Stops recording and returns what was said. When another try may work, `canRetry` is true and the recording
+    /// stays on this iPhone, to `finish` again or to `discard`; otherwise it is deleted here.
     func finish(token: String, teamId: String?, consent: Bool = false) async throws -> String {
         stopRecording()
         phase = .transcribing
-        defer { try? FileManager.default.removeItem(at: file) }
-        // Mexerica: without a team, only the person's own voice key or this iPhone (MEP-198).
-        guard let teamId else { return try await VoiceToText.transcribePersonal(file, token: token, consent: consent) }
-        do { return try await Whisper.transcribe(file, token: token, teamId: teamId, consent: consent) } catch { throw await VoiceToText.explain(error, token: token) }
+        canRetry = false
+        defer { if !canRetry { discard() } }
+        do {
+            // Mexerica: without a team, only the person's own voice key or this iPhone (MEP-198).
+            guard let teamId else { return try await VoiceToText.transcribePersonal(file, token: token, consent: consent) }
+            do { return try await Whisper.transcribe(file, token: token, teamId: teamId, consent: consent) } catch { throw await VoiceToText.explain(error, token: token) }
+        } catch {
+            canRetry = !Task.isCancelled && Self.mayPass(error)
+            throw error
+        }
     }
 
     func cancel() {
         stopRecording()
-        try? FileManager.default.removeItem(at: file)
+        discard()
+    }
+
+    /// Deletes the recording.
+    func discard() { try? FileManager.default.removeItem(at: file) }
+
+    /// Deletes the recordings left by an app that was closed during a take. Called once, at launch, before any take
+    /// can start, so none being recorded is ever among them.
+    static func deleteLeftovers(in directory: URL = FileManager.default.temporaryDirectory) {
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? [] where name.hasPrefix("dictation-") {
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
+        }
+    }
+
+    /// Whether sending the same recording again may work. A missing key, a plan or a recording that is too long
+    /// would only be refused again.
+    private static func mayPass(_ error: Error) -> Bool {
+        switch error {
+        case let failure as Whisper.Failure: failure.canRetry
+        case let refused as VoiceAPI.Refused: VoiceToTextChoice.mayPass(status: refused.status, code: refused.code)
+        case NuphosAPI.Failure.invalidResponse, is URLError: true
+        default: false
+        }
     }
 
     private func stopRecording() {
+        guard holdsAudio else { return }
+        holdsAudio = false
         meter?.cancel()
         recorder?.stop()
         recorder = nil
@@ -103,6 +143,8 @@ enum Whisper {
 
     struct Failure: LocalizedError {
         let errorDescription: String?
+        /// The same recording may work on another try.
+        var canRetry = false
     }
 
     static func transcribe(_ file: URL, token: String, teamId: String, consent: Bool = false) async throws -> String {
@@ -126,14 +168,16 @@ enum Whisper {
 
         let (data, response) = try await URLSession.shared.upload(for: request, from: body)
         let json = try? JSONDecoder().decode(JSONValue.self, from: data)
-        switch (response as? HTTPURLResponse)?.statusCode {
+        let status = (response as? HTTPURLResponse)?.statusCode
+        switch status {
         case 200: break
         case 401: throw NuphosAPI.Failure.unauthorized
         default:
-            throw Failure(errorDescription: json?["error"]?["message"]?.stringValue ?? String(localized: "Mexerica couldn't be reached. Try again."))
+            throw Failure(errorDescription: json?["error"]?["message"]?.stringValue ?? String(localized: "Mexerica couldn't be reached. Try again."),
+                          canRetry: VoiceToTextChoice.mayPass(status: status ?? 0, code: json?["error"]?["code"]?.stringValue))
         }
         guard var text = json?["text"]?.stringValue else {
-            throw Failure(errorDescription: String(localized: "The recording couldn't be transcribed."))
+            throw Failure(errorDescription: String(localized: "The recording couldn't be transcribed."), canRetry: true)
         }
         // Whisper writes Mandarin in Simplified Chinese by default; convert it to Traditional.
         if json?["language"]?.stringValue == "chinese" {

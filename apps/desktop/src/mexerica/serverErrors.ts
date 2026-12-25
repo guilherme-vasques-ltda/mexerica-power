@@ -2,6 +2,7 @@ import { parseAtlasError } from '../api/errors.ts'
 import { t } from '../i18n/index.ts'
 
 import { drivePlaceError } from './drive/place.ts'
+import { storageRefusal } from './files/storage-refusal.ts'
 import { isNotConfiguredCode } from './native-readiness.ts'
 import { skillProblemText } from './skill-problem.ts'
 import { voiceErrorText } from './voice/live-call-errors.ts'
@@ -50,10 +51,10 @@ export function localizedServerError(code: string | undefined, message: string):
       return t('Too many codes requested — try again later')
     case 'unauthorized':
       return t('Invalid or expired session. Sign in again.')
-    // From this app's main process, for a failure no server put in words (electron/mexerica/projects.ts).
-    case 'projects_unreachable':
+    // From this app's main process, for a failure no server put in words (electron/mexerica/failure-text.ts).
+    case 'server_unreachable':
       return t('Check your connection and try again.')
-    case 'projects_failed':
+    case 'request_failed':
       return t('Something went wrong. Try again.')
     case 'project_changed':
       return t('Someone else changed this project. Open it again to see the changes before saving.')
@@ -109,6 +110,7 @@ export function localizedServerError(code: string | undefined, message: string):
 
   return (
     drivePlaceError(code) ??
+    storageRefusal(code) ??
     transcriptionErrorText(code) ??
     voiceErrorText(code, message) ??
     message

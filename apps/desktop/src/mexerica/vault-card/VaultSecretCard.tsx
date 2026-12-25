@@ -3,11 +3,14 @@ import { Eye, EyeOff, Lock } from 'lucide-react'
 import { useContext, useState } from 'react'
 
 import { api } from '../../api'
+import { atlasError } from '../../api/errors'
 import {
   CardConversationContext,
   ConnectCardContext,
 } from '../../components/agent/panel/connectCardContext'
 import { DecisionAnswersContext } from '../../components/agent/panel/decisionAnswers'
+import { QuestionChanged } from '../../components/agent/panel/QuestionChanged'
+import { useQuestionChange } from '../../components/agent/panel/useQuestionChange'
 import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
@@ -59,12 +62,24 @@ export function VaultSecretCard({
   const [revealed, setRevealed] = useState(false)
   const [cancelled, setCancelled] = useState<'no' | 'sending' | 'yes'>('no')
   const card = { toolCallId, requestId, question: reason, secretName: name }
+
+  // What was typed was for the question as it read then.
+  const { box, changed, onAnswering } = useQuestionChange<HTMLFormElement>(
+    ctx,
+    card,
+    value !== '',
+    () => setValue(''),
+  )
   const save = useMutation({
     mutationFn: async () => {
       const [status, items] = await Promise.all([api.vaultStatus(), api.vaultItems()])
       const target = vaultSaveTarget(status, items, name)
 
-      if (!target) throw new Error(t('Turn on the Vault on this computer in Settings first.'))
+      if (!target)
+        throw atlasError({
+          code: 'vault_desktop',
+          message: t('Turn on the Vault on this computer in Settings first.'),
+        })
       await api.vaultSet(name, value, target.deviceIds, target.updatedAt)
     },
     onSuccess: () => {
@@ -74,7 +89,10 @@ export function VaultSecretCard({
     // Every Vault list on screen (queryKeys.vault) reads the new item.
     onSettled: () => queryClient.invalidateQueries({ predicate: (q) => q.queryKey[2] === 'vault' }),
     onError: (err) => {
-      if (!isVaultConfirmDeclined(err)) toast.apiError(t('Could not save it to the Vault'), err)
+      if (!isVaultConfirmDeclined(err))
+        toast.apiError(t('Could not save it to the Vault'), err, {
+          fallback: t('Check your connection and try again.'),
+        })
     },
   })
   const interactive = Boolean(ctx?.send) && state === 'open' && cancelled === 'no'
@@ -99,6 +117,7 @@ export function VaultSecretCard({
 
   return (
     <form
+      ref={box}
       data-tool-call-id={toolCallId}
       data-decision-question={reason || undefined}
       className="overflow-hidden rounded-xl surface-raised bg-surface-raised"
@@ -120,6 +139,7 @@ export function VaultSecretCard({
           )}
         </div>
         {reason && <div className="mt-1 font-mono text-[12px] text-tertiary"># {reason}</div>}
+        {changed && <QuestionChanged className="mt-2" />}
         <label className="mb-3 mt-2 flex items-center gap-2">
           <span className="shrink-0 font-mono text-[13px] text-main">{name} =</span>
           <InputGroup
@@ -134,7 +154,10 @@ export function VaultSecretCard({
               placeholder={t('Paste the value')}
               value={value}
               disabled={!canType || save.isPending}
-              onChange={(event) => setValue(event.target.value)}
+              onChange={(event) => {
+                onAnswering()
+                setValue(event.target.value)
+              }}
               className="px-2.5 py-1.5 font-mono text-[12.5px] text-main"
             />
             <button

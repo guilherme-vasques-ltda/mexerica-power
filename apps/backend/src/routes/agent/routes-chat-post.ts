@@ -10,12 +10,14 @@ import { requestClient } from '@/lib/request-origin'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { fromSignedInApp, isAgentCaller, isBerga, withSessionProof } from '@/mexerica/berga/guard'
 import { assertNotHeldChat } from './chat-held-message'
+import { openedByAgent } from '@/mexerica/bot-from-maker'
 import { sendOnce } from '@/mexerica/chat-receipts/send-once'
 import { normalizeClientChartTypes } from '@/mexerica/chat-ui/chart-capabilities'
 import { normalizeClientUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
 import { refuseAgentAcrossReserved } from './reserved-guard'
 import { closeCardsForAcceptedSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
+import { reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { resolveChatConversation } from './chat-conversation'
 import { admitChatPost } from './chat-post-admission'
 import { shouldInitializePermissionMode } from './chat-permission-mode'
@@ -107,6 +109,11 @@ agent.post('/chat', async (c) => {
           kubeContext,
         })
       : null
+  const opened =
+    conversationForResume || body.resume || !teamId
+      ? null
+      : await openedByAgent(reservedObserver(c), { sessionId: id, userId, teamId })
+  const credentialAccess = requestedCredentialAccess?.access ?? opened?.credentialAccess
   const streamId = body.streamId?.trim() || randomUUID()
   const runKey = agentRunKey(runOwnerUserId, streamId)
   const existingRun = agentRuns.get(runKey)
@@ -137,7 +144,7 @@ agent.post('/chat', async (c) => {
     readOnlyResume,
     conversation: conversationForResume,
     clientView,
-    credentialAccess: requestedCredentialAccess?.access,
+    credentialAccess,
     context: withSessionProof(c, {
       ...queuedChatContext(c, locale, body, kubeContext),
       ...(composer && { composer: true as const }),
@@ -195,7 +202,7 @@ agent.post('/chat', async (c) => {
       messages,
       firstMessage,
       locale,
-      credentialAccess: requestedCredentialAccess?.access,
+      credentialAccess,
       chatRuntime,
     }
 

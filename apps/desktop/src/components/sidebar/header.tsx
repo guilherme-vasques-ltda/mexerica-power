@@ -132,6 +132,20 @@ export function SidebarUserEntry({
   const name = user.name || user.username || user.email
   const [waiting, setWaiting] = useState<AccountSummary[]>([])
 
+  async function logOutOfAll() {
+    if (!(await api.authMayLeave())) return
+    const undo = signOutLocally()
+
+    try {
+      await api.authSignOutAllAccounts()
+    } catch (e: unknown) {
+      // Said, not downgraded to signing out of this account alone; and
+      // this window's drafts come back, since every account stays.
+      undo(user)
+      toast.apiError(t('Could not log out'), e)
+    }
+  }
+
   return (
     <Menu
       onOpenChange={(open) => {
@@ -190,19 +204,7 @@ export function SidebarUserEntry({
           {t('Log out')}
         </MenuItem>
         {waiting.length > 0 && (
-          <MenuItem
-            icon={<Users className="h-3.5 w-3.5" />}
-            onClick={() => {
-              const undo = signOutLocally()
-
-              // Said, not downgraded to signing out of this account alone; and
-              // this window's drafts come back, since every account stays.
-              void api.authSignOutAllAccounts().catch((e: unknown) => {
-                undo(user)
-                toast.apiError(t('Could not log out'), e)
-              })
-            }}
-          >
+          <MenuItem icon={<Users className="h-3.5 w-3.5" />} onClick={() => void logOutOfAll()}>
             {t('Log out of all accounts')}
           </MenuItem>
         )}

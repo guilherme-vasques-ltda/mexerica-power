@@ -198,6 +198,25 @@ test('the name on the screen comes along when it differs, and a bank is known by
   assert.deepEqual([bank?.shown, bank?.sensitive], ['Money', true])
 })
 
+test('a renamed app is still known by the name it says of itself', async () => {
+  const renamed = (declared: string) =>
+    createQuickApps({
+      platform: 'darwin',
+      protectedApps: () => [],
+      folders: ['/Applications'],
+      list: async () => ['Money.app'],
+      run: async (file, args) => {
+        if (file !== '/usr/bin/plutil') return '["Money"]'
+
+        return args[1] === 'CFBundleDisplayName' ? declared : 'com.example.money'
+      },
+    })
+
+  assert.equal((await only(renamed('Nubank'), 'Money'))?.sensitive, true)
+  assert.equal((await only(renamed('PayPal'), 'Money'))?.declared, 'PayPal')
+  assert.equal((await only(renamed('Money'), 'Money'))?.declared, undefined)
+})
+
 test('a protected app is recognized by its name on the screen too', async () => {
   const { quick } = apps('darwin', ['tempo'], mac, portuguese)
 

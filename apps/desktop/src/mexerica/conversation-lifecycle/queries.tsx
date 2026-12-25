@@ -7,7 +7,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { archiveChat as archiveChatRequest } from '../../lib/archiveChat'
 import { announceChatArchived } from '../../lib/chatArchiveEvents'
-import { queryClient } from '../../lib/query/client'
+import { NOW, queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
 import { ArchiveLifecycleDialog } from './ArchiveLifecycleDialog'
@@ -67,9 +67,11 @@ export function useSetConversationLifecycle(teamId: string) {
         queryClient.setQueriesData<AgentConversation[]>(
           { queryKey: queryKeys.agentSessions(teamId) },
           (rows) =>
-            rows?.map((row) =>
-              row.sessionId === sessionId ? withLifecycle(row, result.lifecycle) : row,
-            ),
+            Array.isArray(rows)
+              ? rows.map((row) =>
+                  row.sessionId === sessionId ? withLifecycle(row, result.lifecycle) : row,
+                )
+              : undefined,
         )
         void queryClient.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })
         void queryClient.invalidateQueries({
@@ -146,7 +148,7 @@ export function useConversationArchiveGate(
       try {
         const status = await queryClient.fetchQuery({
           ...conversationLifecycleQuery(teamId, sessionId),
-          staleTime: 0,
+          ...NOW,
         })
 
         count = (status.activeAutomations?.loops ?? 0) + (status.activeAutomations?.triggers ?? 0)

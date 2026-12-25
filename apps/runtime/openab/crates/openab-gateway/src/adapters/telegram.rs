@@ -14,6 +14,7 @@ use tracing::{debug, error, info, warn};
 
 /// Base URL for Telegram Bot API. Extracted as constant for consistency
 /// with LINE's `LINE_API_BASE` and to enable future mock testing.
+/// Every method URL holds the bot token, so request errors are shown `without_url`.
 pub const TELEGRAM_API_BASE: &str = "https://api.telegram.org";
 
 // --- Telegram types ---
@@ -356,8 +357,8 @@ async fn send_rich_message(
         "message_thread_id": thread_id,
         "rich_message": { "markdown": text },
     });
-    let resp = client.post(&url).json(&body).send().await.map_err(|e| e.to_string())?;
-    let json: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
+    let resp = client.post(&url).json(&body).send().await.map_err(|e| e.without_url().to_string())?;
+    let json: serde_json::Value = resp.json().await.map_err(|e| e.without_url().to_string())?;
     if json["ok"].as_bool() == Some(true) {
         Ok(json)
     } else {
@@ -384,8 +385,8 @@ async fn send_rich_message_draft(
         "draft_id": draft_id,
         "rich_message": if text.contains("<tg-") { serde_json::json!({ "html": text }) } else { serde_json::json!({ "markdown": text }) },
     });
-    let resp = client.post(&url).json(&body).send().await.map_err(|e| e.to_string())?;
-    let json: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
+    let resp = client.post(&url).json(&body).send().await.map_err(|e| e.without_url().to_string())?;
+    let json: serde_json::Value = resp.json().await.map_err(|e| e.without_url().to_string())?;
     if json["ok"].as_bool() == Some(true) {
         Ok(())
     } else {
@@ -431,7 +432,7 @@ pub async fn handle_reply(
                     (None, Some(err))
                 }
             }
-            Err(e) => (None, Some(e.to_string())),
+            Err(e) => (None, Some(e.without_url().to_string())),
         };
         let gw_resp = GatewayResponse {
             schema: "openab.gateway.response.v1".into(),
@@ -548,7 +549,7 @@ pub async fn handle_reply(
                     warn!(status = %status, body = %text, "setMessageReaction failed");
                 }
             }
-            Err(e) => error!("telegram reaction error: {e}"),
+            Err(e) => error!("telegram reaction error: {}", e.without_url()),
         }
         return;
     }
@@ -622,14 +623,14 @@ pub async fn handle_reply(
                                     );
                                 }
                             }
-                            Err(e) => error!("telegram plain-text send error: {e}"),
+                            Err(e) => error!("telegram plain-text send error: {}", e.without_url()),
                         }
                     } else {
                         error!("telegram send failed: {desc}");
                     }
                 }
             }
-            Err(e) => error!("telegram send error: {e}"),
+            Err(e) => error!("telegram send error: {}", e.without_url()),
         }
     }
 }
@@ -648,11 +649,11 @@ async fn open_telegram_file(
         .send()
         .await
         .map_err(|e| {
-            warn!(file_id, error = %e, "Telegram getFile request failed");
+            warn!(file_id, error = %e.without_url(), "Telegram getFile request failed");
             (0, "download failed: network error".to_string())
         })?;
     let body: serde_json::Value = resp.json().await.map_err(|e| {
-        warn!(file_id, error = %e, "Telegram getFile JSON parse failed");
+        warn!(file_id, error = %e.without_url(), "Telegram getFile JSON parse failed");
         invalid()
     })?;
     let file_path = body["result"]["file_path"].as_str().ok_or_else(|| {
@@ -758,7 +759,7 @@ async fn download_telegram_document(
     file_name: &str,
     mime_type: &str,
 ) -> Attachment {
-    if !crate::media::is_text_extension(file_name) {
+    if !crate::media::is_text_file(file_name) {
         tracing::debug!(file_name, "skipping non-text file attachment");
         let ext = file_name.rsplit('.').next().unwrap_or("").to_lowercase();
         return Attachment::rejected(
@@ -823,6 +824,51 @@ async fn download_telegram_document(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn failed_calls_never_show_the_bot_token() {
+        // Every call goes to a proxy that refuses it, so nothing leaves this machine.
+        let proxy = wiremock::MockServer::start().await;
+        let client = crate::http_client::client_builder()
+            .proxy(reqwest::Proxy::all(proxy.uri()).unwrap())
+            .build()
+            .unwrap();
+        let (event_tx, mut events) = tokio::sync::broadcast::channel(4);
+        let reactions = Arc::default();
+        let (logs, _guard) = crate::media::capture_logs();
+
+        for (command, text) in [
+            (Some("create_topic"), "topic"),
+            (Some("add_reaction"), "👍"),
+            (None, "# heading"),
+        ] {
+            let reply: GatewayReply = serde_json::from_value(serde_json::json!({
+                "schema": "openab.gateway.reply.v1",
+                "reply_to": "1",
+                "platform": "telegram",
+                "channel": { "id": "1" },
+                "content": { "type": "text", "text": text },
+                "command": command,
+                "request_id": "request",
+            }))
+            .unwrap();
+            handle_reply(&reply, "fixture-token", &client, &event_tx, &reactions, true).await;
+        }
+        assert!(open_telegram_file(&client, "fixture-token", "file").await.is_err());
+
+        let answer = events.try_recv().unwrap();
+        assert!(answer.contains("error sending request"), "{answer}");
+        let logs = String::from_utf8(logs.lock().unwrap().clone()).unwrap();
+        for failure in [
+            "telegram reaction error",
+            "sendRichMessage failed",
+            "telegram send error",
+            "getFile request failed",
+        ] {
+            assert!(logs.contains(failure), "{failure} missing in {logs}");
+        }
+        assert!(!format!("{answer}{logs}").contains("fixture-token"), "{answer}{logs}");
+    }
 
     #[tokio::test]
     async fn download_telegram_document_rejects_non_text_extension() {

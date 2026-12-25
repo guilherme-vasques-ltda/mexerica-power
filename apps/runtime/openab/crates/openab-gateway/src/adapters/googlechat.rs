@@ -1,5 +1,5 @@
 use super::{cached_token, split_text};
-use crate::media::fetch_limited;
+use crate::media::{fetch_limited, is_text_file, resize_and_compress};
 use crate::schema::*;
 use axum::extract::State;
 use axum::http::HeaderMap;
@@ -14,8 +14,6 @@ use tracing::{error, info, warn};
 pub const GOOGLE_CHAT_API_BASE: &str = "https://chat.googleapis.com/v1";
 const GOOGLE_CHAT_MESSAGE_LIMIT: usize = 4096;
 
-const IMAGE_MAX_DIMENSION_PX: u32 = 1200;
-const IMAGE_JPEG_QUALITY: u8 = 75;
 const IMAGE_MAX_DOWNLOAD: u64 = 10 * 1024 * 1024; // 10 MB
 const FILE_MAX_DOWNLOAD: u64 = 512 * 1024; // 512 KB
 const AUDIO_MAX_DOWNLOAD: u64 = 25 * 1024 * 1024; // 25 MB
@@ -1068,13 +1066,6 @@ async fn send_message(
 
 // --- Attachment parsing & download ---
 
-/// Whitelist of text-like file extensions for `download_googlechat_file`.
-const TEXT_EXTS: &[&str] = &[
-    "txt", "csv", "log", "md", "json", "jsonl", "yaml", "yml", "toml", "xml",
-    "rs", "py", "js", "ts", "jsx", "tsx", "go", "java", "c", "cpp", "h", "hpp",
-    "rb", "sh", "bash", "sql", "html", "css", "ini", "cfg", "conf",
-];
-
 /// Parse Google Chat attachment array into media references for async download.
 ///
 /// Skips Drive-sourced attachments (different download API), and unknown
@@ -1119,34 +1110,6 @@ fn parse_attachments(attachments: &[GoogleChatAttachment]) -> Vec<GoogleChatMedi
         }
     }
     refs
-}
-
-/// Resize image so longest side ≤ 1200px, then encode as JPEG.
-/// GIFs are passed through unchanged to preserve animation.
-fn resize_and_compress(raw: &[u8]) -> Result<(Vec<u8>, String), image::ImageError> {
-    use image::ImageReader;
-    use std::io::Cursor;
-
-    let reader = ImageReader::new(Cursor::new(raw)).with_guessed_format()?;
-    let format = reader.format();
-    if format == Some(image::ImageFormat::Gif) {
-        return Ok((raw.to_vec(), "image/gif".to_string()));
-    }
-    let img = reader.decode()?;
-    let (w, h) = (img.width(), img.height());
-    let img = if w > IMAGE_MAX_DIMENSION_PX || h > IMAGE_MAX_DIMENSION_PX {
-        let max_side = std::cmp::max(w, h);
-        let ratio = f64::from(IMAGE_MAX_DIMENSION_PX) / f64::from(max_side);
-        let new_w = (f64::from(w) * ratio) as u32;
-        let new_h = (f64::from(h) * ratio) as u32;
-        img.resize(new_w, new_h, image::imageops::FilterType::Lanczos3)
-    } else {
-        img
-    };
-    let mut buf = Cursor::new(Vec::new());
-    let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, IMAGE_JPEG_QUALITY);
-    img.write_with_encoder(encoder)?;
-    Ok((buf.into_inner(), "image/jpeg".to_string()))
 }
 
 /// Build the Media API URL for a given resource_name.
@@ -1245,8 +1208,8 @@ pub async fn download_googlechat_file(
     content_name: &str,
     remaining_budget: u64,
 ) -> crate::schema::Attachment {
-    let ext = content_name.rsplit('.').next().unwrap_or("").to_lowercase();
-    if !TEXT_EXTS.contains(&ext.as_str()) {
+    if !is_text_file(content_name) {
+        let ext = content_name.rsplit('.').next().unwrap_or("").to_lowercase();
         tracing::debug!(content_name, "skipping non-text googlechat file attachment");
         return crate::schema::Attachment::rejected(
             "text_file",
@@ -2210,6 +2173,22 @@ mod tests {
         assert_eq!(att.filename, "voice.m4a");
         assert_eq!(att.mime_type, "audio/mp4");
         assert_eq!(att.size, 1024);
+    }
+
+    #[tokio::test]
+    async fn oversized_gif_is_rejected() {
+        use wiremock::{matchers::method, Mock, MockServer, ResponseTemplate};
+
+        let server = MockServer::start().await;
+        let mut gif = b"GIF89a".to_vec();
+        gif.resize(crate::media::GIF_MAX_SIZE + 1, 0);
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(gif))
+            .mount(&server)
+            .await;
+        let client = crate::http_client::client();
+        let image = download_googlechat_image(&client, "token", &server.uri(), "a/b", "big.gif").await;
+        assert!(image.status.unwrap().contains("processing failed"));
     }
 
     #[tokio::test]
