@@ -107,6 +107,7 @@ An executor outside the session, such as a batch in Chrome, registers with
 `core.work.onHalt({ stop, go, end })`. Only Continue calls `go`; pointing during a pause keeps it
 stopped. Stop, 30 minutes unused and closing the app call `end`, paused or not: end the work of this
 session and never take it up again. What already went out is not undone, so never say it was.
+`BarUpdate.halt` carries `work.halt()` to the page, which says "Paused" only for `stopped`.
 
 Say what is happening with `work.step(text, { hold })` and what the person has to do with
 `work.needs(text)`; `null` clears either. Both arrive translated, with no password and nothing the

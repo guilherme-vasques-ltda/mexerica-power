@@ -104,6 +104,7 @@ export function registerPanelHost(
   const bar = (): BarUpdate => ({
     ...work.activity(),
     ending: hold.current(),
+    halt: work.halt(),
     ...(state.hud?.frame() ?? { notch: null, home: true }),
   })
   const showBar = () => {
@@ -112,6 +113,7 @@ export function registerPanelHost(
     if (hud && !hud.isDestroyed()) hud.webContents.mainFrame.send(BAR_IPC, bar())
   }
   const offWork = work.onActivity(showBar)
+  const offHalt = work.onHaltChange(showBar)
   let checking: string | undefined
 
   state.barMoved = showBar
@@ -252,6 +254,7 @@ export function registerPanelHost(
   return () => {
     offInk()
     offWork()
+    offHalt()
     state.barMoved = undefined
     ipcMain.removeHandler(HOST_IPC)
     ipcMain.removeHandler(SETTINGS_IPC.resize)

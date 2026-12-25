@@ -77,7 +77,7 @@ Type a request in the panel or hold the microphone to dictate it. Check the word
   - After **5 seconds** without use it shrinks to the face and the state, with Pause still one click away. Move the pointer over it to see it in full. It opens by itself when Skyberga needs you or something failed.
   - Drag it anywhere; it remembers the place on each screen. Double-click it to send it back to the top.
   - The arrow, or `Ctrl+Shift+Space`, opens the conversation, where you write and choose the mode.
-  - After a pause it says **Paused**. If Continue also brings the microphone or the screen of Live back, the bar says so.
+  - After a pause it says **Pausing…** until the work in your Chrome has stopped too, then **Paused**. If it can't confirm that Chrome stopped, the bar says so and asks you to check there; **Continue** and **Stop** still work. If Continue also brings the microphone or the screen of Live back, the bar says so.
   - A microphone or screen icon beside the state means Live is sending it right now. While the bar is on the screen, the Mac's menu bar does not repeat the **LIVE** item.
   - The session closes after **30 min** without use; while you use it, it stays open.
 - **Every step is checked:** after each click, key, scroll or opening, Skyberga looks at the screen again. It says a step worked only when it saw something change (**Checked: …**). When it saw nothing change, it says **I could not confirm the result** and asks you to check; it never repeats on its own a step that may already have worked. Typing counts as done only when the field itself shows it. A change in the window is a sign that the step landed, not a promise that the whole task is right.
