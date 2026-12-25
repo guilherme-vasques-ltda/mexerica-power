@@ -66,7 +66,7 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
       snapshot: () => null,
     },
     stop: () => {},
-    work: { onActivity: () => () => {} },
+    work: { onActivity: () => () => {}, halt: () => 'stopped', onHaltChange: () => () => {} },
     crops: { ack: () => {} },
     ink: {
       subscribe: () => () => {},

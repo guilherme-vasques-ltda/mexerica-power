@@ -88,6 +88,7 @@ export type ConversationPreviewContext = {
   localTools?: boolean
   secretCard?: boolean
   actionUndo?: boolean
+  taskUndo?: boolean
   chartTypes?: string[]
   uiCatalog?: string[]
   /** The runtime's guess at the next user prompt; '' while the ended turn awaits one. */
@@ -116,6 +117,11 @@ export type AgentConversation = ConversationTaskState & {
   avatarBackground?: string
   /** A Bot any teammate may find and bring into a chat. Absent = private, as Bots made before #5683 are. */
   public?: boolean
+  /**
+   * Mexerica (MEP-1954): its owner made this Bot in the signed-in app. Absent when an agent, an
+   * automation or a token made it, and on Bots older than this: then nobody can tell.
+   */
+  madeByOwner?: true
   /** Mexerica (MEP-1574): no other Bot reads, messages or joins this Bot. Only its owner sets it, never a tool. */
   reservedFromBots?: true
   /**

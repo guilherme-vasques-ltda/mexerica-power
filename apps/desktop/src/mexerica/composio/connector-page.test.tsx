@@ -12,6 +12,7 @@ const grid = (open: {
   detail?: { slug: string; name: string }
   agendas?: boolean
   otto?: boolean
+  todoist?: boolean
   boxAccounts?: boolean
   mintlify?: boolean
 }) =>
@@ -21,6 +22,7 @@ const grid = (open: {
     closeDetail: () => closed.push('plugins'),
     agendas: { open: open.agendas === true, setOpen: () => closed.push('agendas') },
     otto: { open: open.otto === true, setOpen: () => closed.push('otto') },
+    todoist: { open: open.todoist === true, setOpen: () => closed.push('todoist') },
     boxAccounts: { open: open.boxAccounts === true, setOpen: () => closed.push('box-accounts') },
     mintlify: { open: open.mintlify === true, setOpen: () => closed.push('mintlify') },
   }) as unknown as CatalogGridState
@@ -63,6 +65,26 @@ test('Computer accounts opens as a page and goes back to the list', () => {
   assert.deepEqual([page?.key, page?.title], ['box-accounts', 'Computer accounts'])
   page?.back()
   assert.deepEqual(closed, ['box-accounts'])
+})
+
+test('Todoist through Mexerica Plugins goes back to the list, or up to its own page', () => {
+  closed.length = 0
+  const page = connectorPage(grid({ todoist: true, detail: { slug: 'todoist', name: 'Todoist' } }))
+
+  assert.equal(page?.parent?.title, 'Todoist')
+  page?.parent?.back()
+  assert.deepEqual(closed, ['plugins'])
+  page?.back()
+  assert.deepEqual(closed, ['plugins', 'plugins', 'todoist'])
+})
+
+test('Todoist opens as a page and goes back to the list', () => {
+  closed.length = 0
+  const page = connectorPage(grid({ todoist: true }))
+
+  assert.deepEqual([page?.key, page?.title], ['todoist', 'Todoist'])
+  page?.back()
+  assert.deepEqual(closed, ['todoist'])
 })
 
 test('Mintlify opens as a page and goes back to the list', () => {

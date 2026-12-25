@@ -22,6 +22,7 @@ import type { ReplySuggestionsWindowApi } from '../../shared/mexerica/reply-sugg
 import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { BotInterviewWindowApi } from '../../shared/mexerica/bot-interview'
+import type { TeamNoticeWindowApi } from '../../shared/mexerica/team-notice'
 import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
@@ -202,6 +203,7 @@ export type MexericaWindowApi = SealedWindowApi &
   ReplySuggestionsWindowApi &
   UsageSpikeWindowApi &
   ResponseStyleWindowApi &
+  TeamNoticeWindowApi &
   InstructionReviewWindowApi &
   BotInterviewWindowApi &
   McpCallAuditWindowApi &

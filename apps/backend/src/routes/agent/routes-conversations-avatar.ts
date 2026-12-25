@@ -31,7 +31,7 @@ import {
 import { AppError } from '@/lib/errors'
 import { pruneAvatars, storeAvatar } from '@/lib/identity/avatar-upload'
 import { logError } from '@/lib/observability'
-import { isAgentCaller } from '@/mexerica/berga/guard'
+import { fromSignedInApp, isAgentCaller } from '@/mexerica/berga/guard'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
 import { mexericaBotCapabilities, newBotWithTeamDefault } from '@/mexerica/default-model/apply'
 import { changeBotEngine } from '@/mexerica/engine/routes'
@@ -231,6 +231,7 @@ agent.post('/bots', async (c) => {
     await newBotWithTeamDefault(c, teamId, requested, (placement) =>
       createBot(c.get('userId'), teamId, fullAccess, {
         source: { via: 'new_bot' },
+        madeByOwner: fromSignedInApp(c),
         onboarding: body.data.onboarding,
         starter: body.data.starter,
         visualOnlyAvatar: body.data.visualOnlyAvatar,
@@ -275,7 +276,7 @@ agent.post('/conversations/:sessionId/bot', async (c) => {
   const avatar = derivedAvatar(sessionId)
 
   // A second click that lost the race finds the face set: nothing more to do.
-  if (!(await claimBotAvatar(sessionId, avatar, userId))) {
+  if (!(await claimBotAvatar(sessionId, avatar, userId, fromSignedInApp(c)))) {
     const current = await getReadableConversation(sessionId, userId, teamId)
 
     return c.json({ avatar: current?.avatar ?? avatar })

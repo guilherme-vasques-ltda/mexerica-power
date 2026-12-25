@@ -30,6 +30,7 @@ import { chatSummaryPreloadApi } from './chat-summary-preload'
 import { replySuggestionsPreloadApi } from './reply-suggestions-preload'
 import { responseStylePreloadApi } from './response-style-preload'
 import { botInterviewPreloadApi } from './bot-interview-preload'
+import { teamNoticePreloadApi } from './team-notice-preload'
 import { instructionReviewPreloadApi } from './instruction-review-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
@@ -103,6 +104,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...replySuggestionsPreloadApi,
     ...usageSpikePreloadApi,
     ...responseStylePreloadApi,
+    ...teamNoticePreloadApi,
     ...instructionReviewPreloadApi,
     ...botInterviewPreloadApi,
     ...approvalDefaultPreloadApi,
@@ -182,6 +184,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       subscribeDeepLink('deep-link:official-mcp', cb),
     onGoogleCalendarDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:google-calendar', cb),
+    onTodoistDeepLink: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:todoist', cb),
     onGoogleCalendarAgentDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:google-calendar-agent', cb),
     atlasConnectionNames: (target: ConnectionNameTarget) =>

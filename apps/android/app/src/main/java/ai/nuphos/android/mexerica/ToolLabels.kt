@@ -41,6 +41,17 @@ internal object ToolLabels {
         "linear_link_pr" -> R.string.mexerica_tool_linear_link_pr
         "linear_relate_issues" -> R.string.mexerica_tool_linear_relate_issues
         "linear_link_conversation" -> R.string.mexerica_tool_linear_link_conversation
+        "todoist_projects" -> R.string.mexerica_tool_todoist_projects
+        "todoist_sections" -> R.string.mexerica_tool_todoist_sections
+        "todoist_tasks" -> R.string.mexerica_tool_todoist_tasks
+        "todoist_task" -> R.string.mexerica_tool_todoist_task
+        "todoist_completed" -> R.string.mexerica_tool_todoist_completed
+        "todoist_create_task" -> R.string.mexerica_tool_todoist_create_task
+        "todoist_edit_task" -> R.string.mexerica_tool_todoist_edit_task
+        "todoist_complete_task" -> R.string.mexerica_tool_todoist_complete_task
+        "todoist_reopen_task" -> R.string.mexerica_tool_todoist_reopen_task
+        "todoist_move_task" -> R.string.mexerica_tool_todoist_move_task
+        "todoist_delete_task" -> R.string.mexerica_tool_todoist_delete_task
         else -> null
     }
 

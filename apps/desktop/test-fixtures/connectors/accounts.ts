@@ -1,5 +1,7 @@
 // Fictional accounts of a Mexerica Plugins service and of Google Calendar, with each Bot's
 // permissions on them kept in memory, for the connector pages of the preview.
+import { bots } from './official'
+
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
 
 export const catalogConnections = [
@@ -42,6 +44,19 @@ const entries = () => [
   })),
 ]
 
+type Choice = { mode: 'all' } | { mode: 'selected'; botIds: string[] }
+const choices = new Map<string, { mode: string; revision: number }>([
+  ['h2', { mode: 'all', revision: 1 }],
+])
+const policyOf = (botId: string, connection: string) => {
+  const own = policies.get(`${botId}|${connection}`)
+
+  if (own) return own
+  const all = choices.get(connection.replace('composio:', ''))?.mode === 'all'
+
+  return { mode: all ? 'all' : 'unset', effects: [], revision: 0 }
+}
+
 /** What the preview server answers for these accounts. */
 export const accountMocks = {
   atlasCatalogConnections: () => Promise.resolve(catalogConnections),
@@ -63,11 +78,7 @@ export const accountMocks = {
         ...entry,
         reach: 'dispatch',
         applicableEffects: all,
-        policy: policies.get(`${botId}|${entry.connection}`) ?? {
-          mode: 'unset',
-          effects: [],
-          revision: 0,
-        },
+        policy: policyOf(botId, entry.connection),
       })),
     }),
   atlasWriteConnectionPolicy: (
@@ -80,6 +91,31 @@ export const accountMocks = {
     policies.set(key, { mode: change.write.mode, effects: change.write.effects ?? [], revision })
 
     return Promise.resolve({})
+  },
+  mexericaBotsToConfirm: (_team: string, id?: string) =>
+    Promise.resolve({
+      version: 'v1',
+      bots: bots
+        .filter(({ sessionId }) => !id || !policies.has(`${sessionId}|composio:${id}`))
+        .map(({ sessionId, title, avatar }) => ({
+          sessionId,
+          title,
+          avatar,
+          madeByOwner: sessionId !== 'bot-estoque',
+        })),
+    }),
+  mexericaBotAccess: (_team: string, id: string) =>
+    Promise.resolve(choices.get(id) ?? { mode: 'selected', revision: 0 }),
+  mexericaWriteBotAccess: (_team: string, id: string, choice: Choice, revision: number) => {
+    if (choice.mode === 'selected')
+      for (const botId of choice.botIds)
+        if (!policies.has(`${botId}|composio:${id}`))
+          policies.set(`${botId}|composio:${id}`, { mode: 'all', effects: [], revision: 1 })
+    const view = { mode: choice.mode, revision: revision + 1 }
+
+    choices.set(id, view)
+
+    return Promise.resolve(view)
   },
   mexericaGoogleCalendarList: () =>
     Promise.resolve({
