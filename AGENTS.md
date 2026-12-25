@@ -4,14 +4,37 @@
 
 Read the "Working Guidelines" section of `README.md` before changing code. It is the single source of repository rules.
 
+## How we work
+
+We are a small team. Speed and low cost matter more than perfection, and most mistakes are fixed by reverting a small PR.
+
+- **Decide and go.** Pick the simplest option that does the job, do it, and say afterwards what you chose. Ask first only about new spending, publishing or production, deleting data for good, sending something outside in someone's name, new access or keys, and real product choices. Put every question in one message.
+- **Check once, and only what changed.** Read your own diff, run `bun run check:changed --fix`, let CI do the rest. No full suites, repeated rounds, benchmarks or proof on every platform unless asked, or unless CI does not cover the part you changed.
+- **No cross-review by default.** Do not start a reviewer agent, a second model, a security review or a review skill unless the person asks for it in that task.
+- **Medium reasoning effort by default**, for planning, coding and checking. Go higher only when the person asks, lower for mechanical work. No subagents for a small task.
+- **Look closer only at what a revert does not undo:** deleting or migrating data, exposing a key or personal data, charging money, letting someone past a permission. Check that point in the same pass and name it in the PR. Small doubts are one line in the PR, not a new round.
+- **Do not narrow what was asked out of caution.** A connector reads and writes whatever the official service offers, through the permissions and approval cards the app already has. Read-only is for a service that offers nothing more, or when the person asks for it.
+- **It broke after the merge?** Revert or send a small fix.
+
+## What always holds
+
+- **This repository is public.** No secrets, personal data, private addresses, prices or internal decisions in code, commits, PRs, comments or logs. A vulnerability goes through `SECURITY.md`, never through an issue or PR.
+- **Back up production before changing it**, and know how to go back.
+- **New features ship on and visible**, with a switch to turn them off. If one is not ready, the PR waits instead of shipping it hidden.
+- **App and server update at different times.** A change to what they exchange keeps working with the other side one version behind.
+- **Cover the platforms the feature exists on** (Desktop, iOS, Android, CLI, extension, server), or say in the PR which one stayed out and why.
+- **Keep the difference from the upstream project small.** New code goes in the `mexerica/` folders; do not rename internals. A changed upstream file carries the modification notice, and `LICENSE` and `NOTICE` stay.
+- **Never copy code** under AGPL, GPL or PolyForm, or without a clear licence.
+- **Workflows, `.claude/`, licence and trademark files** change only when the maintainer asked for it.
+
 ## Working with the person
 
 - **Write in the language they wrote in, every time you write**, also in the one-line notes between tool calls. To someone writing in Portuguese, "Agora a rota e a tabela de acesso." is right and "Now add the route." is wrong, even with English code and guides all around you. Commit and PR titles follow the repository's convention.
-- **Finish the whole order.** "Commit and open the PR" ends with a pushed branch and an open PR. A review, skill or subagent report in the middle is a step, not your answer: continue in the same turn. Do not go past the order either: commit, push, merge and deploy only when asked.
+- **Finish the whole order.** An order to change the code ends with a pushed branch and an open PR, without asking in between. A report in the middle is a step, not your answer: continue in the same turn. Merge and deploy only when the person, or the rules of the project you work in, asked for it.
 - **Uncommitted changes you did not make are someone else's.** Never stage, revert, stash or format them. Stage your files by name, never `git add -A` or `commit -a`, and mention what you left out.
 - **Before committing work that was already in the tree**, run `bun run check:changed` on it like on your own.
 - **Commits:** `git commit -s`, always.
-- **Pull requests:** read `.github/pull_request_template.md` and fill in every heading and checklist item (`n/a` is an answer). A screen change also pastes the checklist from `DESIGN.md` §13. Open it ready for review, not as a draft.
+- **Pull requests:** read `.github/pull_request_template.md` and fill in every heading and checklist item (`n/a` is an answer). Keep it short. A screen change adds one line saying `DESIGN.md` §13 was followed and what was left out. Open it ready for review, not as a draft.
 - **Final answer:** under 100 words. The result first, then one line naming each check that did not run or did not finish: lint, typecheck, the rest of the suite, a screen nobody opened. Claim only what a command showed you after your last edit. Skip the file-by-file list; the diff has it.
 
 ## Before you call it done
@@ -45,7 +68,7 @@ If a check could not run (memory, time, missing service), say so. Do not read a 
 Every agent that touches UI on any surface (Desktop, iOS, Android, CLI, Chrome extension, server pages, emails) reads [`DESIGN.md`](DESIGN.md) first and follows it: tokens, components, states, copy and i18n, accessibility, light and dark, icons and the anti-slop list.
 
 - Any change to visuals, a token, a component, a screen pattern or UI copy rules updates `DESIGN.md` in the same PR. If a token changes, run `node design/gerar-tokens.mjs` and commit `design/tokens.json`.
-- Fill in the UI review checklist from `DESIGN.md` (section 13) in the PR description.
+- Go through the checklist in `DESIGN.md` section 13 yourself. The PR only names the items you did not meet.
 - `design/inventario.md` lists the known inconsistencies; a PR that fixes one removes it from the list.
 
 ## Localization (21 languages)
