@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 
-import { isOfficialServer, supportTicketsAvailable } from './mexerica-support-tickets'
+import {
+  isOfficialServer,
+  supportChatAvailable,
+  supportTicketsAvailable,
+} from './mexerica-support-tickets'
 
 import type { MexericaSupportTicketsSettings } from './mexerica-support-tickets'
 
@@ -41,5 +45,19 @@ describe('support tickets availability', () => {
   test('only the official address counts as the official server', () => {
     expect(isOfficialServer('https://api.mexerica.app')).toBe(true)
     expect(isOfficialServer('https://web.mexerica.app')).toBe(false)
+  })
+})
+
+describe('support chat availability', () => {
+  const open = { enabled: true, listenHost: 'entry', entry: {} }
+
+  test('only on the official server, and only while the team has where to answer', () => {
+    expect(supportChatAvailable(official, open)).toBe(true)
+    expect(supportChatAvailable({ ...official, enabled: false }, open)).toBe(false)
+    expect(supportChatAvailable({ ...official, publicUrl: 'https://own.example' }, open)).toBe(
+      false,
+    )
+    for (const closed of [{ enabled: false }, { listenHost: undefined }, { entry: null }])
+      expect(supportChatAvailable(official, { ...open, ...closed })).toBe(false)
   })
 })

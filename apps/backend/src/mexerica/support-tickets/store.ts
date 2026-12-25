@@ -107,10 +107,19 @@ export const SEND_INTERVAL_MS = 5 * 60_000
 export const SENDS_PER_DAY = 5
 const DAY_MS = 86_400_000
 const SENT_STATUSES: ReportStatus[] = [...TICKET_STATUSES]
+/** What a person wrote in the support chat is read and answered only in the management area. */
+const FROM_CARD = { origin: { $in: ['bot', 'dev'] satisfies ReportOrigin[] } }
 
 export const supportReports = () => db().collection<SupportReport>('mexerica_support_tickets')
 
-type QuotaDoc = { _id: string; sent: Date[]; lastAt: Date }
+type QuotaDoc = {
+  _id: string
+  sent: Date[]
+  lastAt: Date
+  /** The support chat's own counts, beside the report card's. */
+  chatTickets?: Date[]
+  chatMessages?: Date[]
+}
 
 export const supportQuotas = () => db().collection<QuotaDoc>('mexerica_support_ticket_quota')
 
@@ -203,6 +212,7 @@ export const mongoSupportReportStore: SupportReportStore = {
     const before = filter.before ? objectId(filter.before) : null
     const rows = await supportReports()
       .find({
+        ...FROM_CARD,
         status: filter.status ? filter.status : { $in: SENT_STATUSES },
         ...(before ? { _id: { $lt: before } } : {}),
       })
@@ -223,7 +233,7 @@ export const mongoSupportReportStore: SupportReportStore = {
     const fix = status === 'resolved' && fixedIn ? fixedIn : undefined
 
     return await supportReports().findOneAndUpdate(
-      { _id, status: { $in: SENT_STATUSES } },
+      { _id, ...FROM_CARD, status: { $in: SENT_STATUSES } },
       {
         $set: {
           status,

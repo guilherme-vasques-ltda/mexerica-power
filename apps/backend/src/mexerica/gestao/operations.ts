@@ -3,6 +3,8 @@
 // are recorded with the term only as an HMAC, never in clear.
 import { createHmac, hkdfSync } from 'node:crypto'
 
+import { ticketOperations } from '../support-chat/operations'
+
 import { decodeCursor, findGestaoAccount, listGestaoAccounts } from './accounts'
 import { connectorReport, REPORT_DAYS } from './connector-report'
 import { gestaoMe } from './contract'
@@ -34,6 +36,8 @@ export type Operation = {
   limit?: 'search' | 'read'
   /** Written to the access record before it runs, because it changes something. */
   recordFirst?: true
+  /** What a change is about, for the record written before it runs. */
+  targetOf?: (body: Record<string, unknown>) => Promise<GestaoAuditTarget | undefined>
   run: (input: {
     decision: Allowed
     token: string
@@ -83,6 +87,7 @@ export function createOperations(deps: {
   usage?: typeof usageOf
   access?: typeof accessOf
   audit?: typeof readGestaoAudit
+  tickets?: ReturnType<typeof ticketOperations>
 }): Record<string, Operation> {
   const overview = deps.overview ?? cachedGestaoOverview
   const list = deps.list ?? listGestaoAccounts
@@ -95,6 +100,7 @@ export function createOperations(deps: {
   const connectors = deps.connectors ?? connectorReport
 
   return {
+    ...(deps.tickets ?? ticketOperations()),
     'GET /v1/me': {
       action: 'me.read',
       capability: 'self.read',

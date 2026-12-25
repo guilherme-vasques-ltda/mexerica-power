@@ -2375,6 +2375,30 @@
       "th": "คำถามนี้เปลี่ยนไปแล้ว โปรดอ่านอีกครั้งแล้วตอบ",
       "zh-Hans": "此问题已更改。请重新阅读后再回答。",
       "zh-Hant": "此問題已變更。請重新閱讀後再回答。"
+    },
+    "support_chat_day_limit": {
+      "match": "any",
+      "en": "You opened many conversations today. Continue in one of them or try tomorrow.",
+      "pt-BR": "Você abriu muitas conversas hoje. Continue em uma delas ou tente amanhã.",
+      "es": "Abriste muchas conversaciones hoy. Continúa en una de ellas o inténtalo mañana.",
+      "fr": "Vous avez ouvert beaucoup de conversations aujourd’hui. Continuez dans l’une d’elles ou réessayez demain.",
+      "id": "Anda sudah membuka banyak percakapan hari ini. Lanjutkan di salah satunya atau coba besok.",
+      "ja": "今日は多くの会話を開始しました。既存の会話で続けるか、明日もう一度お試しください。",
+      "ko": "오늘 대화를 많이 열었습니다. 기존 대화에서 계속하거나 내일 다시 시도하세요.",
+      "th": "วันนี้คุณเปิดบทสนทนาหลายรายการแล้ว คุยต่อในรายการเดิมหรือลองอีกครั้งพรุ่งนี้",
+      "zh-Hans": "你今天已打开很多对话。请在其中一个对话中继续，或明天再试。",
+      "zh-Hant": "你今天已開啟很多對話。請在其中一個對話中繼續，或明天再試。",
+      "pt-PT": "Abriu muitas conversas hoje. Continue numa delas ou tente amanhã.",
+      "es-AR": "Abriste muchas conversaciones hoy. Seguí en una de ellas o probá mañana.",
+      "it": "Hai aperto molte conversazioni oggi. Continua in una di esse o riprova domani.",
+      "de": "Du hast heute viele Gespräche begonnen. Mach in einem davon weiter oder versuch es morgen.",
+      "pl": "Dzisiaj otwarto już wiele rozmów. Kontynuuj w jednej z nich lub spróbuj jutro.",
+      "ru": "Сегодня вы открыли много бесед. Продолжите в одной из них или попробуйте завтра.",
+      "uk": "Сьогодні ви відкрили багато розмов. Продовжте в одній із них або спробуйте завтра.",
+      "hi": "आपने आज कई बातचीत शुरू की हैं। उनमें से किसी एक में आगे लिखें या कल कोशिश करें।",
+      "bn": "আপনি আজ অনেক কথোপকথন খুলেছেন। সেগুলির একটিতে চালিয়ে যান বা কাল চেষ্টা করুন।",
+      "ur": "آپ نے آج بہت سی گفتگوئیں کھولی ہیں۔ ان میں سے کسی ایک میں جاری رکھیں یا کل کوشش کریں۔",
+      "gn": "Eipe’a heta ñemongeta ko árape. Ehai peteĩva pype térã eha’ã ko’ẽrõ."
     }
   },
   "forbiddenRoles": {

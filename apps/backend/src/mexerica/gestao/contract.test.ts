@@ -9,10 +9,14 @@ import {
 } from './contract'
 
 describe('contract v1', () => {
-  test('every capability only reads', () => {
-    expect(GESTAO_CAPABILITIES.every((capability) => /\.(read|search)$/.test(capability))).toBe(
-      true,
-    )
+  test('every capability only reads, except answering a support ticket', () => {
+    expect(
+      GESTAO_CAPABILITIES.filter((capability) => !/\.(read|search)$/.test(capability)),
+    ).toEqual(['tickets.write'])
+  })
+
+  test('a viewer reads and answers no ticket', () => {
+    expect(capabilitiesFor('viewer').filter((name) => name.startsWith('tickets.'))).toEqual([])
   })
 
   test('the owner gets every capability; a viewer does not read the access record', () => {

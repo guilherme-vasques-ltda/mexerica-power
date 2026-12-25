@@ -1,0 +1,128 @@
+{
+  "en": {
+    "subject": "The {brand} team answered you",
+    "line": "There is a new answer in your support conversation.",
+    "how": "To read it and reply, open {brand} on your computer and go to Settings → Help → Support.",
+    "noReply": "Replies to this email are not read. Please write in the app."
+  },
+  "pt-BR": {
+    "subject": "A equipe do {brand} respondeu você",
+    "line": "Há uma resposta nova na sua conversa de suporte.",
+    "how": "Para ler e responder, abra o {brand} no computador e vá em Configurações → Ajuda → Suporte.",
+    "noReply": "Respostas a este e-mail não são lidas. Escreva pelo app."
+  },
+  "es": {
+    "subject": "El equipo de {brand} te respondió",
+    "line": "Hay una respuesta nueva en tu conversación de soporte.",
+    "how": "Para leerla y responder, abre {brand} en tu computadora y ve a Configuración → Ayuda → Soporte.",
+    "noReply": "Las respuestas a este correo no se leen. Escribe desde la app."
+  },
+  "fr": {
+    "subject": "L’équipe {brand} vous a répondu",
+    "line": "Il y a une nouvelle réponse dans votre conversation avec l’assistance.",
+    "how": "Pour la lire et répondre, ouvrez {brand} sur votre ordinateur et allez dans Paramètres → Aide → Assistance.",
+    "noReply": "Les réponses à cet e-mail ne sont pas lues. Écrivez depuis l’application."
+  },
+  "id": {
+    "subject": "Tim {brand} telah membalas Anda",
+    "line": "Ada balasan baru di percakapan dukungan Anda.",
+    "how": "Untuk membaca dan membalasnya, buka {brand} di komputer Anda, lalu buka Pengaturan → Bantuan → Dukungan.",
+    "noReply": "Balasan ke email ini tidak dibaca. Tulislah lewat aplikasi."
+  },
+  "ja": {
+    "subject": "{brand}チームから返信がありました",
+    "line": "サポートの会話に新しい返信があります。",
+    "how": "読んで返信するには、パソコンで{brand}を開き、設定 → ヘルプ → サポートに進んでください。",
+    "noReply": "このメールへの返信は確認されません。アプリからお書きください。"
+  },
+  "ko": {
+    "subject": "{brand} 팀이 답변했습니다",
+    "line": "지원 대화에 새 답변이 있습니다.",
+    "how": "읽고 답장하려면 컴퓨터에서 {brand}를 열고 설정 → 도움말 → 지원으로 이동하세요.",
+    "noReply": "이 이메일에 보낸 답장은 확인하지 않습니다. 앱에서 작성해 주세요."
+  },
+  "th": {
+    "subject": "ทีม {brand} ตอบคุณแล้ว",
+    "line": "มีคำตอบใหม่ในบทสนทนากับฝ่ายสนับสนุนของคุณ",
+    "how": "หากต้องการอ่านและตอบกลับ ให้เปิด {brand} บนคอมพิวเตอร์ แล้วไปที่ การตั้งค่า → ความช่วยเหลือ → ฝ่ายสนับสนุน",
+    "noReply": "เราไม่ได้อ่านการตอบกลับอีเมลนี้ โปรดเขียนในแอป"
+  },
+  "zh-Hans": {
+    "subject": "{brand} 团队回复了你",
+    "line": "你的支持对话中有一条新回复。",
+    "how": "要阅读并回复，请在电脑上打开 {brand}，然后前往 设置 → 帮助 → 支持。",
+    "noReply": "我们不会查看对此邮件的回复。请在应用中留言。"
+  },
+  "zh-Hant": {
+    "subject": "{brand} 團隊回覆了你",
+    "line": "你的支援對話中有一則新回覆。",
+    "how": "若要閱讀並回覆，請在電腦上開啟 {brand}，然後前往 設定 → 說明 → 支援。",
+    "noReply": "我們不會查看對此郵件的回覆。請在應用程式中留言。"
+  },
+  "pt-PT": {
+    "subject": "A equipa do {brand} respondeu-lhe",
+    "line": "Há uma nova resposta na sua conversa de suporte.",
+    "how": "Para a ler e responder, abra o {brand} no computador e vá a Definições → Ajuda → Suporte.",
+    "noReply": "As respostas a este e-mail não são lidas. Escreva na aplicação."
+  },
+  "es-AR": {
+    "subject": "El equipo de {brand} te respondió",
+    "line": "Hay una respuesta nueva en tu conversación de soporte.",
+    "how": "Para leerla y responder, abrí {brand} en tu computadora y andá a Configuración → Ayuda → Soporte.",
+    "noReply": "Las respuestas a este correo no se leen. Escribí desde la app."
+  },
+  "it": {
+    "subject": "Il team di {brand} ti ha risposto",
+    "line": "C’è una nuova risposta nella tua conversazione con l’assistenza.",
+    "how": "Per leggerla e rispondere, apri {brand} sul computer e vai in Impostazioni → Aiuto → Assistenza.",
+    "noReply": "Le risposte a questa email non vengono lette. Scrivi dall’app."
+  },
+  "de": {
+    "subject": "Das {brand}-Team hat dir geantwortet",
+    "line": "In deinem Support-Gespräch gibt es eine neue Antwort.",
+    "how": "Um sie zu lesen und zu antworten, öffne {brand} auf deinem Computer und gehe zu Einstellungen → Hilfe → Support.",
+    "noReply": "Antworten auf diese E-Mail werden nicht gelesen. Bitte schreibe in der App."
+  },
+  "pl": {
+    "subject": "Zespół {brand} odpowiedział Ci",
+    "line": "W Twojej rozmowie ze wsparciem jest nowa odpowiedź.",
+    "how": "Aby ją przeczytać i odpisać, otwórz {brand} na komputerze i przejdź do Ustawienia → Pomoc → Wsparcie.",
+    "noReply": "Odpowiedzi na tego e-maila nie są czytane. Napisz w aplikacji."
+  },
+  "ru": {
+    "subject": "Команда {brand} ответила вам",
+    "line": "В вашей беседе с поддержкой есть новый ответ.",
+    "how": "Чтобы прочитать его и ответить, откройте {brand} на компьютере и перейдите в Настройки → Помощь → Поддержка.",
+    "noReply": "Ответы на это письмо не читаются. Напишите в приложении."
+  },
+  "uk": {
+    "subject": "Команда {brand} відповіла вам",
+    "line": "У вашій розмові з підтримкою є нова відповідь.",
+    "how": "Щоб прочитати її та відповісти, відкрийте {brand} на комп’ютері й перейдіть у Налаштування → Довідка → Підтримка.",
+    "noReply": "Відповіді на цей лист не читаються. Напишіть у застосунку."
+  },
+  "hi": {
+    "subject": "{brand} टीम ने आपको जवाब दिया है",
+    "line": "सहायता टीम के साथ आपकी बातचीत में एक नया जवाब है।",
+    "how": "उसे पढ़ने और जवाब देने के लिए अपने कंप्यूटर पर {brand} खोलें और सेटिंग्स → मदद → सहायता टीम पर जाएँ।",
+    "noReply": "इस ईमेल के जवाब पढ़े नहीं जाते। कृपया ऐप में लिखें।"
+  },
+  "bn": {
+    "subject": "{brand} টিম আপনাকে উত্তর দিয়েছে",
+    "line": "আপনার সাপোর্ট কথোপকথনে একটি নতুন উত্তর আছে।",
+    "how": "পড়তে ও উত্তর দিতে আপনার কম্পিউটারে {brand} খুলুন এবং সেটিংস → সাহায্য → সাপোর্ট-এ যান।",
+    "noReply": "এই ইমেলের উত্তর পড়া হয় না। অনুগ্রহ করে অ্যাপে লিখুন।"
+  },
+  "ur": {
+    "subject": "{brand} کی ٹیم نے آپ کو جواب دیا ہے",
+    "line": "آپ کی سپورٹ گفتگو میں ایک نیا جواب ہے۔",
+    "how": "اسے پڑھنے اور جواب دینے کے لیے اپنے کمپیوٹر پر {brand} کھولیں اور ترتیبات ← مدد ← سپورٹ پر جائیں۔",
+    "noReply": "اس ای میل کے جوابات نہیں پڑھے جاتے۔ براہِ کرم ایپ میں لکھیں۔"
+  },
+  "gn": {
+    "subject": "{brand} aty ombohovái ndéve",
+    "line": "Oĩ peteĩ ñembohovái pyahu ne ñemongeta ñepytyvõ rehegua-pe.",
+    "how": "Emoñe’ẽ ha embohovái hag̃ua, eipe’a {brand} ne computadora-pe ha tereho Ñemboheko → Pytyvõ → Ñepytyvõ-pe.",
+    "noReply": "Noromoñe’ẽi ñembohovái ko ñanduti veve-pe. Ehai aplicación-pe."
+  }
+}

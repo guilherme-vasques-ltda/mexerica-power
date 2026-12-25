@@ -16,6 +16,8 @@ export type SendEmailInput = {
   subject: string
   html: string
   text: string
+  /** The same key with the same content is delivered once, for 24 hours. */
+  idempotencyKey?: string
 }
 
 /** The provider refused the address itself: no retry can deliver to it. */
@@ -37,6 +39,7 @@ export async function sendEmail(input: SendEmailInput): Promise<void> {
     headers: {
       'content-type': 'application/json',
       authorization: `Bearer ${apiKey}`,
+      ...(input.idempotencyKey ? { 'Idempotency-Key': input.idempotencyKey } : {}),
     },
     body: JSON.stringify({
       from: `${BRAND_NAME} <${from.match(/<([^<>]+)>\s*$/)?.[1] ?? from.trim()}>`,
