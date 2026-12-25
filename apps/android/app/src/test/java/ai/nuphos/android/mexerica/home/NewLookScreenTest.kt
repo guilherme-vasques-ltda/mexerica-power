@@ -280,12 +280,13 @@ class NewLookScreenTest {
     private fun strip(dark: Boolean) {
         var muted = 0
         var closed = 0
+        var adjusted = 0
         // The wave never rests while someone speaks, so the clock is moved by hand.
         compose.mainClock.autoAdvance = false
         page(dark) {
             Column {
                 LiveCallStripBody("Loja está falando", failed = false, ended = false, moving = true, muted = false, seconds = 42, note = null,
-                    onMute = { muted++ }, onClose = { closed++ })
+                    onMute = { muted++ }, onClose = { closed++ }, onAdjust = { adjusted++ })
             }
         }
         compose.mainClock.advanceTimeBy(500)
@@ -293,7 +294,9 @@ class NewLookScreenTest {
         shot("voz", dark)
         compose.onNodeWithTag("mexerica-live-mute").performClick()
         compose.onNodeWithTag("mexerica-live-hang-up").performClick()
+        compose.onNodeWithTag("mexerica-live-voice-and-pace").performClick()
         assertEquals(1 to 1, muted to closed)
+        assertEquals(1, adjusted)
     }
 
     @Test fun stripLight() = strip(false)
