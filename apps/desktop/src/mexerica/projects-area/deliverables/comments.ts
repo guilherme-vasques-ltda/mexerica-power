@@ -152,20 +152,6 @@ const parseAnswer = (value: unknown): DeliverableComment => {
   return item
 }
 
-/** Whether this server keeps comments on deliverables; an older one says no. */
-export async function deliverableCommentsEnabled(teamId: string): Promise<boolean> {
-  try {
-    const response = await bridge().mexericaProjects(teamId, { kind: 'capabilities' })
-
-    if (!response.ok) return false
-    const value = response.value as { deliverables?: unknown; deliverableComments?: unknown } | null
-
-    return value?.deliverables === 1 && value.deliverableComments === 1
-  } catch {
-    return false
-  }
-}
-
 export async function listComments(
   teamId: string,
   projectId: string,

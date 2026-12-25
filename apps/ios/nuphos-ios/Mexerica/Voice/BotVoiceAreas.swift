@@ -159,6 +159,23 @@ struct BotLive: Equatable, Sendable {
     }
 }
 
+/// Saves of one Bot, one after the other: each reads the version the one before left, so a pace and a voice picked in
+/// a row are both kept instead of one refusing the other.
+@MainActor
+final class SaveTurns {
+    private var last: Task<Void, Error>?
+
+    func run(_ save: @escaping @MainActor () async throws -> Void) async throws {
+        let before = last
+        let turn = Task { @MainActor in
+            _ = await before?.result
+            try await save()
+        }
+        last = turn
+        try await turn.value
+    }
+}
+
 struct BotToolsValue: Equatable, Sendable {
     var transcription: Bool
     var translation: Bool

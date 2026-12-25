@@ -72,9 +72,12 @@ swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BergaDriveModel.swift tests/s
 swiftc -parse-as-library nuphos-ios/Mexerica/CarPlay/CarPlayModel.swift nuphos-ios/Mexerica/CarPlay/CarPlayBoard.swift \
   tests/support/LinuxLocalized.swift tests/CarPlayModelTests.swift -o "$test_dir/carplay-model-tests"
 "$test_dir/carplay-model-tests" Shared/Localizable.xcstrings
-# The saved places: twenty at most, what counts as an arrival, and what a moved pin forgets.
-swiftc -parse-as-library nuphos-ios/Mexerica/Places/PlaceBook.swift tests/PlaceBookTests.swift -o "$test_dir/place-book-tests"
+# The saved places: what counts as an arrival, what it starts, the names said out loud and what the server is told (MEP-1912).
+swiftc -parse-as-library nuphos-ios/Mexerica/Places/PlaceBook.swift nuphos-ios/Mexerica/Places/PlaceNoticeRequest.swift tests/PlaceBookTests.swift -o "$test_dir/place-book-tests"
 "$test_dir/place-book-tests"
+# Automations on the iPhone: what a server's list reads as, what the form sends and the last runs (MEP-1912).
+swiftc -parse-as-library nuphos-ios/Mexerica/Places/PlaceBook.swift nuphos-ios/Mexerica/Automations/Automation.swift tests/AutomationTests.swift -o "$test_dir/automation-tests"
+"$test_dir/automation-tests"
 swiftc -parse-as-library -default-isolation MainActor -D LIVE_CALL_DIAGNOSTICS_TEST \
   nuphos-ios/Mexerica/Voice/LiveCallDiagnostics.swift tests/LiveCallDiagnosticsTests.swift -o "$test_dir/live-call-diagnostics-tests"
 "$test_dir/live-call-diagnostics-tests"
@@ -292,7 +295,7 @@ chat_sources=(
   nuphos-ios/Mexerica/ChatUI/UICatalog.swift nuphos-ios/Mexerica/ChatUI/UIBlock.swift nuphos-ios/Mexerica/ChatUI/ReplyCards.swift \
   Shared/SessionLink.swift \
   nuphos-ios/Models/Channel.swift \
-  nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift \
+  nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift nuphos-ios/Mexerica/ReplyFailure/ReplyFailureOffers.swift \
   nuphos-ios/Mexerica/Voice/VoiceMark.swift nuphos-ios/Mexerica/Voice/VoiceMarkViews.swift \
   nuphos-ios/Models/EntityRef.swift \
   nuphos-ios/Views/Home/ChatTime.swift \
@@ -381,8 +384,8 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   "${chat_sources[@]}" tests/TeamMembersTests.swift -o "$test_dir/team-members-tests"
 "$test_dir/team-members-tests"
 
-# The share sheet suggesting only the listed Bots (#5840), the store and the session it keeps (#3525), a kept chat the list shows changed (#5791), the runtimes it reloads, a chat moved between them (#4214), a run over that the conversation still names (#5248), the archived read Retry repeats (#5470), a model picked during a reply that outlives the app (#5613), the pins a cold start shows before the favorites are read, a pinned Bot whose Task's only question is snoozed (#6646), a queued message taken back that a read in flight must not bring back, a team that removed this account, which the store leaves (#6813), and a send kept on the device when its connection drops (MEP-725), with what they name. Analytics and AuthSession are stand-ins in the tests.
-for store_test in BotShareListingTests ChannelListCatchUpTests ChatReopenTests RuntimeReloadTests RuntimeMoveTests EndedRunTests RuntimePollTests ArchivedRetryTests PendingModelTests LaunchPinsTests PinStateSnoozeTests QueueTakeBackTests RemovedTeamTests TurnPauseLiveTests VoiceMarkRowsTests OfflineSendChatTests RewindSessionTests; do
+# The share sheet suggesting only the listed Bots (#5840), the store and the session it keeps (#3525), a kept chat the list shows changed (#5791), the runtimes it reloads, a chat moved between them (#4214), a run over that the conversation still names (#5248), the archived read Retry repeats (#5470), a model picked during a reply that outlives the app (#5613), the pins a cold start shows before the favorites are read, a pinned Bot whose Task's only question is snoozed (#6646), a queued message taken back that a read in flight must not bring back, a team that removed this account, which the store leaves (#6813), a send kept on the device when its connection drops (MEP-725), and what a chat waits for before its messages, with what they name. Analytics and AuthSession are stand-ins in the tests.
+for store_test in BotShareListingTests ChannelListCatchUpTests ChatReopenTests RuntimeReloadTests RuntimeMoveTests EndedRunTests RuntimePollTests ArchivedRetryTests PendingModelTests LaunchPinsTests PinStateSnoozeTests QueueTakeBackTests RemovedTeamTests TurnPauseLiveTests VoiceMarkRowsTests OfflineSendChatTests RewindSessionTests ReplyFailureOffersTests; do
 swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
   -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
   "${chat_sources[@]}" \

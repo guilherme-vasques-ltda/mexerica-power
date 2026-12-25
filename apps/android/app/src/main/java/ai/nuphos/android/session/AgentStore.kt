@@ -1110,7 +1110,11 @@ class AgentStore(
     /** Mexerica (MEP-1429): the mode new conversations start in when nobody picked one. */
     val approvalDefault = ai.nuphos.android.mexerica.approvaldefault.ApprovalDefaultModel(
         ai.nuphos.android.mexerica.approvaldefault.PrefsModeStorage(prefs),
-    ) { ai.nuphos.android.data.AgentChatApi.send("GET", ai.nuphos.android.mexerica.approvaldefault.ApprovalDefault.CAPABILITIES_PATH, token) }
+    ) {
+        ai.nuphos.android.data.AgentChatApi.send("GET", ai.nuphos.android.mexerica.approvaldefault.ApprovalDefault.CAPABILITIES_PATH, token)
+            // The first chat then opens without asking for the same answer. Nothing here is read back for the mode.
+            .also { ai.nuphos.android.mexerica.replyfailure.ReplyFailure.servers.learn(NuphosApi.baseUrl(token), it) }
+    }
     var permissionMode by mutableStateOf(approvalDefault.current())
         private set
     var pendingPrompt: ai.nuphos.android.model.ComposerSubmission? = null

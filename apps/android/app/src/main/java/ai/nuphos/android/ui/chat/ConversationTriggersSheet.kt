@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
 import androidx.activity.compose.BackHandler
@@ -135,7 +136,7 @@ fun ConversationTriggersSheet(
     }
 }
 
-/** When the Trigger runs next; none for an email or calendar Trigger, whose schedule line already names the event it waits for. */
+/** When the Trigger runs next; none for an email, calendar or place Trigger, whose schedule line already names the event it waits for. */
 @Composable
 private fun nextRunLabel(trigger: ConversationTrigger): String? {
     val next = trigger.nextRunAt?.let { runCatching {
@@ -145,7 +146,7 @@ private fun nextRunLabel(trigger: ConversationTrigger): String? {
         !trigger.enabled -> stringResource(R.string.chat_trigger_paused)
         next != null -> stringResource(R.string.chat_trigger_next_run, next)
         trigger.triggerType == "webhook" -> stringResource(R.string.chat_trigger_waiting_webhook)
-        trigger.triggerType == "composio" -> null
+        trigger.triggerType == "composio" || trigger.triggerType == "place" -> null
         else -> stringResource(R.string.chat_trigger_no_upcoming_runs)
     }
 }
@@ -163,7 +164,11 @@ private fun TriggerDetails(
         title = { Text(stringResource(R.string.chat_trigger_run_title, trigger.name)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(if (trigger.triggerType == "cron") R.string.chat_trigger_run_body else R.string.chat_trigger_run_body_event))
+                Text(stringResource(when (trigger.triggerType) {
+                    "cron" -> R.string.chat_trigger_run_body
+                    "place" -> R.string.fixed_place_run_body
+                    else -> R.string.chat_trigger_run_body_event
+                }))
                 if (!trigger.enabled) Text(stringResource(R.string.chat_trigger_run_paused))
             }
         },

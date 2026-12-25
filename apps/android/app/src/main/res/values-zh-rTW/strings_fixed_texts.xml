@@ -26,6 +26,9 @@
     <string name="fixed_open_agent">開啟任務</string>
     <string name="fixed_schedule">排程：%1$s（UTC）</string>
     <string name="fixed_webhook_when">收到 Webhook 時</string>
+    <string name="fixed_place_arrive">當你抵達某個地點時</string>
+    <string name="fixed_place_leave">當你離開某個地點時</string>
+    <string name="fixed_place_run_body">將以此自動化的權限實際執行。</string>
     <string name="fixed_starting_computer">正在啟動電腦…</string>
     <string name="fixed_you">你</string>
     <string name="fixed_for_ios">Mexerica iOS 版</string>
