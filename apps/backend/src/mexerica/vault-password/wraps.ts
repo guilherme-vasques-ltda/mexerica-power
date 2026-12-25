@@ -15,33 +15,47 @@ import type { RecoveryWrapDoc } from './store'
 
 export type WrapWrite = Pick<RecoveryWrapDoc, 'target' | 'ref' | 'revision' | 'wrapped'>
 
+/** One wrap at the revision its reader found it. */
+export type WrapRef = Pick<RecoveryWrapDoc, 'target' | 'ref' | 'revision'>
+
 type Ref = Pick<RecoveryWrapDoc, 'target' | 'ref'>
 
-/** Each named item's and entry's current revision; one that is gone has none. */
+const readers = (doc: { keys: { deviceId: string }[] }) => doc.keys.map((key) => key.deviceId)
+
+/** Each named item's and entry's current revision and readers; one that is gone has none. */
 async function currentRevisions(userId: string, refs: Ref[]) {
   const names = refs.filter((one) => one.target === 'item').map((one) => one.ref)
   const ids = refs.filter((one) => one.target === 'entry').map((one) => one.ref)
   const [itemDocs, entryDocs] = await Promise.all([
     names.length
       ? items()
-          .find({ userId, name: { $in: names } }, { projection: { name: 1, updatedAt: 1 } })
+          .find(
+            { userId, name: { $in: names } },
+            { projection: { name: 1, updatedAt: 1, 'keys.deviceId': 1 } },
+          )
           .toArray()
       : [],
     ids.length
       ? entries()
-          .find({ userId, _id: { $in: ids } }, { projection: { revision: 1 } })
+          .find({ userId, _id: { $in: ids } }, { projection: { revision: 1, 'keys.deviceId': 1 } })
           .toArray()
       : [],
   ])
-  const revisions = new Map<string, string>()
+  const found = new Map<string, { revision: string; readers: string[] }>()
 
-  for (const doc of itemDocs) revisions.set(`item:${doc.name}`, doc.updatedAt.toISOString())
-  for (const doc of entryDocs) revisions.set(`entry:${doc._id}`, String(doc.revision))
+  for (const doc of itemDocs)
+    found.set(`item:${doc.name}`, {
+      revision: doc.updatedAt.toISOString(),
+      readers: readers(doc),
+    })
+  for (const doc of entryDocs)
+    found.set(`entry:${doc._id}`, { revision: String(doc.revision), readers: readers(doc) })
 
-  return revisions
+  return found
 }
 
 const keyOf = (one: Ref) => `${one.target}:${one.ref}`
+const atOf = (one: WrapRef) => `${keyOf(one)}@${one.revision}`
 
 /** The wraps for the current Vault key, of items and entries still there; none without a password. */
 export async function listRecoveryWraps(userId: string) {
@@ -63,7 +77,7 @@ export async function listRecoveryWraps(userId: string) {
         ref: doc.ref,
         revision: doc.revision,
         wrapped: doc.wrapped,
-        stale: revisions.get(keyOf(doc)) !== doc.revision,
+        stale: revisions.get(keyOf(doc))?.revision !== doc.revision,
       })),
   }
 }
@@ -86,7 +100,7 @@ export function putRecoveryWraps(
         'The Vault password changed on another device',
       )
     const revisions = await currentRevisions(userId, wraps)
-    const fresh = wraps.filter((one) => revisions.get(keyOf(one)) === one.revision)
+    const fresh = wraps.filter((one) => revisions.get(keyOf(one))?.revision === one.revision)
     const now = new Date()
 
     if (fresh.length)
@@ -110,4 +124,45 @@ export function putRecoveryWraps(
         .map((one) => ({ target: one.target, ref: one.ref })),
     }
   })
+}
+
+/**
+ * The old Vault key's wraps a new one takes over: each as its writer wrapped it again, at the
+ * revision it was stored under. The others go with the old key, so one that still opens an item or
+ * entry the writer does not read refuses the change; one the writer tried and the old key did not
+ * open, or a stale one, which no app opens, reaches nothing and never does.
+ */
+export async function wrapsToKeep(
+  userId: string,
+  /** The devices the writer is tied to: it reads what every one of them does. */
+  holders: string[],
+  publicKey: string,
+  given: { wraps?: WrapWrite[]; unopened?: WrapRef[] },
+) {
+  const stored = await recoveryWraps().find({ userId, publicKey }).toArray()
+  const sent = new Map(given.wraps?.map((one) => [atOf(one), one.wrapped]))
+  const unopened = new Set(given.unopened?.map(atOf))
+  const kept = stored.flatMap((doc) => {
+    const wrapped = sent.get(atOf(doc))
+
+    return wrapped ? [{ _id: doc._id, wrapped }] : []
+  })
+  const rest = stored.filter((doc) => !sent.has(atOf(doc)) && !unopened.has(atOf(doc)))
+  const current = await currentRevisions(userId, rest)
+  const left = rest.some((doc) => {
+    const now = current.get(keyOf(doc))
+
+    return now?.revision === doc.revision && !holders.every((id) => now.readers.includes(id))
+  })
+
+  // 422, not 409: an older Android app has its own general words for a 409 it does not know, and
+  // shows these only for another status.
+  if (left)
+    throw new AppError(
+      422,
+      'vault_password_items_left',
+      'Some items in your Vault have not reached this device yet; the password was not changed',
+    )
+
+  return kept
 }

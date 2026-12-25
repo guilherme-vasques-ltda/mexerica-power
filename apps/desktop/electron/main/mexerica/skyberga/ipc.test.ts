@@ -120,6 +120,67 @@ test('IPC authenticates the exact frame, current document and approval focus and
   assert.equal(handlers.size, 0)
 })
 
+test('the page that left the conversation hears the end of its session, and nothing else of it', () => {
+  const writes: SessionSnapshot[] = []
+  const page = (url = 'app://./index.html') => {
+    const frame = { url, send: (_: string, value: SessionSnapshot) => writes.push(value) }
+
+    return Object.assign(new EventEmitter(), { mainFrame: frame, isDestroyed: () => false })
+  }
+  const sender = page()
+  const other = page()
+  let where: typeof owner | null = owner
+  let publish!: (value: SessionSnapshot) => void
+  const handlers = new Map<string, (...args: unknown[]) => unknown>()
+  const controller = {
+    subscribe(callback: typeof publish) {
+      publish = callback
+
+      return () => {}
+    },
+    owns: (from: typeof owner) => from.conversationId === 'chat',
+    snapshot: () => null,
+  } as unknown as SkybergaSessionController
+  const dispose = registerSkybergaIpc(
+    {
+      handle: (name: string, handler: (...args: unknown[]) => unknown) =>
+        handlers.set(name, handler),
+      removeHandler: (name: string) => handlers.delete(name),
+    } as unknown as IpcMain,
+    controller,
+    (source: WebContents) => ({
+      url: 'app://./index.html',
+      owner: () =>
+        source === (other as unknown as WebContents)
+          ? { ...owner, conversationId: 'another' }
+          : where,
+      approvalFocused: () => false,
+    }),
+  )
+  const read = handlers.get(SKYBERGA_IPC.getSnapshot)!
+  const stopped: SessionSnapshot = {
+    ...snapshot,
+    revision: 3,
+    state: 'stopped',
+    summary: { shown: 0, completed: 0, approved: 0, cancelled: 0, uncertain: 0 },
+  }
+
+  for (const next of [{ ...owner, conversationId: 'another' }, null]) {
+    writes.length = 0
+    where = owner
+    read({ sender, senderFrame: sender.mainFrame })
+    read({ sender: other, senderFrame: other.mainFrame })
+    publish(snapshot)
+    assert.deepEqual(writes, [snapshot])
+    where = next
+    if (next) publish({ ...snapshot, revision: 2 })
+    assert.equal(writes.length, 1, 'the work of a conversation it left stays there')
+    publish(stopped)
+    assert.deepEqual(writes, [snapshot, stopped], 'once, and never to a page that did not show it')
+  }
+  dispose()
+})
+
 test('preload refuses subframes and drops unrecognized data in push and invoke replies', async () => {
   const emitter = Object.assign(new EventEmitter(), {
     invoke: async (method: string) =>

@@ -59,4 +59,8 @@ export type BarProof =
 /** Whether what works outside the session, such as a batch in Chrome, stopped with the pause. */
 export const HALTS = ['running', 'stopping', 'stopped', 'unconfirmed'] as const
 export type Halt = (typeof HALTS)[number]
-export type BarUpdate = Activity & BarFrame & { ending: BarEnding | null; halt: Halt }
+/** What Live is doing, for the icon: `needs` when it stopped and waits for the person. */
+export const LIVE_NOW = ['listening', 'speaking', 'needs'] as const
+export type LiveNow = (typeof LIVE_NOW)[number]
+export type BarUpdate = Activity &
+  BarFrame & { ending: BarEnding | null; halt: Halt; live: LiveNow | null }

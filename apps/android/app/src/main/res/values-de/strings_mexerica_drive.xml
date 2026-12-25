@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_drive_actions">Aktionen für %1$s</string>
-    <string name="mexerica_drive_title">Fahren</string>
+    <string name="mexerica_drive_title">Drive</string>
     <string name="mexerica_drive_personal">Persönlich</string>
     <string name="mexerica_drive_team">Team</string>
     <string name="mexerica_drive_active">Aktiv</string>

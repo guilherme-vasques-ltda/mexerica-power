@@ -59,6 +59,9 @@ export function ArchivedChatsView({
   )
   const { scrollRef, sentinelRef } = useSentinelAutoLoad(hasMore && !pageFailed, loadMore)
   const subtotal = knownSubtotal(rows)
+  const deletable = (conversation: AgentConversation) =>
+    isBotRow(conversation) && conversation.owner?.id === userId
+  const refused = !canDelete && rows.some(({ conversation }) => deletable(conversation))
   const groups = [
     [t('Bots'), rows.filter(({ conversation }) => onBotsPage(conversation))],
     [t('Tasks'), rows.filter(({ conversation }) => !onBotsPage(conversation))],
@@ -99,25 +102,16 @@ export function ArchivedChatsView({
               {loading ? t('Loading…') : t('No archived Bots or tasks match your search.')}
             </div>
           )}
-          {rows.length > 0 && (
+          {(subtotal !== undefined || refused) && (
             <section className="mb-4 px-3 py-2 text-[13px]" aria-label={t('Storage')}>
-              <h3 className="text-[14px] font-semibold">
-                {subtotal === undefined
-                  ? t('Storage unavailable')
-                  : t('Known subtotal for listed items: {size}', { size: size(subtotal) })}
-              </h3>
-              <p className="mt-1 text-secondary">
-                {t(
-                  'Only files recorded in your Bots’ private storage count. Tasks and shared items aren’t measured.',
-                )}
-              </p>
-              <p className="mt-1 text-tertiary">
-                {canDelete
-                  ? t(
-                      'Only your own Bots can be deleted. Tasks and shared items can be unarchived.',
-                    )
-                  : t('Deleting archived items isn’t available.')}
-              </p>
+              {subtotal !== undefined && (
+                <h3 className="font-semibold">
+                  {t('Files of the Bots in this list: {size}', { size: size(subtotal) })}
+                </h3>
+              )}
+              {refused && (
+                <p className="text-tertiary">{t('Deleting archived items isn’t available.')}</p>
+              )}
             </section>
           )}
           {groups.map(([label, group]) =>
@@ -138,13 +132,13 @@ export function ArchivedChatsView({
                       <div className="mx-3 flex flex-wrap items-center gap-x-3 gap-y-1 py-1">
                         <div className="text-[12px] text-tertiary">
                           <div>{archivedAtLabel(conversation.archivedAt)}</div>
-                          <div className="tabular-nums">
-                            {usage
-                              ? usage.partial
-                                ? t('Partial: {size}', { size: size(usage.bytes) })
-                                : size(usage.bytes)
-                              : t('Storage unavailable')}
-                          </div>
+                          {usage && (
+                            <div className="tabular-nums">
+                              {usage.partial
+                                ? t('At least {size}', { size: size(usage.bytes) })
+                                : size(usage.bytes)}
+                            </div>
+                          )}
                         </div>
                         <Button
                           variant="secondary"
@@ -153,25 +147,18 @@ export function ArchivedChatsView({
                           onClick={() => unarchive(conversation)}
                         >
                           <ArchiveRestore className="h-3.5 w-3.5" strokeWidth={1.8} />
-                          {conversation.kind === 'channel'
-                            ? t('Unarchive')
-                            : conversation.avatar
-                              ? t('Unarchive Bot')
-                              : t('Unarchive Task')}
+                          {t('Unarchive')}
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={
-                            !canDelete ||
-                            restoring ||
-                            !isBotRow(conversation) ||
-                            conversation.owner?.id !== userId
-                          }
-                          onClick={() => setDeleting(conversation)}
-                        >
-                          {t('Delete…')}
-                        </Button>
+                        {deletable(conversation) && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={!canDelete || restoring}
+                            onClick={() => setDeleting(conversation)}
+                          >
+                            {t('Delete…')}
+                          </Button>
+                        )}
                       </div>
                     }
                   />

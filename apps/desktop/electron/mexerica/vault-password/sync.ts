@@ -10,7 +10,7 @@ import { printOf, trustPrint, trustedPairs } from '../vault-trust.ts'
 
 import { endorsementMatches } from './crypto.ts'
 
-import type { ListedWrap, PasswordRecord, Wrap } from './api.ts'
+import type { ListedWrap, OldWraps, PasswordRecord, Wrap } from './api.ts'
 
 type Key = { deviceId: string; wrapped: string }
 type Own = { deviceId: string; privateKey: Buffer }
@@ -63,6 +63,64 @@ export async function trustEndorsed(
   }
 
   return added
+}
+
+/**
+ * What a new Vault key takes over from the old one: each wrap the old key opens, wrapped again for
+ * the new one at the revision it had, so a stale one stays stale; and the ones it does not open,
+ * which reach nothing under any key.
+ */
+export function rewrap(
+  known: ListedWrap[],
+  userId: string,
+  oldKey: Buffer,
+  publicKey: Buffer,
+): OldWraps {
+  const out: OldWraps = { wraps: [], unopened: [] }
+
+  for (const { target, ref, revision, wrapped } of known) {
+    const bound = { userId, id: ref }
+    let key: Buffer
+
+    try {
+      key =
+        target === 'item' ? unwrap(wrapped, ref, oldKey) : unwrapEntryKey(wrapped, bound, oldKey)
+    } catch {
+      out.unopened.push({ target, ref, revision })
+      continue
+    }
+    out.wraps.push({
+      target,
+      ref,
+      revision,
+      wrapped: target === 'item' ? wrap(key, ref, publicKey) : wrapEntryKey(key, bound, publicKey),
+    })
+  }
+
+  return out
+}
+
+/** Whether this device does not read some item or entry of `wraps`, or cannot tell. */
+export async function someUnread(
+  ownId: string,
+  wraps: Wrap[],
+  deps: Pick<SyncDeps, 'call' | 'items'> = live,
+) {
+  const [items, entries] = await Promise.all([
+    deps.items(),
+    deps
+      .call<{ entries: Entry[] }>('GET', '/mexerica-vault/entries')
+      .then((found) => found.entries)
+      .catch(() => []),
+  ])
+  const read = new Set([
+    ...items.filter((one) => one.deviceIds.includes(ownId)).map((one) => `item:${one.name}`),
+    ...entries
+      .filter((one) => one.keys.some((key) => key.deviceId === ownId))
+      .map((one) => `entry:${one.id}`),
+  ])
+
+  return wraps.some((one) => !read.has(`${one.target}:${one.ref}`))
 }
 
 export function vaultSync(deps: Partial<SyncDeps> = {}) {

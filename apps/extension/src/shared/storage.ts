@@ -114,6 +114,10 @@ export async function loadAuth(): Promise<StoredAuth | null> {
   return auth
 }
 
+export function accountKey(auth: StoredAuth): string {
+  return `${auth.serverUrl} ${auth.user.id}`
+}
+
 /** One yes: every open tab becomes reachable and steps stop asking, except the protected ones. */
 export async function answerBrowserAccess(allowed: boolean): Promise<ExtensionSettings> {
   const { browserAccess } = await loadSettings()
@@ -127,8 +131,7 @@ export async function answerBrowserAccess(allowed: boolean): Promise<ExtensionSe
 
 export async function saveAuth(auth: StoredAuth | null): Promise<void> {
   const previous = await loadAuth()
-  const sameAccount =
-    auth && previous?.user.id === auth.user.id && previous.serverUrl === auth.serverUrl
+  const sameAccount = auth && previous && accountKey(previous) === accountKey(auth)
 
   if (!sameAccount && (await loadSettings()).browserAccess !== undefined) {
     await answerBrowserAccess(false)

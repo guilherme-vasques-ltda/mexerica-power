@@ -196,7 +196,7 @@ test('a file goes out as who chose it, never as who is there when it is sent aga
 test('without access any more, the reason of the server shows', async () => {
   answers = { '*': refusal(403, 'You cannot write here', 'storage_read_only') }
   await drop('a.txt', 'b.txt')
-  assert.match(page(), /Upload failed.*a\.txt, b\.txt: You cannot write here/)
+  assert.match(page(), /Upload failed.*a\.txt, b\.txt: You do not have permission to change/)
 })
 
 test('a file that can never go does not hold back the others, nor loop', async () => {
@@ -267,7 +267,7 @@ test('a refusal and no answer in one drop are each said of their own files', asy
   await drop('a.txt', 'b.txt', 'c.txt')
   assert.match(
     page(),
-    /a\.txt: This file is too large · b\.txt \+1 more: Check your connection and try again\./,
+    /a\.txt: File is too large · b\.txt \+1 more: Check your connection and try again\./,
   )
 })
 
