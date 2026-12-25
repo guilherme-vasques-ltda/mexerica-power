@@ -9,6 +9,7 @@ import ai.nuphos.android.mexerica.notes.PersonalNote
 import ai.nuphos.android.mexerica.people.PeopleApi
 import ai.nuphos.android.mexerica.people.PeopleCapabilities
 import ai.nuphos.android.mexerica.people.PeopleError
+import ai.nuphos.android.mexerica.people.PersonLogEntry
 import ai.nuphos.android.mexerica.people.PersonalPerson
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -138,5 +139,78 @@ class PersonalSaveTest {
         people.put("p", 3, api.encodeEdit(ana, "x", "Ana", "Client", "", "ABC", caps)["fields"]!!)
         assertTrue(runCatching { save("ABCD") }.exceptionOrNull() is PeopleError.Conflict)
         assertEquals(listOf("A", "AB", "ABC"), people.writes)
+    }
+
+    private val people = Server("people")
+    private val peopleCaps = PeopleCapabilities(null, extras = true, history = true)
+    private val peopleApi = PeopleApi("t", "u") { _, path, body, _ -> people.answer(path, body) }
+    private fun contact(vararg lines: String, relation: String = "") = peopleApi.encodeEdit(
+        PersonalPerson("p", 1, "Ana", log = lines.map { PersonLogEntry("l$it", "2026-12-01T10:00:00Z", it, null) }), "x", "Ana", relation, "", "", peopleCaps)["fields"]!!
+    private val texts get() = people.row!!["log"]!!.arrayValue!!.map { it["text"]!!.stringValue!! }
+    /** The contact as this phone last read it. */
+    private lateinit var read: PersonalPerson
+    private suspend fun open(vararg lines: String) { people.put("p", 1, contact(*lines)); reload() }
+    private suspend fun reload() { read = peopleApi.snapshot().single() }
+    private suspend fun add(text: String) { peopleApi.addHistory(read, text, peopleCaps); reload() }
+    private suspend fun losesLine(text: String) {
+        people.lost = true
+        assertTrue(runCatching { add(text) }.exceptionOrNull() is PeopleError.Failed)
+        people.lost = false
+    }
+
+    @Test fun aLineAfterALostAnswerIsThereOnce() = runTest {
+        open()
+        losesLine("A")
+        add(" A ")
+        assertEquals(listOf("A"), texts)
+        open()
+        losesLine("A")
+        add("AB")
+        assertEquals("newer text takes the line's place", listOf("AB"), texts)
+        open()
+        losesLine("A")
+        losesLine("AB")
+        add("AB")
+        assertEquals("so does the text after two lost answers", listOf("AB"), texts)
+        open()
+        people.down = true
+        assertTrue(runCatching { add("A") }.isFailure)
+        people.down = false
+        add("AB")
+        assertEquals("one that never arrived is not sent first", listOf("AB"), texts)
+    }
+
+    @Test fun aLineAlreadyOnThePageStays() = runTest {
+        open()
+        losesLine("A")
+        reload()
+        add("A")
+        assertEquals(listOf("A"), texts)
+        open()
+        losesLine("A")
+        reload()
+        add("C")
+        assertEquals(listOf("A", "C"), texts)
+        // The second text never arrived, and the first is on the page: a third is a line of its own.
+        open()
+        losesLine("A")
+        people.down = true
+        assertTrue(runCatching { add("AB") }.isFailure)
+        people.down = false
+        reload()
+        add("C")
+        assertEquals(listOf("A", "C"), texts)
+    }
+
+    @Test fun aLineKeepsWhatChangedElsewhere() = runTest {
+        open("1")
+        people.put("p", 2, contact("1", "2", relation = "Client"))
+        add("new")
+        assertEquals(listOf("1", "2", "new"), texts)
+        assertEquals("Client", people.row!!["relation"]!!.stringValue)
+        val sent = people.writes.size
+        people.row = null
+        assertTrue("a contact removed elsewhere is not brought back", runCatching { add("newer") }.exceptionOrNull() is PeopleError.Conflict)
+        assertEquals(sent, people.writes.size)
     }
 }

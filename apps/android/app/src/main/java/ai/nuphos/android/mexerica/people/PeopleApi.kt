@@ -51,11 +51,6 @@ data class PersonDate(val id: String, val label: String, val month: Int, val day
 data class PersonRoutine(val id: String, val label: String, val unit: String, val every: Int, val start: String, val lastDone: String?, val paused: Boolean)
 data class PersonLogEntry(val id: String, val at: String, val text: String, val sessionId: String?)
 
-class HistoryDraft(text: String) {
-    val opId = PeopleApi.newOpId()
-    val entry = PersonLogEntry(PeopleApi.newId(), Instant.now().toString(), text.trim(), null)
-}
-
 data class PersonalPerson(
     val id: String,
     val rev: Int,
@@ -178,20 +173,45 @@ class PeopleApi(
         }
     }
 
-    suspend fun addHistory(existing: PersonalPerson, draft: HistoryDraft, caps: PeopleCapabilities) {
-        // The newest line is the last one, as the server, the computer and the Bots keep it.
-        val updatedLog = (existing.log + draft.entry).takeLast(PeopleLimits.MAX_LOG_ENTRIES)
-        call(
-            "POST",
-            "apply",
-            JsonValue.obj(
-                "kind" to JsonValue.Str("person.edit"),
-                "id" to JsonValue.Str(existing.id),
-                "opId" to JsonValue.Str(draft.opId),
-                "baseRev" to JsonValue.Number(existing.rev.toDouble()),
-                "fields" to fieldsJson(existing.name, existing.relation, existing.contact.orEmpty(), existing.notes, existing.dates, existing.routines, updatedLog, caps),
-            ),
-        )
+    /** The history line sent for each contact that got no answer. It may have landed. */
+    private val unansweredLine = mutableMapOf<String, PersonLogEntry>()
+
+    /**
+     * Adds a line over the newest read of the contact: every other field goes back as the server has it, so a change made
+     * elsewhere stays and there is nothing to ask. After a lost answer, the text typed now takes the place of the one that
+     * was sent, unless that one is already on the page.
+     */
+    suspend fun addHistory(existing: PersonalPerson, text: String, caps: PeopleCapabilities) {
+        val typed = text.trim()
+        var sent = unansweredLine[existing.id]
+        val shown = existing.log.firstOrNull { it.id == sent?.id }
+        if (shown != null && (shown.text == typed || sent?.text != typed)) {
+            unansweredLine -= existing.id
+            if (shown.text == typed) return
+            sent = null
+        }
+        val entry = PersonLogEntry(sent?.id ?: newId(), Instant.now().toString(), typed, null)
+        var base = existing
+        try {
+            while (true) {
+                // The newest line is the last one, as the server, the computer and the Bots keep it.
+                val log = (base.log.filterNot { it.id == entry.id } + entry).takeLast(PeopleLimits.MAX_LOG_ENTRIES)
+                try {
+                    call("POST", "apply", encodeEdit(base.copy(log = log), newOpId(), base.name, base.relation, base.contact.orEmpty(), base.notes, caps))
+                    break
+                } catch (e: PeopleError.Conflict) {
+                    val latest = snapshot().firstOrNull { it.id == base.id }
+                    if (latest == null || latest.rev == base.rev) throw e
+                    if (latest.log.any { it.id == entry.id && it.text == entry.text }) break
+                    base = latest
+                }
+            }
+            unansweredLine -= existing.id
+        } catch (e: Exception) {
+            // Leaving the page while it is sent is an answer lost too.
+            if (e is PeopleError.Failed || e is CancellationException) unansweredLine[existing.id] = entry
+            throw e
+        }
     }
 
     suspend fun delete(existing: PersonalPerson, opId: String) {
