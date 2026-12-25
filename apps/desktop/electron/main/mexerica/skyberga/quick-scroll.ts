@@ -1,16 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The scroll that goes on, as a quick command: when it starts, and what else asked ends it.
+// Quick commands done with the same direct steps as Live: the scroll that goes on, with what
+// starts and ends it, and closing a tab.
 import { activeLocaleCode } from '../../i18n.ts'
 import { liveStepText } from '../../skyberga/live/live-step-copy.ts'
 import { parseInstantCommand } from './instant.ts'
 import { createKeepScrolling } from './keep-scrolling.ts'
 import { liveDirectFor } from './live-actions.ts'
+import { sameSurface } from './safety-gate.ts'
 import { paceOf } from './scroll-words.ts'
 
 import type { createDesktopSession } from './desktop-session.ts'
 import type { ScrollDirection } from './instant.ts'
 import type { QuickRunError } from './quick-runner-types.ts'
 import type { Surface } from './safety-gate.ts'
+import type { ToolOutcome } from '../../skyberga/live/live-transport.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 /** What may be asked for while the page goes on scrolling. Pausing and stopping see to it. */
@@ -20,15 +23,28 @@ export function createQuickScroll(
   core: NonNullable<ReturnType<typeof createDesktopSession>>,
   given?: ReturnType<typeof liveDirectFor>,
 ) {
-  let direct = given
+  let made = given
+  const direct: NonNullable<typeof given> = (...step) => {
+    made ??= liveDirectFor(core)
+
+    return made(...step)
+  }
+  const done = ({ ok, reason }: ToolOutcome): { ok: boolean; error?: QuickRunError } => {
+    // It was sent. Nothing left to scroll, or two tabs that look the same, is no failure.
+    if (ok || reason === 'unconfirmed') return { ok: true }
+
+    return {
+      ok: false,
+      error:
+        reason === 'protected_app' || reason === 'locked'
+          ? 'quick_protected_app'
+          : 'quick_stale_target',
+    }
+  }
   const scrolling = createKeepScrolling({
     work: core.work,
     controller: core.controller,
-    direct: (...step) => {
-      direct ??= liveDirectFor(core)
-
-      return direct(...step)
-    },
+    direct,
     line: () =>
       liveStepText({ kind: 'doing', doing: 'window_scroll', label: '' }, activeLocaleCode()),
   })
@@ -60,12 +76,23 @@ export function createQuickScroll(
       if (grant.mode !== 'act') return { ok: false, error: 'quick_not_allowed' }
       const first = await scrolling.start(direction === 'up' ? 'up' : 'down', surface, grant)
 
-      // Nothing left to scroll is no failure, and neither is being stopped at once.
-      if (!first || first.ok || first.reason === 'unconfirmed') return { ok: true }
-      if (first.reason === 'protected_app' || first.reason === 'locked')
-        return { ok: false, error: 'quick_protected_app' }
+      // Being stopped at once is no failure either.
+      return first ? done(first) : { ok: true }
+    },
+    /** Through the checks of any key that takes something away, and only in the window asked about. */
+    async closeTab(surface: Surface, grant: SkybergaGrant, signal: AbortSignal) {
+      if (grant.mode !== 'act') return { ok: false, error: 'quick_not_allowed' as const }
+      const live = core.controller.signalFor(grant)
 
-      return { ok: false, error: 'quick_stale_target' }
+      if (!live) return { ok: false, error: 'quick_stale_target' as const }
+
+      return done(
+        await direct({ action: 'keys', keys: 'cmd+w' }, grant, live, async (now) => {
+          await Promise.resolve()
+
+          return !signal.aborted && sameSurface(now, surface)
+        }),
+      )
     },
   }
 }

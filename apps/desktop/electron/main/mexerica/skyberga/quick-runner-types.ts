@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Shared types and platform shortcut mapping for Skyberga Quick instant runner.
+import { isBrowserApp } from '../../../mexerica/own-desktop.ts'
+
 import type {
   Bounds,
   CuaGateResult,
@@ -135,6 +137,9 @@ export type QuickRunnerDeps = {
   now?: () => number
 }
 
+export const inBrowser = ({ bundleId, appName }: Surface) =>
+  isBrowserApp({ bundleId, name: appName })
+
 export function shortcutFor(
   intent: Extract<InstantIntent, { kind: 'tab' | 'zoom' | 'history' }>,
   platform: NodeJS.Platform,
@@ -144,6 +149,7 @@ export function shortcutFor(
   if (intent.kind === 'tab') {
     if (intent.action === 'next') return 'ctrl+tab'
     if (intent.action === 'prev') return 'ctrl+shift+tab'
+    if (intent.action === 'close') return `${mod}+w`
 
     return `${mod}+t`
   }
