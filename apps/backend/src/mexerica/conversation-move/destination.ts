@@ -14,6 +14,7 @@ import { AppError } from '@/lib/errors'
 import { machineMemoryState } from '../machine-memory/admission'
 import { homeFolder } from '../projects/schema'
 import { mongoProjectStore } from '../projects/store'
+import { sameComputer } from '../same-computer'
 
 import type { MachineMemoryState } from '../machine-memory/admission'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -55,14 +56,6 @@ const FOLDER_TIMEOUT_MS = 5_000
 
 const supportsFolderCheck: Supports = async (userId, deviceId) =>
   Boolean((await runtimePresenceStore().get(userId, deviceId))?.status?.folderCheck)
-
-function sameComputer(runtimeId: string, targetId: string) {
-  if (runtimeId === targetId) return true
-  const from = parseLocalRuntimeId(runtimeId)
-  const to = parseLocalRuntimeId(targetId)
-
-  return Boolean(from && to && from.userId === to.userId && from.deviceId === to.deviceId)
-}
 
 /**
  * A project conversation's folder path is never shown before a move nor sent to another computer

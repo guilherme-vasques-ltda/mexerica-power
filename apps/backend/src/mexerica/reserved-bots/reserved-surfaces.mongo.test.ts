@@ -9,6 +9,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { addChannelAgent, removeChannelAgent } from '@/lib/agent/db/bot-membership'
 import { agentConversations } from '@/lib/agent/db/shared'
+import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { prepareThread } from '@/lib/agent/thread-delegation'
 import { renameConversationTool } from '@/lib/agent/tools-rename'
 import { closeDb, connectDb } from '@/lib/db'
@@ -614,6 +615,31 @@ describe('each surface checks the conversation it resolved (MEP-1574)', () => {
         assertFolderSeparate(other, teamId, join(scratch, 'apart'), 'rt-a'),
       ).resolves.toBeUndefined()
       await expect(assertFolderSeparate(other, teamId, home, 'rt-b')).resolves.toBeUndefined()
+    })
+
+    test('two agents on one computer share its folders; another computer or person has its own', async () => {
+      const home = join(scratch, 'same-computer')
+      const [bot, other, neighbour] = [uuid(), uuid(), uuid()]
+      const agentOn = (userId: string, deviceId: string, provider: 'claude-code' | 'codex') =>
+        localRuntimeId({ userId, deviceId, provider })
+      const claude = agentOn('u1', 'd1', 'claude-code')
+
+      await mkdir(home, { recursive: true })
+      await place(bot, home, { avatar: '05-rembrandt', reservedFromBots: true }, claude)
+      await agentConversations().insertOne(base(other, { avatar: '05-rembrandt' }) as never)
+      await expect(
+        assertFolderSeparate(other, teamId, home, agentOn('u1', 'd1', 'codex')),
+      ).rejects.toMatchObject({ code: 'reserved_bot_folder' })
+      for (const apart of [agentOn('u1', 'd2', 'codex'), agentOn('u2', 'd1', 'codex')])
+        await expect(assertFolderSeparate(other, teamId, home, apart)).resolves.toBeUndefined()
+
+      const taken = join(scratch, 'taken')
+
+      await mkdir(taken, { recursive: true })
+      await place(neighbour, taken, {}, agentOn('u1', 'd1', 'codex'))
+      await expect(assertFolderSeparate(bot, teamId, taken, claude)).rejects.toMatchObject({
+        code: 'reserved_bot_folder',
+      })
     })
 
     test('the reserved Bot is refused a folder another session already uses, and its sub-agents may share its own', async () => {

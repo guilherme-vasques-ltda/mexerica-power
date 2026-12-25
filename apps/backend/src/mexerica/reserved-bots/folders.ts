@@ -3,6 +3,7 @@ import { resolve, sep } from 'node:path'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
+import { sameComputer } from '@/mexerica/same-computer'
 
 import { isUnprovableRoot, reservedBoundaries, reservedRootOf } from './boundary'
 
@@ -43,7 +44,7 @@ async function clashing(
     if (!other.workspace) continue
     const there = other.workspace.runtimeId
 
-    if (runtimeId && there && runtimeId !== there) continue
+    if (runtimeId && there && !sameComputer(runtimeId, there)) continue
     if (foldersOverlap(mine, await realFolder(other.workspace.path))) clashes.push(other.sessionId)
   }
 
