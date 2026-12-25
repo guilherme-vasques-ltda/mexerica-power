@@ -423,6 +423,8 @@ export function createSkybergaRuntime(options: Options) {
     },
     decisionSettings: options.decisionSettings,
     startMode: options.startMode,
+    modeChosen: options.modeChosen,
+    atLock: options.atLock,
     now: options.now,
     monotonicNow: options.monotonicNow,
     setTimer: options.setTimer,

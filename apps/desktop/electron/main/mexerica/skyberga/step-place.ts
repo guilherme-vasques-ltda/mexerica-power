@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 320] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems } from './step-draft.ts'
@@ -74,6 +75,19 @@ export function createStepPlace({
     return after !== undefined && goesOut(after)
   }
 
+  /**
+   * Whether this window is what the step before brought up: a page that went on to the next one, or
+   * another window of the same app. What goes out only follows inside the same page's site.
+   */
+  function followed(index: number, front: StepWindow, from: StepWindow, form: boolean) {
+    const before = steps[index - 1]
+
+    if (!before || !moves(before) || front.appPid !== from.appPid) return false
+    if (!feeds(index)) return true
+
+    return form && sameWindow(front, from) && !!from.site && front.site === from.site
+  }
+
   /** Reads again while the window cannot be read, or does not show yet what it should. */
   async function read(ready: (sight: Sight) => boolean = () => true) {
     const until = performance.now() + OPENS_MS
@@ -137,14 +151,17 @@ export function createStepPlace({
       )
         place.window = front
       if (front && place && !sameSurface(front, place.window)) {
+        const own = !paused && unsettled && followed(index, front, place.window, !!recipient?.form)
+
         if (
-          paused ||
-          !unsettled ||
-          (!opening && !recipient?.name) ||
-          !sameWindow(front, place.window)
+          !own &&
+          (paused ||
+            !unsettled ||
+            (!opening && !recipient?.name) ||
+            !sameWindow(front, place.window))
         )
           return 'changed'
-        if (opening && !place.content) place.window = front
+        if (own || (opening && !place.content)) place.window = front
       }
       place ??= atWindow(front)
       if (!paused && !feeds(index)) return 'here'
