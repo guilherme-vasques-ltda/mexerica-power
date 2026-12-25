@@ -17,6 +17,7 @@ import { adoptRuntimeHandoff } from '@/lib/claude-code-preview/runtime-handoff'
 import { sessionHandoff } from '@/lib/claude-code-preview/runtime-handoff-store'
 import { closeDb, connectDb } from '@/lib/db'
 import { RunHandoff } from '@/lib/lifecycle'
+import { outsideInTurn } from '@/mexerica/act-alone/outside'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
@@ -35,6 +36,7 @@ const endpoint = {
   url: 'wss://fixture.invalid/acp',
   authKey: 'k',
   provider: 'claude-code' as const,
+  backendUrl: 'http://backend.invalid',
 }
 const sessions: string[] = []
 const route = async () => ({ runtime: 'claude-code', runtimeId: 'fixture', endpoint })
@@ -214,6 +216,65 @@ run('so does one that went through an approval', async () => {
   expect((await read(sessionId)).claudeCodePreviewContext?.activeTurnKey).toBe(executionId!)
   await restart(sessionId, ended)
   await carriesOn(sessionId, prompt!)
+})
+
+/** What the sweep of the dead server's lease leaves: no origin, and whose turn it was. */
+const crashOf = (sessionId: string, prompt: Prompt, extra: object = {}) => ({
+  ...handoffOf(sessionId, prompt),
+  turnOrigin: undefined,
+  humanTurn: true,
+  abandonedStreamId: randomUUID(),
+  ...extra,
+})
+
+function crash() {
+  agentRuns.clear()
+  sessionsByConversation.clear()
+}
+
+run(
+  'after a crash the rest arrives, the turn is closed and what it changes asks first',
+  async () => {
+    const { sessionId, prompt } = await started()
+    const turnKey = prompt!.turnKey!
+
+    await agentConversations().updateOne(
+      { sessionId },
+      { $set: { 'claudeCodePreviewContext.actionUndo': true } },
+    )
+    crash()
+    expect(await outsideInTurn(teamId, turnKey)).toBe(false)
+    expect(await adoptRuntimeHandoff(crashOf(sessionId, prompt!))).toBe('adopted')
+    expect(await outsideInTurn(teamId, turnKey)).toBe(true)
+    expect((await read(sessionId)).claudeCodePreviewContext?.activeTurnKey).toBe(turnKey)
+    emit?.({ kind: 'status', status: 'active' })
+    emit?.({ kind: 'text', text: 'second half.' })
+    emit?.({ kind: 'status', status: 'idle' })
+    await until(async () => (await said(sessionId)).includes('second half.'))
+    await until(async () => !(await read(sessionId)).claudeCodePreviewContext?.activeTurnKey)
+  },
+)
+
+run('after a crash a teammate’s turn goes on as theirs, or not at all', async () => {
+  const actorUserId = randomUUID()
+  const unknown = await started()
+
+  crash()
+  expect(
+    await adoptRuntimeHandoff(
+      crashOf(unknown.sessionId, unknown.prompt!, { actorUserId, humanTurn: undefined }),
+    ),
+  ).toBe('skipped')
+
+  const known = await started()
+
+  crash()
+  expect(await adoptRuntimeHandoff(crashOf(known.sessionId, known.prompt!, { actorUserId }))).toBe(
+    'adopted',
+  )
+  const session = sessionsByConversation.get(`${teamId}:${known.sessionId}`)
+
+  expect(session?.runtime?.env?.NUPHOS_SESSION_ACTOR).toBe(actorUserId)
 })
 
 run('a handoff left by an older turn is still refused', async () => {

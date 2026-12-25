@@ -156,6 +156,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   const run = createAgentRun(conversationOwnerUserId, sessionId, streamId, runTrace, {
     channelIds: params.channelIds,
     channelWoken: params.channelWoken,
+    humanTurn,
     // MEP-1981: a compaction's key says what it is to the replica that carries it on.
     ...(compact ? { executionId: requestId } : {}),
   })

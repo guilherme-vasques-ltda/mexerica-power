@@ -68,6 +68,7 @@ export function createAgentRun(
     channelIds?: string[]
     channelWoken?: boolean
     executionId?: string
+    humanTurn?: boolean
   } = {},
 ): AgentRun {
   const executionId = options.executionId ?? randomUUID()
@@ -88,6 +89,7 @@ export function createAgentRun(
     userId,
     trace,
     executionId,
+    humanTurn: options.humanTurn,
     ...(options.runtimeOwned ? { runtimeOwned: true } : {}),
     channelIds,
     ...(options.channelWoken ? { channelWoken: true } : {}),
@@ -105,6 +107,7 @@ export function createAgentRun(
       actorUserId: trace?.userId ?? userId,
       teamId: trace?.teamId,
       turnKey: executionId,
+      humanTurn: options.humanTurn,
       runtimeOwned: options.runtimeOwned,
       onCancellationRequested: () => {
         abortController.abort()
