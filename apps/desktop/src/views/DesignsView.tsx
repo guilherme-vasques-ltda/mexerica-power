@@ -184,7 +184,9 @@ export function DesignsView({
       try {
         await api.designsApplyOps(teamId, id, [{ op: 'rename', name }])
       } catch (e) {
-        toast.apiError(t('Failed to rename design'), e)
+        toast.apiError(t('Failed to rename design'), e, {
+          fallback: t('Check your connection and try again.'),
+        })
         load()
       }
     },

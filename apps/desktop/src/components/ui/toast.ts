@@ -102,6 +102,8 @@ export const toast = {
   // never fail silently: on an unexpected/transport error the toast shows this
   // hand-authored description instead of being suppressed. The raw error still
   // goes to PostHog (phase: 'fallback').
+  // Use it wherever a person typed or attached something. A request that outlived
+  // its account stays quiet even with one.
   apiError: (
     title: ReactNode,
     err: unknown,
@@ -144,7 +146,7 @@ export const toast = {
     }
     const raw = err instanceof Error ? err.message : String(err)
 
-    if (opts?.fallback !== undefined) {
+    if (opts?.fallback !== undefined && !isAccountGone(err)) {
       trackError(
         {
           source: 'toast',
