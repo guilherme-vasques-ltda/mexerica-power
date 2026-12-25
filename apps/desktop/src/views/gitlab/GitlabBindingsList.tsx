@@ -159,7 +159,7 @@ export function BindingsList({
   ]
 
   if (error) {
-    return <CenteredError message={error} />
+    return <CenteredError message={error} surface="gitlab_bindings_list_error" />
   }
   if (bindings === null) {
     return <CenteredLoading />

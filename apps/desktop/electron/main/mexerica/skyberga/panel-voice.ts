@@ -4,12 +4,16 @@
 // opened it says where the words go: commands happen right away, the rest is the person's text.
 import { createQuickVoiceController } from './quick-voice.ts'
 
+import { parseLocalVoiceControl } from './voice/control.ts'
+import { withoutFillers } from './voice/fillers.ts'
+
 import type { VoiceErrorCode } from '../../../../../../packages/skyberga/src/quick.ts'
 import type { PanelVoiceUpdate } from './host-wire.ts'
 import type { QuickRunResult } from './quick-runner-types.ts'
 import type { SkybergaQuickSettings } from '../../../../src/mexerica/skyberga/quick-preferences.ts'
 import type { AsrEngine } from './voice/asr.ts'
 import type { LocalVoiceControlAction } from './voice/control.ts'
+import type { SkybergaWork } from './work.ts'
 
 /** After macOS closes the microphone for a password field, the wake word waits this long. */
 const WAKE_RETRY_MS = 2000
@@ -35,6 +39,9 @@ export type PanelVoiceOptions = {
   send: (text: string) => void
   show: (update: PanelVoiceUpdate) => void
   used: () => void
+  work: Pick<SkybergaWork, 'activity' | 'onActivity' | 'paused'>
+  /** `hearsStop` changed. */
+  onHearsStop?: () => void
   locale: () => string
   wakeRetryMs?: number
 }
@@ -50,6 +57,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
   let wakeless: string | null = null
   let retry: ReturnType<typeof setTimeout> | undefined
   let disposed = false
+  let stopHeard = false
 
   const settings = () => options.settings()
   const allowed = () => settings().quick.enabled && settings().quick.voiceLocal
@@ -72,6 +80,20 @@ export function createPanelVoice(options: PanelVoiceOptions) {
       type: 'notice',
       code: by.mode === 'wake' ? 'request_too_long' : 'request_unsure',
     })
+  }
+
+  /** "Stop" alone pauses the work in course: only with the microphone already open for the name. */
+  const hearsStop = () =>
+    waiting &&
+    !options.liveOn() &&
+    options.work.activity().step !== null &&
+    !options.work.paused() &&
+    /^(?:en|pt)\b/i.test(options.locale())
+
+  function tellStop() {
+    if (hearsStop() === stopHeard) return
+    stopHeard = !stopHeard
+    options.onHearsStop?.()
   }
 
   const voice = createQuickVoiceController({
@@ -121,6 +143,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     onMissed: () => {
       if (here(take)) options.show({ type: 'notice', code: 'request_missed' })
     },
+    alone: (text) => hearsStop() && parseLocalVoiceControl(withoutFillers(text)) === 'pause',
     onCut: review,
     onPhase: () => tell(),
     onNotice: (notice) => {
@@ -139,6 +162,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     phase = next
     if (wake !== waiting) options.show({ type: 'wake', on: wake })
     waiting = wake
+    tellStop()
   }
 
   function failed(code: VoiceErrorCode) {
@@ -149,7 +173,10 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     if (!lost) return
     if (lost.mode === 'wake' && code === 'voice_unavailable') {
       clearTimeout(retry)
-      retry = setTimeout(refresh, options.wakeRetryMs ?? WAKE_RETRY_MS)
+      retry = setTimeout(() => {
+        retry = undefined
+        refresh()
+      }, options.wakeRetryMs ?? WAKE_RETRY_MS)
 
       return
     }
@@ -171,6 +198,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     if (!session) return
     close()
     clearTimeout(retry)
+    retry = undefined
     const next: Take = { mode, session: session.id, ending: false }
 
     take = next
@@ -196,8 +224,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     refresh()
   }
 
-  /** Follows the session, the settings and Live: called whenever one of them changed. */
-  function refresh() {
+  function follow() {
     if (disposed) return
     const session = options.session()
     const free = session !== null && allowed() && !options.liveOn()
@@ -216,11 +243,21 @@ export function createPanelVoice(options: PanelVoiceOptions) {
       if (listenWhilePointing && take?.mode !== 'hold' && options.microphone.granted())
         return void open('point')
     }
-    if (!take && !session.pointing && quick.voiceContinuous && !wakeless) void open('wake')
+    if (!take && !session.pointing && quick.voiceContinuous && !wakeless && !retry)
+      void open('wake')
   }
+
+  /** Follows the session, the settings, the work and Live: called whenever one of them changed. */
+  function refresh() {
+    follow()
+    tellStop()
+  }
+
+  const offWork = options.work.onActivity(refresh)
 
   return {
     refresh,
+    hearsStop,
     /** The person changed a setting: what could not work before may work now. */
     changed() {
       wakeless = null
@@ -249,6 +286,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
       take = null
       voice.dispose()
       offSpeaker()
+      offWork()
     },
   }
 }

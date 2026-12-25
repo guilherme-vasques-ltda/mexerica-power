@@ -18,9 +18,18 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
   const ran: string[] = []
   const controls: string[] = []
   const hurried: string[] = []
+  const heard: boolean[] = []
+  const activity = new Set<() => void>()
+  const step = (next: string | null) => {
+    state.step = next
+    for (const listener of activity) listener()
+  }
   const state = {
     session: { id: 's1', pointing: false } as { id: string; pointing: boolean } | null,
     live: false,
+    step: null as string | null,
+    paused: false,
+    locale: 'pt-BR',
     listen: true,
     quick: { enabled: true, voiceLocal: true, voiceContinuous: false, wakeWord: 'skyberga' },
     granted: over.granted ?? true,
@@ -93,11 +102,21 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
     send: (text) => void sent.push(text),
     show: (update) => void shown.push(update),
     used: () => {},
-    locale: () => 'pt-BR',
+    work: {
+      activity: () => ({ step: state.step, needs: null, hold: false, missed: false, job: null }),
+      paused: () => state.paused,
+      onActivity(listener) {
+        activity.add(listener)
+
+        return () => void activity.delete(listener)
+      },
+    },
+    onHearsStop: () => void heard.push(voice.hearsStop()),
+    locale: () => state.locale,
     wakeRetryMs: 10,
   })
 
-  return { voice, state, say, starts, shown, sent, ran, controls, hurried }
+  return { voice, state, say, starts, shown, sent, ran, controls, hurried, heard, step, activity }
 }
 
 test('the app starts, and the screen locks, with nobody signed in', () => {
@@ -353,6 +372,96 @@ test('the wake word sends what comes after it, and the rest is thrown away', asy
   assert.deepEqual(f.sent, ['resume esta página', 'explica esta tela'])
   assert.equal(f.starts.at(-1)?.continuous, true)
   f.voice.dispose()
+})
+
+test('while Skyberga works, "pare" alone pauses it, and nothing else said without the name counts', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.say({ type: 'partial', text: 'pare' })
+  f.say({ type: 'final', text: 'pare' })
+  await settle()
+  assert.deepEqual([f.controls, f.hurried, f.heard], [[], [], []])
+
+  f.step('Rolando')
+  assert.deepEqual(f.heard, [true])
+  f.say({ type: 'partial', text: 'pare' })
+  assert.deepEqual(f.hurried, ['pare'])
+  for (const text of [
+    'pare de rolar a página',
+    'para onde vamos',
+    'continua',
+    'encerrar',
+    'cancela',
+    'limpa a tela',
+    'rola para baixo',
+  ])
+    f.say({ type: 'final', text })
+  await settle()
+  assert.deepEqual([f.controls, f.ran, f.sent], [[], [], []])
+  f.say({ type: 'final', text: 'É... pare.' })
+  await settle()
+  f.say({ type: 'final', text: 'stop' })
+  await settle()
+  assert.deepEqual([f.controls, f.sent], [['pause', 'pause'], []])
+  f.voice.dispose()
+})
+
+test('"pare" alone is only promised with the microphone open for the name, in Portuguese or English', async () => {
+  const f = rig()
+
+  f.step('Rolando')
+  await settle()
+  assert.equal(f.voice.hearsStop(), false)
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  assert.equal(f.voice.hearsStop(), true)
+  for (const locale of ['es', 'fr', 'pl']) {
+    f.state.locale = locale
+    assert.equal(f.voice.hearsStop(), false, locale)
+  }
+  f.state.locale = 'en'
+  assert.equal(f.voice.hearsStop(), true)
+
+  // The person holds the button: the words are a request again.
+  f.voice.request('startVoice')
+  await settle()
+  assert.equal(f.voice.hearsStop(), false)
+  f.voice.request('cancelVoice')
+  await settle()
+  assert.equal(f.voice.hearsStop(), true)
+
+  // macOS closes the microphone for a password, and it opens again a moment later.
+  f.say({ type: 'error', code: 'voice_unavailable' })
+  assert.equal(f.voice.hearsStop(), false)
+  const tries = f.starts.length
+
+  f.step('Clicando')
+  f.step('Rolando')
+  assert.equal(f.starts.length, tries)
+  await new Promise((resolve) => setTimeout(resolve, 30))
+  assert.equal(f.starts.length, tries + 1)
+  assert.equal(f.voice.hearsStop(), true)
+
+  f.state.live = true
+  assert.equal(f.voice.hearsStop(), false)
+  f.voice.refresh()
+  f.state.live = false
+  f.voice.refresh()
+  await settle()
+  f.state.paused = true
+  f.voice.refresh()
+  assert.equal(f.voice.hearsStop(), false)
+  f.state.paused = false
+  f.voice.refresh()
+  f.step(null)
+  assert.deepEqual(f.heard, [true, false, true, false, true, false, true, false, true, false])
+  f.voice.dispose()
+  assert.equal(f.activity.size, 0)
 })
 
 test('half of a long request is never acted on: it fills the box, and the panel says so', async () => {

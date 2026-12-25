@@ -158,7 +158,7 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
 "$test_dir/berga-notices-tests"
 # Projects' pure rules: capabilities, names the server accepts, the bodies sent, a project's rows (MEP-500).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Projects/MexericaProjects.swift tests/MexericaProjectsTests.swift -o "$test_dir/mexerica-projects-tests"
-# Saving a project another person changed meanwhile, against a server with a revision per write.
+# Saving a project another person changed meanwhile, against a server with a revision per write, and a check that fails.
 swiftc -parse-as-library -default-isolation MainActor tests/support/LinuxLocalized.swift nuphos-ios/Services/Chat/JSONValue.swift \
   nuphos-ios/Mexerica/Projects/{MexericaProjects,MexericaProjectsAPI,MexericaProjectsStore}.swift tests/MexericaProjectsSaveTests.swift -o "$test_dir/mexerica-projects-save-tests"
 "$test_dir/mexerica-projects-save-tests"

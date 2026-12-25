@@ -4,6 +4,7 @@ import { isMac } from '../../../lib/platform'
 import { isComposingKey } from '../../../mexerica/composer-send/mode'
 import { readComposerSendKeyMode } from '../../../mexerica/composer-send/preference'
 
+import { decisionsHeld } from './decisionHold'
 import { decisionKey, focusedBoxHasText } from './decisionKeys'
 import { composerOf, ownsShortcut } from './modelSelectorParts'
 
@@ -54,7 +55,7 @@ export function useDecisionKeys(
       const key = decisionKey(event, isMac, focusedBoxHasText(active), composerOwnsEnter)
 
       if (!key || event.defaultPrevented || !card || !ownsShortcut(card, LIVE_CARD)) return
-      if (!act(() => latest.current(key))) return
+      if (!decisionsHeld() && !act(() => latest.current(key))) return
       // Capture phase, so the composer's Enter doesn't also send; first live card wins.
       event.preventDefault()
       event.stopImmediatePropagation()

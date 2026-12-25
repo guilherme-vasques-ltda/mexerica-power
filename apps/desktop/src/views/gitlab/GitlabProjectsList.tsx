@@ -128,7 +128,7 @@ export function ProjectsList({
   ]
 
   if (error) {
-    return <CenteredError message={error} />
+    return <CenteredError message={error} surface="gitlab_projects_list_error" />
   }
   if (projects === null) {
     return <CenteredLoading />

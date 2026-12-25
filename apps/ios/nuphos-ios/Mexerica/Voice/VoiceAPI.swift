@@ -89,7 +89,7 @@ enum VoiceAPI {
         return (answer.data, answer.reserveUsed)
     }
 
-    /// Dictation through the provider the person picked, with their key. The recording is sent once and never kept.
+    /// Dictation through the provider the person picked, with their key. Each call sends the recording once; nothing is kept here.
     /// `reserve` carries the backup's two marks when it is in force (MEP-1449).
     static func transcribe(_ audio: Data, provider: String, prompt: String, token: String, reserve: [String: String] = [:]) async throws
         -> (text: String, reserveUsed: Bool) {

@@ -12,6 +12,7 @@
 // a URL scheme) is bounded, and the values, which only consume, are not.
 
 import { percentAsSpace } from '@/mexerica/secrets/escaped-text'
+import { PROVIDER_SHAPES } from '@/mexerica/secrets/provider-shapes'
 
 import type { SecretLintRuleCreator, SecretLintSourceCode } from '@secretlint/types'
 
@@ -102,16 +103,7 @@ const TOKEN_SHAPES: Shape[] = [
   { kind: 'openai', pattern: /\bsk-(?:proj|svcacct|admin|None)-[A-Za-z0-9]{32,}/dg },
   { kind: 'anthropic', pattern: /\bsk-ant-[a-z]{2,12}\d{2}-[\w-]{20,}/dg },
   { kind: 'api-key', pattern: /\bsk-or-v\d-[\w-]{20,}/dg },
-  // Mexerica: shapes the preset knows too, under its names, for the scans that cannot await it.
-  { kind: 'npm', pattern: /\bnpm_[A-Za-z0-9]{36}(?!\w)/dg },
-  { kind: 'github-token', pattern: /\bgithub_pat_\w{60,}/dg },
-  { kind: 'gitlab', pattern: /\bglpat-[\w-]{20,}/dg },
-  { kind: 'linear', pattern: /\blin_api_\w{32,}/dg },
-  { kind: 'stripe', pattern: /\b[rs]k_(?:live|test)_[A-Za-z0-9]{24,}/dg },
-  { kind: 'shopify', pattern: /\bshp(?:at|ca|pa|ss)_[A-Za-z0-9]{32,}/dg },
-  { kind: 'huggingface', pattern: /\bhf_[A-Za-z]{34}(?![A-Za-z])/dg },
-  { kind: 'groq', pattern: /\bgsk_[A-Za-z0-9]{52}(?![A-Za-z0-9])/dg },
-  { kind: 'figma', pattern: /\bfigd_[\w-]{40,}/dg },
+  ...PROVIDER_SHAPES,
   // Mexerica: Google API keys and a pasted Bearer value.
   { kind: 'google-api-key', pattern: /\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/dg },
   {

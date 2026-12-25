@@ -801,5 +801,99 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await answering(await typedTo(loose))).toEqual([])
       expect(await answering(await typedTo(under))).toEqual(['calendly_accounts'])
     })
+
+    describe('a Job a Bot opened in a chat', () => {
+      const agentMessage = (from: string, metadata: object = {}) => ({
+        id: randomUUID(),
+        role: 'user',
+        parts: [{ type: 'text', text: 'Veja a semana.' }],
+        metadata: {
+          version: 1,
+          source: 'agent.thread',
+          sentAt: new Date().toISOString(),
+          sender: { type: 'agent', id: from, displayName: 'Bot' },
+          sourceSessionId: from,
+          ...metadata,
+        },
+      })
+
+      async function jobOf(parent: string, over: object = {}) {
+        const job = await newBot({ parentSessionId: parent, ...over })
+
+        await agentConversations().updateOne({ sessionId: job }, { $unset: { avatar: '' } })
+
+        return job
+      }
+
+      const run = (job: string, from: string, metadata: object = {}) =>
+        start(job, { messages: [agentMessage(from, metadata)], origin: 'trigger' } as never)
+
+      test('answers what the owner asked in their 1:1 chat', async () => {
+        const bot = await newBot()
+
+        await allow(bot)
+        const chat = await chatWith(bot)
+
+        await inChat(chat)
+        const job = await jobOf(bot, { originChannelIds: [chat] })
+
+        expect(await answering(await run(job, bot))).toEqual(['calendly_accounts'])
+      })
+
+      test('is refused when a colleague asked, in it and in a Job below it', async () => {
+        const bot = await newBot()
+
+        await allow(bot)
+        const chat = await chatWith(bot)
+
+        await inChat(chat)
+        await post(chat, person(bia))
+        const job = await jobOf(bot)
+        const below = await jobOf(job)
+
+        expect(await answering(await run(job, bot))).toEqual([])
+        expect(await answering(await run(below, job))).toEqual([])
+      })
+
+      test.each<[string, object]>([
+        ['is a group', { group: true }],
+        ['has a colleague in it', { participantIds: [bia] }],
+        ['is open to the team', { generalAccess: 'view' }],
+      ])('is refused when the chat %s, though the owner asked', async (_label, patch) => {
+        const bot = await newBot()
+
+        await allow(bot)
+        const chat = await chatWith(bot)
+
+        await inChat(chat)
+        await agentConversations().updateOne({ sessionId: chat }, { $set: patch })
+        const traced = await jobOf(bot)
+
+        expect(await answering(await run(traced, bot))).toEqual([])
+        const opened = await jobOf(bot, { originChannelIds: [chat] })
+        const below = await jobOf(opened)
+
+        expect(await answering(await typedTo(below))).toEqual([])
+      })
+
+      test('keeps answering an automation of the owner that no shared chat reads', async () => {
+        const bot = await newBot()
+
+        await allow(bot)
+        const message = {
+          ...agentMessage(bot),
+          metadata: {
+            version: 1,
+            source: 'agent.trigger',
+            sentAt: new Date().toISOString(),
+            sender: { type: 'system', id: `${TRIGGER_SENDER_PREFIX}1`, displayName: 'Rotina' },
+            askedBy: ana,
+          },
+        }
+
+        await start(bot, { messages: [message], origin: 'trigger' } as never)
+        expect(await answering(await run(await jobOf(bot), bot))).toEqual(['calendly_accounts'])
+      })
+    })
   },
 )

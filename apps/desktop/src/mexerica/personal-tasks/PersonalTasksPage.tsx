@@ -203,14 +203,16 @@ function PersonalTasksContent({
           <QuickTask
             text={quick.text}
             setText={quick.edit}
+            refused={quick.refused}
+            refuse={quick.refuse}
+            next={quick.next}
             now={now}
             today={today}
             zone={zone}
             blocked={held || (tasks.busy && quick.returned)}
             submit={(command) => {
               setSavedTo(undefined)
-
-              return quick.send(command)
+              quick.send(command)
             }}
           />
         )}
