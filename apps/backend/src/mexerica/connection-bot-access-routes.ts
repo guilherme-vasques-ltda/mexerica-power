@@ -13,7 +13,7 @@ import {
 } from './connection-bot-access'
 import { connectionRef } from './connection-policy'
 
-import type { AuthVariables } from '@/middleware/auth'
+import type { AuthVariables } from '@/lib/identity/request-variables'
 import type { Context } from 'hono'
 
 const objectId = z.string().regex(/^[0-9a-f]{24}$/u)
