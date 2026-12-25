@@ -1,5 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -38,7 +46,15 @@ test.each([
       { mode: 0o700 },
     )
     const result = Bun.spawnSync(
-      ['bash', '-c', 'umask 022; exec bash "$@"', '_', join(skills, skill, 'scripts/setup-credentials.sh'), 'team', 'fixture'],
+      [
+        'bash',
+        '-c',
+        'umask 022; exec bash "$@"',
+        '_',
+        join(skills, skill, 'scripts/setup-credentials.sh'),
+        'team',
+        'fixture',
+      ],
       {
         env: {
           HOME: home,
@@ -263,11 +279,14 @@ describe('skill scripts call only the backend the runtime names', () => {
   }
 
   test('NUPHOS_API_URL still names the backend where it did before', async () => {
-    const { captured } = await authorizationWithEnv(join(skills, 'notion/scripts/setup-credentials.sh'), {
-      NUPHOS_TOKEN: jwt('env'),
-      NUPHOS_BACKEND_URL: undefined,
-      NUPHOS_API_URL: 'http://alias.invalid',
-    })
+    const { captured } = await authorizationWithEnv(
+      join(skills, 'notion/scripts/setup-credentials.sh'),
+      {
+        NUPHOS_TOKEN: jwt('env'),
+        NUPHOS_BACKEND_URL: undefined,
+        NUPHOS_API_URL: 'http://alias.invalid',
+      },
+    )
 
     expect(captured).toContain('http://alias.invalid/')
   })
