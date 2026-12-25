@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { escapesAsSpace } from './escaped-text'
+import { escapesAsSpace, percentAsSpace } from './escaped-text'
 
 const AWS_NAMES = ['aws_secret_access_key', 'secretaccesskey', 'aws_session_token', 'sessiontoken']
 // How the key shapes in lib/secrets/nuphos-rule.ts begin.
@@ -51,6 +51,14 @@ const MAX_HELD = 8_192
  */
 export function pendingKeyStart(raw: string, next = ''): number {
   const text = escapesAsSpace(raw)
+  const spaced = percentAsSpace(text)
+  const start = pendingStart(text, next)
+
+  // Read both ways, as the scanner does: the `%3A` of a Telegram token is part of it.
+  return spaced === text ? start : Math.min(start, pendingStart(spaced, next))
+}
+
+function pendingStart(text: string, next = ''): number {
   let run = text.length
 
   while (run > 0 && KEY_CHARACTER.test(text[run - 1] ?? ' ')) run--
@@ -83,7 +91,7 @@ export function pendingKeyStart(raw: string, next = ''): number {
 
     starts.push(number)
     // The number may be the end of a key, which must not be cut in two.
-    if (end < text.length) starts.push(pendingKeyStart(text.slice(0, end)))
+    if (end < text.length) starts.push(pendingStart(text.slice(0, end)))
   }
 
   return Math.min(...starts.filter((start) => text.length - start <= MAX_HELD))

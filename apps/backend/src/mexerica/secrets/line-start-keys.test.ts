@@ -208,6 +208,28 @@ describe('a key in streamed text', () => {
     })
   }
 
+  for (const [kind, key] of Object.entries(KEYS))
+    test(`${kind} right after a percent escape is masked wherever it is cut`, () => {
+      for (const before of ['https://example.com/?a%3D', 'a%3d', '%2F', '?a%20', '%3D%22']) {
+        const whole = `${before}${key}%26b%3D1 fim`
+        const masked = redactTokenShapesSync(whole)
+
+        expect(masked).not.toContain(key)
+        expect(stream(Array.from(whole)).text).toBe(masked)
+        for (let cut = 0; cut <= whole.length; cut++)
+          expect(stream([whole.slice(0, cut), whole.slice(cut)]).text).toBe(masked)
+      }
+    })
+
+  test('an escaped address arrives unchanged wherever it is cut', () => {
+    const text =
+      'https://example.com/?next=%2Fdocs%2Fstart%3Fpage%3D2%26task%3Dnu%20fim 100% pronto'
+
+    expect(stream(Array.from(text)).text).toBe(text)
+    for (let cut = 0; cut <= text.length; cut++)
+      expect(stream([text.slice(0, cut), text.slice(cut)]).text).toBe(text)
+  })
+
   test('a key with the start of a server token inside it is not cut in two', () => {
     for (const inside of ['eyJ', 'nup', '-eyJ', '-nup']) {
       const key = ['sk-', 'proj-', 'Ab1cD2eF3gH4iJ5kL6mN7', inside, 'oP8qR9sT0uV1wX2yZ3'].join('')
