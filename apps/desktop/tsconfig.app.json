@@ -88,6 +88,7 @@
     "test-fixtures/personal-capy/*.tsx",
     "test-fixtures/reserved-time/*.tsx",
     "test-fixtures/question-explain/*.tsx",
+    "test-fixtures/chat-summary/*.tsx",
     "test-fixtures/device-apps/*.tsx"
   ],
   // Unit tests run under `node --test` (pnpm test), not the renderer build, and

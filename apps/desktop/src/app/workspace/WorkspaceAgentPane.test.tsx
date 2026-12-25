@@ -46,6 +46,7 @@ mock.module('../../components/agent/panel/ConversationTitleEditor', () => ({
   RenameConversationDialog: none,
 }))
 mock.module('../../mexerica/bot-topics/BotTopicStrip', () => ({ BotTopicStrip: none }))
+mock.module('../../mexerica/chat-summary/ChatSummaryButton', () => ({ ChatSummaryButton: none }))
 mock.module('../../mexerica/bot-topics/TopicHeadingBot', () => ({
   TopicHeadingBot: marker('topic-bot'),
 }))
