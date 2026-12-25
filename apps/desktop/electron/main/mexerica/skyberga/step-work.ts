@@ -9,7 +9,7 @@ import { refusalCheck } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { resultRecord } from './step-result.ts'
-import { saves, sendsOnReturn } from './work-step.ts'
+import { saves, sendsOnReturn, shortcutAt } from './work-step.ts'
 
 import type { EndingKind, SkybergaHold } from './hold.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
@@ -37,7 +37,7 @@ type Job = {
   turnId: string
   messageId?: string
   grant: SkybergaGrant
-  steps: readonly WorkStep[]
+  steps: WorkStep[]
   report: WorkReport
   abort: AbortController
   finished: Promise<void>
@@ -93,8 +93,9 @@ export function createStepWork(deps: Deps) {
     })
 
     shown = null
-    for (const [index, step] of current.steps.entries()) {
+    for (const [index, planned] of current.steps.entries()) {
       if (signal.aborted) return 'stopped'
+      const step = shortcutAt(planned, () => place.of(index, true))
       const began = performance.now()
       const report = (
         status: StepReport['status'],
@@ -105,6 +106,10 @@ export function createStepWork(deps: Deps) {
         tell(current)
       }
 
+      if (step !== planned) {
+        current.steps[index] = step
+        current.report.marks = startingReport(current.id, current.steps).marks
+      }
       const lost = place.lost(index)
       const changed = (): Ending => {
         report('failed', 'target_changed')

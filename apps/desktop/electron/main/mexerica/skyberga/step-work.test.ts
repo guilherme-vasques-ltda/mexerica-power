@@ -935,6 +935,111 @@ test('a send shortcut needs a recipient and a visible countdown even without a n
   assert.deepEqual(mac.acted, [])
 })
 
+test('Finder navigation and moving to Trash stay distinct from permanent deletion', async () => {
+  const { all, mac, hold } = await rig((mac) => {
+    mac.windows.Finder = {
+      ...mac.windows.Notes!,
+      app: 'Finder',
+      bundle: 'com.apple.finder',
+      title: 'Documents',
+      key: () => mac.windows.Finder!.controls.push({ role: 'AXStaticText', label: 'Changed' }),
+    }
+
+    mac.front = 'Finder'
+  })
+  const key = (keys: string) => ({ action: 'keys', keys })
+  const notices: Hold[] = []
+
+  hold.subscribe((notice) => {
+    if (!notice) return
+    notices.push(notice)
+    hold.cancel(notice.id)
+  })
+  for (const keys of ['shift+cmd+d', 'cmd+shift+d', 'cmd+delete', 'cmd+backspace']) {
+    const result = await all([key(keys)], keys)
+
+    assert.equal(result?.status, 'done')
+    assert.deepEqual(result.marks, [])
+  }
+  assert.deepEqual(notices, [])
+  for (const step of [
+    key('opt+cmd+delete'),
+    key('cmd+shift+delete'),
+    { ...key('cmd+delete'), ends: 'delete' },
+  ])
+    assert.equal((await all([step], 'next-' + step.keys))?.status, 'cancelled')
+  assert.deepEqual(
+    notices.map(({ kind }) => kind),
+    ['delete', 'delete', 'delete'],
+  )
+  assert.equal(mac.acted.length, 4)
+})
+
+test('the window identifies a mail shortcut even if the app has a different display name', async () => {
+  let checked = 0
+  const { all, mac, hold } = await rig((mac) => {
+    const mail = mac.windows.Messenger!
+
+    mail.app = 'Finder'
+    mail.bundle = 'com.apple.mail'
+    mail.key = (now) => mail.controls[1]!.press!(now)
+    mac.front = 'Messenger'
+    mac.checkDraft = () => {
+      checked++
+
+      return true
+    }
+  })
+  const notices = new Set<string>()
+
+  hold.subscribe((notice) => {
+    if (notice) notices.add(notice.kind)
+  })
+  const send = { action: 'keys', keys: 'cmd+shift+d', to: 'Bia' }
+  const result = await all([type('Message', 'Draft'), send])
+
+  assert.equal(result?.status, 'done')
+  assert.deepEqual([...notices], ['send'])
+  assert.equal(checked, 1)
+  assert.deepEqual(mac.sent, ['message:Draft'])
+})
+
+test('an edit in a known text field stays bound to that field and its draft', async () => {
+  for (const keys of ['cmd+delete', 'shift+delete']) {
+    for (const matches of [true, false]) {
+      let checks = 0
+      const { all, mac, hold } = await rig((mac) => {
+        mac.checkDraft = () => {
+          checks++
+
+          return matches
+        }
+        mac.windows.Notes!.key = () => {
+          mac.windows.Notes!.controls[0]!.value = 'Done'
+        }
+      })
+      const notices: Hold[] = []
+
+      hold.subscribe((notice) => {
+        if (notice) notices.push(notice)
+      })
+      const result = await all([...note, { action: 'keys', keys }])
+
+      assert.deepEqual(notices, [])
+      assert.ok(checks > 0)
+      assert.equal(result?.status, matches ? 'done' : 'failed')
+      assert.equal(mac.windows.Notes!.controls[0]!.value, matches ? 'Done' : 'Done today')
+    }
+  }
+})
+
+test('a keyboard edit keeps the following Return tied to the message', () => {
+  const edit = { action: 'keys', keys: 'shift+delete' }
+  const send = { action: 'keys', keys: 'return', to: 'Bia' }
+
+  assert.equal(readWorkSteps([...chat.slice(0, 2), edit, send])?.at(-1)?.ends, 'send')
+})
+
 let shownReceipt: WorkReport | null = null
 
 /** Answers as the model would: it only knows the request and what each answer brings back. */

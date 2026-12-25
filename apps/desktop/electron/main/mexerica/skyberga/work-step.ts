@@ -11,6 +11,7 @@ import { afterStep, hasDraft, NO_DRAFTS } from './recipient.ts'
 import type { EndingKind } from './hold.ts'
 import type { Drafts } from './recipient.ts'
 import type { LiveDirectStep } from './live-actions.ts'
+import type { Place } from './step-place.ts'
 import type { LiveStep } from '../../skyberga/live/live-tools-schema.ts'
 
 export const MAX_WORK_STEPS = 20
@@ -55,6 +56,18 @@ export const saves = ({ direct }: Pick<WorkStep, 'direct'>) =>
 const returns = (direct: LiveDirectStep | null) =>
   direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys)
 
+const MAIL_SEND = ['cmd+shift+d', 'shift+cmd+d']
+const MOVE_TO_TRASH = ['cmd+delete', 'cmd+backspace']
+const EDIT_TEXT = [
+  ...MOVE_TO_TRASH,
+  'shift+delete',
+  'shift+backspace',
+  'cmd+forwarddelete',
+  'shift+forwarddelete',
+]
+
+export const DRAFT_SHORTCUTS = [...MAIL_SEND, ...EDIT_TEXT]
+
 /** A shortcut or a button's own name can also identify a step that must wait. */
 function endingOf(
   { direct, step, selector }: NonNullable<ReturnType<typeof readCall>>,
@@ -67,7 +80,7 @@ function endingOf(
     const shift = parts.includes('shift')
 
     if (returns(direct) && (cmd || parts.includes('ctrl'))) return 'send'
-    if (key === 'd' && cmd && shift && parts.length === 3) return 'send'
+    if (MAIL_SEND.includes(direct.keys)) return 'send'
     if ((cmd || shift) && (key === 'delete' || key === 'backspace' || key === 'forwarddelete'))
       return 'delete'
   }
@@ -79,6 +92,34 @@ function endingOf(
   if (care.deletes) return 'delete'
 
   return care.sends ? 'send' : null
+}
+
+export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
+  const { direct, said, mark } = step
+
+  if (
+    direct?.action !== 'keys' ||
+    said.ends !== undefined ||
+    !DRAFT_SHORTCUTS.includes(direct.keys)
+  )
+    return step
+  const place = bind()
+  const finder = place?.window.bundleId === 'com.apple.finder'
+  const ordinary =
+    finder && (MAIL_SEND.includes(direct.keys) || MOVE_TO_TRASH.includes(direct.keys))
+  const draft = EDIT_TEXT.includes(direct.keys) && place?.content && place.draft
+
+  if (!ordinary && !draft) return step
+
+  return {
+    ...step,
+    direct: draft ? { ...direct, draft } : direct,
+    selector: null,
+    step: null,
+    ends: null,
+    marked: false,
+    mark: mark && said.what ? { ...mark, ends: null } : null,
+  }
 }
 
 function readStep(value: unknown, place: string | null): WorkStep | null {
