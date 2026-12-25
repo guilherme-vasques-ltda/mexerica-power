@@ -1,16 +1,18 @@
 import { z } from 'zod'
 
 import { ARTIFACT_MAX_CHARS } from '@/lib/agent/tools-skilled/artifact-tool'
+import { AppError } from '@/lib/errors'
 
 import { botAccess } from '../bot-storage/access'
 import { failed, json, parsed, personOnly } from '../bot-storage/http'
+import { objectUrl, signStorageTicket } from '../bot-storage/ticket'
 
 import { openFiles, savePrototype } from './save'
 import { prototypes } from './store'
 
 import type { AuthedEnv } from '../bot-storage/access'
 import type { BotStorageContext } from '../bot-storage/files'
-import type { Hono } from 'hono'
+import type { Context, Hono } from 'hono'
 
 const artifactId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/u)
 const saveBody = z
@@ -25,7 +27,8 @@ const saveBody = z
 export function registerPrototypeRoutes(app: Hono<AuthedEnv>, ready: () => BotStorageContext) {
   const path = '/bots/:sessionId/mexerica-storage/prototypes'
 
-  app.get(`${path}/:id`, async (c) => {
+  /** The page's versions whose files can still be opened. */
+  const versionsFor = async (c: Context<AuthedEnv>) => {
     ready()
     const { space } = await botAccess(c)
     const line = await prototypes().findOne({
@@ -38,12 +41,27 @@ export function registerPrototypeRoutes(app: Hono<AuthedEnv>, ready: () => BotSt
 
     c.header('Cache-Control', 'private, no-store')
 
-    return c.json({
-      id: line?._id ?? null,
-      versions: versions
-        .filter((version) => open.has(version.fileId))
-        .map((version) => ({ ...version, createdAt: version.createdAt.toISOString() })),
-    })
+    return versions.filter((version) => open.has(version.fileId))
+  }
+
+  app.get(`${path}/:id`, async (c) =>
+    c.json({
+      versions: (await versionsFor(c)).map((version) => ({
+        ...version,
+        createdAt: version.createdAt.toISOString(),
+      })),
+    }),
+  )
+
+  // A link for minutes that shows one version in a browser, on an origin of its own.
+  app.get(`${path}/:id/versions/:version/link`, async (c) => {
+    personOnly(c)
+    const version = (await versionsFor(c)).find((v) => String(v.version) === c.req.param('version'))
+
+    if (!version) throw new AppError(404, 'not_found', 'File not found')
+    const { ticket, expiresAt } = signStorageTicket(version.fileId, 'view')
+
+    return c.json({ url: objectUrl(ticket), expiresAt: expiresAt.toISOString() })
   })
 
   // The card's "Try again", after a save the Bot's own turn could not make.

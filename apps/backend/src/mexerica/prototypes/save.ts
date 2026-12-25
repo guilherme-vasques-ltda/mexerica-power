@@ -17,6 +17,7 @@ import { ensurePrototypeIndexes, prototypes } from './store'
 import type { StorageBot } from '../bot-storage/bots'
 import type { BotStorageContext } from '../bot-storage/files'
 import type { Prototype, PrototypeVersion } from './store'
+import type { KeptPage } from '@/lib/agent/tools-skilled/artifact-tool'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
 export type PrototypeInput = { artifactId: string; title: string; content: string }
@@ -139,21 +140,26 @@ export async function keepPrototype(
   ctx: PreviewToolContext,
   input: PrototypeInput,
   deps: { enabled?: () => boolean; context?: () => BotStorageContext } = {},
-): Promise<string | undefined> {
+): Promise<KeptPage | undefined> {
   if (!(deps.enabled ?? (() => config.mexericaBotStorage.enabled))()) return undefined
-  try {
-    const bot = await botOfConversation(ctx.sessionId, ctx.teamId)
-    const owner = ctx.conversationOwnerUserId ?? ctx.userId
+  const bot = await botOfConversation(ctx.sessionId, ctx.teamId).catch(() => null)
+  const owner = ctx.conversationOwnerUserId ?? ctx.userId
 
-    if (bot?.userId !== owner || ctx.userId !== owner) return undefined
+  if (bot?.userId !== owner || ctx.userId !== owner) return undefined
+  const botId = bot.sessionId
+
+  try {
     const { version } = await savePrototype((deps.context ?? storageContext)(), bot, input)
 
-    return `Saved in your Drive as version ${String(version)}.`
+    return { botId, result: `Saved in your Drive as version ${String(version)}.` }
   } catch (error) {
     logEvent('warn', 'prototypes.save_failed', {
       message: error instanceof Error ? error.message : String(error),
     })
 
-    return 'It could not be saved in your Drive. The person can try again on the card.'
+    return {
+      botId,
+      result: 'It could not be saved in your Drive. The person can try again on the card.',
+    }
   }
 }

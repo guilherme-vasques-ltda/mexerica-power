@@ -215,3 +215,15 @@ test('Return starts a new line in an app for writing, and sends in any other', (
   assert.equal(sendsOnReturn(steps, NO_DRAFTS, 'com.apple.Notes')[1]!.ends, null)
   assert.equal(sendsOnReturn(steps, NO_DRAFTS, 'com.apple.MobileSMS')[1]!.ends, 'send')
 })
+
+test('Return in a search box searches, also when it was marked as sending a form', () => {
+  const type = (label: string) => ({ action: 'type', role: 'AXTextField', label, text: 'apple' })
+  const enter = { action: 'keys', keys: 'return', ends: 'send', what: 'form' }
+  const ends = (...steps: object[]) => readWorkSteps(steps)!.at(-1)!.ends
+
+  assert.equal(ends(type('Search'), enter), null)
+  assert.equal(ends(type('Message'), enter), 'send')
+  assert.equal(ends(type('Search'), { ...enter, to: 'Bia' }), 'send')
+  assert.equal(ends(type('Search'), { ...enter, what: 'message' }), 'send')
+  assert.equal(ends(type('Search'), { ...enter, keys: 'cmd+return' }), 'send')
+})

@@ -204,14 +204,21 @@ export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts, app = 
     if (said.direct?.action === 'open_url') front = ''
     if (said.direct?.action === 'open_app' || said.direct?.action === 'switch_app')
       front = said.direct.app.trim()
-    const plainReturn = said.direct && !said.ends && returns(said.direct)
+    // A model often marks the Return of a search as sending a form. With an addressee it is not one.
+    const search =
+      searching &&
+      said.direct?.action === 'keys' &&
+      /^(?:return|enter)$/i.test(said.direct.keys) &&
+      said.mark?.what === 'form' &&
+      !said.recipient
+    const plainReturn = said.direct && (!said.ends || search) && returns(said.direct)
     const stays = plainReturn && (searching || WRITING_APPS.has(front.toLowerCase()))
     const sends = plainReturn && !stays && hasDraft(now)
     const mark: WorkMark = { what: 'other', to: said.recipient, ...said.mark, ends: 'send' }
     const step: WorkStep = sends
       ? { ...said, ends: 'send', mark, asked: said }
       : stays
-        ? { ...said, stays }
+        ? { ...said, ends: null, marked: false, mark: said.ends ? null : said.mark, stays }
         : said
 
     now = afterStep(now, step)
