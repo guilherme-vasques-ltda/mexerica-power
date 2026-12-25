@@ -96,6 +96,7 @@
     <string name="mexerica_mail_intro">Leé y respondé tu correo dentro de Mexerica. No se manda nada hasta que lo confirmes.</string>
     <string name="mexerica_mail_invalid_address">Una de las direcciones no es válida.</string>
     <string name="mexerica_mail_left_out">Estos archivos no entraban y quedaron afuera: %1$s</string>
+    <string name="mexerica_mail_load_failed">El correo no se cargó.</string>
     <string name="mexerica_mail_load_older">Cargar mensajes anteriores</string>
     <string name="mexerica_mail_loading">Cargando…</string>
     <string name="mexerica_mail_mark_read">Marcar como leído</string>

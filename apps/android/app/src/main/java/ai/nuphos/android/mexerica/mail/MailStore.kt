@@ -15,15 +15,29 @@ import kotlinx.coroutines.launch
 /** Whether this team's server offers E-mail to the person. Home keeps one per account and team. */
 @Stable
 class MailStore(val api: MailApi, val scope: CoroutineScope) {
-    /** Null while unknown or when the server has no E-mail: no button leads there. */
+    /** Null while unknown or when the server has no E-mail. */
     var state by mutableStateOf<MailState?>(null)
         internal set
+
+    /** The server could not be asked and never answered, which is not the same as having no E-mail. */
+    var failed by mutableStateOf(false)
+        private set
+    private var answered = false
+
+    /** Whether there is a way into E-mail. */
+    val offered get() = state != null || failed
 
     /** The draft left behind by the composer just closed, still being saved. */
     private var saving: Job? = null
 
     suspend fun refresh() {
-        try { state = api.state() } catch (_: MailFailure) { }
+        try {
+            state = api.state()
+            answered = true
+            failed = false
+        } catch (_: MailFailure) {
+            failed = !answered
+        }
     }
 
     /** Saves what is left of a draft after its page is gone. */

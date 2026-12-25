@@ -96,6 +96,7 @@
     <string name="mexerica_mail_intro">Mexerica کے اندر اپنی ای میل پڑھیں اور جواب دیں۔ جب تک آپ تصدیق نہ کریں، کچھ نہیں بھیجا جاتا۔</string>
     <string name="mexerica_mail_invalid_address">ایک پتہ درست نہیں ہے۔</string>
     <string name="mexerica_mail_left_out">یہ فائلیں حد سے بڑی تھیں اور شامل نہیں ہوئیں: %1$s</string>
+    <string name="mexerica_mail_load_failed">ای میل لوڈ نہیں ہوئی۔</string>
     <string name="mexerica_mail_load_older">پرانے پیغامات لوڈ کریں</string>
     <string name="mexerica_mail_loading">لوڈ ہو رہا ہے…</string>
     <string name="mexerica_mail_mark_read">پڑھا ہوا نشان زد کریں</string>

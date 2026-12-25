@@ -96,6 +96,7 @@
     <string name="mexerica_mail_intro">Lies und beantworte deine E-Mails in Mexerica. Es wird nichts gesendet, bis du es bestätigst.</string>
     <string name="mexerica_mail_invalid_address">Eine der Adressen ist ungültig.</string>
     <string name="mexerica_mail_left_out">Diese Dateien haben nicht hineingepasst und fehlen: %1$s</string>
+    <string name="mexerica_mail_load_failed">E-Mail wurde nicht geladen.</string>
     <string name="mexerica_mail_load_older">Ältere Nachrichten laden</string>
     <string name="mexerica_mail_loading">Laden…</string>
     <string name="mexerica_mail_mark_read">Als gelesen markieren</string>

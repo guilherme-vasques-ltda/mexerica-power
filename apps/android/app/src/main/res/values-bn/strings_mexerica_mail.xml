@@ -96,6 +96,7 @@
     <string name="mexerica_mail_intro">Mexerica-র ভেতরেই ইমেল পড়ুন ও উত্তর দিন। আপনি নিশ্চিত না করা পর্যন্ত কিছুই পাঠানো হয় না।</string>
     <string name="mexerica_mail_invalid_address">একটি ঠিকানা বৈধ নয়।</string>
     <string name="mexerica_mail_left_out">এই ফাইলগুলো সীমার বেশি হওয়ায় বাদ পড়েছে: %1$s</string>
+    <string name="mexerica_mail_load_failed">ইমেল লোড হয়নি।</string>
     <string name="mexerica_mail_load_older">পুরোনো বার্তা লোড করুন</string>
     <string name="mexerica_mail_loading">লোড হচ্ছে…</string>
     <string name="mexerica_mail_mark_read">পঠিত হিসেবে চিহ্নিত করুন</string>

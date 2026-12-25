@@ -79,6 +79,7 @@ struct MexericaMailTests {
         try await forwarding()
         try await refusals()
         try await requests()
+        await entry()
         if let origin = ProcessInfo.processInfo.environment["MAIL_LIVE_ORIGIN"] { try await live(URL(string: origin)!) }
         if CommandLine.arguments.count > 1 { try texts(CommandLine.arguments[1]) }
         print("Mexerica mail tests passed")
@@ -363,6 +364,33 @@ struct MexericaMailTests {
         expect(box.messages?.first?.read == true, "read")
         try await box.act([MailKey(accountId: "a1", id: "m1")], .trash)
         expect(box.messages?.isEmpty == true, "moved away")
+    }
+
+    /// A server that failed to answer is not a server without E-mail.
+    static func entry() async {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [Stub.self]
+        let api = MailAPI(origin: URL(string: "https://mail.example.com/")!, token: "synthetic", teamId: "t1", session: URLSession(configuration: configuration))
+        func answer(_ status: Int, _ body: String) { Stub.answer = { _ in (status, body) } }
+
+        let store = MailStore(api: api)
+        expect(!store.offered, "nothing known yet")
+        answer(500, #"{"error":{"code":"internal_error"}}"#)
+        await store.refresh()
+        expect(store.offered && store.failed && store.state == nil, "a failure keeps the way in")
+        answer(200, #"{"mail":{"version":1,"providers":["imap"]},"active":false}"#)
+        await store.refresh()
+        expect(store.offered && !store.failed && store.state?.active == false, "tried again, turned off")
+        answer(500, #"{"error":{"code":"internal_error"}}"#)
+        await store.refresh()
+        expect(!store.failed && store.state?.active == false, "a later failure keeps what was known")
+
+        let without = MailStore(api: api)
+        answer(404, #"{"error":{"code":"not_found"}}"#)
+        await without.refresh()
+        answer(500, #"{"error":{"code":"internal_error"}}"#)
+        await without.refresh()
+        expect(!without.offered, "a server without E-mail stays without a way in")
     }
 
     /// Every text the screens name is in the catalog, in every language.
