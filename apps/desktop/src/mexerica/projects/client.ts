@@ -60,6 +60,15 @@ export type ProjectCapabilities = {
   bot: boolean
   /** A project keeps rules, in force or as drafts (MEP-1974). */
   rules: boolean
+  /** Project deliverables (MEP-1296); the three below need this one too. */
+  deliverables: boolean
+  /** A cited deliverable is read with the citer's access (MEP-1308). */
+  deliverableMentions: boolean
+  deliverableComments: boolean
+  /** Versions and a trash (MEP-1307). */
+  deliverableHistory: boolean
+  /** Project workflows (MEP-1389). */
+  workflows: boolean
 }
 
 export async function projectCapabilities(teamId: string): Promise<ProjectCapabilities> {
@@ -76,7 +85,14 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       projectDriveFolder?: unknown
       projectBot?: unknown
       projectRules?: unknown
+      deliverables?: unknown
+      deliverableMentions?: unknown
+      deliverableComments?: unknown
+      deliverableHistory?: unknown
+      projectWorkflows?: unknown
     } | null
+
+    const deliverables = value?.deliverables === 1
 
     return {
       projects: value?.projects === 1,
@@ -90,6 +106,11 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       driveFolder: value?.projectDriveFolder === 1,
       bot: value?.projectBot === 1,
       rules: value?.projectRules === 1,
+      deliverables,
+      deliverableMentions: deliverables && value.deliverableMentions === 1,
+      deliverableComments: deliverables && value.deliverableComments === 1,
+      deliverableHistory: deliverables && value.deliverableHistory === 1,
+      workflows: value?.projectWorkflows === 1,
     }
   } catch (error) {
     if (error instanceof ProjectError && error.status === 404)
@@ -105,6 +126,11 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
         driveFolder: false,
         bot: false,
         rules: false,
+        deliverables: false,
+        deliverableMentions: false,
+        deliverableComments: false,
+        deliverableHistory: false,
+        workflows: false,
       }
     throw error
   }

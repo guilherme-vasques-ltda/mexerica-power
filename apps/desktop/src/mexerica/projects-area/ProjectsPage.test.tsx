@@ -58,6 +58,7 @@ mock.module('../../components/ui/select', () => ({
 let manageOn = false
 
 mock.module('../projects/queries', () => ({
+  useCapability: () => false,
   useProjectsAreaEnabled: () => enabled,
   useProjectManagementEnabled: () => manageOn,
   useProjectBotEnabled: () => false,

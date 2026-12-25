@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">7 วันที่ผ่านมา</string>
     <string name="mexerica_mail_filters">ตัวกรองการค้นหา</string>
     <string name="mexerica_mail_folder_archive">ที่เก็บถาวร</string>
+    <string name="mexerica_mail_folder_collapse">ยุบ %1$s</string>
+    <string name="mexerica_mail_folder_expand">ขยาย %1$s</string>
     <string name="mexerica_mail_folder_sent">จดหมายที่ส่งแล้ว</string>
     <string name="mexerica_mail_folder_trash">ถังขยะ</string>
     <string name="mexerica_mail_folders">โฟลเดอร์อีเมล</string>
+    <string name="mexerica_mail_folders_all">แสดงโฟลเดอร์ทั้งหมด</string>
+    <string name="mexerica_mail_folders_fewer">แสดงโฟลเดอร์น้อยลง</string>
     <string name="mexerica_mail_forward">ส่งต่อ</string>
     <string name="mexerica_mail_forwarded">ข้อความที่ส่งต่อ</string>
     <string name="mexerica_mail_from">จาก</string>
@@ -92,6 +96,7 @@
     <string name="mexerica_mail_intro">อ่านและตอบอีเมลได้ใน Mexerica จะไม่มีการส่งใด ๆ จนกว่าคุณจะยืนยัน</string>
     <string name="mexerica_mail_invalid_address">มีที่อยู่หนึ่งไม่ถูกต้อง</string>
     <string name="mexerica_mail_left_out">ไฟล์เหล่านี้เกินขีดจำกัดและไม่ได้รวมไว้: %1$s</string>
+    <string name="mexerica_mail_load_failed">โหลดอีเมลไม่สำเร็จ</string>
     <string name="mexerica_mail_load_older">โหลดข้อความก่อนหน้า</string>
     <string name="mexerica_mail_loading">กำลังโหลด…</string>
     <string name="mexerica_mail_mark_read">ทำเครื่องหมายว่าอ่านแล้ว</string>
@@ -106,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">ยังไม่มีผู้รับ</string>
     <string name="mexerica_mail_no_sent_copy">บันทึกสำเนาในโฟลเดอร์จดหมายที่ส่งแล้วไม่ได้</string>
     <string name="mexerica_mail_no_subject">(ไม่มีหัวเรื่อง)</string>
+    <string name="mexerica_mail_not_offered">เซิร์ฟเวอร์นี้ไม่มีอีเมล</string>
     <string name="mexerica_mail_older_failed">โหลดข้อความก่อนหน้าไม่ได้</string>
     <string name="mexerica_mail_open_connectors">เปิดตัวเชื่อมต่อ</string>
     <string name="mexerica_mail_open_draft_failed">เปิดฉบับร่างไม่ได้</string>

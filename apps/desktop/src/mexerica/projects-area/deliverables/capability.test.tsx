@@ -93,7 +93,12 @@ mock.module('../../../components/ui/toast', () => ({
 mock.module('../../../app/workspace/openInApp', () => ({
   openInApp: (href: string) => opened.push(href),
 }))
+// The real check, which reads the server's answer above.
+const { useCapability } = await import('../../projects/queries')
+const { projectCapabilities, request } = await import('../../projects/client')
+
 mock.module('../../projects/queries', () => ({
+  useCapability,
   useServerProject: () => ({ project, loading: false }),
   useServerProjects: () => [project],
   useProjectsAreaEnabled: () => true,
@@ -128,10 +133,11 @@ mock.module('../../projects/client', () => ({
       super(message)
     }
   },
+  projectCapabilities,
   createProject: async () => project,
   removeProject: async () => undefined,
   updateProject: async () => project,
-  request: async () => undefined,
+  request,
   loadArea: async () => ({
     groups: [{ id: groupId, name: 'Front end', order: 1 }],
     placements: [],

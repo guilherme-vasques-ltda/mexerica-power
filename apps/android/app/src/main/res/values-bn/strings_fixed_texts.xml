@@ -26,6 +26,9 @@
     <string name="fixed_open_agent">কাজ খুলুন</string>
     <string name="fixed_schedule">সময়সূচি: %1$s (UTC)</string>
     <string name="fixed_webhook_when">যখন webhook আসে</string>
+    <string name="fixed_place_arrive">যখন আপনি কোনো জায়গায় পৌঁছান</string>
+    <string name="fixed_place_leave">যখন আপনি কোনো জায়গা ছাড়েন</string>
+    <string name="fixed_place_run_body">এটি এই অটোমেশনের অনুমতি নিয়ে সত্যিই চলবে।</string>
     <string name="fixed_starting_computer">কম্পিউটার চালু হচ্ছে…</string>
     <string name="fixed_you">আপনি</string>
     <string name="fixed_for_ios">iOS-এর জন্য Mexerica</string>
