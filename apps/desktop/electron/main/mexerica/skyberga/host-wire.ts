@@ -76,6 +76,7 @@ export type PanelRequest =
         | 'startVoice'
         | 'stopVoice'
         | 'cancelVoice'
+        | 'takeFocus'
         | 'releaseFocus'
         | 'close'
         | 'context'
@@ -218,6 +219,7 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
         'startVoice',
         'stopVoice',
         'cancelVoice',
+        'takeFocus',
         'releaseFocus',
         'close',
         'context',

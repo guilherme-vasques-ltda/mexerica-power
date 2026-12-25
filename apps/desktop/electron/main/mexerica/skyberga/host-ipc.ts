@@ -232,7 +232,17 @@ export function registerPanelHost(
 
       return null
     }
-    if (request.type === 'send') return deliver(event, request.text)
+    if (request.type === 'send') {
+      // The steps act on the window below, which on Windows lost the keyboard to the bar.
+      if (process.platform === 'win32') state.hud.setFocus('passive')
+
+      return deliver(event, request.text)
+    }
+    // A click alone never gives this window the keyboard on Windows.
+    if (request.type === 'takeFocus')
+      return process.platform === 'win32' && !state.hud.win.isFocused()
+        ? state.hud.setFocus('composer')
+        : null
     if (
       (request.type === 'startVoice' ||
         request.type === 'stopVoice' ||

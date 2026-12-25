@@ -225,6 +225,8 @@ export function createSkybergaHudWindow(
     focusedTicket = next === 'approval' ? (ticketId ?? null) : null
     if (next !== 'passive') setClickThrough(false)
     win.setFocusable(next !== 'passive')
+    // On Windows a window that takes the keyboard also gets a button in the taskbar.
+    if (process.platform === 'win32') win.setSkipTaskbar(true)
     if (next === 'passive') {
       if (win.isFocused()) win.blur()
       win.showInactive()
