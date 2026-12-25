@@ -17,6 +17,8 @@ const LINE_WIDTH = 300
 const PROBLEM = /^\(fail\) |^\s*✖ (?!failing tests|\d+ problems)|error TS\d+/
 const LINT_ERROR = /^\s*\d+:\d+\s+error\s/
 const EXIT = /^Process completed with exit code/
+// Anything that could command the terminal it is printed on. Only tab and line break stay.
+const CONTROL = /[^\P{Cc}\t\n]/gu
 const FILE_HEADING = /^\/\S+\.\w+$/
 
 const QUERY = `query ($owner: String!, $name: String!, $number: Int!) {
@@ -143,7 +145,7 @@ export function textOf(number, pull, summary, logs = new Map()) {
   }
   if (partial) lines.push('More than 100 checks or threads: this list is not complete.')
 
-  return lines.join('\n')
+  return lines.join('\n').replace(CONTROL, '')
 }
 
 async function read(owner, name, number) {

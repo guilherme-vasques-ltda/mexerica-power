@@ -113,3 +113,21 @@ test('says what failed, which threads are open, and when the list was cut', () =
   assert.match(text, /open review threads: 1\n {2}a\.ts:3 ana: why this\?/)
   assert.match(text, /not complete/)
 })
+
+test('a log, a title or a comment cannot command the terminal that shows it', () => {
+  // Removing the colour in the middle once leaves a sequence that writes to the clipboard.
+  const nested = '\u001B\u001B[0m]52;c;aGk=\u0007'
+  const thread = {
+    isResolved: false,
+    path: 'a.ts',
+    line: 3,
+    comments: { nodes: [{ author: { login: 'ana' }, body: `why${nested}` }] },
+  }
+  const answer = { ...pull([run('tests', 'FAILURE')], [thread]), title: `fix\u009B2J${nested}` }
+  const log = failureIn(logOf(`(fail) adds${nested}\tone`))
+  const text = textOf(7, answer, summaryOf(answer), new Map([[5, log]]))
+
+  assert.ok(log.includes('\u001B]52;c;'))
+  assert.doesNotMatch(text, /[^\P{Cc}\t\n]/u)
+  assert.match(text, /\n {4}\(fail\) adds\]52;c;aGk=\tone\n/)
+})
