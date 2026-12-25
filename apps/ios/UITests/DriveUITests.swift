@@ -129,14 +129,11 @@ final class DriveUITests: XCTestCase {
         try JSONSerialization.data(withJSONObject: responses).write(to: live)
         addTeardownBlock { try? FileManager.default.removeItem(at: live) }
 
-        XCUIDevice.shared.appearance = style == "Dark" ? .dark : .light
-        addTeardownBlock { XCUIDevice.shared.appearance = .light }
         let app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push", "-no-animations", "-page", "chats",
-                               "-AppleInterfaceStyle", style, "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
+                               "-mexerica.appearance", style.lowercased(), "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
-        XCUIDevice.shared.appearance = style == "Dark" ? .dark : .light
         let shortcuts = app.buttons["home.shortcuts.button"]
         XCTAssertTrue(shortcuts.waitForExistence(timeout: 15), "The home has no shortcuts")
         shortcuts.tap()
