@@ -227,10 +227,7 @@ export async function persistPreviewTurnContext(
           : undefined
 
     // Mexerica (MEP-1823): what an earlier reply read holds the Bot back until its owner writes.
-    await ownerWroteAgain(
-      args,
-      incoming.map((message) => message.id),
-    )
+    await ownerWroteAgain(args, incoming)
     await setConversationPreviewContext(args.sessionId, args.teamId, {
       ...(notebookSource && args.run.streamId
         ? { notebookSource: { ...notebookSource, streamId: args.run.streamId } }

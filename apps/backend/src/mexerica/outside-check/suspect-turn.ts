@@ -3,7 +3,9 @@
 // (lib/agent/auto-mode/store.ts). Another server taking the reply over, a turn nobody typed and the
 // Bot a helper job reports to all stay held.
 import { isBot } from '@/lib/agent/db/read-state'
+import { noticeChannelId } from '@/lib/agent/db/channel-notes'
 import { agentConversations } from '@/lib/agent/db/shared'
+import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { personsOwnTurn } from '@/mexerica/turn-human'
@@ -18,6 +20,8 @@ type SuspectDoc = {
   holds: string[]
   /** Whose owner writing again ends it: the same ones, also after one of them is let go. */
   endedBy: string[]
+  /** The chats where that owner wrote to one of them since: its turn for that chat ends it. */
+  wroteIn?: { sessionId: string; channelId: string }[]
   at: Date
   expiresAt: Date
 }
@@ -113,16 +117,49 @@ type StartingTurn = Parameters<typeof personsOwnTurn>[0] & {
   resume?: unknown
 }
 
+type Incoming = { id: string; metadata?: unknown }
+
 /**
- * Lets go of a conversation when its owner writes to it from a signed-in app. A helper job goes with
- * it once the reply that read it is over; until then, or when that cannot be told, it keeps asking.
+ * The owner wrote to a Bot in a chat, from a signed-in app. The turn that answers the chat is not
+ * the owner's own, so this is kept for when it starts: a reply still running goes on asking.
  */
-export async function ownerWroteAgain(turn: StartingTurn, incomingIds: string[]): Promise<void> {
+export async function ownerWroteInChat(sessionId: string, channelId: string): Promise<void> {
+  try {
+    await suspectTurns().updateMany(
+      { endedBy: sessionId },
+      { $addToSet: { wroteIn: { sessionId, channelId } } },
+    )
+  } catch (error) {
+    logError('outside_check.release_failed', error, { session_id: sessionId })
+  }
+}
+
+/**
+ * Lets go of a conversation when its owner writes to it from a signed-in app, there or in a chat. A
+ * helper job goes with it once the reply that read it is over; until then, or when that cannot be
+ * told, it keeps asking.
+ */
+export async function ownerWroteAgain(turn: StartingTurn, incoming: Incoming[]): Promise<void> {
   const { sessionId, userId, actorUserId = userId, resume } = turn
 
-  if (resume || actorUserId !== userId || !personsOwnTurn(turn, incomingIds)) return
+  if (resume || actorUserId !== userId) return
+  const own = personsOwnTurn(
+    turn,
+    incoming.map((message) => message.id),
+  )
+  const channels = incoming.flatMap(({ metadata }) => {
+    const channelId = noticeChannelId(parseMessageMetadata(metadata)?.sender.id)
+
+    return channelId ? [channelId] : []
+  })
+
+  if (!own && channels.length === 0) return
+  const ended = own
+    ? { endedBy: sessionId }
+    : { wroteIn: { $elemMatch: { sessionId, channelId: { $in: channels } } } }
+
   try {
-    for (const mark of await suspectTurns().find({ endedBy: sessionId }).toArray()) {
+    for (const mark of await suspectTurns().find(ended).toArray()) {
       const over =
         mark._id === sessionId ||
         (mark.turnKey !== undefined && turnOf(await read(mark._id)) !== mark.turnKey)

@@ -109,7 +109,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the check of outside text with M
   const starts = (sessionId: string, turn: Record<string, unknown> = {}) =>
     ownerWroteAgain(
       { sessionId, userId: owner, actorUserId: owner, humanTurn: true, signedIn: true, ...turn },
-      ['m1'],
+      [{ id: 'm1' }],
     )
   const free = (sessionId: string) => getSessionBypass(sessionId, owner)
 
