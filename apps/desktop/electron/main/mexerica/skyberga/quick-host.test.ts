@@ -485,7 +485,7 @@ test('volume needs no window in front, and "again" repeats only the command just
     coreType({
       values: () => ({
         enabled: true,
-        quick: { enabled: true, instant: true, instantInShow: false },
+        quick: { enabled: true, instant: true, instantInShow: true },
         userApps: [],
       }),
       active: grant,
@@ -532,11 +532,12 @@ test('volume needs no window in front, and "again" repeats only the command just
 
   assert.equal(refused.handled && !refused.ok && refused.error, 'quick_unsupported')
   // The Bot never gets "again" after a command that failed: it would repeat its own last task.
-  const refusal = { handled: true, ok: false, intent: 'volume', error: 'quick_unsupported' }
+  const refusal = { handled: true, ok: false, intent: 'control', error: 'quick_not_repeated' }
 
   assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
   assert.deepEqual(await hooks.onQuickText('again'), refusal)
   mode = 'show'
+  // Also with light navigation allowed in Show me.
   const show = await hooks.onQuickText('mute')
 
   assert.equal(show.handled && !show.ok && show.error, 'quick_not_allowed')
@@ -556,16 +557,28 @@ test('volume needs no window in front, and "again" repeats only the command just
   // One that breaks, or is still going, is not repeated either.
   works = 'throws'
   await assert.rejects(hooks.onQuickText('unmute'))
-  const broken = await hooks.onQuickText('de novo')
-
-  assert.equal(broken.handled && !broken.ok && broken.error, 'quick_stale_target')
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
   works = true
   const going = hooks.onQuickText('turn it up')
-  const early = await hooks.onQuickText('de novo')
 
-  assert.equal(early.handled && early.ok, false)
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
   await going
-  assert.deepEqual(volume, ['mute', 'mute', 'unmute', 'up'])
-  await hooks.onQuickText('explica esta tela')
-  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  assert.deepEqual(volume.splice(0), ['mute', 'mute', 'unmute', 'up'])
+  // Pausing while one is still going: its late answer is nothing to repeat.
+  const late = hooks.onQuickText('mute')
+
+  await hooks.control('pause')
+  await hooks.control('resume')
+  await late
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  // A message to the conversation, written or sent by voice, takes the place of the command.
+  for (const message of ['explica esta tela', null]) {
+    await hooks.onQuickText('mute')
+    if (message) await hooks.onQuickText(message)
+    else hooks.forget()
+    assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  }
+  for (const words of ['mudo', 'sem som', 'tá sem som', 'mais alto', 'mais baixo'])
+    assert.deepEqual(await hooks.onQuickText(words), { handled: false }, words)
+  assert.deepEqual(volume, ['mute', 'mute', 'mute'])
 })
