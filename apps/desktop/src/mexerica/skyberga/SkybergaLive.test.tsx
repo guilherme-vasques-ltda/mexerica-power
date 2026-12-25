@@ -697,7 +697,9 @@ test('each pause says its reason and that microphone and screen are paused', asy
       hud.text(),
       reason === 'screen_permission'
         ? /Live comes back on its own once you allow it\./
-        : /Live does not come back on its own\./,
+        : reason === 'protected_app' || reason === 'secure_input'
+          ? /Live comes back on its own when you leave here\./
+          : /Live does not come back on its own\./,
       reason,
     )
     // Nothing is shown as live, and there is nothing to mute or interrupt.

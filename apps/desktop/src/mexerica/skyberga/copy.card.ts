@@ -3,7 +3,7 @@
 import type { Locale } from '../../i18n/languages.ts'
 
 // What the request card says, in every app locale (English key). Brazilian Portuguese stays with the
-// other texts of the panel. The names of the modes, Act and Background, are not translated yet.
+// other texts of the panel. The names of the modes are in copy.modes.ts.
 export const CARD_KEYS = [
   'App',
   'Window',

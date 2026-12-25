@@ -1,19 +1,29 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
-import { Loader2 } from 'lucide-react'
 
 import { t } from '../../i18n'
+import { BotMotion } from '../../mexerica/chat/BotMotion'
 import { formatElapsed } from '../agent/panel/voiceDictation'
 
 import { showBotQuestion } from './showBotQuestion'
 import { useBotWork, useTicking } from './useBotWork'
 
+import type { BotMotionState } from '../../mexerica/chat/BotMotion'
 import type { BotWork, Step } from './botWork'
 import type { RefObject } from 'react'
 
+function motionFor(work: BotWork): BotMotionState {
+  if (work.kind === 'asking') return 'asking'
+  if (work.kind === 'waiting') return 'waiting'
+  if (work.kind === 'onboarding') return 'loading'
+  if (work.kind === 'turn' && work.step.kind === 'thinking') return 'thinking'
+
+  return 'working'
+}
+
 function stepText(step: Step): string {
   if (step.kind === 'words') return step.text
-  if (step.kind === 'command') return t('Running: {command}', { command: step.command })
+  if (step.kind === 'command') return t('Working…')
   // A step's title already says what it does ("Context compacting"), as the chat shows it.
   if (step.kind === 'tool') return step.title
 
@@ -54,7 +64,7 @@ function saidText(work: Exclude<BotWork, { kind: 'turn' }>): string {
 /**
  * What the pill says outright, and the name it goes by. A turn's own step is
  * the Bot's business: the chat's own line is where it is said, and the pill
- * only spins — but the step still names it, so it is not left unnamed.
+ * shows only the fruit — but the step still names it, so it is not left unnamed.
  */
 function pillWords(work: BotWork): { text: string; name: string } {
   if (work.kind === 'turn') return { text: '', name: stepText(work.step) }
@@ -114,15 +124,11 @@ export function BotStatusPill({
         type={openWork ? 'button' : undefined}
         onClick={openWork}
         role={openWork ? undefined : 'status'}
-        // Its words name it, so a pill that only spins is not left unnamed.
+        // Its words name it, so a pill with just the fruit is not left unnamed.
         aria-label={name}
         className={pillClass(asking, openWork !== undefined)}
       >
-        {asking || work.kind === 'onboarding' ? (
-          <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden />
-        ) : (
-          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden />
-        )}
+        <BotMotion state={motionFor(work)} />
         {/* Empty for a turn, whose step the chat's own line says: no words, no room. */}
         <span className={clsx('min-w-0 truncate empty:hidden', asking && 'font-medium')}>
           {text}

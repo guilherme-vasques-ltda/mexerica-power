@@ -1,8 +1,9 @@
-import { LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { locale, t } from '../../i18n'
+import { prefersReducedMotion } from '../../lib/motion'
+import { BotMotion, ImagePlaceholder } from '../chat/BotMotion'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import type { ChatImageVisualProgress } from './useChatImageProgress'
@@ -28,12 +29,57 @@ function stageLabel(stage: ChatImageVisualProgress['stage'], editing: boolean) {
   }
 }
 
+/** Keep the last loaded layer behind each incoming preview, even if a frame fails to load. */
+function ImagePreview({ url }: { url?: string }) {
+  const [shown, setShown] = useState<string>()
+  const layers = shown && shown !== url ? [shown, url] : [url]
+
+  return (
+    <div className="relative h-64 overflow-hidden rounded-lg bg-surface-sunken">
+      {!shown && <ImagePlaceholder />}
+      {layers.map(
+        (src) =>
+          src && (
+            <img
+              key={src}
+              className="absolute inset-0 h-full w-full object-contain opacity-0"
+              src={src}
+              alt={t('Partial image preview')}
+              aria-hidden={src !== shown}
+              onLoad={(event) => {
+                const image = event.currentTarget
+
+                image.style.opacity = '1'
+                if (!image.animate || prefersReducedMotion()) {
+                  setShown(src)
+
+                  return
+                }
+                // Cached frames can load before their first paint, skipping a CSS transition.
+                const fade = image.animate([{ opacity: 0 }, { opacity: 1 }], {
+                  duration: 300,
+                  easing: 'ease-out',
+                })
+
+                fade.onfinish = () => {
+                  if (image.isConnected) setShown(src)
+                }
+              }}
+            />
+          ),
+      )}
+    </div>
+  )
+}
+
 export function ChatImageProgress({
   progress,
+  preview = false,
   editing,
   onCancel,
 }: {
   progress: ChatImageVisualProgress | undefined
+  preview?: boolean
   editing: boolean
   onCancel: () => void
 }) {
@@ -47,6 +93,7 @@ export function ChatImageProgress({
   }, [started])
 
   const stage = stageLabel(progress?.stage ?? 'preparing_references', editing)
+  const generating = progress?.stage === 'generating' || progress?.stage === 'rendering_preview'
   const duration = seconds.format(Math.floor(Math.max(elapsed, progress?.elapsedMs ?? 0) / 1000))
 
   return (
@@ -54,9 +101,7 @@ export function ChatImageProgress({
       <ModalBody className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p role="status" className="flex items-center gap-2 text-[14px] font-medium text-main">
-            {progress?.percent === undefined && (
-              <LoaderCircle aria-hidden className="size-3.5 motion-safe:animate-spin" />
-            )}
+            <BotMotion state={generating ? 'generating' : 'loading'} />
             {stage}
           </p>
           <p className="text-[12px] tabular-nums text-tertiary">
@@ -71,12 +116,8 @@ export function ChatImageProgress({
             max={100}
           />
         )}
-        {progress?.previewUrl && (
-          <img
-            className="max-h-64 w-full rounded-lg bg-surface-sunken object-contain"
-            src={progress.previewUrl}
-            alt={t('Partial image preview')}
-          />
+        {(preview || progress?.previewUrl) && (
+          <ImagePreview key={progress?.approvalId} url={progress?.previewUrl} />
         )}
         <p className="text-[12px] text-secondary">
           {t('If you stop after sending, you may still be charged.')}
