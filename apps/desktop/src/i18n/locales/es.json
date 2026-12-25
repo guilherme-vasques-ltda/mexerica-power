@@ -10325,6 +10325,7 @@
   "The Bot can do everything this account allows, including actions added later.": "El Bot puede hacer todo lo que esta cuenta permite, incluidas las acciones que se agreguen después.",
   "The Bot can read titles, states and the latest reply of every conversation in this project in the service, including ones you did not send through it. It works only while nobody else is in the Bot’s chats, and it sends nothing without your confirmation.": "El Bot podrá leer títulos, estados y la última respuesta de todas las conversaciones de este proyecto en el servicio, incluidas las que no enviaste a través de él. Solo funciona mientras nadie más esté en los chats del Bot, y no envía nada sin tu confirmación.",
   "The Bot can see {name}": "El Bot puede ver {name}",
+  "The Bot changed this question. Read it again before you answer.": "El Bot cambió esta pregunta. Léela de nuevo antes de responder.",
   "The Bot changed this suggestion. Check the rules before you answer.": "El Bot cambió esta sugerencia. Revisa las reglas antes de responder.",
   "The Bot comes without any account or key. You connect your own and choose what this Bot may use.": "El Bot viene sin ninguna cuenta ni clave. Conectas las tuyas y eliges qué puede usar este Bot.",
   "The Bot conversation of this step is no longer available.": "La conversación con Bot de este paso ya no está disponible.",

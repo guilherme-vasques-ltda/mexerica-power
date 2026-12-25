@@ -10325,6 +10325,7 @@
   "The Bot can do everything this account allows, including actions added later.": "Bot ikatu ojapo opa mba’e ko cuenta omoneĩva, avei umi acción oñembojoapýtava upéi.",
   "The Bot can read titles, states and the latest reply of every conversation in this project in the service, including ones you did not send through it. It works only while nobody else is in the Bot’s chats, and it sends nothing without your confirmation.": "Pe Bot ikatu omoñe’ẽ título, estado ha ñembohovái ipyahuvéva opaite ñomongeta ko tembiaporãme servicio-pe, umíva apytépe umi neremondoiva’ekue hese rupive. Omba’apo avave noĩri aja añoite umi Bot ñe’ẽñemi, ha nomondói mba’eve ne moañete’ỹre.",
   "The Bot can see {name}": "Pe Bot ikatu ohecha {name}.",
+  "The Bot changed this question. Read it again before you answer.": "Bot omoambue ko porandu. Emoñe'ẽ jey embohovái mboyve.",
   "The Bot changed this suggestion. Check the rules before you answer.": "Bot omoambue ko ñe’ẽme’ẽ. Ehecha umi tembiapoukapy embohovái mboyve.",
   "The Bot comes without any account or key. You connect your own and choose what this Bot may use.": "Bot ou cuenta ha clave’ỹre. Nde rembojoaju ne mba’éva ha reiporavo mba’épa ikatu oipuru ko Bot.",
   "The Bot conversation of this step is no longer available.": "Ko paso Bot ñomongeta ndaipotavéima.",

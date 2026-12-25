@@ -10325,6 +10325,7 @@
   "The Bot can do everything this account allows, including actions added later.": "Bot може робити все, що дозволяє цей обліковий запис, зокрема дії, додані пізніше.",
   "The Bot can read titles, states and the latest reply of every conversation in this project in the service, including ones you did not send through it. It works only while nobody else is in the Bot’s chats, and it sends nothing without your confirmation.": "Bot може читати заголовки, стани та останню відповідь кожної розмови в цьому проекті в службі, включно з тими, які ви не надсилали через нього. Він працює лише тоді, коли в чатах Bot ніхто інший, і нічого не надсилає без вашого підтвердження.",
   "The Bot can see {name}": "Bot може бачити {name}",
+  "The Bot changed this question. Read it again before you answer.": "Bot змінив це питання. Прочитайте його ще раз, перш ніж відповісти.",
   "The Bot changed this suggestion. Check the rules before you answer.": "Бот змінив цю пропозицію. Перевірте правила, перш ніж відповісти.",
   "The Bot comes without any account or key. You connect your own and choose what this Bot may use.": "Бот не містить жодного облікового запису чи ключа. Ви підключаєте свої та обираєте, що може використовувати цей бот.",
   "The Bot conversation of this step is no longer available.": "Розмова з Bot для цього кроку більше недоступна.",
