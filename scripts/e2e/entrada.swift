@@ -13,7 +13,7 @@ if modo == "janelas" {
     exit(0)
 }
 if modo == "ouvir" {
-    let kinds: [CGEventType] = [.flagsChanged, .leftMouseDown, .leftMouseUp, .leftMouseDragged, .keyDown]
+    let kinds: [CGEventType] = [.flagsChanged, .leftMouseDown, .leftMouseUp, .leftMouseDragged, .keyDown, .scrollWheel]
     let mask = kinds.reduce(CGEventMask(0)) { $0 | (CGEventMask(1) << $1.rawValue) }
     let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .tailAppendEventTap, options: .listenOnly, eventsOfInterest: mask, callback: { _, t, e, _ in
         print("ouvido tipo=\(t.rawValue) pid=\(e.getIntegerValueField(.eventSourceUnixProcessID)) estado=\(e.getIntegerValueField(.eventSourceStateID)) teclas=\(String(e.flags.rawValue, radix: 16)) em=\(Int(e.location.x)),\(Int(e.location.y))")

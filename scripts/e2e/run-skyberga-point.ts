@@ -400,61 +400,55 @@ try {
   await createBot(page)
   await page.evaluate(() => (window as unknown as { mexericaSkyberga: { settings: { update: (p: object) => Promise<unknown> } } }).mexericaSkyberga.settings.update({ enabled: true }))
   await openSkyberga(page)
-  let panel = await openPanel(cdp)
+  const panel = await openPanel(cdp)
   aberto = panel
   say(`idiomas: app ${await page.evaluate(() => document.documentElement.lang)}, painel ${await panel.evaluate<string>('document.documentElement.lang')}`)
-  await parte('exemplo na primeira vez', async () => {
-    await sobreABarra(panel); await dorme(600)
-    const a = await ajuda(panel)
-    await foto('primeira-vez')
-    nota('exemplo na primeira vez', a?.tipo === 'lesson', a)
-    if (a?.tipo !== 'lesson') return
-    await clicaNaAjuda(panel, 'first'); await dorme(800)
-    const b = await ajuda(panel)
-    await foto('depois-do-entendi')
-    nota('depois de Entendi fica so a frase', b?.tipo === 'how', b)
+  const longa = join(root, 'longa.txt')
+  writeFileSync(longa, Array.from({ length: 6000 }, (_, i) => `linha ${i + 1} da nota de teste`).join('\n'))
+  execFileSync('open', ['-a', 'TextEdit', longa]); await dorme(4_000)
+  const rolagens = () => ouvidas.filter((l) => /tipo=22 /.test(l)).length
+  const barra = () => panel.evaluate<string>("document.querySelector('[data-skyberga-bar]')?.innerText ?? ''")
+  const escreve = async (texto: string) => {
+    const c = "[...document.querySelectorAll('input')].find((i) => /Mensagem para o Skyberga|Message to Skyberga/.test(i.ariaLabel ?? i.getAttribute('aria-label') ?? ''))"
+    if (!(await panel.evaluate<boolean>(`!!${c}`))) { await sobreABarra(panel); await dorme(800) }
+    const achou = await panel.evaluate<boolean>(`(() => { const i = ${c}; if (!i) return false; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(texto)}); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()`)
+    await dorme(120)
+    const foi = await panel.evaluate<boolean>("(() => { const b = [...document.querySelectorAll('button')].find((b) => /^(Enviar|Send)$/.test(b.getAttribute('aria-label') ?? '') && !b.disabled); b?.click(); return !!b })()")
+    if (!achou || !foi) say(`escrever: campo ${achou}, enviar ${foi}, painel ${(await textOf(panel)).slice(0, 400)}`)
+  }
+  const ritmo = async (ms: number) => { const antes = rolagens(); await dorme(ms); return rolagens() - antes }
+  await permiteOMac(); execFileSync('open', ['-a', 'TextEdit']); await dorme(1_500)
+  { const { x, y } = alvo('TextEdit'); await faz(`mover ${x} ${y}`) }
+  say(`estado inicial ${JSON.stringify(await estado(page)).slice(0, 400)}`)
+  await foto('antes-de-rolar')
+  await parte('rolar ate falar pare', async () => {
+    await escreve('continua rolando até eu falar pare')
+    const comecou = await espera(10_000, () => rolagens() > 0)
+    const normal = await ritmo(8_000)
+    await foto('rolando')
+    nota('rola sozinho', comecou >= 0 && normal > 2, { comecou, em8s: normal, barra: await barra(), estado: (await estado(page))?.state })
+    await escreve('mais rápido'); await escreve('mais rápido')
+    await dorme(1_500)
+    const rapido = await ritmo(8_000)
+    nota('mais rapido', rapido > 0, { em8s: rapido, barra: await barra() })
+    await escreve('pare')
+    const t = Date.now(); let ultimo = rolagens(); let quando = 0
+    while (Date.now() - t < 4_000) { await dorme(20); if (rolagens() !== ultimo) { ultimo = rolagens(); quando = Date.now() - t } }
+    const depois = await ritmo(3_000)
+    await foto('parado')
+    const s = await estado(page)
+    nota('pare encerra e nao deixa pausado', depois === 0 && s?.state === 'idle', { ultimaRolagemMs: quando, depois, estado: s?.state, modo: s?.mode, barra: await barra() })
   })
-  execFileSync('open', ['-a', 'TextEdit', nota1]); await dorme(4_000)
-  say(`estado inicial ${JSON.stringify(await estado(page)).slice(0, 500)}`)
-  await parte('teclas e clique', () => gesto(page, panel, 'teclas e clique', 'clique'))
-  await parte('teclas e arraste', () => gesto(page, panel, 'teclas e arraste', 'arraste'))
-  await parte('botao Apontar e clique', () => gesto(page, panel, 'botao Apontar e clique', 'botao'))
-  await parte('botao Apontar e Esc', () => gesto(page, panel, 'botao Apontar e Esc', 'esc'))
-  await parte('teclas e clique, enviar', () => gesto(page, panel, 'teclas e clique, enviar', 'clique', 'envia', stack))
+  await parte('fim da pagina', async () => {
+    writeFileSync(longa.replace('longa', 'curta'), Array.from({ length: 90 }, (_, i) => `linha ${i + 1}`).join('\n'))
+    execFileSync('open', ['-a', 'TextEdit', longa.replace('longa', 'curta')]); await dorme(3_000)
+    await escreve('keep scrolling until I say stop')
+    const comecou = await espera(10_000, async () => /Rolando|Scrolling/.test(await barra()))
+    const acabou = await espera(60_000, async () => !/Rolando|Scrolling/.test(await barra()))
+    await foto('fim-da-pagina')
+    nota('para sozinho no fim da pagina', comecou >= 0 && acabou >= 0 && (await ritmo(3_000)) === 0, { comecou, acabou, estado: (await estado(page))?.state, barra: await barra() })
+  })
   aberto = null; panel.close()
-  await parte('fechar e reabrir', async () => {
-    panel = await reabre()
-    await sobreABarra(panel); await dorme(600)
-    const a = await ajuda(panel)
-    await foto('reaberto')
-    nota('o exemplo nao se repete ao reabrir', a?.tipo === 'how', a)
-    await gesto(page, panel, 'reaberto, teclas e clique', 'clique')
-    aberto = null; panel.close()
-  })
-  for (const [servico, tipo] of [['kTCCServiceScreenCapture', 'screen'], ['kTCCServiceAccessibility', 'accessibility']])
-    await parte(`sem ${tipo}`, async () => {
-      permissao(servico, false)
-      panel = await reabre()
-      await dorme(2_500)
-      await sobreABarra(panel)
-      const demora = await espera(20_000, async () => (await ajuda(panel))?.tipo === tipo)
-      const a = await ajuda(panel)
-      say(`permissao gravada: ${execFileSync('sudo', ['sqlite3', TCC, "SELECT service, auth_value FROM access WHERE client='computer.mexerica.desktop'"], { encoding: 'utf8' }).replace(/\n/g, ' ')}`)
-      say(`motivo depois de ${demora} ms`)
-      await foto(`sem-${tipo}`)
-      nota(`sem ${tipo}, a barra diz o motivo`, a?.tipo === tipo, a)
-      if (a?.tipo === tipo) {
-        ouvidas.length = 0
-        const clicou = await clicaNaAjuda(panel, 'last')
-        const abriu = await espera(15_000, () => janelas().some(({ app }) => /System Settings|Ajustes/.test(app)))
-        await dorme(3_000)
-        await foto(`sem-${tipo}-ajustes`)
-        nota(`sem ${tipo}, o botao abre os Ajustes`, abriu >= 0, { abriu, clicou, cliques: ouvidas.filter((l) => / ?tipo=(1|2) /.test(l)).length, vivo: spawnSync('pgrep', ['-lf', 'System Settings|universalAccessAuthWarn']).stdout.toString().slice(0, 300), ajuda: await ajuda(panel), janelas: janelas().map(({ app, layer }) => `${app}:${layer}`) })
-      }
-      spawnSync('pkill', ['-x', 'System Settings'])
-      permissao(servico, true)
-      aberto = null; panel.close()
-    })
 } catch (error) {
   console.error(error)
   shot('failure')
