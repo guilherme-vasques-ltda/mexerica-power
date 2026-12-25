@@ -1,0 +1,196 @@
+// Pointing at something on the screen, from the held keys or from the Point button of the bar. It
+// always ends with the item taken or with the reason it was not, and a way out of that reason.
+import { existsSync, writeFileSync } from 'node:fs'
+
+import type { PointHelp, PointProblem } from '../../../../../../packages/skyberga/src/bar.ts'
+import type { MacPermission, MacPermissions } from '../../mac-permissions.ts'
+import type { InputGuardOptions } from './input-guard.ts'
+import type { PointAim } from './pointing-wire.ts'
+import type { SkybergaSessionController } from './session-controller.ts'
+import type { Sample } from './surface-look.ts'
+
+type Guard = {
+  aim: () => Promise<boolean>
+  recover: () => Promise<boolean>
+  health: () => { secureInput: boolean; tapActive: boolean }
+}
+type Options = {
+  controller: Pick<
+    SkybergaSessionController,
+    'beginPointing' | 'leavePointing' | 'capturePointing' | 'setPointDragRegion' | 'grant'
+  >
+  state: () => string | undefined
+  guard: () => Guard | undefined
+  /** What macOS already allows, and its own screen to allow it. */
+  permissions: () => Promise<MacPermissions>
+  ask: (permission: MacPermission) => void
+  surface: () => Pick<Sample, 'windowFrame'> | null
+  own: () => boolean
+  /** Whether the window in front may be looked at. */
+  allowed: () => boolean
+  /** The file that says the example was already shown. */
+  seen: string
+  changed: () => void
+}
+
+/** The window the person clicked may still be coming to the front. */
+const FRONT_MS = 1_000
+/** The button waits this long for a click, so a forgotten one does not take a later click. */
+const AIM_MS = 30_000
+const WATCH_MS = 1_500
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+export function createPointing(options: Options) {
+  const { controller, guard, state, changed } = options
+  let problem: PointProblem | null = null
+  let lesson = false
+  let aiming: ReturnType<typeof setTimeout> | undefined
+  let watching: ReturnType<typeof setInterval> | undefined
+
+  function say(next: PointProblem | null) {
+    clearTimeout(aiming)
+    if (next === problem) return
+    problem = next
+    changed()
+  }
+
+  async function missing(): Promise<MacPermission | null> {
+    const granted = await options.permissions()
+
+    if (!granted) return null
+
+    return !granted.accessibility ? 'accessibility' : !granted.screen ? 'screen' : null
+  }
+
+  async function why(): Promise<PointProblem> {
+    const absent = await missing()
+
+    if (absent) return absent
+    if (guard()?.health().secureInput) return 'password'
+    if (options.own()) return 'own_app'
+
+    return options.surface() && !options.allowed() ? 'protected' : 'failed'
+  }
+
+  async function fail() {
+    const reason = await why()
+
+    controller.leavePointing()
+    say(reason)
+  }
+
+  function begin(): boolean {
+    controller.beginPointing()
+    if (state() === 'pointing') {
+      say(null)
+
+      return true
+    }
+    void why().then(say)
+
+    return false
+  }
+
+  async function front(aim: PointAim) {
+    const x = 'width' in aim ? aim.x + aim.width / 2 : aim.x
+    const y = 'width' in aim ? aim.y + aim.height / 2 : aim.y
+    const until = Date.now() + FRONT_MS
+
+    while (Date.now() < until && state() === 'pointing') {
+      const frame = options.surface()?.windowFrame
+
+      if (
+        frame &&
+        x >= frame.x &&
+        y >= frame.y &&
+        x < frame.x + frame.width &&
+        y < frame.y + frame.height
+      )
+        return
+      await wait(60)
+    }
+  }
+
+  async function take(aim?: PointAim) {
+    clearTimeout(aiming)
+    if (state() !== 'pointing') return
+    if (aim) await front(aim)
+    if (await controller.capturePointing({ aim })) {
+      say(null)
+      learned()
+    } else if (state() === 'pointing') await fail()
+  }
+
+  const onPointing: InputGuardOptions['onPointing'] = (gesture, _scope, aim) => {
+    if (gesture === 'begin') begin()
+    else if (gesture === 'cancel') {
+      clearTimeout(aiming)
+      controller.leavePointing()
+    } else if (gesture === 'drag') {
+      const grant = controller.grant()
+
+      if (grant && aim) controller.setPointDragRegion(grant, aim)
+    } else void take(aim)
+  }
+
+  async function start() {
+    const absent = await missing()
+
+    if (absent) return say(absent)
+    if (!begin()) return
+    if (!(await guard()?.aim())) return fail()
+    aiming = setTimeout(() => controller.leavePointing(), AIM_MS)
+  }
+
+  function learned() {
+    if (!lesson) return
+    lesson = false
+    changed()
+  }
+
+  /** The keys start to be heard as soon as macOS allows it, without closing the session. */
+  async function watch() {
+    const mine = watching
+    const absent = await missing()
+
+    if (mine !== watching) return
+    if (absent) return say(absent)
+    if (guard()?.health().tapActive === false) void guard()?.recover()
+    if (problem === 'accessibility' || problem === 'screen') say(null)
+    clearInterval(watching)
+  }
+
+  return {
+    onPointing,
+    help: (): PointHelp => ({ problem, lesson }),
+    ask(act: 'start' | 'fix' | 'seen') {
+      if (act === 'seen') {
+        learned()
+        say(null)
+      } else if (act === 'fix' && (problem === 'accessibility' || problem === 'screen'))
+        options.ask(problem)
+      else void start()
+
+      return null
+    },
+    /** A session opened: says at once what is missing, and shows the example the first time. */
+    open() {
+      clearInterval(watching)
+      watching = setInterval(() => void watch(), WATCH_MS)
+      watching.unref()
+      void watch()
+      problem = null
+      lesson = !existsSync(options.seen)
+      if (lesson) writeFileSync(options.seen, '', { mode: 0o600 })
+      changed()
+    },
+    close() {
+      clearInterval(watching)
+      clearTimeout(aiming)
+      problem = null
+      lesson = false
+    },
+  }
+}
+
+export type Pointer = Pick<ReturnType<typeof createPointing>, 'help' | 'ask'>

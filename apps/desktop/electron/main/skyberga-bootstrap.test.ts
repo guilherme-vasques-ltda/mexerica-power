@@ -84,6 +84,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   const screens = new EventEmitter()
 
   stub('electron', {
+    shell: {},
     protocol,
     net: {},
     app: { getPath: () => root },
@@ -153,7 +154,10 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   stub('./local-runtime/cua-stream.ts', {
     cuaDriverConfig: () => ({ releaseInputOnInterrupt: () => {} }),
   })
-  stub('./local-runtime/mac-screen-app.ts', { computerGate: () => () => true })
+  stub('./local-runtime/mac-screen-app.ts', {
+    computerGate: () => () => true,
+    askAccessibility: () => {},
+  })
   stub('./local-runtime/computer-access.ts', { onComputerAccessRevoked: () => () => {} })
   stub('../window-raise.ts', { raiseWindow: () => {} })
   stub('./skyberga/live/live-provider.ts', {

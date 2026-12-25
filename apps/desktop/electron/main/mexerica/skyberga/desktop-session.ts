@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint max-lines: ["error", 335] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
-import { app, clipboard } from 'electron'
+import { app, clipboard, screen } from 'electron'
 import { call } from '../../../atlas/client.ts'
 import { keychainFor } from '../../../auth/token-store.ts'
 import { browsersAllowedHere } from '../../../mexerica/cua-policy.ts'
@@ -35,6 +35,7 @@ import { createChromeHold } from './chrome-hold.ts'
 import { createCaptureAdapter, createLiveCapture } from './capture-adapter.ts'
 import { createCropDelivery } from './crop-delivery.ts'
 import { createSingleCapture } from './point-capture.ts'
+import { desktopPointing } from './pointing-host.ts'
 import { sameGrant } from './safety-gate.ts'
 import { createSessionInk } from './session-ink.ts'
 import { createOcrAdapter } from './ocr-adapter.ts'
@@ -229,6 +230,7 @@ export function createDesktopSession(state: PanelState) {
       live = grant
     },
     deferGuard: true,
+    onPointing: (...gesture) => pointing.onPointing(...gesture),
     launchGuard: (options) =>
       startSkybergaInputGuard(guardPath, join(root, 'cua-permission'), attach(options)),
     releaseInputOnInterrupt: driverConfig.releaseInputOnInterrupt,
@@ -258,6 +260,7 @@ export function createDesktopSession(state: PanelState) {
       currentGrant: () => live,
       locate: driver.locate,
       metadata: driver.metadata,
+      cursor: () => screen.getCursorScreenPoint(),
       checkCapture: (grant) => runtime.checkCapture(grant),
       capture,
     }),
@@ -281,6 +284,8 @@ export function createDesktopSession(state: PanelState) {
     modeChosen: (mode) => prefs.rememberMode(account(), mode),
   })
   const { controller } = runtime
+  const changed = () => state.barMoved?.()
+  const pointing = desktopPointing({ runtime, driver, live: () => live, dir, root, changed })
   const work = createWork(controller)
   const hold = createHold(controller, work)
   const chrome = createChromeHold(call, controller)
@@ -290,6 +295,7 @@ export function createDesktopSession(state: PanelState) {
 
   return {
     ink,
+    pointing,
     runtime,
     crops,
     controller,
