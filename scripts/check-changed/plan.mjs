@@ -130,6 +130,7 @@ export function planSteps(files, { fix = false } = {}) {
     steps.push({
       name: 'related tests',
       tells: true,
+      last: true,
       command: ['node', 'scripts/check-changed/related-tests.mjs', ...tested],
       hint: 'Was it already failing? bun run on:main <folder> <command…> runs it without your change.',
     })

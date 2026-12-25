@@ -50,10 +50,13 @@ async function runSteps(steps, fix) {
   // Fixers write files, so they finish before anything reads them.
   const writes = steps.filter((step) => fix && /^(?:lint|format)/u.test(step.name))
 
+  const last = steps.filter((step) => step.last)
+  const rest = steps.filter((step) => !writes.includes(step) && !step.last)
+
   for (const step of writes) settle(await run(step))
-  await Promise.all(
-    steps.filter((step) => !writes.includes(step)).map((step) => run(step).then(settle)),
-  )
+  await Promise.all(rest.map((step) => run(step).then(settle)))
+  // Timing-sensitive tests get the machine to themselves.
+  for (const step of last) settle(await run(step))
 
   return results.filter((result) => result.code).map((result) => result.name)
 }

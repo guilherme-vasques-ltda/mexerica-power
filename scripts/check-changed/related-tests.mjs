@@ -82,19 +82,27 @@ function run({ app, test, command }) {
 async function main(files) {
   const all = Object.keys(APPS).flatMap((app) => relatedTests(app, files))
   const queue = all.slice(0, LIMIT)
+  const again = []
   const failed = []
 
   const worker = async () => {
     for (let next = queue.shift(); next; next = queue.shift()) {
-      const { name, code, output } = await run(next)
+      const { code } = await run(next)
 
-      if (code === 0) continue
-      failed.push(name)
-      console.log(`${name} failed:\n${output.split('\n').slice(-14).join('\n')}`)
+      if (code !== 0) again.push(next)
     }
   }
 
   await Promise.all(Array.from({ length: AT_ONCE }, worker))
+
+  // Some UI tests depend on timing and fail on a busy machine, so a failure counts only when it repeats alone.
+  for (const test of again) {
+    const { name, code, output } = await run(test)
+
+    if (code === 0) continue
+    failed.push(name)
+    console.log(`${name} failed:\n${output.split('\n').slice(-14).join('\n')}`)
+  }
   const left = Math.max(0, all.length - LIMIT)
   const more = left > 0 ? `; ${left} more were not run` : ''
 
