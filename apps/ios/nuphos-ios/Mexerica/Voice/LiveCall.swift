@@ -28,6 +28,9 @@ final class LiveCall: Identifiable {
     /// The person has yet to say whether this Gemini call may reach their Bot; the screen asks once.
     private(set) var asksBot = false
 
+    /// The voice for the next call, and what of this one is kept.
+    let voices: LiveCallVoices
+
     private let token: String
     private let userID: String?
     private let silenceSeconds: Int?
@@ -67,6 +70,8 @@ final class LiveCall: Identifiable {
         self.provider = provider
         self.userID = userID
         self.silenceSeconds = silenceSeconds
+        voices = LiveCallVoices(botId: carPlayAttempt == nil && botSettings != nil ? chat.sessionId : nil, teamId: chat.teamId,
+                                token: token, provider: provider, userID: userID)
     }
 
     var shown: Shown {
@@ -109,6 +114,8 @@ final class LiveCall: Identifiable {
         guard takesAnswers, state.phase == .live else { return }
         send(LiveCallAppMessage.answer(card: card, allow: allow))
     }
+
+    func setPace(_ value: String) { apply(state.askPace(value)) }
 
     // MARK: Opening and closing
 
@@ -374,11 +381,11 @@ final class LiveCall: Identifiable {
                 }
                 // A message this app does not know is ignored: a newer server may say more.
                 guard let parsed = LiveCallServerMessage.parse(text) else { continue }
-                if case .ready(let maxCallSeconds, _) = parsed {
+                if case .ready(let maxCallSeconds, _, let pace) = parsed {
                     guard !readyReceived, !state.ended else { continue }
                     readyReceived = true
                     openingAudio = LiveCallOpeningBuffer()
-                    tasks.append(Task { await finishOpening(maxCallSeconds: maxCallSeconds) })
+                    tasks.append(Task { await finishOpening(maxCallSeconds: maxCallSeconds, pace: pace) })
                     continue
                 }
                 packet = .control(parsed)
@@ -398,7 +405,7 @@ final class LiveCall: Identifiable {
         }
     }
 
-    private func finishOpening(maxCallSeconds: Int) async {
+    private func finishOpening(maxCallSeconds: Int, pace: String?) async {
         guard !state.ended, !Task.isCancelled else { return }
         carPlayAttempt?.advance(.audio)
         do {
@@ -414,7 +421,7 @@ final class LiveCall: Identifiable {
         }
         guard !state.ended, !Task.isCancelled else { return }
         guard await startAudio(), !state.ended, !Task.isCancelled else { return }
-        state.audioStarted(maxCallSeconds: maxCallSeconds)
+        state.audioStarted(maxCallSeconds: maxCallSeconds, pace: pace)
         carPlayAttempt?.advance(.live)
         if muted { send(LiveCallAppMessage.mute(true)) }
         while !state.ended, !Task.isCancelled {
@@ -452,6 +459,9 @@ final class LiveCall: Identifiable {
             switch message {
             case .card, .cardState: onCard?(message)
             default: break
+            }
+            if case .pace(let value, true) = message, state.pace?.current == value, state.pace?.asked == nil {
+                Task { [voices] in await voices.keepPace(value) }
             }
         case .audio(let pcm):
             let attempt = carPlayAttempt

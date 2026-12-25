@@ -35,6 +35,22 @@ test('MCP query readiness is additive and independent of the Composio flag', asy
   expect(await read(true)).toEqual({})
 })
 
+test('the Mintlify search is announced only while its switch is on', async () => {
+  const read = async (mexericaMcpMintlifySearch?: boolean) =>
+    (
+      await createComposioCatalogRoutes({
+        mexericaComposioCatalog: false,
+        composio: {},
+        outbound: { allowPrivateHosts: false },
+        mexericaMcpMintlifySearch,
+      }).request('/capabilities', { headers: { Authorization: 'Bearer fixture-session' } })
+    ).json()
+
+  expect(await read(true)).toEqual({ mcpQueryProfiles: ['mintlify_search'] })
+  expect(await read(false)).toEqual({})
+  expect(await read()).toEqual({})
+})
+
 test('personal key capability is additive, omits config IDs and stays absent by default', async () => {
   const previous = config.agent.publicBackendUrl
   const flags = { mexericaComposioCatalog: true, composio: { apiKey: 'fixture' } }

@@ -1,10 +1,14 @@
 import type { ToolRisk } from '../mexerica/outside-signals/tool-risk'
 
+export type MintlifySearchState = 'ready' | 'header' | 'address' | 'off'
+
 export type TeamMcpServer = {
   id: string
   name: string
   url: string
   headers: string[]
+  /** Only at Mintlify's address: ready, or what keeps Bots from searching. */
+  mintlifySearch?: MintlifySearchState
   createdAt: string
   updatedAt: string
 }
