@@ -82,7 +82,7 @@ final class VoiceOffer {
         case .provider(let provider): return provider
         case .device: return VoiceToTextChoice.device
         case .unconfirmed:
-            throw Whisper.Failure(errorDescription: String(localized: "Could not reach the voice provider. Try again."))
+            throw Whisper.Failure(errorDescription: String(localized: "Could not reach the voice provider. Try again."), canRetry: true)
         case .lost:
             throw Whisper.Failure(errorDescription: String(localized: "The voice key you chose is not working. Change it in Settings > Voice."))
         }
