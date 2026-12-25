@@ -74,6 +74,11 @@ export function CheckResult({
           <Line ok={false}>{t('The provider turned down this key.')}</Line>
         )}
         {failure?.reason === 'api' && <Line ok={false}>{wrongApi}</Line>}
+        {failure?.reason === 'unconfirmed' && (
+          <Line ok={false}>
+            {t('{provider} could not run the test. Try again later.', { provider: check.host })}
+          </Line>
+        )}
         {!failure && <Line ok>{t('Key accepted')}</Line>}
         {models && (
           <Line ok={models.answered === models.total}>

@@ -64,7 +64,12 @@ export function EC2InstancesView({
     ]
   }
 
-  const filtered = applyFilter(items, filter, (i) => `${i.instanceId} ${i.tags.Name ?? ''}`)
+  const filtered = applyFilter(
+    items,
+    filter,
+    (i) =>
+      `${i.instanceId} ${i.tags.Name ?? ''} ${i.publicIp ?? ''} ${i.privateIp ?? ''} ${i.instanceType} ${i.availabilityZone} ${i.state}`,
+  )
 
   useEffect(() => {
     onCount(filtered.length)

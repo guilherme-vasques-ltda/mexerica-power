@@ -68,6 +68,7 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
       ...(route.model ? { model: route.model } : {}),
       ...(route.effort ? { effort: route.effort } : {}),
       requestId: step.key,
+      ...(doc.stopPoints ? { stopPoints: doc.stopPoints } : {}),
     },
   )
 
