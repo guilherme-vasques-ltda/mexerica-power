@@ -32,6 +32,10 @@ export function captainFace(avatar: z.infer<typeof captain>['avatar']) {
     face: { emoji, ...(background && /^#[\da-f]{6}$/iu.test(background) && { background }) },
   }
 }
+export const captainPage = z.object({
+  items: z.array(captain).max(100),
+  cursor: capyCursor.nullable(),
+})
 export const crewThread = thread.extend({
   title: z.string().nullable(),
   captain: z.object({ jamId: capyId }).optional(),

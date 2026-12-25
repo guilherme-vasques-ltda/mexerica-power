@@ -66,6 +66,9 @@ export function useBindDialogEffects(st: BindState, open: boolean, teamId: strin
     if (provider === 'aws' || provider === 'tailscale') setAwsOidc(null)
     if (provider === 'gcp') setGcpWif(null)
     if (provider === 'tencent') setTencentOidc(null)
+    if (provider === 'aliyun') st.setAliyunOidc(null)
+    if (provider === 'volcengine') st.setVolcengineOidc(null)
+    if (provider === 'huawei') st.setHuaweiOidc(null)
   })
 
   useSetupDetails(

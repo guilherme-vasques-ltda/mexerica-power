@@ -422,7 +422,6 @@ export async function runTurn(
         turnId: head.id,
         lastTurnText: head.renderedText,
         turnStartedAt,
-        scheduledTriggerId,
         source,
       })
 

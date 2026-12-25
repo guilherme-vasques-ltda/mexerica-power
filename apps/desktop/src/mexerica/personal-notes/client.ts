@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { queryClient } from '../../lib/query/client'
+import { NOW, queryClient } from '../../lib/query/client'
 
 import { newOpId } from './saver'
 
@@ -50,10 +50,10 @@ export function writable(scope: NotesScope): boolean {
 async function confirmWritable(scope: NotesScope): Promise<boolean> {
   if (writable(scope)) return true
   try {
-    const access = await queryClient.fetchQuery({ ...notesCapabilityQuery(scope), staleTime: 0 })
+    const access = await queryClient.fetchQuery({ ...notesCapabilityQuery(scope), ...NOW })
 
     if (access == null) return false
-    await queryClient.fetchQuery({ ...notesListQuery(scope), staleTime: 0 })
+    await queryClient.fetchQuery({ ...notesListQuery(scope), ...NOW })
   } catch {
     return false
   }

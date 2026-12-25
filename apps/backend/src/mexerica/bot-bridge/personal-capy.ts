@@ -4,7 +4,7 @@ import { db, mongo } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
 import { stripInvisibleChars } from '../invisible-chars'
-import { redact, REMOVED } from '../plugins/redact'
+import { REMOVED } from '../plugins/redact'
 import { CAPY_END } from '../plugins/rest-capy-captains'
 
 import { AgentApiError, readCapy, sendCapy } from './agent-clients'
@@ -12,23 +12,24 @@ import { personalCapyAccount } from './agents'
 import {
   thread,
   captain,
-  captainFace,
+  captainPage,
   crewThread,
   child,
   message,
-  capyCursor,
   capyEvent,
   capySubagentCursor,
 } from './personal-capy-schema'
+import { capyLost, capyView } from './personal-capy-view'
 import { member } from './store'
 
 import type { operation } from './operations'
 import type { Scope } from './store'
 import type { ClientSession } from 'mongodb'
 
-const lost = () => new AppError(409, 'agent_unauthorized', 'Acesso ao Capy indisponível.')
-
-type PersonalCapyOp = Extract<z.infer<typeof operation>, { kind: `capy-${string}` }>
+type PersonalCapyOp = Exclude<
+  Extract<z.infer<typeof operation>, { kind: `capy-${string}` }>,
+  { kind: 'capy-tree' | 'capy-sources' | 'capy-link' }
+>
 
 type Connection = { revision: string; open: () => string }
 
@@ -74,18 +75,18 @@ export async function readPersonalCapy(
 
   if (!account) {
     if (op.kind === 'capy-captains' && !op.revision) return { connected: false as const }
-    throw lost()
+    throw capyLost()
   }
 
-  if (op.revision !== undefined && op.revision !== account.revision) throw lost()
-  if (op.kind === 'capy-captains' && op.pinned?.length && !op.revision) throw lost()
+  if (op.revision !== undefined && op.revision !== account.revision) throw capyLost()
+  if (op.kind === 'capy-captains' && op.pinned?.length && !op.revision) throw capyLost()
   const reauthorize = async () => {
-    if ((await authorize())?.revision !== account.revision) throw lost()
+    if ((await authorize())?.revision !== account.revision) throw capyLost()
   }
   const data = await capyRead(op, account.open(), get, send, reauthorize).catch(
     (error: unknown) => {
       if (error instanceof AgentApiError && (error.kind === 'unauthorized' || error.status === 404))
-        throw lost()
+        throw capyLost()
       throw error
     },
   )
@@ -104,50 +105,18 @@ async function capyRead(
   send: typeof sendCapy,
   reauthorize: () => Promise<void>,
 ) {
-  const secret = /capy_[A-Za-z0-9_-]{43,}/gu
-  const filterText = (value: string) => redact(value, key).replace(secret, REMOVED)
-  const display = (value: string, limit: number) =>
-    filterText(value).replace(/\s+/gu, ' ').trim().slice(0, limit)
-  const opaque = (value: string) => {
-    if (value.includes(key) || value.replace(secret, REMOVED) !== value) throw lost()
-
-    return value
-  }
-  const show = (raw: z.infer<typeof captain>) => ({
-    id: opaque(raw.id),
-    name: display(raw.name, 80),
-    description: display(raw.description ?? '', 140),
-    status: raw.status,
-    projectId: raw.projectId === null ? null : opaque(raw.projectId),
-    ...captainFace(raw.avatar),
-  })
-  const live = (raw: z.infer<typeof thread>) => !raw.archived && raw.status !== 'archived'
+  const { secret, filterText, display, opaque, show, live, readCaptain } = capyView(key, get)
 
   if (op.kind === 'capy-captains') {
     const query = new URLSearchParams({ limit: '100' })
 
     if (op.cursor) query.set('cursor', opaque(op.cursor))
-    const page = z
-      .object({ items: z.array(captain).max(100), cursor: capyCursor.nullable() })
-      .parse(await get(`/captains?${query.toString()}`, key))
-    const chosen = await Promise.all(
-      [...new Set(op.pinned ?? [])].map(async (id) => {
-        try {
-          const row = captain.parse(await get(`/captains/${opaque(id)}`, key))
-
-          if (row.id !== id) throw lost()
-
-          return live(row) ? [show(row)] : []
-        } catch (error) {
-          if (error instanceof AgentApiError && error.status === 404) return []
-          throw error
-        }
-      }),
-    )
+    const page = captainPage.parse(await get(`/captains?${query.toString()}`, key))
+    const chosen = await Promise.all([...new Set(op.pinned ?? [])].map(readCaptain))
 
     return {
       items: page.items.filter(live).map(show),
-      chosen: chosen.flat(),
+      chosen: chosen.flatMap((row) => (row ? [show(row)] : [])),
       cursor: page.cursor && opaque(page.cursor),
     }
   }
@@ -166,7 +135,7 @@ async function capyRead(
       !live(root) ||
       !live(current)
     )
-      throw lost()
+      throw capyLost()
 
     return root
   }
@@ -264,11 +233,11 @@ async function capyRead(
   }
   const frontId = opaque(op.thread)
   const requireFront = async () => {
-    if (!(await crew()).some((front) => front.id === frontId)) throw lost()
+    if (!(await crew()).some((front) => front.id === frontId)) throw capyLost()
     const current = crewThread.parse(await get(`/threads/${frontId}`, key))
 
     if (current.id !== frontId || !matchesCrew(current) || current.captain?.jamId !== id)
-      throw lost()
+      throw capyLost()
   }
 
   await requireFront()
@@ -280,7 +249,7 @@ async function capyRead(
     .parse(await get(`/threads/${frontId}/subagents?${query}`, key))
 
   if (page.items.some((item) => item.threadId !== frontId || item.projectId !== op.projectId))
-    throw lost()
+    throw capyLost()
   await requireFront()
   await requireTarget()
 

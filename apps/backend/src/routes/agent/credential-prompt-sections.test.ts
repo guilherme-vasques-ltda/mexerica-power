@@ -11,6 +11,8 @@ import { appendUptimeKumaInstanceLines } from './credential-prompt-sections'
 import {
   appendGrafanaInstanceLines,
   appendSonarqubeIntegrationLines,
+  appendSupabaseIntegrationLines,
+  appendVercelIntegrationLines,
 } from './credential-prompt-sections-devtools'
 
 const clean = 'https://fixture.example.test'
@@ -85,4 +87,16 @@ test('the same response serializers keep the configured address only for human r
   expect(await (await app.request('/person')).json()).toEqual([configured, configured, configured])
   expect(grafana.grafanaUrl).toBe(configured)
   expect(sonar.baseUrl).toBe(configured)
+})
+
+test('Supabase and Vercel are described by what their own tools read', () => {
+  const binding = { integrationId: id.toHexString(), label: 'fixture', handle: 'fixture' }
+  const supabase: string[] = []
+  const vercel: string[] = []
+
+  appendSupabaseIntegrationLines(supabase, [binding], 'fixture-team')
+  appendVercelIntegrationLines(vercel, [binding], 'fixture-team')
+  expect(supabase.join()).toContain('read-only SQL')
+  expect(vercel.join()).toContain('deployments')
+  expect([...supabase, ...vercel].join()).not.toContain('rendered images')
 })

@@ -22,6 +22,14 @@ export const appConfigApi = {
 
     return () => ipcRenderer.off('auth:userUpdated', handler)
   },
+  authMayLeave: (): Promise<boolean> => ipcRenderer.invoke('auth:mayLeave'),
+  onAccountLeft: (listener: () => void): (() => void) => {
+    const handler = () => listener()
+
+    ipcRenderer.on('account:left', handler)
+
+    return () => ipcRenderer.off('account:left', handler)
+  },
   appRequestNotifications: () => ipcRenderer.invoke('app:requestNotifications'),
   appOpenNotificationSettings: () => ipcRenderer.invoke('app:openNotificationSettings'),
   appOpenScreenRecordingSettings: () => ipcRenderer.invoke('app:openScreenRecordingSettings'),

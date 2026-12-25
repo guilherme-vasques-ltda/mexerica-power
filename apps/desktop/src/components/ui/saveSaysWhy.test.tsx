@@ -2,7 +2,7 @@
 // refused connection, worded as the app's main process words it.
 import assert from 'node:assert/strict'
 
-import { QueryClientProvider } from '@tanstack/react-query'
+import { MutationObserver, onlineManager, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, useState } from 'react'
@@ -47,7 +47,8 @@ let saves = 0
 const save = () => {
   saves += 1
 
-  return Promise.reject(failure)
+  // Each request fails with an error of its own, as each IPC call does.
+  return Promise.reject(new Error(failure.message))
 }
 const calls: Record<string, unknown> = {
   agentPostChannelMessage: save,
@@ -97,7 +98,7 @@ mock.module('../agent/panel/useVoiceDictation', () => ({
   useVoiceDictation: () => ({ available: false, phase: { kind: 'idle' }, start: () => undefined }),
 }))
 
-const { toastManager } = await import('./toast')
+const { toast, toastManager } = await import('./toast')
 const { queryClient } = await import('../../lib/query/client')
 const { queryKeys } = await import('../../lib/query/keys')
 const { createRoot } = await import('react-dom/client')
@@ -452,4 +453,42 @@ test('an answer of the server is still what the person reads', async () => {
   failure = answered
   await saveInstruction()
   assert.deepEqual(shown, ['Couldn’t save the instruction / This name is already in use.'])
+})
+
+test('any change says so once without a connection, and a failed read stays quiet', async () => {
+  const connection = Object.getOwnPropertyDescriptor(navigator, 'onLine')
+  const wifi = (on: boolean) => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => on })
+    onlineManager.setOnline(on)
+  }
+  const change = (fallback?: string) =>
+    new MutationObserver(queryClient, {
+      mutationFn: async () => {
+        saves += 1
+
+        throw await refusedConnection()
+      },
+      onError: (error) => toast.apiError('Could not save', error, { fallback }),
+    })
+      .mutate()
+      .catch(() => undefined)
+
+  try {
+    wifi(false)
+    await change()
+    await change('Finish your tasks first.')
+    assert.deepEqual(shown, Array(2).fill(`Could not save / ${TRY_AGAIN}`))
+    wifi(true)
+    await settle()
+    assert.equal(saves, 2)
+    shown.length = 0
+    await change('Finish your tasks first.')
+    // A read that failed is not a change: it says nothing by itself, as before.
+    toast.apiError('Could not load', await refusedConnection())
+    assert.deepEqual(shown, ['Could not save / Finish your tasks first.'])
+  } finally {
+    wifi(true)
+    if (connection) Object.defineProperty(navigator, 'onLine', connection)
+    else Reflect.deleteProperty(navigator, 'onLine')
+  }
 })

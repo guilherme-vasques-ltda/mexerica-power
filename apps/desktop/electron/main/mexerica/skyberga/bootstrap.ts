@@ -78,6 +78,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         return { userId, deviceId, conversationId }
       },
       approvalFocused: (id) => panel && Boolean(state.hud?.approvalFocused(id)),
+      personPressed: async (id) => panel && runtime.guard.press.take(id),
       permit: async (command, previous) => {
         const next = owner()
 
@@ -229,6 +230,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       if (panel && !panel.isDestroyed()) panel.webContents.mainFrame.send(HOST_IPC, update)
     },
     used: idle.used,
+    work: core.work,
     locale: activeLocaleCode,
   })
   const removeHost = registerPanelHost(state, core, trusted, {

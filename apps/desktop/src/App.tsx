@@ -11,6 +11,7 @@ import {
   takeSignInNotice,
 } from './app/accounts'
 import { signOutLocally } from './app/signOutLocally'
+import { followLeftAccount } from './app/leaveAccount'
 import { enterAs, startupAuth } from './app/startupAuth'
 import { ChangeBotAvatarHost } from './components/agent/ChangeBotAvatarHost'
 import { BotInterviewHost } from './mexerica/bot-interview/BotInterviewHost'
@@ -118,7 +119,10 @@ function SignedInApp() {
     })
   }, [signedIn])
 
+  useEffect(followLeftAccount, [])
+
   async function logout(rejected = false) {
+    if (!rejected && !(await api.authMayLeave())) return
     const undo = signOutLocally()
 
     try {

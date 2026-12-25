@@ -33,7 +33,7 @@ export const stepsToolDefinition = {
     'before continuing with what remains. Do not repeat a completed step. ' +
     'not_found for a field: nothing was typed there. Use the matching name and role from screen. ' +
     'app_unsure: an app has that name, but the computer cannot tell for sure which one it is. Never ' +
-    'say it is not installed. Ask the person to open it, then go on from screen. ' +
+    'say it is not installed. Do not try its bundle id. Ask the person to open it, then skip that step and go on from screen. ' +
     'already_handled: a send, permanent deletion or save was already attempted in this request. ' +
     'Use the earlier evidence, never this refusal, to say what happened. Do not try it again. ' +
     'uncertain: it may have happened; read the screen but do not repeat it. ' +

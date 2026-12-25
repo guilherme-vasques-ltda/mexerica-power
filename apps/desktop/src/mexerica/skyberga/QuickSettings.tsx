@@ -37,7 +37,7 @@ const CHILD_TOGGLES: readonly {
     key: 'voiceContinuous',
     label: 'Answer when I say “Skyberga”',
     description:
-      'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.',
+      'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.',
   },
   {
     key: 'voiceLocalOnly',
