@@ -480,12 +480,13 @@ test('volume needs no window in front, and "again" repeats only the command just
   let mode = 'act'
   let works: boolean | 'throws' = true
   let paused = false
+  let instant = true
   const grant = () => ({ sessionId, generation: 1, mode })
   const hooks = createQuickHostHooks(
     coreType({
       values: () => ({
         enabled: true,
-        quick: { enabled: true, instant: true, instantInShow: true },
+        quick: { enabled: true, instant, instantInShow: true },
         userApps: [],
       }),
       active: grant,
@@ -578,7 +579,22 @@ test('volume needs no window in front, and "again" repeats only the command just
     else hooks.forget()
     assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
   }
+  const forgotten = hooks.onQuickText('mute')
+
+  hooks.forget()
+  await forgotten
+  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  // A pause alone, without continuing, already ends what could be repeated.
+  await hooks.onQuickText('mute')
+  await hooks.onQuickText('para')
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  await hooks.control('resume')
+  // A repetition that nothing here takes is refused, never handed to the Bot.
+  await hooks.onQuickText('mute')
+  instant = false
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  instant = true
   for (const words of ['mudo', 'sem som', 'tá sem som', 'mais alto', 'mais baixo'])
     assert.deepEqual(await hooks.onQuickText(words), { handled: false }, words)
-  assert.deepEqual(volume, ['mute', 'mute', 'mute'])
+  assert.deepEqual(volume, Array(6).fill('mute'))
 })
