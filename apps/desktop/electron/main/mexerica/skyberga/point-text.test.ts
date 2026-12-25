@@ -131,8 +131,8 @@ test('"again" after pointing is answered in the panel and never reaches the Bot'
   assert.deepEqual(await hooks.onQuickText('de novo'), {
     handled: true,
     ok: false,
-    intent: 'point',
-    error: 'quick_unsupported',
+    intent: 'control',
+    error: 'quick_not_repeated',
   })
   assert.equal(drawn.length, 1)
 })

@@ -217,6 +217,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     send(text) {
       const grant = controller.grant()
 
+      quickHost.forget()
       if (grant) sendRequest(grant, text)
     },
     show(update) {

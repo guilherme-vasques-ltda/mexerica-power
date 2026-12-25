@@ -602,7 +602,9 @@ test('the hold outlives the button moving away, and sliding off it throws the re
     })
 
   mic.getBoundingClientRect = () => new dom.DOMRect(100, top, 28, 28) as unknown as DOMRect
-  mic.setPointerCapture = () => void captured++
+  mic.setPointerCapture = () => {
+    captured++
+  }
 
   // The notice above goes away: the button moves up and the pointer stays where it was.
   await pointer('pointerdown', 1110, 710)

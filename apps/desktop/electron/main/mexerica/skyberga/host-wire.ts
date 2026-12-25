@@ -183,7 +183,10 @@ export function isVoiceUpdate(v: unknown): v is VoiceUpdate {
   )
 }
 export const isQuickRunError = (v: unknown): v is QuickRunError =>
-  isQuickErrorCode(v) || v === 'computer_screen_locked' || v === 'quick_find_term_not_written'
+  isQuickErrorCode(v) ||
+  v === 'computer_screen_locked' ||
+  v === 'quick_find_term_not_written' ||
+  v === 'quick_not_repeated'
 
 export function isPanelVoiceUpdate(v: unknown): v is PanelVoiceUpdate {
   return (
