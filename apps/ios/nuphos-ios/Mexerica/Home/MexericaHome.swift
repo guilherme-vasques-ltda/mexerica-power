@@ -91,7 +91,7 @@ final class MexericaHome {
 
     var showsSections: Bool { capabilities.botSections && sectionsLoaded }
     var showsAgenda: Bool { capabilities.automationCalendar }
-    var showsMail: Bool { mail?.state != nil }
+    var showsMail: Bool { mail?.offered == true }
     var showsDrive: Bool { storage.drive }
 
     /// Asks the server what it offers and reads the Sessions: on a team change and on coming back to the app.

@@ -91,7 +91,7 @@ fun MexericaHome.areaActions(aiAllowed: Boolean, base: AccountActions): AccountA
         onSettings = base.onSettings, onSignOut = base.onSignOut,
         onNotes = { notesOpen = true }.takeIf { inTeam },
         onDrive = { driveOpen = true }.takeIf { inTeam && storage.drive },
-        onMail = { mailOpen = true }.takeIf { aiAllowed && mail?.state != null },
+        onMail = { mailOpen = true }.takeIf { aiAllowed && mail?.offered == true },
         onPeople = { peopleOpen = true }.takeIf { inTeam },
         onTower = { towerOpen = true }.takeIf { inTeam },
         onVault = { vaultOpen = true },

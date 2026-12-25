@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -58,6 +59,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -289,47 +291,61 @@ internal fun LiveCallStripBody(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).testTag("mexerica-live-call-strip"),
         shape = RoundedCornerShape(16.dp), color = colors.surface, border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                LiveCallWave(moving)
-                Column(Modifier.weight(1f)) {
-                    Text(status, style = IosText.subheadline, fontWeight = FontWeight.SemiBold,
-                        color = if (failed) IosColor.attention else colors.onSurface,
-                        modifier = Modifier.testTag("mexerica-live-call-status").semantics { liveRegion = LiveRegionMode.Polite })
-                    if (!ended) Text(
-                        listOfNotNull(stringResource(R.string.mexerica_live_voice_button), seconds?.let { DateUtils.formatElapsedTime(it.toLong()) }).joinToString(" "),
-                        style = IosText.footnote.copy(fontFeatureSettings = "tnum"), color = colors.onSurfaceVariant)
-                }
-                if (ended) TextButton(onClick = onClose) { Text(stringResource(R.string.mexerica_live_close)) }
-                else {
-                    FilledIconButton(
-                        onClick = onMute, modifier = Modifier.size(48.dp).testTag("mexerica-live-mute"),
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = if (muted) colors.onSurface else colors.surfaceVariant,
-                            contentColor = if (muted) colors.surface else colors.onSurface),
-                    ) {
-                        Icon(if (muted) Icons.Outlined.MicOff else Icons.Outlined.Mic,
-                            stringResource(if (muted) R.string.mexerica_live_unmute else R.string.mexerica_live_mute))
+        BoxWithConstraints(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            // With large text or on a narrow phone, who speaks would break letter by letter beside the buttons.
+            val apart = maxWidth / LocalDensity.current.fontScale < CONTROLS_BESIDE
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LiveCallWave(moving)
+                    Column(Modifier.weight(1f)) {
+                        Text(status, style = IosText.subheadline, fontWeight = FontWeight.SemiBold,
+                            color = if (failed) IosColor.attention else colors.onSurface,
+                            modifier = Modifier.testTag("mexerica-live-call-status").semantics { liveRegion = LiveRegionMode.Polite })
+                        if (!ended) Text(
+                            listOfNotNull(stringResource(R.string.mexerica_live_voice_button), seconds?.let { DateUtils.formatElapsedTime(it.toLong()) }).joinToString(" "),
+                            style = IosText.footnote.copy(fontFeatureSettings = "tnum"), color = colors.onSurfaceVariant)
                     }
-                    val hangUp = stringResource(R.string.mexerica_live_hang_up)
-                    Button(
-                        onClick = onClose,
-                        modifier = Modifier.heightIn(min = 48.dp).testTag("mexerica-live-hang-up").semantics { contentDescription = hangUp },
-                        colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                    ) { Text(stringResource(R.string.mexerica_look_end), style = IosText.subheadline, fontWeight = FontWeight.SemiBold) }
+                    if (ended) TextButton(onClick = onClose) { Text(stringResource(R.string.mexerica_live_close)) }
+                    else if (!apart) MuteAndHangUp(muted, onMute, onClose)
                 }
-            }
-            onAdjust?.let {
-                TextButton(onClick = it, modifier = Modifier.heightIn(min = 48.dp).testTag("mexerica-live-voice-and-pace"),
-                    contentPadding = PaddingValues(horizontal = 0.dp)) {
-                    Icon(Icons.Outlined.Tune, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(20.dp))
-                    Text(stringResource(R.string.mexerica_live_voice_and_pace), style = IosText.subheadline)
+                if (apart && !ended) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MuteAndHangUp(muted, onMute, onClose)
                 }
+                onAdjust?.let {
+                    TextButton(onClick = it, modifier = Modifier.heightIn(min = 48.dp).testTag("mexerica-live-voice-and-pace"),
+                        contentPadding = PaddingValues(horizontal = 0.dp)) {
+                        Icon(Icons.Outlined.Tune, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(20.dp))
+                        Text(stringResource(R.string.mexerica_live_voice_and_pace), style = IosText.subheadline)
+                    }
+                }
+                note?.let { Text(it, style = IosText.footnote, color = IosColor.attention) }
             }
-            note?.let { Text(it, style = IosText.footnote, color = IosColor.attention) }
         }
     }
+}
+
+/** The strip's width, at the regular text size, from which who speaks and the buttons share a line. */
+private val CONTROLS_BESIDE = 240.dp
+
+@Composable
+private fun MuteAndHangUp(muted: Boolean, onMute: () -> Unit, onHangUp: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    FilledIconButton(
+        onClick = onMute, modifier = Modifier.size(48.dp).testTag("mexerica-live-mute"),
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = if (muted) colors.onSurface else colors.surfaceVariant,
+            contentColor = if (muted) colors.surface else colors.onSurface),
+    ) {
+        Icon(if (muted) Icons.Outlined.MicOff else Icons.Outlined.Mic,
+            stringResource(if (muted) R.string.mexerica_live_unmute else R.string.mexerica_live_mute))
+    }
+    val hangUp = stringResource(R.string.mexerica_live_hang_up)
+    Button(
+        onClick = onHangUp,
+        modifier = Modifier.heightIn(min = 48.dp).testTag("mexerica-live-hang-up").semantics { contentDescription = hangUp },
+        colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+    ) { Text(stringResource(R.string.mexerica_look_end), style = IosText.subheadline, fontWeight = FontWeight.SemiBold) }
 }
 
 private val WAVE_REST = floatArrayOf(0.35f, 0.7f, 1f, 0.55f, 0.8f)
