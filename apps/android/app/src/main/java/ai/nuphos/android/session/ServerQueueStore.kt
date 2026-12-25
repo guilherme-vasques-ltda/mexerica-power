@@ -36,26 +36,27 @@ internal class ServerQueueStore(
         if (current() && writable() && restore(text)) recoveredText = null
     }
     private var revision = 0L
-    private var reading = false
+    private var asked = 0L
+    private var answered = 0L
 
-    fun invalidate() { revision++; items = emptyList(); held = null; busy = emptySet(); steering = emptySet(); error = null; recoveredText = null; reading = false }
+    fun invalidate() { revision++; items = emptyList(); held = null; busy = emptySet(); steering = emptySet(); error = null; recoveredText = null }
 
+    /** Always asks the server: a read already on its way may have been answered before what this one is for. The newest answer stays. */
     suspend fun refresh() {
-        if (!current() || reading || busy.isNotEmpty()) return
-        reading = true
+        if (!current() || busy.isNotEmpty()) return
         val epoch = revision
+        val turn = ++asked
+        fun newest() = current() && revision == epoch && turn > answered
         try {
             val result = read()
-            if (current() && revision == epoch) { items = result.messages.filter { it.mine }.distinctBy { it.id }; held = result.held; error = null }
+            if (newest()) { answered = turn; items = result.messages.filter { it.mine }.distinctBy { it.id }; held = result.held; error = null }
         } catch (e: CancellationException) { throw e }
-        catch (_: Exception) { if (current() && revision == epoch) error = "Could not refresh queued messages. Retry to check their current state." }
-        finally { if (revision == epoch) reading = false }
+        catch (_: Exception) { if (newest()) error = "Could not refresh queued messages. Retry to check their current state." }
     }
 
     suspend fun take(id: String, restore: ((AgentChatApi.QueueRecall) -> Boolean)? = null) {
         if (!current() || !writable() || busy.isNotEmpty() || items.none { it.id == id } || (restore != null && recoveredText != null)) return
         val epoch = ++revision
-        reading = false
         busy = busy + id
         try {
             val text = remove(id)
@@ -81,7 +82,6 @@ internal class ServerQueueStore(
         if (!current() || !writable() || !canSteer() || busy.isNotEmpty()) return
         val item = items.firstOrNull { it.id == id } ?: return
         val epoch = ++revision
-        reading = false
         busy = busy + id
         steering = steering + id
         try {

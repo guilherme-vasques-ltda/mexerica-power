@@ -130,7 +130,9 @@ export function NewGroupChatDialog({
       await externalBots.refresh()
       onCreated(sessionId)
     } catch (err) {
-      toast.apiError(t('Could not create the group chat'), err)
+      toast.apiError(t('Could not create the group chat'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
       setBusy(false)
     }
   }
