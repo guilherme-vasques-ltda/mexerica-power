@@ -39,6 +39,9 @@ export function connectorPage(grid: CatalogGridState): ConnectorPage | null {
       back: () => grid.boxAccounts.setOpen(false),
     }
   }
+  if (grid.mintlify.open) {
+    return { key: 'mintlify', title: 'Mintlify', back: () => grid.mintlify.setOpen(false) }
+  }
   if (grid.agendas.calendly) {
     return {
       key: 'calendly',

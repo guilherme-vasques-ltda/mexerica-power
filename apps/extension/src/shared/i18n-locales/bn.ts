@@ -197,4 +197,23 @@ export const BN: Record<MessageKey, string> = {
   aboutLinkArtLicense: 'আর্ট লাইসেন্স',
   aboutLinkDesktopDownload: 'Mac, Windows ও Linux-এর জন্য অ্যাপ',
   aboutLinkIosBeta: 'iPhone ও iPad বেটা',
+  compactRunning: 'কথোপকথন সংক্ষিপ্ত হচ্ছে…',
+  compactDone: 'কথোপকথন সংক্ষিপ্ত হয়েছে। আপনার বার্তা বদলায়নি।',
+  compactRenewed:
+    'AI সাম্প্রতিক বার্তা নিয়ে নতুন সেশন শুরু করেছে। পুরোনো বিবরণ এর মেমরি থেকে সরে গেছে।',
+  compactNothing: 'এখনও সংক্ষিপ্ত করার কিছু নেই।',
+  compactBusy: 'AI ব্যস্ত বা আপনার অপেক্ষায় আছে। শেষ হলে আবার চেষ্টা করুন।',
+  compactOffline: 'AI অফলাইনে আছে। ফিরে এলে আবার চেষ্টা করুন।',
+  compactUnconfirmed: 'AI সংক্ষিপ্ত করার বিষয়টি নিশ্চিত করেনি।',
+  compactFailed: 'কথোপকথন সংক্ষিপ্ত করা যায়নি। আবার চেষ্টা করুন।',
+  compactNoAi: 'এই চ্যাটে কোনো AI উত্তর দেয় না।',
+  compactNotOwner: 'শুধু মালিক এই কথোপকথন সংক্ষিপ্ত করতে পারেন।',
+  compactOldServer: 'কথোপকথন সংক্ষিপ্ত করতে সার্ভার আপডেট করুন।',
+  compactAlone: 'লেখা বা ফাইল ছাড়া শুধু /compact পাঠান।',
+  compactConnection: 'আপনার সংযোগ পরীক্ষা করুন এবং আবার চেষ্টা করুন.',
+  compactConfirmTitle: 'AI-এর নতুন সেশন শুরু করবেন?',
+  compactConfirmBody:
+    'Mexerica এই AI সংক্ষিপ্ত করার উপায় খুঁজে পায়নি। নতুন সেশন শুধু সাম্প্রতিক বার্তা দিয়ে এর প্রসঙ্গ আবার শুরু করে। আপনার বার্তা চ্যাটে থাকে, কিন্তু AI পুরোনো বিবরণ হারায়, আর এটি ফেরানো যায় না।',
+  compactConfirm: 'নতুন সেশন শুরু করুন',
+  compactUnchanged: 'কিছুই বদলায়নি। কথোপকথন সংক্ষিপ্ত করা হয়নি।',
 }

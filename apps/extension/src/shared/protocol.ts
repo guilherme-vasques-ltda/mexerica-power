@@ -8,6 +8,7 @@ export type ExtensionOp =
   | 'look'
   | 'capture'
   | 'act'
+  | 'act_batch'
   | 'open_background'
   | 'list_tabs'
   | 'focus_tab'
@@ -46,6 +47,9 @@ export type BrowserAction = {
   dialog?: 'accept' | 'dismiss'
 }
 
+/** One step of a batch. `label` says it in the person's words, for the card that asks them; `id` comes back with it. */
+export type BatchAction = BrowserAction & { label?: string; id?: string }
+
 export type ExtensionCall = {
   callId: string
   sessionId: string
@@ -55,6 +59,7 @@ export type ExtensionCall = {
     tabId?: number
     url?: string
     action?: BrowserAction
+    actions?: BatchAction[]
     settle?: boolean
     includeScreenshot?: boolean
     filter?: string
@@ -164,6 +169,7 @@ export type BgToPanelMessage =
   | { type: 'working-state'; working: boolean; label?: string; tabId?: number }
   | { type: 'approval-needed'; callId: string; tabId: number; title: string; detail: string }
   | { type: 'handoff-needed'; callId: string; tabId: number; message: string }
+  | { type: 'wait-settled'; callId: string }
   | { type: 'session-tabs'; tabs: ManagedTabInfo[] }
   | { type: 'debugger-detached'; tabId: number; reason: string }
   | { type: 'x-mention-ready'; mentionId: string }
