@@ -57,7 +57,8 @@ export async function setupAloneIndexes() {
   ])
 }
 
-export type AloneSettings = { off: boolean; ask: AloneKind[] }
+/** `kinds`: what this server lets the person choose, so an app never offers a switch it would refuse. */
+export type AloneSettings = { off: boolean; ask: AloneKind[]; kinds: readonly AloneKind[] }
 
 export async function readAloneSettings(scope: Scope): Promise<AloneSettings> {
   const row = await aloneSettings().findOne(owner(scope))
@@ -65,6 +66,7 @@ export async function readAloneSettings(scope: Scope): Promise<AloneSettings> {
   return {
     off: row?.off === true,
     ask: ALONE_KINDS.filter((kind) => row?.ask?.includes(kind)),
+    kinds: ALONE_KINDS,
   }
 }
 
@@ -95,7 +97,7 @@ export async function asksFirst(scope: Scope, kind: AloneKind): Promise<boolean>
   return off || ask.includes(kind)
 }
 
-const unrecorded = () =>
+export const unrecorded = () =>
   new AppError(503, 'alone_unrecorded', 'This could not be recorded, so nothing was changed.')
 
 /**

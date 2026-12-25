@@ -35,4 +35,12 @@
     <string name="mexerica_alone_load_more">Carica di più</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">Oggi</string>
+    <string name="mexerica_alone_my_tasks">I miei compiti</string>
+    <string name="mexerica_alone_field_priority">Priorità</string>
+    <string name="mexerica_alone_field_date">Data</string>
+    <string name="mexerica_alone_priority_none">Nessuna priorità</string>
+    <string name="mexerica_alone_priority_low">Bassa</string>
+    <string name="mexerica_alone_priority_normal">Normale</string>
+    <string name="mexerica_alone_priority_high">Alta</string>
+    <string name="mexerica_alone_task_updated">Compito aggiornato: %1$s</string>
 </resources>
