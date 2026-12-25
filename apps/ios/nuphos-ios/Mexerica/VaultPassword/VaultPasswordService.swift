@@ -30,7 +30,7 @@ struct VaultPasswordService {
     }
 
     enum Failure: LocalizedError, Equatable {
-        case notInVault, mismatch, noPassword, wrongPassword, typeCurrentFirst, tooShort, incomplete
+        case notInVault, mismatch, noPassword, wrongPassword, typeCurrentFirst, tooShort, incomplete, itemsLeft
 
         var errorDescription: String? {
             switch self {
@@ -41,6 +41,7 @@ struct VaultPasswordService {
             case .typeCurrentFirst: String(localized: "Type the current Vault password on this device first.")
             case .tooShort: String(localized: "Use at least \(VaultPasswordCrypto.minPasswordLength) characters.")
             case .incomplete: String(localized: "This key is not complete.")
+            case .itemsLeft: String(localized: "Some items in your Vault have not reached this device yet, so the password was not changed. Try again in a few minutes, or change it on a device that opens them.")
             }
         }
     }
@@ -66,6 +67,8 @@ struct VaultPasswordService {
         /// Whether a sync pass has work to do, judged from the lists alone, so a pass with nothing to
         /// do asks for no key.
         var pending: (_ ownId: String, _ known: [VaultPasswordWrap]) async throws -> Bool
+        /// Whether this iPhone does not read some item or entry of the wraps, or cannot tell.
+        var someUnread: (_ ownId: String, _ wraps: [VaultPasswordWrap]) async throws -> Bool
         var kdf = VaultPasswordCrypto.defaultKdf
         var newVaultKey: () -> Curve25519.KeyAgreement.PrivateKey = { Curve25519.KeyAgreement.PrivateKey() }
         var salt: () -> Data = { SymmetricKey(size: .bits128).withUnsafeBytes { Data($0) } }
@@ -119,6 +122,54 @@ struct VaultPasswordService {
         ) { try await d.routes.putWraps(publicKey: record.publicKey, wraps: $0) }
     }
 
+    /// Writes the record. When the write fails, the server is asked what it holds: a record with this very
+    /// seal is this write, whose answer was lost, so it stands. Anything else is the failure it was.
+    private func save(_ write: VaultPasswordWrite) async throws -> VaultPasswordRecord {
+        do {
+            return try await d.routes.put(write)
+        } catch {
+            guard let now = try? await d.routes.record(),
+                  now.sealed == write.sealed, now.publicKey == write.publicKey else { throw error }
+            return now
+        }
+    }
+
+    /// What a new Vault key takes over from `oldKey`, so nothing only the old one opens is left behind,
+    /// read here or not. A server that takes no wraps with the key drops the old ones: there a pass runs
+    /// first, and no new key is made while the old one opens something not read here.
+    private func oldWraps(
+        _ record: VaultPasswordRecord, _ oldKey: Curve25519.KeyAgreement.PrivateKey, to publicKey: Data, _ mine: Own
+    ) async throws -> VaultPasswordOldWraps? {
+        if await d.routes.takesWraps() {
+            return try VaultPasswordSync.rewrap(try await d.routes.wraps(), userId: d.userId, oldKey: oldKey, to: publicKey)
+        }
+        try await syncNow(record, oldKey, mine)
+        let live = try await d.routes.wraps().filter { $0.stale != true }
+        let open = try VaultPasswordSync.rewrap(live, userId: d.userId, oldKey: oldKey, to: publicKey).wraps
+        if !open.isEmpty, try await d.someUnread(mine.deviceId, open) { throw Failure.itemsLeft }
+        return nil
+    }
+
+    /// After a create or an unlock, which already stand: a failed pass is tried once more with the keys in
+    /// hand, so without Face ID, and then left to the next sync. A key that does not match still throws.
+    /// Answers whether the pass went through.
+    private func syncAfter(_ record: VaultPasswordRecord, _ vaultKey: Curve25519.KeyAgreement.PrivateKey, _ mine: Own) async throws -> Bool {
+        for _ in 0..<2 {
+            do {
+                try await syncNow(record, vaultKey, mine)
+                return true
+            } catch let refused as Failure {
+                throw refused
+            } catch VaultDeviceKey.Failure.cancelled {
+                return false
+            } catch {
+                // A timeout already took its time: a second one would double the wait.
+                if (error as? URLError)?.code == .timedOut { return false }
+            }
+        }
+        return false
+    }
+
     /// Asks the server first; absent, nothing else is asked. Reads no private key: a kept key is checked
     /// whole by every use of it (sync, create), which erases one that does not hold.
     func status() async throws -> Status {
@@ -131,8 +182,10 @@ struct VaultPasswordService {
     }
 
     /// Creates the password, or changes it from a device that holds the Vault key. `fresh` makes a new
-    /// Vault key: someone who saw the old password and its seal no longer opens anything new.
-    func create(_ kind: VaultPasswordCrypto.Kind, secret: String, fresh: Bool = false) async throws {
+    /// Vault key: someone who saw the old password and its seal no longer opens anything new, and the new
+    /// password opens all the old one did. Answers whether the sync pass that follows went through.
+    @discardableResult
+    func create(_ kind: VaultPasswordCrypto.Kind, secret: String, fresh: Bool = false) async throws -> Bool {
         let normalized = VaultPasswordCrypto.normalize(kind, secret)
         if kind == .password, normalized.utf16.count < VaultPasswordCrypto.minPasswordLength { throw Failure.tooShort }
         if kind == .generated, normalized.utf16.count != VaultPasswordCrypto.generatedLength { throw Failure.incomplete }
@@ -160,18 +213,24 @@ struct VaultPasswordService {
                 mac: VaultPasswordCrypto.endorsement(vaultKey, userId: d.userId, deviceId: id, devicePublicKey: key)
             )
         }
-        let stored = try await d.routes.put(.init(
+        var taken: VaultPasswordOldWraps?
+        if fresh, let record, let kept {
+            taken = try await oldWraps(record, kept, to: vaultKey.publicKey.rawRepresentation, mine)
+        }
+        let stored = try await save(.init(
             kind: kind, kdf: kdf, salt: salt, publicKey: publicKey, sealed: sealed,
-            previous: record?.id, endorsements: endorsements
+            previous: record?.id, endorsements: endorsements, taken: taken
         ))
         guard stored.publicKey == publicKey else { throw Failure.mismatch }
         try d.saveKey(Kept(publicKey: publicKey, privateKey: vaultKey.rawRepresentation))
-        try await syncNow(stored, vaultKey, mine)
+        return try await syncAfter(stored, vaultKey, mine)
     }
 
     /// Types the password on this iPhone. Waiting for approval, it joins the Vault with no other device;
-    /// already in it, it trusts the Vault key from now on and wraps for it.
-    func unlock(_ secret: String) async throws {
+    /// already in it, it trusts the Vault key from now on and wraps for it. Answers whether the sync pass
+    /// that follows went through.
+    @discardableResult
+    func unlock(_ secret: String) async throws -> Bool {
         guard let record = try await d.routes.record() else { throw Failure.noPassword }
         let at = record.binding(userId: d.userId)
         guard let salt = Data(base64Encoded: record.salt) else { throw Failure.wrongPassword }
@@ -192,7 +251,7 @@ struct VaultPasswordService {
             try await d.routes.endorse(publicKey: record.publicKey, deviceId: me.id, mac: endorsement)
         }
         try d.saveKey(Kept(publicKey: record.publicKey, privateKey: vaultKey.rawRepresentation))
-        try await syncNow(record, vaultKey, mine)
+        return try await syncAfter(record, vaultKey, mine)
     }
 
     /// One sync pass, when this iPhone keeps the record's Vault key. A pass the lists show

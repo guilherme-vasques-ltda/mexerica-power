@@ -1,15 +1,14 @@
-import { Accessibility } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useWorkspacePane } from '../../app/workspace/WorkspacePaneContext'
 import { useVoiceDictation } from '../../components/agent/panel/useVoiceDictation'
-import { Button } from '../../components/ui/button'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { requestSettingsSection } from '../settings-link/openSettings'
 
 import { sky } from './copy.ts'
 import { desktopBridge, settingsDestination, SKYBERGA_SECTION } from './desktop-bridge.ts'
 import { useGrantNotice } from '../shell/GrantNotice'
+import { offerOpen } from './opener.ts'
 import { OpenNotice } from './OpenNotice'
 import { useOpenNotice } from './useOpenNotice.ts'
 
@@ -32,7 +31,7 @@ export function ConversationControl(props: Props) {
 function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBridge } & Props) {
   const { api, host } = bridge
   const [error, setError] = useState<string | null>(null)
-  const [waiting, setWaiting] = useState(false)
+  const waiting = useRef(false)
   const notice = useOpenNotice(() => host.availability())
   const permission = useGrantNotice()
   const session = useRef<string | null>(null)
@@ -83,6 +82,7 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
     switch (request.type) {
       case 'bar':
       case 'barState':
+      case 'show':
       case 'holdShown':
       case 'holdCancel':
       case 'holdHidden':
@@ -134,8 +134,8 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
     [api, cancel],
   )
   async function open() {
-    if (waiting) return
-    setWaiting(true)
+    if (waiting.current) return
+    waiting.current = true
     setError(null)
     notice.show(null)
     try {
@@ -149,20 +149,29 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
       const result = await api.session.command({ type: 'start', conversationId })
 
       // On from the start, so this may be the first time it needs what macOS has to allow.
-      if (result.ok) return await permission.check()
+      if (result.ok) {
+        await permission.check()
+
+        return
+      }
       if (result.error === 'busy_session') notice.show('busy')
       else await notice.explain()
     } catch {
       await notice.explain()
     } finally {
-      setWaiting(false)
+      waiting.current = false
     }
   }
+  const openFromIcon = useStableCallback(open)
+
+  useEffect(() => offerOpen(openFromIcon), [openFromIcon])
 
   async function reconnect() {
     await window.api.mexericaConnectComputer().catch(() => undefined)
     notice.recheck()
   }
+
+  if (!error && !notice.reason) return permission.dialog
 
   return (
     <div className="flex items-center justify-end gap-2">
@@ -172,7 +181,7 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
           {error}
         </span>
       )}
-      {notice.reason ? (
+      {notice.reason && (
         <OpenNotice
           reason={notice.reason}
           actions={{
@@ -183,11 +192,6 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
             close: () => notice.show(null),
           }}
         />
-      ) : (
-        <Button variant="ghost" size="xs" disabled={waiting} onClick={() => void open()}>
-          <Accessibility className="size-3.5" aria-hidden />
-          {sky('Open Skyberga')}
-        </Button>
       )}
     </div>
   )

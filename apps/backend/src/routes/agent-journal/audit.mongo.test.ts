@@ -3,7 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { Hono } from 'hono'
 import { MongoClient, ObjectId } from 'mongodb'
 
-import { journalPlanDecision } from '@/lib/agent/journal-capture'
+import { journalPlanDecision, journalTurnTools } from '@/lib/agent/journal-capture'
+import { parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import { AppError, errorHandler } from '@/lib/errors'
 import { useDb } from '@/lib/test/doubles/db'
 
@@ -209,6 +210,56 @@ describe.skipIf(!uri)('audit journal against MongoDB', () => {
     expect((await get(`/?${query}&${reversed}`)).status).toBe(400)
   })
 
+  test("lists what a Bot ran, and only its tool's name to who may not open the chat", async () => {
+    const step = {
+      toolCallId: 'call-1',
+      toolName: 'npm test',
+      input: { command: 'npm test' },
+      output: 'ok',
+    }
+    const update = parseToolUpdate('call-1', {
+      sessionUpdate: 'tool_call',
+      title: 'npm test',
+      status: 'completed',
+      _meta: { claudeCode: { toolName: 'Bash' } },
+    })
+
+    if (update.kind !== 'tool') throw new Error('not a tool update')
+    for (const conversationId of ['shared', 'private']) {
+      const journal = journalTurnTools(
+        {
+          userId: reviewerId,
+          teamId,
+          conversationId,
+          requestId: `turn-${conversationId}`,
+          streamId: 'stream',
+          modelId: '',
+        },
+        () => [step],
+      )
+
+      journal.tool(update)
+      await journal.end()
+    }
+
+    const query = `scope=team&teamId=${teamId}&mutationsOnly=true`
+    const { conversations } = (await (await get(`/?${query}`, ownerId)).json()) as {
+      conversations: { sessionId: string; mutationCount: number }[]
+    }
+
+    expect(new Set(conversations.map(({ sessionId }) => sessionId))).toEqual(
+      new Set(['private', 'shared']),
+    )
+    expect(conversations.map(({ mutationCount }) => mutationCount)).toEqual([1, 1])
+    const { events } = (await (await get(`/?${query}&view=events`, ownerId)).json()) as {
+      events: { sessionId: string; payload: Record<string, unknown> }[]
+    }
+    const payloadOf = (id: string) => events.find(({ sessionId }) => sessionId === id)?.payload
+
+    expect(payloadOf('shared')).toMatchObject({ inputRedacted: '{"command":"npm test"}' })
+    expect(payloadOf('private')).toEqual({ toolName: 'Bash' })
+  })
+
   test('keeps private tasks out of another member’s export and switches team scope', async () => {
     for (const [session, decisionTeam] of [
       ['private', teamId],
@@ -221,9 +272,12 @@ describe.skipIf(!uri)('audit journal against MongoDB', () => {
       )
     }
 
-    expect(await auditEvents.countDocuments({ sessionId: { $in: ['private', 'elsewhere'] } })).toBe(
-      2,
-    )
+    expect(
+      await auditEvents.countDocuments({
+        type: 'user_approval',
+        sessionId: { $in: ['private', 'elsewhere'] },
+      }),
+    ).toBe(2)
     expect((await get(`/private?teamId=${teamId}`, ownerId)).status).toBe(404)
 
     const exportedSessions = async (scopeTeamId: string, actor: string) => {

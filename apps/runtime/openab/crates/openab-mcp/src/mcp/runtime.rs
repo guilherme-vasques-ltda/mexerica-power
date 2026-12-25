@@ -9,7 +9,7 @@
 //! `Connecting`, release the lock, run the rmcp handshake without holding
 //! any lock, then re-acquire briefly to install the client or record the
 //! failure. Holding the write lock across the `serve(...).await` would
-//! starve every reader (including `mcp status` and the eviction scan) for
+//! starve every reader (including `statuses()` and the eviction scan) for
 //! the duration of a child-process spawn + handshake.
 
 use std::collections::HashMap;
@@ -20,12 +20,6 @@ use std::sync::{Arc, Mutex as StdMutex};
 use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, Context, Result};
-use oauth2::basic::BasicClient;
-use oauth2::{
-    AuthType, ClientId, DeviceAuthorizationUrl, DeviceCodeErrorResponse,
-    DeviceCodeErrorResponseType, RequestTokenError, Scope, StandardDeviceAuthorizationResponse,
-    TokenResponse, TokenUrl,
-};
 use rmcp::model::{
     ClientInfo, CreateMessageRequestParams, CreateMessageResult, ElicitRequestParams, ElicitResult,
     ErrorData, ListRootsResult, LoggingLevel, LoggingMessageNotificationParam, Root,
@@ -45,10 +39,11 @@ use tokio::task::AbortHandle;
 
 use super::breaker::{ServerBreaker, Verdict};
 use super::config::{parse_logging_level, McpConfig, ServerConfig};
-use super::flow::{canonical_resource, ensure_s256_supported, parse_redirect_params};
-use super::oauth::{builtin_client_id, resolve, ResolvedProvider};
 use crate::auth::{auth_path, McpCredentialStore};
-use rmcp::transport::auth::OAuthClientConfig;
+
+/// Ends every error that leaves a server in [`ServerStatus::NeedsAuth`].
+pub(crate) const STORED_SIGN_IN_HINT: &str =
+    "This server needs a stored OAuth sign-in, and this build has no command to create one";
 
 /// Per-server cache of the most recent successful `tools/list` page, keyed by
 /// configured server name. Deliberately a sibling `Arc` on the manager rather
@@ -233,18 +228,6 @@ pub enum ServerStatus {
     Failed(String),
 }
 
-impl ServerStatus {
-    pub fn icon(&self) -> &'static str {
-        match self {
-            ServerStatus::Disconnected => "○",
-            ServerStatus::Connecting => "◐",
-            ServerStatus::Connected => "●",
-            ServerStatus::NeedsAuth => "◌",
-            ServerStatus::Failed(_) => "✗",
-        }
-    }
-}
-
 pub struct ServerHandle {
     pub name: String,
     pub config: ServerConfig,
@@ -278,38 +261,11 @@ impl std::fmt::Debug for ServerHandle {
     }
 }
 
-/// Public return of `start_paste_login`. The caller relays `authorize_url`
-/// to the user. The PKCE verifier + CSRF `state` now live inside rmcp's
-/// in-memory `StateStore` (keyed off the same cached `AuthorizationManager`
-/// that `complete_login` reuses), so they're no longer surfaced here.
-#[derive(Debug, Clone)]
-pub struct PasteLoginStart {
-    pub authorize_url: String,
-}
-
-/// Public return of `start_device_login` (RFC 8628 §3.2 user-facing
-/// bundle). `verification_uri_complete` is the §3.3.1 extension that
-/// pre-fills the user_code into the QR/link target; clients should
-/// prefer it when present and fall back to the
-/// `verification_uri` + `user_code` pair.
-#[derive(Debug, Clone)]
-pub struct DeviceLoginStart {
-    pub user_code: String,
-    pub verification_uri: String,
-    pub verification_uri_complete: Option<String>,
-    pub expires_in: u64,
-}
-
-/// Immutable, lock-free view of a configured server for catalogue
-/// advertising in the system prompt (PR #959 chaodu F1, discovery slice).
-/// Lives outside the `RwLock<HashMap>` so `format_system_prompt_appendix`
-/// can build the prompt synchronously at `Agent::new_with_provider` time
-/// without coordinating with the async runtime.
+/// Immutable, lock-free view of a configured server, so the facade can list
+/// servers without coordinating with the async runtime.
 #[derive(Debug, Clone)]
 pub struct CatalogEntry {
     pub name: String,
-    pub transport: &'static str,
-    pub requires_oauth: bool,
 }
 
 /// Owns one `ServerHandle` per configured server, behind an async `RwLock`
@@ -321,28 +277,20 @@ pub struct McpRuntimeManager {
     /// Injectable so tests can point at a tempdir instead of `$HOME`,
     /// avoiding cross-module HOME-env races (ADR §6.4).
     auth_path: PathBuf,
-    /// Abort handle of the most-recent device-poll task per server. A
-    /// fresh `start_device_login` aborts the prior poller so a retry
-    /// after a transient failure doesn't leave two loops racing to
-    /// finalize the same server. `std::sync::Mutex` is fine: the lock
-    /// is only held for `HashMap` ops, never across `.await`.
-    device_login_tasks: Arc<StdMutex<HashMap<String, AbortHandle>>>,
     /// Abort handle of the per-server periodic liveness-ping loop (rows
     /// 273-279). Installed when `connect()` succeeds for a server whose
     /// config opted in via `ping_interval_secs`; aborted on `disconnect`
     /// and on a fresh `connect` (so a reconnect replaces, not duplicates,
-    /// the loop). Same `StdMutex` discipline as `device_login_tasks`: the
-    /// lock only guards `HashMap` ops, never held across `.await`.
+    /// the loop). `StdMutex` is fine: the lock only guards `HashMap` ops,
+    /// never held across `.await`.
     ping_tasks: Arc<StdMutex<HashMap<String, AbortHandle>>>,
     /// Per-server circuit breaker (ADR §5.9). Counts consecutive
     /// transport-level failures; once tripped, short-circuits `connect`
     /// and tool-call dispatch until the cooldown elapses and a
     /// half-open probe succeeds.
     breaker: Arc<ServerBreaker>,
-    /// Sorted-by-name snapshot of static server identity (name + transport +
-    /// oauth-required flag). Frozen at `from_config` — never mutated, so it
-    /// is safe to read without locking. Used by the system-prompt catalogue
-    /// (PR #959 F1 discovery slice).
+    /// Sorted-by-name snapshot of the configured servers. Frozen at
+    /// `from_config` — never mutated, so it is safe to read without locking.
     catalog: Arc<[CatalogEntry]>,
     /// Per-server `tools/list` cache (see `ToolsCache`). Populated by
     /// `fetch_tools`, evicted by `OpenabClientHandler::on_tool_list_changed`
@@ -394,12 +342,8 @@ impl McpRuntimeManager {
     pub fn from_config_with_auth_path(cfg: McpConfig, auth_path: PathBuf) -> Self {
         let mut catalog: Vec<CatalogEntry> = cfg
             .servers
-            .iter()
-            .map(|(name, config)| CatalogEntry {
-                name: name.clone(),
-                transport: config.transport_label(),
-                requires_oauth: config.requires_oauth(),
-            })
+            .keys()
+            .map(|name| CatalogEntry { name: name.clone() })
             .collect();
         catalog.sort_by(|a, b| a.name.cmp(&b.name));
         let roots = Arc::new(compute_roots(std::env::current_dir().ok(), &cfg.roots));
@@ -423,7 +367,6 @@ impl McpRuntimeManager {
         Self {
             handles: Arc::new(RwLock::new(handles)),
             auth_path,
-            device_login_tasks: Arc::new(StdMutex::new(HashMap::new())),
             ping_tasks: Arc::new(StdMutex::new(HashMap::new())),
             breaker: Arc::new(ServerBreaker::new()),
             catalog: catalog.into(),
@@ -481,7 +424,7 @@ impl McpRuntimeManager {
     /// Resolve an `oauth:` HTTP server to a `Dial` (no lock held).
     ///
     /// Reads the stored credentials via [`McpCredentialStore`] and decides:
-    /// no/empty token → `NeedsAuth` (run `mcp login`); a still-valid token →
+    /// no/empty token → `NeedsAuth`; a still-valid token →
     /// dial straight away (the cached `AuthClient` injects the bearer per
     /// request); an expired token with a refresh token → let rmcp discover the
     /// authorization server and refresh, dialing on success and bouncing to
@@ -492,18 +435,18 @@ impl McpRuntimeManager {
     /// [`OauthDialError::Transient`] so the caller retries without forcing
     /// re-login or tripping the breaker.
     async fn resolve_oauth_dial(&self, name: &str, url: &str) -> Result<Dial, OauthDialError> {
-        let needs_login = || {
+        let needs_sign_in = || {
             OauthDialError::NeedsAuth(anyhow!(
-                "mcp server {name:?} needs oauth login — run `mcp login {name}`"
+                "mcp server {name:?} is not signed in. {STORED_SIGN_IN_HINT}"
             ))
         };
         let store = McpCredentialStore::new(self.auth_path.clone(), name.to_string());
         let Some(creds) = store.load().await.ok().flatten() else {
-            return Err(needs_login());
+            return Err(needs_sign_in());
         };
         let (has_token, has_refresh, near_expiry) = classify_stored_creds(&creds);
         if !has_token {
-            return Err(needs_login());
+            return Err(needs_sign_in());
         }
         let client = self
             .get_or_init_auth_client(name, url)
@@ -516,7 +459,7 @@ impl McpRuntimeManager {
             });
         }
         if !has_refresh {
-            return Err(needs_login());
+            return Err(needs_sign_in());
         }
         // Expired but refreshable. Serialise the refresh per-server across
         // processes (ADR §5.4 (b)): openab runs one process per Discord thread,
@@ -558,13 +501,13 @@ impl McpRuntimeManager {
             let mut mgr = client.auth_manager.lock().await;
             mgr.initialize_from_store().await.map_err(|e| {
                 OauthDialError::NeedsAuth(anyhow!(
-                    "mcp server {name:?} oauth refresh failed: {e} — run `mcp login {name}`"
+                    "mcp server {name:?} oauth refresh failed: {e}. {STORED_SIGN_IN_HINT}"
                 ))
             })?;
         }
         client.get_access_token().await.map_err(|e| {
             OauthDialError::NeedsAuth(anyhow!(
-                "mcp server {name:?} oauth refresh failed: {e} — run `mcp login {name}`"
+                "mcp server {name:?} oauth refresh failed: {e}. {STORED_SIGN_IN_HINT}"
             ))
         })?;
         Ok(Dial::Http {
@@ -615,10 +558,6 @@ impl McpRuntimeManager {
         };
         out.sort_by(|(a, _), (b, _)| a.cmp(b));
         out
-    }
-
-    pub async fn is_empty(&self) -> bool {
-        self.handles.read().await.is_empty()
     }
 
     /// Clone the live MCP client handle for `name` out from under a short
@@ -793,436 +732,11 @@ impl McpRuntimeManager {
         }
     }
 
-    /// Begin a paste-back OAuth login for an HTTP server with an `oauth:`
-    /// block (ADR §6.4), driven entirely by rmcp's `AuthorizationManager`.
-    /// Runs SEP-985 PRM / RFC 8414 metadata discovery against the server URL,
-    /// configures the OAuth client from the resolved `client_id` + redirect,
-    /// and returns the authorize URL the agent surfaces to the user. PKCE
-    /// (S256) + the CSRF `state` are generated and stashed in the manager's
-    /// in-memory `StateStore`.
-    ///
-    /// Single-invocation by design (Brett 2026-06-05): the verifier/state live
-    /// only in the cached `AuthorizationManager`, so `complete_login` must run
-    /// in the same process. `get_or_init_auth_client` returns that cached
-    /// manager so the exchange finds the stashed PKCE/CSRF.
-    ///
-    /// Discovery is a network call — unlike the old offline URL-builder, this
-    /// requires the server's metadata endpoint to be reachable before it can
-    /// emit an authorize URL.
-    pub async fn start_paste_login(
-        &self,
-        name: &str,
-        extra_scopes: &[String],
-    ) -> Result<PasteLoginStart> {
-        let (provider, client_id, redirect_uri, server_url) =
-            self.resolve_paste_client(name).await?;
-        // A3 (step-up): a 403 `insufficient_scope` names the scope the server
-        // wants; the operator re-runs `mcp login <server> --scope <s>` and we
-        // merge it into the configured set so the new authorize URL requests
-        // the upgraded grant. De-dup to keep the URL clean on repeats.
-        let mut scopes: Vec<String> = provider.scopes().to_vec();
-        for s in extra_scopes {
-            if !s.is_empty() && !scopes.contains(s) {
-                scopes.push(s.clone());
-            }
-        }
-        // A2 (confidential client): custom providers may carry a secret for
-        // `client_secret_basic`/`client_secret_post`. DCR-minted clients are
-        // always public, so a secret only applies to the pinned-`client_id`
-        // branch below.
-        let client_secret: Option<String> = match &provider {
-            ResolvedProvider::Custom { client_secret, .. } => client_secret.clone(),
-            ResolvedProvider::Builtin { .. } => None,
-        };
-        let client = self.get_or_init_auth_client(name, &server_url).await?;
-        let authorize_url = {
-            let mut mgr = client.auth_manager.lock().await;
-            let metadata = mgr
-                .resolve_metadata()
-                .await
-                .map_err(|e| anyhow!("mcp server {name:?} oauth discovery failed: {e}"))?
-                .metadata;
-            // A4 (PKCE S256 hard-check): rmcp only *warns* when the AS advertises
-            // PKCE methods without S256. Reject outright so we never proceed with
-            // a downgraded `plain` challenge. A server that omits the field is
-            // left to the "send PKCE, trust the AS" path (we still send S256).
-            ensure_s256_supported(name, metadata.code_challenge_methods_supported.as_deref())?;
-            mgr.set_metadata(metadata);
-            let scope_refs: Vec<&str> = scopes.iter().map(String::as_str).collect();
-            match client_id {
-                // Pre-registered client ID (built-ins, or custom with `oauth.client_id`).
-                Some(client_id) => {
-                    let mut client_cfg =
-                        OAuthClientConfig::new(client_id, redirect_uri).with_scopes(scopes.clone());
-                    if let Some(secret) = client_secret {
-                        client_cfg = client_cfg.with_client_secret(secret);
-                    }
-                    mgr.configure_client(client_cfg).map_err(|e| {
-                        anyhow!("mcp server {name:?} oauth client config failed: {e}")
-                    })?;
-                }
-                // A1 (RFC 7591 DCR): no client ID configured → register one against
-                // the discovered `registration_endpoint`. rmcp registers a public
-                // client (`token_endpoint_auth_method: none`) and configures the
-                // manager with the returned ID; the ID then persists inside the
-                // `StoredCredentials` written at exchange, so reconnect/refresh
-                // reuse it without writing back to mcp.json.
-                None => {
-                    mgr.register_client("openab-agent", &redirect_uri, &scope_refs)
-                        .await
-                        .map_err(|e| {
-                            anyhow!(
-                                "mcp server {name:?} dynamic client registration failed \
-                                 (set `oauth.client_id` in mcp.json if the AS has no open \
-                                 registration endpoint): {e}"
-                            )
-                        })?;
-                }
-            }
-            mgr.get_authorization_url(&scope_refs)
-                .await
-                .map_err(|e| anyhow!("mcp server {name:?} authorize url build failed: {e}"))?
-        };
-        {
-            let mut handles = self.handles.write().await;
-            if let Some(handle) = handles.get_mut(name) {
-                handle.status = ServerStatus::NeedsAuth;
-            }
-        }
-        Ok(PasteLoginStart { authorize_url })
-    }
-
-    /// Finish a paste-back OAuth flow (ADR §6.4). Parses the pasted redirect
-    /// for `(code, state)` and hands them to rmcp's `exchange_code_for_token`,
-    /// which validates the CSRF `state` against its in-memory `StateStore`
-    /// entry (RFC 6749 §10.12), exchanges the code, and auto-persists the
-    /// resulting `StoredCredentials` through the configured
-    /// [`McpCredentialStore`] (which re-splices a rotated-away refresh token).
-    /// Status transitions `NeedsAuth → Disconnected` so the next `connect()`
-    /// dials the now-authenticated transport.
-    ///
-    /// Reuses the same cached `AuthClient` that `start_paste_login` built, so
-    /// it must run in the same process invocation as the start.
-    pub async fn complete_login(&self, name: &str, redirect_url: &str) -> Result<()> {
-        let (code, state) = parse_redirect_params(redirect_url)?;
-        let (_provider, _client_id, _redirect_uri, server_url) =
-            self.resolve_paste_client(name).await?;
-        let client = self.get_or_init_auth_client(name, &server_url).await?;
-        {
-            let mgr = client.auth_manager.lock().await;
-            mgr.exchange_code_for_token(&code, &state)
-                .await
-                .map_err(|e| anyhow!("mcp server {name:?} token exchange failed: {e}"))?;
-        }
-        let mut handles = self.handles.write().await;
-        if let Some(handle) = handles.get_mut(name) {
-            handle.status = ServerStatus::Disconnected;
-        }
-        Ok(())
-    }
-
-    /// Begin a device-code OAuth login (ADR §6.4 + RFC 8628) for an HTTP
-    /// server whose `oauth:` block declares a `device_authorization_endpoint`
-    /// (§6.3). Built-in providers don't yet ship device endpoints — that
-    /// requires a `ProviderSpec` schema extension (out of scope this slice).
-    ///
-    /// 1. POST RFC 8628 §3.1 device authorization → user_code +
-    ///    verification_uri + interval + expires_in
-    /// 2. Spawn a detached `tokio::task` that drives the §3.4 polling loop,
-    ///    persists native `StoredCredentials` on success, and writes server
-    ///    status (`Disconnected` on success so the next `connect()` picks up
-    ///    the cached token; `NeedsAuth` on terminal failure)
-    /// 3. Return the user-facing bundle (the polling task is fire-and-
-    ///    forget — observed via `mcp status`)
-    ///
-    /// Choosing `Disconnected` over the ADR's "transitions to Connected"
-    /// keeps the polling task out of the MCP handshake path. The next
-    /// `connect()` reads the cached token via the oauth-aware `DialPlan`
-    /// branch and reaches `Connected` through the normal lifecycle.
-    pub async fn start_device_login(&self, name: &str) -> Result<DeviceLoginStart> {
-        let (device_endpoint, client_id, token_url, scopes, resource) =
-            self.resolve_device_client(name).await?;
-        let client = build_device_oauth_client(&client_id, &token_url, &device_endpoint)?;
-        let rq = oauth_http_client()?;
-        let http = move |req: oauth2::HttpRequest| oauth_http_send(rq.clone(), req);
-        let mut req = client
-            .exchange_device_code()
-            .add_scopes(scopes.iter().cloned().map(Scope::new));
-        if let Some(resource) = resource.as_deref() {
-            req = req.add_extra_param("resource", resource.to_string());
-        }
-        let dev_resp: StandardDeviceAuthorizationResponse = req
-            .request_async(&http)
-            .await
-            .map_err(|e| anyhow!("device authorization request failed: {e}"))?;
-        {
-            let mut handles = self.handles.write().await;
-            if let Some(handle) = handles.get_mut(name) {
-                handle.status = ServerStatus::Connecting;
-            }
-        }
-        let bundle = DeviceLoginStart {
-            user_code: dev_resp.user_code().secret().clone(),
-            verification_uri: dev_resp.verification_uri().to_string(),
-            verification_uri_complete: dev_resp
-                .verification_uri_complete()
-                .map(|u| u.secret().clone()),
-            expires_in: dev_resp.expires_in().as_secs(),
-        };
-        let manager = self.clone();
-        let name_owned = name.to_string();
-        let token_url_owned = token_url;
-        let client_id_owned = client_id;
-        let resource_owned = resource;
-        let task_name = name.to_string();
-        let handle = tokio::spawn(async move {
-            manager
-                .run_device_poll_loop(
-                    &name_owned,
-                    &client_id_owned,
-                    &token_url_owned,
-                    dev_resp,
-                    resource_owned.as_deref(),
-                )
-                .await;
-        });
-        let prior = {
-            let mut tasks = self
-                .device_login_tasks
-                .lock()
-                .expect("device_login_tasks mutex poisoned");
-            tasks.insert(task_name, handle.abort_handle())
-        };
-        if let Some(prior) = prior {
-            prior.abort();
-        }
-        Ok(bundle)
-    }
-
-    /// Resolve `(device_endpoint, client_id, token_url, scopes, resource)`
-    /// for `name`. Rejects non-Http / non-oauth / built-in / missing-endpoint
-    /// configurations with explicit errors so the user sees what to fix in
-    /// `mcp.json`.
-    async fn resolve_device_client(
-        &self,
-        name: &str,
-    ) -> Result<(String, String, String, Vec<String>, Option<String>)> {
-        let (oauth_cfg, server_url) = {
-            let guard = self.handles.read().await;
-            let handle = guard
-                .get(name)
-                .ok_or_else(|| anyhow!("no mcp server named {name:?}"))?;
-            match handle.config.resolved(name)? {
-                ServerConfig::Http {
-                    url,
-                    oauth: Some(oauth),
-                    ..
-                } => (oauth, url),
-                ServerConfig::Http { oauth: None, .. } => {
-                    return Err(anyhow!("mcp server {name:?} has no oauth block"));
-                }
-                ServerConfig::Stdio { .. } => {
-                    return Err(anyhow!("mcp server {name:?} is stdio, not http+oauth"));
-                }
-            }
-        };
-        let provider = resolve(&oauth_cfg)?;
-        let ResolvedProvider::Custom {
-            token_url,
-            client_id: Some(client_id),
-            device_authorization_endpoint: Some(device_endpoint),
-            scopes,
-            ..
-        } = provider
-        else {
-            return Err(anyhow!(
-                "mcp server {name:?} device-flow requires a Custom provider with \
-                 both `oauth.device_authorization_endpoint` and `oauth.client_id` \
-                 set in mcp.json"
-            ));
-        };
-        // RFC 8707 resource indicator — device flow only fires for Custom
-        // providers (the `let-else` above), so the server URL is always the
-        // audience here (see `resolve_paste_client` for the gating rationale).
-        let resource = Some(canonical_resource(&server_url)?);
-        Ok((device_endpoint, client_id, token_url, scopes, resource))
-    }
-
-    /// RFC 8628 §3.4 access-token polling. Runs detached in `tokio::spawn`;
-    /// the entire poll loop (initial `interval`, `slow_down` back-off,
-    /// `authorization_pending` retry, connection-error backoff, and the
-    /// `expires_in` deadline) lives inside oauth2's
-    /// `DeviceAccessTokenRequest::request_async`. The only observable side-
-    /// effects are `auth.json` (on success) + the `ServerHandle.status`
-    /// transition; errors surface to the user via `mcp status` (NeedsAuth).
-    async fn run_device_poll_loop(
-        &self,
-        name: &str,
-        client_id: &str,
-        token_url: &str,
-        dev_resp: StandardDeviceAuthorizationResponse,
-        resource: Option<&str>,
-    ) {
-        // token_url is required for the access-token exchange; the device
-        // endpoint isn't used again here, so a placeholder keeps the
-        // type-state happy without a second resolve round-trip.
-        let client = match build_device_oauth_client(client_id, token_url, token_url) {
-            Ok(c) => c,
-            Err(e) => {
-                self.mark_device_login_failed(name, e).await;
-                return;
-            }
-        };
-        let rq = match oauth_http_client() {
-            Ok(c) => c,
-            Err(e) => {
-                self.mark_device_login_failed(name, e).await;
-                return;
-            }
-        };
-        let http = move |req: oauth2::HttpRequest| oauth_http_send(rq.clone(), req);
-        let mut req = client.exchange_device_access_token(&dev_resp);
-        if let Some(resource) = resource {
-            req = req.add_extra_param("resource", resource.to_string());
-        }
-        match req
-            .request_async(&http, |d| tokio::time::sleep(d), None)
-            .await
-        {
-            Ok(token) => {
-                let resp = lift_oauth_token(&token);
-                self.finalize_device_login(name, client_id, resp).await;
-            }
-            Err(e) => {
-                self.mark_device_login_failed(name, device_poll_error(&e))
-                    .await;
-            }
-        }
-    }
-
-    /// Pure-persistence tail of `run_device_poll_loop` on RFC 8628 §3.5
-    /// Success. Persists a native rmcp `StoredCredentials` via
-    /// `McpCredentialStore` — the same format `connect()` reads back, the
-    /// same path `complete_login`/`finish_login` use — so the next dial
-    /// picks up the device-flow token without a TokenStore bridge.
-    async fn finalize_device_login(
-        &self,
-        name: &str,
-        client_id: &str,
-        resp: TokenExchangeResponse,
-    ) {
-        use rmcp::transport::CredentialStore;
-        let creds = match build_stored_credentials(client_id, &resp) {
-            Ok(c) => c,
-            Err(e) => {
-                self.mark_device_login_failed(name, e).await;
-                return;
-            }
-        };
-        if let Err(e) = McpCredentialStore::new(self.auth_path.clone(), name.to_string())
-            .save(creds)
-            .await
-        {
-            self.mark_device_login_failed(
-                name,
-                anyhow!("persist mcp credentials for {name:?}: {e}"),
-            )
-            .await;
-            return;
-        }
-        let mut handles = self.handles.write().await;
-        if let Some(handle) = handles.get_mut(name) {
-            handle.status = ServerStatus::Disconnected;
-        }
-    }
-
-    async fn mark_device_login_failed(&self, name: &str, err: anyhow::Error) {
-        tracing::warn!(server = %name, error = %err, "device-flow polling failed");
-        let mut handles = self.handles.write().await;
-        if let Some(handle) = handles.get_mut(name) {
-            handle.status = ServerStatus::NeedsAuth;
-        }
-    }
-
-    /// Resolve a paste-back OAuth client `(provider, client_id, redirect_uri,
-    /// server_url)` from the server's config. Shared by `start_paste_login` and
-    /// `complete_login` so a config drift between init and finish surfaces the
-    /// same error from both entry points. `server_url` is returned so the
-    /// caller can build/reuse the rmcp `AuthorizationManager` (which discovers
-    /// metadata from it and hardcodes it as the RFC 8707 `resource`).
-    async fn resolve_paste_client(
-        &self,
-        name: &str,
-    ) -> Result<(ResolvedProvider, Option<String>, String, String)> {
-        let (oauth_cfg, server_url) = {
-            let guard = self.handles.read().await;
-            let handle = guard
-                .get(name)
-                .ok_or_else(|| anyhow!("no mcp server named {name:?}"))?;
-            match handle.config.resolved(name)? {
-                ServerConfig::Http {
-                    url,
-                    oauth: Some(oauth),
-                    ..
-                } => (oauth, url),
-                ServerConfig::Http { oauth: None, .. } => {
-                    return Err(anyhow!("mcp server {name:?} has no oauth block"));
-                }
-                ServerConfig::Stdio { .. } => {
-                    return Err(anyhow!("mcp server {name:?} is stdio, not http+oauth"));
-                }
-            }
-        };
-        let provider = resolve(&oauth_cfg)?;
-        // NOTE: rmcp's `get_authorization_url`/`exchange_code_for_token`
-        // hardcode `resource = base_url` (the server URL), so the prior
-        // per-provider RFC 8707 gating (built-ins sent no `resource` to dodge
-        // a possible `invalid_target`) is no longer expressible. Built-in
-        // `client_id` is env-gated, so that path is theoretical; flagged for
-        // the OAuth revamp follow-up.
-        // `client_id` is optional for custom providers: when absent, the caller
-        // attempts RFC 7591 dynamic client registration (A1) against the
-        // discovered `registration_endpoint`. `redirect_uri` stays mandatory —
-        // DCR must register a redirect URI and the exchange replays it.
-        let (client_id, redirect_uri) = match &provider {
-            ResolvedProvider::Builtin {
-                provider_name,
-                callback,
-                ..
-            } => (
-                Some(builtin_client_id(provider_name)?),
-                (*callback).to_string(),
-            ),
-            ResolvedProvider::Custom {
-                device_authorization_endpoint: Some(_),
-                ..
-            } => {
-                return Err(anyhow!(
-                    "mcp server {name:?} has a device endpoint; use device flow"
-                ));
-            }
-            ResolvedProvider::Custom {
-                client_id,
-                redirect_uri: Some(redirect_uri),
-                ..
-            } => (client_id.clone(), redirect_uri.clone()),
-            ResolvedProvider::Custom {
-                redirect_uri: None, ..
-            } => {
-                return Err(anyhow!(
-                    "mcp server {name:?} custom paste-back requires `oauth.redirect_uri` in mcp.json \
-                     (must match the redirect URL pre-registered with the provider, or used for DCR)"
-                ));
-            }
-        };
-        Ok((provider, client_id, redirect_uri, server_url))
-    }
-
     /// Lazy-connect the named server (ADR §5.7). Idempotent if already
     /// `Connected` with a live client. HTTP servers with an `oauth:` block
-    /// are routed through `mcp login` first — `connect` marks them
-    /// `NeedsAuth` and returns an error pointing the caller at the login
-    /// subcommand rather than attempting an unauthenticated dial.
+    /// need stored credentials: without them `connect` marks the server
+    /// `NeedsAuth` and returns an error rather than attempting an
+    /// unauthenticated dial.
     pub async fn connect(&self, name: &str) -> Result<()> {
         // Serialize connects per server (#969 A2/C3): hold the named server's
         // lock across the whole dial so two concurrent callers can't both dial
@@ -1299,7 +813,7 @@ impl McpRuntimeManager {
         self.enforce_concurrency_cap(name).await;
 
         // Resolve the oauth dial outside the write lock so credential I/O and
-        // a (possible) refresh round-trip don't block concurrent `mcp status`
+        // a (possible) refresh round-trip don't block concurrent `statuses()`
         // reads. A missing/expired-unrefreshable token → `NeedsAuth` (the bounce
         // is an auth-level state, not a transport failure, so the breaker is
         // untouched). rmcp's `AuthClient` injects the bearer per request, so a
@@ -1311,7 +825,7 @@ impl McpRuntimeManager {
                 Err(OauthDialError::NeedsAuth(e)) => {
                     let mut guard = self.handles.write().await;
                     if let Some(h) = guard.get_mut(name) {
-                        // A concurrent connect() may have finished a fresh login +
+                        // A concurrent connect() may have finished its
                         // dial while we were resolving. Don't clobber the winner's
                         // Connected status with NeedsAuth.
                         if !matches!(h.status, ServerStatus::Connected) {
@@ -1570,165 +1084,6 @@ fn now_secs() -> u64 {
         .unwrap_or(0)
 }
 
-/// Token endpoint response (RFC 6749 §4.1.4 / §5.1). `refresh_token` and
-/// `expires_in` are optional — some providers (xAI as of writing) omit
-/// them on initial exchange. The runtime tolerates the absence and
-/// records empty/zero, leaving the refresh path to bail explicitly when
-/// invoked.
-#[derive(Debug, serde::Deserialize)]
-struct TokenExchangeResponse {
-    access_token: String,
-    #[serde(default)]
-    refresh_token: Option<String>,
-    #[serde(default)]
-    expires_in: Option<u64>,
-}
-
-/// Lift a token-endpoint response into the native rmcp `StoredCredentials`
-/// shape that `connect()` reads back via `McpCredentialStore`. An absent
-/// `expires_in` is left off so `classify_stored_creds` treats the token as
-/// long-lived (never near expiry); an absent/empty `refresh_token` is left
-/// off so the no-refresh bounce engages once the token does lapse.
-fn build_stored_credentials(
-    client_id: &str,
-    resp: &TokenExchangeResponse,
-) -> Result<rmcp::transport::StoredCredentials> {
-    let mut tr = serde_json::json!({
-        "access_token": resp.access_token,
-        "token_type": "bearer",
-    });
-    if let Some(rt) = resp.refresh_token.as_deref().filter(|s| !s.is_empty()) {
-        tr["refresh_token"] = serde_json::json!(rt);
-    }
-    if let Some(secs) = resp.expires_in {
-        tr["expires_in"] = serde_json::json!(secs);
-    }
-    serde_json::from_value(serde_json::json!({
-        "client_id": client_id,
-        "token_response": tr,
-        "granted_scopes": [],
-        "token_received_at": now_secs(),
-    }))
-    .context("build StoredCredentials")
-}
-
-/// Build a public (no-secret) oauth2 device-flow client. `AuthType::RequestBody`
-/// places `client_id` in the form body (RFC 6749 §2.3.1 public-client style).
-/// Both the device-authorization and token endpoints are set so one client
-/// drives the §3.1 code request and the §3.4 token poll. The endpoint type-
-/// state (`auth`/`introspection`/`revocation` = `EndpointNotSet`) reflects the
-/// two endpoints the device flow actually needs.
-type DeviceOauthClient = BasicClient<
-    oauth2::EndpointNotSet,
-    oauth2::EndpointSet,
-    oauth2::EndpointNotSet,
-    oauth2::EndpointNotSet,
-    oauth2::EndpointSet,
->;
-
-fn build_device_oauth_client(
-    client_id: &str,
-    token_url: &str,
-    device_endpoint: &str,
-) -> Result<DeviceOauthClient> {
-    Ok(BasicClient::new(ClientId::new(client_id.to_string()))
-        .set_auth_type(AuthType::RequestBody)
-        .set_token_uri(TokenUrl::new(token_url.to_string()).context("token_url")?)
-        .set_device_authorization_url(
-            DeviceAuthorizationUrl::new(device_endpoint.to_string())
-                .context("device_authorization_endpoint")?,
-        ))
-}
-
-/// Build the reqwest client backing oauth2's device-flow HTTP. Stays on the
-/// crate's reqwest 0.12 (oauth2 talks to it through the `AsyncHttpClient`
-/// closure in `oauth_http_send`, so no oauth2 reqwest feature / version
-/// coupling is needed).
-fn oauth_http_client() -> Result<reqwest::Client> {
-    crate::http_client::client_builder()
-        .build()
-        .context("build reqwest client")
-}
-
-/// Adapt oauth2's `HttpRequest`/`HttpResponse` (the `http` crate types) onto
-/// reqwest 0.12. Used as the `AsyncHttpClient` closure body — the closure
-/// hands ownership of a cloned `reqwest::Client` in per call so the returned
-/// future borrows nothing from the closure.
-async fn oauth_http_send(
-    client: reqwest::Client,
-    req: oauth2::HttpRequest,
-) -> std::result::Result<oauth2::HttpResponse, reqwest::Error> {
-    let (parts, body) = req.into_parts();
-    let resp = client
-        .request(parts.method, parts.uri.to_string())
-        .headers(parts.headers)
-        .body(body)
-        .send()
-        .await?;
-    let status = resp.status();
-    let headers = resp.headers().clone();
-    let bytes = resp.bytes().await?;
-    // GitHub's device-flow token endpoint returns HTTP 200 with an
-    // `authorization_pending` / `slow_down` error body, but RFC 8628 §3.5
-    // mandates 4xx for these. The oauth2 crate parses any 2xx as a success
-    // token response, so a 200 carrying `error` fails to deserialize and kills
-    // the poll loop on the first tick. Remap 2xx-with-error to 400 so oauth2
-    // reads it as a DeviceCodeErrorResponse and keeps polling (or terminates
-    // cleanly on access_denied / expired_token).
-    let status = if status.is_success()
-        && serde_json::from_slice::<serde_json::Value>(&bytes)
-            .ok()
-            .and_then(|v| v.get("error").and_then(|e| e.as_str()).map(str::to_owned))
-            .is_some()
-    {
-        reqwest::StatusCode::BAD_REQUEST
-    } else {
-        status
-    };
-    let mut builder = oauth2::http::Response::builder().status(status);
-    if let Some(dst) = builder.headers_mut() {
-        *dst = headers;
-    }
-    Ok(builder
-        .body(bytes.to_vec())
-        .expect("status + headers always build a valid response"))
-}
-
-/// Lift an oauth2 `BasicTokenResponse` into the local `TokenExchangeResponse`
-/// shape `build_stored_credentials` consumes. `expires_in` flattens to whole
-/// seconds (None → long-lived); `refresh_token` carries through so the no-
-/// refresh bounce only engages when the AS truly omits one.
-fn lift_oauth_token(token: &oauth2::basic::BasicTokenResponse) -> TokenExchangeResponse {
-    TokenExchangeResponse {
-        access_token: token.access_token().secret().clone(),
-        refresh_token: token.refresh_token().map(|t| t.secret().clone()),
-        expires_in: token.expires_in().map(|d| d.as_secs()),
-    }
-}
-
-/// Translate an oauth2 device-flow polling error into a user-facing
-/// `anyhow::Error`. The whole RFC 8628 §3.4 poll loop (interval, `slow_down`
-/// back-off, `authorization_pending` retry, connection-error backoff, expiry
-/// deadline) runs inside oauth2; only its terminal outcomes reach here. The
-/// §3.5 user-actionable states get friendly text; everything else folds the
-/// oauth2 `Display`.
-fn device_poll_error(
-    e: &RequestTokenError<reqwest::Error, DeviceCodeErrorResponse>,
-) -> anyhow::Error {
-    if let RequestTokenError::ServerResponse(resp) = e {
-        match resp.error() {
-            DeviceCodeErrorResponseType::AccessDenied => {
-                return anyhow!("device-flow denied by user");
-            }
-            DeviceCodeErrorResponseType::ExpiredToken => {
-                return anyhow!("device_code expired before user authorized");
-            }
-            _ => {}
-        }
-    }
-    anyhow!("device-flow polling failed: {e}")
-}
-
 /// Two-phase plan for `connect()`: most server types resolve directly to a
 /// `Dial` under the write lock, but an `oauth:` HTTP server needs async
 /// credential I/O (and possibly a refresh round-trip) that must not run while
@@ -1742,7 +1097,7 @@ enum DialPlan {
 /// Why [`McpRuntimeManager::resolve_oauth_dial`] couldn't produce a `Dial`.
 enum OauthDialError {
     /// Auth-level: missing / expired-unrefreshable creds, or a failed refresh.
-    /// The caller moves the server to `NeedsAuth` (run `mcp login`).
+    /// The caller moves the server to `NeedsAuth`.
     NeedsAuth(anyhow::Error),
     /// Transient: the per-tenant refresh lock was contended (another process is
     /// refreshing this server's token). Not an auth failure and not a transport
@@ -1981,7 +1336,6 @@ mod tests {
     #[tokio::test]
     async fn empty_config_yields_empty_manager() {
         let mgr = McpRuntimeManager::from_config(McpConfig::default());
-        assert!(mgr.is_empty().await);
         assert!(mgr.statuses().await.is_empty());
         assert!(mgr.catalog().is_empty());
     }
@@ -2089,7 +1443,7 @@ mod tests {
     }
 
     #[test]
-    fn catalog_is_sorted_and_flags_oauth() {
+    fn catalog_lists_every_server_sorted_by_name() {
         let json = r#"{
             "mcpServers": {
                 "linear": {
@@ -2106,14 +1460,6 @@ mod tests {
         let cat = mgr.catalog();
         let names: Vec<&str> = cat.iter().map(|e| e.name.as_str()).collect();
         assert_eq!(names, vec!["fs", "linear", "weather"]);
-        let by_name: std::collections::HashMap<&str, &CatalogEntry> =
-            cat.iter().map(|e| (e.name.as_str(), e)).collect();
-        assert_eq!(by_name["fs"].transport, "stdio");
-        assert!(!by_name["fs"].requires_oauth);
-        assert_eq!(by_name["linear"].transport, "http");
-        assert!(by_name["linear"].requires_oauth);
-        assert_eq!(by_name["weather"].transport, "http");
-        assert!(!by_name["weather"].requires_oauth);
     }
 
     #[tokio::test]
@@ -2143,11 +1489,9 @@ mod tests {
         let cfg: McpConfig = serde_json::from_str(linear_builtin_cfg()).unwrap();
         let mgr = McpRuntimeManager::from_config(cfg);
         let err = mgr.connect("linear").await.unwrap_err().to_string();
-        assert!(err.contains("needs oauth login"), "expected hint in {err}");
-        assert!(
-            err.contains("mcp login"),
-            "expected 'mcp login' hint in {err}"
-        );
+        assert!(err.contains("linear"), "expected server name in {err}");
+        assert!(err.contains(STORED_SIGN_IN_HINT), "expected hint in {err}");
+        assert!(!err.contains("mcp login"), "no such command: {err}");
         assert_eq!(mgr.statuses().await[0].1, ServerStatus::NeedsAuth);
     }
 
@@ -2155,7 +1499,7 @@ mod tests {
     async fn connect_oauth_twice_keeps_needs_auth_sticky() {
         // Second connect() must NOT silently re-enter `Connecting` and
         // shadow the user-actionable state — the only path out of
-        // `NeedsAuth` is a successful `mcp login`.
+        // `NeedsAuth` is a stored sign-in.
         let cfg: McpConfig = serde_json::from_str(linear_builtin_cfg()).unwrap();
         let mgr = McpRuntimeManager::from_config(cfg);
         assert!(mgr.connect("linear").await.is_err());
@@ -2216,15 +1560,11 @@ mod tests {
         for _ in 0..(crate::mcp::breaker::FAIL_THRESHOLD + 2) {
             let err = mgr.connect("linear").await.unwrap_err().to_string();
             assert!(
-                err.contains("needs oauth login"),
+                err.contains(STORED_SIGN_IN_HINT),
                 "expected NeedsAuth bounce, got {err}"
             );
         }
     }
-
-    // start_paste_login + builtin_client_id race on the same OS env var —
-    // `set_var` is unsound under concurrent reads, so serialize them.
-    static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     fn linear_builtin_cfg() -> &'static str {
         r#"{
@@ -2238,148 +1578,10 @@ mod tests {
         }"#
     }
 
-    fn linear_custom_cfg() -> &'static str {
-        r#"{
-            "mcpServers": {
-                "linear": {
-                    "type": "http",
-                    "url": "https://mcp.linear.app/mcp",
-                    "oauth": {
-                        "provider": "linear",
-                        "authorize_url": "https://linear.app/oauth/authorize",
-                        "token_url": "https://api.linear.app/oauth/token",
-                        "client_id": "linear-client",
-                        "scopes": ["read"]
-                    }
-                }
-            }
-        }"#
-    }
-
-    fn anthropic_builtin_cfg() -> &'static str {
-        r#"{
-            "mcpServers": {
-                "anthro": {
-                    "type": "http",
-                    "url": "https://example.com/mcp",
-                    "oauth": { "provider": "anthropic-mcp" }
-                }
-            }
-        }"#
-    }
-
-    async fn start_login_err(mgr: &McpRuntimeManager, name: &str) -> String {
-        mgr.start_paste_login(name, &[])
-            .await
-            .unwrap_err()
-            .to_string()
-    }
-
     fn mgr_with_tempdir(cfg: McpConfig) -> (McpRuntimeManager, tempfile::TempDir) {
         let dir = tempfile::tempdir().unwrap();
         let mgr = McpRuntimeManager::from_config_with_auth_path(cfg, dir.path().join("auth.json"));
         (mgr, dir)
-    }
-
-    // NOTE: the happy-path `start_paste_login` success cases (builtin + custom)
-    // are no longer unit-testable offline — rmcp owns the authorize-URL build
-    // behind a live PRM/RFC8414 discovery call. The config-validation error
-    // paths below stay offline (they fail in `resolve_paste_client` before any
-    // network I/O); end-to-end login is covered by manual / integration runs.
-
-    #[tokio::test]
-    async fn start_paste_login_rejects_custom_without_redirect_uri() {
-        let cfg: McpConfig = serde_json::from_str(linear_custom_cfg()).unwrap();
-        let (mgr, _dir) = mgr_with_tempdir(cfg);
-        let err = start_login_err(&mgr, "linear").await;
-        assert!(err.contains("oauth.redirect_uri"), "got: {err}");
-    }
-
-    // A1 (DCR): a custom provider WITHOUT `oauth.client_id` but WITH a
-    // `redirect_uri` is now permitted — `resolve_paste_client` returns
-    // `client_id: None` and `start_paste_login` falls back to RFC 7591 dynamic
-    // registration. We assert the resolver no longer rejects it (the actual
-    // register + authorize-URL build is behind a live discovery call, so it is
-    // not unit-testable offline; covered by manual / integration runs).
-    #[tokio::test]
-    async fn resolve_paste_client_allows_missing_client_id_for_dcr() {
-        let json = r#"{
-            "mcpServers": {
-                "linear": {
-                    "type": "http",
-                    "url": "https://mcp.linear.app/mcp",
-                    "oauth": {
-                        "provider": "linear",
-                        "authorize_url": "https://linear.app/oauth/authorize",
-                        "token_url": "https://api.linear.app/oauth/token",
-                        "redirect_uri": "https://example.com/cb"
-                    }
-                }
-            }
-        }"#;
-        let cfg: McpConfig = serde_json::from_str(json).unwrap();
-        let (mgr, _dir) = mgr_with_tempdir(cfg);
-        let (_provider, client_id, redirect_uri, _url) =
-            mgr.resolve_paste_client("linear").await.expect("resolves");
-        assert!(
-            client_id.is_none(),
-            "missing client_id resolves to None for DCR"
-        );
-        assert_eq!(redirect_uri, "https://example.com/cb");
-    }
-
-    #[tokio::test]
-    async fn start_paste_login_rejects_custom_with_device_endpoint() {
-        let json = r#"{
-            "mcpServers": {
-                "dev": {
-                    "type": "http",
-                    "url": "https://example.com/mcp",
-                    "oauth": {
-                        "provider": "dev",
-                        "authorize_url": "https://example.com/oauth/authorize",
-                        "token_url": "https://example.com/oauth/token",
-                        "device_authorization_endpoint": "https://example.com/oauth/device"
-                    }
-                }
-            }
-        }"#;
-        let cfg: McpConfig = serde_json::from_str(json).unwrap();
-        let mgr = McpRuntimeManager::from_config(cfg);
-        let err = start_login_err(&mgr, "dev").await;
-        assert!(err.contains("device flow"), "got: {err}");
-    }
-
-    #[tokio::test]
-    async fn start_paste_login_rejects_stdio_server() {
-        let json = r#"{
-            "mcpServers": {
-                "fs": { "type": "stdio", "command": "mcp-server-filesystem" }
-            }
-        }"#;
-        let cfg: McpConfig = serde_json::from_str(json).unwrap();
-        let mgr = McpRuntimeManager::from_config(cfg);
-        let err = start_login_err(&mgr, "fs").await;
-        assert!(err.contains("stdio"), "got: {err}");
-    }
-
-    #[tokio::test]
-    async fn start_paste_login_unknown_server_errors() {
-        let mgr = McpRuntimeManager::from_config(McpConfig::default());
-        let err = start_login_err(&mgr, "ghost").await;
-        assert!(err.contains("ghost"), "got: {err}");
-    }
-
-    #[tokio::test]
-    async fn start_paste_login_builtin_without_env_var_errors_loud() {
-        let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        unsafe {
-            std::env::remove_var("OPENAB_MCP_ANTHROPIC_CLIENT_ID");
-        }
-        let cfg: McpConfig = serde_json::from_str(anthropic_builtin_cfg()).unwrap();
-        let mgr = McpRuntimeManager::from_config(cfg);
-        let err = start_login_err(&mgr, "anthro").await;
-        assert!(err.contains("OPENAB_MCP_ANTHROPIC_CLIENT_ID"), "got: {err}");
     }
 
     #[tokio::test]
@@ -2418,14 +1620,6 @@ mod tests {
         assert!(!env.contains_key("DISCORD_BOT_TOKEN"));
         assert!(!env.contains_key("ANTHROPIC_API_KEY"));
     }
-
-    // The paste-login exchange tail (CSRF validation, code exchange, credential
-    // persistence) now lives inside rmcp's `exchange_code_for_token` against an
-    // in-memory `StateStore`, so it can't be driven offline from a seeded
-    // on-disk pending entry. The refresh-token rotation fallback that used to be
-    // asserted here is covered directly at the `McpCredentialStore::save` layer
-    // in `auth.rs` tests; the credential read-path is covered by the
-    // `connect_oauth_*` cases below.
 
     fn dead_oauth_cfg() -> &'static str {
         // 127.0.0.1:1 dials hermetically (no reachable MCP server) so
@@ -2509,7 +1703,7 @@ mod tests {
         let (mgr, _dir) = mgr_with_tempdir(cfg);
         seed_mcp_creds(&mgr, "linear", Some(1), 0, None).await;
         let err = mgr.connect("linear").await.unwrap_err().to_string();
-        assert!(err.contains("needs oauth login"), "got: {err}");
+        assert!(err.contains(STORED_SIGN_IN_HINT), "got: {err}");
         assert_eq!(mgr.statuses().await[0].1, ServerStatus::NeedsAuth);
     }
 
@@ -2525,111 +1719,6 @@ mod tests {
         let err = mgr.connect("linear").await.unwrap_err().to_string();
         assert!(err.contains("oauth refresh failed"), "got: {err}");
         assert_eq!(mgr.statuses().await[0].1, ServerStatus::NeedsAuth);
-    }
-
-    fn linear_device_cfg() -> &'static str {
-        // 127.0.0.1:1 dials hermetically so tests can prove
-        // start_device_login() reached the device-authorization POST —
-        // i.e. config validation passed — without a network round-trip.
-        r#"{
-            "mcpServers": {
-                "linear": {
-                    "type": "http",
-                    "url": "https://mcp.linear.app/mcp",
-                    "oauth": {
-                        "provider": "linear",
-                        "authorize_url": "https://linear.app/oauth/authorize",
-                        "token_url": "https://api.linear.app/oauth/token",
-                        "device_authorization_endpoint": "http://127.0.0.1:1/device",
-                        "client_id": "linear-client",
-                        "scopes": ["read"]
-                    }
-                }
-            }
-        }"#
-    }
-
-    async fn start_device_err(mgr: &McpRuntimeManager, name: &str) -> String {
-        mgr.start_device_login(name).await.unwrap_err().to_string()
-    }
-
-    #[tokio::test]
-    async fn start_device_login_rejects_unknown_server() {
-        let cfg: McpConfig = serde_json::from_str(linear_device_cfg()).unwrap();
-        let (mgr, _dir) = mgr_with_tempdir(cfg);
-        let err = start_device_err(&mgr, "ghost").await;
-        assert!(err.contains("ghost"), "got: {err}");
-    }
-
-    #[tokio::test]
-    async fn start_device_login_rejects_stdio_server() {
-        let json = r#"{
-            "mcpServers": {
-                "fs": {
-                    "type": "stdio",
-                    "command": "/bin/true"
-                }
-            }
-        }"#;
-        let cfg: McpConfig = serde_json::from_str(json).unwrap();
-        let (mgr, _dir) = mgr_with_tempdir(cfg);
-        let err = start_device_err(&mgr, "fs").await;
-        assert!(err.contains("stdio"), "got: {err}");
-    }
-
-    #[tokio::test]
-    async fn start_device_login_rejects_custom_without_device_endpoint() {
-        // linear_custom_cfg omits `device_authorization_endpoint` — the
-        // paste-back fixture from earlier slices doubles as the negative
-        // case here.
-        let cfg: McpConfig = serde_json::from_str(linear_custom_cfg()).unwrap();
-        let (mgr, _dir) = mgr_with_tempdir(cfg);
-        let err = start_device_err(&mgr, "linear").await;
-        assert!(err.contains("device_authorization_endpoint"), "got: {err}");
-    }
-
-    #[tokio::test]
-    async fn start_device_login_with_device_endpoint_reaches_http_post() {
-        // Config validation passes (Custom + device_endpoint + client_id all
-        // present) so the failure must come from the POST itself — proves
-        // the gate didn't short-circuit before dial.
-        let cfg: McpConfig = serde_json::from_str(linear_device_cfg()).unwrap();
-        let (mgr, _dir) = mgr_with_tempdir(cfg);
-        let err = start_device_err(&mgr, "linear").await;
-        assert!(
-            !err.contains("device_authorization_endpoint"),
-            "config validation should have passed; got: {err}"
-        );
-    }
-
-    #[tokio::test]
-    async fn finalize_device_login_persists_stored_credentials_and_unblocks_connect() {
-        use rmcp::transport::CredentialStore;
-        let cfg: McpConfig = serde_json::from_str(linear_device_cfg()).unwrap();
-        let (mgr, _dir) = mgr_with_tempdir(cfg);
-        // Pre-set NeedsAuth so we can observe the device-flow success transition.
-        {
-            let mut h = mgr.handles.write().await;
-            h.get_mut("linear").unwrap().status = ServerStatus::NeedsAuth;
-        }
-        let resp = TokenExchangeResponse {
-            access_token: "atok".to_string(),
-            refresh_token: Some("rtok".to_string()),
-            expires_in: Some(3600),
-        };
-        mgr.finalize_device_login("linear", "linear-client", resp)
-            .await;
-        // Device flow writes the same native StoredCredentials the connect()
-        // read-path consumes — assert the bridge is closed, no TokenStore.
-        let creds = McpCredentialStore::new(mgr.auth_path.clone(), "linear")
-            .load()
-            .await
-            .unwrap()
-            .unwrap();
-        assert_eq!(creds.client_id, "linear-client");
-        let (has_token, has_refresh, _near) = classify_stored_creds(&creds);
-        assert!(has_token && has_refresh);
-        assert_eq!(mgr.statuses().await[0].1, ServerStatus::Disconnected);
     }
 
     #[tokio::test]

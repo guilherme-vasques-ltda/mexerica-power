@@ -4,7 +4,7 @@ import test from 'node:test'
 
 import { loadAllLocalesForTest } from '../i18n/loadAllLocalesForTest.ts'
 
-import { tregApprovalQuestion } from './official-mcp/treg-tool-labels.ts'
+import { serverApprovalQuestion } from './todoist/tool-labels.ts'
 import {
   mexericaToolLabel,
   mexericaToolNoun,
@@ -298,7 +298,7 @@ test('a paid Treg use has its label, and its card shows the whole question', () 
   assert.equal(mexericaToolLabel('mcp__nuphos-tools__treg_answer'), 'Get a Treg result')
   const title = 'Use the paid tool · Estimated price: USD 0.01'
 
-  assert.equal(tregApprovalQuestion('treg_call', { title }), title)
-  assert.equal(tregApprovalQuestion('treg_answer', { title }), null)
-  assert.equal(tregApprovalQuestion('treg_call', {}), null)
+  assert.equal(serverApprovalQuestion('treg_call', { title }), title)
+  assert.equal(serverApprovalQuestion('treg_answer', { title }), null)
+  assert.equal(serverApprovalQuestion('treg_call', {}), null)
 })

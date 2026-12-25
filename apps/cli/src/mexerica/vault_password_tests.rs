@@ -215,6 +215,8 @@ struct World {
     takes_wraps: bool,
     /// The server refuses the write with this code, and stores nothing.
     refuse: Option<&'static str>,
+    /// The answer of a write the server saved is lost, and what `GET /password` says after it.
+    lost: Option<fn(Record, Record) -> anyhow::Result<Option<Record>>>,
     refuse_put_item: bool,
     /// `GET /entries`; None fails.
     entries: Option<Vec<Value>>,
@@ -294,6 +296,11 @@ impl Host for World {
         Ok(self.devices.borrow().clone())
     }
     async fn record(&self) -> anyhow::Result<Option<Record>> {
+        if let Some(after) = self.lost.filter(|_| self.called("put")) {
+            let before = self.record.borrow().clone().unwrap();
+            let saved = serde_json::from_value(self.put_body.borrow().clone().map(with_id).unwrap())?;
+            return after(before, saved);
+        }
         Ok(self.record.borrow().clone())
     }
     async fn put(&self, write: &Value) -> anyhow::Result<Record> {
@@ -302,6 +309,9 @@ impl Host for World {
             return Err(ApiError { status: 422, code: Some(code.into()), message: "Not yet".into() }.into());
         }
         *self.put_body.borrow_mut() = Some(write.clone());
+        if self.lost.is_some() {
+            anyhow::bail!("connection closed");
+        }
         let mut record: Record = serde_json::from_value(json!({
             "id": "3c2b1a09-8f7e-4d6c-9b5a-0123456789ab",
             "kind": write["kind"], "kdf": write["kdf"], "salt": write["salt"],
@@ -378,6 +388,12 @@ impl Host for World {
 }
 
 const SECRET: &str = "Café na varanda às sete horas";
+
+/// A write as the record it makes.
+fn with_id(mut write: Value) -> Value {
+    write["id"] = json!("3c2b1a09-8f7e-4d6c-9b5a-0123456789ab");
+    write
+}
 
 fn message(error: anyhow::Error) -> String {
     error.to_string()
@@ -473,7 +489,7 @@ async fn creating_endorses_itself_once_and_only_trusted_phones() {
     }
     // A key compared under another id is not this one's.
     w.trusted.borrow_mut().insert(format!("other\t{}", print(&unknown)));
-    assert!(!create(&w, Kind::Password, SECRET, false).await.unwrap());
+    assert!(!create(&w, Kind::Password, SECRET, false, &Cell::new(false)).await.unwrap());
     let body = w.put_body.borrow().clone().unwrap();
     let ids: Vec<&str> =
         body["endorsements"].as_array().unwrap().iter().map(|e| e["deviceId"].as_str().unwrap()).collect();
@@ -503,7 +519,10 @@ async fn a_put_returning_another_key_is_neither_kept_nor_synced() {
         r.public_key = VaultKey::generate().unwrap().public_b64();
         r
     });
-    assert_eq!(message(create(&w, Kind::Password, SECRET, false).await.unwrap_err()), message(mismatch()));
+    assert_eq!(
+        message(create(&w, Kind::Password, SECRET, false, &Cell::new(false)).await.unwrap_err()),
+        message(mismatch())
+    );
     assert!(w.kept.borrow().is_none());
     assert!(!w.calls.borrow().iter().any(|c| c.starts_with("putWraps") || c == "saveKey"));
 }
@@ -520,7 +539,7 @@ async fn a_tampered_kept_key_does_not_count() {
     assert!(!status.unlocked_here && held.is_none());
     assert!(sync(&w).await.unwrap().is_none());
     assert_eq!(
-        message(create(&w, Kind::Password, "another long phrase here", false).await.unwrap_err()),
+        message(create(&w, Kind::Password, "another long phrase here", false, &Cell::new(false)).await.unwrap_err()),
         tr("Type the current vault password on this computer first.", &[])
     );
     let record = w.record.borrow().clone().unwrap();
@@ -549,10 +568,10 @@ async fn changing_with_fresh_makes_a_new_vault_key() {
     let old = record_for(SECRET, &vault);
     *w.record.borrow_mut() = Some(old.clone());
     w.keep(&vault);
-    assert!(create(&w, Kind::Password, "a brand new phrase for us", false).await.unwrap());
+    assert!(create(&w, Kind::Password, "a brand new phrase for us", false, &Cell::new(false)).await.unwrap());
     assert_eq!(w.put_body.borrow().as_ref().unwrap()["publicKey"], vault.public_b64().as_str());
     assert_eq!(w.put_body.borrow().as_ref().unwrap()["previous"], old.id.as_str());
-    assert!(create(&w, Kind::Password, "someone saw it so fresh now", true).await.unwrap());
+    assert!(create(&w, Kind::Password, "someone saw it so fresh now", true, &Cell::new(false)).await.unwrap());
     let kept = w.load_key().unwrap().unwrap();
     assert_ne!(kept.public_key, vault.public_b64());
     assert_eq!(w.record.borrow().as_ref().unwrap().public_key, kept.public_key);
@@ -592,7 +611,7 @@ fn holding(vault: &VaultKey) -> World {
 async fn a_fresh_vault_key_takes_every_wrap_the_old_one_opens() {
     let old = VaultKey::generate().unwrap();
     let w = holding(&old);
-    assert!(create(&w, Kind::Password, "someone saw it so fresh now", true).await.unwrap());
+    assert!(create(&w, Kind::Password, "someone saw it so fresh now", true, &Cell::new(false)).await.unwrap());
     let body = w.put_body.borrow().clone().unwrap();
     let now = w.load_key().unwrap().unwrap().key.hpke().unwrap();
     let sent = body["wraps"].as_array().unwrap();
@@ -611,7 +630,7 @@ async fn a_fresh_vault_key_takes_every_wrap_the_old_one_opens() {
 
     // The same key under another password sends none: the server keeps them.
     let same = holding(&old);
-    create(&same, Kind::Password, "a brand new phrase for us", false).await.unwrap();
+    create(&same, Kind::Password, "a brand new phrase for us", false, &Cell::new(false)).await.unwrap();
     let body = same.put_body.borrow().clone().unwrap();
     assert!(body.get("wraps").is_none() && body.get("unopened").is_none());
 }
@@ -633,14 +652,15 @@ async fn on_an_older_server_no_fresh_key_is_made_while_the_old_one_opens_what_th
     };
     let text = "Some items in your vault have not reached this computer yet, so the password was not changed. Try again in a few minutes, or change it on a device that opens them.";
     for w in [make(&["phone"], Some(vec![entry.clone()])), make(&["mac"], Some(vec![])), make(&["mac"], None)] {
-        let error = create(&w, Kind::Password, "someone saw it so fresh now", true).await.unwrap_err();
+        let error =
+            create(&w, Kind::Password, "someone saw it so fresh now", true, &Cell::new(false)).await.unwrap_err();
         assert_eq!(message(error), tr(text, &[]));
         assert!(!w.called("put") && !w.called("saveKey"));
         assert_eq!(w.kept.borrow().as_ref().unwrap().0, old.public_b64());
     }
     // A stale one and one no key opens never hold it back, and the server gets no field it refuses.
     let ready = make(&["mac"], Some(vec![entry]));
-    create(&ready, Kind::Password, "someone saw it so fresh now", true).await.unwrap();
+    create(&ready, Kind::Password, "someone saw it so fresh now", true, &Cell::new(false)).await.unwrap();
     let body = ready.put_body.borrow().clone().unwrap();
     assert!(body.get("wraps").is_none() && body.get("unopened").is_none());
 }
@@ -650,12 +670,45 @@ async fn a_refused_change_leaves_the_kept_key_and_the_old_password_working() {
     let old = VaultKey::generate().unwrap();
     let mut w = holding(&old);
     w.refuse = Some("vault_password_items_left");
-    let error = create(&w, Kind::Password, "someone saw it so fresh now", true).await.unwrap_err();
+    let error = create(&w, Kind::Password, "someone saw it so fresh now", true, &Cell::new(false)).await.unwrap_err();
     assert_eq!(message(error), "Not yet");
     assert_eq!(w.calls.borrow().iter().filter(|c| *c == "put").count(), 1);
     assert!(!w.called("saveKey") && !w.called("forgetKey"));
     unlock(&w, SECRET).await.unwrap();
     assert_eq!(w.kept.borrow().as_ref().unwrap(), &(old.public_b64(), old.bytes()));
+}
+
+#[tokio::test]
+async fn a_password_the_server_saved_is_kept_when_its_answer_is_lost() {
+    let old = VaultKey::generate().unwrap();
+    let phrase = "someone saw it so fresh now";
+    let mut saved = holding(&old);
+    saved.lost = Some(|_, saved| Ok(Some(saved)));
+    let maybe_saved = Cell::new(false);
+    assert!(create(&saved, Kind::Password, phrase, true, &maybe_saved).await.unwrap());
+    let body = saved.put_body.borrow().clone().unwrap();
+    assert_eq!(saved.calls.borrow().iter().filter(|c| *c == "put").count(), 1);
+    assert_eq!(saved.kept.borrow().as_ref().unwrap().0, body["publicKey"].as_str().unwrap());
+    assert_ne!(saved.kept.borrow().as_ref().unwrap().0, old.public_b64());
+
+    // Any other record is the failure it was; with no answer, the server may still hold the write.
+    type After = fn(Record, Record) -> anyhow::Result<Option<Record>>;
+    let others: [(After, bool); 5] = [
+        (|before, _| Ok(Some(before)), false),
+        (|before, saved| Ok(Some(Record { sealed: before.sealed, ..saved })), false),
+        (|before, saved| Ok(Some(Record { public_key: before.public_key, ..saved })), false),
+        (|_, _| Ok(None), false),
+        (|_, _| anyhow::bail!("offline"), true),
+    ];
+    for (after, unsure) in others {
+        let mut failed = holding(&old);
+        failed.lost = Some(after);
+        let maybe_saved = Cell::new(false);
+        let error = create(&failed, Kind::Password, phrase, true, &maybe_saved).await.unwrap_err();
+        assert_eq!(message(error), "connection closed");
+        assert_eq!(maybe_saved.get(), unsure);
+        assert_eq!(failed.kept.borrow().as_ref().unwrap(), &(old.public_b64(), old.bytes()));
+    }
 }
 
 #[tokio::test]

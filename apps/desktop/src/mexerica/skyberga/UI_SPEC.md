@@ -448,21 +448,22 @@ Só modificadores, segurados. Sem tecla de letra.
   (`⌃` + setas) nem ditado (`Fn`).
 - **Vale só a combinação exata:** `⌃⇧` sem `⌥`, sem `⌘`, sem `Fn`. Os comandos do VoiceOver com
   Shift (`⌃⌥⇧`…) não disparam.
-- **Espera de 150 ms** antes de entrar em `pointing`. Qualquer outra tecla nesse intervalo cancela
+- **Espera de 150 ms** antes de entrar em `pointing` (800 ms com um pedido à espera, porque o atalho
+  do cartão começa com as mesmas teclas). Qualquer outra tecla nesse intervalo cancela
   e passa adiante intacta: `⌃⇧Tab` e os atalhos de editor seguem funcionando.
 - **Configurável desde a v1** em Configurações. **[congelada]** Ver
   [gravador de atalho](#82-atalhos).
 
 ### 7.2 Linha do tempo
 
-| Momento              | O que acontece                                                                                                      | O que se vê                                                        |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `⌃⇧` desce           | Se o estado é `acting`: **takeover imediato**, a execução é revogada antes de qualquer outra coisa. **[congelada]** | HUD em `paused_human` (“Você segurou o atalho de apontar”).        |
-| 150 ms segurando     | `beginPointing`. Antes de capturar qualquer coisa, checa superfície protegida e campo de senha. **[congelada]**     | Em menos de 100 ms: HUD em `pointing`, aro em volta do ponteiro.   |
-| Movendo              | O Swift suaviza o gesto (filtro One Euro) e manda a geometria. Quem resolve o que há ali é o `cua-driver`.          | Rastro Laranja. Parado por 250 ms: anel **tracejado** no elemento. |
-| Sobre algo protegido | Nada é capturado: nem tela, nem geometria, nem rótulos.                                                             | Escudo. O rastro some dentro dele.                                 |
-| Soltar               | `endPointing` → `PointingSelection`. O recorte é feito e redigido **neste Mac**.                                    | O rastro some em 200 ms. Abre o popup, ou o chip no composer.      |
-| Depois               | A execução anterior **não** volta. **[congelada]**                                                                  | HUD continua em `paused_human`, com Retomar.                       |
+| Momento                                       | O que acontece                                                                                                      | O que se vê                                                        |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `⌃⇧` desce                                    | Se o estado é `acting`: **takeover imediato**, a execução é revogada antes de qualquer outra coisa. **[congelada]** | HUD em `paused_human` (“Você segurou o atalho de apontar”).        |
+| 150 ms segurando (800 ms com pedido à espera) | `beginPointing`. Antes de capturar qualquer coisa, checa superfície protegida e campo de senha. **[congelada]**     | Em menos de 100 ms: HUD em `pointing`, aro em volta do ponteiro.   |
+| Movendo                                       | O Swift suaviza o gesto (filtro One Euro) e manda a geometria. Quem resolve o que há ali é o `cua-driver`.          | Rastro Laranja. Parado por 250 ms: anel **tracejado** no elemento. |
+| Sobre algo protegido                          | Nada é capturado: nem tela, nem geometria, nem rótulos.                                                             | Escudo. O rastro some dentro dele.                                 |
+| Soltar                                        | `endPointing` → `PointingSelection`. O recorte é feito e redigido **neste Mac**.                                    | O rastro some em 200 ms. Abre o popup, ou o chip no composer.      |
+| Depois                                        | A execução anterior **não** volta. **[congelada]**                                                                  | HUD continua em `paused_human`, com Retomar.                       |
 
 Cancelam sem abrir nada: outra tecla, clique, rolagem, `Esc`, segurar por mais de 30 s, campo de
 senha ganhar foco, perda do sinal de entrada.

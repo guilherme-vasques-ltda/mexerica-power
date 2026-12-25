@@ -1,11 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useContext, useMemo } from 'react'
+import { useContext, useEffect, useMemo, useRef } from 'react'
 
 import { t } from '../../../i18n'
 
 import { StoredApproval } from './StoredApproval'
 import { DecisionToolPart } from './ConnectCard'
 import { ConnectCardContext } from './connectCardContext'
+import { holdDecisions } from './decisionHold'
 import { openQuestionParts } from './openQuestionParts'
 import { WaitingApproval } from './WaitingApproval'
 
@@ -63,6 +64,26 @@ export function OpenQuestionCards({
     (card) => card.status === 'timed_out' && card.canAnswer && !tools.has(card.toolCallId),
   )
   const waiting = waitingCard(tab, tools)
+  const shown = [
+    ...cards.map((part) => part.toolCallId),
+    ...(late ?? []).map((card) => card.waitId),
+  ].join(' ')
+  const drawn = useRef<string[]>(undefined)
+
+  // The questions are read after the transcript: one that comes then is new content below it.
+  useEffect(() => {
+    const before = drawn.current
+    const now = shown.split(' ').filter(Boolean)
+
+    drawn.current = now
+    if (now.every((id) => before?.includes(id))) return
+    const follow = onWaitingCardDrawn()
+
+    // The chat then moves under the pointer: a click on its way to something else is no answer.
+    if (before && follow) holdDecisions()
+
+    return follow
+  }, [shown, onWaitingCardDrawn])
 
   if (cards.length === 0 && !late?.length && !waiting) return null
   // Open questions accept replies through the server queue, even while the

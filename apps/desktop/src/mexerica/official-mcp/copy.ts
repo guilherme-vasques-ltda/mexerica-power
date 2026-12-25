@@ -28,6 +28,10 @@ export function officialMcpDescription(id: OfficialMcpId): string {
       return t('Spending and balances. Needs the Premium or Ultra plan. Read only.')
     case 'keepa':
       return t('Look up Amazon products and price history in Keepa. Read only.')
+    case 'confluence':
+      return t(
+        'Searches, reads, creates and edits pages and comments in Confluence. What a Bot reads can show up in the groups it is in.',
+      )
     case 'rankagents':
       return t('Reviews and rankings of AI tools. Read only.')
     case 'bling':

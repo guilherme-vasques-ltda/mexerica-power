@@ -6,6 +6,7 @@ import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { useByosSecrets } from '@/lib/test/doubles/byos-secrets'
+import { deletePersonalCredential } from '@/lib/personal-credentials'
 import { personalCredentials, teamByosBindings } from '@/models'
 import { googleOAuthClientRoutes } from '@/routes/google-oauth-client'
 
@@ -198,6 +199,58 @@ describe.skipIf(!mongoEnabled)('revoking a team’s direct Google grants', () =>
     googleStatus = 200
     await processGoogleRevocations()
     expect(revoked).toEqual([])
+  })
+
+  const disconnect = () => deletePersonalCredential('alice', 'gmail', team)
+  const sweepNow = async () => {
+    await googleRevocations().updateMany({ teamId: team }, { $set: { nextAttemptAt: new Date(0) } })
+    await processGoogleRevocations()
+  }
+
+  test('a member who disconnects ends the grant itself, not its short-lived access token', async () => {
+    await personalCredentials().insertOne(grant('alice', 'alice-work'))
+
+    expect(await disconnect()).toBe(true)
+    expect(revoked).toEqual(['alice-work-refresh'])
+    expect(await googleRevocations().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('a disconnect Google does not confirm says so, ends here and is asked again later', async () => {
+    await personalCredentials().insertOne(grant('alice', 'alice-work'))
+    googleStatus = 503
+
+    expect(await disconnect()).toBe(false)
+    expect(await personalCredentials().countDocuments({ teamId: team })).toBe(0)
+
+    googleStatus = 200
+    await sweepNow()
+    expect(revoked).toContain('alice-work-refresh')
+    expect(await googleRevocations().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('an account connected again keeps its new access: the late revocation is dropped', async () => {
+    await personalCredentials().insertOne(grant('alice', 'alice-work'))
+    googleStatus = 503
+    await disconnect()
+    await personalCredentials().insertOne(grant('alice', 'alice-work'))
+
+    googleStatus = 200
+    await sweepNow()
+    expect(revoked).toEqual([])
+    expect(await googleRevocations().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('replacing the client still ends an older grant of an account connected again', async () => {
+    expect((await put('one.apps.googleusercontent.com')).status).toBe(200)
+    await personalCredentials().insertOne(grant('alice', 'alice-work'))
+    googleStatus = 503
+    await disconnect()
+    googleStatus = 200
+    expect((await put('two.apps.googleusercontent.com')).status).toBe(200)
+    await personalCredentials().insertOne(grant('alice', 'alice-work'))
+
+    await sweepNow()
+    expect(revoked).toContain('alice-work-refresh')
   })
 
   test('erasing the team tries Google one last time and drops the sealed tokens', async () => {

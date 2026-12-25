@@ -4,6 +4,7 @@
     <string name="mexerica_projects_title">โปรเจกต์</string>
     <string name="mexerica_projects_leave">ออกจากโปรเจกต์</string>
     <string name="mexerica_projects_failed">บันทึกไม่ได้ ลองอีกครั้ง</string>
+    <string name="mexerica_projects_changed">มีคนอื่นแก้ไขโปรเจกต์นี้ เปิดใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลงก่อนบันทึก</string>
     <string name="mexerica_projects_empty">ยังไม่มีโปรเจกต์ โปรเจกต์รวมรีโพสิทอรี GitHub ของทีม แต่ละอันมีสาขาของตัวเอง พร้อมคำแนะนำสำหรับทุกภารกิจ</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d รีโพสิทอรี</item>

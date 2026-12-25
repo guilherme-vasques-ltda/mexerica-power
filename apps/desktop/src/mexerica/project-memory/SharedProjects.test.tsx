@@ -219,3 +219,41 @@ test('linking is explicit and selects by server identity', async () => {
   assert.deepEqual(calls, [{ action: 'list' }])
   assert.deepEqual(selected, [synced.id])
 })
+
+const readAgain = () =>
+  act(async () => {
+    await queryClient.invalidateQueries()
+  })
+
+test('a failed read hides the project and gives back what was typed', async () => {
+  await mount()
+  await click('Open')
+  const field = body.querySelector('textarea')
+  const setter = Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')?.set
+
+  assert.ok(field && setter)
+  await act(async () => {
+    setter.call(field, 'My own words')
+    field.dispatchEvent(new dom.Event('input', { bubbles: true }))
+  })
+  unavailable = true
+  await readAgain()
+  assert.match(body.textContent, /Unavailable/)
+  assert.equal(body.querySelector('textarea'), null)
+  unavailable = false
+  await readAgain()
+  assert.equal(body.querySelector('textarea')?.value, 'My own words')
+})
+
+test('a deletion waiting for confirmation does not come back after a failed read', async () => {
+  await mount()
+  await click('Manage access')
+  await click('Delete synced project')
+  assert.ok(body.querySelector('[role=alertdialog]'))
+  unavailable = true
+  await readAgain()
+  unavailable = false
+  await readAgain()
+  assert.ok(button('Delete synced project'))
+  assert.equal(body.querySelector('[role=alertdialog]'), null)
+})

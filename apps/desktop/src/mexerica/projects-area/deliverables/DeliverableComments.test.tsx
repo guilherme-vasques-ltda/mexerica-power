@@ -69,6 +69,7 @@ let capabilities: Record<string, number> = { projects: 1, deliverables: 1, deliv
 let comments: DeliverableComment[] = []
 let canComment = true
 let failures = 0
+let replyFails = false
 
 type Frame = { streamId: string; event: { type: string; error?: string } }
 
@@ -111,8 +112,11 @@ Object.assign(dom, {
 
       ops.push(op)
       if (op.kind === 'deliverable') return { ok: true, value: { item } }
-      if (op.kind === 'deliverableComments' && failures > 0) {
-        failures -= 1
+      if (
+        (op.kind === 'deliverableComments' && failures > 0) ||
+        (op.kind === 'replyDeliverableComment' && replyFails)
+      ) {
+        if (op.kind === 'deliverableComments') failures -= 1
 
         return {
           ok: false,
@@ -244,6 +248,7 @@ afterEach(() => {
   comments = []
   canComment = true
   failures = 0
+  replyFails = false
   item.kind = 'plan'
   messages.length = 0
   ops.length = 0
@@ -531,6 +536,79 @@ test('a file or page deliverable shows its text without the comments', async () 
       ops.some((op) => op.kind === 'deliverableComments'),
       false,
     )
+  } finally {
+    await view.close()
+  }
+})
+
+const written = (view: { container: Element }) =>
+  view.container.querySelector('textarea')?.value ?? null
+const readAgain = () =>
+  act(async () =>
+    queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes('comments') }),
+  )
+
+async function replying() {
+  comments = [comment()]
+  const view = await mount()
+
+  await settle(() => text(view).includes('Qual loja?'), 'the comment')
+  await act(async () => button(view, 'Responder').click())
+  await type(view, 'Escreva uma resposta', 'A da Rua 7')
+
+  return view
+}
+
+test('a failed read hides the comments and keeps the reply being written', async () => {
+  const view = await replying()
+
+  try {
+    const field = view.container.querySelector('textarea')
+
+    failures = 1
+    await readAgain()
+    assert.match(text(view), /Não foi possível carregar os comentários\./)
+    assert.doesNotMatch(text(view), /Qual loja\?|Resolver/)
+    assert.equal(written(view), 'A da Rua 7')
+    await act(async () => button(view, 'Tentar de novo').click())
+    await settle(() => text(view).includes('Qual loja?'), 'the comments again')
+    assert.equal(written(view), 'A da Rua 7')
+    // The same field all along: the cursor does not leave it.
+    assert.ok(view.container.querySelector('textarea') === field)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a reply that was not sent stays when the comments do not load either', async () => {
+  const view = await replying()
+
+  try {
+    replyFails = true
+    failures = 1
+    await act(async () => buttons(view, 'Responder').at(-1)?.click())
+    await settle(() => failures === 0, 'the read after the failure')
+    assert.equal(written(view), 'A da Rua 7')
+    replyFails = false
+    await act(async () => buttons(view, 'Responder').at(-1)?.click())
+    await settle(() => written(view) === null, 'the reply sent')
+    assert.equal(ops.filter((op) => op.kind === 'replyDeliverableComment').length, 2)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a comment resolved meanwhile stays on screen while its reply is written', async () => {
+  const view = await replying()
+
+  try {
+    comments = [comment({ status: 'resolved' })]
+    await readAgain()
+    await settle(() => text(view).includes('Abertos (0)'), 'the resolved comment')
+    assert.match(text(view), /Qual loja\?/)
+    assert.equal(written(view), 'A da Rua 7')
+    await act(async () => button(view, 'Cancelar').click())
+    assert.doesNotMatch(text(view), /Qual loja\?/)
   } finally {
     await view.close()
   }

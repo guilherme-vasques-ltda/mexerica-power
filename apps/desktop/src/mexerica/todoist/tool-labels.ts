@@ -1,8 +1,8 @@
 import { t } from '../../i18n/index.ts'
 
-/** The question on a Todoist card, shown whole: the task's name and that its subtasks go too. */
-export function todoistApprovalQuestion(toolName: string, input: unknown): string | null {
-  if (!/(?:^|__|: )todoist_delete_task$/u.test(toolName)) return null
+/** The question the server wrote for a card, shown whole: what is deleted, shared or spent. */
+export function serverApprovalQuestion(toolName: string, input: unknown): string | null {
+  if (!/(?:^|__|: )(?:todoist_delete_task|confluence_confirm|treg_call)$/u.test(toolName)) return null
   const title = input && typeof input === 'object' ? (input as { title?: unknown }).title : null
 
   return typeof title === 'string' && title !== '' ? title : null

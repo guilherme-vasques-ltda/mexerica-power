@@ -19,6 +19,8 @@ export type BodyCheck =
   | {
       allowed: true
       calls: number
+      /** A call among them creates or changes data. */
+      writes?: true
       studio?: NonNullable<ReturnType<typeof studioRead>> & { id: unknown }
     }
   | { allowed: false; id: unknown }
@@ -49,10 +51,16 @@ export function readCall(provider: OfficialMcpProvider, params: unknown): boolea
   return provider.readTools.has(params.name)
 }
 
+/** Whether one tool call is among those this provider's Bots may change data with. */
+const writeCall = (provider: OfficialMcpProvider, params: unknown) =>
+  isObject(params) &&
+  typeof params.name === 'string' &&
+  provider.writeTools?.has(params.name) === true
+
 /**
- * Checks a JSON-RPC body before it reaches the provider: negotiating, listing and classified read
- * calls pass; any other method, an unclassified or writing tool, or an unreadable body is refused
- * whole (a batch is one decision, so nothing of it is sent).
+ * Checks a JSON-RPC body before it reaches the provider: negotiating, listing and classified calls
+ * pass; any other method, an unclassified tool, or an unreadable body is refused whole (a batch is
+ * one decision, so nothing of it is sent).
  */
 export function checkBody(
   provider: OfficialMcpProvider,
@@ -63,6 +71,7 @@ export function checkBody(
 
   if (!parsed) return { allowed: false, id: null }
   let calls = 0
+  let writes = false
 
   for (const message of parsed.messages) {
     if (!isObject(message) || message.jsonrpc !== '2.0') return { allowed: false, id: null }
@@ -90,13 +99,18 @@ export function checkBody(
 
       if (studio) return { allowed: true, calls: 1, studio: { ...studio, id } }
     }
-    if (method === 'tools/call' && readCall(provider, message.params)) {
-      calls += 1
-      continue
+    if (method === 'tools/call') {
+      const write = writeCall(provider, message.params)
+
+      if (write || readCall(provider, message.params)) {
+        writes ||= write
+        calls += 1
+        continue
+      }
     }
 
     return { allowed: false, id: parsed.batch ? null : id }
   }
 
-  return { allowed: true, calls }
+  return { allowed: true, calls, ...(writes ? { writes } : {}) }
 }

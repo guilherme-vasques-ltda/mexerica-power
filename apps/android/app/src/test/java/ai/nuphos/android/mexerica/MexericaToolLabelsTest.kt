@@ -152,6 +152,7 @@ class MexericaToolLabelsTest {
             "todoist_reopen_task" to R.string.mexerica_tool_todoist_reopen_task,
             "todoist_move_task" to R.string.mexerica_tool_todoist_move_task,
             "todoist_delete_task" to R.string.mexerica_tool_todoist_delete_task,
+            "confluence_confirm" to R.string.mexerica_tool_confluence_confirm,
             "treg_call" to R.string.mexerica_tool_treg_call,
             "treg_answer" to R.string.mexerica_tool_treg_answer,
         )

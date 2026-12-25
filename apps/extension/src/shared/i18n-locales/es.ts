@@ -59,6 +59,7 @@ export const ES: Record<MessageKey, string> = {
   dropFilesHint: 'Suelta hasta {n} archivos aquí',
   dropFilesSub: 'Imágenes, videos, PDF o documentos — cítalos con @img1, @arq1…',
   maxFilesReached: 'Se alcanzó el límite de {n} archivos por mensaje.',
+  unsentElsewhere: 'Tu mensaje no se envió. Abre «{name}» para recuperarlo.',
   insertTagHint: 'Haz clic para insertar {tag} en el mensaje',
   downloadsTitle: 'Archivos del asistente',
   downloadFile: 'Descargar',

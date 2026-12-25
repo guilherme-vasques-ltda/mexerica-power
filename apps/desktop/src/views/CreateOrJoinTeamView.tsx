@@ -73,7 +73,9 @@ export function CreateOrJoinTeamView({ user, onClose, onJoin, onCreate }: Props)
       setJoinedIds((prev) => new Set(prev).add(team.id))
       toast.success(t('Joined {name}', { name: team.name }))
     } catch (err) {
-      toast.apiError(t('Could not join {name}', { name: team.name }), err)
+      toast.apiError(t('Could not join {name}', { name: team.name }), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setJoiningId(null)
     }

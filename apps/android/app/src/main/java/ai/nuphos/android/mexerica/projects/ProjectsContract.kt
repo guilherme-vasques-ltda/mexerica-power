@@ -47,6 +47,23 @@ data class ProjectDraft(
     /** Whether saving this over [other] would change nothing. The order of the people says nothing. */
     fun same(other: ProjectDraft) = name.trim() == other.name.trim() && repos == other.repos && instructions == other.instructions &&
         visibility == other.visibility && people == other.people
+
+    /**
+     * This draft, typed over [start], on top of [latest], the project as another change left it: what the person did not
+     * change is [latest]'s. Null when both changed the same thing, unless [mine] says whose stays. Who sees the project and
+     * the people chosen are one thing.
+     */
+    fun over(latest: ProjectDraft, start: ProjectDraft, mine: Boolean = false): ProjectDraft? {
+        var result = this
+        for (take in listOf<ProjectDraft.(ProjectDraft) -> ProjectDraft>(
+            { copy(name = it.name) }, { copy(repos = it.repos) }, { copy(instructions = it.instructions) },
+            { copy(visibility = it.visibility, memberIds = it.memberIds) },
+        )) {
+            if (result.take(start).same(result)) result = result.take(latest)
+            else if (!mine && !start.take(latest).same(start) && !result.take(latest).same(result)) return null
+        }
+        return result
+    }
 }
 
 /** A repository the team's GitHub App reaches, to pick from. */

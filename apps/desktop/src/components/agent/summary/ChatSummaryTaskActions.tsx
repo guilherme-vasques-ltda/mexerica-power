@@ -41,6 +41,7 @@ export function ChatSummaryTaskActions({
       toast.apiError(
         agentAvatarPick(sessionId) ? t('Could not archive Bot') : t('Could not archive task'),
         error,
+        { fallback: t('Check your connection and try again.') },
       )
     } finally {
       setArchiving(false)

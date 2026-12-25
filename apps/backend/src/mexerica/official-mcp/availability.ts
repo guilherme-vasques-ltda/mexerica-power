@@ -34,6 +34,7 @@ const READY: ReadonlySet<OfficialMcpProviderId> = new Set([
   'himetrica',
   'dinzo',
   'clerk',
+  'confluence',
   'treg',
 ])
 

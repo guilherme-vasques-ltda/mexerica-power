@@ -11,11 +11,8 @@ import { detailsInput, isWithheldInput } from '../../../mexerica/chat/approval-c
 import { readCreatedItem } from '../../../mexerica/chat/created-item'
 import { CreatedItemLine } from '../../../mexerica/chat/CreatedItemLine'
 import { ottoApprovalShowsPost } from '../../../mexerica/otto/tool-labels'
-import {
-  tregApprovalQuestion,
-  tregToolLabel,
-} from '../../../mexerica/official-mcp/treg-tool-labels'
-import { todoistApprovalQuestion, todoistToolLabel } from '../../../mexerica/todoist/tool-labels'
+import { serverApprovalQuestion } from '../../../mexerica/todoist/tool-labels'
+import { nativeToolLabel, shortToolName } from '../../../mexerica/tool-labels'
 import { OttoApprovalPost } from '../../../mexerica/otto/OttoApprovalPost'
 import { ConnectorDiagnostic } from '../../../mexerica/chat-connect/ConnectorDiagnostic'
 import {
@@ -68,9 +65,8 @@ export function ToolPartView({
   const approvalOpen = !card || (card.status === 'waiting' && card.canAnswer)
   const done = storedEnd || part.state === 'output-available' || part.state === 'output-error'
   const label = getToolLabel(part)
-  // Mexerica: the task to delete is read whole on its card (MEP-1975).
-  const deletion = todoistApprovalQuestion(part.toolName, part.input)
-  const question = deletion ?? tregApprovalQuestion(part.toolName, part.input)
+  // Mexerica: what the server asks is read whole on its card (MEP-1975, MEP-1961).
+  const question = serverApprovalQuestion(part.toolName, part.input)
   const commandTool = isCommandTool(part)
   const hasLiveOutput = Boolean(part.liveOutput?.stdout || part.liveOutput?.stderr)
   const catalog = done && commandTool && isCatalogExecution(getCommandFromInput(part.input))
@@ -223,11 +219,7 @@ export function ToolPartView({
           reason={part.authorization?.reason}
           risk={part.approval?.risk}
           automation={part.approval?.automation}
-          action={
-            (question &&
-              (deletion ? todoistToolLabel('todoist_delete_task') : tregToolLabel('treg_call'))) ||
-            label
-          }
+          action={question ? nativeToolLabel(shortToolName(part.toolName)) : label}
         />
       )}
     </div>

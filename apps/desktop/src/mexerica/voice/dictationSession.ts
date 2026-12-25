@@ -201,6 +201,7 @@ export async function startDictationSession(options: DictationStartOptions): Pro
 
   const chunks: Blob[] = []
   const id = takes.begin()
+  let atLimit = false
 
   stopMeter = NO_METER
   try {
@@ -247,6 +248,7 @@ export async function startDictationSession(options: DictationStartOptions): Pro
       canSubscribe: canSubscribeRef,
       getCurrentUserId: options.getCurrentUserId,
       onDone: resetToIdle,
+      atLimit,
     })
   }
 
@@ -273,7 +275,9 @@ export async function startDictationSession(options: DictationStartOptions): Pro
     const elapsedMs = Date.now() - startedAt
 
     emit({ elapsedMs })
-    if (elapsedMs >= MAX_RECORDING_MS) stopDictationSession()
+    if (elapsedMs < MAX_RECORDING_MS || media.state !== 'recording') return
+    atLimit = true
+    stopDictationSession()
   }, 500)
 }
 
