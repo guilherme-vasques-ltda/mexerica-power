@@ -33,12 +33,13 @@ import {
 } from './calendarPersonal'
 import { calendarSources, readHiddenLayers, writeHiddenLayers } from './calendarSources'
 import { personalItemsKey, readPersonalTasks, readReminders } from './personalClient'
+import { isUpcomingEvent } from './upcoming'
 import { useGoogleCalendarLayer } from './useGoogleCalendar'
 
 import type { AgentTrigger } from '../../api/agent-trigger-types'
 import type { AgentConversation } from '../../api/agent-types'
-import type { ScheduleViewMode } from '../../views/triggers/calendar/model'
 import type { CalendarEvent } from './calendarData'
+import type { CalendarViewMode } from './calendarPeriod'
 import type { CalendarLayer } from './calendarSources'
 import type { LayerOption } from './SourceFilters'
 
@@ -108,7 +109,7 @@ export function useCalendarEvents({
   sessions: ReadonlyMap<string, AgentConversation>
   days: Date[]
   day: Date
-  mode: ScheduleViewMode
+  mode: CalendarViewMode
   now: Date
   hidden: ReadonlySet<string>
 }) {
@@ -200,13 +201,36 @@ export function useCalendarEvents({
     },
     [hidden, hiddenLayers, sourceOf],
   )
+  const botSources = useMemo(
+    () =>
+      new Map(
+        sources.filter((source) => source.kind === 'bot').map((source) => [source.key, source]),
+      ),
+    [sources],
+  )
+  const botFor = useCallback(
+    (row: CalendarEvent) => {
+      const id = isAutomationEvent(row)
+        ? row.trigger.id
+        : isLoopEvent(row)
+          ? loopSourceId(row.loop)
+          : null
+
+      return id === null ? undefined : botSources.get(sourceOf({ id }))
+    },
+    [botSources, sourceOf],
+  )
   const [events, hiddenCount] = useMemo(() => {
     const byDay = new Map<string, CalendarEvent[]>()
     let filteredOut = 0
 
     for (const date of days) {
       if (mode === 'month' && date.getMonth() !== day.getMonth()) continue
-      const all = allIn(date, addDays(date, 1))
+      const interval = allIn(date, addDays(date, 1))
+      const all =
+        mode === 'upcoming'
+          ? interval.filter((row) => isUpcomingEvent(row, now) && Boolean(botFor(row)))
+          : interval
       const rows = all.filter(shown)
 
       filteredOut += all.length - rows.length
@@ -214,7 +238,7 @@ export function useCalendarEvents({
     }
 
     return [byDay, filteredOut] as const
-  }, [days, day, mode, allIn, shown])
+  }, [days, day, mode, allIn, shown, now, botFor])
   const marked = useCallback(
     (start: Date, end: Date) =>
       new Set(
@@ -248,11 +272,15 @@ export function useCalendarEvents({
   }
 
   return {
-    sources,
+    sources: mode === 'upcoming' ? [...botSources.values()] : sources,
+    botFor,
     events,
     hiddenCount,
     marked,
-    layers,
+    layers:
+      mode === 'upcoming'
+        ? layers.filter(({ layer }) => layer === 'automations' || layer === 'loops')
+        : layers,
     hiddenLayers,
     changeLayers,
     google: google.state,

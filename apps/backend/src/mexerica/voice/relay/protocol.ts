@@ -68,6 +68,14 @@ export type AppMessage =
   | { type: 'pong'; n: number }
   /** A button for the yes or no being read, only from a call opened with `cards`. */
   | { type: 'answer'; card: string; allow: boolean }
+  /** Whether the iPhone can start an automation at the place asked about; it never names another. */
+  | { type: 'place'; id: string; state: PlaceState }
+  | { type: 'place_created'; id: string; ok: boolean }
+
+/** `permission`: the app may not know when the person arrives; `full`: no room for one more place. */
+const PLACE_STATES = ['ready', 'unknown', 'permission', 'full'] as const
+
+export type PlaceState = (typeof PLACE_STATES)[number]
 
 /**
  * `read` once the voice read all of it: a yes counts from then on. `gone` was answered somewhere
@@ -94,6 +102,16 @@ export type ServerMessage =
   | { type: 'card'; id: string; canAllowByVoice: boolean }
   /** What became of it, only to a call opened with `cards`: the app shows its buttons by this. */
   | { type: 'card_state'; id: string; state: CardState }
+  /** Asks the iPhone about a place the person named, only in a call opened with `places`. */
+  | { type: 'place'; id: string; place: string }
+  /** The person said yes to all of it: the iPhone creates the automation. */
+  | {
+      type: 'place_create'
+      id: string
+      event: 'arrive' | 'leave'
+      place: string
+      task: string
+    }
   | { type: 'ending'; reason: EndReason; inSeconds: number }
   /** The person spoke after a silence warning: the call goes on. */
   | { type: 'ending_cancelled'; reason: 'silence' }
@@ -102,6 +120,9 @@ export type ServerMessage =
 
 const count = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+
+const placeId = (value: unknown): value is string =>
+  typeof value === 'string' && /^place-\d{1,6}$/.test(value)
 
 /** Each control's exact fields: one more, one less or one of the wrong kind is refused. */
 const CONTROLS: Record<string, (fields: Record<string, unknown>) => AppMessage | undefined> = {
@@ -118,6 +139,13 @@ const CONTROLS: Record<string, (fields: Record<string, unknown>) => AppMessage |
     typeof card === 'string' && /^card-\d{1,6}$/.test(card) && typeof allow === 'boolean'
       ? { type: 'answer', card, allow }
       : undefined,
+  place: ({ id, state }) => {
+    const known = PLACE_STATES.find((each) => each === state)
+
+    return placeId(id) && known ? { type: 'place', id, state: known } : undefined
+  },
+  place_created: ({ id, ok }) =>
+    placeId(id) && typeof ok === 'boolean' ? { type: 'place_created', id, ok } : undefined,
 }
 const FIELDS: Record<string, readonly string[]> = {
   mute: ['on'],
@@ -126,6 +154,8 @@ const FIELDS: Record<string, readonly string[]> = {
   hangup: [],
   pong: ['n'],
   answer: ['card', 'allow'],
+  place: ['id', 'state'],
+  place_created: ['id', 'ok'],
 }
 
 function bytesOf(data: unknown): Uint8Array | undefined {
