@@ -97,10 +97,19 @@ describe.skipIf(!hasMongo)('team notice with MongoDB', () => {
       { text: 'Oi', seen: null },
       { text: `A chave é ${key}`, until: inDays(7), seen: null },
       { text: 'Wi-Fi password: Tr0ub4dor&3xK9', until: inDays(7), seen: null },
+      { text: 'password: q8Zr2LmX9vKt4WpYb7NcD3sHf6JgA1eU', until: inDays(7), seen: null },
     ])
       expect([400, 422]).toContain((await call('PUT', body)).status)
     expect((await read()).notice).toBeNull()
     expect((await publish('a'.repeat(200))).status).toBe(200)
+  })
+
+  test('takes a link to a shared document', async () => {
+    const link =
+      'https://docs.google.com/document/d/1aBcD3fGhIjKlMnOpQrStUvWxYz0123456789AbCdEfG/edit'
+
+    expect((await publish(`Escala: ${link}`)).status).toBe(200)
+    expect((await read()).notice?.text).toBe(`Escala: ${link}`)
   })
 
   test('the second of two administrators is told, and erases nothing unseen', async () => {
