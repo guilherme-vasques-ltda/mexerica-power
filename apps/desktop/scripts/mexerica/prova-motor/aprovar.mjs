@@ -12,15 +12,12 @@ run('npm', ['install', '--global', 'pnpm@10.34.9']); run('pnpm', ['install', '--
 run('pnpm', ['exec', 'vite', 'build'], desktop)
 if (!win) {
   run('xcrun', ['swiftc', '-O', path.join(desktop, 'local-runtime/skyberga-guard.swift'), '-o', path.join(dir, 'guarda')])
-  const ver = readFileSync(path.join(desktop, 'local-runtime/skyberga-guard.swift'), 'utf8').replace('        let counts = physical &&', () => `        do {
-            let w = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []).filter { w in
-                guard let b = w[kCGWindowBounds as String] as? NSDictionary, let r = CGRect(dictionaryRepresentation: b) else { return false }
-                return r.contains(input.location)
-            }.map { "\\($0[kCGWindowOwnerName as String] ?? "?")#\\($0[kCGWindowNumber as String] ?? 0) pid=\\($0[kCGWindowOwnerPID as String] ?? 0) layer=\\($0[kCGWindowLayer as String] ?? 0) alpha=\\($0[kCGWindowAlpha as String] ?? 0)" }
-            let line = "type=\\(type.rawValue) physical=\\(physical) phase=\\(phase) target=\\(input.getIntegerValueField(.eventTargetUnixProcessID)) owner=\\(owner) hud=\\(String(describing: hud)) at=\\(input.location) windows=\\(w)\\n"
-            if let f = fopen("/tmp/guarda-ver.log", "a") { fputs(line, f); fclose(f) }
-        }
-        let counts = physical &&`)
+  const troca = (s, a, b) => { if (!s.includes(a)) throw new Error('sem ' + a); return s.replace(a, () => b) }
+  let ver = readFileSync(path.join(desktop, 'local-runtime/skyberga-guard.swift'), 'utf8')
+  ver = troca(ver, 'private final class SkybergaGuard {', 'func anota(_ s: String) { if let f = fopen("/tmp/guarda-ver.log", "a") { fputs("\\(Int(Date().timeIntervalSince1970 * 1000)) \\(s)\\n", f); fclose(f) } }\nprivate final class SkybergaGuard {')
+  ver = troca(ver, '    func press(_ type: CGEventType, _ input: CGEvent, physical: Bool) {', '    func press(_ type: CGEventType, _ input: CGEvent, physical: Bool) {\n        if type == .leftMouseDown || type == .leftMouseUp { anota("tipo=\\(type.rawValue) fisico=\\(physical) fase=\\(phase) apertando=\\(pressing) em=\\(input.location) hud=\\(hud?.bounds as Any) janela=\\(hud?.windowId as Any)") }')
+  ver = troca(ver, '        // Verify the live topmost window.', '        anota("lista=" + windows.prefix(6).map { "\\($0[kCGWindowNumber as String] as Any)/\\($0[kCGWindowOwnerPID as String] as Any)/\\($0[kCGWindowLayer as String] as Any)/\\($0[kCGWindowBounds as String] as Any)" }.joined(separator: " ").replacingOccurrences(of: "\\n", with: ""))\n        // Verify the live topmost window.')
+  ver = troca(ver, '            send(scope.fields.merging(["kind": "press"])', '            anota("aviso enviado"); send(scope.fields.merging(["kind": "press"])')
   writeFileSync(path.join(dir, 'ver.swift'), ver); run('xcrun', ['swiftc', '-O', path.join(dir, 'ver.swift'), '-o', path.join(dir, 'guarda-ver')])
   run(path.join(dir, 'guarda'), ['--self-test']); console.log('SELF-TEST ok')
   run('xcrun', ['swiftc', '-O', path.join(here, 'guarda-antes.swift'), '-o', path.join(dir, 'guarda-antes')])

@@ -46,7 +46,7 @@ void app.whenReady().then(async () => {
     command: async (o: any, c: any) => { const r = await runtime.controller.command(o, c); if (c.type === 'respondApproval') respostas.push(c.decision + (r.ok ? ' aceito' : ' ' + r.error)); return r },
   } as any
   registerSkybergaIpc(ipcMain, controller, (s: any) => hud && s === hud.win.webContents ? { url: HUD_URL, owner: () => owner, approvalFocused: (id: string) => hud.approvalFocused(id),
-    personPressed: async (id: string) => { const ok = await runtime.guard.press.take(id); if (!ok) respostas.push('approve recusado'); return ok } } as any : undefined)
+    personPressed: async (id: string) => { const t0 = Date.now(); const ok = await runtime.guard.press.take(id); say(`  app ${t0}..${Date.now()} ${ok}`); if (!ok) respostas.push('approve recusado'); return ok } } as any : undefined)
   ipcMain.handle(HOST_IPC, (_e, r: any) => (r?.type === 'context' ? 'demo' : null))
   ipcMain.handle(AVAILABILITY_IPC, () => 'ready')
   ipcMain.handle(SETTINGS_IPC.load, () => ({ ...DEFAULT_SETTINGS, decision: { source: 'byok', consent: false, availability: 'missing_key' } }))
@@ -87,6 +87,7 @@ void app.whenReady().then(async () => {
     await hud.ready; await js("localStorage.setItem('nuphos.locale', 'pt-BR')"); hud.win.webContents.reload()
     await new Promise((r) => hud.win.webContents.once('did-finish-load', r)); hud.show()
     if (mac) { spawnSync('open', ['-a', 'TextEdit']) }
+    { const g = runtime.guard?.press, v = g?.seen; if (g) g.seen = () => { say('  visto ' + Date.now()); v() } }
     await wait(1200); pedir(); await wait(1500)
     if (snap()?.state !== 'awaiting_approval') say('  estado ' + JSON.stringify(snap()) + ' ' + eventos.join(','))
   }
@@ -108,7 +109,7 @@ void app.whenReady().then(async () => {
     const simula = async (modo: string) => { const b = await botao('Aprovar'); if (!b) return; await new Promise<void>((r) => execFile(path.join(BIN, 'mao'), [modo, String(b.x), String(b.y), String(process.pid)], { timeout: 15000 }, (e, o, s) => { if (e || o || s) say('  ' + modo + ': ' + String(o || s || e).trim().slice(0, 200)); r() })); await wait(900) }
     const M = 'mouse como o da pessoa'
 
-    for (const g of ['guarda-ver', 'guarda-ver']) { await abrir(g); say('VER hud=' + JSON.stringify(hud.win.getBounds()) + ' botao=' + JSON.stringify(await botao('Aprovar'))); await clica('Aprovar'); say('VER ' + await resumo()) }
+    for (const g of ['guarda-ver', 'guarda-ver', 'guarda-ver', 'guarda-ver', 'guarda-ver']) { await abrir(g); say('VER hud=' + JSON.stringify(hud.win.getBounds()) + ' botao=' + JSON.stringify(await botao('Aprovar'))); await clica('Aprovar'); say('VER ' + await resumo()) }
     for (let i = 1; i <= 5; i++) { await abrir(); await clica('Aprovar'); check(`1.${i} ${M}, sem atalho, aprova`, feitas === 1 && respostas.join() === 'approve aceito', await resumo()) }
     await abrir(); await clica('Recusar'); check(`1.6 ${M}, Recusar`, feitas === 0 && respostas.join() === 'deny aceito', await resumo())
 
