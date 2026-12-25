@@ -22,6 +22,7 @@ import { isSettingsState, SETTINGS_IPC } from './mexerica/skyberga/settings-wire
 import * as liveAudio from './skyberga/live/live-audio.ts'
 
 import type { AsrEngine, AsrEvent } from './mexerica/skyberga/voice/asr.ts'
+import type { Events as LiveEvents } from './skyberga/live/live-transport.ts'
 
 test('main bootstrap binds one authenticated pane, opens a private passive HUD on start and tears down IPC', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'skyberga-main-'))
@@ -149,6 +150,8 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   // The window shows a Bot's conversation all along, and Skyberga's own is another one.
   stub('./window-session.ts', { activeWindowPane: () => ({ sessionId: 'bot', teamId: 'team' }) })
   const asked: { sessionId: string; teamId?: string; words: string }[] = []
+  const rooms = new Set<string>()
+  let onAir: LiveEvents | undefined
 
   stub('../agent/chat-abort.ts', { abortChat: async () => ({ status: 'local' }) })
   stub('../agent/chat.ts', {
@@ -156,6 +159,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
       const { sessionId, teamId, messages } = args
 
       asked.push({ sessionId, teamId, words: JSON.stringify(messages) })
+      rooms.add(sessionId)
     },
   })
   stub('./local-runtime/index.ts', {
@@ -176,7 +180,8 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     liveAccounts: {},
     sameLiveAccount: () => false,
     validLiveKey: () => false,
-    createLiveProvider: () => async (_: unknown, signal: AbortSignal) => {
+    createLiveProvider: () => async (_: unknown, signal: AbortSignal, events: LiveEvents) => {
+      onAir = events
       liveStarts++
       signal.addEventListener('abort', () => stopped.push('abort'))
 
@@ -567,6 +572,15 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     await settle()
     assert.ok(JSON.stringify(asked).includes('não envia isso para a Ana?'))
     assert.equal(await again(), true, 'after a request by voice')
+    await host(event, { type: 'transcript', text: 'pela voz da conta', send: true }, sessionId)
+    await settle()
+    assert.match(asked.at(-1)!.words, /pela voz da conta/)
+    await update({ quick: { voiceContinuous: true } })
+    await settle()
+    hear({ type: 'final', text: 'Skyberga, escreve para o Rui' })
+    await settle()
+    assert.match(asked.at(-1)!.words, /escreve para o Rui/)
+    await update({ quick: { voiceContinuous: false } })
     const resize = handlers.get(SETTINGS_IPC.resize)!
 
     await resize(event, { width: 410, height: 210 })
@@ -623,6 +637,12 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     assert.equal((await feed.command(begin)).ok, true)
     assert.equal(liveStarts, 1)
     assert.equal((await feed.getSnapshot())?.broadcast.state, 'live_listening')
+    onAir!.caption!('user', 'manda a referência para a Ana')
+    assert.deepEqual(await onAir!.tool({ id: 'call', tool: 'ask_bot', input: {} }), { ok: true })
+    await settle()
+    assert.match(asked.at(-1)!.words, /manda a referência para a Ana/)
+    assert.deepEqual([...rooms], ['chat'], 'no voice of Skyberga reaches the Bot on the screen')
+    assert.doesNotMatch(JSON.stringify(sent), /conta|Rui|Ana/, 'no window hears any of it')
     const revoking = settings.update({ liveConsent: false })
 
     assert.deepEqual(stopped, ['audio', 'abort', 'transport'])
