@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">Останні 7 днів</string>
     <string name="mexerica_mail_filters">Фільтри пошуку</string>
     <string name="mexerica_mail_folder_archive">Архів</string>
+    <string name="mexerica_mail_folder_collapse">Згорнути %1$s</string>
+    <string name="mexerica_mail_folder_expand">Розгорнути %1$s</string>
     <string name="mexerica_mail_folder_sent">Надіслані</string>
     <string name="mexerica_mail_folder_trash">Кошик</string>
     <string name="mexerica_mail_folders">Папки пошти</string>
+    <string name="mexerica_mail_folders_all">Показати всі папки</string>
+    <string name="mexerica_mail_folders_fewer">Показати менше папок</string>
     <string name="mexerica_mail_forward">Переслати</string>
     <string name="mexerica_mail_forwarded">Переслане повідомлення</string>
     <string name="mexerica_mail_from">Від</string>

@@ -16,7 +16,8 @@ import { ACCOUNT_COLORS, MAIL_LIMITS } from '../../../shared/mexerica/mail-contr
 import { mailError } from './errors'
 import { OpenConnectors } from './GmailFields'
 import { AccountDot } from './parts'
-import { mailKeys } from './queries'
+import { keepMailState, mailKeys, useMailState } from './queries'
+import { SignIn } from './SignIn'
 
 import type { MailScope } from './client'
 import type {
@@ -42,6 +43,10 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
   const [removing, setRemoving] = useState(false)
   const [busy, setBusy] = useState(false)
   const gmail = account.provider === 'gmail'
+  const mail = useMailState(scope).data?.mail
+  const canSignIn = gmail && (mail?.signIn?.includes('gmail') ?? false)
+  const lost = account.status === 'reconnect'
+  const [signingIn, setSigningIn] = useState(false)
   const refresh = () => queryClient.invalidateQueries({ queryKey: mailKeys.all(scope) })
   const update = async (body: UpdateAccountBody) => {
     setBusy(true)
@@ -54,6 +59,17 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
       mailError(t("Couldn't update the account"), error)
     } finally {
       if (body.password) setPassword('')
+      setBusy(false)
+    }
+  }
+  const leaveSignIn = async () => {
+    setBusy(true)
+    try {
+      await mailClient(scope).leaveSignIn(account.id)
+      await refresh()
+    } catch (error) {
+      mailError(t("Couldn't update the account"), error)
+    } finally {
       setBusy(false)
     }
   }
@@ -87,9 +103,11 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
       </div>
       {account.status === 'reconnect' && (
         <p className="text-[12.5px] text-status-warning" role="status">
-          {gmail
-            ? t('Gmail no longer accepts this connection. Connect it again in Connectors.')
-            : t('The provider no longer accepts the password. Enter a new app password.')}
+          {account.direct
+            ? t('Google no longer accepts this sign-in. Sign in again.')
+            : gmail
+              ? t('Gmail no longer accepts this connection. Connect it again in Connectors.')
+              : t('The provider no longer accepts the password. Enter a new app password.')}
         </p>
       )}
       <div className="flex flex-wrap items-end gap-2">
@@ -136,8 +154,21 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
           </Button>
         </form>
       )}
-      <div className="flex gap-2">
-        {gmail && account.status === 'reconnect' && <OpenConnectors teamId={scope.teamId} />}
+      {canSignIn && (signingIn || (lost && account.direct)) && (
+        <SignIn key={account.direct?.join()} scope={scope} account={account} />
+      )}
+      <div className="flex flex-wrap gap-2">
+        {gmail && !account.direct && lost && <OpenConnectors teamId={scope.teamId} />}
+        {canSignIn && !signingIn && !(lost && account.direct) && account.direct?.length !== 3 && (
+          <Button size="sm" variant="ghost" onClick={() => setSigningIn(true)}>
+            {account.direct ? t('Allow more') : t('Sign in with Google')}
+          </Button>
+        )}
+        {account.direct && mail?.providers.includes('gmail') && (
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => void leaveSignIn()}>
+            {t('Use the Connectors connection')}
+          </Button>
+        )}
         {!changing && !gmail && (
           <Button size="sm" variant="ghost" onClick={() => setChanging(true)}>
             {t('Change password')}
@@ -172,7 +203,7 @@ export function TurnOffEmail({ scope }: { scope: MailScope }) {
   const turnOff = async () => {
     setAsking(false)
     try {
-      queryClient.setQueryData(mailKeys.state(scope), await mailClient(scope).deactivate())
+      keepMailState(scope, await mailClient(scope).deactivate())
       queryClient.removeQueries({ queryKey: mailKeys.lists(scope) })
     } catch (error) {
       mailError(t("Couldn't turn Email off"), error)

@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">지난 7일</string>
     <string name="mexerica_mail_filters">검색 필터</string>
     <string name="mexerica_mail_folder_archive">보관함</string>
+    <string name="mexerica_mail_folder_collapse">%1$s 접기</string>
+    <string name="mexerica_mail_folder_expand">%1$s 펼치기</string>
     <string name="mexerica_mail_folder_sent">보낸 편지함</string>
     <string name="mexerica_mail_folder_trash">휴지통</string>
     <string name="mexerica_mail_folders">이메일 폴더</string>
+    <string name="mexerica_mail_folders_all">모든 폴더 보기</string>
+    <string name="mexerica_mail_folders_fewer">폴더 간략히 보기</string>
     <string name="mexerica_mail_forward">전달</string>
     <string name="mexerica_mail_forwarded">전달된 메시지</string>
     <string name="mexerica_mail_from">보낸 사람</string>

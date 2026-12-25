@@ -1,11 +1,12 @@
 import { SAID } from './words'
 
 import type { Redacted } from './redact'
+import type { HandOver as Named } from './router'
 import type { TurnLedger } from './turns'
 
 /** What the voice model hands to the server, by the provider's id for each. */
 
-type HandOver = { action?: 'send' | 'status'; at: number }
+type HandOver = { action?: Named; at: number }
 
 export class HandOvers {
   private readonly tasks = new Map<string, HandOver>()

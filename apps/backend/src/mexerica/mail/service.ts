@@ -22,22 +22,29 @@ import { createImapPool } from './imap-pool'
 import { createMailbox } from './messages'
 import { dialPublic } from './network'
 import { runMail } from './plugin'
+import { completeSignIn, leaveDirect, startSignIn } from './sign-in/flow'
+import { giveBackFrom } from './sign-in/grants'
 import { createSmtp } from './smtp'
 
 import type { AccountRow, ImapRow } from './accounts'
 import type {
   ActionBody,
+  CompleteSignInBody,
   ConnectBody,
   ConnectGmailBody,
   GmailChoices,
   MailAccount,
   MessagesQuery,
+  StartedSignIn,
+  StartSignInBody,
   UpdateAccountBody,
 } from './contract'
 import type { GmailPost } from './gmail-connection'
 import type { MailDial } from './network'
 import type { MailRun, MailScope } from './plugin'
+import type { SignInDeps } from './sign-in/grants'
 import type { Sender } from './smtp'
+import type { GmailSuspension } from '../gmail-suspension'
 
 const SIGN_INS = { limit: 20, windowSeconds: 15 * 60 }
 
@@ -50,10 +57,15 @@ async function allowSignIn({ userId }: MailScope) {
     throw mailErrors.busy()
 }
 
-export function createMailService(dial: MailDial = dialPublic, post?: GmailPost) {
+export function createMailService(
+  dial: MailDial = dialPublic,
+  post?: GmailPost,
+  suspended?: GmailSuspension,
+  signIn: SignInDeps = {},
+) {
   const pool = createImapPool(dial)
   const smtp = createSmtp(dial)
-  const connection = createGmailConnection(post)
+  const connection = createGmailConnection(post, suspended, signIn)
   const gmail = createGmailMailbox(connection)
   const mailbox = byProvider(createMailbox(pool), gmail.mailbox)
   const direct: Sender<ImapRow> = {
@@ -62,16 +74,27 @@ export function createMailService(dial: MailDial = dialPublic, post?: GmailPost)
   }
   const sender = byProvider(direct, gmail.sender)
 
-  /** A Gmail account works only while its connection does. */
+  /**
+   * A Gmail account works only while its connection does, and while it is not switched off. One signed
+   * in to here has a connection of its own.
+   */
   const views = async (scope: MailScope, rows: AccountRow[]): Promise<MailAccount[]> => {
-    const live = rows.some((row) => row.provider === 'gmail') ? await gmailAddresses(scope) : []
+    const gmails = rows.filter((row) => row.provider === 'gmail')
+    const linked = gmails.some((row) => !row.direct)
+      ? await connection.linked(scope)
+      : new Map<string, boolean>()
+    const straightOff = gmails.some((row) => row.direct) && (await connection.straightOff(scope))
 
-    return rows.map((row) => ({
-      ...accountView(row),
-      ...(row.provider === 'gmail' && !live.includes(row.address)
-        ? { status: 'reconnect' as const }
-        : {}),
-    }))
+    return rows.map((row): MailAccount => {
+      const view = accountView(row)
+
+      if (row.provider !== 'gmail') return view
+      const off = row.direct ? straightOff : linked.get(row.address)
+
+      if (off === undefined) return { ...view, status: 'reconnect' }
+
+      return off ? { ...view, off: true } : view
+    })
   }
 
   /** Runs `work` on one of the person's own accounts while the plugin is on. */
@@ -143,9 +166,20 @@ export function createMailService(dial: MailDial = dialPublic, post?: GmailPost)
 
     remove: (scope: MailScope, id: string): Promise<void> =>
       runMail(scope, async () => {
-        await removeAccount(scope, id)
+        const removed = await removeAccount(scope, id)
+
         pool.drop(id)
+        await giveBackFrom(removed, signIn)
       }),
+
+    startSignIn: (scope: MailScope, body: StartSignInBody): Promise<StartedSignIn> =>
+      runMail(scope, () => startSignIn(scope, body, signIn)),
+
+    completeSignIn: (scope: MailScope, body: CompleteSignInBody): Promise<MailAccount> =>
+      runMail(scope, (run) => completeSignIn(scope, run, body, signIn)),
+
+    leaveSignIn: (scope: MailScope, id: string): Promise<MailAccount> =>
+      runMail(scope, async () => (await views(scope, [await leaveDirect(scope, id, signIn)]))[0]!),
 
     folders: (scope: MailScope, id: string) => onAccount(scope, id, mailbox.folders),
     messages: (scope: MailScope, id: string, query: MessagesQuery) =>

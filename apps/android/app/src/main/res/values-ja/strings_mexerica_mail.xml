@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">過去 7 日間</string>
     <string name="mexerica_mail_filters">検索フィルター</string>
     <string name="mexerica_mail_folder_archive">アーカイブ</string>
+    <string name="mexerica_mail_folder_collapse">%1$sを折りたたむ</string>
+    <string name="mexerica_mail_folder_expand">%1$sを展開</string>
     <string name="mexerica_mail_folder_sent">送信済み</string>
     <string name="mexerica_mail_folder_trash">ごみ箱</string>
     <string name="mexerica_mail_folders">メールのフォルダ</string>
+    <string name="mexerica_mail_folders_all">すべてのフォルダを表示</string>
+    <string name="mexerica_mail_folders_fewer">表示するフォルダを減らす</string>
     <string name="mexerica_mail_forward">転送</string>
     <string name="mexerica_mail_forwarded">転送されたメッセージ</string>
     <string name="mexerica_mail_from">差出人</string>

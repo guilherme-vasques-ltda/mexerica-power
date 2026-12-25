@@ -30,10 +30,11 @@ const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
 
+const labels = scene === 'labels'
 const accounts: MailAccount[] = [
   {
     id: 'work',
-    provider: 'imap',
+    provider: labels ? 'gmail' : 'imap',
     address: 'ana@example.com',
     displayName: 'Ana Prado',
     color: 'orange',
@@ -57,6 +58,14 @@ const folders: MailFolder[] = [
   { path: 'Junk', name: 'Junk', role: 'junk', unread: 1 },
   { path: 'Trash', name: 'Trash', role: 'trash', unread: 0 },
   { path: 'Notas fiscais', name: 'Notas fiscais', role: 'other', unread: 0 },
+]
+
+/** Gmail writes a nested label as "Parent/Child"; every one keeps its own id. */
+const nested: MailFolder[] = [
+  { path: 'L1', name: 'Projetos', role: 'other', unread: 1 },
+  { path: 'L2', name: 'Projetos/2026', role: 'other', unread: 0 },
+  { path: 'L3', name: 'Projetos/2026/Recibos', role: 'other', unread: 3 },
+  { path: 'L4', name: 'Clientes/Ana/Recibos', role: 'other', unread: 0 },
 ]
 
 const at = (daysAgo: number, hour: number) => {
@@ -141,11 +150,13 @@ function full(op: Extract<MailOp, { kind: 'message' }>): Message {
 
 let active = scene !== 'off'
 let linked: MailAccount[] =
-  scene === 'connect' || scene === 'gmail' || scene === 'gmail-none'
+  scene === 'connect' || scene === 'google' || scene === 'gmail' || scene === 'gmail-none'
     ? []
     : scene === 'gmail-again'
       ? [{ ...accounts[0], provider: 'gmail', address: 'ana@example.com', status: 'reconnect' }]
-      : accounts
+      : scene === 'google-account'
+        ? [{ ...accounts[0], provider: 'gmail', direct: ['read'] }]
+        : accounts
 /** A draft the server keeps back: it may have gone out, or it is going out now. */
 const kept: Draft = {
   id: 'd1',
@@ -169,6 +180,7 @@ const state = () => ({
     version: 1,
     providers: gmail ? ['imap', 'gmail'] : ['imap'],
     features: ['forward', 'search'],
+    signIn: scene?.startsWith('google') ? ['gmail'] : [],
   },
   active,
 })
@@ -191,7 +203,7 @@ function answer(op: MailOp): unknown {
 
       return { account: accounts[0] }
     case 'folders':
-      return { folders }
+      return { folders: labels ? [...folders, ...nested] : folders }
     case 'messages':
       if (op.q?.includes('has:') && op.accountId === 'work')
         throw buildAtlasError('No', 'mail_search_unsupported')
@@ -245,6 +257,7 @@ function answer(op: MailOp): unknown {
       active = false
 
       return state()
+    case 'leaveSignIn':
     case 'updateAccount':
     case 'removeAccount':
     case 'removeAttachment':
@@ -253,7 +266,11 @@ function answer(op: MailOp): unknown {
 }
 
 Object.assign(window, {
-  api: { mexericaMail: async (_user: string, _team: string, op: MailOp) => answer(op) },
+  api: {
+    mexericaMail: async (_user: string, _team: string, op: MailOp) => answer(op),
+    mexericaMailSignIn: async () => undefined,
+    onMailSignIn: () => () => undefined,
+  },
 })
 
 const root = document.getElementById('root')

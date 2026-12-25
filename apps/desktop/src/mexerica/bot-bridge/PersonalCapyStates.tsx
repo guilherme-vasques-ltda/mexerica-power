@@ -1,4 +1,7 @@
+import clsx from 'clsx'
+
 import { parseAtlasError } from '../../api/errors'
+import { ChatColumn } from '../../components/agent/panel/ChatColumn'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { ProviderMark } from '../plugins/ProviderMark'
@@ -7,11 +10,66 @@ import '../plugins/plugins.css'
 import type { useCapyPages } from './personal-capy-queries'
 import type { UseQueryResult } from '@tanstack/react-query'
 
-export function CapyMark() {
+const faceSizes = {
+  row: {
+    emoji: 'size-6 text-[14px]',
+    mark: '[&_.plugin-provider-mark]:size-6 [&_.plugin-provider-mark]:basis-6',
+  },
+  // The size of a face beside a message, as in a Bot's chat.
+  post: {
+    emoji: 'size-[33px] text-[18px]',
+    mark: '[&_.plugin-provider-mark]:size-[33px] [&_.plugin-provider-mark]:basis-[33px]',
+  },
+}
+
+/** The Captain's emoji face; the Capy mark when it has none that can be drawn. */
+export function CapyAvatar({
+  face,
+  size = 'row',
+}: {
+  face?: { emoji: string; background?: string }
+  size?: keyof typeof faceSizes
+}) {
+  if (!face)
+    return (
+      <span
+        className={clsx(
+          'inline-flex shrink-0 [&_.plugin-provider-mark]:rounded-full',
+          faceSizes[size].mark,
+        )}
+      >
+        <ProviderMark provider="capy" decorative />
+      </span>
+    )
+
   return (
-    <span className="inline-flex shrink-0 [&_.plugin-provider-mark]:size-6 [&_.plugin-provider-mark]:rounded-md">
-      <ProviderMark provider="capy" decorative />
+    <span
+      aria-hidden
+      className={clsx(
+        'inline-flex shrink-0 items-center justify-center rounded-full bg-surface-muted leading-none',
+        faceSizes[size].emoji,
+      )}
+      style={face.background ? { backgroundColor: face.background } : undefined}
+    >
+      {face.emoji}
     </span>
+  )
+}
+
+const bone = 'animate-pulse bg-surface-muted motion-reduce:animate-none'
+
+/** A conversation still being read, in its own shape. */
+export function ConversationSkeleton() {
+  return (
+    <ChatColumn className="min-h-0 flex-1 overflow-hidden py-4">
+      <div role="status" aria-label={t('Loading…')} className="space-y-4">
+        <div className={`ms-auto h-10 w-2/5 rounded-2xl ${bone}`} />
+        <div className="flex items-start gap-2.5">
+          <div className={`size-[33px] shrink-0 rounded-full ${bone}`} />
+          <div className={`h-20 w-3/5 rounded-2xl ${bone}`} />
+        </div>
+      </div>
+    </ChatColumn>
   )
 }
 

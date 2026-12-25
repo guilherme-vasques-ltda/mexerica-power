@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">Последние 7 дней</string>
     <string name="mexerica_mail_filters">Фильтры поиска</string>
     <string name="mexerica_mail_folder_archive">Архив</string>
+    <string name="mexerica_mail_folder_collapse">Свернуть %1$s</string>
+    <string name="mexerica_mail_folder_expand">Развернуть %1$s</string>
     <string name="mexerica_mail_folder_sent">Отправленные</string>
     <string name="mexerica_mail_folder_trash">Корзина</string>
     <string name="mexerica_mail_folders">Папки почты</string>
+    <string name="mexerica_mail_folders_all">Показать все папки</string>
+    <string name="mexerica_mail_folders_fewer">Показать меньше папок</string>
     <string name="mexerica_mail_forward">Переслать</string>
     <string name="mexerica_mail_forwarded">Пересланное сообщение</string>
     <string name="mexerica_mail_from">От</string>

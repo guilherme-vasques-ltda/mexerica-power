@@ -1,14 +1,32 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { attachDebugger, isAttached } from './debugger-hub'
-import { actionFactsScript, actionLock, needsFacts } from './action-lock'
+import {
+  endGuardScript,
+  guardScript,
+  readFactsScript,
+  readMoneyScript,
+  verdictScript,
+} from './action-guard'
+import {
+  PROTECTED_FIELD,
+  actionLock,
+  amountsIn,
+  framesMoney,
+  isPayment,
+  lookUnseen,
+  needsFacts,
+  sameMoney,
+} from './action-lock'
+import { finalTotal, namesTotal } from './pay-total'
 import { onDownloadEvent, reportDownloads, startedDownloads } from './downloads'
 import { keyEvents } from './keyboard'
 import { DATA_RESOURCE_TYPES, NetworkDevtoolsTracker } from './network-devtools'
-import { describeChanges, pageStateScript } from './page-changes'
+import { WRITES_FIELD, describeChanges, pageStateScript, proofOf } from './page-changes'
 import { isWebUrl } from '../shared/protocol'
 
-import type { ActionFacts } from './action-lock'
-import type { PageChanges, PageDialog, PageState } from './page-changes'
+import type { GuardVerdict } from './action-guard'
+import type { ActionFacts, FoundLock, Money } from './action-lock'
+import type { PageChanges, PageDialog, PageState, StepProof, Watched } from './page-changes'
 import type { ActionTarget, BrowserAction } from '../shared/protocol'
 
 export type SnapshotElement = {
@@ -34,6 +52,8 @@ const watchedTabs = new Set<number>()
 type ActingState = { answer: PageDialog['answer']; dialogs: PageDialog[]; opening: Set<string> }
 
 const acting = new Map<number, ActingState>()
+/** Tabs a lock read for the step about to go out, and what the guard cannot watch there. */
+const checkedTabs = new Map<number, { frames?: Money; opaque?: string }>()
 const isolatedWorlds = new Map<number, { key: string; contextId: number }>()
 let cdpEventHooked = false
 
@@ -183,6 +203,11 @@ export async function lookTab(tabId: number): Promise<TabSnapshot> {
   return evalInIsolated<TabSnapshot>(tabId, SNAPSHOT_SCRIPT)
 }
 
+/** Whether the last reading was of another document, so its refs no longer name anything. */
+export async function isUnreadPage(tabId: number): Promise<boolean> {
+  return evalInIsolated<boolean>(tabId, '!globalThis.__mexericaRefs').catch(() => true)
+}
+
 export async function captureTabScreenshot(tabId: number): Promise<string> {
   await ensureWatched(tabId)
   const first = await sendCdp<{ data: string }>(tabId, 'Page.captureScreenshot', {
@@ -291,14 +316,25 @@ async function waitForSettle(tabId: number, maxMs = 4500): Promise<void> {
   }
 }
 
-async function readPageState(tabId: number, ref?: string): Promise<PageState> {
+async function readPageState(
+  tabId: number,
+  ...watched: Parameters<typeof pageStateScript>
+): Promise<PageState> {
   try {
-    return await evalInIsolated<PageState>(tabId, pageStateScript(ref))
+    return await evalInIsolated<PageState>(tabId, pageStateScript(...watched))
   } catch {
     isolatedWorlds.delete(tabId)
 
-    return evalInIsolated<PageState>(tabId, pageStateScript(ref))
+    return evalInIsolated<PageState>(tabId, pageStateScript(...watched))
   }
+}
+
+/** Whether a field filled earlier still holds its text: a page may take it back a moment later. */
+export async function stillHolds(tabId: number, field: Watched): Promise<boolean> {
+  return readPageState(tabId, field, 'after').then(
+    ({ held }) => held === true,
+    () => false,
+  )
 }
 
 async function focusIsSensitive(tabId: number): Promise<boolean> {
@@ -314,12 +350,59 @@ async function focusIsSensitive(tabId: number): Promise<boolean> {
 }
 
 /** Says which protected step an action would take, or null when it may just run. */
-export async function lockForAction(tabId: number, action: BrowserAction) {
+export async function lockForAction(
+  tabId: number,
+  action: BrowserAction,
+): Promise<FoundLock | null> {
   if (!needsFacts(action)) return null
   await ensureWatched(tabId)
-  const facts = await evalInIsolated<ActionFacts>(tabId, actionFactsScript(action))
+  const facts = await evalInIsolated<ActionFacts>(tabId, readFactsScript(action))
 
-  return actionLock(action, facts)
+  checkedTabs.set(tabId, {})
+  const kind = actionLock(action, facts)
+
+  if (!kind) return null
+  if (kind === 'unseen') {
+    const { pays, label } = await lookThere(tabId, action)
+
+    checkedTabs.set(tabId, { opaque: label })
+
+    return { kind, label, amounts: [], unverified: pays }
+  }
+  if (kind !== 'payment') return { kind, label: facts.label, amounts: [] }
+  const frames = await framesMoney(tabId).catch(() => null)
+  const page = await evalInIsolated<Money>(tabId, readMoneyScript)
+  const amounts = amountsIn(`${page.text}\n${frames?.text ?? ''}\n${facts.label}`)
+  // A total elsewhere on the page may be of something else than what this button charges.
+  const linked = /\p{Nd}/u.test(facts.label) || namesTotal(facts.near ?? '')
+  const readable = frames !== null && !facts.pieces && facts.label.length < 300
+  const total =
+    linked && readable ? finalTotal(facts.label, [...page.totals, ...frames.totals]) : null
+
+  if (frames) checkedTabs.set(tabId, { frames })
+
+  return {
+    kind,
+    label: facts.label,
+    amounts,
+    ...(total ? { total } : {}),
+    unverified: isPayment(action, facts) && !total,
+  }
+}
+
+async function lookThere(
+  tabId: number,
+  action: BrowserAction,
+): Promise<{ pays: boolean; label: string }> {
+  const { target } = action
+
+  if (!target) return lookUnseen(tabId, null, action)
+  if ('x' in target) return lookUnseen(tabId, { x: Number(target.x), y: Number(target.y) }, action)
+  const at = await locateRef(tabId, target.ref)
+
+  return !at.ok || at.x === undefined || at.y === undefined
+    ? { pays: true, label: '' }
+    : lookUnseen(tabId, { x: at.x, y: at.y }, action)
 }
 
 /**
@@ -347,22 +430,31 @@ async function claimOpenedTabs(
 }
 
 const VISIBLE_EFFECT_MS = 400
+/** In a batch the rest depends on this step, so a slow page gets longer to show it worked. */
+const BATCH_EFFECT_MS = 2000
 const LOADING_MS = 5000
 const DOWNLOAD_WAIT_MS = 10_000
-const WRITES_FIELD = new Set<BrowserAction['kind']>(['fill', 'type', 'select'])
 const UNOBSERVED = new Set<BrowserAction['kind']>(['hover', 'scroll', 'wait'])
+
+/** Steps that never show a change, so having none to report says nothing about them. */
+export const leavesNoTrace = (kind: BrowserAction['kind']) => UNOBSERVED.has(kind)
 
 /** Runs an action and says what it changed on the page, so no second reading is needed to know. */
 export async function performObservedAction(
   args: Parameters<typeof performTabAction>[0],
-): Promise<{ sensitiveBlocked?: boolean; changes?: PageChanges }> {
+): Promise<ActionOutcome & { changes?: PageChanges; proof?: StepProof }> {
   const { tabId, action } = args
 
   if (UNOBSERVED.has(action.kind)) return performTabAction(args)
   await ensureWatched(tabId)
   const ref = action.target && 'ref' in action.target ? action.target.ref : undefined
-  const fieldRef = WRITES_FIELD.has(action.kind) ? ref : undefined
-  const before = await readPageState(tabId, fieldRef).catch(() => null)
+  const writes = WRITES_FIELD.has(action.kind)
+  const watched: Watched = {
+    kind: action.kind,
+    ...(ref ? { ref } : {}),
+    ...(writes ? { sent: (action.kind === 'select' ? action.value : action.text) ?? '' } : {}),
+  }
+  const before = await readPageState(tabId, watched).catch(() => null)
   const startedAt = Date.now()
   const current: ActingState = {
     answer: action.dialog ?? 'dismiss',
@@ -382,13 +474,14 @@ export async function performObservedAction(
   try {
     const outcome = await performTabAction(args)
 
-    if (outcome.sensitiveBlocked) return outcome
-    const effectBy = Date.now() + (args.settle ? 0 : VISIBLE_EFFECT_MS)
+    if (outcome.sensitiveBlocked || outcome.lock) return outcome
+    const effectBy =
+      Date.now() + (args.progress ? BATCH_EFFECT_MS : args.settle ? 0 : VISIBLE_EFFECT_MS)
     const loadedBy = startedAt + LOADING_MS
 
     for (;;) {
       await claimOpenedTabs(current, created, openedTabs, acted.active ? undefined : inFront?.id)
-      const state = await readPageState(tabId, fieldRef).catch(() => null)
+      const state = await readPageState(tabId, watched, 'after').catch(() => null)
       const ready = await evalInIsolated<string>(tabId, 'document.readyState').catch(
         () => 'loading',
       )
@@ -396,7 +489,11 @@ export async function performObservedAction(
       const loading = !state || ready === 'loading'
       const extra = { dialogs: current.dialogs, openedTabs }
       const changes = before && state ? describeChanges(before, state, extra) : undefined
-      const noticed = downloading || (changes !== undefined && !changes.nothingChanged)
+      const noticed =
+        downloading ||
+        (state &&
+          changes !== undefined &&
+          ['confirmed', 'changed'].includes(proofOf(action, state, changes)))
       const opening = openedTabs.length < current.opening.size
 
       if ((loading && Date.now() < loadedBy) || ((opening || !noticed) && Date.now() < effectBy)) {
@@ -412,7 +509,9 @@ export async function performObservedAction(
 
       if (!before || !state) return {}
 
-      return { changes: describeChanges(before, state, { ...extra, downloads }) }
+      const seen = describeChanges(before, state, { ...extra, downloads })
+
+      return { changes: seen, proof: proofOf(action, state, seen) }
     }
   } finally {
     chrome.tabs.onCreated.removeListener(onCreated)
@@ -424,18 +523,119 @@ async function pressKey(tabId: number, name: string): Promise<void> {
   for (const event of keyEvents(name)) await sendCdp(tabId, 'Input.dispatchKeyEvent', event)
 }
 
+const CHANGED_BEFORE =
+  'The page changed right before this step, so it was not sent. Look at the page again.'
+const CHANGED_DURING =
+  'The page changed while this step went out, so it was held back. Look at the page before going on.'
+
+const verdictOf = (tabId: number) =>
+  evalInIsolated<GuardVerdict | null>(tabId, verdictScript).catch(() => null)
+
+/** Arms the guard. False when the frames, which it cannot watch, are no longer as they were read. */
+async function guardStep(tabId: number, action: BrowserAction): Promise<boolean> {
+  const seen = checkedTabs.get(tabId)
+
+  await evalInIsolated(tabId, guardScript(action, seen !== undefined, seen?.opaque !== undefined))
+  if (seen?.opaque !== undefined) {
+    const { pays, label } = await lookThere(tabId, action)
+
+    return !pays && label === seen.opaque
+  }
+  if (!seen?.frames) return true
+  const now = await framesMoney(tabId).catch(() => null)
+
+  return now !== null && sameMoney(seen.frames, now)
+}
+
+/** Presses and releases the mouse only on what was checked. False when the page never felt it. */
+async function guardedClick(
+  tabId: number,
+  action: BrowserAction,
+  at: { x: number; y: number },
+): Promise<boolean> {
+  const mouse = {
+    ...at,
+    button: action.kind === 'right_click' ? 'right' : 'left',
+    clickCount: action.kind === 'double_click' ? 2 : 1,
+  }
+
+  try {
+    if (!(await guardStep(tabId, action))) return false
+    await sendCdp(tabId, 'Input.dispatchMouseEvent', { ...mouse, type: 'mousePressed' })
+    const pressed = await verdictOf(tabId)
+    // Let go away from where it was pressed, a button there does not take it as a click.
+    const release = pressed === 'clear' ? mouse : { ...mouse, x: -1, y: -1 }
+
+    await sendCdp(tabId, 'Input.dispatchMouseEvent', { ...release, type: 'mouseReleased' })
+    if (pressed === 'blocked') return false
+    // After the release no verdict is fine: the click may have led to another page.
+    if (pressed !== 'clear' || (await verdictOf(tabId)) === 'blocked')
+      throw new Error(CHANGED_DURING)
+
+    return true
+  } finally {
+    checkedTabs.delete(tabId)
+    await evalInIsolated(tabId, endGuardScript).catch(() => {})
+  }
+}
+
+/** Presses a key only where it was checked. False when the page never felt it. */
+async function guardedKey(tabId: number, action: BrowserAction): Promise<boolean> {
+  const [down, up] = keyEvents(action.key ?? 'Enter')
+  const { text, unmodifiedText, ...key } = down ?? {}
+
+  try {
+    if (!(await guardStep(tabId, action))) return false
+    // The character is what activates a button, so it only goes once the key arrived where it should.
+    await sendCdp(tabId, 'Input.dispatchKeyEvent', { ...key, type: 'rawKeyDown' })
+    const pressed = await verdictOf(tabId)
+
+    if (pressed === 'blocked') return false
+    if (pressed !== 'clear') throw new Error(CHANGED_DURING)
+    await sendCdp(tabId, 'Input.dispatchKeyEvent', { ...key, type: 'char', text, unmodifiedText })
+    await sendCdp(tabId, 'Input.dispatchKeyEvent', up)
+
+    return true
+  } finally {
+    checkedTabs.delete(tabId)
+    await evalInIsolated(tabId, endGuardScript).catch(() => {})
+  }
+}
+
+/** `lock`: nothing was sent, because the page now asks for a yes the person has not given. */
+export type ActionOutcome = { sensitiveBlocked?: boolean; lock?: FoundLock }
+
 export async function performTabAction(args: {
   tabId: number
   action: BrowserAction
   settle?: boolean
   onCursor?: (x: number, y: number, press?: boolean) => void
-}): Promise<{ sensitiveBlocked?: boolean }> {
+  /** Checked right before the input goes out: the page may have changed since the first check. */
+  newLock: () => Promise<FoundLock | null>
+  /** `sent` turns true right before the page can feel the step; a stop until then keeps it in. */
+  progress?: { sent: boolean; stopped: () => boolean }
+}): Promise<ActionOutcome> {
   const { tabId, action } = args
+  const sending = () => {
+    if (!args.progress) return
+    if (args.progress.stopped()) throw new Error('Stopped by the person.')
+    args.progress.sent = true
+  }
+
+  /** Nothing went out: the person is asked again when the page now needs it. */
+  const notSent = async (): Promise<ActionOutcome> => {
+    if (args.progress) args.progress.sent = false
+    const lock = await args.newLock()
+
+    if (lock) return { lock }
+    throw new Error(CHANGED_BEFORE)
+  }
 
   await ensureWatched(tabId)
 
   if (action.kind === 'open' || action.kind === 'navigate') {
     if (!action.url || !isWebUrl(action.url)) throw new Error('Valid http(s) url is required')
+    sending()
     await chrome.tabs.update(tabId, { url: action.url })
     await waitForSettle(tabId, 5000)
 
@@ -443,6 +643,7 @@ export async function performTabAction(args: {
   }
 
   if (action.kind === 'back') {
+    sending()
     await chrome.tabs.goBack(tabId)
     await waitForSettle(tabId, 3500)
 
@@ -450,7 +651,11 @@ export async function performTabAction(args: {
   }
 
   if (action.kind === 'wait') {
-    await sleep(Math.min(10_000, Math.max(50, action.ms ?? 800)))
+    const until = Date.now() + Math.min(10_000, Math.max(50, action.ms ?? 800))
+
+    while (Date.now() < until && !args.progress?.stopped()) {
+      await sleep(Math.min(100, until - Date.now()))
+    }
 
     return {}
   }
@@ -461,6 +666,7 @@ export async function performTabAction(args: {
     const dy =
       action.direction === 'up' ? -px : action.direction === 'down' || !action.direction ? px : 0
 
+    sending()
     await sendCdp(tabId, 'Input.dispatchMouseEvent', {
       type: 'mouseWheel',
       x: 400,
@@ -474,7 +680,12 @@ export async function performTabAction(args: {
   }
 
   if (action.kind === 'press') {
-    await pressKey(tabId, action.key ?? 'Enter')
+    const lock = await args.newLock()
+
+    if (lock) return { lock }
+    sending()
+    if (!needsFacts(action)) await pressKey(tabId, action.key ?? 'Enter')
+    else if (!(await guardedKey(tabId, action))) return notSent()
     if (args.settle) await waitForSettle(tabId)
 
     return {}
@@ -482,19 +693,31 @@ export async function performTabAction(args: {
 
   if (action.kind === 'select') {
     if (!action.target || !('ref' in action.target)) throw new Error('select requires a target ref')
-    const ok = await evalInIsolated<boolean>(
+    const lock = await args.newLock()
+
+    if (lock) return { lock }
+    sending()
+    const missing = await evalInIsolated<string | null>(
       tabId,
       `(() => {
         const el = globalThis.__mexericaRefs?.get(${JSON.stringify(action.target.ref)});
-        if (!el || el.tagName !== 'SELECT') return false;
-        el.value = ${JSON.stringify(action.value ?? '')};
+        if (!el || el.tagName !== 'SELECT') return 'Could not select option on target element';
+        const wanted = ${JSON.stringify(action.value ?? '')};
+        const options = [...el.options].filter((option) => !option.disabled && !option.parentElement.disabled);
+        const option = options.find(({ value }) => value === wanted) ?? options.find(({ text }) => text.trim() === wanted.trim());
+        if (!option && ${PROTECTED_FIELD}(el)) return 'This list has no such option.';
+        if (!option) return 'This list has no such option. It has: ' + options.slice(0, 20).map(({ text }) => text.trim().slice(0, 40)).join(' | ');
+        option.selected = true;
         el.dispatchEvent(new Event('input', { bubbles: true }));
         el.dispatchEvent(new Event('change', { bubbles: true }));
-        return true;
+        return null;
       })()`,
     )
 
-    if (!ok) throw new Error('Could not select option on target element')
+    if (missing) {
+      if (args.progress) args.progress.sent = false
+      throw new Error(missing)
+    }
     if (args.settle) await waitForSettle(tabId)
 
     return {}
@@ -507,29 +730,36 @@ export async function performTabAction(args: {
     action.kind === 'hover'
   ) {
     if (!action.target) throw new Error(`${action.kind} requires target`)
-    const pt = await resolveTargetPoint(tabId, action.target)
+    let pt = await resolveTargetPoint(tabId, action.target)
 
+    if (action.kind === 'hover') sending()
+    // The pointer arrives first: a page may change, move or cover the button under it.
+    for (let moves = 1; ; moves++) {
+      await sendCdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: pt.x, y: pt.y })
+      if (action.kind === 'hover') break
+      const now = await resolveTargetPoint(tabId, action.target)
+
+      if (now.x === pt.x && now.y === pt.y) break
+      if (moves === 5) throw new Error('The target keeps moving. Look at the page again.')
+      pt = now
+    }
+    const lock = action.kind === 'hover' ? null : await args.newLock()
+
+    if (lock) return { lock }
+    if (action.kind !== 'hover' && 'ref' in action.target) {
+      // Something may have come over it while the lock was read, and that would get the click.
+      const last = await locateRef(tabId, action.target.ref)
+
+      if (!last.ok) throw new Error(last.error ?? 'Target element not found')
+      if (last.x !== pt.x || last.y !== pt.y)
+        throw new Error('The target moved. Look at the page again.')
+    }
     args.onCursor?.(pt.x, pt.y, false)
-    await sendCdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: pt.x, y: pt.y })
     if (action.kind !== 'hover') {
-      const button = action.kind === 'right_click' ? 'right' : 'left'
-      const clickCount = action.kind === 'double_click' ? 2 : 1
+      sending()
 
       args.onCursor?.(pt.x, pt.y, true)
-      await sendCdp(tabId, 'Input.dispatchMouseEvent', {
-        type: 'mousePressed',
-        x: pt.x,
-        y: pt.y,
-        button,
-        clickCount,
-      })
-      await sendCdp(tabId, 'Input.dispatchMouseEvent', {
-        type: 'mouseReleased',
-        x: pt.x,
-        y: pt.y,
-        button,
-        clickCount,
-      })
+      if (!(await guardedClick(tabId, action, { x: pt.x, y: pt.y }))) return notSent()
       args.onCursor?.(pt.x, pt.y, false)
     }
     if (args.settle) await waitForSettle(tabId)
@@ -542,21 +772,15 @@ export async function performTabAction(args: {
       const pt = await resolveTargetPoint(tabId, action.target)
 
       if (pt.sensitive) return { sensitiveBlocked: true }
-      args.onCursor?.(pt.x, pt.y, true)
-      await sendCdp(tabId, 'Input.dispatchMouseEvent', {
-        type: 'mousePressed',
-        x: pt.x,
-        y: pt.y,
-        button: 'left',
-        clickCount: 1,
-      })
-      await sendCdp(tabId, 'Input.dispatchMouseEvent', {
-        type: 'mouseReleased',
-        x: pt.x,
-        y: pt.y,
-        button: 'left',
-        clickCount: 1,
-      })
+      const lock = await args.newLock()
+
+      if (lock) return { lock }
+      const now = await resolveTargetPoint(tabId, action.target)
+
+      if (now.sensitive) return { sensitiveBlocked: true }
+      args.onCursor?.(now.x, now.y, true)
+      sending()
+      if (!(await guardedClick(tabId, action, { x: now.x, y: now.y }))) return notSent()
       if (action.kind === 'fill' && 'ref' in action.target) {
         await evalInIsolated(
           tabId,
@@ -569,8 +793,14 @@ export async function performTabAction(args: {
         await pressKey(tabId, 'Backspace')
       }
     }
-    if (!action.target && (await focusIsSensitive(tabId))) return { sensitiveBlocked: true }
+    if (!action.target) {
+      if (await focusIsSensitive(tabId)) return { sensitiveBlocked: true }
+      const lock = await args.newLock()
+
+      if (lock) return { lock }
+    }
     if (action.text) {
+      sending()
       await sendCdp(tabId, 'Input.insertText', { text: action.text })
     }
     if (args.settle) await waitForSettle(tabId, 2000)

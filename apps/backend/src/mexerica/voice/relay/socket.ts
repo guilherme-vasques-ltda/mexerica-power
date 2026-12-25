@@ -19,22 +19,20 @@ import { mountGeminiTerms, requireGeminiTerms } from './gemini-terms'
 import { RelaySlots } from './limits'
 import { LiveOperator } from './operator'
 import { appSocket } from './app-socket'
+import { startGeminiCall } from './gemini-call'
 import { startOpenAICall } from './openai-call'
+import { placesFor } from './place-automation'
 import { whoSpeaks } from './persona'
-import { RELAY_RATE } from './protocol'
 import { asPersonOf, defaultRelayDeps, watchSignIn } from './relay-deps'
 import {
   callBodyLimit,
   endReasonOf,
-  geminiOperatorInstructions,
-  instructions,
   openedCall,
   reachesChat,
   relayProvider,
   relayProviderGate,
 } from './requests'
 import { openAIRouter, voiceRouter } from './router'
-import { startGeminiLive } from './upstream/gemini-live'
 
 import type { VoiceProvider } from '../capabilities'
 import type { VoiceRouteDeps } from '../routes'
@@ -192,10 +190,15 @@ export function mountRelayRoutes(
     let releaseLive = () => {}
     let over = false
     const gemini = ticket.provider === 'google'
+    const places = placesFor(ticket, {
+      send: (message) => call?.send(message),
+      bot: async () => (await relay.persona(ticket))?.name,
+    })
+    const chat = relay.chat(ticket, asPerson)
     const operator = reachesChat(ticket)
       ? new LiveOperator({
-          chat: guarded(relay.chat(ticket, asPerson), mayUse, () => call?.end('consent')),
-          router: gemini ? voiceRouter : openAIRouter(key, deps.upstream),
+          chat: guarded(places?.over(chat) ?? chat, mayUse, () => call?.end('consent')),
+          router: gemini ? voiceRouter : openAIRouter(key, deps.upstream, ticket.places),
           // Gemini gives no word times: a card's answer is what comes once the voice stopped.
           ...(gemini ? { wordTimes: false as const } : {}),
           owner: { userId: ticket.userId, sessionId: ticket.sessionId },
@@ -206,6 +209,7 @@ export function mountRelayRoutes(
             cardState: (id, state) => call?.send({ type: 'card_state', id, state }),
           }),
           end: (reason) => call?.end(reason),
+          places,
         })
       : undefined
     const silence = silenceFor(
@@ -220,18 +224,12 @@ export function mountRelayRoutes(
     }
     const connect = async (onEvent: UpstreamListener, signal: AbortSignal) =>
       ticket.provider === 'google'
-        ? startGeminiLive({
+        ? startGeminiCall({
+            ticket,
             key,
-            model: ticket.model,
-            voice: ticket.voice,
-            languageCode: ticket.language,
-            inputRate: RELAY_RATE,
-            instruction: ticket.bot
-              ? geminiOperatorInstructions(ticket.language, await (ticket.who ?? []))
-              : instructions(ticket.language),
-            functions: ticket.bot,
-            onEvent,
+            who: await (ticket.who ?? []),
             open: deps.openProviderSocket,
+            onEvent,
             signal,
           }).then(attach)
         : startOpenAICall({
@@ -271,6 +269,7 @@ export function mountRelayRoutes(
           },
           shuttingDown: relay.shuttingDown,
           answer: ticket.cards && operator?.tapped,
+          place: operator && places?.answered,
           allowed,
           silenceSeconds: ticket.silenceSeconds,
           pace: livePace(ticket.provider, ticket.delivery),

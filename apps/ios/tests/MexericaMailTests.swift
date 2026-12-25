@@ -71,6 +71,7 @@ struct MexericaMailTests {
         recipients()
         replies()
         try everyone()
+        try folderTree()
         forwards()
         lists()
         frame()
@@ -126,6 +127,24 @@ struct MexericaMailTests {
             expect(answer.to.map(\.address) == wanted["to"] as! [String] && answer.cc.map(\.address) == wanted["cc"] as! [String]
                 && answer.hiddenCopy == wanted["hiddenCopy"] as! Bool, one["name"] as! String)
         }
+    }
+
+    /// Nested Gmail labels, by the cases of every app.
+    static func folderTree() throws {
+        let file = URL(fileURLWithPath: "../desktop/shared/mexerica/mail-folder-tree-cases.json")
+        let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as! [[String: Any]]
+        expect(cases.count >= 5, "folder cases")
+        func rows(_ nodes: [MailFolderNode], _ depth: Int) -> [[String]] {
+            nodes.flatMap { [["\(depth)", $0.label, $0.folder?.path ?? "-"]] + rows($0.children, depth + 1) }
+        }
+        for one in cases {
+            let folders = (one["folders"] as! [String]).map { MailFolder(path: $0, name: $0, role: "other", unread: 0) }
+            let tree = MailRules.folderTree(folders, nested: one["nested"] as! Bool, locale: Locale(identifier: "en_US"))
+            let wanted = (one["tree"] as! [[Any]]).map { ["\($0[0] as! Int)", $0[1] as! String, $0[2] as? String ?? "-"] }
+            expect(rows(tree, 0) == wanted, one["name"] as! String)
+        }
+        let all = ["trash", "junk", "archive", "drafts", "sent", "inbox", "other"].map { MailFolder(path: $0, name: $0, role: $0, unread: 0) }
+        expect(MailRules.ordered(all).filter(MailRules.inCompactList).map(\.role) == ["inbox", "sent", "junk"], "short list")
     }
 
     static func forwards() {
@@ -274,6 +293,18 @@ struct MexericaMailTests {
         }
         session.edit { $0.subject = "Second" }
         expect(await code { try await session.save() } == "mail_draft_changed" && session.fields.subject == "From Desktop" && !session.dirty, "the newer version is shown")
+
+        for refusal in ["mail_access_send", "mail_sign_in_again", "mail_gmail_reconnect", "mail_gmail_off"] {
+            fake = FakeDrafts()
+            session = MailDraftSession(api: fake, accountId: "a1")
+            session.edit { $0.to = "bia@example.com" }
+            let ready = try await confirmed(session)
+            fake.onSend = { throw MailFailure(code: refusal, status: 403) }
+            expect(await code { _ = try await session.send(ready) } == refusal && !session.unconfirmed && session.draft?.editable == true, "\(refusal) was not sent")
+            fake.onSend = { MailSendResult(state: "sent") }
+            let again = try await confirmed(session)
+            expect(try await session.send(again) == .sent(rejected: [], savedToSent: true), "\(refusal) can be sent later")
+        }
 
         fake = FakeDrafts()
         session = MailDraftSession(api: fake, accountId: "a1")

@@ -11,9 +11,12 @@ import { buildAtlasError } from '../../../electron/atlas/error'
 import type {
   Draft,
   MailAccount,
+  MailFolder,
   MailOp,
   Message,
   MessageSummary,
+  SignInInput,
+  SignInReturn,
 } from '../../../shared/mexerica/mail-contract'
 
 const dom = new Window({ settings: { disableIframePageLoading: true } })
@@ -79,17 +82,22 @@ type Server = {
   /** What the server offers; `gmail` lists the addresses not in E-mail yet. */
   gmail?: string[]
   features?: string[]
+  folders?: MailFolder[]
+  signIn?: string[]
   /** Accounts that refuse every search. */
   noSearch?: string[]
 }
 let server: Server
 let ops: MailOp[]
+let signIns: SignInInput[]
+let browserReturn: (result: SignInReturn) => void
 
 const state = () => ({
   mail: {
     version: 1,
     providers: server.gmail ? ['imap', 'gmail'] : ['imap'],
     features: server.features,
+    signIn: server.signIn,
   },
   active: server.active,
 })
@@ -113,6 +121,10 @@ function answer(op: MailOp): unknown {
       server.active = true
 
       return state()
+    case 'deactivate':
+      server.active = false
+
+      return state()
     case 'accounts':
       return { accounts: server.accounts }
     case 'connect': {
@@ -133,8 +145,14 @@ function answer(op: MailOp): unknown {
 
       return { account: added }
     }
+    case 'leaveSignIn':
+      server.accounts = server.accounts.map(({ direct: _direct, ...item }) => item)
+
+      return { account: server.accounts[0] }
     case 'folders':
-      return { folders: [{ path: 'INBOX', name: 'INBOX', role: 'inbox', unread: 0 }] }
+      return {
+        folders: server.folders ?? [{ path: 'INBOX', name: 'INBOX', role: 'inbox', unread: 0 }],
+      }
     case 'messages':
       if (op.q && server.noSearch?.includes(op.accountId))
         throw buildAtlasError('No', 'mail_search_unsupported')
@@ -174,6 +192,14 @@ function answer(op: MailOp): unknown {
 
 Object.assign(dom, {
   api: {
+    mexericaMailSignIn: async (_userId: string, _teamId: string, input: SignInInput) => {
+      signIns.push(input)
+    },
+    onMailSignIn: (cb: typeof browserReturn) => {
+      browserReturn = cb
+
+      return () => undefined
+    },
     mexericaMail: async (_userId: string, _teamId: string, op: MailOp) => {
       ops.push(op)
 
@@ -193,7 +219,9 @@ afterEach(async () => {
 })
 beforeEach(() => {
   queryClient.clear()
+  dom.localStorage.removeItem('mexerica.mail.compact-folders')
   ops = []
+  signIns = []
   server = { present: true, active: true, accounts: [], messages: {}, drafts: [] }
 })
 
@@ -256,6 +284,29 @@ async function type(input: HTMLInputElement, value: string) {
   })
 }
 const text = () => dom.document.body.textContent ?? ''
+
+test('turning E-mail on or off reads the plugin catalog again', async () => {
+  const { catalogKey } = await import('../plugins/catalog-key')
+  let reads = 0
+
+  await queryClient.query({
+    queryKey: catalogKey('team', 'ana'),
+    queryFn: async () => ++reads,
+    staleTime: 60_000,
+  })
+  server.active = false
+  await render()
+  await click(await button('Turn on Email'))
+  await until(() => reads === 2)
+
+  await click(await button('Turn off Email'))
+  await until(() => all('button').filter((item) => item.textContent === 'Turn off Email')[1])
+  await click(
+    all<HTMLButtonElement>('button').findLast((item) => item.textContent === 'Turn off Email')!,
+  )
+  await until(() => reads === 3)
+  assert.equal(server.active, false)
+})
 
 test('a server without E-mail shows nothing', async () => {
   server.present = false
@@ -478,6 +529,75 @@ test('Gmail connects with the connection already made, and asks for no password'
   )
 })
 
+const allow = async (label: string) =>
+  click(await until(() => all<HTMLElement>('label').find((item) => item.textContent === label)))
+const come = async (result: SignInReturn) => {
+  await act(() => browserReturn(result))
+  await tick()
+}
+
+test('signing in to Gmail asks to read only, and more just when the person allows it', async () => {
+  server.signIn = ['gmail']
+  await render()
+
+  await click(await button('Continue with Google'))
+  await until(() => text().includes('Finish signing in in your browser'))
+  assert.deepEqual(signIns, [{ provider: 'gmail', access: ['read'], displayName: '' }])
+  assert.equal(all('input[type="password"]').length, 0)
+  await allow('Send the emails you confirm')
+  await click(await button('Continue with Google'))
+  assert.deepEqual(signIns[1].access, ['read', 'send'])
+
+  const added: MailAccount = {
+    ...account('g', 'ana@gmail.com'),
+    provider: 'gmail',
+    direct: ['read'],
+  }
+
+  await come({ userId: 'ana', teamId: 'team', error: 'access_denied' })
+  await button('Continue with Google')
+  server.accounts = [added]
+  server.messages.g = []
+  await come({ userId: 'ana', teamId: 'team', account: added })
+  await until(() => text().includes('No messages here.'))
+})
+
+test('an account signed in to can allow more, sign in again or go back to Connectors', async () => {
+  server.signIn = ['gmail']
+  server.gmail = []
+  server.accounts = [{ ...account('g', 'ana@gmail.com'), provider: 'gmail', direct: ['read'] }]
+  server.messages.g = []
+  await render()
+  await click(await button('Accounts'))
+  await click(await button('Allow more'))
+  await allow('Mark, archive and move to the trash')
+  await click(await button('Continue with Google'))
+  assert.deepEqual(signIns, [
+    { provider: 'gmail', access: ['read', 'organize'], displayName: '', accountId: 'g' },
+  ])
+
+  server.accounts = [{ ...server.accounts[0], status: 'reconnect' }]
+  await come({ userId: 'ana', teamId: 'team', error: 'mail_sign_in_expired' })
+  await until(() => text().includes('Google no longer accepts this sign-in.'))
+  assert.equal(text().includes('Connect it again in Connectors.'), false)
+  await click(await button('Use the Connectors connection'))
+  await until(() => text().includes('Connect it again in Connectors.'))
+  assert.ok(ops.some((op) => op.kind === 'leaveSignIn' && op.accountId === 'g'))
+})
+
+test('an older server offers no sign-in with Google', async () => {
+  server.gmail = []
+  server.accounts = [{ ...account('g', 'ana@gmail.com'), provider: 'gmail' }]
+  server.messages.g = []
+  await render()
+  await click(await button('Accounts'))
+  await button('Remove account')
+  assert.equal(
+    all('button').some((item) => /Google/u.test(item.textContent ?? '')),
+    false,
+  )
+})
+
 test('without a Gmail connection the form leads to Connectors and cannot be sent', async () => {
   server.gmail = []
   await render()
@@ -574,6 +694,93 @@ test('a draft that is being sent is locked', async () => {
   server.drafts = []
   await click(await button('Refresh'))
   await until(() => !text().includes('Discard draft'))
+})
+
+const label = (path: string, name: string, role: MailFolder['role'] = 'other'): MailFolder => ({
+  path,
+  name,
+  role,
+  unread: 0,
+})
+
+async function openGmail() {
+  server.accounts = [{ ...account('g', 'ana@example.com'), provider: 'gmail' }]
+  server.messages.g = []
+  server.folders = [
+    label('INBOX', 'Inbox', 'inbox'),
+    label('SENT', 'Sent', 'sent'),
+    label('SPAM', 'Spam', 'junk'),
+    label('TRASH', 'Trash', 'trash'),
+    label('Label_1', 'Projects/2026/Receipts'),
+  ]
+  await render()
+  await button('Projects')
+}
+
+const listed = (name: string) =>
+  all<HTMLButtonElement>('nav button').find((item) => item.textContent === name)
+
+test('nested Gmail labels open branch by branch and are read by their own id', async () => {
+  await openGmail()
+  assert.equal(listed('2026'), undefined)
+
+  await click(await button('Projects'))
+  await click(await button('2026'))
+  await click(await button('Receipts'))
+
+  assert.equal(listed('Receipts')?.getAttribute('aria-current'), 'page')
+  assert.ok(ops.some((op) => op.kind === 'messages' && op.folder === 'Label_1'))
+  assert.equal(
+    ops.some((op) => op.kind === 'act'),
+    false,
+  )
+})
+
+test('the arrow keys open and close a branch', async () => {
+  await openGmail()
+  const press = async (key: string) => {
+    const parent = listed('Projects')!
+
+    await act(async () => {
+      parent.dispatchEvent(new dom.KeyboardEvent('keydown', { key, bubbles: true }) as never)
+    })
+  }
+
+  await press('ArrowRight')
+  assert.ok(listed('2026'))
+  await press('ArrowLeft')
+  assert.equal(listed('2026'), undefined)
+})
+
+test('the short list keeps the folder being read and leads back to it', async () => {
+  await openGmail()
+  await click(await button('Projects'))
+  await click(await button('2026'))
+  await click(await button('Receipts'))
+  const reads = () => ops.filter((op) => op.kind === 'messages').length
+  const before = reads()
+
+  await click(await button('Show fewer folders'))
+  for (const name of ['Inbox', 'Sent', 'Spam']) assert.ok(listed(name), name)
+  for (const name of ['Drafts', 'Trash', 'Projects']) assert.equal(listed(name), undefined, name)
+  assert.equal(listed('Projects/2026/Receipts')?.getAttribute('aria-current'), 'page')
+  assert.ok(listed('New email') && listed('Accounts') && listed('ana@example.com'))
+  assert.equal(reads(), before)
+
+  await click(listed('Projects/2026/Receipts')!)
+  assert.equal(listed('Receipts')?.getAttribute('aria-current'), 'page')
+  assert.equal(reads(), before)
+})
+
+test('the choice of the short list is remembered', async () => {
+  await openGmail()
+  await click(await button('Show fewer folders'))
+  for (const close of mounted.splice(0)) await close()
+
+  await render()
+  const toggle = await button('Show all folders')
+
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false')
 })
 
 test('each new refusal has its own words', async () => {
