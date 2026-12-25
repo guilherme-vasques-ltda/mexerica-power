@@ -53,6 +53,7 @@ export const NO_ACTIVITY: BarUpdate = {
   job: null,
   ending: null,
   halt: 'stopped',
+  live: null,
   notch: null,
   home: true,
 }

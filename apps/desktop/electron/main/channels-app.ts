@@ -21,6 +21,7 @@ import { uploadResumable } from '../mexerica/attachment-upload'
 import { forgetSignedOutMessages } from '../mexerica/offline-outbox-channels'
 import { raiseWindow } from '../window-raise'
 
+import { mayLeaveAccount } from './account-leave'
 import { readAppIcon, setAppIcon, setDockBadge } from './app-icon'
 import { broadcastBootConfig } from './boot-config'
 import { getChangelogState } from './changelog'
@@ -110,6 +111,7 @@ export const appChannels = {
   // The analytics identity is reset when the account is left (account-leave.ts),
   // not when these return: a slow revoke must not clear the next account's.
   'auth:logout': () => auth.logout().finally(forgetSignedOutMessages),
+  'auth:mayLeave': () => mayLeaveAccount(),
   'auth:cancel': () => auth.cancelPendingLogin(),
   // Leaving the active account reloads every window (account-leave.ts).
   'auth:listAccounts': () => auth.listAccounts(),

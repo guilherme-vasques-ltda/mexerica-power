@@ -24,9 +24,12 @@ let read: () => Promise<Consent> = async () => ({ version: '1', accepted: false 
 let save: () => Promise<Consent> = async () => ({ version: '1', accepted: true })
 const saved: boolean[] = []
 
+let domainTeams: () => Promise<unknown[]> = async () => []
+
 mock.module('../../api', () => ({
   decideErrorToast: () => ({ action: 'show', description: '' }),
   api: {
+    atlasListDiscoverableTeams: () => domainTeams(),
     authAIConsent: () => read(),
     authSetAIConsent: (accepted: boolean) => {
       saved.push(accepted)
@@ -47,7 +50,9 @@ const { createRoot } = await import('react-dom/client')
 const TOUR = /Wake Berga for Richard Hendricks/
 const NOTICE = /Before you use AI agents/
 
-async function render() {
+type Props = Parameters<typeof OnboardingFlow>[0]
+
+async function render(props: Partial<Props> = {}) {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -60,7 +65,11 @@ async function render() {
         dismissable: false,
         onClose: () => {},
         onCreateWorkspace: async () => ({ id: 'team-pied-piper' }) as never,
+        pendingInvitations: [],
+        onAcceptInvitation: async () => '',
+        onJoinDiscoverableTeam: async () => {},
         onFinish: () => {},
+        ...props,
       }),
     ),
   )
@@ -158,6 +167,86 @@ test('a failed consent check blocks the tour until a retry succeeds', async () =
     await flow.click('Retry loading consent')
     assert.match(flow.text(), NOTICE)
     assert.doesNotMatch(flow.text(), TOUR)
+  } finally {
+    await flow.unmount()
+  }
+})
+
+const invitation = (id: string, teamId: string, name: string) =>
+  ({ id, teamId, inviteeEmail: 'nina@pomar.example', team: { id: teamId, name } }) as never
+const accepted = async () => ({ version: '1', accepted: true })
+
+test('an invited account joins what it picked and lands there, with no team of its own', async () => {
+  read = accepted
+  domainTeams = async () => [{ id: 'team-horta', name: 'Horta', memberCount: 3 }]
+  const calls: string[] = []
+  const flow = await render({
+    pendingInvitations: [invitation('inv-1', 'team-feira', 'Feira do Pomar')],
+    onAcceptInvitation: async (id) => {
+      calls.push(`accept ${id}`)
+
+      return 'team-feira'
+    },
+    onJoinDiscoverableTeam: async (id) => void calls.push(`join ${id}`),
+    onFinish: (id) => calls.push(`finish ${String(id)}`),
+  })
+
+  try {
+    assert.match(flow.text(), /Feira do Pomar/)
+    assert.match(flow.text(), /Horta/)
+    assert.doesNotMatch(flow.text(), TOUR)
+
+    // Picking joins nothing yet.
+    await flow.click('Join')
+    await flow.click('Join')
+    assert.deepEqual(calls, [])
+    await flow.click('Continue')
+    assert.deepEqual(calls, ['accept inv-1', 'join team-horta', 'finish team-feira'])
+  } finally {
+    await flow.unmount()
+  }
+})
+
+test('an invitation that fails stays picked, and only a clean pass goes on', async () => {
+  read = accepted
+  domainTeams = async () => []
+  let down = true
+  const finished: unknown[] = []
+  const flow = await render({
+    pendingInvitations: [invitation('inv-1', 'team-feira', 'Feira do Pomar')],
+    onAcceptInvitation: async () => {
+      if (down) throw new Error('offline')
+
+      return 'team-feira'
+    },
+    onFinish: (id) => finished.push(id),
+  })
+
+  try {
+    await flow.click('Join')
+    await flow.click('Continue')
+    assert.deepEqual(finished, [])
+    assert.match(flow.text(), /Selected/)
+    down = false
+    await flow.click('Continue')
+    assert.deepEqual(finished, ['team-feira'])
+  } finally {
+    await flow.unmount()
+  }
+})
+
+test('an invited account can still take a team of its own', async () => {
+  read = accepted
+  domainTeams = async () => {
+    throw new Error('offline')
+  }
+  const flow = await render({
+    pendingInvitations: [invitation('inv-1', 'team-feira', 'Feira do Pomar')],
+  })
+
+  try {
+    await flow.click('Create a new team instead')
+    assert.match(flow.text(), TOUR)
   } finally {
     await flow.unmount()
   }

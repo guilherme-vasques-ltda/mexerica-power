@@ -110,6 +110,14 @@ export const mongoPersonalTasks: PersonalTasksRepository = {
   },
 }
 
+/** What the person may read of their stored list: never its receipts. */
+const visible = ({ items, lists, revision, blocks }: Snapshot): Snapshot => ({
+  items,
+  lists,
+  revision,
+  ...(blocks?.length ? { blocks } : {}),
+})
+
 const issuedAt = (opId: string) => Number(opId.slice(0, 13))
 
 export function createPersonalTasksService(
@@ -119,12 +127,9 @@ export function createPersonalTasksService(
 ) {
   return {
     async snapshot(owner: Owner): Promise<Snapshot> {
-      const { items, lists, revision, blocks } =
-        (await repo.read(ownerKey(owner))) ?? emptySnapshot()
-
-      return { items, lists, revision, ...(blocks?.length ? { blocks } : {}) }
+      return visible((await repo.read(ownerKey(owner))) ?? emptySnapshot())
     },
-    async apply(owner: Owner, command: Operation): Promise<Result> {
+    async apply(owner: Owner, command: Operation): Promise<Result & { snapshot: Snapshot }> {
       const issued = issuedAt(command.opId)
       const checkedNow = () => {
         const now = clock()
@@ -155,7 +160,7 @@ export function createPersonalTasksService(
         )
         const existing = receipts.find((receipt) => receipt.opId === command.opId)
 
-        if (existing) {
+        if (previous && existing) {
           if (existing.fingerprint !== fingerprint)
             throw new AppError(
               409,
@@ -163,17 +168,18 @@ export function createPersonalTasksService(
               'This request ID has already been used.',
             )
 
-          return existing.result
+          return { ...existing.result, snapshot: visible(previous) }
         }
         if (receipts.length >= MAX_RECEIPTS) capacity()
 
         const next = apply(previous ?? emptySnapshot(), command, now)
+        // Kept in every receipt, so it never holds the list: thousands of copies would not fit.
         const result = { revision: next.revision }
 
         receipts.push({ opId: command.opId, fingerprint, result })
 
         if (await repo.commit(owner, key, previous?.revision, { ...next, receipts }, checkedNow))
-          return result
+          return { ...result, snapshot: visible(next) }
       }
 
       throw new AppError(409, 'personal_tasks_busy', 'The list is busy. Retry the same operation.')

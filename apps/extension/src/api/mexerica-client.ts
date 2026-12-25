@@ -535,12 +535,14 @@ export class MexericaClient {
     teamId: string,
     items: { name: string; mediaType: string; blob: Blob; previewUrl?: string }[],
     label?: string,
+    signal?: AbortSignal,
   ): Promise<TransferUploadPart> {
     const created = await this.requestJson<{
       groupId: string
       files: { id: string; fileName: string; uploadUrl: string }[]
     }>(`/teams/${encodeURIComponent(teamId)}/file-transfers`, {
       method: 'POST',
+      signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         direction: 'upload',
@@ -560,6 +562,7 @@ export class MexericaClient {
       if (!target?.uploadUrl) throw new Error(`Missing upload URL for ${item.name}`)
       const putRes = await fetch(target.uploadUrl, {
         method: 'PUT',
+        signal,
         headers: item.mediaType ? { 'Content-Type': item.mediaType } : undefined,
         body: item.blob,
       })
@@ -578,7 +581,7 @@ export class MexericaClient {
       files: { fileName: string; size?: number | null; status: string }[]
     }>(
       `/teams/${encodeURIComponent(teamId)}/file-transfers/${encodeURIComponent(created.groupId)}/finalize`,
-      { method: 'POST' },
+      { method: 'POST', signal },
     )
 
     if (finalized.status !== 'ready') {

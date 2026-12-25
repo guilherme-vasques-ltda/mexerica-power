@@ -80,6 +80,53 @@ export function initialStates(
   }))
 }
 
+/** The same for any card: a question a click answers opens its field from a button. */
+export function blankStates(questions: readonly DecisionQuestion[], typeable: boolean) {
+  return clickOptions(questions)
+    ? [{ picked: [], other: false, words: '' }]
+    : initialStates(questions, typeable)
+}
+
+/**
+ * A form's state once the Bot changed what it asks: nothing is picked, and the words typed stay
+ * with their question, or in their place when that question is worded in another way. A field that
+ * was only there because its question had no options closes, unless it has words, or some are being
+ * dictated in it (`dictating`, its place).
+ */
+export function keepWords(
+  states: readonly QuestionState[],
+  before: readonly DecisionQuestion[],
+  after: readonly DecisionQuestion[],
+  typeable: boolean,
+  dictating?: number,
+): QuestionState[] {
+  const stays = (index: number) => after.some((q) => q.question === before[index]?.question)
+
+  return blankStates(after, typeable).map((blank, index) => {
+    const same = before.findIndex((q) => q.question === after[index]?.question)
+    const from = same < 0 && !stays(index) ? index : same
+    const typed = states[from]
+
+    if (!typed) return blank
+    const chosen = before[from]?.options.length || typed.words.trim() !== '' || from === dictating
+
+    return {
+      picked: [],
+      other: typeable && (blank.other || (typed.other && Boolean(chosen))),
+      words: typed.words,
+    }
+  })
+}
+
+/** Whether something picked or typed in `states` is not in `next`. */
+export function dropsAnswer(states: readonly QuestionState[], next: readonly QuestionState[]) {
+  return states.some(
+    ({ picked, words }) =>
+      picked.some((option) => !next.some((state) => state.picked.includes(option))) ||
+      (words.trim() !== '' && !next.some((state) => state.words === words)),
+  )
+}
+
 /** A question is answered by its words when "Other" is picked, by its picks otherwise. */
 export function isAnswered(state: QuestionState) {
   return state.other ? state.words.trim() !== '' : state.picked.length > 0

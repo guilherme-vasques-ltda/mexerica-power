@@ -55,6 +55,8 @@ Opening a **New tab** alongside a Bot or Job chat gives access to:
 - **Screens** (_Telas_ / Designs): clickable UI screen prototypes.
 - **Monitoring** (_Monitoramento_): uptime and health checks from connected providers (Better Stack, Grafana, etc.).
 
+**When you switch teams on Desktop**, the browser, files, local terminal and other team page tabs beside the new chat page and the main pages wait for that team, and are back when you return to it. A command in a local terminal and a web page keep running meanwhile, sound included. Cloud account and cluster pages, SSH, pod and node shells, and computer screens close when you switch. Leaving the team or signing out closes the waiting tabs.
+
 **Favorite an artifact (panel).** The star on an artifact's tab, or **Add to Favorites** in the tab menu, saves it with the conversation where it was made. Clicking the favorite, also after a restart, opens that conversation with the latest version beside it. File previews cannot be favorited. A favorite saved by an older version does not name its conversation: open that conversation, show the artifact and click the favorite again, or remove it.
 
 ### When the computer notifies
@@ -122,6 +124,7 @@ In **Settings → Places**, save where you work, study or live, up to 20 places:
 Requires Chrome 120+ on desktop. Connects to Mexerica Cloud or self-hosted servers.
 
 - **Side panel per tab:** chat with Bots alongside any site, attach images, dictate voice, or toggle **Use this page** (reads URL, title, selection, and visible text — **never** reads `<input>` values).
+- **Stopping before a message goes out:** choosing **Stop** while its files are still uploading puts the text, the files and the page back in the box. Opening another chat or team at that moment does not send it either: a notice at the top says which chat it is in, and it is back in the box when that chat is open again. If more than 10 files end up in the box, remove some before sending. Closing the panel, signing out or signing in again discards it.
 - **Visual annotations (`#1..#10`):** drop up to 10 numbered pins on page elements with notes and read-only React/Vue/Svelte tree inspection.
 - **Browser control (CDP):** opens background tabs in colored Tab Groups or a background window with **Ask before**, **Automatic**, or **Read-only** modes. Top overlay (`Approve` / `Decline` / `Stop` / `Continue`) automatically blocks password, card, and OTP fields, redacts credentials in DevTools, and detaches immediately when closed.
 - **Use my Chrome:** the side panel asks once whether Mexerica may use this Chrome. After **Use my Chrome**, the Bot can work in every open tab with the accounts already signed in there, without asking at each step: open sites, switch tabs, fill in and send forms, and download files. It works in tabs behind the one on screen, and what it does goes out in the person's name. Incognito tabs stay out of reach. Chrome may also ask about downloads; refusing only means the Bot does not learn the folder of a saved file.

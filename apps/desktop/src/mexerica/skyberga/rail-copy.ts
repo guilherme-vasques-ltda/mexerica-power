@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The Skyberga switch on the app rail, in every app locale (English keys + one catalog per locale).
+// Skyberga on the app rail, in every app locale (English keys + one catalog per locale).
 /* eslint-disable max-lines */
 import { locale } from '../../i18n/index.ts'
 import { englishText } from '../../i18n/languages.ts'
@@ -7,6 +7,8 @@ import { englishText } from '../../i18n/languages.ts'
 import type { Locale } from '../../i18n/languages.ts'
 
 export const RAIL_PT_BR = {
+  'Skyberga: could not check. Click to try again.':
+    'Skyberga: não deu para conferir. Clique para tentar de novo.',
   'Skyberga: on': 'Skyberga: ligado',
   'Skyberga: off': 'Skyberga: desligado',
   'Skyberga needs a permission on this Mac': 'O Skyberga precisa de uma permissão neste Mac',
@@ -18,6 +20,8 @@ export const RAIL_PT_BR = {
     'Depois da atualização, o macOS precisa que você desligue e ligue o Mexerica em Gravação de Tela.',
   'Open System Settings': 'Abrir Ajustes do Sistema',
   'Not now': 'Agora não',
+  'Open one of your conversations, then click Skyberga again.':
+    'Abra uma das suas conversas e clique no Skyberga de novo.',
   'Skyberga could not be switched. Try again.': 'Não deu para mudar o Skyberga. Tente de novo.',
 } as const
 
@@ -26,6 +30,8 @@ export type RailKey = keyof typeof RAIL_PT_BR
 export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>> = {
   'pt-BR': RAIL_PT_BR,
   es: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: no se pudo comprobar. Haz clic para intentarlo de nuevo.',
     'Skyberga: on': 'Skyberga: activado',
     'Skyberga: off': 'Skyberga: desactivado',
     'Skyberga needs a permission on this Mac': 'Skyberga necesita un permiso en este Mac',
@@ -37,10 +43,14 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Tras la actualización, macOS necesita que desactives y vuelvas a activar Mexerica en Grabación de pantalla.',
     'Open System Settings': 'Abrir Ajustes del Sistema',
     'Not now': 'Ahora no',
+    'Open one of your conversations, then click Skyberga again.':
+      'Abre una de tus conversaciones y vuelve a hacer clic en Skyberga.',
     'Skyberga could not be switched. Try again.':
       'No se pudo cambiar Skyberga. Inténtalo de nuevo.',
   },
   fr: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga : vérification impossible. Cliquez pour réessayer.',
     'Skyberga: on': 'Skyberga : activé',
     'Skyberga: off': 'Skyberga : désactivé',
     'Skyberga needs a permission on this Mac': 'Skyberga a besoin d’une autorisation sur ce Mac',
@@ -52,9 +62,13 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Après la mise à jour, macOS vous demande de désactiver puis réactiver Mexerica dans Enregistrement de l’écran.',
     'Open System Settings': 'Ouvrir Réglages Système',
     'Not now': 'Pas maintenant',
+    'Open one of your conversations, then click Skyberga again.':
+      'Ouvrez une de vos conversations, puis cliquez de nouveau sur Skyberga.',
     'Skyberga could not be switched. Try again.': 'Impossible de changer Skyberga. Réessayez.',
   },
   id: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: tidak dapat diperiksa. Klik untuk mencoba lagi.',
     'Skyberga: on': 'Skyberga: aktif',
     'Skyberga: off': 'Skyberga: nonaktif',
     'Skyberga needs a permission on this Mac': 'Skyberga memerlukan izin di Mac ini',
@@ -66,9 +80,13 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Setelah pembaruan, macOS memerlukan Anda menonaktifkan lalu mengaktifkan lagi Mexerica di Perekaman Layar.',
     'Open System Settings': 'Buka Pengaturan Sistem',
     'Not now': 'Nanti saja',
+    'Open one of your conversations, then click Skyberga again.':
+      'Buka salah satu percakapan Anda, lalu klik Skyberga lagi.',
     'Skyberga could not be switched. Try again.': 'Skyberga tidak dapat diubah. Coba lagi.',
   },
   ja: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga：確認できませんでした。クリックしてもう一度お試しください。',
     'Skyberga: on': 'Skyberga：オン',
     'Skyberga: off': 'Skyberga：オフ',
     'Skyberga needs a permission on this Mac': 'Skyberga にはこの Mac での許可が必要です',
@@ -80,10 +98,14 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'アップデート後は、「画面収録」で Mexerica をいったんオフにしてから、もう一度オンにする必要があります。',
     'Open System Settings': 'システム設定を開く',
     'Not now': '今はしない',
+    'Open one of your conversations, then click Skyberga again.':
+      '自分の会話を 1 つ開いてから、もう一度 Skyberga をクリックしてください。',
     'Skyberga could not be switched. Try again.':
       'Skyberga を切り替えられませんでした。もう一度お試しください。',
   },
   ko: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: 확인하지 못했습니다. 클릭하여 다시 시도하세요.',
     'Skyberga: on': 'Skyberga: 켜짐',
     'Skyberga: off': 'Skyberga: 꺼짐',
     'Skyberga needs a permission on this Mac': 'Skyberga에 이 Mac의 권한이 필요합니다',
@@ -95,10 +117,14 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       '업데이트 후에는 화면 기록에서 Mexerica를 껐다가 다시 켜야 합니다.',
     'Open System Settings': '시스템 설정 열기',
     'Not now': '나중에',
+    'Open one of your conversations, then click Skyberga again.':
+      '내 대화 중 하나를 연 다음 Skyberga를 다시 클릭하세요.',
     'Skyberga could not be switched. Try again.':
       'Skyberga를 전환하지 못했습니다. 다시 시도하세요.',
   },
   th: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: ตรวจสอบไม่ได้ คลิกเพื่อลองอีกครั้ง',
     'Skyberga: on': 'Skyberga: เปิด',
     'Skyberga: off': 'Skyberga: ปิด',
     'Skyberga needs a permission on this Mac': 'Skyberga ต้องการสิทธิ์บน Mac เครื่องนี้',
@@ -110,9 +136,12 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'หลังอัปเดต macOS ต้องการให้คุณปิดแล้วเปิด Mexerica อีกครั้งในการบันทึกหน้าจอ',
     'Open System Settings': 'เปิดการตั้งค่าระบบ',
     'Not now': 'ไว้ทีหลัง',
+    'Open one of your conversations, then click Skyberga again.':
+      'เปิดการสนทนาของคุณสักรายการ แล้วคลิก Skyberga อีกครั้ง',
     'Skyberga could not be switched. Try again.': 'เปลี่ยน Skyberga ไม่ได้ ลองอีกครั้ง',
   },
   'zh-CN': {
+    'Skyberga: could not check. Click to try again.': 'Skyberga：无法检查。点击重试。',
     'Skyberga: on': 'Skyberga：已开启',
     'Skyberga: off': 'Skyberga：已关闭',
     'Skyberga needs a permission on this Mac': 'Skyberga 需要这台 Mac 上的一项权限',
@@ -124,9 +153,12 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       '更新后，macOS 需要你在“屏幕录制”中关闭再重新开启 Mexerica。',
     'Open System Settings': '打开系统设置',
     'Not now': '暂不',
+    'Open one of your conversations, then click Skyberga again.':
+      '请先打开你的一个对话，然后再次点击 Skyberga。',
     'Skyberga could not be switched. Try again.': '无法切换 Skyberga，请重试。',
   },
   'zh-TW': {
+    'Skyberga: could not check. Click to try again.': 'Skyberga：無法檢查。點按再試一次。',
     'Skyberga: on': 'Skyberga：已開啟',
     'Skyberga: off': 'Skyberga：已關閉',
     'Skyberga needs a permission on this Mac': 'Skyberga 需要這台 Mac 上的一項權限',
@@ -138,9 +170,13 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       '更新後，macOS 需要你在「螢幕錄製」中關閉再重新開啟 Mexerica。',
     'Open System Settings': '打開系統設定',
     'Not now': '暫不',
+    'Open one of your conversations, then click Skyberga again.':
+      '請先開啟你的一個對話，然後再次點按 Skyberga。',
     'Skyberga could not be switched. Try again.': '無法切換 Skyberga，請再試一次。',
   },
   'es-AR': {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: no se pudo comprobar. Hacé clic para intentar de nuevo.',
     'Skyberga: on': 'Skyberga: activado',
     'Skyberga: off': 'Skyberga: desactivado',
     'Skyberga needs a permission on this Mac': 'Skyberga necesita un permiso en este Mac',
@@ -152,9 +188,13 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Después de la actualización, macOS necesita que desactives y vuelvas a activar Mexerica en Grabación de pantalla.',
     'Open System Settings': 'Abrir Ajustes del Sistema',
     'Not now': 'Ahora no',
+    'Open one of your conversations, then click Skyberga again.':
+      'Abrí una de tus conversaciones y volvé a hacer clic en Skyberga.',
     'Skyberga could not be switched. Try again.': 'No se pudo cambiar Skyberga. Intentá de nuevo.',
   },
   'pt-PT': {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: não foi possível verificar. Clique para tentar novamente.',
     'Skyberga: on': 'Skyberga: ligado',
     'Skyberga: off': 'Skyberga: desligado',
     'Skyberga needs a permission on this Mac': 'O Skyberga precisa de uma permissão neste Mac',
@@ -166,10 +206,14 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Após a atualização, o macOS precisa que desligue e volte a ligar o Mexerica em Gravação do ecrã.',
     'Open System Settings': 'Abrir Definições do Sistema',
     'Not now': 'Agora não',
+    'Open one of your conversations, then click Skyberga again.':
+      'Abra uma das suas conversas e clique novamente no Skyberga.',
     'Skyberga could not be switched. Try again.':
       'Não foi possível mudar o Skyberga. Tente novamente.',
   },
   hi: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: जाँच नहीं हो सकी। फिर कोशिश करने के लिए क्लिक करें।',
     'Skyberga: on': 'Skyberga: चालू',
     'Skyberga: off': 'Skyberga: बंद',
     'Skyberga needs a permission on this Mac': 'Skyberga को इस Mac पर एक अनुमति चाहिए',
@@ -181,9 +225,13 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'अपडेट के बाद, macOS चाहता है कि आप स्क्रीन रिकॉर्डिंग में Mexerica को बंद करके फिर चालू करें।',
     'Open System Settings': 'सिस्टम सेटिंग्स खोलें',
     'Not now': 'अभी नहीं',
+    'Open one of your conversations, then click Skyberga again.':
+      'अपनी कोई बातचीत खोलें, फिर Skyberga पर दोबारा क्लिक करें।',
     'Skyberga could not be switched. Try again.': 'Skyberga बदला नहीं जा सका। फिर कोशिश करें।',
   },
   it: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: impossibile verificare. Fai clic per riprovare.',
     'Skyberga: on': 'Skyberga: attivo',
     'Skyberga: off': 'Skyberga: disattivato',
     'Skyberga needs a permission on this Mac': 'Skyberga richiede un’autorizzazione su questo Mac',
@@ -195,9 +243,13 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Dopo l’aggiornamento, macOS richiede di disattivare e riattivare Mexerica in Registrazione schermo.',
     'Open System Settings': 'Apri Impostazioni di Sistema',
     'Not now': 'Non ora',
+    'Open one of your conversations, then click Skyberga again.':
+      'Apri una delle tue conversazioni, poi fai di nuovo clic su Skyberga.',
     'Skyberga could not be switched. Try again.': 'Impossibile cambiare Skyberga. Riprova.',
   },
   bn: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: যাচাই করা যায়নি। আবার চেষ্টা করতে ক্লিক করুন।',
     'Skyberga: on': 'Skyberga: চালু',
     'Skyberga: off': 'Skyberga: বন্ধ',
     'Skyberga needs a permission on this Mac': 'এই Mac-এ Skyberga-র একটি অনুমতি দরকার',
@@ -209,9 +261,13 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'আপডেটের পর macOS চায় আপনি স্ক্রিন রেকর্ডিং-এ Mexerica বন্ধ করে আবার চালু করুন।',
     'Open System Settings': 'সিস্টেম সেটিংস খুলুন',
     'Not now': 'এখন নয়',
+    'Open one of your conversations, then click Skyberga again.':
+      'আপনার একটি কথোপকথন খুলুন, তারপর আবার Skyberga-তে ক্লিক করুন।',
     'Skyberga could not be switched. Try again.': 'Skyberga বদলানো যায়নি। আবার চেষ্টা করুন।',
   },
   ru: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: не удалось проверить. Нажмите, чтобы попробовать ещё раз.',
     'Skyberga: on': 'Skyberga: вкл.',
     'Skyberga: off': 'Skyberga: выкл.',
     'Skyberga needs a permission on this Mac': 'Skyberga нужно разрешение на этом Mac',
@@ -223,10 +279,14 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'После обновления macOS требует выключить и снова включить Mexerica в разделе «Запись экрана».',
     'Open System Settings': 'Открыть Системные настройки',
     'Not now': 'Не сейчас',
+    'Open one of your conversations, then click Skyberga again.':
+      'Откройте одну из своих бесед и снова нажмите на Skyberga.',
     'Skyberga could not be switched. Try again.':
       'Не удалось переключить Skyberga. Попробуйте ещё раз.',
   },
   ur: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: جانچ نہیں ہو سکی۔ دوبارہ کوشش کے لیے کلک کریں۔',
     'Skyberga: on': 'Skyberga: آن',
     'Skyberga: off': 'Skyberga: بند',
     'Skyberga needs a permission on this Mac': 'Skyberga کو اس Mac پر ایک اجازت درکار ہے',
@@ -238,9 +298,13 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'اپ ڈیٹ کے بعد، macOS چاہتا ہے کہ آپ اسکرین ریکارڈنگ میں Mexerica کو بند کر کے دوبارہ آن کریں۔',
     'Open System Settings': 'سسٹم ترتیبات کھولیں',
     'Not now': 'ابھی نہیں',
+    'Open one of your conversations, then click Skyberga again.':
+      'اپنی کوئی گفتگو کھولیں، پھر Skyberga پر دوبارہ کلک کریں۔',
     'Skyberga could not be switched. Try again.': 'Skyberga تبدیل نہیں ہو سکا۔ دوبارہ کوشش کریں۔',
   },
   gn: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: ndaikatúi ojehecha. Eikutu eñeha’ã jey hag̃ua.',
     'Skyberga: on': 'Skyberga: myendy',
     'Skyberga: off': 'Skyberga: ogue',
     'Skyberga needs a permission on this Mac': 'Skyberga oikotevẽ ñemoneĩ ko Mac-pe',
@@ -252,9 +316,13 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Oñembohekopyahu rire, macOS oipota embogue ha emyendy jey Mexerica Pantálla ñongatúpe.',
     'Open System Settings': 'Eipe’a Sistema Ñemohenda',
     'Not now': 'Ko’ágã nahániri',
+    'Open one of your conversations, then click Skyberga again.':
+      'Embojuruja peteĩ ne ñemongeta ha eikutu jey Skyberga.',
     'Skyberga could not be switched. Try again.': 'Ndaikatúi oñemoambue Skyberga. Eñeha’ã jey.',
   },
   de: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: konnte nicht geprüft werden. Klicke, um es erneut zu versuchen.',
     'Skyberga: on': 'Skyberga: ein',
     'Skyberga: off': 'Skyberga: aus',
     'Skyberga needs a permission on this Mac': 'Skyberga benötigt eine Berechtigung auf diesem Mac',
@@ -266,10 +334,14 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Nach dem Update musst du Mexerica in Bildschirmaufnahme aus- und wieder einschalten.',
     'Open System Settings': 'Systemeinstellungen öffnen',
     'Not now': 'Nicht jetzt',
+    'Open one of your conversations, then click Skyberga again.':
+      'Öffne eine deiner Unterhaltungen und klicke dann erneut auf Skyberga.',
     'Skyberga could not be switched. Try again.':
       'Skyberga konnte nicht umgeschaltet werden. Versuch es erneut.',
   },
   pl: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: nie udało się sprawdzić. Kliknij, aby spróbować ponownie.',
     'Skyberga: on': 'Skyberga: wł.',
     'Skyberga: off': 'Skyberga: wył.',
     'Skyberga needs a permission on this Mac': 'Skyberga wymaga uprawnienia na tym Macu',
@@ -281,10 +353,14 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Po aktualizacji macOS wymaga wyłączenia i ponownego włączenia Mexerica w Nagrywaniu ekranu.',
     'Open System Settings': 'Otwórz Ustawienia systemowe',
     'Not now': 'Nie teraz',
+    'Open one of your conversations, then click Skyberga again.':
+      'Otwórz jedną ze swoich rozmów i ponownie kliknij Skyberga.',
     'Skyberga could not be switched. Try again.':
       'Nie udało się przełączyć Skyberga. Spróbuj ponownie.',
   },
   uk: {
+    'Skyberga: could not check. Click to try again.':
+      'Skyberga: не вдалося перевірити. Натисніть, щоб спробувати ще раз.',
     'Skyberga: on': 'Skyberga: увімк.',
     'Skyberga: off': 'Skyberga: вимк.',
     'Skyberga needs a permission on this Mac': 'Skyberga потрібен дозвіл на цьому Mac',
@@ -296,6 +372,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Після оновлення macOS потребує вимкнути й знову ввімкнути Mexerica у «Записі екрана».',
     'Open System Settings': 'Відкрити Системні параметри',
     'Not now': 'Не зараз',
+    'Open one of your conversations, then click Skyberga again.':
+      'Відкрийте одну зі своїх розмов і знову натисніть на Skyberga.',
     'Skyberga could not be switched. Try again.':
       'Не вдалося перемкнути Skyberga. Спробуйте ще раз.',
   },

@@ -131,6 +131,7 @@ mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 
 
 const { createRoot } = await import('react-dom/client')
 const { Editor } = await import('./Editor')
+const { leaveStorageAccount } = await import('../../app/accountStorage')
 const container = dom.document.createElement('div')
 let root: ReturnType<typeof createRoot>
 
@@ -364,6 +365,11 @@ test('closing the window with an unsaved document is refused and says why', asyn
   assert.deepEqual(infos, [
     ['Unsaved changes', 'Save or discard the pending changes, then try again.'],
   ])
+  // Another account takes the window: the text is backed up for who typed it.
+  leaveStorageAccount()
+  assert.equal(close(), false)
+  dom.sessionStorage.clear()
+  assert.equal(close(), true)
 })
 
 test('edit rejects backend-invalid folders and accepts normalized valid ones', async () => {

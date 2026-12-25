@@ -30,15 +30,14 @@ function unanswered(error: unknown) {
   return (error as { status?: number }).status === 0
 }
 
-/** Why a file did not go, if there is anything to say: the server's words pass the same gate as a toast. */
+/** Why a file did not go, if there is anything to say: a refusal passes the same gate as a toast. */
 function reason({ file, error }: Left): string {
   if (file.size > MAX_DRIVE_UPLOAD) return t('Choose a file up to 100 MiB.')
   if (unanswered(error)) return t('Check your connection and try again.')
-  const shown = decideErrorToast(error)
+  if (decideErrorToast(error).action !== 'show') return ''
 
-  return shown.action === 'show'
-    ? localizedServerError(parseAtlasError(error).code, shown.description)
-    : ''
+  // The link the bytes go to knows no account or language, so the server's own words may be English.
+  return localizedServerError(parseAtlasError(error).code, t('Something went wrong. Try again.'))
 }
 
 /** A long name keeps its start and its end, where the number and the extension are. */

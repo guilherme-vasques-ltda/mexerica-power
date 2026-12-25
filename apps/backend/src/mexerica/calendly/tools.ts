@@ -15,6 +15,7 @@ import { calendlyActionDefinitions, calendlyActionRuns } from './action-tools'
 import { calendlyAvailable } from './availability'
 import { accountView, accountsOf } from './connections'
 import { availableTimesFor, createSingleUseLink, eventTypesFor } from './event-types'
+import { askedPrivately } from './job-request'
 import { allows, eventsFor, meetingFor } from './service'
 
 import type { CalendlyDeps, Owner } from './connections'
@@ -159,8 +160,8 @@ const NOT_HERE =
 /**
  * Who calls: the person who owns the conversation runs this turn, is still in the team, and the
  * conversation's credentials are one of their Bots. In the Bot's own conversation the person has to
- * be the one asking, as with their calendar. The Bot is the actor; its permissions are checked on
- * each account.
+ * be the one asking, as with their calendar, and so for what a Job under it does. The Bot is the
+ * actor; its permissions are checked on each account.
  */
 export async function calendlyCaller(
   ctx: PreviewToolContext,
@@ -182,6 +183,8 @@ export async function calendlyCaller(
 
     if ('problem' in direct)
       return { problem: direct.problem === PROJECT_BOT ? PROJECT_BOT : NOT_HERE }
+  } else if (!(await askedPrivately(ctx, source.sessionId))) {
+    return { problem: NOT_HERE }
   }
 
   return {

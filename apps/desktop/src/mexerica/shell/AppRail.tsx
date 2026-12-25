@@ -19,7 +19,7 @@ import { MailFailedMark } from '../mail/MailFailedMark'
 
 import { RailButton } from './RailButton'
 import { ProfileNews } from './ProfileNews'
-import { SkybergaRailToggle } from './SkybergaRailToggle'
+import { SkybergaEntry } from './SkybergaEntry'
 import { StatsMenuItem } from './StatsMenuItem'
 import '../../components/sidebar/sidebar-pages.css'
 import './app-rail.css'
@@ -181,7 +181,7 @@ export function AppRail({
         />
       )}
       <div className="flex-1" />
-      <SkybergaRailToggle />
+      <SkybergaEntry />
       {resourceMonitor && (
         <RailButton
           label={t('Bot resource use')}
