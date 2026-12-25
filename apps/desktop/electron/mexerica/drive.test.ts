@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import { isAccountGone } from '../../src/api/errors.ts'
 import { driveRequest } from '../../src/mexerica/drive/paths.ts'
+import { accountGone } from '../account-request.ts'
 import { AccountChangedError } from '../auth-session.ts'
 
 import type { DriveOperation, DriveTarget } from '../../src/mexerica/drive/contract'
@@ -147,6 +148,7 @@ test('main pins the account, preserves edit conflicts and only transfers signed 
   })
   t.mock.module('../account-request.ts', {
     namedExports: {
+      accountGone,
       accountFailure: (_account: unknown, error: unknown) => left ?? error,
       accountSignal: () => controller.signal,
       stillCurrent: () => controller.signal.throwIfAborted(),
@@ -160,6 +162,7 @@ test('main pins the account, preserves edit conflicts and only transfers signed 
         return account
       },
       AtlasHttpError: HttpError,
+      httpRefusal: async () => new HttpError('Refused'),
       callJson: async (
         method: string,
         path: string,
