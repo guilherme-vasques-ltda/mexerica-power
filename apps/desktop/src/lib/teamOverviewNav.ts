@@ -22,6 +22,8 @@ import {
   Network,
   Palette,
   Puzzle,
+  Smartphone,
+  Store,
   FolderKanban,
   ListTodo,
   ListChecks,
@@ -32,7 +34,9 @@ import {
 import { t } from '../i18n/index.ts'
 import { BERGA_TOWER_NAV_ITEM } from '../mexerica/berga/nav.ts'
 import { BERGA_TOWER_PAGE } from '../mexerica/berga/page.ts'
+import { DEVICE_APPS_PAGE } from '../mexerica/device-apps/page.ts'
 import { MAIL_PAGE } from '../mexerica/mail/page.ts'
+import { MARKETPLACE_PAGE } from '../mexerica/marketplace/page.ts'
 import { PERSONAL_NOTES_PAGE } from '../mexerica/personal-notes/contract.ts'
 import { PERSONAL_PEOPLE_PAGE } from '../mexerica/personal-people/contract.ts'
 import { SHARED_TASKS_PAGE } from '../mexerica/shared-tasks/contract.ts'
@@ -109,7 +113,11 @@ export function isFullWidthTeamPage(active: string): boolean {
     active === 'team.home' ||
     active === 'team.schedule' ||
     active === PERSONAL_TASKS_PAGE ||
+    active === 'team.integrations' ||
+    active === 'team.accounts' ||
     active === 'team.plugins' ||
+    active === DEVICE_APPS_PAGE ||
+    active === MARKETPLACE_PAGE ||
     active === 'team.projects' ||
     active === BERGA_TOWER_PAGE ||
     active === SHARED_TASKS_PAGE ||
@@ -125,6 +133,8 @@ const MAIN_PANE_NAV_ITEMS = [
   ...DRIVE_NAV_ITEMS,
   { key: RESOURCE_MONITOR_PAGE, label: t('Bot resource use'), icon: Activity },
   { key: 'team.plugins', label: t('Plugins'), icon: Puzzle },
+  { key: DEVICE_APPS_PAGE, label: t('Device apps'), icon: Smartphone },
+  { key: MARKETPLACE_PAGE, label: t('Marketplace'), icon: Store },
   { key: 'team.projects', label: t('Projects'), icon: FolderKanban },
   { key: SHARED_TASKS_PAGE, label: t('Shared tasks'), icon: ListTodo },
   { key: PERSONAL_PEOPLE_PAGE, label: t('People'), icon: Users },

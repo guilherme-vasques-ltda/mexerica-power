@@ -178,6 +178,7 @@ struct LiveCallComposerButton: View {
 struct LiveCallStrip: View {
     let call: LiveCall
     @State private var since: Date?
+    @State private var adjusting = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -227,6 +228,15 @@ struct LiveCallStrip: View {
                     .accessibilityIdentifier("call.end")
                 }
             }
+            if call.state.phase == .live {
+                Button { adjusting = true } label: {
+                    Label("Voice and pace", systemImage: "slider.horizontal.3")
+                        .font(.subheadline.weight(.medium))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("call.voiceAndPace")
+            }
             if let ending = call.state.ending {
                 Text(ending).font(.footnote.weight(.medium)).foregroundStyle(Theme.attention)
             }
@@ -252,6 +262,7 @@ struct LiveCallStrip: View {
             GeminiBotSheet(answer: call.answerBot)
                 .interactiveDismissDisabled()
         }
+        .sheet(isPresented: $adjusting) { LiveCallVoiceSheet(call: call) }
         .onAppear {
             call.start()
             UIApplication.shared.isIdleTimerDisabled = true
@@ -264,6 +275,8 @@ struct LiveCallStrip: View {
             if phase == .background { call.hangUp() }
         }
         .onChange(of: call.shown) { _, shown in
+            // The end of the call, or an approval that waits, is what the person has to see.
+            if shown == .ended || shown == .approvalWaiting { adjusting = false }
             if since == nil, shown != .connecting, shown != .ended { since = .now }
             if shown == .ended, call.failure == nil { LiveCallCenter.shared.clear(call) }
         }

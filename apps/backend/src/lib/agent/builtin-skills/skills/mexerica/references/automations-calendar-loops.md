@@ -33,7 +33,7 @@ Triggers wake an existing Bot or Job conversation automatically without anyone t
 
 ### Edit an automation on Desktop
 
-Open the automation in the conversation's side panel, in **Edit Bot → Advanced**, or in its **Automation Calendar** details, then choose **Edit**. The owner can change the name, instructions, expiry, and (for scheduled automations) the schedule and time zone. The preview uses your local time. Saving updates the same automation: its conversation, past runs, failures, and usage stay in place. It does not turn the automation on or off.
+Open the automation in the conversation's side panel, in **Edit Bot → Automations**, or in its **Automation Calendar** details, then choose **Edit**. The owner can change the name, instructions, expiry, and (for scheduled automations) the schedule and time zone. The preview uses your local time. Saving updates the same automation: its conversation, past runs, failures, and usage stay in place. It does not turn the automation on or off.
 
 **Time limit per run** is optional, from **30 seconds to 30 minutes**. **Server default** restores the server's usual behavior. The clock starts when the Bot accepts the run, not while it waits in the queue. The limit applies to new runs that start a Bot turn, not to automations that post to a channel without starting their own turn. When time runs out, the turn stops and the run counts toward the five consecutive failures that pause an automation. Earlier actions are not undone; check what already happened before trying again. The control is hidden when the server is too old to support it.
 
@@ -43,6 +43,17 @@ Open the automation in the conversation's side panel, in **Edit Bot → Advanced
 - **Only you answer.** Berga and other Bots cannot answer for you, and text from an email or webhook cannot add or remove a point.
 - **Only you change the list.** A Bot can add a point to a draft it made, never change or remove one.
 - **Where it works:** you write the points on **Desktop**. Automations that only post to a channel have none, and the field is hidden when the server is too old to support it. Changes apply from the next run.
+
+**One job per item** is optional and starts off. Turn it on when a run goes through a list, such as clients, orders or pull requests. The Bot is asked to open a separate job for each item, and the next run skips the ones already handled.
+
+- **An item that changed is handled again.** That depends on the source telling its version, such as the time it was last updated. Without one, an item is handled once.
+- **Up to 20 jobs per run.** What is left waits for the next run. Each job uses the AI you connected, on your plan or key.
+- **When a job fails,** what happens depends on whether it began. If it never started, for example because the AI was offline, a later run tries that item again, up to three jobs for the same version. If it began and stopped partway, or if that cannot be known, the item waits for you, even if it changes at the source: part of the work may be done. Open the job, check it, and choose **Handle again** if you want another.
+- **Stop points go along:** when the automation has **Stop and ask me before…** points, each job a run opens gets the points as they were in that run, in every message of the job and in the helper jobs it opens. They are still a request to the Bot, not a lock.
+- **See and redo:** the automation's editor shows what the last run did, such as "3 new · 1 redone · 12 already handled", and the list of items. **Open** goes to the job. **Handle again** makes the next run that finds the item open a new job for it; **Undo** takes that back.
+- **What is kept:** the item's id and version at its source, its job and the dates, never its content. Only you see the list. An item no run has seen for 180 days is forgotten, and deleting the automation deletes its list.
+- **Limits:** the Bot chooses the id of each item. If it uses one that changes from run to run, the item can be handled twice. Work the Bot does by itself, without opening a job, is not in the list.
+- **Where it works:** the switch and the list are on **Desktop**, for automations that run in a Bot's own conversation or in a job. It is not available for ones that only post to a channel or that wake Berga, and it is hidden when the server is too old to support it.
 
 ### Create an automation in the calendar
 

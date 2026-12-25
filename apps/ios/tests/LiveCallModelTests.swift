@@ -473,6 +473,7 @@ enum LiveCallModelTests {
         check(LiveCallAudioProfile.car.listens(speaking: false, msSinceVoice: LiveCallAudioProfile.carEchoTailMs), "then it hears again")
         try await inputSettling()
         openingBuffer()
+        pace()
         print("live-call-model-tests: ok")
     }
 
@@ -530,6 +531,38 @@ enum LiveCallModelTests {
         } catch is CancellationError {
             check(reads == 2, "cancellation stops before the next probe")
         }
+    }
+
+    /// The speaking pace on an open call: marked only once the voice confirmed it, and only where the server offers it.
+    static func pace() {
+        let ready = #"{"type":"ready","protocol":1,"audio":"pcm16-24k","limits":{"maxCallSeconds":60}"#
+        check(LiveCallServerMessage.parse(ready + #","pace":"slow"}"#) == .ready(maxCallSeconds: 60, silenceSeconds: nil, pace: "slow"), "the pace of the call is read")
+        check(LiveCallServerMessage.parse(ready + "}") == .ready(maxCallSeconds: 60, silenceSeconds: nil), "a server before the pace still opens the call")
+        check(LiveCallServerMessage.parse(ready + #","pace":"warp"}"#) == .ready(maxCallSeconds: 60, silenceSeconds: nil), "a pace this app does not know is not offered")
+        check(LiveCallServerMessage.parse(#"{"type":"pace","value":"fast","applied":true}"#) == .pace("fast", applied: true), "a confirmed pace")
+        check(LiveCallServerMessage.parse(#"{"type":"pace","value":"fast"}"#) == .pace("fast", applied: false), "without a confirmation, not applied")
+        check(LiveCallServerMessage.parse(#"{"type":"pace","value":"warp","applied":true}"#) == nil, "an unknown pace is ignored")
+
+        var old = LiveCallState()
+        old.audioStarted(maxCallSeconds: 60)
+        check(old.pace == nil && old.askPace("slow").isEmpty, "a server that does not offer the pace is never asked for it")
+
+        var state = LiveCallState()
+        check(state.askPace("slow").isEmpty, "nothing is asked before the call is live")
+        state.audioStarted(maxCallSeconds: 60, pace: "normal")
+        check(state.askPace("normal").isEmpty && state.askPace("warp").isEmpty, "the pace in use, or an unknown one, is not asked for")
+        check(state.askPace("slow") == [.send(#"{"type":"pace","value":"slow"}"#)], "a pace is asked for once")
+        check(state.pace?.current == "normal" && state.pace?.asked == "slow", "the mark stays until the voice confirms")
+        check(state.askPace("fast").isEmpty, "one pace at a time")
+        _ = state.receive(.pace("slow", applied: true), nowMs: 0)
+        check(state.pace?.current == "slow" && state.pace?.asked == nil && state.pace?.refused == false, "a confirmed pace is the one in use")
+        _ = state.askPace("fast")
+        _ = state.receive(.pace("fast", applied: false), nowMs: 0)
+        check(state.pace?.current == "slow" && state.pace?.asked == nil && state.pace?.refused == true && state.phase == .live,
+              "a refused pace keeps the one before, and the call goes on")
+        _ = state.askPace("fast")
+        _ = state.receive(.pace("normal", applied: true), nowMs: 0)
+        check(state.pace?.current == "normal" && state.pace?.asked == "fast", "a late answer does not settle the pace asked for now")
     }
 
     static func openingBuffer() {

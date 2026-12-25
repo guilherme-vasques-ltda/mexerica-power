@@ -36,17 +36,20 @@ useIdentity({
 
 const { mcp } = await import('./mcp')
 
-const listTeams = (token: string) =>
+const callMcp = (token: string, method: string, params?: Record<string, unknown>) =>
   mcp.request('/', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       jsonrpc: '2.0',
       id: 1,
-      method: 'tools/call',
-      params: { name: 'nuphos_list_teams', arguments: {} },
+      method,
+      params,
     }),
   })
+
+const listTeams = (token: string) =>
+  callMcp(token, 'tools/call', { name: 'nuphos_list_teams', arguments: {} })
 
 const teamIds = async (response: Response) => {
   const { result } = (await response.json()) as {
@@ -106,6 +109,23 @@ test("a token bound to one Bot cannot use /mcp, only its Bot's channels", async 
 
   expect(response.status).toBe(403)
   expect(((await response.json()) as { error: string }).error).toBe('insufficient_scope')
+})
+
+test('only admitted connections receive the legacy MCP introduction', async () => {
+  for (const token of [PERSONAL, BOT]) {
+    const response = await callMcp(token, 'initialize')
+
+    expect(response.status).toBe(200)
+    const { result } = (await response.json()) as { result: { instructions: string } }
+
+    expect(result.instructions).toContain('nuphos_list_sessions')
+    expect(result.instructions).toContain('parent_session_id')
+    expect(result.instructions).not.toContain('request_id')
+  }
+  const denied = await callMcp(BOUND, 'initialize')
+
+  expect(denied.status).toBe(403)
+  expect(await denied.json()).not.toHaveProperty('result')
 })
 
 test('a personal CLI token acts as its person', async () => {

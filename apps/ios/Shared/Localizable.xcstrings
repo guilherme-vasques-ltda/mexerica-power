@@ -19984,6 +19984,130 @@
         }
       }
     },
+    "Also kept for this Bot's next calls." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই Bot এর সাথে পরের কলগুলোর জন্যও থাকবে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gilt auch für die nächsten Anrufe mit diesem Bot."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También se guarda para las próximas llamadas con este Bot."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También queda guardado para las próximas llamadas con este Bot."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservé aussi pour les prochains appels avec ce Bot."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oiko avei umi ñehenói oútavape g̃uarã ko Bot ndive."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस Bot के साथ अगली कॉल के लिए भी लागू रहेगी।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juga berlaku untuk panggilan berikutnya dengan Bot ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vale anche per le prossime chiamate con questo Bot."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このBotとの次回以降の通話にも適用されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Bot과의 다음 통화에도 적용됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisane też dla następnych połączeń z tym Botem."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vale também para as próximas ligações com este Bot."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Também vale para as próximas chamadas com este Bot."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохраняется и для следующих звонков с этим Bot."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้กับการโทรครั้งต่อไปกับ Bot นี้ด้วย"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зберігається й для наступних дзвінків із цим Bot."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس Bot کے ساتھ اگلی کالوں کے لیے بھی یہی رہے گی۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也会用于与此 Bot 的后续通话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也會用於之後與此 Bot 的通話。"
+          }
+        }
+      }
+    },
     "Always available. A code is sent to %@." : {
       "localizations" : {
         "bn" : {
@@ -57983,6 +58107,130 @@
         }
       }
     },
+    "Changing the pace…" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কথা বলার গতি বদলানো হচ্ছে…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprechtempo wird geändert…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiando el ritmo…"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiando el ritmo…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changement du rythme…"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oñemoambue hína ñe’ẽ pya’ekue…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बोलने की गति बदली जा रही है…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengubah tempo bicara…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambio del ritmo…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話す速さを変更しています…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "말하기 속도를 바꾸는 중…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmienianie tempa…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudando o ritmo…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A mudar o ritmo…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Меняем темп…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังเปลี่ยนความเร็วในการพูด…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінюємо темп…"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بولنے کی رفتار بدلی جا رہی ہے…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在更改语速…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在變更說話節奏…"
+          }
+        }
+      }
+    },
     "Chart" : {
       "localizations" : {
         "bn" : {
@@ -82071,6 +82319,378 @@
         }
       }
     },
+    "From the next call with this Bot." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই Bot-এর সঙ্গে পরের কল থেকে কার্যকর হবে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab dem nächsten Anruf mit diesem Bot."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se aplica desde la próxima llamada con este Bot."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se aplica desde la próxima llamada con este Bot."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À partir du prochain appel avec ce Bot."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oñepyrũta ambue ehenóivo ko Bot ndive."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस Bot के साथ अगली कॉल से लागू होगा।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berlaku mulai panggilan berikutnya dengan Bot ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalla prossima chiamata con questo Bot."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このBotとの次の通話から変わります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Bot과의 다음 통화부터 적용됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Od następnej rozmowy z tym Botem."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vale na próxima ligação com este Bot."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vale na próxima chamada com este Bot."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Со следующего звонка этому Боту."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีผลตั้งแต่การโทรครั้งถัดไปกับ Bot นี้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З наступного дзвінка цьому Боту."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس Bot کے ساتھ اگلی کال سے لاگو ہوگا۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从下次与此 Bot 通话开始生效。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從下次與此 Bot 通話開始生效。"
+          }
+        }
+      }
+    },
+    "From the next call. This is your usual voice, so it also changes for Bots with no voice of their own." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পরের কল থেকে কার্যকর হবে। এটি আপনার সাধারণ কণ্ঠ, তাই যেসব Bot-এর নিজের কণ্ঠ নেই সেগুলোতেও বদলাবে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab dem nächsten Anruf. Das ist deine übliche Stimme: Sie ändert sich auch bei Bots ohne eigene Stimme."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se aplica desde la próxima llamada. Es tu voz habitual: también cambia en los Bots sin voz propia."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se aplica desde la próxima llamada. Es tu voz habitual: también cambia en los Bots sin voz propia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À partir du prochain appel. C’est votre voix habituelle : elle change aussi pour les Bots sans voix propre."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oñepyrũta ambue ehenóivo. Ha'e ne ñe'ẽ eiporúva jepi: iñambuéta avei umi Bot ndorekóivape iñe'ẽ tee."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अगली कॉल से लागू होगा। यह आपकी सामान्य आवाज़ है, इसलिए जिन Bots की अपनी आवाज़ नहीं है उनमें भी बदलेगी।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berlaku mulai panggilan berikutnya. Ini suara Anda yang biasa, jadi Bot tanpa suara sendiri juga ikut berubah."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalla prossima chiamata. È la tua voce abituale: cambia anche nei Bot senza una voce propria."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の通話から変わります。これは普段の声なので、独自の声がないBotでも変わります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 통화부터 적용됩니다. 평소 사용하는 음성이므로 자체 음성이 없는 Bot에서도 바뀝니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Od następnej rozmowy. To Twój zwykły głos: zmieni się też w Botach bez własnego głosu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vale na próxima ligação. É a sua voz padrão: muda também nos Bots sem voz própria."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vale na próxima chamada. É a sua voz habitual: muda também nos Bots sem voz própria."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Со следующего звонка. Это ваш обычный голос: он изменится и у Ботов без своего голоса."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีผลตั้งแต่การโทรครั้งถัดไป นี่คือเสียงที่คุณใช้ประจำ จึงเปลี่ยนใน Bot ที่ไม่มีเสียงของตัวเองด้วย"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З наступного дзвінка. Це ваш звичний голос: він зміниться і в Ботів без власного голосу."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اگلی کال سے لاگو ہوگا۔ یہ آپ کی معمول کی آواز ہے، اس لیے جن Bots کی اپنی آواز نہیں، ان میں بھی بدلے گی۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从下次通话开始生效。这是你的常用声音，没有专属声音的 Bot 也会随之改变。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從下次通話開始生效。這是你的常用聲音，沒有專屬聲音的 Bot 也會隨之改變。"
+          }
+        }
+      }
+    },
+    "Gemini does not let the speaking pace change." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini-তে কথা বলার গতি বদলায় না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei Gemini lässt sich das Sprechtempo nicht ändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Gemini, la velocidad del habla no cambia."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Gemini, la velocidad del habla no cambia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec Gemini, la vitesse de la voix ne change pas."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini-pe noñemoambuéi ñe’ẽ pya’ekue."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini में बोलने की गति नहीं बदलती।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di Gemini, tempo bicara tidak dapat diubah."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con Gemini la velocità della voce non cambia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geminiでは話す速さを変更できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini에서는 말하기 속도를 바꿀 수 없습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W Gemini nie można zmienić tempa mowy."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Gemini, a velocidade da fala não muda."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Gemini, a velocidade da fala não muda."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В Gemini темп речи не меняется."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini ไม่รองรับการเปลี่ยนความเร็วในการพูด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У Gemini темп мовлення не змінюється."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini میں بولنے کی رفتار نہیں بدلتی۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini 不支持更改语速。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini 不支援變更說話節奏。"
+          }
+        }
+      }
+    },
     "Goes to the daily summary" : {
       "localizations" : {
         "bn" : {
@@ -83563,6 +84183,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅適用於與你單獨私聊的 Bot。"
+          }
+        }
+      }
+    },
+    "Only for this call." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শুধু এই কলের জন্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur für diesen Anruf."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo en esta llamada."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo en esta llamada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uniquement pour cet appel."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ko ñehenóipe añoite."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिर्फ़ इस कॉल के लिए।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hanya untuk panggilan ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo per questa chiamata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この通話のみに適用されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 통화에만 적용됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tylko w tym połączeniu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só nesta ligação."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só nesta chamada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только для этого звонка."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เฉพาะสายนี้เท่านั้น"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лише для цього дзвінка."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صرف اس کال کے لیے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅限本次通话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅限這次通話。"
           }
         }
       }
@@ -118305,6 +119049,130 @@
         }
       }
     },
+    "Speaking pace" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কথা বলার গতি"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprechtempo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritmo del habla"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritmo del habla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rythme de la parole"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ñe’ẽ pya’ekue"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बोलने की रफ़्तार"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo bicara"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritmo del parlato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話すペース"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "말하는 속도"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo mówienia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritmo da fala"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritmo da fala"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Темп речи"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จังหวะการพูด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Темп мовлення"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بولنے کی رفتار"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说话节奏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說話節奏"
+          }
+        }
+      }
+    },
     "Start conversations" : {
       "localizations" : {
         "bn" : {
@@ -119418,6 +120286,254 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Бот %lld разів ходив туди й назад між тими самими кроками й зупинився."
+          }
+        }
+      }
+    },
+    "The pace changed on this call, but it was not saved for the next ones." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই কলে গতি বদলেছে, কিন্তু পরের কলগুলোর জন্য সংরক্ষণ হয়নি।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Tempo wurde für diesen Anruf geändert, aber nicht für die nächsten gespeichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El ritmo cambió en esta llamada, pero no se guardó para las próximas."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El ritmo cambió en esta llamada, pero no se guardó para las próximas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le rythme a changé pour cet appel, mais il n’a pas été enregistré pour les suivants."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oñemoambue ñe’ẽ pya’ekue ko ñehenóipe, ha katu noñeñongatúi umi oútavape g̃uarã."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस कॉल में गति बदल गई, लेकिन अगली कॉल के लिए सेव नहीं हुई।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo berubah pada panggilan ini, tetapi tidak disimpan untuk panggilan berikutnya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il ritmo è cambiato in questa chiamata, ma non è stato salvato per le prossime."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この通話の速さは変わりましたが、次回以降の通話用には保存されませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 통화의 속도는 바뀌었지만 다음 통화용으로 저장되지 않았습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo zmieniło się w tym połączeniu, ale nie zapisano go dla następnych."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O ritmo mudou nesta ligação, mas não foi salvo para as próximas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O ritmo mudou nesta chamada, mas não foi guardado para as próximas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Темп изменён в этом звонке, но не сохранён для следующих."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลี่ยนความเร็วในสายนี้แล้ว แต่ไม่ได้บันทึกไว้สำหรับครั้งต่อไป"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Темп змінено в цьому дзвінку, але не збережено для наступних."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس کال میں رفتار بدل گئی، لیکن اگلی کالوں کے لیے محفوظ نہیں ہوئی۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本次通话的语速已更改，但未保存到后续通话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這次通話的說話節奏已變更，但未儲存供之後的通話使用。"
+          }
+        }
+      }
+    },
+    "The pace did not change. The call goes on." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "গতি বদলায়নি। কল চলছে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Tempo hat sich nicht geändert. Der Anruf läuft weiter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El ritmo no cambió. La llamada continúa."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El ritmo no cambió. La llamada sigue."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le rythme n’a pas changé. L’appel continue."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noñemoambuéi ñe’ẽ pya’ekue. Pe ñehenói oku’e gueteri."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गति नहीं बदली। कॉल जारी है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo tidak berubah. Panggilan tetap berjalan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il ritmo non è cambiato. La chiamata continua."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "速さは変わりませんでした。通話は続いています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "속도가 바뀌지 않았습니다. 통화는 계속됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo się nie zmieniło. Połączenie trwa dalej."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O ritmo não mudou. A ligação continua."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O ritmo não mudou. A chamada continua."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Темп не изменился. Звонок продолжается."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ความเร็วไม่เปลี่ยน สายยังดำเนินต่อไป"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Темп не змінився. Дзвінок триває."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رفتار نہیں بدلی۔ کال جاری ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语速未更改。通话继续。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說話節奏未變更。通話繼續。"
           }
         }
       }
@@ -211498,127 +212614,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "শুধু সেই তথ্য শেয়ার করুন যা শেয়ার করার অনুমতি আপনার আছে। আপনি অস্বীকার করেও আপনার অ্যাকাউন্ট পরিচালনা করতে বা সেটি মুছে ফেলার অনুরোধ করতে পারেন। আপনি যেকোনো সময় হিসাব → গোপনীয়তা থেকে অনুমতি প্রত্যাহার করতে পারেন। অনুমতি প্রত্যাহার করলে এই অ্যাপ থেকে AI-এর নতুন ব্যবহার বন্ধ হয়; এতে আগে সম্পন্ন হওয়া স্থানান্তর ফিরিয়ে আনা হয় না এবং ইতিমধ্যে চলমান কাজ থামে না, অন্য ডিভাইসে বা নির্ধারিত এজেন্টের মাধ্যমে শুরু হওয়া কাজসহ।"
+            "value" : "শুধু সেই তথ্য শেয়ার করুন যা শেয়ার করার অনুমতি আপনার আছে। আপনি অস্বীকার করেও আপনার অ্যাকাউন্ট পরিচালনা করতে বা সেটি মুছে ফেলার অনুরোধ করতে পারেন। আপনি যেকোনো সময় সেটিংস → গোপনীয়তা থেকে অনুমতি প্রত্যাহার করতে পারেন। অনুমতি প্রত্যাহার করলে এই অ্যাপ থেকে AI-এর নতুন ব্যবহার বন্ধ হয়; এতে আগে সম্পন্ন হওয়া স্থানান্তর ফিরিয়ে আনা হয় না এবং ইতিমধ্যে চলমান কাজ থামে না, অন্য ডিভাইসে বা নির্ধারিত এজেন্টের মাধ্যমে শুরু হওয়া কাজসহ।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gib nur Informationen weiter, zu deren Weitergabe du berechtigt bist. Du kannst ablehnen und dein Konto trotzdem verwalten oder seine Löschung beantragen. Du kannst die Erlaubnis jederzeit unter Konto → Privatsphäre widerrufen. Der Widerruf stoppt neue KI-Nutzung aus dieser App; er macht abgeschlossene Übertragungen nicht rückgängig und hält bereits laufende Arbeit nicht an, auch nicht solche, die auf anderen Geräten oder von geplanten Agenten gestartet wurde."
+            "value" : "Gib nur Informationen weiter, zu deren Weitergabe du berechtigt bist. Du kannst ablehnen und dein Konto trotzdem verwalten oder seine Löschung beantragen. Du kannst die Erlaubnis jederzeit unter Einstellungen → Privatsphäre widerrufen. Der Widerruf stoppt neue KI-Nutzung aus dieser App; er macht abgeschlossene Übertragungen nicht rückgängig und hält bereits laufende Arbeit nicht an, auch nicht solche, die auf anderen Geräten oder von geplanten Agenten gestartet wurde."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only share information you are authorized to share. You can decline and still manage your account or request its deletion. You can withdraw permission at any time in Account → Privacy. Withdrawal stops new AI use from this app; it does not undo completed transfers or stop work already running, including work started on other devices or by scheduled agents."
+            "value" : "Only share information you are authorized to share. You can decline and still manage your account or request its deletion. You can withdraw permission at any time in Settings → Privacy. Withdrawal stops new AI use from this app; it does not undo completed transfers or stop work already running, including work started on other devices or by scheduled agents."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comparte solo información que tengas autorización para compartir. Puedes rechazar y seguir gestionando tu cuenta o solicitar su eliminación. Puedes retirar el permiso cuando quieras en Cuenta → Privacidad. Retirarlo detiene los nuevos usos de IA desde esta app; no deshace las transferencias ya hechas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
+            "value" : "Comparte solo información que tengas autorización para compartir. Puedes rechazar y seguir gestionando tu cuenta o solicitar su eliminación. Puedes retirar el permiso cuando quieras en Ajustes → Privacidad. Retirarlo detiene los nuevos usos de IA desde esta app; no deshace las transferencias ya hechas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compartí solo información que tengas autorización para compartir. Podés rechazarlo y seguir gestionando tu cuenta o solicitar su eliminación. Podés retirar el permiso cuando quieras en Cuenta → Privacidad. Retirarlo detiene el nuevo uso de IA desde esta app; no deshace las transferencias completadas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
+            "value" : "Compartí solo información que tengas autorización para compartir. Podés rechazarlo y seguir gestionando tu cuenta o solicitar su eliminación. Podés retirar el permiso cuando quieras en Configuración → Privacidad. Retirarlo detiene el nuevo uso de IA desde esta app; no deshace las transferencias completadas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ne partagez que les informations que vous êtes autorisé à partager. Vous pouvez refuser et continuer à gérer votre compte ou demander sa suppression. Vous pouvez retirer votre autorisation à tout moment dans Compte → Confidentialité. Le retrait met fin à toute nouvelle utilisation de l’IA depuis cette app ; il n’annule pas les transferts déjà effectués et n’arrête pas le travail en cours, y compris celui lancé sur d’autres appareils ou par des agents planifiés."
+            "value" : "Ne partagez que les informations que vous êtes autorisé à partager. Vous pouvez refuser et continuer à gérer votre compte ou demander sa suppression. Vous pouvez retirer votre autorisation à tout moment dans Réglages → Confidentialité. Le retrait met fin à toute nouvelle utilisation de l’IA depuis cette app ; il n’annule pas les transferts déjà effectués et n’arrête pas le travail en cours, y compris celui lancé sur d’autres appareils ou par des agents planifiés."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Emoherakuã umi marandu ikatúva añoite emoherakuã. Ikatu nde ndereipotái ha upéicharamo jepe esambyhy nde cuenta térã ejerure oñembogue hag̃ua. Ikatu reguenohẽ permiso oimeraẽ árape Cuenta rehegua → Privacidad rehegua-pe. Permiso jeguenohẽ ojoko AI jepuru pyahu ko app-gui; ndoipe’ái umi marandu oñemondo vaekue ha ndojokói tembiapo oikóma, avei umi oñepyrũva ambue dispositivo-pe térã agente oñembohorário vaekue rupive."
+            "value" : "Emoherakuã umi marandu ikatúva añoite emoherakuã. Ikatu nde ndereipotái ha upéicharamo jepe esambyhy nde cuenta térã ejerure oñembogue hag̃ua. Ikatu reguenohẽ permiso oimeraẽ árape Ñemboheko → Privacidad rehegua-pe. Permiso jeguenohẽ ojoko AI jepuru pyahu ko app-gui; ndoipe’ái umi marandu oñemondo vaekue ha ndojokói tembiapo oikóma, avei umi oñepyrũva ambue dispositivo-pe térã agente oñembohorário vaekue rupive."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "केवल वही जानकारी साझा करें जिसे साझा करने की आपको अनुमति है। आप मना कर सकते हैं और फिर भी अपना खाता संभाल सकते हैं या उसे हटाने का अनुरोध कर सकते हैं। आप कभी भी खाता → गोपनीयता में अनुमति वापस ले सकते हैं। अनुमति वापस लेने से इस ऐप से AI का नया उपयोग बंद हो जाता है; इससे पूरे हो चुके ट्रांसफ़र वापस नहीं होते और पहले से चल रहा काम नहीं रुकता, जिसमें दूसरे डिवाइस पर या शेड्यूल किए गए एजेंटों द्वारा शुरू किया गया काम भी शामिल है।"
+            "value" : "केवल वही जानकारी साझा करें जिसे साझा करने की आपको अनुमति है। आप मना कर सकते हैं और फिर भी अपना खाता संभाल सकते हैं या उसे हटाने का अनुरोध कर सकते हैं। आप कभी भी सेटिंग्स → गोपनीयता में अनुमति वापस ले सकते हैं। अनुमति वापस लेने से इस ऐप से AI का नया उपयोग बंद हो जाता है; इससे पूरे हो चुके ट्रांसफ़र वापस नहीं होते और पहले से चल रहा काम नहीं रुकता, जिसमें दूसरे डिवाइस पर या शेड्यूल किए गए एजेंटों द्वारा शुरू किया गया काम भी शामिल है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bagikan hanya informasi yang boleh Anda bagikan. Anda dapat menolak dan tetap mengelola akun atau meminta penghapusannya. Anda dapat menarik izin kapan saja di Akun → Privasi. Penarikan menghentikan penggunaan AI baru dari aplikasi ini; tidak membatalkan pengiriman yang sudah selesai atau menghentikan pekerjaan yang sedang berjalan, termasuk yang dimulai di perangkat lain atau oleh agen terjadwal."
+            "value" : "Bagikan hanya informasi yang boleh Anda bagikan. Anda dapat menolak dan tetap mengelola akun atau meminta penghapusannya. Anda dapat menarik izin kapan saja di Pengaturan → Privasi. Penarikan menghentikan penggunaan AI baru dari aplikasi ini; tidak membatalkan pengiriman yang sudah selesai atau menghentikan pekerjaan yang sedang berjalan, termasuk yang dimulai di perangkat lain atau oleh agen terjadwal."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Condividi solo le informazioni che sei autorizzato a condividere. Puoi rifiutare e continuare a gestire il tuo account o chiederne l’eliminazione. Puoi revocare l'autorizzazione in qualsiasi momento in Account → Privacy. La revoca blocca i nuovi usi dell’IA da questa app; non annulla i trasferimenti già completati né ferma il lavoro già in corso, compreso quello avviato su altri dispositivi o da agenti programmati."
+            "value" : "Condividi solo le informazioni che sei autorizzato a condividere. Puoi rifiutare e continuare a gestire il tuo account o chiederne l’eliminazione. Puoi revocare l'autorizzazione in qualsiasi momento in Impostazioni → Privacy. La revoca blocca i nuovi usi dell’IA da questa app; non annulla i trasferimenti già completati né ferma il lavoro già in corso, compreso quello avviato su altri dispositivi o da agenti programmati."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共有する権限のある情報だけを共有してください。同意しなくても、アカウントの管理や削除の申請はできます。同意はいつでも「アカウント → プライバシー」で取り消せます。取り消すとこのアプリからの新しい AI の利用は止まりますが、完了した送信は元に戻らず、他のデバイスやスケジュールされたエージェントが始めたものを含め、すでに実行中の作業も止まりません。"
+            "value" : "共有する権限のある情報だけを共有してください。同意しなくても、アカウントの管理や削除の申請はできます。同意はいつでも「設定 → プライバシー」で取り消せます。取り消すとこのアプリからの新しい AI の利用は止まりますが、完了した送信は元に戻らず、他のデバイスやスケジュールされたエージェントが始めたものを含め、すでに実行中の作業も止まりません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "공유할 권한이 있는 정보만 공유하세요. 동의하지 않아도 계정을 관리하거나 삭제를 요청할 수 있습니다. 동의는 언제든지 계정 → 개인정보 보호에서 철회할 수 있습니다. 철회하면 이 앱에서 새로운 AI 사용이 중단되지만, 완료된 전송은 되돌려지지 않으며 다른 기기나 예약된 에이전트가 시작한 작업을 포함해 이미 실행 중인 작업도 멈추지 않습니다."
+            "value" : "공유할 권한이 있는 정보만 공유하세요. 동의하지 않아도 계정을 관리하거나 삭제를 요청할 수 있습니다. 동의는 언제든지 설정 → 개인정보 보호에서 철회할 수 있습니다. 철회하면 이 앱에서 새로운 AI 사용이 중단되지만, 완료된 전송은 되돌려지지 않으며 다른 기기나 예약된 에이전트가 시작한 작업을 포함해 이미 실행 중인 작업도 멈추지 않습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Udostępniaj tylko te informacje, do których udostępniania jesteś upoważniony. Możesz odmówić i nadal zarządzać swoim kontem lub poprosić o jego usunięcie. Możesz w każdej chwili wycofać zgodę w Konto → Prywatność. Wycofanie zatrzymuje nowe korzystanie z AI w tej aplikacji; nie cofa wykonanych transferów ani nie przerywa prac już uruchomionych, w tym prac rozpoczętych na innych urządzeniach lub przez zaplanowanych agentów."
+            "value" : "Udostępniaj tylko te informacje, do których udostępniania jesteś upoważniony. Możesz odmówić i nadal zarządzać swoim kontem lub poprosić o jego usunięcie. Możesz w każdej chwili wycofać zgodę w Ustawienia → Prywatność. Wycofanie zatrzymuje nowe korzystanie z AI w tej aplikacji; nie cofa wykonanych transferów ani nie przerywa prac już uruchomionych, w tym prac rozpoczętych na innych urządzeniach lub przez zaplanowanych agentów."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compartilhe só informações que você tem autorização para compartilhar. Você pode recusar e ainda assim gerenciar sua conta ou pedir a exclusão dela. Você pode retirar a permissão quando quiser em Conta → Privacidade. A retirada impede novos usos de IA por este app; ela não desfaz transferências já concluídas nem interrompe trabalhos em andamento, inclusive os iniciados em outros dispositivos ou por agentes agendados."
+            "value" : "Compartilhe só informações que você tem autorização para compartilhar. Você pode recusar e ainda assim gerenciar sua conta ou pedir a exclusão dela. Você pode retirar a permissão quando quiser em Ajustes → Privacidade. A retirada impede novos usos de IA por este app; ela não desfaz transferências já concluídas nem interrompe trabalhos em andamento, inclusive os iniciados em outros dispositivos ou por agentes agendados."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partilhe apenas informação que esteja autorizado a partilhar. Pode recusar e continuar a gerir a sua conta ou pedir a eliminação da mesma. Pode retirar a permissão a qualquer momento em Conta → Privacidade. Retirar a permissão impede novas utilizações de IA a partir desta app; não anula transferências já concluídas nem interrompe trabalho em curso, incluindo o iniciado noutros dispositivos ou por agentes agendados."
+            "value" : "Partilhe apenas informação que esteja autorizado a partilhar. Pode recusar e continuar a gerir a sua conta ou pedir a eliminação da mesma. Pode retirar a permissão a qualquer momento em Definições → Privacidade. Retirar a permissão impede novas utilizações de IA a partir desta app; não anula transferências já concluídas nem interrompe trabalho em curso, incluindo o iniciado noutros dispositivos ou por agentes agendados."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Делитесь только той информацией, которой вы вправе делиться. Вы можете отказаться и при этом управлять своим аккаунтом или запросить его удаление. Вы можете в любой момент отозвать разрешение в разделе «Аккаунт» → «Конфиденциальность». Отзыв разрешения прекращает новое использование ИИ из этого приложения; он не отменяет завершённые передачи и не останавливает уже запущенную работу, включая работу, начатую на других устройствах или запланированными агентами."
+            "value" : "Делитесь только той информацией, которой вы вправе делиться. Вы можете отказаться и при этом управлять своим аккаунтом или запросить его удаление. Вы можете в любой момент отозвать разрешение в разделе «Настройки» → «Конфиденциальность». Отзыв разрешения прекращает новое использование ИИ из этого приложения; он не отменяет завершённые передачи и не останавливает уже запущенную работу, включая работу, начатую на других устройствах или запланированными агентами."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แชร์เฉพาะข้อมูลที่คุณได้รับอนุญาตให้แชร์ คุณปฏิเสธได้และยังจัดการบัญชีหรือขอลบบัญชีได้ คุณถอนความยินยอมได้ทุกเมื่อที่ บัญชี → ความเป็นส่วนตัว การถอนจะหยุดการใช้ AI ใหม่จากแอปนี้ แต่ไม่ย้อนการส่งข้อมูลที่เสร็จแล้ว และไม่หยุดงานที่กำลังทำอยู่ รวมถึงงานที่เริ่มจากอุปกรณ์อื่นหรือเอเจนต์ที่ตั้งเวลาไว้"
+            "value" : "แชร์เฉพาะข้อมูลที่คุณได้รับอนุญาตให้แชร์ คุณปฏิเสธได้และยังจัดการบัญชีหรือขอลบบัญชีได้ คุณถอนความยินยอมได้ทุกเมื่อที่ การตั้งค่า → ความเป็นส่วนตัว การถอนจะหยุดการใช้ AI ใหม่จากแอปนี้ แต่ไม่ย้อนการส่งข้อมูลที่เสร็จแล้ว และไม่หยุดงานที่กำลังทำอยู่ รวมถึงงานที่เริ่มจากอุปกรณ์อื่นหรือเอเจนต์ที่ตั้งเวลาไว้"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Діліться лише тією інформацією, якою ви маєте право ділитися. Ви можете відмовитися й надалі керувати своїм обліковим записом або попросити його видалити. Ви можете будь-коли скасувати дозвіл у розділі «Обліковий запис» → «Конфіденційність». Скасування дозволу зупиняє нове використання ШІ з цього застосунку; воно не скасовує завершені передачі й не зупиняє роботу, що вже виконується, зокрема розпочату на інших пристроях або запланованими агентами."
+            "value" : "Діліться лише тією інформацією, якою ви маєте право ділитися. Ви можете відмовитися й надалі керувати своїм обліковим записом або попросити його видалити. Ви можете будь-коли скасувати дозвіл у розділі «Налаштування» → «Конфіденційність». Скасування дозволу зупиняє нове використання ШІ з цього застосунку; воно не скасовує завершені передачі й не зупиняє роботу, що вже виконується, зокрема розпочату на інших пристроях або запланованими агентами."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "صرف وہی معلومات شیئر کریں جنہیں شیئر کرنے کی آپ کو اجازت ہے۔ آپ انکار کر کے بھی اپنا اکاؤنٹ سنبھال سکتے ہیں یا اسے حذف کرنے کی درخواست کر سکتے ہیں۔ آپ کسی بھی وقت اکاؤنٹ → رازداری میں اجازت واپس لے سکتے ہیں۔ اجازت واپس لینے سے اس ایپ سے AI کا نیا استعمال رک جاتا ہے؛ اس سے مکمل ہو چکی منتقلیاں واپس نہیں ہوتیں اور پہلے سے جاری کام نہیں رکتا، بشمول دوسرے آلات پر یا شیڈول کیے گئے ایجنٹس کے ذریعے شروع کیا گیا کام۔"
+            "value" : "صرف وہی معلومات شیئر کریں جنہیں شیئر کرنے کی آپ کو اجازت ہے۔ آپ انکار کر کے بھی اپنا اکاؤنٹ سنبھال سکتے ہیں یا اسے حذف کرنے کی درخواست کر سکتے ہیں۔ آپ کسی بھی وقت ترتیبات → رازداری میں اجازت واپس لے سکتے ہیں۔ اجازت واپس لینے سے اس ایپ سے AI کا نیا استعمال رک جاتا ہے؛ اس سے مکمل ہو چکی منتقلیاں واپس نہیں ہوتیں اور پہلے سے جاری کام نہیں رکتا، بشمول دوسرے آلات پر یا شیڈول کیے گئے ایجنٹس کے ذریعے شروع کیا گیا کام۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请只分享你有权分享的信息。即使拒绝，你仍然可以管理账号或申请删除账号。你可以随时在“账号 → 隐私”中撤回同意。撤回后，此 App 将停止新的 AI 使用；已完成的传输不会被撤销，正在运行的工作也不会停止，包括在其他设备上或由定时 Bot 启动的工作。"
+            "value" : "请只分享你有权分享的信息。即使拒绝，你仍然可以管理账号或申请删除账号。你可以随时在“设置 → 隐私”中撤回同意。撤回后，此 App 将停止新的 AI 使用；已完成的传输不会被撤销，正在运行的工作也不会停止，包括在其他设备上或由定时 Bot 启动的工作。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請只分享你有權分享的資訊。即使拒絕，你仍然可以管理帳號或申請刪除帳號。你可以隨時在「帳號 → 隱私權」撤回同意。撤回後，這個 App 將停止新的 AI 使用；已完成的傳輸不會被撤銷，已在執行的工作也不會停止，包括在其他裝置上或由排程 Bot 啟動的工作。"
+            "value" : "請只分享你有權分享的資訊。即使拒絕，你仍然可以管理帳號或申請刪除帳號。你可以隨時在「設定 → 隱私權」撤回同意。撤回後，這個 App 將停止新的 AI 使用；已完成的傳輸不會被撤銷，已在執行的工作也不會停止，包括在其他裝置上或由排程 Bot 啟動的工作。"
           }
         }
       }
@@ -283870,6 +284986,130 @@
         }
       }
     },
+    "Tool catalog, prices and balance in Monid. Read only." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monid-এর টুল ক্যাটালগ, দাম ও ব্যালেন্স। শুধু পড়ার জন্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tool-Katalog, Preise und Guthaben in Monid. Nur Lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catálogo de herramientas, precios y saldo en Monid. Solo lectura."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catálogo de herramientas, precios y saldo en Monid. Solo lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catalogue d’outils, prix et solde dans Monid. Lecture seule."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monid rembiporu ryru, hepykue ha viru rembyre. Moñe’ẽrãnte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monid में टूल कैटलॉग, कीमतें और बैलेंस। सिर्फ़ पढ़ने की अनुमति।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katalog alat, harga, dan saldo di Monid. Hanya baca."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catalogo di strumenti, prezzi e saldo in Monid. Sola lettura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monidのツールカタログ、価格、残高。読み取り専用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monid의 도구 카탈로그, 가격 및 잔액. 읽기 전용."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katalog narzędzi, ceny i saldo w Monid. Tylko odczyt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catálogo de ferramentas, preços e saldo no Monid. Só leitura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catálogo de ferramentas, preços e saldo no Monid. Só leitura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каталог инструментов, цены и баланс в Monid. Только чтение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แคตตาล็อกเครื่องมือ ราคา และยอดคงเหลือใน Monid อ่านอย่างเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каталог інструментів, ціни та баланс у Monid. Лише читання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monid میں ٹولز کا کیٹلاگ، قیمتیں اور بیلنس۔ صرف پڑھنے کے لیے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monid 中的工具目录、价格和余额。只读。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monid 中的工具目錄、價格和餘額。唯讀。"
+          }
+        }
+      }
+    },
     "Touch and hold to pick another Bot." : {
       "localizations" : {
         "bn" : {
@@ -297077,6 +298317,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "語音與麥克風"
+          }
+        }
+      }
+    },
+    "Voice and pace" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কণ্ঠ ও গতি"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stimme und Tempo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voz y ritmo"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voz y ritmo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voix et rythme"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ñe'ẽ ha ritmo"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आवाज़ और गति"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suara dan tempo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voce e ritmo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "声と話す速さ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성과 말하기 속도"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Głos i tempo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voz e ritmo"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voz e ritmo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос и темп"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสียงและจังหวะการพูด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос і темп"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آواز اور رفتار"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "声音和语速"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聲音和語速"
           }
         }
       }
@@ -427622,6 +428986,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bot 在這則訊息之後仍繼續工作。請倒回到那次回答的最後一則訊息。"
+          }
+        }
+      }
+    },
+    "The applications in your Clerk workspace. Read only." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার Clerk ওয়ার্কস্পেসের অ্যাপ্লিকেশন। শুধু পড়ার জন্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anwendungen in deinem Clerk-Arbeitsbereich. Nur Lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las aplicaciones de tu espacio de trabajo de Clerk. Solo lectura."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las aplicaciones de tu espacio de trabajo de Clerk. Solo lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les applications de votre espace de travail Clerk. Lecture seule."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi aplicación oĩva nde Clerk rembiapo rendápe. Moñe’ẽrãnte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके Clerk वर्कस्पेस के ऐप्लिकेशन। सिर्फ़ पढ़ने की अनुमति।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikasi di ruang kerja Clerk Anda. Hanya baca."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le applicazioni del tuo spazio di lavoro Clerk. Sola lettura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clerkのワークスペースにあるアプリケーション。読み取り専用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clerk 워크스페이스의 애플리케이션. 읽기 전용."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacje w Twoim obszarze roboczym Clerk. Tylko odczyt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os aplicativos da sua área de trabalho no Clerk. Só leitura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As aplicações da sua área de trabalho no Clerk. Só leitura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложения в вашем рабочем пространстве Clerk. Только чтение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แอปพลิเคชันในเวิร์กสเปซ Clerk ของคุณ อ่านอย่างเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Застосунки у вашому робочому просторі Clerk. Лише читання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے Clerk ورک اسپیس کی ایپلیکیشنز۔ صرف پڑھنے کے لیے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您的 Clerk 工作区中的应用。只读。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您 Clerk 工作區中的應用程式。唯讀。"
           }
         }
       }

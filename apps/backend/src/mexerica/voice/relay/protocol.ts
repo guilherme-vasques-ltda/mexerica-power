@@ -53,6 +53,8 @@ export type CallSummary = {
   /** Provider sessions opened to replace a lost one; absent when none was. */
   reopened?: number
   unknown: number
+  /** From the app's connection to a call that hears, when it got there. */
+  openMs?: number
 }
 
 /** What an app may send: audio as binary frames and these few controls, nothing else. */

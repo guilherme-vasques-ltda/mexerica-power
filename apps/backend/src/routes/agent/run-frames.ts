@@ -177,10 +177,11 @@ export function finishAgentRun(run: AgentRun, terminalPauseReason = 'stream-ende
     subscriber_count: run.subscribers.size,
   })
   for (const subscriber of run.subscribers) subscriber.poke()
+  scheduleAgentRunCleanup(run)
+  if (run.notStored) return
   wakeConversationForRun(run)
   notifyAgentRunEnded(run)
   queueWebhookEvents(run.sessionId)
-  scheduleAgentRunCleanup(run)
 }
 
 export function appendAgentRunError(run: AgentRun, error: unknown) {

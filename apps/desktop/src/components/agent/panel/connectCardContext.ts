@@ -36,6 +36,12 @@ export type ConnectCardContextValue = {
 
 export const ConnectCardContext = createContext<ConnectCardContextValue | null>(null)
 
+/**
+ * The open questions alone, for the replies of a transcript: the value above changes with every
+ * piece a reply receives, and each reply reading it would draw the whole transcript again.
+ */
+export const OpenQuestionsContext = createContext<readonly ReplyQuestion[] | undefined>(undefined)
+
 /** The conversation a transcript's cards were asked in, and its name, for a card that shows its desktop. */
 export const CardConversationContext = createContext<{
   teamId: string

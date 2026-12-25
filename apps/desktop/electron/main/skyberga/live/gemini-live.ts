@@ -246,6 +246,7 @@ export async function connectGemini(
           video: { data: Buffer.from(bytes).toString('base64'), mimeType: 'image/jpeg' },
         },
       }),
+    tell: (text: string) => send({ realtimeInput: { text } }),
     mute: () => {
       send({ realtimeInput: { audioStreamEnd: true } })
     },
