@@ -2,7 +2,7 @@
 # Proof branch only: the app of this commit against two real servers of ours, started here with an empty database and made-up data.
 set -uo pipefail
 cd "$(dirname "$0")/.."; ios=$PWD; repo=$(cd ../.. && pwd)
-ANTIGO=3026a932f8fd94f3bd0cef3d3fca5b190f22610e; NOVO=905529e302233dc9790d4c5eb6c521c208438e92
+ANTIGO=fa6cfc46440214041a85cad02e9adb5e8d2a5857; NOVO=905529e302233dc9790d4c5eb6c521c208438e92
 out=$(mktemp -d); w=$(mktemp -d); derived=$(mktemp -d)
 say() { echo "$(date +%T) $*"; }
 limit() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV or die' "$s" "$@"; }
