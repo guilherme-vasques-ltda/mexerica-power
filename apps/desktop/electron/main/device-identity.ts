@@ -16,8 +16,6 @@ import { isDev } from './env'
 
 import type { DeviceIdentity } from './device-identity-core.ts'
 
-export type { DeviceIdentity } from './device-identity-core.ts'
-
 const FILE_NAME = 'device-identity.json'
 
 function filePath(): string {

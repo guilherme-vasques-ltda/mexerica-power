@@ -4,19 +4,21 @@ import { importInChunks } from './transcript-import.ts'
 import { storedMessageCountFromDetails } from './transcript-window.ts'
 
 import type {
-  ConversationMoveCheck,
-  ConversationMoveFilesStatusView,
-  ConversationMoveFilesSummary,
-} from '../../src/api/agent-types'
-import type { AgentProvider } from '../../src/types/runtime'
-import type { SignedIn } from '../account-request.ts'
-import type {
   AgentConversationCredentialsResponse,
   AgentCredentialOptions,
   AgentCredentialSelection,
-  ConversationDetail,
-  ConversationMessagesPage,
-} from './types'
+} from '../../src/api/agent-credential-types.ts'
+import type {
+  ConversationMoveCheck,
+  ConversationMoveFilesStatusView,
+  ConversationMoveFilesSummary,
+  AgentConversationDetail,
+  AgentConversationMessagesPage,
+} from '../../src/api/agent-types'
+import type { AgentProvider } from '../../src/types/runtime'
+import type { SignedIn } from '../account-request.ts'
+
+export type { AgentCredentialSelection } from '../../src/api/agent-credential-types'
 
 /** What moved with it: a Bot goes with its chats. The ids are absent from older servers. */
 type ArchiveResult = {
@@ -97,7 +99,7 @@ export async function getConversation(
   sessionId: string,
   teamId?: string,
   options?: { tail?: number; runtimeState?: 'omit'; messages?: 'omit' },
-): Promise<ConversationDetail> {
+): Promise<AgentConversationDetail> {
   const params = new URLSearchParams()
 
   if (teamId) params.set('teamId', teamId)
@@ -109,7 +111,7 @@ export async function getConversation(
   const q = params.toString() ? `?${String(params)}` : ''
 
   // Not found and forbidden reach the renderer as such, so it can tell a gone chat from an outage.
-  return callJson<ConversationDetail>(
+  return callJson<AgentConversationDetail>(
     'GET',
     `/agent/conversations/${encodeURIComponent(sessionId)}${q}`,
   )
@@ -119,14 +121,14 @@ export async function getConversationMessages(
   sessionId: string,
   args: { before: number; limit?: number },
   teamId?: string,
-): Promise<ConversationMessagesPage> {
+): Promise<AgentConversationMessagesPage> {
   const params = new URLSearchParams()
 
   if (teamId) params.set('teamId', teamId)
   params.set('before', String(args.before))
   if (args.limit) params.set('limit', String(args.limit))
 
-  return callJson<ConversationMessagesPage>(
+  return callJson<AgentConversationMessagesPage>(
     'GET',
     `/agent/conversations/${encodeURIComponent(sessionId)}/messages?${String(params)}`,
   )

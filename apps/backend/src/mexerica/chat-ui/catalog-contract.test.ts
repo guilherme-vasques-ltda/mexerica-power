@@ -1,18 +1,10 @@
-import {
-  CATALOG_IDS,
-  buildEnvelopeSchema,
-  fallbackOf,
-  parseBlock,
-  toMarkdown,
-} from '@mexerica/chat-ui'
+import { fallbackOf, parseBlock, toMarkdown } from '@mexerica/chat-ui'
 import { describe, expect, test } from 'bun:test'
-
-import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 
 const SCRIPT_URL = ['javascript', 'alert(1)'].join(':')
 
 describe('@mexerica/chat-ui backend contract', () => {
-  test('validates shared envelope and converts to tool JSON Schema cleanly', () => {
+  test('validates the shared envelope and writes its Markdown fallback', () => {
     const payload = {
       v: 1,
       type: 'info-card',
@@ -35,12 +27,6 @@ describe('@mexerica/chat-ui backend contract', () => {
       expect(fallbackOf(parsed.block)).toBe(toMarkdown(parsed.block))
       expect(fallbackOf(parsed.block)).toContain('**Resumo da semana**')
     }
-
-    const schema = buildEnvelopeSchema(CATALOG_IDS)
-    const jsonSchema = toolInputJsonSchema(schema)
-
-    expect(jsonSchema).toBeDefined()
-    expect(Array.isArray(jsonSchema.anyOf)).toBe(true)
   })
 
   test('rejects unsafe javascript URLs and unknown block types', () => {

@@ -1,7 +1,6 @@
 import { useCallback, useEffect } from 'react'
 
 import { api } from '../../api'
-import { Age } from '../../components/Age'
 import { StatusBadge } from '../../components/StatusBadge'
 import { Table } from '../../components/Table'
 import { useReportLoading } from '../../components/useReportLoading'
@@ -9,17 +8,18 @@ import { useRequiredKubeContext } from '../../hooks/useKubeContext'
 import { usePolledList } from '../../hooks/usePolledList'
 import { t } from '../../i18n'
 import { useK8sResourceRowMenu } from '../../lib/k8sResourceActions'
+import { ageColumn, nameColumn } from '../k8sColumns'
 
 import { crdDeleteTarget, includes } from './shared'
 import { ClusterTable } from './tables'
 import { ChipList, ErrorState } from './ui'
 
-import type { BaseProps, NamespacedProps } from './shared'
 import type {
   CustomResourceDefinitionItem,
   CustomResourceItem,
   CustomResourceType,
 } from '../../types'
+import type { BaseProps, NamespacedProps } from './shared'
 
 export function CustomResourceDefinitionsView(props: BaseProps<CustomResourceDefinitionItem>) {
   return (
@@ -127,13 +127,7 @@ export function CustomResourcesView(
             sortAccessor: (r) => r.namespace ?? '',
             render: (r) => <span className="text-secondary">{r.namespace ?? '-'}</span>,
           },
-          {
-            key: 'name',
-            header: t('Name'),
-            width: 280,
-            sortAccessor: (r) => r.name,
-            render: (r) => <span className="text-primary">{r.name}</span>,
-          },
+          nameColumn,
           {
             key: 'kind',
             header: t('Kind'),
@@ -162,17 +156,7 @@ export function CustomResourcesView(
                 <span className="text-tertiary">-</span>
               ),
           },
-          {
-            key: 'age',
-            header: t('Age'),
-            width: 100,
-            sortAccessor: (r) => r.age ?? '',
-            render: (r) => (
-              <span className="text-tertiary">
-                <Age value={r.age} />
-              </span>
-            ),
-          },
+          ageColumn,
         ]}
       />
     </>

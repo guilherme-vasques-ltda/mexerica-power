@@ -94,7 +94,6 @@ export async function appendMeetingSegment(input: {
   participantId?: number | null
   text: string
   recallTimestampMs: number
-  createdAt?: Date
 }): Promise<boolean> {
   await ensureMeetingTranscriptIndexes()
   const existing = await meetingTranscripts().findOne(
@@ -115,7 +114,7 @@ export async function appendMeetingSegment(input: {
     isBotSpeaker: isBotTranscriptSpeaker(input.speaker, input.botName),
     text: input.text,
     recallTimestampMs: input.recallTimestampMs,
-    createdAt: input.createdAt ?? new Date(),
+    createdAt: new Date(),
   }
 
   try {

@@ -1,18 +1,17 @@
 import clsx from 'clsx'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 import { Table } from '../../components/Table'
 import { t } from '../../i18n'
 import { useTeamMembers } from '../../lib/bindingAccess'
-import { formatAge } from '../../utils'
 
-import { AccessMembersAvatarGroup } from './AccessMembersAvatarGroup'
 import { AwsIamPermissionsView } from './AwsIamPermissionsView'
-import { accessSortValue, awsRoleName } from './common'
+import { awsRoleName } from './common'
 import { ResizableDetailPane } from './detailPane'
+import { identityColumns, useAccessOverrides } from './identityTable'
 import { BindAnotherIdentity, RetiredBindingBadge } from './shared'
 
-import type { AwsAccount, BindingAccess } from '../../types'
+import type { AwsAccount } from '../../types'
 
 export function AwsRolesView({
   teamId,
@@ -42,7 +41,7 @@ export function AwsRolesView({
   onOpenAgentChat?: (prompt: string) => void
 }) {
   const members = useTeamMembers(teamId)
-  const [accessOverrides, setAccessOverrides] = useState<Record<string, BindingAccess>>({})
+  const { overrides, setAccess } = useAccessOverrides(onAccessChanged)
   const normalized = filter.trim().toLowerCase()
   const rows = normalized
     ? roles.filter((role) =>
@@ -57,17 +56,6 @@ export function AwsRolesView({
   const selectedRole =
     roles.find((role) => role.roleId === selectedRoleId) ??
     roles.find((role) => role.roleArn === selectedRoleId)
-  const accessForRole = useCallback(
-    (role: AwsAccount) => accessOverrides[role.roleId] ?? role.access,
-    [accessOverrides],
-  )
-  const handleAccessChanged = useCallback(
-    (roleId: string, access: BindingAccess) => {
-      setAccessOverrides((prev) => ({ ...prev, [roleId]: access }))
-      onAccessChanged()
-    },
-    [onAccessChanged],
-  )
 
   return (
     <div className="flex-1 flex min-h-0">
@@ -116,49 +104,11 @@ export function AwsRolesView({
                   </div>
                 ),
               },
-              {
-                key: 'access',
-                header: t('Access'),
-                width: 110,
-                sortAccessor: (role) => role.canUse !== false,
-                render: (role) => (
-                  <span
-                    className={clsx(
-                      'text-[11px] font-medium px-1.5 py-0.5 rounded',
-                      role.canUse === false
-                        ? 'bg-error/15 text-error'
-                        : 'bg-success/15 text-success',
-                    )}
-                  >
-                    {role.canUse === false ? t('Denied') : t('Allowed')}
-                  </span>
-                ),
-              },
-              {
-                key: 'age',
-                header: t('Age'),
-                width: 110,
-                sortAccessor: (role) => role.createdAt ?? '',
-                render: (role) => (
-                  <span className="text-tertiary">
-                    {role.createdAt ? t('{age} ago', { age: formatAge(role.createdAt) }) : '—'}
-                  </span>
-                ),
-              },
-              {
-                key: 'members',
-                header: '',
-                width: 220,
-                sortAccessor: (role) =>
-                  accessSortValue(accessForRole(role)?.memberAllowList, members),
-                render: (role) => (
-                  <AccessMembersAvatarGroup
-                    allowList={accessForRole(role)?.memberAllowList}
-                    members={members}
-                    resourceLabel="role"
-                  />
-                ),
-              },
+              ...identityColumns<AwsAccount>(
+                (r) => overrides[r.roleId] ?? r.access,
+                members,
+                'role',
+              ),
             ]}
           />
         )}
@@ -174,7 +124,7 @@ export function AwsRolesView({
               refreshKey={refreshKey}
               isRetiredBinding={selectedRole.purpose === 'permission-admin'}
               onLoading={onLoading}
-              onAccessChanged={(access) => handleAccessChanged(selectedRole.roleId, access)}
+              onAccessChanged={(access) => setAccess(selectedRole.roleId, access)}
               onClose={requestClose}
             />
           )}

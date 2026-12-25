@@ -22,8 +22,6 @@ import type {
   SixtyRange,
 } from 'cron-parser'
 
-export { parseV4Fields } from './cron-v4-fields.ts'
-
 /*
  * cron-parser 5 iterating the fields cron-parser 4.9.0 parsed (see ./cron-v4-fields.ts).
  * Most day fields map onto cron-parser 5's own rules. The rest, such as `#` with `L`,

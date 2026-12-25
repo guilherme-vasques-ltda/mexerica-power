@@ -365,3 +365,54 @@ test('a declined confirmation shows no value and no toast; a real error still do
     toast.apiError = original
   }
 })
+
+test('editing another entry while a form is open shows and saves that entry', async () => {
+  calls.length = 0
+  const views: EntryView[] = [
+    editing,
+    {
+      ...editing,
+      id: 'e2',
+      revision: 7,
+      title: 'Loja Y',
+      alias: 'Loja Y',
+      shown: { site: 'https://loja.example', login: 'ana' },
+    },
+  ]
+
+  Object.assign(api, {
+    vaultEntriesList: async () =>
+      views.map(({ id, revision, type, title }) => ({ id, revision, shown: { type, title } })),
+    vaultEntryOpen: async (id: string) => views.find((view) => view.id === id),
+  })
+  const { host } = await render(createElement(VaultEntries, { userId: 'u1', deviceIds: ['d1'] }))
+  const inputs = () =>
+    Array.from(host.querySelectorAll('form input')) as unknown as HTMLInputElement[]
+
+  for (const { title } of views) {
+    await waitFor(() => host.textContent?.includes(title), title)
+    await act(async () => {
+      buttons(host)
+        .find((b) => b.hasAttribute('aria-expanded') && b.textContent?.includes(title))
+        ?.dispatchEvent(new dom.MouseEvent('click', { bubbles: true }) as never)
+    })
+    await click('Edit')
+    await waitFor(() => host.textContent?.includes(`Edit ${title}`), `the ${title} form`)
+  }
+  assert.ok(inputs().some((input) => input.value === 'https://loja.example'))
+  await act(async () => {
+    host
+      .querySelector('form')
+      ?.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }) as never)
+    await new Promise((r) => setTimeout(r, 20))
+  })
+  const [, form, at] = calls.find(([c]) => c === 'save')!
+
+  expect(form).toEqual({
+    type: 'site',
+    title: 'Loja Y',
+    alias: 'Loja Y',
+    fields: { site: 'https://loja.example', login: 'ana', password: null },
+  })
+  expect(at).toEqual({ id: 'e2', revision: 7, deviceIds: ['d1'] })
+})

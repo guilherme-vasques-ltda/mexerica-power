@@ -231,9 +231,10 @@ export async function startXvnc(pool, display, env) {
   return true
 }
 
-/** Xvnc, a session bus and XFCE on `display`, detached, under `home`; idempotent. */
-export async function startDisplay(pool, display = DISPLAY, home = path.join(pool, 'home')) {
-  const xdg = xdgDir(pool, display)
+/** Xvnc, a session bus and XFCE on DISPLAY, detached, under the pool's home; idempotent. */
+async function startDisplay(pool) {
+  const home = path.join(pool, 'home')
+  const xdg = xdgDir(pool, DISPLAY)
 
   mkdirSync(xdg, { recursive: true, mode: 0o700 })
   chmodSync(xdg, 0o700)
@@ -242,8 +243,8 @@ export async function startDisplay(pool, display = DISPLAY, home = path.join(poo
     PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin',
     HOME: home,
     USER: process.env.USER ?? os.userInfo().username,
-    DISPLAY: `:${String(display)}`,
-    XAUTHORITY: xauthority(pool, display),
+    DISPLAY: `:${String(DISPLAY)}`,
+    XAUTHORITY: xauthority(pool, DISPLAY),
     XDG_RUNTIME_DIR: xdg,
     XDG_CONFIG_HOME: path.join(home, '.config'),
     XDG_CACHE_HOME: path.join(home, '.cache'),
@@ -259,8 +260,8 @@ export async function startDisplay(pool, display = DISPLAY, home = path.join(poo
     spawn(command, args, { env, detached: true, stdio: 'ignore' }).unref()
 
   // A desktop the old Xvnc ran ends with it; wait so a fresh one starts below.
-  if (await startXvnc(pool, display, env))
-    for (let i = 0; i < 25 && running('xfce4-session', display); i++) await sleep(200)
+  if (await startXvnc(pool, DISPLAY, env))
+    for (let i = 0; i < 25 && running('xfce4-session', DISPLAY); i++) await sleep(200)
   if (!existsSync(`${xdg}/bus`)) {
     spawnSync(
       'dbus-daemon',
@@ -268,14 +269,14 @@ export async function startDisplay(pool, display = DISPLAY, home = path.join(poo
       { env, stdio: 'ignore' },
     )
   }
-  if (!running('xfce4-session', display)) {
+  if (!running('xfce4-session', DISPLAY)) {
     writePanel(env.XDG_CONFIG_HOME)
     detached('env', [`XDG_RUNTIME_DIR=${xdg}`, 'xfce4-session'])
   }
   // The agent's first call comes right after this; it finds the panel only once it runs.
-  for (let i = 0; i < 50 && !running('xfce4-panel', display); i++) await sleep(200)
-  if (!running('xfce4-panel', display))
-    throw new Error(`xfce4-panel on :${String(display)} did not start`)
+  for (let i = 0; i < 50 && !running('xfce4-panel', DISPLAY); i++) await sleep(200)
+  if (!running('xfce4-panel', DISPLAY))
+    throw new Error(`xfce4-panel on :${String(DISPLAY)} did not start`)
 
   return env
 }
@@ -438,9 +439,6 @@ export function desktopRelay({ send, start, desktop }) {
 
       return queue
     },
-    get display() {
-      return ready?.display ?? null
-    },
     server: () => server,
   }
 }
@@ -498,7 +496,7 @@ async function serve() {
   relay = desktopRelay({
     send: (message) => process.stdout.write(`${JSON.stringify(message)}\n`),
     start: watched,
-    desktop: async () => ({ display: DISPLAY, env: await open(pool, sessionId) }),
+    desktop: async () => ({ env: await open(pool, sessionId) }),
   })
   lines(process.stdin, (message) => {
     void relay.receive(message)

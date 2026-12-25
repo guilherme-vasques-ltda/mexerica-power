@@ -15,7 +15,7 @@ mock.module('./http.ts', {
 })
 mock.module('./notify.ts', { namedExports: { broadcast: () => undefined } })
 
-const { followAgentChanges, unfollowAgentChanges } = await import('./changes.ts')
+const { followAgentChanges } = await import('./changes.ts')
 
 const until = async (done: () => boolean) => {
   for (let i = 0; i < 100 && !done(); i++) await new Promise((r) => setTimeout(r, 10))
@@ -37,7 +37,6 @@ test('a team the backend refuses is not asked for again until a window follows i
     await until(() => fetched.mock.callCount() > 1)
     assert.equal(fetched.mock.callCount(), 2)
   } finally {
-    unfollowAgentChanges('gone')
     fetched.mock.restore()
   }
 })

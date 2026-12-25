@@ -1,0 +1,167 @@
+import Foundation
+
+// A save of Notes or People whose answer is lost, against a server as strict as the real one:
+// a revision per write, and a request id that answers for one text only, within 24 hours.
+
+private func check(_ ok: Bool, _ what: String) {
+    if !ok { print("FAIL: \(what)"); exit(1) }
+    print("ok: \(what)")
+}
+
+@MainActor private enum Server {
+    static var row: [String: Any]?
+    static var lost = false
+    static var down = false
+    static var writes: [String] = []
+    static var requests: [String: NSDictionary] = [:]
+
+    static func put(rev: Int, _ fields: [String: Any]) { row = fields.merging(["id": "x", "rev": rev]) { $1 } }
+
+    static func answer(_ path: String, _ body: Data?) throws -> Data {
+        if down { throw URLError(.notConnectedToInternet) }
+        func json(_ value: Any) throws -> Data { try JSONSerialization.data(withJSONObject: value) }
+        if path.hasSuffix("/capability") {
+            return try json(["personalNotes": true, "personalPeople": true, "version": 1, "noteExtras": 1, "personExtras": 1, "personLog": 1])
+        }
+        if path.hasSuffix("/snapshot") { return try json(["revision": 9, "people": row.map { [$0] } ?? []]) }
+        if path.hasSuffix("/notes") { return try json(["notes": row.map { [$0] } ?? []]) }
+        guard path.hasSuffix("/apply") else { return try json(row ?? [:]) }
+        let area = path.contains("personal-notes") ? "notes" : "people"
+        let command = try JSONSerialization.jsonObject(with: body!) as! [String: Any]
+        let opId = command["opId"] as! String
+        guard Double(opId.prefix(13))! / 1000 > Date().timeIntervalSince1970 - 86_400 else {
+            throw AgentChatAPI.Conflict.other(code: "personal_\(area)_expired", message: "", status: 409)
+        }
+        if let first = requests[opId] {
+            guard first == command as NSDictionary else {
+                throw AgentChatAPI.Conflict.other(code: "personal_\(area)_duplicate", message: "", status: 409)
+            }
+            return try json(["ok": true])
+        }
+        let base = command["baseRev"] as? Int
+        if base == nil ? row != nil : base != row?["rev"] as? Int {
+            throw AgentChatAPI.Conflict.other(code: "personal_\(area)_conflict", message: "", status: 409)
+        }
+        let fields = command["fields"] as! [String: Any]
+        requests[opId] = command as NSDictionary
+        put(rev: (base ?? 0) + 1, fields)
+        writes.append((fields["body"] ?? fields["notes"]) as! String)
+        if lost { throw URLError(.timedOut) }
+        return try json(["ok": true])
+    }
+
+    static func reset(_ fields: [String: Any]?) {
+        row = nil
+        if let fields { put(rev: 1, fields) }
+        (writes, requests, lost, down) = ([], [:], false, false)
+    }
+}
+
+enum AgentChatAPI {
+    enum Conflict: Error { case other(code: String?, message: String, status: Int) }
+    static func send<B: Encodable>(_ method: String, _ path: String, token: String, body: B?, timeout: TimeInterval, headers: [String: String]) async throws -> Data {
+        try Server.answer(path, body.map { try JSONEncoder().encode($0) })
+    }
+}
+
+@main @MainActor
+struct MexericaPersonalSaveTests {
+    static func main() async {
+        await notes()
+        await people()
+        print("MexericaPersonalSaveTests passed")
+    }
+
+    static func note(rev: Int, _ body: String) -> MexericaNote {
+        try! JSONDecoder().decode(MexericaNote.self, from: JSONSerialization.data(withJSONObject: ["id": "x", "rev": rev, "title": "Plan", "body": body] as [String: Any]))
+    }
+
+    static func notes() async {
+        let empty: [String: Any] = ["title": "Plan", "body": "", "category": "", "color": "", "pinned": false, "archived": false]
+        let opened = note(rev: 1, "")
+        func store() async -> MexericaNotesStore {
+            let store = MexericaNotesStore(token: "t", teamId: "t", userId: "u")
+            await store.load()
+            return store
+        }
+        func save(_ store: MexericaNotesStore, _ body: String, _ existing: MexericaNote?) async -> MexericaNotesStore.WriteOutcome {
+            await store.save(existing: existing, draftId: "x", title: "Plan", body: body, category: "", pinned: false, archived: false)
+        }
+        for (existing, what) in [(opened, "an edit"), (nil, "a new note")] {
+            Server.reset(existing == nil ? nil : empty)
+            let store = await store()
+            Server.lost = true
+            guard case .failed = await save(store, "A", existing) else { return check(false, "\(what): the lost answer reads as failed") }
+            Server.lost = false
+            check(await save(store, "A", existing) == .saved && Server.writes == ["A"], "\(what): the same text is not written twice")
+            Server.reset(existing == nil ? nil : empty)
+            Server.lost = true
+            _ = await save(store, "A", existing)
+            Server.lost = false
+            check(await save(store, "AB", existing) == .saved && Server.writes == ["A", "AB"], "\(what): newer text follows the lost answer")
+            Server.reset(existing == nil ? nil : empty)
+            Server.lost = true
+            _ = await save(store, "A", existing)
+            _ = await save(store, "AB", existing)
+            Server.lost = false
+            check(await save(store, "ABC", existing) == .saved && Server.writes == ["A", "AB", "ABC"], "\(what): so does the text after two lost answers")
+        }
+        Server.reset(empty)
+        let store = await store()
+        Server.down = true
+        _ = await save(store, "A", opened)
+        Server.down = false
+        check(await save(store, "AB", opened) == .saved && Server.writes == ["AB"], "a save that never arrived is not sent before the newer text")
+        Server.reset(empty)
+        Server.lost = true
+        _ = await save(store, "A", opened)
+        Server.lost = false
+        Server.put(rev: 3, empty.merging(["body": "from the computer"]) { $1 })
+        guard case .conflict(let latest) = await save(store, "AB", opened) else { return check(false, "a real change elsewhere is a conflict") }
+        check(latest?.body == "from the computer" && Server.writes == ["A"], "a real change elsewhere is still a conflict and nothing is written")
+
+        // The computer goes on from the lost text, the phone opens that version, and the computer puts the older text back.
+        Server.reset(empty)
+        Server.lost = true
+        _ = await save(store, "A", opened)
+        Server.lost = false
+        let reopened = note(rev: 3, "from the computer")
+        Server.put(rev: 4, empty.merging(["body": "A"]) { $1 })
+        guard case .conflict(let restored) = await save(store, "AB", reopened) else {
+            return check(false, "a text put back elsewhere, after this phone read a newer one, is a conflict")
+        }
+        check(restored?.rev == 4 && Server.writes == ["A"], "a text put back elsewhere, after this phone read a newer one, is a conflict")
+    }
+
+    static func people() async {
+        let empty: [String: Any] = ["name": "Ana", "relation": "", "notes": "", "contact": "", "dates": [Any](), "routines": [Any](), "log": [Any]()]
+        Server.reset(empty)
+        let store = MexericaPeopleStore(token: "t", teamId: "t", userId: "u")
+        await store.load()
+        let ana = store.person(id: "x")
+        func save(_ notes: String, _ existing: MexericaPerson?) async -> MexericaPeopleStore.WriteOutcome {
+            await store.save(existing: existing, draftId: "x", name: "Ana", relation: "", contact: "", notes: notes)
+        }
+        Server.lost = true
+        _ = await save("A", ana)
+        Server.lost = false
+        check(await save("AB", ana) == .saved && Server.writes == ["A", "AB"], "a contact: newer text follows the lost answer")
+        Server.row = nil
+        Server.lost = true
+        _ = await save("A", nil)
+        Server.lost = false
+        check(await save("AB", nil) == .saved && Server.writes.suffix(2) == ["A", "AB"], "a new contact: newer text follows the lost answer")
+        Server.lost = true
+        Server.put(rev: 1, empty)
+        _ = await save("ABC", ana)
+        Server.lost = false
+        let sent = Server.writes
+        Server.put(rev: 7, empty.merging(["notes": "from the computer"]) { $1 })
+        guard case .conflict(let latest) = await save("ABCD", ana) else { return check(false, "a contact changed elsewhere is a conflict") }
+        check(latest?.notes == "from the computer" && Server.writes == sent, "a contact changed elsewhere is still a conflict and nothing is written")
+        // Only the relation changed there: what this phone would send over it is not what it sent before.
+        Server.put(rev: 8, empty.merging(["notes": "ABC", "relation": "Client"]) { $1 })
+        guard case .conflict = await save("ABCD", ana) else { return check(false, "a change elsewhere to another field is a conflict") }
+        check(Server.writes == sent, "a change elsewhere to another field is a conflict")
+    }
+}

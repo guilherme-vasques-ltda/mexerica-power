@@ -24,9 +24,10 @@ useModels({
     ({
       updateOne: async (
         _filter: unknown,
-        update: { $push: { notionIntegrations: typeof pushed } },
+        update: { $push?: { notionIntegrations: typeof pushed } },
       ) => {
-        pushed = update.$push.notionIntegrations
+        // The team document is created first, by an update that pushes nothing.
+        if (update.$push) pushed = update.$push.notionIntegrations
 
         return { matchedCount: 1, modifiedCount: 1 }
       },

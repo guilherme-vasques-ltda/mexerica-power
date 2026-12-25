@@ -38,7 +38,6 @@ describe('render_artifact', () => {
       expect(description).toContain(origin)
     }
     expect(description).toContain('must be inline')
-    expect(description).not.toContain('public https CDNs')
   })
 
   test('the card gets the whole artifact, the agent only a short receipt', async () => {

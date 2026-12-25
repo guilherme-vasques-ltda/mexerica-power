@@ -29,46 +29,14 @@ export const databasesApi = {
     },
     share?: unknown,
   ) => ipcRenderer.invoke('atlas:bindUptimeKumaInstance', teamId, input, share),
-  atlasUpdateUptimeKumaInstance: (
-    teamId: string,
-    instanceId: string,
-    patch: {
-      label?: string
-      baseUrl?: string
-      username?: string | null
-      password?: string | null
-      authToken?: string | null
-    },
-  ) => ipcRenderer.invoke('atlas:updateUptimeKumaInstance', teamId, instanceId, patch),
   atlasUnbindUptimeKumaInstance: (teamId: string, instanceId: string) =>
     ipcRenderer.invoke('atlas:unbindUptimeKumaInstance', teamId, instanceId),
   atlasListUptimeKumaMonitors: (teamId: string, instanceId: string) =>
     ipcRenderer.invoke('atlas:listUptimeKumaMonitors', teamId, instanceId),
-  atlasGetUptimeKumaMonitor: (teamId: string, instanceId: string, monitorId: number) =>
-    ipcRenderer.invoke('atlas:getUptimeKumaMonitor', teamId, instanceId, monitorId),
-  atlasCreateUptimeKumaMonitor: (
-    teamId: string,
-    instanceId: string,
-    input: Record<string, unknown>,
-  ) => ipcRenderer.invoke('atlas:createUptimeKumaMonitor', teamId, instanceId, input),
-  atlasUpdateUptimeKumaMonitor: (
-    teamId: string,
-    instanceId: string,
-    monitorId: number,
-    patch: Record<string, unknown>,
-  ) => ipcRenderer.invoke('atlas:updateUptimeKumaMonitor', teamId, instanceId, monitorId, patch),
-  atlasPauseUptimeKumaMonitor: (teamId: string, instanceId: string, monitorId: number) =>
-    ipcRenderer.invoke('atlas:pauseUptimeKumaMonitor', teamId, instanceId, monitorId),
-  atlasResumeUptimeKumaMonitor: (teamId: string, instanceId: string, monitorId: number) =>
-    ipcRenderer.invoke('atlas:resumeUptimeKumaMonitor', teamId, instanceId, monitorId),
   atlasGetMonitoringOverview: (teamId: string) =>
     ipcRenderer.invoke('atlas:getMonitoringOverview', teamId),
-  fileTransferUpload: (args: {
-    teamId: string
-    sessionId?: string
-    filePaths: string[]
-    label?: string
-  }) => ipcRenderer.invoke('fileTransfer:upload', args),
+  fileTransferUpload: (args: { teamId: string; sessionId?: string; filePaths: string[] }) =>
+    ipcRenderer.invoke('fileTransfer:upload', args),
   fileTransferResolve: (args: {
     teamId: string
     sessionId?: string
@@ -117,28 +85,10 @@ export const databasesApi = {
     ipcRenderer.invoke('atlas:deleteBetterStackMonitor', teamId, integrationId, monitorId),
   atlasDeleteBetterStackHeartbeat: (teamId: string, integrationId: string, heartbeatId: string) =>
     ipcRenderer.invoke('atlas:deleteBetterStackHeartbeat', teamId, integrationId, heartbeatId),
-  atlasDeleteUptimeKumaMonitor: (
-    teamId: string,
-    instanceId: string,
-    monitorId: number,
-    deleteChildren?: boolean,
-  ) =>
-    ipcRenderer.invoke(
-      'atlas:deleteUptimeKumaMonitor',
-      teamId,
-      instanceId,
-      monitorId,
-      deleteChildren,
-    ),
   atlasListAwsVpcs: (teamId: string, accountId: string, region?: string, roleId?: string) =>
     ipcRenderer.invoke('atlas:listAwsVpcs', teamId, accountId, region, roleId),
-  atlasListAwsNacls: (
-    teamId: string,
-    accountId: string,
-    region?: string,
-    vpcId?: string,
-    roleId?: string,
-  ) => ipcRenderer.invoke('atlas:listAwsNacls', teamId, accountId, region, vpcId, roleId),
+  atlasListAwsNacls: (teamId: string, accountId: string, roleId?: string) =>
+    ipcRenderer.invoke('atlas:listAwsNacls', teamId, accountId, roleId),
   atlasListAwsClusters: (teamId: string, accountId: string, roleId?: string) =>
     ipcRenderer.invoke('atlas:listAwsClusters', teamId, accountId, roleId),
   atlasGetAwsIamPermissions: (teamId: string, accountId: string, roleId?: string) =>

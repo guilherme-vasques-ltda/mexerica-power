@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { parseEnvFile } from './dev-local-stack-env.ts'
 import { BACKEND_DIR, ROOT } from './dev-workspace.ts'
 
 // Keys the last freshEnv() sourced from a file. A key deleted from .env would
@@ -34,21 +35,7 @@ function freshEnv(files: string[]): Record<string, string> {
     } catch {
       continue
     }
-    for (const raw of text.split('\n')) {
-      const line = raw.trim()
-
-      if (!line || line.startsWith('#')) continue
-      const eq = line.indexOf('=')
-
-      if (eq <= 0) continue
-      const key = line.slice(0, eq).trim()
-
-      if (!/^[A-Za-z_]\w*$/.test(key)) continue
-      out[key] = line
-        .slice(eq + 1)
-        .trim()
-        .replace(/^(['"])(.*)\1$/, '$2')
-    }
+    Object.assign(out, parseEnvFile(text))
   }
   lastFileEnvKeys = new Set(Object.keys(out))
 

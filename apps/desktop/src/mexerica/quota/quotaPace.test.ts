@@ -53,7 +53,7 @@ test('calculateQuotaPace classifies under, on, and ahead of pace', () => {
       windowDurationMs: 5 * HOUR,
       now: NOW,
     }),
-    { status: 'under', positionPercent: 50, timeLeftPercent: 50, quotaLeftPercent: 70 },
+    { status: 'under', positionPercent: 50, timeLeftPercent: 50 },
   )
   assert.deepEqual(
     calculateQuotaPace({
@@ -62,7 +62,7 @@ test('calculateQuotaPace classifies under, on, and ahead of pace', () => {
       windowDurationMs: 5 * HOUR,
       now: NOW,
     }),
-    { status: 'on', positionPercent: 50, timeLeftPercent: 50, quotaLeftPercent: 48 },
+    { status: 'on', positionPercent: 50, timeLeftPercent: 50 },
   )
   assert.deepEqual(
     calculateQuotaPace({
@@ -71,7 +71,7 @@ test('calculateQuotaPace classifies under, on, and ahead of pace', () => {
       windowDurationMs: 5 * HOUR,
       now: NOW,
     }),
-    { status: 'ahead', positionPercent: 50, timeLeftPercent: 50, quotaLeftPercent: 30 },
+    { status: 'ahead', positionPercent: 50, timeLeftPercent: 50 },
   )
 })
 
@@ -97,7 +97,6 @@ test('positionPercent follows the remaining-quota direction and clamps to 0..100
 
   assert.equal(full?.timeLeftPercent, 100)
   assert.equal(full?.positionPercent, 100)
-  assert.equal(full?.quotaLeftPercent, 100)
 
   const nearEnd = new Date(NOW.getTime() + 1_000).toISOString()
   const empty = calculateQuotaPace({
@@ -109,7 +108,6 @@ test('positionPercent follows the remaining-quota direction and clamps to 0..100
 
   assert.equal(empty?.timeLeftPercent, 0)
   assert.equal(empty?.positionPercent, 0)
-  assert.equal(empty?.quotaLeftPercent, 0)
 })
 
 test('early window stabilization avoids false under/ahead flicker', () => {
@@ -181,7 +179,7 @@ test('calculateQuotaPace returns null for invalid, missing, expired, or out-of-r
       windowDurationMs: 5 * HOUR,
       now: NOW,
     }),
-    { status: 'ahead', positionPercent: 100, timeLeftPercent: 100, quotaLeftPercent: 80 },
+    { status: 'ahead', positionPercent: 100, timeLeftPercent: 100 },
   )
   assert.equal(
     calculateQuotaPace({
@@ -256,7 +254,6 @@ test('quotaWindowPace, quotaPaceLabel, and quotaPaceSummary compose cleanly', ()
     status: 'ahead',
     positionPercent: 50,
     timeLeftPercent: 50,
-    quotaLeftPercent: 20,
   })
   assert.equal(quotaPaceLabel('under'), 'Under pace')
   assert.equal(quotaPaceLabel('on'), 'On pace')
@@ -294,6 +291,6 @@ test('clamps over-100 usedPercent and applies normal tolerance at exact 5% elaps
       windowDurationMs: 5 * HOUR,
       now: NOW,
     }),
-    { status: 'ahead', positionPercent: 50, timeLeftPercent: 50, quotaLeftPercent: 0 },
+    { status: 'ahead', positionPercent: 50, timeLeftPercent: 50 },
   )
 })

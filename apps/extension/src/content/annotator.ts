@@ -17,9 +17,6 @@ export function installMexericaAnnotator(strings: AnnotatorStrings): { installed
     __mexericaAnnotator?: {
       destroy: () => void
       setHiddenForCapture: (hidden: boolean) => void
-      removePin: (index: number) => void
-      setNote: (index: number, note: string) => void
-      getSnapshot: () => unknown
     }
   }
 
@@ -404,15 +401,6 @@ export function installMexericaAnnotator(strings: AnnotatorStrings): { installed
     notifyPanel('updated')
   }
 
-  function setNote(index: number, note: string) {
-    const pin = pins.find((p) => p.index === index)
-
-    if (!pin) return
-    pin.note = note.slice(0, 1000)
-    if (activePinIndex === index) noteInput.value = pin.note
-    notifyPanel('updated')
-  }
-
   function setHiddenForCapture(hidden: boolean) {
     host.style.visibility = hidden ? 'hidden' : 'visible'
   }
@@ -437,9 +425,6 @@ export function installMexericaAnnotator(strings: AnnotatorStrings): { installed
   win.__mexericaAnnotator = {
     destroy,
     setHiddenForCapture,
-    removePin,
-    setNote,
-    getSnapshot: snapshotPins,
   }
 
   return { installed: true }

@@ -44,7 +44,6 @@ import type { AgentDevice, AgentDeviceBox } from './store'
 export { boxBackendUrl, boxesAvailable, boxesReachable } from './box-instabox-client'
 export { createBox } from './box-instabox-create'
 export { boxPausedBy, boxState } from './box-instabox-state'
-export type { BoxState } from './box-instabox-state'
 
 /** What the device routes call on the Box provider. */
 export type BoxProvider = {
@@ -56,8 +55,6 @@ export type BoxProvider = {
    * computer stays. False when the machine may still run at the provider.
    */
   delete: (userId: string, deviceId: string) => Promise<boolean>
-  /** Starts the host again on a running machine whose host dropped; rate-limited. */
-  heal: (userId: string, deviceId: string) => void
   /** Whether Boxes can be ordered here: a provider and a public URL for the machine to dial. */
   available: () => boolean
   /** Whether an existing Box can start again; it installs nothing, so no installer is needed. */

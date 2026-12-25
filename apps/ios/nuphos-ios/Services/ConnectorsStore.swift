@@ -21,10 +21,8 @@ final class ConnectorsStore {
     private let token: String
     private var loadedTeamId: String?
     private var loadedAt: Date?
-    /// How long a reading counts as current when the page reappears. Nothing
-    /// else refreshes the list now that pull-to-refresh is gone, so a stale
-    /// one is re-read on appearance; a recent one is not re-fetched on every
-    /// push/pop. The explicit "Try again" and connect flows always force.
+    /// How long a reading counts as current when the page reappears.
+    /// Pull-to-refresh, "Try again" and the connect flows always force.
     static let freshFor: TimeInterval = 60
 
     init(token: String) {

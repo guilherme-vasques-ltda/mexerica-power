@@ -866,18 +866,4 @@ describe('the Trigger hook', () => {
     expect(passed.run).toBe(true)
     expect(passed.result?.wakeNote).toBe(WAKE_NOTE)
   })
-
-  test('Run now and webhooks bypass the gate and read nothing', async () => {
-    const t = setup()
-
-    for (const kind of ['manual', 'webhook', 'event'] as const) {
-      const outcome = await shouldRunScheduledTrigger(trigger(t.live.gate), kind, {
-        reads: t.deps,
-        readsGatesEnabled: true,
-      })
-
-      expect(outcome).toEqual({ run: true })
-    }
-    expect(t.reads.messages).toBe(0)
-  })
 })

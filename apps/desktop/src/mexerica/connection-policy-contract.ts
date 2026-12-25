@@ -74,24 +74,3 @@ export function connectionPolicies(value: unknown): ConnectionPolicies | null {
 
   return value as ConnectionPolicies
 }
-
-/** What the owner is about to allow and what stays blocked, for the summary under each connection. */
-export function policyReach(entry: ConnectionPolicyEntry): {
-  allowed: ConnectionEffect[]
-  blocked: ConnectionEffect[]
-  unclassifiedAllowed: boolean
-} {
-  const { mode, effects } = entry.policy
-  const allowed =
-    mode === 'all'
-      ? [...entry.applicableEffects]
-      : mode === 'selected'
-        ? entry.applicableEffects.filter((effect) => effects.includes(effect))
-        : []
-
-  return {
-    allowed,
-    blocked: entry.applicableEffects.filter((effect) => !allowed.includes(effect)),
-    unclassifiedAllowed: mode === 'all',
-  }
-}

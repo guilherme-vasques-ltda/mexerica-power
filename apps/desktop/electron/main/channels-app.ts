@@ -184,14 +184,6 @@ export const appChannels = {
     if (error) throw new Error(error)
   },
   'app:openExternal': (_e: unknown, url: string) => openExternal(url),
-  'app:openSsh': async (_e: unknown, url: string) => {
-    const parsed = new URL(url)
-
-    if (parsed.protocol !== 'ssh:') {
-      throw new Error('Only ssh URLs can be opened by this action.')
-    }
-    await shell.openExternal(parsed.toString())
-  },
   'dialog:selectLocalFile': async (e: IpcMainInvokeEvent) => {
     const paths = await pickPaths(e, ['openFile', 'multiSelections'])
 
@@ -243,7 +235,7 @@ export const appChannels = {
   // --- File transfer ---
   'fileTransfer:upload': (
     _e: IpcMainInvokeEvent,
-    args: { teamId: string; sessionId?: string; filePaths: string[]; label?: string },
+    args: { teamId: string; sessionId?: string; filePaths: string[] },
   ) => uploadResumable(args),
   'fileTransfer:resolve': (
     _e: IpcMainInvokeEvent,

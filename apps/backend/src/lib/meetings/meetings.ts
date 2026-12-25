@@ -146,8 +146,6 @@ async function stillInCall(botId: string): Promise<boolean> {
   )
 }
 
-export { leaveMeetingByBotId } from './leave'
-
 async function sendChatByBotId(botId: string, text: string): Promise<void> {
   const creds = await resolveMeetingBotCredentials(botId)
 
@@ -422,27 +420,23 @@ export type SpeakInMeetingResult =
 export async function speakInMeeting(
   actor: ThreadActor,
   text: string,
-  options?: { locale?: string; fallbackToChat?: boolean },
+  options?: { locale?: string },
 ): Promise<SpeakInMeetingResult> {
   const meeting = await meetingOf(actor)
   const spokenText = trimSpokenReply(text)
-  const fallbackToChat = options?.fallbackToChat !== false
 
   const fallback = async (reason: string): Promise<SpeakInMeetingResult> => {
     logEvent('warn', 'meeting.voice_output_fallback', {
       bot_id: meeting.botId,
       session_id: actor.sessionId,
       reason,
-      fallback_to_chat: fallbackToChat,
     })
-    if (fallbackToChat) {
-      try {
-        await sendChatByBotId(meeting.botId, spokenText)
+    try {
+      await sendChatByBotId(meeting.botId, spokenText)
 
-        return { spoken: false, fallback: 'chat', text: spokenText, reason }
-      } catch {
-        // Fall through to Task fallback so the meeting never breaks.
-      }
+      return { spoken: false, fallback: 'chat', text: spokenText, reason }
+    } catch {
+      // Fall through to Task fallback so the meeting never breaks.
     }
 
     return { spoken: false, fallback: 'task', text: spokenText, reason }

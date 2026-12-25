@@ -156,7 +156,7 @@ impl Conversation {
     }
 
     /// Opens (or restores) the conversation and checks what the agent serving it runs under.
-    async fn open(&self, pool: &SessionPool, out: &Path, runtime_home: &str, port: u16) -> u128 {
+    async fn open(&self, pool: &SessionPool, out: &Path, runtime_home: &str, port: u16) {
         let asked = Instant::now();
         pool.get_or_create(
             &self.key,
@@ -192,7 +192,6 @@ impl Conversation {
             self.work.canonicalize().unwrap()
         );
         assert!(!seen.contains_key("NODE_OPTIONS") && !seen.contains_key("NUPHOS_ADOPT_FD"));
-        waited.as_millis()
     }
 }
 

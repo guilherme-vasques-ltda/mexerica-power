@@ -14,7 +14,6 @@ import { bridgeLinks, live, member, unavailable } from './store'
 import type { Bell } from './bell-rules'
 import type { Link, Scope } from './store'
 
-const TICK_MS = 5_000
 const CLAIM_MS = 60_000
 const TIMEOUT_MS = 10_000
 
@@ -137,7 +136,7 @@ export async function ring(bell: Pick<Bell, 'url' | 'key'>, waiting: number): Pr
   }
 }
 
-type Due = Link & { bell: Bell; mongoNow: Date }
+type Due = Link & { bell: Bell }
 
 async function claimOne(skipTeams: readonly string[]): Promise<Due | null> {
   const claim = randomUUID()
@@ -156,7 +155,7 @@ async function claimOne(skipTeams: readonly string[]): Promise<Due | null> {
     { returnDocument: 'after' },
   )
 
-  return claimed?.bell?.claim === claim ? ({ ...claimed, mongoNow: now } as Due) : null
+  return claimed?.bell?.claim === claim ? (claimed as Due) : null
 }
 
 async function handle(link: Due) {
@@ -251,31 +250,6 @@ export async function ringDueBells(skipTeams: readonly string[] = [], limit = 10
   }
 
   return done
-}
-
-/** Runs the bells while the bridge is on; returns how to stop it. */
-export function startBellSweep({
-  global,
-  allowed,
-  disabledTeams,
-}: {
-  global: boolean
-  allowed: readonly unknown[]
-  disabledTeams: readonly string[]
-}): () => void {
-  if (!global && !allowed.length) return () => {}
-  let running = false
-  const timer = setInterval(() => {
-    if (running) return
-    running = true
-    void ringDueBells(disabledTeams)
-      .catch((error: unknown) => logError('Bot bridge bell sweep failed', error))
-      .finally(() => {
-        running = false
-      })
-  }, TICK_MS)
-
-  return () => clearInterval(timer)
 }
 
 export { sealer as bellSealer }

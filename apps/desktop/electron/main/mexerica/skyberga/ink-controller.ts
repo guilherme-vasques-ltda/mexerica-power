@@ -10,7 +10,7 @@ import {
   validateInkRequest,
 } from '../../../../../../packages/skyberga/src/v1.5.ts'
 
-import { resolveInkOp, targetRectOf } from './ink-geometry.ts'
+import { resolveInkOp } from './ink-geometry.ts'
 
 import type {
   InkBudgetState,
@@ -20,7 +20,6 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import type { InkOverlayOp, InkScreenRect, InkTargetResolver } from './ink-geometry.ts'
 
-export { targetRectOf }
 export type { InkOverlayOp, InkScreenRect, InkTargetResolver }
 
 export type InkOverlayPort = {

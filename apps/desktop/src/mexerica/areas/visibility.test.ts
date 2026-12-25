@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { AREA_OF_PAGE, hiddenAreas, setAreaHidden, syncAreas } from './visibility.ts'
+import { hiddenAreas, setAreaHidden, syncAreas } from './visibility.ts'
 
 import type { AreasPlace, AreasSend } from './visibility.ts'
 
@@ -48,11 +48,6 @@ test('a damaged or unknown value never hides anything by mistake', () => {
   store.setItem(key('hidden', 'ana'), JSON.stringify(['notes', 'everything']))
   assert.deepEqual([...hiddenAreas('ana', at(store))], ['notes'])
   assert.deepEqual([...hiddenAreas('', at(store))], [])
-})
-
-test('each area names the page it opens', () => {
-  assert.deepEqual(Object.values(AREA_OF_PAGE).sort(), ['agenda', 'notes', 'people', 'tasks'])
-  assert.equal(AREA_OF_PAGE['team.schedule'], 'agenda')
 })
 
 function server(initial: string[], status = 200) {

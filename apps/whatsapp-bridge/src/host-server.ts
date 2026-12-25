@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright 2026 Guilherme Vasques Ltda. Part of the Mexerica WhatsApp bridge (see ../LICENSE).
 
+import { accountHandlers, field } from './account-handlers'
 import { Accounts, type Connect } from './accounts'
 import { Peer } from './peer'
 import {
@@ -150,16 +151,8 @@ export class HostBridge {
   }
 
   private handlers() {
-    const field = (params: unknown, name: string) =>
-      params && typeof params === 'object' ? (params as Record<string, unknown>)[name] : undefined
-
     return {
-      'account.start': (p: unknown) =>
-        this.accounts.start(field(p, 'account'), field(p, 'generation')),
-      'account.pairingCode': (p: unknown) =>
-        this.accounts.pairingCode(field(p, 'account'), field(p, 'phone'), field(p, 'generation')),
-      'account.stop': (p: unknown) =>
-        this.accounts.stop(field(p, 'account'), field(p, 'generation')),
+      ...accountHandlers(this.accounts),
       'account.logout': async (p: unknown) => {
         const id = field(p, 'account')
         const requested = field(p, 'generation')
@@ -278,24 +271,10 @@ export class HostBridge {
         return {}
       },
       'host.features': () => ({ features: HOST_FEATURES }),
-      'account.media': (p: unknown) =>
-        this.accounts.media(
-          field(p, 'account'),
-          field(p, 'generation'),
-          field(p, 'types'),
-          field(p, 'rev'),
-        ),
       'media.fetch': async (p: unknown) =>
         this.accounts.fetchMedia({ ...(p as object), chat: await this.chatFor(p) }),
       'contact.picture': async (p: unknown) =>
         this.accounts.picture(field(p, 'account'), field(p, 'generation'), await this.chatFor(p)),
-      'media.put': (p: unknown) => this.accounts.sendMedia(p),
-      'media.drop': (p: unknown) => this.accounts.dropMedia(p),
-      stats: () => ({
-        rss: process.memoryUsage().rss,
-        heapUsed: process.memoryUsage().heapUsed,
-        accounts: this.accounts.list(),
-      }),
     }
   }
 }

@@ -155,13 +155,8 @@ export async function connectKubernetesCluster(
       const override = getEndpointOverride(scope.parentId, scope.linodeClusterId)
 
       return override
-        ? api.useClusterViaEndpoint(override, scope.clusterName)
-        : api.atlasUseLinodeCluster(
-            scope.teamId,
-            scope.parentId,
-            scope.linodeClusterId,
-            scope.clusterName,
-          )
+        ? api.useClusterViaEndpoint(override)
+        : api.atlasUseLinodeCluster(scope.teamId, scope.parentId, scope.linodeClusterId)
     }
     case 'tencent':
       return api.atlasUseTencentCluster(

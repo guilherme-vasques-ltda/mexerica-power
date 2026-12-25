@@ -1,6 +1,5 @@
 // The typed Vault entry (MEP-561): what one item holds inside its encrypted body, the same for
-// Desktop, iOS, Android and the CLI. vectors.json pins the rules for every client. Nothing here
-// stores, encrypts or sends an entry yet; the feature stays off until the storage lands.
+// Desktop, iOS, Android and the CLI. vectors.json pins the rules for every client.
 //
 // A field is either `bot` (shown on the person's devices and, once the item is shared with a
 // computer, the label a Bot sees: the site's origin, the login, the username) or `masked` (never
@@ -18,9 +17,6 @@ import { checkFile } from './file.ts'
 import { siteOrigin } from './site.ts'
 
 import type { FileRef } from './file.ts'
-
-export { FILE_MIMES, MAX_FILE_BYTES } from './file.ts'
-export type { FileRef } from './file.ts'
 
 export const ENTRY_VERSION = 2
 export const MAX_ENTRY_BYTES = 64 * 1024

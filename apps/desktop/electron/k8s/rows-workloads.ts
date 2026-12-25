@@ -1,6 +1,7 @@
 import { effectivePodResources } from './rows-pods'
 import { ageOf } from './utils'
 
+import type { DeploymentItem } from '../../shared/types/k8s-core.ts'
 import type { PodUsage } from './rows-pods'
 import type * as k8s from '@kubernetes/client-node'
 
@@ -10,21 +11,6 @@ import type * as k8s from '@kubernetes/client-node'
 // to declare a limit — partial limits don't bound the workload, so we'd
 // rather show "no limit" than understate the ceiling.
 export type WorkloadResources = {
-  cpu: number | null
-  memory: number | null
-  cpu_request: number | null
-  memory_request: number | null
-  cpu_limit: number | null
-  memory_limit: number | null
-}
-
-export type DeploymentRow = {
-  namespace: string
-  name: string
-  ready: string
-  up_to_date: number
-  available: number
-  age: string | null
   cpu: number | null
   memory: number | null
   cpu_request: number | null
@@ -45,7 +31,7 @@ export const ZERO_RESOURCES: WorkloadResources = {
 export function mapDeploymentRow(
   d: k8s.V1Deployment,
   resources?: WorkloadResources | null,
-): DeploymentRow {
+): DeploymentItem {
   const spec = d.spec?.replicas ?? 0
   const status = d.status ?? {}
   const r = resources ?? ZERO_RESOURCES

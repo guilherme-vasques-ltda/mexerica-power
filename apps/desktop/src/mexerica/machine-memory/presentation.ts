@@ -1,16 +1,15 @@
 // MEP-997: how the chat footer shows a machine's RAM: its share, its colour and what uses it.
-import { t } from '../../i18n/index.ts'
-import { PROGRAM_NAMES } from '../ai-for-bots/model.ts'
-
 import {
   DEFAULT_MEMORY_LIMIT,
   MEMORY_WARN_PERCENT,
   memoryPercent,
   parseMemoryLimit,
 } from '../../../shared/mexerica/machine-memory.ts'
+import { PROGRAM_NAMES } from '../../api/local-agent-providers.ts'
+import { t } from '../../i18n/index.ts'
 
-import type { AgentDevice } from '../../api/device-types.ts'
 import type { MemoryLimit } from '../../../shared/mexerica/machine-memory.ts'
+import type { AgentDevice } from '../../api/device-types.ts'
 
 export type RamTone = 'neutral' | 'warn' | 'danger'
 
@@ -47,10 +46,8 @@ export type MachineMemory = {
   used: number | null
   total: number | null
   limit: MemoryLimit
-  adjustable: boolean
   /** Only a live reading blocks a new session. */
   blocked: boolean
-  live: boolean
   sessions: { label: string; bytes: number }[]
 }
 
@@ -70,9 +67,7 @@ export function machineMemory(device: AgentDevice | undefined): MachineMemory | 
     used: memory?.used ?? null,
     total: memory?.total ?? null,
     limit,
-    adjustable: device.memoryLimitAdjustable === true,
     blocked: device.memoryBlocked ?? (live && limit.enabled && raw !== null && raw > limit.percent),
-    live,
     sessions: (current ? device.metrics?.sessions : undefined) ?? [],
   }
 }

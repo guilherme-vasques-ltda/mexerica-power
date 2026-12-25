@@ -907,8 +907,7 @@ e o comportamento quando ela falta.
   janela precisa seguir esse tamanho: o cartão de aprovação e os avisos não cabem em 190 pt.
 - **Foco.** `onFocusRequest` traz o destino que o processo principal escolheu, e só ele recebe o
   teclado (seção 17).
-- **Retomar.** Só o `canResume` do snapshot liga o botão. Uma pausa sem esse campo (processo
-  principal antigo) aparece com **Retomar** desligado. Nada retoma sozinho.
+- **Retomar.** Só o `canResume` do snapshot liga o botão. Nada retoma sozinho.
 - **Tentar de novo.** Sem sessão, pede `start`. Com a sessão em erro, manda `resume`; quem decide é
   o processo principal.
 - **Agir.** Fica desligado até as Configurações responderem que o modo é permitido. Não saber não

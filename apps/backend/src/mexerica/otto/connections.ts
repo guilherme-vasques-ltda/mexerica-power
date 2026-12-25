@@ -11,7 +11,7 @@ import { confirmNewAccountBots } from '../connection-bot-access'
 
 import { ottoSealer } from './availability'
 import { callOtto, OttoError } from './client'
-import { ottoConnections, ready, sha256 } from './store'
+import { ottoConnections, ready } from './store'
 
 import type { BotAccessChoice } from '../connection-bot-access'
 import type { OttoDeps } from './client'
@@ -181,7 +181,6 @@ export async function connectAccount(
       ...own(owner),
       name,
       key: ottoSealer.seal(key),
-      keyHash: sha256(key),
       ...identity,
       status: 'active',
       ...(await accountBotsAtConnect(owner, botAccess)),

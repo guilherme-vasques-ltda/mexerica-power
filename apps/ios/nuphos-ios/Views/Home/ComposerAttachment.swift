@@ -23,12 +23,6 @@ struct ComposerAttachment: Identifiable, Equatable, Sendable {
 
     var isImage: Bool { if case .image = kind { return true }; return false }
 
-    /// `data:image/jpeg;base64,…` for the transcript's `file` part.
-    var dataURL: String? {
-        guard case .image(let data) = kind else { return nil }
-        return "data:image/jpeg;base64," + data.base64EncodedString()
-    }
-
     /// Photos are stored as JPEG whatever they were picked as.
     var uploadName: String {
         guard isImage else { return name }

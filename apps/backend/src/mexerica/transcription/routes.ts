@@ -9,7 +9,7 @@ import { config } from '@/config'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { accountDeletionRequested, deleteAllVoiceKeys } from '@/mexerica/voice/key-store'
-import { canSeal, voiceKeyView } from '@/mexerica/voice/keys'
+import { canSeal, voiceKeyText, voiceKeyView } from '@/mexerica/voice/keys'
 import { requireKeyOwner } from '@/mexerica/voice/key-owner'
 
 import { unconfirmOwnerBots } from './bot-settings'
@@ -17,7 +17,7 @@ import { addBotToolRoutes } from './bot-tools-routes'
 import { mongoTranscriptionKeyStore, startCandidateSweep } from './key-store'
 import { transcriptionCapabilities } from './capabilities'
 import { checkDeepgramKey } from './deepgram'
-import { checkTranscriptionKey, transcriptionKeyText } from './keys'
+import { checkTranscriptionKey } from './keys'
 import { checkTranslationKey } from './mamute-translations'
 import { addPreferenceRoutes } from './preference-routes'
 import { offeredProviders, TRANSCRIPTION_PROVIDERS } from './preferences'
@@ -31,9 +31,6 @@ import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcript
 import type { AuthVariables } from '@/middleware/auth'
 import type { StagedKeyStore } from '@/mexerica/voice/keys'
 import type { VoiceRouteDeps } from '@/mexerica/voice/routes'
-
-export { transcriptionCapabilities }
-export type { TranscriptionCapabilities } from './capabilities'
 
 /** The vault, its sealer and the provider, shared with the voice keys. */
 export type TranscriptionKeyDeps = Pick<
@@ -183,7 +180,7 @@ export function createTranscriptionRoutes(
     app.put(keyPath, requireKeyOwner, requireOffered, requireKeys, async (c) => {
       const userId = c.get('userId')
       const body = (await c.req.json().catch(() => null)) as { key?: unknown } | null
-      const key = transcriptionKeyText(body?.key)
+      const key = voiceKeyText(body?.key, 'transcription_key_malformed')
       const secret = deps.sealer.seal(key)
 
       if ((await check(userId, key, provider)) === 'invalid') {

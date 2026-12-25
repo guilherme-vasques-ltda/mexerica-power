@@ -7,7 +7,8 @@ import { agentLog } from './agent-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
 import { artifacts, until } from './processes.ts'
 import { fixtureBundle, startSecondComputer } from './second-computer.ts'
-import { newTask, openComputers, pickAgent, pickInRow, send } from './ui.ts'
+import { newTaskOn } from './tunnel-scenarios.ts'
+import { newTask, pickAgent, pickInRow, send } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
@@ -57,21 +58,7 @@ export const computerCardSameScreenScenario: Scenario = {
       )
 
     try {
-      await openComputers(page)
-      await page.getByRole('button', { name: `New runtime on ${LABEL}` }).click()
-      await page.getByRole('menuitem', { name: 'Claude Code', exact: true }).click()
-      await page.getByRole('button', { name: 'Continue' }).click()
-      await page
-        .getByRole('button', { name: /^Claude account with subscription/u })
-        .click({ timeout: 60_000 })
-      const code = page.getByPlaceholder('Paste code')
-
-      await code.waitFor({ timeout: 60_000 })
-      await code.fill('e2e-code#e2e-state')
-      await page.keyboard.press('Enter')
-      await page.getByText(`Claude Code is ready on ${LABEL}`).waitFor({ timeout: 60_000 })
-      await page.getByRole('button', { name: 'Done', exact: true }).click()
-      await page.getByText('Back to app', { exact: true }).click()
+      await newTaskOn(page, LABEL)
 
       for (const { marker, question } of ASKS) {
         await taskOn(page)

@@ -9,7 +9,7 @@ extension ConnectAiCards {
     static func kindName(_ runtime: RuntimeInstance) -> String { of(runtime)?.displayName ?? runtime.providerName }
 }
 
-/// A card's mark, else its initial in a color.
+/// A card's mark, else a plug.
 struct ConnectAiMark: View {
     let card: ConnectAiCards.Card
     var size: CGFloat = 30
@@ -17,10 +17,7 @@ struct ConnectAiMark: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
         Group {
-            if let initial = card.initial, let name = card.name {
-                Text(String(name.prefix(1))).font(.system(size: size * 0.5, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: size, height: size).background(Color(hex: initial), in: shape)
-            } else if let asset = card.asset {
+            if let asset = card.asset {
                 LogoTile(asset: asset, size: size)
             } else {
                 Image(systemName: "powerplug").font(.system(size: size * 0.45)).foregroundStyle(Theme.heading)

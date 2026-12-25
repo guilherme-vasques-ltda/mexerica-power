@@ -46,7 +46,6 @@ export function isSteerFirstQueuedShortcut(
     isEmpty: boolean
     hasFiles: boolean
     readOnly: boolean
-    composing: boolean
   },
 ): boolean {
   const modPressed = context.isMac
@@ -60,8 +59,7 @@ export function isSteerFirstQueuedShortcut(
     !event.altKey &&
     context.isEmpty &&
     !context.hasFiles &&
-    !context.readOnly &&
-    !context.composing
+    !context.readOnly
   )
 }
 
@@ -73,7 +71,6 @@ export function trySendFirstQueued(
     isEmpty: boolean
     hasFiles: boolean
     readOnly: boolean
-    composing: boolean
   },
   onSendFirstQueued?: () => void,
 ): boolean {

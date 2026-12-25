@@ -18,18 +18,15 @@ import type {
 
 export async function collectMongoMonitoringSnapshot(
   connectionUri: string,
-  timeoutMs = MONGO_MONITOR_TIMEOUT_MS,
   network: MongoNetworkOptions = {},
 ): Promise<MongoMonitoringSnapshot> {
   const startedAt = Date.now()
   const client = databaseMongoClient(
     connectionUri,
     {
-      serverSelectionTimeoutMS: timeoutMs,
-      connectTimeoutMS: timeoutMs,
-      socketTimeoutMS: timeoutMs,
+      connectTimeoutMS: MONGO_MONITOR_TIMEOUT_MS,
+      socketTimeoutMS: MONGO_MONITOR_TIMEOUT_MS,
       maxPoolSize: 1,
-      minPoolSize: 0,
     },
     network,
   )
@@ -37,7 +34,10 @@ export async function collectMongoMonitoringSnapshot(
   try {
     await client.connect()
     const admin = client.db('admin')
-    const hello = (await admin.command({ hello: 1 }, { timeoutMS: timeoutMs })) as JsonRecord
+    const hello = (await admin.command(
+      { hello: 1 },
+      { timeoutMS: MONGO_MONITOR_TIMEOUT_MS },
+    )) as JsonRecord
     const deploymentType: MongoDeploymentType =
       hello.msg === 'isdbgrid'
         ? 'sharded'
@@ -64,7 +64,7 @@ export async function collectMongoMonitoringSnapshot(
       const normalized = normalizeMongoServerStatus(
         (await admin.command(
           { serverStatus: 1, metrics: 0, locks: 0 },
-          { timeoutMS: timeoutMs },
+          { timeoutMS: MONGO_MONITOR_TIMEOUT_MS },
         )) as JsonRecord,
       )
 
@@ -88,7 +88,10 @@ export async function collectMongoMonitoringSnapshot(
     if (deploymentType === 'replica-set') {
       try {
         const replication = normalizeMongoReplication(
-          (await admin.command({ replSetGetStatus: 1 }, { timeoutMS: timeoutMs })) as JsonRecord,
+          (await admin.command(
+            { replSetGetStatus: 1 },
+            { timeoutMS: MONGO_MONITOR_TIMEOUT_MS },
+          )) as JsonRecord,
         )
 
         metrics.replicationLagSeconds = replication.lagSeconds

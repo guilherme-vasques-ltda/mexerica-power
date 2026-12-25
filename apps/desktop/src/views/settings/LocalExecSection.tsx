@@ -63,7 +63,9 @@ export function LocalExecSection({
       setLabel(friendlyComputerName(next.label))
       toast.success(t('Computer renamed'))
     } catch (err) {
-      toast.apiError(t('Could not rename this computer'), err)
+      toast.apiError(t('Could not rename this computer'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setSavingLabel(false)
     }

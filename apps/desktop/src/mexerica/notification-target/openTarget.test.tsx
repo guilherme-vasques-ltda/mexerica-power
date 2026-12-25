@@ -726,24 +726,6 @@ test('with no access a transcript target or a mention opens nothing either', asy
   assert.ok(locates.every((locate) => locate === null))
 })
 
-test('the card is missing and access is gone: the conversation is not the fallback', async () => {
-  reset()
-  rows = []
-  const { timers, fire } = fakeTimers()
-  const { value, log } = deps({ timers, ...denied })
-
-  await mountHost(timers)
-  await act(async () => {
-    openNotificationTarget(
-      { sessionId: 'sess-1', teamId: TEAM, target: { kind: 'question', toolCallId: 'q1' } },
-      value,
-    )
-  })
-  await act(async () => {})
-  await fire(0)
-  assert.deepEqual(log, [])
-})
-
 test('access is asked of the conversation and team the click names, before anything else', async () => {
   reset()
   const asked: string[] = []

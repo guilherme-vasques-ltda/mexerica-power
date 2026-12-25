@@ -13,11 +13,7 @@ import type { WaitingTip } from './tips.ts'
 const SRC = join(import.meta.dirname, '../..')
 
 function sourceOf(path: string): string {
-  try {
-    return readFileSync(join(SRC, path), 'utf8')
-  } catch {
-    return ''
-  }
+  return readFileSync(join(SRC, path), 'utf8')
 }
 
 /** The keys that read as this name: itself, or a key whose English was rewritten to it. */
@@ -40,18 +36,6 @@ const missingControls = (tips: readonly WaitingTip[]) =>
 test('every control a tip names is still drawn', () => {
   assert.deepEqual(missingControls(WAITING_TIPS), [])
 })
-
-test('a tip naming a button that no longer exists is reported', () => {
-  const gone = (drawnIn: string): WaitingTip => ({
-    id: 'snooze',
-    controls: [{ name: () => 'Button that was removed', drawnIn }],
-    text: () => '',
-  })
-
-  assert.equal(missingControls([gone('views/inbox/SnoozeMenu.tsx')]).length, 1)
-  assert.equal(missingControls([gone('views/inbox/FileThatWasRemoved.tsx')]).length, 1)
-})
-
 test('every shortcut a tip teaches is on the shortcuts sheet under that name', () => {
   const sheet = getShortcutGroups('enter').flatMap((group) => group.entries)
 

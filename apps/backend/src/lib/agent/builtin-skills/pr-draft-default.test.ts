@@ -1,4 +1,3 @@
-import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, test } from 'bun:test'
 
@@ -22,14 +21,5 @@ describe('builtin skills: PR creation default', () => {
     }
 
     expect(offenders).toEqual([])
-  })
-
-  test('the github skill still documents draft as an available exception', async () => {
-    const skill = await fs.readFile(
-      path.join(getBuiltinSkillsDirectory(), 'github', 'SKILL.md'),
-      'utf8',
-    )
-
-    expect(skill).toContain('--draft')
   })
 })

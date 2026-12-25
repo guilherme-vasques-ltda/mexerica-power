@@ -127,7 +127,6 @@ enum ConversationIndicator: Equatable {
 /// Shared read-only observations for the chat and conversation list.
 @Observable
 final class RuntimeObservations {
-    static let shared = RuntimeObservations()
     private final class Weak { weak var value: RuntimeObservations?; init(_ value: RuntimeObservations) { self.value = value } }
     private static var accounts: [String: Weak] = [:]
 

@@ -1,10 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 
-// Shared toggle switch. Desktop previously hand-rolled this at every call site
-// (Sidebar, Table, Triggers, Lark groups, …), which is how the Lark one ended
-// up visually broken. One styled control, reused. Kept hand-rolled (not Base UI
-// yet) to match the existing call sites; safe to swap for Base UI Switch later.
+// Shared toggle switch. Deliberately not Base UI yet; safe to swap for Base UI
+// Switch later.
 export function Switch({
   checked,
   onChange,

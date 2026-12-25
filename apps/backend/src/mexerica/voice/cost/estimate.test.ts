@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { CAP_WARNING_SHARE, capState, costSummary } from './estimate'
+import { capState, costSummary } from './estimate'
 import { PRICES_CHECKED_AT, VOICE_PRICES, priceFor, pricePerUnit } from './prices'
 
 describe('the price table', () => {
@@ -138,7 +138,6 @@ describe('the estimate', () => {
 
 describe('the monthly cap', () => {
   test('is off with none set, warns from 80% and is reached at 100%', () => {
-    expect(CAP_WARNING_SHARE).toBeCloseTo(0.8)
     expect(capState(50, null)).toBe('none')
     expect(capState(null, 10)).toBe('ok')
     expect(capState(7.99, 10)).toBe('ok')

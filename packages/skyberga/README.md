@@ -7,8 +7,7 @@ Records reject extra fields. Breaking changes require a new IPC version.
 ## Contract 1.4
 
 The private package `@mexerica/skyberga` is at 2.4.0. Its root, `./v1.4` and
-`src/v1.4.ts` export `SKYBERGA_CONTRACT_VERSION = '1.4'`. The legacy index exposes
-`v14`. IPC stays at version 2. The package defines the Live protocol and pure checks.
+`src/v1.4.ts` export `SKYBERGA_CONTRACT_VERSION = '1.4'`. IPC stays at version 2. The package defines the Live protocol and pure checks.
 Main owns the transport, permissions, physical interruption and execution.
 
 ### Live lifecycle and HUD
@@ -88,11 +87,11 @@ is a synthetic HUD scenario. Validate real interruption latency in the native ho
 The `./v1.3` entry and `src/v1.3.ts` retain `SKYBERGA_CONTRACT_VERSION = '1.3'`. IPC remains at version 2.
 The apps have separate dependency trees. Opt in together in main, preload, HUD and backend.
 Until then, keep consumers on their existing relative imports. The guards in `./v1.2`
-and `./v1.1` reject both new sources. The legacy index also exports a `v13` namespace.
+reject both new sources.
 
 ### Provider selection
 
-`JevSource` (alias `DecisionSource`) and `JEV_SOURCES` define five explicit choices.
+`JevSource` and `JEV_SOURCES` define five explicit choices.
 `JEV_MODELS` pins the model even when the optional `model` field is absent. Reject a
 conflicting model with `isJevModelFor(source, model)`. `DECISION_PRIMITIVES` defines
 the two new adapters' operations.
@@ -145,9 +144,6 @@ Use `v13Fixtures` or `createV13Fixtures(now)` from `./fixtures` for `keys`, `reu
 ## Contract 1.2
 
 The `./v1.2` entry and `src/v1.2.ts` retain `SKYBERGA_CONTRACT_VERSION = '1.2'`.
-Existing `src/index.ts` imports and `./v1.1` retain the narrower 1.1 guards. Migrate
-the controller, backend, preload and HUD together before sending 1.2 fields. In particular,
-a 1.1 provider client must reject OpenRouter before choosing a Keychain account.
 
 - Start in `show`. Require explicit `setMode` and `allowsSessionMode(mode, allowAct)`.
   Before every write, call `hasExecutionGrant(current, requested, allowAct)` with a trusted

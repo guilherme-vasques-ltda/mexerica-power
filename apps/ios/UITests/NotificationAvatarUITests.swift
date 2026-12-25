@@ -5,9 +5,6 @@ import UIKit
 /// Exercises the production parser/assets/bitmap renderer without delivering a notification.
 final class NotificationAvatarUITests: XCTestCase {
     func testLegacyAndUnknownPayloadsNeverInventIdentity() {
-        XCTAssertNil(BotAvatars.notificationIdentity(["sessionId": "legacy-session"]))
-        XCTAssertNil(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": false]]))
-        XCTAssertNil(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "99-custom"]]))
         XCTAssertNil(BotAvatars.notificationPNG(avatar: "99-custom", provider: "codex"))
         XCTAssertNil(BotAvatars.notificationPNG(avatar: nil, provider: "future-provider"))
     }

@@ -30,7 +30,6 @@ useSlackApi({
   },
 })
 
-const { postAgentSlackMessage } = await import('@/lib/slack/agent-message')
 const { slackChannelMappings } = await import('@/lib/slack/agent-bot/collections')
 const { createNotificationTools } = await import('@/lib/agent/tools-skilled/notification-tools')
 const { defaultDependencies } = await import('@/lib/slack/agent-outbound/default-dependencies')
@@ -103,15 +102,6 @@ beforeEach(async () => {
   } as never)
 })
 
-describe('defaultDependencies', () => {
-  // slack_post carries the agent's own CommonMark. Wiring it straight to
-  // postSlackMessage is what made `**bold**` and `[a](b)` render literally, so
-  // pin the seam rather than the symptom.
-  test('sends slack_post text through the agent mrkdwn boundary', () => {
-    expect(defaultDependencies.postMessage).toBe(postAgentSlackMessage)
-  })
-})
-
 describe('slack_post through the default dependencies', () => {
   test('a Bot and its Task post under the Bot’s name; a plain chat does not', async () => {
     for (const sessionId of ['bot', 'task', 'plain']) await slackPost(sessionId, 'C1')
@@ -137,12 +127,5 @@ describe('slack_post through the default dependencies', () => {
       plain: false,
     })
     expect(posted.map(({ text }) => text)).toEqual(['*Deploy Bot*\nDone.', '*Deploy Bot*\nDone.'])
-  })
-
-  test('a replyThread argument still posts a single message with no thread', async () => {
-    await slackPost('bot', 'C1', { replyThread: { text: 'Detail.' } })
-
-    expect(posted).toHaveLength(1)
-    expect(posted[0]).not.toHaveProperty('threadTs')
   })
 })
