@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">पिछले 7 दिन</string>
     <string name="mexerica_mail_filters">खोज फ़िल्टर</string>
     <string name="mexerica_mail_folder_archive">संग्रह</string>
+    <string name="mexerica_mail_folder_collapse">%1$s समेटें</string>
+    <string name="mexerica_mail_folder_expand">%1$s फैलाएँ</string>
     <string name="mexerica_mail_folder_sent">भेजे गए</string>
     <string name="mexerica_mail_folder_trash">ट्रैश</string>
     <string name="mexerica_mail_folders">ईमेल फ़ोल्डर</string>
+    <string name="mexerica_mail_folders_all">सभी फ़ोल्डर दिखाएँ</string>
+    <string name="mexerica_mail_folders_fewer">कम फ़ोल्डर दिखाएँ</string>
     <string name="mexerica_mail_forward">आगे भेजें</string>
     <string name="mexerica_mail_forwarded">आगे भेजा गया संदेश</string>
     <string name="mexerica_mail_from">भेजने वाला</string>
@@ -92,6 +96,7 @@
     <string name="mexerica_mail_intro">Mexerica के अंदर अपना ईमेल पढ़ें और जवाब दें। जब तक आप पुष्टि नहीं करते, कुछ नहीं भेजा जाता।</string>
     <string name="mexerica_mail_invalid_address">एक पता मान्य नहीं है।</string>
     <string name="mexerica_mail_left_out">ये फ़ाइलें सीमा से बड़ी थीं और शामिल नहीं हुईं: %1$s</string>
+    <string name="mexerica_mail_load_failed">ईमेल लोड नहीं हुआ।</string>
     <string name="mexerica_mail_load_older">पुराने संदेश लोड करें</string>
     <string name="mexerica_mail_loading">लोड हो रहा है…</string>
     <string name="mexerica_mail_mark_read">पढ़ा हुआ चिह्नित करें</string>
@@ -106,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">अभी कोई प्राप्तकर्ता नहीं</string>
     <string name="mexerica_mail_no_sent_copy">भेजे गए फ़ोल्डर में कॉपी सहेजी नहीं जा सकी</string>
     <string name="mexerica_mail_no_subject">(कोई विषय नहीं)</string>
+    <string name="mexerica_mail_not_offered">इस सर्वर पर ईमेल नहीं है।</string>
     <string name="mexerica_mail_older_failed">पुराने संदेश लोड नहीं हो सके</string>
     <string name="mexerica_mail_open_connectors">कनेक्टर खोलें</string>
     <string name="mexerica_mail_open_draft_failed">ड्राफ़्ट खुल नहीं सका</string>

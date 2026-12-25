@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { api, isNetworkError, isSessionRejected, onForbidden } from '../../api'
 import { readAccountStorage, writeAccountStorage } from '../../app/accountStorage'
@@ -24,8 +24,45 @@ type Args = WorkspaceProps &
   WorkspaceActiveTabResult &
   WorkspaceTabSyncResult
 
+// The window's first listing, asked for while the workspace is still rendering.
+let early: { userId: string; teams: Promise<AtlasTeam[]> | null } | null = null
+
+function startTeams(userId: string) {
+  if (early?.userId === userId) return
+  const teams = api.atlasListTeams()
+
+  // `loadTeams` handles a failure; until it waits for this one, nothing does.
+  teams.catch(() => null)
+  early = { userId, teams }
+}
+
+function dropTeams() {
+  if (early) early.teams = null
+}
+
+function listTeams(userId: string): Promise<AtlasTeam[]> {
+  const teams = early?.userId === userId ? early.teams : null
+
+  dropTeams()
+
+  return teams ?? api.atlasListTeams()
+}
+
+/** Asks for the teams on the workspace's first render, so the panes' first `loadTeams`
+ * finds the request on its way, and hands the props on. Only for what the consent gate let in. */
+export function useEarlyTeams(props: WorkspaceProps): WorkspaceProps {
+  useState(() => {
+    startTeams(props.user.id)
+  })
+  // The panes' effects run first. A listing left by a pane that failed to render would go stale.
+  useEffect(dropTeams, [])
+
+  return props
+}
+
 export function useWorkspaceTeams(a: Args) {
   const {
+    user,
     setTeams,
     workspaceStore,
     workspaceActions,
@@ -97,7 +134,7 @@ export function useWorkspaceTeams(a: Args) {
       setError(null)
       setTeamsLoading(true)
       try {
-        const ts = await api.atlasListTeams()
+        const ts = await listTeams(user.id)
 
         if (token !== loadTeamsTokenRef.current) return // superseded / unmounted
         setBackendUnreachable(false)
@@ -127,6 +164,7 @@ export function useWorkspaceTeams(a: Args) {
 
     await run()
   }, [
+    user.id,
     bootstrapTeams,
     backendRetryTimerRef,
     loadTeamsTokenRef,

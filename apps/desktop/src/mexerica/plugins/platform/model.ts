@@ -17,13 +17,14 @@ export type Card = {
   origin: CatalogPlugin['origin']
   status: CardStatus
   logo: CardLogo
-  /** Set when setup lives in the Connectors page, the only flow this card links to. */
-  flow: 'connectors' | null
+  /** Where setup and use live: the card only leads there. */
+  flow: 'connectors' | 'mail' | null
 }
 
 const PREFIX = 'mexerica.'
 const WHATSAPP = `${PREFIX}whatsapp`
 const GMAIL = `${PREFIX}gmail`
+const MAIL = `${PREFIX}mail`
 const INTERNAL = /mexerica\.|nuphos|mcp__|engine|runtime|harness/iu
 
 const providerOf = (id: string): Provider | undefined => {
@@ -42,6 +43,8 @@ function describe(plugin: CatalogPlugin, provider: Provider | undefined) {
   if (provider) return t('Bots hand code tasks to this service.')
   if (plugin.id === WHATSAPP) return t('Your Bot reads and answers its own WhatsApp number.')
   if (plugin.id === GMAIL) return t('Bots read and send mail from the Gmail accounts you allow.')
+  if (plugin.id === MAIL)
+    return t('Read and answer your email inside Mexerica. Nothing is sent until you click Send.')
 
   return safe(plugin.description)
 }
@@ -49,10 +52,20 @@ function describe(plugin: CatalogPlugin, provider: Provider | undefined) {
 function logoOf(id: string, provider: Provider | undefined): CardLogo {
   if (provider) return { kind: 'provider', provider }
   if (id === WHATSAPP) return { kind: 'whatsapp' }
-  if (id === GMAIL) return { kind: 'mail' }
+  if (id === GMAIL || id === MAIL) return { kind: 'mail' }
 
   return { kind: 'generic' }
 }
+
+function nameOf(plugin: CatalogPlugin, provider: Provider | undefined) {
+  if (provider) return providerNames[provider]
+  if (plugin.id === MAIL) return t('Email')
+
+  return safe(plugin.name) || t('Mexerica Plugins')
+}
+
+const flowOf = (id: string): Card['flow'] =>
+  id === GMAIL ? 'connectors' : id === MAIL ? 'mail' : null
 
 const STATUS: Record<CatalogPlugin['state'], CardStatus> = {
   available: 'active',
@@ -72,13 +85,13 @@ export function platformCards(plugins: readonly CatalogPlugin[]) {
 
     cards.push({
       key: plugin.id,
-      name: provider ? providerNames[provider] : safe(plugin.name) || t('Mexerica Plugins'),
+      name: nameOf(plugin, provider),
       description: describe(plugin, provider),
       version: plugin.version,
       origin: plugin.origin,
       status: STATUS[plugin.state],
       logo: logoOf(plugin.id, provider),
-      flow: plugin.id === GMAIL ? 'connectors' : null,
+      flow: flowOf(plugin.id),
     })
   }
 

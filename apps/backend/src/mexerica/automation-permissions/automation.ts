@@ -19,6 +19,9 @@ import type { AgentTrigger } from '@/lib/agent/trigger-db'
  */
 export type PermissionState = 'ready' | 'full_access' | 'not_applied' | 'not_started'
 
+/** What starts by its owner's own rule, with no text from outside. */
+const STANDING = new Set<string>(['cron', 'place'])
+
 export type StandingAutomation = {
   trigger: AgentTrigger
   conversation: AgentConversation
@@ -26,7 +29,7 @@ export type StandingAutomation = {
   basis?: string
 }
 
-/** A scheduled automation of this owner, still in the team, that wakes their own conversation. */
+/** An automation of this owner that starts by time or by place, still in the team, that wakes their own conversation. */
 export async function standingAutomation(scope: {
   triggerId: string
   teamId: string
@@ -37,7 +40,7 @@ export async function standingAutomation(scope: {
   if (!ObjectId.isValid(triggerId)) return null
   const trigger = await agentTriggers().findOne({ _id: new ObjectId(triggerId), teamId, userId })
 
-  if (trigger?.triggerType !== 'cron' || !trigger.targetSessionId) return null
+  if (!trigger || !STANDING.has(trigger.triggerType) || !trigger.targetSessionId) return null
   const [conversation, member] = await Promise.all([
     getConversationBySessionId(trigger.targetSessionId),
     getTeamMembership(userId, teamId),

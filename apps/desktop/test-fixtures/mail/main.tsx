@@ -30,10 +30,11 @@ const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
 
+const labels = scene === 'labels'
 const accounts: MailAccount[] = [
   {
     id: 'work',
-    provider: 'imap',
+    provider: labels ? 'gmail' : 'imap',
     address: 'ana@example.com',
     displayName: 'Ana Prado',
     color: 'orange',
@@ -57,6 +58,14 @@ const folders: MailFolder[] = [
   { path: 'Junk', name: 'Junk', role: 'junk', unread: 1 },
   { path: 'Trash', name: 'Trash', role: 'trash', unread: 0 },
   { path: 'Notas fiscais', name: 'Notas fiscais', role: 'other', unread: 0 },
+]
+
+/** Gmail writes a nested label as "Parent/Child"; every one keeps its own id. */
+const nested: MailFolder[] = [
+  { path: 'L1', name: 'Projetos', role: 'other', unread: 1 },
+  { path: 'L2', name: 'Projetos/2026', role: 'other', unread: 0 },
+  { path: 'L3', name: 'Projetos/2026/Recibos', role: 'other', unread: 3 },
+  { path: 'L4', name: 'Clientes/Ana/Recibos', role: 'other', unread: 0 },
 ]
 
 const at = (daysAgo: number, hour: number) => {
@@ -191,7 +200,7 @@ function answer(op: MailOp): unknown {
 
       return { account: accounts[0] }
     case 'folders':
-      return { folders }
+      return { folders: labels ? [...folders, ...nested] : folders }
     case 'messages':
       if (op.q?.includes('has:') && op.accountId === 'work')
         throw buildAtlasError('No', 'mail_search_unsupported')

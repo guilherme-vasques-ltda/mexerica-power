@@ -53,11 +53,14 @@ final class MexericaReactions {
     func refresh(token: String?, teamId: String, now: Date = .now) async {
         guard let token, let key = Self.key(token) else { return }
         if let at = readAt[key], now.timeIntervalSince(at) < Self.lifetime { return }
-        readAt[key] = now
+        // Until this server first answers, a chat opened beside another asks for itself: it reads its messages at
+        // the same time, and would show without the react button if the other chat closed or was slower.
+        if announced[key] != nil { readAt[key] = now }
         guard let value = await AgentChatAPI.mexericaReactionCapabilities(token: token, teamId: teamId) else {
             readAt[key] = nil
             return
         }
+        readAt[key] = now
         if announced[key] != value { announced[key] = value }
     }
 

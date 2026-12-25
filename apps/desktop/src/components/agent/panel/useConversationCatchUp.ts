@@ -12,6 +12,7 @@ import { toast } from '../../ui/toast.ts'
 import {
   adoptStoredTranscript,
   probesBeforeAttach,
+  scheduleReads,
   shouldDeferTranscriptCatchUp,
   singleConversationRead,
 } from './conversationCatchUp.ts'
@@ -23,8 +24,6 @@ import { TIMELINE_CHANGED_EVENT } from './timelineEvents.ts'
 import { toUiMessages } from './toUiMessages.ts'
 
 import type { PanelCtx } from './ctx.ts'
-
-const WAKEUP_POLL_MS = 4_000
 
 type Acc = Pick<
   PanelCtx,
@@ -264,8 +263,7 @@ export function useConversationCatchUp(acc: Acc) {
 
     refresh.current = () => poll(true)
 
-    void poll()
-    const timer = window.setInterval(() => void poll(), WAKEUP_POLL_MS)
+    const stopReads = scheduleReads(sessionId, poll, readTab)
     const pollIfThisSession = (event: Event) => {
       if ((event as CustomEvent<string>).detail === sessionId) void poll()
     }
@@ -274,8 +272,8 @@ export function useConversationCatchUp(acc: Acc) {
 
     return () => {
       state.stopped = true
+      stopReads()
       refresh.current = null
-      window.clearInterval(timer)
       window.removeEventListener(TIMELINE_CHANGED_EVENT, pollIfThisSession)
     }
   }, [

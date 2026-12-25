@@ -51,8 +51,11 @@ struct MexericaMailView: View {
     }
 
     @ViewBuilder private var root: some View {
-        if !active {
-            // A server without E-mail shows nothing here, and no button leads here.
+        if store.state == nil {
+            unknown
+                .navigationTitle(MailText.s("title"))
+                .toolbar { closeButton }
+        } else if !active {
             MailTurnOn(store: store).toolbar { closeButton }
         } else if box.accounts == nil {
             MailBlank(text: box.failure.map(MailText.why), retry: box.failure == nil ? nil : { Task { await box.loadAccounts() } })
@@ -65,6 +68,17 @@ struct MexericaMailView: View {
             MailListView(box: box, filters: store.state?.offers("search") == true, act: act, open: openDraft, write: { write(MailDraftSession(api: store.api, accountId: sender)) },
                          accounts: { path.append(.accounts) }, say: say)
                 .toolbar { closeButton }
+        }
+    }
+
+    /// Nothing known about E-mail here: the server has none, could not be asked, or is being asked.
+    @ViewBuilder private var unknown: some View {
+        if store.answered {
+            MailBlank(text: MailText.s("not_offered"))
+        } else if store.failed {
+            MailBlank(text: MailText.s("load_failed"), retry: { Task { await store.refresh() } }, busy: store.checking)
+        } else {
+            MailBlank()
         }
     }
 
@@ -178,6 +192,5 @@ struct MailTurnOn: View {
             .frame(maxWidth: .infinity)
         }
         .background(Theme.canvas)
-        .opacity(store.state == nil ? 0 : 1)
     }
 }

@@ -631,6 +631,7 @@
     "GET /teams/:teamId/mexerica-home/automation-permissions/:triggerId",
     "POST /teams/:teamId/mexerica-home/automation-permissions/:triggerId",
     "POST /teams/:teamId/mexerica-home/automation-permissions/:triggerId/rehearse",
+    "POST /teams/:teamId/mexerica-home/place-automations/:triggerId/crossings",
     "DELETE /teams/:teamId/mexerica-home/automation-permissions/:triggerId/:permissionId",
     "GET /teams/:teamId/mexerica-project-deliverables/:projectId",
     "POST /teams/:teamId/mexerica-project-deliverables/:projectId",
