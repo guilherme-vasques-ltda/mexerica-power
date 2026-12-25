@@ -12,19 +12,21 @@ import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 import { CreateDocument } from './CreateDocument'
 import { TeamPlaceNotice } from './DrivePlace'
 import { DriveToolbar } from './DriveToolbar'
-import { Filters } from './LibraryFilters'
 import { scopeOptions, targetKey } from './library'
 import { LibraryActions } from './LibraryActions'
+import { Filters } from './LibraryFilters'
 import { Empty, LibraryRows } from './LibraryRows'
+import { libraryItems } from './listing'
 import { useDriveLibrary } from './useDriveLibrary'
-import { useDriveUpload, useFileDrop } from './useDriveUpload'
+import { useDriveMoves } from './useDriveMoves'
+import { useDriveUpload } from './useDriveUpload'
 import { useItemActions } from './useItemActions'
 
+import type { DrivePage } from '../../lib/teamOverviewNav'
 import type { DriveChoices, DriveDoc } from './contract'
 import type { Source } from './CreateDocument'
 import type { Location } from './library'
 import type { View, Order } from './listing'
-import type { DrivePage } from '../../lib/teamOverviewNav'
 
 type Props = {
   page: DrivePage
@@ -85,7 +87,6 @@ export function DriveLibrary(props: Props) {
   const openFolder = (name: string) =>
     onLocation({ ...location, folder: folder ? `${folder}/${name}` : name, search: '' })
   const upload = useDriveUpload({ teamId, userId, target, folder })
-  const drop = useFileDrop(canUpload, upload.send)
   const items = useItemActions({
     teamId,
     userId,
@@ -96,6 +97,16 @@ export function DriveLibrary(props: Props) {
     onOpen: (id) => onNavigate(page, id),
     onShare: props.onShare,
     onDownload,
+  })
+  const options = scopeOptions(choices)
+  const listing = drive ? libraryItems(rows, location, options, userId, wiki, order) : []
+  const moves = useDriveMoves({
+    teamId,
+    location,
+    rows: loading || failed ? [] : listing,
+    send: drive && canUpload && !failed && !loading ? upload.send : undefined,
+    folders: Boolean(items.onNewFolder),
+    refresh: items.refresh,
   })
   const actions = (short?: boolean) => (
     <LibraryActions
@@ -115,11 +126,19 @@ export function DriveLibrary(props: Props) {
 
   return (
     <div
-      {...drop.zone}
-      className={clsx(
-        '@container min-h-0 flex-1 overflow-y-auto text-[13px]',
-        drop.over && 'ring-2 ring-line-focus ring-inset',
-      )}
+      {...(drive && moves.destination(folder, true))}
+      onKeyDown={(event) => {
+        if (
+          event.key === 'Escape' &&
+          moves.selected.length &&
+          !moves.picking &&
+          !event.defaultPrevented
+        ) {
+          event.stopPropagation()
+          moves.clear()
+        }
+      }}
+      className="@container min-h-0 flex-1 overflow-y-auto text-[13px] data-[drop-target]:ring-2 data-[drop-target]:ring-line-focus data-[drop-target]:ring-inset"
     >
       <div className="mx-auto max-w-6xl px-4 pb-10 @2xl:px-8">
         <header className="flex flex-wrap items-center justify-between gap-3 pb-5 pt-6">
@@ -153,6 +172,9 @@ export function DriveLibrary(props: Props) {
         <Filters {...props} />
         {drive ? (
           <DriveToolbar
+            teamId={teamId}
+            userId={userId}
+            moves={moves}
             location={location}
             count={loading || failed ? undefined : count}
             hasFiles={hasFiles}
@@ -211,10 +233,12 @@ export function DriveLibrary(props: Props) {
         {!loading && !failed && !empty && (
           <LibraryRows
             key={JSON.stringify([targetKey(target), folder, location.category, location.search])}
-            display={drive ? { view, order, teamId, entries, users: choices.users } : undefined}
+            display={
+              drive ? { view, listing, moves, teamId, entries, users: choices.users } : undefined
+            }
             rows={rows}
             location={location}
-            options={scopeOptions(choices)}
+            options={options}
             userId={userId}
             wiki={wiki}
             onFolder={openFolder}

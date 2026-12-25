@@ -71,7 +71,7 @@ function rowNote(row: Row, location: Location, drive: boolean) {
 export function DriveCells({ row, location, view, foldersOnly, download, downloading }: Props) {
   const grid = view === 'grid'
   const date = rowDate(row)
-  const note = rowNote(row, location, !!view)
+  const note = rowNote(row, location, Boolean(view))
   const bytes = row.file && size(row.file.size)
   const info = [bytes, date && shortDate(date)].filter(Boolean).join(' · ')
 
@@ -125,7 +125,13 @@ export function DriveCells({ row, location, view, foldersOnly, download, downloa
         </>
       )}
       {(view === 'list' || download) && (
-        <span className={clsx('size-4 shrink-0 text-tertiary', grid && 'absolute start-3 top-3')}>
+        <span
+          className={clsx(
+            'size-4 shrink-0 text-tertiary',
+            grid &&
+              'absolute start-3 top-3 group-hover:hidden group-focus-within:hidden group-data-[selecting]:hidden',
+          )}
+        >
           {download &&
             (downloading ? (
               <LoaderCircle className="size-4 motion-safe:animate-spin" />

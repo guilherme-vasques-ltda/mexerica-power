@@ -6,8 +6,8 @@ import { afterEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, useState } from 'react'
 
-import type { DriveDoc, DriveOperation, EditorProps } from './contract'
 import type { DrivePage } from '../../lib/teamOverviewNav'
+import type { DriveDoc, DriveOperation, EditorProps } from './contract'
 import type { ReactNode } from 'react'
 
 const dom = new Window()
@@ -143,7 +143,7 @@ function respond(op: DriveOperation) {
               : op.folder === 'Projects'
                 ? ['2026']
                 : [],
-          files: op.folder === 'Projects/2026' ? [file] : [],
+          files: op.folder === 'Projects/2026' ? [{ ...file, folder: op.folder }] : [],
         }
 
       return op.folder
@@ -640,25 +640,179 @@ test('a document keeps its text when renamed, and is archived at the sequence ju
   ])
 })
 
-test('files dropped from the computer go to the open folder', async () => {
+function transfer(files: File[] = []) {
+  const types = files.length ? ['Files'] : []
+  const data = {
+    types,
+    items: [] as unknown[],
+    files,
+    dropEffect: '',
+    setData: (kind: string) => types.push(kind),
+  }
+
+  return {
+    data,
+    async fire(name: string, element: HTMLElement | NonNullable<ReturnType<typeof button>>) {
+      const event = new dom.Event(name, { bubbles: true, cancelable: true })
+
+      Object.defineProperty(event, 'dataTransfer', { value: data })
+      await act(async () => {
+        ;(element as HTMLElement).dispatchEvent(event as unknown as Event)
+      })
+    },
+  }
+}
+
+test('each group of computer files goes to the targeted folder or the open background, once', async () => {
   writable = true
   await openRail()
   await click('Projects')
-  const drop = new dom.Event('drop', { bubbles: true, cancelable: true })
-  const files = [new File(['a'], 'a.txt'), new File(['b'], 'b.txt')]
+  const drag = transfer([new File(['a'], 'a.txt'), new File(['b'], 'b.txt')])
+  const destination = button('2026')!
 
-  Object.defineProperty(drop, 'dataTransfer', { value: { types: ['Files'], items: [], files } })
-  await act(async () => {
-    button('2026')!.dispatchEvent(drop as unknown as Event)
-  })
+  await drag.fire('dragover', destination)
+  assert.equal(drag.data.dropEffect, 'copy')
+  assert.ok(destination.closest('li')!.hasAttribute('data-drop-target'))
+  await drag.fire('drop', destination)
+  assert.equal(inPage('[data-drop-target]').length, 0)
+  await transfer([new File(['c'], 'c.txt')]).fire('drop', inPage('ul')[0])
+  await transfer([new File(['d'], 'd.txt')]).fire('drop', button('All folders')!)
   assert.deepEqual(
     calls.flatMap((op) => (op.kind === 'upload' ? [[op.folder, op.name]] : [])),
     [
-      ['Projects', 'a.txt'],
-      ['Projects', 'b.txt'],
+      ['Projects/2026', 'a.txt'],
+      ['Projects/2026', 'b.txt'],
+      ['Projects', 'c.txt'],
+      ['', 'd.txt'],
     ],
   )
-  assert.deepEqual(messages, ['2 files uploaded'])
+  assert.deepEqual(messages, ['2 files uploaded', 'File uploaded', 'File uploaded'])
+})
+
+function listedFiles() {
+  pendingFiles = Promise.resolve({
+    canWrite: true,
+    folders: ['Target'],
+    files: [
+      { ...file, folder: '', id: 'a', name: 'A.txt' },
+      { ...file, folder: '', id: 'b', name: 'B.txt' },
+      { ...file, folder: '', id: 'c', name: 'C.txt' },
+    ],
+  })
+}
+
+test('a selection moves together in List, without opening or downloading a file', async () => {
+  listedFiles()
+  await openRail()
+  await pressLabel('List')
+  await act(async () => inPage('[aria-label="Select A.txt"]')[0].click())
+  await act(async () => {
+    button('C.txt')!.dispatchEvent(new dom.MouseEvent('click', { bubbles: true, shiftKey: true }))
+  })
+  assert.match(container.textContent, /3 selected/)
+  const drag = transfer()
+
+  await drag.fire('dragstart', button('B.txt')!)
+  await drag.fire('dragover', button('Target')!)
+  assert.equal(drag.data.dropEffect, 'move')
+  await drag.fire('drop', button('Target')!)
+  assert.deepEqual(
+    changes(),
+    ['a', 'b', 'c'].map((id) => ({
+      kind: 'changeFile',
+      id,
+      folder: 'Target',
+      target: { scope: 'personal' },
+    })),
+  )
+  assert.ok(!calls.some((op) => op.kind === 'download'))
+  assert.doesNotMatch(container.textContent, /3 selected/)
+})
+
+test('a single document can be dragged in Grid and a folder cannot be dropped into itself', async () => {
+  writable = true
+  folders = true
+  await openRail()
+  const drag = transfer()
+
+  await drag.fire('dragstart', button('Projects')!)
+  await drag.fire('dragover', button('Projects')!)
+  assert.equal(drag.data.dropEffect, 'none')
+  await drag.fire('drop', button('Projects')!)
+  assert.deepEqual(changes(), [])
+  const docDrag = transfer()
+
+  await docDrag.fire('dragstart', button('Draft')!)
+  await docDrag.fire('drop', button('Projects')!)
+  assert.deepEqual(changes(), [
+    {
+      kind: 'change',
+      id: 'doc',
+      version: 2,
+      change: {
+        action: 'edit',
+        title: 'Draft',
+        folder: 'Projects',
+        template: true,
+        content: '# One',
+      },
+    },
+  ])
+})
+
+test('read-only and foreign drags never trigger a write or download', async () => {
+  await openRail()
+  assert.equal(inPage('[draggable="true"]').length, 0)
+  await transfer([new File(['a'], 'a.txt')]).fire('drop', button('Projects')!)
+  const external = transfer()
+
+  external.data.types.push('application/x-mexerica-drive')
+  await external.fire('drop', button('Projects')!)
+  assert.deepEqual(changes(), [])
+})
+
+test('the path accepts a file dragged to a parent and a canceled drag leaves no destination', async () => {
+  writable = true
+  await openRail()
+  await click('Projects')
+  await click('2026')
+  const drag = transfer()
+
+  await drag.fire('dragstart', button('Plan.pdf')!)
+  await drag.fire('dragover', button('Projects')!)
+  assert.equal(drag.data.dropEffect, 'move')
+  await drag.fire('dragend', button('Plan.pdf')!)
+  assert.equal(inPage('[data-drop-target]').length, 0)
+  await drag.fire('drop', button('Projects')!)
+  assert.deepEqual(changes(), [])
+  await drag.fire('dragstart', button('Plan.pdf')!)
+  await drag.fire('drop', button('All folders')!)
+  assert.deepEqual(changes(), [
+    { kind: 'changeFile', id: 'file', folder: '', target: { scope: 'personal' } },
+  ])
+})
+
+test('the picker moves the selection, keeping only the failed items selected', async () => {
+  listedFiles()
+  await openRail()
+  await act(async () => {
+    button('A.txt')!.dispatchEvent(new dom.MouseEvent('click', { bubbles: true, metaKey: true }))
+  })
+  await act(async () => inPage('[aria-label="Select Draft"]')[0].click())
+  assert.match(container.textContent, /2 selected/)
+  readFailure = 'drive_forbidden'
+  await click('Move')
+  const target = inPage('button').find((el) => el.textContent === 'Target')!
+
+  await act(async () => target.click())
+  await click('Move here')
+  assert.deepEqual(changes(), [
+    { kind: 'changeFile', id: 'a', folder: 'Target', target: { scope: 'personal' } },
+  ])
+  assert.equal(inPage('[aria-label="Select Draft"]')[0].getAttribute('aria-checked'), 'true')
+  assert.match(container.textContent, /1 selected/)
+  await pressLabel('Clear selection')
+  assert.doesNotMatch(container.textContent, /1 selected/)
 })
 
 test('the trash of a place lists its files with Restore', async () => {

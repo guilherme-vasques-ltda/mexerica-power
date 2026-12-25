@@ -4,17 +4,19 @@ import { BookOpen, FolderOpen, Info, LayoutTemplate, Trash2 } from 'lucide-react
 import { useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
+import { Checkbox } from '../../components/ui/checkbox'
 import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 
-import { DriveDetails } from './DriveDetails'
 import { ColumnTitles, DriveCells } from './DriveCells'
+import { DriveDetails } from './DriveDetails'
 import { libraryItems } from './listing'
 
-import type { Order, Row, View } from './listing'
+import type { StoredFile } from '../files/contract'
 import type { DriveChoice, DriveEntry } from './contract'
 import type { browse, Location, scopeOptions } from './library'
-import type { StoredFile } from '../files/contract'
+import type { Row, View } from './listing'
+import type { DriveMoves } from './useDriveMoves'
 import type { ReactNode } from 'react'
 
 type Props = {
@@ -25,7 +27,8 @@ type Props = {
   wiki: boolean
   display?: {
     view: View
-    order: Order
+    listing: Row[]
+    moves: DriveMoves
     teamId: string
     entries: DriveEntry[]
     users: DriveChoice[]
@@ -56,7 +59,8 @@ export function LibraryRows(props: Props) {
   } = props
   const [selected, select] = useState<string>()
   const trigger = useRef<HTMLButtonElement>(null)
-  const items = libraryItems(rows, location, options, userId, wiki, display?.order)
+  const moves = display?.moves
+  const items = display?.listing ?? libraryItems(rows, location, options, userId, wiki)
   const current = items.find((row) => row.key === selected)
   const grid = display?.view === 'grid'
   const columns = display?.view === 'list'
@@ -99,10 +103,15 @@ export function LibraryRows(props: Props) {
           {items.map((row) => {
             const { file, doc, label } = row
             const active = current === row
+            const checked = moves?.selected.includes(row.key)
+            const destination =
+              !file &&
+              !doc &&
+              moves?.destination(row.folder ? `${row.folder}/${row.name}` : row.name)
             const click = open(row)
-            const busy = !!file && downloading !== undefined
-            const downloadingThis = !!file && downloading === file.id
-            const download = !!file && !!onDownload
+            const busy = Boolean(file) && downloading !== undefined
+            const downloadingThis = file !== undefined && downloading === file.id
+            const download = Boolean(file) && Boolean(onDownload)
             const actions = file
               ? props.fileActions?.(file)
               : doc
@@ -127,16 +136,43 @@ export function LibraryRows(props: Props) {
             return (
               <li
                 key={row.key}
-                data-current={active || undefined}
+                {...destination}
+                data-current={active || checked || undefined}
+                data-selecting={Boolean(moves?.selected.length) || undefined}
                 className={clsx(
                   'group relative min-w-0 rounded-xl',
-                  grid ? 'pb-2' : 'flex flex-wrap items-center gap-x-3 pe-3 hover:bg-state-hover',
-                  active && 'bg-state-selected',
+                  grid ? 'pb-2' : 'flex flex-wrap items-center gap-x-3 pe-3',
+                  !grid && !checked && !active && 'hover:bg-state-hover',
+                  (active || checked) && 'bg-state-selected',
+                  'data-[drop-target]:ring-2 data-[drop-target]:ring-line-focus data-[drop-target]:bg-state-selected',
                 )}
               >
+                {moves?.selectable(row.key) && (
+                  <span
+                    className={clsx(
+                      'z-10 flex shrink-0 items-center justify-center',
+                      grid ? 'absolute start-3 top-3' : 'ms-3 -me-3',
+                      !moves.selected.length &&
+                        'opacity-0 group-hover:opacity-100 focus-within:opacity-100',
+                    )}
+                  >
+                    <Checkbox
+                      aria-label={t('Select {name}', { name: label })}
+                      checked={Boolean(checked)}
+                      disabled={moves.pending}
+                      onCheckedChange={(_, details) =>
+                        moves.toggle(
+                          row.key,
+                          'shiftKey' in details.event && Boolean(details.event.shiftKey),
+                        )
+                      }
+                    />
+                  </span>
+                )}
                 {click || download ? (
                   <button
                     type="button"
+                    {...moves?.source(row.key)}
                     className={clsx(
                       itemClass,
                       'rounded-xl focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-line-focus enabled:cursor-pointer disabled:opacity-60',
@@ -194,6 +230,7 @@ export function LibraryRows(props: Props) {
       {current && display && (
         <DriveDetails
           row={current}
+          destination={moves?.destination}
           userId={userId}
           teamId={display.teamId}
           location={location}
@@ -201,7 +238,7 @@ export function LibraryRows(props: Props) {
           users={display.users}
           onClose={close}
           onOpen={open(current)}
-          busy={!!current.file && downloading !== undefined}
+          busy={Boolean(current.file) && downloading !== undefined}
         />
       )}
     </div>

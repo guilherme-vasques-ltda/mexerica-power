@@ -14,8 +14,10 @@ import { useDriveFiles } from './useDriveLibrary'
 import type { DriveChoice, DriveEntry } from './contract'
 import type { Location } from './library'
 import type { Row } from './listing'
+import type { DriveMoves } from './useDriveMoves'
 
 type Props = {
+  destination?: DriveMoves['destination']
   row: Row
   teamId: string
   userId: string
@@ -80,6 +82,7 @@ function FolderPreview({ row, teamId, userId, location, entries }: Props) {
 export function DriveDetails(props: Props) {
   const { row, onClose, onOpen, busy } = props
   const { doc, file } = row
+  const path = row.folder ? `${row.folder}/${row.name}` : row.name
   const updated = rowDate(row)
   const owner =
     doc &&
@@ -107,9 +110,10 @@ export function DriveDetails(props: Props) {
   return (
     <aside
       ref={panel}
+      {...(!file && !doc && props.destination?.(path))}
       tabIndex={-1}
       aria-label={t('Details of {name}', { name: row.label })}
-      className="order-first flex w-full min-w-0 flex-col gap-4 self-start outline-none rounded-xl bg-surface-panel p-4 focus-visible:ring-2 focus-visible:ring-line-focus @3xl:sticky @3xl:top-3 @3xl:order-last @3xl:w-72 @3xl:shrink-0"
+      className="data-[drop-target]:ring-2 data-[drop-target]:ring-line-focus order-first flex w-full min-w-0 flex-col gap-4 self-start outline-none rounded-xl bg-surface-panel p-4 focus-visible:ring-2 focus-visible:ring-line-focus @3xl:sticky @3xl:top-3 @3xl:order-last @3xl:w-72 @3xl:shrink-0"
     >
       <div className="flex items-center justify-between">
         <h2 className="text-[15px] font-semibold">{t('Details')}</h2>

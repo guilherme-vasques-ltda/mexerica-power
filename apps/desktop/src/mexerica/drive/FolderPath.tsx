@@ -6,7 +6,10 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { folderLabel } from '../files/labels'
 
+import type { DriveMoves } from './useDriveMoves'
+
 type Props = {
+  destination?: DriveMoves['destination']
   folder: string
   bot?: boolean
   browseOnly?: boolean
@@ -16,8 +19,19 @@ type Props = {
 }
 
 /** The open folder's path, each level above it a way back. */
-export function FolderPath({ folder, bot, browseOnly, prominent, rootLabel, onFolder }: Props) {
+export function FolderPath({
+  destination,
+  folder,
+  bot,
+  browseOnly,
+  prominent,
+  rootLabel,
+  onFolder,
+}: Props) {
   const path = folder ? folder.split('/') : []
+  const parent = path.slice(0, -1).join('/')
+  const highlight =
+    'data-[drop-target]:bg-state-selected data-[drop-target]:ring-2 data-[drop-target]:ring-line-focus'
   const crumbs = [
     { label: rootLabel ?? t('All folders'), folder: '' },
     ...path.map((name, index) => ({
@@ -41,7 +55,13 @@ export function FolderPath({ folder, bot, browseOnly, prominent, rootLabel, onFo
       className={clsx('flex min-w-0 flex-wrap items-center gap-1', !prominent && 'mt-3')}
     >
       {browseOnly && folder && (
-        <Button size="xs" variant="ghost" onClick={() => onFolder(path.slice(0, -1).join('/'))}>
+        <Button
+          {...destination?.(parent)}
+          className={highlight}
+          size="xs"
+          variant="ghost"
+          onClick={() => onFolder(parent)}
+        >
           {prominent && <ArrowLeft className="size-4 rtl:rotate-180" />}
           {t('Back')}
         </Button>
@@ -66,7 +86,8 @@ export function FolderPath({ folder, bot, browseOnly, prominent, rootLabel, onFo
           ) : (
             <Button
               size="xs"
-              className="max-w-full truncate"
+              {...destination?.(crumb.folder)}
+              className={clsx('max-w-full truncate', highlight)}
               variant="ghost"
               onClick={() => onFolder(crumb.folder)}
             >

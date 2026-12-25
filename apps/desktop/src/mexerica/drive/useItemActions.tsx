@@ -15,11 +15,11 @@ import { itemErrorOf } from './items'
 import { canHoldFolders } from './library'
 import { useDriveFolders } from './useDriveEnabled'
 
+import type { StoredFile } from '../files/contract'
 import type { DriveEntry } from './contract'
 import type { ItemDialog } from './ItemDialogs'
 import type { DriveItem } from './items'
 import type { Location } from './library'
-import type { StoredFile } from '../files/contract'
 
 type Options = {
   teamId: string
@@ -81,6 +81,7 @@ export function useItemActions({
   }
 
   return {
+    refresh,
     onNewFolder:
       changesFolders && target ? () => setDialog({ action: 'create', target, folder }) : undefined,
     rows: {

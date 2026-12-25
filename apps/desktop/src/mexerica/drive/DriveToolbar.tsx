@@ -1,17 +1,31 @@
-import { ArrowDown, ArrowUp, ChevronDown, LayoutGrid, List, RefreshCw } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  FolderInput,
+  LayoutGrid,
+  List,
+  RefreshCw,
+  X,
+} from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/menu'
 import { t } from '../../i18n'
+import { DriveFolderPicker } from '../projects/DriveFolderPicker'
 
 import { FolderPath } from './FolderPath'
 import { itemCount } from './listing'
 
 import type { Location } from './library'
 import type { Order, View } from './listing'
+import type { DriveMoves } from './useDriveMoves'
 
 type Props = {
+  teamId: string
+  userId: string
+  moves: DriveMoves
   location: Location
   count?: number
   hasDates: boolean
@@ -32,6 +46,9 @@ const orders = [
 ] as const
 
 export function DriveToolbar({
+  teamId,
+  userId,
+  moves,
   location,
   count,
   hasDates,
@@ -43,6 +60,7 @@ export function DriveToolbar({
   onView,
   onOrder,
 }: Props) {
+  const selected = moves.selected.length
   const label = order === 'modified' ? t('Last modified') : order === 'size' ? t('Size') : t('Name')
   const Direction = order === 'name' ? ArrowUp : ArrowDown
 
@@ -50,6 +68,7 @@ export function DriveToolbar({
     <div className="mb-3 mt-6 flex flex-wrap items-center justify-between gap-2">
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <FolderPath
+          destination={moves.destination}
           browseOnly
           prominent
           rootLabel={location.category === 'trash' ? t('Trash') : undefined}
@@ -57,14 +76,43 @@ export function DriveToolbar({
           bot={location.target?.scope === 'bot'}
           onFolder={(folder) => onLocation({ ...location, folder, search: '' })}
         />
-        {count !== undefined && (
+        {count !== undefined && !selected && !moves.pending && (
           <span className="text-xs text-tertiary" role="status">
             {itemCount(count)}
           </span>
         )}
       </div>
       <div className="ms-auto flex flex-wrap items-center gap-2">
-        <IconButton label={t('Refresh')} icon={<RefreshCw />} onClick={onRefresh} />
+        {moves.pending ? (
+          <span role="status" className="text-secondary">
+            {t('Moving…')}
+          </span>
+        ) : selected ? (
+          <div className="flex items-center gap-2 rounded-lg bg-state-selected ps-3 pe-1 py-1">
+            <span role="status" className="font-semibold">
+              {selected === 1 ? t('1 selected') : t('{count} selected', { count: selected })}
+            </span>
+            <Button size="sm" onClick={() => moves.setPicking(true)}>
+              <FolderInput className="size-4" />
+              {t('Move')}
+            </Button>
+            <IconButton label={t('Clear selection')} icon={<X />} onClick={moves.clear} />
+            {moves.picking && location.target && (
+              <DriveFolderPicker
+                teamId={teamId}
+                userId={userId}
+                target={location.target}
+                title={t('Move')}
+                confirmLabel={t('Move here')}
+                accepts={moves.accepts}
+                onChoose={moves.move}
+                onClose={() => moves.setPicking(false)}
+              />
+            )}
+          </div>
+        ) : (
+          <IconButton label={t('Refresh')} icon={<RefreshCw />} onClick={onRefresh} />
+        )}
         <Menu>
           <MenuTrigger
             render={<Button variant="ghost" size="sm" />}
