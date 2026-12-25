@@ -35,9 +35,6 @@ export function createSlackReplyToolContext(args: {
   // Lifted from the inbound Slack event; required so slack_search's bot-token
   // assistant.search.context calls carry an action_token.
   actionToken?: string
-  // Sender of the triggering message; surfaces in the system prompt so the
-  // model can @-mention them (transcripts carry display names, not ids).
-  sender?: { slackUserId: string; displayName?: string | null }
   // Puts fetched files where the agent can open them and returns their paths.
   // Without it, slack_channel_history cannot hand over a message's files.
   placeFiles?: (files: InboundFile[]) => Promise<string[]>
@@ -90,7 +87,6 @@ export function createSlackReplyToolContext(args: {
         query: input.query,
         actionToken: args.actionToken,
         contextChannelId: args.contextChannelId,
-        contentTypes: ['messages'],
         limit,
       })
       const messages = response.results?.messages ?? []
@@ -166,6 +162,5 @@ export function createSlackReplyToolContext(args: {
     },
     react,
     search: SLACK_SEARCH_ENABLED ? search : undefined,
-    sender: args.sender,
   }
 }

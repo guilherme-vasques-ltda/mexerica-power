@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="connectors_browser_failed">Il browser non si è aperto. Aggiorna i Connectors prima di riprovare.</string>
-    <string name="connectors_select_team">Seleziona un team per vedere i Connectors.</string>
+    <string name="connectors_browser_failed">Il browser non si è aperto. Aggiorna i connettori prima di riprovare.</string>
+    <string name="connectors_select_team">Seleziona un team per vedere i connettori.</string>
     <string name="connectors_waiting_authorization">In attesa dell’autorizzazione di %1$s.</string>
     <string name="connectors_browser_return_note">Tornare dal browser non conferma una connessione.</string>
     <string name="connectors_cancel_authorization">Annulla autorizzazione</string>
-    <string name="connectors_load_failed">Impossibile caricare i Connectors.</string>
+    <string name="connectors_load_failed">Impossibile caricare i connettori.</string>
     <string name="connectors_retry">Riprova</string>
-    <string name="connectors_empty_title">Nessun Connector</string>
+    <string name="connectors_empty_title">Nessun connettore</string>
     <string name="connectors_empty_body_admin">Collega un account cloud o un’integrazione per far lavorare l’IA al suo interno.</string>
     <string name="connectors_empty_body_member">Un amministratore del team può collegare account cloud e integrazioni.</string>
     <string name="connectors_add">Aggiungi connettore</string>
-    <string name="connectors_copy_id">Copia ID Connector</string>
+    <string name="connectors_copy_id">Copia ID connettore</string>
     <string name="connectors_search">Cerca connettori</string>
-    <string name="connectors_clear_search">Cancella ricerca Connectors</string>
-    <string name="connectors_none_found">Nessun Connector trovato</string>
+    <string name="connectors_clear_search">Cancella ricerca connettori</string>
+    <string name="connectors_none_found">Nessun connettore trovato</string>
     <string name="connectors_field_optional">%1$s (opzionale)</string>
     <string name="connectors_connecting">Connessione…</string>
     <string name="connectors_connect">Connettiti</string>
@@ -62,7 +62,7 @@
     <string name="connectors_error_need_token_or_login">Fornisci un token oppure nome utente e password.</string>
     <string name="connectors_personal_title">Le mie connessioni</string>
     <string name="connectors_shared_title">Condiviso con la squadra</string>
-    <string name="connectors_personal_intro">Collega i tuoi account in modo che i tuoi Bots e i lavori agiscano come te.</string>
+    <string name="connectors_personal_intro">Collega i tuoi account in modo che i tuoi Bot e i lavori agiscano come te.</string>
     <string name="connectors_personal_summary_github">Commit, PR e commenti scritti da te.</string>
     <string name="connectors_personal_summary_linear">Problemi e commenti scritti da te.</string>
     <string name="connectors_personal_summary_gmail">Leggi, redige e invia la tua posta.</string>
@@ -81,8 +81,8 @@
     <string name="connectors_personal_disconnect_failed">Impossibile scollegare %1$s</string>
     <string name="connectors_personal_google_client">Richiede un client Google OAuth nelle impostazioni del team.</string>
     <string name="connectors_personal_disconnect_account">%1$s è scollegato e la sua autorizzazione è revocata dal fornitore. Gli altri account restano collegati. Bot e lavori che usavano %1$s potrebbero dover scegliere un altro account.</string>
-    <string name="connectors_personal_disconnect_google">I tuoi Bots e i tuoi lavori non avranno più accesso. Google revoca la concessione una volta che né Gmail né Google Drive sono connessi.</string>
-    <string name="connectors_personal_disconnect_neutral">%1$s è disconnesso. Bots e i lavori che lo utilizzavano perdono l\'accesso.</string>
+    <string name="connectors_personal_disconnect_google">I tuoi Bot e i tuoi lavori non avranno più accesso. Google revoca la concessione una volta che né Gmail né Google Drive sono connessi.</string>
+    <string name="connectors_personal_disconnect_neutral">%1$s è disconnesso. I Bot e i lavori che lo utilizzavano perdono l\'accesso.</string>
     <string name="connectors_category_all">Tutto</string>
     <string name="connectors_status_connected">Connesso</string>
     <string name="connectors_available_title">Disponibile</string>

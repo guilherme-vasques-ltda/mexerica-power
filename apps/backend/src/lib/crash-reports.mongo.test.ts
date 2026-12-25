@@ -35,7 +35,6 @@ test.skipIf(!uri)(
         sizeBytes?: number
         platform?: string
       }>('desktop_crash_report_metadata')
-      const legacy = database.collection<{ _id: string; receivedAt: Date }>('legacy_fixture')
       const oldReceipt = new Date(Date.now() - (7 * day + 60) * 1000)
 
       expect(await reports.indexes()).toContainEqual(
@@ -48,7 +47,6 @@ test.skipIf(!uri)(
         platform: 'linux',
       })
 
-      await legacy.insertOne({ _id: 'legacy', receivedAt: oldReceipt })
       await reports.insertMany([
         { _id: 'expired', receivedAt: oldReceipt },
         { _id: 'still-valid', receivedAt: new Date(Date.now() - (7 * day - 300) * 1000) },
@@ -59,7 +57,6 @@ test.skipIf(!uri)(
         await Bun.sleep(250)
       }
       expect(new Set(await reports.distinct('_id'))).toEqual(new Set([fresh.id, 'still-valid']))
-      expect(await legacy.countDocuments({ _id: 'legacy' })).toBe(1)
     } finally {
       Object.assign(store, savedConfig)
       await database.dropDatabase()

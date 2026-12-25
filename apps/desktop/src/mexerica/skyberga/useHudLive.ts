@@ -20,6 +20,7 @@ import {
   liveQuestion,
   liveView,
 } from './live-view.ts'
+import { useLiveCap } from './useLiveCap.ts'
 import { useLiveCaptions } from './useLiveCaptions.ts'
 import { useSkybergaLive } from './useSkybergaLive.ts'
 
@@ -50,6 +51,8 @@ export type HudLive = {
   entry: { on: boolean; disabled: boolean; title: string }
   /** The question open before Live turns on: what goes live, and to whom. */
   question: string | null
+  /** Close to the cap: whether this session may spend a step more. Null once answered. */
+  capQuestion: string | null
   voiceConnectionQuestion: boolean
   preparingVoiceConnection: boolean
   setup: LiveSetup | null
@@ -67,6 +70,8 @@ export type HudLive = {
   resume: 'yes' | 'wait' | 'settings'
   onEntry: () => void
   onAnswer: (accepted: boolean) => void
+  /** No keeps the cap as it is, and Live pauses when it gets there. */
+  onCap: (accepted: boolean) => void
   onMic: () => void
   onInterrupt: (cause: Extract<LiveBargeInCause, 'manual' | 'escape'>) => void
   onAction: (action: LiveAction) => void
@@ -172,13 +177,15 @@ export function useHudLive(options: {
     view.phase === 'listening' || view.phase === 'speaking',
   )
 
-  if (asked !== null && kept === null) setAsked(null)
-  if (!feed) return undefined
-
   const send = (command: Ask) => {
     if (scope)
       void live.send({ sessionId: scope.sessionId, generation: scope.generation, ...command })
   }
+  const cap = useLiveCap(view, scope?.sessionId, send)
+
+  if (asked !== null && kept === null) setAsked(null)
+  if (!feed) return undefined
+
   const end = () => {
     setAsked(null)
     send({ type: 'stopLive' })
@@ -219,6 +226,7 @@ export function useHudLive(options: {
             .filter(Boolean)
             .join(' ')
         : null,
+    capQuestion: cap.question,
     voiceConnectionQuestion,
     preparingVoiceConnection,
     setup,
@@ -253,6 +261,7 @@ export function useHudLive(options: {
         })
       else send({ type: 'startLive', config })
     },
+    onCap: (accepted) => (accepted ? cap.raise() : cap.keep()),
     onMic: () => {
       if (view.micButton) send({ type: view.micButton === 'mute' ? 'muteMic' : 'unmuteMic' })
     },
@@ -262,6 +271,7 @@ export function useHudLive(options: {
     },
     onAction: (action) => {
       if (action === 'end') end()
+      else if (action === 'raiseCap') cap.raise()
       else if (action === 'openSettings') options.onOpenSettings()
       else if (action === 'openScreenSettings') feed?.openScreenSettings()
       else if (action === 'unmute' || action === 'continue') {

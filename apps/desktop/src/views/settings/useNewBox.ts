@@ -83,7 +83,10 @@ export function useNewBox({
     return rental.submit(
       () => api.boxCreate(...request),
       onCreated,
-      (error) => toast.apiError(t('Could not create computer'), error),
+      (error) =>
+        toast.apiError(t('Could not create computer'), error, {
+          fallback: t('Check your connection and try again.'),
+        }),
       !account.accountId,
     )
   }

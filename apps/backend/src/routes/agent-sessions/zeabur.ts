@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 
 import type { AgentZeaburVars } from '@/routes/agent-sessions/shared'
-import type { Context, MiddlewareHandler } from 'hono'
+import type { Context } from 'hono'
 
 import { agentSubjectId } from '@/lib/agents/identity'
 import { canMintCredentials } from '@/lib/byos/credential-role'
@@ -9,12 +9,12 @@ import { decryptZeaburToken } from '@/lib/byos/secrets'
 import { listZeaburProjects, listZeaburServers } from '@/lib/byos/zeabur'
 import { AppError } from '@/lib/errors'
 import { requireZeaburProvider } from '@/middleware/auth'
-import { agentPrincipals, getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
+import { agentPrincipals, requireSelectedBinding } from '@/routes/agent-sessions/shared'
 
 export const zeaburScoped = new Hono<{ Variables: AgentZeaburVars }>()
 
 zeaburScoped.use('*', requireZeaburProvider())
-zeaburScoped.use('*', requireSelectedZeaburAgentCredential())
+zeaburScoped.use('*', requireSelectedBinding('zeaburId', 'Zeabur provider'))
 
 // Credential use is editor-level; connector management remains administrator-only.
 zeaburScoped.get('/credentials', async (c) => {
@@ -55,31 +55,3 @@ zeaburScoped.get('/servers', async (c) => {
 
   return c.json({ servers })
 })
-
-function requireSelectedZeaburAgentCredential(): MiddlewareHandler<{ Variables: AgentZeaburVars }> {
-  return async (c, next) => {
-    const agent = c.get('agent')
-    const teamId = c.get('teamId')
-    const credentialAccess = await getAgentCredentialAccess(agent, teamId)
-    const selectedZeaburIds = credentialAccess.zeaburIds
-
-    if (selectedZeaburIds.length === 0) {
-      throw new AppError(
-        403,
-        'zeabur_provider_agent_access_denied',
-        'This agent session has no selected Zeabur providers',
-      )
-    }
-
-    const zeaburId = c.get('zeaburId')
-
-    if (!selectedZeaburIds.includes(zeaburId)) {
-      throw new AppError(
-        403,
-        'zeabur_provider_agent_access_denied',
-        'This Zeabur provider is not enabled for this agent session',
-      )
-    }
-    await next()
-  }
-}

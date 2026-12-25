@@ -18,7 +18,7 @@ import type { DiscoverableTeam, TeamInvitation } from '../types'
 /** Deferred-commit mode (onboarding's pick screen): cards only toggle a
  *  selection and the caller joins everything at once on Continue, so a click
  *  never does anything irreversible. Omit for immediate mode (takeover,
- *  sidebar), where Accept/Reject/Join act on click. */
+ *  sidebar), where Accept/Reject act on click. */
 type InvitationSelection = {
   invitationIds: ReadonlySet<string>
   teamIds: ReadonlySet<string>
@@ -38,7 +38,6 @@ type InvitationListProps = {
   joiningTeamId?: string | null
   onAcceptInvitation?: (invitationId: string) => void
   onRejectInvitation?: (invitationId: string) => void
-  onJoinDiscoverableTeam?: (team: DiscoverableTeam) => void
   selection?: InvitationSelection
   /** Card surface: 'stage' is the onboarding panel's frosted 2xl card;
    *  'modal' matches the tighter card idiom used inside Modal/popover
@@ -96,7 +95,6 @@ export function InvitationList({
   joiningTeamId = null,
   onAcceptInvitation,
   onRejectInvitation,
-  onJoinDiscoverableTeam,
   selection,
   variant = 'stage',
 }: InvitationListProps) {
@@ -205,18 +203,7 @@ export function InvitationList({
                 disabled={busy}
                 onToggle={() => selection.onToggleTeam(team)}
               />
-            ) : (
-              <Button
-                size="sm"
-                className="titlebar-no-drag"
-                type="button"
-                disabled={busy}
-                onClick={() => onJoinDiscoverableTeam?.(team)}
-              >
-                {joiningTeamId === team.id && <Loader2 className="h-3 w-3 animate-spin" />}
-                {t('Join')}
-              </Button>
-            )}
+            ) : null}
           </div>
         )
       })}

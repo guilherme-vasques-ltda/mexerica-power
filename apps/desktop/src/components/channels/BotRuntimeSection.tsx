@@ -111,7 +111,6 @@ export function BotRuntimeSection({
             bot={bot}
             runtimeId={runtimeId}
             owned={owned}
-            returnRuntimeId={listed?.engineReturnRuntimeId}
             embeddedBot={provider === 'mexerica-engine'}
             disabled={runtime?.selectDisabled || model.saving}
             model={model.data?.options.find((option) => option.kind === 'model')?.currentValue}

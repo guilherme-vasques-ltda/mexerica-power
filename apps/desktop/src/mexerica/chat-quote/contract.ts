@@ -3,8 +3,6 @@ import type { AgentMessageReply } from '../../api/mention-types.ts'
 
 export const MAX_QUOTE_TEXT_CHARS = 500
 
-export type ChannelReplyPayload = string | { messageId: string; text?: string }
-
 export type ComposerQuote = AgentMessageReply & { excerpt?: boolean }
 
 export type QuoteSelectionTarget = {
@@ -16,8 +14,8 @@ export type QuoteSelectionTarget = {
 // eslint-disable-next-line no-control-regex -- intentionally stripping ASCII control bytes
 const CONTROL_CHARS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g
 
-/** Normalizes selected message text and bounds it to `maxChars` codepoints. */
-export function sanitizeQuoteSelectionText(raw: string, maxChars = MAX_QUOTE_TEXT_CHARS): string {
+/** Normalizes selected message text and bounds it to `MAX_QUOTE_TEXT_CHARS` codepoints. */
+export function sanitizeQuoteSelectionText(raw: string): string {
   const cleaned = raw
     .replace(CONTROL_CHARS_RE, '')
     .replace(/\r\n?/g, '\n')
@@ -30,11 +28,10 @@ export function sanitizeQuoteSelectionText(raw: string, maxChars = MAX_QUOTE_TEX
   if (!cleaned) return ''
   const codepoints = Array.from(cleaned)
 
-  if (codepoints.length <= maxChars) return cleaned
-  if (maxChars <= 1) return codepoints.slice(0, maxChars).join('')
+  if (codepoints.length <= MAX_QUOTE_TEXT_CHARS) return cleaned
 
   return `${codepoints
-    .slice(0, maxChars - 1)
+    .slice(0, MAX_QUOTE_TEXT_CHARS - 1)
     .join('')
     .trimEnd()}…`
 }

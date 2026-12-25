@@ -5,6 +5,7 @@ import test from 'node:test'
 
 import { isLiveShortcut, LIVE_BLOCKED, LIVE_KEYS } from './live-keys.ts'
 import { isQuickShortcut, QUICK_SHORTCUTS } from './quick-input.ts'
+import { DRAFT_SHORTCUTS } from './work-step.ts'
 
 const swift = readFileSync(
   new URL('../../../../local-runtime/skyberga-executor.swift', import.meta.url),
@@ -95,4 +96,12 @@ test('the Swift executor allows exactly the same Live keys and blocked combos as
   ].map((match) => [...match[1].matchAll(/"([^"]+)"/g)].map((part) => part[1]).sort())
 
   assert.deepEqual(blocked.sort(), LIVE_BLOCKED.map((combo) => [...combo].sort()).sort())
+})
+
+test('the executor and the step agree on which shortcuts can check a draft', () => {
+  const block = swiftBlock('static let draftShortcuts: Set<String> = [')
+  const keys = [...block.matchAll(/"([^"\n]+)"/g)].map((match) => match[1])
+
+  assert.deepEqual(keys.sort(), [...DRAFT_SHORTCUTS].sort())
+  assert.ok(keys.every(isLiveShortcut))
 })

@@ -32,6 +32,8 @@ export const stepsToolDefinition = {
     'left lists steps not performed. On failure check screen and correct only the failed step ' +
     'before continuing with what remains. Do not repeat a completed step. ' +
     'not_found for a field: nothing was typed there. Use the matching name and role from screen. ' +
+    'app_unsure: an app has that name, but the computer cannot tell for sure which one it is. Never ' +
+    'say it is not installed. Ask the person to open it, then go on from screen. ' +
     'already_handled: a send, permanent deletion or save was already attempted in this request. ' +
     'Use the earlier evidence, never this refusal, to say what happened. Do not try it again. ' +
     'uncertain: it may have happened; read the screen but do not repeat it. ' +
@@ -151,7 +153,7 @@ export async function handleSkybergaSteps(params: Params) {
   const { device, work, steps = [], ...rest } = raw
   const turnId = ctx.turnKey
 
-  if (!enabled() || !turnId || (ctx.turnOrigin && ctx.turnOrigin !== 'user'))
+  if (!enabled() || !turnId || ctx.turnOrigin !== 'user' || ctx.turnHuman !== true)
     return toolError('policy_denied')
   if (
     Object.keys(rest).length > 0 ||

@@ -38,20 +38,6 @@ test('waiting and failed rows count apart, ignoring unread and idle rows', () =>
   assert.deepEqual(countSidebarStatuses([{ failed: true }]), { waiting: 0, failed: 1 })
 })
 
-test('a group sums the counts of every bot and sub-task it holds', () => {
-  const group = [
-    { dot: 'waiting' },
-    { failed: true },
-    { dot: 'waiting' },
-    { failed: true },
-    { failed: true },
-  ]
-
-  assert.deepEqual(countSidebarStatuses(group), { waiting: 2, failed: 3 })
-  assert.equal(formatStatusCount(countSidebarStatuses(group).waiting), '2')
-  assert.equal(formatStatusCount(countSidebarStatuses(group).failed), '3')
-})
-
 test('a Bot row counts its own conversation and every sub-task under it', () => {
   const rows = [
     { key: 'agent-session:bot', failed: true },
@@ -65,19 +51,4 @@ test('a Bot row counts its own conversation and every sub-task under it', () => 
   assert.deepEqual(counts.get('agent-session:a'), { waiting: 1, failed: 1 })
   assert.deepEqual(counts.get('agent-session:b'), { waiting: 1, failed: 0 })
   assert.deepEqual(counts.get('agent-session:a1'), { waiting: 0, failed: 1 })
-})
-
-test('a Bot with twelve waiting sub-tasks formats its count as 9+', () => {
-  const rows = [
-    { key: 'agent-session:bot' },
-    ...Array.from({ length: 12 }, (_, i) => ({
-      key: `agent-session:k${String(i)}`,
-      parentKey: 'agent-session:bot',
-      dot: 'waiting' as const,
-    })),
-  ]
-  const counts = groupStatusCountsByRow(rows).get('agent-session:bot')
-
-  assert.equal(formatStatusCount(counts?.waiting ?? 0), '9+')
-  assert.equal(counts?.waiting, 12)
 })

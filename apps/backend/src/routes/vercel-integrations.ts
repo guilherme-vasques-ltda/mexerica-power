@@ -20,12 +20,11 @@ import {
   requireTeamRole,
   requireVercelIntegration,
 } from '@/middleware/auth'
+import { emptyTeamByosBindings, vercelPendingOAuth, teamByosBindings } from '@/models'
 import {
-  connectorOAuthReady,
-  emptyTeamByosBindings,
-  vercelPendingOAuth,
-  teamByosBindings,
-} from '@/models'
+  composioIntegrationView,
+  registerComposioOAuthCancel,
+} from '@/routes/connector-oauth-shared'
 
 import type { VercelIntegrationVariables, TeamAuthVariables } from '@/middleware/auth'
 import type { BindingAccess, VercelIntegrationBinding } from '@/models'
@@ -37,17 +36,6 @@ export const vercelIntegrationsRoutes = new Hono<{ Variables: TeamAuthVariables 
 // Vercel only through the read-only tool proxy in routes/agent-sessions/vercel.ts.
 // No token is ever handed out.
 
-export function publicView(binding: VercelIntegrationBinding) {
-  return {
-    id: binding.id.toHexString(),
-    label: binding.label,
-    handle: binding.handle,
-    email: binding.email,
-    authorizedBy: binding.authorizedBy,
-    createdAt: binding.createdAt,
-  }
-}
-
 vercelIntegrationsRoutes.get('/', async (c) => {
   if (!isMexericaConnectorAvailable('vercel')) return c.json({ integrations: [] })
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
@@ -56,7 +44,7 @@ vercelIntegrationsRoutes.get('/', async (c) => {
     { projection: { vercelIntegrations: 1 } },
   )
 
-  return c.json({ integrations: (doc?.vercelIntegrations ?? []).map(publicView) })
+  return c.json({ integrations: (doc?.vercelIntegrations ?? []).map(composioIntegrationView) })
 })
 
 vercelIntegrationsRoutes.post('/start-oauth', requireTeamRole('ADMINISTRATOR'), async (c) => {
@@ -91,35 +79,13 @@ vercelIntegrationsRoutes.post('/start-oauth', requireTeamRole('ADMINISTRATOR'), 
   return c.json({ state, authorizeUrl: link.authorizeUrl, expiresAt: expiresAt.toISOString() })
 })
 
-vercelIntegrationsRoutes.delete(
-  '/start-oauth/:state',
-  requireTeamRole('ADMINISTRATOR'),
-  async (c) => {
-    const owner = {
-      _id: c.req.param('state'),
-      teamId: parseObjectId(c.get('teamId'), 'teamId'),
-      requesterUserId: c.get('userId'),
-    }
-    const pending = await vercelPendingOAuth().findOneAndDelete(owner)
-    // Once the browser step ran, the grant waits as a staged record instead. A
-    // cancel or timeout must discard that too, or its Composio connection stays
-    // behind holding a live Vercel grant that no binding lists or disconnects.
-    const staged = pending
-      ? null
-      : await connectorOAuthReady().findOneAndDelete({ ...owner, provider: 'vercel' })
-    const accountId = pending?.composioAccountId ?? staged?.binding.composioAccountId
-
-    if (typeof accountId === 'string') await deleteComposioAccount(accountId)
-
-    return c.body(null, 204)
-  },
-)
+registerComposioOAuthCancel(vercelIntegrationsRoutes, 'vercel', () => vercelPendingOAuth())
 
 const integrationScoped = new Hono<{ Variables: VercelIntegrationVariables }>()
 
 integrationScoped.use('*', requireVercelIntegration())
 registerBindingAccessRoutes(integrationScoped, 'vercelIntegrations', (c) => c.get('vercelBinding'))
-integrationScoped.get('/', (c) => c.json(publicView(c.get('vercelBinding'))))
+integrationScoped.get('/', (c) => c.json(composioIntegrationView(c.get('vercelBinding'))))
 integrationScoped.delete(
   '/',
   requireTeamRole('ADMINISTRATOR'),

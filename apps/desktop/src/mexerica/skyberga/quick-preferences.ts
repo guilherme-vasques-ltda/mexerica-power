@@ -42,19 +42,6 @@ export const DEFAULT_QUICK_SETTINGS = Object.freeze({
   voiceLocal: true,
 })
 
-export const QUICK_BOOLEAN_FIELDS = [
-  'enabled',
-  'ink',
-  'instant',
-  'instantInShow',
-  'voiceLocalOnly',
-  'voiceLocal',
-  'voiceContinuous',
-  'verify',
-  'verifyRetryOnce',
-  'flow',
-] as const
-
 export const QUICK_CHILD_BOOLEAN_FIELDS = [
   'ink',
   'instant',
@@ -66,6 +53,8 @@ export const QUICK_CHILD_BOOLEAN_FIELDS = [
   'verifyRetryOnce',
   'flow',
 ] as const
+
+export const QUICK_BOOLEAN_FIELDS = ['enabled', ...QUICK_CHILD_BOOLEAN_FIELDS] as const
 
 export const QUICK_FIELDS = [...QUICK_BOOLEAN_FIELDS, 'wakeWord'] as const
 
@@ -91,28 +80,9 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 /** Reads a complete or partial Quick settings object. Returns null when any field is invalid. */
 export function readQuickSettings(value: unknown): SkybergaQuickSettings | null {
   if (!isPlainRecord(value)) return null
-  const keys = Reflect.ownKeys(value)
+  if (Reflect.ownKeys(value).length > 0 && !isQuickPatch(value)) return null
 
-  if (
-    !keys.every(
-      (key) => typeof key === 'string' && (QUICK_FIELDS as readonly string[]).includes(key),
-    )
-  )
-    return null
-
-  const out: SkybergaQuickSettings = { ...DEFAULT_QUICK_SETTINGS }
-
-  for (const field of QUICK_BOOLEAN_FIELDS) {
-    if (!Object.hasOwn(value, field)) continue
-    if (typeof value[field] !== 'boolean') return null
-    out[field] = value[field]
-  }
-  if (Object.hasOwn(value, 'wakeWord')) {
-    if (!isWakeWord(value.wakeWord)) return null
-    out.wakeWord = value.wakeWord
-  }
-
-  return out
+  return { ...DEFAULT_QUICK_SETTINGS, ...value }
 }
 
 export function isQuickPatch(value: unknown): value is SkybergaQuickPatch {

@@ -43,7 +43,6 @@ function tab(messages: Message[]): Tab {
     streamId: 'run-2',
     streamStartedAt: null,
     error: null,
-    autoResumeAttempts: 0,
     historyBaseIndex: 0,
     credentialAccess,
     readOnly: false,

@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto'
+import { withRateLimitRetry } from './rate-limit-retry'
 
 import type { TencentSite } from './types'
 
@@ -65,23 +65,5 @@ export function isTencentRateLimit(e: unknown): boolean {
  * making the list flicker to empty. Backs off a little between attempts. Shared
  * by the TKE and CVM region sweeps.
  */
-export async function withTencentRateLimitRetry<T>(fn: () => Promise<T>, attempts = 6): Promise<T> {
-  let lastErr: unknown
-
-  for (let i = 0; i < attempts; i++) {
-    try {
-      return await fn()
-    } catch (e) {
-      lastErr = e
-      if (!isTencentRateLimit(e) || i === attempts - 1) throw e
-      // Exponential backoff with jitter. The jitter is essential: without it,
-      // a 19-region sweep that all trips the rate limit at once retries in
-      // lockstep, re-bursting past 20/s every wave and starving any concurrent
-      // kubeconfig fetch. Spreading the retries drains the limit instead.
-      const backoff = 300 * 2 ** i + randomInt(400)
-
-      await new Promise((r) => setTimeout(r, Math.min(backoff, 4000)))
-    }
-  }
-  throw lastErr
-}
+export const withTencentRateLimitRetry = <T>(fn: () => Promise<T>): Promise<T> =>
+  withRateLimitRetry(isTencentRateLimit, fn)

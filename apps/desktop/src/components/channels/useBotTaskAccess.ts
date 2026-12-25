@@ -14,7 +14,7 @@ export function useBotTaskAccess(teamId: string, botId: string | undefined, owne
     if (!botId || owned) return
     let live = true
 
-    void readBotTaskAccess(false, () =>
+    void readBotTaskAccess(() =>
       api.agentGetConversation(botId, teamId, { tail: 1, messages: 'omit', runtimeState: 'omit' }),
     ).then((allowed) => {
       if (live) setResult({ key, allowed })

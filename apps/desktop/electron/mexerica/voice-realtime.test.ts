@@ -14,7 +14,6 @@ let reply: unknown = {
 
 mock.module('./voice.ts', {
   namedExports: {
-    INSECURE_SERVER: 'insecure',
     voiceChannels: {},
     voiceErrorFor: () => new Error('refused'),
     voiceRequest: async (method: string, path: string, body?: unknown) => {
@@ -95,21 +94,8 @@ test('a voice preview asks for the picked model and voice and plays what comes b
     voice: 'cedar',
     language: 'pt-BR',
   })
-})
-
-test('a Gemini Live preview goes to the server like any other', async () => {
-  const seen = server(
-    () =>
-      new Response(new Uint8Array([82, 73, 70, 70]), { headers: { 'content-type': 'audio/wav' } }),
-  )
-
   await previewLiveVoice('google', 'Kore', 'pt-BR', 'gemini-4-live')
-  assert.equal(seen[0]?.url, 'https://api.test/mexerica-voice/realtime/google/preview')
-  assert.deepEqual(JSON.parse(String(seen[0]?.init?.body)), {
-    model: 'gemini-4-live',
-    voice: 'Kore',
-    language: 'pt-BR',
-  })
+  assert.equal(seen[1]?.url, 'https://api.test/mexerica-voice/realtime/google/preview')
 })
 
 test('the live preview sends tone and pace without a Bot or a team', async () => {

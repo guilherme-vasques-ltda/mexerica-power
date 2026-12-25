@@ -13,7 +13,6 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useIdentitySessions } from '@/lib/test/doubles/identity-sessions'
 import { FakeCollection } from '@/lib/test/fake-mfa-collection'
 
-import type * as dbActual from '@/lib/db'
 import type * as identityActual from '@/lib/identity'
 
 // Run with: cd apps/backend && bun test src/lib/identity/mfa.test.ts

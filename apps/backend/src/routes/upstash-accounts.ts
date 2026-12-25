@@ -98,6 +98,9 @@ upstashAccountsRoutes.post(
       access: await newBindingAccess(c, { now: now, highPrivilege: true }),
     }
 
+    // `$push` owns upstashAccounts here, so the insert defaults must not set it too.
+    const { upstashAccounts: _pushed, ...insertDefaults } = emptyTeamByosBindings()
+
     // Dedup atomically rather than read-then-write: `email` is excluded in the
     // filter, so a concurrent bind of the same account can't slip between a
     // pre-check and the $push. When the account is already bound the filter
@@ -109,7 +112,7 @@ upstashAccountsRoutes.post(
         {
           $push: { upstashAccounts: binding },
           $set: { updatedAt: now },
-          $setOnInsert: emptyTeamByosBindings(),
+          $setOnInsert: insertDefaults,
         },
         { upsert: true },
       )

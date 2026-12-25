@@ -331,8 +331,6 @@ export {
   personalGithubToken,
   personalOwnToken,
   teamCredentialFor,
-  personalGoogleToken,
   personalGoogleTokenOf,
   personalLinearToken,
 } from './handout'
-export type { PersonalToken } from './handout'

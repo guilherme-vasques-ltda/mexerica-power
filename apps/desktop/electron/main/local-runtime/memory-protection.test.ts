@@ -11,20 +11,18 @@ import {
   writeMemoryProtection,
 } from './memory-protection-prefs.ts'
 import {
-  sameProcessIdentity,
-  selectRuntimeChildTargets,
-  stopRunningDockerContainers,
-} from './memory-protection-processes.ts'
-import {
   askReclaimIdle,
   collectRunningRuntimes,
   createMemoryBackoff,
-  enforceMemoryProtection,
   INITIAL_BACKOFF_MS,
   MIN_IDLE_RECLAIM_SECS,
-} from './memory-protection.ts'
+  sameProcessIdentity,
+  stopRunningDockerContainers,
+} from './memory-protection-host.ts'
+import { selectRuntimeChildTargets } from './memory-protection-processes.ts'
+import { enforceMemoryProtection } from './memory-protection.ts'
 
-import type { HostProcess } from './memory-protection-processes.ts'
+import type { HostProcess } from './memory-protection-host.ts'
 import type { RunningRuntime } from './openab-process.ts'
 import type { LocalAgentProvider } from './providers.ts'
 import type { SocketLike } from './tunnel-streams.ts'

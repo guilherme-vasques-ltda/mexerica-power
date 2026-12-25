@@ -1,6 +1,7 @@
-import { randomUUID } from 'node:crypto'
-import { lstatSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+
+import { replaceAtomically } from '../json-file.ts'
 
 export type ModelKind = 'image' | 'video' | 'audio'
 /** Non-text outputs projected for the legacy list. No entry does not establish text support. */
@@ -136,13 +137,5 @@ export function readModelVisibility(folder: string, initial: string[]): ModelVis
 }
 
 export function writeModelVisibility(folder: string, state: ModelVisibility) {
-  const file = pathOf(folder)
-  const temporary = `${file}.${randomUUID()}.tmp`
-
-  try {
-    writeFileSync(temporary, JSON.stringify(state), { mode: 0o600, flag: 'wx' })
-    renameSync(temporary, file)
-  } finally {
-    rmSync(temporary, { force: true })
-  }
+  replaceAtomically(pathOf(folder), state)
 }

@@ -3,15 +3,9 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
-import { runtimeBackendUrl } from './runtime-backend-url'
-
 const PREFIX = 'nuphos-runtime-skills-v1'
 
-export function runtimeSkillsUrl(teamId: string, external?: boolean, backendUrl?: string): string {
-  const base = backendUrl ?? runtimeBackendUrl(external)
-
-  if (!base) throw new Error('No backend URL this runtime can reach is configured for skill sync')
-
+export function runtimeSkillsUrl(teamId: string, base: string): string {
   return `${base.replace(/\/$/, '')}/internal/claude-code-runtime-skills/${teamId}`
 }
 
@@ -75,7 +69,7 @@ export function skillSyncEnv(
   base: string,
 ): Record<string, string> {
   return {
-    NUPHOS_RUNTIME_SKILLS_URL: runtimeSkillsUrl(teamId, undefined, base),
+    NUPHOS_RUNTIME_SKILLS_URL: runtimeSkillsUrl(teamId, base),
     // Naming a member lets the same sync fetch their personal skills as well.
     NUPHOS_RUNTIME_SKILLS_TOKEN: mintRuntimeSkillsToken(teamId, skillsOwnerId),
   }

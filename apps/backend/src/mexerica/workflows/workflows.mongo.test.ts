@@ -8,17 +8,10 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { removeAccess, seedProject, seedTeam } from './access-test-support'
+import { canDecideOnRun } from './management'
 import { GATE_POLL_MS, MAX_OPEN_RUNS_PER_WORKFLOW } from './policy'
 import { defaultStageRunners, resetStageRunners, setStageRunners } from './ports'
-import {
-  canDecideOnRun,
-  cancelRun,
-  createWorkflow,
-  decide,
-  pauseRun,
-  reportAgentResult,
-  startRun,
-} from './service'
+import { cancelRun, createWorkflow, decide, pauseRun, reportAgentResult, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 import { sweepWorkflows } from './sweeper'
 

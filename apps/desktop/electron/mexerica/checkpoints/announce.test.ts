@@ -3,15 +3,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import {
-  TURN_UNDO_ENABLED,
-  TURN_UNDO_SERVER,
-  serverKeepsTurnKeys,
-} from '../../../shared/mexerica/turn-undo.ts'
+import { serverKeepsTurnKeys } from '../../../shared/mexerica/turn-undo.ts'
 
-test('the switch ships on, and rounds are kept only from turnUndo 2', () => {
-  assert.equal(TURN_UNDO_ENABLED, true)
-  assert.equal(TURN_UNDO_SERVER, 2)
+test('rounds are kept only from turnUndo 2', () => {
   for (const older of [undefined, null, 0, 1, '2', Number.NaN, {}]) {
     assert.equal(serverKeepsTurnKeys(older), false, String(older))
   }

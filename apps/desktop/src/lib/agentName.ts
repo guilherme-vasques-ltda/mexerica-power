@@ -53,17 +53,6 @@ export function agentName(agent: NamedAgent, owner: ThisComputer): string {
   return shownEngineName(shownLocalAgentLabel(agent.label, agent.local?.deviceLabel))
 }
 
-export type AgentTierGroup<T> = { tier: AgentTier; title: string; agents: T[] }
-
-/** Picker sections in display order; empty sections are left out. */
-export function groupAgentsByTier<T extends NamedAgent>(
-  agents: readonly T[],
-  _owner: ThisComputer,
-): AgentTierGroup<T>[] {
-  // Every machine is a Box now: one list, no This Computer / Remote / Cloud split.
-  return agents.length ? [{ tier: 'local' as const, title: '', agents: [...agents] }] : []
-}
-
 type SelectableAgent = NamedAgent & {
   status: 'active' | 'disabled'
   notReady?: boolean

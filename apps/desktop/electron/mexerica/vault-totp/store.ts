@@ -33,7 +33,7 @@ import type { TokenStore } from '../../auth/token-store.ts'
 import type { TotpKey } from '../../vault/totp.ts'
 import type { Index, Session, TotpTarget } from './store-items.ts'
 
-export type { Session, TotpTarget, Who } from './store-items.ts'
+export type { Session, TotpTarget } from './store-items.ts'
 export { isLoginId } from './store-items.ts'
 
 export type TotpState =

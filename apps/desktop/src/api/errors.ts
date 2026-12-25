@@ -36,16 +36,6 @@ export function parseAtlasError(e: unknown): AtlasError {
   return { message: raw }
 }
 
-// Transient network-layer failures: offline, DNS lookup failure, connection
-// refused/reset/timeout, or a request that exceeded its `AbortSignal.timeout()`
-// budget. The main-process `fetch` surfaces these as a raw `TypeError: fetch
-// failed` or a `TimeoutError: The operation was aborted due to timeout` (no
-// atlas sentinel), so they read as opaque errors. The failed request itself
-// stays rejected and must be retried (nothing here auto-recovers it) — but the
-// underlying condition clears once connectivity returns or the backend catches
-// up. Toast gating no longer relies on this classifier (see decideErrorToast —
-// toasts are whitelist-only); isNetworkError remains for retry/reconnect
-// decisions that need to distinguish connectivity loss from a real failure.
 // Whitelist gate for error toasts (consumed by toast.apiError). Only failures
 // the backend deliberately produced — a structured {code, message} recovered
 // from the atlas sentinel — surface to the user: their messages are authored
@@ -53,13 +43,7 @@ export function parseAtlasError(e: unknown): AtlasError {
 // (network/TLS failures, proxy bodies, IPC wrapper noise, unexpected
 // exceptions) reads as garbage in a toast and is suppressed; toast.apiError
 // reports those to PostHog instead so failure rates stay queryable.
-//
-// subscription_required used to be suppressed here, back when every product
-// route emitted it and a new team would get one toast per eager on-mount
-// loader. The console is free now, so the only thing that raises it is an
-// agent turn the user deliberately started — swallowing that would leave the
-// composer looking broken. It goes through the whitelist like any other
-// backend-authored error.
+// subscription_required must reach the user: only a turn they started raises it.
 export type ErrorToastDecision =
   { action: 'show'; description: string } | { action: 'suppress'; reason: 'unexpected_error' }
 
@@ -129,6 +113,14 @@ export function isSessionRejected(e: unknown): boolean {
   return parseAtlasError(e).code === 'unauthorized'
 }
 
+/** No server put this failure in words: main gave it one of its own codes
+ *  (electron/mexerica/failure-text.ts). The request may have gone through all the same. */
+export function isUnanswered(e: unknown): boolean {
+  const { code } = parseAtlasError(e)
+
+  return code === 'server_unreachable' || code === 'request_failed'
+}
+
 /** The account has yet to accept the current Terms and Privacy Policy. The screen that asks for it
  *  covers the workspace (LegalConsentGate), so no toast or report repeats it. */
 export function isLegalConsentRequired(e: unknown): boolean {
@@ -151,6 +143,14 @@ export function isAccountGone(e: unknown): boolean {
   return raw.includes('AccountChangedError') || raw.endsWith('Error: Not signed in')
 }
 
+// Transient network-layer failures: offline, DNS lookup failure, connection
+// refused/reset/timeout, or a request that exceeded its `AbortSignal.timeout()`
+// budget. The main-process `fetch` surfaces these as a raw `TypeError: fetch
+// failed` or a `TimeoutError: The operation was aborted due to timeout` (no
+// atlas sentinel), so they read as opaque errors. The failed request itself
+// stays rejected and must be retried (nothing here auto-recovers it) — but the
+// underlying condition clears once connectivity returns or the backend catches
+// up.
 export function isNetworkError(e: unknown): boolean {
   const raw = (e instanceof Error ? e.message : String(e)).toLowerCase()
 

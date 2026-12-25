@@ -1,6 +1,5 @@
 /* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
-[data-app-rail] .sidebar-page-tab:not(.is-lifted) .sidebar-page-indicator.is-active,
-[data-app-rail] [data-rail-page][aria-pressed='true'] {
+[data-app-rail] .sidebar-page-tab:not(.is-lifted) .sidebar-page-indicator.is-active {
   background: var(--sidebar-overlay-active);
   color: rgb(var(--color-text-primary));
 }

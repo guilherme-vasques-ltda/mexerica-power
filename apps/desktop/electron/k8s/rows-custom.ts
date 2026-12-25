@@ -1,23 +1,16 @@
 import { ageOf } from './utils'
 
+import type {
+  CustomResourceDefinitionItem,
+  CustomResourceItem,
+  HelmReleaseItem,
+} from '../../shared/types/k8s-resources.ts'
 import type * as k8s from '@kubernetes/client-node'
-
-export type HelmReleaseRow = {
-  namespace: string
-  name: string
-  revision: string
-  status: string
-  chart: string
-  app_version: string
-  storage_kind: 'Secret' | 'ConfigMap'
-  storage_name: string
-  age: string | null
-}
 
 export function mapHelmReleaseRow(
   obj: k8s.V1Secret | k8s.V1ConfigMap,
   storageKind: 'Secret' | 'ConfigMap',
-): HelmReleaseRow {
+): HelmReleaseItem {
   const labels = obj.metadata?.labels ?? {}
 
   return {
@@ -33,18 +26,6 @@ export function mapHelmReleaseRow(
   }
 }
 
-export type CustomResourceDefinitionRow = {
-  name: string
-  group: string
-  kind: string
-  plural: string
-  scope: string
-  versions: string[]
-  served_version: string | null
-  stored_versions: string[]
-  age: string | null
-}
-
 /** The version to read a CRD's objects through: the storage version when it is
  *  served, else the first served one. `spec.versions` is in author order, so
  *  picking "first served" alone pins deprecated alpha/beta versions on CRDs
@@ -57,7 +38,7 @@ export function readableCrdVersion(crd: k8s.V1CustomResourceDefinition): string 
 
 export function mapCustomResourceDefinitionRow(
   crd: k8s.V1CustomResourceDefinition,
-): CustomResourceDefinitionRow {
+): CustomResourceDefinitionItem {
   return {
     name: crd.metadata?.name ?? '',
     group: crd.spec?.group ?? '',
@@ -71,22 +52,10 @@ export function mapCustomResourceDefinitionRow(
   }
 }
 
-export type CustomResourceRow = {
-  apiVersion: string
-  kind: string
-  plural: string
-  namespaced: boolean
-  namespace: string | null
-  name: string
-  uid: string | null
-  status: string
-  age: string | null
-}
-
 export function mapCustomResourceRow(
   obj: { apiVersion?: string; kind?: string; metadata?: k8s.V1ObjectMeta; status?: unknown },
   opts: { apiVersion: string; kind: string; plural: string; namespaced: boolean },
-): CustomResourceRow {
+): CustomResourceItem {
   return {
     apiVersion: obj.apiVersion ?? opts.apiVersion,
     kind: obj.kind ?? opts.kind,

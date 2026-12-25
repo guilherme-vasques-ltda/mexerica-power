@@ -34,7 +34,6 @@ export type SettingsOptions = {
     'snapshot' | 'readCropPreview' | 'subscribe' | 'pointProtectionChanged'
   >
   protocol: Pick<Protocol, 'handle' | 'unhandle'>
-  mandatoryApps?: readonly ProtectedApp[]
   load: (owner: Owner) => Promise<MutableSettings>
   /** Persist just the checked patch. The app setting does not override the backend feature flag. */
   update: (owner: Owner, patch: SkybergaSettingsPatch, status?: JevKeyStatus) => Promise<void>

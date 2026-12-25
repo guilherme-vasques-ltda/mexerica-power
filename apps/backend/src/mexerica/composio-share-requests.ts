@@ -1,9 +1,8 @@
 import { ObjectId } from 'mongodb'
 
-import { getConversation } from '@/lib/agent/db'
-import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 
+import { ownAccountBot } from './account-bot'
 import { pluginsBrandText } from './brand'
 import { memberAtLimit, teamAtLimit, withOwnerAndTeam } from './composio-connection-slots'
 import {
@@ -24,8 +23,7 @@ import type { ShareAdapter, Shareable } from './connection-share-adapter'
 
 type OwnBot = (userId: string, teamId: string, botId: string) => Promise<boolean>
 
-const liveBotOf: OwnBot = async (userId, teamId, botId) =>
-  isLiveBotOf(await getConversation(botId, userId, teamId), userId, teamId)
+const liveBotOf: OwnBot = (userId, teamId, botId) => ownAccountBot({ userId, teamId }, botId)
 
 const shareableOf = (row: ComposioConnection, ownerId: string): Shareable => {
   const service = `${COMPOSIO_NAME_PREFIX}${row.toolkit}`

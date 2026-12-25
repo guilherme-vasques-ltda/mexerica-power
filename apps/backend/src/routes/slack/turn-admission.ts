@@ -16,10 +16,10 @@ type SlackTurnAdmissionArgs = {
   sessionId: string
   channel: string
   threadTs: string
-  eventId?: string
+  eventId: string
   renderedText: string
-  actorUserId?: string
-  reactionMessageTs?: string
+  actorUserId: string
+  reactionMessageTs: string
 }
 
 async function supersedeBlockedPermission(
@@ -41,12 +41,12 @@ async function supersedeBlockedPermission(
     incoming_actor_user_id: args.actorUserId,
     superseded_count: superseded,
     source: 'slack',
-    metadata: args.actorUserId ? await createMessageMetadata(args.actorUserId, 'slack') : undefined,
+    metadata: await createMessageMetadata(args.actorUserId, 'slack'),
   }
 
   logEvent('info', 'agent.permission.superseded_by_user_message', properties)
   capture('agent_permission_superseded_by_user_message', {
-    distinctId: args.actorUserId ?? args.userId,
+    distinctId: args.actorUserId,
     properties,
   })
 }
@@ -63,7 +63,7 @@ export async function claimSlackTurnOrQueue(
   const message = buildPendingUserMessage({
     renderedText: args.renderedText,
     source: 'slack',
-    metadata: args.actorUserId ? await createMessageMetadata(args.actorUserId, 'slack') : undefined,
+    metadata: await createMessageMetadata(args.actorUserId, 'slack'),
     actorUserId: args.actorUserId,
   })
   const turn = await turnRunner.admitChannelTurn({
@@ -73,14 +73,12 @@ export async function claimSlackTurnOrQueue(
     actorUserId: args.actorUserId,
     onQueued: async (activeActorUserId) => {
       await supersedeBlockedPermission(args, activeActorUserId)
-      if (args.reactionMessageTs) {
-        await addReactionSafe(
-          args.runtime.botToken,
-          args.channel,
-          args.reactionMessageTs,
-          RECEIPT_REACTION,
-        )
-      }
+      await addReactionSafe(
+        args.runtime.botToken,
+        args.channel,
+        args.reactionMessageTs,
+        RECEIPT_REACTION,
+      )
     },
   })
 
@@ -95,7 +93,7 @@ export async function claimSlackTurnOrQueue(
         : "I couldn't safely resume that message after the previous turn. Please send it again.",
     )
   }
-  if (args.eventId) await markSlackEvent(args.eventId, 'completed')
+  await markSlackEvent(args.eventId, 'completed')
 
   return null
 }

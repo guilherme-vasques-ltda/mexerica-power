@@ -2,13 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-import {
-  DEFAULT_CONCURRENT_RUNS,
-  isOpenRun,
-  isWorkflowsOperation,
-  WORKFLOW_LIMITS,
-  workflowsRequest,
-} from './contract.ts'
+import { isOpenRun, isWorkflowsOperation, WORKFLOW_LIMITS, workflowsRequest } from './contract.ts'
 import {
   parseWorkflow,
   parseWorkflowList,
@@ -194,7 +188,6 @@ test('workflow operations are the routes the server mounts, per team', () => {
   assert.equal(isWorkflowsOperation({ kind: 'workflows', projectId }), true)
   assert.equal(isWorkflowsOperation({ kind: 'capabilities' }), false)
   assert.equal(isWorkflowsOperation(null), false)
-  assert.equal(DEFAULT_CONCURRENT_RUNS, 2)
 })
 
 test('nothing but what the contract allows crosses to a workflow route', () => {

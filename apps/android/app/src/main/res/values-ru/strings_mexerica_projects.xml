@@ -34,7 +34,7 @@
     <string name="mexerica_projects_create">Создать проект</string>
     <string name="mexerica_projects_save">Сохранить</string>
     <string name="mexerica_projects_delete_title">Удалить %1$s?</string>
-    <string name="mexerica_projects_delete_body">Его работы и Bots остаются без проекта. Клоны, уже находящиеся на компьютерах, не удаляются. Незавершённые запуски рабочих процессов отменяются.</string>
+    <string name="mexerica_projects_delete_body">Если у проекта есть свой Бот, он и открытые им работы отправляются в архив, даже если ещё выполняются. Остальные работы и Bots остаются, без проекта. Клоны, уже находящиеся на компьютерах, не удаляются. Незавершённые запуски рабочих процессов отменяются.</string>
     <string name="mexerica_projects_bot_menu">Проект</string>
     <string name="mexerica_projects_bot_title">Проект для %1$s</string>
     <string name="mexerica_projects_none">Нет проекта</string>

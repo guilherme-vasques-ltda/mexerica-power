@@ -216,8 +216,8 @@ test('a large window is looked at whole before a point or a key with no element'
     [{ max_elements: 5000, timeout_ms: 10_000 }],
   )
   assert.equal(good.looked.filter((name) => name === 'get_window_state').length, 1)
-  await good.run('click', { ...EDITOR, element_token: 's1:1' })
-  assert.equal(good.looked.filter((name) => name === 'get_window_state').length, 1)
+  assert.match(said(await good.run('click', { ...EDITOR, element_token: 's1:1' })), /did click/)
+  assert.equal(good.looked.filter((name) => name === 'get_window_state').length, 2)
 
   const hidden = { element_token: 's9:300', role: 'AXTextField', subrole: 'AXSecureTextField' }
   const secret = setup(true, { facts, whole: { truncated: false, elements: [hidden] } })
@@ -232,6 +232,101 @@ test('a large window is looked at whole before a point or a key with no element'
     await window.run('get_window_state', EDITOR)
     assert.match(said(await window.run('click', point)), reason)
     assert.equal(window.started[0]?.calls.length, 1)
+  }
+})
+
+test('element presses share a whole read within a batch, without granting new elements', async () => {
+  const target = { ...EDITOR, element_token: 's1:1' }
+  const extra = { element_token: 's9:2', role: 'AXButton', label: 'Next' }
+  const whole = { elements_complete: false, elements: [{ element_token: 's9:1' }, extra] }
+  const { run, wholeReads, started, hands } = setup(true, { whole })
+
+  await run('get_window_state', { ...EDITOR, query: 'Note' })
+  assert.match(said(await run('scroll', target)), /did scroll/)
+  assert.match(said(await run('type_text', { ...target, text: 'a' })), /did type_text/)
+  assert.deepEqual(wholeReads, [])
+  const steps = ['click', 'double_click', 'right_click', 'drag'].map((tool) => ({
+    tool,
+    args: target,
+  }))
+
+  assert.match(said(await run('run_steps', { steps })), /did run_steps/)
+  assert.deepEqual(wholeReads, [
+    {
+      ...EDITOR,
+      include_screenshot: false,
+      tree_format: 'elements',
+      max_elements: 5000,
+      timeout_ms: 10_000,
+    },
+  ])
+  assert.match(said(await run('click', { ...EDITOR, element_token: 's9:2' })), /get_window_state/)
+  assert.equal(started[0]?.calls.at(-1)?.tool, 'run_steps')
+  await hands.close()
+})
+
+test('every element press checks the surrounding controls from the whole read', async () => {
+  const frame = { x: 0, y: 0, w: 80, h: 40 }
+  const button = {
+    element_token: 's9:2',
+    element_index: 2,
+    role: 'AXButton',
+    label: 'Place your order',
+  }
+
+  for (const tool of ['click', 'double_click', 'right_click', 'drag']) {
+    for (const around of [true, false]) {
+      const part = {
+        element_token: 's1:1',
+        role: 'AXStaticText',
+        ...(around ? { parent_index: 2 } : { frame }),
+      }
+      const facts = { truncated: true, elements: [part] }
+      const whole = { elements: [around ? button : { ...button, frame }] }
+      const { run, started, wholeReads, hands } = setup(true, { facts, whole })
+
+      await run('get_window_state', EDITOR)
+      assert.match(
+        said(await run(tool, { ...EDITOR, element_token: 's1:1' })),
+        /only the person/,
+        tool,
+      )
+      assert.equal(wholeReads.length, 1)
+      assert.deepEqual(
+        started[0]?.calls.map((call) => call.tool),
+        ['get_window_state'],
+      )
+      await hands.close()
+    }
+  }
+})
+
+test('an element press waits for an uncut reading of its window before the batch runs', async () => {
+  const args = { ...EDITOR, element_token: 's1:1' }
+  const elements = [{ element_token: 's9:1', role: 'AXTextArea' }]
+
+  for (const whole of [
+    undefined,
+    {},
+    { elements: [] },
+    { truncated: true, elements },
+    { total_element_count: 2, elements },
+    { pid: SHEET.pid, elements },
+    { window_id: SHEET.window_id, elements },
+    { degraded_reason: 'ax_window_unresolved', elements },
+  ]) {
+    const { run, started, wholeReads, hands } = setup(true, { whole })
+
+    await run('get_window_state', { ...EDITOR, max_depth: 1 })
+    const steps = [
+      { tool: 'scroll', args },
+      { tool: 'click', args },
+    ]
+
+    assert.match(said(await run('run_steps', { steps })), /get_window_state/)
+    assert.equal(wholeReads.length, 1)
+    assert.equal(started[0]?.calls.length, 1)
+    await hands.close()
   }
 })
 

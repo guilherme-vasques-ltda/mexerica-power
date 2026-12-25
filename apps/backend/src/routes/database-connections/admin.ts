@@ -20,11 +20,12 @@ import {
   databaseAccess,
   directConnectionUri,
   mapDuplicateName,
+  parseSubmittedConnection,
   publicView,
   tailscaleSelection,
 } from '@/routes/database-connections/shared'
 
-import type { DatabaseConnection } from '@/models'
+import type { DatabaseConnection, DatabaseConnectionHealth } from '@/models'
 import type { ConnectionVariables } from '@/routes/database-connections/shared'
 
 export const databaseConnectionAdminRoutes = new Hono<{ Variables: ConnectionVariables }>()
@@ -83,15 +84,7 @@ databaseConnectionAdminRoutes.patch(
     if (connectivityChanged) {
       const uri = input.connectionUri ?? directConnectionUri(current)
 
-      try {
-        parsed = parseDatabaseConnection(engine, uri)
-      } catch (error) {
-        throw new AppError(
-          400,
-          'invalid_database_connection_uri',
-          error instanceof Error ? error.message : 'Invalid database connection URI',
-        )
-      }
+      parsed = parseSubmittedConnection(engine, uri)
       const network = await resolveDatabaseNetwork(
         current.teamId,
         networkMode,
@@ -175,31 +168,21 @@ databaseConnectionAdminRoutes.patch(
 databaseConnectionAdminRoutes.post('/test', requireTeamRole('ADMINISTRATOR'), async (c) => {
   const connection = c.get('databaseConnection')
 
+  let health: DatabaseConnectionHealth
+  let databaseName: DatabaseConnection['databaseName']
+
   if (connection.engine === 'cloudflare-d1') {
-    const { database, health } = await probeCloudflareD1Connection(connection)
-    const now = new Date()
+    const probed = await probeCloudflareD1Connection(connection)
 
-    await databaseConnections().updateOne(
-      { _id: connection._id, teamId: connection.teamId },
-      {
-        $set: { health, databaseName: database.name, updatedAt: now, updatedBy: c.get('userId') },
-      },
-    )
-    const next = {
-      ...connection,
-      health,
-      databaseName: database.name,
-      updatedAt: now,
-      updatedBy: c.get('userId'),
-    }
+    health = probed.health
+    databaseName = probed.database.name
+  } else {
+    const parsed = parseDatabaseConnection(connection.engine, directConnectionUri(connection))
+    const network = await connectionNetwork(connection)
 
-    c.header('Cache-Control', 'no-store')
-
-    return c.json(publicView(next, c.get('userId'), c.get('teamRole')))
+    health = await probeDatabaseConnection(parsed, undefined, network.mongoOptions)
+    databaseName = health.databaseName ?? parsed.databaseName
   }
-  const parsed = parseDatabaseConnection(connection.engine, directConnectionUri(connection))
-  const network = await connectionNetwork(connection)
-  const health = await probeDatabaseConnection(parsed, undefined, network.mongoOptions)
   const now = new Date()
 
   await databaseConnections().updateOne(
@@ -207,7 +190,7 @@ databaseConnectionAdminRoutes.post('/test', requireTeamRole('ADMINISTRATOR'), as
     {
       $set: {
         health,
-        databaseName: health.databaseName ?? parsed.databaseName,
+        databaseName,
         updatedAt: now,
         updatedBy: c.get('userId'),
       },
@@ -216,7 +199,7 @@ databaseConnectionAdminRoutes.post('/test', requireTeamRole('ADMINISTRATOR'), as
   const next = {
     ...connection,
     health,
-    databaseName: health.databaseName ?? parsed.databaseName,
+    databaseName,
     updatedAt: now,
     updatedBy: c.get('userId'),
   }

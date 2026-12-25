@@ -26,10 +26,18 @@ export type OttoAccount = {
   pages: { id: string; name: string }[]
   canPublish: boolean
   botIds: string[]
+  /** Whether Bots made later get in; absent on a server that does not keep it. */
+  newBots?: boolean
   createdAt: string
 }
 
-export type OttoState = { available: boolean; maxAccounts: number; accounts: OttoAccount[] }
+export type OttoState = {
+  available: boolean
+  /** The server takes which Bots use a new account with the key. */
+  botAccess?: true
+  maxAccounts: number
+  accounts: OttoAccount[]
+}
 
 export type OttoScheduledPost = {
   postId: string
@@ -101,6 +109,7 @@ export function parseOttoAccount(value: unknown): OttoAccount | null {
     pages: pages.map((page) => ({ id: String(page!.id), name: String(page!.name) })),
     canPublish: row.canPublish,
     botIds,
+    ...(typeof row.newBots === 'boolean' ? { newBots: row.newBots } : {}),
     createdAt: row.createdAt,
   }
 }
@@ -117,6 +126,7 @@ export function parseOttoState(value: unknown): OttoState | null {
 
   return {
     available: row.available,
+    ...(row.botAccess === true ? { botAccess: true as const } : {}),
     maxAccounts: typeof row.maxAccounts === 'number' ? row.maxAccounts : 10,
     accounts: accounts as OttoAccount[],
   }

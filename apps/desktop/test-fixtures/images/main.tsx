@@ -15,7 +15,6 @@ const shown = params.get('state')
 const orderId = '3f2b8c1e-5a4d-4e6f-8a7b-1c2d3e4f5a6b'
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 
 let state = {

@@ -24,7 +24,6 @@ function tab(overrides: Partial<Tab>): Tab {
     streamId: null,
     streamStartedAt: null,
     error: null,
-    autoResumeAttempts: 0,
     credentialAccess: {} as Tab['credentialAccess'],
     ...overrides,
   } as Tab
@@ -41,10 +40,6 @@ test('loads an idle runtime conversation that stays attached to its stream', () 
 
 test("loads a teammate's conversation: anyone who can read it sees its files", () => {
   assert.equal(shouldLoadTransferDownloads(tab({ foreign: true, readOnly: true })), true)
-})
-
-test('a read-only view still loads', () => {
-  assert.equal(shouldLoadTransferDownloads(tab({ readOnly: true })), true)
 })
 
 test('loads a conversation opened mid-turn, whose earlier turns sent files', () => {

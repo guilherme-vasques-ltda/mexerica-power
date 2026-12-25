@@ -9,7 +9,6 @@ import { describeAction } from './action-description.ts'
 import { confirmReason } from './confirm-policy.ts'
 import type { TextEffect } from './action-description.ts'
 import { redactAxLabel } from './decision-client.ts'
-import type { createStageTelemetry } from './decision-client.ts'
 import type { Observation, DriverResult, SessionDependencies } from './session-controller.ts'
 import type { createBrowserSupervisor } from './browser-supervisor.ts'
 import type { VisualConfirmation } from './overlay-host.ts'
@@ -90,7 +89,6 @@ export function atomicDriverCall(
 
 type Prepared = {
   child: Pick<ChildProcess, 'pid' | 'exitCode' | 'signalCode' | 'kill' | 'once'>
-  /** One supported atomic driver call, with the fresh token or exact native browser binding. */
   eventTag?: number
   write: (stillAllowed: () => boolean) => Promise<unknown>
   verify: (receipt: unknown, signal: AbortSignal) => Promise<DriverResult>
@@ -131,7 +129,6 @@ type Options = {
   monotonicNow?: () => number
   /** Only the effect of typing can be described. The formatter never sees the text. */
   describeSensitiveAction?: (effect: TextEffect) => string | undefined
-  telemetry?: ReturnType<typeof createStageTelemetry>
 }
 
 /** Ports for Wave B's controller and watchdog. The controller owns the only ticket and writes once. */
@@ -160,10 +157,7 @@ export function createActionRunner(options: Options) {
 
   async function snapshot(intent: ActionIntent, signal: AbortSignal) {
     if (!(await review(intent, signal))) return null
-    const start = performance.now()
     const value = await options.snapshot(intent, signal)
-
-    options.telemetry?.record('axMs', performance.now() - start)
 
     return (await review(intent, signal)) &&
       value?.pid === intent.target.appPid &&
@@ -357,8 +351,6 @@ export function createActionRunner(options: Options) {
           // A final local binding check is also done by the controller before consuming the ticket.
           if (sent || !ready(intent, signal) || !canWrite()) return 'not_dispatched'
           sent = true
-          const start = performance.now()
-
           try {
             const receipt = await prepared.write(() => ready(intent, signal) && canWrite())
 
@@ -369,8 +361,6 @@ export function createActionRunner(options: Options) {
             return (await review(verifiedIntent, signal)) ? verified : 'unknown'
           } catch {
             return 'unknown'
-          } finally {
-            options.telemetry?.record('executionMs', performance.now() - start)
           }
         },
       }

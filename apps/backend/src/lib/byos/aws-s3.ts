@@ -7,9 +7,13 @@ import {
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
+import { mapPoolResults } from '@/lib/concurrency'
 import { errorTelemetryProperties, logEvent } from '@/lib/observability'
 
 import { assumeRoleAsConnector } from './aws'
+import { previewObjectText } from './object-text-preview'
+
+import type { ObjectTextPreview } from './object-text-preview'
 
 export type AwsS3Bucket = {
   name: string
@@ -43,20 +47,6 @@ function normalizeBucketRegion(location: string | undefined): string {
   return location
 }
 
-async function chunkMap<T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const results: R[] = []
-
-  for (let i = 0; i < items.length; i += limit) {
-    results.push(...(await Promise.all(items.slice(i, i + limit).map(fn))))
-  }
-
-  return results
-}
-
 export async function listS3Buckets(roleArn: string): Promise<AwsS3Bucket[]> {
   const temp = await assumeRoleAsConnector(roleArn)
   const s3 = new S3Client({ region: 'us-east-1', credentials: temp })
@@ -64,28 +54,32 @@ export async function listS3Buckets(roleArn: string): Promise<AwsS3Bucket[]> {
   const out = await s3.send(new ListBucketsCommand({}))
   const buckets = (out.Buckets ?? []).filter((b) => !!b.Name)
 
-  const results = await chunkMap(buckets, LOCATION_CONCURRENCY, async (b): Promise<AwsS3Bucket> => {
-    try {
-      const loc = await s3.send(new GetBucketLocationCommand({ Bucket: b.Name! }))
+  const results = await mapPoolResults(
+    buckets,
+    LOCATION_CONCURRENCY,
+    async (b): Promise<AwsS3Bucket> => {
+      try {
+        const loc = await s3.send(new GetBucketLocationCommand({ Bucket: b.Name! }))
 
-      return {
-        name: b.Name!,
-        region: normalizeBucketRegion(loc.LocationConstraint),
-        createdAt: b.CreationDate ? b.CreationDate.toISOString() : null,
-      }
-    } catch (err) {
-      logEvent('warn', 'aws.s3.bucket_location_failed', {
-        bucket_name: b.Name,
-        ...errorTelemetryProperties(err),
-      })
+        return {
+          name: b.Name!,
+          region: normalizeBucketRegion(loc.LocationConstraint),
+          createdAt: b.CreationDate ? b.CreationDate.toISOString() : null,
+        }
+      } catch (err) {
+        logEvent('warn', 'aws.s3.bucket_location_failed', {
+          bucket_name: b.Name,
+          ...errorTelemetryProperties(err),
+        })
 
-      return {
-        name: b.Name!,
-        region: 'unknown',
-        createdAt: b.CreationDate ? b.CreationDate.toISOString() : null,
+        return {
+          name: b.Name!,
+          region: 'unknown',
+          createdAt: b.CreationDate ? b.CreationDate.toISOString() : null,
+        }
       }
-    }
-  })
+    },
+  )
 
   return results
 }
@@ -150,60 +144,14 @@ export async function getS3ObjectDownloadUrl(
   })
 }
 
-const TEXT_PREVIEW_LIMIT = 256 * 1024
-
-export type AwsS3ObjectPreview = {
-  text: string
-  truncated: boolean
-  size: number
-  contentType: string | null
-}
-
 export async function getS3ObjectTextPreview(
   roleArn: string,
   bucket: string,
   region: string,
   key: string,
-): Promise<AwsS3ObjectPreview> {
+): Promise<ObjectTextPreview> {
   const temp = await assumeRoleAsConnector(roleArn)
   const s3 = new S3Client({ region: region || 'us-east-1', credentials: temp })
-  const out = await s3.send(
-    new GetObjectCommand({
-      Bucket: bucket,
-      Key: key,
-      Range: `bytes=0-${String(TEXT_PREVIEW_LIMIT - 1)}`,
-    }),
-  )
 
-  const body = out.Body
-
-  if (!body) {
-    return { text: '', truncated: false, size: 0, contentType: out.ContentType ?? null }
-  }
-
-  // AWS SDK v3 returns a Body that supports transformToByteArray() in both
-  // Node/Bun and browser runtimes. We use TextDecoder with fatal:false so
-  // binary content yields replacement chars rather than throwing.
-  const bytes = await (
-    body as { transformToByteArray: () => Promise<Uint8Array> }
-  ).transformToByteArray()
-  const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
-
-  // ContentRange (when present from a 206 Partial Content) is "bytes 0-N/total".
-  let fullSize = out.ContentLength ?? bytes.length
-  const range = out.ContentRange
-
-  if (range) {
-    const total = range.split('/')[1]
-    const parsed = total && total !== '*' ? Number(total) : NaN
-
-    if (Number.isFinite(parsed)) fullSize = parsed
-  }
-
-  return {
-    text,
-    truncated: bytes.length < fullSize,
-    size: fullSize,
-    contentType: out.ContentType ?? null,
-  }
+  return previewObjectText(s3, bucket, key)
 }

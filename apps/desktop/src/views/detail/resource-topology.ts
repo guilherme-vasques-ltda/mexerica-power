@@ -2,26 +2,27 @@
 import yaml from 'js-yaml'
 
 import { t } from '../../i18n/index.ts'
+import { isRecord, recordAt, recordsAt } from '../../lib/k8sDoc.ts'
 
+import type { UnknownRecord } from '../../lib/k8sDoc.ts'
 import type { DetailTarget } from './target'
 
-type UnknownRecord = Record<string, unknown>
+const NAVIGABLE_KINDS = [
+  'ConfigMap',
+  'Secret',
+  'PersistentVolumeClaim',
+  'ServiceAccount',
+  'Node',
+  'Service',
+  'ReplicaSet',
+  'Deployment',
+  'StatefulSet',
+  'DaemonSet',
+  'Job',
+  'CronJob',
+] as const satisfies readonly DetailTarget['kind'][]
 
-export type NavigableResourceKind = Extract<
-  DetailTarget['kind'],
-  | 'ConfigMap'
-  | 'Secret'
-  | 'PersistentVolumeClaim'
-  | 'ServiceAccount'
-  | 'Node'
-  | 'Service'
-  | 'ReplicaSet'
-  | 'Deployment'
-  | 'StatefulSet'
-  | 'DaemonSet'
-  | 'Job'
-  | 'CronJob'
->
+export type NavigableResourceKind = (typeof NAVIGABLE_KINDS)[number]
 
 export type ResourceRelationGroup = 'Configuration' | 'Storage' | 'Runtime'
 
@@ -79,17 +80,6 @@ export type ResourceTopology = {
   containers: ContainerSpecModel[]
 }
 
-function isRecord(value: unknown): value is UnknownRecord {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function recordAt(value: unknown, key: string): UnknownRecord {
-  if (!isRecord(value)) return {}
-  const next = value[key]
-
-  return isRecord(next) ? next : {}
-}
-
 function stringAt(value: unknown, key: string): string | null {
   if (!isRecord(value)) return null
   const next = value[key]
@@ -99,12 +89,6 @@ function stringAt(value: unknown, key: string): string | null {
 
 function boolAt(value: unknown, key: string): boolean {
   return isRecord(value) && value[key] === true
-}
-
-function recordsAt(value: unknown, key: string): UnknownRecord[] {
-  if (!isRecord(value) || !Array.isArray(value[key])) return []
-
-  return value[key].filter(isRecord)
 }
 
 function podSpecFor(root: UnknownRecord, kind: string): UnknownRecord {
@@ -126,20 +110,7 @@ function relationGroup(kind: NavigableResourceKind): ResourceRelationGroup {
 }
 
 function isNavigableKind(kind: string): kind is NavigableResourceKind {
-  return [
-    'ConfigMap',
-    'Secret',
-    'PersistentVolumeClaim',
-    'ServiceAccount',
-    'Node',
-    'Service',
-    'ReplicaSet',
-    'Deployment',
-    'StatefulSet',
-    'DaemonSet',
-    'Job',
-    'CronJob',
-  ].includes(kind)
+  return (NAVIGABLE_KINDS as readonly string[]).includes(kind)
 }
 
 function sourceDetail(optional: unknown, suffix?: string | null) {

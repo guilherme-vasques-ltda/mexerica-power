@@ -8,8 +8,6 @@ export type ChunkReloadOptions = {
   now?: () => number
   storage?: ChunkReloadStorage | null
   reload?: () => void
-  cooldownMs?: number
-  bypassInFlightGuard?: boolean
 }
 
 type StoredTimestamp = { ok: false } | { ok: true; value: number | null }
@@ -92,7 +90,7 @@ function readStoredTimestamp(storage: ChunkReloadStorage): StoredTimestamp {
   }
 }
 
-function canAutoReload(storage: ChunkReloadStorage, now: number, cooldownMs: number): boolean {
+function canAutoReload(storage: ChunkReloadStorage, now: number): boolean {
   const stored = readStoredTimestamp(storage)
 
   // Missing or unreadable sessionStorage must never auto-reload, or a restricted
@@ -100,22 +98,19 @@ function canAutoReload(storage: ChunkReloadStorage, now: number, cooldownMs: num
   if (!stored.ok) return false
   if (stored.value === null) return true
 
-  return now < stored.value || now - stored.value >= cooldownMs
+  return now < stored.value || now - stored.value >= CHUNK_RELOAD_COOLDOWN_MS
 }
 
 export function tryChunkReload(options?: ChunkReloadOptions): boolean {
-  const bypassGuard = Boolean(options?.bypassInFlightGuard)
-
-  if (!bypassGuard && inFlightReload) return false
+  if (inFlightReload) return false
 
   const storage = resolveStorage(options)
 
   if (!storage) return false
 
   const now = options?.now ? options.now() : Date.now()
-  const cooldownMs = options?.cooldownMs ?? CHUNK_RELOAD_COOLDOWN_MS
 
-  if (!canAutoReload(storage, now, cooldownMs)) return false
+  if (!canAutoReload(storage, now)) return false
 
   try {
     storage.setItem(CHUNK_RELOAD_STORAGE_KEY, String(now))
@@ -123,7 +118,7 @@ export function tryChunkReload(options?: ChunkReloadOptions): boolean {
     return false
   }
 
-  if (!bypassGuard) inFlightReload = true
+  inFlightReload = true
 
   const reload = options?.reload ?? defaultReload
 

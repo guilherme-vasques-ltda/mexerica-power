@@ -4,7 +4,8 @@ import { ObjectId } from 'mongodb'
 import { createBinderOnlyAccess } from '@/lib/byos/access'
 
 import { installCanvaHarness, MEMBER, TEAM, app, s, start } from './canva-app-testing'
-import { persistCanvaBinding, publicView } from './canva-integrations'
+import { persistCanvaBinding } from './canva-integrations'
+import { composioIntegrationView } from './connector-oauth-shared'
 
 import type { CanvaIntegrationBinding } from '@/models'
 
@@ -68,7 +69,7 @@ describe('Canva bindings', () => {
   })
 
   test('public metadata does not expose the Composio connection or credentials', () => {
-    const view = publicView({
+    const view = composioIntegrationView({
       id: new ObjectId(),
       label: 'Fixture',
       handle: 'fixture',

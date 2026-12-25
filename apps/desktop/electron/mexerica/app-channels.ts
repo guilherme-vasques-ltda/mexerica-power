@@ -35,7 +35,10 @@ import { chatSummaryChannels } from './chat-summary'
 import { replySuggestionChannels } from './reply-suggestions'
 import { usageSpikeChannels } from './usage-spike'
 import { responseStyleChannels } from './response-style'
+import { botInterviewChannels } from './bot-interview'
+import { teamNoticeChannels } from './team-notice'
 import { instructionReviewChannels } from './instruction-review'
+import { instructionVersionsChannels } from './instruction-versions'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
@@ -50,6 +53,7 @@ import {
 import { homeChannels } from './home'
 import { legalConsentChannels } from './legal-consent'
 import { mailChannels } from './mail'
+import { startMailSignIn } from './mail-sign-in'
 import { mcpExtrasChannels } from './mcp-extras'
 import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
@@ -85,6 +89,7 @@ import { selectedVideoHistoryChannels } from './video-attachments/history'
 import { voiceChannels } from './voice-realtime'
 import { taskCompletionChannels } from './task-completion'
 
+import type { SignInInput } from '../../shared/mexerica/mail-contract'
 import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
@@ -107,7 +112,10 @@ export const mexericaAppChannels = {
   ...replySuggestionChannels,
   ...usageSpikeChannels,
   ...responseStyleChannels,
+  ...teamNoticeChannels,
   ...instructionReviewChannels,
+  ...botInterviewChannels,
+  ...instructionVersionsChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
   ...projectMemoryChannels,
@@ -118,6 +126,8 @@ export const mexericaAppChannels = {
   ...bergaChannels,
   ...pluginChannels,
   ...mailChannels,
+  'mexerica:mailSignIn': (_event: unknown, userId: string, teamId: string, input: SignInInput) =>
+    startMailSignIn(userId, teamId, input).then(openExternal),
   ...botBridgeChannels,
   ...homeChannels,
   ...legalConsentChannels,

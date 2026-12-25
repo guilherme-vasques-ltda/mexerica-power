@@ -5,16 +5,22 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { config } from '@/config'
 import { closeDb } from '@/lib/db'
 
+import { renameAsks } from '../../act-alone/rename'
+import { undoAction } from '../../act-alone/undo'
+import { personalAreasToolModule } from '../../personal-areas-tools'
+
 import { createPersonalTasksService, mongoPersonalTasks } from '../../personal-tasks/store'
 import { connectionOf, disconnect } from '../connections'
-import { connect, open, owner, reset, restore, teamId, userId } from '../harness.fixture'
+import { BOT, connect, open, owner, reset, restore, teamId, userId } from '../harness.fixture'
 import { todoistSyncs } from '../store'
+import { PRIVATE_PROJECT } from '../todoist.fixture'
 import { todoistToolModule } from '../tools'
 
 import { resolveConflict, setPaused, startSync, stopSync, syncNow, syncOf } from './links'
 import { previewSync } from './preview'
 import { runDue } from './round'
 
+import type { TodoistProject } from '../api'
 import type { FakeAccount, FakeTodoist } from '../todoist.fixture'
 import type { Item, Operation } from '../../personal-tasks/model'
 
@@ -257,6 +263,52 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist and My tasks in sync', (
     })
   })
 
+  describe('a Bot in My tasks', () => {
+    const asks = async () => [
+      await renameAsks(BOT, userId, 'personal_task_create', {}),
+      await renameAsks(BOT, userId, 'personal_task_update', {}),
+    ]
+    const botEdits = async (id: string, change: object) => {
+      const ctx = { teamId, userId, sessionId: BOT, turnKey: randomUUID(), locale: 'pt-BR' }
+      const yes = () => Promise.resolve(true)
+      const { handlers } = await personalAreasToolModule(ctx, { turn: yes, area: yes })
+      const { content } = await handlers(ctx).personal_task_update!({ id, ...change })
+
+      return JSON.parse((content as { text: string }[])[0]!.text) as {
+        edited: { acted: { id: string } }
+      }
+    }
+
+    test('it asks from the start of the sync until it is turned off, the pause included', async () => {
+      expect(await asks()).toEqual([false, false])
+      const { item } = await pair()
+
+      expect(await asks()).toEqual([true, true])
+      await setPaused(owner(), true)
+      expect(await asks()).toEqual([true, true])
+      // Why the pause asks too: what is approved meanwhile goes out once the sync goes on.
+      await botEdits(item.id, { title: 'Comprar chá' })
+      expect(remote('Comprar chá')).toBeUndefined()
+      await setPaused(owner(), false)
+      await round()
+      expect(remote('Comprar chá')).toBeDefined()
+      await stopSync(owner())
+      expect(await asks()).toEqual([false, false])
+    })
+
+    test('an approved edit reaches Todoist, and its undo gives both sides the old text back', async () => {
+      const { item, task } = await pair()
+      const { edited } = await botEdits(item.id, { title: 'Comprar chá' })
+
+      await round()
+      expect(ana.tasks.get(task.id)?.content).toBe('Comprar chá')
+      await undoAction({ teamId, userId }, edited.acted.id)
+      await round()
+      expect(ana.tasks.get(task.id)?.content).toBe('Comprar café')
+      expect(await local('Comprar café')).toBeDefined()
+    })
+  })
+
   describe('changed on both sides', () => {
     test('different fields come together', async () => {
       const { item, task } = await pair()
@@ -413,17 +465,54 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist and My tasks in sync', (
       expect(await round()).toMatchObject({ problem: 'project_shared', state: 'paused' })
     })
 
-    test('a project with a public link is refused as a shared one, and an empty key is none', async () => {
+    test('a public project is refused as a shared one, and a private one syncs whatever its link key', async () => {
       const project = ana.projects.find(({ id }) => id === PROJECT)!
-      const preview = () => previewSync(owner(), { projectId: PROJECT, listId: LIST }, deps())
 
-      for (const open of [{ public_key: 'k' }, { public_access: true }]) {
-        Object.assign(project, { public_key: '', public_access: false }, open)
-        await expect(preview()).rejects.toMatchObject({ code: 'todoist_project_shared' })
-      }
-      Object.assign(project, { public_key: '', public_access: false })
-      await pair()
+      project.public_access = true
+      await expect(
+        previewSync(owner(), { projectId: PROJECT, listId: LIST }, deps()),
+      ).rejects.toMatchObject({ code: 'todoist_project_shared' })
+      project.public_access = false
       project.public_key = 'k'
+      await pair()
+      project.public_key = ''
+      expect(await round()).toMatchObject({ problem: null, state: 'active' })
+      project.public_access = true
+      expect(await round()).toMatchObject({ problem: 'project_shared', state: 'paused' })
+    })
+
+    test('a team project anyone can join by its link is refused, and one whose link goes on stops', async () => {
+      const project = ana.projects.find(({ id }) => id === PROJECT)!
+
+      project.is_link_sharing_enabled = true
+      await expect(
+        previewSync(owner(), { projectId: PROJECT, listId: LIST }, deps()),
+      ).rejects.toMatchObject({ code: 'todoist_project_shared' })
+      project.is_link_sharing_enabled = false
+      await pair()
+      project.is_link_sharing_enabled = true
+      expect(await round()).toMatchObject({ problem: 'project_shared', state: 'paused' })
+    })
+
+    test('a project that does not say it is private is refused, and one that stops saying it stops', async () => {
+      const project = ana.projects.find(({ id }) => id === PROJECT)!
+      const silent: Partial<TodoistProject>[] = [
+        { is_shared: undefined },
+        { public_access: undefined },
+        { access: undefined },
+        { access: null },
+        { access: {} },
+      ]
+
+      for (const missing of silent) {
+        Object.assign(project, PRIVATE_PROJECT, missing)
+        await expect(
+          previewSync(owner(), { projectId: PROJECT, listId: LIST }, deps()),
+        ).rejects.toMatchObject({ code: 'todoist_project_shared' })
+      }
+      Object.assign(project, PRIVATE_PROJECT)
+      await pair()
+      project.access = undefined
       expect(await round()).toMatchObject({ problem: 'project_shared', state: 'paused' })
     })
 

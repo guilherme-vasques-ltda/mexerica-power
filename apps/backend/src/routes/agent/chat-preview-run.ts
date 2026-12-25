@@ -79,6 +79,8 @@ export type PreviewChatTurnArgs = {
   secretCardEnabled?: boolean
   /** The client driving this turn shows an undo for what was done without asking. */
   actionUndo?: boolean
+  /** That undo covers an edit in My tasks too. */
+  taskUndo?: boolean
   /** Chart types the client driving this turn can draw. */
   chartTypes?: string[]
   /** Chat UI blocks the client driving this turn can draw. */

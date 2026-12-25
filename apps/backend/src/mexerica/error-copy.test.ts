@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 
 import {
   ERROR_COPY,
-  LOCALIZED_ERROR_CODES,
   SUPPORTED_LANGUAGES,
   isRtlLanguage,
   languageFromAcceptLanguage,
@@ -162,7 +161,6 @@ describe('localizedErrorMessage', () => {
   })
 
   test('every catalogued code has copy in every shipped language', () => {
-    expect(LOCALIZED_ERROR_CODES).toEqual(Object.keys(ERROR_COPY))
     for (const entry of Object.values(ERROR_COPY)) {
       for (const language of SUPPORTED_LANGUAGES) {
         expect(entry[language]?.length).toBeGreaterThan(0)

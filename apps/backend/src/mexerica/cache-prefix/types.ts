@@ -121,5 +121,4 @@ export type GatewayPrefixStats = {
   readonly prefix_bytes: number
   readonly dynamic_state_bytes: number
   readonly volatile_blocks_moved: number
-  readonly coalesced_messages: number
 }

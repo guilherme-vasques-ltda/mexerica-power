@@ -60,7 +60,6 @@ export function useCloudProviderState(initialProvider: Provider) {
   // of a hard-coded upstream origin. null = not yet loaded.
   const [awsOidc, setAwsOidc] = useState<AwsOidcInfo | null>(null)
   const [awsStep, setAwsStep] = useState(0)
-  const purpose = 'operational' as const
   // GCP manual setup, mirroring the AWS wizard: one step per console page.
   const [gcpStep, setGcpStep] = useState(0)
   // Which Nuphos principal the customer must grant Token Creator to, fetched
@@ -179,7 +178,6 @@ export function useCloudProviderState(initialProvider: Provider) {
     setAwsOidc,
     awsStep,
     setAwsStep,
-    purpose,
     gcpStep,
     setGcpStep,
     gcpWif,

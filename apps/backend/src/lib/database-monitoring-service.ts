@@ -64,7 +64,6 @@ export async function sampleMongoMonitoringConnection(
   )
   const snapshot = await collectMongoMonitoringSnapshot(
     decryptDatabaseCredential(connection.encryptedCredential),
-    undefined,
     network.mongoOptions,
   )
   const sample: DatabaseMetricSample = {

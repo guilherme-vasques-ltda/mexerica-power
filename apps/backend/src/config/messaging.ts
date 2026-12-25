@@ -27,7 +27,6 @@ export function messagingConfig() {
         setupRedirect: optional('SLACK_OAUTH_SETUP_REDIRECT'),
         encryptionKey:
           optional('SLACK_TOKEN_ENCRYPTION_KEY') ?? optional('LINEAR_TOKEN_ENCRYPTION_KEY'),
-        // Rotation metadata: fixed until key rotation is actually implemented.
         encryptionKeyId: 'default',
       },
     },

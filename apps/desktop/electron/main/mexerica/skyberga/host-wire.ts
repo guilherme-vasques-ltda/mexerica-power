@@ -1,7 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
-import { HALTS, WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
+import {
+  GOAL_ACTIONS,
+  GOAL_OUTCOMES,
+  HALTS,
+  WORK_KINDS,
+  isBarDestination,
+} from '../../../../../../packages/skyberga/src/bar.ts'
 
 import type { BarMove, BarProof, BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { QuickRunError } from './quick-runner-types.ts'
@@ -70,13 +76,29 @@ const notice = (v: unknown) =>
     WORK_KINDS.some((kind) => v.what === kind) &&
     (v.to === null || isBarDestination(v.to)))
 
+const job = (v: unknown) =>
+  v === null ||
+  (fields(v, ['over', 'goals', 'yours']) &&
+    typeof v.over === 'boolean' &&
+    typeof v.yours === 'boolean' &&
+    Array.isArray(v.goals) &&
+    v.goals.length <= 20 &&
+    Array.from(v.goals as unknown[]).every(
+      (goal) =>
+        fields(goal, ['action', 'outcome']) &&
+        GOAL_ACTIONS.some((action) => action === goal.action) &&
+        GOAL_OUTCOMES.some((outcome) => outcome === goal.outcome),
+    ))
+
 export const isBarUpdate = (v: unknown): v is BarUpdate =>
-  fields(v, ['step', 'needs', 'hold', 'notch', 'home', 'ending', 'halt']) &&
+  fields(v, ['step', 'needs', 'hold', 'missed', 'job', 'notch', 'home', 'ending', 'halt']) &&
+  job(v.job) &&
   notice(v.ending) &&
   HALTS.some((halt) => halt === v.halt) &&
   line(v.step) &&
   line(v.needs) &&
   typeof v.hold === 'boolean' &&
+  typeof v.missed === 'boolean' &&
   typeof v.home === 'boolean' &&
   (v.notch === null ||
     (fields(v.notch, ['width', 'height']) && positive(v.notch.width) && positive(v.notch.height)))

@@ -113,6 +113,9 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Transc
 # Whether a Bot may write first, against servers with and without it (MEP-1769).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/BotInitiative/BotInitiative.swift tests/BotInitiativeTests.swift -o "$test_dir/bot-initiative-tests"
 "$test_dir/bot-initiative-tests"
+# The team's one notice: what it reads, and what closing it keeps (MEP-1794).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/TeamNotice/TeamNotice.swift tests/TeamNoticeTests.swift -o "$test_dir/team-notice-tests"
+"$test_dir/team-notice-tests"
 # Checking one plan's progress once or for seven days (MEP-775).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/PlanStatus/PlanStatus.swift tests/PlanStatusTests.swift -o "$test_dir/plan-status-tests"
 "$test_dir/plan-status-tests"
@@ -134,10 +137,18 @@ swiftc -parse-as-library nuphos-ios/Mexerica/Home/BotSections.swift nuphos-ios/M
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/MessageSearch/MessageSearch.swift \
   nuphos-ios/Mexerica/MessageSearch/EarlierTranscript.swift tests/MessageSearchTests.swift -o "$test_dir/message-search-tests"
 "$test_dir/message-search-tests"
+# A Bot's interview: the server's answers, and trying, judging and adjusting a case (MEP-1793).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift \
+  nuphos-ios/Mexerica/BotInterview/BotInterview.swift tests/BotInterviewTests.swift -o "$test_dir/bot-interview-tests"
+"$test_dir/bot-interview-tests"
 # What was done without asking and its undo, with and without the server that keeps it (MEP-1707).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/ActAlone/ActAlone.swift \
   nuphos-ios/Mexerica/ActAlone/ActAloneModel.swift tests/ActAloneTests.swift -o "$test_dir/act-alone-tests"
 "$test_dir/act-alone-tests"
+# A Bot's earlier instructions: the server's answers, with and without them, and restoring one (MEP-1792).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift \
+  nuphos-ios/Mexerica/InstructionVersions/InstructionVersions.swift tests/InstructionVersionsTests.swift -o "$test_dir/instruction-versions-tests"
+"$test_dir/instruction-versions-tests"
 # Berga on the Bots list: the count, the routes and the answers, with and without the server's Berga (MEP-657).
 swiftc -parse-as-library nuphos-ios/Mexerica/Berga/MexericaBerga.swift tests/MexericaBergaTests.swift -o "$test_dir/mexerica-berga-tests"
 "$test_dir/mexerica-berga-tests"
@@ -147,6 +158,10 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
 "$test_dir/berga-notices-tests"
 # Projects' pure rules: capabilities, names the server accepts, the bodies sent, a project's rows (MEP-500).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Projects/MexericaProjects.swift tests/MexericaProjectsTests.swift -o "$test_dir/mexerica-projects-tests"
+# Saving a project another person changed meanwhile, against a server with a revision per write, and a check that fails.
+swiftc -parse-as-library -default-isolation MainActor tests/support/LinuxLocalized.swift nuphos-ios/Services/Chat/JSONValue.swift \
+  nuphos-ios/Mexerica/Projects/{MexericaProjects,MexericaProjectsAPI,MexericaProjectsStore}.swift tests/MexericaProjectsSaveTests.swift -o "$test_dir/mexerica-projects-save-tests"
+"$test_dir/mexerica-projects-save-tests"
 # A removed person: the app's label, never the server's English name, only for an exact true (MEP-1272).
 swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/RemovedPerson/MexericaRemovedPerson.swift tests/support/LinuxLocalized.swift \
   tests/MexericaRemovedPersonTests.swift -o "$test_dir/mexerica-removed-person-tests"
@@ -243,9 +258,19 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Mexeri
 # Folders of a Bot's files, and renaming and moving what is in them, both ways (MEP-1805).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift nuphos-ios/Mexerica/BotFiles/BotStorage.swift \
   nuphos-ios/Mexerica/BotFiles/BotStorageAPI.swift nuphos-ios/Mexerica/BotFiles/StoragePlaces.swift nuphos-ios/Mexerica/BotFiles/MyStorage.swift \
-  nuphos-ios/Mexerica/BotFiles/BotFolders.swift tests/BotFoldersTests.swift -o "$test_dir/bot-folders-tests"
+  nuphos-ios/Mexerica/BotFiles/BotFolders.swift nuphos-ios/Mexerica/Drive/DriveContract.swift tests/BotFoldersTests.swift -o "$test_dir/bot-folders-tests"
 "$test_dir/bot-folders-tests"
+# The personal and team Drive: its folders, documents and routes, both ways (MEP-1833).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift nuphos-ios/Mexerica/BotFiles/BotStorage.swift \
+  nuphos-ios/Mexerica/BotFiles/BotStorageAPI.swift nuphos-ios/Mexerica/BotFiles/StoragePlaces.swift nuphos-ios/Mexerica/BotFiles/MyStorage.swift \
+  nuphos-ios/Mexerica/BotFiles/BotFolders.swift nuphos-ios/Mexerica/Drive/DriveContract.swift tests/DriveTests.swift -o "$test_dir/drive-tests"
+"$test_dir/drive-tests"
 "$test_dir/my-storage-tests"
+# Saving a note or a contact whose earlier answer was lost.
+swiftc -parse-as-library -default-isolation MainActor tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Notes/MexericaNotesAPI.swift \
+  nuphos-ios/Mexerica/Notes/MexericaNotesStore.swift nuphos-ios/Mexerica/People/MexericaPeopleAPI.swift nuphos-ios/Mexerica/People/MexericaPeopleStore.swift \
+  tests/MexericaPersonalSaveTests.swift -o "$test_dir/personal-save-tests"
+"$test_dir/personal-save-tests"
 # The iPhone's side of the device apps contract, both ways (MEP-194).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsWire.swift \
   nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsModel.swift \

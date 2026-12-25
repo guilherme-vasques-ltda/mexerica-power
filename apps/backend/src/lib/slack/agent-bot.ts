@@ -1,13 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-export {
-  SLACK_THREAD_WINDOW,
-  slackAgentThreads,
-  slackAssistantThreadContexts,
-  slackChannelMappings,
-  slackProcessedEvents,
-  slackReplyFeedback,
-  slackUserMappings,
-} from '@/lib/slack/agent-bot/collections'
+export { slackChannelMappings } from '@/lib/slack/agent-bot/collections'
 export {
   claimSlackEvent,
   getSlackAssistantThreadContext,
@@ -22,7 +14,6 @@ export {
   deleteSlackChannelMapping,
   deleteSlackUserMapping,
   getAnySlackChannelMapping,
-  getCrossWorkspaceChannelMapping,
   getSlackChannelMapping,
   getSlackChannelMappingByExternalChat,
   setSlackChannelExternalChat,
@@ -36,7 +27,6 @@ export {
 export {
   insertAutoSlackUserMapping,
   isConfirmedSlackUserMapping,
-  slackMappingPairKey,
 } from '@/mexerica/slack-user-mapping-auto'
 export { bindSlackAgentThread } from '@/lib/slack/agent-bot/thread-binding'
 export {
@@ -50,10 +40,7 @@ export {
 export type {
   SlackAgentThread,
   SlackAgentThreadSummary,
-  SlackAssistantThreadContext,
   SlackChannelMapping,
-  SlackProcessedEvent,
-  SlackReplyFeedback,
   SlackThreadMessageRecord,
   SlackUserMapping,
 } from '@/lib/slack/agent-bot/collections'

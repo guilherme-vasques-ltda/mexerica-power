@@ -55,11 +55,6 @@ final class MexericaOfficialMcpModel {
 
     func provider(_ id: String?) -> MexericaOfficialMcp.Provider? { providers?.first { $0.id == id } }
 
-    /// Providers placed under the catalog category with this server id.
-    func providers(in category: String) -> [MexericaOfficialMcp.Provider] {
-        (providers ?? []).filter { $0.known.category == category }
-    }
-
     /// A failure other than a missing route keeps what the list showed.
     func load(server: any MexericaOfficialMcpServer, teamId: String) async {
         if self.teamId != teamId {

@@ -27,6 +27,7 @@ export const TOOL_REFUSALS = Object.freeze([
   'apps_off',
   'show_mode',
   'not_found',
+  'app_unsure',
   'cancelled',
   'approval_expired',
   'protected_app',

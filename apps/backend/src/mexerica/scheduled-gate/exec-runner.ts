@@ -11,6 +11,7 @@ import { spawn } from 'node:child_process'
 import { buildGateChildEnv } from '@/config/mexerica-scheduled-gate'
 
 import { releaseGateSlot, tryAcquireGateSlot } from './concurrency'
+import { errorSkip } from './error-skip'
 import { isCommandInAllowlist } from './guards'
 import { GATE_KILL_GRACE_MS, MAX_GATE_OUTPUT_BYTES } from './types'
 import { clampGateTimeoutMs, isForbiddenShellCommand } from './validate'
@@ -24,7 +25,6 @@ const HARD_TIMEOUT_SETTLE_GRACE_MS = 250
 export type RunExecGateOptions = {
   maxConcurrent: number
   allowlist: readonly string[]
-  childEnv?: Record<string, string>
 }
 
 export async function runExecGate(
@@ -40,32 +40,21 @@ export async function runExecGate(
     gate.command.includes('\r') ||
     isForbiddenShellCommand(gate.command)
   ) {
-    return errorSkip('invalid_command', startedAt)
+    return errorSkip('exec', 'invalid_command', startedAt)
   }
   if (!isCommandInAllowlist(gate.command, options.allowlist)) {
-    return errorSkip('command_not_allowlisted', startedAt)
+    return errorSkip('exec', 'command_not_allowlisted', startedAt)
   }
   if (!tryAcquireGateSlot(options.maxConcurrent)) {
-    return errorSkip('concurrency_limit', startedAt)
+    return errorSkip('exec', 'concurrency_limit', startedAt)
   }
 
   const timeoutMs = clampGateTimeoutMs(gate.timeoutMs)
-  const env = options.childEnv ? { ...options.childEnv } : buildGateChildEnv()
 
   try {
-    return await spawnIsolated(gate, env, timeoutMs, startedAt)
+    return await spawnIsolated(gate, buildGateChildEnv(), timeoutMs, startedAt)
   } finally {
     releaseGateSlot()
-  }
-}
-
-function errorSkip(reason: string, startedAt: number): GateEvaluationResult {
-  return {
-    decision: 'skip',
-    kind: 'exec',
-    reason,
-    errored: true,
-    durationMs: Date.now() - startedAt,
   }
 }
 
@@ -132,7 +121,7 @@ function spawnIsolated(
     })()
 
     if (!child) {
-      finish(errorSkip('spawn_error', startedAt))
+      finish(errorSkip('exec', 'spawn_error', startedAt))
 
       return
     }

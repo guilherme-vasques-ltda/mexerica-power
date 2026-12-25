@@ -6,23 +6,29 @@ import { botNames } from '@/mexerica/berga/routing-catalog'
 
 import { voiceApp } from './app-side'
 import { CAR_LINE } from './car'
+import { callAIs } from './persona-ai'
 import { forProvider } from './redact'
 
 import type { VoiceCall } from './chat'
+import type { CallAIs } from './persona-ai'
 
 /**
  * Who the voice is in a call, for the voice model to speak as the Bot itself: its name, what it is
- * for, who it talks with, the names of what is connected to it now and of the team's MCP servers
- * that are not (`missing`). Names only: no id, address, account, key or
+ * for, who it talks with, which AI speaks and which one works, the names of what it may use and of
+ * what its owner could give it and did not (`missing`). Names only: no id, address, account, key or
  * message leaves here, and the text is redacted as everything that reaches a provider is. The
- * voice model gets no tool from this; it only knows what it may say yes to and hand over.
+ * voice model gets no tool from this; it only knows what it may say yes to and hand over. Memories,
+ * tasks, Jobs and automations are never here: the Bot reads them when asked, as in the chat.
  */
 export type Persona = {
   name: string
   role?: string
   person?: string
+  ais?: CallAIs
   connections: string[]
   missing?: string[]
+  /** What is connected could not be read: not the same as nothing connected. */
+  unread?: true
   bots?: string[]
 }
 
@@ -30,23 +36,31 @@ const NAMES_MAX = 40
 const BERGA_ROLE =
   "The coordinator of the person's Bots: answers, plans, hands work to the right Bot and follows it to the end."
 
+/** A slow read is left out before the call stops waiting, so the Bot's name is never lost with it. */
+const READ_MS = 1_500
+
+const inTime = <T, F>(read: Promise<T>, otherwise: F): Promise<T | F> =>
+  Promise.race([read.catch(() => otherwise), Bun.sleep(READ_MS).then(() => otherwise)])
+
 /** Null when the conversation is not there to read: the call then speaks as "the Bot". */
 export async function callPersona(call: VoiceCall): Promise<Persona | null> {
   const conversation = await getConversationBySessionId(call.sessionId)
 
   if (!conversation || conversation.userId !== call.userId) return null
   const { teamId } = conversation
+
+  // The team the call was opened in, never another the conversation is in by now.
+  if ((teamId ?? undefined) !== call.teamId) return null
   const berga = isBerga(conversation)
   const [person, connected, bots] = await Promise.all([
-    getNuphosUserById(call.userId)
-      .then((user) => user?.name?.trim())
-      .catch(() => undefined),
+    inTime(
+      getNuphosUserById(call.userId).then((user) => user?.name?.trim()),
+      undefined,
+    ),
     teamId && !coordinationOnlyFor(berga)
-      ? voiceApp()
-          .connected(call, teamId)
-          .catch(() => ({ connections: [] }))
+      ? inTime(voiceApp().connected(call, teamId), { connections: [], unread: true as const })
       : { connections: [] },
-    teamId && berga ? botNames({ userId: call.userId, teamId }).catch(() => []) : undefined,
+    teamId && berga ? inTime(botNames({ userId: call.userId, teamId }), []) : undefined,
   ])
   const role = berga ? BERGA_ROLE : conversation.instructions?.trim()
 
@@ -54,10 +68,23 @@ export async function callPersona(call: VoiceCall): Promise<Persona | null> {
     name: berga ? 'Berga' : conversation.title,
     ...(role ? { role } : {}),
     ...(person ? { person } : {}),
+    ais: callAIs(call, conversation),
     ...connected,
     ...(bots ? { bots } : {}),
   }
 }
+
+/** What the voice is never told, and how it finds out: the Bot reads it with the chat's own access. */
+const LOOK_UP = [
+  'Asked about any other app, tool or skill, or for all you can do, delegate the question: the Bot checks what it has. Never guess.',
+  "What this Bot remembers, the person's tasks, the Jobs, the automations and the files are not in these rules. Delegate every question about them, each time it is asked, and answer only from the note that comes back. If the note says something could not be read, is turned off or is out of reach, say just that: never that there is none, and never fill it in.",
+]
+
+/** The call goes on without the Bot's name when it could not be read, and says so if asked. */
+const UNKNOWN = [
+  "This Bot's name, its role and what is connected to it could not be read as the call started. Asked for them, never invent any: delegate the question.",
+  ...LOOK_UP,
+]
 
 /** The persona as lines of the voice model's prompt. What people wrote goes quoted, as data. */
 export async function personaLines(persona: Persona | null): Promise<string[]> {
@@ -75,18 +102,27 @@ export async function personaLines(persona: Persona | null): Promise<string[]> {
     )
   if (persona.person)
     lines.push(`The person you talk with: ${await quoted(persona.person, 'card')}`)
+  if (persona.ais?.voice)
+    lines.push(
+      `The AI that hears and speaks in this call: ${await quoted(persona.ais.voice, 'card')}. It only talks; it is not the one that does this Bot's work.`,
+    )
+  lines.push(
+    persona.ais?.work
+      ? `The AI that does this Bot's work, as set when the call started: ${await quoted(persona.ais.work, 'card')}. Asked which AI you use, tell the two apart, and that you are still this Bot.`
+      : "Which AI does this Bot's work is not known here. Asked for it, say you do not know it in this call and that the conversation shows it in the app.",
+  )
   if (persona.bots?.length) lines.push(`Bots you can hand work to: ${await list(persona.bots)}`)
   if (persona.connections.length > 0)
     lines.push(
-      `Connected to this Bot now: ${await list(persona.connections)}. Asked whether you can use one of these, say yes and offer to do it.`,
+      `Connected to this Bot now: ${await list(persona.connections)}. This was read as the call started: asked whether it changed, delegate. Asked whether you can use one of these, say yes and offer to do it.`,
     )
   if (persona.missing?.length)
     lines.push(
-      `In this team, but not connected to this Bot: ${await list(persona.missing)}. Asked for one of these, say it is not connected to you yet, and that it is turned on in this Bot's panel, under Connections.`,
+      `In this team or in the person's account, but not connected to this Bot: ${await list(persona.missing)}. Asked for one of these, say it is not connected to you yet, and that it is turned on in this Bot's panel, under Connections.`,
     )
-  lines.push(
-    'Asked about any other app, tool or skill, delegate the question: the Bot checks what it has. Never guess.',
-  )
+  if (persona.unread)
+    lines.push('What is connected to this Bot could not be read just now. Never say nothing is.')
+  lines.push(...LOOK_UP)
 
   return lines
 }
@@ -97,4 +133,5 @@ const WAIT_MS = 2_500
 export const whoSpeaks = (persona: Promise<Persona | null>, car?: true): Promise<string[]> =>
   Promise.race([persona.then(personaLines), Bun.sleep(WAIT_MS).then(() => [])])
     .catch((): string[] => [])
+    .then((lines) => (lines.length > 0 ? lines : UNKNOWN))
     .then((lines) => (car ? [...lines, CAR_LINE] : lines))

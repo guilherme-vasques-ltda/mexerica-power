@@ -1,11 +1,12 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
+import { newBotsChoice } from '../account-bots'
+import { botAccessChoice } from '../connection-bot-access'
 import { personSessionOnly } from '../google-calendar/routes'
-import { currentEntry } from '../official-mcp/membership'
+import { currentOwner as owner } from '../official-mcp/person'
 
 import { ottoAvailable, requireOtto } from './availability'
 import {
@@ -17,11 +18,11 @@ import {
   refreshAccount,
   renameAccount,
   setAccountBot,
+  setNewBots,
 } from './connections'
 import { scheduled } from './posts'
 
 import type { OttoDeps } from './client'
-import type { Owner } from './connections'
 import type { AuthVariables } from '@/lib/identity/request-variables'
 
 type Vars = { Variables: AuthVariables & { teamId: string } }
@@ -30,6 +31,7 @@ const connectBody = z
   .object({
     key: z.string().min(1).max(600),
     name: z.string().trim().max(64).nullable().optional(),
+    bots: botAccessChoice.optional(),
   })
   .strict()
 const renameBody = z.object({ name: z.string().trim().min(1).max(64) }).strict()
@@ -45,22 +47,14 @@ export function createOttoRoutes(deps: OttoDeps = {}) {
   })
   team.use('*', personSessionOnly)
 
-  const owner = async (c: { get: (key: 'teamId' | 'userId') => string }): Promise<Owner> => {
-    const teamId = c.get('teamId')
-    const userId = c.get('userId')
-    const membership = await currentEntry(teamId, userId)
-
-    if (membership === null) throw new AppError(403, 'forbidden', 'Only a member of this team')
-
-    return { teamId, userId, membership }
-  }
-
   team.get('/', async (c) => {
     const available = ottoAvailable()
     const me = await owner(c)
 
     return c.json({
       version: 1 as const,
+      /** A new account asks which Bots use it. */
+      botAccess: true as const,
       available,
       maxAccounts: MAX_ACCOUNTS,
       accounts: available ? await listAccounts(me) : [],
@@ -108,6 +102,9 @@ export function createOttoRoutes(deps: OttoDeps = {}) {
         false,
       ),
     ),
+  )
+  team.put('/accounts/:id/new-bots', zv('json', newBotsChoice), async (c) =>
+    c.json(await setNewBots(await owner(c), c.req.param('id'), c.req.valid('json').allowed)),
   )
   team.delete('/accounts/:id', async (c) =>
     c.json(await disconnectAccount(await owner(c), c.req.param('id'))),

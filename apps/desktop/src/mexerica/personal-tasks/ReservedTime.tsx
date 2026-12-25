@@ -11,6 +11,7 @@ import { DateInput, TimeInput } from './DateField'
 import { blockEnd, DURATIONS, durationText, firstTime, localTime, openBlocks } from './reserved'
 
 import type { Block, BlockCommand, Item } from './contract'
+import type { Ref } from 'react'
 
 const dayFormat = new Intl.DateTimeFormat(locale, {
   weekday: 'short',
@@ -30,12 +31,15 @@ export function ReservedTime({
   zone,
   disabled,
   submit,
+  actionRef,
 }: {
   task: Item
   blocks: readonly Block[]
   zone: string
   disabled: boolean
   submit: (command: BlockCommand) => Promise<boolean>
+  /** The button that reserves or saves, for the keyboard to land on. */
+  actionRef?: Ref<HTMLButtonElement>
 }) {
   const heading = useId()
   const [draft, setDraft] = useState<Draft>()
@@ -136,6 +140,7 @@ export function ReservedTime({
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
+              ref={actionRef}
               type="button"
               size="sm"
               variant="secondary"
@@ -151,6 +156,7 @@ export function ReservedTime({
         </div>
       ) : (
         <Button
+          ref={actionRef}
           type="button"
           size="sm"
           variant="secondary"

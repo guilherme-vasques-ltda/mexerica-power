@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 420] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 425] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
@@ -8,8 +8,8 @@ import { createStepPlace, opens } from './step-place.ts'
 import { refusalCheck } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
-import { resultRecord } from './step-result.ts'
-import { saves, sendsOnReturn } from './work-step.ts'
+import { jobOf, resultRecord } from './step-result.ts'
+import { saves, sendsOnReturn, shortcutAt } from './work-step.ts'
 
 import type { EndingKind, SkybergaHold } from './hold.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
@@ -37,7 +37,7 @@ type Job = {
   turnId: string
   messageId?: string
   grant: SkybergaGrant
-  steps: readonly WorkStep[]
+  steps: WorkStep[]
   report: WorkReport
   abort: AbortController
   finished: Promise<void>
@@ -93,8 +93,9 @@ export function createStepWork(deps: Deps) {
     })
 
     shown = null
-    for (const [index, step] of current.steps.entries()) {
+    for (const [index, planned] of current.steps.entries()) {
       if (signal.aborted) return 'stopped'
+      const step = shortcutAt(planned, () => place.of(index, true))
       const began = performance.now()
       const report = (
         status: StepReport['status'],
@@ -105,6 +106,10 @@ export function createStepWork(deps: Deps) {
         tell(current)
       }
 
+      if (step !== planned) {
+        current.steps[index] = step
+        current.report.marks = startingReport(current.id, current.steps).marks
+      }
       const lost = place.lost(index)
       const changed = (): Ending => {
         report('failed', 'target_changed')
@@ -320,6 +325,9 @@ export function createStepWork(deps: Deps) {
 
   return {
     current: () => job && reported(job),
+    /** Null for a session that is over: its work may still be winding down. */
+    onBar: (sessionId?: string) =>
+      job?.grant.sessionId === sessionId && job ? jobOf(job.steps, job.report) : null,
     result: (request: ResultRequest) => resultRecord(job, request),
     subscribe(listener: (report: WorkReport) => void) {
       listeners.add(listener)

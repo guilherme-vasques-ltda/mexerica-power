@@ -66,6 +66,8 @@ export type ConversationPreviewContext = {
   handoffEpoch?: number
   ownerRequestId?: string
   directTurnNonce?: string
+  /** Mexerica: text the owner did not send from their signed-in app joined that turn. */
+  unsignedText?: true
   /** Origin of that active turn; conversation-principal writes that must come
    * from a live user (e.g. Instructions) require `user`. */
   activeTurnOrigin?: AgentSessionOrigin
@@ -88,6 +90,7 @@ export type ConversationPreviewContext = {
   localTools?: boolean
   secretCard?: boolean
   actionUndo?: boolean
+  taskUndo?: boolean
   chartTypes?: string[]
   uiCatalog?: string[]
   /** The runtime's guess at the next user prompt; '' while the ended turn awaits one. */
@@ -121,6 +124,8 @@ export type AgentConversation = ConversationTaskState & {
    * automation or a token made it, and on Bots older than this: then nobody can tell.
    */
   madeByOwner?: true
+  /** Mexerica (MEP-1954): it was a Bot and became a Task. As a Bot again it keeps the accounts it had, and joins no other by itself. */
+  wasBot?: true
   /** Mexerica (MEP-1574): no other Bot reads, messages or joins this Bot. Only its owner sets it, never a tool. */
   reservedFromBots?: true
   /**
@@ -229,6 +234,12 @@ export type AgentConversation = ConversationTaskState & {
   workspace?: { kind: 'folder'; path: string; runtimeId: string }
   /** The Mexerica project a task opened in, or a Bot was moved into (MEP-500). */
   mexericaProjectId?: string
+  /** Mexerica (MEP-1974): the project this Bot is the own one of. Set on insert, by the server alone. */
+  projectBotOf?: string
+  /** Mexerica (MEP-1974): the project's Bot that opened this work, at any depth. Set on insert. */
+  projectBotId?: string
+  /** Mexerica (MEP-1974): the deleted project this Bot was the own one of. Set when it is let go. */
+  projectBotFrom?: string
   /** Mexerica (MEP-1353): files carried from the previous computer, relative to the workspace. */
   mexericaMovedFiles?: { folder: string; at: Date }
   mexericaTaskPlan?: TaskPlan

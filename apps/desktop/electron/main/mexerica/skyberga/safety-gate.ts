@@ -3,7 +3,6 @@
 import {
   canCapture,
   isActionIntent,
-  isCuaGateResult,
   isSkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type {
@@ -63,7 +62,6 @@ export type Surface = SurfaceIdentity & {
   focused: boolean
 }
 export type GuardHealth = { tapActive: boolean; secureInput: boolean; human: boolean }
-export type CuaGate = (grant: SkybergaGrant) => CuaGateResult
 export type CaptureSurface = SurfaceIdentity & Partial<Pick<Surface, 'bundleId' | 'appName'>>
 export type CaptureAdmission =
   { kind: 'allowed'; surface: CaptureSurface } | Exclude<CuaGateResult, { kind: 'allowed' }>
@@ -376,15 +374,5 @@ export class SafetyGate {
     } catch {
       return OFFLINE
     }
-  }
-}
-
-export function checkCuaGate(gate: CuaGate, grant: SkybergaGrant): CuaGateResult {
-  try {
-    const result = gate(grant)
-
-    return isCuaGateResult(result) ? result : OFFLINE
-  } catch {
-    return OFFLINE
   }
 }

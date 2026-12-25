@@ -3,16 +3,10 @@
 import { randomUUID } from 'node:crypto'
 
 import { joinTeam } from './dashboard-scenarios.ts'
+import { laptopOnline } from './laptop-fixture.ts'
 import { bothMenus, listed, rest, rowOf, stillGoneAfterReload } from './leave-helpers.ts'
 import { artifacts, until } from './processes.ts'
-import {
-  invite,
-  laptopOnline,
-  myId as me,
-  onLaptop,
-  say,
-  sharedTask,
-} from './shared-task-helpers.ts'
+import { invite, myId as me, onLaptop, say, sharedTask } from './shared-task-helpers.ts'
 
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
@@ -72,7 +66,9 @@ export const leaveTaskScenarios: Scenario[] = [
       const myId = await me(stack)
       // On the teammate's computer, which I may use.
       const usable = await sharedTask(stack, teammate.token, TASK)
-      const goOffline = await laptopOnline(stack, teammate.token, LAPTOP)
+      const goOffline = await laptopOnline(stack, {
+        owner: { token: teammate.token, deviceId: LAPTOP, label: `E2E ${LAPTOP}` },
+      })
       const rejoin = randomUUID()
 
       try {

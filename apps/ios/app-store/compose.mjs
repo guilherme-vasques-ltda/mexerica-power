@@ -22,8 +22,7 @@ body { width: 1320px; height: 2868px; overflow: hidden; position: relative; back
 .tile { position: absolute; border-radius: 40px; background: rgba(30,26,42,.78); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.14), 0 30px 80px rgba(0,0,0,.5); backdrop-filter: blur(24px); }
 `;
 
-const phone = (top, screen, left = 202) => `<div class="phone" style="top:${top}px;left:${left}px"><div class="screen">${screen}</div></div>`;
-// Label in a side column, sitting on a leader that ends in a dot at the phone edge (canvas y).
+const phone = (top, screen) => `<div class="phone" style="top:${top}px"><div class="screen">${screen}</div></div>`;
 const T = 760;
 const X = (pt) => 220 + pt * 2, Y = (pt) => T + 18 + pt * 2; // screen point → canvas px (phone at left 202)
 const FONT = 'font-family:-apple-system,"SF Pro Text",sans-serif;-webkit-font-smoothing:antialiased;color:#fff;';

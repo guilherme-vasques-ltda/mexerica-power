@@ -2,8 +2,9 @@ import { BrowserWindow, dialog } from 'electron'
 
 import { driveRequest } from '../../src/mexerica/drive/paths.ts'
 import { downloadUrl } from '../../shared/mexerica/download-url.ts'
-import { accountSignal, stillCurrent } from '../account-request.ts'
+import { accountFailure, accountSignal, stillCurrent } from '../account-request.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
+import { AccountChangedError } from '../auth-session.ts'
 
 import { saveDownload } from './bot-download.ts'
 
@@ -19,6 +20,10 @@ async function execute(
 ) {
   const { method, path, body } = driveRequest(teamId, op)
   const account = await agentAccount()
+
+  // Unknown until the startup check; from then on, files chosen by one account stay its own.
+  if (op.kind === 'upload' && account.userId && account.userId !== op.userId)
+    throw new AccountChangedError()
   const request = () => callJson<{ upload?: unknown }>(method, path, body, 60_000, account)
 
   if (op.kind === 'download') {
@@ -46,6 +51,8 @@ async function execute(
       body: op.bytes,
       redirect: 'error',
       signal: accountSignal(account, 600_000),
+    }).catch((error: unknown) => {
+      throw accountFailure(account, error)
     })
 
     await result.body?.cancel()
@@ -68,6 +75,11 @@ export const driveHandler =
       if (error instanceof AtlasHttpError)
         return { ok: false, status: error.status, message: error.message }
 
-      return { ok: false, status: 0, message: 'Drive unavailable' }
+      // Named, so the page keeps quiet about an account that is gone (its isAccountGone).
+      const gone =
+        error instanceof AccountChangedError ||
+        (error instanceof Error && error.message === 'Not signed in')
+
+      return { ok: false, status: 0, message: gone ? String(error) : 'Drive unavailable' }
     }
   }

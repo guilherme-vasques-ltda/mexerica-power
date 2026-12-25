@@ -15,6 +15,7 @@ import { TaskGroups } from './TaskGroups'
 import { filters, history } from './filters'
 import { TaskSidebar } from './TaskSidebar'
 import { usePersonalTasks } from './usePersonalTasks'
+import { useQuickTasks } from './useQuickTasks'
 
 import type { Command, Item, TaskScope } from './contract'
 import type { ListModal } from './ListDialog'
@@ -65,7 +66,10 @@ function PersonalTasksContent({
 }) {
   const [filter, setFilter] = useState('today')
   const [modal, setModal] = useState<Modal>()
-  const [quick, setQuick] = useState('')
+  /** The open task has changes not saved. */
+  const [dirty, setDirty] = useState(false)
+  /** What the person asked for with changes not saved: done only after they agree to lose them. */
+  const [leaving, setLeaving] = useState<{ to?: Modal; command?: Command }>()
   const [savedTo, setSavedTo] = useState<string>()
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const now = new Date()
@@ -80,28 +84,46 @@ function PersonalTasksContent({
   const selected = [...mainFilters, ...historyFilters].find(({ key }) => key === filter)
   const show = selectedList?.id ?? selected?.key ?? INBOX
   const { groups, progress } = useTaskViews(items, show, today, zone)
-  const blocked = !tasks.canWrite || tasks.busy || Boolean(tasks.pending)
+  const held = !tasks.canWrite || Boolean(tasks.pending)
   const targetList = selectedList?.id ?? INBOX
   const listName = (id: string) =>
     lists.find((list) => list.id === id)?.name ?? t('Inbox|personalTasks')
+  const quick = useQuickTasks(tasks, () => setSavedTo(listName(INBOX)))
+  const blocked = held || tasks.busy || quick.waiting
   const editing = modal?.kind === 'editor' ? modal.item : undefined
-  const close = () => {
-    setModal(undefined)
+  const replace = (next?: Modal, draft = false) => {
     tasks.clear()
-  }
-  const open = (next: Modal) => {
-    tasks.clear()
-    setSavedTo(undefined)
+    setDirty(draft)
+    setLeaving(undefined)
     setModal(next)
   }
-  const finish = (command?: Command) => {
-    if (command?.kind === 'item.create') {
-      if (!modal) setQuick('')
+  const close = () => replace()
+  const open = (next: Modal, agreed = false) => {
+    const same = modal?.kind === 'editor' && next.kind === 'editor' && next.item?.id === editing?.id
+
+    if (dirty && !same && !agreed) {
+      setLeaving({ to: next })
+
+      return
+    }
+    setSavedTo(undefined)
+    // The open task again: what is typed stays, now over its newest version.
+    replace(next, same && dirty)
+  }
+  const finish = (command: Command) => {
+    const typedInField = quick.confirm(command.id)
+
+    if (command.kind === 'item.create') {
       setSavedTo(listName(command.fields.listId))
       if (!command.fields.due && show !== 'all' && show !== 'undated')
         setFilter(command.fields.listId)
     }
-    close()
+    const own = editing
+      ? command.id === editing.id
+      : command.kind === 'item.create' && !typedInField
+
+    // A change to something else leaves the open task, and what is typed in it, as they are.
+    if (own || !dirty) close()
   }
   const send = (command: Command) => {
     void tasks.submit(command).then((ok) => {
@@ -109,8 +131,24 @@ function PersonalTasksContent({
     })
   }
   const openItem = useStableCallback((item: Item) => open({ kind: 'editor', item }))
-  const sendRow = useStableCallback(send)
-  const notice = <ChangesNotice tasks={tasks} closeAfterRetry={() => finish(tasks.pending)} />
+  const sendRow = useStableCallback((command: Command) => {
+    if (dirty && command.id === editing?.id) setLeaving({ command })
+    else send(command)
+  })
+  const discard = ({ to, command }: NonNullable<typeof leaving>) => {
+    // The list may have been read again since the question: the task may be newer, or gone.
+    const task = to && 'item' in to ? to : undefined
+    const id = command?.id ?? task?.item?.id
+    const item = items.find((entry) => entry.id === id)
+
+    if (id && !item) close()
+    else if (command) {
+      setLeaving(undefined)
+      send(command)
+    } else if (to) open(task && item ? { ...task, item } : to, true)
+    else close()
+  }
+  const notice = <ChangesNotice tasks={tasks} closeAfterRetry={finish} />
   const contextName = teamName ?? load.teamName
 
   return (
@@ -163,19 +201,18 @@ function PersonalTasksContent({
         )}
         {show !== 'completed' && show !== 'archived' && (
           <QuickTask
-            text={quick}
-            setText={setQuick}
+            text={quick.text}
+            setText={quick.edit}
+            refused={quick.refused}
+            refuse={quick.refuse}
+            next={quick.next}
             now={now}
             today={today}
             zone={zone}
-            blocked={blocked}
+            blocked={held || (tasks.busy && quick.returned)}
             submit={(command) => {
               setSavedTo(undefined)
-              void tasks.submit(command).then((ok) => {
-                if (!ok) return
-                setQuick('')
-                setSavedTo(listName(INBOX))
-              })
+              quick.send(command)
             }}
           />
         )}
@@ -219,7 +256,17 @@ function PersonalTasksContent({
           offsets={tasks.error?.offsets}
           notice={notice}
           features={features}
-          close={close}
+          dirty={dirty}
+          setDirty={setDirty}
+          leaving={
+            leaving && {
+              asked: leaving,
+              blocked: leaving.command ? blocked : tasks.busy,
+              discard: () => discard(leaving),
+              keep: () => setLeaving(undefined),
+            }
+          }
+          close={() => (dirty ? setLeaving({}) : close())}
           submit={send}
           reserve={tasks.submit}
           remove={(item) => open({ kind: 'deleteItem', item })}

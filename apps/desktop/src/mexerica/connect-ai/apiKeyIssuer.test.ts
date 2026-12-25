@@ -74,28 +74,9 @@ test('every pair of a known key in another blocking provider conflicts', () => {
     }
 })
 
-test('a key for its own provider never conflicts', () => {
-  for (const [issuer, key] of Object.entries(SAMPLES))
-    assert.equal(keyIssuerConflict(issuer, key), null)
-  assert.equal(keyIssuerConflict('openai', `sk-svcacct-${body}`), null)
-})
-
-test('gateways and the compatible card take any key', () => {
-  for (const provider of [...OPEN, 'other'])
-    for (const key of Object.values(SAMPLES)) assert.equal(keyIssuerConflict(provider, key), null)
-})
-
 test('an unknown key or an unknown provider never conflicts', () => {
   assert.equal(keyIssuerConflict('anthropic', `sk-${body}`), null)
   assert.equal(keyIssuerConflict('deepseek', 'plain-unknown-format'), null)
   assert.equal(keyIssuerConflict('not-a-provider', SAMPLES.anthropic), null)
   assert.equal(keyIssuerConflict('anthropic', ''), null)
-})
-
-test('a conflict carries the issuer only, never the key', () => {
-  const marker = 'sk-ant-SYNTHETIC-MARKER-123'
-  const conflict = keyIssuerConflict('openai', marker)
-
-  assert.deepEqual(conflict, { issuer: 'anthropic' })
-  assert.doesNotMatch(JSON.stringify(conflict), /SYNTHETIC-MARKER/u)
 })

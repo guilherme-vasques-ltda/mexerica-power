@@ -52,6 +52,7 @@ export function AnswerField({
   const voice = useVoiceDictation({
     teamId: voiceTeamId,
     meter: true,
+    retry: true,
     onText: (spoken, { send }) => {
       const next = text + dictationInsert(spoken, text)
 

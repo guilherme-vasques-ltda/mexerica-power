@@ -7,7 +7,7 @@ import type { BergaRequestView } from './dispatch-view'
 import type { BergaOutcomeKind } from './step-outcome'
 import type { BergaUntil, StoredRepeat } from './until/types'
 
-export type { BergaRequestView, BergaStepOutcomeView } from './dispatch-view'
+export type { BergaRequestView } from './dispatch-view'
 
 export type BergaScope = { teamId: string; userId: string }
 

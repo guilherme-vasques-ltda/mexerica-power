@@ -1,7 +1,6 @@
 // `bun run e2e:vault`: the Desktop app's Vault against a real backend and MongoDB
 // (nuphos/nuphos#5088). Every device is treated the same: an item reaches only the
 // devices picked for it, approval wraps nothing, and an item keeps at least one device.
-import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 
 import {
@@ -14,6 +13,7 @@ import {
 import { startDesktop } from './desktop.ts'
 import { artifacts, freePorts, signInCode, spawn, stopAll, until } from './processes.ts'
 import { initiateReplicaSet, startMongo } from './stack.ts'
+import { nameDevice } from './vault-entries-ui.ts'
 
 import type { Desktop } from './desktop.ts'
 
@@ -123,20 +123,7 @@ try {
   const mine = ((await ok('GET', '/vault/devices')).devices as Json[])[0]!.id as string
 
   // A fixed name for this computer, so the screenshots do not show the host's.
-  execFileSync(
-    'bun',
-    [
-      '-e',
-      `import { MongoClient } from 'mongodb'
-      const client = await new MongoClient(process.argv[1]).connect()
-      await client.db('nuphos_e2e_vault').collection('vault_devices')
-        .updateOne({ _id: process.argv[2] }, { $set: { name: 'This Mac (Desktop)' } })
-      await client.close()`,
-      mongoUri,
-      mine,
-    ],
-    { cwd: resolve(import.meta.dirname, '../../apps/backend'), timeout: 10_000 },
-  )
+  nameDevice(mongoUri, 'nuphos_e2e_vault', mine, 'This Mac (Desktop)')
 
   // A second computer, with a key this script holds: it waits for approval.
   const studio = generateDeviceKey()

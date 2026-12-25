@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_drive_actions">%1$s 的操作</string>
+    <string name="mexerica_drive_title">Drive</string>
+    <string name="mexerica_drive_personal">个人</string>
+    <string name="mexerica_drive_team">团队</string>
+    <string name="mexerica_drive_active">进行中</string>
+    <string name="mexerica_drive_archived">已归档</string>
+    <string name="mexerica_drive_shared">与我共享的内容</string>
+    <string name="mexerica_drive_new_document">新建文档</string>
+    <string name="mexerica_drive_document_title">标题</string>
+    <string name="mexerica_drive_document_content">内容</string>
+    <string name="mexerica_drive_write">使用 Markdown 编写…</string>
+    <string name="mexerica_drive_edit">编辑</string>
+    <string name="mexerica_drive_archive">归档</string>
+    <string name="mexerica_drive_archive_title">要归档此文档吗？</string>
+    <string name="mexerica_drive_archive_body">恢复文档后才能编辑。</string>
+    <string name="mexerica_drive_trash_title">将“%1$s”移到回收站？</string>
+    <string name="mexerica_drive_trash_body">在永久删除之前，你可以从回收站恢复它。</string>
+    <string name="mexerica_drive_conflict">有人同时更改了此内容。请重试。</string>
+    <string name="mexerica_drive_changed">文档已更改。请查看最新版本。</string>
+    <string name="mexerica_drive_current_version">当前版本</string>
+    <string name="mexerica_drive_save_mine">保存我的版本</string>
+    <string name="mexerica_drive_discard">丢弃</string>
+    <string name="mexerica_drive_discard_title">放弃更改?</string>
+    <string name="mexerica_drive_keep_editing">继续编辑</string>
+    <string name="mexerica_drive_failed_load">无法加载部分项目。</string>
+    <string name="mexerica_drive_failed_open">无法打开此文档。</string>
+    <string name="mexerica_drive_failed_create">无法创建文档。请检查文件夹和你的访问权限。</string>
+    <string name="mexerica_drive_failed_change">无法保存更改。请重试。</string>
+    <string name="mexerica_drive_no_place">请连接你自己的存储，或在电脑上打开 Mexerica 来保存文档。</string>
+    <string name="mexerica_drive_host_offline">保存此文档的电脑已离线。请在它开机后再试。</string>
+    <string name="mexerica_drive_host_outdated">请更新保存文档的电脑上的 Mexerica。</string>
+    <string name="mexerica_drive_choose_host">请选择由哪台电脑保存你的文档。</string>
+    <string name="mexerica_drive_host_needs_update">%1$s · 需要更新</string>
+    <string name="mexerica_drive_host_off">%1$s · 离线</string>
+</resources>

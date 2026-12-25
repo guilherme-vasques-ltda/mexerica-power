@@ -86,10 +86,10 @@ export function hasLegacyResponsesMedia(
 export function responsesAttachmentIntent(
   raw: string | undefined,
   freshSignedInTurn: boolean,
-  enabled = responsesAttachmentsEnabled(),
 ): Intent | null {
   if (raw === undefined) return null
-  if (!enabled || !freshSignedInTurn || raw.length > 256) throw attachmentsUnavailable()
+  if (!responsesAttachmentsEnabled() || !freshSignedInTurn || raw.length > 256)
+    throw attachmentsUnavailable()
   try {
     const { version, receipt, turnId } = JSON.parse(raw) as Partial<Intent>
 

@@ -9,7 +9,6 @@ const params = new URLSearchParams(location.search)
 const theme = params.has('dark') ? 'dark' : 'light'
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 
 Object.assign(window, {
@@ -24,7 +23,6 @@ const { useConnectionChecks } = await import('../../src/mexerica/connect-ai/veri
 const { ApiKeyEntry } = await import('../../src/views/settings/ApiKeyEntry')
 
 await import('../../src/index.css')
-await import('../../src/mexerica/theme/classic.css')
 
 const entry = CONNECT_AI_PROVIDERS.find((item) => item.id === 'openai')
 

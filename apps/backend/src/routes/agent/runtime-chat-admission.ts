@@ -41,17 +41,16 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 export async function settleRuntimeChatAdmission(
   initial: SessionExecutionState | undefined,
   read: () => Promise<SessionExecutionState>,
-  options: { budgetMs?: number; retryMs?: number; maxRetryMs?: number } = {},
+  options: { budgetMs?: number; retryMs?: number } = {},
 ): Promise<SessionExecutionState | undefined> {
   const deadline = Date.now() + (options.budgetMs ?? 3_000)
-  const maxRetryMs = options.maxRetryMs ?? 800
   let delay = options.retryMs ?? 100
   let snapshot = initial
 
   while (runtimeRefusalIsTransient(snapshot) && Date.now() + delay < deadline) {
     await wait(delay)
     snapshot = await read()
-    delay = Math.min(delay * 2, maxRetryMs)
+    delay = Math.min(delay * 2, 800)
   }
 
   return snapshot

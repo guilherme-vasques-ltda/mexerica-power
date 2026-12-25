@@ -4,6 +4,7 @@ import { finalAction, saving, sending } from '../../../../shared/mexerica/skyber
 import { sameGrant } from './safety-gate.ts'
 import { saves } from './work-step.ts'
 
+import type { BarJob } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ResultLine, StepResult } from '../../../../shared/mexerica/skyberga-result.ts'
 import type { WorkReport, StepReport } from './step-left.ts'
@@ -84,6 +85,28 @@ export function summarize(
   }
 
   return { status: running ? 'running' : 'finished', lines }
+}
+
+/** What the bar says of the work: only what it sends, saves or deletes, and what is still to do. */
+export function jobOf(steps: readonly WorkStep[], report: WorkReport): BarJob | null {
+  const { status, lines } = summarize(steps, report)
+
+  if (status === 'unknown') return null
+  const { status: ending, reason } = report.steps.at(-1) ?? {}
+
+  return {
+    over: status === 'finished',
+    goals: steps.flatMap((step, index) => {
+      const action = actionOf(step)
+      const outcome = lines[index]?.outcome ?? 'waiting'
+
+      return finalAction(action) && outcome !== 'changed' ? [{ action, outcome }] : []
+    }),
+    yours:
+      status === 'finished' &&
+      ending === 'failed' &&
+      (reason === 'locked' || reason === 'protected_app'),
+  }
 }
 
 export function resultRecord(job: RecordOfWork | null, request: ResultRequest) {

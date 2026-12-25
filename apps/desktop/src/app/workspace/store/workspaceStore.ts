@@ -34,7 +34,6 @@ type CurrentSessionAction = WorkspaceAction extends infer A
  * Commands bound once per store, so their identity never changes: listing one
  * in a dependency array is correct forever. The "current session" variants
  * resolve the session when they run, from the store, never from a render.
- * A new tab always belongs to a chat's dock, so opening one leaves the main page.
  */
 export type WorkspaceActions = {
   selectSession: (
@@ -78,7 +77,7 @@ export type WorkspaceActions = {
   adoptBuckets: (buckets: Readonly<Record<string, TabBucket>>) => void
   /** Hands docks over to a restored split pane, which then holds the only copy. */
   releaseBuckets: (keys: readonly string[]) => void
-  /** Opens the Connectors dialog over the current page, or closes it with null. */
+  /** Asks for Connectors, which opens as the main page. */
   setConnectorsDialog: (dialog: ConnectorsDialogState | null) => void
 }
 

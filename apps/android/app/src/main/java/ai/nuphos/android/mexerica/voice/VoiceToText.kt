@@ -115,7 +115,7 @@ object VoiceToText {
 }
 
 /** A dictation failure the person can act on, already in their language. */
-class VoiceToTextFailure(message: String) : IOException(message)
+class VoiceToTextFailure(message: String, val canRetry: Boolean = false) : IOException(message)
 
 /** Dictation for this app: the person's pick, read from their account, with messages from its resources. */
 fun chosenVoiceTransport(context: Context): WhisperTransport {
@@ -163,18 +163,18 @@ class ChosenVoiceTransport(
         val read = offer(token)
         // A picked provider is never swapped for the server's dictation on an offer that could not be read.
         if (read == null && choice != null && choice != VoiceToText.SERVER) {
-            throw explain(VoiceToText.OFFLINE, null)?.let(::VoiceToTextFailure) ?: VoiceFailure(0)
+            throw explain(VoiceToText.OFFLINE, null)?.let { VoiceToTextFailure(it, canRetry = true) } ?: VoiceFailure(0)
         }
         val (offered, keys) = read ?: (null to emptyList())
         val provider = VoiceToText.provider(choice, offered, keys)
         if (VoiceToText.lost(choice, offered, keys)) {
-            throw explain(VoiceToText.LOST, offered)?.let(::VoiceToTextFailure) ?: VoiceFailure(409, VoiceToText.LOST)
+            throw explain(VoiceToText.LOST, offered)?.let { VoiceToTextFailure(it) } ?: VoiceFailure(409, VoiceToText.LOST)
         }
         if (provider == null) {
             return try {
                 server.transcribe(file, token, teamId, prompt)
             } catch (e: VoiceFailure) {
-                throw explain(e.code, offered)?.let(::VoiceToTextFailure) ?: e
+                throw explain(e.code, offered)?.let { VoiceToTextFailure(it, e.canRetry) } ?: e
             }
         }
         require(file.length() in 1..NuphosWhisperTransport.MAX_AUDIO_BYTES) { Words(R.string.fixed_recording_empty_large) }
@@ -182,8 +182,8 @@ class ChosenVoiceTransport(
         val reply = try {
             api(token).transcribe(provider, file, prompt, mark?.revision)
         } catch (e: CancellationException) { throw e }
-        catch (e: VoiceApi.Refused) { throw explain(e.code, offered)?.let(::VoiceToTextFailure) ?: failure(e) }
-        catch (e: IOException) { throw explain(VoiceToText.OFFLINE, offered)?.let(::VoiceToTextFailure) ?: VoiceFailure(0) }
+        catch (e: VoiceApi.Refused) { throw explain(e.code, offered)?.let { VoiceToTextFailure(it, VoiceFailure.passing(e.status, e.code)) } ?: failure(e) }
+        catch (e: IOException) { throw explain(VoiceToText.OFFLINE, offered)?.let { VoiceToTextFailure(it, canRetry = true) } ?: VoiceFailure(0) }
         if (reply.reserveUsed && mark != null) reserveUsed(mark.destination)
         return Transcript(reply.text.trim(), reply.language)
     }
@@ -195,12 +195,12 @@ class ChosenVoiceTransport(
         } catch (e: CancellationException) { throw e }
         catch (e: OnDeviceFailure) { if (e.language) VoiceToText.DEVICE_LANGUAGE else VoiceToText.DEVICE_FAILED }
         catch (e: IOException) { VoiceToText.DEVICE_FAILED }
-        throw explain(code, null)?.let(::VoiceToTextFailure) ?: VoiceFailure(503, code)
+        throw explain(code, null)?.let { VoiceToTextFailure(it) } ?: VoiceFailure(503, code)
     }
 
     private fun failure(refused: VoiceApi.Refused) = when {
         refused.code == "ai_consent_required" -> VoiceFailure(403, refused.code)
         refused.status == 401 || refused.status == 413 || refused.status == 429 -> VoiceFailure(refused.status, refused.code)
-        else -> VoiceFailure(503)
+        else -> VoiceFailure(503, canRetry = VoiceFailure.passing(refused.status, refused.code))
     }
 }

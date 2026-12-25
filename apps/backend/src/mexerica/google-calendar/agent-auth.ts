@@ -174,7 +174,6 @@ export async function agentAccessTokenFor(
     'agent.phase': 'active',
   }
   const now = () => deps.now?.() ?? Date.now()
-  const sleep = deps.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)))
   const deadline = now() + 5_000
 
   if (!(await stillMember(connection))) throw notFound()
@@ -197,7 +196,7 @@ export async function agentAccessTokenFor(
 
     if (!locked.modifiedCount) {
       if (now() >= deadline) throw busy()
-      await sleep(250)
+      await Bun.sleep(250)
       continue
     }
     const owned = { ...owner, 'agent.lease.id': lease.id }

@@ -12,7 +12,6 @@ const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 const shown = params.get('state')
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 
 type Key = { provider: string; last4: string; status: string; checkedAt: string; problem?: string }

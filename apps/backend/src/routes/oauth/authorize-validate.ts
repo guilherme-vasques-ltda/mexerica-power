@@ -13,8 +13,8 @@ export type AuthorizeParams = {
   resource: string
 }
 
-type AuthorizeValidation =
-  | { ok: true; params: AuthorizeParams }
+export type AuthorizeValidation =
+  | { ok: true; params: AuthorizeParams; clientName: string | null }
   // `safe` = false means we must NOT redirect (bad client / redirect_uri), so the
   // error is shown on our own page instead of bounced to an unverified URL.
   | { ok: false; safe: boolean; error: string; description: string }
@@ -85,6 +85,7 @@ export async function validateAuthorize(input: {
 
   return {
     ok: true,
+    clientName: client.clientName ?? null,
     params: {
       clientId: input.clientId,
       redirectUri: input.redirectUri,

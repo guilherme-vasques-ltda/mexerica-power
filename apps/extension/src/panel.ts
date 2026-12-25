@@ -2157,7 +2157,8 @@ async function handleSendOrStop(
       activeRun = null
       updateSendButton()
       refreshChatArea()
-      void consumePendingXMention()
+      // A mention that was not accepted stays saved for the next trigger, never an immediate resend.
+      if (!onAccepted || acceptedNotified) void consumePendingXMention()
     }
   }
 }

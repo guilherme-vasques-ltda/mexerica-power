@@ -19,3 +19,15 @@ export function optional<T extends Raw>(out: T, raw: Raw, keys: readonly string[
   return out
 }
 export const present = <T>(value: T | null): value is T => value !== null
+
+export function nonNegativeInt(value: unknown): number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0
+}
+
+export function nonEmpty(value: unknown): string | null {
+  const s = text(value)?.trim()
+
+  if (!s) return null
+
+  return s
+}
