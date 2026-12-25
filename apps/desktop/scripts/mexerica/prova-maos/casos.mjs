@@ -30,6 +30,11 @@ import {
 } from './apps.mjs'
 import { chrome } from './casos-chrome.mjs'
 
+const salvo = (nome) =>
+  ['Desktop', 'Documents'].some((pasta) =>
+    readdirSync(process.env.HOME + '/' + pasta).some((f) => f.startsWith(nome)),
+  )
+
 export const casos = [
   ...chrome,
   {
@@ -116,6 +121,24 @@ export const casos = [
       K('cmd+s', { what: 'note' }),
     ],
     valeu: () => until(() => readFileSync(visto.arquivo, 'utf8') === FRASE),
+  },
+  {
+    app: 'Editor',
+    nome: 'salvar documento novo com nome',
+    antes: async () => {
+      sh('/usr/bin/pkill', '-x', 'TextEdit')
+      await frente(CHROME)
+      visto.arquivo = 'recado' + Date.now()
+    },
+    passos: () => [
+      { action: 'open_app', app: 'TextEdit' },
+      K('cmd+n'),
+      { action: 'type', role: 'AXTextArea', text: FRASE },
+      K('cmd+s'),
+      T('Salvar Como:', visto.arquivo),
+      C('AXButton', 'Salvar'),
+    ],
+    valeu: () => until(() => salvo(visto.arquivo)),
   },
   {
     app: 'Finder',

@@ -68,6 +68,8 @@ export type StillThere = (surface: Surface) => Promise<boolean>
 const OPEN_WATCH = { watchMs: 10_000, pollMs: 250 }
 /** The reading before a key or a scroll never holds it for longer than this. */
 const TRACE_MS = 400
+/** A window that has just opened takes a moment to say where the cursor is, and no answer locks. */
+const FOCUS_WATCH = { watchMs: 1500, pollMs: 100 }
 const BUNDLE_LIKE = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/
 
 function refusal(kind: Exclude<CaptureAdmission['kind'], 'allowed'>): LiveDirectResult {
@@ -88,8 +90,7 @@ export function createLiveDirect(deps: Deps) {
     const page = deps.page(surface)
 
     if (page && (!page.url || confirmReason({ url: page.url }))) return true
-    // A slow Mac may not answer the first time, and no answer locks.
-    const focus = deps.focus(surface) ?? deps.focus(surface)
+    const focus = deps.focus(surface)
 
     return !focus || Boolean(axLock(focus, place))
   }
@@ -126,6 +127,7 @@ export function createLiveDirect(deps: Deps) {
     const onDisk = saving ? await deps.written(surface, signal) : null
 
     if (there && !(await there(surface))) return 'target_changed'
+    await watchFor(() => deps.focus(surface), signal, FOCUS_WATCH)
     // The page and the focus may change during that reading, so every lock is read after it.
     if (!ready(grant, signal)) return 'live_paused'
     const again = deps.checkCapture(grant)
