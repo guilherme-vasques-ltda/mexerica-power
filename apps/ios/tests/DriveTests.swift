@@ -119,6 +119,58 @@ enum DriveTests {
         check(made.first?.hasPrefix("POST \(team)/drive/documents ") == true && body["scope"] as? String == "team" && body["folder"] as? String == "a"
               && body["host"] == nil && body.count == 5, "a new document names its place")
 
+        // MEP-2204: the folders the server keeps, the order, the symbols, moving several and internal links.
+        let names = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../packages/personal-areas/src/drive-folders.json")
+        let shipped = (try? Data(contentsOf: names)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: [String]] }
+        check(shipped.map { Set($0.values.map { $0 }) } == Set(driveStartingFolders), "the starting folders are the server's")
+        check(driveLocked("Documentos", lockedFolders: ["Documentos"]) && !driveLocked("Imagens", lockedFolders: ["Documentos"]), "the server says what is locked")
+        check(driveLocked("Documents", lockedFolders: nil) && driveLocked("Documentos", lockedFolders: nil) && !driveLocked("Clientes", lockedFolders: nil),
+              "an older server: the starting names")
+        check(!driveLocked("a/Documentos", lockedFolders: nil) && driveEmblem("Imagens") == "photo" && driveEmblem("a/Imagens") == nil, "only at the top")
+        let locked = FileListing.parse(data(#"{"files":[],"folders":["a"],"canWrite":true,"lockedFolders":["a"],"fileLinks":true}"#))
+        check(locked.lockedFolders == ["a"] && locked.fileLinks && FileListing.parse(data(#"{"files":[]}"#)).lockedFolders == nil, "the listing")
+
+        let photo = StoredFile(id: "f2", folder: "", name: "b10.png", size: 9, ready: true, createdAt: "2026-12-01", updatedAt: "2026-12-22")
+        let small = StoredFile(id: "f3", folder: "", name: "B9.txt", size: 1, ready: true, createdAt: "2026-12-01", updatedAt: "2026-12-21")
+        let shown = DriveRows(documents: [], listing: FileListing(files: [photo, small], folders: ["z"], canWrite: true), scope: .team, folder: "", archived: false)
+        check(driveItems(shown, in: "", order: .name).map(\.name) == ["z", "B9.txt", "b10.png"], "folders first, numbers in order")
+        check(driveItems(shown, in: "", order: .size).map(\.name) == ["z", "b10.png", "B9.txt"]
+              && driveItems(shown, in: "", order: .modified).map(\.name) == ["z", "b10.png", "B9.txt"]
+              && driveItems(shown, in: "", order: .reverse).map(\.name) == ["z", "b10.png", "B9.txt"], "the other orders")
+        check(driveOrders([.folder("z")]) == [.name, .reverse], "no date or size to sort by")
+        check(driveFileKind("a.PDF", contentType: nil) == .pdf && driveFileKind("x", contentType: "image/png") == .image
+              && driveFileKind(".env", contentType: nil) == .other, "symbols")
+
+        func move(_ item: DriveItem, canWrite: Bool = true) -> BotFolderAsk? {
+            driveMove(item, userId: "me", canWrite: canWrite, holdsFolders: true, lockedFolders: ["Documentos"])
+        }
+        check(move(.folder("Documentos")) == nil && move(.folder("Clientes")) == .moveFolder("Clientes") && move(.file(photo), canWrite: false) == nil
+              && move(.document(documents[3])) == nil && move(.document(documents[0])) == .moveDocument(documents[0]), "what may be picked")
+        check(BotFolderAsk.moveMany([.moveFile(photo), .moveFolder("a")]).canMove(to: "b", drive: true)
+              && !BotFolderAsk.moveMany([.moveFile(photo), .moveFolder("a")]).canMove(to: "a/b", drive: true), "every picked item must fit")
+        DriveServer.answers = ["/files/f2": (200, "{}"), "/files/f3": (403, #"{"error":{"code":"drive_forbidden"}}"#)]
+        let failed = await api(.team).moveEach([.moveFile(small), .moveFile(photo)], to: "b")
+        check(failed.map(\.ask) == [.moveFile(small)], "one refusal does not stop the others")
+        check(driveFailedNames(["a", "b"]) == "a, b" && driveFailedNames(["a", "b", "c", "d"]).hasPrefix("a, b, c "), "the names that failed")
+
+        let fromComputer = #"browse:link:["personal","me","Clientes/2027",null]"#
+        check(driveLinkFilter(.folder("Clientes/2027"), scope: .personal, userId: "me", fileLinks: true) == fromComputer, "the computer's format")
+        check(DriveLinkTarget.parse(fromComputer, userId: "me") == .folder(.personal, "Clientes/2027")
+              && DriveLinkTarget.parse(fromComputer, userId: "bia") == .unavailable, "a personal link is its owner's")
+        check(driveLinkFilter(.file(photo), scope: .team, userId: "me", fileLinks: true) == #"browse:link:["team","",null,"f2"]"#
+              && DriveLinkTarget.parse(#"browse:link:["team","",null,"f2"]"#, userId: "me") == .file(.team, folder: nil, id: "f2"), "a file by id")
+        check(driveLinkFilter(.file(photo), scope: .team, userId: "me", fileLinks: false) == #"browse:link:["team","","","f2"]"#, "an older server")
+        check(DriveLinkTarget.parse(#"browse:link:["bot","b1","x",null]"#, userId: "me") == .unavailable
+              && DriveLinkTarget.parse(#"browse:link:["team","",null,"../x"]"#, userId: "me") == .unavailable
+              && DriveLinkTarget.parse("browse:d1", userId: "me") == .document("d1"), "what opens")
+        let page = DriveLinkPage(teamId: "64b5f1c2e4b0a1d2c3e4f5a6", filter: fromComputer)
+        check(page.url.flatMap(DriveLinkPage.target) == page, "a link reads back")
+        check(page.url?.absoluteString.contains("Clientes%2F2027") == true, "encoded as the computer encodes it")
+        for other in ["https://evil.example/teams/64b5f1c2e4b0a1d2c3e4f5a6/drive/browse%3Ad1", "http://web.mexerica.app/teams/64b5f1c2e4b0a1d2c3e4f5a6/drive/browse%3Ad1",
+                      "https://web.mexerica.app/teams/t/drive/browse%3Ad1", "https://web.mexerica.app/teams/64b5f1c2e4b0a1d2c3e4f5a6/drive/other"] {
+            check(DriveLinkPage.target(in: URL(string: other)!) == nil, "not a Drive link: \(other)")
+        }
+
         DriveServer.answers = ["/documents/1": (409, #"{"error":{"code":"drive_version_conflict","message":"x"}}"#)]
         if let open = try? DriveDocument.parse(data(entry("1", ""))) {
             do {
