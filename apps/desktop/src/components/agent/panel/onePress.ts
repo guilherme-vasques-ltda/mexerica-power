@@ -9,24 +9,27 @@ const soonAfter = (at: number) => performance.now() - at < DOUBLE_MS
 /** Whether a card shown at `shownAt` is too new for a key to be meant for it. */
 export const justShown = soonAfter
 
+/** An on-screen keyboard may not say which key it was, only what it typed. */
+const keyOf = (event: KeyboardEvent) => event.code || event.key
+
 /** The key that answered a card, and when it was last pressed. */
 let pressed: { key: string; at: number } | undefined
 
 /** Whether `event` still belongs to the press that answered a card: held, or pressed again at once. */
 export function samePress(event: KeyboardEvent) {
-  if (pressed?.key !== event.code || !(event.repeat || soonAfter(pressed.at))) return false
+  if (pressed?.key !== keyOf(event) || !(event.repeat || soonAfter(pressed.at))) return false
   pressed.at = performance.now()
 
   return true
 }
 
 /**
- * A card was just answered, by `key` or by a click: what is left of that press answers no other
+ * A card was just answered, by a key or by a click: what is left of that press answers no other
  * card, sends no message and presses no other button. The next press of its own ends this, so
  * nobody who means a second answer waits for it.
  */
-export function onlyThisPress(key?: string) {
-  if (key !== undefined) pressed = { key, at: performance.now() }
+export function onlyThisPress(event?: KeyboardEvent) {
+  if (event) pressed = { key: keyOf(event), at: performance.now() }
   window.addEventListener('click', stopSameClick, true)
   window.addEventListener('keydown', stopSameKey, true)
 }

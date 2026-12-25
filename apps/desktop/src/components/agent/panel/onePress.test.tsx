@@ -321,3 +321,13 @@ test('in the Inbox, one press answers one question, and the next one waits for i
   await digit()
   assert.equal(sent.length, 3)
 })
+
+test('two keys of a keyboard that does not name them are two presses, and one is one', async () => {
+  open = listed(['five', 'six', 'seven'])
+  await show(inbox())
+  for (const digit of ['1', '1', '2']) {
+    await key({ key: digit })
+    later(100)
+  }
+  assert.equal(sent.length, 2)
+})

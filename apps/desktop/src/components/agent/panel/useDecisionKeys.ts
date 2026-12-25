@@ -32,11 +32,11 @@ export function useDecisionKeys(
   })
 
   const act = useCallback(
-    (run: () => unknown, key?: string) => {
+    (run: () => unknown, event?: KeyboardEvent) => {
       const box = composerOf(ref.current)?.querySelector<HTMLElement>('[aria-label="Message"]')
 
       if (run() === false) return false
-      onlyThisPress(key)
+      onlyThisPress(event)
       window.requestAnimationFrame(() => box?.focus({ preventScroll: true }))
 
       return true
@@ -60,7 +60,7 @@ export function useDecisionKeys(
       if (!key || event.defaultPrevented || !card || !ownsShortcut(card, LIVE_CARD)) return
       const early = decisionsHeld() || samePress(event) || justShown(shownAt)
 
-      if (!early && !act(() => latest.current(key), event.code)) return
+      if (!early && !act(() => latest.current(key), event)) return
       // Capture phase, so the composer's Enter doesn't also send; first live card wins.
       event.preventDefault()
       event.stopImmediatePropagation()

@@ -22,7 +22,7 @@ export function useDigitKeys(
 
       if (option === undefined) return
       event.preventDefault()
-      onlyThisPress(event.code)
+      onlyThisPress(event)
       onAnswer({ choices: [option] })
     }
 
