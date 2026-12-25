@@ -59,6 +59,19 @@ describe('the name of a step', () => {
     }
   })
 
+  test('a command titled with itself keeps that title', () => {
+    const command = 'mcp__nuphos-tools__channel_read --help'
+    const [first, running, last] = shell('Show the help', command)
+    const { shown, kept } = run([
+      { ...first },
+      { ...running, rawInput: { command } },
+      { ...last, title: command },
+    ])
+
+    expect(shown).toBe(command)
+    expect(kept).toMatchObject({ toolName: command, input: { command } })
+  })
+
   test('a command still takes its description as the title', () => {
     expect(run(shell('List the files', 'ls'))).toMatchObject({
       shown: 'List the files',

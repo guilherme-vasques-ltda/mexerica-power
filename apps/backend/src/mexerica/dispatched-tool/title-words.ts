@@ -50,7 +50,7 @@ type Named = { mcpToolId?: string; rawInput?: unknown; acpCall?: { stated?: true
 
 /**
  * Whether the update only puts a new title on a call already known, with its input, as another
- * tool. OpenCode ends a shell call this way, titled by the description the agent wrote.
+ * tool. OpenCode ends a shell call this way, titled by text the agent wrote.
  */
 export function onlyRetitles(
   update: Named,
