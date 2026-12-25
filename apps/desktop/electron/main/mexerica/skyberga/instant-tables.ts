@@ -2,6 +2,7 @@
 // Closed pt-BR and en phrase tables and word guards for Skyberga Quick instant commands.
 
 export const OPEN_VERBS = ['abre', 'abra', 'abrir', 'open', 'launch'] as const
+export const FOR_ME = new Set(['pra mim', 'para mim', 'for me'])
 
 export const ARTICLES = ['the', 'o', 'a', 'os', 'as'] as const
 
