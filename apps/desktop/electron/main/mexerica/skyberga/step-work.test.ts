@@ -73,14 +73,19 @@ async function rig(change: (mac: FakeMac) => void = () => {}, holdMs = 5, bar = 
 }
 
 test('one request crosses a site, an app and a note from an empty desk', async () => {
-  const { all, mac } = await rig()
+  const { all, mac, steps, controller } = await rig()
   const report = await all([...form, ...chat, ...note])
+  const { sessionId } = controller.grant()!
 
   assert.equal(report?.status, 'done')
   assert.deepEqual(statuses(report), Array(9).fill('done'))
   assert.deepEqual(mac.sent, ['form:Ana:ana at lab', 'message:Form sent'])
   assert.equal(mac.windows.Notes?.controls[0]?.value, 'Done today')
   assert.equal(report?.screen?.app, 'Notes')
+  assert.equal(steps.onBar(sessionId)?.over, true)
+  assert.ok(steps.onBar(sessionId)?.goals.every(({ outcome }) => outcome !== 'waiting'))
+  assert.equal(steps.onBar('another session'), null)
+  assert.equal(steps.onBar(), null)
 })
 
 test('a list in a note, a message left written and a page that scrolls until told to stop', async () => {

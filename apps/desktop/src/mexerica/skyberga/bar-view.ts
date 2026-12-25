@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What the bar at the top of the screen says, in a few words. Pure, like `hud-view.ts`.
+import { jobEnd, jobLeft } from './bar-job.ts'
 import { canResumeSession } from './bridge.ts'
 import { COMES_BACK } from './live-view.ts'
 import { captionTail } from './useLiveCaptions.ts'
@@ -7,6 +8,7 @@ import { sky, skyLanguage } from './copy.ts'
 
 import type { BarEnding, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { MexeriquinhaState } from '../mexeriquinhaState.ts'
+import type { BarResult } from './bar-job.ts'
 import type { CommandError, SessionSnapshot } from './bridge.ts'
 import type { BarKey } from './copy.bar.ts'
 import type { SkyKey, SkyLanguage } from './copy.ts'
@@ -25,6 +27,12 @@ export type BarView = {
   back: string | null
   /** What may still be going on during a pause, and where to look. */
   warning: string | null
+  /** What a paused request still has to send, save or delete. */
+  left: string | null
+  /** How the last request in several steps ended, until the next action. */
+  results: BarResult[]
+  /** It ended with something to check or to do, and stays in view until the person closes it. */
+  toClose: boolean
   /** The last thing said, while Live is on the air. */
   said: { who: 'user' | 'model'; text: string } | null
   /** What Live is sending right now. */
@@ -42,6 +50,7 @@ export const NO_ACTIVITY: BarUpdate = {
   needs: null,
   hold: false,
   missed: false,
+  job: null,
   ending: null,
   halt: 'stopped',
   notch: null,
@@ -211,8 +220,10 @@ export function barView(input: BarInput): BarView {
     : null
   const expired = snapshot?.state === 'error' && snapshot.error === 'approval_expired'
   const ending = snapshot?.state === 'idle' || snapshot?.state === 'error' ? update.ending : null
+  const resting = snapshot?.state === 'idle' && !ending && !update.step
+  const { yours, results, toClose } = jobEnd(resting ? update.job : null, language)
   const needs =
-    !ending && snapshot && snapshot.state !== 'stopped' ? (update.needs ?? missed) : null
+    !ending && snapshot && snapshot.state !== 'stopped' ? (update.needs ?? missed ?? yours) : null
   const phase = live?.view.phase
   const who = phase === 'speaking' ? 'model' : 'user'
   const said = phase === 'speaking' || phase === 'listening' ? live?.captions[who] : null
@@ -240,6 +251,7 @@ export function barView(input: BarInput): BarView {
     ...(ending
       ? ({ mascot: 'precisa-resposta', tone: 'attention', running: false, detail: null } as const)
       : {}),
+    ...(results.length ? { detail: null, ...(toClose && { tone: 'warning' }) } : {}),
     ...(goesOn && !spoken ? { detail: say('Esc twice pauses. Stop ends it.') } : {}),
     ...(needs
       ? {
@@ -257,11 +269,15 @@ export function barView(input: BarInput): BarView {
           : part.title,
     short,
     onAir,
+    left: snapshot?.state === 'paused_human' ? jobLeft(update.job, language) : null,
+    results,
+    toClose,
     said: said ? { who, text: captionTail(said) } : null,
     canResume: canResumeSession(snapshot),
     attention:
       Boolean(ending) ||
       needs !== null ||
+      toClose ||
       Boolean(refused) ||
       snapshot?.state === 'awaiting_approval' ||
       snapshot?.state === 'confirming_crop' ||

@@ -50,6 +50,13 @@ const installed: Record<string, ResolvedQuickApp> = {
     sensitive: false,
     ownApp: false,
   },
+  money: {
+    name: 'PayPal',
+    shown: 'Money',
+    bundleId: 'com.example.pay',
+    sensitive: false,
+    ownApp: false,
+  },
   paypal: { name: 'PayPal', bundleId: 'com.paypal.PayPal', sensitive: false, ownApp: false },
 }
 
@@ -114,7 +121,8 @@ function rig(
       return options.executor ?? 'sent'
     },
     apps: {
-      resolve: async (name) => installed[name.toLowerCase()] ?? null,
+      resolve: async (name) =>
+        name === 'Unclear' ? 'ambiguous' : (installed[name.toLowerCase()] ?? null),
       resolveBundle: (bundleId) =>
         Object.values(installed).find((app) => app.bundleId === bundleId) ?? null,
       running: async (app) => (options.running ?? ['com.apple.Safari']).includes(app.bundleId),
@@ -256,6 +264,21 @@ test('with no window in front, apps and sites open and everything else still wai
   assert.equal(await r.run({ action: 'open_app', app: 'Safari' }, 'show'), 'act_only')
   assert.equal(await r.run({ action: 'keys', keys: 'return' }), 'live_paused')
   assert.deepEqual([r.sent, r.opened, r.urls], [[], [], []])
+})
+
+test('an app that cannot be told for sure is not opened, nor taken for a missing one', async () => {
+  const r = rig()
+
+  assert.equal(await r.run({ action: 'open_app', app: 'Unclear' }), 'app_unsure')
+  assert.equal(await r.run({ action: 'switch_app', app: 'Unclear' }), 'app_unsure')
+  assert.deepEqual(r.opened, [])
+})
+
+test('a payment app is known by its file name when the screen shows another', async () => {
+  const r = rig()
+
+  assert.equal(await r.run({ action: 'open_app', app: 'money' }), 'locked')
+  assert.deepEqual(r.opened, [])
 })
 
 test('a payment app, payment site or payment window is left to the person', async () => {

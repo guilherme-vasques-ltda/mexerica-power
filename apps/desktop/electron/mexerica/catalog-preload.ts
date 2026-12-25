@@ -66,7 +66,7 @@ export const catalogPreloadApi = {
     teamId: string,
     provider: string,
     acceptBroad?: boolean,
-    target?: { add: true } | { connection: string; privateMedia?: true },
+    target?: { add: true; bots?: BotAccessChoice } | { connection: string; privateMedia?: true },
   ) => ipcRenderer.invoke('mexerica:officialMcpStart', teamId, provider, acceptBroad, target),
   mexericaDisconnectOfficialMcp: (teamId: string, provider: string) =>
     ipcRenderer.invoke('mexerica:officialMcpDisconnect', teamId, provider),
@@ -86,6 +86,12 @@ export const catalogPreloadApi = {
     allowed: boolean,
   ) =>
     ipcRenderer.invoke('mexerica:officialMcpSetBot', teamId, provider, connection, botId, allowed),
+  mexericaSetOfficialMcpNewBots: (
+    teamId: string,
+    provider: string,
+    connection: string,
+    allowed: boolean,
+  ) => ipcRenderer.invoke('mexerica:officialMcpSetNewBots', teamId, provider, connection, allowed),
   mexericaGoogleCalendarList: (teamId: string) =>
     ipcRenderer.invoke('mexerica:googleCalendarList', teamId),
   mexericaGoogleCalendarStart: (teamId: string) =>
@@ -132,8 +138,10 @@ export const catalogPreloadApi = {
   mexericaBoxAccountRemove: (teamId: string, id: string) =>
     ipcRenderer.invoke('mexerica:boxAccountRemove', teamId, id),
   mexericaOttoList: (teamId: string) => ipcRenderer.invoke('mexerica:ottoList', teamId),
-  mexericaOttoConnect: (teamId: string, key: string, name?: string) =>
-    ipcRenderer.invoke('mexerica:ottoConnect', teamId, key, name),
+  mexericaOttoConnect: (teamId: string, key: string, name?: string, bots?: BotAccessChoice) =>
+    ipcRenderer.invoke('mexerica:ottoConnect', teamId, key, name, bots),
+  mexericaOttoSetNewBots: (teamId: string, id: string, allowed: boolean) =>
+    ipcRenderer.invoke('mexerica:ottoSetNewBots', teamId, id, allowed),
   mexericaOttoRename: (teamId: string, id: string, name: string) =>
     ipcRenderer.invoke('mexerica:ottoRename', teamId, id, name),
   mexericaOttoRefresh: (teamId: string, id: string) =>
@@ -162,8 +170,10 @@ export const catalogPreloadApi = {
   mexericaCalendlyDisconnect: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('mexerica:calendlyDisconnect', teamId, accountId),
   mexericaTodoistList: (teamId: string) => ipcRenderer.invoke('mexerica:todoistList', teamId),
-  mexericaTodoistStart: (teamId: string, purpose: TodoistPurpose) =>
-    ipcRenderer.invoke('mexerica:todoistStart', teamId, purpose),
+  mexericaTodoistStart: (teamId: string, purpose: TodoistPurpose, bots?: BotAccessChoice) =>
+    ipcRenderer.invoke('mexerica:todoistStart', teamId, purpose, bots),
+  mexericaTodoistSetNewBots: (teamId: string, allowed: boolean) =>
+    ipcRenderer.invoke('mexerica:todoistSetNewBots', teamId, allowed),
   mexericaTodoistDisconnect: (teamId: string, purpose: TodoistPurpose) =>
     ipcRenderer.invoke('mexerica:todoistDisconnect', teamId, purpose),
   mexericaTodoistProjects: (teamId: string, purpose: TodoistPurpose) =>

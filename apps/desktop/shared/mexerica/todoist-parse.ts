@@ -62,6 +62,7 @@ export function parseTodoistAccount(value: unknown): TodoistAccount | null {
     status: row.status,
     readOnly: row.readOnly,
     bots,
+    ...(yesNo(row.newBots) ? { newBots: row.newBots } : {}),
     allProjects: row.allProjects,
     projectIds,
   }
@@ -160,6 +161,7 @@ export function parseTodoistState(value: unknown): TodoistState | null {
 
   return {
     available: row.available,
+    ...(row.botAccess === true ? { botAccess: true as const } : {}),
     bots,
     sync: { available: sync.available, account, lists, link },
   }

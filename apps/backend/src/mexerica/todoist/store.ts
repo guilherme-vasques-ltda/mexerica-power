@@ -2,6 +2,7 @@ import { db } from '@/lib/db'
 
 import type { SyncLink } from './sync/types'
 import type { TodoistClient, TodoistTokens } from './oauth'
+import type { ConfirmedBots } from '../connection-bot-access'
 import type { ConnectionEffect } from '../connection-policy'
 import type { CalendarSecret } from '../google-calendar/seal'
 import type { Collection, ObjectId } from 'mongodb'
@@ -27,6 +28,8 @@ export type TodoistPending = {
   phase: 'authorizing' | 'exchanging' | 'approved'
   /** sha256 of the secret the starting app holds; completion needs it. */
   initiatorHash: string
+  /** Who will use a new account, confirmed by the person before the sign-in. */
+  botAccess?: ConfirmedBots
   membership: number
   /** The PKCE verifier and the client the sign-in started with. */
   secret: CalendarSecret
@@ -55,6 +58,8 @@ export type TodoistConnection = TodoistAccount & {
   lease?: { id: string; until: Date }
   /** Purpose `bots` only: what each Bot may do, and the projects any Bot may reach. */
   bots: TodoistBotGrant[]
+  /** Each Bot the person makes later in the app is added to `bots` when it is made. */
+  newBots?: true
   allProjects: boolean
   projectIds: string[]
   createdAt: Date

@@ -154,6 +154,7 @@ test('the bar wire accepts just the proof, not another action or body text', () 
     needs: null,
     hold: false,
     missed: false,
+    job: null,
     notch: null,
     home: true,
     ending,
@@ -164,6 +165,21 @@ test('the bar wire accepts just the proof, not another action or body text', () 
   assert.equal(isBarUpdate(frame), true)
   assert.equal(isBarUpdate({ ...frame, missed: 'yes' }), false)
   assert.equal(isBarUpdate({ ...frame, halt: 'paused' }), false)
+  const goal = { action: 'message', outcome: 'sent' }
+  const job = { over: true, goals: [goal], yours: false }
+
+  assert.equal(isBarUpdate({ ...frame, job }), true)
+  for (const other of [
+    { over: 'yes' },
+    { yours: null },
+    { goals: null },
+    { goals: Array(21).fill(goal) },
+    { goals: [{ ...goal, to: 'Bia' }] },
+    { goals: [{ ...goal, action: 'type' }] },
+    { goals: [{ ...goal, outcome: 'changed' }] },
+    { text: 'a message' },
+  ])
+    assert.equal(isBarUpdate({ ...frame, job: { ...job, ...other } }), false)
   assert.equal(isPanelRequest(proof), true)
   assert.equal(isPanelRequest({ type: 'holdCancel', id }), true)
   assert.equal(isPanelRequest({ type: 'holdHidden', id }), true)

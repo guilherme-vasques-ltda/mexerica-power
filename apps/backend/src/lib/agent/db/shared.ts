@@ -124,6 +124,8 @@ export type AgentConversation = ConversationTaskState & {
    * automation or a token made it, and on Bots older than this: then nobody can tell.
    */
   madeByOwner?: true
+  /** Mexerica (MEP-1954): it was a Bot and became a Task. As a Bot again it keeps the accounts it had, and joins no other by itself. */
+  wasBot?: true
   /** Mexerica (MEP-1574): no other Bot reads, messages or joins this Bot. Only its owner sets it, never a tool. */
   reservedFromBots?: true
   /**
