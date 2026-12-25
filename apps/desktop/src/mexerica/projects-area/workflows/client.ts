@@ -62,20 +62,6 @@ async function request(teamId: string, op: WorkflowsOperation): Promise<unknown>
   return response.value
 }
 
-/** Whether this server offers project workflows; an older one says no. */
-export async function workflowsEnabled(teamId: string): Promise<boolean> {
-  try {
-    const response = await projectsApi().mexericaProjects(teamId, { kind: 'capabilities' })
-
-    if (!response.ok) return false
-    const value = response.value as { projectWorkflows?: unknown } | null
-
-    return value?.projectWorkflows === 1
-  } catch {
-    return false
-  }
-}
-
 export async function listWorkflows(teamId: string, projectId: string): Promise<WorkflowList> {
   return parseWorkflowList(await request(teamId, { kind: 'workflows', projectId }))
 }

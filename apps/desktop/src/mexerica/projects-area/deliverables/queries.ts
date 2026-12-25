@@ -1,21 +1,18 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { agentSessionsQuery } from '../../../components/sidebar/agentSessions'
-import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { queryClient } from '../../../lib/query/client'
 import { queryKeys } from '../../../lib/query/keys'
+import { useCapability } from '../../projects/queries'
 
-import { deliverablesEnabled, listDeliverables, readDeliverable } from './client'
-import { deliverableCommentsEnabled, listComments } from './comments'
-import { deliverableHistoryEnabled } from './history'
+import { listDeliverables, readDeliverable } from './client'
+import { listComments } from './comments'
 
 import type { DeliverableFilter } from './contract'
 
 export const deliverableKeys = {
   all: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'mexerica-deliverables', userId] as const,
-  capabilities: (teamId: string, userId: string) =>
-    [...deliverableKeys.all(teamId, userId), 'capabilities'] as const,
   list: (teamId: string, userId: string, projectId: string, filter?: DeliverableFilter) =>
     [
       ...deliverableKeys.all(teamId, userId),
@@ -25,26 +22,13 @@ export const deliverableKeys = {
     ] as const,
   one: (teamId: string, userId: string, projectId: string, deliverableId: string) =>
     [...deliverableKeys.all(teamId, userId), 'item', projectId, deliverableId] as const,
-  commentsCapability: (teamId: string, userId: string) =>
-    [...deliverableKeys.all(teamId, userId), 'comments-capability'] as const,
   comments: (teamId: string, userId: string, projectId: string, deliverableId: string) =>
     [...deliverableKeys.all(teamId, userId), 'comments', projectId, deliverableId] as const,
-  historyCapability: (teamId: string, userId: string) =>
-    [...deliverableKeys.all(teamId, userId), 'history-capability'] as const,
   versions: (teamId: string, userId: string, projectId: string, deliverableId: string) =>
     [...deliverableKeys.all(teamId, userId), 'versions', projectId, deliverableId] as const,
   trash: (teamId: string, userId: string, projectId: string) =>
     [...deliverableKeys.all(teamId, userId), 'trash', projectId] as const,
 }
-
-export const deliverablesCapabilitiesQuery = (teamId: string, userId: string) =>
-  queryOptions({
-    queryKey: deliverableKeys.capabilities(teamId, userId),
-    queryFn: () => deliverablesEnabled(teamId),
-    staleTime: 300_000,
-    refetchInterval: 300_000,
-    retry: false,
-  })
 
 export const deliverablesListQuery = (
   teamId: string,
@@ -83,53 +67,18 @@ export const deliverableCommentsQuery = (
 
 /** Whether this server keeps comments on deliverables (MEP-1306); an older one says no. */
 export function useDeliverableCommentsEnabled(teamId: string | undefined): boolean {
-  const userId = useCurrentUser()?.id ?? ''
-  const ready = Boolean(teamId && userId)
-  const check = useQuery(
-    {
-      queryKey: deliverableKeys.commentsCapability(teamId ?? '', userId),
-      queryFn: () => deliverableCommentsEnabled(teamId ?? ''),
-      staleTime: 300_000,
-      refetchInterval: 300_000,
-      retry: false,
-      enabled: ready,
-    },
-    queryClient,
-  )
-
-  return ready && check.data === true
+  return useCapability(teamId, 'deliverableComments')
 }
 
 /** Whether this server keeps versions and a trash for deliverables (MEP-1307); an older one says
  *  no, and a deletion there is for good. */
 export function useDeliverableHistoryEnabled(teamId: string | undefined): boolean {
-  const userId = useCurrentUser()?.id ?? ''
-  const ready = Boolean(teamId && userId)
-  const check = useQuery(
-    {
-      queryKey: deliverableKeys.historyCapability(teamId ?? '', userId),
-      queryFn: () => deliverableHistoryEnabled(teamId ?? ''),
-      staleTime: 300_000,
-      refetchInterval: 300_000,
-      retry: false,
-      enabled: ready,
-    },
-    queryClient,
-  )
-
-  return ready && check.data === true
+  return useCapability(teamId, 'deliverableHistory')
 }
 
 /** Whether this server offers project deliverables (MEP-1296); an older one says no. */
 export function useDeliverablesEnabled(teamId: string | undefined): boolean {
-  const userId = useCurrentUser()?.id ?? ''
-  const ready = Boolean(teamId && userId)
-  const check = useQuery(
-    { ...deliverablesCapabilitiesQuery(teamId ?? '', userId), enabled: ready },
-    queryClient,
-  )
-
-  return ready && check.data === true
+  return useCapability(teamId, 'deliverables')
 }
 
 /** The team's conversations, shared with the sidebar's listing; undefined until read. */

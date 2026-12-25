@@ -11,6 +11,8 @@
 // a part that can restart at each position of a long run (a key-name suffix,
 // a URL scheme) is bounded, and the values, which only consume, are not.
 
+import { percentAsSpace } from '@/mexerica/secrets/escaped-text'
+
 import type { SecretLintRuleCreator, SecretLintSourceCode } from '@secretlint/types'
 
 export const NUPHOS_RULE_ID = '@nuphos/secretlint-rule-nuphos'
@@ -223,10 +225,6 @@ function entropyRanges(text: string, found: Range[]): Range[] {
 
 export type NuphosFinding = { kind: string; range: Range }
 
-// In a URL the escape before a token ends in a letter or digit (`%3D`), which hides where the token
-// starts. Read once more with each escape blanked out: the length, and so every range, stays the same.
-const PERCENT_ESCAPE = /%[0-9a-f]{2}/gi
-
 /**
  * Everything the rule reports, in one linear pass. The backend calls this
  * directly on whole inputs: secretlint drops duplicate messages by comparing
@@ -234,7 +232,8 @@ const PERCENT_ESCAPE = /%[0-9a-f]{2}/gi
  */
 export function findNuphosSecrets(text: string, options: NuphosRuleOptions): NuphosFinding[] {
   const findings = scan(text, options)
-  const spaced = text.replaceAll(PERCENT_ESCAPE, '   ')
+  // The length, and so every range, stays the same.
+  const spaced = percentAsSpace(text)
 
   return spaced === text ? findings : [...findings, ...scan(spaced, options)]
 }

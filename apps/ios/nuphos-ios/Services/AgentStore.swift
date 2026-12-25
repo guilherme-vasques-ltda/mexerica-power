@@ -827,7 +827,12 @@ final class AgentStore {
     /// Mexerica (MEP-1429): the mode new conversations start in when nobody picked one.
     @ObservationIgnored lazy var approvalDefault = ApprovalDefaultModel(
         storage: UserDefaults.standard, keys: .init(account: LaunchCache.accountKey(token))
-    ) { [token] in try await NuphosAPI.botCapabilities(token: token) }
+    ) { [token] in
+        let answer = try await NuphosAPI.botCapabilities(token: token)
+        // Chats read this answer; the question itself always goes to the server (`ApprovalDefault.confirm`).
+        ReplyFailureOffers.shared.learn(answer, token: token)
+        return answer
+    }
 
     private var credentials = CredentialDraft()
     var credentialCatalog: CredentialCatalog? { credentials.catalog }
