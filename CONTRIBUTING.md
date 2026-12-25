@@ -60,11 +60,9 @@ weekly) via
 Inherited upstream workflows (`ci.yml`, `ios-ui.yml`, etc.) are repository-gated
 and do not run on `guilherme-vasques-ltda/mexerica-power`.
 
-Before opening a pull request, run `bun run check:changed --fix`: it lints,
-formats and runs only the guards and tests that the files you changed can
-break, in about a minute. CI runs the rest. Use the full commands below only
-for a part CI does not cover (runtime, WhatsApp bridge, CLI, or backend tests
-that need a database), or to investigate a failure:
+Before opening a pull request, run `bun run check:changed --fix`. Use the full
+commands below only for a part CI does not cover (runtime, WhatsApp bridge, CLI,
+or backend tests that need a database), or to investigate a failure:
 
 ```sh
 bun run test                                                         # root tests (brand, scripts, eslint-rules, packages)
@@ -105,28 +103,13 @@ Say what the change does and why the problem exists, not just what you edited.
 If there was a choice between adding something and removing something, say why
 the subtraction did not work — that question comes up in review every time.
 
-In UI copy, call a Mexerica team a team (in other languages, that language's
-word for team), never a workspace. "Workspace" is only for a third-party
-service's own workspace, such as Slack, Notion or Linear, and for the local file
-workspace or working directory.
-
-Any new or changed text a person sees ships in all 21 languages the apps
-support. `node scripts/i18n-check.mjs` lists what is missing and helps fill it;
-see "Localization (i18n)" in `README.md`.
-
 Tests for behaviour, not for coverage. A test that would have caught the bug is
 worth more than three that restate the implementation.
 
-The author checks their own diff once, and green CI is enough to merge. A
-second review, human or automated, happens only when a maintainer asks for it.
-Pull requests from outside the team are read by a maintainer before merging.
+Green CI is enough to merge; pull requests from outside the team are read by a
+maintainer first. How we work is in [AGENTS.md](AGENTS.md).
 
 ## Verification before merge
-
-Check what changed, once, in proportion to what could go wrong. Most mistakes
-are undone by reverting a small pull request, so do not chase certainty. Look
-closer only at what a revert does not undo: deleting or migrating data, exposing
-a key or personal data, charging money, or bypassing a permission.
 
 **How this was verified** in the template can be short, with `n/a` where a line
 does not apply. What matters is:
