@@ -25,6 +25,7 @@ import { chromeExtNote, chromeExtTurnLine } from '@/mexerica/chrome-extension/to
 import { catalogPromptSection } from '@/mexerica/composio-catalog-prompt'
 import { enginePrompt } from '@/mexerica/engine/instructions'
 import { clientTimeBlockFor } from '@/mexerica/language-prompt'
+import { skybergaTurnLine } from '@/mexerica/skyberga/session-permission'
 import { visualContext, visualWorkGuide } from '@/mexerica/visual-work'
 import {
   buildDiagramMessage,
@@ -227,6 +228,8 @@ export async function withPageContext(
     sessionId?: string
     teamId?: string | null
     userId?: string
+    actorUserId?: string
+    humanTurn?: boolean
   },
 ): Promise<string | undefined> {
   if (args.restrictedEngineTopic) return turnContext
@@ -244,6 +247,7 @@ export async function withPageContext(
     !args.coordinationOnly &&
       args.provider !== 'mexerica-engine' &&
       (await chromeExtTurnLine(args)),
+    !args.coordinationOnly && args.provider !== 'mexerica-engine' && (await skybergaTurnLine(args)),
     args.teamId && args.sessionId && (await turnPending(args.teamId, args.sessionId)),
   ]
     .filter(Boolean)
