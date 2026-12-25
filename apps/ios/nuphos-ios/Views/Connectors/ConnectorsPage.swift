@@ -148,7 +148,7 @@ struct ConnectorsPage: View {
     }
 }
 
-private struct BindingRow: View {
+struct BindingRow: View {
     let connector: Connector
     let binding: ConnectorBinding
 

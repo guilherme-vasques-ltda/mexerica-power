@@ -115,6 +115,8 @@ export type AgentTrigger = {
   timeoutSeconds?: number
   /** Mexerica (MEP-1782): where its owner asked the Bot to stop and ask first. */
   stopPoints?: string[]
+  /** Mexerica (MEP-1783): each run opens one job per item and skips what it already handled. */
+  itemJobs?: boolean
   /** Mexerica (MEP-1768): `news` tells the owner only when a run found something; absent is `always`. */
   notifyMode?: NotifyMode
   /** Mexerica (MEP-1768): how the latest runs in `news` mode ended, oldest first. */

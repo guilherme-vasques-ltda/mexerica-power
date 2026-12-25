@@ -1,10 +1,12 @@
 import clsx from 'clsx'
 import { useContext } from 'react'
 
+import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
 import { CARD_VIEWS, inView, sortCards } from './browse-card'
+import { fromOrigin } from './card-source'
 import { FIRST_LOOK, popularCards } from './catalog-popular'
 import { categoryIcon } from './category-icons'
 import { CatalogGrid } from './CatalogGrid'
@@ -53,15 +55,19 @@ export function ConnectorBrowse({
   const own = (id: CategoryPick, view: CardView) =>
     [
       ...(sections.find((section) => section.id === id)?.cards ?? []),
-      ...(id === 'more' ? [] : officialMcpCards(grid.official, id)),
-      ...(id === 'more' ? [] : agendasCards(grid.agendas, id)),
+      ...(id === 'more' ? [] : officialMcpCards(grid.official, id, grid.withAccounts)),
+      ...(id === 'more' ? [] : agendasCards(grid.agendas, id, grid.withAccounts)),
       ...(id === 'more' ? [] : ottoCards(grid.otto, id)),
       ...(id === 'more' ? [] : boxAccountsCards(grid.boxAccounts, id)),
-    ].filter((card) => inView(card, view))
-  const count = (id: CategoryPick, view: CardView) => own(id, view).length + grid.countIn(id, view)
+    ].filter((card) => inView(card, view) && fromOrigin(card.source, grid.origin))
+  // Every catalog service comes through Mexerica Plugins, so one origin keeps all of them or none.
+  const plugins = grid.origin !== 'native'
+  const more = plugins && grid.stream.hasNext
+  const servicesIn = (id: CategoryPick, view: CardView) => (plugins ? grid.countIn(id, view) : 0)
+  const count = (id: CategoryPick, view: CardView) => own(id, view).length + servicesIn(id, view)
   const categories: { id: CategoryPick; title: string }[] = [
     ...sections.map(({ id, title }) => ({ id, title })),
-    ...(grid.countIn('more', 'all') > 0 || grid.picked === 'more'
+    ...(servicesIn('more', 'all') > 0 || grid.picked === 'more'
       ? [{ id: 'more' as const, title: t('More services') }]
       : []),
   ]
@@ -75,7 +81,7 @@ export function ConnectorBrowse({
   const popular = firstLook
     ? popularCards([
         ...sections.flatMap(({ id }) => own(id, 'all')),
-        ...serviceCards(grid, grid.popular),
+        ...(plugins ? serviceCards(grid, grid.popular) : []),
       ])
     : []
   const blocks: CatalogBlock[] = [
@@ -86,9 +92,9 @@ export function ConnectorBrowse({
       ...picked.sections,
       ...(picked.rest ? [{ id: 'more' as const, title: t('More services') }] : []),
     ].flatMap(({ id, title }) => {
-      if (!grid.reached(id)) return []
+      if (plugins && !grid.reached(id)) return []
       const cards = sortCards(
-        [...own(id, grid.view), ...serviceCards(grid, grid.shownIn(id))],
+        [...own(id, grid.view), ...(plugins ? serviceCards(grid, grid.shownIn(id)) : [])],
         grid.sort,
       )
       const total = count(id, grid.view)
@@ -101,7 +107,7 @@ export function ConnectorBrowse({
       return shown.length > 0 ? [{ id, title, cards: shown, action }] : []
     }),
   ]
-  const nothing = blocks.length === 0 && !grid.stream.hasNext
+  const nothing = blocks.length === 0 && !more
 
   return (
     <div className="pt-1">
@@ -138,22 +144,48 @@ export function ConnectorBrowse({
       </div>
       <div className="flex items-start gap-6">
         <div className="min-w-0 flex-1 space-y-6">
-          <CatalogRows blocks={blocks} more={grid.stream.hasNext} onNear={grid.stream.fetchNext} />
-          <CatalogGrid grid={grid} />
+          {grid.unchecked && (
+            <div className="plugin-notice" role="status">
+              <p>
+                {t('Some connectors could not be checked right now. The ones listed still work.')}
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="mt-2"
+                onClick={grid.recheck}
+              >
+                {t('Retry')}
+              </Button>
+            </div>
+          )}
+          <CatalogRows blocks={blocks} more={more} onNear={grid.stream.fetchNext} />
+          {plugins && <CatalogGrid grid={grid} />}
           <OfficialMcpDialogs state={grid.official} />
           {nothing && (
             <div
               role="status"
-              className="flex min-h-44 items-center justify-center text-[12.5px] text-tertiary"
+              className="flex min-h-44 flex-col items-center justify-center gap-3 text-[12.5px] text-tertiary"
             >
-              {grid.searching
+              {plugins && grid.searching
                 ? t('Loading…')
                 : query
                   ? t('No connectors match “{query}”.', { query })
                   : t('Nothing here yet')}
+              {grid.origin !== 'all' && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => grid.setOrigin('all')}
+                >
+                  {t('Clear filter')}
+                </Button>
+              )}
             </div>
           )}
-          {onAddOwn && !grid.stream.hasNext && (
+          {onAddOwn && !more && (
             <p className="pt-2 text-[12.5px] text-secondary">
               {t('Can’t find it?')}{' '}
               <button
