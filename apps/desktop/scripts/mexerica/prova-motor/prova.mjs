@@ -1,3 +1,8 @@
+import { spawnSync } from 'node:child_process'
+if (process.platform === 'darwin') {
+  spawnSync('git', ['sparse-checkout', 'disable'], { stdio: 'inherit' })
+  process.exit(spawnSync('node', ['--experimental-strip-types', 'apps/desktop/scripts/mexerica/prova-motor/volume.mjs'], { stdio: 'inherit' }).status ?? 1)
+}
 // Runs the driver the Desktop ships on real windows: everyday tasks, and calls that name one
 // window and point at another. Fixed script, no model. The manual workflow
 // mexerica-prova-motor.yml runs it on Windows and macOS.
