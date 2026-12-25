@@ -2,6 +2,7 @@
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { logError } from '@/lib/observability'
 import { isBerga } from '@/mexerica/berga/marker'
+import { isSkybergaChat } from '@/mexerica/skyberga/chat-marker'
 
 import { loadAttachmentTextsForGroups, mergeAttachmentTexts } from './attachment-text-contract'
 import { extractPartsForSearch, extractSenderName } from './extract-parts'
@@ -80,10 +81,18 @@ async function resolveTargetTeamId(
   if (args.teamId) return args.teamId
   const conv = await (deps?.conversationsCollection ?? agentConversations)().findOne(
     { sessionId: args.sessionId, userId: args.ownerUserId },
-    { projection: { teamId: 1, external: 1, 'metadata.source': 1, 'metadata.trigger.id': 1 } },
+    {
+      projection: {
+        teamId: 1,
+        external: 1,
+        skybergaChat: 1,
+        'metadata.source': 1,
+        'metadata.trigger.id': 1,
+      },
+    },
   )
 
-  if (!conv?.teamId || conv.external || isBerga(conv)) return undefined
+  if (!conv?.teamId || conv.external || isBerga(conv) || isSkybergaChat(conv)) return undefined
   const triggerId = (conv.metadata as { trigger?: { id?: string } } | undefined)?.trigger?.id
 
   return triggerId ? undefined : conv.teamId

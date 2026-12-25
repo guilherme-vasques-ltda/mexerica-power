@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { logError, logEvent } from '@/lib/observability'
 import { isBerga } from '@/mexerica/berga/marker'
+import { isSkybergaChat } from '@/mexerica/skyberga/chat-marker'
 
 import { indexMessageBatch } from './indexer'
 import { attachmentTexts, messageSearchIndex, searchBackfillState } from './store'
@@ -115,7 +116,16 @@ export async function runMessageSearchBackfillBatch(
   const conversations = await convCol
     .find(
       { sessionId: { $in: sessionIds } },
-      { projection: { sessionId: 1, userId: 1, teamId: 1, external: 1, metadata: 1 } },
+      {
+        projection: {
+          sessionId: 1,
+          userId: 1,
+          teamId: 1,
+          external: 1,
+          metadata: 1,
+          skybergaChat: 1,
+        },
+      },
     )
     .toArray()
   const convByKey = new Map(conversations.map((conv) => [`${conv.userId}:${conv.sessionId}`, conv]))
@@ -123,7 +133,7 @@ export async function runMessageSearchBackfillBatch(
   for (const group of groups) {
     const conv = convByKey.get(`${group.ownerUserId}:${group.sessionId}`)
 
-    if (!conv?.teamId || conv.external || isBerga(conv)) continue
+    if (!conv?.teamId || conv.external || isBerga(conv) || isSkybergaChat(conv)) continue
     const triggerId = (conv.metadata as { trigger?: { id?: string } } | undefined)?.trigger?.id
 
     if (triggerId) continue

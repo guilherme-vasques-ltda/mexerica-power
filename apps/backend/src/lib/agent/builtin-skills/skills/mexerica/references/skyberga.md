@@ -11,16 +11,24 @@ Skyberga is Mexerica's floating screen assistant for **macOS only** (its screen-
 
 ## Three Modes & Controls
 
-With **Allow the modes that act** on (the default), every session starts in **Act**. With it off, sessions start in **Show me** and Skyberga only shows. You can switch modes in the HUD at any time:
+With **Allow the modes that act** on (the default), a session opens in the mode you last chose, and in **Act** if you never chose one. The choice is kept when you close Skyberga, the app or the Mac, and a mode turns on at the click, with nothing to accept first. With it off, sessions start in **Show me** and Skyberga only shows. You can switch modes in the HUD at any time:
 
 1. **Show me (`show`):** reads and draws visual callouts on your screen to guide you where to click — performs **zero** clicks or typing.
 2. **Background (`background`):** works inside a target window via Accessibility/process events without hijacking your physical mouse cursor.
 3. **Act (`act`):** clicks, types (up to 8,192 chars) and scrolls.
 
-**No per-action approval:** in Background and Act, Skyberga acts right away. Opening it is already your OK for apps and Chrome in that conversation while the session lasts, whatever the AI model, so the Bot does not ask for each app. It stops and asks you (approval card with a "Why" line) only at the **fixed lock**, which cannot be turned off: a **password field**, the **Vault** (or a verification / one-time code field), and **payments** (buttons and links that finish a purchase or move money, such as "Buy now", "Place your order" or "Transfer", on any site or app; a closed list of payment and bank sites and apps; and card fields such as card number, CVV or expiry). To answer the card, click **Approve once** or **Decline** with your mouse or trackpad, or press `Ctrl+Shift+Space` and then **Enter** or **Esc**. Approve works half a second after the card appears, and a click another program simulates does not approve; if an answer is not accepted, the card says so and you can answer again. Live keys, scrolling, opening apps and opening sites never ask: on a locked target they simply stop and tell you that part is yours.
+**No per-action approval:** in Background and Act, Skyberga acts right away. Opening it is already your OK for apps and Chrome in that conversation while the session lasts, whatever the AI model, so the Bot does not ask for each app. There is no approval card. What stays with you is a **password field** and the **Vault** (or a verification / one-time code field): Skyberga does not type there and tells you that part is yours. A **payment** (buttons and links that finish a purchase or move money, such as "Buy now", "Place your order" or "Transfer", on any site or app; a closed list of payment and bank sites and apps; and card fields such as card number, CVV or expiry) goes on only when your last request in the Skyberga panel asked to buy or pay: it counts three seconds, with **Cancel**, and one request pays once. Otherwise that step is left to you. Live keys, scrolling, opening apps and opening sites never ask: on a locked target they simply stop and tell you that part is yours.
 
+- **When the screen changes:** a page that goes on to the next one, a window that opens or a button that takes a while is normal. Skyberga looks again and goes on by itself. If it still cannot find what it needs, it says so and does not repeat what may already have been sent.
 - **Pause and stop:** press **`Esc` twice (`Esc Esc`)** anytime, in any app, to pause right away; **Continue** goes on. **Stop** ends the session. Moving your mouse does not stop it. A macOS password field in focus (Secure Input) pauses Skyberga automatically.
 - **Work in Chrome:** pausing also stops what you asked for in this conversation and a Bot is doing in your Chrome, helper jobs included. Only **Continue** takes it up again. Stopping, closing the app or 30 minutes unused end that work, paused or not: to go on, ask again in a new message. What was already sent is not undone. Automations and work in other conversations go on.
+
+## Skyberga's Own Conversation (being rolled out)
+
+The server can now give Skyberga a conversation of its own: one for each Mac, private to you, outside the list of conversations and outside search. It runs on the AI you already use. Until the Mexerica app on your Mac is updated to use it, what you write or say in the panel still goes to the conversation on the screen.
+
+- **Nothing in it asks for approval.** With Skyberga open in Act or Background, apps, Chrome, the terminal and its other tools run right away. The Vault, destructive commands and actions that always need your yes do not run there: Skyberga says what is left for you.
+- **It reaches the Mac it is open on, and none of your connected accounts.** For those, ask it to pass the request to Berga or to one of your Bots.
 
 ## Asking for Several Things at Once
 
@@ -113,4 +121,4 @@ Type a request in the panel or hold the microphone to dictate it. Check the word
 
 - **Always blocked from reading/acting:** password managers (1Password, Bitwarden, Keychain Access, Passwords, KeePass, LastPass, Dashlane, Proton Pass), System Settings, Privacy & Security, banking apps/sites (Nubank, Itaú, Bradesco, Santander, Chase, HSBC, Revolut, Wise, Inter, Caixa, etc.), Mexerica itself, and terminals (Terminal, iTerm2, Warp, Ghostty, Alacritty, Kitty — Show me only). You can block up to **100 additional `.app`s**.
 - **Bots on your own computer:** the same fixed lock (password, verification code and card fields, password apps, Mexerica itself) also guards your Bots when they use this computer's screen and apps. Browsers are no longer off limits to your Bots by default; turn on **Keep bots out of browsers** in the computer's settings ("How free your bots are here") to keep them out. A team computer keeps the stricter mode. See the AI and computers guide.
-- **Action security:** blocks destructive commands (`sudo`, `rm`, `dd`, `diskutil`, `chmod`, `git reset|push`, `drop table`). Approval tickets used at the fixed lock are single-use HMAC-SHA-256 with a **20 s** TTL and require a fresh screen snapshot.
+- **Action security:** blocks destructive commands (`sudo`, `rm`, `dd`, `diskutil`, `chmod`, `git reset|push`, `drop table`). At a payment you asked for, the button is found again on a fresh reading of the screen right before the click.

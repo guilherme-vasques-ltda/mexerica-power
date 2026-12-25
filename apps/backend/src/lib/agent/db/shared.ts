@@ -200,6 +200,8 @@ export type AgentConversation = ConversationTaskState & {
   /** Mexerica (MEP-1783): the owner's stop points of the run that opened this job, for all its turns. */
   jobStopPoints?: string[]
   parentSessionId?: string // The managing conversation: create_thread's opener or set_thread_parent's choice.
+  /** Mexerica (MEP-2193): Skyberga's own chat, on this computer. Set on insert, by the server alone. */
+  skybergaChat?: { deviceId: string }
   botTopicOf?: string
   botTopicInstructions?: string
   botTopicModel?: { runtimeId: string; modelId: string }

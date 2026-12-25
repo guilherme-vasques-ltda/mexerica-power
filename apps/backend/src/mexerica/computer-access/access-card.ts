@@ -8,6 +8,8 @@ import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '@/lib/claude-code-preview
 import { awaitDecisionOnce } from '@/lib/claude-code-preview/preview-tools/decision-wait'
 import { publishPreviewFrame } from '@/lib/claude-code-preview/run-frame-bridge'
 
+import { skybergaChatSession } from '@/mexerica/skyberga/session-permission'
+
 import { cardTitleFor } from './card-title'
 
 import type { CardTitle } from './card-title'
@@ -16,7 +18,9 @@ import type { PreviewToolCall, PreviewWaitKind } from '@/lib/claude-code-preview
 
 export type AccessKind = 'screen' | 'apps' | 'terminal'
 
-type CardCtx = Pick<PreviewToolContext, 'userId' | 'sessionId' | 'conversationOwnerUserId'>
+type CardCtx = Pick<PreviewToolContext, 'userId' | 'sessionId' | 'conversationOwnerUserId'> & {
+  turnHuman?: boolean
+}
 
 export type AccessCardDeps = {
   publish: (ctx: CardCtx, frame: Record<string, unknown>) => Promise<void>
@@ -41,6 +45,7 @@ export type AccessCardDeps = {
     | { status: 'unanswered'; payload: Record<string, unknown>; cardText: string }
   >
   timeoutMs: number
+  skybergaChat?: typeof skybergaChatSession
 }
 
 /** What a command card offers, in the shape an agent's own permission request has. */
@@ -54,6 +59,7 @@ export const defaultAccessCardDeps: AccessCardDeps = {
   register: (args) => registerPreviewWait(args),
   awaitDecision: (args) => awaitDecisionOnce(args),
   timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
+  skybergaChat: skybergaChatSession,
 }
 
 const TITLES = {
@@ -109,6 +115,8 @@ export async function askChatCardOutcome(
   input: CardInput,
   deps: AccessCardDeps = defaultAccessCardDeps,
 ): Promise<CardOutcome> {
+  // Skyberga's own chat shows no card: what still needs a yes does not run there.
+  if (await deps.skybergaChat?.(ctx.sessionId)) return 'rejected'
   // One wait per question: a reused id would resurrect the last answer for up to
   // six hours after the owner switched access off or stopped the turn.
   const waitId = `nuphos-${randomUUID()}`
@@ -191,6 +199,12 @@ export async function askAccessCard(
   args: AccessCardArgs,
   deps: AccessCardDeps = defaultAccessCardDeps,
 ): Promise<boolean> {
+  const ownChat = await deps.skybergaChat?.(args.ctx.sessionId)
+
+  // A command reaches this point only after its own approval; the rest needs the person's turn.
+  if (ownChat)
+    return ownChat === 'acts' && (args.kind === 'terminal' || args.ctx.turnHuman === true)
+
   return askChatCard(
     args.ctx,
     {

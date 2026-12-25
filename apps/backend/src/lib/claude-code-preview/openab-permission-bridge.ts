@@ -13,7 +13,12 @@ import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
 import { permissionToolRisk } from '@/mexerica/outside-signals/permission-risk'
-import { USE_SKYBERGA } from '@/mexerica/skyberga/session-permission'
+import {
+  NOT_IN_SKYBERGA,
+  USE_SKYBERGA,
+  runsInSkybergaChat,
+  skybergaChatSession,
+} from '@/mexerica/skyberga/session-permission'
 
 import {
   awaitPreviewDecision,
@@ -74,6 +79,7 @@ type PermissionBridgeDeps = {
   supersedePermissions?: typeof supersedePendingAgentPermissions
   inOwnerBotChat?: typeof wokenInOwnerBotChat
   delegated?: typeof inDelegatedTask
+  skybergaChat?: typeof skybergaChatSession
 }
 
 const defaultDeps: PermissionBridgeDeps = {
@@ -146,6 +152,8 @@ export async function handleOpenAbPermissionRequest(
     beforeAsk?: () => Promise<unknown>
     /** Mexerica: what the Skyberga session open in this conversation answers for the call. */
     skyberga?: (call: AskedCall) => Promise<SkybergaAnswer | null>
+    /** Mexerica: the turn read another service's data, so nothing native runs without the person. */
+    afterRead?: boolean
     /** The turn's run: a headless one has nobody in the app to approve its requests. */
     run?: UnattendedRun
   },
@@ -222,15 +230,26 @@ export async function handleOpenAbPermissionRequest(
     (await anyAsksFirst(args, call, deps.renameAsks)) ||
     (await requiresOwnerApprovalInMeeting(args.conversationId, revealedTool))
   const effectiveBypass = bypass && !mustAsk
-  const skyberga =
-    mustAsk || effectiveBypass || unattended.headless
+  const asked: AskedCall = {
+    name: revealedTool,
+    id: args.knownTool?.mcpToolId ?? request.toolCall.title,
+    server: elicitedBy(request.toolCall),
+    input: call.input,
+  }
+  const answered =
+    mustAsk || effectiveBypass || unattended.headless ? null : await args.skyberga?.(asked)
+  const ownChat =
+    answered || effectiveBypass
       ? null
-      : await args.skyberga?.({
-          name: revealedTool,
-          id: args.knownTool?.mcpToolId ?? request.toolCall.title,
-          server: elicitedBy(request.toolCall),
-          input: call.input,
-        })
+      : await (deps.skybergaChat ?? skybergaChatSession)(args.conversationId)
+  // `args.skyberga` is there only when the person wrote this turn.
+  const runsThere =
+    !mustAsk &&
+    !unattended.headless &&
+    !args.afterRead &&
+    args.skyberga !== undefined &&
+    runsInSkybergaChat(ownChat, asked)
+  const skyberga = runsThere ? 'allow' : answered
 
   if (skyberga === 'use_skyberga') return settleDenied(USE_SKYBERGA, 'reject')
   const shownInput = shownCuaInput(revealedTool, guard.input)
@@ -241,6 +260,7 @@ export async function handleOpenAbPermissionRequest(
 
   if (guarded && (refusal || !allowOnce(request.options)))
     return settleDenied(refusal ?? commandGuard.GUARD_REFUSAL, 'reject')
+  if (ownChat && !runsThere) return settleDenied(NOT_IN_SKYBERGA, 'reject')
 
   args.handleTool({
     kind: 'tool',
