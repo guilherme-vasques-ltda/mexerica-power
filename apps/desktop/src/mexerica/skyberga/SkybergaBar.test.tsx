@@ -330,11 +330,11 @@ test('it shows what Live is sending whatever Skyberga is doing', () => {
   assert.deepEqual(onAir('muted', 'live'), { mic: false, screen: true })
   assert.deepEqual(barView({ snapshot: fixtures.acting! }).onAir, { mic: false, screen: false })
   // What is said to Live does not pause, so the bar never offers it as a way to stop.
-  const scrolling = (mic: string) =>
+  const scrolling = (mic: string, hearsStop = false) =>
     barView({
       snapshot: { ...fixtures.acting!, action: 'scroll' } as typeof fixtures.acting,
       live: live(mic, 'live'),
-      update: { ...NO_ACTIVITY, hold: true },
+      update: { ...NO_ACTIVITY, hold: true, hearsStop },
       language: 'pt-BR',
     })
 
@@ -342,6 +342,9 @@ test('it shows what Live is sending whatever Skyberga is doing', () => {
     assert.equal(scrolling(mic).title, 'Rolando')
     assert.equal(scrolling(mic).detail, 'Esc duas vezes pausa. Parar encerra.')
   }
+  // The microphone of this Mac does act on it, and the keys still work.
+  assert.equal(scrolling('muted', true).title, 'Rolando… diga “pare”')
+  assert.equal(scrolling('muted', true).detail, 'Esc duas vezes pausa. Parar encerra.')
 })
 
 test('a pause says what Continue also puts back on the air', () => {

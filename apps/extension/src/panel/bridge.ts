@@ -33,6 +33,8 @@ export class ExtensionServerBridge {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private running = false
   private meta: ChromeLinkMeta | null = null
+  /** Who asked for each call: its result goes back there, also after another session starts. */
+  private readonly callers = new Map<string, MexericaClient>()
 
   private readonly callbacks: PanelBridgeCallbacks
 
@@ -76,13 +78,16 @@ export class ExtensionServerBridge {
    * or oversized payload), immediately sends a compact error result so the hub never hangs.
    */
   async reply(callId: string, result: ExtensionCallResult): Promise<void> {
-    if (!this.client) return
+    const caller = this.callers.get(callId) ?? this.client
+
+    this.callers.delete(callId)
+    if (!caller) return
     try {
-      await this.client.sendChromeCallResult(this.linkId, callId, result)
+      await caller.sendChromeCallResult(this.linkId, callId, result)
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
 
-      await this.client
+      await caller
         .sendChromeCallResult(this.linkId, callId, {
           ok: false,
           error: `Extension failed to deliver result (${msg}).`,
@@ -101,6 +106,7 @@ export class ExtensionServerBridge {
     this.abort = null
     this.callbacks.onStatus('disconnected')
     if (this.client) void this.client.unregisterChromeLink(this.linkId)
+    this.client = null
   }
 
   private async loop(): Promise<void> {
@@ -108,23 +114,27 @@ export class ExtensionServerBridge {
 
     while (this.running && this.client && this.meta) {
       const controller = new AbortController()
+      const client = this.client
 
       this.abort = controller
       this.callbacks.onStatus('connecting')
       try {
-        await this.client.registerChromeLink({
+        await client.registerChromeLink({
           linkId: this.linkId,
           ...this.meta,
           extensionVersion: chrome.runtime.getManifest().version,
         })
-        await this.client.openChromeLinkEvents(
+        await client.openChromeLinkEvents(
           this.linkId,
           {
             onConnected: () => {
               backoffMs = 1500
               if (this.running) this.callbacks.onStatus('connected')
             },
-            onCall: this.callbacks.onCall,
+            onCall: (call) => {
+              this.callers.set(call.callId, client)
+              this.callbacks.onCall(call)
+            },
             onCancel: this.callbacks.onCancel,
             onServerError: () => {
               this.callbacks.onStatus('disconnected')
@@ -135,6 +145,8 @@ export class ExtensionServerBridge {
       } catch {
         // Reconnect with bounded backoff while panel remains open.
       }
+      // Stopped, or started again by another loop meanwhile.
+      if (this.abort !== controller) return
       this.callbacks.onStatus(this.running ? 'connecting' : 'disconnected')
       if (!this.running) break
       await new Promise<void>((resolve) => {

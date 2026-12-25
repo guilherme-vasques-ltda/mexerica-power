@@ -22,9 +22,7 @@ pub struct TokenStore {
 }
 
 /// Legacy read-tolerant tombstone for the pre-rmcp cross-process paste flow.
-/// The paste login now runs entirely in one invocation through rmcp's
-/// `AuthorizationManager` (PKCE/CSRF in its in-memory `StateStore`), so
-/// nothing writes this anymore. The variant is retained only so a stray
+/// Nothing writes this anymore. The variant is retained only so a stray
 /// `mcp-pending:<server>` entry left in a shared `auth.json` (which also holds
 /// the Codex token) still deserializes instead of failing the whole-map parse.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -33,9 +31,8 @@ pub struct PendingPasteLogin {
     pub state: String,
     pub token_url: String,
     pub provider_name: String,
-    /// RFC 8707 audience-binding resource snapshotted at `start_paste_login`
-    /// so `complete_login`'s token exchange sends the same `resource` the
-    /// authorize URL carried (`None` for built-in providers, which skip it).
+    /// RFC 8707 audience-binding resource snapshotted when the legacy
+    /// flow began (`None` for built-in providers, which skipped it).
     /// `#[serde(default)]` keeps pre-existing `auth.json` pending entries
     /// (written before this field existed) deserializable.
     #[serde(default)]

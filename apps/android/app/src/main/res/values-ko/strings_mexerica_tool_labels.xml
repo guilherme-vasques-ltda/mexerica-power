@@ -43,4 +43,5 @@
     <string name="mexerica_tool_todoist_reopen_task">Todoist 할 일 다시 열기</string>
     <string name="mexerica_tool_todoist_move_task">Todoist 할 일 이동</string>
     <string name="mexerica_tool_todoist_delete_task">Todoist 할 일 삭제</string>
+    <string name="mexerica_tool_confluence_confirm">Confluence 작업 확인</string>
 </resources>

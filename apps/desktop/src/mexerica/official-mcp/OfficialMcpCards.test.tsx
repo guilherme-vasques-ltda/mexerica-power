@@ -153,6 +153,7 @@ function Grid() {
       'social',
       'finance',
       'media',
+      'document',
       'research',
       'infrastructure',
       'project-management',
@@ -237,15 +238,15 @@ test('the cards say what the person needs to sign in', async () => {
   }
 })
 
-test('only Trello, where Bots also write, leaves out that nothing is changed', async () => {
-  for (const id of ['trello', 'clerk'] as const) {
+test('a service where Bots also write leaves out that nothing is changed', async () => {
+  for (const id of ['trello', 'confluence', 'clerk'] as const) {
     const name = officialMcpName(id)
     const account = { ...connection, provider: id, id: 'a1', name }
     const page = await render([provider({ id, name, connections: [account], botAccess: true })])
 
     await page.click(page.card(`Open ${name}`))
     assert.ok(page.text().includes('You choose which Bots use each account.'))
-    assert.equal(page.text().includes('nothing is changed in your account'), id !== 'trello')
+    assert.equal(page.text().includes('nothing is changed in your account'), id === 'clerk')
     await page.unmount()
   }
 })

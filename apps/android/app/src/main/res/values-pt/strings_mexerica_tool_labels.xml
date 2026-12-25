@@ -43,4 +43,5 @@
     <string name="mexerica_tool_todoist_reopen_task">Reabrir uma tarefa do Todoist</string>
     <string name="mexerica_tool_todoist_move_task">Mover uma tarefa do Todoist</string>
     <string name="mexerica_tool_todoist_delete_task">Excluir uma tarefa do Todoist</string>
+    <string name="mexerica_tool_confluence_confirm">Confirmar uma ação no Confluence</string>
 </resources>

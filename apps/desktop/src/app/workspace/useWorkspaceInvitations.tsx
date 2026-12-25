@@ -42,8 +42,7 @@ export function useWorkspaceInvitations(a: WorkspaceInvitationsArgs) {
     [bootstrapTeams, setLandingCelebration, setTeams, workspaceStore],
   )
 
-  // Resolves the joined team's id so the onboarding overlay can keep walking
-  // its flow (security briefing → connect) on the accepted team.
+  // Resolves the joined team's id so onboarding can finish on that team.
   const acceptInvitation = useCallback(
     async (invitationId: string): Promise<string> => {
       const accepted = await api.atlasAcceptInvitation(invitationId)

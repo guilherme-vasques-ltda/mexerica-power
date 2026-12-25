@@ -9,6 +9,7 @@ export type OfficialMcpProviderId =
   | 'conty'
   | 'himetrica'
   | 'dinzo'
+  | 'confluence'
   | 'rankagents'
   | 'bling'
   | 'monid'
@@ -20,6 +21,8 @@ export type OfficialMcpProvider = {
   name: string
   /** The MCP endpoint (RFC 8707 resource); the only address the proxy dials for this provider. */
   resource: string
+  /** The address dialed for the conversation, when it is the resource with a fixed query. */
+  endpoint?: string
   /** Where the provider publishes its RFC 9728 protected resource metadata. */
   protectedResourceMetadata: string
   /** Where the provider publishes its RFC 8414 authorization server metadata. */
@@ -70,6 +73,11 @@ export type OfficialMcpProvider = {
    * own port, and so its own registered client.
    */
   loopback?: true
+  /**
+   * The apps already connect this service another way: where the server does not offer it, it stays
+   * out of the list instead of showing as not turned on, so nobody sees the service twice.
+   */
+  namedOnly?: true
   /**
    * The provider keeps a client to the scopes named when it registers, and gives one that names
    * none a default set it does not publish. So the scopes above are sent at registration too.

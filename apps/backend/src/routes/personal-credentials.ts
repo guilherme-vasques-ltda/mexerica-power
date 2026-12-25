@@ -76,14 +76,15 @@ personalCredentialRoutes.post('/:provider/complete', requireAuth, async (c) => {
 })
 
 personalCredentialRoutes.delete('/:provider', requireAuth, async (c) => {
-  await deletePersonalCredential(
+  const revoked = await deletePersonalCredential(
     c.get('userId'),
     providerParam(c.req.param('provider')),
     c.req.query('teamId'),
     c.req.query('connectionId'),
   )
 
-  return c.body(null, 204)
+  // Without a body, as clients know it, unless the person still has something to do at Google.
+  return revoked ? c.body(null, 204) : c.json({ revoked })
 })
 
 // Public: the provider redirects the browser here. The state ties the code to

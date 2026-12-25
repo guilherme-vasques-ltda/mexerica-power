@@ -77,7 +77,7 @@ export function TriggerCard({
 
       return true
     } catch (err) {
-      toast.apiError(failure, err)
+      toast.apiError(failure, err, { fallback: t('Check your connection and try again.') })
 
       return false
     } finally {

@@ -28,7 +28,7 @@ const { skybergaFixtures: f, v14Fixtures } =
   await import('../../../../packages/skyberga/src/fixtures')
 
 type Snapshot = NonNullable<Parameters<typeof barView>[0]['snapshot']>
-type Update = Partial<typeof NO_ACTIVITY>
+type Update = Partial<Omit<typeof NO_ACTIVITY, 'live'>>
 const none = () => {}
 const notch = { width: 205, height: 37 }
 

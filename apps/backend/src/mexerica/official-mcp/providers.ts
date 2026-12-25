@@ -2,6 +2,7 @@ import { config } from '@/config'
 
 import { blingProviders } from './providers-bling'
 import { clerkProviders } from './providers-clerk'
+import { confluenceProviders } from './providers-confluence'
 import { contyHimetricaDinzoProviders } from './providers-conty-himetrica-dinzo'
 import { keepaProviders } from './providers-keepa'
 import { monidProviders } from './providers-monid'
@@ -261,6 +262,7 @@ export const OFFICIAL_MCP_PROVIDERS: Readonly<Record<OfficialMcpProviderId, Offi
       ]),
     },
     ...keepaProviders,
+    ...confluenceProviders,
     ...rankAgentsProviders,
     ...blingProviders,
     ...monidProviders,

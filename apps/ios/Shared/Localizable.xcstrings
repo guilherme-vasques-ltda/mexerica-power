@@ -71728,6 +71728,130 @@
         }
       }
     },
+    "Confirm an action in Confluence" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence-এ একটি কাজ নিশ্চিত করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Aktion in Confluence bestätigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar una acción en Confluence"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar una acción en Confluence"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmer une action dans Confluence"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoneĩ peteĩ tembiapo Confluence-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence में एक कार्रवाई की पुष्टि करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfirmasi tindakan di Confluence"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conferma un’azione in Confluence"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence での操作を確認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence 작업 확인"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potwierdź działanie w Confluence"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar uma ação no Confluence"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar uma ação no Confluence"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подтвердить действие в Confluence"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยืนยันการดำเนินการใน Confluence"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підтвердити дію в Confluence"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence میں ایک کارروائی کی تصدیق کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认 Confluence 中的操作"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認 Confluence 中的操作"
+          }
+        }
+      }
+    },
     "Confirm it is you" : {
       "localizations" : {
         "es" : {
@@ -124898,6 +125022,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已儲存的模型無法使用"
+          }
+        }
+      }
+    },
+    "Searches, reads, creates and edits pages and comments in Confluence. What a Bot reads can show up in the groups it is in." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence-এ পৃষ্ঠা ও মন্তব্য খোঁজে, পড়ে, তৈরি করে ও সম্পাদনা করে। Bot যা পড়ে, তা তার গ্রুপগুলোতে দেখা যেতে পারে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sucht, liest, erstellt und bearbeitet Seiten und Kommentare in Confluence. Was ein Bot liest, kann in seinen Gruppen auftauchen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca, lee, crea y edita páginas y comentarios en Confluence. Lo que lee un Bot puede aparecer en los grupos en los que está."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca, lee, crea y edita páginas y comentarios en Confluence. Lo que lee un Bot puede aparecer en los grupos en los que está."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche, lit, crée et modifie des pages et des commentaires dans Confluence. Ce qu’un Bot lit peut apparaître dans les groupes où il se trouve."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oheka, omoñe’ẽ, omoheñói ha ombosako’i kuatiarogue ha ñe’ẽmbohovái Confluence-pe. Pe Bot omoñe’ẽva ikatu ojehechauka umi aty oĩháme."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence में पेज और टिप्पणियाँ खोजता, पढ़ता, बनाता और संपादित करता है। Bot जो पढ़ता है, वह उन समूहों में दिख सकता है जिनमें वह है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mencari, membaca, membuat, dan mengedit halaman serta komentar di Confluence. Yang dibaca Bot dapat muncul di grup tempatnya berada."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca, legge, crea e modifica pagine e commenti in Confluence. Ciò che un Bot legge può comparire nei gruppi in cui si trova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence のページとコメントを検索、閲覧、作成、編集します。Bot が読んだ内容は、参加しているグループに表示されることがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence의 페이지와 댓글을 검색하고 읽고 만들고 편집합니다. Bot이 읽은 내용은 Bot이 속한 그룹에 나타날 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyszukuje, czyta, tworzy i edytuje strony i komentarze w Confluence. To, co przeczyta Bot, może pojawić się w grupach, w których jest."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca, lê, cria e edita páginas e comentários no Confluence. O que o Bot lê pode aparecer nos grupos em que ele está."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pesquisa, lê, cria e edita páginas e comentários no Confluence. O que o Bot lê pode aparecer nos grupos em que está."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ищет, читает, создаёт и редактирует страницы и комментарии в Confluence. То, что прочитает Bot, может появиться в группах, где он состоит."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค้นหา อ่าน สร้าง และแก้ไขหน้าและความคิดเห็นใน Confluence สิ่งที่ Bot อ่านอาจปรากฏในกลุ่มที่ Bot อยู่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шукає, читає, створює й редагує сторінки та коментарі в Confluence. Те, що прочитає Bot, може з’явитися в групах, де він є."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence میں صفحات اور تبصرے تلاش کرتا، پڑھتا، بناتا اور ترمیم کرتا ہے۔ Bot جو پڑھے، وہ ان گروپوں میں ظاہر ہو سکتا ہے جن میں وہ شامل ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Confluence 中搜索、读取、创建和编辑页面与评论。Bot 读取的内容可能会出现在它所在的群组中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Confluence 中搜尋、讀取、建立和編輯頁面與留言。Bot 讀取的內容可能會出現在它所在的群組中。"
           }
         }
       }
@@ -205911,7 +206159,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewegen"
+            "value" : "Verschieben"
           }
         },
         "es" : {
@@ -205941,7 +206189,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "हटो"
+            "value" : "ले जाएँ"
           }
         },
         "id" : {
@@ -205953,7 +206201,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muoviti"
+            "value" : "Sposta"
           }
         },
         "ja" : {
@@ -205971,7 +206219,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rusz się"
+            "value" : "Przenieś"
           }
         },
         "pt-BR" : {
@@ -206001,13 +206249,13 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "рухатися"
+            "value" : "Перемістити"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "منتقل"
+            "value" : "منتقل کریں"
           }
         },
         "zh-Hans" : {
@@ -206159,7 +206407,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewege sich nach unten"
+            "value" : "Nach unten verschieben"
           }
         },
         "es" : {
@@ -206189,7 +206437,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "नीचे जाएँ"
+            "value" : "नीचे ले जाएँ"
           }
         },
         "id" : {
@@ -206201,7 +206449,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spostati giù"
+            "value" : "Sposta giù"
           }
         },
         "ja" : {
@@ -206237,7 +206485,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Двигаться вниз"
+            "value" : "Переместить вниз"
           }
         },
         "th" : {
@@ -206249,13 +206497,13 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Рухатися вниз"
+            "value" : "Перемістити вниз"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نیچے کی طرف بڑھیں"
+            "value" : "نیچے لے جائیں"
           }
         },
         "zh-Hans" : {
@@ -206401,13 +206649,13 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "সরান"
+            "value" : "এখানে সরান"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewege sich nach"
+            "value" : "Verschieben nach"
           }
         },
         "es" : {
@@ -206437,7 +206685,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "की ओर बढ़ें"
+            "value" : "इसमें ले जाएँ"
           }
         },
         "id" : {
@@ -206449,7 +206697,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spostati in"
+            "value" : "Sposta in"
           }
         },
         "ja" : {
@@ -206467,7 +206715,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przejdź do"
+            "value" : "Przenieś do"
           }
         },
         "pt-BR" : {
@@ -206485,7 +206733,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перейти к"
+            "value" : "Переместить в"
           }
         },
         "th" : {
@@ -206497,13 +206745,13 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перейти до"
+            "value" : "Перемістити до"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "میں منتقل کریں"
+            "value" : "اس میں منتقل کریں"
           }
         },
         "zh-Hans" : {
@@ -206573,7 +206821,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spostarsi in %@?"
+            "value" : "Passare a %@?"
           }
         },
         "ja" : {
@@ -206609,7 +206857,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Переехать в %@?"
+            "value" : "Перейти на %@?"
           }
         },
         "th" : {
@@ -206621,7 +206869,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перейти до %@?"
+            "value" : "Перемістити на %@?"
           }
         },
         "ur" : {
@@ -206779,7 +207027,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewege sich nach oben"
+            "value" : "Nach oben verschieben"
           }
         },
         "es" : {
@@ -206809,7 +207057,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ऊपर बढ़ो"
+            "value" : "ऊपर ले जाएँ"
           }
         },
         "id" : {
@@ -206821,7 +207069,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vai su"
+            "value" : "Sposta su"
           }
         },
         "ja" : {
@@ -206839,7 +207087,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przesuń się w górę"
+            "value" : "Przesuń w górę"
           }
         },
         "pt-BR" : {
@@ -206857,7 +207105,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вверх"
+            "value" : "Переместить вверх"
           }
         },
         "th" : {
@@ -206869,13 +207117,13 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Рухатися вгору"
+            "value" : "Перемістити вгору"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اوپر بڑھیں"
+            "value" : "اوپر لے جائیں"
           }
         },
         "zh-Hans" : {
@@ -265499,6 +265747,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "部分項目放不下，已被略過。"
+          }
+        }
+      }
+    },
+    "Some items in your Vault have not reached this device yet, so the password was not changed. Try again in a few minutes, or change it on a device that opens them." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos elementos de tu Bóveda aún no han llegado a este dispositivo, así que la contraseña no se cambió. Inténtalo de nuevo en unos minutos o cámbiala en un dispositivo que ya los abra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains éléments de votre coffre-fort ne sont pas encore arrivés sur cet appareil : le mot de passe n’a donc pas été changé. Réessayez dans quelques minutes, ou changez-le sur un appareil qui les ouvre déjà."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beberapa item di Vault Anda belum sampai ke perangkat ini, jadi kata sandinya tidak diubah. Coba lagi beberapa menit lagi, atau ubah di perangkat yang sudah bisa membukanya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vault の一部の項目がまだこのデバイスに届いていないため、パスワードは変更されませんでした。数分後にもう一度試すか、それらの項目を開けるデバイスで変更してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vault의 일부 항목이 아직 이 기기에 도착하지 않아 비밀번호를 변경하지 않았습니다. 몇 분 후 다시 시도하거나, 그 항목을 열 수 있는 기기에서 변경하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguns itens do seu Cofre ainda não chegaram a este aparelho, então a senha não foi trocada. Tente de novo em alguns minutos ou troque a senha em um aparelho que já abre esses itens."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บางรายการใน Vault ยังมาไม่ถึงอุปกรณ์นี้ จึงยังไม่ได้เปลี่ยนรหัสผ่าน ลองอีกครั้งในอีกไม่กี่นาที หรือเปลี่ยนในอุปกรณ์ที่เปิดรายการเหล่านั้นได้แล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的保险库中有些项目还没有同步到这台设备，因此密码没有更改。请过几分钟再试，或在能打开这些项目的设备上更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的保險庫中有些項目還沒有同步到這台裝置，因此密碼沒有變更。請過幾分鐘再試，或在能開啟這些項目的裝置上變更。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके वॉल्ट की कुछ चीज़ें अभी इस डिवाइस तक नहीं पहुँची हैं, इसलिए पासवर्ड नहीं बदला गया। कुछ मिनट बाद फिर कोशिश करें, या उसे ऐसे डिवाइस पर बदलें जो उन्हें पहले से खोलता है।"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguns itens do teu Cofre ainda não chegaram a este dispositivo, por isso a palavra-passe não foi alterada. Tenta novamente daqui a uns minutos ou altera-a num dispositivo que já abra esses itens."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni elementi del tuo Vault non sono ancora arrivati su questo dispositivo, quindi la password non è stata cambiata. Riprova tra qualche minuto o cambiala su un dispositivo che li apre già."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার ভল্টের কিছু আইটেম এখনও এই ডিভাইসে পৌঁছায়নি, তাই পাসওয়ার্ড বদলানো হয়নি। কয়েক মিনিট পরে আবার চেষ্টা করুন, অথবা যে ডিভাইসে সেগুলো খোলে সেখানে বদলান।"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Некоторые записи из Сейфа ещё не дошли до этого устройства, поэтому пароль не изменён. Попробуйте снова через несколько минут или смените его на устройстве, которое их уже открывает."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے والٹ کی کچھ چیزیں ابھی اس ڈیوائس تک نہیں پہنچیں، اس لیے پاس ورڈ نہیں بدلا گیا۔ چند منٹ بعد دوبارہ کوشش کریں، یا اسے ایسی ڈیوائس پر بدلیں جو انہیں پہلے سے کھولتی ہو۔"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oĩ mba’e nde Bóveda-pegua ndoguahẽiva gueteri ko dispositivo-pe, upévare ñe’ẽñemi noñemoambuéi. Eha’ã jey mbovy aravo’i rire, térã emoambue peteĩ dispositivo oipe’amavape umi mba’e."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos elementos de tu Bóveda todavía no llegaron a este dispositivo, así que la contraseña no se cambió. Probá de nuevo en unos minutos o cambiala en un dispositivo que ya los abra."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Einträge in deinem Tresor sind noch nicht auf diesem Gerät angekommen, deshalb wurde das Passwort nicht geändert. Versuch es in ein paar Minuten noch einmal oder ändere es auf einem Gerät, das sie schon öffnet."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niektóre elementy z Twojego Sejfu nie dotarły jeszcze na to urządzenie, więc hasło nie zostało zmienione. Spróbuj ponownie za kilka minut albo zmień je na urządzeniu, które już je otwiera."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Деякі записи із Сейфа ще не дійшли до цього пристрою, тому пароль не змінено. Спробуйте знову за кілька хвилин або змініть його на пристрої, який їх уже відкриває."
           }
         }
       }
@@ -456358,13 +456730,13 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ড্রাইভ"
+            "value" : "Drive"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fahren"
+            "value" : "Drive"
           }
         },
         "es-AR" : {
@@ -456388,13 +456760,13 @@
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Omboguata"
+            "value" : "Drive"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "चलाओ"
+            "value" : "Drive"
           }
         },
         "id" : {
@@ -456406,7 +456778,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guidare"
+            "value" : "Drive"
           }
         },
         "ja" : {
@@ -456424,7 +456796,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jedź"
+            "value" : "Drive"
           }
         },
         "pt-BR" : {
@@ -456442,7 +456814,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Драйв"
+            "value" : "Drive"
           }
         },
         "th" : {
@@ -456454,13 +456826,13 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Драйв"
+            "value" : "Drive"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ڈرائیو"
+            "value" : "Drive"
           }
         },
         "zh-Hans" : {

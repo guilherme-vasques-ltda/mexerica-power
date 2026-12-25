@@ -219,7 +219,9 @@ export function SidebarItemContextMenu({
                 icon: LogOut,
                 onSelect: () =>
                   void leaveSession(sessionId, teamId, viewerId).catch((err: unknown) =>
-                    toast.apiError(t('Could not leave chat'), err),
+                    toast.apiError(t('Could not leave chat'), err, {
+                      fallback: t('Check your connection and try again.'),
+                    }),
                   ),
               },
             ]
@@ -277,6 +279,7 @@ function watchChat(item: Item, teamId: string) {
             ? t('Could not watch task')
             : t('Could not unwatch task'),
         err,
+        { fallback: t('Check your connection and try again.') },
       )
     })
 }

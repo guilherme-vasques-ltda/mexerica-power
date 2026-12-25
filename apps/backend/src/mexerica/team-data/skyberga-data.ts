@@ -19,11 +19,4 @@ export const SKYBERGA_TEAM_DATA: TeamDataEntry[] = [
         _id: new RegExp(String.raw`^\["(?:[^"\\]|\\.)*",` + escape(JSON.stringify(id)) + ','),
       }),
   },
-  {
-    collection: 'mexerica_skyberga_jev_budget',
-    holds: 'Daily decision budget reserved per person',
-    exported: false,
-    why: 'Rate limit state',
-    expiresWithin: '2 days',
-  },
 ]

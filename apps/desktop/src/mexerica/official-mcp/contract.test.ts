@@ -65,6 +65,8 @@ test('a server added by address is an official connector only on its exact https
   assert.equal(officialMcpAt('https://mcp.clerk.com/mcp'), 'clerk')
   assert.equal(officialMcpAt('https://mcp.trello.com/v1'), 'trello')
   for (const address of [
+    // Atlassian's server also has Jira and more: an address there is not taken for Confluence.
+    'https://mcp.atlassian.com/v2/mcp',
     'http://rankagents.app/mcp',
     'https://rankagents.app.evil.example/mcp',
     'https://evil.example/rankagents.app',
@@ -89,6 +91,7 @@ test('the cards, ids and categories match the server contract', () => {
       'himetrica',
       'dinzo',
       'keepa',
+      'confluence',
       'rankagents',
       'bling',
       'monid',
@@ -107,6 +110,7 @@ test('the cards, ids and categories match the server contract', () => {
     'research',
     'finance',
     'research',
+    'document',
     'research',
     'sales',
     'research',
@@ -180,21 +184,17 @@ test('an unavailable Keepa with an empty account list stays hidden', () => {
   assert.deepEqual(providers, [])
 })
 
-test('Trello shows only when the server sends it, and other apps ignore an id they do not know', () => {
+test('Confluence and Trello show only when the server sends them, and other apps ignore an id they do not know', () => {
   const dinzo = { id: 'dinzo', name: 'Dinzo', available: true, broadOnly: false }
-  const trello = {
-    id: 'trello',
-    name: 'Trello',
-    available: true,
-    broadOnly: false,
-    connections: [],
-  }
+  const confluence = { ...dinzo, id: 'confluence', name: 'Confluence', connections: [] }
+  const trello = { ...dinzo, id: 'trello', name: 'Trello', connections: [] }
   const ids = (...providers: object[]) =>
     parseOfficialMcpList({ version: 1, providers })?.map(({ id }) => id)
 
   assert.deepEqual(ids(dinzo), ['dinzo'])
-  assert.deepEqual(ids(trello, dinzo), ['dinzo', 'trello'])
-  assert.deepEqual(ids({ ...trello, id: 'trello-next' }, dinzo), ['dinzo'])
+  assert.deepEqual(ids(confluence, dinzo), ['dinzo', 'confluence'])
+  assert.deepEqual(ids({ ...confluence, id: 'confluence-next' }, dinzo), ['dinzo'])
+  assert.deepEqual(ids(trello, confluence, dinzo), ['dinzo', 'confluence', 'trello'])
 })
 
 test('the list keeps known providers in the app order, with their connection', () => {
@@ -326,6 +326,8 @@ test("only an https sign-in page on the provider's own host opens", () => {
   assert.equal(isAuthorizeUrl('dinzo', 'https://api.dinzo.com.br/oauth/authorize'), true)
   assert.equal(isAuthorizeUrl('rankagents', 'https://rankagents.app/oauth/authorize'), true)
   assert.equal(isAuthorizeUrl('rankagents', 'https://www.rankagents.app/oauth/authorize'), false)
+  assert.equal(isAuthorizeUrl('confluence', 'https://auth.atlassian.com/authorize?x=1'), true)
+  assert.equal(isAuthorizeUrl('confluence', 'https://acme.atlassian.net/authorize'), false)
   assert.equal(isAuthorizeUrl('bling', 'https://mcp.bling.com.br/authorize'), true)
   assert.equal(isAuthorizeUrl('bling', 'https://www.bling.com.br/authorize'), false)
   assert.equal(isAuthorizeUrl('monid', 'https://clerk.app.monid.ai/oauth/authorize'), true)

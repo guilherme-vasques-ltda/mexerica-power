@@ -75,7 +75,6 @@ import { mexericaSearchConfig } from './config/mexerica-search'
 import { mexericaXBotConfig } from './config/mexerica-x-bot'
 import { mexericaSupportTicketsConfig } from './config/mexerica-support-tickets'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
-import { readBatchConfig } from './config/mexerica-read-batch'
 import { mexericaSkillLinksConfig } from './config/mexerica-skill-links'
 import { mexericaCalendlyConfig } from './config/mexerica-calendly'
 import { mexericaTodoistConfig } from './config/mexerica-todoist'
@@ -109,7 +108,6 @@ const core = coreConfig()
 export const config = {
   ...core,
   botBridge: botBridgeConfig(core),
-  readBatchTest: readBatchConfig(core.nodeEnv),
   ...platformConfig(),
   ...messagingConfig(),
   // Split across two modules purely for size: the cloud half is the federated

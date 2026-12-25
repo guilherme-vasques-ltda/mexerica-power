@@ -24,7 +24,9 @@ export function useLeaveTaskConfirm(teamId: string) {
         onConfirm={() => {
           if (sessionId)
             void leaveSession(sessionId, teamId, viewerId).catch((err: unknown) =>
-              toast.apiError(t('Could not leave task'), err),
+              toast.apiError(t('Could not leave task'), err, {
+                fallback: t('Check your connection and try again.'),
+              }),
             )
         }}
         onClose={() => setSessionId(null)}

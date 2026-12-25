@@ -16,8 +16,16 @@ mock.module('./client-version.ts', {
 const { AccountChangedError, authSession } = await import('./auth-session.ts')
 const { call } = await import('./atlas/client.ts')
 const { callJson } = await import('./agent/http.ts')
+const { failureText } = await import('./mexerica/failure-text.ts')
 
-type Pending = { url: string; auth: string; signal: AbortSignal; reply: (body: unknown) => void }
+type Pending = {
+  url: string
+  auth: string
+  signal: AbortSignal
+  reply: (body: unknown) => void
+  /** Answers with half a body, which breaks off as Electron does: a plain abort, whatever ended it. */
+  replyInHalf: () => void
+}
 const pending: Pending[] = []
 
 mock.method(globalThis, 'fetch', (url: string, init: RequestInit) => {
@@ -34,6 +42,17 @@ mock.method(globalThis, 'fetch', (url: string, init: RequestInit) => {
       auth: (init.headers as Record<string, string>).authorization,
       signal,
       reply: (body) => resolve(Response.json(body)),
+      replyInHalf: () => {
+        const abort = () => new DOMException('This operation was aborted', 'AbortError')
+        const body = new ReadableStream({
+          start(half) {
+            half.enqueue(new TextEncoder().encode('{"who":'))
+            signal.addEventListener('abort', () => half.error(abort()), { once: true })
+          },
+        })
+
+        resolve(new Response(body))
+      },
     })
   })
 })
@@ -83,6 +102,29 @@ for (const [name, request] of [
     await assert.rejects(reply, AccountChangedError)
   })
 }
+
+test('half an answer says the server is out of reach when time ran out, and nothing after a sign-out', async () => {
+  // Keeps the process alive: the request's own timer does not.
+  const alive = setInterval(() => {}, 1000)
+  const failed = async (end: () => void) => {
+    authSession.set('tok-a', 'a')
+    const reply = callJson('GET', '/me', undefined, 200)
+
+    await tick()
+    pending.shift()!.replyInHalf()
+    await tick()
+    end()
+
+    return failureText(await reply.catch((error: unknown) => error), 'Berga unavailable')
+  }
+
+  try {
+    assert.match(await failed(() => {}), /"code":"server_unreachable"/u)
+    assert.match(await failed(() => authSession.set(null, null)), /^AccountChangedError/u)
+  } finally {
+    clearInterval(alive)
+  }
+})
 
 test('a new backend never receives the token from the old one', async () => {
   authSession.set('tok-a', 'a')

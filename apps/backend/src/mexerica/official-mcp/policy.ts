@@ -104,5 +104,5 @@ export function checkBody(
     return { allowed: false, id: parsed.batch ? null : id }
   }
 
-  return { allowed: true, calls, ...(writes ? { writes: true as const } : {}) }
+  return { allowed: true, calls, ...(writes ? { writes } : {}) }
 }

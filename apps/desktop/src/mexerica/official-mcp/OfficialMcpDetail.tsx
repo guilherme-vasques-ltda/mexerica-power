@@ -198,7 +198,7 @@ export function OfficialMcpDetail({
       })}
       {...(several && {
         footnote:
-          provider.privateMedia || provider.id === 'trello'
+          provider.privateMedia || provider.id === 'trello' || provider.id === 'confluence'
             ? asks
               ? t('You choose which Bots use each account.')
               : t('Each account starts with no Bot allowed.')

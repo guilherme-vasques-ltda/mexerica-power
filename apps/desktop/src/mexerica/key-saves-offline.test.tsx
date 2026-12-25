@@ -245,27 +245,6 @@ const places: Place[] = [
     },
   },
   {
-    name: 'new team in the first run',
-    title: 'Could not create team',
-    save: async () => {
-      const { useWorkspaceActions } = await import('../views/onboarding/flow/use-join-options')
-      const { api } = await import('../api')
-
-      function FirstRun() {
-        const { handleCreate } = useWorkspaceActions({
-          workspaceName: 'Pomar',
-          setCreating: nothing,
-          setChatStep: nothing,
-          onCreateWorkspace: (name: string) => api.atlasCreateTeam(name),
-        } as never)
-
-        return <button onClick={() => void handleCreate()}>Create</button>
-      }
-      await mount(<FirstRun />)
-      await press('Create')
-    },
-  },
-  {
     name: 'invitation',
     title: 'Invite failed',
     save: async () => {

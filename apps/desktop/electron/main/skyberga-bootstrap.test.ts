@@ -261,6 +261,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
         },
         captureExclusion: () => 99,
         setClickThrough: () => {},
+        frame: () => ({ notch: null, home: true }),
         resizeContent: () => {
           resized++
         },
