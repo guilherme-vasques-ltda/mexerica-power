@@ -23,6 +23,7 @@ Os PNG foram reduzidos para 128×128, sem outra alteração. O app não busca a 
 | Clerk | Símbolo oficial, reduzido | https://clerk.com/brand-assets (`/v2/downloads/symbol-primary.png`, 23/12/2026) | Marca da Clerk. Usada só para identificar o serviço conectado |
 | Neon | Símbolo oficial, sem alteração | https://neon.com/brand (`/brand/neon-logomark-light-color.svg` e `-dark-color.svg`, lidos em 24/12/2026) | Marca da Neon. O guia deles prevê o uso em integrações: arquivo sem edição, um para fundo claro e outro para escuro |
 | Trello | Ícone oficial, na cor padrão | Pacote `@atlaskit/logo` 23.4.1 da Atlassian (`dist/esm/artifacts/logo-components/trello/icon.js`, Apache-2.0) | Marca da Atlassian. Usada só para identificar o serviço conectado |
+| Treg | Ícone oficial, reduzido | https://treg.to (`/favicon.svg`) | Marca do Treg. Usada só para identificar o serviço conectado |
 
 Os logos de terceiros são marcas de cada empresa. Ficam no app só para identificar o serviço que a pessoa conecta, sem sugerir parceria.
 

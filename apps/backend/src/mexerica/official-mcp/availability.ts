@@ -36,6 +36,7 @@ const READY: ReadonlySet<OfficialMcpProviderId> = new Set([
   'clerk',
   'confluence',
   'trello',
+  'treg',
 ])
 
 function selected(id: OfficialMcpProviderId, settings: typeof config.mexericaOfficialMcp) {

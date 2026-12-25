@@ -43,4 +43,6 @@
     <string name="mexerica_tool_todoist_move_task">Przenieś zadanie w Todoist</string>
     <string name="mexerica_tool_todoist_delete_task">Usuń zadanie w Todoist</string>
     <string name="mexerica_tool_confluence_confirm">Potwierdź działanie w Confluence</string>
+    <string name="mexerica_tool_treg_call">Użyj płatnego narzędzia Treg</string>
+    <string name="mexerica_tool_treg_answer">Pobierz wynik z Treg</string>
 </resources>

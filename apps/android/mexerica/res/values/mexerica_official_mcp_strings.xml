@@ -19,6 +19,7 @@
     <string name="mexerica_official_mcp_step_neon">On Neon\'s page, choose “One project” and keep Branches selected.</string>
     <string name="mexerica_official_mcp_error_neon">Neon did not confirm access to one project only, so nothing was connected. Try again and choose “One project”.</string>
     <string name="mexerica_official_mcp_text_trello">Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them.</string>
+    <string name="mexerica_official_mcp_text_treg">Paid tools by the use, in Treg. Bots check prices and ask you before each charge.</string>
     <string name="mexerica_official_mcp_unavailable">Not available on this server yet</string>
     <string name="mexerica_official_mcp_reconnect">Sign in again</string>
     <string name="mexerica_official_mcp_connected_line">Connected · only you</string>

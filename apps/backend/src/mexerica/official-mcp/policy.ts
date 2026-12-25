@@ -40,6 +40,14 @@ export function readCall(provider: OfficialMcpProvider, params: unknown): boolea
     )
   }
 
+  const needed = provider.neededArgument?.[params.name]
+
+  if (needed) {
+    const value = isObject(params.arguments) ? params.arguments[needed] : undefined
+
+    if (typeof value !== 'string' || !value.trim()) return false
+  }
+
   return provider.readTools.has(params.name)
 }
 

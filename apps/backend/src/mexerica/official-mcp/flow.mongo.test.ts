@@ -48,7 +48,7 @@ import type { McpProxyFetch } from '@/lib/mcp/proxy'
 
 const helium = OFFICIAL_MCP_PROVIDERS.helium10
 const titanos = OFFICIAL_MCP_PROVIDERS.titanos
-const { conty, himetrica, dinzo, monid, trello } = OFFICIAL_MCP_PROVIDERS
+const { conty, himetrica, dinzo, monid, trello, treg } = OFFICIAL_MCP_PROVIDERS
 const teamId = new ObjectId().toHexString()
 const userId = new ObjectId().toHexString()
 const otherId = new ObjectId().toHexString()
@@ -166,7 +166,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     fake = fakeProvider(helium)
     titanosFake = fakeProvider(titanos)
     newProviders = new Map(
-      [conty, himetrica, dinzo, monid, trello].map((provider) => [
+      [conty, himetrica, dinzo, monid, trello, treg].map((provider) => [
         provider.issuer,
         fakeProvider(provider),
       ]),
@@ -219,6 +219,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         'confluence',
         'rankagents',
         'clerk',
+        'treg',
         'conty',
         'himetrica',
         'dinzo',
@@ -233,6 +234,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       expect(officialMcpProviders()).not.toContain('monid')
       config.mexericaOfficialMcp.providers = ['monid']
       expect(officialMcpProviders()).toEqual(['monid'])
+    })
+
+    test('Treg is offered by default, and left out by a list without it', () => {
+      config.mexericaOfficialMcp.providers = []
+      expect(officialMcpProviders()).toContain('treg')
+      config.mexericaOfficialMcp.providers = ['titanos']
+      expect(officialMcpProviders()).toEqual(['titanos'])
     })
 
     test('a provider nobody can turn on is left out of the list', async () => {
@@ -329,6 +337,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       expect(await finishCallback('helium10', fake.approve(started.authorizeUrl), deps())).toEqual({
         error: 'official_mcp_exchange_failed',
       })
+      expect(fake.state.revoked).toEqual([])
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
+    })
+
+    test('Treg: a wider grant is refused and revoked, and nothing is stored', async () => {
+      config.mexericaOfficialMcp.providers = ['treg']
+      const upstream = newProviders.get(treg.issuer)!
+
+      upstream.state.grantScope = 'treg:catalog treg:call treg:read treg:table'
+      const started = await startSignIn({ teamId, userId, provider: 'treg', initiator }, deps())
+
+      expect(await finishCallback('treg', upstream.approve(started.authorizeUrl), deps())).toEqual({
+        error: 'official_mcp_exchange_failed',
+      })
+      expect(upstream.state.revoked).toEqual(['rt-3', 'at-3'])
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
     })
 
     test('completion needs the same person, team, code and app instance', async () => {
@@ -588,6 +612,95 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       expect(await officialMcpConnections().findOne({ _id: row._id })).toBeNull()
     })
 
+    test('at another provider, a renewal with a wider grant is refused and the account stays as it was', async () => {
+      const row = await expired()
+
+      fake.state.refreshAnswer = Response.json({
+        access_token: 'at-wide',
+        refresh_token: 'rt-wide',
+        token_type: 'Bearer',
+        expires_in: 3600,
+        scope: 'mcp:tools mcp:admin',
+      })
+      for (const calls of [1, 2]) {
+        await expect(accessTokenFor(row._id, { fetch: fetchAll, ...later })).rejects.toMatchObject({
+          status: 503,
+          code: 'official_mcp_busy',
+        })
+        expect(fake.state.refreshCalls).toBe(calls)
+      }
+      expect(fake.state.revoked).toEqual([])
+      expect(await officialMcpConnections().findOne({ _id: row._id })).toEqual(row)
+    })
+
+    test('Treg: an unreadable renewal stops the account, and a refusal page does not', async () => {
+      config.mexericaOfficialMcp.providers = ['treg']
+      const upstream = newProviders.get(treg.issuer)!
+      const { id } = await connect(treg)
+      const row = await officialMcpConnections().findOne({ _id: new ObjectId(id) })
+      const renew = () => accessTokenFor(row!._id, { fetch: fetchAll, ...later })
+
+      upstream.state.refreshAnswer = new Response('<html></html>', { status: 403 })
+      await expect(renew()).rejects.toMatchObject({ code: 'official_mcp_busy' })
+      expect((await officialMcpConnections().findOne({ _id: row!._id }))?.status).toBe('active')
+
+      upstream.state.refreshAnswer = new Response('<html></html>', { status: 200 })
+      await expect(renew()).rejects.toMatchObject({ code: 'official_mcp_reconnect' })
+      expect(upstream.state.revoked).toEqual([])
+      const after = await officialMcpConnections().findOne({ _id: row!._id })
+
+      expect(after?.status).toBe('reconnect')
+      expect(after?.grant).toBeUndefined()
+    })
+
+    for (const [name, scope] of [
+      ['adds a permission', 'treg:catalog treg:call treg:read treg:table'],
+      ['names no permission', undefined],
+    ] as const) {
+      test(`Treg: a renewal that ${name} is revoked, and only that account signs in again`, async () => {
+        config.mexericaOfficialMcp.providers = ['treg']
+        const upstream = newProviders.get(treg.issuer)!
+        const first = await connect(treg)
+        const second = await connect(treg, userId, teamId, { kind: 'add' })
+        const [row, other] = await Promise.all(
+          [first, second].map(({ id }) =>
+            officialMcpConnections().findOne({ _id: new ObjectId(id) }),
+          ),
+        )
+
+        upstream.state.refreshAnswer = Response.json({
+          access_token: 'at-wide',
+          refresh_token: 'rt-wide',
+          token_type: 'Bearer',
+          expires_in: 3600,
+          ...(scope ? { scope } : {}),
+        })
+        for (let attempt = 0; attempt < 2; attempt += 1)
+          await expect(
+            accessTokenFor(row!._id, { fetch: fetchAll, ...later }),
+          ).rejects.toMatchObject({ status: 409, code: 'official_mcp_reconnect' })
+        expect(upstream.state.refreshCalls).toBe(1)
+        expect(upstream.state.revoked).toEqual(['rt-wide', 'at-wide'])
+        const after = await officialMcpConnections().findOne({ _id: row!._id })
+
+        expect(after).toMatchObject({ status: 'reconnect', scopes: [...treg.scopes] })
+        expect(after?.grant).toBeUndefined()
+        expect(await officialMcpConnections().findOne({ _id: other!._id })).toEqual(other!)
+
+        const shown = (await listForPerson({ teamId, userId })).find(({ id }) => id === 'treg')
+
+        expect(shown?.connections.map(({ status }) => status)).toEqual(['reconnect', 'active'])
+        upstream.state.refreshAnswer = null
+        const again = await connect(treg, userId, teamId, {
+          kind: 'replace',
+          connectionId: first.id,
+        })
+
+        expect(again).toMatchObject({ status: 'active', scopes: [...treg.scopes] })
+        expect(again.botIds).toEqual([])
+      })
+    }
+
     test('a renewal that ends after a disconnect restores nothing and is revoked', async () => {
       const row = await expired()
       let open!: () => void
@@ -806,6 +919,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       [himetrica, 'mcp', 'get_analytics', 'create_funnel'],
       [dinzo, 'dinzo:read', 'saldo_previsto', 'criar_meta'],
       [monid, 'openid offline_access user:org:read', 'monid_discover', 'monid_run'],
+      [treg, 'treg:catalog treg:call treg:read', 'catalog_search', 'call'],
     ] as const) {
       test(`${provider.name}: browser consent, isolated Bot reads, and disconnect`, async () => {
         await seed()

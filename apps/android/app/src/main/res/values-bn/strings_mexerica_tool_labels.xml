@@ -43,4 +43,6 @@
     <string name="mexerica_tool_todoist_move_task">Todoist-এর কাজ সরান</string>
     <string name="mexerica_tool_todoist_delete_task">Todoist-এর কাজ মুছুন</string>
     <string name="mexerica_tool_confluence_confirm">Confluence-এ একটি কাজ নিশ্চিত করুন</string>
+    <string name="mexerica_tool_treg_call">Treg-এর পেইড টুল ব্যবহার করুন</string>
+    <string name="mexerica_tool_treg_answer">Treg-এর ফলাফল আনুন</string>
 </resources>

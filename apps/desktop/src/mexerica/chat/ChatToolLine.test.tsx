@@ -150,6 +150,31 @@ test('the card of a Confluence confirmation shows the whole question and a short
   }
 })
 
+test('the card of a paid Treg use shows the price, the limit and the data whole', async () => {
+  const title = `Estimated price: USD 0.00245 · Spending limit: USD 0.05 · Use the paid tool “Search (acme.search)” with your Treg balance · Data sent: {"params":{"q":"${'coffee '.repeat(40)}"}}`
+  const part = {
+    ...waiting,
+    toolName: 'treg_call',
+    input: { title },
+  } as unknown as ToolPart
+  const view = await render(() => (
+    <AuthorizationActionContext.Provider
+      value={{ activeToolCallId: 'call', readOnly: false, decide: () => {} }}
+    >
+      <ToolPartView part={part} now={0} initiallyOpen />
+    </AuthorizationActionContext.Provider>
+  ))
+
+  try {
+    assert.ok([...view.container.querySelectorAll('p')].some((p) => p.textContent === title))
+    const buttons = [...view.container.querySelectorAll('button')].map((b) => b.textContent ?? '')
+
+    assert.ok(buttons.includes('Approve: Use a paid Treg tool'), buttons.join(' | '))
+  } finally {
+    await view.close()
+  }
+})
+
 test('only a computer action with its summary hides the input the server withheld', async () => {
   const input = { tool: 'mac_press_key', arguments: '[REDACTED]' }
   const textOf = async (toolName: string, hasNativeCuaSummary: boolean) => {

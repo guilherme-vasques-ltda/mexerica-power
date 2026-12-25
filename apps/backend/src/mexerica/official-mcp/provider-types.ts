@@ -16,6 +16,7 @@ export type OfficialMcpProviderId =
   | 'clerk'
   | 'neon'
   | 'trello'
+  | 'treg'
 
 export type OfficialMcpProvider = {
   id: OfficialMcpProviderId
@@ -35,13 +36,19 @@ export type OfficialMcpProvider = {
   revoke: string | null
   /** The provider sends `iss` on the authorization response (RFC 9207), so it is required. */
   issInResponse: boolean
-  /** What is asked for at sign-in: read access only, but for Neon and providers with `writeTools`. */
+  /** What is asked for at sign-in: read access only, but for Neon, Treg and providers with `writeTools`. */
   scopes: readonly string[]
   /**
    * The provider offers only one broad permission, so its read limit is ours alone: the person
    * accepts that before signing in, and every call stays inside `readTools`.
    */
   broadOnly: boolean
+  /**
+   * The provider always names the scopes it grants, and reads none as all of them. A grant with
+   * other scopes, or none, is discarded, the provider is asked to revoke it, and the account asks
+   * to sign in again. Without this, such a grant is only refused, and the account keeps its own.
+   */
+  exactGrant?: true
   /**
    * Tools classified as reading data, from the provider's own documentation or contract. Anything
    * else is refused until it is classified here; remote annotations are never trusted for this.
@@ -86,6 +93,10 @@ export type OfficialMcpProvider = {
    * none a default set it does not publish. So the scopes above are sent at registration too.
    */
   registersScopes?: true
+  /** What a Bot is told after a refused call, when one of our own tools does it instead. */
+  refusalHint?: string
+  /** Tools that pass only when this argument is given. */
+  neededArgument?: Readonly<Record<string, string>>
   /** A meta-tool that runs another tool by name: allowed only for a read tool named in `name`. */
   dispatchTool?: { name: string; argument: string; local: ReadonlySet<string> }
 }

@@ -59,6 +59,7 @@ object OfficialMcpContract {
         Known("clerk", "Clerk", "infrastructure", R.string.mexerica_official_mcp_text_clerk, "clerk.png", "clerk.clerk.com"),
         Known("neon", "Neon", "infrastructure", R.string.mexerica_official_mcp_text_neon, "neon-light.svg", "mcp.neon.tech", logoDark = "neon-dark.svg", step = R.string.mexerica_official_mcp_step_neon),
         Known("trello", "Trello", "project-management", R.string.mexerica_official_mcp_text_trello, "trello.svg", "auth.atlassian.com"),
+        Known("treg", "Treg", "research", R.string.mexerica_official_mcp_text_treg, "treg.png", "treg.to"),
     )
 
     fun known(id: String): Known? = KNOWN.firstOrNull { it.id == id }

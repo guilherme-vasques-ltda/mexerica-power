@@ -46,6 +46,8 @@ export function officialMcpDescription(id: OfficialMcpId): string {
       return t(
         'Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them.',
       )
+    case 'treg':
+      return t('Paid tools by the use, in Treg. Bots check prices and ask you before each charge.')
   }
 }
 

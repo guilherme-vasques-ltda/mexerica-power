@@ -40,6 +40,7 @@
     <string name="mexerica_official_mcp_step_neon">Na stronie Neon wybierz „One project” i pozostaw zaznaczone Branches.</string>
     <string name="mexerica_official_mcp_error_neon">Neon nie potwierdził dostępu tylko do jednego projektu, więc nic nie połączono. Spróbuj ponownie i wybierz „One project”.</string>
     <string name="mexerica_official_mcp_text_trello">Tablice, listy i karty z wybranych przez Ciebie obszarów roboczych Trello. Twoje Boty mogą je tworzyć i zmieniać.</string>
+    <string name="mexerica_official_mcp_text_treg">Narzędzia płatne za użycie w Treg. Boty sprawdzają ceny i pytają Cię przed każdym obciążeniem.</string>
     <string name="mexerica_official_mcp_off">Jeszcze nie włączone</string>
     <string name="mexerica_official_mcp_ask">Osoba prowadząca ten serwer musi jeszcze włączyć %1$s. Skopiuj prośbę i wyślij ją tej osobie. Potem zalogujesz się tutaj na własne konto.</string>
     <string name="mexerica_official_mcp_request">Proszę o włączenie %1$s na naszym serwerze Mexerica, żebym mógł zalogować się na swoje konto.</string>
