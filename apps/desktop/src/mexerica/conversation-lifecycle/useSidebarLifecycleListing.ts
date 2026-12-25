@@ -21,11 +21,13 @@ export function useSidebarLifecycleListing(teamId: string, taskCompletion?: bool
   const [lifecycleFilter, setLifecycleFilter] = useState<ConversationLifecycleFilter>('active')
   const completion = taskCompletion ?? supported
   // The Inbox badge polls the whole list anyway: this list is taken from it wherever it holds it all.
-  const whole = useAgentSessions(teamId).data
-  const shared = useMemo(
-    () => (lifecyclePref && completion ? sharedListing(whole, lifecycleFilter) : undefined),
-    [lifecyclePref, completion, whole, lifecycleFilter],
-  )
+  const { data: whole, isRefetchError: behind } = useAgentSessions(teamId)
+  const shared = useMemo(() => {
+    const rows = lifecyclePref && completion ? sharedListing(whole, lifecycleFilter) : undefined
+
+    // Its last read failed: this list tries on its own until the whole one reads again.
+    return rows && behind ? { ...rows, complete: false } : rows
+  }, [lifecyclePref, completion, whole, behind, lifecycleFilter])
   const own = useAgentSessions(
     teamId,
     lifecyclePref ? lifecycleFilter : undefined,

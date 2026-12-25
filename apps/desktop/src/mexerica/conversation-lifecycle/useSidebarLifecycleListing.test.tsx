@@ -34,6 +34,8 @@ let says = true
 let listed: Options[] = []
 // Holds back the filtered listing's answer, which was read before it is let go.
 let late: Promise<void> | undefined
+// The whole listing fails, as on a connection that drops requests.
+let wholeFails = false
 
 mock.module('../../api', () => ({
   api: {
@@ -48,6 +50,7 @@ mock.module('../../api', () => ({
       const from = Number(options.cursor ?? 0)
 
       if (options.lifecycle) await late
+      else if (wholeFails) throw new Error('timeout')
 
       return {
         conversations: kept
@@ -115,6 +118,7 @@ beforeEach(() => {
   says = true
   listed = []
   late = undefined
+  wholeFails = false
 })
 
 test('one poll reads the four listings once, for the sidebar and the Inbox badge alike', async () => {
@@ -149,6 +153,27 @@ test('an older answer of its own, landing late, never replaces the newer shared 
     assert.deepEqual(shown.at(-1), ['a'])
     held.resolve()
     await settle()
+    assert.deepEqual(shown.at(-1), ['a'])
+  } finally {
+    await close()
+  }
+})
+
+test('while the whole list fails, the sidebar asks for its own, then shares again', async () => {
+  const close = await open()
+
+  try {
+    wholeFails = true
+    rows = [row('a'), row('b', DONE)]
+    await poll()
+    await settle()
+    assert.deepEqual(shown.at(-1), ['a'])
+    wholeFails = false
+    await poll()
+    await settle()
+    listed = []
+    await poll()
+    assert.equal(listed.length, 4)
     assert.deepEqual(shown.at(-1), ['a'])
   } finally {
     await close()
