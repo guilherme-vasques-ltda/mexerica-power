@@ -63,7 +63,7 @@ const call = (body?: unknown, artifact = 'painel') =>
     headers: { Authorization: 'Bearer test-token', 'content-type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   })
-const live = (version: number, source = LINE) => ({
+const live = (version: number, source: string = LINE) => ({
   id: PAGE,
   slug: 'painel-1',
   title: 'Painel',
