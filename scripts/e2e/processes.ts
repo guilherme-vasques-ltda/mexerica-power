@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Child processes for the end-to-end run: each one logs to a file in the run's
 // artifact directory and is stopped, newest first, when the run ends.
-import { spawn as spawnChild } from 'node:child_process'
+import { spawn as spawnChild, spawnSync } from 'node:child_process'
 import { randomInt } from 'node:crypto'
 import { createWriteStream, mkdtempSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:net'
@@ -73,6 +74,11 @@ export async function until(label: string, check: () => Promise<unknown>, timeou
   const last = failure instanceof Error ? ` (last error: ${failure.message})` : ''
 
   throw new Error(`Timed out waiting for ${label}${last}; logs are in ${artifacts}`)
+}
+
+/** Whether this computer has the program, so a store runs from it instead of from its image. */
+export function installed(program: string): boolean {
+  return spawnSync(program, ['--version'], { stdio: 'ignore' }).status === 0
 }
 
 type SpawnOptions = { cwd?: string; env?: Record<string, string> }
