@@ -1,9 +1,10 @@
-// Edit an entry of My tasks (MEP-1983). It never completes, archives, moves or deletes one.
+// Edit an entry of My tasks, with its undo on record (MEP-1983). It never completes, archives, moves or deletes one.
 import { AppError } from '@/lib/errors'
 
+import { unrecorded } from '../act-alone/store'
 import { operation } from '../personal-tasks/model'
 
-import { opId, page, valid } from './run-shared'
+import { opId, page, saved, valid } from './run-shared'
 
 import type { Change, Run } from './run-shared'
 import type { Item } from '../personal-tasks/model'
@@ -40,7 +41,7 @@ const dueText = (due: { date: string; time?: string } | null) =>
   due ? [due.date, due.time].filter(Boolean).join(' ') : ''
 
 export const TASKS_RUN = {
-  async personal_task_update(owner, data, store) {
+  async personal_task_update(owner, data, store, from) {
     const asked = data as Asked & { id: string }
     const { items } = await store.tasks.snapshot(owner)
     const item = items.find(({ id }) => id === asked.id)
@@ -60,7 +61,13 @@ export const TASKS_RUN = {
       { field: 'notes', from: item.notes ?? '', to: notes ?? '' },
       { field: 'priority', from: item.priority, to: priority },
       { field: 'due', from: dueText(item.due), to: dueText(due) },
-    ].filter(({ from, to }) => from !== to)
+    ]
+      .filter((change) => change.from !== change.to)
+      .map((change) => ({
+        ...change,
+        from: change.from.slice(0, 200),
+        to: change.to.slice(0, 200),
+      }))
     const open = page(owner, 'personal-tasks')
     const zoneChanged =
       due && 'zone' in due && item.due && 'zone' in item.due && due.zone !== item.due.zone
@@ -68,24 +75,37 @@ export const TASKS_RUN = {
     if (!changes.length && !zoneChanged)
       return { unchanged: { area: 'tasks', id: item.id, title, open } }
 
-    await store.tasks.apply(
-      owner,
-      valid(operation, {
-        kind: 'item.edit',
-        id: item.id,
-        baseRev: item.rev,
-        opId: opId(),
-        fields: {
-          title,
-          ...(notes === undefined ? {} : { notes }),
-          listId: item.listId,
-          priority,
-          due,
-        },
-      }),
+    if (!from?.actor) throw unrecorded()
+    const command = valid(operation, {
+      kind: 'item.edit',
+      id: item.id,
+      baseRev: item.rev,
+      opId: opId(),
+      fields: {
+        title,
+        ...(notes === undefined ? {} : { notes }),
+        listId: item.listId,
+        priority,
+        due,
+      },
+    })
+    const { acted } = await saved(
+      from,
+      { kind: 'task', title, target: item.id, before: item, changes, strict: true },
+      async () => (await store.tasks.apply(owner, command)).revision,
     )
 
     // Not `updated`: an app from before this tool reads that as a task it just created.
-    return { edited: { area: 'tasks', id: item.id, title, ...(due ? { due } : {}), open, changes } }
+    return {
+      edited: {
+        area: 'tasks',
+        id: item.id,
+        title,
+        ...(due ? { due } : {}),
+        open,
+        changes,
+        ...acted,
+      },
+    }
   },
 } satisfies Record<string, Run>

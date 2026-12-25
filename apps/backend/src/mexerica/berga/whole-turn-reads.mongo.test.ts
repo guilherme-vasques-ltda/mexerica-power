@@ -21,6 +21,7 @@ import { teams, users } from '@/lib/identity/shared'
 import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 
+import { saveAloneSettings } from '../act-alone/store'
 import { markSuspectTurn } from '../outside-check/suspect-turn'
 
 import type { AgentConversation } from '@/lib/agent/db'
@@ -100,6 +101,7 @@ async function answered(
   tool: string,
   input: object = {},
   before: (prompt: Prompt) => unknown = () => undefined,
+  taskUndo = true,
 ) {
   const id = randomUUID()
   const sent: OpenAbPermissionOutcome[] = []
@@ -137,6 +139,7 @@ async function answered(
     humanTurn: true,
     signedIn: true,
     actionUndo: true,
+    taskUndo,
     messages: [
       {
         id,
@@ -221,6 +224,36 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a whole turn over own data', () 
       expect(await answered(provider, 'personal_task_delete', { id: edit.id })).toBeUndefined()
     })
   }
+
+  test('with "Always ask first" on My tasks, or everything off, creating and editing ask on both', async () => {
+    const edit = { id: randomUUID(), title: 'Ligar para a Ana' }
+
+    for (const [on, back] of [
+      [
+        { kind: 'task', ask: true },
+        { kind: 'task', ask: false },
+      ],
+      [{ off: true }, { off: false }],
+    ] as const) {
+      await saveAloneSettings(scope, on)
+      for (const provider of ['codex', 'claude-code'] as const) {
+        expect(await answered(provider, 'personal_task_update', edit)).toBeUndefined()
+        expect(await answered(provider, 'personal_task_create', { title: 'Pão' })).toBeUndefined()
+      }
+      expect(await answered('claude-code', 'personal_tasks_list')).toBe('allow-once')
+      await saveAloneSettings(scope, back)
+    }
+    expect(await answered('claude-code', 'personal_task_update', edit)).toBe('allow-once')
+  }, 30_000)
+
+  test('an app that cannot undo an edit in My tasks still shows its card, and adds with none', async () => {
+    const edit = { id: randomUUID(), title: 'Ligar para a Ana' }
+    const older = (tool: string, input: object) =>
+      answered('claude-code', tool, input, undefined, false)
+
+    expect(await older('personal_task_update', edit)).toBeUndefined()
+    expect(await older('personal_task_create', { title: 'Pão' })).toBe('allow-once')
+  })
 
   test('after a page a memory asks, and after a suspicious result so does a new note', async () => {
     const page = (prompt: Prompt) =>

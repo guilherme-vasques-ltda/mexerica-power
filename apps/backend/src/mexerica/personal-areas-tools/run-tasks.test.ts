@@ -1,11 +1,27 @@
-import { expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test'
 
+import { AppError } from '@/lib/errors'
+
+import * as aloneStore from '../act-alone/store'
 import { createPersonalTasksService } from '../personal-tasks/store'
 
 import { personalAreasToolModule } from '.'
 
 import type { Services } from './run-shared'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+
+const records: Parameters<typeof aloneStore.recorded>[1][] = []
+let record: { mockRestore: () => void }
+
+beforeAll(() => {
+  record = spyOn(aloneStore, 'recorded').mockImplementation(async (_actor, action, write) => {
+    records.push(action)
+
+    return { rev: await write(), actionId: 'action' }
+  })
+})
+beforeEach(() => records.splice(0))
+afterAll(() => record.mockRestore())
 
 type Task = { id: string; title: string; notes?: string; priority: string; due?: object }
 
@@ -35,13 +51,26 @@ function areas() {
     tasks: createPersonalTasksService(store as never, 'synthetic-key'),
   } as unknown as Services
 
-  return async (tool: string, args: object, change: object = {}, turn = true) => {
+  return async (
+    tool: string,
+    args: object,
+    change: object = {},
+    turn = true,
+    { acts = true, alone = true } = {},
+  ) => {
     const ctx = context(`run-tasks-${crypto.randomUUID()}`, change)
     const module = await personalAreasToolModule(ctx, {
       turn: () => Promise.resolve(turn),
       area: () => true,
       services: () => services,
       autosave: () => Promise.resolve(true),
+      alone: {
+        asks: () => Promise.resolve(false),
+        actor: ({ userId, teamId, sessionId }) =>
+          Promise.resolve(acts ? { userId, teamId, sessionId } : undefined),
+        may: () => Promise.resolve(true),
+        edited: () => Promise.resolve(alone),
+      },
     })
 
     return module.handlers(ctx)[tool]?.(args as never)
@@ -147,4 +176,45 @@ test('nothing here deletes, completes, archives or moves a task', async () => {
       (await call('personal_task_update', { id: task!.id, title: 'x', ...extra }))?.isError,
     ).toBe(true)
   expect(tasksOf(await call('personal_tasks_list', {}))).toHaveLength(1)
+})
+
+test('an edit keeps the whole task for its undo, and says whether the person answered a card', async () => {
+  const call = areas()
+  const notes = 'Levar o recibo. '.repeat(100).trim()
+
+  await call('personal_task_create', { title: 'Contador', notes, date: '2026-12-28' })
+  const [task] = tasksOf(await call('personal_tasks_list', {}))
+  const edited = await call('personal_task_update', { id: task!.id, notes: 'Nada' })
+
+  expect(edited?.structuredContent).toMatchObject({
+    edited: {
+      title: 'Contador',
+      acted: { id: 'action', teamId: 'team' },
+      changes: [{ field: 'notes', from: notes.slice(0, 200), to: 'Nada' }],
+    },
+  })
+  expect(records).toHaveLength(1)
+  expect(records[0]).toMatchObject({
+    kind: 'task',
+    alone: true,
+    strict: true,
+    target: task!.id,
+    before: { id: task!.id, title: 'Contador', notes, due: { date: '2026-12-28' } },
+  })
+  await call('personal_task_update', { id: task!.id, title: 'Ana' }, {}, true, { alone: false })
+  expect(records[1]).not.toHaveProperty('alone')
+})
+
+test('what cannot be recorded for its undo is not edited', async () => {
+  const call = areas()
+
+  await call('personal_task_create', { title: 'Fica' })
+  const [task] = tasksOf(await call('personal_tasks_list', {}))
+  const edit = { id: task!.id, title: 'Trocado' }
+
+  expect((await call('personal_task_update', edit, {}, true, { acts: false }))?.isError).toBe(true)
+  record.mockRestore()
+  record = spyOn(aloneStore, 'recorded').mockRejectedValue(new AppError(503, 'x', 'Not recorded'))
+  expect((await call('personal_task_update', edit))?.isError).toBe(true)
+  expect(tasksOf(await call('personal_tasks_list', {}))[0]?.title).toBe('Fica')
 })

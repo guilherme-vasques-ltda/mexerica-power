@@ -22,7 +22,11 @@ const PERSON = '5a541a44-b285-44ab-9e36-3853c710db68'
 const NOTE = 'ad2fdce1-7342-4fa8-9798-755f7129c0fd'
 const FACE = '7270e93c-2489-482c-8866-ce3debc1facb'
 const undone = new Set<string>()
-let settings: AloneSettings = { off: false, ask: ['bot_face'] }
+let settings: AloneSettings = {
+  off: false,
+  ask: ['bot_face'],
+  kinds: ['note', 'person', 'bot_face', 'rename', 'task'],
+}
 
 const renamed = [{ field: 'title', from: 'Conversa de terça', to: 'Orçamento da padaria' }]
 const contact = [{ field: 'contact', from: 'ana@trigobom.example', to: 'ana@padariatrigo.example' }]

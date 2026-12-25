@@ -162,6 +162,7 @@ const PERSONAL: Record<string, string[]> = {
     'Task details',
     'Task organizer (GTD)',
     'Task started',
+    'Task updated: {title}',
     'Tasks & projects.',
     'Tasks and projects.',
     'Tasks|ecs',
@@ -175,11 +176,15 @@ const PERSONAL: Record<string, string[]> = {
   ],
   ios: [
     'Asana is connected. Please list up to three of my open tasks.',
+    'My tasks',
     'Projects & tasks',
+    'Task updated: %@',
     'Tasks and projects.',
     'bot.role.prontopera',
   ],
   android: [
+    'mexerica_alone_my_tasks',
+    'mexerica_alone_task_updated',
     'mexerica_catalog_grid_line_tasks',
     'mexerica_catalog_grid_title_tasks',
     'mexerica_role_prontopera',

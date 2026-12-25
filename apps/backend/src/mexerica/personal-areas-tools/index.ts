@@ -11,6 +11,7 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { actorOf, mayActAlone } from '../act-alone/policy'
 import { asksFirst } from '../act-alone/store'
+import { taskEditedAlone } from '../act-alone/task-edit'
 import { hiddenAreasOf } from '../area-preferences/store'
 import { INBOX, operation as taskOperation } from '../personal-tasks/model'
 
@@ -138,6 +139,7 @@ type Deps = {
     asks: typeof asksFirst
     actor: (ctx: PreviewToolContext) => Promise<Actor | undefined>
     may: typeof mayActAlone
+    edited?: typeof taskEditedAlone
   }
 }
 
@@ -164,6 +166,11 @@ export async function personalAreasToolModule(
   if (!names.length) return none
   /** A server rule, never the model's word: off, People and Notes only get suggestions. */
   const savesAlone = async (current: PreviewToolContext, name: PersonalAreaTool) => {
+    if (name === 'personal_task_update')
+      return {
+        actor: await alone.actor(current).catch(() => undefined),
+        approved: !(await (alone.edited ?? taskEditedAlone)(current)),
+      }
     const kind = ({ people: 'person', notes: 'note' } as const)[
       PERSONAL_AREA_TOOLS[name] as 'people' | 'notes'
     ] as AloneKind | undefined

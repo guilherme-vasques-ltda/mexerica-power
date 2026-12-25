@@ -282,6 +282,7 @@ export async function launchQueuedChatTurn(
     localToolsEnabled: chat.localTools,
     secretCardEnabled: chat.secretCard,
     actionUndo: chat.actionUndo,
+    taskUndo: chat.taskUndo,
     chartTypes: chat.chartTypes,
     uiCatalog: chat.uiCatalog,
     turnPauseClient: chat.turnPause,

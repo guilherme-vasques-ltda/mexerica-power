@@ -92,13 +92,15 @@ const mcp = (tool: string, input: unknown = {}, server = 'nuphos-tools'): Payloa
   rawInput: { server, tool, arguments: input },
 })
 
-function codex({ edits = true, suspect = false, key = 'turn' } = {}) {
+function codex({ edits = true, suspect = false, asksTasks = false, key = 'turn' } = {}) {
   const log = createPreviewToolLog()
   const turn = ownerReadTurn(args, [mount], state, key, log)
 
   if (!turn) throw new Error('Missing turn')
   const reads = readPermissions(turn, {
     clean: () => Promise.resolve(edits),
+    edits: () => Promise.resolve(edits),
+    tasksAsk: () => Promise.resolve(asksTasks),
     suspect: () => Promise.resolve(suspect),
     renames: () => Promise.resolve(false),
   })
@@ -311,6 +313,23 @@ test('My tasks: an edit asks in a turn that read something from outside, and so 
   expect((await suspicious.asks('read')).card).toBe(true)
 
   const reads = codex({ suspect: true })
+
+  reads.started('read', mcp('personal_tasks_list'))
+  expect((await reads.asks('read')).card).toBe(false)
+})
+
+test('My tasks: who asked to decide gets the card back, and still reads the list without one', async () => {
+  for (const [name, input] of [
+    ['personal_task_create', { title: 'x' }],
+    ['personal_task_update', { id: ID, title: 'x' }],
+  ] as const)
+    for (const payload of [mcp(name, input), dispatched(name, input)]) {
+      const { started, asks } = codex({ asksTasks: true })
+
+      started('ask', payload)
+      expect((await asks('ask')).card).toBe(true)
+    }
+  const reads = codex({ asksTasks: true })
 
   reads.started('read', mcp('personal_tasks_list'))
   expect((await reads.asks('read')).card).toBe(false)

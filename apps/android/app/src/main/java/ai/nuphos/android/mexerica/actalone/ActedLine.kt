@@ -35,6 +35,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -72,6 +75,7 @@ private fun sentence(item: ActedItem): String {
         AloneKind.Rename -> return replaced(R.string.mexerica_alone_renamed, first?.from.orEmpty(), first?.to.orEmpty())
         AloneKind.BotFace -> return replaced(R.string.mexerica_alone_new_face, item.title, first?.from.orEmpty(), first?.to.orEmpty())
         AloneKind.Person -> stringResource(if (item.created) R.string.mexerica_alone_contact_added else R.string.mexerica_alone_contact_updated, isolated(item.title))
+        AloneKind.Task -> stringResource(R.string.mexerica_alone_task_updated, isolated(item.title))
         AloneKind.Note -> stringResource(if (item.created) R.string.mexerica_alone_note_saved else R.string.mexerica_alone_note_updated, isolated(item.title))
     }
     return (listOf(said) + item.changes.map { changeText(it) }).joinToString(" · ")
@@ -87,10 +91,32 @@ internal fun changeText(change: AloneChange): String {
         "title" -> stringResource(R.string.mexerica_alone_field_title)
         "body" -> stringResource(R.string.mexerica_alone_field_text)
         "face" -> stringResource(R.string.mexerica_alone_field_face)
+        "priority" -> stringResource(R.string.mexerica_alone_field_priority)
+        "due" -> stringResource(R.string.mexerica_alone_field_date)
         else -> null
     }
-    val values = "${isolated(clip(change.from))} ${if (rightToLeft()) "←" else "→"} ${isolated(clip(change.to))}"
+    val values = "${isolated(clip(valueText(change.field, change.from)))} ${if (rightToLeft()) "←" else "→"} ${isolated(clip(valueText(change.field, change.to)))}"
     return if (field == null) values else "$field: $values"
+}
+
+/** A task's priority and date travel as the server keeps them, and are said in the person's words. */
+@Composable
+private fun valueText(field: String, value: String): String = when (field) {
+    "priority" -> when (value) {
+        "none" -> stringResource(R.string.mexerica_alone_priority_none)
+        "low" -> stringResource(R.string.mexerica_alone_priority_low)
+        "normal" -> stringResource(R.string.mexerica_alone_priority_normal)
+        "high" -> stringResource(R.string.mexerica_alone_priority_high)
+        else -> value
+    }
+    "due" -> dueText(value)
+    else -> value
+}
+
+internal fun dueText(value: String): String {
+    val day = runCatching { LocalDate.parse(value.substringBefore(' ')) }.getOrNull() ?: return value
+    val time = value.substringAfter(' ', "")
+    return listOf(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(day), time).filter { it.isNotEmpty() }.joinToString(", ")
 }
 
 @Composable

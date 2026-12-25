@@ -10046,6 +10046,7 @@
   "Task summary": "Auftragszusammenfassung",
   "Task unarchived": "Auftrag dearchiviert",
   "Task unavailable": "Auftrag nicht verfügbar",
+  "Task updated: {title}": "Aufgabe aktualisiert: {title}",
   "Task usage is unavailable on this computer.": "Der Ressourcenverbrauch der Aufträge ist auf diesem Computer nicht verfügbar.",
   "Tasks": "Aufträge",
   "Tasks & projects.": "Aufgaben & Projekte.",

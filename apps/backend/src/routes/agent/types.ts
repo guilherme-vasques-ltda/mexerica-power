@@ -71,6 +71,8 @@ export type AgentChatBody = {
     uiCatalog?: string[]
     /** The client shows what was done without asking, with its undo (MEP-1707). */
     actionUndo?: boolean
+    /** That undo covers an edit in My tasks too (MEP-1983). */
+    taskUndo?: boolean
     /** The client draws the card of a paused turn and sends Continue, Reassign and Cancel (MEP-1574). */
     turnPause?: boolean
   }
@@ -92,6 +94,7 @@ export type InternalChatCtx = {
   localToolsEnabled: boolean
   secretCardEnabled?: boolean
   actionUndo?: boolean
+  taskUndo?: boolean
   chartTypes?: string[]
   uiCatalog?: string[]
   turnPauseClient?: boolean

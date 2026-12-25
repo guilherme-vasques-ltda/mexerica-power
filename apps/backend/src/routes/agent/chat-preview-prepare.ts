@@ -247,6 +247,7 @@ export async function persistPreviewTurnContext(
       ...(args.localToolsEnabled ? { localTools: true } : {}),
       ...(args.secretCardEnabled ? { secretCard: true } : {}),
       ...(args.actionUndo ? { actionUndo: true } : {}),
+      ...(args.taskUndo ? { taskUndo: true } : {}),
       ...(args.chartTypes?.length ? { chartTypes: args.chartTypes } : {}),
       ...(args.uiCatalog?.length ? { uiCatalog: args.uiCatalog } : {}),
       ...(args.diagramId ? { diagramId: args.diagramId } : {}),

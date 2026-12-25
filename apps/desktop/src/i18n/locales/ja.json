@@ -10046,6 +10046,7 @@
   "Task summary": "ジョブの概要",
   "Task unarchived": "ジョブのアーカイブを解除しました",
   "Task unavailable": "ジョブを利用できません",
+  "Task updated: {title}": "タスクを更新しました: {title}",
   "Task usage is unavailable on this computer.": "このコンピューターではジョブのリソース使用量を確認できません。",
   "Tasks": "ジョブ",
   "Tasks & projects.": "タスクとプロジェクト。",

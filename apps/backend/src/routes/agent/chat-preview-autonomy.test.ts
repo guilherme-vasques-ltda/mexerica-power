@@ -79,8 +79,10 @@ beforeEach(() => {
   })
 })
 
-const checked = (clean = true, suspect = false, renames = false) => ({
+const checked = (clean = true, suspect = false, renames = false, asks = false) => ({
   clean: () => Promise.resolve(clean),
+  edits: () => Promise.resolve(clean),
+  tasksAsk: () => Promise.resolve(asks),
   suspect: () => Promise.resolve(suspect),
   renames: () => Promise.resolve(renames),
 })
@@ -291,6 +293,26 @@ test('My tasks reached through the dispatcher skip the card; anything else in it
       name: 'Bash',
     }),
   ).toBe(false)
+})
+
+test('who asked to decide My tasks gets the card back, directly and through the dispatcher', async () => {
+  const id = '0b7c3f8e-2d4a-4f6b-9c1e-5a7d9e3b2c10'
+  const decided = async (fields: Record<string, unknown>) => {
+    const f = fixture(checked(true, false, false, true))
+
+    await f.ask(fields)
+
+    return f.layers.includes('berga_autonomy')
+  }
+
+  for (const [name, input] of [
+    ['personal_task_create', { title: 'Comprar pão' }],
+    ['personal_task_update', { id, date: '2026-12-29' }],
+  ] as const) {
+    expect(await decided(tool(name, input))).toBe(false)
+    expect(await decided(tool('nuphos_tool', { tool: name, arguments: input }))).toBe(false)
+  }
+  expect(await decided(tool('personal_tasks_list', {}))).toBe(true)
 })
 
 test('Berga renames a conversation without a card only where it can be undone', async () => {

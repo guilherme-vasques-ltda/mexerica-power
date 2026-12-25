@@ -58,9 +58,18 @@ fn described((field, from, to): &(&str, String, String)) -> String {
         "title" => "Title",
         "body" => "Text",
         "face" => "Face",
+        "priority" => "Priority",
+        "due" => "Date",
         _ => return format!("{from} → {to}"),
     };
-    format!("{}: {from} → {to}", tr(name, &[]))
+    let value = |raw: &str| match (*field, raw) {
+        ("priority", "none") => tr("No priority", &[]),
+        ("priority", "low") => tr("Low", &[]),
+        ("priority", "normal") => tr("Normal", &[]),
+        ("priority", "high") => tr("High", &[]),
+        _ => raw.to_string(),
+    };
+    format!("{}: {} → {}", tr(name, &[]), value(from), value(to))
 }
 
 /// What a finished call did, in one line; `None` for one that asked, failed or did nothing.
@@ -75,6 +84,7 @@ pub fn line(part: &Value) -> Option<String> {
         "personal_person_update" => Some("Contact updated: {name}"),
         "personal_note_create" => Some("Note saved: {title}"),
         "personal_note_update" => Some("Note updated: {title}"),
+        "personal_task_update" => Some("Task updated: {title}"),
         "rename_conversation" | "mexerica_settings_propose" => None,
         _ => return None,
     };
@@ -93,7 +103,7 @@ pub fn line(part: &Value) -> Option<String> {
             _ => None,
         };
     };
-    let item = object(&payload["created"]).or_else(|| object(&payload["updated"]))?;
+    let item = object(&payload["created"]).or_else(|| object(&payload["updated"])).or_else(|| object(&payload["edited"]))?;
     object(&item["acted"])?["id"].as_str()?;
     let title = item["title"].as_str().map(str::trim).filter(|title| !title.is_empty())?;
     let mut out = vec![tr(said, &[("name", title), ("title", title)])];
@@ -154,6 +164,23 @@ mod tests {
     }
 
     #[test]
+    fn an_edited_task_says_what_changed() {
+        let edited = json!({ "edited": {
+            "title": "Rent",
+            "changes": [{ "field": "priority", "from": "none", "to": "high" }],
+            "acted": { "id": "a1", "teamId": "t1" },
+        } });
+        let expected = format!(
+            "{} · {}: {} → {}",
+            tr("Task updated: {title}", &[("title", "Rent")]),
+            tr("Priority", &[]),
+            tr("No priority", &[]),
+            tr("High", &[])
+        );
+        assert_eq!(line(&part("nuphos_tool: personal_task_update", edited)), Some(expected));
+    }
+
+    #[test]
     fn what_asked_failed_or_is_not_on_record_stays_a_plain_step() {
         let mut failed = part("rename_conversation", renamed());
         failed["state"] = json!("output-error");
@@ -181,6 +208,8 @@ mod tests {
             "Contact updated: {name}",
             "Note saved: {title}",
             "Note updated: {title}",
+            "Task updated: {title}",
+            "No priority",
         ] {
             assert_ne!(tr_in(Some("pt-BR"), text, &[]), text);
         }

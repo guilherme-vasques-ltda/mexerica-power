@@ -10046,6 +10046,7 @@
   "Task summary": "工作摘要",
   "Task unarchived": "工作已取消封存",
   "Task unavailable": "工作無法使用",
+  "Task updated: {title}": "已更新任務：{title}",
   "Task usage is unavailable on this computer.": "這台電腦無法顯示工作的資源使用情況。",
   "Tasks": "工作",
   "Tasks & projects.": "任務與專案。",

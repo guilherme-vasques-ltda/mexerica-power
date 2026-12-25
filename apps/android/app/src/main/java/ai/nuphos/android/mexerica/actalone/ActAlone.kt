@@ -9,17 +9,22 @@ enum class AloneKind(val raw: String, val label: Int) {
     Note("note", R.string.mexerica_alone_notes),
     Person("person", R.string.mexerica_alone_people),
     BotFace("bot_face", R.string.mexerica_alone_bot_faces),
-    Rename("rename", R.string.mexerica_alone_conversation_names);
+    Rename("rename", R.string.mexerica_alone_conversation_names),
+    Task("task", R.string.mexerica_alone_my_tasks);
 
     companion object {
         fun from(raw: String?): AloneKind? = entries.firstOrNull { it.raw == raw }
+
+        /** What a server from before My tasks lets the person choose. */
+        val BeforeTasks: List<AloneKind> = entries - Task
     }
 }
 
 /** A value that was replaced, as the person saw it before and after. */
 data class AloneChange(val field: String, val from: String, val to: String)
 
-data class AloneSettings(val off: Boolean, val ask: Set<AloneKind>)
+/** [kinds]: what this server lets the person choose, in the order shown. */
+data class AloneSettings(val off: Boolean, val ask: Set<AloneKind>, val kinds: List<AloneKind> = AloneKind.BeforeTasks)
 
 /** One action on the server's record, read from the result of the tool that did it. */
 data class ActedItem(
@@ -48,7 +53,7 @@ data class AlonePage(val entries: List<AloneEntry>, val nextCursor: String?)
 /** The wire shapes, parsed as Desktop's `act-alone/acted.ts` and `parse-history.ts` do. */
 object ActAloneContract {
     private val TOOL = Regex("(?:^|__|: )(?:rename_conversation|mexerica_settings_propose)$")
-    private val SAVED = Regex("(?:^|__|: )personal_(person|note)_(create|update)$")
+    private val SAVED = Regex("(?:^|__|: )personal_(?:(person|note)_(create|update)|task_update)$")
     private val ID = Regex("^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$", RegexOption.IGNORE_CASE)
     private const val MAX_TEXT = 12_000
 
@@ -89,13 +94,17 @@ object ActAloneContract {
         val saved = SAVED.find(part.toolName)
         if (saved == null && !TOOL.containsMatchIn(part.toolName)) return null
         val payload = payloadOf(part.output)
-        val item = if (saved == null) null else objectOf(payload?.get("created")) ?: objectOf(payload?.get("updated")) ?: return null
+        val item = if (saved == null) null else objectOf(payload?.get("created")) ?: objectOf(payload?.get("updated")) ?: objectOf(payload?.get("edited")) ?: return null
         val acted = objectOf((item ?: payload)?.get("acted")) ?: return null
         val id = acted["id"]?.stringValue?.takeIf(::validId) ?: return null
         val teamId = acted["teamId"]?.stringValue?.takeIf { it.isNotEmpty() } ?: return null
         if (saved != null) {
             val title = item?.get("title")?.stringValue?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-            val kind = if (saved.groupValues[1] == "person") AloneKind.Person else AloneKind.Note
+            val kind = when (saved.groupValues[1]) {
+                "person" -> AloneKind.Person
+                "note" -> AloneKind.Note
+                else -> AloneKind.Task
+            }
             return ActedItem(id, teamId, kind, title.take(300), changesOf(item["changes"]), created = saved.groupValues[2] == "create")
         }
         val kind = AloneKind.from(acted["kind"]?.stringValue)?.takeIf { it == AloneKind.Rename || it == AloneKind.BotFace } ?: return null
@@ -107,7 +116,12 @@ object ActAloneContract {
         val off = json?.get("off")?.boolValue
         val ask = json?.get("ask")?.arrayValue
         check(off != null && ask != null) { "Invalid choices" }
-        return AloneSettings(off, ask.mapNotNull { AloneKind.from(it.stringValue) }.toSet())
+        val kinds = json["kinds"]?.arrayValue?.map { it.stringValue }
+        return AloneSettings(
+            off,
+            ask.mapNotNull { AloneKind.from(it.stringValue) }.toSet(),
+            if (kinds == null) AloneKind.BeforeTasks else AloneKind.entries.filter { it.raw in kinds },
+        )
     }
 
     fun page(json: JsonValue?): AlonePage {
