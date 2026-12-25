@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -71,6 +72,8 @@ internal fun DrivePage(apiFor: (DriveScope) -> BotStorageApi, userId: String, ca
     var folder by rememberSaveable { mutableStateOf("") }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     val api = remember(scope) { apiFor(scope) }
+    val scroll = rememberScrollState()
+    val loaded = remember { mutableStateOf<DriveLoaded?>(null) }
 
     opened?.let { id ->
         DriveDocumentPage(api, id) { opened = null }
@@ -82,7 +85,7 @@ internal fun DrivePage(apiFor: (DriveScope) -> BotStorageApi, userId: String, ca
         titleTag = "mexerica-drive-title",
     ) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)
+            Modifier.fillMaxSize().verticalScroll(scroll).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)
                 .testTag("mexerica-drive"),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -98,18 +101,19 @@ internal fun DrivePage(apiFor: (DriveScope) -> BotStorageApi, userId: String, ca
                         modifier = Modifier.testTag("mexerica-drive-view-${choice.name.lowercase()}"))
                 }
             }
-            DriveFolder(api, DrivePlace(scope, view, folder), userId, capabilities, onFolder = { folder = it }, onOpen = { opened = it })
+            DriveFolder(api, DrivePlace(scope, view, folder), loaded, userId, capabilities, onFolder = { folder = it }, onOpen = { opened = it })
         }
     }
 }
 
 @Composable
 private fun DriveFolder(
-    api: BotStorageApi, place: DrivePlace, userId: String, capabilities: StorageCapabilities, onFolder: (String) -> Unit, onOpen: (String) -> Unit,
+    api: BotStorageApi, place: DrivePlace, held: MutableState<DriveLoaded?>, userId: String, capabilities: StorageCapabilities,
+    onFolder: (String) -> Unit, onOpen: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val work = rememberCoroutineScope()
-    var loaded by remember { mutableStateOf<DriveLoaded?>(null) }
+    var loaded by held
     var version by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember(place) { mutableStateOf<Int?>(null) }

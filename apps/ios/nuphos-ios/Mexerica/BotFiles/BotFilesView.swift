@@ -388,10 +388,12 @@ struct MexericaFileRow: View {
 
     var body: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(file.name).lineLimit(1)
-                Text(details).font(.caption).foregroundStyle(.secondary)
-            }
+            Label {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(file.name).lineLimit(1)
+                    Text(details).font(.caption).foregroundStyle(.secondary)
+                }
+            } icon: { Image(systemName: "doc") }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityIdentifier("mexerica-files-row")
             if hasActions {

@@ -5,7 +5,6 @@ import ai.nuphos.android.ui.components.MarkdownText
 import ai.nuphos.android.ui.profile.PushedPage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -84,11 +83,17 @@ internal fun DriveDocumentPage(api: BotStorageApi, id: String, onBack: () -> Uni
             busy = false
         }
     }
+    fun discard() {
+        document = newer ?: document
+        draft = null
+        newer = null
+        problem = null
+    }
     fun leave() {
         when {
             busy -> Unit
             dirty -> leaving = true
-            writing != null -> { draft = null; newer = null; problem = null }
+            writing != null -> discard()
             else -> onBack()
         }
     }
@@ -107,6 +112,22 @@ internal fun DriveDocumentPage(api: BotStorageApi, id: String, onBack: () -> Uni
             }
         }),
     ) {
+        if (head != null && problem != null) Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp).testTag("mexerica-drive-notice"),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Problem(problem)
+            if (writing != null) newer?.let { latest ->
+                Button(onClick = { save(latest, writing) }, enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("mexerica-drive-save-mine")) {
+                    Text(stringResource(R.string.mexerica_drive_save_mine))
+                }
+                OutlinedButton(onClick = { leaving = true }, enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("mexerica-drive-discard-mine")) {
+                    Text(stringResource(R.string.mexerica_drive_discard))
+                }
+            }
+        }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -115,22 +136,10 @@ internal fun DriveDocumentPage(api: BotStorageApi, id: String, onBack: () -> Uni
                 problem?.let { ErrorRow(it) { version++ } } ?: CircularProgressIndicator()
                 return@Column
             }
-            Problem(problem)
-            newer?.let { latest ->
-                if (writing != null) {
-                    Text(stringResource(R.string.mexerica_drive_current_version), style = MaterialTheme.typography.titleSmall)
-                    Text(latest.entry.title, style = MaterialTheme.typography.bodyMedium)
-                    MarkdownText(latest.content, Modifier.testTag("mexerica-drive-newer"))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { save(latest, writing) }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp).testTag("mexerica-drive-save-mine")) {
-                            Text(stringResource(R.string.mexerica_drive_save_mine))
-                        }
-                        OutlinedButton(onClick = { document = latest; draft = null; newer = null; problem = null }, enabled = !busy,
-                            modifier = Modifier.heightIn(min = 48.dp).testTag("mexerica-drive-discard-mine")) {
-                            Text(stringResource(R.string.mexerica_drive_discard))
-                        }
-                    }
-                }
+            if (writing != null) newer?.let { latest ->
+                Text(stringResource(R.string.mexerica_drive_current_version), style = MaterialTheme.typography.titleSmall)
+                Text(latest.entry.title, style = MaterialTheme.typography.bodyMedium)
+                MarkdownText(latest.content, Modifier.testTag("mexerica-drive-newer"))
             }
             if (writing == null) MarkdownText(head.content, Modifier.fillMaxWidth().testTag("mexerica-drive-content"))
             else {
@@ -147,7 +156,7 @@ internal fun DriveDocumentPage(api: BotStorageApi, id: String, onBack: () -> Uni
         onDismissRequest = { leaving = false },
         title = { Text(stringResource(R.string.mexerica_drive_discard_title)) },
         confirmButton = {
-            TextButton(onClick = { leaving = false; draft = null; newer = null; problem = null }, modifier = Modifier.testTag("mexerica-drive-discard")) {
+            TextButton(onClick = { leaving = false; discard() }, modifier = Modifier.testTag("mexerica-drive-discard")) {
                 Text(stringResource(R.string.mexerica_drive_discard), color = MaterialTheme.colorScheme.error)
             }
         },

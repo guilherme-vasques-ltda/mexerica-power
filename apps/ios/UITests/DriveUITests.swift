@@ -47,6 +47,34 @@ final class DriveUITests: XCTestCase {
         shot("drive-edit-\(style)")
     }
 
+    func testAConflictStaysInSightAndDiscardAsksFirst() throws {
+        continueAfterFailure = false
+        for style in ["Light", "Dark"] {
+            let app = try launch(style: style, conflict: true)
+            let document = app.staticTexts["Plano da loja"].firstMatch
+            XCTAssertTrue(document.waitForExistence(timeout: 15))
+            document.tap()
+            let edit = item("mexerica-drive-edit", in: app)
+            XCTAssertTrue(edit.waitForExistence(timeout: 10))
+            edit.tap()
+            let title = item("mexerica-drive-write-title", in: app)
+            XCTAssertTrue(title.waitForExistence(timeout: 5))
+            title.tap()
+            title.typeText(" 2027")
+            for _ in 0..<3 { app.swipeUp() }
+            item("mexerica-drive-save", in: app).tap()
+            let mine = item("mexerica-drive-save-mine", in: app)
+            XCTAssertTrue(mine.waitForExistence(timeout: 10), "The conflict offers no way to keep what was written")
+            XCTAssertTrue(mine.isHittable, "Save my version is out of sight in a long document")
+            shot("drive-conflict-\(style)")
+            item("mexerica-drive-discard-mine", in: app).tap()
+            XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5), "Discard does not ask first")
+            shot("drive-conflict-discard-\(style)")
+            app.alerts.buttons["Continuar editando"].firstMatch.tap()
+            XCTAssertTrue(mine.waitForExistence(timeout: 5), "What was written is gone")
+        }
+    }
+
     func testSomeoneWhoOnlyReadsTheTeamDriveChangesNothing() throws {
         continueAfterFailure = false
         for style in ["Light", "Dark"] {
@@ -71,7 +99,7 @@ final class DriveUITests: XCTestCase {
         XCTAssertTrue(element.isHittable, "\(element) cannot be reached")
     }
 
-    private func launch(style: String) throws -> XCUIApplication {
+    private func launch(style: String, conflict: Bool = false) throws -> XCUIApplication {
         let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/bot-header-responses.json")
         var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
@@ -92,7 +120,11 @@ final class DriveUITests: XCTestCase {
         let plan = document("d1", "Plano da loja", scope: "personal", edits: true)
         responses["GET \(root)/drive/documents"] = ok([plan, document("d2", "Metas da equipe", scope: "team", edits: false)])
         responses["GET \(root)/drive/documents/d1"] =
-            ok(plan.merging(["sequence": 7, "content": "# Plano\n\nAbrir a loja em **março**.\n\n- Escolher o ponto\n- Contratar"]) { $1 })
+            ok(plan.merging(["sequence": 7, "content": "# Plano\n\nAbrir a loja em **março**.\n\n- Escolher o ponto\n- Contratar"
+                + (conflict ? String(repeating: "\n\nMais um passo do plano da loja.", count: 60) : "")]) { $1 })
+        if conflict {
+            responses["PATCH \(root)/drive/documents/d1"] = ["status": 409, "body": ["error": ["code": "drive_version_conflict"]]]
+        }
         let live = URL.temporaryDirectory.appending(path: "drive-\(UUID()).json")
         try JSONSerialization.data(withJSONObject: responses).write(to: live)
         addTeardownBlock { try? FileManager.default.removeItem(at: live) }
@@ -104,6 +136,7 @@ final class DriveUITests: XCTestCase {
                                "-AppleInterfaceStyle", style, "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
+        XCUIDevice.shared.appearance = style == "Dark" ? .dark : .light
         let shortcuts = app.buttons["home.shortcuts.button"]
         XCTAssertTrue(shortcuts.waitForExistence(timeout: 15), "The home has no shortcuts")
         shortcuts.tap()
@@ -113,10 +146,21 @@ final class DriveUITests: XCTestCase {
         return app
     }
 
+    /// Keeps the picture and fails when it is not in the theme its name ends with.
     private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        let screenshot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+        guard let bitmap = screenshot.image.cgImage else { return XCTFail("No image for \(name)") }
+        var samples = [UInt8](repeating: 0, count: 16 * 16)
+        samples.withUnsafeMutableBytes { bytes in
+            let context = CGContext(data: bytes.baseAddress, width: 16, height: 16, bitsPerComponent: 8,
+                                    bytesPerRow: 16, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)
+            context?.draw(bitmap, in: CGRect(x: 0, y: 0, width: 16, height: 16))
+        }
+        let dark = samples.filter { $0 < 128 }.count
+        XCTAssertEqual(dark > samples.count / 2, name.hasSuffix("Dark"), "\(name) is not in its theme: \(dark) of \(samples.count) samples are dark")
     }
 }

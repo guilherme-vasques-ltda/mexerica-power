@@ -17,7 +17,9 @@ import ai.nuphos.android.ui.theme.NuphosTheme
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -33,6 +35,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -63,6 +67,7 @@ class DriveScreenTest {
     @Volatile private var version = 3
     @Volatile private var content = "# Plano\n\nAbrir a loja em **março**.\n\n- Escolher o ponto\n- Contratar"
     @Volatile private var failDocuments = false
+    @Volatile private var many = 0
 
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         createContext("/") { exchange ->
@@ -90,7 +95,7 @@ class DriveScreenTest {
             uri.endsWith("/drive/documents") && method == "GET" -> if (failDocuments) 500 to "{}" else 200 to "[" + listOf(
                 document("d1", "Plano da loja", ""), document("d2", "Ata", "Clientes/2027"),
                 document("d3", "Orçamento da Bia", "", owner = "bia"), document("d4", "Antigo", "", archived = true),
-                document("d5", "Metas da equipe", "", scope = "team")).joinToString(",") + "]"
+                document("d5", "Metas da equipe", "", scope = "team")).plus(List(many) { document("m$it", "Documento $it", "") }).joinToString(",") + "]"
             "/drive/documents/" in uri && method == "PATCH" ->
                 if (!body.startsWith("{\"version\":$version,")) 409 to """{"error":{"code":"drive_version_conflict"}}""" else { version++; 200 to "{}" }
             "/drive/documents" in uri -> 200 to document(if (method == "POST") "novo" else uri.substringAfterLast('/'), "Plano da loja", "")
@@ -271,6 +276,49 @@ class DriveScreenTest {
         compose.onNodeWithTag("mexerica-drive-save-mine").performClick()
         until { version == 5 }
         assertTrue(sent("PATCH").last().contains("\"version\":4") && sent("PATCH").last().contains("Meu texto"))
+    }
+
+    @Test fun aConflictInALongDocumentStaysInSightAndDiscardAsksFirst() {
+        content = List(60) { "Passo $it do plano da loja." }.joinToString("\n\n")
+        open()
+        waitForText("Plano da loja")
+        tap("Plano da loja")
+        waitFor("mexerica-drive-content")
+        compose.onNodeWithTag("mexerica-drive-edit").performClick()
+        waitFor("mexerica-drive-write-content")
+        val mine = "Meu texto\n\n$content"
+        compose.onNodeWithTag("mexerica-drive-write-content").performTextReplacement(mine)
+        compose.onNodeWithTag("mexerica-drive-write-content").performTouchInput { swipeUp() }
+        content = "Texto da Bia\n\n$content"
+        version = 4
+        compose.onNodeWithTag("mexerica-drive-save").performClick()
+        waitFor("mexerica-drive-save-mine")
+        listOf("mexerica-drive-notice", "mexerica-drive-save-mine", "mexerica-drive-discard-mine").forEach { compose.onNodeWithTag(it).assertIsDisplayed() }
+        save("conflito-longo-claro")
+        compose.onNodeWithTag("mexerica-drive-discard-mine").performClick()
+        waitFor("mexerica-drive-discard")
+        save("conflito-descartar-claro", dialog = true)
+        tap("Continuar editando", scroll = false)
+        compose.waitForIdle()
+        compose.onNodeWithTag("mexerica-drive-write-content").assertTextContains(mine)
+        compose.onNodeWithTag("mexerica-drive-discard-mine").performClick()
+        waitFor("mexerica-drive-discard")
+        compose.onNodeWithTag("mexerica-drive-discard").performClick()
+        waitFor("mexerica-drive-content")
+        waitForText("Texto da Bia")
+        assertEquals(1, sent("PATCH").size)
+    }
+
+    @Test fun theListKeepsItsPlaceAfterADocument() {
+        many = 30
+        open()
+        waitForText("Documento 28")
+        compose.onNodeWithText("Documento 28").performScrollTo().assertIsDisplayed().performClick()
+        waitFor("mexerica-drive-content")
+        compose.onNodeWithTag("account-page-back").performClick()
+        waitForText("Documento 28")
+        compose.waitForIdle()
+        compose.onNodeWithText("Documento 28").assertIsDisplayed()
     }
 
     @Test fun whatWasReadStaysWhenTheDocumentsFail() {

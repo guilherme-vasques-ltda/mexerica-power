@@ -97,13 +97,13 @@ struct MexericaDriveView: View {
                 chip(Text("Team"), "team", place.scope == .team) { go(Place(scope: .team, shown: place.shown)) }
             }
             HStack(spacing: 8) {
-                chip(Text("Active"), "active", place.shown == .active) { go(Place(scope: place.scope, shown: .active)) }
+                chip(Text("drive.active"), "active", place.shown == .active) { go(Place(scope: place.scope, shown: .active)) }
                 chip(Text("Archived"), "archived", place.shown == .archived) { go(Place(scope: place.scope, shown: .archived)) }
                 chip(Text("Trash"), "trash", place.shown == .trash) { go(Place(scope: place.scope, shown: .trash)) }
             }
         }
         .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets())
+        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
     }
 
     private func chip(_ title: Text, _ id: String, _ selected: Bool, _ action: @escaping () -> Void) -> some View {

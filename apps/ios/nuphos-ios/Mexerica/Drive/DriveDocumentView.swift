@@ -86,15 +86,11 @@ struct MexericaDriveDocumentView: View {
 
     private var editor: some View {
         Form {
-            if let problem { Section { Text(problem).font(.caption).foregroundStyle(.red) } }
             if let newer {
                 Section("Current version") {
                     Text(newer.entry.title).font(.headline)
                     AssistantMarkdown(text: newer.content).frame(maxWidth: .infinity, alignment: .leading)
-                    Button("Save my version") { save(over: newer) }.accessibilityIdentifier("mexerica-drive-save-mine")
-                    Button("Discard", role: .destructive) { document = newer; stop() }
                 }
-                .disabled(busy)
             }
             Section("Title") {
                 TextField("Title", text: Binding(get: { draft?.title ?? "" }, set: { draft?.title = $0 }))
@@ -108,9 +104,33 @@ struct MexericaDriveDocumentView: View {
             }
             .disabled(busy)
         }
+        .safeAreaInset(edge: .top, spacing: 0) { notice }
     }
 
+    /// Why the save did not go through and what can be done, always in sight above a long text.
+    @ViewBuilder private var notice: some View {
+        if let problem {
+            VStack(spacing: Theme.Space.small) {
+                Text(problem).font(.caption).foregroundStyle(.red).frame(maxWidth: .infinity, alignment: .leading)
+                if let newer {
+                    Button { save(over: newer) } label: { Text("Save my version").frame(maxWidth: .infinity, minHeight: 32) }
+                        .prominentButton()
+                        .accessibilityIdentifier("mexerica-drive-save-mine")
+                    Button(role: .destructive) { leaving = true } label: { Text("Discard").frame(maxWidth: .infinity, minHeight: 32) }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("mexerica-drive-discard-mine")
+                }
+            }
+            .disabled(busy)
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(.bar)
+        }
+    }
+
+    /// Leaves the editor; a newer version the save ran into is what shows next.
     private func stop() {
+        if let newer { document = newer }
         draft = nil
         newer = nil
         problem = nil
@@ -135,8 +155,8 @@ struct MexericaDriveDocumentView: View {
                 var saved = base
                 saved.entry.title = title
                 saved.content = draft.content
-                document = saved
                 stop()
+                document = saved
                 onChanged()
                 await load()
             } catch {
