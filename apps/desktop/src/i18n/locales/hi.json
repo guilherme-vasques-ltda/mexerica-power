@@ -6130,7 +6130,7 @@
   "Moving this conversation will give these teammates use of {computer}: {names}. Continue?": "इस वार्तालाप को आगे बढ़ाने से इन टीम साथियों को {computer}: {names} का उपयोग करने का मौका मिलेगा। जारी रखना?",
   "Moving this task to {label}…": "इस काम को {label} पर ले जाया जा रहा है...",
   "Moving your files: {copied} of {total}": "आपकी फ़ाइलें स्थानांतरित करना: {total} में से {copied}",
-  "Moving…": "चल रहा है...",
+  "Moving…": "ले जाया जा रहा है…",
   "Multiple changes happened at once (uncertain attribution)|director": "एक साथ कई बदलाव हुए (कारण पक्का नहीं)",
   "Muse comes by every {n} minutes and answers here.": "Muse हर {n} मिनट में आता है और यहाँ जवाब देता है।",
   "Muse dictation stays off until you accept.": "जब तक आप स्वीकार नहीं करते, Muse डिक्टेशन बंद रहता है।",

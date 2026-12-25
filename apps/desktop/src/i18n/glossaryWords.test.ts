@@ -28,12 +28,12 @@ const OWN_DRIVE = /(?<!Google )\bDrive\b/u
 
 // "Move" a file or a row, translated as telling the person to move.
 const MOVE_YOURSELF: Record<string, RegExp> = {
-  de: /^bewege sich|^zieh /iu,
-  it: /^(?:muoviti|spostati|spostarsi|trasferisciti|vai) ?/iu,
-  pl: /\b(?:rusz|ruszaj|przesuń|przenieś) się/iu,
-  hi: /हटो|बढ़ो|बढ़ें|चले जाओ/u,
-  ru: /двигаться|переезжай|переехать/iu,
-  uk: /рухатися|рухайтеся/iu,
+  de: /^bewege sich|^zieh |\bumzug/iu,
+  it: /^(?:muoviti|muoversi|spostati|spostarsi|trasferisciti|vai) ?/iu,
+  pl: /\b(?:rusz|ruszaj|przesuń|przenieś|przeniosłem) się|przeprowadzk/iu,
+  hi: /हटो|बढ़ो|बढ़ें|चले जाओ|चल रहा/u,
+  ru: /двигаться|переезжай|переехать|переезд/iu,
+  uk: /рухатися|рухайтеся|^перейти|^перейшли|^переходьте|переїзд/iu,
 }
 
 function wrong(
@@ -97,7 +97,9 @@ for (const [app, texts] of Object.entries({ desktop: desktop(), ios: ios(), andr
 
   test(`${app}: to move a thing never tells the person to move`, () => {
     assert.deepEqual(
-      wrong(texts, /^Move\b/u, (text, locale) => Boolean(MOVE_YOURSELF[locale]?.test(text))),
+      wrong(texts, /^(?:Move|Moving|Moved)\b/u, (text, locale) =>
+        Boolean(MOVE_YOURSELF[locale]?.test(text)),
+      ),
       [],
     )
   })
