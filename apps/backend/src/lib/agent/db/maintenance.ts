@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 310] -- A Bot's own changes keep their versions in the same write (MEP-1792). */
+/* eslint max-lines: ["error", 312] -- A Bot's own changes keep their versions in the same write (MEP-1792). */
 import { pruneAvatars } from '@/lib/identity/avatar-upload'
 import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { NOT_BERGA, refuseBerga } from '@/mexerica/berga/marker'
+import { NOT_SKYBERGA_CHAT } from '@/mexerica/skyberga/chat-marker'
 import { refuseProjectBot } from '@/mexerica/projects/bot-marker'
 import { ENGINE } from '@/mexerica/engine/report'
 import { keptOnLeaving } from '@/mexerica/leaving-parent'
@@ -125,6 +126,7 @@ export async function claimBotAvatar(
       avatar: { $exists: false },
       botTopicOf: { $exists: false },
       ...NOT_BERGA,
+      ...NOT_SKYBERGA_CHAT,
     },
     // `botGreeting`: its first chat opens with a word from it, not blank (`greetFromTask`).
     {

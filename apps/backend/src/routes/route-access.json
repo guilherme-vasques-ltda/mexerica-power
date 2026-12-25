@@ -1459,6 +1459,7 @@
   "POST /teams/:teamId/skills/object": "member",
   "POST /teams/:teamId/skills/promote": "editor",
   "POST /teams/:teamId/skyberga/decide": "member",
+  "POST /teams/:teamId/skyberga/chat": "member",
   "POST /teams/:teamId/skyberga/live/session": "member",
   "POST /teams/:teamId/skyberga/live/voice-vault/offer": "member",
   "POST /teams/:teamId/skyberga/live/voice-vault/session": "member",
