@@ -326,6 +326,7 @@ async function gesto(page: Page, panel: Panel, nome: string, jeito: 'clique' | '
   await permiteOMac()
   execFileSync('open', ['-a', 'TextEdit']); await dorme(1_500)
   const antes = await estado(page)
+  if (antes?.state !== 'idle') say(`antes: ${antes?.state} ${antes?.pauseReason}`)
   const { x, y } = alvo('TextEdit')
   if (jeito === 'botao' || jeito === 'esc') {
     const cheia = await sobreABarra(panel)
@@ -375,7 +376,7 @@ async function gesto(page: Page, panel: Panel, nome: string, jeito: 'clique' | '
 function permissao(servico: string, liga: boolean) {
   const sql = liga
     ? `INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('${servico}', 'computer.mexerica.desktop', 0, 2, 4, 1, 'UNUSED', 0);`
-    : `DELETE FROM access WHERE service='${servico}' AND client='computer.mexerica.desktop';`
+    : `UPDATE access SET auth_value=0 WHERE service='${servico}' AND client='computer.mexerica.desktop';`
   execFileSync('sudo', ['sqlite3', TCC, sql]); spawnSync('sudo', ['killall', 'tccd'])
 }
 
@@ -438,6 +439,7 @@ try {
       await sobreABarra(panel)
       const demora = await espera(20_000, async () => (await ajuda(panel))?.tipo === tipo)
       const a = await ajuda(panel)
+      say(`permissao gravada: ${execFileSync('sudo', ['sqlite3', TCC, "SELECT service, auth_value FROM access WHERE client='computer.mexerica.desktop'"], { encoding: 'utf8' }).replace(/\n/g, ' ')}`)
       say(`motivo depois de ${demora} ms`)
       await foto(`sem-${tipo}`)
       nota(`sem ${tipo}, a barra diz o motivo`, a?.tipo === tipo, a)

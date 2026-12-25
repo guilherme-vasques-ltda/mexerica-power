@@ -1379,8 +1379,6 @@ export class SkybergaSessionController {
       !!surface &&
       sameSurface(crop.surface, surface)
     const bytes = confirmed ? Uint8Array.from(crop.bytes) : null
-    if (input.confirmed)
-      console.log('PROVA-CROP', JSON.stringify({ confirmed, sameState: current === this.state, sameRecipient: recipient === this.recipient, age: this.now() - current.selection.createdAt, current: confirmsCurrentCrop(current, input, this.now()), grant: !!grant, gate: grant && this.deps.captureGate(grant), was: crop.surface }))
 
     this.pause('pointingEnded')
 
@@ -1408,8 +1406,7 @@ export class SkybergaSessionController {
           expiresAt: current.selection.createdAt + CROP_TTL_MS,
         })
         if (signal.aborted || this.recipient !== recipient) return denied('cancelled')
-      } catch (error) {
-        console.log('PROVA-CROP failed', String((error as Error).stack ?? error))
+      } catch {
         bytes.fill(0)
 
         return denied('comm_error')
