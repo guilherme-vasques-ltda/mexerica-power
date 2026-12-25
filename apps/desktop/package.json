@@ -8,7 +8,7 @@
   "scripts": {
     "build": "tsc -b --noEmit && vite build",
     "typecheck": "tsc -b --noEmit",
-    "lint": "eslint .",
+    "lint": "node --max-old-space-size=8192 node_modules/eslint/bin/eslint.js .",
     "test": "node --experimental-strip-types --experimental-test-module-mocks --test \"electron/**/*.test.ts\" \"src/**/*.test.ts\" \"scripts/*.test.ts\" \"scripts/mexerica/*.test.mjs\" \"local-runtime/*.test.mjs\" \"local-runtime/mexerica/engine-bench/*.test.mjs\"",
     "smoke:desktop": "node scripts/mexerica/smoke-cdp.mjs",
     "electron:build": "vite build && electron-builder",
