@@ -115,7 +115,7 @@ export function BotSessionGroups({
   }
   /** Pinned Bots leave the list; one dropped on a Session is unpinned and placed there. */
   pinned?: { items: Item[]; unpin: (item: Item) => void }
-  /** Capy Captains, placed among the Sessions; only given while there is a Session. */
+  /** Capy Captains, placed among the Sessions and My Bots. */
   capy?: ReactNode
 }) {
   const [looseCollapsed, setLooseCollapsed] = useState(false)
@@ -128,13 +128,14 @@ export function BotSessionGroups({
   const roots = rootSessionIds(bots)
   const listed = new Set(bots.flatMap((item) => rowSessionId(item) ?? []))
   const hasSessions = sessions.sections.length > 0
+  const sectioned = hasSessions || Boolean(capy)
   const drop = (sessionId: string, sectionId: string | null) => {
     const fixed = pinned?.items.find((item) => rowSessionId(item) === sessionId)
 
     // Only a Bot this list already has, or a pinned one, can be placed; any other id is ignored.
     if (!roots.has(sessionId) && !fixed) return
     if (fixed) pinned?.unpin(fixed)
-    void sessions.edit({ kind: 'move', sessionId, sectionId })
+    if (hasSessions) void sessions.edit({ kind: 'move', sessionId, sectionId })
   }
   const list = (items: Item[]) => <SidebarSectionList {...listProps} sections={[{ items }]} />
   const withStatusBadges = (items: Item[]) => {
@@ -163,8 +164,8 @@ export function BotSessionGroups({
   return (
     <>
       {others.length > 0 && <SidebarSectionList {...listProps} sections={others} />}
-      {!hasSessions && list(withStatusBadges(bots))}
-      {hasSessions && (
+      {!sectioned && list(withStatusBadges(bots))}
+      {sectioned && (
         <ArrangedSections
           teamId={teamId}
           sessionIds={sessions.sections.map((section) => section.id)}
