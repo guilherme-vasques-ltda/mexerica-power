@@ -1,4 +1,5 @@
 // Mexerica (MEP-902): atomic turn-binding fences for runtime handoff adoption and terminal cleanup.
+import { clearConversationPreviewTurn } from '@/lib/agent/db/conversations-runtime'
 import { agentConversations } from '@/lib/agent/db/shared'
 
 import { withHandoffAdoptionRenewal as runWithRenewal } from './resume-fence'
@@ -94,6 +95,14 @@ export function evaluateHandoffTurn(
   conversation: AgentConversation | null | undefined,
 ): HandoffTurnCheck {
   if (conversation?.teamId !== handoff.teamId || conversation.userId !== handoff.ownerUserId)
+    return { ok: false }
+  // MEP-2052: a dead server's lease that does not say whose turn it was could give a teammate's
+  // the owner's access.
+  if (
+    handoff.abandonedStreamId &&
+    handoff.humanTurn === undefined &&
+    handoff.actorUserId !== handoff.ownerUserId
+  )
     return { ok: false }
   const ctx = conversation.claudeCodePreviewContext
 
@@ -239,7 +248,10 @@ export async function releasePublishedHandoffAdoptions(
   )
 }
 
-/** Clears `handedOffTurnKey` and adoption lease on terminal continuation completion. */
+/**
+ * Clears `handedOffTurnKey` and adoption lease on terminal continuation completion. After a crash
+ * the turn is still on record as active: the adopter that carried it to its end closes it too.
+ */
 export async function clearConversationHandedOffTurn(
   sessionId: string,
   teamId: string,
@@ -265,6 +277,7 @@ export async function clearConversationHandedOffTurn(
     },
     { $unset: { 'claudeCodePreviewContext.handedOffTurnKey': '' as const, ...UNSET_LEASE } },
   )
+  if (adoptionId) await clearConversationPreviewTurn(sessionId, teamId, turnKey, { adoptionId })
 }
 
 /** Clears handedOffTurnKey or releases adoption lease depending on whether a turnKey is bound. */

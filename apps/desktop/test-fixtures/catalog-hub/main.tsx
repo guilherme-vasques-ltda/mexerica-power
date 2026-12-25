@@ -11,6 +11,7 @@ import { linearMocks } from '../connectors/linear'
 import { officialMocks } from '../connectors/official'
 import { ottoMocks } from '../connectors/otto'
 import { catalogServices } from '../connectors/services'
+import { deviceAppsMocks } from '../device-apps/mocks'
 
 import type { CatalogTab } from '../../src/mexerica/catalog-hub/tabs'
 
@@ -35,10 +36,18 @@ const known: Record<string, unknown> = {
   ...calendlyMocks(params),
   ...linearMocks(params),
   ...githubAccountRuleMocks(params),
+  ...deviceAppsMocks(params),
   mexericaBoxAccountsList: () => Promise.resolve(null),
   ...boxAccountsMocks(params),
   atlasCatalogCapabilities: () =>
-    Promise.resolve({ catalog: true, connections: true, index: true, pages: true, preview: true }),
+    Promise.resolve({
+      catalog: true,
+      connections: true,
+      index: true,
+      pages: true,
+      preview: true,
+      botAccess: params.get('server') !== 'old' || undefined,
+    }),
   atlasCatalogPage: () => Promise.resolve({ items: services, nextCursor: null }),
   atlasCatalogServices: () => Promise.resolve({ items: services, nextCursor: null }),
   atlasCatalogCounts: () => Promise.resolve({ total: services.length, categories: {} }),
@@ -48,7 +57,6 @@ const known: Record<string, unknown> = {
     params.get('bots') === 'error'
       ? Promise.reject(new Error('offline'))
       : Promise.resolve(listBotTemplates()),
-  agentListConversations: () => Promise.resolve({ conversations: [], nextCursor: null }),
   atlasListTeamMembers: () =>
     Promise.resolve([{ ...person, role: params.get('role') ?? 'ADMINISTRATOR' }]),
   changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
@@ -142,6 +150,7 @@ export function Demo() {
               active={active}
               connectors={<ConnectorsPage />}
               onSelect={setActive}
+              onSelectPage={() => {}}
               onOpenConversation={() => {}}
               onManageSkills={() => {}}
             />

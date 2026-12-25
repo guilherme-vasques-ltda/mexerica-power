@@ -116,6 +116,11 @@ export type AgentConversation = ConversationTaskState & {
   avatarBackground?: string
   /** A Bot any teammate may find and bring into a chat. Absent = private, as Bots made before #5683 are. */
   public?: boolean
+  /**
+   * Mexerica (MEP-1954): its owner made this Bot in the signed-in app. Absent when an agent, an
+   * automation or a token made it, and on Bots older than this: then nobody can tell.
+   */
+  madeByOwner?: true
   /** Mexerica (MEP-1574): no other Bot reads, messages or joins this Bot. Only its owner sets it, never a tool. */
   reservedFromBots?: true
   /**
@@ -178,6 +183,8 @@ export type AgentConversation = ConversationTaskState & {
   /** Mexerica (MEP-1551): every cut not undone, whose messages are kept apart (rewind/store.ts). */
   /** Mexerica: who asked for its last turns, for the owner's Chrome (chrome-extension/asker.ts). */
   mexericaChromeAsks?: import('@/mexerica/chrome-extension/asker').ChromeAsk[]
+  /** Mexerica: the last stop of each person in their Chrome (chrome-extension/stop-store.ts). */
+  mexericaChromeStops?: Record<string, import('@/mexerica/chrome-extension/stop-store').ChromeStop>
   mexericaRewinds?: import('@/mexerica/rewind/store').RewindMark[]
   /** Mexerica (MEP-1551): when a rewind, or its undo, last ended the agent's session here. */
   mexericaRewoundAt?: Date

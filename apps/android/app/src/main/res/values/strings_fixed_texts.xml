@@ -27,6 +27,9 @@
     <string name="fixed_open_agent">Open agent</string>
     <string name="fixed_schedule">Schedule: %1$s (UTC)</string>
     <string name="fixed_webhook_when">When a webhook arrives</string>
+    <string name="fixed_place_arrive">When you arrive at a place</string>
+    <string name="fixed_place_leave">When you leave a place</string>
+    <string name="fixed_place_run_body">It runs for real, with the permissions of this automation.</string>
     <string name="fixed_starting_computer">Starting computer…</string>
     <string name="fixed_you">You</string>
     <string name="fixed_for_ios">Mexerica for iOS</string>

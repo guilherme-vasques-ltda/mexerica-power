@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 
 import { t } from '../../i18n'
+import { DeviceAppsPage } from '../device-apps/DeviceAppsPage'
+import { DEVICE_APPS_PAGE } from '../device-apps/page'
 import { MarketplacePage } from '../marketplace/MarketplacePage'
 import { PluginsPage } from '../plugins/PluginsPage'
 
@@ -15,13 +17,15 @@ const label = (tab: CatalogTab) =>
     ? t('Connectors')
     : tab === 'team.plugins'
       ? t('Plugins')
-      : t('Marketplace')
+      : tab === DEVICE_APPS_PAGE
+        ? t('Device apps')
+        : t('Marketplace')
 
 const tabId = (tab: CatalogTab) => `catalog-tab-${tab}`
 const panelId = (tab: CatalogTab) => `catalog-panel-${tab}`
 
 /**
- * Connectors, Plugins and Marketplace as tabs of one place. Each keeps its own page key and
+ * Connectors, Plugins, Device apps and Marketplace as tabs of one place. Each keeps its own page key and
  * address, so old links and Back work as before. A tab opened once stays mounted while hidden,
  * so its search, filter and scroll are there when the person comes back.
  */
@@ -31,6 +35,7 @@ export function CatalogHub({
   active,
   connectors,
   onSelect,
+  onSelectPage,
   onOpenConversation,
   onManageSkills,
 }: {
@@ -40,6 +45,8 @@ export function CatalogHub({
   /** The Connectors page, which acts on the workspace around it. */
   connectors: ReactNode
   onSelect: (tab: CatalogTab) => void
+  /** Goes to a page outside the Catalog. */
+  onSelectPage: (page: string) => void
   onOpenConversation: (sessionId: string) => void
   onManageSkills: () => void
 }) {
@@ -68,7 +75,13 @@ export function CatalogHub({
     tab === 'team.integrations' ? (
       connectors
     ) : tab === 'team.plugins' ? (
-      <PluginsPage teamId={teamId} userId={userId} />
+      <PluginsPage teamId={teamId} userId={userId} onSelectPage={onSelectPage} />
+    ) : tab === DEVICE_APPS_PAGE ? (
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <main className="plugins-page">
+          <DeviceAppsPage teamId={teamId} page />
+        </main>
+      </div>
     ) : (
       <MarketplacePage
         teamId={teamId}

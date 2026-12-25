@@ -14,6 +14,7 @@ import type {
   ConversationReadWindowApi,
   MarkUnreadWindowApi,
 } from '../../shared/mexerica/mark-unread'
+import type { CompactWindowApi } from '../../shared/mexerica/compact'
 import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { ChatSummaryWindowApi } from '../../shared/mexerica/chat-summary'
@@ -206,6 +207,7 @@ export type MexericaWindowApi = SealedWindowApi &
   McpCallAuditWindowApi &
   PublicBotsWindowApi &
   ConnectedAppsWindowApi &
+  CompactWindowApi &
   RewindWindowApi &
   MarkUnreadWindowApi &
   ConversationReadWindowApi &

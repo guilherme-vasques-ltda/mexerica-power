@@ -26,6 +26,9 @@
     <string name="fixed_open_agent">เปิดงาน</string>
     <string name="fixed_schedule">กำหนดการ: %1$s (UTC)</string>
     <string name="fixed_webhook_when">เมื่อได้รับ Webhook</string>
+    <string name="fixed_place_arrive">เมื่อคุณมาถึงสถานที่</string>
+    <string name="fixed_place_leave">เมื่อคุณออกจากสถานที่</string>
+    <string name="fixed_place_run_body">ระบบจะทำงานจริงด้วยสิทธิ์ของงานอัตโนมัตินี้</string>
     <string name="fixed_starting_computer">กำลังเริ่มคอมพิวเตอร์…</string>
     <string name="fixed_you">คุณ</string>
     <string name="fixed_for_ios">Mexerica สำหรับ iOS</string>

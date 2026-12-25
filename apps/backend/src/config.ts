@@ -54,6 +54,7 @@ import {
   mexericaWorkflowsEnabled,
 } from './config/mexerica-workflows'
 import { mexericaGateReadsConfig } from './config/mexerica-gate-reads'
+import { mexericaPlaceAutomationsEnabled } from './config/mexerica-place-automations'
 import { mexericaScheduledChecksEnabled } from './config/mexerica-scheduled-checks'
 import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
 import { mexericaOfflineSendEnabled } from './config/mexerica-offline-send'
@@ -77,6 +78,7 @@ import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-release
 import { readBatchConfig } from './config/mexerica-read-batch'
 import { mexericaSkillLinksConfig } from './config/mexerica-skill-links'
 import { mexericaCalendlyConfig } from './config/mexerica-calendly'
+import { mexericaTodoistConfig } from './config/mexerica-todoist'
 import { mexericaOpenAIAsyncConfig } from './config/mexerica-openai-async'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
 import { mexericaSkillApprovalConfig } from './config/mexerica-skill-approval'
@@ -169,6 +171,7 @@ export const config = {
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaGateReads: mexericaGateReadsConfig(),
+  mexericaPlaceAutomations: mexericaPlaceAutomationsEnabled(),
   mexericaScheduledChecks: mexericaScheduledChecksEnabled(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
   mexericaPersonalTasks: mexericaPersonalTasksConfig(),
@@ -191,6 +194,7 @@ export const config = {
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
   mexericaSkillPacks: mexericaSkillPacksConfig(),
   mexericaCalendly: mexericaCalendlyConfig(),
+  mexericaTodoist: mexericaTodoistConfig(),
   mexericaOpenAIAsync: mexericaOpenAIAsyncConfig(),
   mexericaSkillLinks: mexericaSkillLinksConfig(),
   mexericaLinear: mexericaLinearConfig(),

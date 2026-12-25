@@ -90,6 +90,8 @@ echo "..." | "$MEXERICA_CLI" exec --session ID        # continue an agent
 "$MEXERICA_CLI" model                                 # list the runtime's models
 "$MEXERICA_CLI" model [VALUE] [--effort E] --session ID
 "$MEXERICA_CLI" stop --session ID
+"$MEXERICA_CLI" compact --session ID                  # compact the AI's memory; the messages stay
+"$MEXERICA_CLI" compact --session ID --new-session    # ... or, with no way to compact it, start a new AI session
 "$MEXERICA_CLI" vault enroll [--name N]               # add this device to your end-to-end encrypted vault
 "$MEXERICA_CLI" vault devices | approve ID | remove-device ID
 echo -n "..." | "$MEXERICA_CLI" vault set NAME        # save an item; the value comes from stdin
@@ -274,6 +276,7 @@ In the composer:
 | `ctrl+\`               | agents: switch to another agent                                               |
 | `y` / `n`              | answer a command waiting for approval                                         |
 | `/model`               | model and reasoning effort                                                    |
+| `/compact`             | compact the AI's memory of this agent; the messages stay                      |
 | `/full-access`         | approve actions automatically or ask first; new agents start in the last pick |
 | `/agents`              | the runtimes this team runs on: choose one, `l` to sign one in                |
 | `/team`                | switch team                                                                   |

@@ -125,7 +125,9 @@ export function CatalogServiceDetail({ grid }: { grid: CatalogGridState }) {
       {...(detail.native && {
         addLabel: t('Connect with {name}', { name: t('Mexerica Plugins') }),
       })}
-      onAdd={() => grid.connect(detail.slug, detail.key ? 'personal_key' : 'composio_managed')}
+      onAdd={(bots) =>
+        grid.connect(detail.slug, detail.key ? 'personal_key' : 'composio_managed', bots)
+      }
     />
   )
 }

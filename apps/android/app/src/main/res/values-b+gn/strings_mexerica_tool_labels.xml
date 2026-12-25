@@ -31,4 +31,15 @@
     <string name="mexerica_tool_linear_link_pr">Embojoaju peteĩ pull request Linear-pe</string>
     <string name="mexerica_tool_linear_relate_issues">Embojoaju umi mba’e’oka Linear</string>
     <string name="mexerica_tool_linear_link_conversation">Embojoaju mba’e’oka Linear ñemongeta ndive</string>
+    <string name="mexerica_tool_todoist_projects">Ehecha umi proyecto Todoist-pe</string>
+    <string name="mexerica_tool_todoist_sections">Ehecha umi sección Todoist-pe</string>
+    <string name="mexerica_tool_todoist_tasks">Emoñe’ẽ umi tembiaporã Todoist-pe</string>
+    <string name="mexerica_tool_todoist_task">Emoñe’ẽ peteĩ tembiaporã Todoist-pe</string>
+    <string name="mexerica_tool_todoist_completed">Ehecha umi tembiaporã oñemohu’ãva Todoist-pe</string>
+    <string name="mexerica_tool_todoist_create_task">Emoheñói peteĩ tembiaporã Todoist-pe</string>
+    <string name="mexerica_tool_todoist_edit_task">Emoambue peteĩ tembiaporã Todoist-pe</string>
+    <string name="mexerica_tool_todoist_complete_task">Emohu’ã peteĩ tembiaporã Todoist-pe</string>
+    <string name="mexerica_tool_todoist_reopen_task">Eipe’a jey peteĩ tembiaporã Todoist-pe</string>
+    <string name="mexerica_tool_todoist_move_task">Emova peteĩ tembiaporã Todoist-pe</string>
+    <string name="mexerica_tool_todoist_delete_task">Embogue peteĩ tembiaporã Todoist-pe</string>
 </resources>

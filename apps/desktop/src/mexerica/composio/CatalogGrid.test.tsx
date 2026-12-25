@@ -5,6 +5,7 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import type { IntegrationPlatformRow } from '../../views/cloud/team-home-bind'
 import type { CatalogCapabilities, CatalogConnection, CatalogPage } from './contract'
 
 const calls: { name: string; args: unknown[] }[] = []
@@ -12,6 +13,7 @@ let role: string | undefined = 'MEMBER'
 let caps: CatalogCapabilities = { catalog: true, connections: true }
 let showSetup: boolean | undefined
 let filter = ''
+let rows: IntegrationPlatformRow[] = []
 
 const page: CatalogPage = {
   items: [
@@ -100,6 +102,7 @@ const known: Record<string, unknown> = {
   onOfficialMcpDeepLink: () => () => {},
   onGoogleCalendarDeepLink: () => () => {},
   onGoogleCalendarAgentDeepLink: () => () => {},
+  onTodoistDeepLink: () => () => {},
 }
 const windowApi = new Proxy(known, {
   get: (target, key: string) => target[key] ?? (async () => null),
@@ -117,7 +120,7 @@ function Grid() {
     teamId: 'team',
     filter,
     catalog: AVAILABLE_CATALOG,
-    rows: [],
+    rows,
     showSetup,
   })
   const sentry = AVAILABLE_CATALOG.flatMap(({ items }) => items).find(({ key }) => key === 'sentry')
@@ -380,6 +383,75 @@ test('with the setup key off, a read-only connector the server turned on still s
   assert.ok(!text.includes('Need setup by an administrator'))
   assert.ok(!text.includes('Context7'))
   assert.ok(!text.includes('Setup guide'))
+  await view.unmount()
+})
+
+test('Mintlify shows for everyone where the server announces it, and opens its guide', async () => {
+  caps = { catalog: true, connections: true, mcpQueryProfiles: ['mintlify_search'] }
+  role = 'MEMBER'
+  const view = await render()
+  const card = ({ container }: typeof view) =>
+    container.querySelector('[data-category="research"]')?.textContent ?? ''
+
+  assert.ok(card(view).includes('Mintlify'))
+  assert.ok(!card(view).includes('Connected'))
+  await view.click('Mintlify')
+  const page = view.container.textContent ?? ''
+
+  assert.equal(
+    view.container.querySelector('code')?.textContent,
+    'https://www.mintlify.com/docs/mcp',
+  )
+  assert.ok(page.includes('The search text goes to Mintlify.'))
+  assert.equal(calls.filter(({ name }) => name === 'start').length, 0, 'no sign-in starts')
+  await view.unmount()
+
+  const added = (
+    principal: string,
+    mintlifySearch?: IntegrationPlatformRow['mintlifySearch'],
+  ): IntegrationPlatformRow => ({
+    key: 'mcp:1',
+    provider: 'mcp',
+    account: 'Docs',
+    principal,
+    mintlifySearch,
+    status: 'MCP server',
+    onAction: () => {},
+  })
+
+  for (const [address, state] of [
+    ['https://mintlify.mintlify.app/docs/mcp', 'ready'],
+    ['https://docs.example.org/mcp', undefined],
+  ] as const) {
+    rows = [added(address, state)]
+    const again = await render()
+
+    assert.equal(card(again).includes('Connected'), state === 'ready', address)
+    await again.unmount()
+  }
+  rows = [added('https://www.mintlify.com/docs/mcp', 'header')]
+  const refused = await render()
+
+  assert.ok(!card(refused).includes('Connected'), 'a header keeps Bots out')
+  await refused.click('Mintlify')
+  assert.ok(refused.container.textContent?.includes('This address was added with a header'))
+  await refused.unmount()
+  rows = [added('https://www.mintlify.com/docs/mcp', 'ready')]
+  const ready = await render()
+
+  await ready.click('Mintlify')
+  assert.equal(ready.container.querySelector('code'), null, 'nothing left to paste')
+  assert.ok(ready.container.textContent?.includes('grant read access in Bot details'))
+  await ready.unmount()
+  rows = []
+})
+
+test('Mintlify stays hidden on a server that does not announce it', async () => {
+  caps = { catalog: true, connections: true, mcpQueryProfiles: ['context7'] }
+  role = 'ADMINISTRATOR'
+  const view = await render()
+
+  assert.ok(!(view.container.textContent ?? '').includes('Mintlify'))
   await view.unmount()
 })
 
@@ -914,4 +986,52 @@ test('the end of the list offers a connector of one’s own, once', async () => 
   })
   assert.deepEqual(added, ['mcp'])
   await act(() => root.unmount())
+})
+
+test('with our own Todoist on the server, its card replaces the one from Mexerica Plugins', async () => {
+  caps = { catalog: true, connections: true, mcpQueryProfiles: ['context7'] }
+  role = 'MEMBER'
+  page.items.push({
+    slug: 'todoist',
+    name: 'Todoist',
+    description: 'Todoist is a to-do app.',
+    logoUrl: null,
+    authState: 'composio_managed',
+  })
+  known.mexericaTodoistList = async () => ({
+    available: true,
+    bots: null,
+    sync: { available: true, account: null, lists: [], link: null },
+  })
+  const cards = (container: { querySelectorAll: (selector: string) => ArrayLike<unknown> }) =>
+    Array.from(
+      container.querySelectorAll('[aria-label="Open Todoist"]') as ArrayLike<Element>,
+      (card) => card.textContent,
+    )
+  const view = await render()
+
+  assert.deepEqual(cards(view.container), ['TodoistMexerica Native'])
+  await view.unmount()
+
+  // An account connected only through Mexerica Plugins counts on our card, which the search offers.
+  connections.push({ ...connection('t1', 'Ana'), toolkit: 'todoist', serviceName: 'Todoist' })
+  const plugin = await render()
+  const card = plugin.container.querySelector('[data-category="project-management"]')
+
+  assert.ok(card?.textContent?.includes('Connected'), card?.textContent ?? 'no card')
+  await plugin.changeFilter('todoist')
+  await waitForSearch()
+  const suggested = [...plugin.container.querySelectorAll('[data-suggestion]')]
+
+  assert.equal(suggested.filter((each) => each.textContent === 'Todoist').length, 1)
+  assert.equal(suggested[0]?.getAttribute('data-suggestion'), 'mexerica-todoist')
+  await plugin.changeFilter('')
+  await plugin.unmount()
+  connections.pop()
+  delete known.mexericaTodoistList
+  const older = await render()
+
+  assert.deepEqual(cards(older.container), ['TodoistMexerica Plugins'], 'an older server')
+  await older.unmount()
+  page.items.pop()
 })

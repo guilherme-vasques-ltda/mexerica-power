@@ -80,14 +80,20 @@ test('the capability is absent by default and appears only with the flag and wor
         })
       ).json()
 
-    expect(await read({})).toEqual({ composioCatalog: true, composioConnections: true })
+    expect(await read({})).toEqual({
+      composioCatalog: true,
+      composioConnections: true,
+      composioBotAccess: 1,
+    })
     expect(await read({ mexericaComposioGenericKeys: false })).toEqual({
       composioCatalog: true,
       composioConnections: true,
+      composioBotAccess: 1,
     })
     expect(await read({ mexericaComposioGenericKeys: true })).toEqual({
       composioCatalog: true,
       composioConnections: true,
+      composioBotAccess: 1,
       composioGenericKeys: true,
     })
     expect(

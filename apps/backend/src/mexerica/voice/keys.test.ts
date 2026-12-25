@@ -114,6 +114,21 @@ test('a provider that cannot be reached answers with a category only', async () 
   expect(failed.text).not.toContain(KEY)
 })
 
+test('what else runs on a key is told before the key goes', async () => {
+  const { deps, send } = harness()
+  const told: string[] = []
+
+  deps.beforeKeyRemoval = (userId, provider) => {
+    if (deps.keys.has(`${userId}:${provider}`)) told.push(provider)
+
+    return Promise.resolve()
+  }
+  await send('PUT', '/keys/google', { key: KEY })
+  expect((await send('DELETE', '/keys/google')).status).toBe(204)
+  expect(told).toEqual(['google'])
+  expect(deps.keys.size).toBe(0)
+})
+
 test('a malformed key or an unknown provider is refused before any provider call', async () => {
   const { calls, send } = harness()
 

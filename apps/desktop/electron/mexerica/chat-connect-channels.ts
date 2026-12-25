@@ -9,6 +9,7 @@ import { boxAccountChannels } from './box-accounts'
 import { calendlyChannels } from './calendly'
 import { connectCatalogInWindow } from './catalog-in-window'
 import { chatSettingsChannels } from './chat-settings'
+import { botAccessChannels } from './bot-access'
 import { catalogProjectChannels, startCatalogConnection } from './composio-connections'
 import { teamConnectionChannels } from './composio-team'
 import { answerChatConnect } from './connection-policies'
@@ -19,9 +20,12 @@ import { linearChannels } from './linear'
 import { startOfficialMcp } from './official-mcp'
 import { officialMcpChannels } from './official-mcp-channels'
 import { ottoChannels } from './otto'
+import { startTodoist, todoistChannels } from './todoist'
 
 import type { PrivateMedia } from '../../shared/mexerica/official-mcp'
+import type { TodoistPurpose } from '../../shared/mexerica/todoist'
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
+import type { BotAccessChoice } from '../../shared/mexerica/bot-access'
 import type { ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 import type { OfficialMcpSignInTarget } from './official-mcp'
 import type { IpcMainInvokeEvent } from 'electron'
@@ -63,6 +67,9 @@ export const chatConnectChannels = {
   ...boxAccountChannels,
   ...calendlyChannels,
   ...linearChannels,
+  ...todoistChannels,
+  'mexerica:todoistStart': (_e: unknown, teamId: string, purpose: TodoistPurpose) =>
+    startTodoist(teamId, purpose).then(openExternal),
   'mexerica:googleCalendarStart': (_e: unknown, teamId: string) =>
     startGoogleCalendar(teamId).then(openExternal),
   'mexerica:googleCalendarAgentStart': (_e: unknown, teamId: string, accountId: string) =>
@@ -95,7 +102,12 @@ export const chatConnectChannels = {
     teamId: string,
     toolkit: string,
     again?: string,
-  ) => startCatalogConnection(teamId, toolkit, again, 'key').then(openExternal),
+    bots?: BotAccessChoice,
+  ) =>
+    startCatalogConnection(teamId, toolkit, again, 'key', undefined, undefined, bots).then(
+      openExternal,
+    ),
+  ...botAccessChannels,
   'atlas:chatConnectAnswer': (_e: unknown, teamId: string, answer: ChatConnectAnswer) =>
     answerChatConnect(teamId, answer),
   'mexerica:probeConnector': (_e: unknown, args: ConnectorProbe) => {
