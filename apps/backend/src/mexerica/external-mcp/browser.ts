@@ -12,6 +12,7 @@ import { issueSession } from '@/lib/identity/start-session'
 import { logEvent } from '@/lib/observability'
 import { clientIp, signInSource } from '@/lib/request-origin'
 
+import { askerOf } from './asker'
 import { choicesOf } from './bots'
 import { connectionViews } from './connections'
 import { DURATIONS, MANAGE_PATH, MAX_BOTS } from './contract'
@@ -26,14 +27,7 @@ import {
   pageLanguage,
   signInPage,
 } from './pages'
-import {
-  closeRequest,
-  endConnection,
-  findExternalClient,
-  findRequest,
-  issueCode,
-  takeBackCode,
-} from './store'
+import { closeRequest, endConnection, issueCode, takeBackCode } from './store'
 
 import type { Duration, ExternalMcpDeps } from './contract'
 import type { Asker, SignInStep } from './pages'
@@ -75,13 +69,6 @@ async function offeredProviders() {
   )
 
   return offered.flat()
-}
-
-async function askerOf(handle: string): Promise<Asker | null> {
-  const request = handle ? await findRequest(handle) : null
-  const client = request && (await findExternalClient(request.clientId))
-
-  return client ? { handle, name: client.name, redirectUri: request.redirectUri } : null
 }
 
 const fields = async (c: Context) => {

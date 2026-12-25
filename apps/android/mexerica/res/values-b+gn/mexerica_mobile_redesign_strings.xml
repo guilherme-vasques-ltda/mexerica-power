@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_home_my_agents">Che Agente-kuéra</string>
     <string name="mexerica_nav_agents">Agente-kuéra</string>
-    <string name="mexerica_nav_accounts">Kuénta-kuéra</string>
     <string name="mexerica_drawer_accounts">Che kuénta-kuéra</string>
     <string name="mexerica_drawer_shortcuts">Tape mbyky</string>
     <string name="mexerica_drawer_calendar">Arapapaha</string>

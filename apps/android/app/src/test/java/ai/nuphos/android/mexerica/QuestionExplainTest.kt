@@ -12,6 +12,13 @@ import ai.nuphos.android.session.OpenQuestions
 import ai.nuphos.android.ui.chat.AgentEventRow
 import ai.nuphos.android.ui.chats.BotQuestionCard
 import ai.nuphos.android.ui.theme.NuphosTheme
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -27,6 +34,20 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Taps twice on the same point of the button, as a quick second tap does, wherever the card moved to. It
+ * needs native graphics: without them text has no real height.
+ */
+internal fun ComposeContentTestRule.tapTwiceOn(tag: String, height: Float) {
+    val box = onNodeWithTag(tag).getUnclippedBoundsInRoot()
+    val point = with(density) { Offset((box.left + 24.dp).toPx(), (box.top + (box.bottom - box.top) * height).toPx()) }
+    repeat(2) {
+        onRoot().performTouchInput { click(point) }
+        waitForIdle()
+    }
+}
 
 /** "I don't understand" on a question card (MEP-1740): it asks for plainer words and never answers. */
 @RunWith(RobolectricTestRunner::class)
@@ -86,6 +107,18 @@ class QuestionExplainTest {
         compose.onNodeWithTag("question-explanation").assertDoesNotExist()
         compose.onNodeWithTag("question-explain").assertIsDisplayed()
     }
+
+    private fun aSecondTapAnswersNothing(height: Float) {
+        val source = Source(QuestionExplanation("available"))
+        show(source)
+        compose.tapTwiceOn("question-explain", height)
+        assertEquals(listOf("s/q"), source.asked)
+        assertEquals(emptyList<String>(), source.decided)
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun aSecondTapOnTheTopAnswersNothing() = aSecondTapAnswersNothing(0.1f)
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun aSecondTapOnTheMiddleAnswersNothing() = aSecondTapAnswersNothing(0.5f)
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun aSecondTapOnTheBottomAnswersNothing() = aSecondTapAnswersNothing(0.95f)
 
     @Test fun aServerWithoutItShowsNoButton() {
         show(Source(null))

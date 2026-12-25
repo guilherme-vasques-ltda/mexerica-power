@@ -58,6 +58,15 @@ export async function setupAgentIndexes(): Promise<void> {
     // Channel mentions are keyed by person (`mentions.<userId>`).
     await c.createIndex({ 'mentions.$**': 1 }, { background: true })
     await c.createIndex({ sessionId: 1 }, { unique: true, background: true })
+    // Mexerica (MEP-1574): the few reserved Bots of a team, found without reading its conversations.
+    await c.createIndex(
+      { teamId: 1, reservedFromBots: 1 },
+      { background: true, partialFilterExpression: { reservedFromBots: true } },
+    )
+    await c.createIndex(
+      { teamId: 1, reservedMemberId: 1 },
+      { background: true, partialFilterExpression: { reservedMemberId: { $exists: true } } },
+    )
     await c.createIndex({ teamId: 1, userId: 1, parentSessionId: 1, lastActiveAt: -1, _id: -1 })
     await c.createIndex(
       { teamId: 1, userId: 1, botTopicOf: 1, createdAt: 1, _id: 1 },

@@ -2,7 +2,6 @@
 <resources>
     <string name="home_toolbar_runtimes">Computadores e IA</string>
     <string name="home_toolbar_switch_team">Trocar de equipa</string>
-    <string name="home_toolbar_choose_team">Escolher equipa</string>
     <string name="home_toolbar_create">Criar</string>
     <string name="home_toolbar_new_bot">Novo Bot</string>
     <string name="home_toolbar_new_task">Novo trabalho</string>

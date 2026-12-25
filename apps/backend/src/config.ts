@@ -28,6 +28,7 @@ import {
   mexericaProjectDeliverablesEnabled,
 } from './config/mexerica-deliverables'
 import { mexericaExternalMcpConfig } from './config/mexerica-external-mcp'
+import { mexericaConnectorUsageConfig } from './config/mexerica-connector-usage'
 import { mexericaMcpCallAuditConfig } from './config/mexerica-mcp-call-audit'
 import { mexericaRewindEnabled } from './config/mexerica-rewind'
 import { mexericaTurnUndoEnabled } from './config/mexerica-turn-undo'
@@ -63,6 +64,7 @@ import { mexericaPersonalTasksConfig } from './config/mexerica-personal-tasks'
 import { mexericaPersonalNotesConfig } from './config/mexerica-personal-notes'
 import { mexericaPersonalPeopleConfig } from './config/mexerica-personal-people'
 import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
+import { mexericaReservedBotsConfig } from './config/mexerica-reserved-bots'
 import { mexericaSharedTasksConfig } from './config/mexerica-shared-tasks'
 import { mexericaOfficialMcpConfig } from './config/mexerica-official-mcp'
 import { mexericaGoogleCalendarConfig } from './config/mexerica-google-calendar'
@@ -158,6 +160,7 @@ export const config = {
   mexericaWorkflowRepairs: mexericaWorkflowRepairsEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),
+  mexericaConnectorUsage: mexericaConnectorUsageConfig(),
   mexericaExternalMcp: mexericaExternalMcpConfig(),
   mexericaTurnUndo: mexericaTurnUndoEnabled(),
   mexericaTurnPause: mexericaTurnPauseConfig(),
@@ -173,6 +176,7 @@ export const config = {
   mexericaPersonalPeople: mexericaPersonalPeopleConfig(),
   mexericaPublicBots: mexericaPublicBotsConfig(),
   mexericaPrivateRooms: mexericaPrivateRoomsConfig(),
+  mexericaReservedBots: mexericaReservedBotsConfig(),
   mexericaSharedTasks: mexericaSharedTasksConfig(),
   mexericaOfficialMcp: mexericaOfficialMcpConfig(),
   mexericaGoogleCalendar: mexericaGoogleCalendarConfig(),

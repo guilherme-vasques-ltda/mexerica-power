@@ -6,6 +6,7 @@ import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import { hashToken } from '@/lib/oauth/tokens'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { health } from '@/routes/health'
 
 import { createComposioCatalog } from './composio-catalog'
@@ -15,6 +16,8 @@ import { createComposioCatalogRoutes } from './composio-catalog-routes'
 import { memoryCatalogStore } from './composio-catalog-store-testing'
 
 import type { db } from '@/lib/db'
+
+useReservedBoundary(noReservedBots)
 
 const base = '/composio-catalog'
 const bearer = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } })

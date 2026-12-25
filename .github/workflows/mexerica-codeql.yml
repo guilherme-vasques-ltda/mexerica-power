@@ -2,6 +2,12 @@ name: Mexerica CodeQL
 
 # Static security analysis for JavaScript and TypeScript in Mexerica Power.
 # Kept separate from upstream workflows so upstream syncs never touch it.
+#
+# Two machines, each with half of the code: the Desktop, and everything else. packages/
+# is in both, because the Desktop bundles it. The two apps only meet over HTTP, which
+# CodeQL does not follow, so no finding needs both halves at once. Test files, 40% of the
+# source, are left out: they never ship. "The rest" keeps the category the single
+# analysis had, so its alerts keep their history.
 
 on:
   push:
@@ -20,7 +26,7 @@ permissions: {}
 
 jobs:
   analyze:
-    name: CodeQL (${{ matrix.language }})
+    name: CodeQL (${{ matrix.part }})
     if: github.repository == 'guilherme-vasques-ltda/mexerica-power'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -32,8 +38,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - language: javascript-typescript
-            build-mode: none
+          - part: the rest
+            category: /language:javascript-typescript
+            config: |
+              paths-ignore:
+                - apps/desktop/**
+                - apps/backend/fixtures/**
+                - '**/*.test.*'
+          - part: Desktop
+            category: /language:javascript-typescript/desktop
+            config: |
+              paths:
+                - apps/desktop
+                - packages
+              paths-ignore:
+                - '**/*.test.*'
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,12 +61,10 @@ jobs:
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.build-mode }}
-          config: |
-            paths-ignore:
-              - apps/backend/fixtures/**
+          languages: javascript-typescript
+          build-mode: none
+          config: ${{ matrix.config }}
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          category: '/language:${{ matrix.language }}'
+          category: ${{ matrix.category }}

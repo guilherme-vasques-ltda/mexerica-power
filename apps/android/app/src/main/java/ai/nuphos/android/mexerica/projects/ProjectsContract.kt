@@ -138,7 +138,8 @@ object ProjectsContract {
             when {
                 row.isProject || underTask -> row
                 row.mexericaProjectId != null && row.mexericaProjectId in known -> row.copy(parentSessionId = ROW_PREFIX + row.mexericaProjectId)
-                row.parentSessionId == null -> row.copy(parentSessionId = ConversationNesting.NO_PROJECT)
+                // A job a Bot started names its Bot, which this list does not hold.
+                row.parentSessionId == null || !folderGroup(row.parentSessionId) -> row.copy(parentSessionId = ConversationNesting.NO_PROJECT)
                 else -> row
             }
         }

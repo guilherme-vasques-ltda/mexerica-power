@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { encryptWebhookSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { getTeamMembership } from '@/lib/identity'
 import { parseObjectId } from '@/lib/objectid'
 import { teamWebhooks, webhookDeliveries } from '@/lib/webhooks/store'
@@ -139,7 +140,10 @@ export function registerMexericaWebhookRoutes(
       throw new AppError(400, 'validation_error', 'Invalid limit parameter.')
     }
     const rows = await webhookDeliveries()
-      .find({ webhookId: hook._id, teamId }, { projection: { body: 0 } })
+      .find(
+        { webhookId: hook._id, teamId, ...withoutHiddenSessions() },
+        { projection: { body: 0 } },
+      )
       .sort({ createdAt: -1 })
       .limit(limitResult.data)
       .toArray()
@@ -153,7 +157,13 @@ export function registerMexericaWebhookRoutes(
     const deliveryId = c.req.param('deliveryId')
     const now = new Date()
     const updated = await webhookDeliveries().findOneAndUpdate(
-      { _id: deliveryId, webhookId: hook._id, teamId, state: 'failed' },
+      {
+        _id: deliveryId,
+        webhookId: hook._id,
+        teamId,
+        state: 'failed',
+        ...withoutHiddenSessions(),
+      },
       {
         $set: { state: 'pending', attempts: 0, nextAttemptAt: now, retryWindowStartAt: now },
         $unset: { lastError: '' as const, deliveredAt: '' as const, lastStatus: '' as const },
@@ -166,6 +176,7 @@ export function registerMexericaWebhookRoutes(
         _id: deliveryId,
         webhookId: hook._id,
         teamId,
+        ...withoutHiddenSessions(),
       })
 
       if (!existing) throw new AppError(404, 'delivery_not_found', 'Delivery not found.')

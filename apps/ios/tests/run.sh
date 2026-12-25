@@ -3,7 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 test_dir=$(mktemp -d)
-trap 'rm -rf "$test_dir"' EXIT
+source tests/support/suites.sh
+trap 'status=$?; finish_suites "$status" || status=1; rm -rf "$test_dir"; exit "$status"' EXIT
 swiftc -parse-as-library nuphos-ios/Mexerica/About/*.swift tests/MexericaAboutTests.swift -o "$test_dir/mexerica-about-tests"
 "$test_dir/mexerica-about-tests"
 # Suites that build against the app alone run in the nuphos-iosTests target (xcodebuild test).
@@ -64,9 +65,13 @@ swiftc -parse-as-library nuphos-ios/Mexerica/Voice/LiveCallPlaces.swift tests/Li
 swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BergaDriveModel.swift tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift \
   tests/BergaDriveModelTests.swift -o "$test_dir/berga-drive-model-tests"
 "$test_dir/berga-drive-model-tests"
-# What the car shows: Berga first, the Bots within the car's limit, five voice states and the words of a failed call (MEP-1178).
-swiftc -parse-as-library nuphos-ios/Mexerica/CarPlay/CarPlayModel.swift tests/support/LinuxLocalized.swift tests/CarPlayModelTests.swift -o "$test_dir/carplay-model-tests"
+# What the car shows: Berga first, the Bots within the car's limit, what waits and works, when a yes counts, five voice states and the words of a failed call (MEP-1178).
+swiftc -parse-as-library nuphos-ios/Mexerica/CarPlay/CarPlayModel.swift nuphos-ios/Mexerica/CarPlay/CarPlayBoard.swift \
+  tests/support/LinuxLocalized.swift tests/CarPlayModelTests.swift -o "$test_dir/carplay-model-tests"
 "$test_dir/carplay-model-tests" Shared/Localizable.xcstrings
+# The saved places: twenty at most, what counts as an arrival, and what a moved pin forgets.
+swiftc -parse-as-library nuphos-ios/Mexerica/Places/PlaceBook.swift tests/PlaceBookTests.swift -o "$test_dir/place-book-tests"
+"$test_dir/place-book-tests"
 swiftc -parse-as-library -default-isolation MainActor -D LIVE_CALL_DIAGNOSTICS_TEST \
   nuphos-ios/Mexerica/Voice/LiveCallDiagnostics.swift tests/LiveCallDiagnosticsTests.swift -o "$test_dir/live-call-diagnostics-tests"
 "$test_dir/live-call-diagnostics-tests"
@@ -127,6 +132,10 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift \
   nuphos-ios/Mexerica/BotInterview/BotInterview.swift tests/BotInterviewTests.swift -o "$test_dir/bot-interview-tests"
 "$test_dir/bot-interview-tests"
+# What was done without asking and its undo, with and without the server that keeps it (MEP-1707).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/ActAlone/ActAlone.swift \
+  nuphos-ios/Mexerica/ActAlone/ActAloneModel.swift tests/ActAloneTests.swift -o "$test_dir/act-alone-tests"
+"$test_dir/act-alone-tests"
 # Berga on the Bots list: the count, the routes and the answers, with and without the server's Berga (MEP-657).
 swiftc -parse-as-library nuphos-ios/Mexerica/Berga/MexericaBerga.swift tests/MexericaBergaTests.swift -o "$test_dir/mexerica-berga-tests"
 "$test_dir/mexerica-berga-tests"
@@ -280,6 +289,7 @@ chat_sources=(
   nuphos-ios/Services/NuphosAPIBase.swift \
   nuphos-ios/Views/OnboardingLanguage.swift \
   nuphos-ios/Services/Chat/ToolRuns.swift \
+  nuphos-ios/Mexerica/ActAlone/ActAlone.swift nuphos-ios/Mexerica/ActAlone/ActedPart.swift \
   nuphos-ios/Mexerica/ChatUI/UICatalog.swift nuphos-ios/Mexerica/ChatUI/UIBlock.swift nuphos-ios/Mexerica/ChatUI/ReplyCards.swift \
   Shared/SessionLink.swift \
   nuphos-ios/Models/Channel.swift \

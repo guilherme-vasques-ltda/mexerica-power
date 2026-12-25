@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_home_tab_search">Recherche</string>
+    <string name="mexerica_home_tab_search">Rechercher</string>
     <string name="mexerica_home_tabs">Onglets principaux</string>
     <string name="mexerica_home_new_section">Nouvelle session</string>
     <string name="mexerica_home_no_section">Mes Bots</string>

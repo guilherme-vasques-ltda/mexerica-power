@@ -13,6 +13,7 @@ import {
   teamMemories,
 } from '../memory-native/store'
 import { availableTo, playbookScope } from '../memory-native/store/availability'
+import { notHidden } from '../memory-native/store/reads'
 
 import { attributionEvents, attributionScores } from './attribution-db'
 import { retentionScorePipeline } from './attribution-pipeline'
@@ -149,14 +150,16 @@ export async function countAutoLearnedMemoriesSince(
   teamId: string | null | undefined,
   since: Date,
 ): Promise<number> {
-  return agentMemories().countDocuments({
-    source: 'auto_ingest',
-    createdAt: { $gte: since },
-    ...memoryRecordAccessFilter(userId, teamId),
-    restrictedToSessionId: { $exists: false },
-    $and: [await availableTo(userId, teamId)],
-    ...LIVE_RECORD_FILTER,
-  })
+  return agentMemories().countDocuments(
+    notHidden({
+      source: 'auto_ingest',
+      createdAt: { $gte: since },
+      ...memoryRecordAccessFilter(userId, teamId),
+      restrictedToSessionId: { $exists: false },
+      $and: [await availableTo(userId, teamId)],
+      ...LIVE_RECORD_FILTER,
+    }),
+  )
 }
 
 /** Ownership check for caller-supplied score ids (already ObjectId-validated
@@ -173,13 +176,13 @@ export async function filterOwnedMemoryIds(
   const objIds = memoryIds.map((s) => new ObjectId(s))
   const ownRecordsQuery = agentMemories()
     .find(
-      {
+      notHidden({
         _id: { $in: objIds },
         ...memoryRecordAccessFilter(userId, teamId),
         ...LIVE_RECORD_FILTER,
         restrictedToSessionId: { $exists: false },
         $and: [await availableTo(userId, teamId)],
-      },
+      }),
       { projection: { _id: 1 } },
     )
     .toArray()

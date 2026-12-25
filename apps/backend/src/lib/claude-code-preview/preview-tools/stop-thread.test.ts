@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 
 import {
@@ -21,6 +22,7 @@ const owners: Record<string, string> = { [SOURCE]: 'owner', [MINE]: 'owner', [TH
 let cancelled: string[] = []
 
 useIdentity({ getTeamMembership: async () => ({ role: 'ADMIN' }) })
+useReservedBoundary(noReservedBots)
 useAgentDb({
   getConversationBySessionId: async (id) =>
     owners[id]

@@ -432,6 +432,7 @@ fun ChannelScreen(
     ) { padding ->
         // The keyboard inset replaces, rather than adds to, the bar inset the scaffold already applied.
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
+        liveCallBot?.let { key(it) { ai.nuphos.android.mexerica.voice.LiveCallHost(it) } }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 !session.loaded -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = LocalMuted.current)
@@ -507,7 +508,6 @@ fun ChannelScreen(
         }
         }
     }
-    liveCallBot?.let { key(it) { ai.nuphos.android.mexerica.voice.LiveCallHost(it) } }
     val entity = shownEntity
     if (entity != null && auth.token != null) {
         val bot = entity.sessionId
@@ -1432,11 +1432,9 @@ internal fun workSeconds(since: Instant, now: Instant): Int =
 
 /** Three dots that brighten in a wave. With system animations off, the transition holds them still. */
 @Composable
-internal fun TypingDots(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 7.dp) {
+internal fun TypingDots(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 7.dp, color: androidx.compose.ui.graphics.Color = LocalMuted.current) {
     val wave = rememberInfiniteTransition(label = "typing").animateFloat(0f, 1f,
         infiniteRepeatable(tween(durationMillis = 1_200, easing = LinearEasing)), label = "wave")
-    // 7 apart by 5, in the muted color, as iOS (ChannelView.swift:869-889).
-    val color = LocalMuted.current
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(size * 5 / 7)) {
         repeat(3) { index ->
             // Read while drawing, so the wave never recomposes the row.

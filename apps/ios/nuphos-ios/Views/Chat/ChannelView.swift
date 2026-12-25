@@ -255,6 +255,9 @@ struct ChannelView: View {
         // compact, they come up as a sheet.
         HStack(spacing: 0) {
             transcript
+                #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+                .mexericaLiveCallStrip(liveCallBot)
+                #endif
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Theme.chatCanvas)
             if sizeClass == .regular, let shownBot {
@@ -288,6 +291,9 @@ struct ChannelView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) { header }
                     .sharedBackgroundHidden()
+                if let row = store.channels.first(where: { $0.sessionId == channel.channelId }) {
+                    ToolbarItem(placement: .topBarTrailing) { pinButton(row) }
+                }
                 if (channel.botId != nil && canOpenTask) || desktopBot != nil {
                     ToolbarItem(placement: .topBarTrailing) { more }
                 }
@@ -538,6 +544,16 @@ struct ChannelView: View {
             .environment(\.mexericaLiveCall, liveCallControl.entry { liveCallBot })
             #endif
         }
+    }
+
+    /// The same pin as in the list: it puts the chat among the squares over it.
+    private func pinButton(_ row: AgentConversation) -> some View {
+        let pinned = store.isPinned(row)
+        return Button { Task { await store.setPinned(!pinned, row) } } label: {
+            LucideIcon("pin").foregroundStyle(pinned ? Theme.link : Theme.heading)
+        }
+        .accessibilityLabel(pinned ? "Unpin" : "Pin")
+        .accessibilityIdentifier("chat.pin")
     }
 
     /// Mexerica (MEP-1770): what else waits for the person comes before suggested replies.
@@ -1078,6 +1094,7 @@ private struct TypingRow: View {
 /// clock, so a row drawn again picks the wave up where it is.
 struct TypingDots: View {
     var size: CGFloat = 7
+    var color = Theme.muted
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -1088,7 +1105,7 @@ struct TypingDots: View {
                     // 0 to 1 and back, each dot a sixth of the 1.2 s cycle after the last.
                     let level = reduceMotion ? 0.5 : max(0, sin(2 * .pi * (time / 1.2 - Double(index) / 6)))
                     Circle()
-                        .fill(Theme.muted)
+                        .fill(color)
                         .frame(width: size, height: size)
                         .opacity(0.35 + 0.65 * level)
                         .scaleEffect(0.85 + 0.15 * level)

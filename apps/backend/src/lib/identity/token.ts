@@ -13,6 +13,8 @@ type NuphosRunClaims = {
   exp: number
   from: 'nuphos'
   scope: 'all'
+  /** Mexerica (MEP-1574): the conversation this run was minted for. Absent on a token minted before it was kept. */
+  sid?: string
 }
 
 /**
@@ -21,7 +23,11 @@ type NuphosRunClaims = {
  */
 export const MAX_RUN_TOKEN_TTL_SEC = 24 * 60 * 60
 
-export function signNuphosToken(userId: ObjectId | string, ttlSec: number): string {
+export function signNuphosToken(
+  userId: ObjectId | string,
+  ttlSec: number,
+  sessionId?: string,
+): string {
   const secret = requireJwtSecret()
   const sub = typeof userId === 'string' ? userId : userId.toHexString()
 
@@ -39,6 +45,7 @@ export function signNuphosToken(userId: ObjectId | string, ttlSec: number): stri
     exp: now + ttlSec,
     from: 'nuphos',
     scope: 'all',
+    ...(sessionId ? { sid: sessionId } : {}),
   }
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' }), 'utf8').toString(
     'base64url',

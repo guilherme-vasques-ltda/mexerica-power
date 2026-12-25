@@ -1,8 +1,10 @@
 import { CloudLogo } from '../../components/CloudLogo'
 import { t } from '../../i18n'
 import { PersonalConnectors } from '../../views/cloud/personal-connectors'
+import { usePersonalCredentials } from '../../views/cloud/use-personal-credentials'
 import { nameOf } from '../../views/settings/personalCredentials'
 
+import { googleSource } from './card-source'
 import { CATALOG_GRID, accountsLines } from './catalog-card'
 import { googleSlugOf } from './catalog-dedupe'
 import { CatalogReturn } from './CatalogConnections'
@@ -64,6 +66,7 @@ function GoogleRow({
   onOpenAccount: (provider: PersonalConnector['provider']) => void
 }) {
   const name = nameOf(item.provider)
+  const { googleClient } = usePersonalCredentials(grid.teamId)
 
   return (
     <ServiceRow
@@ -71,6 +74,7 @@ function GoogleRow({
       name={name}
       text={item.summary}
       logo={<CloudLogo provider={item.provider} size={20} />}
+      source={route.direct.length > 0 ? googleSource(googleClient) : 'plugins'}
       accounts={[
         ...route.direct.map(({ login, available }) => ({
           label: login,

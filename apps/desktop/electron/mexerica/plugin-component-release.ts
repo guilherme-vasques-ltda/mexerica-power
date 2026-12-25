@@ -40,7 +40,7 @@ export type ComponentState = {
 
 export type Fetch = (
   url: string,
-  init?: { signal?: AbortSignal; redirect?: 'error' },
+  init?: { signal?: AbortSignal; redirect?: 'error' | 'follow' },
 ) => Promise<{
   ok: boolean
   status: number
@@ -54,10 +54,20 @@ export type ComponentDeps = {
   timeoutMs?: number
   publicKey?: string
   base?: string
+  /** Followed only where the bytes are pinned by checksum, as a release host redirects. */
+  redirect?: 'follow'
 }
 
 export type ComponentErrorCode =
-  'not-installed' | 'unsigned' | 'invalid-feed' | 'older' | 'download' | 'checksum' | 'no-previous'
+  | 'not-installed'
+  | 'unsigned'
+  | 'invalid-feed'
+  | 'older'
+  | 'download'
+  | 'checksum'
+  | 'no-previous'
+  | 'unsupported'
+  | 'foreign'
 
 export class ComponentError extends Error {
   readonly code: ComponentErrorCode
@@ -113,7 +123,7 @@ export async function download(
   const fetchImpl: Fetch = deps.fetch ?? fetch
   const response = await fetchImpl(url, {
     signal: AbortSignal.timeout(deps.timeoutMs ?? 60_000),
-    redirect: 'error',
+    redirect: deps.redirect ?? 'error',
   }).catch(() => {
     throw new ComponentError('download', `could not download ${url}`)
   })

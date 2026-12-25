@@ -45,12 +45,14 @@ services:
   mongo:
     # O Podman quebra em espacos os argumentos do teste de saude em forma de
     # lista, e o script do mongosh chegava cortado. Em forma de shell o script
-    # vai inteiro. O conteudo do teste e o mesmo da receita.
+    # vai inteiro. O conteudo do teste e o mesmo da receita: depois que passa,
+    # a marca /tmp/primary dispensa o mongosh por ate 5 minutos, e a marca de
+    # antes de um reinicio do conteiner nao vale.
     healthcheck:
       test:
         - CMD-SHELL
         - >-
-          mongosh --quiet --eval "try { quit(rs.status().members.some((m) => m.stateStr === 'PRIMARY') ? 0 : 1) } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }); quit(1) }"
+          find /tmp/primary -newer /proc/1 -mmin -5 2>/dev/null | grep -q . || { mongosh --quiet --eval "try { quit(rs.status().members.some((m) => m.stateStr === 'PRIMARY') ? 0 : 1) } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }); quit(1) }" && touch /tmp/primary; }
     # Depois de um boot, quem religa os conteineres e o podman-restart.service
     # do usuario, e ele so religa os de politica "always".
     restart: always
@@ -288,6 +290,8 @@ services:
       MEXERICA_MCP_CALL_AUDIT: ${MEXERICA_MCP_CALL_AUDIT:-true}
       MEXERICA_MCP_CALL_AUDIT_RETENTION_DAYS: ${MEXERICA_MCP_CALL_AUDIT_RETENTION_DAYS:-7}
       MEXERICA_MCP_CALL_AUDIT_WRITES_PER_MINUTE: ${MEXERICA_MCP_CALL_AUDIT_WRITES_PER_MINUTE:-600}
+      MEXERICA_CONNECTOR_USAGE: ${MEXERICA_CONNECTOR_USAGE:-false}
+      MEXERICA_CONNECTOR_USAGE_RETENTION_DAYS: ${MEXERICA_CONNECTOR_USAGE_RETENTION_DAYS:-90}
       MEXERICA_EXTERNAL_MCP: ${MEXERICA_EXTERNAL_MCP:-false}
       MEXERICA_DELIVERABLE_COMMENTS: ${MEXERICA_DELIVERABLE_COMMENTS:-true}
       MEXERICA_SHARED_TASKS_PAIRS: ${MEXERICA_SHARED_TASKS_PAIRS:-}
@@ -382,6 +386,7 @@ services:
       MEXERICA_BERGA_FULL_ACCESS: ${MEXERICA_BERGA_FULL_ACCESS:-true}
       MEXERICA_BERGA_ALWAYS_LOADED: ${MEXERICA_BERGA_ALWAYS_LOADED:-true}
       MEXERICA_BERGA_OUTCOMES: ${MEXERICA_BERGA_OUTCOMES:-true}
+      MEXERICA_RESERVED_BOTS: ${MEXERICA_RESERVED_BOTS:-true}
       MEXERICA_BERGA_UNTIL: ${MEXERICA_BERGA_UNTIL:-true}
       MEXERICA_RESEARCH: ${MEXERICA_RESEARCH:-true}
       MEXERICA_RESEARCH_CALLS_PER_TURN: ${MEXERICA_RESEARCH_CALLS_PER_TURN:-10}

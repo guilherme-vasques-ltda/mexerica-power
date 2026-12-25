@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_home_my_agents">我的智能体</string>
     <string name="mexerica_nav_agents">智能体</string>
-    <string name="mexerica_nav_accounts">账户</string>
     <string name="mexerica_drawer_accounts">我的账户</string>
     <string name="mexerica_drawer_shortcuts">快捷方式</string>
     <string name="mexerica_drawer_calendar">日历</string>

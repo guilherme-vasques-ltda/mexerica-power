@@ -21,6 +21,7 @@ import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
 import { BOT_DELETION_TEAM_DATA } from './bot-deletion-data'
 import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
+import { BOT_PACKAGES_TEAM_DATA } from './bot-packages-data'
 import { BOT_PACKS_TEAM_DATA } from './bot-packs-data'
 import { BOX_ACCOUNTS_TEAM_DATA } from './box-accounts-data'
 import { CALENDAR_TEAM_DATA } from './calendly-data'
@@ -41,6 +42,7 @@ import { GITHUB_ACCOUNT_RULES_TEAM_DATA } from './github-account-rules-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { IMAGES_TEAM_DATA } from './images-data'
 import { LINEAR_TEAM_DATA } from './linear-data'
+import { CONNECTOR_USAGE_TEAM_DATA } from './connector-usage-data'
 import { MCP_CALL_AUDIT_TEAM_DATA } from './mcp-call-audit-data'
 import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
 import { MAIL_TEAM_DATA } from './mail-data'
@@ -100,6 +102,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...MAIL_TEAM_DATA,
   ...APPROVAL_DATA,
   ...BOT_DISPATCH_TEAM_DATA,
+  ...BOT_PACKAGES_TEAM_DATA,
   ...BOT_PACKS_TEAM_DATA,
   ...OFFICIAL_MCP_TEAM_DATA,
   ...OPENAI_ASYNC_TEAM_DATA,
@@ -114,6 +117,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...MCP_ICONS_TEAM_DATA,
   ...EXTERNAL_MCP_TEAM_DATA,
   ...MCP_CALL_AUDIT_TEAM_DATA,
+  ...CONNECTOR_USAGE_TEAM_DATA,
   ...CHAT_PREVIEW_TEAM_DATA,
   ...CLOUD_MACHINES_TEAM_DATA,
   ...BOX_ACCOUNTS_TEAM_DATA,

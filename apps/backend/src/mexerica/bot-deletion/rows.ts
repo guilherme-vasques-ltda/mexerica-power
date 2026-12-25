@@ -50,6 +50,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_computer_access_grants: 'sessionId',
   mexerica_computer_waits: 'sessionId',
   mexerica_chat_receipts: 'sessionId',
+  mexerica_coding_marked_bots: '_id',
   mexerica_chat_setting_proposals: 'sessionId',
   mexerica_conversation_file_moves: 'sessionId',
   mexerica_conversation_rewinds: 'sessionId',
@@ -82,6 +83,7 @@ export const BY_SESSION: Record<string, string> = {
 export const BY_BOT: Record<string, string> = {
   mexerica_bot_voice: '_id',
   mexerica_bot_initiative: 'botId',
+  mexerica_bot_packages: '_id',
   mexerica_bot_packs: '_id',
   mexerica_bot_pack_sessions: 'botId',
   mexerica_image_orders: 'botId',
@@ -96,7 +98,6 @@ export const BY_BOT: Record<string, string> = {
   mexerica_device_app_grants: 'botId',
   mexerica_gmail_reviews: 'botId',
   mexerica_coding_plans: 'botId',
-  mexerica_coding_marked_bots: '_id',
   mexerica_transcription_bot_tools: '_id',
   mexerica_transcription_jobs: 'botId',
   mexerica_public_bots_turns: 'botId',

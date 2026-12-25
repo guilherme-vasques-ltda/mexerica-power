@@ -28,6 +28,10 @@ export type CallTicket = {
   bot?: true
   botSettingsRevision?: string
   delivery?: Delivery
+  /** The app shows what waits: what waited before the call is asked too, and buttons answer it. */
+  cards?: true
+  /** A call from the car: an approval takes a tap (car.ts). */
+  car?: true
 }
 
 type Place = CallTicket & { connected: boolean; expiresAt: number }
@@ -127,6 +131,7 @@ export class MicRate {
 const PER_SECOND: Partial<Record<AppMessage['type'], number>> = {
   mute: 5,
   pace: 2,
+  answer: 2,
   played: 10,
 }
 /**
@@ -135,6 +140,7 @@ const PER_SECOND: Partial<Record<AppMessage['type'], number>> = {
  */
 const DROPPED_PER_SECOND: Partial<Record<AppMessage['type'], number>> = {
   pace: 10,
+  answer: 10,
   played: 50,
 }
 

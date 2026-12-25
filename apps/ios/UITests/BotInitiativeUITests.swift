@@ -55,6 +55,7 @@ final class BotInitiativeUITests: XCTestCase {
         XCTAssertTrue(quiet.label.contains("22:00 – 08:00"), quiet.label)
         XCTAssertEqual(toggle.value as? String, "1")
         shot("on", style)
+        try toggle.assertSwitchIsGreen(dark: style == "Dark")
     }
 
     private func answer(enabled: Bool) -> [String: Any] {

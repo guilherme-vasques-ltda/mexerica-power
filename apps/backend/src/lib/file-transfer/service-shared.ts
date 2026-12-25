@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { fileTransferGroups } from '@/models'
 
 import type { getStorageProvider } from '@/lib/storage'
@@ -149,7 +150,8 @@ export async function loadGroup(scope: TransferScope, groupId: string): Promise<
     teamId: scope.teamId,
   })
 
-  if (!group) {
+  // Mexerica (MEP-1574): the files of a conversation reserved from the calling agent are not there for it.
+  if (!group || (group.sessionId && isHiddenSession(group.sessionId))) {
     throw new AppError(404, 'transfer_not_found', 'File transfer not found')
   }
   if (group.expiresAt.getTime() <= Date.now()) {

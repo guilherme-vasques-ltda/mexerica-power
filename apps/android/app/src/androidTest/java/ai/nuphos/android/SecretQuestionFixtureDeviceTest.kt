@@ -105,8 +105,9 @@ class SecretQuestionFixtureDeviceTest {
         compose.setContent {
             val context = androidx.compose.ui.platform.LocalContext.current
             val store = androidx.compose.runtime.remember { AgentStore(token, context) }
+            val auth = (context.applicationContext as NuphosApplication).authSession
             NuphosTheme { Surface(Modifier.fillMaxSize()) {
-                CompositionLocalProvider(LocalAgentStore provides store) {
+                CompositionLocalProvider(LocalAgentStore provides store, ai.nuphos.android.ui.LocalAuthSession provides auth) {
                     ai.nuphos.android.ui.inbox.InboxPage(inbox, androidx.navigation.compose.rememberNavController(), allowed = { true })
                 }
             } }

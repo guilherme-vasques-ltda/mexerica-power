@@ -28,9 +28,6 @@
     <string name="mexerica_live_loading">लोड हो रहा है...</string>
     <string name="mexerica_live_call">Bot पर कॉल करें</string>
     <string name="mexerica_live_connecting">कनेक्ट हो रहा है...</string>
-    <string name="mexerica_live_listening">सुन रहा है</string>
-    <string name="mexerica_live_speaking">बोल रहा है</string>
-    <string name="mexerica_live_muted">म्यूट</string>
     <string name="mexerica_live_mute">मूक</string>
     <string name="mexerica_live_unmute">अनम्यूट करें</string>
     <string name="mexerica_live_hang_up">फ़ोन रखिये</string>
@@ -39,8 +36,6 @@
     <string name="mexerica_live_ended_silence">काफी देर की खामोशी के बाद कॉल ख़त्म हो गई।</string>
     <string name="mexerica_live_error_microphone">Bot को कॉल करने के लिए माइक्रोफ़ोन की अनुमति दें।</string>
     <string name="mexerica_live_error_connection">कॉल कट गई।</string>
-    <string name="mexerica_live_show">खुला</string>
-    <string name="mexerica_live_show_chat">चैट दिखाएँ</string>
     <string name="mexerica_live_ended_goodbye">कॉल अलविदा के साथ समाप्त हुई।</string>
     <string name="mexerica_live_ended_limit">कॉल अपनी समय सीमा तक पहुंच गई.</string>
     <string name="mexerica_live_ended_provider">वॉइस प्रदाता ने कॉल समाप्त की। फिर से प्रयास करें।</string>

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Account → Hidden order check, only where the server offers it.
+/// Settings → Security → Hidden order check, only where the server offers it.
 /// `mexericaSettingsOffers` loads the offer: this row is empty until then, and an empty view runs no task.
 struct OutsideCheckLink: View {
     let readsPerDay: Int?

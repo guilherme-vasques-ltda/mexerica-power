@@ -1,7 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { pruneAvatars } from '@/lib/identity/avatar-upload'
+import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { NOT_BERGA, refuseBerga } from '@/mexerica/berga/marker'
 import { ENGINE } from '@/mexerica/engine/report'
+import { boundaryLeft } from '@/mexerica/reserved-bots/boundary'
+import { taskReadGrants } from '@/mexerica/plugins/private-history'
 import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
 
 import { isBotChat } from './archive'
@@ -75,6 +78,8 @@ export async function setConversationAvatar(
   expectedAvatar?: string,
 ): Promise<boolean> {
   const $push = botChanged({ actorId, via: 'avatar_route' }, avatar)
+  // Mexerica: a Bot that read plugin data stays its owner's as a Task too (MEP-1968).
+  const grants = avatar === null ? await taskReadGrants(sessionId) : {}
   const result = await agentConversations().updateOne(
     {
       sessionId,
@@ -84,7 +89,11 @@ export async function setConversationAvatar(
         : { avatar: expectedAvatar ?? { $exists: true } }),
     },
     avatar === null
-      ? { $unset: { avatar: '', avatarBackground: '' }, $push }
+      ? {
+          $unset: { avatar: '', avatarBackground: '' },
+          ...(Object.keys(grants).length ? { $set: grants } : {}),
+          $push,
+        }
       : background === 'none'
         ? { $set: { avatar }, $unset: { avatarBackground: '' }, $push }
         : { $set: { avatar, ...(background ? { avatarBackground: background } : {}) }, $push },
@@ -188,22 +197,37 @@ export async function setConversationParent(
   const filter = withTeamScope({ sessionId, userId, botTopicOf: { $exists: false } }, teamId)
 
   if (parentSessionId !== null) await refuseBerga('reparent', sessionId, parentSessionId)
-  if (parentSessionId === null) {
-    const result = await agentConversations().updateOne(filter, {
-      $unset: { parentSessionId: '' },
+  // Written only over the parent it was checked against; one moved meanwhile is checked again.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const conversation = await agentConversations().findOne(filter, {
+      projection: { sessionId: 1, teamId: 1, parentSessionId: 1 },
     })
 
-    return result.matchedCount > 0 ? 'ok' : 'not_found'
-  }
-  const conversation = await agentConversations().findOne(filter, { projection: { teamId: 1 } })
+    if (!conversation) return 'not_found'
+    if (
+      parentSessionId !== null &&
+      !(await isValidParent(sessionId, userId, conversation.teamId, parentSessionId))
+    ) {
+      return 'invalid_parent'
+    }
+    // Mexerica (MEP-1574): what was said inside a reserved Bot's boundary stays in it when moved out.
+    const kept = await boundaryLeft(conversation, parentSessionId)
+    const set = {
+      ...(parentSessionId === null ? {} : { parentSessionId }),
+      ...(kept ? { reservedMemberId: kept } : {}),
+    }
+    const result = await agentConversations().updateOne(
+      { ...filter, parentSessionId: conversation.parentSessionId ?? { $exists: false } },
+      {
+        ...(Object.keys(set).length ? { $set: set } : {}),
+        ...(parentSessionId === null ? { $unset: { parentSessionId: '' } } : {}),
+      },
+    )
 
-  if (!conversation) return 'not_found'
-  if (!(await isValidParent(sessionId, userId, conversation.teamId, parentSessionId))) {
-    return 'invalid_parent'
+    if (result.matchedCount > 0) return 'ok'
   }
-  await agentConversations().updateOne(filter, { $set: { parentSessionId } })
 
-  return 'ok'
+  return 'not_found'
 }
 
 // The parent must be the same owner's conversation in the same team, and must
@@ -214,6 +238,7 @@ async function isValidParent(
   teamId: string | undefined,
   parentSessionId: string,
 ): Promise<boolean> {
+  if (isHiddenSession(parentSessionId)) return false
   const projection = { sessionId: 1, parentSessionId: 1, teamId: 1 }
   let next = await agentConversations().findOne(
     { sessionId: parentSessionId, userId, botTopicOf: { $exists: false } },

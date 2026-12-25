@@ -128,7 +128,6 @@
         <item quantity="many">Осталось %1$d кодов восстановления</item>
         <item quantity="other">Осталось %1$d кода восстановления</item>
     </plurals>
-    <string name="account_danger_zone">Опасная зона</string>
     <string name="account_delete_account">Удалить аккаунт</string>
     <string name="profile_usage_data">Отправлять данные использования</string>
     <string name="profile_usage_data_help">Сохранено на этом устройстве. Mexerica для Android пока не отправляет данные.</string>

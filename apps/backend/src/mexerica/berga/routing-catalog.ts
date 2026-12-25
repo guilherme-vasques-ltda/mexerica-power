@@ -154,11 +154,13 @@ async function machineLabels(scope: BergaScope) {
 }
 
 /** Teammates' Bots only while public Bots are on: off, a Bot marked public earlier is private. */
-async function listBots(scope: BergaScope) {
+async function listBots(scope: BergaScope, forAgent = false) {
   const projection = FIELDS
+  // Mexerica (MEP-1574): no other Bot gives a reserved one work, so none is offered it.
+  const open = forAgent ? { reservedFromBots: { $ne: true as const } } : {}
   const find = (filter: Record<string, unknown>) =>
     agentConversations()
-      .find({ ...LIVE_BOT, teamId: scope.teamId, ...filter }, { projection })
+      .find({ ...LIVE_BOT, ...open, teamId: scope.teamId, ...filter }, { projection })
       .sort({ lastActiveAt: -1 })
       .limit(MAX_BOTS)
       .toArray()
@@ -183,10 +185,10 @@ export const botNames = async (scope: BergaScope) =>
  */
 export async function catalogBerga(
   scope: BergaScope,
-  opts: { locale?: string } = {},
+  opts: { locale?: string; forAgent?: boolean } = {},
 ): Promise<BergaBot[]> {
   const locale = routeLocale(opts.locale)
-  const bots = await listBots(scope)
+  const bots = await listBots(scope, opts.forAgent)
   const [policies, presence, labelOf, meetingJoin] = await Promise.all([
     routePolicies()
       .find({ teamId: scope.teamId, botId: { $in: bots.map((bot) => bot.sessionId) } })
