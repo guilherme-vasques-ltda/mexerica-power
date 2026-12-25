@@ -136,10 +136,8 @@ const SERVER_USAGE = {
       userId: ID,
       teamName: 'Acme',
       aiRequests: 2,
-      aiTokens: 30,
       aiCostUsd: 0.75,
       transcriptionMinutes: 4,
-      translationChars: 0,
     },
   ],
 }

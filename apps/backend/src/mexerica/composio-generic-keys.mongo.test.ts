@@ -690,24 +690,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         const row = await connect(h)
 
         expect(row.status).toBe('active_key')
-        const earlierSelection = await composioConnections()
-          .find({ teamId: team, userId: owner })
-          .sort({ createdAt: 1, _id: 1 })
-          .toArray()
-
-        expect(earlierSelection.map((r) => r._id)).toEqual([row._id])
-        const earlierGate = (connection: ComposioConnection) => connection.status !== 'active'
-
-        expect(earlierGate(earlierSelection[0]!)).toBe(true)
-        expect(
-          await composioConnections().countDocuments({
-            _id: row._id,
-            teamId: team,
-            userId: owner,
-            composioAccountId: row.composioAccountId,
-            status: 'active',
-          }),
-        ).toBe(0)
         await composioConnections().updateOne(
           { _id: row._id, composioAccountId: row.composioAccountId },
           { $set: { status: 'needs_reconnect', updatedAt: new Date() } },

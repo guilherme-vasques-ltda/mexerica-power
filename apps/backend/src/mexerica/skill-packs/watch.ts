@@ -13,6 +13,8 @@ import { getTeamMembership } from '@/lib/identity/teams'
 import { logError, logEvent } from '@/lib/observability'
 
 import { onlyLiveSkillNotices } from '../live-teams'
+import { leaseCheck, startHourlyWatch } from '../skill-links/hourly-watch'
+import { teamOfScope } from '../skill-links/store'
 
 import { latestCommit } from './github'
 import { pushSkillPackUpdate } from './push'
@@ -22,7 +24,6 @@ import { storedOrigins } from './stored-origins'
 import type { PackOrigin } from './provenance'
 import type { SkillPackSource } from './sources'
 
-export const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
 const FIRST_CHECK_MS = 2 * 60 * 1000
 
 export type PackCheck = {
@@ -56,7 +57,6 @@ export const scopeUpdates = () => db().collection<ScopeUpdate>('mexerica_skill_p
 
 export const scopeUpdateId = (scope: string, packId: string) => `${scope}|${packId}`
 
-const teamOf = (scope: string) => /^teams\/([0-9a-f]{24})(?:\/|$)/.exec(scope)?.[1] ?? null
 const personalOwner = (scope: string) =>
   /^teams\/[0-9a-f]{24}\/users\/([0-9a-f]{24})$/.exec(scope)?.[1] ?? null
 
@@ -81,24 +81,14 @@ export type WatchDeps = {
 export const defaultWatchDeps: WatchDeps = {
   sources: SKILL_PACK_SOURCES,
   now: () => new Date(),
-  lease: async (packId, now) => {
-    const due = new Date(now.getTime() - CHECK_INTERVAL_MS + 60_000)
-    const previous = await checks().findOneAndUpdate(
-      { _id: packId, checkedAt: { $lt: due } },
-      { $set: { checkedAt: now } },
-    )
-
-    if (previous) return previous
-    try {
-      const first = { _id: packId, etag: null, latestCommit: null, checkedAt: now, hashes: null }
-
-      await checks().insertOne(first)
-
-      return first
-    } catch {
-      return null
-    }
-  },
+  lease: (packId, now) =>
+    leaseCheck<PackCheck>(checks(), {
+      _id: packId,
+      etag: null,
+      latestCommit: null,
+      checkedAt: now,
+      hashes: null,
+    }),
   save: async (packId, check) => {
     await checks().updateOne({ _id: packId }, { $set: check }, { upsert: true })
   },
@@ -195,7 +185,7 @@ async function recordScope(
   prior: ScopeUpdate | undefined,
 ) {
   const { pack, sha, now, deps } = round
-  const teamId = teamOf(scope)
+  const teamId = teamOfScope(scope)
 
   if (!teamId) return
   const owner = personalOwner(scope)
@@ -272,27 +262,7 @@ export async function checkSkillPacks(deps: WatchDeps = defaultWatchDeps): Promi
   }
 }
 
-/** Starts the watch when skill packs are on; returns a stop function for shutdown. */
-export function startSkillPackWatch(enabled: () => boolean): () => void {
-  let running = false
-  const round = async () => {
-    if (running || !enabled()) return
-    running = true
-    try {
-      await checkSkillPacks()
-    } finally {
-      running = false
-    }
-  }
-  // Every server ticks hourly; the lease lets one of them check each pack every six hours.
-  const first = setTimeout(() => void round(), FIRST_CHECK_MS)
-  const timer = setInterval(() => void round(), 60 * 60 * 1000)
-
-  first.unref()
-  timer.unref()
-
-  return () => {
-    clearTimeout(first)
-    clearInterval(timer)
-  }
+/** Starts the watch, which checks while skill packs are on; the lease leaves each pack to one server. */
+export function startSkillPackWatch(enabled: () => boolean) {
+  startHourlyWatch(enabled, FIRST_CHECK_MS, () => checkSkillPacks())
 }

@@ -6,7 +6,7 @@ import type { MemoryListItem } from './records-api-types'
 import type { AgentMemoryRecord, AgentTeamMemory } from './types'
 
 // Rejected/superseded playbooks are tombstones: invisible to the read API so a
-// deleted playbook cannot resurrect in the list (review finding).
+// deleted playbook cannot resurrect in the list.
 export const VISIBLE_PLAYBOOK_STATUSES = ['active', 'needs_review'] as const
 
 export const DEFAULT_LIMIT = 50
@@ -14,8 +14,7 @@ export const DEFAULT_LIMIT = 50
 const CURSOR_PREFIX = 'native-memory:'
 
 // ── Cursor (composite keyset over the two team-scope sources) ───────────
-// Mirrors the xtrace-era composite-cursor pattern the client already
-// tolerates: opaque string, null when exhausted, garbage resets to page 1.
+// Opaque string, null when exhausted; garbage resets to page 1.
 
 type SourceCursor = { t: string; id: string } | null
 
@@ -140,8 +139,7 @@ export function playbookToItem(
     id: m._id.toHexString(),
     type: 'artifact',
     text: `${g.title}\n\nSignals: ${(g.triggerSignals ?? []).join(', ')}\nInvestigation path:\n${steps}${traps}${doNotUse}`,
-    // No 'gene' label: internal vocabulary stays off user surfaces (naming
-    // discipline — the Track B rename decides the public word). The type
+    // No 'gene' label: internal vocabulary stays off user surfaces. The type
     // column ('artifact') already distinguishes these from plain records;
     // only non-default status still surfaces.
     categories: m.status !== 'active' ? [m.status] : [],

@@ -20,6 +20,8 @@ export type PanelHostHooks = {
   away?: () => boolean
   /** Intercepts HUD composer text in main when Quick instant commands are active. */
   onQuickText?: (text: string) => Promise<QuickRunResult> | QuickRunResult
+  /** What the person pointed at went to the conversation, with or without a question. */
+  onCropSent?: () => void
   /** The panel's microphone on this Mac. False leaves it to the voice of the conversation. */
   onVoice?: (type: 'startVoice' | 'stopVoice' | 'cancelVoice') => boolean
 }
@@ -104,6 +106,7 @@ export function registerPanelHost(
   const bar = (): BarUpdate => ({
     ...work.activity(),
     ending: hold.current(),
+    halt: work.halt(),
     ...(state.hud?.frame() ?? { notch: null, home: true }),
   })
   const showBar = () => {
@@ -112,6 +115,7 @@ export function registerPanelHost(
     if (hud && !hud.isDestroyed()) hud.webContents.mainFrame.send(BAR_IPC, bar())
   }
   const offWork = work.onActivity(showBar)
+  const offHalt = work.onHaltChange(showBar)
   let checking: string | undefined
 
   state.barMoved = showBar
@@ -128,7 +132,7 @@ export function registerPanelHost(
     if (!context || !grant || !matches(grant, context)) return null
     if (sender === state.source.webContents) {
       if (isPanelRequest(request) && request.type === 'cropAck') {
-        crops.ack(request.id, request.accepted)
+        if (crops.ack(request.id, request.accepted)) hooks?.onCropSent?.()
 
         return null
       }
@@ -252,6 +256,7 @@ export function registerPanelHost(
   return () => {
     offInk()
     offWork()
+    offHalt()
     state.barMoved = undefined
     ipcMain.removeHandler(HOST_IPC)
     ipcMain.removeHandler(SETTINGS_IPC.resize)

@@ -9,11 +9,8 @@ export const RUNTIME_METRIC_SAMPLE_INTERVAL_MS = 30_000
 const RUNTIME_METRIC_RETENTION_SECONDS = 7 * 24 * 3600
 
 export type RuntimeMetricSampleDoc = {
-  /** `${runtimeId}:${bucket}` — one row per runtime per sampling interval, so
-   *  every backend replica sampling the same pod converges on one document. */
+  /** `${runtimeId}:${bucket}`: one row per runtime per sampling interval. */
   _id: string
-  /** Absent on a computer's rows: a computer belongs to its owner, not to a team. */
-  teamId?: string
   runtimeId: string
   at: Date
   /** Null when the runtime did not report one. */
@@ -66,16 +63,6 @@ export async function setupRuntimeMetricIndexes(): Promise<void> {
 export function sampleBucket(nowMs: number): Date {
   return new Date(
     Math.floor(nowMs / RUNTIME_METRIC_SAMPLE_INTERVAL_MS) * RUNTIME_METRIC_SAMPLE_INTERVAL_MS,
-  )
-}
-
-export async function recordRuntimeMetricSample(
-  sample: Omit<RuntimeMetricSampleDoc, '_id'>,
-): Promise<void> {
-  await runtimeMetricSamples().updateOne(
-    { _id: `${sample.runtimeId}:${String(sample.at.getTime())}` },
-    { $set: sample },
-    { upsert: true },
   )
 }
 

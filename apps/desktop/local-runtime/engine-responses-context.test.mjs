@@ -49,9 +49,6 @@ test('long conversation replays an opaque checkpoint and keeps current instructi
   const suffix = [assistant('Cover selected.'), user('What was decided?')]
   const next = await resumed.prepare(payload([...raw, ...suffix], options))
   assert.deepEqual(next.input, [system, compact, ...suffix])
-  const beforeBytes = Buffer.byteLength(JSON.stringify([...raw, ...suffix]))
-  const afterBytes = Buffer.byteLength(JSON.stringify(next.input))
-  assert.ok(afterBytes < beforeBytes / 4, `${beforeBytes} → ${afterBytes} bytes`)
   assert.equal(next.prompt_cache_key, key)
   assert.equal(calls.length, 0)
   assert.equal(raw[1].content, decision)

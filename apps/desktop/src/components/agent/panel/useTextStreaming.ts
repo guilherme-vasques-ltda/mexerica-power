@@ -177,7 +177,6 @@ export function useTextStreaming(acc: Acc) {
 
   return {
     appendTextToStream,
-    drainTextBuffer,
     enqueueTextDelta,
     flushTextBuffer,
     deferEndUntilTextDrained,

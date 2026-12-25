@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_drive_actions">Действия: %1$s</string>
+    <string name="mexerica_drive_title">Драйв</string>
+    <string name="mexerica_drive_personal">Персональный</string>
+    <string name="mexerica_drive_team">Команда</string>
+    <string name="mexerica_drive_active">Активный</string>
+    <string name="mexerica_drive_archived">В архиве</string>
+    <string name="mexerica_drive_shared">Поделились со мной</string>
+    <string name="mexerica_drive_new_document">Новый документ</string>
+    <string name="mexerica_drive_document_title">Название</string>
+    <string name="mexerica_drive_document_content">Содержание</string>
+    <string name="mexerica_drive_write">Напишите в Markdown…</string>
+    <string name="mexerica_drive_edit">Редактировать</string>
+    <string name="mexerica_drive_archive">Архив</string>
+    <string name="mexerica_drive_archive_title">Архивный документ?</string>
+    <string name="mexerica_drive_archive_body">Редактирование будет отключено, пока вы не восстановите документ.</string>
+    <string name="mexerica_drive_trash_title">Переместить «%1$s» в корзину?</string>
+    <string name="mexerica_drive_trash_body">Файл можно восстановить из корзины, пока он не удалён навсегда.</string>
+    <string name="mexerica_drive_conflict">Кто-то изменил это одновременно с вами. Попробуйте ещё раз.</string>
+    <string name="mexerica_drive_changed">Документ изменился. Проверьте последнюю версию.</string>
+    <string name="mexerica_drive_current_version">Текущая версия</string>
+    <string name="mexerica_drive_save_mine">Сохранить мою версию</string>
+    <string name="mexerica_drive_discard">Отбросить</string>
+    <string name="mexerica_drive_discard_title">Отменить изменения?</string>
+    <string name="mexerica_drive_keep_editing">Продолжайте редактировать</string>
+    <string name="mexerica_drive_failed_load">Некоторые элементы не удалось загрузить.</string>
+    <string name="mexerica_drive_failed_open">Не удалось открыть этот документ.</string>
+    <string name="mexerica_drive_failed_create">Не удалось создать документ. Проверьте папку и свой доступ.</string>
+    <string name="mexerica_drive_failed_change">Не удалось сохранить изменение. Попробуйте ещё раз.</string>
+    <string name="mexerica_drive_no_place">Подключите собственное хранилище или откройте Mexerica на компьютере, чтобы хранить документы.</string>
+    <string name="mexerica_drive_host_offline">Компьютер, на котором хранится этот документ, выключен. Попробуйте еще раз, когда он включится.</string>
+    <string name="mexerica_drive_host_outdated">Обновите Mexerica на компьютере, на котором хранятся документы.</string>
+    <string name="mexerica_drive_choose_host">Выберите, на каком из ваших компьютеров хранятся ваши документы.</string>
+    <string name="mexerica_drive_host_needs_update">%1$s · требует обновления</string>
+    <string name="mexerica_drive_host_off">%1$s · выкл.</string>
+</resources>

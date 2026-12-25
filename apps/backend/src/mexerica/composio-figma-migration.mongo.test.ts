@@ -16,14 +16,14 @@ import { createCatalogActions } from './composio-actions'
 import { createComposioConnectionStore } from './composio-connection-flow'
 import { createComposioConnectionRoutes } from './composio-connection-routes'
 import { composioConnections } from './composio-connections'
-import { departPair } from './composio-departures'
-import { mirrorFigmaRename } from './composio-binding-rename'
+import { departPair } from './composio-departure-pair'
+import { mirrorBindingRename } from './composio-binding-rename'
 import {
-  FIGMA_MIGRATION_ACTOR,
-  forgetMigratedFigma,
-  removeFigmaOrigin,
+  forgetMigratedBinding,
+  migrationActor,
+  removeBindingOrigin,
 } from './composio-figma-migrated'
-import { migrateFigmaTeam } from './composio-figma-migration'
+import { migrateBindingTeam } from './composio-figma-migration'
 import { migratedCatalogToolkits } from './composio-google-toolkits'
 import { revocations } from './composio-revocation-queue'
 import { withTeamRow } from './composio-connection-slots'
@@ -166,8 +166,11 @@ const bindingAccounts = async () =>
     (binding) => binding.composioAccountId,
   )
 
-const migrate = (options: Parameters<typeof migrateFigmaTeam>[1] = {}) =>
-  migrateFigmaTeam(team, { authConfigId: () => Promise.resolve(AUTH_CONFIG), ...options })
+const migrate = (options: Parameters<typeof migrateBindingTeam>[2] = {}) =>
+  migrateBindingTeam('figma', team, {
+    authConfigId: () => Promise.resolve(AUTH_CONFIG),
+    ...options,
+  })
 
 const botOf = (owner: string, teamId = team): CatalogBot => ({
   teamId,
@@ -389,7 +392,7 @@ describe.skipIf(!mongoEnabled)('Figma moves to the catalog as a team connection 
     expect(
       await db()
         .collection('mexerica_connection_policies')
-        .countDocuments({ teamId: team, updatedBy: FIGMA_MIGRATION_ACTOR }),
+        .countDocuments({ teamId: team, updatedBy: migrationActor('figma') }),
     ).toBe(2)
     for (const owner of [unpicked, viewer, leaving]) expect(await policyOf(owner, id)).toBeNull()
     // The binding stays: the older route goes on for the app one version behind.
@@ -504,7 +507,7 @@ describe.skipIf(!mongoEnabled)('Figma moves to the catalog as a team connection 
       { $set: { figmaIntegrations: [] } },
     )
     expect(await run(member, id)).toBe('connection_policy_denied')
-    await forgetMigratedFigma(team, bindingId)
+    await forgetMigratedBinding('figma', team, bindingId)
     expect(await movedRow()).toBeNull()
     expect(await revocations().findOne({ _id: ACCOUNT } as never)).toMatchObject({
       via: 'migrated_disconnect',
@@ -524,12 +527,12 @@ describe.skipIf(!mongoEnabled)('Figma moves to the catalog as a team connection 
     )
     await expect(
       withTeamRow(team, async (session) => {
-        await removeFigmaOrigin(row, admin, session)
+        await removeBindingOrigin(row, admin, session)
       }),
     ).rejects.toMatchObject({ code: 'binding_private' })
     await seedBinding()
     await withTeamRow(team, async (session) => {
-      await removeFigmaOrigin(row, admin, session)
+      await removeBindingOrigin(row, admin, session)
     })
     expect(
       (await teamByosBindings().findOne({ _id: new ObjectId(team) }))?.figmaIntegrations,
@@ -567,7 +570,7 @@ describe.skipIf(!mongoEnabled)('Figma moves to the catalog as a team connection 
     await migrate()
     const id = await movedId()
 
-    await mirrorFigmaRename(team, admin, {
+    await mirrorBindingRename('figma', team, admin, {
       id: bindingId.toHexString(),
       name: 'Brand',
       revision: 0,

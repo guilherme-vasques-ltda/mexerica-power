@@ -1,13 +1,7 @@
-import {
-  canEditAccess,
-  canPrincipalsUseAllowList,
-  canUseBinding,
-  isPrivateAccess,
-} from '@/lib/byos/access'
+import { canPrincipalsUseAllowList, canUseBinding, isPrivateAccess } from '@/lib/byos/access'
 import { AppError } from '@/lib/errors'
 
 import type { AgentRef } from '@/lib/agents/identity'
-import type { TeamAuthVariables } from '@/middleware/auth/types'
 import type { BindingAccess } from '@/models'
 import type { Context, Env, MiddlewareHandler } from 'hono'
 

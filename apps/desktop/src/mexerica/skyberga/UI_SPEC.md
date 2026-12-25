@@ -184,6 +184,19 @@ Regras:
 - **Retomar** só existe em `paused_human`, como botão primário dentro do aviso. O Skyberga **nunca**
   retoma sozinho: nem por tempo, nem quando o mouse para, nem ao soltar o atalho de apontar.
   **[congelada]**
+- **Pausando…** aparece até o trabalho no Chrome responder que parou; só então a barra diz
+  **Pausado**. Sem confirmação em 3 s, ou com recusa, a barra se abre com “Preciso de você” e “Não
+  consegui confirmar que parei no Chrome. Confira lá.” Se a confirmação chegar depois, volta a
+  **Pausado**. A pausa se renova a cada 20 s: uma renovação que acha trabalho no Chrome, ou três
+  seguidas sem resposta, também tira o **Pausado**. Continuar e Parar seguem disponíveis nos três casos.
+- **Trabalho em etapas:** a barra lê o registro das etapas, não o que o Bot disse. Na pausa, diz o que
+  falta enviar, salvar ou excluir (“Falta: Mensagem · Nota”). No fim, mostra cada um com a marca e o
+  texto do resultado da conversa: só diz enviado ou salvo quando o registro tem a prova; sem ela,
+  “Não confirmado”. Se parou em tela protegida, abre com “Preciso de você”. Com algo sem confirmação ou
+  tela protegida, a barra não encolhe até a pessoa tocar em “Entendi”, que só fecha o aviso; o que
+  falta confirmar vem primeiro. A próxima ação tira a lista, menos o
+  que ficou sem confirmação: isso volta até “Entendi”. Tudo some
+  em Parar. Nunca mostra o destino nem o texto.
 - Ao clicar em Retomar, o subtítulo vira **Retomando…** e a execução só é rearmada quando o
   ponteiro sai do HUD, ou depois de 600 ms parado. Esse intervalo impede que o próprio clique em
   Retomar seja lido como takeover. O teclado continua pausando na hora.
@@ -297,6 +310,10 @@ Enquanto o cartão espera, o overlay mostra o anel de pré-clique **parado** no 
 | Parar ou takeover | O cartão some; vale o estado novo.                                                           |
 
 - O relógio que vale é o do processo principal (`expiresAt`). O cartão só desenha.
+- Pedido sem resposta: a barra mostra “Preciso de você” e que o passo não foi feito, até o próximo
+  pedido, uma pausa ou **Entendi**, que só fecha o aviso e não repete o passo. O texto aparece uma
+  vez só. No segundo seguido sem resposta, o Skyberga pausa até **Continuar**. Uma
+  resposta ou **Continuar** zera a conta. Ignorar nunca faz o passo nem tira da pausa.
 - Passar o ponteiro por cima **não** pausa a contagem.
 - Nos últimos 5 s o texto da contagem fica em `status.attention`, peso 700.
 - Sem som na v1.
@@ -890,8 +907,7 @@ e o comportamento quando ela falta.
   janela precisa seguir esse tamanho: o cartão de aprovação e os avisos não cabem em 190 pt.
 - **Foco.** `onFocusRequest` traz o destino que o processo principal escolheu, e só ele recebe o
   teclado (seção 17).
-- **Retomar.** Só o `canResume` do snapshot liga o botão. Uma pausa sem esse campo (processo
-  principal antigo) aparece com **Retomar** desligado. Nada retoma sozinho.
+- **Retomar.** Só o `canResume` do snapshot liga o botão. Nada retoma sozinho.
 - **Tentar de novo.** Sem sessão, pede `start`. Com a sessão em erro, manda `resume`; quem decide é
   o processo principal.
 - **Agir.** Fica desligado até as Configurações responderem que o modo é permitido. Não saber não
@@ -1448,6 +1464,11 @@ Faixa entre o corpo e o composer, com borda Laranja:
   (`liveMs`, `spentMicroUsd`, `capMicroUsd`); sem esses campos, não aparece nada inventado. A
   partir de 80% do teto, o texto fica âmbar (`text-status-warning`) e ganha “Perto do teto”.
   A dica diz “Estimativa. O provedor cobra na sua conta.”
+- **Pergunta do teto** (`data-live-notice="cap"`), a partir de 80%: “Permitir mais US$ 1,00” ou
+  “Manter o teto”. A barra abre sozinha. Sem resposta, vale o teto. O sim vale um passo, só para a
+  sessão no ar, até o teto máximo do app, e não muda o valor em Configurações. Mudar o teto em
+  Configurações zera o que foi permitido a mais. O clique só vale depois de 500 ms na tela. No teto,
+  o texto cita as duas saídas: permitir mais nesta sessão ou aumentar em Configurações.
 
 ### 22.3.1 Fora do painel: barra de menus do Mac
 
@@ -1474,21 +1495,21 @@ frente, ele continua ouvindo e a imagem espera a próxima janela. Um quadro que 
 Quando uma pausa já explica por que o `startLive` foi recusado, o aviso de erro dessa recusa não
 aparece junto.
 
-| `pausedReason`          | Título                                           | Botões                                  |
-| ----------------------- | ------------------------------------------------ | --------------------------------------- |
-| `protected_app`         | Live pausado: app protegido                      | Continuar o Live, Encerrar o Live       |
-| `secure_input`          | Live pausado: campo de senha                     | Continuar o Live, Encerrar o Live       |
-| `user_interrupted`      | Live pausado: você interrompeu                   | Continuar o Live, Encerrar o Live       |
-| `mic_muted`             | Live pausado: microfone silenciado               | Reativar microfone, Encerrar o Live     |
-| `mic_permission`        | Live pausado: permissão do microfone             | Continuar o Live, Encerrar o Live       |
-| `mic_unavailable`       | Live pausado: microfone indisponível             | Continuar o Live, Encerrar o Live       |
-| `audio_failed`          | Live pausado: falha de áudio neste Mac           | Continuar o Live, Encerrar o Live       |
-| `window_lost`           | Live pausado: perdi a janela                     | Continuar o Live, Encerrar o Live       |
-| `screen_permission`     | Live pausado: Gravação de Tela desligada         | Abrir Gravação de Tela, Encerrar o Live |
-| `provider_disconnected` | Live pausado: {provedor} desconectou             | Continuar o Live, Encerrar o Live       |
-| `consent_revoked`       | Live pausado: permissão retirada                 | Abrir Configurações, Encerrar o Live    |
-| `cost_cap`              | Live pausado: teto de custo atingido             | Abrir Configurações, Encerrar o Live    |
-| `usage_unavailable`     | Live pausado: {provedor} parou de informar o uso | Continuar o Live, Encerrar o Live       |
+| `pausedReason`          | Título                                           | Botões                                                       |
+| ----------------------- | ------------------------------------------------ | ------------------------------------------------------------ |
+| `protected_app`         | Live pausado: app protegido                      | Continuar o Live, Encerrar o Live                            |
+| `secure_input`          | Live pausado: campo de senha                     | Continuar o Live, Encerrar o Live                            |
+| `user_interrupted`      | Live pausado: você interrompeu                   | Continuar o Live, Encerrar o Live                            |
+| `mic_muted`             | Live pausado: microfone silenciado               | Reativar microfone, Encerrar o Live                          |
+| `mic_permission`        | Live pausado: permissão do microfone             | Continuar o Live, Encerrar o Live                            |
+| `mic_unavailable`       | Live pausado: microfone indisponível             | Continuar o Live, Encerrar o Live                            |
+| `audio_failed`          | Live pausado: falha de áudio neste Mac           | Continuar o Live, Encerrar o Live                            |
+| `window_lost`           | Live pausado: perdi a janela                     | Continuar o Live, Encerrar o Live                            |
+| `screen_permission`     | Live pausado: Gravação de Tela desligada         | Abrir Gravação de Tela, Encerrar o Live                      |
+| `provider_disconnected` | Live pausado: {provedor} desconectou             | Continuar o Live, Encerrar o Live                            |
+| `consent_revoked`       | Live pausado: permissão retirada                 | Abrir Configurações, Encerrar o Live                         |
+| `cost_cap`              | Live pausado: teto de custo atingido             | Permitir mais US$ 1,00, Abrir Configurações, Encerrar o Live |
+| `usage_unavailable`     | Live pausado: {provedor} parou de informar o uso | Continuar o Live, Encerrar o Live                            |
 
 - **Continuar o Live** é um `startLive` novo, com a mesma configuração, e só por clique. Nada
   retoma sozinho, nem quando a causa some, exceto `screen_permission`: o Main pergunta de novo ao

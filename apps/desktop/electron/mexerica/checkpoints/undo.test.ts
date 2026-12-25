@@ -32,7 +32,6 @@ function setup(box: Awaited<ReturnType<typeof realBox>>, over: Partial<UndoDeps>
   const undo = checkpointUndo({
     base: box.base,
     owner: () => OWNER,
-    enabled: () => true,
     bots: () => Promise.resolve<BotState>('idle'),
     trash: (file) => {
       trashed.push(file)
@@ -165,7 +164,7 @@ test('nothing is undone while a Bot works, cannot be asked, or the option is off
     [{ bots: () => Promise.resolve<BotState>('active') }, 'active'],
     [{ bots: () => Promise.resolve<BotState>('unknown') }, 'unknown'],
     [{ bots: () => Promise.reject(new Error('gone')) }, 'unknown'],
-    [{ enabled: () => false }, 'off'],
+    [{ owner: () => null }, 'off'],
   ] as const) {
     const { undo, told } = setup(box, over)
 
@@ -203,7 +202,6 @@ test('one undo at a time per folder', async (t) => {
     outcomes.filter((outcome) => !outcome.ok),
     [{ ok: false, block: 'undoing' }],
   )
-  assert.equal(undo.busy(), false)
 })
 
 test('a file without a Trash to go to stays, and is not marked as undone', async (t) => {

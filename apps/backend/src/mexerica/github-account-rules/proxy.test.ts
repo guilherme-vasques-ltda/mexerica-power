@@ -215,7 +215,7 @@ beforeEach(() => {
   }
 })
 
-describe.skipIf(false)('GitHub account rules in the proxies (MEP-1351)', () => {
+describe('GitHub account rules in the proxies (MEP-1351)', () => {
   test('write and read use the owner rule without connectionId', async () => {
     setRules({ exceptions: [{ scope: 'owner', target: 'acme', connectionId: homeId }] })
     const token = await directToken()

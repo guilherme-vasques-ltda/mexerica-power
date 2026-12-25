@@ -40,6 +40,7 @@ import {
   settleComputerWait,
 } from '@/mexerica/computer-wait/transitions'
 import { CUT_STOP_REASON } from '@/mexerica/cut-reply/cut'
+import { pauseWhenShown } from '@/mexerica/decision-cards/pause-when-shown'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
@@ -59,6 +60,7 @@ import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
 import { admitTurnToPause, startedByPerson } from '@/mexerica/turn-pause/admission'
 import { turnPausing } from '@/mexerica/turn-pause/turn-wiring'
+import { restartedToolText } from '@/mexerica/turn-restart/tool-text'
 import { runTurnKey } from '@/mexerica/turn-undo/reply-key'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
@@ -68,7 +70,6 @@ import { installPreviewFrameConsumer } from './chat-preview-frame-consumer'
 import {
   CONNECTION_LOST_TOOL_ERROR,
   HANDED_OFF,
-  HANDED_OFF_TOOL_ERROR,
   handedOff,
   lostToReattach,
 } from './chat-preview-handoff'
@@ -124,9 +125,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const compact = args.turnSource === IDLE_COMPACTION_SOURCE
   const requestId = run.trace?.requestId ?? randomUUID()
   // Cryptographic server-generated execution id per turn (never derived from X-Request-Id; MEP-900).
-  // Mexerica (MEP-1981): a compaction's key, made by the server (compactionTurnKey), is also the one
-  // on record, so that what its agent writes after a lost connection is known as its own.
-  const executionId = compact ? requestId : randomUUID()
+  // Mexerica (MEP-2052): the run's own, so its record, session and lease all name the same turn.
+  const executionId = run.executionId ?? randomUUID()
   const startedAt = Date.now()
   const acc = { text: '', reasoning: '' }
   const orderedParts = createPreviewAssistantPartAccumulator()
@@ -150,6 +150,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     clientCanDecide: args.turnPauseClient === true,
     state: () => state,
   })
+  const cards = pauseWhenShown((wait) => {
+    state.onPause(wait)
+  })
   const state = createPreviewRunState({
     run,
     userId,
@@ -160,6 +163,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         observeElicitationTurnFrame(teamId, sessionId, frame)
       }
       pausing.frame(frame)
+      cards.frame(frame)
     },
   })
 
@@ -236,10 +240,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     onPause: (wait) => {
       repeats.stopFailures()
       pausing.decision(wait.waitId, false)
-      state.onPause(wait)
+      cards.waiting(wait)
     },
     onResume: (wait, decision) => {
       pausing.decision(wait.waitId, true)
+      cards.answered(wait)
       adopt(decision)
     },
   })
@@ -290,7 +295,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       conversationId: sessionId,
       userId: actorUserId,
       conversationOwnerUserId: userId,
-      turnKey: requestId,
+      turnKey: executionId,
       turnOrigin: args.origin,
       undoKey: runTurnKey(run),
       ownRequest: prepared.ownRequest,
@@ -486,7 +491,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       // The turn runs on here until shutdown hands it on with this replica's connection.
       prompt.catch(() => {})
       await receipt.accepted
-      if (!wait || receipt.accepted) await persistHandedOff(HANDED_OFF_TOOL_ERROR)
+      if (!wait || receipt.accepted) await persistHandedOff(restartedToolText(args.locale))
       await clearActiveTurn({ preserveHandoff: true })
 
       return

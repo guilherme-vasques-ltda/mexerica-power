@@ -3,10 +3,7 @@
 import { t } from '../../i18n/index.ts'
 import { diskWarning } from '../../views/settings/boxMetricsPresentation.ts'
 
-import {
-  DEFAULT_MEMORY_LIMIT,
-  MEMORY_WARN_PERCENT,
-} from '../../../shared/mexerica/machine-memory.ts'
+import { MEMORY_WARN_PERCENT } from '../../../shared/mexerica/machine-memory.ts'
 import { machineMemory, sessionLabel } from './presentation.ts'
 
 import type { AgentDevice } from '../../api/device-types.ts'
@@ -24,7 +21,6 @@ export type HostPressureState = {
   reasons: PressureReason[]
   memoryBlocked: boolean
   memoryPercent: number | null
-  memoryLimitPercent: number
   diskPercent: number | null
   cpuPercent: number | null
   heaviestSession: { label: string; bytes: number } | null
@@ -34,7 +30,6 @@ export type HandoffTarget = {
   runtimeId: string
   label: string
   provider: AgentProvider
-  deviceId: string | null
   deviceLabel: string | null
   memoryPercent: number | null
   access?: AgentDevice['access']
@@ -44,7 +39,6 @@ export type PressureHandoffPlan = {
   pressure: HostPressureState
   deviceName: string
   bestTarget: HandoffTarget | null
-  targets: HandoffTarget[]
   requiresLocalConfirmation: boolean
 }
 
@@ -94,7 +88,6 @@ export function detectHostPressure(device: AgentDevice | undefined): HostPressur
     reasons,
     memoryBlocked: memory?.blocked === true,
     memoryPercent: memory?.percent ?? null,
-    memoryLimitPercent: memory?.limit.percent ?? DEFAULT_MEMORY_LIMIT.percent,
     diskPercent: disk?.percent ?? null,
     cpuPercent,
     heaviestSession: heaviest
@@ -141,7 +134,6 @@ export function rankHandoffTargets({
         runtimeId: option.id,
         label: option.label,
         provider: option.provider,
-        deviceId: localDeviceId,
         deviceLabel: candidateDevice.label ?? option.local?.deviceLabel ?? null,
         memoryPercent: candidateMemory.percent,
         access: candidateDevice.access,
@@ -153,7 +145,6 @@ export function rankHandoffTargets({
       runtimeId: option.id,
       label: option.label,
       provider: option.provider,
-      deviceId: null,
       deviceLabel: null,
       memoryPercent: null,
     })
@@ -205,7 +196,6 @@ export function buildPressureHandoffPlan({
     pressure,
     deviceName: pressure.deviceName,
     bestTarget,
-    targets,
     requiresLocalConfirmation: bestTarget !== null && hasUnsyncedLocalFiles,
   }
 }

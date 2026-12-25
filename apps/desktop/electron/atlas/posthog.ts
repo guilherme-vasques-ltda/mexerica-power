@@ -1,60 +1,15 @@
-import type { BindingShare } from '../../src/lib/bindingShare'
 import { call } from './client'
 
-import type { BindingAccess } from './teams'
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
+import type {
+  PosthogIntegration,
+  PosthogOAuthInput,
+  PosthogProject,
+  PosthogScopeCatalog,
+} from '../../src/types/posthog.ts'
+import type { OAuthStart } from './oauth-bindings'
 
-export type PosthogRegion = 'us' | 'eu'
-
-export type PosthogProject = {
-  id: number
-  name: string
-  organizationId: string
-  organizationName: string | null
-}
-
-export type PosthogIntegration = {
-  id: string
-  label: string
-  region: PosthogRegion
-  apiBaseUrl: string
-  userEmail: string | null
-  projects: PosthogProject[]
-  status: 'connected' | 'reconnect_required'
-  requestedScopes: string[]
-  grantedScopes: string[]
-  permissions: Record<string, PosthogAccess>
-  missingScopes: string[]
-  extraScopes: string[]
-  createdAt: string
-}
-
-export type PosthogAccess = 'none' | 'read' | 'write'
-
-export type PosthogScopeCatalog = {
-  fixedScopes: string[]
-  resources: {
-    id: string
-    label: string
-    description: string
-    writable: boolean
-    writeWarning: string | null
-  }[]
-  presets: { id: string; label: string; permissions: Record<string, PosthogAccess> }[]
-}
-
-export type PosthogOAuthInput = {
-  share?: BindingShare
-  label?: string
-  region?: PosthogRegion
-  integrationId?: string
-  permissions?: Record<string, PosthogAccess>
-}
-
-export type PosthogOAuthStart = {
-  authorizeUrl: string
-  state: string
-  expiresAt: string
-}
+export type { PosthogOAuthInput } from '../../src/types/posthog.ts'
 
 const base = (teamId: string) => `/teams/${teamId}/posthog-integrations`
 
@@ -71,8 +26,8 @@ export async function getPosthogScopeCatalog(teamId: string): Promise<PosthogSco
 export async function startPosthogOAuth(
   teamId: string,
   input: PosthogOAuthInput,
-): Promise<PosthogOAuthStart> {
-  return call<PosthogOAuthStart>('POST', `${base(teamId)}/start-oauth`, input, { retry: false })
+): Promise<OAuthStart> {
+  return call<OAuthStart>('POST', `${base(teamId)}/start-oauth`, input, { retry: false })
 }
 
 export async function cancelPosthogOAuth(teamId: string, state: string): Promise<void> {

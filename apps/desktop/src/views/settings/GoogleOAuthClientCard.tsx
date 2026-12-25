@@ -55,7 +55,9 @@ function GoogleOAuthClientForm({ team, status }: { team: AtlasTeam; status: Team
       setClientSecret('')
       toast.success(t('Google OAuth client saved'))
     } catch (err) {
-      toast.apiError(t('Could not save the Google OAuth client'), err)
+      toast.apiError(t('Could not save the Google OAuth client'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setSaving(false)
     }

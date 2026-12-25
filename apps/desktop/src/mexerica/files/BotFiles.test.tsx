@@ -94,7 +94,8 @@ for (const [key, value] of Object.entries({
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
-const { BotFilesSection, StorageUsageBar } = await import('./BotFiles')
+const { BotFilesSection } = await import('./BotFiles')
+const { StorageUsageBar } = await import('./StorageUsageBar')
 const { DeletionCard } = await import('./DeletionCard')
 
 const viewer = { id: 'viewer', name: 'Test', username: 'test', email: '' }

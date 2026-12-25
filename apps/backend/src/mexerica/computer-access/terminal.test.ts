@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { COMPUTER_PAUSED } from './standing'
-import { terminalAccess, withApprovedInChat, withTerminalDecision } from './terminal'
+import { terminalAccess, withTerminalDecision } from './terminal'
 
 import type { TerminalAccessDeps } from './terminal'
 
@@ -58,7 +58,7 @@ test('a yes is remembered for the conversation and marked for the Mac', async ()
   expect(await terminalAccess(turn, mac, deps({ byGrant: async () => true }))).toEqual({
     access: 'chat',
   })
-  expect(JSON.parse(withApprovedInChat('{"action":"open"}'))).toEqual({
+  expect(JSON.parse(withTerminalDecision('{"action":"open"}', { access: 'chat' }))).toEqual({
     action: 'open',
     approvedInChat: true,
   })

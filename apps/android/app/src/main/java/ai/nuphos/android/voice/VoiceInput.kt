@@ -24,6 +24,10 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
     var seconds by mutableStateOf(0); private set
     var error by mutableStateOf<String?>(null)
     var pendingText by mutableStateOf<String?>(null); private set
+    /** A take whose words did not arrive, kept on this phone only while its notice is open. */
+    class Kept(internal val take: VoiceTake, internal val file: File, internal val notice: String?)
+    private var kept by mutableStateOf<Kept?>(null)
+    val canRetryAudio get() = kept != null
     private var take: VoiceTake? = null
     private var job: Job? = null
     private var generation = 0
@@ -31,7 +35,7 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
     val active get() = phase != Phase.Idle
     fun awaitingPermission() {
         if (pendingText != null) { error = Words(R.string.fixed_transcript_kept); return }
-        if (!active && access.current()) { error = null; phase = Phase.Permission }
+        if (!active && access.current()) { dismissError(); phase = Phase.Permission }
     }
     fun retryText() {
         val words = pendingText ?: return
@@ -40,6 +44,26 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
         }
     }
     fun discardText() { pendingText = null; error = null }
+    /** Closes the notice, and with it lets the recording go. */
+    fun dismissError() { dropKept(); error = null }
+    private fun dropKept() { kept?.take?.cancel(); kept = null }
+    /** Takes the kept recording off this input, for the one that shows its notice next. */
+    fun handOver(): Kept? = kept?.also { kept = null; error = null }
+    /** Shows the notice of a recording another input kept; false leaves it with the caller. */
+    fun adopt(waiting: Kept): Boolean {
+        if (active || pendingText != null || kept != null || !access.current()) return false
+        kept = waiting; error = waiting.notice
+        return true
+    }
+    /** Sends the kept recording again. The words only join the draft: nothing is sent by itself. */
+    fun retryAudio() {
+        val waiting = kept ?: return
+        if (active) return
+        if (!access.current()) { cancel(); return }
+        kept = null; error = null
+        take = waiting.take
+        transcribe(waiting.take, null) { waiting.file }
+    }
     fun permissionResult(granted: Boolean) {
         if (phase != Phase.Permission) return
         if (!access.current()) { cancel(); return }
@@ -62,19 +86,22 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
                 } catch (e: CancellationException) { throw e }
                 catch (_: Exception) { cancel(); error = Words(R.string.fixed_recording_interrupted_limit) }
             }
-        } catch (_: Exception) { cancel(); error = "Could not start recording. Check microphone access and try again." }
+        } catch (_: Exception) { cancel(); error = Words(R.string.fixed_recording_start_failed) }
     }
     fun finish(thenSend: (() -> Unit)? = null) {
         if (phase != Phase.Recording) return
         if (!access.current()) { cancel(); return }
         val recording = take ?: return
+        transcribe(recording, thenSend, recording::stop)
+    }
+    private fun transcribe(recording: VoiceTake, thenSend: (() -> Unit)?, audio: () -> File) {
         phase = Phase.Transcribing // Set synchronously so a double tap cannot upload twice.
         job?.cancel()
         val current = generation
         job = scope.launch {
             var file: File? = null
             try {
-                file = recording.stop()
+                file = audio()
                 val prompt = services.settings.prompt
                 val reply = services.transport.transcribe(file, access.token, access.teamId, prompt)
                 val words = if (reply.language == "chinese") withContext(Dispatchers.Default) {
@@ -82,13 +109,13 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
                 } else reply.text
                 ensureActive()
                 if (words.isBlank()) {
-                    if (current == generation && access.current()) error = "No speech was detected. Your draft has not been sent."
+                    if (current == generation && access.current()) error = Words(R.string.fixed_no_speech)
                     return@launch
                 }
                 if (current == generation && access.current()) {
                     pendingText = words
                     if (!onText(words)) {
-                        error = "Could not add the transcript to this draft. Nothing has been sent."
+                        error = Words(R.string.fixed_transcript_not_added)
                         return@launch
                     }
                     pendingText = null
@@ -103,11 +130,12 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
                 if (current == generation && access.current()) {
                     error = if (e is VoiceFailure || e is ai.nuphos.android.mexerica.voice.VoiceToTextFailure) e.message else Words(R.string.fixed_voice_failed_connection)
                     if (e is VoiceFailure && e.status == 401) access.unauthorized()
+                    val again = (e as? VoiceFailure)?.canRetry ?: (e as? ai.nuphos.android.mexerica.voice.VoiceToTextFailure)?.canRetry
+                    if (again == true && file != null) kept = Kept(recording, file, error)
                 }
 
             } finally {
-                file?.delete()
-                recording.cancel()
+                if (kept?.take !== recording) { file?.delete(); recording.cancel() }
                 if (current == generation && take === recording) { take = null; phase = Phase.Idle }
             }
         }
@@ -116,6 +144,7 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
         generation++
         job?.cancel(); job = null
         take?.cancel(); take = null
+        dropKept()
         phase = Phase.Idle
         levels = emptyList()
     }

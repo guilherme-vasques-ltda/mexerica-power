@@ -278,6 +278,7 @@ para os testes da raiz, Docker para a pilha local e Rust para o runtime local.
 ```bash
 bun run dev          # pilha local, backend, runtime e Desktop
 bun run e2e scripts/e2e/chains/1.ts
+bun run check:changed --fix   # lint, formato e verificações só dos arquivos alterados
 bun run format:check
 ```
 

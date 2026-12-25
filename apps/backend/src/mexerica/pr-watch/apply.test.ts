@@ -145,7 +145,6 @@ test('a fourth failure pauses the watch, notifies the owner and does not wake', 
       userId: 'owner',
       notice: expect.objectContaining({
         status: 'paused',
-        count: MAX_AUTO_FIXES,
         resourceKey: 'github/12/34/56',
         title: 'Fix the tests',
       }),

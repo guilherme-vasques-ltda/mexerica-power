@@ -13,7 +13,7 @@ import {
   verifyWebhookSignature,
 } from '@/lib/byos/linear'
 import { encryptLinearSecret } from '@/lib/byos/secrets'
-import { finishConnectorOAuth, reboundAccess } from '@/lib/connector-oauth'
+import { claimOAuthCallback, finishConnectorOAuth, reboundAccess } from '@/lib/connector-oauth'
 import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
@@ -27,50 +27,18 @@ import type { Context } from 'hono'
 
 export const linearAppRoutes = new Hono()
 
-// The Electron deep-link target. Matches GITHUB_PROTOCOL / gitlab-callback —
-// same scheme, different hostname so the desktop can route by it.
+// The Electron deep-link target. Same scheme as the other connector callbacks,
+// different hostname so the desktop can route by it.
 const DESKTOP_CALLBACK = appLink('linear-callback')
 
 const desktopCallback = (c: Context, params: Record<string, string>) =>
   desktopCallbackResponse(c, DESKTOP_CALLBACK, params)
 
 linearAppRoutes.get('/setup', async (c) => {
-  const state = c.req.query('state') ?? ''
-  const code = c.req.query('code') ?? ''
-  const errorParam = c.req.query('error')
+  const claim = await claimOAuthCallback(c, 'Linear', linearPendingOAuth())
 
-  if (!state) {
-    throw new AppError(400, 'invalid_state', 'Missing state from Linear redirect')
-  }
-
-  if (errorParam) {
-    return desktopCallback(c, {
-      state,
-      error: errorParam,
-      error_description: c.req.query('error_description') ?? '',
-    })
-  }
-
-  if (!code) {
-    throw new AppError(400, 'invalid_code', 'Missing code from Linear redirect')
-  }
-
-  const pending = await linearPendingOAuth().findOneAndDelete({ _id: state })
-
-  if (!pending) {
-    return desktopCallback(c, {
-      state,
-      error: 'unknown_state',
-      error_description: 'OAuth state did not match a pending request (expired or already used)',
-    })
-  }
-  if (pending.expiresAt.getTime() < Date.now()) {
-    return desktopCallback(c, {
-      state,
-      error: 'expired',
-      error_description: 'OAuth request expired before approval',
-    })
-  }
+  if ('refused' in claim) return desktopCallback(c, claim.refused)
+  const { state, code, pending } = claim
 
   const redirectUri = getSetupRedirect()
   const credentials = getDefaultClientCredentials()
@@ -208,8 +176,8 @@ type LinearWebhookPayload = {
 
 const LINEAR_MAX_SKEW_MS = 60_000
 
-// Issue events refresh linked session tags; agent wakeups from Linear are not
-// implemented, so every other event is only acknowledged.
+// Issue events refresh linked session tags, and events that mention a Bot are
+// dispatched to it; the rest are only acknowledged.
 linearAppRoutes.post('/webhook', async (c) => {
   if (!config.byos.linear.webhookSecret) {
     throw new AppError(503, 'webhook_not_configured', 'LINEAR_WEBHOOK_SECRET is not set')

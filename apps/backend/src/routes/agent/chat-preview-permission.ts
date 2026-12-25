@@ -29,22 +29,18 @@ function directOwnerMessage(args: PreviewChatTurnArgs) {
 
 type ToolLog = ReturnType<typeof createPreviewToolLog>
 
-/**
- * The calls to Mexerica's own tools still waiting on a result, besides the one asked about.
- * Undefined when that one is not open itself.
- */
+/** The calls to Mexerica's own tools still waiting on a result, besides the one asked about. */
+const openBeside = (log: ToolLog, toolCallId: string) =>
+  openToolCalls(log).flatMap((id) => {
+    const call = id === toolCallId ? undefined : log.states.get(id)
+
+    return call?.mcpToolName ? [call] : []
+  })
+
+/** Those calls, or undefined when the one asked about is not open itself. */
 function otherOpenCalls(log: ToolLog) {
-  return (toolCallId: string) => {
-    const open = openToolCalls(log)
-
-    if (!open.includes(toolCallId)) return
-
-    return open.flatMap((id) => {
-      const call = id === toolCallId ? undefined : log.states.get(id)
-
-      return call?.mcpToolName ? [call] : []
-    })
-  }
+  return (toolCallId: string) =>
+    openToolCalls(log).includes(toolCallId) ? openBeside(log, toolCallId) : undefined
 }
 
 export function ownerReadTurn(
@@ -157,6 +153,9 @@ export function turnPermissions(
       conversationId: args.sessionId,
       request,
       knownTool: toolLog.states.get(request.toolCall.toolCallId),
+      ...(args.endpoint.provider === 'codex' && request.mcpApproval
+        ? { otherCalls: openBeside(toolLog, request.toolCall.toolCallId) }
+        : {}),
       emit: state.emit,
       signal: state.signal,
       run: args.run,

@@ -2,6 +2,7 @@
 import { waitingInputRequests } from '../../lib/agentInputRequests.ts'
 import { runtimeTypingIn, runtimeTurnActive } from '../../lib/runtimeExecution.ts'
 import { subAgentState } from '../../lib/subAgentState.ts'
+import { approvalTitle } from '../../mexerica/chat/approval-copy.ts'
 import { activityOf } from '../sidebar/bot-activity.ts'
 
 import { pendingToolApprovals } from './toolApprovals.ts'
@@ -46,7 +47,7 @@ export function stepOf(runtimeState: RuntimeExecution | undefined): Step {
   if (shell?.terminal?.command) return { kind: 'command', command: oneLine(shell.terminal.command) }
   const tool = tools.find((item) => RUNNING.has(item.status ?? '') && item.title)
 
-  if (tool?.title) return { kind: 'tool', title: oneLine(tool.title) }
+  if (tool?.title) return { kind: 'tool', title: oneLine(approvalTitle(tool.title)) }
   if (runtimeState?.phase === 'plan' && runtimeState.label)
     return { kind: 'words', text: oneLine(runtimeState.label) }
 

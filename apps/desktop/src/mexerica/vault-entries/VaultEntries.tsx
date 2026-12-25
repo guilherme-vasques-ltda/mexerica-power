@@ -114,6 +114,7 @@ export function VaultEntries({ userId, deviceIds }: { userId: string; deviceIds:
       {creating && <EntryForm type={creating} onSaved={done} onCancel={() => setCreating(null)} />}
       {editing && (
         <EntryForm
+          key={editing.id}
           type={editing.type}
           editing={editing}
           onSaved={done}

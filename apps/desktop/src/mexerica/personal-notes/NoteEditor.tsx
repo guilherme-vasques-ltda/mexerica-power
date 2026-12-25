@@ -55,7 +55,7 @@ export function NoteEditor({
       takeDraft<Saver>(key) ??
       createSaver(
         { rev: note.rev, fields: fieldsOf(note) },
-        (fields, baseRev) => saveNote(scope, note.id, fields, baseRev),
+        (fields, baseRev, opId) => saveNote(scope, note.id, fields, baseRev, opId),
         () => {},
       ),
   )
@@ -75,6 +75,11 @@ export function NoteEditor({
       })
     }
   }, [saver, key])
+  useEffect(() => {
+    // The note grew elsewhere, as when a recording gets its transcript: followed while nothing here is unsaved.
+    if (saver.status === 'saved' && note.rev > saver.base.rev)
+      saver.rebase({ rev: note.rev, fields: fieldsOf(note) }, false)
+  }, [saver, note])
   useEffect(() => {
     register({
       flush: async () => (await saver.flush()) === 'saved',

@@ -9,7 +9,7 @@ import {
 } from '@/lib/byos/account'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
-import { canRequestUseBinding } from '@/middleware/auth/binding-access'
+import { requireBindingMemberAccess } from '@/middleware/auth/binding-access'
 
 import type {
   BetterStackIntegrationVariables,
@@ -44,27 +44,18 @@ export function requireResendIntegration(): MiddlewareHandler<{
       )
     }
     c.set('resendIntegrationId', param)
-    c.set('resendIntegrationLabel', binding.label)
     c.set('resendAccess', binding.access)
     c.set('resendBinding', binding)
     await next()
   }
 }
 
-export function requireResendMemberAccess(): MiddlewareHandler<{
-  Variables: ResendIntegrationVariables
-}> {
-  return async (c, next) => {
-    if (!canRequestUseBinding(c, c.get('resendAccess'))) {
-      throw new AppError(
-        403,
-        'resend_integration_access_denied',
-        'You are not allowed to use this Resend integration binding',
-      )
-    }
-    await next()
-  }
-}
+export const requireResendMemberAccess = () =>
+  requireBindingMemberAccess<{ Variables: ResendIntegrationVariables }>(
+    (c) => c.get('resendAccess'),
+    'resend_integration_access_denied',
+    'You are not allowed to use this Resend integration binding',
+  )
 
 export function requireNotionIntegration(): MiddlewareHandler<{
   Variables: NotionIntegrationVariables
@@ -97,20 +88,12 @@ export function requireNotionIntegration(): MiddlewareHandler<{
   }
 }
 
-export function requireNotionMemberAccess(): MiddlewareHandler<{
-  Variables: NotionIntegrationVariables
-}> {
-  return async (c, next) => {
-    if (!canRequestUseBinding(c, c.get('notionAccess'))) {
-      throw new AppError(
-        403,
-        'notion_integration_access_denied',
-        'You are not allowed to use this Notion integration binding',
-      )
-    }
-    await next()
-  }
-}
+export const requireNotionMemberAccess = () =>
+  requireBindingMemberAccess<{ Variables: NotionIntegrationVariables }>(
+    (c) => c.get('notionAccess'),
+    'notion_integration_access_denied',
+    'You are not allowed to use this Notion integration binding',
+  )
 
 export function requireUpstashAccount(): MiddlewareHandler<{
   Variables: UpstashAccountVariables
@@ -139,20 +122,12 @@ export function requireUpstashAccount(): MiddlewareHandler<{
   }
 }
 
-export function requireUpstashMemberAccess(): MiddlewareHandler<{
-  Variables: UpstashAccountVariables
-}> {
-  return async (c, next) => {
-    if (!canRequestUseBinding(c, c.get('upstashAccess'))) {
-      throw new AppError(
-        403,
-        'upstash_account_access_denied',
-        'You are not allowed to use this Upstash account binding',
-      )
-    }
-    await next()
-  }
-}
+export const requireUpstashMemberAccess = () =>
+  requireBindingMemberAccess<{ Variables: UpstashAccountVariables }>(
+    (c) => c.get('upstashAccess'),
+    'upstash_account_access_denied',
+    'You are not allowed to use this Upstash account binding',
+  )
 
 export function requireBetterStackIntegration(): MiddlewareHandler<{
   Variables: BetterStackIntegrationVariables
@@ -187,20 +162,12 @@ export function requireBetterStackIntegration(): MiddlewareHandler<{
   }
 }
 
-export function requireBetterStackMemberAccess(): MiddlewareHandler<{
-  Variables: BetterStackIntegrationVariables
-}> {
-  return async (c, next) => {
-    if (!canRequestUseBinding(c, c.get('betterStackAccess'))) {
-      throw new AppError(
-        403,
-        'betterstack_integration_access_denied',
-        'You are not allowed to use this Better Stack integration',
-      )
-    }
-    await next()
-  }
-}
+export const requireBetterStackMemberAccess = () =>
+  requireBindingMemberAccess<{ Variables: BetterStackIntegrationVariables }>(
+    (c) => c.get('betterStackAccess'),
+    'betterstack_integration_access_denied',
+    'You are not allowed to use this Better Stack integration',
+  )
 
 export function requireUptimeKumaInstance(): MiddlewareHandler<{
   Variables: UptimeKumaInstanceVariables
@@ -227,23 +194,14 @@ export function requireUptimeKumaInstance(): MiddlewareHandler<{
     }
     c.set('uptimeKumaInstanceId', param)
     c.set('uptimeKumaBinding', binding)
-    c.set('uptimeKumaLabel', binding.label)
     c.set('uptimeKumaAccess', binding.access)
     await next()
   }
 }
 
-export function requireUptimeKumaMemberAccess(): MiddlewareHandler<{
-  Variables: UptimeKumaInstanceVariables
-}> {
-  return async (c, next) => {
-    if (!canRequestUseBinding(c, c.get('uptimeKumaAccess'))) {
-      throw new AppError(
-        403,
-        'uptime_kuma_instance_access_denied',
-        'You are not allowed to use this Uptime Kuma instance',
-      )
-    }
-    await next()
-  }
-}
+export const requireUptimeKumaMemberAccess = () =>
+  requireBindingMemberAccess<{ Variables: UptimeKumaInstanceVariables }>(
+    (c) => c.get('uptimeKumaAccess'),
+    'uptime_kuma_instance_access_denied',
+    'You are not allowed to use this Uptime Kuma instance',
+  )

@@ -8,9 +8,13 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
+import { botInterviewOffered } from '../bot-interview/offer'
+import { openBotInterview } from '../bot-interview/open'
+
 import { answerProposal } from './client'
 import { shortTime } from './labels'
 import { LoopProposalCard } from './LoopProposal'
+import { proposalFailed } from './proposal-failed'
 
 import type { BergaProposal } from './contract'
 
@@ -42,7 +46,14 @@ export function ProposalCard({
         if (!accept) return
         const sessionId = result.sessionId
 
-        if (sessionId) {
+        if (sessionId && !handoff && !loopControl && (await botInterviewOffered(teamId))) {
+          toast.success(successTitle, t('See how it answers before it starts working.'), {
+            action: {
+              label: t('Interview'),
+              onClick: () => openBotInterview({ teamId, sessionId, name: proposal.name }),
+            },
+          })
+        } else if (sessionId) {
           toast.success(successTitle, undefined, {
             action: { label: t('Open'), onClick: () => onOpenSession(sessionId) },
           })
@@ -57,7 +68,7 @@ export function ProposalCard({
       await answer.mutateAsync(accept)
     } catch (error) {
       await refresh()
-      toast.apiError(t('Could not answer the proposal'), error)
+      proposalFailed(error)
     }
   }
 

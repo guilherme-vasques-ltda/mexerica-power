@@ -4,6 +4,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
+import { personalTasksEnabled } from './availability'
 import { notFound } from './errors'
 import { operation } from './model'
 import { createPersonalTasksService, mongoPersonalTasks } from './store'
@@ -23,11 +24,7 @@ type Deps = {
 
 export function createPersonalTasksRoutes(
   deps: Deps = {
-    enabled: ({ teamId, userId }) =>
-      Boolean(config.auth.jwtSecret) &&
-      config.mexericaPersonalTasks.enabled &&
-      (config.mexericaPersonalTasks.pilot.size === 0 ||
-        config.mexericaPersonalTasks.pilot.has(`${teamId}:${userId}`)),
+    enabled: personalTasksEnabled,
     blocks: () => config.mexericaPersonalTasks.blocks,
     server: config.auth.publicBaseUrl,
     service: createPersonalTasksService(mongoPersonalTasks, config.auth.jwtSecret ?? ''),

@@ -5,7 +5,6 @@ export const POINT_PT_BR = {
   '{n} of {max}': '{n} de {max}',
   '{n} of {max} targets pinned': '{n} de {max} alvos fixados',
   'Selected area': 'Área selecionada',
-  '{label} · {app}': '{label} · {app}',
   'Remove target {n}: {label}, in {app}': 'Tirar o alvo {n}: {label}, no {app}',
   'Clear the pinned targets': 'Limpar os alvos fixados',
   Clear: 'Limpar',

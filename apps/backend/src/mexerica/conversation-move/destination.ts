@@ -12,6 +12,7 @@ import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalo
 import { AppError } from '@/lib/errors'
 
 import { machineMemoryState } from '../machine-memory/admission'
+import { homeFolder } from '../projects/schema'
 import { mongoProjectStore } from '../projects/store'
 
 import type { MachineMemoryState } from '../machine-memory/admission'
@@ -151,8 +152,12 @@ export function carriedWorkspace(
   return { ...workspace, runtimeId: targetId }
 }
 
-const projectFolderName = async (teamId: string, projectId: string) =>
-  (await mongoProjectStore.get(teamId, projectId))?.folder
+/** As the apps know it, e.g. `Mexerica/loja`: a computer refuses any other form. */
+const projectFolderName = async (teamId: string, projectId: string) => {
+  const project = await mongoProjectStore.get(teamId, projectId)
+
+  return project ? homeFolder(project.folder) : undefined
+}
 
 /**
  * The folder a project conversation works in on the destination: the same one on the same

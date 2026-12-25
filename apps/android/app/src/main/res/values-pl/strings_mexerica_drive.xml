@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_drive_actions">Działania: %1$s</string>
+    <string name="mexerica_drive_title">Jedź</string>
+    <string name="mexerica_drive_personal">Osobiste</string>
+    <string name="mexerica_drive_team">Zespół</string>
+    <string name="mexerica_drive_active">Aktywny</string>
+    <string name="mexerica_drive_archived">Zarchiwizowane</string>
+    <string name="mexerica_drive_shared">Udostępniono mi</string>
+    <string name="mexerica_drive_new_document">Nowy dokument</string>
+    <string name="mexerica_drive_document_title">Tytuł</string>
+    <string name="mexerica_drive_document_content">Treść</string>
+    <string name="mexerica_drive_write">Napisz w Markdown…</string>
+    <string name="mexerica_drive_edit">Edytuj</string>
+    <string name="mexerica_drive_archive">Archiwum</string>
+    <string name="mexerica_drive_archive_title">Archiwizować dokument?</string>
+    <string name="mexerica_drive_archive_body">Edycja będzie wyłączona do czasu przywrócenia dokumentu.</string>
+    <string name="mexerica_drive_trash_title">Przenieść „%1$s” do kosza?</string>
+    <string name="mexerica_drive_trash_body">Możesz przywrócić go z kosza, dopóki nie zostanie trwale usunięty.</string>
+    <string name="mexerica_drive_conflict">Ktoś zmienił to w tym samym czasie. Spróbuj ponownie.</string>
+    <string name="mexerica_drive_changed">Dokument uległ zmianie. Sprawdź najnowszą wersję.</string>
+    <string name="mexerica_drive_current_version">Aktualna wersja</string>
+    <string name="mexerica_drive_save_mine">Zapisz moją wersję</string>
+    <string name="mexerica_drive_discard">Odrzuć</string>
+    <string name="mexerica_drive_discard_title">Odrzucić zmiany?</string>
+    <string name="mexerica_drive_keep_editing">Edytuj dalej</string>
+    <string name="mexerica_drive_failed_load">Nie udało się załadować niektórych elementów.</string>
+    <string name="mexerica_drive_failed_open">Nie można otworzyć tego dokumentu.</string>
+    <string name="mexerica_drive_failed_create">Nie można utworzyć dokumentu. Sprawdź folder i swój dostęp.</string>
+    <string name="mexerica_drive_failed_change">Nie można zapisać zmiany. Spróbuj ponownie.</string>
+    <string name="mexerica_drive_no_place">Podłącz własną pamięć lub otwórz Mexerica na komputerze, aby przechowywać dokumenty.</string>
+    <string name="mexerica_drive_host_offline">Komputer przechowujący ten dokument jest wyłączony. Spróbuj ponownie, gdy będzie włączone.</string>
+    <string name="mexerica_drive_host_outdated">Zaktualizuj Mexerica na komputerze, na którym przechowywane są dokumenty.</string>
+    <string name="mexerica_drive_choose_host">Wybierz, który z Twoich komputerów przechowuje Twoje dokumenty.</string>
+    <string name="mexerica_drive_host_needs_update">%1$s · wymaga aktualizacji</string>
+    <string name="mexerica_drive_host_off">%1$s · wyłączone</string>
+</resources>

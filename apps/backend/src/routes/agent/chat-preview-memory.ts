@@ -24,7 +24,6 @@ export async function resolvePreviewTurnMemory(args: {
     userId: args.userId,
     teamId: args.teamId,
     requestId: args.requestId,
-    run: undefined,
   })
 
   return { turnMemory }

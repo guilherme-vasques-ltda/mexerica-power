@@ -35,8 +35,6 @@ import type { AgentClientMeta } from '@/lib/agent/db'
 import type { AuthVariables } from '@/middleware/auth'
 import type { MiddlewareHandler } from 'hono'
 
-// ─── HTTP route ─────────────────────────────────────────────────────────────
-
 type McpVariables = AuthVariables & { mcpOauthClientId: string | undefined }
 
 export const mcp = new Hono<{ Variables: McpVariables }>()

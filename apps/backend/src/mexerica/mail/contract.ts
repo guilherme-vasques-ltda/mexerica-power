@@ -17,6 +17,7 @@ export const LIMITS = {
   /** All the files in the drafts of one person in one team. */
   draftFilesBytes: 200 * 1024 * 1024,
   downloadBytes: 25 * 1024 * 1024,
+  cursorChars: 2048,
 } as const
 
 export const ACCOUNT_COLORS = [
@@ -39,6 +40,10 @@ export const FOLDER_ROLES = [
 ] as const
 /** What an app has to ask about before it offers it; an older server names none. */
 export const MAIL_FEATURES = ['forward', 'search'] as const
+/** Providers a person signs in to straight from E-mail, one entry each. */
+export const SIGN_IN_PROVIDERS = ['gmail', 'outlook'] as const
+/** What a person lets E-mail do with an account they signed in to. Each is asked for by name. */
+export const MAIL_ACCESS = ['read', 'organize', 'send'] as const
 export const MESSAGE_ACTIONS = ['read', 'unread', 'star', 'unstar', 'archive', 'trash'] as const
 
 const host = z
@@ -74,6 +79,24 @@ export const connectBody = z
   .strict()
 /** One of the addresses `GET /accounts/gmail` listed. Its connection stays where the person made it. */
 export const connectGmailBody = z.object({ address, displayName: line(80).default('') }).strict()
+const initiator = z.string().regex(/^[\w-]{32,128}$/u)
+
+/** `accountId` signs in again for that account: to allow more, or to stop using Connectors. */
+export const startSignInBody = z
+  .object({
+    provider: z.enum(SIGN_IN_PROVIDERS),
+    access: z
+      .array(z.enum(MAIL_ACCESS))
+      .max(MAIL_ACCESS.length)
+      .refine((access) => access.includes('read')),
+    displayName: line(80).default(''),
+    accountId: z.string().uuid().optional(),
+    initiator,
+  })
+  .strict()
+export const completeSignInBody = z
+  .object({ state: z.string().min(1).max(256), code: z.string().min(1).max(256), initiator })
+  .strict()
 export const updateAccountBody = z
   .object({
     displayName: line(80).optional(),
@@ -87,7 +110,7 @@ export const messagesQuery = z
     folder: z.string().min(1).max(512).default('INBOX'),
     q: z.string().max(300).optional(),
     /** The `nextCursor` of the page before. */
-    cursor: z.string().max(512).optional(),
+    cursor: z.string().max(LIMITS.cursorChars).optional(),
   })
   .strict()
 export const actionBody = z
@@ -139,6 +162,8 @@ export const reopenBody = z.object({ revision: z.number().int().positive() }).st
 export type MailEndpoint = z.infer<typeof imapEndpoint> | z.infer<typeof smtpEndpoint>
 export type ConnectBody = z.infer<typeof connectBody>
 export type ConnectGmailBody = z.infer<typeof connectGmailBody>
+export type StartSignInBody = z.infer<typeof startSignInBody>
+export type CompleteSignInBody = z.infer<typeof completeSignInBody>
 export type UpdateAccountBody = z.infer<typeof updateAccountBody>
 export type MessagesQuery = z.infer<typeof messagesQuery>
 export type ActionBody = z.infer<typeof actionBody>
@@ -147,15 +172,22 @@ export type UpdateDraftBody = z.infer<typeof updateDraftBody>
 export type SendBody = z.infer<typeof sendBody>
 export type MessageAction = (typeof MESSAGE_ACTIONS)[number]
 export type MailFeature = (typeof MAIL_FEATURES)[number]
+export type SignInProvider = (typeof SIGN_IN_PROVIDERS)[number]
+export type MailAccess = (typeof MAIL_ACCESS)[number]
 export type FolderRole = (typeof FOLDER_ROLES)[number]
 export type AccountColor = (typeof ACCOUNT_COLORS)[number]
 
 /** GET /state, POST /activate and POST /deactivate. 404 while the server flag is off. */
 export type MailState = {
-  mail: { version: number; providers: MailProvider[]; features: MailFeature[] }
+  mail: {
+    version: number
+    providers: MailProvider[]
+    features: MailFeature[]
+    signIn: SignInProvider[]
+  }
   active: boolean
 }
-export type MailProvider = 'imap' | 'gmail'
+export type MailProvider = 'imap' | 'gmail' | 'outlook'
 
 export type MailAccount = {
   id: string
@@ -164,7 +196,13 @@ export type MailAccount = {
   displayName: string
   color: AccountColor
   status: 'connected' | 'reconnect'
+  /** Gmail is switched off for the person: nothing may be read from it until it is on again. */
+  off?: true
+  /** Signed in to here, not through Connectors: what the person allowed. */
+  direct?: MailAccess[]
 }
+/** POST /sign-in. The app opens the address in the person's browser. */
+export type StartedSignIn = { authorizeUrl: string; expiresAt: string }
 /** GET /accounts/gmail: connected to Mexerica Plugins by this person and not in E-mail yet. */
 export type GmailChoices = { addresses: string[] }
 export type MailFolder = { path: string; name: string; role: FolderRole; unread: number }

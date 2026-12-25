@@ -1,8 +1,7 @@
 // Session-creation provider stamping, in a registry-free module: db.ts calls
 // this at conversation upsert, and importing it must not drag in the provider
 // registry (runtime → index → native → identity → db.ts would be an import
-// cycle). Kept apart from runtime.ts for that reason alone — runtime re-exports
-// it, so call sites outside db.ts keep importing from runtime.
+// cycle). Kept apart from runtime.ts for that reason alone.
 
 import { config } from '@/config'
 

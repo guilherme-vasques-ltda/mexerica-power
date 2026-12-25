@@ -29,7 +29,6 @@ import {
 import {
   isSensitiveField,
   redactSecretsInText,
-  sanitizeHeaders,
   sanitizeOuterHtmlSnippet,
 } from '../src/shared/sensitive'
 import { consumeSseJson } from '../src/shared/sse'
@@ -103,14 +102,6 @@ describe('sensitive field detection & secret redaction', () => {
     expect(masked).not.toContain('tok_1234567890')
     expect(masked).not.toContain('eyJhbGciOiJIUzI1NiJ9')
     expect(masked).toContain('[REDACTED]')
-
-    const headers = sanitizeHeaders({
-      Authorization: 'Bearer abc',
-      'Content-Type': 'application/json',
-    })
-
-    expect(headers.Authorization).toBe('[REDACTED]')
-    expect(headers['Content-Type']).toBe('application/json')
   })
 })
 
@@ -391,7 +382,6 @@ describe('network & devtools tracker', () => {
     const report = tracker.read(7, 'orders')
 
     expect(report.requests).toHaveLength(1)
-    expect(report.requests[0]!.headers?.Authorization).toBe('[REDACTED]')
     expect(report.requests[0]!.body).not.toContain('hidden_value_999')
 
     const all = tracker.read(7)

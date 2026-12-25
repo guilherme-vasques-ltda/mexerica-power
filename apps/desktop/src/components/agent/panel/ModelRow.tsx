@@ -6,14 +6,12 @@ import { MenuCheckboxItem } from '../../ui/menu'
 import { Tooltip } from '../../ui/tooltip'
 
 /**
- * One model in the model menu. Its description shows under the label when
- * `inline`, otherwise beside the row on hover; either way the row names it as
- * its description, so a screen reader hears it on reaching the row.
+ * One model in the model menu. Its description shows beside the row on hover,
+ * and the row names it as its description, so a screen reader hears it on reaching the row.
  */
 export function ModelRow({
   label,
   description,
-  inline,
   hint,
   isNew,
   checked,
@@ -22,7 +20,6 @@ export function ModelRow({
 }: {
   label: string
   description?: string | null
-  inline?: boolean
   /** A key that picks this row while the menu is open. */
   hint?: string
   isNew?: boolean
@@ -44,14 +41,14 @@ export function ModelRow({
         {hint && <Kbd combo={hint} />}
       </span>
       {description && (
-        <span id={id} className={inline ? 'block text-xs text-tertiary' : 'sr-only'}>
+        <span id={id} className="sr-only">
           {description}
         </span>
       )}
     </MenuCheckboxItem>
   )
 
-  return description && !inline ? (
+  return description ? (
     <Tooltip content={description} side="right" triggerClassName="grid">
       {row}
     </Tooltip>

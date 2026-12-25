@@ -1,22 +1,10 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 
-import { PERSONAL_NOTES_PAGE } from '../personal-notes/contract.ts'
-import { PERSONAL_PEOPLE_PAGE } from '../personal-people/contract.ts'
-import { PERSONAL_TASKS_PAGE } from '../personal-tasks/contract.ts'
-
 import type { AreasReply, AreasRequest } from '../../../../../packages/personal-areas/src/areas.ts'
 
 /** `autosave` is no page: off, Berga and the Bots save in Notes and People only when asked. */
 export type AreaKey = 'tasks' | 'people' | 'notes' | 'agenda' | 'autosave'
 export const AREA_KEYS: readonly AreaKey[] = ['tasks', 'people', 'notes', 'agenda', 'autosave']
-
-/** The page each area opens, so a hidden area also closes its address. */
-export const AREA_OF_PAGE: Readonly<Record<string, AreaKey>> = {
-  [PERSONAL_TASKS_PAGE]: 'tasks',
-  [PERSONAL_PEOPLE_PAGE]: 'people',
-  [PERSONAL_NOTES_PAGE]: 'notes',
-  'team.schedule': 'agenda',
-}
 
 /** One call to the person's server; absent when the window has no bridge. */
 export type AreasSend = (request: AreasRequest) => Promise<AreasReply>

@@ -145,12 +145,7 @@ export function BindPosthogDialog({ teamId, mode, onClose, onBound }: Props) {
           />
         )}
         {kind === 'connect' && phase.kind === 'form' && (
-          <BindShareField
-            teamId={teamId}
-            provider="posthog"
-            value={shareList}
-            onChange={setShareList}
-          />
+          <BindShareField teamId={teamId} value={shareList} onChange={setShareList} />
         )}
         {phase.kind === 'waiting' && <WaitingForBrowser keepsGrant={kind !== 'connect'} />}
         {phase.kind === 'projects' && (

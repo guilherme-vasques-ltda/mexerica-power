@@ -219,7 +219,7 @@ export function useSkillActions(args: ActionsArgs) {
   )
 
   const uploadFile = useCallback(
-    async (file: File, keyOverride?: string) => {
+    async (file: File) => {
       if (!canEdit) {
         toast.error(t('Permission denied'), t('Editors and administrators can upload skill files.'))
 
@@ -230,7 +230,7 @@ export function useSkillActions(args: ActionsArgs) {
 
         return
       }
-      let key = (keyOverride ?? uploadKey).trim()
+      let key = uploadKey.trim()
 
       if (key.endsWith('/')) {
         key = `${key}${file.name}`

@@ -45,48 +45,6 @@
   color: var(--pa-faint);
 }
 
-.personal-area-add {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.4rem 0.35rem 0.75rem;
-  border-radius: 0.65rem;
-  background: var(--pa-fill);
-}
-
-.personal-area-add:focus-within {
-  outline: 2px solid var(--pa-focus);
-  outline-offset: 1px;
-}
-
-.personal-area-add input,
-.personal-area-add textarea {
-  flex: 1;
-  min-inline-size: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--pa-ink);
-  font: inherit;
-  font-size: 0.85rem;
-  resize: none;
-}
-
-.personal-area-add button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 1.85rem;
-  block-size: 1.85rem;
-  border-radius: 0.5rem;
-  background: var(--pa-action);
-  color: var(--pa-on-action);
-}
-
-.personal-area-add button:disabled {
-  opacity: 0.45;
-}
-
 .personal-area-chips {
   display: flex;
   flex-wrap: wrap;
@@ -200,20 +158,6 @@
   color: var(--pa-faint);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.personal-area-rows.is-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin-inline: 0;
-  align-content: start;
-}
-
-.personal-area-rows.is-grid button {
-  align-items: flex-start;
-  block-size: 8rem;
-  border: 1px solid var(--pa-line);
 }
 
 .personal-area-empty {

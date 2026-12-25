@@ -32,7 +32,7 @@
     <string name="mexerica_projects_create">پروجیکٹ بنائیں</string>
     <string name="mexerica_projects_save">محفوظ کریں</string>
     <string name="mexerica_projects_delete_title">%1$s کو حذف کریں؟</string>
-    <string name="mexerica_projects_delete_body">اس کے ٹاسک اور Bots پروجیکٹ کے بغیر رہتے ہیں۔ کمپیوٹر پر پہلے سے موجود کلون حذف نہیں ہوتے ہیں۔ ورک فلو کے جو عمل ابھی کھلے ہیں وہ منسوخ ہو جاتے ہیں۔</string>
+    <string name="mexerica_projects_delete_body">اگر پروجیکٹ کا اپنا Bot ہے تو وہ Bot اور اس کے کھولے ہوئے ٹاسک آرکائیو ہو جاتے ہیں، چاہے ابھی چل رہے ہوں۔ باقی ٹاسک اور Bots پروجیکٹ کے بغیر رہتے ہیں۔ کمپیوٹر پر پہلے سے موجود کلون حذف نہیں ہوتے ہیں۔ ورک فلو کے جو عمل ابھی کھلے ہیں وہ منسوخ ہو جاتے ہیں۔</string>
     <string name="mexerica_projects_bot_menu">پروجیکٹ</string>
     <string name="mexerica_projects_bot_title">%1$s کا پروجیکٹ</string>
     <string name="mexerica_projects_none">کوئی پروجیکٹ نہیں</string>

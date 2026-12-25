@@ -11,15 +11,11 @@ import { refreshConnectionNames } from '../use-connection-names'
 
 import { readStoredIndex, saveStoredIndex } from './catalog-index-store'
 import { warmingRetry } from './catalog-warming'
-import { catalogConnectError, setupRequestError } from './contract'
+import { catalogConnectError } from './contract'
 import { withoutMovedCopies } from './moved-copies'
 
-import type {
-  CatalogConnectError,
-  CatalogConnectionResult,
-  CatalogProject,
-  SetupRequestError,
-} from './contract'
+import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
+import type { CatalogConnectError, CatalogConnectionResult, CatalogProject } from './contract'
 
 export const catalogKey = (teamId: string) =>
   [...queryKeys.team(teamId), 'composio-catalog'] as const
@@ -125,6 +121,8 @@ function connectMessage(reason: Exclude<CatalogConnectError, 'other_account'>) {
   switch (reason) {
     case 'cancelled':
       return t('The connection was cancelled.')
+    case 'bots_changed':
+      return t('Your list of Bots changed. Check it and confirm again.')
     case 'limit':
       return t('You reached the limit of catalog connections.')
     case 'pending_limit':
@@ -148,6 +146,19 @@ export function showConnectError(reason: Exclude<CatalogConnectError, 'other_acc
   toast.error(t('Could not connect the service'), connectMessage(reason))
 }
 
+/**
+ * A sign-in refused because the list of Bots changed reads it again before it fails, so the open
+ * question shows the current one, with what the person had turned off still off.
+ */
+export const withCurrentBots = <Result>(teamId: string, start: Promise<Result>) =>
+  start.catch(async (error: unknown) => {
+    if (parseAtlasError(error).code === 'connection_policy_changed')
+      await queryClient.invalidateQueries({
+        queryKey: [...catalogKey(teamId), 'bots-to-confirm'],
+      })
+    throw error
+  })
+
 export function useStartCatalogConnection(teamId: string) {
   return useMutation(
     {
@@ -155,55 +166,26 @@ export function useStartCatalogConnection(teamId: string) {
         toolkit,
         reconnect,
         key,
+        bots,
       }: {
         toolkit: string
         reconnect?: string
         key?: true
+        /** Confirmed by the owner for a new account; saved only once it connects. */
+        bots?: BotAccessChoice
       }) =>
-        key
-          ? api.atlasStartCatalogKeyConnection(teamId, toolkit, reconnect)
-          : api.atlasStartCatalogConnection(teamId, toolkit, reconnect),
+        withCurrentBots(
+          teamId,
+          key
+            ? api.atlasStartCatalogKeyConnection(teamId, toolkit, reconnect, bots)
+            : api.atlasStartCatalogConnection(teamId, toolkit, reconnect, bots),
+        ),
       onError: (err) => {
         const reason = isNetworkError(err)
           ? 'server'
           : catalogConnectError(parseAtlasError(err).code)
 
         showConnectError(reason === 'other_account' ? 'failed' : reason)
-      },
-    },
-    queryClient,
-  )
-}
-
-function setupRequestMessage(reason: SetupRequestError) {
-  switch (reason) {
-    case 'limit':
-      return t('You reached the limit of setup requests.')
-    case 'not_needed':
-      return t('This service no longer needs setup. Refresh the list.')
-    case 'unavailable':
-      return t('Setup requests are not available on this server.')
-    case 'failed':
-      return t('The request could not be sent. Try again.')
-  }
-}
-
-function showSetupRequestError(reason: SetupRequestError) {
-  toast.error(t('Could not send the request'), setupRequestMessage(reason))
-}
-
-export function useRequestCatalogSetup(teamId: string) {
-  return useMutation(
-    {
-      mutationFn: ({ toolkit }: { toolkit: string; name: string }) =>
-        api.atlasRequestCatalogSetup(teamId, toolkit),
-      onSuccess: (_result, { name }) => {
-        toast.success(t('Setup requested for {name}', { name }))
-
-        return refreshCatalog(teamId)
-      },
-      onError: (err) => {
-        showSetupRequestError(setupRequestError(parseAtlasError(err).code))
       },
     },
     queryClient,

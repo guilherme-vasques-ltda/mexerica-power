@@ -33,14 +33,10 @@ class Superseded extends Error {}
 type Surface = OffscreenCanvas | HTMLCanvasElement
 type Context = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 
-export function computeScaledDimensions(
-  width: number,
-  height: number,
-  maxEdge = MAX_VISION_EDGE_PX,
-) {
-  if (![width, height, maxEdge].every((value) => Number.isFinite(value) && value > 0))
+export function computeScaledDimensions(width: number, height: number) {
+  if (![width, height].every((value) => Number.isFinite(value) && value > 0))
     throw new RangeError('Image dimensions must be positive')
-  const scale = Math.min(1, maxEdge / Math.max(width, height))
+  const scale = Math.min(1, MAX_VISION_EDGE_PX / Math.max(width, height))
 
   return {
     width: Math.max(1, Math.round(width * scale)),

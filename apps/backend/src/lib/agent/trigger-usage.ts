@@ -1,6 +1,11 @@
 import { knownProviderCostUsd } from './model-pricing'
 import { agentTokenUsage } from './token-usage-db'
-import { KIND_TOKEN_SUMS, MODEL_CALL_COST_FIELDS, MODEL_CALL_COST_SUMS } from './usage-aggregation'
+import {
+  KIND_TOKEN_FIELDS,
+  KIND_TOKEN_SUMS,
+  MODEL_CALL_COST_FIELDS,
+  MODEL_CALL_COST_SUMS,
+} from './usage-aggregation'
 
 import type { UsageTokenRow } from './usage-aggregation'
 import type { Document } from 'mongodb'
@@ -89,11 +94,7 @@ export function triggerUsagePipeline(match: Document): Document[] {
         turnAts: 1,
         firstRecordedAt: 1,
         lastRecordedAt: 1,
-        inputTokens: 1,
-        cachedInputTokens: 1,
-        cacheWriteTokens: 1,
-        outputTokens: 1,
-        totalTokens: 1,
+        ...KIND_TOKEN_FIELDS,
         ...MODEL_CALL_COST_FIELDS,
       },
     },
@@ -137,17 +138,16 @@ function finish(acc: Accumulator): TriggerUsageTotal {
 }
 
 /**
- * What a Trigger's fires spent over the last `days`, totalled and split by
+ * What a Trigger's fires spent over the last DEFAULT_DAYS, totalled and split by
  * conversation and by fire. Only turns the runtime reported usage for are
  * counted; a runtime that reports nothing contributes nothing.
  */
 export async function getTriggerUsage(
   triggerId: string,
   teamId: string | undefined,
-  days = DEFAULT_DAYS,
   now: Date = new Date(),
 ): Promise<TriggerUsage> {
-  const since = new Date(now.getTime() - days * 24 * 60 * 60 * 1000)
+  const since = new Date(now.getTime() - DEFAULT_DAYS * 24 * 60 * 60 * 1000)
   const rows = await agentTokenUsage()
     .aggregate<UsageRow>(
       triggerUsagePipeline({

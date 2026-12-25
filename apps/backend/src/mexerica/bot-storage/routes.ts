@@ -173,10 +173,6 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
   return app
 }
 
-/**
- * The bytes themselves, for the disk provider only: a short signed ticket stands in for the
- * sign-in. Mounted at the root as /mexerica-storage.
- */
 export function createBotStorageObjectRoutes(deps: Partial<BotStorageRouteDeps> = {}) {
   return objectRoutes({ ...liveDeps, ...deps })
 }

@@ -5,11 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { after, beforeEach, mock, test } from 'node:test'
 
-import {
-  LEGAL_CONSENT_CHANGED,
-  LEGAL_PRIVACY_VERSION,
-  LEGAL_TERMS_VERSION,
-} from '../../shared/mexerica/legal-consent.ts'
+import { LEGAL_CONSENT_CHANGED } from '../../shared/mexerica/legal-consent.ts'
 
 import type { LegalConsentUpdateInput } from '../../shared/mexerica/legal-consent.ts'
 import type { AddressInfo } from 'node:net'
@@ -29,9 +25,9 @@ const doc = (on: boolean, requiredVersion: string) => ({
   updatedAt: null,
 })
 const statusOf = (terms: boolean, privacy: boolean) => ({
-  version: LEGAL_TERMS_VERSION,
-  terms: doc(terms, LEGAL_TERMS_VERSION),
-  privacy: doc(privacy, LEGAL_PRIVACY_VERSION),
+  version: '2026-12-19',
+  terms: doc(terms, '2026-12-19'),
+  privacy: doc(privacy, '2026-12-19'),
   allAccepted: terms && privacy,
 })
 
@@ -99,8 +95,8 @@ const { legalConsentRefusal, releaseLegalConsent } = await import('./legal-conse
 const { readLegalConsent, saveLegalConsent } = await import('./legal-consent.ts')
 
 const both: LegalConsentUpdateInput = {
-  terms: { version: LEGAL_TERMS_VERSION, accepted: true },
-  privacy: { version: LEGAL_PRIVACY_VERSION, accepted: true },
+  terms: { version: '2026-12-19', accepted: true },
+  privacy: { version: '2026-12-19', accepted: true },
 }
 const teams = () => call<{ id: string }[]>('GET', '/teams')
 const refused = (request: Promise<unknown>) =>

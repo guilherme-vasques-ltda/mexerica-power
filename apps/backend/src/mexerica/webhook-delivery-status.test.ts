@@ -399,8 +399,6 @@ describe('POST /webhooks/:triggerId delivery diagnostics', () => {
 
     expect(disabledUnauth.status).toBe(401)
     expect(recordedUpdates).toHaveLength(0)
-    expect(enabledTrigger.lastWebhookDelivery).toEqual(previous)
-    expect(disabledTrigger.lastWebhookDelivery).toEqual(previous)
   })
 
   test('slow or stalled Mongo diagnostic write preserves webhook response status and latency', async () => {

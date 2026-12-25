@@ -19,13 +19,12 @@ import type { LocalAgentProvider } from './agent-cli.ts'
  * computer, read afresh for each session, so unsharing it stops new ones. The vault key stays with this
  * host; the adapter reaches this one item only, over a socket in a 0700 directory (on
  * Windows a pipe with a random name), and only with the key in its environment.
+ * `close` drops open connections, and a token goes out only while `current`.
  */
-export function serveVaultToken(read: () => Promise<string | null>): Record<string, string> {
-  return openVaultSocket(read).env
-}
-
-/** `serveVaultToken`; `close` drops open connections, and a token goes out only while `current`. */
-function openVaultSocket(read: () => Promise<string | null>, current: () => boolean = () => true) {
+export function openVaultSocket(
+  read: () => Promise<string | null>,
+  current: () => boolean = () => true,
+) {
   const connections = new Set<net.Socket>()
   let closed = false
   const key = randomBytes(32).toString('hex')

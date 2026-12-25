@@ -102,7 +102,6 @@ export const HUD_PT_BR = {
   'To choose between similar targets I need to send screen labels to Jev. Without it, I decide only with what this Mac resolves.':
     'Para escolher entre botões parecidos, preciso enviar os nomes dos botões da tela. Sem isso, decido só com o que este Mac resolve.',
   'The approval expired': 'A aprovação expirou',
-  'Nothing was done. Ask again.': 'Nada foi feito. Peça de novo.',
   'The approval is no longer valid': 'A aprovação não vale mais',
   'The screen changed': 'A tela mudou',
   'The screen changed after the approval. Nothing was done.':

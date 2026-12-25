@@ -52,11 +52,11 @@ const toolDeps = (conversation: object = direct, humanTurn = true): OttoToolDeps
   direct: {
     conversation: async () => conversation as never,
     humanTurn: async () => humanTurn,
+    chatTurn: async () => false,
     member: async () => true,
   },
   membership: async () => 0,
   otto: deps(),
-  now: Date.now,
 })
 const tools = (turnKey = 'turn-1', conversation?: object) =>
   ottoHandlers(ctx(turnKey), toolDeps(conversation))

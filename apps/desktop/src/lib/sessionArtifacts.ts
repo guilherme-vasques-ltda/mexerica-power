@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The artifacts each conversation on screen holds, read off its messages by the
 // chat, so its dock tab can show one without loading the transcript again.
 // Like the session desktops, nothing is persisted: the transcript is the source,
@@ -151,12 +152,26 @@ export function artifactPagePath(teamId: string, artifactId: string): string {
  * conversation, so for anyone else the request simply never fires.
  */
 const requested = new Map<string, Map<string, number | null>>()
+/** Numbers the requests, so asking again for the same artifact is seen as new. */
+let requests = 0
+const tickets = new Map<string, number>()
+
+/** Zero when nothing this session was asked to open is still waiting. */
+export function requestedArtifactTicket(sessionId: string): number {
+  return requested.has(sessionId) ? (tickets.get(sessionId) ?? 0) : 0
+}
+
+export function dropRequestedArtifacts(sessionId: string): void {
+  if (requested.delete(sessionId)) notify()
+}
 
 export function requestArtifactOpen(sessionId: string, artifactId: string, version?: number): void {
   const forSession = requested.get(sessionId) ?? new Map<string, number | null>()
 
   forSession.set(artifactId, version ?? null)
   requested.set(sessionId, forSession)
+  requests += 1
+  tickets.set(sessionId, requests)
   notify()
 }
 

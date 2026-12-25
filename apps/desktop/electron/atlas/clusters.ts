@@ -3,23 +3,10 @@ import { backendFailure, tagRequest } from '../fetch-error.ts'
 
 import { appendQuery, call, fetchWithRetry } from './client'
 
-export type Cluster = {
-  provider: 'aws' | 'gcp'
-  name: string
-  region: string
-  endpoint?: string
-  status?: string
-  version?: string
-  createdAt?: string
-  awsRoleArn?: string
-  awsClusterArn?: string
-  gcpServiceAccountEmail?: string
-  gcpProjectId?: string
-  gcpResourceName?: string
-}
+import type { AtlasCluster } from '../../shared/types/provider-accounts.ts'
 
 export type ClustersResponse = {
-  clusters: Cluster[]
+  clusters: AtlasCluster[]
   errors: { provider: string; bindingId: string; region?: string; message: string }[]
 }
 
@@ -28,12 +15,13 @@ export type KubeconfigResponse = {
   expiresAt: string | null
 }
 
-/** Marks a human-only permission-admin binding (never handed to the agent).
- *  null/undefined = a normal operational binding. */
-export type BindingPurpose = 'permission-admin' | null
-
-export async function listClusters(teamId: string): Promise<ClustersResponse> {
-  return call<ClustersResponse>('GET', `/teams/${teamId}/clusters`)
+/** Logs the regions a multi-region scan could not read; `scan` says what it did return. */
+export function warnRegionErrors(scan: string, errors: { region?: string; message: string }[]) {
+  if (errors.length === 0) return
+  console.warn(
+    `${scan} with ${String(errors.length)} region error(s):`,
+    errors.map((e) => `${e.region ?? '?'}: ${e.message}`).join('; '),
+  )
 }
 
 export async function listTencentClusters(
@@ -61,12 +49,7 @@ export async function listTencentClusters(
   // Partial success: some regions returned clusters, others errored (the empty
   // regions are retried server-side, so this is usually noise). Don't drop the
   // signal on the floor — log it for diagnosis rather than collapsing silently.
-  if (errors.length > 0) {
-    console.warn(
-      `[tencent] cluster scan returned ${String(clusters.length)} clusters with ${String(errors.length)} region error(s):`,
-      errors.map((e) => `${e.region ?? '?'}: ${e.message}`).join('; '),
-    )
-  }
+  warnRegionErrors(`[tencent] cluster scan returned ${String(clusters.length)} clusters`, errors)
 
   return clusters
 }
@@ -121,15 +104,6 @@ export async function fetchKubeconfig(route: string): Promise<KubeconfigResponse
   stillCurrent(account)
 
   return { yaml: kubeconfig, expiresAt: res.headers.get('x-kubeconfig-expires-at') }
-}
-
-export async function getKubeconfig(
-  teamId: string,
-  provider: string,
-  region: string,
-  name: string,
-): Promise<KubeconfigResponse> {
-  return fetchKubeconfig(`/teams/${teamId}/clusters/${provider}/${region}/${name}/kubeconfig`)
 }
 
 export async function getAwsClusterKubeconfig(

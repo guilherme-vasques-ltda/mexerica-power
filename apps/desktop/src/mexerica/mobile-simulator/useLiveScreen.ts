@@ -13,18 +13,11 @@ export const MAX_LIVE_FAILURES = 3
 export type UseLiveScreenOptions = {
   teamId: string
   deviceId: string
-  enabled: boolean
   visible: boolean
   onError: (code: MobileSimulatorErrorCode) => void
 }
 
-export function useLiveScreen({
-  teamId,
-  deviceId,
-  enabled,
-  visible,
-  onError,
-}: UseLiveScreenOptions) {
+export function useLiveScreen({ teamId, deviceId, visible, onError }: UseLiveScreenOptions) {
   const [url, setUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -35,7 +28,7 @@ export function useLiveScreen({
   const urlRef = useRef<string | null>(null)
   const errorRef = useRef(onError)
   const failuresRef = useRef(0)
-  const active = enabled && visible && !hidden && !pausedByInactivity && !failed
+  const active = visible && !hidden && !pausedByInactivity && !failed
   const activeRef = useRef(active)
   const targetRef = useRef({ teamId, deviceId })
   const engineRef = useRef<{ wake: () => void; reset: () => void }>({
@@ -217,7 +210,7 @@ export function useLiveScreen({
     url,
     loading,
     failed,
-    paused: pausedByInactivity && !failed && !hidden && visible && enabled,
+    paused: pausedByInactivity && !failed && !hidden && visible,
     resume,
     retry,
   }

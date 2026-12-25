@@ -86,9 +86,6 @@ export function registerOnpremEnrolmentRoutes(
       const teamId = parseObjectId(c.get('teamId'), 'teamId')
       const { label, kubeconfig } = c.req.valid('json')
 
-      // One enrolled cluster is one environment — unlike a cloud binding,
-      // which exposes however many clusters the provider has.
-
       const credential = kubeconfig ? parseKubeconfigOrFail(kubeconfig) : null
 
       const now = new Date()

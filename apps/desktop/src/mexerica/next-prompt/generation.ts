@@ -19,7 +19,6 @@ export type NextPromptSession = { sessionId: string; teamId: string }
 export function useNextPromptGeneration(
   session: NextPromptSession | undefined,
   capability: NextPromptCapability | undefined,
-  write?: Parameters<typeof updateNextPromptGeneration>[2],
 ) {
   const [confirmed, setConfirmed] = useState<{
     capability?: NextPromptCapability
@@ -52,11 +51,7 @@ export function useNextPromptGeneration(
     inFlight.current = true
     setSaving(true)
     try {
-      const result = await updateNextPromptGeneration(
-        { ...session, nextPrompt: capability },
-        next,
-        write,
-      )
+      const result = await updateNextPromptGeneration({ ...session, nextPrompt: capability }, next)
 
       if (!result) throw new Error('Next-prompt generation is not available')
       if (live.current !== asked) return false

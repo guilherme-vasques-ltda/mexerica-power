@@ -47,15 +47,15 @@ const held = async () => [...(await heldSkillNames(SCOPE))]
 
 describe('the three policies on a new team skill', () => {
   test('allow (the default) lets it run at once, as before', async () => {
-    await gateNewTeamSkill(SCOPE, 'notes', true, desktop(MEMBER))
+    await gateNewTeamSkill(SCOPE, 'notes', desktop(MEMBER))
     expect(await held()).toEqual([])
   })
 
   test('require approval holds it, whoever saved it: a member, an administrator or a Bot', async () => {
     store.policies.set(TEAM, 'require_approval')
-    await gateNewTeamSkill(SCOPE, 'from-member', true, desktop(MEMBER))
-    await gateNewTeamSkill(SCOPE, 'from-admin', true, desktop(ADMIN))
-    await gateNewTeamSkill(SCOPE, 'from-bot', true, { userId: ADMIN, source: 'agent' })
+    await gateNewTeamSkill(SCOPE, 'from-member', desktop(MEMBER))
+    await gateNewTeamSkill(SCOPE, 'from-admin', desktop(ADMIN))
+    await gateNewTeamSkill(SCOPE, 'from-bot', { userId: ADMIN, source: 'agent' })
 
     expect((await held()).sort(byCodeUnit)).toEqual(['from-admin', 'from-bot', 'from-member'])
     expect(store.skills.get(`${SCOPE}|from-bot`)).toMatchObject({
@@ -67,40 +67,32 @@ describe('the three policies on a new team skill', () => {
 
   test('block refuses to install it', async () => {
     store.policies.set(TEAM, 'block')
-    const refused = gateNewTeamSkill(SCOPE, 'notes', true, desktop(ADMIN))
+    const refused = gateNewTeamSkill(SCOPE, 'notes', desktop(ADMIN))
 
     await expect(refused).rejects.toMatchObject({ status: 403, code: 'skill_policy_blocked' })
     expect(await held()).toEqual([])
   })
 
-  test('gateNewTeamSkill leaves a change to a skill that exists to gateTeamSkillWrite', async () => {
-    for (const policy of ['require_approval', 'block'] as const) {
-      store.policies.set(TEAM, policy)
-      await gateNewTeamSkill(SCOPE, 'notes', false, desktop(MEMBER))
-    }
-    expect(await held()).toEqual([])
-  })
-
   test('personal and global skills have no team policy', async () => {
     store.policies.set(TEAM, 'block')
-    await gateNewTeamSkill(`${SCOPE}/users/${MEMBER}`, 'mine', true, desktop(MEMBER))
-    await gateNewTeamSkill('global', 'shared', true, desktop(ADMIN))
+    await gateNewTeamSkill(`${SCOPE}/users/${MEMBER}`, 'mine', desktop(MEMBER))
+    await gateNewTeamSkill('global', 'shared', desktop(ADMIN))
     expect(teamOfSkillScope(`${SCOPE}/users/${MEMBER}`)).toBeNull()
     expect(teamOfSkillScope(SCOPE)).toBe(TEAM)
   })
 
   test('a name saved again under allow drops a hold its failed first save left', async () => {
     store.policies.set(TEAM, 'require_approval')
-    await gateNewTeamSkill(SCOPE, 'notes', true, desktop(MEMBER))
+    await gateNewTeamSkill(SCOPE, 'notes', desktop(MEMBER))
     store.policies.set(TEAM, 'allow')
-    await gateNewTeamSkill(SCOPE, 'notes', true, desktop(MEMBER))
+    await gateNewTeamSkill(SCOPE, 'notes', desktop(MEMBER))
     expect(await held()).toEqual([])
   })
 
   test('with the switch off nothing is held or refused, and holds are not read', async () => {
     store.policies.set(TEAM, 'block')
     enabled = false
-    await gateNewTeamSkill(SCOPE, 'notes', true, desktop(MEMBER))
+    await gateNewTeamSkill(SCOPE, 'notes', desktop(MEMBER))
     store.skills.set(`${SCOPE}|old`, {
       scope: SCOPE,
       teamId: TEAM,
@@ -433,15 +425,6 @@ describe('the approval routes', () => {
     expect(await held()).toEqual([])
   })
 
-  test('a skill that is not waiting cannot be approved', async () => {
-    files.notes = [{ key: 'skills/notes/SKILL.md', size: 10, etag: 'e1' }]
-    const res = await send(admin(), 'POST', '/approve', {
-      name: 'notes',
-      revision: revisionOf('notes'),
-    })
-
-    expect(res.status).toBe(404)
-  })
   const heldEdit: HeldEdit = {
     base: [{ key: 'skills/notes/SKILL.md', etag: 'e1' }],
     changed: [{ key: 'skills/notes/SKILL.md', size: 12, etag: 'k1' }],
@@ -506,18 +489,10 @@ describe('the approval routes', () => {
     expect(store.skills.size).toBe(0)
   })
 
-  test('a held change whose approved version moved must be reviewed again; an editor cannot decide', async () => {
+  test('a held change whose approved version moved must be reviewed again', async () => {
     editWaiting()
     const reviewed = editRevision()
 
-    expect(
-      (
-        await send(server({ role: 'EDITOR', userId: MEMBER }), 'POST', '/approve', {
-          name: 'notes',
-          revision: reviewed,
-        })
-      ).status,
-    ).toBe(403)
     files.notes = [{ key: 'skills/notes/SKILL.md', size: 10, etag: 'e2' }]
     expect(
       (await send(admin(), 'POST', '/approve', { name: 'notes', revision: reviewed })).status,

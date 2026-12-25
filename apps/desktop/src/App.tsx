@@ -13,6 +13,7 @@ import {
 import { signOutLocally } from './app/signOutLocally'
 import { enterAs, startupAuth } from './app/startupAuth'
 import { ChangeBotAvatarHost } from './components/agent/ChangeBotAvatarHost'
+import { BotInterviewHost } from './mexerica/bot-interview/BotInterviewHost'
 import { StepUpPrompt } from './components/StepUpPrompt'
 import { toast } from './components/ui/toast'
 import { CurrentUserContext } from './hooks/useCurrentUser'
@@ -191,6 +192,7 @@ function SignedInApp() {
         <BoxPaywallHost />
         <AgentSetupHost />
         <ChangeBotAvatarHost />
+        <BotInterviewHost />
         <PanelErrorBoundary panel="local-pressure-notice" variant="silent" resetKey={auth.user.id}>
           <LocalPressureNotice active={adding === null} />
         </PanelErrorBoundary>

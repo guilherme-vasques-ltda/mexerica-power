@@ -7,7 +7,7 @@
     <string name="shell_profile">Профиль</string>
     <string name="shell_page_bots">Bots</string>
     <string name="shell_page_inbox">Входящие</string>
-    <string name="shell_page_connectors">Разъемы</string>
+    <string name="shell_page_connectors">Коннекторы</string>
     <string name="shell_page_unavailable">Страница недоступна</string>
     <string name="shell_page_gone">Эта страница больше недоступна в мобильном приложении.</string>
     <string name="shell_back_to_tasks">Назад к Работам</string>

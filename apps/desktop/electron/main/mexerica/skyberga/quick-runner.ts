@@ -2,7 +2,7 @@
 // Local runner for Skyberga Quick instant commands and macOS exact-label clicks.
 // Enforces mode/flag policy (Option B: light navigation in Show me when instantInShow is on),
 // SafetyGate checks, protected-app/HUD/lock boundaries, label approval at the fixed lock only and pixel revalidation.
-/* eslint max-lines: ['error', { max: 380 }] */
+/* eslint max-lines: ['error', { max: 390 }] */
 import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 import { frameChanged } from './capture-adapter.ts'
@@ -234,23 +234,30 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
     ): Promise<QuickRunResult> {
       const flags = deps.flags()
 
-      if (!flags.quick || !flags.instant) return { handled: false }
+      if (!flags.quick) return { handled: false }
       const start = clock()
       const intent = parseInstantCommand(text)
 
-      if (!intent) return { handled: false }
+      // Pausing and continuing by a written word work with instant commands off, as by voice.
+      if (!intent || (!flags.instant && intent.kind !== 'control')) return { handled: false }
       if (deps.supports && !deps.supports(intent.kind)) return { handled: false }
       const current = deps.session()
 
       if (!current) return fail(intent.kind, 'none', start, 'quick_not_allowed')
       const { grant, paused, screenLocked } = current
 
-      // Clear / pause / stop / cancel always work in any mode, even over protected apps.
+      // With nothing paused, "continue" is an answer to whoever is in the conversation.
+      if (intent.kind === 'control' && intent.action === 'resume' && !paused)
+        return { handled: false }
+      // Clear / pause / resume / stop / cancel always work in any mode, even over protected apps.
       if (intent.kind === 'clear' || intent.kind === 'control') {
         cache.invalidate()
         if (intent.kind === 'clear') await deps.clearInk()
         else if (intent.action === 'pause') await deps.pauseSession()
-        else if (intent.action === 'stop') {
+        else if (intent.action === 'resume') {
+          if (!(await deps.resumeSession()))
+            return fail(intent.kind, grant.mode, start, 'quick_paused')
+        } else if (intent.action === 'stop') {
           lastScroll = null
           await deps.stopSession()
         } else await deps.cancelPending()
@@ -292,6 +299,13 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
 
         if (!opened.ok)
           return fail(intent.kind, grant.mode, start, opened.error ?? 'quick_unsupported')
+        emit(intent.kind, grant.mode, start, true)
+
+        return { handled: true, ok: true, intent: intent.kind }
+      }
+      if (intent.kind === 'volume') {
+        if (!(await deps.setVolume?.(intent.action)))
+          return fail(intent.kind, grant.mode, start, 'quick_unsupported')
         emit(intent.kind, grant.mode, start, true)
 
         return { handled: true, ok: true, intent: intent.kind }

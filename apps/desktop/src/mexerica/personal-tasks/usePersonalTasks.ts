@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { capability, newOperation, request } from './client'
+import { LIST_GONE } from './errorCopy'
 
 import type { Command, Feature, Operation, Reply, Snapshot, TaskScope } from './contract'
 
@@ -15,7 +16,8 @@ type Load =
     }
 type Rejected = Extract<Reply, { ok: false }>
 
-const unreachable = (status: number) =>
+/** The server gave no answer of its own: no connection, a timeout, too many requests or an error. */
+export const unreachable = (status: number) =>
   status === 0 || status === 408 || status === 429 || status >= 500
 const markStale = (previous: Load): Load => {
   if (previous.kind === 'ready') return { ...previous, stale: true }
@@ -38,6 +40,11 @@ const subscribe = (notify: () => void, stale: () => void) => {
   }
 }
 const connected = () => navigator.onLine
+/** The server does not say what is missing. For a list, or a task not created yet, it is the list. */
+const explain = (response: Rejected, { kind }: Operation): Rejected =>
+  response.status === 404 && (kind.startsWith('list.') || kind === 'item.create')
+    ? { ...response, code: LIST_GONE }
+    : response
 
 export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' })
@@ -51,6 +58,8 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
   const [pending, setPending] = useState<Operation>()
   const run = useRef(0)
   const writing = useRef<Operation | undefined>(undefined)
+  const saving = useRef<Promise<boolean>>(undefined)
+  const readable = useRef(false)
   const ask = useCallback(
     (operation: Parameters<typeof request>[1]) => request({ teamId, userId, server }, operation),
     [teamId, userId, server],
@@ -67,6 +76,7 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
       const current = ++run.current
       const fail = (transient: boolean) => {
         if (run.current !== current) return
+        readable.current = false
         if (transient) setLoad(markStale)
         else deny()
       }
@@ -89,6 +99,7 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
       if (run.current === current && connected()) {
         const snapshot = response.value as Snapshot
 
+        readable.current = true
         setLoad((previous) => ({
           kind: 'ready',
           snapshot,
@@ -133,7 +144,7 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
       const response = await ask({ kind: 'apply', operation })
 
       if (!response.ok) {
-        if (response.status >= 401 && response.status <= 404) {
+        if (response.status >= 401 && response.status <= 403) {
           deny()
 
           return false
@@ -143,8 +154,10 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
 
         if (transient) setLoad(markStale)
         setPending(retryable ? operation : undefined)
-        setError(response)
-        if (!retryable && response.status === 409) await reload()
+        setError(explain(response, operation))
+        // A task or list deleted on another device is refused with 404, like an area no longer
+        // available: this read tells them apart, and clears the page if access ended.
+        if (!retryable && (response.status === 404 || response.status === 409)) await reload()
 
         return false
       }
@@ -165,6 +178,24 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
     }
   }
 
+  function start(operation: Operation) {
+    const saved = send(operation)
+
+    if (writing.current === operation) saving.current = saved
+
+    return saved
+  }
+
+  /**
+   * Waits for the change being saved. False when it failed, so its notice and retry stay, or when
+   * the last read of the list did: known here before the next render.
+   */
+  async function turn() {
+    while (writing.current) if (!(await saving.current)) return false
+
+    return readable.current
+  }
+
   return {
     load,
     accessVersion,
@@ -174,8 +205,9 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
     error,
     pending,
     reload: () => reload(),
-    submit: (command: Command) => send(newOperation(command)),
-    retry: () => (pending ? send(pending) : Promise.resolve(false)),
+    turn,
+    submit: (command: Command) => start(newOperation(command)),
+    retry: () => (pending ? start(pending) : Promise.resolve(false)),
     clear: () => {
       setError(undefined)
       setPending(undefined)

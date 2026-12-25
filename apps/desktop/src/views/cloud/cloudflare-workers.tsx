@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 
 import { api } from '../../api'
 import { Age } from '../../components/Age'
@@ -12,7 +12,7 @@ import { CloudflareWorkerDetailView } from './cloudflare-worker-detail'
 import { ErrorBlock } from './ErrorBlock'
 import { applyFilter } from './shared'
 
-import type { CfDetailRef, CfDrillProps, CfViewProps } from './cf-shared'
+import type { CfDrillProps, CfViewProps } from './cf-shared'
 import type { ResourceListLoader } from '../../lib/resourceListCache'
 import type { CloudflareWorkerScript } from '../../types'
 
@@ -23,13 +23,10 @@ export function CloudflareWorkersView({
   refreshKey,
   onCount,
   onLoading,
-  detail: propDetail,
-  setDetail: propSetDetail,
+  detail,
+  setDetail,
 }: CfViewProps & CfDrillProps) {
   const { pollTick } = useWorkspaceTab()
-  const [localDetail, setLocalDetail] = useState<CfDetailRef | null>(null)
-  const detail = propDetail !== undefined ? propDetail : localDetail
-  const setDetail = propSetDetail ?? setLocalDetail
   const loader = useMemo<ResourceListLoader<CloudflareWorkerScript>>(
     () =>
       withResourceListCache(

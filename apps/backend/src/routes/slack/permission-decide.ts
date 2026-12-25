@@ -5,10 +5,7 @@ export async function handlePermissionGrantInteraction(args: {
   slackWorkspaceId: string
   slackUserId: string
   decision: 'approve' | 'reject'
-  value: string
   responseUrl?: string
-  channelId?: string
-  threadTs?: string
 }): Promise<void> {
   const { reject } = createInteractionRepliers({
     ...args,

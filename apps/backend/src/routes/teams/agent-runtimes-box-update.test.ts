@@ -79,8 +79,6 @@ test('an Update names one agent CLI or Nuphos alone, and nothing outside the lis
 
 test('a member who is not an administrator cannot update a Box agent', async () => {
   asked.length = 0
-  const response = await post('EDITOR')
-
-  expect(response.status).toBe(403)
+  for (const role of ['VIEWER', 'EDITOR']) expect((await post(role)).status).toBe(403)
   expect(asked).toEqual([])
 })

@@ -1,15 +1,12 @@
 // Scenarios about an OAuth grant the provider callback staged for the requester to complete.
-import { execFileSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
-import { resolve } from 'node:path'
 
 import { client, joinAsAdmin, must } from './binding-access-scenarios.ts'
+import { inDatabase } from './database.ts'
 
 import type { Flow } from './binding-access-scenarios.ts'
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
-
-const BACKEND_DIR = resolve(import.meta.dirname, '../../apps/backend')
 
 /** Stages a Trello grant the way callbacks did before they kept its access: no list on it. */
 function stageLegacyTrelloGrant(stack: Pick<Stack, 'mongoUri' | 'teamId'>, userId: string) {
@@ -29,25 +26,15 @@ function stageLegacyTrelloGrant(stack: Pick<Stack, 'mongoUri' | 'teamId'>, userI
     },
   }
 
-  execFileSync(
-    'bun',
-    [
-      '-e',
-      `
-      import { MongoClient, ObjectId } from 'mongodb'
-      const client = await new MongoClient(process.argv[1]).connect()
-      const grant = JSON.parse(process.argv[3])
-      await client.db('nuphos_e2e').collection('connector_oauth_ready').insertOne({
-        ...grant,
-        teamId: new ObjectId(process.argv[2]),
-        expiresAt: new Date(Date.now() + 600_000),
-      })
-      await client.close()`,
-      stack.mongoUri,
-      stack.teamId,
-      JSON.stringify(grant),
-    ],
-    { cwd: BACKEND_DIR, timeout: 10_000 },
+  inDatabase(
+    stack.mongoUri,
+    `await db.collection('connector_oauth_ready').insertOne({
+      ...JSON.parse(process.argv[3]),
+      teamId: new ObjectId(process.argv[2]),
+      expiresAt: new Date(Date.now() + 600_000),
+    })`,
+    stack.teamId,
+    JSON.stringify(grant),
   )
 
   return { state, code }
@@ -55,10 +42,7 @@ function stageLegacyTrelloGrant(stack: Pick<Stack, 'mongoUri' | 'teamId'>, userI
 
 // A Trello grant staged before its access was kept stays private to the member who connected
 // it when completed, even though the team shares new connections by default.
-export async function stagedGrantFlow(
-  stack: Flow & Pick<Stack, 'mongoUri'>,
-  log: (line: string) => void = () => {},
-) {
+export async function stagedGrantFlow(stack: Flow & Pick<Stack, 'mongoUri'>) {
   const owner = client(stack.apiUrl, stack.token)
   const { member } = await joinAsAdmin(stack, owner)
   const me = (await owner('GET', '/auth/me')).body as { user?: { id: string }; id?: string }
@@ -96,7 +80,6 @@ export async function stagedGrantFlow(
     ).includes(bindingId!)
 
     must(!offered, 'the other admin not to be offered the private Trello connection')
-    log('a legacy staged Trello grant completed private under a shared team default')
   } finally {
     await owner('PUT', shareDefault, { share: 'private' })
   }

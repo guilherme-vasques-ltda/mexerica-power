@@ -41,11 +41,6 @@ export function filePreviewKind(fileName: string): FilePreviewKind | null {
   return null
 }
 
-/** A file the dock can render as a page. */
-export function isHtmlFileName(fileName: string): boolean {
-  return filePreviewKind(fileName) === 'html'
-}
-
 export function filePreviewId(groupId: string, fileId: string): string {
   return `${PREFIX}${groupId}-${fileId}`
 }

@@ -27,20 +27,30 @@ const A: NotesScope = {
 }
 const notes: Note[] = []
 const applied: string[] = []
+/** The account and team each edit was sent as, and the text it carried. */
+const edits: { scope: NotesScope; body: string }[] = []
+/** The last request of each note, answered again as the real server does. */
+const lastOps = new Map<string, string>()
+/** While on, saves land but their answers never arrive. */
+let lost = false
+let extras = false
 let mode: 'up' | 'down' | 'refused' = 'up'
 let gate: Promise<void> | undefined
 const ok = (value: unknown): NotesReply => ({ ok: true, value })
 
-async function server(_scope: NotesScope, request: NotesRequest): Promise<NotesReply> {
+async function server(scope: NotesScope, request: NotesRequest): Promise<NotesReply> {
   const current = mode
 
   if (request.kind === 'apply') {
     applied.push(request.operation.kind)
+    if (request.operation.kind === 'note.edit')
+      edits.push({ scope, body: request.operation.fields.body })
     await gate
   }
   if (current === 'down') return { ok: false, status: 0 }
   if (current === 'refused') return { ok: false, status: 404 }
-  if (request.kind === 'capability') return ok({ personalNotes: true, version: 1 })
+  if (request.kind === 'capability')
+    return ok({ personalNotes: true, version: 1, ...(extras ? { noteExtras: 1 } : {}) })
   if (request.kind === 'list')
     return ok({
       notes: notes.map(({ body, ...note }) => ({ ...note, preview: body.slice(0, 240) })),
@@ -59,6 +69,7 @@ async function server(_scope: NotesScope, request: NotesRequest): Promise<NotesR
 
   if (op.kind === 'note.create' || !note)
     return { ok: false, status: 409, code: 'personal_notes_gone' }
+  if (lastOps.get(op.id) === op.opId) return ok({ id: op.id, rev: note.rev })
   if (note.rev !== op.baseRev) return { ok: false, status: 409, code: 'personal_notes_conflict' }
   if (op.kind === 'note.delete') {
     notes.splice(index, 1)
@@ -66,6 +77,8 @@ async function server(_scope: NotesScope, request: NotesRequest): Promise<NotesR
     return ok({ id: op.id, rev: null })
   }
   notes[index] = { ...note, ...op.fields, rev: note.rev + 1 }
+  lastOps.set(op.id, op.opId)
+  if (lost) return { ok: false, status: 0 }
 
   return ok({ id: op.id, rev: note.rev + 1 })
 }
@@ -135,6 +148,12 @@ const openFirst = async () => {
   await act(() => (container.querySelector('li button') as unknown as HTMLButtonElement).click())
   await settle()
 }
+const status = () =>
+  dom.document.body.querySelector('[role="status"][aria-live]')?.textContent ?? ''
+const autosave = async () => {
+  await wait(1_200)
+  await settle()
+}
 const refresh = async () => {
   await act(() => queryClient.invalidateQueries())
   await settle()
@@ -145,6 +164,10 @@ afterEach(async () => {
   root = undefined
   notes.length = 0
   applied.length = 0
+  edits.length = 0
+  lastOps.clear()
+  lost = false
+  extras = false
   mode = 'up'
   gate = undefined
 })
@@ -254,3 +277,106 @@ test('a write without a fresh check in this window asks again: refused stays loc
   assert.deepEqual(applied, ['note.delete'])
   assert.equal(notes.length, 0)
 })
+
+test('a lost answer: typing on saves the newest text, with no "changed elsewhere"', async () => {
+  seed('Nota A', 'original')
+  await mount()
+  await openFirst()
+  lost = true
+  type(field('Note text'), 'texto')
+  await autosave()
+  assert.match(status(), /Not saved/u)
+  assert.equal(notes[0]?.body, 'texto', 'it landed')
+  lost = false
+  type(field('Note text'), 'texto maior')
+  await autosave()
+  assert.match(status(), /^Saved/u)
+  assert.equal(notes[0]?.body, 'texto maior')
+})
+
+test('a lost answer, then color and archive: same saver, no "changed elsewhere"', async () => {
+  extras = true
+  seed('Nota A', 'original')
+  Object.assign(notes[0]!, { color: '', pinned: false, archived: false })
+  await mount()
+  await openFirst()
+  lost = true
+  await press('Pin note')
+  await autosave()
+  assert.equal(notes[0]?.pinned, true, 'it landed')
+  lost = false
+  await press('Yellow')
+  await press('Archive note')
+  await autosave()
+  assert.match(status(), /^Saved/u)
+  assert.deepEqual([notes[0]?.color, notes[0]?.pinned, notes[0]?.archived], ['yellow', true, true])
+})
+
+test('switching notes after a lost answer saves the first one and opens the other', async () => {
+  seed('Nota A', 'original')
+  seed('Nota B', 'outra')
+  await mount()
+  await openFirst()
+  lost = true
+  type(field('Note text'), 'texto')
+  await autosave()
+  lost = false
+  type(field('Note text'), 'texto maior')
+  await act(() =>
+    (container.querySelectorAll('li button')[1] as unknown as HTMLButtonElement).click(),
+  )
+  await settle()
+  assert.equal(body(), 'outra')
+  assert.deepEqual(
+    notes.map((note) => note.body),
+    ['texto maior', 'outra'],
+  )
+})
+
+test('an editor closed while its answer is being lost saves the newest text when it opens again', async () => {
+  seed('Nota A', 'original')
+  await mount()
+  await openFirst()
+  const release = Promise.withResolvers<void>()
+
+  gate = release.promise
+  lost = true
+  type(field('Note text'), 'V1')
+  await autosave()
+  type(field('Note text'), 'V2')
+  await leave()
+  release.resolve()
+  await settle()
+  assert.equal(notes[0]?.body, 'V1', 'it landed')
+  lost = false
+  await mount(false)
+  await openFirst()
+  assert.equal(body(), 'V2')
+  assert.match(status(), /^Saved/u)
+  assert.equal(notes[0]?.body, 'V2')
+})
+
+for (const [who, other] of [
+  ['account', { ...A, userId: '2'.repeat(24) }],
+  ['team', { ...A, teamId: 'b'.repeat(24) }],
+] as const)
+  test(`another ${who} after a lost answer: what waited is never sent there`, async () => {
+    seed('Nota A', 'original')
+    await mount()
+    await openFirst()
+    lost = true
+    type(field('Note text'), 'texto')
+    await autosave()
+    type(field('Note text'), 'texto maior')
+    await act(() => root?.render(<PersonalNotesPage scope={other} />))
+    await settle()
+    lost = false
+    // The same note id on purpose: only the account and team tell the drafts apart.
+    await openFirst()
+    type(field('Note text'), 'do outro')
+    await autosave()
+    assert.deepEqual(
+      edits.filter(({ scope }) => scope !== A).map((edit) => edit.body),
+      ['do outro'],
+    )
+  })

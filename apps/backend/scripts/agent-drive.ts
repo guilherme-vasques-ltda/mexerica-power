@@ -142,22 +142,10 @@ async function main() {
 
   const trace = await consume(res, args.quiet)
 
-  // The stream ending doesn't say why. The stored conversation does — a paused
-  // turn looks identical to a finished one on the wire.
-  const state = (await fetch(`${base}/agent/conversations/${sessionId}?tail=1&teamId=${teamId}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  })
-    .then((r) => (r.ok ? r.json() : null))
-    .catch(() => null)) as { pauseReason?: string } | null
-
   console.log('\n─────────────')
   console.log(
     `tools: ${trace.tools.length === 0 ? '(none)' : trace.tools.map((t) => t.name).join(', ')}`,
   )
-  const pauseReason = state?.pauseReason
-
-  if (pauseReason) console.log(`paused: ${pauseReason}`)
-
   let failed = false
 
   // A stream that ends with neither terminal frame is the silent-stall shape:
@@ -187,7 +175,7 @@ async function main() {
 
   if (trace.errors.length > 0) failed = true
   if (failed) process.exit(1)
-  if (pauseReason || trace.paused) process.exit(2)
+  if (trace.paused) process.exit(2)
   process.exit(0)
 }
 

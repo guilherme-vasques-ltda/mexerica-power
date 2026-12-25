@@ -203,7 +203,9 @@ function BellForm({
       await refresh()
       onDone()
     } catch (error) {
-      toast.apiError(t('Could not save the routine. Check the address and key.'), error)
+      toast.apiError(t('Could not save the routine. Check the address and key.'), error, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       sending.current = false
       setBusy(false)

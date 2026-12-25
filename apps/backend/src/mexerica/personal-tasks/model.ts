@@ -54,7 +54,6 @@ export const operation = z.discriminatedUnion('kind', [
   z.object({ ...update, kind: z.literal('list.delete'), moveToInbox: z.boolean() }).strict(),
 ])
 
-export type Operation = z.infer<typeof operation>
 type Fields = Omit<z.infer<typeof fields>, 'due' | 'repeat'> & { due: Due; repeat?: Repeat | null }
 export type Item = Fields & {
   id: string
@@ -64,6 +63,9 @@ export type Item = Fields & {
   seriesId?: string
   occurrence?: string
 }
+/** Puts a task back as it was; only the undo of a Bot's edit sends it, never a request (MEP-1983). */
+type Restore = { kind: 'item.restore'; id: string; opId: string; baseRev: number; item: Item }
+export type Operation = z.infer<typeof operation> | Restore
 export type List = { id: string; rev: number; name: string }
 /** `blocks` is absent on a list that never set time aside, as in every one saved before it existed. */
 export type Snapshot = { revision: number; lists: List[]; items: Item[]; blocks?: Block[] }
@@ -181,6 +183,9 @@ function applyItem(
         rev,
       }
       break
+    case 'item.restore':
+      items[index] = { ...command.item, id: item.id, rev }
+      break
     case 'item.complete':
       if (!item.completedAt && completeSeries(snapshot, index, now)) break
       items[index] = { ...item, completedAt: item.completedAt ?? new Date(now).toISOString(), rev }
@@ -267,6 +272,7 @@ export function apply(snapshot: Snapshot, command: Operation, now: number): Snap
       break
     case 'item.create':
     case 'item.edit':
+    case 'item.restore':
     case 'item.complete':
     case 'item.reopen':
     case 'item.delete':

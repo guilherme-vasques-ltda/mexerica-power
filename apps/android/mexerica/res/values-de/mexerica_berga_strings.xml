@@ -46,7 +46,7 @@
     <string name="mexerica_berga_result">Fahre fort, um das Ergebnis zu erhalten.</string>
     <string name="mexerica_berga_sent">Alle Schritte wurden bereits versandt.</string>
     <string name="mexerica_berga_pause">Nächste Schritte pausieren</string>
-    <string name="mexerica_berga_resume">Lebenslaufanfrage</string>
+    <string name="mexerica_berga_resume">Anfrage fortsetzen</string>
     <string name="mexerica_berga_stop">Anfrage abbrechen</string>
     <string name="mexerica_berga_back">Zurück</string>
     <string name="mexerica_berga_update_failed">Die Anfrage konnte nicht aktualisiert werden</string>

@@ -17,6 +17,7 @@ import type {
   MessageAction,
   MessagePage,
   SendResult,
+  SignInInput,
   UpdateAccountBody,
 } from '../../../shared/mexerica/mail-contract.ts'
 
@@ -40,6 +41,9 @@ export function mailClient({ userId, teamId }: MailScope) {
     updateAccount: async (accountId: string, body: UpdateAccountBody) =>
       (await run<{ account: MailAccount }>({ kind: 'updateAccount', accountId, body })).account,
     removeAccount: (accountId: string) => run<void>({ kind: 'removeAccount', accountId }),
+    signIn: (input: SignInInput) => window.api.mexericaMailSignIn(userId, teamId, input),
+    leaveSignIn: async (accountId: string) =>
+      (await run<{ account: MailAccount }>({ kind: 'leaveSignIn', accountId })).account,
     folders: async (accountId: string) =>
       (await run<{ folders: MailFolder[] }>({ kind: 'folders', accountId })).folders,
     messages: (accountId: string, folder: string, q?: string, cursor?: string) =>

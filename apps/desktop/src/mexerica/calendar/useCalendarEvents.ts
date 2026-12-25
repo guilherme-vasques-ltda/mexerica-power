@@ -32,7 +32,7 @@ import {
   taskOccurrences,
 } from './calendarPersonal'
 import { calendarSources, readHiddenLayers, writeHiddenLayers } from './calendarSources'
-import { personalItemsKey, readPersonalTasks, readReminders } from './personalClient'
+import { personalItemsKey, personalTasksQuery, readReminders } from './personalClient'
 import { isUpcomingEvent } from './upcoming'
 import { useGoogleCalendarLayer } from './useGoogleCalendar'
 
@@ -65,11 +65,9 @@ function usePersonalItems(teamId: string, userId: string) {
     retry: false,
   }).data
   const tasks = useQuery({
-    queryKey: [...base, 'tasks'],
-    queryFn: () => readPersonalTasks(teamId, userId),
+    ...personalTasksQuery(teamId, userId),
     enabled,
     refetchInterval: 60_000,
-    retry: false,
   }).data
 
   return { reminders, tasks }

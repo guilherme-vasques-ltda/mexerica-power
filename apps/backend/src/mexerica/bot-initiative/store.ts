@@ -206,9 +206,9 @@ export async function clearUnanswered(row: Initiative): Promise<void> {
   await initiatives().updateOne({ _id: row._id }, { $set: { unanswered: 0 } })
 }
 
-export async function turnOff(row: Initiative, now: Date, ignored: boolean): Promise<void> {
+export async function turnOff(row: Initiative, now: Date): Promise<void> {
   await initiatives().updateOne(held(row), {
-    $set: { enabled: false, updatedAt: now, ...(ignored ? { turnedOffAt: now } : {}) },
+    $set: { enabled: false, updatedAt: now, turnedOffAt: now },
     $unset: { leaseId: '' },
   })
 }

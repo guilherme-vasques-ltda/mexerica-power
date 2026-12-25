@@ -7,15 +7,16 @@ import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { logEvent } from '@/lib/observability'
 import { getSlackBindingForTeam, publicSlackInstallationView } from '@/lib/slack/installations'
-import { deleteSlackWorkspaceMappings, revokeSlackBotAccess } from '@/lib/slack/uninstall'
 import {
   buildAuthorizeUrl,
   getDefaultClientCredentials,
   getSetupRedirect,
   isSlackOAuthConfigured,
 } from '@/lib/slack/oauth'
+import { deleteSlackWorkspaceMappings, revokeSlackBotAccess } from '@/lib/slack/uninstall'
 import { requireTeamRole } from '@/middleware/auth'
 import { slackPendingOAuth, teamByosBindings } from '@/models'
+import { registerOAuthCancel } from '@/routes/connector-oauth-shared'
 import { registerSlackInstallationStatusRoutes } from '@/routes/slack-installations/status-channels'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -86,22 +87,7 @@ slackInstallationsRoutes.post('/start-oauth', requireTeamRole('ADMINISTRATOR'), 
   })
 })
 
-slackInstallationsRoutes.delete(
-  '/start-oauth/:state',
-  requireTeamRole('ADMINISTRATOR'),
-  async (c) => {
-    const state = c.req.param('state')
-
-    if (!state || !/^[a-f0-9]{1,128}$/i.test(state)) {
-      throw new AppError(400, 'invalid_state', 'Invalid state token')
-    }
-    const teamId = parseObjectId(c.get('teamId'), 'teamId')
-
-    await slackPendingOAuth().deleteOne({ _id: state, teamId })
-
-    return c.body(null, 204)
-  },
-)
+registerOAuthCancel(slackInstallationsRoutes, slackPendingOAuth)
 
 slackInstallationsRoutes.delete('/', requireTeamRole('ADMINISTRATOR'), async (c) => {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')

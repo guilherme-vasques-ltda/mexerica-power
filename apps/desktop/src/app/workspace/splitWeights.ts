@@ -122,14 +122,13 @@ export function resizeSplit(
   path: number[],
   index: number,
   delta: number,
-  minFraction = DEFAULT_MIN_FRACTION,
 ): SplitLayout {
   if ('id' in layout) return layout
   if (path.length > 0) {
     const [head, ...rest] = path
 
     if (!Number.isInteger(head) || head < 0 || head >= layout.children.length) return layout
-    const updated = resizeSplit(layout.children[head], rest, index, delta, minFraction)
+    const updated = resizeSplit(layout.children[head], rest, index, delta)
 
     if (updated === layout.children[head]) return layout
     const children = [...layout.children]
@@ -147,8 +146,7 @@ export function resizeSplit(
     return layout
   const shares = branchWeights(layout)
   const pairTotal = shares[index] + shares[index + 1]
-  const safeMin = Number.isFinite(minFraction) ? Math.max(1e-6, minFraction) : DEFAULT_MIN_FRACTION
-  const min = Math.min(safeMin, pairTotal / 2)
+  const min = Math.min(DEFAULT_MIN_FRACTION, pairTotal / 2)
   const leftShare = Math.min(pairTotal - min, Math.max(min, shares[index] + delta))
 
   if (Math.abs(leftShare - shares[index]) < 1e-9) return layout

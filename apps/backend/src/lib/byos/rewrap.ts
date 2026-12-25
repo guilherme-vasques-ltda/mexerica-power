@@ -122,9 +122,11 @@ export function planRewrap(
   return { counts, updates }
 }
 
+type SealerFor = (doc: Document) => (field: string) => SealerName | undefined
+
 async function rewrapCollection(
   collection: Collection,
-  sealerFor: (doc: Document) => (field: string) => SealerName | undefined,
+  sealerFor: SealerFor,
   dryRun: boolean,
 ): Promise<RewrapCounts> {
   const total: RewrapCounts = { current: 0, rewrapped: 0, failed: 0, unmapped: 0, raced: 0 }
@@ -166,102 +168,52 @@ function sealerForFields(name: SealerName, fields: readonly string[]) {
 export async function rewrapByokSecrets(options: {
   dryRun: boolean
 }): Promise<Record<string, RewrapCounts>> {
-  return {
-    team_byos_bindings: await rewrapCollection(
-      teamByosBindings() as unknown as Collection,
-      () => bindingSealer,
-      options.dryRun,
-    ),
-    personal_credentials: await rewrapCollection(
-      personalCredentials() as unknown as Collection,
+  const stores: [name: string, collection: unknown, sealerFor: SealerFor][] = [
+    ['team_byos_bindings', teamByosBindings(), () => bindingSealer],
+    [
+      'personal_credentials',
+      personalCredentials(),
       (doc) => (field) =>
         field.startsWith('encrypted')
           ? sealerOf(doc.provider as PersonalCredentialProvider)
           : undefined,
-      options.dryRun,
-    ),
-    users: await rewrapCollection(
-      users() as unknown as Collection,
-      sealerForFields('mfa', ['mfa', 'mfaPending']),
-      options.dryRun,
-    ),
-    team_mcp_servers: await rewrapCollection(
-      teamMcpServers() as unknown as Collection,
-      sealerForFields('customMcp', ['headers']),
-      options.dryRun,
-    ),
-    team_webhooks: await rewrapCollection(
-      teamWebhooks() as unknown as Collection,
+    ],
+    ['users', users(), sealerForFields('mfa', ['mfa', 'mfaPending'])],
+    ['team_mcp_servers', teamMcpServers(), sealerForFields('customMcp', ['headers'])],
+    [
+      'team_webhooks',
+      teamWebhooks(),
       sealerForFields('webhooks', ['headers', 'signingSecret', 'previousSigningSecret']),
-      options.dryRun,
-    ),
-    mexerica_box_accounts: await rewrapCollection(
-      boxAccountsCollection() as unknown as Collection,
+    ],
+    [
+      'mexerica_box_accounts',
+      boxAccountsCollection(),
       sealerForFields(BOX_ACCOUNT_SEALED.sealer, BOX_ACCOUNT_SEALED.fields),
-      options.dryRun,
-    ),
-    mexerica_coding_connections: await rewrapCollection(
-      pluginConnections() as unknown as Collection,
-      sealerForFields('linear', ['secret']),
-      options.dryRun,
-    ),
-    mexerica_coding_plans: await rewrapCollection(
-      pluginPlans() as unknown as Collection,
-      sealerForFields('linear', ['secret']),
-      options.dryRun,
-    ),
-    mexerica_google_revocations: await rewrapCollection(
-      googleRevocations() as unknown as Collection,
+    ],
+    ['mexerica_coding_connections', pluginConnections(), sealerForFields('linear', ['secret'])],
+    ['mexerica_coding_plans', pluginPlans(), sealerForFields('linear', ['secret'])],
+    [
+      'mexerica_google_revocations',
+      googleRevocations(),
       (doc) => (field) =>
         field === 'encryptedToken'
           ? sealerOf(doc.provider as PersonalCredentialProvider)
           : undefined,
-      options.dryRun,
-    ),
-    [ACCOUNTS]: await rewrapCollection(
-      mailAccounts() as unknown as Collection,
-      sealerForFields(ACCOUNT_SEALED.sealer, ACCOUNT_SEALED.fields),
-      options.dryRun,
-    ),
-    [DRAFTS]: await rewrapCollection(
-      mailDrafts() as unknown as Collection,
-      sealerForFields(DRAFT_SEALED.sealer, DRAFT_SEALED.fields),
-      options.dryRun,
-    ),
-    [DRAFT_FILES]: await rewrapCollection(
-      mailDraftFiles() as unknown as Collection,
-      sealerForFields(DRAFT_SEALED.sealer, DRAFT_SEALED.fields),
-      options.dryRun,
-    ),
-    mexerica_voice_keys: await rewrapCollection(
-      voiceKeyCollection() as unknown as Collection,
-      sealerForFields('linear', ['secret']),
-      options.dryRun,
-    ),
-    mexerica_transcription_keys: await rewrapCollection(
-      transcriptionKeyCollection() as unknown as Collection,
-      transcriptionKeySealer,
-      options.dryRun,
-    ),
-    mexerica_research_keys: await rewrapCollection(
-      researchKeyCollection() as unknown as Collection,
-      sealerForFields('linear', ['secret']),
-      options.dryRun,
-    ),
-    mexerica_image_keys: await rewrapCollection(
-      imageKeyCollection() as unknown as Collection,
-      sealerForFields('linear', ['secret']),
-      options.dryRun,
-    ),
-    telegram_bots: await rewrapCollection(
-      telegramBots() as unknown as Collection,
-      sealerForFields('telegram', ['token', 'webhookSecret']),
-      options.dryRun,
-    ),
-    whatsapp_agents: await rewrapCollection(
-      whatsappAgents() as unknown as Collection,
-      sealerForFields('whatsapp', ['token']),
-      options.dryRun,
-    ),
-  }
+    ],
+    [ACCOUNTS, mailAccounts(), sealerForFields(ACCOUNT_SEALED.sealer, ACCOUNT_SEALED.fields)],
+    [DRAFTS, mailDrafts(), sealerForFields(DRAFT_SEALED.sealer, DRAFT_SEALED.fields)],
+    [DRAFT_FILES, mailDraftFiles(), sealerForFields(DRAFT_SEALED.sealer, DRAFT_SEALED.fields)],
+    ['mexerica_voice_keys', voiceKeyCollection(), sealerForFields('linear', ['secret'])],
+    ['mexerica_transcription_keys', transcriptionKeyCollection(), transcriptionKeySealer],
+    ['mexerica_research_keys', researchKeyCollection(), sealerForFields('linear', ['secret'])],
+    ['mexerica_image_keys', imageKeyCollection(), sealerForFields('linear', ['secret'])],
+    ['telegram_bots', telegramBots(), sealerForFields('telegram', ['token', 'webhookSecret'])],
+    ['whatsapp_agents', whatsappAgents(), sealerForFields('whatsapp', ['token'])],
+  ]
+  const counts: Record<string, RewrapCounts> = {}
+
+  for (const [name, collection, sealerFor] of stores)
+    counts[name] = await rewrapCollection(collection as Collection, sealerFor, options.dryRun)
+
+  return counts
 }

@@ -123,7 +123,6 @@ export function disposalPlan(
 
   return Object.freeze({
     ...preview.state,
-    bytes: fingerprint.main,
     confirm(confirmed: boolean) {
       requireValue(Object.is(confirmed, true))
       try {

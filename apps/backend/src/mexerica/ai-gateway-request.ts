@@ -6,14 +6,10 @@ import { classifyTransientNetworkError } from './ai-gateway-retry-errors'
 
 import type { TransientErrorClassification } from './ai-gateway-retry-errors'
 
-export { classifyTransientNetworkError, isTransientNetworkError } from './ai-gateway-retry-errors'
-export type { TransientErrorClassification, TransientErrorKind } from './ai-gateway-retry-errors'
-
 export const PRE_STREAM_RETRY_DELAYS_MS = [150, 400] as const
 
 const MAX_PRE_CONNECT_RETRIES = 2
 const MAX_AMBIGUOUS_SOCKET_RETRIES = 1
-const MAX_TIMER_MS = 2_147_483_647
 
 export type GatewayRequestOptions = {
   metadata?: Record<string, string>
@@ -23,10 +19,8 @@ export type GatewayRequestOptions = {
 
 export type GatewayRetryOptions = {
   delaysMs?: readonly number[]
-  timeoutMs?: number
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
   random?: () => number
-  now?: () => number
 }
 
 export type GatewayRetryRequestOptions = GatewayRequestOptions & {
@@ -37,10 +31,6 @@ export type GatewayRetryRequestOptions = GatewayRequestOptions & {
 
 function abortError(): DOMException {
   return new DOMException('The operation was aborted.', 'AbortError')
-}
-
-function timeoutError(): DOMException {
-  return new DOMException('The operation timed out.', 'TimeoutError')
 }
 
 function signalError(signal: AbortSignal): Error {
@@ -75,25 +65,6 @@ function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> {
 
     signal?.addEventListener('abort', onAbort, { once: true })
   })
-}
-
-async function withPreStreamTimer<T>(
-  signal: AbortSignal | undefined,
-  remainingMs: number | undefined,
-  run: (attemptSignal: AbortSignal | undefined) => Promise<T>,
-): Promise<T> {
-  if (remainingMs === undefined) return run(signal)
-  const controller = new AbortController()
-  const timer = setTimeout(() => {
-    controller.abort(timeoutError())
-  }, remainingMs)
-  const attemptSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal
-
-  try {
-    return await run(attemptSignal)
-  } finally {
-    clearTimeout(timer)
-  }
 }
 
 function logRetryAttempt(
@@ -147,41 +118,20 @@ type RetryConfig = {
   delays: readonly number[]
   sleep: (ms: number, signal?: AbortSignal) => Promise<void>
   random: () => number
-  now: () => number
-  deadline: number | undefined
 }
 
 function resolveRetryConfig(retry?: GatewayRetryOptions): RetryConfig {
-  const now = retry?.now ?? (() => performance.now())
-  const timeoutMs = retry?.timeoutMs
-
-  if (
-    timeoutMs !== undefined &&
-    (!Number.isFinite(timeoutMs) || timeoutMs <= 0 || timeoutMs > MAX_TIMER_MS)
-  ) {
-    throw new RangeError(
-      `retry.timeoutMs must be a positive finite number <= ${String(MAX_TIMER_MS)}`,
-    )
-  }
-
   return {
     delays: retry?.delaysMs ?? PRE_STREAM_RETRY_DELAYS_MS,
     sleep: retry?.sleep ?? abortableSleep,
     random: retry?.random ?? cryptoUnitRandom,
-    now,
-    deadline: timeoutMs === undefined ? undefined : now() + timeoutMs,
   }
-}
-
-function remainingBudget(config: RetryConfig): number | undefined {
-  return config.deadline === undefined ? undefined : config.deadline - config.now()
 }
 
 type RetryDecision = {
   match: TransientErrorClassification
   maxRetries: number
   delayMs: number
-  remaining: number | undefined
 }
 
 function nextRetryDecision(
@@ -202,11 +152,8 @@ function nextRetryDecision(
 
   if (baseDelay === undefined) return null
   const delayMs = backoffDelayMs(baseDelay, config.random)
-  const remaining = remainingBudget(config)
 
-  if (remaining !== undefined && delayMs >= remaining) return null
-
-  return { match, maxRetries, delayMs, remaining }
+  return { match, maxRetries, delayMs }
 }
 
 /**
@@ -226,14 +173,9 @@ export async function gatewayRequestWithRetry(
 
   for (let attempt = 0; ; attempt++) {
     if (signal?.aborted) throw abortError()
-    const remaining = remainingBudget(config)
-
-    if (remaining !== undefined && remaining <= 0) throw timeoutError()
     if (attempt > 0 && lastRetry) options.onRetry?.(attempt, lastRetry)
     try {
-      return await withPreStreamTimer(signal, remaining, (attemptSignal) =>
-        gatewayRequest(url, token, body, { ...options, signal: attemptSignal }),
-      )
+      return await gatewayRequest(url, token, body, options)
     } catch (error: unknown) {
       const decision = nextRetryDecision(error, attempt, sawAmbiguous, config, signal)
 
@@ -247,9 +189,7 @@ export async function gatewayRequestWithRetry(
         decision.match,
         decision.delayMs,
       )
-      await withPreStreamTimer(signal, decision.remaining, (sleepSignal) =>
-        config.sleep(decision.delayMs, sleepSignal),
-      )
+      await config.sleep(decision.delayMs, signal)
     }
   }
 }

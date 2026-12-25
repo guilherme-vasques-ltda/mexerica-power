@@ -82,11 +82,3 @@ export function columnsFor(rows: unknown[]): string[] {
 
   return [...columns]
 }
-
-export function bsonResponseSize(value: unknown): number {
-  try {
-    return BSON.calculateObjectSize({ value })
-  } catch {
-    return Buffer.byteLength(JSON.stringify(value), 'utf8')
-  }
-}

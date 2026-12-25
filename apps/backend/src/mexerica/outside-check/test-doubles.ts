@@ -74,6 +74,11 @@ export function fakeCheck(
 
         return Promise.resolve()
       },
+      turnOff(userId) {
+        if (choiceOf(userId).enabled) choices.set(userId, { ...choiceOf(userId), enabled: false })
+
+        return Promise.resolve()
+      },
       setProblem(userId, provider, problem) {
         const { [provider]: _old, ...others } = choiceOf(userId).problems
 

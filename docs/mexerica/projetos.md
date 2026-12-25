@@ -22,7 +22,7 @@ Esta página trata do projeto da equipe, que fica no servidor. A [memória de pr
 | Pasta no Drive         | Só no Desktop, em servidor com o Drive da equipe ligado. Um atalho para uma pasta do Drive da equipe                                                     |
 | Quem vê                | **Toda a equipe**, **Só eu** ou **Pessoas que eu escolher**                                                                                              |
 
-Quem criou o projeto ou um administrador que o vê pode mudar ou apagar. Apagar um projeto não apaga as tarefas, os Bots nem os clones já baixados.
+Quem criou o projeto ou um administrador que o vê pode mudar ou apagar. Apagar um projeto não apaga conversas nem os clones já baixados. Se ele tem um [Bot próprio](#bot-do-projeto), esse Bot e os trabalhos que ele abriu são arquivados, mesmo os que ainda estão em andamento. Os outros trabalhos e Bots continuam, sem o projeto.
 
 ### Pasta no Drive
 
@@ -32,6 +32,49 @@ Quem pode editar o projeto escolhe uma pasta já existente do Drive da equipe, t
 - Se a pasta for renomeada ou esvaziada, a página avisa. Escolha outra ou remova o atalho.
 - O atalho não acompanha a pasta. Se outra pasta passar a usar o mesmo caminho, ele abre essa outra.
 - Pastas pessoais, de grupos e de Bots não podem ser escolhidas. Os Bots do projeto não recebem a pasta.
+
+## Bot do projeto
+
+No Desktop, cada projeto privado (**Só eu**) tem **um Bot só dele**. Quem criou o projeto abre **Projetos**, escolhe o projeto e cai direto no chat desse Bot. O topo mostra o nome do Bot e o do projeto.
+
+- **Um por projeto:** o Bot nasce na primeira vez que o projeto é aberto e é sempre o mesmo depois. Abrir de novo, em outra janela ou em outro computador, não cria outro. Um projeto que já existia ganha o Bot sem mudar o cadastro nem os repositórios ligados.
+- **Só em projeto privado:** projeto visto pela equipe ou por pessoas escolhidas abre na página de grupos, como antes, também para quem criou. Se um projeto privado passa a ser visto por outros, o Bot e a conversa ficam guardados, só da pessoa, e voltam quando o projeto volta a ser privado.
+- **Repositórios:** o Bot e os Trabalhos que ele abre alcançam pelo Mexerica só os repositórios do projeto que estão ligados para Bots. Sem nenhum, a tela avisa que não há código para trabalhar.
+- **O que ele não recebe:** conexões, memórias e áreas pessoais de quem criou o projeto, e as notas do projeto. As memórias da equipe valem para ele como para os outros Bots.
+- **O que ele enxerga:** as conversas do próprio projeto. Pesquisa, listas e histórico mostram a ele, e aos Trabalhos que ele abre, só o que é desse projeto.
+- **Sem outros Bots:** ele abre Trabalhos, que ficam no projeto, mas não cria outro Bot. Quem cria Bots é a pessoa.
+- **Fica no projeto:** ele não aparece na lista geral de Bots e não pode ser movido, compartilhado, arquivado nem virar tarefa enquanto o projeto existe. Avisos automáticos do GitHub e do Linear e a BERGA não passam trabalho para ele.
+- **Nome:** é o do projeto e acompanha a mudança de nome, a menos que a pessoa tenha dado outro.
+- **Projeto apagado:** o Bot e os Trabalhos que ele abriu são arquivados, mesmo os que ainda estão em andamento, e a confirmação avisa antes, também no iPhone e no Android. As conversas ficam com a pessoa, que pode ler, restaurar ou apagar. Se a exclusão for interrompida, o servidor termina o que faltou, sem apagar conversas.
+- **Sem IA na equipe:** a tela diz o que falta e leva às configurações.
+
+### Trabalhos
+
+Ao lado do chat, **Trabalhos** lista o que está em andamento no projeto, com pesquisa e filtro. Escolher um abre o chat dele no lugar do chat do Bot, e a seta **Voltar** retorna à lista como estava. No chat do Bot, a mesma seta sai do projeto. Só abre ali um Trabalho do próprio projeto. Se ele não é desse projeto, ou deixou de ser, aparece a lista.
+
+| Grupo              | Quando                                                                    |
+| ------------------ | ------------------------------------------------------------------------- |
+| **Esperando você** | Falta uma resposta, um login ou uma aprovação sua                         |
+| **Deu erro**       | Falhou antes de terminar                                                  |
+| **Fazendo**        | Está rodando agora                                                        |
+| **Em revisão**     | O Bot terminou a parte dele. Fica aqui até a pessoa marcar como concluído |
+| **Parado**         | A pessoa parou, foi interrompido ou foi adiado                            |
+| **Pronto**         | A pessoa marcou como concluído. Começa fechado                            |
+
+**Grupos**, no pé da lista, abre a página de grupos.
+
+### Contexto
+
+- **Visão geral:** repositórios, instruções, regras e as últimas notas.
+- **Wiki:** as notas e os entregáveis do projeto. O Bot do projeto não lê as notas sozinho.
+- **Regras:** até 30, com até 400 caracteres cada. Cada regra abre sozinha, com o caminho de volta para **Regras** no topo. As **em uso** vão para todas as conversas do projeto enquanto ele é privado. Os **rascunhos** ficam separados e não chegam a Bot nenhum. Uma regra nunca dá um acesso que a conversa não tinha. Só quem criou o projeto vê e muda as regras: se ele passa a ser visto por outros, elas ficam guardadas, sem valer, e o servidor não envia o texto a mais ninguém.
+
+Em janela estreita, aparece uma tela por vez, e **Voltar** sobe um passo.
+
+### O que ainda não tem
+
+- iPhone e Android continuam com a tela de projetos de antes.
+- A lista não mostra trabalho enviado sem confirmação nem trabalho na fila, porque o app ainda não recebe esses sinais.
 
 ## Trabalhar no projeto
 
@@ -46,7 +89,7 @@ Quem pode editar o projeto escolhe uma pasta já existente do Drive da equipe, t
 
 ```bash
 mexerica projects                                 # lista os projetos que você vê
-mexerica projects "Loja Bling"                    # mostra pasta, repositórios, branches e instruções
+mexerica projects "Loja Bling"                    # mostra pasta, repositórios, branches, instruções e, em projeto privado, as regras em uso
 mexerica exec --project "Loja Bling" "Rode os testes da API"
 ```
 
@@ -58,6 +101,7 @@ O servidor anuncia os projetos em `GET /teams/:teamId/mexerica-projects/capabili
 
 - Um app novo ligado a um servidor antigo recebe 404 e esconde tudo.
 - A pasta no Drive é anunciada com `projectDriveFolder: 1`. Sem isso, o app esconde o campo e não o envia. Um app antigo que salva o projeto mantém a pasta escolhida.
+- O Bot do projeto é anunciado com `projectBot: 1` e as regras com `projectRules: 1`. Sem isso, ou em projeto que não é privado, abre a página de grupos e nenhum Bot é pedido. Um app antigo que salva o projeto mantém as regras.
 - Um app antigo ligado a um servidor novo continua como antes. As tarefas que ele abre ficam sem projeto.
 
 ## Privacidade e dados
