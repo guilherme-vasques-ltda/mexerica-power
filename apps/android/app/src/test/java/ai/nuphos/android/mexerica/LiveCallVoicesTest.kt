@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -60,6 +62,8 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * The voice and the pace picked on an open call: what is kept, where, and what the panel says.
@@ -79,6 +83,8 @@ class LiveCallVoicesTest {
     @Volatile private var refuses = false
     @Volatile private var optionsFail = false
     @Volatile private var version = 1
+    /** While set, a save waits here, as on a slow network. */
+    @Volatile private var slow: CountDownLatch? = null
     private val changes = CopyOnWriteArrayList<JsonObject>()
     private val usual = CopyOnWriteArrayList<String>()
     private val shown = CopyOnWriteArrayList<LiveValue>()
@@ -88,6 +94,7 @@ class LiveCallVoicesTest {
             createContext("/") { exchange ->
                 val sent = exchange.requestBody.readBytes().decodeToString()
                 val path = exchange.requestURI.path
+                if (exchange.requestMethod != "GET") slow?.await(20, TimeUnit.SECONDS)
                 val (status, body) = when {
                     path.endsWith("/options") && optionsFail -> 503 to "{}"
                     path.endsWith("/openai/options") -> 200 to """{"options":{"provider":"openai","models":["gpt-live-1.2"],"defaultModel":"gpt-live-1.2","voices":["marin","cedar","coral"],"defaultVoice":"marin"}}"""
@@ -282,6 +289,28 @@ class LiveCallVoicesTest {
         save("ligacao-voz-nao-salva")
         compose.onNodeWithTag("mexerica-live-voice-problem").assertTextEquals(text(R.string.mexerica_live_voice_not_saved))
         compose.onAllNodesWithTag("mexerica-live-voice-note").assertCountEquals(0)
+    }
+
+    @Test fun whileAVoiceIsSavedTheListTakesNoPickThatWouldBeLost() {
+        val network = CountDownLatch(1).also { slow = it }
+        show(voices(own), LiveCall.Pace("normal"))
+        val row = compose.onNodeWithTag("mexerica-live-next-voice")
+        row.performClick()
+        compose.onNodeWithText("Cedar").performClick()
+        compose.waitUntil(10_000) { runCatching { row.assertTextEquals("Cedar") }.isSuccess }
+        // A tap now opens nothing, instead of a list whose pick would vanish without a word.
+        row.performClick()
+        compose.waitForIdle()
+        save("ligacao-voz-salvando")
+        compose.onAllNodesWithText("Coral").assertCountEquals(0)
+        row.assertIsNotEnabled()
+        network.countDown()
+        compose.waitUntil(10_000) { runCatching { row.assertIsEnabled() }.isSuccess }
+        row.performClick()
+        compose.onNodeWithText("Coral").performClick()
+        compose.waitUntil(10_000) { changes.size == 2 }
+        compose.waitUntil(10_000) { runCatching { row.assertTextEquals("Coral").assertIsEnabled() }.isSuccess }
+        assertEquals(listOf(JsonPrimitive("cedar"), JsonPrimitive("coral")), changes.map { choice(it)["voice"] })
     }
 
     @Test fun aServerThatDoesNotOfferThePaceShowsOnlyTheVoice() {
