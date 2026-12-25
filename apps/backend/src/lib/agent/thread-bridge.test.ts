@@ -103,6 +103,7 @@ const conversations = {
 useDb({
   db: () => ({
     collection: (name: string) => ({
+      find: () => ({ toArray: () => Promise.resolve([]) }),
       updateOne(
         filter: { conversationId: string; userId: string },
         update: { $setOnInsert?: Record<string, unknown>; $set?: Record<string, unknown> },

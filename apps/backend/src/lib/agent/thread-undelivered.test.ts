@@ -74,6 +74,7 @@ const waiting: { requestId: string; cause: string }[] = []
 useDb({
   db: (() => ({
     collection: () => ({
+      find: () => ({ toArray: () => Promise.resolve([]) }),
       findOne: async () => null,
       updateOne: async (
         _filter: unknown,

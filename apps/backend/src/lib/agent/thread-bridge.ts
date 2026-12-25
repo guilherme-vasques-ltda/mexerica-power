@@ -13,6 +13,7 @@ import { logError } from '@/lib/observability'
 import { bergaProtected, isBerga } from '@/mexerica/berga/marker'
 import { insideProjectWall, reservedRootOf, sameBoundary } from '@/mexerica/reserved-bots/boundary'
 import { nestInProject } from '@/mexerica/projects/nesting'
+import { holdPage } from '@/mexerica/official-mcp/page-rooms'
 
 import { getConversationBySessionId, recordAgentEvent, setConversationArchived } from './db'
 import { isChannel } from './db/channels'
@@ -81,6 +82,14 @@ export async function authorizeThreadDelivery(
     throw new Error('Target must be another conversation you own in this team.')
   // Mexerica (MEP-1974): a project's own Bot and what it opened keep to their project.
   if (!(await insideProjectWall(source.sessionId, target.sessionId)))
+    throw new Error('Target must be another conversation you own in this team.')
+  // Mexerica (MEP-1961): what holds a page trades messages only with what is held to the same rule;
+  // a job it opened before reading still reports to it.
+  const held = await holdPage([source.sessionId, target.sessionId])
+  const into = held.has(target.sessionId)
+  const reports = into && source.parentSessionId === target.sessionId
+
+  if (held.has(source.sessionId) !== into && !reports)
     throw new Error('Target must be another conversation you own in this team.')
 
   return { source, target }
