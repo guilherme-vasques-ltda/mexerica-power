@@ -15875,7 +15875,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Administrator zespołu dodaje to w sekcji Łączniki"
+            "value" : "Administrator zespołu dodaje to w sekcji Konektory"
           }
         },
         "uk" : {
@@ -25287,7 +25287,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dodaj złącze"
+            "value" : "Dodaj konektor"
           }
         },
         "pt-BR" : {
@@ -25305,7 +25305,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавить соединитель"
+            "value" : "Добавить коннектор"
           }
         },
         "th" : {
@@ -25317,7 +25317,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Додайте з’єднувач"
+            "value" : "Додати конектор"
           }
         },
         "ur" : {
@@ -73838,7 +73838,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Najpierw połącz je w sekcji Łączniki w Mexerica Desktop."
+            "value" : "Najpierw połącz je w sekcji Konektory w Mexerica Desktop."
           }
         },
         "uk" : {
@@ -76228,7 +76228,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anschlüsse"
+            "value" : "Konnektoren"
           }
         },
         "es" : {
@@ -76252,7 +76252,7 @@
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conectores rehegua"
+            "value" : "Conectores"
           }
         },
         "hi" : {
@@ -76288,7 +76288,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Złącza"
+            "value" : "Konektory"
           }
         },
         "pt-BR" : {
@@ -76306,7 +76306,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разъемы"
+            "value" : "Коннекторы"
           }
         },
         "th" : {
@@ -76318,7 +76318,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Роз'єми"
+            "value" : "Конектори"
           }
         },
         "ur" : {
@@ -138452,7 +138452,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie udało się wczytać łączników"
+            "value" : "Nie udało się wczytać konektorów"
           }
         },
         "uk" : {
@@ -215834,7 +215834,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otwórz złącza"
+            "value" : "Otwórz konektory"
           }
         },
         "pt-BR" : {
@@ -215852,7 +215852,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Открытые разъемы"
+            "value" : "Открыть коннекторы"
           }
         },
         "th" : {
@@ -243218,7 +243218,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wyszukaj złącza"
+            "value" : "Szukaj konektorów"
           }
         },
         "pt-BR" : {
@@ -243236,7 +243236,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Поиск разъемов"
+            "value" : "Поиск коннекторов"
           }
         },
         "th" : {
