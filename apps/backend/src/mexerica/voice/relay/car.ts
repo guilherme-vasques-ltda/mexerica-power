@@ -6,11 +6,21 @@ import type { Ask } from './ask'
  * what the person asked for in the call and heard read back (an automation by place).
  */
 
-/** `buttons` when this call's screen has Approve and Decline; `list` when they are under For you. */
-export type CarCall = 'buttons' | 'list'
+/**
+ * `buttons` when this call's screen has Approve and Decline; `tabs` when they are under For you, which
+ * opens while the call goes on; `list` when For you opens only after it.
+ */
+export type CarCall = 'buttons' | 'tabs' | 'list'
 
-export const carCall = ({ car, cards }: { car?: true; cards?: true }): CarCall | undefined =>
-  car && (cards ? 'buttons' : 'list')
+export const carCall = ({
+  car,
+  cards,
+  opens,
+}: {
+  car?: true
+  cards?: true
+  opens?: true
+}): CarCall | undefined => car && (cards ? 'buttons' : opens ? 'tabs' : 'list')
 
 /** Whether nothing said in this call may allow it. */
 export const onlyByTap = (ask: Ask | undefined, car: CarCall | undefined) =>
@@ -18,6 +28,7 @@ export const onlyByTap = (ask: Ask | undefined, car: CarCall | undefined) =>
 
 const WHERE: Record<CarCall, string> = {
   buttons: "by tapping Approve on the car's screen, which shows it once all of this was read",
+  tabs: "by opening it under For you on the car's screen, with no need to end this call, and tapping Approve there, or in the app",
   list: "after this call, by opening it under For you on the car's screen and tapping Approve there, or in the app",
 }
 

@@ -114,9 +114,11 @@ nonisolated struct CarPlayAsk: Equatable, Sendable {
         }
     }
 
-    /// Two at most, and a yes only where the server said that all of it was read out.
-    static func buttons(_ shown: Shown, _ kind: Kind) -> [Button] {
+    /// Two at most, and a yes only where the server said that all of it was read out. `inCall` is a
+    /// request read inside another call, which goes on after it.
+    static func buttons(_ shown: Shown, _ kind: Kind, inCall: Bool = false) -> [Button] {
         switch shown {
+        case .connecting where inCall: [.later]
         case .reading: kind == .approval ? [.refuse, .later] : [.later]
         case .deciding: [.refuse, .approve]
         case .asking: [.later]
