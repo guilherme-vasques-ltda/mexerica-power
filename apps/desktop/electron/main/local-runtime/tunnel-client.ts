@@ -21,7 +21,7 @@ const RECONNECT_BACKOFF_MS = [500, 1_000, 2_000, 5_000, 10_000]
 const GONE_AFTER_MS = 30_000
 /** Wi-Fi often returns seconds after the wake, so for a while the redials stay close together. */
 const WAKE_WINDOW_MS = 30_000
-const WAKE_BACKOFF_MS = 2_000
+const WAKE_BACKOFF_MS = [500, 1_000, 2_000]
 
 /** The backend pings every 5s; silence this long means the socket is dead. */
 export const TUNNEL_IDLE_TIMEOUT_MS = 12_000
@@ -245,9 +245,9 @@ export class RuntimeTunnelClient {
 
   private scheduleReconnect(): void {
     if (!this.running) return
-    const backoff = RECONNECT_BACKOFF_MS[Math.min(this.attempt, RECONNECT_BACKOFF_MS.length - 1)]
     const woke = Date.now() - this.wokeAt < WAKE_WINDOW_MS
-    const delay = woke ? Math.min(backoff, WAKE_BACKOFF_MS) : backoff
+    const waits = woke ? WAKE_BACKOFF_MS : RECONNECT_BACKOFF_MS
+    const delay = waits[Math.min(this.attempt, waits.length - 1)]
 
     this.attempt += 1
     clearTimeout(this.reconnectTimer)
