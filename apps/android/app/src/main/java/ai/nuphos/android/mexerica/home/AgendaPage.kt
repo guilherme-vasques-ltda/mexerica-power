@@ -332,6 +332,7 @@ private fun AutomationRow(automation: CalendarAutomation?, bot: AgentConversatio
         if (bot != null) AgentAvatar(bot.sessionId, bot.agentRuntime, 36.dp) else Glyph(R.drawable.mexerica_home_repeat, 36)
         Column(Modifier.weight(1f)) {
             Text(automation?.name.orEmpty(), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            GeneratedBadge(automation?.source)
             val sub = listOfNotNull(bot?.let(MexericaHome::rowTitle), automation?.let { ruleText(it) }).joinToString(" · ")
             if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -412,6 +413,7 @@ private fun AutomationSheet(
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp).testTag("agenda-automation-sheet")) {
             Text(automation.name, style = MaterialTheme.typography.titleLarge)
+            GeneratedBadge(automation.source)
             bot?.let { Text(stringResource(R.string.mexerica_home_automation_of, MexericaHome.rowTitle(it)), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
             Spacer(Modifier.height(16.dp))
             ruleText(automation)?.let { InfoRow(R.drawable.mexerica_home_repeat, stringResource(R.string.mexerica_home_repeats), it) }

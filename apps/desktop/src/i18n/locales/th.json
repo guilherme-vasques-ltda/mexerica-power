@@ -1084,6 +1084,7 @@
   "Authorized executors": "ผู้ดำเนินการที่ได้รับอนุญาต",
   "Authorize|chat settings": "อนุญาต",
   "Auto": "อัตโนมัติ",
+  "Auto Generated": "สร้างอัตโนมัติ",
   "Auto Mode": "โหมดอัตโนมัติ",
   "Auto nudge": "การเตือนอัตโนมัติ",
   "Auto-authorized (judged a safe read): {reason}": "อนุญาตอัตโนมัติ (ประเมินว่าเป็นการอ่านที่ปลอดภัย): {reason}",

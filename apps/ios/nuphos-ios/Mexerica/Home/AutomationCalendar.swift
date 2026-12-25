@@ -3,6 +3,7 @@ import Foundation
 /// A scheduled automation as the calendar lists it (`GET /mexerica-home/automation-runs`).
 struct CalendarAutomation: Decodable, Equatable, Identifiable, Sendable {
     let id: String
+    var source: String? = nil
     let name: String
     var enabled: Bool
     let canManage: Bool

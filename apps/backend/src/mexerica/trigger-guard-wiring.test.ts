@@ -121,7 +121,8 @@ describe('the trigger service applies the Bot draft rule', () => {
     )
 
     expect(created.enabled).toBe(false)
-    expect(inserted[0]).toMatchObject({ enabled: false, lifecycle: 'draft' })
+    expect(created.source).toBe('agent')
+    expect(inserted[0]).toMatchObject({ enabled: false, lifecycle: 'draft', source: 'agent' })
   })
 
   test('a person creating from the app is unchanged', async () => {
@@ -138,6 +139,7 @@ describe('the trigger service applies the Bot draft rule', () => {
 
     expect(inserted[0]).toMatchObject({ enabled: true })
     expect(inserted[0]?.lifecycle).toBeUndefined()
+    expect(inserted[0]?.source).toBeUndefined()
   })
 
   test('a Bot cannot edit, delete or switch off an automation the owner armed', async () => {

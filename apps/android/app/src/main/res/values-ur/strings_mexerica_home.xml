@@ -82,4 +82,5 @@
         <item quantity="one">%1$d بار چلا</item>
         <item quantity="other">%1$d بار چلا</item>
     </plurals>
+    <string name="mexerica_home_auto_generated">خودکار طور پر بنایا گیا</string>
 </resources>

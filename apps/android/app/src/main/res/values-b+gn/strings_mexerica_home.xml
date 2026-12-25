@@ -82,4 +82,5 @@
         <item quantity="one">%1$d jey oñemongu’e</item>
         <item quantity="other">%1$d jey oñemongu’e</item>
     </plurals>
+    <string name="mexerica_home_auto_generated">Ojejapo ijehegui</string>
 </resources>

@@ -355,6 +355,7 @@ test('Loops: the tab outlives a failed feature check, and a 404 takes it away', 
   await returnAfter(301)
   assert.ok(button('Loops'))
   assert.match(dom.document.body.textContent, /Waiting for the merge/)
+  assert.match(dom.document.body.textContent, /Auto Generated/)
   capabilities = older
   await returnAfter(301)
   assert.equal(button('Loops'), undefined)

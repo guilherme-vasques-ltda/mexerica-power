@@ -232,6 +232,10 @@ export function serializeTrigger(
     id: _id?.toString(),
     ...(_id ? entityLink('trigger', _id.toString()) : {}),
     ...rest,
+    // Older Bot drafts only recorded the creating conversation or their draft state.
+    ...(!rest.source && (rest.sourceContext?.sessionId || rest.lifecycle === 'draft')
+      ? { source: 'agent' as const }
+      : {}),
     timeoutSeconds: rest.timeoutSeconds ?? null,
     stopPoints: rest.stopPoints ?? [],
     itemJobs: rest.itemJobs ?? false,

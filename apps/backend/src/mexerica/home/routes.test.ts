@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
 
-import { automationRuns } from './automation-runs'
+import { automationRuns, calendarAutomation } from './automation-runs'
 import { MEXERICA_HOME_CAPABILITIES, createMexericaHomeRoutes, homeCapabilities } from './routes'
 
 import type { CalendarTrigger } from './automation-runs'
@@ -638,4 +638,9 @@ describe('run states', () => {
       truncated: false,
     })
   })
+})
+
+test('calendar entries keep their creator after activation without exposing a session', () => {
+  expect(calendarAutomation(trigger({ source: 'agent', enabled: true })).source).toBe('agent')
+  expect(calendarAutomation(trigger({ enabled: false })).source).toBeUndefined()
 })

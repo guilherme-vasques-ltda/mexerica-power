@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// Conversation context, read through the same APIs as Desktop's Agent summary.
@@ -121,7 +122,10 @@ struct AgentSummaryPanel: View {
                     } else {
                         ForEach(triggers) { trigger in
                             Button { showTriggers = true } label: {
-                                summaryRow(trigger.name, subtitle: trigger.enabled ? trigger.schedule : "Paused", icon: "clock")
+                                VStack(alignment: .leading, spacing: 2) {
+                                    summaryRow(trigger.name, subtitle: trigger.enabled ? trigger.schedule : "Paused", icon: "clock")
+                                    GeneratedBadge(source: trigger.source)
+                                }
                             }.buttonStyle(.plain).disabled(!session.canManage)
                         }
                     }

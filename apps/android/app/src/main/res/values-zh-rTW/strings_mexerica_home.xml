@@ -81,4 +81,5 @@
     <plurals name="mexerica_home_runs">
         <item quantity="other">執行 %1$d 次</item>
     </plurals>
+    <string name="mexerica_home_auto_generated">自動產生</string>
 </resources>

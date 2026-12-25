@@ -6,7 +6,7 @@ import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { scheduleSchema, resolveSchema, reportSchema } from './input'
-import { DEFAULT_MAX_CHECKS, isForgotten } from './policy'
+import { DEFAULT_MAX_CHECKS, isForgotten, visibleChecks } from './policy'
 import { listLoops, recordLoopVerdict, scheduleLoop, settleLoop } from './service'
 
 import type { Loop } from './store'
@@ -58,7 +58,7 @@ export function loopView(loop: Loop) {
     loopId: loop._id.toHexString(),
     reason: loop.reason,
     status: loop.status,
-    checks: loop.checks,
+    checks: visibleChecks(loop),
     maxChecks: loop.maxChecks,
     nextCheckAt: loop.status === 'active' ? loop.nextCheckAt?.toISOString() : undefined,
     deadlineAt: loop.deadlineAt.toISOString(),

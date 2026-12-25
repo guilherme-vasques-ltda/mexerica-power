@@ -9,6 +9,7 @@ import {
   dayLabel,
   eventName,
   eventTime,
+  isGeneratedEvent,
   isRecord,
   occurrenceLabel,
 } from './calendarData'
@@ -146,7 +147,10 @@ function MonthCell({
                   aria-label={label}
                   title={label}
                   onClick={() => openOccurrence(row.key)}
-                  className="flex w-full min-w-0 items-center gap-1.5 rounded px-1 text-left text-[11px] leading-5 outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus"
+                  className={clsx(
+                    'flex w-full min-w-0 items-center gap-1.5 rounded px-1 text-left text-[11px] leading-5 outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus',
+                    isGeneratedEvent(row) && 'bg-surface-sunken',
+                  )}
                 >
                   <Dot row={row} />
                   <time

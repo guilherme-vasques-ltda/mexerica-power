@@ -176,3 +176,17 @@ export function checkPrompt(loop: {
     `If it is not settled yet, you may optionally call loop_report with a ## Verdict section to record structured progress; otherwise end the turn with one short line: the next check runs on its own in about ${wait(after)}.`
   )
 }
+
+/** A native PR check reads the provider instead of handing a turn to the Bot. */
+export function visibleChecks(loop: {
+  checks: number
+  gateSkips?: number
+  merge?: object
+  status: LoopStatus
+  maxChecks: number
+}) {
+  if (!loop.merge) return loop.checks
+  const final = loop.status === 'resolved' || loop.status === 'exhausted'
+
+  return Math.min(loop.maxChecks, loop.checks + (loop.gateSkips ?? 0) + Number(final))
+}

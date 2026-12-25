@@ -25,6 +25,7 @@ data class ConversationTrigger(
     val messageTemplate: String? = null,
     /** The message is the event's text alone, with nothing for the Bot to do; absent from older servers. */
     val eventOnlyMessage: Boolean = false,
+    val source: String? = null,
 ) {
     val schedule: String get() = place?.let { Words(if (it.event == "leave") R.string.fixed_place_leave else R.string.fixed_place_arrive) } ?: scheduleDescription ?: if (triggerType == "cron") Words(R.string.fixed_schedule, cronExpression.orEmpty()) else Words(R.string.fixed_webhook_when)
 }

@@ -2,7 +2,7 @@
 // their own Bots, what they cost this week, and pauses, resumes or removes them.
 import { Hono } from 'hono'
 
-import { isForgotten, WEEK_MS } from './policy'
+import { isForgotten, visibleChecks, WEEK_MS } from './policy'
 import { listLoops, pauseLoop, removeLoop, resumeLoop } from './service'
 
 import type { Loop } from './store'
@@ -23,7 +23,7 @@ export function presentLoop(loop: Loop, now: Date) {
     reason: loop.reason,
     check: loop.check,
     status: loop.status,
-    checks: loop.checks,
+    checks: visibleChecks(loop),
     maxChecks: loop.maxChecks,
     nextCheckAt: loop.status === 'active' ? (loop.nextCheckAt?.toISOString() ?? null) : null,
     deadlineAt: loop.deadlineAt.toISOString(),

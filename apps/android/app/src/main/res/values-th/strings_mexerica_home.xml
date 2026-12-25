@@ -81,4 +81,5 @@
     <plurals name="mexerica_home_runs">
         <item quantity="other">ทำงาน %1$d ครั้ง</item>
     </plurals>
+    <string name="mexerica_home_auto_generated">สร้างอัตโนมัติ</string>
 </resources>

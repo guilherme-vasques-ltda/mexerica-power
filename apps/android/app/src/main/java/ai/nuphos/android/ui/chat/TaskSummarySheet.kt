@@ -2,6 +2,7 @@
 package ai.nuphos.android.ui.chat
 
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.home.GeneratedBadge
 import ai.nuphos.android.data.ConversationTrigger
 import ai.nuphos.android.data.ConversationTriggersApi
 import ai.nuphos.android.data.JsonValue
@@ -355,6 +356,7 @@ internal fun TaskSummarySheet(
                         listedTriggers.isEmpty() -> SummaryNote(stringResource(
                             if (lead != null) R.string.chat_bot_details_no_triggers else R.string.chat_summary_no_triggers))
                         else -> listedTriggers.forEach { trigger ->
+                            GeneratedBadge(trigger.source)
                             SummaryRow(trigger.name,
                                 if (trigger.enabled) trigger.schedule else stringResource(R.string.chat_summary_paused),
                                 painterResource(R.drawable.ic_task_summary_clock),

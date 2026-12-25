@@ -181,6 +181,8 @@ At the end of that section, **What was left out** shows the latest runs (up to 5
 
 ## Loops
 
+The light gray **Auto Generated** badge marks Bot-created automations and Loops. It identifies the creator and says nothing about approval or whether a check is running.
+
 Loops let a Bot schedule a future check on itself when waiting for something external (a PR merge, an approval, a reply) so you do not have to ask again.
 
 - When the owner asks for a later result, save the check now with `loop_schedule`. Use `inMinutes` for delays. Confirm the next time only after it is saved, then end this turn. The Loop schedules its own retries. On wake, check with existing access, call `loop_resolve` once settled and report here.

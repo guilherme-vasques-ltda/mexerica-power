@@ -82,4 +82,5 @@
         <item quantity="one">%1$d ejecución</item>
         <item quantity="other">%1$d ejecuciones</item>
     </plurals>
+    <string name="mexerica_home_auto_generated">Generado automáticamente</string>
 </resources>
