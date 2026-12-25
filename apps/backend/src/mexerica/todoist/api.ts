@@ -46,6 +46,9 @@ export type TodoistProject = {
   is_shared?: boolean
   /** Who can open it in a Todoist team, invited or not. */
   access?: { visibility?: string } | null
+  public_access?: boolean
+  /** The key of its public link; empty when there is none. */
+  public_key?: string | null
   is_archived?: boolean
   is_deleted?: boolean
   is_frozen?: boolean
@@ -53,8 +56,11 @@ export type TodoistProject = {
 }
 
 /** Whether anyone else can open the project; a visibility not known here counts as open. */
-export const openToOthers = ({ is_shared: shared, access }: TodoistProject) =>
-  shared === true || (access?.visibility ?? 'restricted') !== 'restricted'
+export const openToOthers = (project: TodoistProject) =>
+  project.is_shared === true ||
+  project.public_access === true ||
+  Boolean(project.public_key) ||
+  (project.access?.visibility ?? 'restricted') !== 'restricted'
 
 export type TodoistSection = { id: string; project_id: string; name: string }
 

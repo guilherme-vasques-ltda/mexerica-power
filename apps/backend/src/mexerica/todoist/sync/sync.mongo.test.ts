@@ -413,6 +413,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist and My tasks in sync', (
       expect(await round()).toMatchObject({ problem: 'project_shared', state: 'paused' })
     })
 
+    test('a project with a public link is refused as a shared one, and an empty key is none', async () => {
+      const project = ana.projects.find(({ id }) => id === PROJECT)!
+      const preview = () => previewSync(owner(), { projectId: PROJECT, listId: LIST }, deps())
+
+      for (const open of [{ public_key: 'k' }, { public_access: true }]) {
+        Object.assign(project, { public_key: '', public_access: false }, open)
+        await expect(preview()).rejects.toMatchObject({ code: 'todoist_project_shared' })
+      }
+      Object.assign(project, { public_key: '', public_access: false })
+      await pair()
+      project.public_key = 'k'
+      expect(await round()).toMatchObject({ problem: 'project_shared', state: 'paused' })
+    })
+
     test('a project or list that is gone stops the sync instead of ending every pair', async () => {
       await pair()
       const project = ana.projects.find(({ id }) => id === PROJECT)!
