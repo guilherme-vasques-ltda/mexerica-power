@@ -21,12 +21,14 @@ const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 10))
 
 async function rig(t: TestContext, selected = config) {
   const calls = {
+    ran: 0,
     opened: 0,
     closed: 0,
     previous: [] as (string | undefined)[],
     told: [] as string[],
   }
   let consent = true
+  let handleOnOpen: string | null = null
   let provider: Parameters<LiveOptions['connect']>[2] | undefined
   const session = new SkybergaSessionController({
     enabled: () => true,
@@ -48,6 +50,7 @@ async function rig(t: TestContext, selected = config) {
       calls.opened++
       calls.previous.push(events.previous)
       provider = events
+      if (handleOnOpen) events.remember?.(handleOnOpen)
 
       return {
         audio: () => true,
@@ -63,7 +66,11 @@ async function rig(t: TestContext, selected = config) {
     openAudio: async () => ({ mute() {}, interrupt: async () => {}, close() {} }) as never,
     capture: async () => null,
     // A step stays in course, and ending it pauses the session, as in the app.
-    tool: () => new Promise(() => {}),
+    tool: () => {
+      calls.ran++
+
+      return new Promise(() => {})
+    },
     cancelTools(grant) {
       if (session.signalFor(grant)) session.revokeOnDisconnect()
     },
@@ -96,12 +103,20 @@ async function rig(t: TestContext, selected = config) {
       generation: session.grant()!.generation,
     }),
     remember: (handle: string | null) => provider?.remember?.(handle),
+    /** The provider sends this handle in the same packet that says the connection is ready. */
+    handleOnOpen(handle: string) {
+      handleOnOpen = handle
+    },
+    call: (id: string) => provider?.tool({ id, tool: 'act', input: { action: 'click' } }),
     async step() {
       void provider?.tool({ id: 'step', tool: 'act', input: { action: 'click' } })
       await settle()
     },
     revoke() {
       consent = false
+    },
+    allow() {
+      consent = true
     },
   }
 }
@@ -309,10 +324,11 @@ test('a conversation is never taken up after End Live, another setup, lost conse
   await ended.live.command({ ...ended.scope(), type: 'stopLive' })
   await start(ended)
 
-  for (const reason of ['consent_revoked', 'provider_disconnected'] as const) {
+  for (const reason of ['consent_revoked', 'provider_disconnected', 'screen_permission'] as const) {
     const r = await rig(t)
 
     r.remember('h-1')
+    await r.step()
     r.live.suspend(reason)
     r.work.pause()
     await start(r)
@@ -324,4 +340,70 @@ test('a conversation is never taken up after End Live, another setup, lost conse
   other.live.suspend('cost_cap')
   other.work.pause()
   await start(other, { ...config, voiceEnabled: true })
+})
+
+test('the warning about a cut step survives a new handle, in its middle or with the connection', async (t) => {
+  const early = await rig(t)
+
+  early.remember('h-1')
+  await early.step()
+  early.handleOnOpen('h-2')
+  early.work.pause()
+  assert.equal(await early.work.resume(), true)
+  await settle()
+  assert.equal(early.calls.told.length, 1)
+
+  const middle = await rig(t)
+
+  await middle.step()
+  middle.remember('h-1')
+  middle.work.pause()
+  assert.equal(await middle.work.resume(), true)
+  await settle()
+  assert.deepEqual(middle.calls.previous, [undefined, 'h-1'])
+  assert.equal(middle.calls.told.length, 1)
+})
+
+test('a call from before the pause does not run again, unless the conversation is a new one', async (t) => {
+  for (const kept of [true, false]) {
+    const r = await rig(t)
+
+    r.remember('h-1')
+    await r.step()
+    r.work.pause()
+    assert.equal(await r.work.resume(), true)
+    await settle()
+    if (!kept) r.remember(null)
+    const again = r.call('step')
+
+    if (kept) assert.deepEqual(await again, { ok: false, reason: 'unconfirmed' })
+    await settle()
+    assert.equal(r.calls.ran, kept ? 1 : 2)
+    void r.call('another')
+    await settle()
+    assert.equal(r.calls.ran, 2)
+  }
+})
+
+test('consent that goes away during the pause drops the conversation, even if it comes back', async (t) => {
+  for (const seen of ['setting', 'continue'] as const) {
+    const r = await rig(t)
+
+    r.remember('h-1')
+    r.work.pause()
+    r.revoke()
+    if (seen === 'setting') {
+      r.live.recheck()
+      r.allow()
+    }
+    assert.equal(await r.work.resume(), true)
+    await settle()
+    r.allow()
+    if (seen === 'continue') {
+      const reply = await r.live.command({ ...r.scope(), type: 'startLive', config })
+
+      assert.equal(reply.ok, true)
+    }
+    assert.deepEqual(r.calls.previous, [undefined, undefined], seen)
+  }
 })

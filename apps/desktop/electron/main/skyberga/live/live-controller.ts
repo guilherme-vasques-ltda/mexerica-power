@@ -46,8 +46,15 @@ type Stream = Media & {
 /** After `unsure`, the focus may not be where the plan put it. After `failed`, nothing runs. */
 type Line = 'clear' | 'unsure' | 'failed'
 const MAX_QUEUED_TOOLS = 8
-/** Pauses after which the conversation of before is not taken up. */
-const FORGETS: readonly LivePauseReason[] = ['consent_revoked', 'provider_disconnected']
+/**
+ * Pauses after which the conversation of before is not taken up. Live comes back from
+ * `screen_permission` with no click, so nothing there may lead the model to go on by itself.
+ */
+const FORGETS: readonly LivePauseReason[] = [
+  'consent_revoked',
+  'provider_disconnected',
+  'screen_permission',
+]
 const LOOK_AGAIN =
   'Live was paused and is back. A step from before the pause may or may not have happened. Look at the screen before any action. Never send or delete again what may already be done: if the screen does not tell, ask the person.'
 const fail = (error: LiveError): LiveCommandReply => ({ ok: false, error })
@@ -73,6 +80,8 @@ export function createLiveController(options: LiveOptions) {
   let connecting = false
   /** How to take up the conversation after a pause. Kept in memory only, and never past the session. */
   let conversation: { handle: string; acted: boolean } | null = null
+  /** The calls of this conversation, so one sent again after a pause does not run twice. */
+  let calls = new Set<string>()
   const meter = createLiveMeter(now, options.capCents)
 
   /** With the microphone muted and no screen there is nothing to put on the air. */
@@ -217,6 +226,9 @@ export function createLiveController(options: LiveOptions) {
     }
     const signal = active.abort.signal
     const resumed = conversation
+    const earlier = new Set(resumed ? calls : [])
+
+    calls = new Set(earlier)
 
     stream = active
     const failure = () => fail(startError(sameScope(scope, grant), pause, selected))
@@ -276,15 +288,21 @@ export function createLiveController(options: LiveOptions) {
         muted: () => muted,
         previous: conversation?.handle,
         remember: (handle) => {
-          if (stream === active)
-            conversation = handle === null ? null : { handle, acted: active.tools > 0 }
+          if (stream !== active) return
+          if (handle === null) earlier.clear()
+          // The first handle may come together with the connection, before the model was told.
+          const acted = active.tools > 0 || (connecting && !!conversation?.acted)
+
+          conversation = handle === null ? null : { handle, acted }
         },
         tool: async (call) => {
           if (!snapshot?.broadcast.active || !check(active, selected)) return refused('live_paused')
+          if (earlier.has(call.id)) return refused('unconfirmed')
           if (active.tools >= MAX_QUEUED_TOOLS) return refused('busy')
           const before = active.tools ? active.steps : Promise.resolve<Line>('clear')
           const action = (call.input as { action?: unknown } | null)?.action
 
+          calls.add(call.id)
           active.tools++
           if (conversation) conversation.acted = true
           const step = before.then(async (line): Promise<ToolOutcome> => {
@@ -378,7 +396,10 @@ export function createLiveController(options: LiveOptions) {
 
   return {
     sync,
-    recheck: () => stream && config && check(stream, config),
+    recheck() {
+      if (stream && config) check(stream, config)
+      else if (config && options.consent?.(config) === false) conversation = null
+    },
     resume,
     /**
      * The session's pause is what holds Live now, unless Live had stopped for a reason of its own
