@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/store.ts",
-          "version": "repo-file-v1:sha256:c5aa557077a434a7e12b46aac9800445ba86939ef426819cdb97c5ed3d8c9cc5"
+          "version": "repo-file-v1:sha256:010a6e41a1bfa87177161fd4bc683b9a80fb27e9f0a0858e1aafcec5aa55fd9e"
         }
       ]
     },
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/router.ts",
-          "version": "repo-file-v1:sha256:c768f71e397ce9f01cb7541d3d4a15fc698ebd7ca362e778164e3c30de8b9a57"
+          "version": "repo-file-v1:sha256:503e9b516cb0129a3dca62b60b7898648810267e432170140be685ed19ee9e10"
         }
       ]
     },
@@ -120,7 +120,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/report.ts",
-          "version": "repo-file-v1:sha256:66f80a9d4600490636a82ef939cb557c55cc5dad312c30da6a34fb82793433b3"
+          "version": "repo-file-v1:sha256:f6e03a38430337747163652ed1fd011d56afc79a659ae8f50329b397df88c047"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts",
@@ -152,7 +152,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts",
-          "version": "repo-file-v1:sha256:f502160561159d39127eb133119f3af13fa53e2e72b1af01b53e0bddd5c3e7c6"
+          "version": "repo-file-v1:sha256:daac36ebebf9e2ff68c86938cadf6253031c473f8a47456c4e965cce60e69154"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/computers/Computers.test.tsx",
@@ -182,7 +182,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/stream-relay.ts",
-          "version": "repo-file-v1:sha256:d824ab705aca275954b597d11502106cc08d174f9cc49ce06ef439236e12a5e6"
+          "version": "repo-file-v1:sha256:9141aafd494450fd2ae7c35db4559ba675338b241b7e72a302103e77ead3869d"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/tunnel.test.ts",
@@ -222,11 +222,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts",
-          "version": "repo-file-v1:sha256:e1658770fb7e3b00d4e1aa6bf8e9cef467ce6235ca1f5d220bde4aa93a14b9ac"
+          "version": "repo-file-v1:sha256:892caa51e617fb215d35e20886b440287e2491ef53ab252b813cd3a893189bd5"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/session-desktops.ts",
-          "version": "repo-file-v1:sha256:c362e47f63d8bfdd93d1486b440bc72dd251f1972192223483d27687b5b2ce20"
+          "version": "repo-file-v1:sha256:0a388808612059b2fb60ddddc17f7d8b14aed0a77678a0cc2a40e854e419e8c3"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/session-desktops.test.ts",
@@ -336,7 +336,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/router.ts",
-          "version": "repo-file-v1:sha256:c768f71e397ce9f01cb7541d3d4a15fc698ebd7ca362e778164e3c30de8b9a57"
+          "version": "repo-file-v1:sha256:503e9b516cb0129a3dca62b60b7898648810267e432170140be685ed19ee9e10"
         }
       ]
     },

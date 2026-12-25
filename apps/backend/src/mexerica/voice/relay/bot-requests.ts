@@ -3,6 +3,7 @@ import { forProvider } from './redact'
 import { SAID, UPDATE_PREFIX, sentNote } from './words'
 
 import type { Again } from './again'
+import type { CallTimings } from './call-timings'
 import type { CardReader } from './card-reader'
 import type { ChatBridge } from './chat'
 import type { Clock } from './clock'
@@ -13,6 +14,7 @@ type Sending = {
   chat: ChatBridge
   cards: CardReader
   again: Again
+  timings: CallTimings
   over: () => boolean
   say: (text: Redacted, task: string | null) => void
   /** The Bot's own words, as data. */
@@ -27,15 +29,15 @@ export class BotRequests {
   constructor(private readonly options: Sending) {}
 
   async send(text: string, task: string | null) {
-    const { again, cards, chat, over, say } = this.options
+    const { again, cards, chat, over, say, timings } = this.options
     const sent = await chat.send(text, over)
 
     if (sent && !sent.closed) again.took(text)
     say(sentNote(sent, cards.readWhole() !== undefined), task)
-    if (sent?.done) void this.answered(sent.done, task).catch(() => undefined)
+    if (sent?.done) void this.answered(sent.done, task, timings.sent()).catch(() => undefined)
   }
 
-  private async answered(done: Promise<string | null>, task: string | null) {
+  private async answered(done: Promise<string | null>, task: string | null, timed: () => void) {
     const { cards, chat, clock, data, over, say } = this.options
 
     this.running++
@@ -47,6 +49,7 @@ export class BotRequests {
     const answer = over() || !sent ? null : await chat.reply(sent)
 
     if (over()) return
+    timed()
     if (answer) data(await forProvider(`${UPDATE_PREFIX}${answer}`, 'update'), task)
     else say(sent ? SAID.noAnswer : SAID.followInChat, task)
   }
