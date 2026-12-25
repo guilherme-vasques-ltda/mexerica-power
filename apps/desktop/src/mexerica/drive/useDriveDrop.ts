@@ -47,6 +47,12 @@ export function useDriveDrop({ location, send, accepts, move }: Options) {
       event.preventDefault()
       // An invalid destination must not fall through to the open folder.
       event.stopPropagation()
+      // React also brings here what is dropped on a dialog opened from this place.
+      if (!event.currentTarget.contains(event.target as Node)) {
+        data.dropEffect = 'none'
+
+        return
+      }
       const keys = source.current
       const allowed = internal
         ? !background && keys.length > 0 && accepts(keys, folder)

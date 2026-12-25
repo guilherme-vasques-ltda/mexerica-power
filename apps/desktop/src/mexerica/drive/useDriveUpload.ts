@@ -24,7 +24,7 @@ type Batch = { team: string; user: string; to: DriveTarget; path: string; files:
 type Left = { file: File; error: unknown }
 
 /** Nothing answered: offline, a timeout, or a transfer cut short. */
-function unanswered(error: unknown) {
+export function unanswered(error: unknown) {
   return (error as { status?: number }).status === 0
 }
 

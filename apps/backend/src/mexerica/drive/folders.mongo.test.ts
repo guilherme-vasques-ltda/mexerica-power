@@ -20,7 +20,7 @@ import * as storage from '../bot-storage/files'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from '../bot-storage/routes'
 import { storageFiles, storageSpaces, storageUsage } from '../bot-storage/store'
 
-import { DEFAULT_FOLDERS } from './default-folders'
+import { DEFAULT_FOLDERS, seededFolders } from './default-folders'
 import { keepDocumentFolder } from './folders'
 import { createBotDocument } from './service'
 import { documents } from './storage'
@@ -395,6 +395,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive folders on MongoDB', () =>
     await json(remove(editor, teamDrive, 'Fotos'))
   })
 
+  test('a Drive seeded before the names were kept locks only what the seed made, for good', async () => {
+    await upload(editor, teamDrive, 'Documentos')
+    await list(editor, teamDrive)
+    const filter = { teamId: team, kind: 'team' as const }
+
+    await storageSpaces().updateOne(filter, {
+      $unset: { systemFolders: '' },
+      $push: { folders: 'Documentos' },
+    })
+    const locked = async () => sorted((await list(editor, teamDrive)).lockedFolders ?? [])
+    const seeded = sorted(DEFAULT_FOLDERS['pt-BR'].filter((name) => name !== 'Documentos'))
+
+    expect(await locked()).toEqual(seeded)
+    expect((await storageSpaces().findOne(filter))?.systemFolders).toHaveLength(5)
+    await json(rename(editor, teamDrive, 'Documentos', 'Images'))
+    expect(await locked()).toEqual(seeded)
+    expect((await remove(editor, teamDrive, 'Entregas')).status).toBe(403)
+    await json(remove(editor, teamDrive, 'Images'))
+  })
+
   test('a file link follows a move within its space and stops at the trash', async () => {
     const id = await upload(editor, teamDrive, 'A')
     const path = `${teamDrive}/files/${id}`
@@ -422,6 +442,36 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive folders on MongoDB', () =>
     )
     expect((await list(editor, personal, 'imagens')).files.map((f) => f.id)).toEqual([file])
   })
+})
+
+test('the seeded folders are told from others with the same names by where they sit', () => {
+  const names = DEFAULT_FOLDERS['pt-BR']
+  const [documents, sheets, images, media, received, deliverables] = names as [
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+  ]
+
+  expect(seededFolders([])).toEqual([])
+  expect(seededFolders(names)).toEqual(names)
+  expect(seededFolders(['Images', ...names, 'Notas', 'Documents'])).toEqual(names)
+  // Renamed keeps its place; removed closes the gap; made again goes to the end.
+  expect(seededFolders([documents, 'Fotos', media, received, deliverables, images])).toEqual([
+    documents,
+    media,
+    received,
+    deliverables,
+  ])
+  expect(seededFolders([deliverables, documents, sheets, images, media, received])).toEqual([
+    documents,
+    sheets,
+    images,
+    media,
+    received,
+  ])
 })
 
 test('every language has six starting folders with valid, distinct names', () => {

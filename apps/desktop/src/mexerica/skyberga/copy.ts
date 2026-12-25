@@ -33,6 +33,7 @@ import { REPLY_LOCALES, REPLY_PT_BR } from './copy.reply.ts'
 import { OPEN_LOCALES, OPEN_PT_BR } from './copy.open.ts'
 import { POINT_PT_BR } from './copy.point.ts'
 import { POINT_HELP_LOCALES, POINT_HELP_PT_BR } from './copy.point-help.ts'
+import { MODE_LOCALES } from './copy.modes.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { RESULT_ACTION_LOCALES, RESULT_ACTION_PT_BR } from './copy.result-action.ts'
 import { RESULT_LOCALES, RESULT_PT_BR } from './copy.result.ts'
@@ -119,6 +120,7 @@ export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLang
     RESULT_ACTION_LOCALES[language],
     RESULT_LOCALES[language],
     language === 'pt-BR' ? {} : CARD_LOCALES[language],
+    language === 'pt-BR' ? {} : MODE_LOCALES[language],
   ] as Record<string, string>[])
     if (Object.hasOwn(table, key)) return fillText(table[key]!, vars)
 

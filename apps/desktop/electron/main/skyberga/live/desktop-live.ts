@@ -271,7 +271,7 @@ export function registerDesktopLive(
     screen.wait(snapshot.broadcast.pausedReason === 'screen_permission')
     if (snapshot.broadcast.active) handoff.flush()
   })
-  const offSession = controller.subscribe(followSession(live))
+  const offSession = controller.subscribe(followSession(live, core.work))
 
   liveInput.event = (event, reason) => {
     if (!isGuardEvent(event) || !sameScope(event, live.snapshot())) return
