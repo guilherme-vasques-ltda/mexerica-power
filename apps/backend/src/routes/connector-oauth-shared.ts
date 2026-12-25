@@ -35,7 +35,7 @@ type ComposioOwner = { _id: string; teamId: ObjectId; requesterUserId: string }
  * as an arrow, so a test double put in place after the import is the one used. */
 export function registerComposioOAuthCancel(
   routes: TeamRoutes,
-  provider: 'figma' | 'supabase' | 'vercel',
+  provider: 'figma' | 'supabase' | 'trello' | 'vercel',
   requests: () => {
     findOneAndDelete(filter: ComposioOwner): Promise<{ composioAccountId: string } | null>
   },

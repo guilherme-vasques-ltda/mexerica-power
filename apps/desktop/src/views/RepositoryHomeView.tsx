@@ -167,7 +167,7 @@ export function RepositoryHomeView({
   ]
 
   if (error) {
-    return <CenteredError message={error} />
+    return <CenteredError message={error} surface="repository_home_error" />
   }
 
   if (installations === null) {

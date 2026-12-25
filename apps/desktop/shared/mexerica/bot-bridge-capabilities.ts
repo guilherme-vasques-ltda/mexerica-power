@@ -20,5 +20,6 @@ export function readCapabilities(value: unknown): BridgeCapabilities {
     schedule: offer.schedule === true,
     ...(offer.delivery === 1 && { delivery: offer.delivery }),
     ...(offer.personalCapy === 3 && { personalCapy: offer.personalCapy }),
+    ...(offer.capyProjects === 1 && { capyProjects: offer.capyProjects }),
   }
 }

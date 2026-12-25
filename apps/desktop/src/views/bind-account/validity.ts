@@ -1,4 +1,3 @@
-import { CONNECTOR_INFO_LABELS } from '../../lib/app-routes/types'
 import { ARN_PATTERN, AZURE_GUID_PATTERN, SA_PATTERN } from '../../lib/cloudBindSteps'
 
 import {
@@ -11,7 +10,6 @@ import {
   TRN_PATTERN,
 } from './constants'
 
-import type { Provider } from './constants'
 import type { BindState } from './use-bind-state'
 
 export function bindFormValid(st: BindState): boolean {
@@ -91,9 +89,4 @@ export function bindFormValid(st: BindState): boolean {
                                           // Don't offer Bind when the connector is known-unconfigured.
                                           st.azureOidc?.configured !== false
                                         : st.zeaburToken.trim().length > 0
-}
-
-export function providerLabelOf(provider: Provider): string {
-  // The dialog title has always shortened this one name.
-  return provider === 'hetzner' ? 'Hetzner' : CONNECTOR_INFO_LABELS[provider]
 }

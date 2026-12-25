@@ -132,7 +132,7 @@ export function GrafanaAlertListView({ target, filter, onCount }: Props) {
   ]
 
   if (!items && error) {
-    return <CenteredError message={error.message} />
+    return <CenteredError message={error.message} surface="grafana_alert_list_error" />
   }
 
   if (!items) {

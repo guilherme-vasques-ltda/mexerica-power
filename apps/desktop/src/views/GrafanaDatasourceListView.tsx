@@ -130,7 +130,7 @@ export function GrafanaDatasourceListView({
   ]
 
   if (!items && error) {
-    return <CenteredError message={error.message} />
+    return <CenteredError message={error.message} surface="grafana_datasource_list_error" />
   }
 
   if (!items) {

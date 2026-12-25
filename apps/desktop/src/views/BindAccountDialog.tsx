@@ -5,6 +5,7 @@ import { api } from '../api'
 import { Modal } from '../components/Modal'
 import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
+import { CONNECTOR_INFO_LABELS } from '../lib/app-routes/types'
 import { shareFromAllowList } from '../lib/bindingShare'
 import { isCloudCliProvider } from '../lib/cloudCli'
 
@@ -16,7 +17,7 @@ import { BindShareField } from './bind-account/share-field'
 import { submitBind } from './bind-account/submit'
 import { useBindAccountState, useBindDialogEffects } from './bind-account/use-bind-state'
 import { useCloudCliCheck } from './bind-account/use-cloud-cli-check'
-import { bindFormValid, providerLabelOf } from './bind-account/validity'
+import { bindFormValid } from './bind-account/validity'
 import { useOAuthAttempt } from './useOAuthAttempt'
 import { useResetOnKey } from './useResetOnKey'
 
@@ -97,7 +98,7 @@ export function BindAccountDialog({
   }
 
   const valid = bindFormValid(st)
-  const providerLabel = providerLabelOf(provider)
+  const providerLabel = CONNECTOR_INFO_LABELS[provider]
 
   const showFooter = provider !== 'cloudflare' && !cliCheck.visible
   const footerContent = showFooter ? (

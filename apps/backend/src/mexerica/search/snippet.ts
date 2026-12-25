@@ -58,11 +58,12 @@ export function foldTextWithMap(text: string): {
     const cp = text.codePointAt(i) ?? 0
     const step = cp > 0xffff ? 2 : 1
 
-    for (const ch of foldToken(text.slice(i, i + step))) {
-      folded += ch
-      startMap.push(i)
-      endMap.push(i + step)
-    }
+    const token = foldToken(text.slice(i, i + step))
+
+    folded += token
+    // One entry per UTF-16 unit, as `indexOf` counts them.
+    startMap.push(...Array<number>(token.length).fill(i))
+    endMap.push(...Array<number>(token.length).fill(i + step))
 
     i += step
   }

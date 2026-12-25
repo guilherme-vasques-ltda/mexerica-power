@@ -98,7 +98,10 @@ export async function submitUpstash(st: BindState, env: SubmitEnv) {
     st,
     env,
     () => api.atlasBindUpstashAccount(env.teamId, label, email, apiKey, env.share),
-    (e) => toast.apiError(t('Could not connect {name}', { name: 'Upstash' }), e),
+    (e) =>
+      toast.apiError(t('Could not connect {name}', { name: 'Upstash' }), e, {
+        fallback: t('Check your connection and try again.'),
+      }),
   )
 }
 

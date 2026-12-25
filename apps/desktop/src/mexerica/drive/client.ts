@@ -24,6 +24,12 @@ async function request<T>(teamId: string, op: DriveOperation): Promise<T> {
   return response.value as T
 }
 
+export function driveAccessRejected(error: unknown) {
+  const status = (error as { status?: number } | null)?.status
+
+  return status === 401 || status === 403 || status === 404
+}
+
 async function driveFlag(
   name: 'botStorageDocuments' | 'driveMove' | 'driveOwnPlace' | 'driveFolders',
 ) {
@@ -31,8 +37,10 @@ async function driveFlag(
     const flags = await request<Record<string, unknown>>('', { kind: 'capabilities' })
 
     return flags[name] === true
-  } catch {
-    return false
+  } catch (error) {
+    // Old servers answer 404. No answer at all is not a "no": the last one stays.
+    if (driveAccessRejected(error)) return false
+    throw error
   }
 }
 
@@ -145,6 +153,7 @@ export function downloadDriveFile(teamId: string, target: DriveTarget, file: Sto
 }
 export async function uploadDriveFile(
   teamId: string,
+  userId: string,
   target: DriveTarget,
   folder: string,
   file: File,
@@ -152,6 +161,7 @@ export async function uploadDriveFile(
   if (file.size > MAX_DRIVE_UPLOAD) throw new Error('File exceeds the 100 MiB upload limit')
   await request(teamId, {
     kind: 'upload',
+    userId,
     target,
     folder,
     name: file.name,

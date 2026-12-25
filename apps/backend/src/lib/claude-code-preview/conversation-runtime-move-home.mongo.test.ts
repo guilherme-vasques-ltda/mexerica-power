@@ -15,6 +15,7 @@ import { useRuntimeModels } from '@/lib/test/doubles/runtime-models'
 import { controlRegistry } from './agent-chat-registry'
 import { moveConversationRuntime } from './conversation-runtime-move'
 import { reclaimPendingArchiveHome } from './runtime-session-home'
+import { workspaceDirectory } from './session-context'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
@@ -79,11 +80,17 @@ const conversation = async (runtimeId: string) => {
 
   return sessionId
 }
-const move = async (sessionId: string, to: string) => {
+/** Another Bot of the owner asked for the change (update_thread). */
+const asked = { actorId: owner, agentSessionId: 'bot', via: 'update_thread' as const }
+const move = async (
+  sessionId: string,
+  to: string,
+  options?: Parameters<typeof moveConversationRuntime>[3],
+) => {
   const row = await agentConversations().findOne({ sessionId })
 
   if (!row) throw new Error('missing fixture')
-  await moveConversationRuntime(row, to, owner)
+  await moveConversationRuntime(row, to, owner, options)
 }
 // Set by the reclaim, outside the conversation type.
 const row = (sessionId: string) =>
@@ -135,6 +142,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the home a move leaves (#5047)',
     // The live home, generation 2 on b2, was never sent a job.
     expect(await queued(sessionId)).toEqual([])
     expect((await row(sessionId))?.sessionHomeReclaimedAt).toBeUndefined()
+  })
+
+  test('a change of agent by itself keeps the folder on the same computer, and only there', async () => {
+    const sessionId = await conversation(claude)
+    const folder = { kind: 'folder' as const, path: '/Users/ana/site' }
+    const changes = [
+      { to: codex, options: { reason: 'quota' as const }, runsIn: folder.path, on: codex },
+      { to: claude, options: { by: asked }, runsIn: folder.path, on: claude },
+      { to: runA, options: { reason: 'failure' as const }, runsIn: undefined, on: claude },
+      // The folder is of the computer it left: another agent here does not take it up.
+      { to: codex, options: { reason: 'quota' as const }, runsIn: undefined, on: claude },
+    ]
+
+    await agentConversations().updateOne(
+      { sessionId },
+      { $set: { workspace: { ...folder, runtimeId: claude } } },
+    )
+    for (const { to, options, runsIn, on } of changes) {
+      await move(sessionId, to, options)
+      const now = await row(sessionId)
+
+      expect(workspaceDirectory(now, to)).toBe(runsIn)
+      expect(now?.workspace).toEqual({ ...folder, runtimeId: on })
+    }
   })
 
   test('archiving after a move reclaims the left home and the current one', async () => {
