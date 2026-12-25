@@ -586,7 +586,6 @@ async function init(): Promise<void> {
 
   client = new MexericaClient(auth.serverUrl, auth.token, currentLocale())
   try {
-    await client.getMe()
     teams = await client.listTeams()
   } catch (err) {
     if (err instanceof MexericaApiError && err.status === 401) {
@@ -605,6 +604,8 @@ async function init(): Promise<void> {
   if (activeTeamId) {
     await loadWorkspaceData(activeTeamId)
   }
+  // Signed out elsewhere while loading: the sign-in screen is already showing.
+  if (!client) return
 
   renderMainShell()
   await connectBridgeAndBg()
