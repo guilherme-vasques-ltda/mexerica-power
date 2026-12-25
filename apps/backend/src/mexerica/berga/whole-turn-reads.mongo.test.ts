@@ -236,68 +236,78 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a whole turn over own data', () 
     Object.assign(config, { mongoDb: savedDb })
   })
 
-  test('a clear private request for a single linked PR persists before answering, without a model or card', async () => {
-    const link = {
-      id: 'linked',
-      provider: 'github',
-      url: 'https://github.com/demo/site/pull/42',
-      number: 42,
-      state: 'open',
-    }
+  for (const [text, delay] of [
+    ['Me avisa quando subir o merge', 15],
+    ['Confira daqui a 20 minutos se a revisão da loja terminou e me conte o resultado.', 20],
+  ] as const)
+    test('saves a private check before answering without a model or card: ' + text, async () => {
+      const link = {
+        id: 'linked',
+        provider: 'github',
+        url: 'https://github.com/demo/site/pull/42',
+        number: 42,
+        state: 'open',
+      }
 
-    await agentConversations().updateOne(
-      { sessionId },
-      { $set: { linkedResources: [link as never] } },
-    )
-    const text = 'Me avisa quando subir o merge'
-    const id = randomUUID()
-    const streamId = 'stream-' + id
-    const run = createAgentRun(scope.userId, sessionId, streamId, {
-      ...scope,
-      sessionId,
-      streamId,
-      route: '/agent/chat',
-      method: 'POST',
-      requestId: id,
-    })
-
-    agentRuns.set(run.key, run)
-    during = async () => {
-      throw new Error('Unexpected model call')
-    }
-    cards.clear()
-    try {
-      await runClaudeCodePreviewChatTurn({
-        run,
-        sessionId,
+      await agentConversations().updateOne(
+        { sessionId },
+        { $set: { linkedResources: [link as never] } },
+      )
+      const id = randomUUID()
+      const streamId = 'stream-' + id
+      const run = createAgentRun(scope.userId, sessionId, streamId, {
         ...scope,
-        actorUserId: scope.userId,
-        origin: 'user',
-        humanTurn: true,
-        signedIn: true,
-        actionUndo: true,
-        messages: [
-          {
-            id,
-            role: 'user',
-            metadata: await createMessageMetadata(scope.userId, 'nuphos'),
-            parts: [{ type: 'text', text }],
-          },
-        ],
-        firstMessage: text,
-        locale: 'pt-BR',
-        endpoint: { url, authKey: 'k', provider: 'codex', backendUrl: 'https://backend.invalid' },
-      } as PreviewChatTurnArgs)
-      const saved = await loops().findOne({ ...scope, sessionId, 'merge.id': 'linked' })
+        sessionId,
+        streamId,
+        route: '/agent/chat',
+        method: 'POST',
+        requestId: id,
+      })
 
-      expect(saved?.status).toBe('active')
-      expect(saved?.reminderId).toBeDefined()
-      expect(cards.size).toBe(0)
-    } finally {
-      agentRuns.delete(run.key)
-      await agentConversations().updateOne({ sessionId }, { $unset: { linkedResources: '' } })
-    }
-  })
+      agentRuns.set(run.key, run)
+      during = async () => {
+        throw new Error('Unexpected model call')
+      }
+      cards.clear()
+      try {
+        await runClaudeCodePreviewChatTurn({
+          run,
+          sessionId,
+          ...scope,
+          actorUserId: scope.userId,
+          origin: 'user',
+          humanTurn: true,
+          signedIn: true,
+          actionUndo: true,
+          messages: [
+            {
+              id,
+              role: 'user',
+              metadata: await createMessageMetadata(scope.userId, 'nuphos'),
+              parts: [{ type: 'text', text }],
+            },
+          ],
+          firstMessage: text,
+          locale: 'pt-BR',
+          endpoint: { url, authKey: 'k', provider: 'codex', backendUrl: 'https://backend.invalid' },
+        } as PreviewChatTurnArgs)
+        const saved = await loops().findOne({
+          ...scope,
+          sessionId,
+          ...(delay === 15 ? { 'merge.id': 'linked' } : { reason: 'a revisão da loja terminou' }),
+        })
+
+        expect(saved?.status).toBe('active')
+        expect(saved?.reminderId).toBeDefined()
+        expect(saved?.maxChecks).toBe(delay === 15 ? 8 : 1)
+        expect(saved!.nextCheckAt!.getTime() - saved!.createdAt.getTime()).toBe(delay * 60_000)
+        if (delay === 20) expect(saved?.merge).toBeUndefined()
+        expect(cards.size).toBe(0)
+      } finally {
+        agentRuns.delete(run.key)
+        await agentConversations().updateOne({ sessionId }, { $unset: { linkedResources: '' } })
+      }
+    })
 
   for (const [provider, once] of [
     ['codex', 'allow_once'],

@@ -58,7 +58,7 @@ function loopWake(args: PreviewChatTurnArgs) {
   return id && message?.id === 'reminder-task-' + id ? id : undefined
 }
 
-export function directMergeInput(args: PreviewChatTurnArgs) {
+export function directFollowUpInput(args: PreviewChatTurnArgs) {
   if (
     !directOwnerMessage(args) ||
     !args.signedIn ||

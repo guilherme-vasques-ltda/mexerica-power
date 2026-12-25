@@ -1,4 +1,4 @@
-// A complete, unambiguous request for the status of one linked PR needs no model or tools.
+// Save clear follow-ups before replying. A single linked PR can also be checked without a model.
 import { config } from '@/config'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { ownConversation } from '@/lib/agent/reminders'
@@ -9,6 +9,7 @@ import { briefWords } from '../berga/brief-copy'
 import { externalLinks, internal } from '../internal-audience'
 
 import { scheduleLoop } from './service'
+import { timedCheck } from './timed'
 
 import type { runClaudeCodePreviewPrompt } from '@/lib/claude-code-preview/agent-chat-runtime'
 import type { UIMessage } from 'ai'
@@ -19,7 +20,7 @@ const english =
   /^(?:notify me|tell me|let me know) when (?:it|the pr|the pull request) (?:merges|is merged)$/iu
 const link = /\s(?:pr vinculada |pr )?(https:\/\/\S+)$/iu
 
-export function withMergeCheck(
+export function withDirectFollowUp(
   args: {
     userId: string
     teamId: string
@@ -37,11 +38,13 @@ export function withMergeCheck(
   const part = message?.parts[0]
 
   if (message?.parts.length !== 1 || part?.type !== 'text' || part.text.length > 600) return run
-  const text = part.text.trim()
+  const text = part.text.trim().replace(/[.!?]$/u, '')
   const url = link.exec(text)?.[1]
   const request = text.replace(link, '').replace(/[.!?]$/u, '')
 
-  if (!portuguese.test(request) && !english.test(request)) return run
+  const timed = timedCheck(text)
+
+  if (!timed && !portuguese.test(request) && !english.test(request)) return run
   const metadata = parseMessageMetadata(message.metadata)
 
   if (
@@ -70,9 +73,20 @@ export function withMergeCheck(
     )
     const pr = choices?.length === 1 ? choices[0] : undefined
 
+    const reason = timed?.reason ?? 'PR #' + String(pr?.number)
+    const locale =
+      normalizeLanguage(args.locale) ?? (/^(check|notify|tell|let) /iu.test(text) ? 'en' : 'pt-BR')
+    const words = briefWords(locale)
+    const plan =
+      timed ??
+      (pr?.number
+        ? { mergeUrl: pr.url, reason, check: reason + ' · ' + words.say('mergeDone') }
+        : undefined)
+
     if (
       !room ||
-      !pr?.number ||
+      !plan ||
+      room.public ||
       room.generalAccess !== 'none' ||
       room.participantIds?.length ||
       !internal(room, teamId, await externalLinks([sessionId])) ||
@@ -81,9 +95,6 @@ export function withMergeCheck(
       return run(prompt)
     if (prompt.signal.aborted || (prompt.beforePrompt && !(await prompt.beforePrompt())))
       return { stopReason: 'cancelled', unsent: true }
-    const reason = 'PR #' + String(pr.number)
-    const locale = normalizeLanguage(args.locale) ?? (/avis/iu.test(part.text) ? 'pt-BR' : 'en')
-    const words = briefWords(locale)
     const loop = await scheduleLoop({
       teamId,
       userId,
@@ -91,7 +102,7 @@ export function withMergeCheck(
       requestedBy: userId,
       agentCaller: true,
       locale,
-      request: { mergeUrl: pr.url, reason, check: reason + ' · ' + words.say('mergeDone') },
+      request: plan,
     })
     const minutes = Math.max(
       1,
@@ -101,7 +112,9 @@ export function withMergeCheck(
     prompt.onTextDelta(
       loop.status === 'paused'
         ? reason + ' · ' + words.say('mergePaused')
-        : words.say('mergeWatch', { pr: reason, min: minutes }),
+        : timed
+          ? words.say('checkWatch', { min: minutes })
+          : words.say('mergeWatch', { pr: reason, min: minutes }),
     )
 
     return { stopReason: 'end_turn' }

@@ -98,6 +98,7 @@
     "mergeClosed": "Closed",
     "mergeOpen": "Open",
     "mergeUnknown": "Unavailable",
+    "checkWatch": "I’ll check in {min} min and report back here.",
     "mergeWatch": "I’ll check {pr} in {min} min and tell you here when it merges.",
     "mergePaused": "Paused"
   },
@@ -200,6 +201,7 @@
     "mergeClosed": "Fechada sem merge",
     "mergeOpen": "Ainda aberta no fim do acompanhamento",
     "mergeUnknown": "Não consegui confirmar o merge até o fim do acompanhamento",
+    "checkWatch": "Vou conferir em {min} min e contar o resultado aqui.",
     "mergeWatch": "Vou conferir a {pr} em {min} min e avisar aqui quando o merge sair.",
     "mergePaused": "Pausado"
   },
@@ -302,6 +304,7 @@
     "mergeClosed": "Fechado",
     "mergeOpen": "Aberto",
     "mergeUnknown": "Indisponível",
+    "checkWatch": "Vou verificar dentro de {min} min e dar o resultado aqui.",
     "mergeWatch": "Vou verificar a {pr} dentro de {min} min e avisar aqui quando for integrada.",
     "mergePaused": "Pausado"
   },
@@ -404,6 +407,7 @@
     "mergeClosed": "Cerrado",
     "mergeOpen": "Abierto",
     "mergeUnknown": "No disponible",
+    "checkWatch": "Lo comprobaré en {min} min y te contaré el resultado aquí.",
     "mergeWatch": "Revisaré la {pr} en {min} min y te avisaré aquí cuando se integre.",
     "mergePaused": "En pausa"
   },
@@ -506,6 +510,7 @@
     "mergeClosed": "Cerrado",
     "mergeOpen": "Abierto",
     "mergeUnknown": "No disponible",
+    "checkWatch": "Lo voy a revisar en {min} min y te cuento el resultado acá.",
     "mergeWatch": "Voy a revisar la {pr} en {min} min y avisarte acá cuando se integre.",
     "mergePaused": "En pausa"
   },
@@ -608,6 +613,7 @@
     "mergeClosed": "Fermé",
     "mergeOpen": "Ouvert",
     "mergeUnknown": "Indisponible",
+    "checkWatch": "Je vérifierai dans {min} min et je vous donnerai le résultat ici.",
     "mergeWatch": "Je vérifierai la {pr} dans {min} min et vous préviendrai ici dès la fusion.",
     "mergePaused": "En pause"
   },
@@ -710,6 +716,7 @@
     "mergeClosed": "Chiuso",
     "mergeOpen": "Aperto",
     "mergeUnknown": "Non disponibile",
+    "checkWatch": "Controllerò tra {min} min e ti dirò il risultato qui.",
     "mergeWatch": "Controllerò la {pr} tra {min} min e ti avviserò qui quando sarà unita.",
     "mergePaused": "In pausa"
   },
@@ -812,6 +819,7 @@
     "mergeClosed": "Geschlossen",
     "mergeOpen": "Offen",
     "mergeUnknown": "Nicht verfügbar",
+    "checkWatch": "Ich prüfe das in {min} Min. und melde mich hier mit dem Ergebnis.",
     "mergeWatch": "Ich prüfe {pr} in {min} Min. und melde mich hier nach dem Merge.",
     "mergePaused": "Angehalten"
   },
@@ -924,6 +932,7 @@
     "mergeClosed": "Zamknięte",
     "mergeOpen": "Otwórz",
     "mergeUnknown": "Niedostępne",
+    "checkWatch": "Sprawdzę za {min} min i podam tutaj wynik.",
     "mergeWatch": "Sprawdzę {pr} za {min} min i powiadomię Cię tutaj po scaleniu.",
     "mergePaused": "Wstrzymano"
   },
@@ -1036,6 +1045,7 @@
     "mergeClosed": "Закрыто",
     "mergeOpen": "Открыть",
     "mergeUnknown": "Недоступно",
+    "checkWatch": "Проверю через {min} мин и сообщу результат здесь.",
     "mergeWatch": "Проверю {pr} через {min} мин и сообщу здесь о слиянии.",
     "mergePaused": "Приостановлено"
   },
@@ -1148,6 +1158,7 @@
     "mergeClosed": "Закрито",
     "mergeOpen": "відкритий",
     "mergeUnknown": "Недоступний",
+    "checkWatch": "Перевірю через {min} хв і повідомлю результат тут.",
     "mergeWatch": "Перевірю {pr} через {min} хв і повідомлю тут про злиття.",
     "mergePaused": "Призупинено"
   },
@@ -1250,6 +1261,7 @@
     "mergeClosed": "बंद",
     "mergeOpen": "खुला",
     "mergeUnknown": "अनुपलब्ध",
+    "checkWatch": "मैं {min} मिनट में जाँच कर नतीजा यहीं बताऊँगा।",
     "mergeWatch": "मैं {min} मिनट में {pr} की जाँच करूँगा और मर्ज होने पर यहीं बताऊँगा।",
     "mergePaused": "रुका हुआ"
   },
@@ -1352,6 +1364,7 @@
     "mergeClosed": "বন্ধ",
     "mergeOpen": "খোলা",
     "mergeUnknown": "অনুপলব্ধ",
+    "checkWatch": "আমি {min} মিনিট পরে দেখে এখানেই ফল জানাব।",
     "mergeWatch": "{min} মিনিট পর {pr} দেখব এবং মার্জ হলে এখানেই জানাব।",
     "mergePaused": "বিরতি দেওয়া হয়েছে"
   },
@@ -1454,6 +1467,7 @@
     "mergeClosed": "بند",
     "mergeOpen": "کھولیں",
     "mergeUnknown": "دستیاب نہیں",
+    "checkWatch": "میں {min} منٹ بعد جانچ کر نتیجہ یہیں بتاؤں گا۔",
     "mergeWatch": "میں {min} منٹ بعد {pr} دیکھوں گا اور ضم ہونے پر یہیں اطلاع دوں گا۔",
     "mergePaused": "روک دیا گیا"
   },
@@ -1556,6 +1570,7 @@
     "mergeClosed": "Oñemboty",
     "mergeOpen": "Ojepe’a",
     "mergeUnknown": "Ndojeguerekói",
+    "checkWatch": "Ahecháta {min} min rire ha amombeʼúta ndéve koʼápe mbaʼépa oiko.",
     "mergeWatch": "Ahecháta {pr} {min} aravo’i rire ha romomarandúta ko’ápe oñembojoajúvo.",
     "mergePaused": "Opytu’u’imi"
   },
@@ -1653,6 +1668,7 @@
     "mergeClosed": "Ditutup",
     "mergeOpen": "Terbuka",
     "mergeUnknown": "Tidak tersedia",
+    "checkWatch": "Saya akan memeriksa dalam {min} menit dan melaporkan hasilnya di sini.",
     "mergeWatch": "Saya akan memeriksa {pr} dalam {min} menit dan memberi tahu di sini saat sudah digabung.",
     "mergePaused": "Dijeda"
   },
@@ -1750,6 +1766,7 @@
     "mergeClosed": "クローズ",
     "mergeOpen": "オープン",
     "mergeUnknown": "利用不可",
+    "checkWatch": "{min} 分後に確認し、ここで結果をお知らせします。",
     "mergeWatch": "{min} 分後に {pr} を確認し、マージされたらここでお知らせします。",
     "mergePaused": "一時停止中"
   },
@@ -1847,6 +1864,7 @@
     "mergeClosed": "닫힘",
     "mergeOpen": "열림",
     "mergeUnknown": "사용할 수 없음",
+    "checkWatch": "{min}분 후에 확인하고 여기에 결과를 알려드릴게요.",
     "mergeWatch": "{min}분 후 {pr} 상태를 확인하고 병합되면 여기에 알려 드릴게요.",
     "mergePaused": "일시 중지됨"
   },
@@ -1944,6 +1962,7 @@
     "mergeClosed": "ปิดแล้ว",
     "mergeOpen": "เปิดอยู่",
     "mergeUnknown": "ไม่พร้อมใช้งาน",
+    "checkWatch": "จะตรวจสอบในอีก {min} นาทีแล้วแจ้งผลที่นี่",
     "mergeWatch": "ฉันจะตรวจสอบ {pr} ในอีก {min} นาทีและแจ้งที่นี่เมื่อรวมแล้ว",
     "mergePaused": "หยุดชั่วคราว"
   },
@@ -2041,6 +2060,7 @@
     "mergeClosed": "已关闭",
     "mergeOpen": "打开",
     "mergeUnknown": "不可用",
+    "checkWatch": "我会在 {min} 分钟后检查并在这里告知结果。",
     "mergeWatch": "我会在 {min} 分钟后检查 {pr}，合并后在这里通知你。",
     "mergePaused": "已暂停"
   },
@@ -2138,6 +2158,7 @@
     "mergeClosed": "已關閉",
     "mergeOpen": "開啟中",
     "mergeUnknown": "無法使用",
+    "checkWatch": "我會在 {min} 分鐘後檢查並在這裡告知結果。",
     "mergeWatch": "我會在 {min} 分鐘後檢查 {pr}，合併後在這裡通知你。",
     "mergePaused": "已暫停"
   }

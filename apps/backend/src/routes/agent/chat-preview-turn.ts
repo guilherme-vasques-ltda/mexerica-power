@@ -28,7 +28,7 @@ import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostic
 import { RunHandoff } from '@/lib/lifecycle'
 import { logError } from '@/lib/observability'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
-import { withMergeCheck } from '@/mexerica/loops/direct-merge'
+import { withDirectFollowUp } from '@/mexerica/loops/direct-follow-up'
 import { automationRun } from '@/mexerica/automation-permissions/decide'
 import { watchOutside } from '@/mexerica/act-alone/outside'
 import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
@@ -75,7 +75,7 @@ import {
   handedOff,
   lostToReattach,
 } from './chat-preview-handoff'
-import { directMergeInput, turnPermissions } from './chat-preview-permission'
+import { directFollowUpInput, turnPermissions } from './chat-preview-permission'
 import { createPreviewPlanDisplay, isPlanStep, ranToolCount } from './chat-preview-plan'
 import { carriedUserMessages, preparePreviewTurn } from './chat-preview-prepare'
 import { createPreviewRunState, createPreviewToolLog, queuedHandOff } from './chat-preview-run'
@@ -303,9 +303,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     args.endpoint.provider === 'mexerica-engine'
       ? prepared.accessOptions.engine?.botTopicRelay
       : undefined
-  const promptRun = withMergeCheck(
+  const promptRun = withDirectFollowUp(
     { userId, sessionId, teamId, locale: args.locale, run: args.run },
-    directMergeInput(args),
+    directFollowUpInput(args),
     runClaudeCodePreviewPrompt,
     () => steered.length === 0 && !wait && !isolated,
   )
