@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { QUIET_MS, SHARED_WAIT_MS, createSharedInput } from './shared-input.ts'
+import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
+
+jumpClock()
 
 test('the window is free again once the person has been quiet for a moment', async () => {
   const shared = createSharedInput(() => performance.now())
