@@ -41,6 +41,7 @@ export const NO_ACTIVITY: BarUpdate = {
   step: null,
   needs: null,
   hold: false,
+  missed: false,
   ending: null,
   halt: 'stopped',
   notch: null,
@@ -82,6 +83,7 @@ export const liveNeedsPerson = (live: HudLive | undefined, snapshot: SessionSnap
   live !== undefined &&
   (live.question !== null ||
     live.preparingVoiceConnection ||
+    Boolean(live.capQuestion) ||
     live.setup !== null ||
     live.error !== null ||
     live.view.phase === 'unknown' ||
@@ -106,6 +108,7 @@ function pausedPart(
   const back = live?.view.pause?.comesBack
   const secure = pauseReason === 'secureInput'
   const lost = pauseReason === 'tapLost' || pauseReason === 'disconnected'
+  const unanswered = pauseReason === 'approvalExpired'
 
   return {
     mascot: secure || unsure ? 'precisa-resposta' : stopped ? 'dormindo' : 'livre',
@@ -113,7 +116,7 @@ function pausedPart(
     title: say(secure || unsure ? 'I need you' : stopped ? 'Paused' : 'Pausing…'),
     // What comes back already says that Continue goes on, so it takes the place of that line.
     detail:
-      !secure && !lost && (back || unsure || !stopped)
+      !secure && !lost && !unanswered && (back || unsure || !stopped)
         ? null
         : say(
             secure
@@ -122,7 +125,9 @@ function pausedPart(
                 ? halt === 'stopped'
                   ? 'I stopped to be safe. Continue comes back when I can go on.'
                   : 'Continue comes back when I can go on.'
-                : 'I stopped. Choose Continue when you want me back.',
+                : unanswered
+                  ? 'The time to answer ran out. That step was not done. Choose Continue, then ask me again.'
+                  : 'I stopped. Choose Continue when you want me back.',
           ),
     back: back ? say(COMES_BACK[back]) : null,
     warning: unsure ? say('I could not confirm that I stopped in Chrome. Check it there.') : null,
@@ -201,8 +206,13 @@ export function barView(input: BarInput): BarView {
   const { snapshot, live, refused, update = NO_ACTIVITY, language = skyLanguage() } = input
   const say = (key: SkyKey, vars?: Record<string, string>) => sky(key, vars, language)
   const part = partOf(input, say)
+  const missed = update.missed
+    ? say('I asked and nobody answered, so that step was not done. Ask me again when you are here.')
+    : null
+  const expired = snapshot?.state === 'error' && snapshot.error === 'approval_expired'
   const ending = snapshot?.state === 'idle' || snapshot?.state === 'error' ? update.ending : null
-  const needs = !ending && snapshot && snapshot.state !== 'stopped' ? update.needs : null
+  const needs =
+    !ending && snapshot && snapshot.state !== 'stopped' ? (update.needs ?? missed) : null
   const phase = live?.view.phase
   const who = phase === 'speaking' ? 'model' : 'user'
   const said = phase === 'speaking' || phase === 'listening' ? live?.captions[who] : null
@@ -231,7 +241,14 @@ export function barView(input: BarInput): BarView {
       ? ({ mascot: 'precisa-resposta', tone: 'attention', running: false, detail: null } as const)
       : {}),
     ...(goesOn && !spoken ? { detail: say('Esc twice pauses. Stop ends it.') } : {}),
-    ...(needs ? { mascot: 'precisa-resposta', tone: 'attention', detail: needs } : {}),
+    ...(needs
+      ? {
+          mascot: 'precisa-resposta',
+          tone: 'attention',
+          // Right after it ran out, the notice below says it, with the button that closes both.
+          detail: needs === missed && expired ? null : needs,
+        }
+      : {}),
     title:
       needs || ending
         ? short
@@ -250,7 +267,9 @@ export function barView(input: BarInput): BarView {
       snapshot?.state === 'confirming_crop' ||
       snapshot?.state === 'error' ||
       (snapshot?.state === 'paused_human' &&
-        (snapshot.pauseReason === 'secureInput' || update.halt === 'unconfirmed')) ||
+        (snapshot.pauseReason === 'secureInput' ||
+          snapshot.pauseReason === 'approvalExpired' ||
+          update.halt === 'unconfirmed')) ||
       liveNeedsPerson(live, snapshot),
   }
 }
