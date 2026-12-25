@@ -209,6 +209,24 @@ test('a voice connection without direct media closes without announcing Live or 
   assert.ok(!r.observed.includes('live_listening') && !r.observed.includes('live_speaking'))
 })
 
+test('a voice connection without microphone access pauses, so the panel can open the Mac setting', async (t) => {
+  const r = rig({
+    connectVoiceConnection: async () => {
+      throw new LiveFault('live_mic_permission_denied')
+    },
+  })
+
+  t.after(r.live.dispose)
+  assert.deepEqual(
+    await r.live.command({
+      ...voiceConnectionStart,
+      voiceConnectionConsent: { offerId: 'no-microphone-fixture', payer: VOICE_CONNECTION_PAYER },
+    }),
+    { ok: false, error: 'live_mic_permission_denied' },
+  )
+  assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'mic_permission')
+})
+
 test('Live publishes valid lifecycle snapshots, invalidates stale generations and gates mute', async (t) => {
   const r = rig()
 
