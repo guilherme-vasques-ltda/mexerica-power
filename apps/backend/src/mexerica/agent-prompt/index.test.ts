@@ -127,7 +127,8 @@ describe('agentBasePrompt', () => {
     expect(brandForModel('`nuphos-agent-skills-prod`')).toBe('`nuphos-agent-skills-prod`')
     expect(branded).toContain('`mexerica-capacidades`')
     expect(branded).toContain('`wiki_search`')
-    expect(branded).toContain('credentials:[{provider:"personal",id:"gmail"}]')
+    expect(branded).toContain('references/conexoes.md')
+    expect(branded).not.toContain('credentials:[{provider:"personal",id:"gmail"}]')
     expect(branded).toContain('honor the requested path')
     expect(branded).not.toContain('Save it the moment')
     expect(branded).toContain(`You are the ${BRAND_NAME} Agent.`)
@@ -196,7 +197,7 @@ describe('agentBasePrompt', () => {
 
 describe('core.md', () => {
   test('stays within its size budget and has no placeholder left', () => {
-    expect(CORE.length).toBeLessThanOrEqual(6750)
+    expect(CORE.length).toBeLessThanOrEqual(3600)
     expect(CORE).not.toContain('{{')
     expect(CORE).not.toMatch(ORIGIN_NAME)
   })
@@ -205,6 +206,6 @@ describe('core.md', () => {
   test('the whole fixed block stays within its size budget', async () => {
     const { prompt } = await agentBasePrompt('en-US')
 
-    expect(prompt.length).toBeLessThanOrEqual(25_500)
+    expect(prompt.length).toBeLessThanOrEqual(19_500)
   })
 })

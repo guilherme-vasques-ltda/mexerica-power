@@ -1800,7 +1800,6 @@
   "Choose when Mexerica alerts you.": "选择 Mexerica 何时提醒你。",
   "Choose where Bots turn audio or video into text. Set up translation in the Bot’s tools when available. Nothing is processed here.": "选择 Bot 将音频或视频转为文字的来源。如果支持翻译，请在 Bot 的工具中设置。此处不处理文件。",
   "Choose where Capy projects and Captains appear in Jobs. Only you see this.": "选择 Capy 项目和队长在“工作”中的显示位置。只有你能看到。",
-  "Choose where a rule applies. Access and approvals stay the same.": "选择规则的适用范围。访问权限和审批保持不变。",
   "Choose where your AI is. You can have more than one connection to the same provider.": "选择你的 AI 所在的位置。同一个服务商可以有多个连接。",
   "Choose whether to add the link to the draft, replace the draft or cancel.": "选择将链接加到草稿、替换草稿，还是取消。",
   "Choose which Bots can narrate a text, create a sound effect or remove noise from a recording. These permissions do not change how a Bot speaks. Only ElevenLabs is available for these tools here.": "选择哪些机器人可以朗读文本、制作音效或去除录音中的噪声。这些权限不会改变机器人的声音。这里只能通过 ElevenLabs 使用这些工具。",

@@ -2,11 +2,9 @@
 
 ## Where to change a rule on Desktop
 
-Go to **Settings → Bots → Instructions**. Global rules ship with Mexerica. The signed-in person's **Profile** identifies their account. In personal memories, include a verified fact in your profile to help Bots recognize your preferences in eligible private conversations. Use **Personal instructions** for standing rules in this team.
-
-Use **Berga** for private coordination preferences. Its CEO role stays fixed. Choose **Bot settings → a Bot → Instructions** for a specialist's mission. A private topic can add local instructions. A group owner can edit shared guidance for that group. Group text can be seen by members and read by Bots there. Never put private details in it.
-
-Use **Team instructions** for team rules and **Team Wiki** for shared reference material. Use **Projects** for the instructions of a particular project. The list depends on the server, team and account. Older versions still have **Memories and instructions** and **Bot settings**. No instruction grants access or replaces approval.
+- **Bot settings** → **Global rules** for the read-only summary. Expand **Berga** for private coordination preferences. The CEO role is fixed. Select a Bot → **Instructions** for its mission. Use **Groups** for guidance shared only within a group you own.
+- **Memories and instructions** → **Personal** for your profile facts and preferences, **Team** for shared rules. A private topic can add local instructions.
+- Each project keeps its own rules. For the **Team Wiki**, see `projects-drive-files` → **Team Wiki in Settings**. No instruction grants access or replaces approval.
 
 ## Memories and instructions (`Desktop → Settings → Memories and instructions`)
 Memories are what Bots remember. Instructions are rules they should follow. The settings are in one place, but memories and instructions keep their own access and controls.

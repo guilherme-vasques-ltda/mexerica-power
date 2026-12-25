@@ -58,9 +58,11 @@ Confirmação do aparelho no Cofre (Desktop no Mac, `electron/mexerica/vault-con
 
 ## Instruções no Desktop
 
-Em **Configurações → Bots → Instruções**, cada linha mostra a quem a regra se aplica e leva ao editor que já guarda o texto. As regras globais do Mexerica são somente leitura. **Pessoal** separa o perfil da conta, as instruções e as memórias. Cada Bot abre na aba **Instruções**. O roteiro inicial de configuração fica fora do campo da missão.
+Em **Ajustes dos Bots**, o Berga aparece no topo de **Seus Bots**, com seu avatar e o papel fixo de CEO. Expanda a linha para ajustar as preferências privadas. Os demais Bots mostram o avatar, um trecho da missão salva e o computador. A missão fica na aba **Instruções** de cada Bot. O roteiro inicial fica fora do campo. **Grupos** mostra só os grupos do dono. **Regras globais** é um resumo de leitura.
 
-O dono pode editar as preferências privadas do Berga e as instruções dos seus grupos nesta página. O papel de CEO é fixo. Os membros do grupo podem ler a orientação compartilhada. A equipe mantém suas instruções, memórias, cadernos e Skills. A Wiki reúne referências publicadas. As regras do projeto continuam no próprio projeto. Só aparecem os recursos disponíveis.
+**Memórias e instruções** mantém as regras pessoais e da equipe. Cada projeto guarda as próprias orientações.
+
+Com o Drive ativo, **Configurações → Equipe → Wiki da equipe** reúne **Páginas** publicadas, **Documentos** originais da equipe e a aba **Equipe** com instruções ativas e projetos compartilhados. As informações vêm da origem. A Wiki usa o editor e o histórico do Drive. Os Bots autorizados leem só a versão publicada pela equipe.
 
 ## Estilo de resposta da equipe
 

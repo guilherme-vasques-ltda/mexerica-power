@@ -74,6 +74,14 @@ A Job with an isolated copy shows a **Send for review** button when it has local
 ## Mobile simulator (Desktop)
 Open a project conversation on this computer, open the conversation menu and choose **Mobile simulator** to see your app next to the chat while the Bot edits the code. On a Mac with Xcode you can use an iPhone simulator; on Mac, Windows or Linux with Android Studio you can use an Android emulator. Pick a device and choose **Turn on** to see its live screen, which refreshes a few times a second and pauses while the panel or tab is hidden or the window has been away from focus for 30 seconds. On Android, tap the screen to tap the app, and use **Back**, **Home**, **Rotate** and the text field with **Send** to control it (letters, numbers, spaces and `. , @ _ -` only). **Open in Simulator** opens the iPhone simulator app on the Mac; to tap and type on the iPhone, use Open in Simulator. To hide the option, open **Settings → Appearance** and turn off the **Mobile simulator** switch.
 
+## Team Wiki in Settings
+
+When Drive is available, open **Settings → Team → Team Wiki** on Desktop.
+
+- **Pages** searches published versions. Authorized Bots can use these as references.
+- **Documents** shows active team originals. Editors and administrators can start with **New page**, edit the team document and choose **Publish to Wiki**. Confirm the version. Team documents are shared with the team. Later edits reach the Wiki only after **Update Wiki**. Manage personal originals in Drive.
+- **Team** reads the team name, enabled team instructions and team-wide projects directly. Edit at the source. These entries are not automatically published.
+
 ## Drive, Documents & Wiki
 Separate from raw file storage — a structured Markdown library for **personal**, **team**, **group**, and **Bot** documents.
 - **Browse from the main Desktop sidebar:** **Drive** appears when the server confirms access for your current account and team. Switch between **Personal** and **Team**, open a folder, then use the path or **Back** to go up. Documents open in the editor, and files can be downloaded. If a document is kept on a computer that is off, the app says so: turn that computer on, open Mexerica on it, and choose **Retry**. If access is removed, the shortcut and the open content disappear when the app checks again. Older servers without this check do not show the shortcut; existing Documents and Wiki links still work as before.

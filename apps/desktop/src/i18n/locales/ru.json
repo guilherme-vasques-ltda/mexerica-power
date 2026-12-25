@@ -1800,7 +1800,6 @@
   "Choose when Mexerica alerts you.": "Выберите, когда Mexerica вас уведомляет.",
   "Choose where Bots turn audio or video into text. Set up translation in the Bot’s tools when available. Nothing is processed here.": "Выберите, где Боты преобразуют аудио или видео в текст. Если доступен перевод, настройте его в инструментах Бота. Здесь файлы не обрабатываются.",
   "Choose where Capy projects and Captains appear in Jobs. Only you see this.": "Выберите, где в разделе «Работы» показывать проекты и капитанов Capy. Это видите только вы.",
-  "Choose where a rule applies. Access and approvals stay the same.": "Выберите, где действует правило. Права доступа и одобрения не изменятся.",
   "Choose where your AI is. You can have more than one connection to the same provider.": "Выберите, где находится ваш ИИ. Вы можете иметь более одного подключения к одному и тому же провайдеру.",
   "Choose whether to add the link to the draft, replace the draft or cancel.": "Выберите: добавить ссылку в черновик, заменить черновик или отменить.",
   "Choose which Bots can narrate a text, create a sound effect or remove noise from a recording. These permissions do not change how a Bot speaks. Only ElevenLabs is available for these tools here.": "Выберите, какие Боты могут озвучивать текст, создавать звуковые эффекты или удалять шум из записи. Эти разрешения не меняют голос Бота. Здесь эти инструменты доступны только через ElevenLabs.",

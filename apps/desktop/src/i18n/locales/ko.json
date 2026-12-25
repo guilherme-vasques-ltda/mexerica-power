@@ -1800,7 +1800,6 @@
   "Choose when Mexerica alerts you.": "Mexerica가 언제 알릴지 선택하세요.",
   "Choose where Bots turn audio or video into text. Set up translation in the Bot’s tools when available. Nothing is processed here.": "Bot이 오디오나 동영상을 글로 옮길 곳을 선택하세요. 번역을 사용할 수 있다면 Bot 도구에서 설정하세요. 여기에서는 파일을 처리하지 않습니다.",
   "Choose where Capy projects and Captains appear in Jobs. Only you see this.": "Capy 프로젝트와 캡틴이 작업의 어디에 표시될지 선택하세요. 나에게만 보입니다.",
-  "Choose where a rule applies. Access and approvals stay the same.": "규칙을 적용할 범위를 선택하세요. 접근 권한과 승인은 그대로 유지됩니다.",
   "Choose where your AI is. You can have more than one connection to the same provider.": "AI가 있는 곳을 선택하세요. 같은 제공업체에 연결을 여러 개 만들 수 있습니다.",
   "Choose whether to add the link to the draft, replace the draft or cancel.": "링크를 초안에 추가할지, 초안을 바꿀지, 취소할지 선택하세요.",
   "Choose which Bots can narrate a text, create a sound effect or remove noise from a recording. These permissions do not change how a Bot speaks. Only ElevenLabs is available for these tools here.": "글을 읽어 주거나 효과음을 만들거나 녹음에서 잡음을 제거할 수 있는 봇을 선택하세요. 이 권한은 봇의 목소리를 바꾸지 않습니다. 여기서는 ElevenLabs만 이 도구를 지원합니다.",

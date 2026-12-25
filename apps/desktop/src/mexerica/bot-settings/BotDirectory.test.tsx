@@ -5,9 +5,6 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
-import { botEditorTarget } from '../bot-settings/route'
-import { memoryTabTarget } from '../memory-center/settings-route'
-
 import type { InstructionContextEdit } from '../../types/instructions'
 
 const dom = new Window()
@@ -34,19 +31,6 @@ mock.module('../../views/settings/useAdminName', () => ({ useAdminName: () => nu
 mock.module('../berga/queries', () => ({ useBergaEnabled: () => true }))
 mock.module('../berga/director/DirectorEntry', () => ({ DirectorEntry: () => null }))
 mock.module('../berga/shell', () => ({ useOpenBergaChat: () => ({}) }))
-mock.module('../projects/queries', () => ({ useProjectManagementEnabled: () => true }))
-mock.module('../drive/open', () => ({ openDriveDocument: () => {} }))
-mock.module('../drive/useDriveEnabled', () => ({ useDriveEnabled: () => false }))
-mock.module('../../lib/agentAvatarChoices', () => ({ isBotRow: () => true }))
-mock.module('../../components/sidebar/agentSessions', () => ({
-  agentSessionsQuery: () => ({
-    queryKey: ['sessions'],
-    queryFn: async () => [
-      { title: 'Lia', sessionId: 'lia' },
-      { title: 'Other', sessionId: 'other', isOwner: false },
-    ],
-  }),
-}))
 mock.module('../../api', () => ({
   api: {
     atlasInstructionContext: async (team: string) =>
@@ -63,21 +47,17 @@ mock.module('../../api', () => ({
 }))
 
 const { createRoot } = await import('react-dom/client')
-const { InstructionSettings } = await import('./InstructionSettings')
+const { BotDirectory } = await import('./BotDirectory')
 
-test('routes to one source per rule, saves a group without changing Berga and supports older servers', async () => {
+test('shows group and coordinator preferences, saves a group without changing Berga and supports older servers', async () => {
   const body = dom.document.body
   const root = createRoot(body as unknown as HTMLElement)
-  const destinations: string[] = []
   const render = (teamId: string) =>
     act(async () => {
       root.render(
-        <InstructionSettings
-          key={teamId}
-          teamId={teamId}
-          userId="me"
-          onSelect={(key) => destinations.push(key)}
-        />,
+        <BotDirectory key={teamId} teamId={teamId} userId="me">
+          Lia
+        </BotDirectory>,
       )
     })
   const click = (text: string) =>
@@ -91,19 +71,14 @@ test('routes to one source per rule, saves a group without changing Berga and su
     })
 
   await render('team')
-  assert.ok(!body.textContent.includes('Other'))
-  assert.ok(!body.textContent.includes('Team Wiki'))
-  await click('Personal instructions')
-  await click('Team instructions')
-  await click('Lia')
-  assert.deepEqual(destinations, [
-    memoryTabTarget('personal-instructions'),
-    memoryTabTarget('team-instructions'),
-    botEditorTarget('lia', 'instructions'),
-  ])
+  assert.ok(body.textContent.includes('Lia'))
+  await click('Global rules')
+  assert.ok(body.textContent.includes('Read only'))
+  await act(() => body.querySelector('summary')!.click())
   await click('Edit · Berga')
   assert.equal(body.querySelector('textarea')?.value, 'Daily plan')
   await click('Cancel')
+  await click('Groups')
   await click('Edit · Sales')
   const field = body.querySelector('textarea')!
 
@@ -122,7 +97,7 @@ test('routes to one source per rule, saves a group without changing Berga and su
   assert.ok(body.textContent.includes('Daily plan'))
   await render('old')
   assert.ok(!body.textContent.includes('Sales'))
-  assert.ok(body.textContent.includes('Personal instructions'))
+  assert.ok(body.textContent.includes('Lia'))
   await act(() => root.unmount())
   client.clear()
 })

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { z } from 'zod'
 
+import { docSection } from './docs-section'
 import { liveServerFlags } from './docs-flags'
 export { liveServerFlags } from './docs-flags'
 import { AppError } from '@/lib/errors'
@@ -173,6 +174,15 @@ const input = z
       .max(80)
       .optional()
       .describe('Bundled reference topic name (e.g. skyberga, engines-ai-computers, or list).'),
+    section: z
+      .string()
+      .trim()
+      .min(1)
+      .max(512)
+      .optional()
+      .describe(
+        'For a bundled doc, use "list" for headings, then the section number as a string or its exact title. Omit for the full file.',
+      ),
     siteIndex: z
       .boolean()
       .optional()
@@ -262,7 +272,7 @@ export const MEXERICA_DOCS_TOOL = {
       doc: topic,
       publicSite: MEXERICA_DOCS_ORIGIN,
       serverFlags: flags,
-      content,
+      content: args.section ? docSection(content, args.section) : content,
     }
   },
 }
