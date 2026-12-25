@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { duplexBillingEvent } from './duplex-usage.ts'
 import { duplexInstructions, guardedTool } from './live-deadline.ts'
-import { liveInstructions, readTool, toolCall, toolSchema } from './live-tools-schema.ts'
+import { liveInstructions } from './live-instructions.ts'
+import { readTool, toolCall, toolSchema } from './live-tools-schema.ts'
 import {
   asObject,
   captionLines,

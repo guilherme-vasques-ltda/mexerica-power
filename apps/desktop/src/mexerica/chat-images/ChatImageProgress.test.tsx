@@ -142,6 +142,7 @@ test('shows only the active request, replaces the preview and revokes it on canc
       active && (
         <ChatImageProgress
           progress={progress}
+          preview
           editing
           onCancel={() => {
             cancelled++
@@ -153,6 +154,9 @@ test('shows only the active request, replaces the preview and revokes it on canc
 
   await act(async () => root.render(<View active="approved" />))
   assert.equal(host.querySelector('progress'), null)
+  assert.ok(host.querySelector('[data-motion="loading"]'))
+  assert.ok(host.querySelector('.mx-orchard'))
+  assert.equal(host.querySelector('img'), null)
   const preview = {
     stage: 'rendering_preview',
     approvalId: 'different',
@@ -165,12 +169,40 @@ test('shows only the active request, replaces the preview and revokes it on canc
 
   await act(async () => send({ approvalId: 'approved', stage: 'generating', elapsedMs: 0 }))
   assert.match(host.querySelector('[role="status"]')?.textContent ?? '', /Editing the image/)
+  assert.ok(host.querySelector('[data-motion="generating"]'))
   await act(async () => send(preview))
   assert.deepEqual(made, [])
   await act(async () => send({ ...preview, approvalId: 'approved', percent: 25 }))
   assert.equal(host.querySelector('img')?.getAttribute('src'), made[0])
   assert.equal(host.querySelector('progress')?.getAttribute('value'), '25')
+  const first = host.querySelector('img')!
+
+  async function reveal(image: HTMLImageElement) {
+    const fade: { onfinish?: () => void } = {}
+
+    Object.defineProperty(image, 'animate', { value: () => fade })
+    await act(async () => image.dispatchEvent(new dom.Event('load') as unknown as Event))
+    assert.ok(fade.onfinish)
+
+    return fade.onfinish
+  }
+
+  const firstReady = await reveal(first)
+
+  assert.ok(host.querySelector('.mx-orchard'))
+  await act(firstReady)
   await act(async () => send({ ...preview, approvalId: 'approved', elapsedMs: 2400 }))
+  const layers = host.querySelectorAll('img')
+
+  assert.equal(host.querySelector('.mx-orchard'), null)
+  assert.equal(layers.length, 2)
+  assert.equal(layers[0], first)
+  assert.equal(layers[1].getAttribute('src'), made[1])
+  const secondReady = await reveal(layers[1])
+
+  assert.equal(host.querySelectorAll('img').length, 2)
+  await act(secondReady)
+  assert.equal(host.querySelectorAll('img').length, 1)
   assert.equal(host.querySelector('img')?.getAttribute('src'), made[1])
   assert.deepEqual(revoked, [made[0]])
   await act(async () => send({ ...preview, approvalId: 'approved', elapsedMs: 1800 }))

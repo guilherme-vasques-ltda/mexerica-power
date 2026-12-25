@@ -2,6 +2,7 @@
 /* eslint max-lines: ["error", 620] -- Keep interruption and input cleanup under one executor owner. */
 import {
   isActionIntent,
+  isExecutionMode,
   isPointPasteFacts,
   isSkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -9,7 +10,7 @@ import { createRequire } from 'node:module'
 import { cuaInputCleanup } from '../../local-runtime/cua-input-cleanup.ts'
 
 import { bindSkybergaInputGuard, dispatchWithInputGuard } from './input-guard.ts'
-import { isWindowInput } from './live-keys.ts'
+import { isWindowInput, keyOf } from './live-keys.ts'
 import { isLegacyRequest, SafetyGate } from './safety-gate.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 
@@ -17,8 +18,8 @@ import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/sk
 import type { CuaInputCleanup, ReleaseCuaInput } from '../../local-runtime/cua-input-cleanup.ts'
 import type { InputGuard, InputGuardOptions } from './input-guard.ts'
 import type { PointWindow } from './point-reply.ts'
-import type { LiveKeysInput } from './live-keys.ts'
-import type { QuickInput, QuickInputOutcome } from './quick-input.ts'
+import type { WindowInput } from './live-keys.ts'
+import type { QuickInputOutcome } from './quick-input.ts'
 import type { SafetyDependencies, LegacyRequest, Surface } from './safety-gate.ts'
 import type { DriverResult, Observation, SessionDependencies } from './session-controller.ts'
 import type { ChildProcess } from 'node:child_process'
@@ -70,7 +71,7 @@ type Options = Omit<
     prepareDispatch: (observation: Observation, signal: AbortSignal) => Promise<Dispatch | null>
     /** Prepare one closed Quick input for the admitted front window. The closure does the write. */
     prepareQuickInput?: (
-      input: QuickInput | LiveKeysInput,
+      input: WindowInput,
       target: PointWindow,
       signal: AbortSignal,
     ) => Promise<Dispatch | null> | Dispatch | null
@@ -473,18 +474,22 @@ export function createSkybergaRuntime(options: Options) {
   /** Sends one closed Quick input with the watchdog armed for its tag, like the protected paste. */
   async function quickInput(
     grant: SkybergaGrant,
-    input: QuickInput | LiveKeysInput,
+    input: WindowInput,
     target: PointWindow,
     signal: AbortSignal,
   ): Promise<QuickInputOutcome> {
     const watchdog = guard
     const allowed = () =>
       !signal.aborted &&
-      grant.mode === 'act' &&
-      (input.action === 'live_keys' ? checkKey(grant, input.keys, target) : checkCapture(grant))
-        .kind === 'allowed'
+      isExecutionMode(grant.mode) &&
+      (input.action === 'live_keys' || input.action === 'menu'
+        ? checkKey(grant, keyOf(input)!, target)
+        : checkCapture(grant)
+      ).kind === 'allowed'
     const record = (certain: boolean) => {
-      if (input.action !== 'window_scroll') gate.recordKey(input.keys, target, certain)
+      const keys = keyOf(input)
+
+      if (keys) gate.recordKey(keys, target, certain)
     }
 
     if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
@@ -525,7 +530,7 @@ export function createSkybergaRuntime(options: Options) {
       throw error
     }
 
-    if (typeof result === 'object' && result.evidence.via === 'pid-events') {
+    if (typeof result === 'object' && result.evidence.via) {
       record(true)
       await release()
 

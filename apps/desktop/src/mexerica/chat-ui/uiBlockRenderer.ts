@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 
 import { parseUiFence, resolveUiBlock } from './resolveUiBlock'
-import { UiBlockCode, UiBlockLoading, UiBlockView } from './UiBlock'
+import { UiBlockLoading, UiBlockUnavailable, UiBlockView } from './UiBlock'
 
 import type { ComponentType } from 'react'
 
@@ -20,7 +20,7 @@ export function createUiBlockRenderer(Markdown: ComponentType<{ children: string
       return createElement(UiBlockView, { block: resolved.block, Markdown })
     if (resolved.kind === 'fallback') return createElement(Markdown, null, resolved.markdown)
 
-    return createElement(UiBlockCode, { code })
+    return createElement(UiBlockUnavailable)
   }
 
   return { language: ['mexerica-ui'], component: UiBlockFence }
