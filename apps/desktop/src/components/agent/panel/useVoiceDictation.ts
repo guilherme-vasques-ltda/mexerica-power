@@ -1,9 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 
+import { isAccountGone } from '../../../api/errors'
+import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useTeamRole } from '../../../hooks/useTeamRole'
 import { locale, t } from '../../../i18n'
+import { offerRetry } from '../../../mexerica/voice/dictationDelivery'
 import {
   NO_METER,
   meterStream,
@@ -43,15 +47,19 @@ export type VoicePhase =
  * Cancelling, or the composer going away, discards the recording. With
  * `meter`, `levels` holds the take's recent microphone levels for a waveform.
  * `stop({ send: true })` asks the caller to send the text once it is in.
+ * With `retry`, a failed take's notice can send it again while the caller stays open; that text
+ * is never sent.
  */
 export function useVoiceDictation({
   teamId,
   onText,
   meter = false,
+  retry = false,
 }: {
   teamId?: string
   onText: (text: string, options: { send: boolean }) => void
   meter?: boolean
+  retry?: boolean
 }) {
   const [phase, setPhase] = useState<VoicePhase>({ kind: 'idle' })
   const transcribe = useDictationTranscriber()
@@ -63,6 +71,9 @@ export function useVoiceDictation({
   // Which take's transcript may still land, and whether ↑ asked to send it.
   // Created once, on the first render; it never changes, so it needs no ref.
   const [takes] = useState(createTakes)
+  // Aborted when the caller goes away, or its team or person changes: no recording outlives it.
+  const open = useRef<AbortController | null>(null)
+  const userId = useCurrentUser()?.id
   // Set by Discard and by unmounting: a take that was still asking for the microphone is
   // dropped when the stream arrives, and a finished one is not transcribed.
   const discard = useRef(false)
@@ -79,6 +90,14 @@ export function useVoiceDictation({
   useEffect(() => {
     onTextRef.current = onText
   }, [onText])
+
+  useEffect(() => {
+    const here = new AbortController()
+
+    open.current = here
+
+    return () => here.abort()
+  }, [teamId, userId])
 
   const stop = useCallback(
     (options?: { send?: boolean }) => {
@@ -102,6 +121,7 @@ export function useVoiceDictation({
     if ((!teamId && !personal.offered) || recorder.current || opening.current) return
     opening.current = true
     discard.current = false
+    const gone = open.current?.signal
     const personalHeld = teamId ? null : await personal.held()
 
     if (personalHeld) {
@@ -178,6 +198,9 @@ export function useVoiceDictation({
       }
       const type = media.mimeType !== '' ? media.mimeType : (mimeType ?? 'audio/webm')
 
+      // Once handed over, sending the recording again would put the text in twice.
+      let delivered = false
+
       setPhase({ kind: 'transcribing' })
       void new Blob(chunks, { type })
         .arrayBuffer()
@@ -194,13 +217,35 @@ export function useVoiceDictation({
         .then((text) => {
           const landing = takes.land(id, text)
 
-          if (landing) onTextRef.current(text, landing)
-          else if (takes.isCurrent(id) && !text.trim())
+          if (landing) {
+            delivered = true
+            onTextRef.current(text, landing)
+          } else if (takes.isCurrent(id) && !text.trim())
             toast.info(t('No speech was heard'), t('Try again closer to the microphone.'))
         })
         .catch((err: unknown) => {
           if (!teamId || !isSubscriptionRequired(err)) {
-            if (takes.isCurrent(id)) toast.apiError(t('Voice input failed'), err)
+            if (!takes.isCurrent(id)) return
+            if (!retry || !gone || gone.aborted || delivered || isAccountGone(err))
+              toast.apiError(t('Voice input failed'), err)
+            else
+              offerRetry(
+                {
+                  // No chat behind it: `field` takes the text.
+                  target: { ownerKey: '', draftKey: '', label: '', teamId },
+                  presenters: new Map(),
+                  chunks,
+                  type,
+                  transcribe,
+                  canSubscribe: canSubscribe.current,
+                  field: {
+                    // Drawn at once: a second one landing in the same tick joins this text.
+                    insertText: (said) => flushSync(() => onTextRef.current(said, { send: false })),
+                    gone,
+                  },
+                },
+                err,
+              )
 
             return
           }
@@ -215,7 +260,7 @@ export function useVoiceDictation({
     media.start(1000)
     setNow(Date.now())
     setPhase({ kind: 'recording', startedAt: Date.now() })
-  }, [teamId, meter, takes, transcribe, personal.offered, personal.held])
+  }, [teamId, meter, retry, takes, transcribe, personal.offered, personal.held])
 
   const toggle = useCallback(() => {
     if (phase.kind === 'recording') stop()

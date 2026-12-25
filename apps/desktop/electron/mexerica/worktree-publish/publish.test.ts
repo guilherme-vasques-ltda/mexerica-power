@@ -264,6 +264,28 @@ test('refuses to push when an earlier commit contains a secret file', async (t) 
   assert.equal(git(bare, 'for-each-ref'), '')
 })
 
+test('refuses to push a removed secret file from a folder with an accented name', async (t) => {
+  const { bare, store, record } = await fixture(t)
+
+  await mkdir(path.join(record.workspacePath, 'configuração'))
+  await writeFile(path.join(record.workspacePath, 'configuração', '.env'), 'SECRET_VALUE=1\n')
+  git(record.worktreeRoot, 'add', '.')
+  git(record.worktreeRoot, 'commit', '-m', 'Add env')
+  git(record.worktreeRoot, 'rm', '-r', 'configuração')
+  git(record.worktreeRoot, 'commit', '-m', 'Remove env')
+  await assert.rejects(
+    () => publishStep(context(store, { bare }), { id: record.id, step: 'push' }),
+    (error: unknown) => {
+      assert.ok(error instanceof GithubGitError)
+      assert.equal(error.kind, 'secret-files')
+      assert.deepEqual(error.files, ['configuração/.env'])
+
+      return true
+    },
+  )
+  assert.equal(git(bare, 'for-each-ref'), '')
+})
+
 test('cancelling before push preserves the commit saved by the previous step', async (t) => {
   const { store, record } = await fixture(t)
 

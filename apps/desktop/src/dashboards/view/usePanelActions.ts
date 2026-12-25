@@ -114,7 +114,9 @@ export function usePanelActions({
         setEditor(null)
         await loadDetail(selectedId)
       } catch (err) {
-        toast.apiError(t('Could not save panel'), err)
+        toast.apiError(t('Could not save panel'), err, {
+          fallback: t('Check your connection and try again.'),
+        })
       } finally {
         setSaving(false)
       }

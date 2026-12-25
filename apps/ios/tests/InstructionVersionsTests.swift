@@ -19,6 +19,11 @@ struct InstructionVersionsTests {
         var texts: [Int: String] = [:]
 
         func offered() async -> Bool { announced }
+        func deletes() async -> Bool { true }
+        func delete(_ revision: Int) async throws {
+            if let refusal { throw refusal }
+            versions.removeAll { $0.revision == revision }
+        }
         func list() async throws -> [InstructionVersion] { versions }
         func text(_ revision: Int) async throws -> String { texts[revision] ?? "text \(revision)" }
         func restore(_ revision: Int, newest: Int) async throws -> String {
@@ -34,6 +39,9 @@ struct InstructionVersionsTests {
         }
         check(!InstructionVersionsContract.offered(nil), "no answer is a server without versions")
         check(InstructionVersionsContract.offered(Data("{\"instructionVersions\":1}".utf8)), "version one shows them")
+        for (body, deletes) in [("{}", false), ("{\"instructionVersions\":1}", false), ("{\"instructionVersionDelete\":1}", true)] {
+            check(InstructionVersionsContract.deletes(Data(body.utf8)) == deletes, "\(body) erases versions: \(deletes)")
+        }
         let items = """
         {"items":[{"revision":1,"source":"earlier"},{"revision":3,"source":"a newer way","createdAt":"2026-12-22T10:00:00.000Z"},
         {"revision":2,"source":"import","createdAt":"2026-12-21T10:00:00Z"},{"revision":"x"}]}
@@ -72,9 +80,27 @@ struct InstructionVersionsTests {
         check(model.opened?.same == true, "the newest text has nothing to restore")
     }
 
+    @MainActor static func deleting() async {
+        let server = Server()
+        let model = InstructionVersionsModel(server: server)
+        await model.askOffer()
+        await model.load()
+        await model.delete()
+        check(model.deletes && server.versions.count == 3, "nothing picked deletes nothing")
+        await model.open(server.versions[1])
+        server.refusal = Offline()
+        await model.delete()
+        check(model.problem == .delete && model.opened?.version.revision == 2 && !model.busy, "a failure keeps the version open")
+        server.refusal = nil
+        await model.delete()
+        check(model.opened == nil && model.problem == nil && model.versions?.map(\.revision) == [3, 1], "a deleted version leaves the list")
+        check(server.restores.isEmpty, "and restores nothing")
+    }
+
     @MainActor static func main() async throws {
         try contract()
         await restoring()
+        await deleting()
         if failures > 0 { exit(1) }
         print("instruction versions tests passed")
     }

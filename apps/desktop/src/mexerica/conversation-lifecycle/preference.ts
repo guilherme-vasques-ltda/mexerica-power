@@ -4,6 +4,8 @@ export const CONVERSATION_LIFECYCLE_KEY = 'mexerica.conversationLifecycle.enable
 
 const conversationLifecycle = localSwitch(CONVERSATION_LIFECYCLE_KEY)
 
+export const readConversationLifecycleEnabled = conversationLifecycle.read
+
 export const setConversationLifecycleEnabled = conversationLifecycle.set
 
 /** The local switch for Done for now, Snooze and the lifecycle filters: on unless turned off. */

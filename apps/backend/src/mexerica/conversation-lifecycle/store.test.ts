@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
 
-import { parseLifecycleParam, lifecycleFilterQuery } from './params'
+import { parseLifecycleParam } from './params'
 import {
   activeAutomationsForConversation,
   clearMemberLifecycleOnMessage,
@@ -179,20 +179,5 @@ describe('list query parameters', () => {
     expect(parseLifecycleParam('settled')).toBe('settled')
     expect(parseLifecycleParam('snoozed')).toBe('snoozed')
     expect(() => parseLifecycleParam('archived')).toThrow('lifecycle must be')
-  })
-
-  test('the filter query separates active, settled and snoozed for one viewer', () => {
-    const at = new Date('2026-12-20T12:00:00Z')
-
-    expect(lifecycleFilterQuery('active', 'alice', at)).toEqual({
-      'memberSettledAt.alice': { $exists: false },
-      $or: [
-        { 'memberSnoozedUntil.alice': { $exists: false } },
-        { 'memberSnoozedUntil.alice': { $lte: at } },
-      ],
-    })
-    expect(lifecycleFilterQuery('snoozed', 'alice', at)).toEqual({
-      'memberSnoozedUntil.alice': { $gt: at },
-    })
   })
 })

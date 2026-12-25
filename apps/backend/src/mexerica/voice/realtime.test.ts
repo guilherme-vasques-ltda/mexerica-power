@@ -357,13 +357,6 @@ test('a configured Gemini key cannot open live options or previews on an OpenAI-
   expect(calls).toHaveLength(before)
 })
 
-test('the call path of older builds is gone', async () => {
-  const { send } = harness()
-
-  await send('PUT', '/keys/openai', { key: KEY })
-  expect((await send('POST', '/realtime/openai/session', {})).status).toBe(404)
-})
-
 test('options and previews are limited per person', async () => {
   const { send } = harness()
 

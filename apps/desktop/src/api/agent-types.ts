@@ -131,6 +131,9 @@ export type AgentConversation = AgentDecisionCardState & {
   archivedAt?: string
   /** Per-viewer lifecycle (MEP-1385); absent from an older server, which is the feature announcement. */
   lifecycle?: ConversationLifecycle
+  /** Where the server's lifecycle filter puts the row, automatic completion included; only on a
+   *  list that asked, from a server that has it. */
+  listedLifecycle?: ConversationLifecycle
   /** The conversation that opened this one as a thread; the sidebar nests it there. */
   parentSessionId?: string
   /** Mexerica (MEP-902): structured progress checkpoint written by the session's agent. */

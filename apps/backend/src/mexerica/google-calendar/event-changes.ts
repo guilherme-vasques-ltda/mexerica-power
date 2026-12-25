@@ -15,6 +15,7 @@ import {
   updatesFor,
 } from './events-model'
 import { deleteEvent, getEvent, insertEvent, patchEvent } from './google'
+import { GoogleCalendarError } from './google-http'
 
 import type { CalendarActor, CalendarDeps, CalendarEventView, Owner } from './events-model'
 import type { ConnectionEffect } from '../connection-policy'
@@ -108,12 +109,40 @@ function botMayNotInvite(actor: CalendarActor, input: EventInput, current: Googl
   }
 }
 
+/** Whether an event of this calendar is the one this save asks for: title, times and guests. */
+function asksFor(input: EventInput, made: CalendarEventView) {
+  const guests = new Set(made.attendees.map((attendee) => attendee.email.toLowerCase()))
+
+  return (
+    made.title === input.title &&
+    made.allDay === (input.allDay ?? false) &&
+    Date.parse(made.start) === Date.parse(input.start ?? '') &&
+    Date.parse(made.end) === Date.parse(input.end ?? '') &&
+    (input.attendees ?? []).every((email) => guests.has(email.toLowerCase()))
+  )
+}
+
+/** The event under this id; null when Google no longer has it. */
+async function eventIfAny(token: string, calendarId: string, id: string, deps: CalendarDeps) {
+  try {
+    const event = await getEvent(token, calendarId, id, deps.fetch)
+
+    return event.status === 'cancelled' ? null : event
+  } catch (error) {
+    if (error instanceof GoogleCalendarError && (error.status === 404 || error.status === 410))
+      return null
+    throw error
+  }
+}
+
 export async function createEventFor(
   owner: Owner,
   target: Target,
   input: EventInput,
   actor: CalendarActor,
   deps: CalendarDeps = {},
+  /** The id the app chose for this save, checked by the route. */
+  newId?: string,
 ): Promise<CalendarEventView> {
   if (!input.title || !input.start || !input.end) {
     throw new AppError(400, 'invalid_request', 'An event needs a title, a start and an end')
@@ -126,17 +155,29 @@ export async function createEventFor(
     ['create'],
     deps,
   )
-  const created = await guarded(() =>
+  const view = (event: GoogleEvent) => eventView(event, connection, calendar)
+  const insert = (id?: string) =>
     insertEvent(
       token,
       calendar.id,
-      googleFields(input, null),
+      { ...googleFields(input, null), ...(id ? { id } : {}) },
       updatesFor(null, input.attendees),
       deps.fetch,
-    ),
-  )
+    )
 
-  return eventView(created, connection, calendar)
+  return guarded(async () => {
+    try {
+      return view(await insert(newId))
+    } catch (error) {
+      if (!newId || !(error instanceof GoogleCalendarError) || error.status !== 409) throw error
+    }
+    // Google already has this id: the same save again after a lost answer. The event it made is
+    // given back and nobody is invited twice; one deleted or changed since then is made anew.
+    const made = await eventIfAny(token, calendar.id, newId, deps)
+    const found = made && view(made)
+
+    return found && asksFor(input, found) ? found : view(await insert())
+  })
 }
 
 async function currentEvent(

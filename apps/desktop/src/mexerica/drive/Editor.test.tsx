@@ -75,7 +75,11 @@ mock.module('./client', () => ({
 }))
 mock.module('./useDriveEnabled', () => ({ useDriveMove: () => moveEnabled }))
 mock.module('../../api', () => ({ api: {} }))
-mock.module('../../components/ui/toast', () => ({ toast: { error: () => {}, apiError: () => {} } }))
+const infos: string[][] = []
+
+mock.module('../../components/ui/toast', () => ({
+  toast: { error: () => {}, apiError: () => {}, info: (...text: string[]) => infos.push(text) },
+}))
 mock.module('../../components/agent/MessageResponse', () => ({
   MessageResponse: ({ children }: { children: string }) => <article>{children}</article>,
 }))
@@ -341,6 +345,25 @@ test('manual saves never set automatic', async () => {
   await click('Save')
   assert.equal(actions.length, 1)
   assert.ok(!('automatic' in actions[0].action))
+})
+
+test('closing the window with an unsaved document is refused and says why', async () => {
+  const close = () => {
+    const event = new dom.Event('beforeunload', { cancelable: true })
+
+    dom.dispatchEvent(event)
+
+    return event.defaultPrevented
+  }
+
+  infos.length = 0
+  await open()
+  assert.equal(close(), false)
+  await type('unsaved')
+  assert.equal(close(), true)
+  assert.deepEqual(infos, [
+    ['Unsaved changes', 'Save or discard the pending changes, then try again.'],
+  ])
 })
 
 test('edit rejects backend-invalid folders and accepts normalized valid ones', async () => {

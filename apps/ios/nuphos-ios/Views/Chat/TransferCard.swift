@@ -79,11 +79,11 @@ struct TransferCard: View {
                         tries += 1
                     })
                 } else if names.isEmpty {
-                    HintRow(text: "File expired — no longer available.", isError: false)
+                    HintRow(text: String(localized: "File expired — no longer available."), isError: false)
                 }
             }
             if failed {
-                HintRow(text: "Couldn't open the file. Try again.", isError: true)
+                HintRow(text: String(localized: "Couldn't open the file. Try again."), isError: true)
             }
         }
         .task(id: tries) {

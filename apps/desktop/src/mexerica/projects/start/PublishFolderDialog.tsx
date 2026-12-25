@@ -24,6 +24,7 @@ export function PublishFolderDialog({
   project,
   folderName,
   onClose,
+  onSaved,
   onPublished,
 }: {
   teamId: string
@@ -31,6 +32,7 @@ export function PublishFolderDialog({
   project: ServerProject
   folderName: string
   onClose: () => void
+  onSaved: (saved: ServerProject) => void
   onPublished: () => Promise<unknown> | void
 }) {
   const owners = useGithubOwners(teamId)
@@ -47,13 +49,15 @@ export function PublishFolderDialog({
         )
 
         if (!listed)
-          await updateProject(teamId, project.id, project.revision, {
-            name: project.name,
-            repos: [...project.repos, { fullName: result.fullName, branch: result.branch }],
-            instructions: project.instructions,
-            visibility: project.visibility,
-            memberIds: project.memberIds,
-          })
+          onSaved(
+            await updateProject(teamId, project.id, project.revision, {
+              name: project.name,
+              repos: [...project.repos, { fullName: result.fullName, branch: result.branch }],
+              instructions: project.instructions,
+              visibility: project.visibility,
+              memberIds: project.memberIds,
+            }),
+          )
 
         return result
       },

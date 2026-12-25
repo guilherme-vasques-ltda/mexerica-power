@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -88,7 +89,7 @@ internal fun InstructionVersionsContent(model: InstructionVersionsModel, unsaved
                 modifier = Modifier.testTag("instruction-versions-problem").semantics { liveRegion = LiveRegionMode.Polite })
         }
         when {
-            opened != null -> OpenedVersion(model, opened, unsaved, onRestored)
+            opened != null -> OpenedVersion(model, opened, unsaved, { scope.launch { model.delete() } }, onRestored)
             versions == null && model.busy -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(24.dp))
             versions == null -> OutlinedButton(onClick = { scope.launch { model.load() } }) { Text(stringResource(R.string.try_again)) }
             versions.size < 2 -> {
@@ -113,8 +114,12 @@ internal fun InstructionVersionsContent(model: InstructionVersionsModel, unsaved
 }
 
 @Composable
-private fun OpenedVersion(model: InstructionVersionsModel, opened: InstructionVersionsModel.Opened, unsaved: Boolean, onRestored: (String) -> Unit) {
+private fun OpenedVersion(
+    model: InstructionVersionsModel, opened: InstructionVersionsModel.Opened, unsaved: Boolean,
+    onDelete: () -> Unit, onRestored: (String) -> Unit,
+) {
     var confirming by remember(opened) { mutableStateOf(false) }
+    var deleting by remember(opened) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SelectionContainer(Modifier.fillMaxWidth().heightIn(max = 420.dp)
@@ -135,6 +140,26 @@ private fun OpenedVersion(model: InstructionVersionsModel, opened: InstructionVe
                 Text(stringResource(R.string.mexerica_instruction_versions_restore))
             }
         }
+        if (model.deletes) {
+            TextButton(onClick = { deleting = true }, enabled = !model.busy, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                modifier = Modifier.align(Alignment.End).testTag("instruction-version-delete")) {
+                Text(stringResource(R.string.mexerica_instruction_versions_delete))
+            }
+        }
+    }
+    if (deleting) {
+        AlertDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text(stringResource(R.string.mexerica_instruction_versions_delete_title, opened.version.revision)) },
+            text = { Text(stringResource(R.string.mexerica_instruction_versions_delete_confirm)) },
+            dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = {
+                TextButton(modifier = Modifier.testTag("instruction-version-delete-confirm"), onClick = {
+                    deleting = false
+                    onDelete()
+                }) { Text(stringResource(R.string.mexerica_instruction_versions_delete), color = MaterialTheme.colorScheme.error) }
+            },
+        )
     }
     if (confirming) {
         AlertDialog(

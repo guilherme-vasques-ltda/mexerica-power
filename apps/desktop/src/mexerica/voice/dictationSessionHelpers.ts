@@ -171,6 +171,13 @@ export function insertAtCaret(editor: HTMLDivElement, text: string): void {
   if (piece) document.execCommand('insertText', false, piece)
 }
 
+/** Puts the caret after whatever is selected, so text that arrives late replaces nothing. */
+export function keepSelectedText(): void {
+  const selection = window.getSelection()
+
+  if (selection?.rangeCount) selection.collapseToEnd()
+}
+
 /**
  * Appends transcribed text to a mounted-but-hidden editor without stealing focus,
  * mutating the active window selection, or running `execCommand`.

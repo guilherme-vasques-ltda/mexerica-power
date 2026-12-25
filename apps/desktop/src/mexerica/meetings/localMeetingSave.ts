@@ -6,14 +6,16 @@ import {
 
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
-import { apply } from '../personal-notes/actions'
+import { queryClient } from '../../lib/query/client'
+import { apply, fieldsOf } from '../personal-notes/actions'
+import { notesCall, NotesError, notesKeys } from '../personal-notes/client'
 import { recordingFailure, transcribeRecording } from '../voice/use-dictation-transcriber'
 import { MicBusyError } from '../voice/micClaim'
 import { isMicrophoneMissing, microphoneMissingText } from '../voice/microphone'
 import { voiceToTextAccount } from '../voice/voice-to-text'
 
 import type { MeetingTranscriptLine } from '../../../../../packages/personal-areas/src/meeting-note'
-import type { NotesScope } from '../personal-notes/contract'
+import type { Note, NotesScope } from '../personal-notes/contract'
 
 /** Safe ceiling below backend 25 MB / 90 s transcription limits. */
 export const MAX_LOCAL_AUDIO_BYTES = 22 * 1024 * 1024
@@ -39,6 +41,10 @@ export type PendingMeetingRecovery = {
   /** False while the audio still waits for a transcript; a retry transcribes it again. */
   transcribed: boolean
   source: MeetingRecoverySource
+  /** The text sent to create `noteId`, set before it leaves: its answer may never arrive. */
+  sentBody?: string
+  /** The server confirmed `noteId`. */
+  saved?: boolean
 }
 
 export type LocalMeetingUIState = {
@@ -53,19 +59,6 @@ export const IDLE_LOCAL_MEETING_UI: LocalMeetingUIState = {
   elapsedMs: 0,
   error: null,
   recovery: null,
-}
-
-let unloadBound = false
-
-/** Asks before closing the window while a meeting is being recorded, saved or kept. */
-export function bindUnloadGuard(busy: () => boolean): void {
-  if (unloadBound || typeof window === 'undefined') return
-  unloadBound = true
-  window.addEventListener('beforeunload', (event) => {
-    if (!busy()) return
-    event.preventDefault()
-    event.returnValue = ''
-  })
 }
 
 export function stopRecorderSafely(recorder: MediaRecorder | null): Promise<void> {
@@ -140,7 +133,7 @@ export function buildMeetingRecovery(
     audio: Blob
     keepAudio: boolean
   },
-  noteId: string = crypto.randomUUID(),
+  kept?: PendingMeetingRecovery,
 ): PendingMeetingRecovery {
   const input = { ...source, ...transcript }
   const built = buildMeetingNote({
@@ -170,7 +163,9 @@ export function buildMeetingRecovery(
   })
 
   return {
-    noteId,
+    noteId: kept?.noteId ?? crypto.randomUUID(),
+    sentBody: kept?.sentBody,
+    saved: kept?.saved,
     scope: source.scope,
     title: built.title,
     body: built.body,
@@ -181,16 +176,46 @@ export function buildMeetingRecovery(
   }
 }
 
+async function readNote(scope: NotesScope, id: string): Promise<Note | null> {
+  try {
+    return (await notesCall(scope, { kind: 'read', id })) as Note
+  } catch (error) {
+    if (error instanceof NotesError && error.code === 'personal_notes_gone') return null
+    throw error
+  }
+}
+
+/**
+ * Saves the meeting, reading first what an earlier try left. A note still as it was sent is
+ * completed in place; one whose text the person changed is never touched, and the meeting then
+ * gets a note of its own.
+ */
 export async function saveMeetingNote(recovery: PendingMeetingRecovery): Promise<void> {
-  await apply(recovery.scope, {
-    kind: 'note.create',
-    id: recovery.noteId,
-    fields: {
-      title: recovery.title,
-      body: recovery.body,
-      category: MEETINGS_CATEGORY,
-    },
-  })
+  const { scope, title, body, sentBody } = recovery
+  const found = sentBody === undefined ? null : await readNote(scope, recovery.noteId)
+
+  if (!found || (body !== sentBody && body !== found.body)) {
+    if (found && found.body === sentBody) {
+      await apply(scope, {
+        kind: 'note.edit',
+        id: found.id,
+        baseRev: found.rev,
+        fields: { ...fieldsOf(found), body },
+      })
+    } else {
+      // A new id also when the saved note was deleted: an old copy open elsewhere never replaces it.
+      if (found || recovery.saved) recovery.noteId = crypto.randomUUID()
+      recovery.saved = false
+      recovery.sentBody = body
+      await apply(scope, {
+        kind: 'note.create',
+        id: recovery.noteId,
+        fields: { title, body, category: MEETINGS_CATEGORY },
+      })
+    }
+  }
+  recovery.saved = true
+  void queryClient.invalidateQueries({ queryKey: notesKeys.note(scope, recovery.noteId) })
 }
 
 export function triggerRecoveryDownload(recovery: PendingMeetingRecovery | null): void {

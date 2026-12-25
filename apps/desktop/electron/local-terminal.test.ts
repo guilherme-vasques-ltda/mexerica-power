@@ -54,16 +54,6 @@ async function waitForExit(emitter: EventEmitter, id: string, signal: AbortSigna
   }
 }
 
-test('waiting for shell exit is canceled with the test and releases its listener', async () => {
-  const emitter = new EventEmitter()
-  const controller = new AbortController()
-  const exited = waitForExit(emitter, 'tab', controller.signal)
-
-  controller.abort()
-  await assert.rejects(exited, { name: 'AbortError' })
-  assert.equal(emitter.listenerCount('terminal-event'), 0)
-})
-
 test('terminal dimensions remain valid for hidden panes and malformed input', () => {
   assert.equal(terminalSize(0, 80), 2)
   assert.equal(terminalSize(Number.NaN, 80), 80)

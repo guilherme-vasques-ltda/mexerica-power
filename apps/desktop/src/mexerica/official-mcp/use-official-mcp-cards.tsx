@@ -36,6 +36,7 @@ export function useOfficialMcpCards(
   const [consent, setConsent] = useState<{
     id: OfficialMcpId
     target?: OfficialMcpSignInTarget
+    onStarted?: () => void
   } | null>(null)
 
   useOfficialMcpReturn(teamId)
@@ -46,9 +47,13 @@ export function useOfficialMcpCards(
       matches(`${name} ${id} ${officialMcpDescription(id)}`),
   )
   /** Another account (`add`), or one of the person's again (`connection`); a broad-only one asks first. */
-  const signIn = (provider: OfficialMcpProvider, target?: OfficialMcpSignInTarget) => {
-    if (provider.broadOnly) setConsent({ id: provider.id, ...(target && { target }) })
-    else start.mutate({ id: provider.id, ...(target && { target }) })
+  const signIn = (
+    provider: OfficialMcpProvider,
+    target?: OfficialMcpSignInTarget,
+    onStarted?: () => void,
+  ) => {
+    if (provider.broadOnly) setConsent({ id: provider.id, ...(target && { target }), onStarted })
+    else start.mutate({ id: provider.id, ...(target && { target }) }, { onSuccess: onStarted })
   }
 
   return {
@@ -68,7 +73,9 @@ export function useOfficialMcpCards(
     accept: () => {
       if (!consent) return
       setConsent(null)
-      start.mutate({ ...consent, acceptBroad: true })
+      const { onStarted, ...asked } = consent
+
+      start.mutate({ ...asked, acceptBroad: true }, { onSuccess: onStarted })
     },
     /** Disconnects one account; the page stays open on the others. */
     disconnect: (provider: OfficialMcpProvider, account?: { connection: string; name: string }) =>

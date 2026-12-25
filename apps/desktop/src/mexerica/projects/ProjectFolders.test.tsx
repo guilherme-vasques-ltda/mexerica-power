@@ -181,7 +181,9 @@ const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve
 
 async function render() {
   root = createRoot(container as unknown as HTMLElement)
-  await act(async () => root.render(<ProjectFolders teamId={team} project={project} />))
+  await act(async () =>
+    root.render(<ProjectFolders teamId={team} project={project} onSaved={() => undefined} />),
+  )
   await settle()
 }
 

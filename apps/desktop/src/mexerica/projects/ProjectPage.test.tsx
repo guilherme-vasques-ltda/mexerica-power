@@ -36,6 +36,8 @@ const saved: ServerProject = {
 }
 const calls: ProjectOperation[] = []
 let listed: ServerProject[] = [saved]
+/** The next save lands on the server, and its answer never comes back. */
+let loseAnswer = false
 let capabilities: Record<string, number> = { projects: 1 }
 let startResult: { fullName: string | null; error?: { kind: string } } = {
   fullName: 'acme/loja-nova',
@@ -74,6 +76,30 @@ Object.assign(dom, {
         }
       if (op.kind === 'update' && op.expectedRevision !== (listed[0]?.revision ?? 0))
         return { ok: false, status: 409, message: 'The project changed elsewhere' }
+      if (op.kind === 'update') {
+        const [now = saved] = listed
+
+        listed = [{ ...now, ...op.project, revision: now.revision + 1 } as ServerProject]
+        if (!loseAnswer) return { ok: true, value: listed[0] }
+        loseAnswer = false
+
+        return { ok: false, status: 0, message: 'Projects unavailable' }
+      }
+      if ((op as { kind: string }).kind === 'thisComputer')
+        return {
+          ok: true,
+          value: {
+            device: 'a'.repeat(32),
+            label: 'Mac',
+            folder: 'default',
+            path: '/loja',
+            repos: [],
+          },
+        }
+      if ((op as { kind: string }).kind === 'localRepos')
+        return { ok: true, value: [{ name: 'panel', branch: 'main' }] }
+      if ((op as { kind: string }).kind === 'publishLocal')
+        return { ok: true, value: { fullName: 'acme/panel', branch: 'main' } }
 
       return { ok: true, value: { ...saved, revision: saved.revision + 1 } }
     },
@@ -516,6 +542,145 @@ test('a list refreshed while the page is open never lends its revision to the ol
     'Someone else changed this project. Open it again to see the changes before saving.',
   ])
   assert.equal(left(), false)
+})
+
+const updates = () =>
+  calls.flatMap((op) => (op.kind === 'update' ? [[op.expectedRevision, op.project] as const] : []))
+const CHANGED = 'Someone else changed this project. Open it again to see the changes before saving.'
+
+async function cloneByLink(link: string) {
+  await type('input[placeholder="github.com/owner/repo"]', link)
+  await click('Clone by link')
+  await settle()
+}
+
+/** A colleague's save, straight on the server; this page learns of it only when its list refreshes. */
+async function theirs(refreshed: boolean) {
+  const [now = saved] = listed
+
+  listed = [{ ...now, revision: now.revision + 1, instructions: 'Theirs.' }]
+  if (refreshed) await act(async () => queryClient.invalidateQueries())
+  await settle()
+}
+
+test('text typed before a repository is cloned by link is still saved, with the new repository', async () => {
+  capabilities = { projects: 1, projectFolders: 1 }
+  await render({ ...saved, repos: [...saved.repos, { fullName: 'acme/old', branch: 'main' }] })
+  await type('textarea', 'Use pnpm and read the wiki.')
+  await type('input[aria-label="Branch of acme/loja"]', 'next')
+  await act(async () =>
+    body.querySelector<HTMLElement>('button[aria-label="Remove acme/old"]')?.click(),
+  )
+  await cloneByLink('github.com/acme/site')
+  await click('Save')
+  const [, [revision, draft] = []] = updates()
+
+  assert.equal(revision, 5)
+  assert.equal(draft?.instructions, 'Use pnpm and read the wiki.')
+  assert.deepEqual(draft?.repos, [
+    { fullName: 'acme/loja', branch: 'next' },
+    { fullName: 'acme/site', branch: 'dev' },
+  ])
+  assert.equal(left(), true)
+})
+
+test('text typed before a folder is published to GitHub is still saved, with the new repository', async () => {
+  capabilities = { projects: 1, projectFolders: 1 }
+  await render(saved)
+  await type('textarea', 'Use pnpm and read the wiki.')
+  await act(async () =>
+    body.querySelector<HTMLElement>('button[aria-label="Publish panel to GitHub"]')?.click(),
+  )
+  await settle()
+  await click('Publish')
+  await settle()
+  await click('Save')
+  const [, [revision, draft] = []] = updates()
+
+  assert.equal(revision, 5)
+  assert.equal(draft?.instructions, 'Use pnpm and read the wiki.')
+  assert.deepEqual(draft?.repos, [...saved.repos, { fullName: 'acme/panel', branch: 'main' }])
+  assert.equal(left(), true)
+})
+
+for (const [when, before, refreshed, revisions] of [
+  ['before the clone, unknown to this page', true, false, [4, 4]],
+  ['before the clone, in a refreshed list', true, true, [5, 4]],
+  ['after the clone, unknown to this page', false, false, [4, 5]],
+  ['after the clone, in a refreshed list', false, true, [4, 5]],
+] as const)
+  test(`a change someone else saved ${when}, is never written over`, async () => {
+    capabilities = { projects: 1, projectFolders: 1 }
+    await render(saved)
+    await type('textarea', 'Mine.')
+    if (before) await theirs(refreshed)
+    await cloneByLink('github.com/acme/site')
+    if (!before) await theirs(refreshed)
+    await click('Save')
+    await settle()
+    assert.deepEqual(
+      updates().map(([revision]) => revision),
+      revisions,
+    )
+    assert.equal(messages.at(-1), CHANGED)
+    assert.equal(listed[0]?.instructions, 'Theirs.')
+    assert.equal(left(), false)
+  })
+
+test('a save whose answer was lost says so, and counts as saved when it is sent again', async () => {
+  await render(saved)
+  await type('textarea', 'Use pnpm and read the wiki.')
+  loseAnswer = true
+  await click('Save')
+  assert.deepEqual(messages, ['Could not save the project'])
+  assert.equal(left(), false)
+  await click('Save')
+  await settle()
+  assert.deepEqual(messages, ['Could not save the project', 'Project saved'])
+  assert.equal(left(), true)
+})
+
+test('a save whose answer was lost, then changed by someone else, is still refused', async () => {
+  await render(saved)
+  await type('textarea', 'Mine.')
+  loseAnswer = true
+  await click('Save')
+  await theirs(false)
+  await click('Save')
+  await settle()
+  assert.deepEqual(messages, ['Could not save the project', CHANGED])
+  assert.equal(listed[0]?.instructions, 'Theirs.')
+  assert.equal(left(), false)
+})
+
+test('a draft a clone takes past 20 repositories says why it cannot be saved', async () => {
+  capabilities = { projects: 1, projectFolders: 1 }
+  const nineteen = Array.from({ length: 19 }, (_, i) => ({
+    fullName: `acme/r${String(i)}`,
+    branch: 'main',
+  }))
+
+  await render({ ...saved, repos: nineteen })
+  await act(async () =>
+    body.querySelector<HTMLElement>('button[aria-label="Link a GitHub repository"]')?.click(),
+  )
+  await settle()
+  await act(async () =>
+    [...body.querySelectorAll<HTMLElement>('[role="option"]')]
+      .find((item) => item.textContent === 'acme/loja')
+      ?.click(),
+  )
+  await cloneByLink('github.com/acme/site')
+  await click('Save')
+  assert.deepEqual(messages, ['This project already has 20 repositories.'])
+  assert.equal(updates().length, 1)
+  await act(async () =>
+    body.querySelector<HTMLElement>('button[aria-label="Remove acme/r0"]')?.click(),
+  )
+  await click('Save')
+  assert.equal(updates()[1]?.[0], 5)
+  assert.equal(listed[0]?.repos.length, 20)
+  assert.equal(left(), true)
 })
 
 test('a saved project lists its sections on top only where the server has more than the form', async () => {

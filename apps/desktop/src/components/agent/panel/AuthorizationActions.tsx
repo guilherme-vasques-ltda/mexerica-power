@@ -10,6 +10,7 @@ import {
   approvalAction,
   approvalSentence,
   approveButtonText,
+  computerActionText,
 } from '../../../mexerica/chat/approval-copy'
 import { externalMcpCopy } from '../../../mexerica/mcp-external-copy'
 import { ToolRiskNotice } from '../../../mexerica/outside-signals/ToolRiskNotice'
@@ -105,7 +106,7 @@ export function AuthorizationApprovalActions({
         <div className="mt-2 space-y-1 break-words text-[12px] text-main">
           {summary ? (
             <>
-              <div>{summary.tool}</div>
+              <div>{computerActionText(summary.tool)}</div>
               {summary.pid && <div>{t('Target PID {pid}', { pid: summary.pid })}</div>}
               {summary.frontmost && <div>{t('Target is the foreground application')}</div>}
               {summary.origin && <div>{t('Origin {origin}', { origin: summary.origin })}</div>}
