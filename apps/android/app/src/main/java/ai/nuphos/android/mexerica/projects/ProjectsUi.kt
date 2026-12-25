@@ -364,7 +364,6 @@ internal fun ProjectFormSheet(state: ProjectsState, token: String, teamId: Strin
                 }) { Text(stringResource(R.string.mexerica_drive_save_mine)) }
                 TextButton(onClick = {
                     keep()
-                    if (state.opened != null) state.opened = latest
                     state.editing = latest
                 }) { Text(stringResource(R.string.mexerica_load_latest), color = MaterialTheme.colorScheme.error) }
             },

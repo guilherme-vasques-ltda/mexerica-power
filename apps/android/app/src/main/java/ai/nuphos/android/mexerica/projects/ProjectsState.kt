@@ -44,7 +44,7 @@ class ProjectsState(private val source: ProjectsSource) {
         busy = true
         error = null
         return try {
-            block().also { projects = runCatching { source.list() }.getOrDefault(projects) }
+            block()?.also { projects = runCatching { source.list() }.getOrDefault(projects) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: AgentChatApi.Conflict.Other) {
@@ -62,21 +62,32 @@ class ProjectsState(private val source: ProjectsSource) {
     var clash by mutableStateOf<ServerProject?>(null)
 
     /** Saves [draft], typed over [project]. A change that came first stays, except where the draft changes the same: then [clash]. */
-    suspend fun save(project: ServerProject?, draft: ProjectDraft): ServerProject? =
-        run { if (project == null) source.create(draft) else update(project, draft) }
+    suspend fun save(project: ServerProject?, draft: ProjectDraft): ServerProject? {
+        var other: ServerProject? = null
+        val saved = run { if (project == null) source.create(draft) else update(project, draft) { other = it } }
+        // Asked only once this save has ended, so the save its answer starts is the one in flight. The page behind the form shows
+        // what was read; the form keeps what was typed.
+        other?.let { latest ->
+            if (opened?.id == latest.id) opened = latest
+            clash = latest
+        }
+        return saved
+    }
 
-    private suspend fun update(opened: ServerProject, draft: ProjectDraft): ServerProject? {
-        var base = opened
+    /** Null, with the project as it is now to [clashes], when nothing was saved. */
+    private suspend fun update(project: ServerProject, draft: ProjectDraft, clashes: (ServerProject) -> Unit): ServerProject? {
+        var base = project
         var sent = draft
         while (true) {
             try {
                 return source.update(base.id, base.revision, sent)
             } catch (e: AgentChatApi.Conflict.Other) {
                 if (e.code != ProjectsContract.CHANGED) throw e
-                val list = runCatching { source.list() }.getOrElse { if (it is CancellationException) throw it; emptyList() }
+                val list = runCatching { source.list() }.getOrElse { if (it is CancellationException) throw it; throw e }
+                projects = list
                 val latest = list.firstOrNull { it.id == base.id && it.revision > base.revision } ?: throw e
                 val held = ProjectDraft.of(latest)
-                sent = sent.over(held, ProjectDraft.of(base)) ?: return null.also { clash = latest }
+                sent = sent.over(held, ProjectDraft.of(base)) ?: return null.also { clashes(latest) }
                 if (sent.same(held)) return latest
                 base = latest
             }

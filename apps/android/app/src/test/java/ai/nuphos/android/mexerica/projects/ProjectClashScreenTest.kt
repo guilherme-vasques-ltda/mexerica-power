@@ -11,6 +11,7 @@ import ai.nuphos.android.session.AgentStore
 import ai.nuphos.android.ui.LocalAgentStore
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -40,6 +41,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /** A project two people change at once, on the real screens over a server as strict as the real one: a revision per write. */
 @RunWith(RobolectricTestRunner::class)
@@ -52,6 +56,10 @@ class ProjectClashScreenTest {
     private val originals = mutableMapOf<String, OkHttpClient>()
 
     @Volatile private var lost = false
+    /** Holds every list read past the first [listsBeforeHold], or a write, until it is let go. */
+    @Volatile private var heldList: CountDownLatch? = null
+    @Volatile private var heldWrite: CountDownLatch? = null
+    private val listsBeforeHold = AtomicInteger()
     private val row = mutableMapOf<String, JsonValue>()
     private val seen = mutableListOf<String>()
 
@@ -77,9 +85,13 @@ class ProjectClashScreenTest {
             val body = when {
                 path.endsWith("/mexerica-home/capabilities") -> """{"automationCalendar":1}"""
                 path.endsWith("/mexerica-projects/capabilities") -> """{"projects":1}"""
-                path.endsWith("/mexerica-projects") -> """{"projects":[${text(row)}]}"""
+                path.endsWith("/mexerica-projects") -> {
+                    heldList?.let { if (listsBeforeHold.decrementAndGet() < 0) it.await(20, TimeUnit.SECONDS) }
+                    """{"projects":[${text(row)}]}"""
+                }
                 "/mexerica-projects/" in path && request.method == "PATCH" -> {
                     val patch = (sent as JsonValue.Obj).value
+                    heldWrite?.await(20, TimeUnit.SECONDS)
                     if (patch["expectedRevision"] != row["revision"]) refuse("project_changed") else {
                         other(patch - "expectedRevision")
                         if (lost) throw IOException("timeout")
@@ -178,6 +190,51 @@ class ProjectClashScreenTest {
         Thread.sleep(300)
         wait { !tag("project-form") }
         assertEquals("Store | a/one | mine | private", project)
+    }
+
+    /** A slow connection: whatever the refused save still reads, it never says the next save is over. */
+    @Test fun whileMyVersionIsSavedTheFormWaits() {
+        tasks()
+        edit("mine")
+        other(obj("""{"instructions":"theirs"}"""))
+        listsBeforeHold.set(1)
+        val list = CountDownLatch(1)
+        heldList = list
+        compose.onNodeWithTag("project-save").performScrollTo().performClick()
+        wait { has("Save my version") }
+        val write = CountDownLatch(1)
+        heldWrite = write
+        val writes = synchronized(seen) { seen.count { it.startsWith("PATCH") } }
+        compose.onNodeWithText("Save my version").performClick()
+        wait { synchronized(seen) { seen.count { it.startsWith("PATCH") } } > writes }
+        heldList = null
+        list.countDown()
+        Thread.sleep(500)
+        compose.waitForIdle()
+        assertTrue("my version is still on its way", home.projects!!.busy)
+        compose.onNodeWithText("Cancel").assertIsNotEnabled()
+        compose.onNodeWithTag("project-save").assertIsNotEnabled()
+        write.countDown()
+        wait { !tag("project-form") }
+        assertEquals("Store | a/one | mine | team", project)
+    }
+
+    @Test fun afterDiscardingThePageShowsTheOtherChange() {
+        tasks()
+        edit("mine")
+        other(obj("""{"instructions":"theirs"}"""))
+        save()
+        compose.onNodeWithText("Keep editing").performClick()
+        assertTrue("what was typed stays", has("mine"))
+        compose.onNodeWithText("Cancel").performScrollTo().performClick()
+        compose.onNodeWithText("Discard").performClick()
+        wait { !tag("project-form") }
+        assertTrue("the page has the other change", has("theirs"))
+        compose.onNodeWithTag("project-edit").performClick()
+        wait { tag("project-form") }
+        compose.onNodeWithTag("project-instructions").performScrollTo().performTextReplacement("both")
+        save()
+        assertEquals("nothing to ask again: Store | a/one | both | team", "nothing to ask again: $project")
     }
 
     @Test fun theLatestCanBeLoaded() {
