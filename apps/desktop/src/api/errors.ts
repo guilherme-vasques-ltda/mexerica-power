@@ -8,6 +8,11 @@ export type AtlasError = {
   details?: unknown
 }
 
+/** A failure in the shape the atlas helper throws, so one reworded here is read back the same way. */
+export function atlasError(error: AtlasError): Error {
+  return new Error(`${ATLAS_ERROR_SENTINEL}${JSON.stringify(error)}`)
+}
+
 // Errors thrown by the atlas IPC `call()` helper encode `{message, code, details}`
 // into Error.message under a sentinel prefix (custom Error fields don't survive
 // the main→renderer hop). Recover the structured payload here.

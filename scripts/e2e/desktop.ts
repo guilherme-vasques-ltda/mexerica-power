@@ -67,7 +67,15 @@ export async function startDesktop(
     env = {},
     suffix,
     vitePort: fixedVitePort,
-  }: { name?: string; env?: Record<string, string>; suffix?: string; vitePort?: number } = {},
+    built = false,
+  }: {
+    name?: string
+    env?: Record<string, string>
+    suffix?: string
+    vitePort?: number
+    /** The app `vite build` left, as people run it, instead of the dev server's. */
+    built?: boolean
+  } = {},
 ): Promise<Desktop> {
   const [availableVitePort, cdpPort] = await freePorts(2)
   const vitePort = fixedVitePort ?? availableVitePort
@@ -94,10 +102,25 @@ export async function startDesktop(
     // Every Azure OpenAI resource is agent-provider-stubs.ts's, on loopback.
     NUPHOS_E2E_AZURE_ORIGIN: `http://127.0.0.1:${String(AZURE_STAND_IN_PORT)}`,
   }
-  const child = spawn(name, [join(BIN, 'vite'), '--port', String(vitePort), '--strictPort'], {
-    cwd: DESKTOP_DIR,
-    env: { ...profileEnv, ATLAS_DEV_CDP_PORT: String(cdpPort) },
-  })
+  const served = ['--port', String(vitePort), '--strictPort']
+  const appEnv = { ...profileEnv, ATLAS_DEV_CDP_PORT: String(cdpPort) }
+
+  if (built) {
+    spawn(`${name}-files`, [join(BIN, 'vite'), 'preview', ...served], {
+      cwd: DESKTOP_DIR,
+      env: profileEnv,
+    })
+    await until(
+      'the built app to be served',
+      async () => (await fetch(`http://localhost:${String(vitePort)}/`)).ok,
+    )
+  }
+  const child = built
+    ? spawn(name, [join(BIN, 'electron'), '.', '--no-sandbox'], {
+        cwd: DESKTOP_DIR,
+        env: { ...appEnv, VITE_DEV_SERVER_URL: `http://localhost:${String(vitePort)}/` },
+      })
+    : spawn(name, [join(BIN, 'vite'), ...served], { cwd: DESKTOP_DIR, env: appEnv })
   const cdp = `http://127.0.0.1:${String(cdpPort)}`
 
   await until(

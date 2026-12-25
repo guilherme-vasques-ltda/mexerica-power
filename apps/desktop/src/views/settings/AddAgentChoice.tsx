@@ -80,7 +80,7 @@ export function AddAgentChoices({
         title={t('Your own computer')}
         description={
           ADD_COMPUTER_ENABLED
-            ? t('A laptop or server you run, connected with a one-time command.')
+            ? t('A laptop or server you run, connected over SSH or with a one-time command.')
             : t('Coming soon')
         }
         disabled={!ADD_COMPUTER_ENABLED}

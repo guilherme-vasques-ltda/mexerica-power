@@ -31,13 +31,16 @@ export function frameChanged(before: Uint8Array, after: Uint8Array, threshold = 
   return difference / (FRAME_GRID.width * FRAME_GRID.height * 3 * 255) >= threshold
 }
 
+type Sample = SurfaceIdentity & { startTime: string }
 type Options = {
   executable: string
-  surface: () => (SurfaceIdentity & { startTime: string }) | null
+  surface: () => Sample | null
   excludedWindows: () => readonly number[]
   protectedApps?: () => readonly string[]
   launch?: typeof spawn
 }
+
+const isStarted = ({ startTime }: Sample) => /^\d+:\d+$/.test(startTime)
 
 export function createCaptureAdapter(options: Options) {
   if (!isAbsolute(options.executable)) throw new TypeError('Expected absolute capture helper path')
@@ -53,9 +56,7 @@ export function createCaptureAdapter(options: Options) {
       try {
         const surface = !signal.aborted && authorize() && options.surface()
 
-        return surface && sameSurface(target, surface) && /^\d+:\d+$/.test(surface.startTime)
-          ? { ...surface }
-          : null
+        return surface && sameSurface(target, surface) && isStarted(surface) ? { ...surface } : null
       } catch {
         return null
       }
@@ -63,62 +64,114 @@ export function createCaptureAdapter(options: Options) {
     const before = allowed()
 
     if (!before || !isBounds(bounds)) return null
-    const limit = 24 * 1024 * 1024
-    const child = (options.launch ?? spawn)(options.executable, [], {
-      stdio: ['pipe', 'pipe', 'ignore'],
-    })
+    const bytes = await takePicture(options, before, bounds, signal)
 
-    return new Promise((resolve) => {
-      const parts: Buffer[] = []
-      let size = 0
-      let failed = false
-      const stop = () => {
-        failed = true
-        for (const part of parts.splice(0)) part.fill(0)
-        child.kill('SIGKILL')
-      }
-      const timer = setTimeout(stop, 2500)
+    if (!bytes || allowed()?.startTime === before.startTime) return bytes
+    bytes.fill(0)
 
-      signal.addEventListener('abort', stop, { once: true })
-      if (signal.aborted) stop()
-      child.stdout?.on('data', (part: Buffer) => {
-        size += part.length
-        if (!failed && size <= limit) parts.push(part)
-        else {
-          part.fill(0)
-          if (!failed) stop()
-        }
-      })
-      child.stdin?.on('error', stop)
-      child.once('error', stop)
-      child.once('close', (code) => {
-        clearTimeout(timer)
-        signal.removeEventListener('abort', stop)
-        const after = code === 0 && !failed && allowed()
-        const bytes = after && before.startTime === after.startTime ? Buffer.concat(parts) : null
-
-        for (const part of parts) part.fill(0)
-        if (!bytes) return resolve(null)
-        if (
-          bytes.length > signature.length &&
-          bytes.subarray(0, signature.length).equals(signature)
-        )
-          return resolve(bytes)
-        bytes.fill(0)
-        resolve(null)
-      })
-      if (!failed)
-        child.stdin?.end(
-          JSON.stringify({
-            process: { pid: target.appPid, startTime: before.startTime },
-            windowId: target.windowId,
-            bounds,
-            excludedWindows: options.excludedWindows(),
-            excludedProcess: process.pid,
-            protectedApps: options.protectedApps?.() ?? [],
-            grid: false,
-          }) + '\n',
-        )
-    })
+    return null
   }
+}
+
+/**
+ * Live's picture of the window in front. It looks at the window again once the picture is ready, as
+ * above, but the looks never hold the process, which also receives the Pause button (MEP-1926).
+ */
+export function createLiveCapture<T extends Sample & { windowFrame: Bounds }>(
+  options: Omit<Options, 'surface'> & { look: () => Promise<T | null> },
+) {
+  if (!isAbsolute(options.executable)) throw new TypeError('Expected absolute capture helper path')
+
+  /** `seen` is the window just looked at; `authorize` judges it, and then the one found after. */
+  return async (
+    seen: T,
+    signal: AbortSignal,
+    authorize: (surface: T) => boolean,
+  ): Promise<Uint8Array | null> => {
+    const before = { ...seen }
+    const allowed = (surface: T | null) => {
+      try {
+        return (
+          !signal.aborted &&
+          surface !== null &&
+          sameSurface(before, surface) &&
+          before.startTime === surface.startTime &&
+          isStarted(surface) &&
+          authorize(surface)
+        )
+      } catch {
+        return false
+      }
+    }
+
+    if (!allowed(before) || !isBounds(before.windowFrame)) return null
+    const bytes = await takePicture(options, before, before.windowFrame, signal)
+
+    if (!bytes || allowed(await options.look().catch(() => null))) return bytes
+    bytes.fill(0)
+
+    return null
+  }
+}
+
+/** Runs the capture helper once. The caller still has to check the window again before using it. */
+function takePicture(
+  options: Omit<Options, 'surface'>,
+  target: Sample,
+  bounds: Bounds,
+  signal: AbortSignal,
+): Promise<Uint8Array | null> {
+  const limit = 24 * 1024 * 1024
+  const child = (options.launch ?? spawn)(options.executable, [], {
+    stdio: ['pipe', 'pipe', 'ignore'],
+  })
+
+  return new Promise((resolve) => {
+    const parts: Buffer[] = []
+    let size = 0
+    let failed = false
+    const stop = () => {
+      failed = true
+      for (const part of parts.splice(0)) part.fill(0)
+      child.kill('SIGKILL')
+    }
+    const timer = setTimeout(stop, 2500)
+
+    signal.addEventListener('abort', stop, { once: true })
+    if (signal.aborted) stop()
+    child.stdout?.on('data', (part: Buffer) => {
+      size += part.length
+      if (!failed && size <= limit) parts.push(part)
+      else {
+        part.fill(0)
+        if (!failed) stop()
+      }
+    })
+    child.stdin?.on('error', stop)
+    child.once('error', stop)
+    child.once('close', (code) => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', stop)
+      const bytes = code === 0 && !failed ? Buffer.concat(parts) : null
+
+      for (const part of parts) part.fill(0)
+      if (!bytes) return resolve(null)
+      if (bytes.length > signature.length && bytes.subarray(0, signature.length).equals(signature))
+        return resolve(bytes)
+      bytes.fill(0)
+      resolve(null)
+    })
+    if (!failed)
+      child.stdin?.end(
+        JSON.stringify({
+          process: { pid: target.appPid, startTime: target.startTime },
+          windowId: target.windowId,
+          bounds,
+          excludedWindows: options.excludedWindows(),
+          excludedProcess: process.pid,
+          protectedApps: options.protectedApps?.() ?? [],
+          grid: false,
+        }) + '\n',
+      )
+  })
 }

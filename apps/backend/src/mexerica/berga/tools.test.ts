@@ -38,6 +38,7 @@ const coordinator = () =>
 test('with full access off, the coordinator MCP offers and handles the coordination tools, loops and docs included, and the person’s own areas only', async () => {
   const { surface, tools } = await coordinator()
   const coordination = [
+    'berga_bots',
     'berga_delegate',
     'berga_director_lessons',
     'berga_director_settings',

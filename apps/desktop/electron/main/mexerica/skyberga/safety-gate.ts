@@ -16,6 +16,7 @@ import {
   bank,
   destructive,
   isShellSurface,
+  isSurfaceIdentity,
   isTerminal,
   matchesProtectedApp,
   normalize,
@@ -31,7 +32,12 @@ import {
 import { isQuickShortcut } from './quick-input.ts'
 import { keyEffect } from './typed-guard-keys.ts'
 import type { LivePointPaste } from './point-reply.ts'
-export { isTerminal, matchesProtectedApp } from './surface-policy.ts'
+export {
+  isSurfaceIdentity,
+  isTerminal,
+  matchesProtectedApp,
+  sameSurface,
+} from './surface-policy.ts'
 
 const ALLOWED = Object.freeze({ kind: 'allowed' } as const)
 const DENIED = Object.freeze({ kind: 'policy_denied', status: 403 } as const)
@@ -51,6 +57,7 @@ export type Surface = SurfaceIdentity & {
   windowTitle: string
   /** The pages a browser window shows, as the browser itself reports them. */
   pages?: unknown
+  pageTimedOut?: boolean
   category: 'ordinary' | 'credentials' | 'finance' | 'privacy' | 'unknown'
   focused: boolean
 }
@@ -66,24 +73,6 @@ export type LegacyRequest =
   | (LegacyScope & { route: 'local_exec'; operation: 'exec'; command: string })
   | (LegacyScope & { route: 'local_cua'; operation: NativeRead; intent: unknown })
   | (LegacyScope & { route: 'local_browser'; operation: 'get_browser_state'; intent: unknown })
-
-export function isSurfaceIdentity(value: unknown): value is SurfaceIdentity {
-  if (!value || typeof value !== 'object') return false
-  const { windowId, appPid, identity } = value as SurfaceIdentity
-
-  return (
-    Number.isSafeInteger(windowId) &&
-    windowId > 0 &&
-    Number.isSafeInteger(appPid) &&
-    appPid > 0 &&
-    typeof identity === 'string' &&
-    identity.trim().length > 0
-  )
-}
-
-export function sameSurface(a: SurfaceIdentity, b: SurfaceIdentity): boolean {
-  return a.windowId === b.windowId && a.appPid === b.appPid && a.identity === b.identity
-}
 
 export function isLegacyRequest(value: unknown): value is LegacyRequest {
   if (
@@ -134,6 +123,7 @@ export type SafetyDependencies = {
   currentGrant: () => SkybergaGrant | null
   health: () => GuardHealth
   surface: (target?: WindowAddress) => Surface | null
+  probe?: (signal: AbortSignal) => Promise<Surface | null>
   mandatoryApps?: () => readonly string[]
   userForbiddenApps?: () => readonly string[]
   browserAllowed: (binding: BrowserBinding, grant: SkybergaGrant, windowId: number) => boolean
@@ -200,9 +190,12 @@ export class SafetyGate {
     }
   }
 
-  /** Surface facts are trusted metadata only. Call before requesting AX, geometry or pixels. */
-  capture(grant: SkybergaGrant): CaptureAdmission {
-    const admitted = this.inspect(grant)
+  /**
+   * Surface facts are trusted metadata only. Call before requesting AX, geometry or pixels.
+   * `seen` is the window the caller has just looked at; without it, the gate looks itself.
+   */
+  capture(grant: SkybergaGrant, seen?: Surface | null): CaptureAdmission {
+    const admitted = this.inspect(grant, undefined, seen)
 
     if (admitted.kind !== 'allowed') return admitted
     const { windowId, appPid, identity, bundleId, appName } = admitted.surface
@@ -250,6 +243,7 @@ export class SafetyGate {
   private inspect(
     grant: SkybergaGrant,
     backgroundTarget?: WindowAddress,
+    seen?: Surface | null,
   ): { kind: 'allowed'; surface: Surface } | Exclude<CuaGateResult, { kind: 'allowed' }> {
     try {
       const current = this.deps.currentGrant()
@@ -260,9 +254,10 @@ export class SafetyGate {
 
       if (!tapActive || secureInput) return OFFLINE
       if (human) return BUSY
-      const surface = this.deps.surface(backgroundTarget)
+      const surface = seen === undefined ? this.deps.surface(backgroundTarget) : seen
 
       if (!isSurfaceIdentity(surface)) return OFFLINE
+      if (surface.pageTimedOut === true && isBrowserApp(surface)) return OFFLINE
       if (
         (!backgroundTarget && !surface.focused) ||
         !canCapture({ ...this.restricted(surface), secureInput, tapActive })
@@ -275,13 +270,27 @@ export class SafetyGate {
     }
   }
 
+  async review(value: unknown, signal: AbortSignal): Promise<CuaGateResult> {
+    if (signal.aborted || !isActionIntent(value)) return DENIED
+    if (!this.deps.probe || value.grant.mode !== 'act') return this.action(value)
+    try {
+      const seen = this.idle(value.grant) ? await this.deps.probe(signal) : null
+
+      return signal.aborted ? DENIED : this.checkAction(value, seen)
+    } catch {
+      return OFFLINE
+    }
+  }
+
   action(value: unknown): CuaGateResult {
+    return this.checkAction(value)
+  }
+
+  private checkAction(value: unknown, seen?: Surface | null): CuaGateResult {
     try {
       if (!isActionIntent(value)) return DENIED
-      const admitted = this.inspect(
-        value.grant,
-        value.grant.mode === 'background' ? value.target : undefined,
-      )
+      const target = value.grant.mode === 'background' ? value.target : undefined
+      const admitted = this.inspect(value.grant, target, seen)
 
       if (admitted.kind !== 'allowed') return admitted
       const { surface } = admitted

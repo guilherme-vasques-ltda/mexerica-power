@@ -12,7 +12,7 @@ import { withAskedBy } from '@/mexerica/own-request/mark'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 
-import { approvalCutoff, markLateApprovalDelivery } from './store'
+import { approvalCutoff, chatsWithCard, markLateApprovalDelivery } from './store'
 
 import type { ApprovalCard, CardScope } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -140,7 +140,10 @@ async function deliverLateAnswer(conversation: AgentConversation, card: Approval
 
 /** A Mongo outbox keeps the same message id until the normal queue writes it to the transcript. */
 export async function sweepLateAnswers() {
-  const cursor = agentConversations().find({ 'approvalCards.delivery': 'pending' })
+  // Only an answered card has a delivery, and it never leaves that status.
+  const cursor = agentConversations().find(
+    chatsWithCard({ status: 'answered', delivery: 'pending' }),
+  )
 
   for await (const conversation of cursor)
     for (const card of conversation.approvalCards ?? [])

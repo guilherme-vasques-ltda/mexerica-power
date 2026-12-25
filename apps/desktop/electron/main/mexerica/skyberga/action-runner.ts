@@ -15,6 +15,7 @@ import type { VisualConfirmation } from './overlay-host.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { watchFor, windowTrace } from './step-evidence.ts'
+import { placeOf, stillThere } from './window-view.ts'
 
 /** What is left for the executor to start and write. With less, the control is read again. */
 const MIN_WRITE_MS = 150
@@ -96,10 +97,11 @@ type Prepared = {
 type Options = {
   current: (grant: SkybergaGrant) => boolean
   admit: SessionDependencies['actionGate']
+  review?: SessionDependencies['reviewAction']
   /** get_window_state from the direct cua-driver, with no pixels or AXValue requested. */
   snapshot: (intent: ActionIntent, signal: AbortSignal) => Promise<AxSnapshot | null>
   /** The window in front, never one of ours. Tells a step that opened another window. */
-  front?: () => { windowId: number } | null
+  front?: () => { windowId: number; windowTitle?: string; pages?: unknown } | null
   resolver: ReturnType<typeof createAxResolver>
   browser: ReturnType<typeof createBrowserSupervisor>
   /** Prepare locally. It cannot write the driver call before the supervisor and ticket permit it. */
@@ -109,6 +111,7 @@ type Options = {
     signal: AbortSignal,
     geometryExpiresAt: number,
     controlIdentity: ControlIdentity | undefined,
+    draft?: Observation['draft'],
   ) => Promise<Prepared | null>
   /** DOM refs stay inside the supervised executor and are resolved at dispatch. */
   prepareBrowserAction?: (
@@ -143,12 +146,20 @@ export function createActionRunner(options: Options) {
     options.current(intent.grant) &&
     options.admit(intent).kind === 'allowed' &&
     (!intent.browser || options.browser.beforeWrite(intent))
+  const review = async (intent: ActionIntent, signal: AbortSignal) => {
+    if (!options.review || intent.browser || intent.grant.mode !== 'act')
+      return ready(intent, signal)
+    if (signal.aborted || !options.current(intent.grant)) return false
+    const gate = await options.review(intent, signal)
+
+    return !signal.aborted && options.current(intent.grant) && gate.kind === 'allowed'
+  }
 
   async function snapshot(intent: ActionIntent, signal: AbortSignal) {
-    if (!ready(intent, signal)) return null
+    if (!(await review(intent, signal))) return null
     const value = await options.snapshot(intent, signal)
 
-    return ready(intent, signal) &&
+    return (await review(intent, signal)) &&
       value?.pid === intent.target.appPid &&
       value.window_id === intent.target.windowId &&
       isFreshGeometry(value.observedAt + AX_GEOMETRY_TTL_MS, now())
@@ -173,6 +184,8 @@ export function createActionRunner(options: Options) {
       identity: ax.identity,
       elementToken: ax.token,
       redactedSummary,
+      place: () => placeOf(state),
+      still: () => stillThere(state, options.front?.()),
       geometryExpiresAt: ax.geometryExpiresAt,
       lock:
         ax.lock ??
@@ -207,7 +220,7 @@ export function createActionRunner(options: Options) {
 
       if (!('target' in answer)) return answer
       if (
-        !ready(intent, signal) ||
+        !(await review(intent, signal)) ||
         (answer.risk === 'approval' &&
           (intent.action === 'show' || intent.action === 'get_browser_state'))
       )
@@ -226,7 +239,7 @@ export function createActionRunner(options: Options) {
         const again = reads++ < MAX_REREADS ? await snapshot(intent, signal) : null
         const same = again && options.resolver.reobserve(again, found)
 
-        if (!same || !ready(intent, signal)) return null
+        if (!same || !(await review(intent, signal))) return null
         found = same
         latest = again
       }
@@ -242,7 +255,7 @@ export function createActionRunner(options: Options) {
       const state = await snapshot(intent, signal)
       const fresh = state && options.resolver.reobserve(state, initial.target)
 
-      return fresh && ready(intent, signal) ? observation(intent, fresh, state) : null
+      return fresh && (await review(intent, signal)) ? observation(intent, fresh, state) : null
     },
     /**
      * After a click or a scroll the executor could not confirm: what changed in the window, or
@@ -270,8 +283,8 @@ export function createActionRunner(options: Options) {
       const { intent, elementToken, geometryExpiresAt } = observed
       const fresh = () => isFreshGeometry(geometryExpiresAt, now())
 
-      if (intent.action === 'show' || !elementToken || !ready(intent, signal) || !fresh())
-        return null
+      if (intent.action === 'show' || !elementToken || !fresh()) return null
+      if (options.review ? !(await review(intent, signal)) : !ready(intent, signal)) return null
       // The mark runs alongside the click. Only a mark that could not be drawn stops it.
       let marked = true
       let visual: VisualConfirmation | null = null
@@ -289,7 +302,7 @@ export function createActionRunner(options: Options) {
           },
         )
         await new Promise((resolve) => setImmediate(resolve))
-        if (!marked || !ready(intent, signal) || !fresh()) return null
+        if (!marked || !(await review(intent, signal)) || !fresh()) return null
       }
       let prepared: Prepared | null
 
@@ -311,6 +324,7 @@ export function createActionRunner(options: Options) {
           signal,
           geometryExpiresAt,
           ax?.controlIdentity,
+          observed.draft,
         )
       }
       const verifiedIntent =
@@ -340,10 +354,11 @@ export function createActionRunner(options: Options) {
           try {
             const receipt = await prepared.write(() => ready(intent, signal) && canWrite())
 
-            if (!ready(intent, signal) && !ready(verifiedIntent, signal)) return 'unknown'
+            if (!(await review(intent, signal)) && !(await review(verifiedIntent, signal)))
+              return 'unknown'
             const verified = await prepared.verify(receipt, signal)
 
-            return ready(verifiedIntent, signal) ? verified : 'unknown'
+            return (await review(verifiedIntent, signal)) ? verified : 'unknown'
           } catch {
             return 'unknown'
           }

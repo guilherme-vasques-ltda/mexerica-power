@@ -115,6 +115,7 @@ describe('lean tools on OpenCode', () => {
 })
 
 const leader = [
+  'berga_bots',
   'berga_overview',
   'berga_delegate',
   'berga_director_lessons',

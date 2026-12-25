@@ -153,7 +153,6 @@ export function BotDetailsPanel({
   owned,
   botState,
   onOpenTask,
-  onEdited,
   onOpenSession,
   onOpenLink,
   credentials,
@@ -173,7 +172,6 @@ export function BotDetailsPanel({
   owned: boolean
   botState: RuntimeExecution | undefined
   onOpenTask?: (sessionId: string) => void
-  onEdited: () => void
   onOpenSession: (sessionId: string) => void
   onOpenLink?: (href: string) => void
   /** The Bot's selection, for its Access section; undefined until it loads. */
@@ -261,8 +259,6 @@ export function BotDetailsPanel({
                 sessionDesktopsOf(teamId, { runtimeState: botState, foreign: !owned }).canOpen ===
                 true
               }
-              onEdited={onEdited}
-              runtime={runtime}
               onClose={() => setBotDetailsOpen(bot, false)}
             />
             <BotSettingsSections

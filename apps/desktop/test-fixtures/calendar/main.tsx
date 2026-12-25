@@ -27,6 +27,7 @@ const routine = (row: Partial<AgentTrigger> & { id: string; name: string }): Age
   canRunNow: true,
   timeoutSeconds: null,
   stopPoints: ['Enviar o e-mail aos clientes', 'Mudar um preço'],
+  itemJobs: true,
   createdAt: at(-30, 9),
   updatedAt: at(-30, 9),
   ...row,
@@ -57,6 +58,25 @@ const conversation = (sessionId: string, title: string) => ({
   createdAt: at(-60, 9),
   lastActiveAt: at(-1, 9),
 })
+let items = [
+  ['Pedido 4821: Ana Souza', 'order:4821', 'handled'],
+  ['Pedido 4819: endereço corrigido', 'order:4819', 'handled'],
+  ['Pedido 4817: troca de tamanho', 'order:4817', 'failed'],
+  ['Pedido 4802: Loja Central', 'order:4802', 'again'],
+  ['', 'order:4825', 'waiting'],
+].map(([title, key, status], index) => ({
+  id: `i${String(index)}`,
+  key,
+  status,
+  ...(title ? { handledAt: at(-1, 9), job: { sessionId: `job-${String(index)}`, title } } : {}),
+}))
+const itemsAnswer = () => ({
+  total: params.has('empty') ? 0 : 16,
+  ...(params.has('empty')
+    ? {}
+    : { lastRun: { at: at(-1, 9), new: 3, redone: 1, already: 12, failed: 0, left: 1 } }),
+  items: params.has('empty') ? [] : items,
+})
 const write = <T,>(answer: () => T): T => {
   if (params.has('fail')) throw new Error('fetch failed')
 
@@ -78,6 +98,15 @@ const known: Record<string, (...args: never[]) => unknown> = {
       triggers = [...triggers, made]
 
       return made
+    }),
+  agentTriggerItems: () => write(itemsAnswer),
+  agentTriggerItemAgain: (_id: string, itemId: string, again: boolean) =>
+    write(() => {
+      items = items.map((item) =>
+        item.id === itemId ? { ...item, status: again ? 'again' : 'handled' } : item,
+      )
+
+      return itemsAnswer()
     }),
   agentRunTrigger: (id: string) =>
     write(() => ({ ok: true, fired: triggers.find((row) => row.id === id)?.name })),

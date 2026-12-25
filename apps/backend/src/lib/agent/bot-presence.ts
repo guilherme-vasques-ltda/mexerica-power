@@ -53,7 +53,7 @@ export function botPresence(signals: {
   return { state: signals.busy ? 'busy' : 'online' }
 }
 
-/** Each Bot's runtime, its owner's list read once per owner. */
+/** Each Bot's runtime, its owner's list read once per owner and each listed runtime's usage once. */
 export async function botRuntimes(
   teamId: string,
   bots: ({ userId: string; runtimeId?: string } & Pick<AgentConversation, 'claudeCodePreview'>)[],
@@ -64,6 +64,15 @@ export async function botRuntimes(
     const read = byOwner.get(userId) ?? list(teamId, userId)
 
     byOwner.set(userId, read)
+
+    return read
+  }
+  // By the listed instance, not its id: another owner's list may hold a newer report of the runtime.
+  const byInstance = new Map<RuntimeInstance, Promise<RuntimeQuota>>()
+  const quotaOf = (instance: RuntimeInstance) => {
+    const read = byInstance.get(instance) ?? fetchRuntimeQuota(instance)
+
+    byInstance.set(instance, read)
 
     return read
   }
@@ -80,7 +89,7 @@ export async function botRuntimes(
 
       return {
         instance,
-        quota: await fetchRuntimeQuota(instance),
+        quota: await quotaOf(instance),
         ...(model ? { model } : {}),
       }
     }),

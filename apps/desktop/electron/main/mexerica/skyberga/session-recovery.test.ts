@@ -7,6 +7,7 @@ import type { ActionIntent, OverlayTarget } from '../../../../../../packages/sky
 
 import { createActionRunner } from './action-runner.ts'
 import { createAxResolver } from './ax-resolver.ts'
+import { placeOf } from './window-view.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 import type { SessionDependencies } from './session-controller.ts'
@@ -63,18 +64,59 @@ async function rig(overrides: Partial<SessionDependencies> = {}) {
   })
 
   await controller.command(owner, { type: 'start', conversationId: owner.conversationId })
-  const click = (requestId: string) =>
-    controller.run({
-      requestId,
-      action: 'click',
-      grant: controller.grant()!,
-      target,
-      args: { button: 'left' },
-      browser: null,
-    } satisfies ActionIntent)
+  const click = (requestId: string, place?: string) =>
+    controller.run(
+      {
+        requestId,
+        action: 'click',
+        grant: controller.grant()!,
+        target,
+        args: { button: 'left' },
+        browser: null,
+      } satisfies ActionIntent,
+      { place },
+    )
 
   return { controller, click, state: () => controller.snapshot(owner)?.state }
 }
+
+test('stop invalidates an in-flight check before any dispatch, even if it later says yes', async () => {
+  for (const which of [1, 2, 3]) {
+    let calls = 0
+    let writes = 0
+    let enter!: (signal: AbortSignal) => void
+    let release!: () => void
+    const inside = new Promise<AbortSignal>((resolve) => {
+      enter = resolve
+    })
+    const later = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const r = await rig({
+      reviewAction: async (_intent, signal) => {
+        if (++calls === which) {
+          enter(signal)
+          await later
+        }
+
+        return { kind: 'allowed' }
+      },
+      dispatch: async () => {
+        writes++
+
+        return 'verified'
+      },
+    })
+    const action = r.click('stop')
+    const signal = await inside
+
+    await r.controller.shutdown()
+    assert.equal(signal.aborted, true)
+    release()
+    assert.notEqual((await action).status, 'completed')
+    assert.equal(writes, 0)
+  }
+})
 
 test('20 of 20 clicks go out when none of them can be confirmed', async () => {
   let sent = 0
@@ -192,42 +234,48 @@ test('a slow executor that is released lets the next step out', async () => {
 })
 
 /** Reads take as long as a slow app needs. The first one may end already too old to act on. */
-async function slowClick(options: { agesMs: number[]; mark?: boolean }) {
+async function slowClick(options: {
+  agesMs: number[]
+  mark?: boolean
+  similar?: boolean
+  frontTitle?: string
+  checks?: Pick<Parameters<typeof createActionRunner>[0], 'admit' | 'review' | 'monotonicNow'>
+}) {
   let reads = 0
   let writes = 0
+  const monotonicNow = options.checks?.monotonicNow ?? (() => performance.now())
+  const windowAt = (id: string): AxSnapshot => ({
+    snapshot_id: id,
+    observedAt: monotonicNow() - (options.agesMs[reads - 1] ?? 0),
+    pid: target.appPid,
+    window_id: target.windowId,
+    frontmost: true,
+    surfaceIdentity: 'window',
+    windowFrame: frame,
+    displayId: target.displayId,
+    scale: target.scale,
+    appName: target.appName,
+    windowTitle: 'Notes',
+    nodes: [
+      {
+        index: 1,
+        parent_index: null,
+        depth: 0,
+        role: 'AXButton',
+        label: 'Send',
+        frame: { x: 10, y: 10, width: 60, height: 20 },
+        element_token: id + ':1',
+      },
+    ],
+  })
   const runner = createActionRunner({
     browser: {} as never,
     current: () => true,
+    front: () => ({ windowId: target.windowId, windowTitle: options.frontTitle ?? 'Notes' }),
     admit: () => ({ kind: 'allowed' }),
+    ...options.checks,
     resolver: createAxResolver(async () => assert.fail('one local match is enough')),
-    snapshot: async () => {
-      const id = 'read-' + String(++reads)
-
-      return {
-        snapshot_id: id,
-        observedAt: performance.now() - (options.agesMs[reads - 1] ?? 0),
-        pid: target.appPid,
-        window_id: target.windowId,
-        frontmost: true,
-        surfaceIdentity: 'window',
-        windowFrame: frame,
-        displayId: target.displayId,
-        scale: target.scale,
-        appName: target.appName,
-        windowTitle: 'Notes',
-        nodes: [
-          {
-            index: 1,
-            parent_index: null,
-            depth: 0,
-            role: 'AXButton',
-            label: 'Send',
-            frame: { x: 10, y: 10, width: 60, height: 20 },
-            element_token: id + ':1',
-          },
-        ],
-      } satisfies AxSnapshot
-    },
+    snapshot: async () => windowAt('read-' + String(++reads)),
     highlight: async () => (options.mark === false ? null : new Promise(() => {})),
     prepare: async () => ({
       child: {} as ChildProcessWithoutNullStreams,
@@ -243,6 +291,7 @@ async function slowClick(options: { agesMs: number[]; mark?: boolean }) {
   const r = await rig({
     resolve: runner.resolve,
     observe: runner.observe,
+    monotonicNow,
     dispatch: async (observed, signal, beforeWrite) => {
       const prepared = await runner.prepareDispatch(observed, signal)
 
@@ -250,8 +299,52 @@ async function slowClick(options: { agesMs: number[]; mark?: boolean }) {
     },
   })
 
-  return { result: await r.click('slow'), reads: () => reads, writes: () => writes }
+  return {
+    result: await r.click('slow', placeOf(windowAt('first'))),
+    reads: () => reads,
+    writes: () => writes,
+  }
 }
+
+test('the last title check compares the front window with the one observed, not a later look', async () => {
+  for (const frontTitle of ['Notes', 'Another document']) {
+    const { result, writes } = await slowClick({ agesMs: [900, 0], frontTitle })
+
+    assert.equal(result.status, frontTitle === 'Notes' ? 'completed' : 'failed')
+    assert.equal(writes(), frontTitle === 'Notes' ? 1 : 0)
+  }
+})
+
+test('slow launches do not consume the whole photo, and the final permission is still fresh', async () => {
+  for (const last of ['allowed', 'comm_error'] as const) {
+    let time = performance.now()
+    let direct = 0
+    let questions = 0
+    const { result, writes } = await slowClick({
+      agesMs: [350],
+      checks: {
+        monotonicNow: () => time,
+        admit: () => {
+          direct++
+          time += 145
+
+          return { kind: last }
+        },
+        review: async () => {
+          questions++
+          time += 5
+
+          return { kind: 'allowed' }
+        },
+      },
+    })
+
+    assert.equal(result.status, last === 'allowed' ? 'completed' : 'failed')
+    assert.equal(writes(), last === 'allowed' ? 1 : 0)
+    assert.ok(questions >= 4)
+    assert.ok(direct >= 1)
+  }
+})
 
 test('a click does not wait for its mark on the screen', async () => {
   const { result, writes } = await slowClick({ agesMs: [] })

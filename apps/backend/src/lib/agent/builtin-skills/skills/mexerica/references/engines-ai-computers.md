@@ -143,7 +143,7 @@ On by default on a server that keeps Bots' files; the server administrator can t
 - In Mexerica Desktop, a Mac or Linux computer's screen (including Boxes) can arrive over a faster direct connection when the server is set up for it; if that connection can't be made, the app quietly keeps the usual one. Nothing to turn on, and taking or handing back control works the same way.
 - Watching from iPhone or Android, and the screen of a Windows computer, keep the usual connection for now. A Mac may ask once to allow incoming network connections.
 
-### Device Apps (`Settings → Computers → Device apps` on Desktop)
+### Device Apps (`Catalog → Device apps` or `Settings → Computers → Device apps` on Desktop)
 
 On by default (a server administrator can turn it off), with every app closed until you allow it for a Bot. Grants private Bots controlled per-Bot access to native OS apps:
 
@@ -170,9 +170,14 @@ If a computer is offline, does not answer or the server is older, you can only r
 
 ### Connecting a Private Linux Server / VPS (24/7)
 
-- **Coming soon:** in current Desktop builds, the **"Your own computer"** option (SSH / one-time join command) and running the built-in AI on a VPS are marked **Coming soon** until the official CLI installer is published. Check the live server flags before promising it.
-- **When it is turned on:** go to **Settings → Computers & AI → Add computer → Your own computer** and connect via your local SSH (if the `mexerica` CLI is installed) or run the one-time join command (`mexerica agent --join -`, valid once for 1 h in UI) on a Linux x64/ARM64 server with glibc ≥ 2.36, Node 22+, and an unlocked Secret Service session. Then approve the server's fingerprint in **Settings → Vault** and share with it the Vault item the setup asks for.
-- **Immediate alternative while VPS pairing is disabled:** install **Mexerica Desktop** on a second always-on Mac/Windows/Linux computer and sign in with the same account, or use a **Rented Box** if available on your server.
+- **How to connect:** in Mexerica Desktop go to **Settings → Computers & AI → Add computer → Your own computer**. There are two ways, and both install the Mexerica CLI on the server from the official signed installer and add it to your account:
+  - **By SSH:** type `user@host` or pick a host from your SSH config, then **Connect**. Desktop uses this computer's own SSH, keys and ssh-agent; they never go to Mexerica. A server you never connected to is refused until you accept its key once in a terminal (`ssh user@host`).
+  - **By command:** copy the command shown and run it on the server. It carries a one-time code: it works once and expires in an hour. Do not share it; open the window again for a new one.
+- **What the server needs:** Linux x64 or ARM64 with internet access. The CLI runs as a service of that user and comes back after a restart. The computer belongs to your account only; share it with a team from its card, or remove it there to disconnect it.
+- **When the window offers no install:** a self-hosted Mexerica server whose operator did not set the installer address connects only machines that already have the Mexerica CLI.
+- **When the server's address is blocked (error 403):** Mexerica refuses the addresses of some cloud providers. By SSH, the window says **is blocked from reaching Mexerica**; by command, the terminal says the address was refused. Trying again does not help: connect a machine from another provider, or contact support.
+- **From a phone:** iPhone and Android cannot start this connection. Connect the server from Mexerica Desktop; it then appears on the phone.
+- **Coming soon:** running the built-in AI on a VPS. Use another AI on the server, or install **Mexerica Desktop** on a second always-on computer.
 
 ### Rented Computers (Boxes / instabox)
 

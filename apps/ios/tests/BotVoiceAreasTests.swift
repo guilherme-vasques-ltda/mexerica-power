@@ -20,6 +20,7 @@ enum BotVoiceAreasTests {
         views()
         saves()
         batches()
+        picking()
         words()
         print("bot voice areas: ok")
     }
@@ -181,6 +182,18 @@ enum BotVoiceAreasTests {
         check(groups[0].value == before1 && groups[0].bots.map(\.botId) == ["a", "c"] && groups[0].bots.map(\.ifRevision) == ["a2", "c2"],
               "each at the revision its save answered")
         check(groups[1].value == nil && groups[1].bots.map(\.botId) == ["b"], "a Bot with no setting before goes back to none")
+    }
+
+    /// Something picked on an open call goes over the choice as it is saved now, and never over one made elsewhere.
+    static func picking() {
+        let live = BotLive(enabled: true, choice: BotLiveChoice(provider: "openai", model: "gpt-live-1.2", voice: "marin", tone: .calm, pace: .slow), silenceSeconds: 120)
+        check(live.picking(on: "openai") { $0.voice = "cedar" }
+              == BotLive(enabled: true, choice: BotLiveChoice(provider: "openai", model: "gpt-live-1.2", voice: "cedar", tone: .calm, pace: .slow), silenceSeconds: 120),
+              "only the voice changes")
+        check(live.picking(on: "openai") { $0.pace = .fast }?.choice?.voice == "marin", "a pace leaves the voice")
+        check(live.picking(on: "google") { $0.voice = "Kore" } == nil, "a Bot now on another provider is left alone")
+        check(BotLive(enabled: false, choice: live.choice, silenceSeconds: nil).picking(on: "openai") { $0.voice = "cedar" } == nil, "a Bot whose calls went off is left alone")
+        check(BotLive(enabled: true, choice: nil, silenceSeconds: nil).picking(on: "openai") { $0.voice = "cedar" } == nil, "a Bot with no voice of its own gets none")
     }
 
     static func words() {

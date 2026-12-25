@@ -1,3 +1,5 @@
+import { AppError } from '@/lib/errors'
+
 import { inMembership, membershipIn, teamMembers } from '../composio-departure-marks'
 
 /** The person's current entry in the team, or null when they are not an active member. */
@@ -13,3 +15,6 @@ export async function stillMember(row: { teamId: string; userId: string; members
 
   return membership.state === 'active' && inMembership(row, membership)
 }
+
+export const notMember = () =>
+  new AppError(403, 'forbidden', 'Only a member of this team can sign in here')

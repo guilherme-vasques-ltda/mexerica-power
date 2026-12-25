@@ -2126,6 +2126,30 @@ impl AcpConnection {
         Ok(self.config_options.clone())
     }
 
+    /// Mexerica (MEP-1539): puts the session on `model`, true only once the agent confirms it.
+    pub async fn require_model(&mut self, model: &str) -> bool {
+        let is_model =
+            |o: &&ConfigOption| o.category.as_deref() == Some("model") || o.id == "model";
+        let Some(option) = self.config_options.iter().find(is_model) else {
+            return false;
+        };
+        if option.current_value == model {
+            return true;
+        }
+        if !option.options.iter().any(|choice| choice.value == model) {
+            return false;
+        }
+        let id = option.id.clone();
+        self.set_config_option_strict(&id, model)
+            .await
+            .is_ok_and(|options| {
+                options
+                    .iter()
+                    .find(is_model)
+                    .is_some_and(|o| o.current_value == model)
+            })
+    }
+
     /// Strict configuration control for API clients. Never synthesize success or
     /// send a slash-command prompt when the agent rejects a setting.
     pub async fn set_config_option_strict(

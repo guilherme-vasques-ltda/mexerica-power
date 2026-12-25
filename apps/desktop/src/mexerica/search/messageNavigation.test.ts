@@ -89,3 +89,25 @@ test('pages backwards up to the limit when messageIndex is earlier than historyB
   assert.equal(aborted, 'aborted')
   assert.equal(switchedLoads, 0)
 })
+
+test('one jump reads all the pages it needs, though the panel shows each one a moment later', async () => {
+  const tab = { id: 'tab-3', sessionId: 'sess-3', historyBaseIndex: 120, loadingEarlier: false }
+  let loads = 0
+
+  const outcome = await revealAgentConversationMessage({
+    target: { sessionId: 'sess-3', messageId: 'm-5', messageIndex: 5, conversationKind: 'agent' },
+    getActiveTab: () => ({ ...tab }),
+    loadEarlierMessages: async () => {
+      loads += 1
+      tab.loadingEarlier = true
+      setTimeout(() => {
+        tab.historyBaseIndex -= 30
+        tab.loadingEarlier = false
+      }, 5)
+    },
+    locateMessage: () => tab.historyBaseIndex <= 5,
+  })
+
+  assert.equal(outcome, 'located')
+  assert.equal(loads, 4)
+})

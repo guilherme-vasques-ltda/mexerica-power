@@ -6,6 +6,7 @@ import { queryClient } from '../lib/query/client.ts'
 import { queryKeys } from '../lib/query/keys.ts'
 import { receiveSubAgents } from '../lib/subAgentIds.ts'
 import { conversationLifecycleAgentApi } from '../mexerica/conversation-lifecycle/agent-api.ts'
+import { triggerItemsAgentApi } from '../mexerica/trigger-editor/agent-api.ts'
 
 import type { CloudCliProvider } from '../lib/cloudCli.ts'
 import type { AgentProvider } from '../types/runtime.ts'
@@ -290,4 +291,5 @@ export const agentApi = {
     window.api.agentCreateTrigger(input, teamId),
   agentRunTrigger: (triggerId: string, requestId: string, teamId?: string) =>
     window.api.agentRunTrigger(triggerId, requestId, teamId),
+  ...triggerItemsAgentApi,
 }

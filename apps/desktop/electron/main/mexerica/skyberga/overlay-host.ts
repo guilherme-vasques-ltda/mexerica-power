@@ -12,7 +12,7 @@ import type {
   SessionSnapshot,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { redactAxLabel } from './decision-client.ts'
-import { isFreshGeometry } from './geometry.ts'
+import { isFreshGeometry, overlayClock } from './geometry.ts'
 import type { PointOverlayGeometry } from './point-capture.ts'
 import type { InkOverlayOp } from './ink-controller.ts'
 import type { InkWindow } from './bot-ink.ts'
@@ -50,7 +50,7 @@ export function createOverlayHost(options: Options) {
   let child: ChildProcessWithoutNullStreams | null = null
   let ready = false
   // Sampling at receipt gives a conservative mapping to the helper's uptime.
-  let uptimeOffsetMs: number | undefined
+  const clock = overlayClock(now)
   let serial = 0
   let epoch = 0
   let latest: SessionSnapshot | null = null
@@ -78,7 +78,7 @@ export function createOverlayHost(options: Options) {
     if (child !== current) return
     child = null
     ready = false
-    uptimeOffsetMs = undefined
+    clock.reset()
     invalidate()
     options.exclusions([])
     if (current.exitCode === null && current.signalCode === null) current.kill('SIGKILL')
@@ -108,18 +108,18 @@ export function createOverlayHost(options: Options) {
     }
   }
   const draw = (target: OverlayTarget, activity: string, expiresAt: number, extras = {}) => {
-    const time = now()
+    const offset = clock.mark()
 
     return (
-      uptimeOffsetMs !== undefined &&
-      isFreshGeometry(expiresAt, time) &&
+      offset !== undefined &&
+      isFreshGeometry(expiresAt, now()) &&
       send({
         ...extras,
         op: activity,
         displayId: target.displayId,
         rect: target.bounds,
         label: redactAxLabel(target.semantic.redactedLabel),
-        deadlineMs: expiresAt + uptimeOffsetMs,
+        deadlineMs: expiresAt + offset,
       })
     )
   }
@@ -132,7 +132,7 @@ export function createOverlayHost(options: Options) {
     if (!draw(item.target, item.command.op, item.expiresAt, item.command)) item.finish(null)
   }
   function drawPoints() {
-    const offset = uptimeOffsetMs
+    const offset = clock.points()
 
     if (offset === undefined) return
     const time = now()
@@ -193,9 +193,7 @@ export function createOverlayHost(options: Options) {
           reply.windows.every((id: unknown) => Number.isSafeInteger(id) && Number(id) > 0) &&
           new Set(reply.windows).size === reply.windows.length
         ) {
-          const offset = reply.uptimeMs - now()
-
-          uptimeOffsetMs = Math.min(uptimeOffsetMs ?? offset, offset)
+          clock.ready(reply.uptimeMs)
           if (ready) invalidate()
           options.exclusions(reply.windows)
           ready = reply.windows.length > 0
@@ -239,6 +237,7 @@ export function createOverlayHost(options: Options) {
           typeof reply.completed !== 'boolean'
         )
           return
+        clock.received(reply.uptimeMs)
         const confirmedEpoch = epoch
         const current = () =>
           !item.signal.aborted &&

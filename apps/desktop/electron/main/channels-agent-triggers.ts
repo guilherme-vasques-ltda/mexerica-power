@@ -15,4 +15,13 @@ export const agentTriggerChannels = {
     agent.createAgentTrigger(input, teamId),
   'agent:runTrigger': (_e: unknown, triggerId: string, requestId: string, teamId?: string) =>
     agent.runAgentTrigger(triggerId, requestId, teamId),
+  'agent:triggerItems': (_e: unknown, triggerId: string, teamId?: string) =>
+    agent.agentTriggerItems(triggerId, teamId),
+  'agent:triggerItemAgain': (
+    _e: unknown,
+    triggerId: string,
+    itemId: string,
+    again: boolean,
+    teamId?: string,
+  ) => agent.agentTriggerItemAgain(triggerId, itemId, again, teamId),
 } as const

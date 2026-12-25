@@ -34,6 +34,10 @@ describe('quick and voice error vocabularies (v1.5)', () => {
     expect(isVoiceErrorCode('voice_bogus')).toBe(false)
   })
 
+  test('local dictation adds only permission and language errors to the original voice codes', () => {
+    expect(VOICE_ERRORS.slice(3)).toEqual(['voice_permission_denied', 'voice_language_missing'])
+  })
+
   test('v1.5 accepts every verify/plan error code while v1.4 remains closed', () => {
     for (const code of VERIFY_ERRORS) {
       expect(isVerifyErrorCode(code)).toBe(true)

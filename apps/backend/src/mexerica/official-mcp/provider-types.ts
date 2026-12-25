@@ -11,6 +11,8 @@ export type OfficialMcpProviderId =
   | 'dinzo'
   | 'rankagents'
   | 'bling'
+  | 'monid'
+  | 'clerk'
 
 export type OfficialMcpProvider = {
   id: OfficialMcpProviderId
@@ -52,11 +54,21 @@ export type OfficialMcpProvider = {
    */
   refreshRepeatable?: true
   /**
+   * The token response names the person's account at the provider in `sub`: opaque, the same at
+   * every sign-in and never given to someone else. Signing the same account in again keeps its Bots.
+   */
+  namesAccount?: true
+  /**
    * The provider returns the browser only to the person's own computer (RFC 8252), so the Desktop
    * app receives that return on 127.0.0.1 and hands it on to our callback. Each sign-in has its
    * own port, and so its own registered client.
    */
   loopback?: true
+  /**
+   * The provider keeps a client to the scopes named when it registers, and gives one that names
+   * none a default set it does not publish. So the scopes above are sent at registration too.
+   */
+  registersScopes?: true
   /** A meta-tool that runs another tool by name: allowed only for a read tool named in `name`. */
   dispatchTool?: { name: string; argument: string; local: ReadonlySet<string> }
 }

@@ -70,7 +70,7 @@ export async function runResourceJob(
 
   if (events === null) throw new Error('Could not collect linked resource events')
   if (typeof events === 'number') {
-    // Do not occupy one of the scheduler's three workers while more events arrive.
+    // Do not occupy one of the scheduler's worker slots while more events arrive.
     await job.moveToDelayed(Date.now() + events, token)
     throw new DelayedError()
   }

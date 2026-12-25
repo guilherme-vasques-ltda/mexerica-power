@@ -277,7 +277,7 @@ export type BillingSummary = {
 export type SshHost = { alias: string; hostName?: string; user?: string }
 
 /** Why Desktop could not set up a computer over SSH. */
-export type SshJoinProblem = 'no-ssh' | 'host-key' | 'auth' | 'unreachable' | 'failed'
+export type SshJoinProblem = 'no-ssh' | 'host-key' | 'auth' | 'unreachable' | 'blocked' | 'failed'
 
 /** On success, the joined computer's id when the machine reported it. */
 export type SshJoinResult =
